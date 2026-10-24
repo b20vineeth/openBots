@@ -54,7 +54,7 @@ export function SettingsNavigation(props: {
   return (
     <Tabs orientation="vertical" variant="settings" value={props.value} onChange={change} class="settings">
       <div class="settings-mobile-nav">
-        <button type="button" class="settings-back" onClick={back}>
+        <button type="button" class="settings-back" onClick={back} aria-label={backLabel()}>
           <Icon name="arrow-left" size="small" class="settings-back-icon" />
           <span>{backLabel()}</span>
         </button>
@@ -102,12 +102,10 @@ export function SettingsNavigation(props: {
       </div>
       <aside class="settings-sidebar" data-searchable={searchable()}>
         <div class="settings-nav">
-          <Show when={!searchable() || surface.search.state.selected}>
-            <button type="button" class="settings-back" onClick={back}>
-              <Icon name="arrow-left" size="small" class="settings-back-icon" />
-              <span>{backLabel()}</span>
-            </button>
-          </Show>
+          <button type="button" class="settings-back" onClick={back} aria-label={backLabel()}>
+            <Icon name="arrow-left" size="small" class="settings-back-icon" />
+            <span>{backLabel()}</span>
+          </button>
           <Show when={searchable()}>
             <SettingsSearch />
           </Show>
