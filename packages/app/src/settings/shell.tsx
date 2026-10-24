@@ -285,6 +285,7 @@ function RootSettings() {
 
   const groups = createMemo<SettingsNavGroup[]>(() => [
     {
+      label: language.t("settings.group.general"),
       items: [
         ...rootClientTabs.map((item) => ({ ...item, label: language.t(item.label) })),
         ...surface.extensions.pages().map((item) => ({
@@ -292,6 +293,49 @@ function RootSettings() {
           icon: item.value.icon ?? pageIcons.extensions,
           label: item.value.title,
         })),
+      ],
+    },
+    {
+      label: language.t("settings.group.workspace"),
+      items: [
+        { value: "projects", icon: pageIcons.projects, label: language.t("settings.tab.projects"), disabled: !single() },
+        {
+          value: "workspaces",
+          icon: pageIcons.workspaces,
+          label: language.t("settings.tab.workspaces"),
+          disabled: !single(),
+          onPrefetch: prefetchWorkspaces,
+        },
+      ],
+    },
+    {
+      label: language.t("settings.group.ai"),
+      items: [
+        { value: "providers", icon: pageIcons.providers, label: language.t("settings.providers.title"), disabled: !single() },
+        { value: "models", icon: pageIcons.models, label: language.t("settings.models.title"), disabled: !single() },
+      ],
+    },
+    {
+      label: language.t("settings.group.extensions"),
+      items: [
+        {
+          value: "extensions:mcps",
+          icon: pageIcons.extensions,
+          label: language.t("settings.extensions.nav.mcps"),
+          disabled: !single(),
+        },
+        {
+          value: "extensions:plugins",
+          icon: pageIcons.extensions,
+          label: language.t("settings.extensions.nav.plugins"),
+          disabled: !single(),
+        },
+        {
+          value: "extensions:skills",
+          icon: pageIcons.extensions,
+          label: language.t("settings.extensions.nav.skills"),
+          disabled: !single(),
+        },
       ],
     },
     ...(multiple()
@@ -309,12 +353,6 @@ function RootSettings() {
       : [
           {
             items: [
-              ...serverTabs.map((item) => ({
-                ...item,
-                label: language.t(item.label),
-                disabled: !single(),
-                onPrefetch: item.value === "workspaces" ? prefetchWorkspaces : undefined,
-              })),
               { value: "servers", icon: "server" as const, label: language.t("settings.section.server") },
             ],
           },
@@ -342,13 +380,29 @@ function RootSettings() {
       return
     }
 
+    if (value.startsWith("extensions:")) {
+      const subtab = value.slice("extensions:".length) as "mcps" | "plugins" | "skills"
+      surface.select("extensions")
+      surface.subtab(subtab)
+
+      return
+    }
+
     if (value === "workspaces") setState("worktreeFilterReset", (current) => current + 1)
     surface.select(value)
   }
 
+  const activeNavValue = () => {
+    const view = surface.view()
+    if (view.type === "root" && view.tab === "extensions") {
+      return `extensions:${view.subtab ?? "mcps"}`
+    }
+    return view.tab
+  }
+
   return (
     <SettingsNavigation
-      value={surface.view().tab}
+      value={activeNavValue()}
       groups={groups()}
       backLabel={language.t("settings.backToApp")}
       onBack={() => surface.close()}

@@ -104,6 +104,20 @@ describe("settings route", () => {
     ).toEqual({ type: "root", tab: "models" })
   })
 
+  test("round trips root extensions subtabs for mcps, plugins, and skills", () => {
+    const mcps: SettingsView = { type: "root", tab: "extensions", subtab: "mcps" }
+    const plugins: SettingsView = { type: "root", tab: "extensions", subtab: "plugins" }
+    const skills: SettingsView = { type: "root", tab: "extensions", subtab: "skills" }
+
+    expect(settingsViewUrl(mcps)).toBe("/settings?tab=extensions&subtab=mcps")
+    expect(settingsViewUrl(plugins)).toBe("/settings?tab=extensions&subtab=plugins")
+    expect(settingsViewUrl(skills)).toBe("/settings?tab=extensions&subtab=skills")
+
+    expect(parseSettingsView(new URL(settingsViewUrl(mcps), "http://localhost").search, false)).toEqual(mcps)
+    expect(parseSettingsView(new URL(settingsViewUrl(plugins), "http://localhost").search, false)).toEqual(plugins)
+    expect(parseSettingsView(new URL(settingsViewUrl(skills), "http://localhost").search, false)).toEqual(skills)
+  })
+
   test("falls back for invalid scope and tab combinations", () => {
     expect(parseSettingsView("?tab=unknown", false)).toEqual({ type: "root", tab: "general" })
     expect(parseSettingsView("?project=%2Fwork&tab=extensions", false)).toEqual({ type: "root", tab: "general" })

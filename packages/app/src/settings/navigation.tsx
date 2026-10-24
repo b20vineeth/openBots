@@ -102,10 +102,12 @@ export function SettingsNavigation(props: {
       </div>
       <aside class="settings-sidebar" data-searchable={searchable()}>
         <div class="settings-nav">
-          <button type="button" class="settings-back" onClick={back}>
-            <Icon name="arrow-left" size="small" class="settings-back-icon" />
-            <span>{backLabel()}</span>
-          </button>
+          <Show when={!searchable() || surface.search.state.selected}>
+            <button type="button" class="settings-back" onClick={back}>
+              <Icon name="arrow-left" size="small" class="settings-back-icon" />
+              <span>{backLabel()}</span>
+            </button>
+          </Show>
           <Show when={searchable()}>
             <SettingsSearch />
           </Show>
