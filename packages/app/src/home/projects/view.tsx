@@ -689,6 +689,7 @@ function HomeProjectSlot(
         props.selection.server === ServerConnection.key(props.server) && props.selection.directory === props.worktree
       }
       unread={props.hasUnread(props.server, project())}
+      totalCount={props.items.length}
     />
   )
 }
@@ -767,6 +768,7 @@ function HomeProjectRow(
       serverSelected: boolean
       selected: boolean
       unread: boolean
+      totalCount: number
     },
 ) {
   const platform = usePlatform()
@@ -904,6 +906,27 @@ function HomeProjectRow(
               >
                 {props.language.t("sidebar.project.clearNotifications")}
               </Menu.Item>
+              <Show when={props.totalCount > 1}>
+                <Menu.Separator />
+                <Menu.Item
+                  disabled={props.index <= 0}
+                  onSelect={() => props.onMoveProject(props.server, props.project.worktree, Math.max(0, props.index - 1))}
+                >
+                  {props.language.t("home.project.moveUp")}
+                </Menu.Item>
+                <Menu.Item
+                  disabled={props.index >= props.totalCount - 1}
+                  onSelect={() => props.onMoveProject(props.server, props.project.worktree, Math.min(props.totalCount - 1, props.index + 1))}
+                >
+                  {props.language.t("home.project.moveDown")}
+                </Menu.Item>
+                <Menu.Item
+                  disabled={props.index <= 0}
+                  onSelect={() => props.onMoveProject(props.server, props.project.worktree, 0)}
+                >
+                  {props.language.t("home.project.moveToTop")}
+                </Menu.Item>
+              </Show>
               <Menu.Separator />
               <Menu.Item onSelect={() => props.onCloseProject(props.server, props.project.worktree)}>
                 {props.language.t("common.close")}

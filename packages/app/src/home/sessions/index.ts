@@ -148,6 +148,12 @@ export class BoundedSessionIndexCache {
     this.inFlight.clear()
   }
 
+  delete(directory: string): boolean {
+    const key = pathKey(directory)
+    this.inFlight.delete(key)
+    return this.cache.delete(key)
+  }
+
   async getOrFetch(
     directory: string,
     fetcher: (signal?: AbortSignal) => Promise<SessionInfo[]>,
