@@ -304,19 +304,19 @@ function RootSettings() {
       items: [
         {
           value: "extensions:mcps",
-          icon: pageIcons.extensions,
+          icon: "mcp",
           label: language.t("settings.extensions.nav.mcps"),
           disabled: !single(),
         },
         {
           value: "extensions:plugins",
-          icon: pageIcons.extensions,
+          icon: "cube",
           label: language.t("settings.extensions.nav.plugins"),
           disabled: !single(),
         },
         {
           value: "extensions:skills",
-          icon: pageIcons.extensions,
+          icon: "post-skill",
           label: language.t("settings.extensions.nav.skills"),
           disabled: !single(),
         },
