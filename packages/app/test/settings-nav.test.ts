@@ -84,4 +84,13 @@ describe("WP-SETTINGS-NAV-01: settings navigation structure", () => {
     expect(selectedTab).toBe("extensions")
     expect(selectedSubtab).toBe("skills")
   })
+
+  test("WP-SETTINGS-CLEANUP-02: deprecated navigation items removed from search catalog", async () => {
+    const { clientSettings } = await import("../src/settings/search-catalog")
+    const tabs = clientSettings.map((item) => item.tab)
+    const labels = clientSettings.map((item) => item.label)
+
+    expect(tabs.includes("about" as any)).toBe(false)
+    expect(labels.includes("settings.general.row.pinchZoom.title" as any)).toBe(false)
+  })
 })

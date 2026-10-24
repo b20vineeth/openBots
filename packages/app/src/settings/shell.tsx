@@ -71,16 +71,6 @@ const serverTabs = [
   { value: "extensions", icon: pageIcons.extensions, label: "settings.tab.extensions" },
 ] as const
 
-const experimentalTab = [
-  { value: "experimental", icon: pageIcons.experimental, label: "settings.tab.experimental" },
-] as const
-
-const guiExtensionsTab = [
-  { value: "gui-extensions", icon: pageIcons["gui-extensions"], label: "settings.guiExtensions.title" },
-] as const
-
-const aboutTab = [{ value: "about", icon: pageIcons.about, label: "settings.tab.about" }] as const
-
 const nestedServerTabs = [
   { value: "general", icon: pageIcons.servers, label: "settings.general.section.general" },
   ...serverTabs,
@@ -245,12 +235,6 @@ function RootSettings() {
   const prefetchWorkspaces = useWorkspacesPrefetch(single)
   const multiple = createMemo(() => inventory().length > 1)
 
-  const ordered = createMemo(() => {
-    const order = new Map(list().map((server, index) => [ServerConnection.key(server), index]))
-
-    return inventory().toSorted((a, b) => (order.get(a.key) ?? list().length) - (order.get(b.key) ?? list().length))
-  })
-
   const sourceServer = createMemo(() => {
     const route = surface.route()
 
@@ -338,30 +322,6 @@ function RootSettings() {
         },
       ],
     },
-    ...(multiple()
-      ? [
-          {
-            label: language.t("settings.tab.servers"),
-            action: <AddServerMenu compact onAddServer={addServer} />,
-            items: ordered().map((server) => ({
-              value: `server:${server.key}`,
-              icon: "server" as const,
-              label: server.name,
-            })),
-          },
-        ]
-      : [
-          {
-            items: [
-              { value: "servers", icon: "server" as const, label: language.t("settings.section.server") },
-            ],
-          },
-        ]),
-    ...(experimentalSettingsAvailable
-      ? [{ items: experimentalTab.map((item) => ({ ...item, label: language.t(item.label) })) }]
-      : []),
-    ...(guiExtensions ? [{ items: guiExtensionsTab.map((item) => ({ ...item, label: language.t(item.label) })) }] : []),
-    { items: aboutTab.map((item) => ({ ...item, label: language.t(item.label) })) },
   ])
 
   createEffect(() => {

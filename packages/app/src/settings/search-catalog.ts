@@ -20,7 +20,6 @@ export const clientSettings: Entry<SettingsRootTab>[] = [
   { tab: "appearance", label: "settings.general.section.appearance" },
   { tab: "notifications", label: "settings.tab.notifications" },
   { tab: "shortcuts", label: "settings.shortcuts.title", keywords: "keybind keyboard hotkey" },
-  { tab: "about", label: "settings.tab.about", keywords: "version license credits" },
   { tab: "general", label: "settings.general.row.language.title", target: "settings-language" },
   {
     tab: "general",
@@ -53,12 +52,6 @@ export const clientSettings: Entry<SettingsRootTab>[] = [
     label: "settings.general.row.followUpBehavior.title",
     target: "settings-follow-up-behavior",
     keywords: "queue steer follow up",
-  },
-  {
-    tab: "general",
-    label: "settings.general.row.pinchZoom.title",
-    target: "settings-pinch-zoom",
-    available: "desktop",
   },
   {
     tab: "general",
