@@ -9,7 +9,7 @@ import { getStore } from "../storage/store"
 import { storedBackgroundColor, titlebarOverlay } from "./defaults"
 import { registerRendererProtocol } from "./protocol"
 import { loadWindow } from "./scheme"
-import { allowRendererPermissions, wireNavigationPolicy, wireNetworkEnforcement, wireRendererHeaders } from "./security"
+import { allowRendererPermissions, wireNavigationPolicy, wireNetworkEnforcement, wireDevToolsGuards, wireRendererHeaders } from "./security"
 import { manageWindowState, readWindowState, resolveWindowState, windowStateFile, type WindowState } from "./window-state"
 
 export type EarlyWindow = {
@@ -46,7 +46,7 @@ export function createEarlyWindow() {
     y: state.y,
     width: state.width,
     height: state.height,
-    show: true,
+    show: false,
     autoHideMenuBar: true,
     title: "OpenBots Editor",
     icon: path.join(icons, `icon.${process.platform === "win32" ? "ico" : "png"}`),
@@ -90,6 +90,7 @@ export function createEarlyWindow() {
   wireNetworkEnforcement(win)
   wireNavigationPolicy(win, (url) => record.openExternal(url))
   wireRendererHeaders(win)
+  wireDevToolsGuards(win)
   loadWindow(win, "index.html")
 }
 

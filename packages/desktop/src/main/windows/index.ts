@@ -27,11 +27,13 @@ import { loadWindow } from "./scheme"
 import { createWindowRegistry } from "./registry"
 import { makeWindowRecovery } from "./recovery"
 import { takeEarlyWindow, type EarlyWindow } from "./early"
+import { closeSplashWindow } from "./splash"
 import { manageWindowState, readWindowState, resolveWindowState, windowStateFile } from "./window-state"
 import {
   allowRendererPermissions,
   wireNavigationPolicy,
   wireNetworkEnforcement,
+  wireDevToolsGuards,
   wireRendererHeaders,
 } from "./security"
 
@@ -170,6 +172,7 @@ export const makeMainWindows = Effect.fn("Window.make")(function* () {
       wireNetworkEnforcement(win)
       wireNavigationPolicy(win, (url) => runFork(openExternalURL(url)))
       wireRendererHeaders(win)
+      wireDevToolsGuards(win)
       manageWindowState(win, stateFile, state, displays)
     }
 
@@ -181,7 +184,7 @@ export const makeMainWindows = Effect.fn("Window.make")(function* () {
     wireZoom(win)
     let contentReady = false
     let appliedTheme = false
-    let revealed = !!early
+    let revealed = false
 
     const focusForTests = () => {
       if (app.isPackaged || process.env.OPENCODE_TEST_ONBOARDING !== "1") return
@@ -190,15 +193,13 @@ export const makeMainWindows = Effect.fn("Window.make")(function* () {
       win.focus()
     }
 
-    if (early) {
-      focusForTests()
-      runFork(Effect.logInfo("main window visible", { window: id, shownAt: early.shownAt }))
-    }
+
 
     const reveal = () => {
       if (!contentReady || !appliedTheme || revealed || win.isDestroyed()) return
       revealed = true
       win.show()
+      closeSplashWindow()
       focusForTests()
       runFork(Effect.logInfo("main window visible", { window: id }))
     }

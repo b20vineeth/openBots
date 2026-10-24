@@ -79,3 +79,72 @@ export function wireRendererHeaders(win: BrowserWindow) {
     callback({ responseHeaders })
   })
 }
+
+
+export function isInspectionInput(input: {
+  type: string
+  key: string
+  code?: string
+  control?: boolean
+  meta?: boolean
+  alt?: boolean
+  shift?: boolean
+}): boolean {
+  if (input.type !== 'keyDown') return false
+
+  const key = input.key.toLowerCase()
+  const code = input.code ? input.code.toLowerCase() : ''
+
+  // F12 (all platforms)
+  if (key === 'f12' || code === 'f12') return true
+
+  // macOS shortcuts: Cmd+Alt+I, Cmd+Alt+J, Cmd+Alt+C, Cmd+Alt+U
+  if (input.meta && input.alt) {
+    if (
+      key === 'i' ||
+      key === 'j' ||
+      key === 'c' ||
+      key === 'u' ||
+      code === 'keyi' ||
+      code === 'keyj' ||
+      code === 'keyc' ||
+      code === 'keyu'
+    ) {
+      return true
+    }
+  }
+
+  // Windows / Linux shortcuts: Ctrl+Shift+I, Ctrl+Shift+J, Ctrl+Shift+C
+  if (input.control && input.shift) {
+    if (
+      key === 'i' ||
+      key === 'j' ||
+      key === 'c' ||
+      code === 'keyi' ||
+      code === 'keyj' ||
+      code === 'keyc'
+    ) {
+      return true
+    }
+  }
+
+  // Windows / Linux View Source: Ctrl+U
+  if (input.control && !input.alt && (key === 'u' || code === 'keyu')) {
+    return true
+  }
+
+  return false
+}
+
+export function wireDevToolsGuards(win: BrowserWindow) {
+  win.webContents.on('before-input-event', (event, input) => {
+    if (isInspectionInput(input)) {
+      event.preventDefault()
+    }
+  })
+
+  // Fail-safe: if DevTools is opened through any mechanism, close it immediately.
+  win.webContents.on('devtools-opened', () => {
+    win.webContents.closeDevTools()
+  })
+}

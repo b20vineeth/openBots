@@ -49,8 +49,7 @@ export function runDesktopMenuAction(
 
       return
     case "view.toggleDevTools":
-      win?.webContents.toggleDevTools()
-
+      // Source inspection disabled in all modes
       return
     case "view.resetZoom":
       if (win) setZoomFactor(win, 1)

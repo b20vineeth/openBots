@@ -4,6 +4,7 @@ import { Effect } from "effect"
 import { DesktopLogging, scoped } from "../native/logging"
 import { nativeT } from "../native/translations"
 import { safeWindowURL } from "./state"
+import { showSplashError } from "./splash"
 import { makeUnresponsiveSampler } from "./unresponsive"
 
 export const makeWindowRecovery = Effect.gen(function* () {
@@ -105,6 +106,7 @@ export const makeWindowRecovery = Effect.gen(function* () {
       )
 
       if (!isMainFrame || errorCode === -3) return
+      showSplashError(errorDescription || "Failed to load window")
       void show(
         nativeT("desktop.recovery.loadFailed"),
         nativeT("desktop.recovery.loadFailed.detail", {

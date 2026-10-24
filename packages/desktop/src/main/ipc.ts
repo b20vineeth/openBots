@@ -20,6 +20,7 @@ import { showCliInstaller } from "./native/install-cli"
 import { createMenu, sendMenuCommand } from "./native/menu"
 import { DesktopCli } from "./service/desktop-cli"
 import { getLastFocusedWindow } from "./windows"
+import { isInspectionInput } from "./windows/security"
 
 const services = Layer.mergeAll(DesktopFiles.layer, Extensions.layer)
 
@@ -58,7 +59,11 @@ export const registerIpcHandlers = Effect.gen(function* () {
   }
 
   const wire = (win: BrowserWindow) => {
-    win.webContents.on("before-input-event", (_event, input) => {
+    win.webContents.on("before-input-event", (event, input) => {
+      if (isInspectionInput(input)) {
+        event.preventDefault()
+        return
+      }
       if (input.type !== "keyDown" || input.key !== "Escape") return
       win.webContents.send(DragCancelEvent)
     })
@@ -70,6 +75,9 @@ export const registerIpcHandlers = Effect.gen(function* () {
       win.webContents.postMessage(IpcTransportPort, null, [channel.port2])
     }
 
+    win.webContents.on("devtools-opened", () => {
+      win.webContents.closeDevTools()
+    })
     win.webContents.on("did-finish-load", post)
 
     // The first window starts loading before the layers exist and may already be done.

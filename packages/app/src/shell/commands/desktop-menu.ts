@@ -187,12 +187,6 @@ export const DESKTOP_MENU: DesktopMenu[] = [
       { type: "item", labelKey: "desktop.menu.toggleFileTree", command: "fileTree.toggle" },
       { type: "separator" },
       { type: "item", labelKey: "desktop.menu.reload", action: "view.reload", role: "reload" },
-      {
-        type: "item",
-        labelKey: "desktop.menu.toggleDeveloperTools",
-        action: "view.toggleDevTools",
-        role: "toggleDevTools",
-      },
       { type: "separator" },
       {
         type: "item",

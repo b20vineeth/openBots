@@ -5,6 +5,7 @@ import { acquireApplicationLock, configureApplication } from "./lifecycle/config
 import { startSidecarProbe } from "./service/sidecar-probe"
 import { registerStorageSnapshotHandler } from "./storage/snapshot"
 import { createEarlyWindow } from "./windows/early"
+import { createSplashWindow } from "./windows/splash"
 import { rendererAssetsServed } from "./windows/protocol"
 import { registerRendererScheme } from "./windows/scheme"
 
@@ -20,6 +21,7 @@ if (acquireApplicationLock()) {
   // module graph evaluates on the same thread Chromium needs to finish initialising.
   void app.whenReady().then(async () => {
     marks.ready = Date.now()
+    createSplashWindow()
     registerStorageSnapshotHandler()
     createEarlyWindow()
     marks.window = Date.now()
