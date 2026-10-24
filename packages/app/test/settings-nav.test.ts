@@ -93,4 +93,24 @@ describe("WP-SETTINGS-NAV-01: settings navigation structure", () => {
     expect(tabs.includes("about" as any)).toBe(false)
     expect(labels.includes("settings.general.row.pinchZoom.title" as any)).toBe(false)
   })
+
+  test("WP-SETTINGS-UI-03: shortcuts styling and theme tokens align with shared settings cards", async () => {
+    const css = await Bun.file(new URL("../src/settings/settings.css", import.meta.url)).text()
+
+    // Shortcuts card list uses standardized radius and padding
+    expect(css.includes(`.settings-shortcuts [data-component="settings-list"]`)).toBe(true)
+    expect(css.includes(`border-radius: 12px;`)).toBe(true)
+    expect(css.includes(`padding-inline: 20px;`)).toBe(true)
+
+    // Shortcut rows use standardized vertical padding without legacy margin gaps
+    expect(css.includes(`padding-block: 14px;`)).toBe(true)
+    expect(css.includes(`border-bottom: 0.5px solid var(--v2-border-border-base);`)).toBe(true)
+
+    // Active navigation item uses verified semantic text token
+    expect(css.includes(`background-color: var(--v2-text-text-base);`)).toBe(true)
+    expect(css.includes(`--v2-border-border-accent`)).toBe(false)
+
+    // Keyboard focus-visible ring is defined with verified focus token
+    expect(css.includes(`outline: 2px solid var(--v2-border-border-focus);`)).toBe(true)
+  })
 })

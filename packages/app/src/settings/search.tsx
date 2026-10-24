@@ -16,6 +16,8 @@ import { rankSettings, type SettingsSearchResult } from "./search-results"
 import { settingsSearchIndex } from "./search-index"
 import { SettingsSearchEmpty } from "./search-empty"
 
+const IS_MAC = typeof navigator === "object" && /(Mac|iPod|iPhone|iPad)/.test(navigator.platform)
+
 export function SettingsSearch() {
   const language = useLanguage()
   const command = useCommand()
@@ -250,6 +252,11 @@ export function SettingsSearch() {
         spellcheck={false}
         autocomplete="off"
       />
+      <Show when={!search.state.query.trim()}>
+        <div class="settings-search-shortcut-badge" aria-hidden="true">
+          <span>{IS_MAC ? "⌘K" : "Ctrl+K"}</span>
+        </div>
+      </Show>
       <Show when={search.state.query.trim()}>
         <div class="settings-search-matches">
           <ScrollView

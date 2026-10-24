@@ -2,11 +2,15 @@ import { For, Show, createMemo, onCleanup } from "solid-js"
 import { createStore } from "solid-js/store"
 import { makeEventListener } from "@solid-primitives/event-listener"
 import { Button } from "@opencode/ui/button"
+import { IconButton } from "@opencode/ui/icon-button"
+import { Icon } from "@opencode/ui/icon"
+import { Keybind } from "@opencode/ui/keybind"
 import { showToast } from "@/shell/notifications/toast"
 import fuzzysort from "fuzzysort"
 import {
   DEFAULT_PALETTE_KEYBIND,
   formatKeybind,
+  formatKeybindParts,
   keyFromKeyboardEvent,
   parseKeybind,
   useCommand,
@@ -26,6 +30,7 @@ type KeybindGroup = "General" | "Session" | "Navigation" | "Model and agent" | "
 
 type KeybindMeta = {
   title: string
+  description?: string
   group: KeybindGroup
 }
 
@@ -149,20 +154,20 @@ function keybinds(value: unknown): KeybindMap {
 
 function listFor(command: Pick<CommandContext, "catalog" | "options">, map: KeybindMap, palette: string) {
   const out = new Map<string, KeybindMeta>()
-  out.set(PALETTE_ID, { title: palette, group: "General" })
+  out.set(PALETTE_ID, { title: palette, description: "Open the command palette", group: "General" })
 
   for (const opt of command.catalog) {
     if (opt.id.startsWith("suggested.")) continue
 
     if (opt.hidden) continue
-    out.set(opt.id, { title: opt.title, group: groupFor(opt.id, opt.section) })
+    out.set(opt.id, { title: opt.title, description: opt.description, group: groupFor(opt.id, opt.section) })
   }
 
   for (const opt of command.options) {
     if (opt.id.startsWith("suggested.")) continue
 
     if (opt.hidden) continue
-    out.set(opt.id, { title: opt.title, group: groupFor(opt.id, opt.section) })
+    out.set(opt.id, { title: opt.title, description: opt.description, group: groupFor(opt.id, opt.section) })
   }
 
   for (const [id, value] of Object.entries(map)) {
@@ -238,7 +243,7 @@ export function createKeybindSettingsController(
     command: Pick<CommandContext, "catalog" | "options" | "keybinds">
     settings: {
       current: { keybinds: unknown }
-      keybinds: Pick<SettingsContext["keybinds"], "get" | "set" | "resetAll">
+      keybinds: Pick<SettingsContext["keybinds"], "get" | "set" | "reset" | "resetAll">
     }
     target?: Document
     notify?: (toast: { title: string; description: string }) => void
@@ -256,6 +261,7 @@ export function createKeybindSettingsController(
 
   const grouped = createMemo(() => groupedFor(list()))
   const title = (id: string) => list().get(id)?.title ?? ""
+  const description = (id: string) => list().get(id)?.description
 
   const effective = (id: string) => {
     if (id === PALETTE_ID) return input.settings.keybinds.get(id) ?? DEFAULT_PALETTE_KEYBIND
@@ -382,7 +388,13 @@ export function createKeybindSettingsController(
       filtered: (query: string) =>
         filteredFor(query, list(), grouped(), (id) => formatKeybind(effective(id) ?? "", language.t)),
       title,
+      description,
       keybind: (id: string) => formatKeybind(effective(id) ?? "", language.t),
+      keyParts: (id: string) => {
+        const raw = effective(id)
+        return raw ? formatKeybindParts(raw, language.t) : []
+      },
+      hasOverride: (id: string) => typeof overrides()[id] === "string",
     },
     capture: {
       active: () => store.active,
@@ -390,6 +402,10 @@ export function createKeybindSettingsController(
     },
     settings: {
       hasOverrides: () => Object.values(overrides()).some((value) => typeof value === "string"),
+      resetKeybind: (id: string) => {
+        stop()
+        input.settings.keybinds.reset(id)
+      },
       reset: () => {
         stop()
         input.settings.keybinds.resetAll()
@@ -417,10 +433,14 @@ export function SettingsKeybinds(props: { active?: boolean }) {
       groups={controller.catalog.groups}
       filtered={controller.catalog.filtered}
       title={controller.catalog.title}
+      description={controller.catalog.description}
       keybind={controller.catalog.keybind}
+      keyParts={controller.catalog.keyParts}
+      hasOverride={controller.catalog.hasOverride}
       active={controller.capture.active()}
       onCapture={controller.capture.toggle}
       hasOverrides={controller.settings.hasOverrides()}
+      onResetKeybind={controller.settings.resetKeybind}
       onReset={controller.settings.reset}
     />
   )
@@ -431,10 +451,14 @@ function SettingsKeybindsView(props: {
   groups: KeybindGroup[]
   filtered: (query: string) => Map<KeybindGroup, string[]>
   title: (id: string) => string
+  description: (id: string) => string | undefined
   keybind: (id: string) => string
+  keyParts: (id: string) => string[]
+  hasOverride: (id: string) => boolean
   active: string | null
   onCapture: (id: string) => void
   hasOverrides: boolean
+  onResetKeybind: (id: string) => void
   onReset: () => void
 }) {
   const language = useLanguage()
@@ -446,12 +470,23 @@ function SettingsKeybindsView(props: {
     <>
       <div class="settings-tab-header settings-tab-header--stacked">
         <div class="settings-tab-header-row">
-          <div class="flex flex-col gap-1">
-            <h2 class="settings-tab-title">{language.t("settings.shortcuts.title")}</h2>
-            <span class="text-11-regular text-v2-text-text-muted">{language.t("settings.shortcuts.description")}</span>
+          <div class="flex items-center gap-3">
+            <div class="settings-header-icon-box" aria-hidden="true">
+              <Icon name="keyboard" size="normal" />
+            </div>
+            <div class="flex flex-col gap-0.5">
+              <h2 class="settings-tab-title">{language.t("settings.shortcuts.title")}</h2>
+              <span class="text-11-regular text-v2-text-text-muted">{language.t("settings.shortcuts.description")}</span>
+            </div>
           </div>
-          <Button variant="ghost" onClick={props.onReset} disabled={!props.hasOverrides}>
-            {language.t("settings.shortcuts.reset.button")}
+          <Button
+            variant="ghost"
+            class="settings-shortcuts-reset-all-btn"
+            onClick={props.onReset}
+            disabled={!props.hasOverrides}
+          >
+            <Icon name="outline-undo" size="small" />
+            <span>{language.t("settings.shortcuts.reset.button")}</span>
           </Button>
         </div>
         <SettingsSearchField
@@ -471,26 +506,79 @@ function SettingsKeybindsView(props: {
                   <SettingsList>
                     <For each={filtered().get(group) ?? []}>
                       {(id) => {
-                        const binding = () => props.keybind(id)
+                        const parts = () => props.keyParts(id)
+                        const desc = () => props.description(id)
+                        const isCaptured = () => props.active === id
+                        const overridden = () => props.hasOverride(id)
 
                         return (
-                          <div class="flex items-center justify-between gap-4 py-3 border-b border-border-weak-base last:border-none">
-                            <span>{props.title(id)}</span>
-                            <Button
-                              type="button"
-                              size="small"
-                              variant={binding() ? "ghost" : "ghost-muted"}
-                              data-keybind-id={id}
-                              data-expanded={props.active === id ? "" : undefined}
-                              onClick={() => props.onCapture(id)}
-                            >
-                              <Show
-                                when={props.active === id}
-                                fallback={binding() || language.t("settings.shortcuts.unassigned")}
-                              >
-                                {language.t("settings.shortcuts.pressKeys")}
+                          <div class="settings-shortcut-row flex items-center justify-between gap-4">
+                            <div class="flex flex-col min-w-0 flex-1">
+                              <span class="settings-shortcut-title">{props.title(id)}</span>
+                              <Show when={desc()}>
+                                <span class="settings-shortcut-desc text-11-regular text-v2-text-text-muted truncate">
+                                  {desc()}
+                                </span>
                               </Show>
-                            </Button>
+                            </div>
+                            <div class="flex items-center gap-3 flex-shrink-0">
+                              <Show
+                                when={isCaptured()}
+                                fallback={
+                                  <Show
+                                    when={parts().length > 0}
+                                    fallback={
+                                      <button
+                                        type="button"
+                                        class="settings-keybind-unassigned"
+                                        data-keybind-id={id}
+                                        onClick={() => props.onCapture(id)}
+                                      >
+                                        {language.t("settings.shortcuts.unassigned")}
+                                      </button>
+                                    }
+                                  >
+                                    <button
+                                      type="button"
+                                      class="settings-keybind-chip-container"
+                                      data-keybind-id={id}
+                                      onClick={() => props.onCapture(id)}
+                                    >
+                                      <Keybind keys={parts()} variant="neutral" />
+                                    </button>
+                                  </Show>
+                                }
+                              >
+                                <button
+                                  type="button"
+                                  class="settings-keybind-capturing"
+                                  data-keybind-id={id}
+                                  data-expanded=""
+                                  onClick={() => props.onCapture(id)}
+                                >
+                                  {language.t("settings.shortcuts.pressKeys")}
+                                </button>
+                              </Show>
+                              <div class="flex items-center gap-1">
+                                <IconButton
+                                  size="small"
+                                  variant="ghost"
+                                  class="settings-shortcut-edit-btn"
+                                  aria-label="Edit shortcut"
+                                  icon={<Icon name="edit" size="small" />}
+                                  onClick={() => props.onCapture(id)}
+                                />
+                                <IconButton
+                                  size="small"
+                                  variant="ghost"
+                                  class="settings-shortcut-revert-btn"
+                                  aria-label="Reset shortcut"
+                                  disabled={!overridden()}
+                                  icon={<Icon name="outline-undo" size="small" />}
+                                  onClick={() => props.onResetKeybind(id)}
+                                />
+                              </div>
+                            </div>
                           </div>
                         )
                       }}
