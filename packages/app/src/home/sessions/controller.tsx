@@ -61,12 +61,13 @@ export function createHomeSessionsController(home: HomeController) {
   const sessionLoad = useQuery(() => {
     const ctx = home.server.focusedContext()
     const conn = home.server.focused()
+    const selectedDir = home.selection.value().directory
 
     return {
-      queryKey: ["home-sessions", conn] as const,
+      queryKey: ["home-sessions", conn, selectedDir] as const,
       enabled: !!ctx && ctx.sdk.connection.status() === "connected",
       queryFn: ctx
-        ? ({ signal }) => loadHomeSessionIndex((input, options) => ctx.sdk.api.session.list(input, options), signal)
+        ? ({ signal }) => loadHomeSessionIndex((input, options) => ctx.sdk.api.session.list(input, options), signal, selectedDir)
         : skipToken,
       retry: false,
       staleTime: 30_000,
