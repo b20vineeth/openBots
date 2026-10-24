@@ -198,7 +198,7 @@ const getBase = (appId: string): Configuration => {
     },
     protocols: {
       name: "OpenBots Editor",
-      schemes: ["opencode"],
+      schemes: ["openbots", "opencode"],
     },
     win: {
       icon: `resources/icons/icon.ico`,
@@ -272,7 +272,7 @@ export function getConfig() {
         ...base,
         appId,
         productName: "OpenBots Editor",
-        protocols: { name: "OpenBots Editor", schemes: ["opencode"] },
+        protocols: { name: "OpenBots Editor", schemes: ["openbots", "opencode"] },
         publish: {
           provider: "generic",
           url: "https://opencode.ai/update/api/latest/desktop/opencode/",

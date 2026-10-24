@@ -15,7 +15,7 @@ const { FileMatcher } = createRequire(import.meta.resolve("electron-builder"))("
 const channels = [
   { channel: "dev", appId: "ai.opencode.desktop.dev" },
   { channel: "beta", appId: "ai.opencode.desktop.beta" },
-  { channel: "prod", appId: "ai.opencode.desktop" },
+  { channel: "prod", appId: "com.openbots.editor" },
 ] as const
 
 function load(channel: string, target?: string): Configuration {

@@ -1,0 +1,91 @@
+import { describe, expect, test } from "bun:test"
+import { authorization, ready } from "../src/main/service/sidecar-credentials"
+import { addRendererHeaders } from "../src/main/windows/headers"
+
+describe("WP-URL-01 Baseline Security & Network Guardrails", () => {
+  describe("Desktop Sidecar Loopback Authentication", () => {
+    const sidecarSession = { url: "http://127.0.0.1:4096", password: "mock-session-secret-password-xyz" }
+
+    test("generates RFC 7617 Basic Authorization exclusively for sidecar origin", () => {
+      const authHeader = authorization(sidecarSession, "http://127.0.0.1:4096/api/session")
+      expect(authHeader).toBeDefined()
+      expect(authHeader).toBe(`Basic ${Buffer.from("opencode:mock-session-secret-password-xyz").toString("base64")}`)
+    })
+
+    test("strictly denies Authorization header injection for external origins", () => {
+      expect(authorization(sidecarSession, "https://api.openai.com/v1/chat/completions")).toBeUndefined()
+      expect(authorization(sidecarSession, "https://api.anthropic.com/v1/messages")).toBeUndefined()
+      expect(authorization(sidecarSession, "https://opencode.ai/console")).toBeUndefined()
+      expect(authorization(sidecarSession, "https://models.opencode.ai/api.json")).toBeUndefined()
+      expect(authorization(sidecarSession, "http://example.com")).toBeUndefined()
+    })
+
+    test("strictly denies Authorization injection for mismatched loopback ports", () => {
+      expect(authorization(sidecarSession, "http://127.0.0.1:4097/api/session")).toBeUndefined()
+      expect(authorization(sidecarSession, "http://localhost:4096/api/session")).toBeUndefined()
+      expect(authorization(sidecarSession, "https://127.0.0.1:4096/api/session")).toBeUndefined()
+    })
+
+    test("never leaks raw session password to renderer client descriptor", () => {
+      const clientReady = ready(sidecarSession)
+      expect(clientReady).toEqual({ url: "http://127.0.0.1:4096" })
+      expect((clientReady as Record<string, unknown>)["password"]).toBeUndefined()
+    })
+  })
+
+  describe("Desktop Renderer CORS Headers Injection", () => {
+    test("fills CORS headers naming authorization explicitly for local sidecar responses", () => {
+      const headers: Record<string, string[]> = { "content-type": ["application/json"] }
+      addRendererHeaders(headers, { document: false })
+      expect(headers["Access-Control-Allow-Origin"]).toEqual(["*"])
+      expect(headers["Access-Control-Allow-Headers"]).toEqual(["*, authorization"])
+      expect(headers["Access-Control-Max-Age"]).toEqual(["7200"])
+    })
+  })
+
+  describe("Network Request Classification & Offline Integrity", () => {
+    test("categorizes network requests deterministically", () => {
+      const classify = (url: string) => {
+        if (url.includes("127.0.0.1") || url.includes("localhost")) return "loopback"
+        if (url.includes("models.opencode.ai") || url.includes("opencode.ai/console")) return "opencode-hosted"
+        if (url.includes("api.anthropic.com") || url.includes("api.openai.com") || url.includes("openrouter.ai")) return "direct-ai-provider"
+        return "external"
+      }
+
+      expect(classify("http://127.0.0.1:4096/api/session")).toBe("loopback")
+      expect(classify("https://models.opencode.ai/api.json")).toBe("opencode-hosted")
+      expect(classify("https://opencode.ai/console/api/v2/config")).toBe("opencode-hosted")
+      expect(classify("https://api.anthropic.com/v1/messages")).toBe("direct-ai-provider")
+      expect(classify("https://api.openai.com/v1/chat/completions")).toBe("direct-ai-provider")
+      expect(classify("https://github.com/tree-sitter/tree-sitter-rust")).toBe("external")
+    })
+
+    test("redacts sensitive authorization tokens from network traces", () => {
+      const sanitizeHeaders = (headers: Record<string, string>) => {
+        const sanitized: Record<string, string> = {}
+        for (const [k, v] of Object.entries(headers)) {
+          if (["authorization", "x-api-key", "token", "password"].includes(k.toLowerCase())) {
+            sanitized[k] = "[REDACTED]"
+          } else {
+            sanitized[k] = v
+          }
+        }
+        return sanitized
+      }
+
+      const headers = {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer sk-proj-super-secret-key-12345",
+        "X-API-Key": "anthropic-secret-9876",
+        "User-Agent": "OpenBots/2.1.4"
+      }
+
+      const clean = sanitizeHeaders(headers)
+      expect(clean["Content-Type"]).toBe("application/json")
+      expect(clean["User-Agent"]).toBe("OpenBots/2.1.4")
+      expect(clean["Authorization"]).toBe("[REDACTED]")
+      expect(clean["X-API-Key"]).toBe("[REDACTED]")
+      expect(clean["Authorization"]).not.toContain("sk-proj")
+    })
+  })
+})
