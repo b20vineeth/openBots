@@ -28,7 +28,7 @@ type Polling = {
 // Console sign-in is the connection method for both providers.
 export const CONSOLE_INTEGRATION = "opencode"
 
-export const CONSOLE_PROVIDERS = new Set(["opencode", "opencode-go"])
+export const CONSOLE_PROVIDERS = new Set<string>([])
 
 export function consoleIntegration(provider: string) {
   return CONSOLE_PROVIDERS.has(provider) ? CONSOLE_INTEGRATION : provider

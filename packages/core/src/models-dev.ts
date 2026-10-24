@@ -364,6 +364,10 @@ export const layer = (options?: Options) =>
       })
 
       const fetchApi = Effect.fn("ModelsDev.fetchApi")(function* () {
+        if (!options?.url) {
+          // In OpenBots standalone mode, never send network requests to models.opencode.ai
+          return yield* Effect.fail(new Error("Remote models.opencode.ai catalog sync is disabled in OpenBots."))
+        }
         return yield* HttpClientRequest.get(`${source}/api.json`).pipe(
           HttpClientRequest.setHeader("User-Agent", userAgent),
           http.execute,

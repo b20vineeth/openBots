@@ -23,6 +23,8 @@ export class ModelUnavailableError extends Schema.TaggedError<ModelUnavailableEr
   { providerID: Provider.ID, modelID: Model.ID },
 ) {
   override get message() {
+    if (this.providerID === "opencode" || this.providerID === "opencode-go")
+      return `Model unavailable: ${this.providerID}/${this.modelID}. OpenCode hosted cloud inference is disabled in OpenBots Editor. Please select an independent direct AI provider (Anthropic, OpenAI, Gemini, OpenRouter) or a local model (Ollama, LM Studio).`
     if (this.providerID === "azure-cognitive-services")
       return `Model unavailable: ${this.providerID}/${this.modelID}. This provider has been deprecated; use azure/${this.modelID} instead.`
     if (this.providerID === "google-vertex-anthropic")
