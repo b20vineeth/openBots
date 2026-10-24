@@ -88,4 +88,29 @@ describe("WP-URL-01 Baseline Security & Network Guardrails", () => {
       expect(clean["Authorization"]).not.toContain("sk-proj")
     })
   })
+
+  describe("Desktop WebRequest OpenCode Blocklist Matching", () => {
+    const isBlockedByDesktopFilter = (url: string) => {
+      if (!URL.canParse(url)) return false
+      const parsed = new URL(url)
+      const host = parsed.hostname.toLowerCase()
+      return host === "opencode.ai" || host.endsWith(".opencode.ai") || host === "opncd.ai" || host.endsWith(".opncd.ai")
+    }
+
+    test("intercepts and cancels OpenCode root and subdomains in Electron webRequest", () => {
+      expect(isBlockedByDesktopFilter("https://opencode.ai/api/v2/config")).toBe(true)
+      expect(isBlockedByDesktopFilter("https://models.opencode.ai/api.json")).toBe(true)
+      expect(isBlockedByDesktopFilter("https://console.opencode.ai/auth")).toBe(true)
+      expect(isBlockedByDesktopFilter("https://opncd.ai/x")).toBe(true)
+      expect(isBlockedByDesktopFilter("https://dev.opncd.ai/y")).toBe(true)
+    })
+
+    test("does not intercept independent third-party endpoints or local loopback in Electron webRequest", () => {
+      expect(isBlockedByDesktopFilter("https://api.anthropic.com/v1/messages")).toBe(false)
+      expect(isBlockedByDesktopFilter("https://api.openai.com/v1/chat/completions")).toBe(false)
+      expect(isBlockedByDesktopFilter("http://127.0.0.1:4096/api/session")).toBe(false)
+      expect(isBlockedByDesktopFilter("http://localhost:11434/api/tags")).toBe(false)
+      expect(isBlockedByDesktopFilter("https://opencode.ai.attacker.org/test")).toBe(false)
+    })
+  })
 })

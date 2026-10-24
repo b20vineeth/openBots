@@ -5,6 +5,23 @@ import { isRendererUrl } from "./scheme"
 
 const rendererPermissions = new Set(["clipboard-sanitized-write", "notifications"])
 
+const BLOCKED_OPENCODE_PATTERNS = [
+  "*://*.opencode.ai/*",
+  "*://opencode.ai/*",
+  "*://*.opncd.ai/*",
+  "*://opncd.ai/*",
+]
+
+export function wireNetworkEnforcement(win: BrowserWindow) {
+  // Fail-closed enforcement: cancel any request targeting OpenCode-owned hosts before headers or payloads transmit.
+  win.webContents.session.webRequest.onBeforeRequest(
+    { urls: BLOCKED_OPENCODE_PATTERNS },
+    (details, callback) => {
+      callback({ cancel: true })
+    },
+  )
+}
+
 export function allowRendererPermissions(win: BrowserWindow) {
   const webContentsId = win.webContents.id
   win.webContents.session.setPermissionRequestHandler((webContents, permission, callback, details) => {

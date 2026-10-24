@@ -9,7 +9,7 @@ import { getStore } from "../storage/store"
 import { storedBackgroundColor, titlebarOverlay } from "./defaults"
 import { registerRendererProtocol } from "./protocol"
 import { loadWindow } from "./scheme"
-import { allowRendererPermissions, wireNavigationPolicy, wireRendererHeaders } from "./security"
+import { allowRendererPermissions, wireNavigationPolicy, wireNetworkEnforcement, wireRendererHeaders } from "./security"
 import { manageWindowState, readWindowState, resolveWindowState, windowStateFile, type WindowState } from "./window-state"
 
 export type EarlyWindow = {
@@ -87,6 +87,7 @@ export function createEarlyWindow() {
   // page needs before its first request is wired here; the IPC port arrives once the layers are up.
   registerRendererProtocol(path.join(root, "../renderer"))
   allowRendererPermissions(win)
+  wireNetworkEnforcement(win)
   wireNavigationPolicy(win, (url) => record.openExternal(url))
   wireRendererHeaders(win)
   loadWindow(win, "index.html")

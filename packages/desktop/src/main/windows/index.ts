@@ -28,7 +28,12 @@ import { createWindowRegistry } from "./registry"
 import { makeWindowRecovery } from "./recovery"
 import { takeEarlyWindow, type EarlyWindow } from "./early"
 import { manageWindowState, readWindowState, resolveWindowState, windowStateFile } from "./window-state"
-import { allowRendererPermissions, wireNavigationPolicy, wireRendererHeaders } from "./security"
+import {
+  allowRendererPermissions,
+  wireNavigationPolicy,
+  wireNetworkEnforcement,
+  wireRendererHeaders,
+} from "./security"
 
 const themeReady = new WeakMap<BrowserWindow, () => void>()
 
@@ -162,6 +167,7 @@ export const makeMainWindows = Effect.fn("Window.make")(function* () {
 
     if (!early) {
       allowRendererPermissions(win)
+      wireNetworkEnforcement(win)
       wireNavigationPolicy(win, (url) => runFork(openExternalURL(url)))
       wireRendererHeaders(win)
       manageWindowState(win, stateFile, state, displays)
