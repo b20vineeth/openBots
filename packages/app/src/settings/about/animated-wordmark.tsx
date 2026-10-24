@@ -1,9 +1,9 @@
 import { createEffect, For, on, onCleanup } from "solid-js"
 import { createStore } from "solid-js/store"
 
-const target = ["o", "p", "e", "n", "c", "o", "d", "e"] as const
+const target = ["o", "p", "e", "n", "b", "o", "t", "s"] as const
 
-const choices = ["o", "p", "e", "n", "c", "d"] as const
+const choices = ["o", "p", "e", "n", "b", "t", "s"] as const
 
 export function AnimatedWordmark(props: { active: boolean }) {
   const [state, setState] = createStore({ letters: [...target] })
@@ -72,6 +72,18 @@ export function AnimatedWordmark(props: { active: boolean }) {
         <symbol id="settings-about-letter-d" viewBox="0 0 24 42">
           <path class="settings-about-letter-shadow" d="M18 30H6V18H18V30Z" />
           <path d="M18 12H6V30H18V12ZM24 36H0V6H18V0H24V36Z" />
+        </symbol>
+        <symbol id="settings-about-letter-b" viewBox="0 0 24 42">
+          <path class="settings-about-letter-shadow" d="M18 30H6V18H18V30Z" />
+          <path d="M18 12H6V30H18V12ZM24 36H0V0H6V12H24V36Z" />
+        </symbol>
+        <symbol id="settings-about-letter-t" viewBox="0 0 24 42">
+          <path class="settings-about-letter-shadow" d="M18 30H6V18H18V30Z" />
+          <path d="M18 6V12H24V18H18V30H12V18H6V12H12V6H18ZM18 36H6V30H18V36Z" />
+        </symbol>
+        <symbol id="settings-about-letter-s" viewBox="0 0 24 42">
+          <path class="settings-about-letter-shadow" d="M24 30H6V18H24V30Z" />
+          <path d="M24 6H0V24H18V30H0V36H24V18H6V12H24V6Z" />
         </symbol>
       </defs>
       <For each={state.letters}>

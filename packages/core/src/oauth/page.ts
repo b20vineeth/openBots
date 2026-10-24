@@ -25,7 +25,7 @@ export function success(options?: CallbackPageOptions) {
     body: renderCard({
       status: "success",
       headline: "Authorization successful",
-      message: provider ? `OpenCode is now connected to ${escapeHtml(provider)}.` : "OpenCode is now authorized.",
+      message: provider ? `OpenBots is now connected to ${escapeHtml(provider)}.` : "OpenBots is now authorized.",
       footnote: "You can close this window.",
     }),
     script: options?.autoClose === false ? undefined : AUTO_CLOSE_SCRIPT,
@@ -40,10 +40,10 @@ export function error(detail: string, options?: CallbackPageOptions) {
       status: "error",
       headline: "Authorization failed",
       message: provider
-        ? `OpenCode couldn't finish connecting to ${escapeHtml(provider)}.`
-        : "OpenCode couldn't complete authorization.",
+        ? `OpenBots couldn't finish connecting to ${escapeHtml(provider)}.`
+        : "OpenBots couldn't complete authorization.",
       detail,
-      footnote: "Close this window and try again from OpenCode.",
+      footnote: "Close this window and try again from OpenBots.",
     }),
   })
 }
@@ -100,7 +100,8 @@ function renderDocument(input: { title: string; body: string; script?: string })
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="robots" content="noindex" />
-    <title>${escapeHtml(input.title)} · OpenCode</title>
+    <title>${escapeHtml(input.title)} · OpenBots</title>
+    <link rel="icon" type="image/png" href="${FAVICON_DATA_URI}" />
     <style>${STYLES}</style>
   </head>
   <body>
@@ -109,6 +110,9 @@ function renderDocument(input: { title: string; body: string; script?: string })
 </html>`
 }
 
+const FAVICON_DATA_URI =
+  "data:image/png;base64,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"
+
 const AUTO_CLOSE_SCRIPT = `setTimeout(function(){try{window.close()}catch(e){}},2500)`
 
 function bootstrapScript(options: BootstrapOptions) {
@@ -116,8 +120,8 @@ function bootstrapScript(options: BootstrapOptions) {
 var TOKEN_URL=new URL(${scriptString(options.tokenPath)},window.location.origin).href;
 (function(){
   var card=document.getElementById("oc-card"),headline=document.getElementById("oc-headline"),message=document.getElementById("oc-message"),detail=document.getElementById("oc-detail"),footnote=document.getElementById("oc-footnote");
-  function fail(text){card.dataset.status="error";headline.textContent="Authorization failed";message.textContent=PROVIDER?("OpenCode couldn't finish connecting to "+PROVIDER+"."):"OpenCode couldn't complete authorization.";if(text){detail.textContent=text;detail.hidden=false}footnote.textContent="Close this window and try again from OpenCode."}
-  function ok(){card.dataset.status="success";headline.textContent="Authorization successful";message.textContent=PROVIDER?("OpenCode is now connected to "+PROVIDER+"."):"OpenCode is now authorized.";detail.hidden=true;footnote.textContent="You can close this window.";setTimeout(function(){try{window.close()}catch(e){}},2500)}
+  function fail(text){card.dataset.status="error";headline.textContent="Authorization failed";message.textContent=PROVIDER?("OpenBots couldn't finish connecting to "+PROVIDER+"."):"OpenBots couldn't complete authorization.";if(text){detail.textContent=text;detail.hidden=false}footnote.textContent="Close this window and try again from OpenBots."}
+  function ok(){card.dataset.status="success";headline.textContent="Authorization successful";message.textContent=PROVIDER?("OpenBots is now connected to "+PROVIDER+"."):"OpenBots is now authorized.";detail.hidden=true;footnote.textContent="You can close this window.";setTimeout(function(){try{window.close()}catch(e){}},2500)}
   try{
     var hash=new URLSearchParams((window.location.hash||"").slice(1));
     var search=new URLSearchParams(window.location.search||"");
@@ -249,8 +253,8 @@ const STYLES = `
   @media (prefers-reduced-motion: reduce) { .spinner { animation: none; } }
 `
 
-// OpenCode wordmark — same path geometry as packages/ui/src/components/logo.tsx (Logo).
-const WORDMARK = `<svg class="wordmark" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 234 42" fill="none" aria-label="OpenCode" role="img">
+// OpenBots wordmark — matching geometry in packages/ui/src/components/logo.tsx (Logo).
+const WORDMARK = `<svg class="wordmark" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 234 42" fill="none" aria-label="OpenBots" role="img">
         <path d="M18 30H6V18H18V30Z" fill="var(--oc-icon-weak)" />
         <path d="M18 12H6V30H18V12ZM24 36H0V6H24V36Z" fill="var(--oc-icon-base)" />
         <path d="M48 30H36V18H48V30Z" fill="var(--oc-icon-weak)" />
@@ -259,14 +263,14 @@ const WORDMARK = `<svg class="wordmark" xmlns="http://www.w3.org/2000/svg" viewB
         <path d="M84 24H66V30H84V36H60V6H84V24ZM66 18H78V12H66V18Z" fill="var(--oc-icon-base)" />
         <path d="M108 36H96V18H108V36Z" fill="var(--oc-icon-weak)" />
         <path d="M108 12H96V36H90V6H108V12ZM114 36H108V12H114V36Z" fill="var(--oc-icon-base)" />
-        <path d="M144 30H126V18H144V30Z" fill="var(--oc-icon-weak)" />
-        <path d="M144 12H126V30H144V36H120V6H144V12Z" fill="var(--oc-icon-strong)" />
+        <path d="M138 30H126V18H138V30Z" fill="var(--oc-icon-weak)" />
+        <path d="M138 12H126V30H138V12ZM144 36H120V0H126V12H144V36Z" fill="var(--oc-icon-strong)" />
         <path d="M168 30H156V18H168V30Z" fill="var(--oc-icon-weak)" />
         <path d="M168 12H156V30H168V12ZM174 36H150V6H174V36Z" fill="var(--oc-icon-strong)" />
         <path d="M198 30H186V18H198V30Z" fill="var(--oc-icon-weak)" />
-        <path d="M198 12H186V30H198V12ZM204 36H180V6H198V0H204V36Z" fill="var(--oc-icon-strong)" />
-        <path d="M234 24V30H216V24H234Z" fill="var(--oc-icon-weak)" />
-        <path d="M216 12V18H228V12H216ZM234 24H216V30H234V36H210V6H234V24Z" fill="var(--oc-icon-strong)" />
+        <path d="M198 6V12H204V18H198V30H192V18H186V12H192V6H198ZM198 36H186V30H198V36Z" fill="var(--oc-icon-strong)" />
+        <path d="M234 30H216V18H234V30Z" fill="var(--oc-icon-weak)" />
+        <path d="M234 6H210V24H228V30H210V36H234V18H216V12H234V6Z" fill="var(--oc-icon-strong)" />
       </svg>`
 
 const ICON_CHECK = `<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9" /><path d="m8.5 12.5 2.4 2.4 4.6-5.4" /></svg>`

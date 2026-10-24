@@ -12,4 +12,14 @@ describe("OauthCallbackPage", () => {
     expect(html).toContain(`xAI\\u003c/script>\\u003cscript>alert(\\\"provider\\\")\\u003c/script>`)
     expect(html).toContain(`/token\\u003c/script>\\u003cscript>alert(\\\"path\\\")\\u003c/script>`)
   })
+
+  test("renders OpenBots branding, favicon, and wordmark on success page", () => {
+    const html = OauthCallbackPage.success({ provider: "ChatGPT" })
+
+    expect(html).toContain("<title>Authorization successful · OpenBots</title>")
+    expect(html).toContain('<link rel="icon" type="image/png" href="data:image/png;base64,')
+    expect(html).toContain('aria-label="OpenBots"')
+    expect(html).toContain("OpenBots is now connected to ChatGPT.")
+    expect(html).not.toContain("OpenCode")
+  })
 })
