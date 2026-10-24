@@ -1,4 +1,5 @@
-import { Show, createEffect, createMemo, type Component } from "solid-js"
+import { For, Show, createEffect, createMemo, type Component } from "solid-js"
+import { createVirtualizer } from "@tanstack/solid-virtual"
 import { Key } from "@solid-primitives/keyed"
 import { createStore } from "solid-js/store"
 import { Button } from "@opencode/ui/button"
@@ -17,6 +18,71 @@ import { SettingsSearchField } from "../search-field"
 import { SettingsProjectRow } from "./project-row"
 import "@/settings/search.css"
 import "@/settings/settings.css"
+
+function VirtualizedSettingsProjectList(props: {
+  projects: LocalProject[]
+  server: ServerConnection.Any
+  onOpen: (project: LocalProject) => void
+}) {
+  let listRef!: HTMLDivElement
+  const shouldVirtualize = createMemo(() => props.projects.length > 15)
+  const virtualizer = createVirtualizer<HTMLElement, HTMLDivElement>({
+    get count() {
+      return props.projects.length
+    },
+    getScrollElement: () => listRef?.closest(".settings-tab-body") ?? listRef?.parentElement ?? null,
+    estimateSize: () => 48,
+    overscan: 6,
+  })
+
+  return (
+    <div role="list" class="settings-project-list" ref={listRef}>
+      <Show
+        when={shouldVirtualize()}
+        fallback={
+          <Key each={props.projects} by="worktree">
+            {(project) => (
+              <SettingsProjectRow project={project()} server={props.server} onOpen={props.onOpen} />
+            )}
+          </Key>
+        }
+      >
+        <div
+          style={{
+            height: `${virtualizer.getTotalSize()}px`,
+            width: "100%",
+            position: "relative",
+          }}
+        >
+          <For each={virtualizer.getVirtualItems()}>
+            {(virtualRow) => {
+              const project = () => props.projects[virtualRow.index]
+              if (!project()) return null
+              return (
+                <div
+                  style={{
+                    position: "absolute",
+                    top: 0,
+                    left: 0,
+                    width: "100%",
+                    height: `${virtualRow.size}px`,
+                    transform: `translateY(${virtualRow.start}px)`,
+                  }}
+                >
+                  <SettingsProjectRow
+                    project={project()}
+                    server={props.server}
+                    onOpen={props.onOpen}
+                  />
+                </div>
+              )
+            }}
+          </For>
+        </div>
+      </Show>
+    </div>
+  )
+}
 
 export const SettingsProjects: Component<{
   server: ServerConnection.Any
@@ -126,13 +192,7 @@ export const SettingsProjects: Component<{
             </Show>
           }
         >
-          <div role="list" class="settings-project-list">
-            <Key each={filtered()} by="worktree">
-              {(project) => (
-                <SettingsProjectRow project={project()} server={props.server} onOpen={props.onOpenProject} />
-              )}
-            </Key>
-          </div>
+          <VirtualizedSettingsProjectList projects={filtered()} server={props.server} onOpen={props.onOpenProject} />
         </Show>
       </div>
     </>
