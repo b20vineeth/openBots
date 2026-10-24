@@ -503,6 +503,13 @@ export const dict = {
 
   "home.title": "Home",
   "home.projects": "Projects",
+  "home.projects.search.placeholder": "Filter projects...",
+  "home.projects.search.empty": "No projects match your filter",
+  "home.projects.recent": "Recent",
+  "home.projects.reorder.disabled": "Clear filter to reorder projects",
+  "home.project.moveUp": "Move up",
+  "home.project.moveDown": "Move down",
+  "home.project.moveToTop": "Move to top",
   "home.projects.all": "All projects",
   "home.project.add": "Add project",
   "home.project.missing.title": "Project folder not found",

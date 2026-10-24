@@ -1,4 +1,5 @@
-import { createMemo, For, type JSX, onCleanup, Show, splitProps } from "solid-js"
+import { createMemo, createSignal, For, type JSX, onCleanup, Show, splitProps } from "solid-js"
+import { createVirtualizer } from "@tanstack/solid-virtual"
 import { createStore } from "solid-js/store"
 import { Popover } from "@kobalte/core/popover"
 import { DragDropProvider, PointerSensor } from "@dnd-kit/solid"
@@ -27,6 +28,7 @@ import { ServerRowMenuView, serverMenuLabels } from "@/servers/registry/row-menu
 import { ServerHealthIndicator } from "@/servers/registry/row"
 import { type ServerHealth } from "@/runtime/server/health"
 import { fileManagerApp } from "@/home/projects/file-manager"
+import { SettingsSearchField } from "@/settings/search-field"
 import "./view.css"
 
 const HOME_PROJECT_NAV_LABEL = "min-w-0 flex-1 overflow-hidden text-ellipsis whitespace-nowrap"
@@ -502,47 +504,162 @@ type HomeProjectListProps = HomeProjectsViewProps &
 
 function HomeProjectList(props: HomeProjectListProps) {
   let listRef!: HTMLDivElement
+  const [filter, setFilter] = createSignal("")
+  const [dragActive, setDragActive] = createSignal(false)
+
+  const isFiltering = () => filter().trim().length > 0
+
+  const filteredItems = createMemo(() => {
+    const q = filter().trim().toLowerCase()
+    if (!q) return props.items
+    return props.items.filter(
+      (item) => displayName(item).toLowerCase().includes(q) || item.worktree.toLowerCase().includes(q),
+    )
+  })
+
+  // Show search input if list exceeds 8 projects or if already filtering
+  const searchable = createMemo(() => props.items.length > 8 || isFiltering())
+
+  // Separate recent projects (top 5 active) when project count > 20 and not filtering
+  const showRecent = createMemo(() => !isFiltering() && props.items.length > 20)
+  const recentItems = createMemo(() => {
+    if (!showRecent()) return []
+    return [...props.items]
+      .sort((a, b) => (b.time?.active ?? 0) - (a.time?.active ?? 0))
+      .slice(0, 5)
+  })
+
+  // Should virtualization be active (when count > 15)
+  const shouldVirtualize = createMemo(() => filteredItems().length > 15)
+
+  const virtualizer = createVirtualizer<HTMLDivElement, HTMLDivElement>({
+    get count() {
+      return filteredItems().length
+    },
+    getScrollElement: () => listRef?.closest('[data-slot="home-projects-scroll"]') ?? null,
+    estimateSize: () => 28,
+    overscan: dragActive() ? 24 : 8,
+  })
 
   return (
-    <DragDropProvider
-      sensors={(defaults) => [
-        ...defaults.filter((sensor) => sensor !== PointerSensor),
-        PointerSensor.configure({
-          activationConstraints: (event) =>
-            event.pointerType === "touch"
-              ? [new PointerActivationConstraints.Delay({ value: 250, tolerance: 5 })]
-              : [new PointerActivationConstraints.Distance({ value: 4 })],
-          preventActivation: (event) => event.target instanceof Element && !!event.target.closest("[data-action]"),
-        }),
-      ]}
-      modifiers={[RestrictToVerticalAxis, RestrictToElement.configure({ element: () => listRef })]}
-      plugins={(defaults) => [
-        ...defaults.filter((plugin) => plugin !== AutoScroller && plugin !== Feedback),
-        AutoScroller.configure({ acceleration: 8, threshold: { x: 0, y: 0.05 } }),
-        Feedback.configure({ dropAnimation: null }),
-      ]}
-      onDragEnd={(event) => {
-        const source = event.operation.source
+    <div class="flex min-w-0 flex-col gap-1">
+      <Show when={searchable()}>
+        <div class="mb-1">
+          <SettingsSearchField
+            value={filter()}
+            placeholder={props.language.t("home.projects.search.placeholder")}
+            active={true}
+            onInput={(val) => setFilter(val)}
+          />
+        </div>
+      </Show>
 
-        if (event.canceled || !isSortable(source)) return
+      <Show when={showRecent() && recentItems().length > 0}>
+        <div class="flex h-5 min-w-0 items-center px-1.5 text-xs font-semibold text-v2-text-text-muted opacity-80">
+          {props.language.t("home.projects.recent")}
+        </div>
+        <div class="flex min-w-0 flex-col gap-1 mb-2">
+          <For each={recentItems()}>
+            {(project) => {
+              const originalIndex = () => props.items.findIndex((item) => item.worktree === project.worktree)
+              return (
+                <HomeProjectSlot
+                  {...props}
+                  worktree={project.worktree}
+                  index={originalIndex()}
+                />
+              )
+            }}
+          </For>
+        </div>
+        <div class="flex h-5 min-w-0 items-center px-1.5 text-xs font-semibold text-v2-text-text-muted opacity-80">
+          {props.language.t("home.projects.all")}
+        </div>
+      </Show>
 
-        if (source.initialIndex !== source.index) props.onMoveProject(props.server, source.id.toString(), source.index)
+      <Show when={filteredItems().length === 0 && isFiltering()}>
+        <div class="py-4 text-center text-xs text-v2-text-text-muted">
+          {props.language.t("home.projects.search.empty")}
+        </div>
+      </Show>
 
-        if (props.selection.server !== ServerConnection.key(props.server))
-          props.onSelectProject(props.server, source.id.toString())
-      }}
-    >
-      <div class="flex min-w-0 flex-col gap-1" ref={listRef}>
-        {/* Keyed on worktree strings: the enriched project objects are
-            recreated on every store or sync update, so iterating them directly
-            remounts all rows — killing any in-flight drag activation (the
-            row's sortable unregisters on unmount) and discarding animations.
-            String keys keep row elements alive and move them on reorder. */}
-        <For each={props.items.map((project) => project.worktree)}>
-          {(worktree, index) => <HomeProjectSlot {...props} worktree={worktree} index={index()} />}
-        </For>
-      </div>
-    </DragDropProvider>
+      <DragDropProvider
+        sensors={(defaults) => [
+          ...defaults.filter((sensor) => sensor !== PointerSensor),
+          PointerSensor.configure({
+            activationConstraints: (event) =>
+              event.pointerType === "touch"
+                ? [new PointerActivationConstraints.Delay({ value: 250, tolerance: 5 })]
+                : [new PointerActivationConstraints.Distance({ value: 4 })],
+            preventActivation: (event) =>
+              isFiltering() || (event.target instanceof Element && !!event.target.closest("[data-action]")),
+          }),
+        ]}
+        modifiers={[RestrictToVerticalAxis, RestrictToElement.configure({ element: () => listRef })]}
+        plugins={(defaults) => [
+          ...defaults.filter((plugin) => plugin !== AutoScroller && plugin !== Feedback),
+          AutoScroller.configure({ acceleration: 8, threshold: { x: 0, y: 0.05 } }),
+          Feedback.configure({ dropAnimation: null }),
+        ]}
+        onDragStart={() => setDragActive(true)}
+        onDragEnd={(event) => {
+          setDragActive(false)
+          const source = event.operation.source
+          if (event.canceled || !isSortable(source)) return
+          if (source.initialIndex !== source.index) props.onMoveProject(props.server, source.id.toString(), source.index)
+          if (props.selection.server !== ServerConnection.key(props.server))
+            props.onSelectProject(props.server, source.id.toString())
+        }}
+      >
+        <div class="flex min-w-0 flex-col gap-1" ref={listRef}>
+          <Show
+            when={shouldVirtualize()}
+            fallback={
+              <For each={filteredItems().map((project) => project.worktree)}>
+                {(worktree) => {
+                  const itemIndex = () => props.items.findIndex((item) => item.worktree === worktree)
+                  return <HomeProjectSlot {...props} worktree={worktree} index={itemIndex()} />
+                }}
+              </For>
+            }
+          >
+            <div
+              style={{
+                height: `${virtualizer.getTotalSize()}px`,
+                width: "100%",
+                position: "relative",
+              }}
+            >
+              <For each={virtualizer.getVirtualItems()}>
+                {(virtualRow) => {
+                  const project = () => filteredItems()[virtualRow.index]
+                  if (!project()) return null
+                  const itemIndex = () => props.items.findIndex((item) => item.worktree === project().worktree)
+                  return (
+                    <div
+                      style={{
+                        position: "absolute",
+                        top: 0,
+                        left: 0,
+                        width: "100%",
+                        height: `${virtualRow.size}px`,
+                        transform: `translateY(${virtualRow.start}px)`,
+                      }}
+                    >
+                      <HomeProjectSlot
+                        {...props}
+                        worktree={project().worktree}
+                        index={itemIndex()}
+                      />
+                    </div>
+                  )
+                }}
+              </For>
+            </div>
+          </Show>
+        </div>
+      </DragDropProvider>
+    </div>
   )
 }
 
