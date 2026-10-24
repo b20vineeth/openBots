@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test"
 import { mkdtempSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import path from "node:path"
-import { readWindowState, resolveWindowState } from "./window-state"
+import { readWindowState, resolveWindowState, restoreWindowState } from "./window-state"
 
 const defaults = { width: 1280, height: 800 }
 
@@ -55,4 +55,32 @@ describe("window state", () => {
     expect(readWindowState(file)).toBeUndefined()
     expect(readWindowState(path.join(dir, "missing.json"))).toBeUndefined()
   })
-})
+  test("restoreWindowState applies maximized and fullscreen flags to window", () => {
+    let maximized = false
+    let fullScreen = false
+    const mockWin = {
+      isDestroyed: () => false,
+      maximize: () => { maximized = true },
+      setFullScreen: (v: boolean) => { fullScreen = v },
+    } as any
+
+    restoreWindowState(mockWin, { width: 1280, height: 800, isMaximized: true })
+    expect(maximized).toBe(true)
+    expect(fullScreen).toBe(false)
+
+    restoreWindowState(mockWin, { width: 1280, height: 800, isFullScreen: true })
+    expect(fullScreen).toBe(true)
+  })
+
+  test("restoreWindowState safely ignores destroyed window", () => {
+    let maximized = false
+    const mockWin = {
+      isDestroyed: () => true,
+      maximize: () => { maximized = true },
+      setFullScreen: () => {},
+    } as any
+
+    restoreWindowState(mockWin, { width: 1280, height: 800, isMaximized: true })
+    expect(maximized).toBe(false)
+  })
+});

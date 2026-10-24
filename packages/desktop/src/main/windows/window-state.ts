@@ -63,14 +63,16 @@ export function readWindowState(file: string): unknown {
   }
 }
 
+export function restoreWindowState(win: BrowserWindow, state: WindowState) {
+  if (win.isDestroyed()) return
+  if (state.isMaximized) win.maximize()
+  if (state.isFullScreen) win.setFullScreen(true)
+}
+
 // Tracks the window until it closes and writes the final state then. Bounds are recorded while
 // the window is in its normal state so a maximized window restores to its previous size.
 export function manageWindowState(win: BrowserWindow, file: string, initial: WindowState, displays: Displays) {
   const state = { ...initial }
-
-  if (state.isMaximized) win.maximize()
-
-  if (state.isFullScreen) win.setFullScreen(true)
   let timer: ReturnType<typeof setTimeout> | undefined
 
   const update = () => {

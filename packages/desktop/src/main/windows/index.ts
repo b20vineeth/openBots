@@ -28,7 +28,7 @@ import { createWindowRegistry } from "./registry"
 import { makeWindowRecovery } from "./recovery"
 import { takeEarlyWindow, type EarlyWindow } from "./early"
 import { closeSplashWindow } from "./splash"
-import { manageWindowState, readWindowState, resolveWindowState, windowStateFile } from "./window-state"
+import { manageWindowState, readWindowState, resolveWindowState, restoreWindowState, windowStateFile } from "./window-state"
 import {
   allowRendererPermissions,
   wireNavigationPolicy,
@@ -198,6 +198,7 @@ export const makeMainWindows = Effect.fn("Window.make")(function* () {
     const reveal = () => {
       if (!contentReady || !appliedTheme || revealed || win.isDestroyed()) return
       revealed = true
+      restoreWindowState(win, state)
       win.show()
       closeSplashWindow()
       focusForTests()
