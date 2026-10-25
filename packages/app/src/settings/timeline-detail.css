@@ -32,9 +32,9 @@
     position: absolute;
     inset-inline: 0;
     top: 12px;
-    height: 4px;
-    border-radius: 2px;
-    background: var(--timeline-detail-track-background);
+    height: 6px;
+    border-radius: 9999px;
+    background: var(--v2-background-bg-layer-03);
     pointer-events: none;
 
     &::before {
@@ -44,7 +44,7 @@
       width: var(--timeline-detail-progress);
       height: 100%;
       border-radius: inherit;
-      background: var(--v2-background-bg-accent);
+      background: linear-gradient(90deg, var(--v2-background-bg-accent), var(--v2-agent-writer-solid, var(--v2-purple-600, #8B5CF6)));
     }
 
     span {
@@ -52,14 +52,15 @@
       top: 50%;
       transform: translate(-50%, -50%);
       box-sizing: content-box;
-      width: 6px;
-      height: 6px;
+      width: 8px;
+      height: 8px;
       border: 2px solid var(--v2-background-bg-layer-01);
       border-radius: 50%;
       background: var(--timeline-detail-marker-background);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
 
       &[data-selected] {
-        background: var(--v2-background-bg-accent);
+        background: var(--v2-text-text-accent);
       }
 
       &:dir(rtl) {
