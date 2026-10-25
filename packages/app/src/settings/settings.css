@@ -23,7 +23,7 @@
   --settings-text-muted: #8c909f;
   --settings-accent-primary: #adc6ff;
   --settings-accent-blue: #3b82f6;
-  --settings-accent-purple: #8b5cf6;
+  --settings-accent-purple: #c084fc;
   --settings-accent-emerald: #4edea3;
   --settings-state-error: #ffb4ab;
   --settings-state-error-bg: rgba(147, 0, 10, 0.4);
@@ -63,7 +63,7 @@
   --settings-text-muted: #737686;
   --settings-accent-primary: #004ac6;
   --settings-accent-blue: #2563eb;
-  --settings-accent-purple: #712ae2;
+  --settings-accent-purple: #7c3aed;
   --settings-accent-emerald: #006329;
   --settings-state-error: #ba1a1a;
   --settings-state-error-bg: #ffdad6;
@@ -1154,6 +1154,13 @@
 
 [data-component="tabs-v2"][data-variant="settings"][data-orientation="vertical"] > [data-slot="tabs-v2-list"] {
   background-color: var(--settings-canvas-sidebar);
+}
+
+@container settings-screen (min-width: 1440px) {
+  [data-component="settings-list"][data-layout="cards"] {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+  }
 }
 
 @container settings-screen (min-width: 1024px) and (max-width: 1439px) {

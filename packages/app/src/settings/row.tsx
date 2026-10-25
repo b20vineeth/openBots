@@ -1,12 +1,13 @@
-import type { Component, ComponentProps, JSX } from "solid-js"
-import { Icon } from "@opencode/ui/icon"
+import type { Component, JSX } from "solid-js"
+import { SettingsIcon } from "./components/SettingsIcon"
+import type { IconName } from "@opencode/ui/icons/catalog"
 import { Show } from "solid-js"
 import "@/settings/settings.css"
 
 export interface SettingsRowProps {
   title: string | JSX.Element
   description: string | JSX.Element
-  icon?: ComponentProps<typeof Icon>["name"]
+  icon?: IconName | (string & {})
   badge?: JSX.Element
   span?: "full" | "half"
   variant?: "caution" | "default"
@@ -25,7 +26,7 @@ export const SettingsRow: Component<SettingsRowProps> = (props) => {
       <Show when={props.icon}>
         {(iconName) => (
           <div data-slot="settings-row-icon">
-            <Icon name={iconName()} size="normal" />
+            <SettingsIcon name={iconName()} size="normal" />
           </div>
         )}
       </Show>
@@ -40,5 +41,3 @@ export const SettingsRow: Component<SettingsRowProps> = (props) => {
     </div>
   )
 }
-
-

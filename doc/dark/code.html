@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_dashboard" name="shell-type"/><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config = { darkMode: "class", theme: { extend: { "colors": { "inverse-surface": "#e0e2ef", "on-tertiary-container": "#00311f", "secondary-container": "#571bc1", "primary-fixed": "#d8e2ff", "on-error": "#690005", "on-background": "#e0e2ef", "on-tertiary-fixed-variant": "#005236", "surface-dim": "#10131c", "on-primary-fixed": "#001a42", "secondary-fixed": "#e9ddff", "tertiary": "#4edea3", "outline-variant": "#424754", "surface-tint": "#adc6ff", "on-secondary": "#3c0091", "on-primary-fixed-variant": "#004395", "on-error-container": "#ffdad6", "primary-fixed-dim": "#adc6ff", "primary-container": "#4d8eff", "surface-variant": "#32343e", "surface-container-highest": "#32343e", "background": "#10131c", "on-primary-container": "#00285d", "on-surface": "#e0e2ef", "error-container": "#93000a", "surface-container-high": "#272a33", "surface-container-lowest": "#0b0e17", "on-surface-variant": "#c2c6d6", "surface": "#10131c", "on-secondary-fixed-variant": "#5516be", "tertiary-fixed-dim": "#4edea3", "on-primary": "#002e6a", "surface-container-low": "#181b24", "inverse-on-surface": "#2d303a", "secondary": "#d0bcff", "surface-bright": "#363943", "error": "#ffb4ab", "tertiary-container": "#00a572", "on-secondary-fixed": "#23005c", "on-secondary-container": "#c4abff", "on-tertiary-fixed": "#002113", "primary": "#adc6ff", "secondary-fixed-dim": "#d0bcff", "inverse-primary": "#005ac2", "tertiary-fixed": "#6ffbbe", "surface-container": "#1c1f29", "outline": "#8c909f", "on-tertiary": "#003824" }, "borderRadius": { "DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px" }, "spacing": { "space-md": "0.75rem", "margin": "1rem", "space-sm": "0.5rem", "space-lg": "1rem", "gutter": "0.75rem", "space-xs": "0.25rem", "space-xl": "1.5rem" }, "fontFamily": { "headline-md": [ "Inter" ], "label-xs": [ "JetBrains Mono" ], "headline-sm": [ "Inter" ], "headline-xl": [ "Inter" ], "body-lg": [ "Inter" ], "body-sm": [ "Inter" ], "label-sm": [ "JetBrains Mono" ], "label-md": [ "JetBrains Mono" ], "body-md": [ "Inter" ], "headline-lg": [ "Inter" ], "category-header": [ "Inter" ] }, "fontSize": { "headline-md": [ "15px", { "lineHeight": "20px", "letterSpacing": "-0.01em", "fontWeight": "600" } ], "label-xs": [ "10px", { "lineHeight": "12px", "letterSpacing": "0.04em", "fontWeight": "500" } ], "headline-sm": [ "13px", { "lineHeight": "18px", "letterSpacing": "-0.005em", "fontWeight": "600" } ], "label-sm": [ "11px", { "lineHeight": "14px", "letterSpacing": "0em", "fontWeight": "500" } ], "label-md": [ "12px", { "lineHeight": "16px", "letterSpacing": "-0.01em", "fontWeight": "500" } ], "body-md": [ "13px", { "lineHeight": "18px", "fontWeight": "400" } ], "body-sm": [ "12px", { "lineHeight": "16px", "fontWeight": "400" } ], "body-lg": [ "14px", { "lineHeight": "20px", "fontWeight": "400" } ], "headline-lg": [ "18px", { "lineHeight": "24px", "letterSpacing": "-0.015em", "fontWeight": "600" } ], "headline-xl": [ "24px", { "lineHeight": "32px", "letterSpacing": "-0.02em", "fontWeight": "600" } ], "category-header": [ "10px", { "lineHeight": "14px", "letterSpacing": "0.08em", "fontWeight": "700" } ] } } } };</script></head><body class="bg-background text-on-surface font-body-md text-body-md select-none"><header class="fixed top-0 left-0 right-0 z-50 h-14 bg-surface-container-low/90 backdrop-blur-md shadow-[0_1px_8px_rgba(0,0,0,0.25)] flex items-center justify-between px-space-md"><div class="flex items-center gap-space-md"><div class="flex items-center gap-1.5 pr-space-xs"><div class="w-3 h-3 rounded-full bg-error/80"></div><div class="w-3 h-3 rounded-full bg-amber-400/80"></div><div class="w-3 h-3 rounded-full bg-tertiary-fixed-dim/80"></div></div><div class="flex items-center gap-space-sm pl-space-xs"><img alt="OpenBots Editor Brand Logo" class="h-6 w-auto object-contain" src="https://lh3.googleusercontent.com/aida/AEtjO1UazpnuAW5QZcq_CZJahlDk0AB1gzsh9ucAl28wHkTZ_KIMKUuaJaUoqszg6r0fr6HsJ_S_iokwToQlEWt0KxAy5EmYS5IuEsWKjKqfXO-3W6gETJwr1WH0HYUprVhXwjRmm09q67xfH4XowCN_yaCWc9r4XgiRGMAVD7Aj3WB53qFlvNue7zFz_JiTwdj4CxiWMq8PdzdiKBwjnF_2IbKeYCehul-i9XB8YjGeII_Vxa-Xak_TyMp26jE"/><span class="font-headline-sm text-headline-sm text-on-surface tracking-tight">OpenBots Editor</span></div><div class="hidden md:flex items-center gap-space-xs text-on-surface-variant font-body-sm text-body-sm"><span class="text-outline-variant">/</span><span>Settings</span><span class="text-outline-variant">/</span><span class="text-on-surface font-medium">Preferences</span></div></div><div class="flex items-center gap-space-md"><button class="flex items-center gap-space-sm bg-surface-container hover:bg-surface-container-high text-on-surface px-space-md py-1 rounded text-body-sm font-body-sm transition-colors" type="button"><span class="material-symbols-outlined text-[16px] text-on-surface-variant">arrow_back</span><span>Back to Chat</span><span class="font-label-xs text-label-xs bg-primary-container text-on-primary-container px-1.5 py-0.5 rounded-full">1 Draft</span></button><div class="flex items-center gap-space-xs"><button class="w-7 h-7 rounded flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors" title="Toggle Theme" type="button"><span class="material-symbols-outlined text-[18px]">dark_mode</span></button><button class="w-7 h-7 rounded flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors" title="Quick Help" type="button"><span class="material-symbols-outlined text-[18px]">help_outline</span></button></div><div class="w-7 h-7 rounded-full bg-primary flex items-center justify-center"><span class="material-symbols-outlined text-on-primary text-[16px]">person</span></div></div></header><aside class="fixed left-0 top-14 bottom-0 w-[250px] bg-surface-container-low z-40 flex flex-col justify-between overflow-y-auto"><div class="p-space-sm flex flex-col gap-space-sm"><div class="relative flex items-center"><span class="material-symbols-outlined absolute left-2 text-[16px] text-outline pointer-events-none">search</span><input class="w-full bg-surface-container-lowest text-on-surface placeholder-outline font-body-sm text-body-sm pl-7 pr-7 py-1 rounded outline-none focus:bg-surface-container" placeholder="Search Settings" type="text"/><kbd class="absolute right-2 font-label-xs text-label-xs text-on-surface-variant bg-surface-container-high px-1 rounded pointer-events-none">/</kbd></div><nav class="flex flex-col gap-space-xs mt-space-xs" data-active-classes="bg-surface-container-high text-on-surface font-semibold border-l-[3px] border-primary"><div class="px-space-sm py-1 font-category-header text-category-header text-outline uppercase tracking-wider">General</div><a aria-current="page" class="flex items-center gap-space-sm px-space-sm py-1.5 rounded transition-all bg-surface-container-high text-on-surface font-semibold border-l-[3px] border-primary" data-path="preferences" href="#"><span class="material-symbols-outlined text-[16px]">tune</span><span>Preferences</span></a><a class="flex items-center gap-space-sm px-space-sm py-1.5 rounded text-on-surface-variant hover:bg-surface-container hover:text-on-surface font-body-sm text-body-sm transition-all" data-path="appearance" href="#"><span class="material-symbols-outlined text-[16px]">palette</span><span>Appearance</span></a><a class="flex items-center gap-space-sm px-space-sm py-1.5 rounded text-on-surface-variant hover:bg-surface-container hover:text-on-surface font-body-sm text-body-sm transition-all" data-path="notifications" href="#"><span class="material-symbols-outlined text-[16px]">notifications</span><span>Notifications</span></a><a class="flex items-center gap-space-sm px-space-sm py-1.5 rounded text-on-surface-variant hover:bg-surface-container hover:text-on-surface font-body-sm text-body-sm transition-all" data-path="shortcuts" href="#"><span class="material-symbols-outlined text-[16px]">keyboard</span><span>Shortcuts</span></a><a class="flex items-center gap-space-sm px-space-sm py-1.5 rounded text-on-surface-variant hover:bg-surface-container hover:text-on-surface font-body-sm text-body-sm transition-all" data-path="pairing" href="#"><span class="material-symbols-outlined text-[16px]">devices</span><span>Pairing</span></a><div class="px-space-sm pt-space-sm py-1 font-category-header text-category-header text-outline uppercase tracking-wider">Workspace</div><a class="flex items-center gap-space-sm px-space-sm py-1.5 rounded text-on-surface-variant hover:bg-surface-container hover:text-on-surface font-body-sm text-body-sm transition-all" data-path="projects" href="#"><span class="material-symbols-outlined text-[16px]">folder_managed</span><span>Projects</span></a><a class="flex items-center gap-space-sm px-space-sm py-1.5 rounded text-on-surface-variant hover:bg-surface-container hover:text-on-surface font-body-sm text-body-sm transition-all" data-path="worktrees" href="#"><span class="material-symbols-outlined text-[16px]">fork_right</span><span>Worktrees</span></a><div class="px-space-sm pt-space-sm py-1 font-category-header text-category-header text-outline uppercase tracking-wider">AI</div><a class="flex items-center gap-space-sm px-space-sm py-1.5 rounded text-on-surface-variant hover:bg-surface-container hover:text-on-surface font-body-sm text-body-sm transition-all" data-path="providers" href="#"><span class="material-symbols-outlined text-[16px]">memory</span><span>Providers</span></a><a class="flex items-center gap-space-sm px-space-sm py-1.5 rounded text-on-surface-variant hover:bg-surface-container hover:text-on-surface font-body-sm text-body-sm transition-all" data-path="models" href="#"><span class="material-symbols-outlined text-[16px]">auto_awesome</span><span>Models</span></a><div class="px-space-sm pt-space-sm py-1 font-category-header text-category-header text-outline uppercase tracking-wider">Extensions</div><a class="flex items-center gap-space-sm px-space-sm py-1.5 rounded text-on-surface-variant hover:bg-surface-container hover:text-on-surface font-body-sm text-body-sm transition-all" data-path="mcp-servers" href="#"><span class="material-symbols-outlined text-[16px]">dns</span><span>MCP Servers</span></a><a class="flex items-center gap-space-sm px-space-sm py-1.5 rounded text-on-surface-variant hover:bg-surface-container hover:text-on-surface font-body-sm text-body-sm transition-all" data-path="plugins" href="#"><span class="material-symbols-outlined text-[16px]">extension</span><span>Plugins</span></a><a class="flex items-center gap-space-sm px-space-sm py-1.5 rounded text-on-surface-variant hover:bg-surface-container hover:text-on-surface font-body-sm text-body-sm transition-all" data-path="skills" href="#"><span class="material-symbols-outlined text-[16px]">psychology</span><span>Skills</span></a></nav></div><div class="p-space-sm bg-surface-container-lowest/60 m-space-xs rounded flex items-center justify-between"><div class="flex items-center gap-2"><div class="w-2 h-2 rounded-full bg-tertiary animate-pulse"></div><div class="flex flex-col"><span class="font-label-sm text-label-sm text-on-surface leading-tight">Local Engine</span><span class="font-label-xs text-label-xs text-outline leading-tight">v2.14.0-desktop</span></div></div><span class="material-symbols-outlined text-[16px] text-tertiary">check_circle</span></div></aside><div class="pl-[250px] min-h-screen bg-background"><main class="pt-14 w-full px-space-lg max-w-5xl mx-auto min-h-screen"><div class="flex flex-col w-full pb-space-xl">
+<!-- Subtle Ambient Glow -->
+<div class="relative w-full">
+<div class="absolute -top-10 right-10 w-96 h-48 bg-primary-container/10 rounded-full blur-3xl pointer-events-none"></div>
+<div class="absolute top-20 -left-12 w-80 h-40 bg-secondary-container/10 rounded-full blur-3xl pointer-events-none"></div>
+</div>
+<!-- Section Top Navigation / Header -->
+<div class="flex flex-col sm:flex-row sm:items-end justify-between gap-space-md pt-space-md pb-space-lg">
+<div class="flex flex-col gap-1 max-w-2xl">
+<div class="flex items-center gap-2">
+<span class="font-label-xs text-label-xs text-primary bg-surface-container-high px-2 py-0.5 rounded uppercase tracking-wider">Engine Configuration</span>
+<span class="font-label-xs text-label-xs text-tertiary flex items-center gap-1">
+<span class="w-1.5 h-1.5 rounded-full bg-tertiary animate-ping"></span>
+          Live Sync Active
+        </span>
+</div>
+<h1 class="font-headline-xl text-headline-xl text-on-surface tracking-tight mt-1">Preferences</h1>
+<p class="font-body-md text-body-md text-on-surface-variant">Customize how OpenBots works for you, from runtime environments to automated execution permissions.</p>
+</div>
+<!-- Header Actions -->
+<div class="flex items-center gap-space-sm self-start sm:self-auto shrink-0">
+<button class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-surface-container hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface transition-colors font-body-sm text-body-sm shadow-sm group" id="resetDefaultsBtn" type="button">
+<span class="material-symbols-outlined text-[16px] text-outline group-hover:rotate-180 transition-transform duration-500">restart_alt</span>
+<span>Reset to Defaults</span>
+</button>
+</div>
+</div>
+<!-- Confirmation Modal (Hidden by default) -->
+<div class="fixed inset-0 z-50 bg-surface-container-lowest/80 backdrop-blur-sm hidden items-center justify-center p-4" id="resetModal">
+<div class="bg-surface-container-high p-space-xl rounded-xl shadow-2xl max-w-md w-full flex flex-col gap-space-md">
+<div class="flex items-start gap-space-md">
+<div class="w-10 h-10 rounded-lg bg-error-container/40 flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-error text-[22px]">warning</span>
+</div>
+<div class="flex flex-col gap-1">
+<h3 class="font-headline-md text-headline-md text-on-surface">Reset all preferences?</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant">This will restore OpenBots IDE engine parameters, permission policies, and timeline checkpoints to system factory defaults.</p>
+</div>
+</div>
+<div class="flex items-center justify-end gap-space-sm pt-space-sm">
+<button class="px-space-md py-1.5 rounded-lg bg-surface-container hover:bg-surface-container-highest text-on-surface font-body-sm text-body-sm transition-colors" id="cancelResetBtn">Cancel</button>
+<button class="px-space-md py-1.5 rounded-lg bg-error-container hover:bg-error text-on-error font-body-sm text-body-sm transition-colors" id="confirmResetBtn">Reset Defaults</button>
+</div>
+</div>
+</div>
+<!-- Group 1: General Preferences Section -->
+<div class="flex flex-col gap-space-md mt-space-sm">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-primary text-[18px]">terminal</span>
+<h2 class="font-headline-md text-headline-md text-on-surface">General Settings</h2>
+</div>
+<span class="font-label-xs text-label-xs text-outline">WORKSPACE DEFAULTS</span>
+</div>
+<!-- Bento Grid of Settings -->
+<div class="grid grid-cols-1 md:grid-cols-2 gap-space-md">
+<!-- Card: Language -->
+<div class="bg-surface-container-low p-4 rounded-xl flex flex-col justify-between gap-space-md hover:bg-surface-container/60 transition-colors shadow-sm">
+<div class="flex items-start justify-between">
+<div class="flex items-center gap-space-sm">
+<span class="material-symbols-outlined text-outline text-[18px]">translate</span>
+<div class="flex flex-col">
+<span class="font-headline-sm text-headline-sm text-on-surface">IDE Language</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Locale for menu labels, syntax prompts, and voice cues</span>
+</div>
+</div>
+</div>
+<div class="relative">
+<select class="w-full bg-surface-container text-on-surface font-body-sm text-body-sm px-3 py-2 rounded-lg appearance-none cursor-pointer focus:bg-surface-container-high transition-colors">
+<option selected="" value="en-US">English (US) — Active</option>
+<option value="es-ES">Español (ES)</option>
+<option value="ja-JP">日本語 (Japanese)</option>
+<option value="de-DE">Deutsch (German)</option>
+<option value="zh-CN">简体中文 (Simplified Chinese)</option>
+</select>
+<span class="material-symbols-outlined absolute right-2.5 top-2.5 text-[18px] text-outline pointer-events-none">expand_more</span>
+</div>
+</div>
+<!-- Card: Tabs Behavior (Segmented Control) -->
+<div class="bg-surface-container-low p-4 rounded-xl flex flex-col justify-between gap-space-md hover:bg-surface-container/60 transition-colors shadow-sm">
+<div class="flex items-start justify-between">
+<div class="flex items-center gap-space-sm">
+<span class="material-symbols-outlined text-outline text-[18px]">tab</span>
+<div class="flex flex-col">
+<span class="font-headline-sm text-headline-sm text-on-surface">Tabs Behavior</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Default action when agent navigates to source files</span>
+</div>
+</div>
+</div>
+<div class="bg-surface-container-lowest p-1 rounded-lg flex items-center gap-1">
+<button class="flex-1 py-1 px-2 text-center rounded font-body-sm text-body-sm bg-primary text-on-primary font-medium shadow-sm transition-all" type="button">Open New</button>
+<button class="flex-1 py-1 px-2 text-center rounded font-body-sm text-body-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-all" type="button">Replace</button>
+<button class="flex-1 py-1 px-2 text-center rounded font-body-sm text-body-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-all" type="button">Preview</button>
+</div>
+</div>
+<!-- Card: Default Runtime Environment -->
+<div class="bg-surface-container-low p-4 rounded-xl flex flex-col justify-between gap-space-md hover:bg-surface-container/60 transition-colors shadow-sm">
+<div class="flex items-start justify-between">
+<div class="flex items-center gap-space-sm">
+<span class="material-symbols-outlined text-outline text-[18px]">deployed_code</span>
+<div class="flex flex-col">
+<span class="font-headline-sm text-headline-sm text-on-surface">Default Environment</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Sandbox runtime engine assigned to background bot executions</span>
+</div>
+</div>
+<span class="font-label-xs text-label-xs bg-tertiary-container/30 text-tertiary px-2 py-0.5 rounded-full font-medium">Auto-detected</span>
+</div>
+<div class="relative">
+<select class="w-full bg-surface-container text-on-surface font-label-sm text-label-sm px-3 py-2 rounded-lg appearance-none cursor-pointer focus:bg-surface-container-high transition-colors">
+<option selected="" value="node-20">Node.js 20.12.0 (LTS) - /usr/local/bin/node</option>
+<option value="node-22">Node.js 22.1.0 - Current PATH</option>
+<option value="python-311">Python 3.11.8 (Conda: openbots-core)</option>
+<option value="rust-stable">Rust 1.78.0-nightly (Cargo Engine)</option>
+<option value="custom-docker">Custom Docker Agent Sandbox (OpenBots CLI)</option>
+</select>
+<span class="material-symbols-outlined absolute right-2.5 top-2.5 text-[18px] text-outline pointer-events-none">expand_more</span>
+</div>
+</div>
+<!-- Card: Terminal Placement -->
+<div class="bg-surface-container-low p-4 rounded-xl flex flex-col justify-between gap-space-md hover:bg-surface-container/60 transition-colors shadow-sm">
+<div class="flex items-start justify-between">
+<div class="flex items-center gap-space-sm">
+<span class="material-symbols-outlined text-outline text-[18px]">splitscreen_bottom</span>
+<div class="flex flex-col">
+<span class="font-headline-sm text-headline-sm text-on-surface">Terminal Placement</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Default docking position of bot stream output</span>
+</div>
+</div>
+</div>
+<div class="relative">
+<select class="w-full bg-surface-container text-on-surface font-body-sm text-body-sm px-3 py-2 rounded-lg appearance-none cursor-pointer focus:bg-surface-container-high transition-colors">
+<option selected="" value="bottom">Bottom Docked (Standard Workbench)</option>
+<option value="right">Right Split (Code &amp; Bot Inspection)</option>
+<option value="floating">Floating Window (Raycast Overlay Panel)</option>
+</select>
+<span class="material-symbols-outlined absolute right-2.5 top-2.5 text-[18px] text-outline pointer-events-none">expand_more</span>
+</div>
+</div>
+<!-- Card: Auto-accept Permissions (Full row on md for visual caution) -->
+<div class="md:col-span-2 bg-surface-container-low p-4 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-space-md shadow-sm">
+<div class="flex items-start gap-space-sm">
+<div class="p-2 rounded-lg bg-surface-container shrink-0 mt-0.5">
+<span class="material-symbols-outlined text-error text-[20px]">security</span>
+</div>
+<div class="flex flex-col gap-1 max-w-xl">
+<div class="flex items-center gap-2 flex-wrap">
+<span class="font-headline-sm text-headline-sm text-on-surface">Auto-accept Permissions</span>
+<span class="font-label-xs text-label-xs bg-error-container/40 text-error px-2 py-0.5 rounded-full flex items-center gap-1 font-semibold">
+<span class="material-symbols-outlined text-[12px]">gpp_maybe</span>
+                Caution
+              </span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Warning: Enabling auto-accept allows agent to execute bash shell commands and mutate repository states without manual confirmation clicks.</p>
+</div>
+</div>
+<!-- Toggle Switch (Default OFF) -->
+<label class="relative inline-flex items-center cursor-pointer shrink-0 self-end sm:self-center">
+<input class="sr-only peer" id="permToggle" type="checkbox"/>
+<div class="w-11 h-6 bg-surface-container-highest peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-on-surface after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary-container"></div>
+</label>
+</div>
+<!-- Card: Show Floating Agent -->
+<div class="bg-surface-container-low p-4 rounded-xl flex items-center justify-between gap-space-md hover:bg-surface-container/60 transition-colors shadow-sm">
+<div class="flex items-start gap-space-sm">
+<span class="material-symbols-outlined text-secondary text-[20px] mt-0.5">smart_toy</span>
+<div class="flex flex-col">
+<span class="font-headline-sm text-headline-sm text-on-surface">Show Floating Agent</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant leading-tight">Display the interactive AI assistant avatar and status indicator during live runs</span>
+</div>
+</div>
+<!-- Toggle Switch (Default ON) -->
+<label class="relative inline-flex items-center cursor-pointer shrink-0">
+<input checked="" class="sr-only peer" type="checkbox"/>
+<div class="w-11 h-6 bg-surface-container-highest peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-on-surface after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary"></div>
+</label>
+</div>
+<!-- Card: Wrap Lines -->
+<div class="bg-surface-container-low p-4 rounded-xl flex items-center justify-between gap-space-md hover:bg-surface-container/60 transition-colors shadow-sm">
+<div class="flex items-start gap-space-sm">
+<span class="material-symbols-outlined text-outline text-[20px] mt-0.5">wrap_text</span>
+<div class="flex flex-col">
+<span class="font-headline-sm text-headline-sm text-on-surface">Soft Line Wrapping</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant leading-tight">Wrap long strings and stack traces in output console and streaming chat bubbles</span>
+</div>
+</div>
+<!-- Toggle Switch (Default ON) -->
+<label class="relative inline-flex items-center cursor-pointer shrink-0">
+<input checked="" class="sr-only peer" type="checkbox"/>
+<div class="w-11 h-6 bg-surface-container-highest peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-on-surface after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary"></div>
+</label>
+</div>
+<!-- Card: Follow-up Behavior (Extended Single Row) -->
+<div class="md:col-span-2 bg-surface-container-low p-4 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-space-md shadow-sm">
+<div class="flex items-start gap-space-sm">
+<span class="material-symbols-outlined text-primary text-[20px] mt-0.5">neurology</span>
+<div class="flex flex-col">
+<span class="font-headline-sm text-headline-sm text-on-surface">Follow-up Proactivity</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Determines automated prompt completions and next-step recommendations upon task finish</span>
+</div>
+</div>
+<div class="relative w-full sm:w-72">
+<select class="w-full bg-surface-container text-on-surface font-body-sm text-body-sm px-3 py-2 rounded-lg appearance-none cursor-pointer focus:bg-surface-container-high transition-colors">
+<option selected="" value="3">Auto-generate 3 suggestions</option>
+<option value="minimal">Minimal (Single hotkey prompt)</option>
+<option value="disabled">Disabled (Manual input only)</option>
+</select>
+<span class="material-symbols-outlined absolute right-2.5 top-2.5 text-[18px] text-outline pointer-events-none">expand_more</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Group 2: Timeline Section (Full-Width Technical Hero Card) -->
+<div class="flex flex-col gap-space-md mt-space-xl">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-secondary text-[18px]">history</span>
+<h2 class="font-headline-md text-headline-md text-on-surface">Agent Timeline &amp; Checkpoints</h2>
+</div>
+<span class="font-label-xs text-label-xs text-outline">DIFF ENGINE CONFIG</span>
+</div>
+<!-- Timeline Main Card -->
+<div class="bg-surface-container-low p-space-lg rounded-xl flex flex-col gap-space-lg shadow-sm">
+<div class="flex flex-col md:flex-row md:items-center justify-between gap-space-sm">
+<div class="flex flex-col gap-1 max-w-xl">
+<span class="font-headline-sm text-headline-sm text-on-surface">Checkpoint Granularity</span>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Control the frequency of history checkpoints, step-by-step diff captures, and file undo history created by autonomous agent runs.</p>
+</div>
+<div class="flex items-center gap-2 bg-surface-container px-3 py-1.5 rounded-lg shrink-0">
+<span class="material-symbols-outlined text-tertiary text-[16px]">verified</span>
+<span class="font-label-sm text-label-sm text-on-surface">Snapshot Engine Ready</span>
+</div>
+</div>
+<!-- Custom Interactive Slider Simulation -->
+<div class="bg-surface-container p-space-md rounded-xl flex flex-col gap-space-md">
+<!-- Interactive Granularity Buttons -->
+<div class="grid grid-cols-3 gap-2 text-center" id="granularityContainer">
+<button class="gran-btn p-2 rounded-lg flex flex-col items-center gap-1 transition-all bg-surface-container-low text-on-surface-variant hover:text-on-surface" data-level="minimal" type="button">
+<span class="font-headline-sm text-headline-sm">Minimal</span>
+<span class="font-label-xs text-label-xs text-outline">At milestone commits</span>
+</button>
+<button class="gran-btn p-2 rounded-lg flex flex-col items-center gap-1 transition-all bg-secondary-container text-on-surface shadow-md" data-level="balanced" type="button">
+<span class="font-headline-sm text-headline-sm flex items-center gap-1">
+              Balanced
+              <span class="font-label-xs text-label-xs bg-secondary-fixed text-on-secondary-fixed px-1.5 py-0.2 rounded font-semibold">Default</span>
+</span>
+<span class="font-label-xs text-label-xs text-on-secondary-container">Per completed tool &amp; diff</span>
+</button>
+<button class="gran-btn p-2 rounded-lg flex flex-col items-center gap-1 transition-all bg-surface-container-low text-on-surface-variant hover:text-on-surface" data-level="detailed" type="button">
+<span class="font-headline-sm text-headline-sm">Detailed</span>
+<span class="font-label-xs text-label-xs text-outline">Every line edit &amp; stdout</span>
+</button>
+</div>
+<!-- Slider Bar Visualizer -->
+<div class="relative flex items-center px-4 py-2">
+<div class="w-full h-1.5 bg-surface-container-highest rounded-full overflow-hidden">
+<div class="w-1/2 h-full bg-gradient-to-r from-primary to-secondary transition-all duration-300" id="sliderFill"></div>
+</div>
+<!-- Node Dots -->
+<div class="absolute left-6 w-3 h-3 rounded-full bg-primary -ml-1.5 shadow"></div>
+<div class="absolute left-1/2 w-4 h-4 rounded-full bg-secondary-fixed -ml-2 shadow-lg ring-4 ring-secondary-container"></div>
+<div class="absolute right-6 w-3 h-3 rounded-full bg-surface-variant -mr-1.5 shadow"></div>
+</div>
+<div class="flex items-center gap-2 px-1">
+<span class="material-symbols-outlined text-[16px] text-secondary">info</span>
+<p class="font-body-sm text-body-sm text-on-surface" id="granularityDescription">
+<strong class="font-semibold text-secondary">Balanced Mode:</strong> Saves lightweight file snapshots after each completed tool execution and file modification. Allows immediate point-in-time revert without workspace overhead.
+          </p>
+</div>
+</div>
+<!-- Changed Files Highlight Switch -->
+<div class="flex items-center justify-between p-3 rounded-lg bg-surface-container-high/40">
+<div class="flex items-center gap-space-sm">
+<span class="material-symbols-outlined text-tertiary text-[20px]">edit_document</span>
+<div class="flex flex-col">
+<span class="font-headline-sm text-headline-sm text-on-surface">Workspace File Highlighting</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Highlight modified files in project explorer tree during active agent task executions</span>
+</div>
+</div>
+<label class="relative inline-flex items-center cursor-pointer shrink-0">
+<input checked="" class="sr-only peer" type="checkbox"/>
+<div class="w-11 h-6 bg-surface-container-highest peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-on-surface after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-tertiary-container"></div>
+</label>
+</div>
+<!-- Advanced Settings Accordion -->
+<div class="flex flex-col rounded-lg bg-surface-container overflow-hidden">
+<button class="w-full flex items-center justify-between p-3.5 hover:bg-surface-container-high transition-colors text-left" id="accordionToggleBtn" type="button">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-[18px] text-outline">tune</span>
+<span class="font-headline-sm text-headline-sm text-on-surface">Advanced Checkpoint &amp; Diff Engine Parameters</span>
+</div>
+<span class="material-symbols-outlined text-[18px] text-outline transition-transform duration-300" id="accordionChevron">expand_more</span>
+</button>
+<div class="hidden flex-col gap-space-md p-4 bg-surface-container-lowest" id="accordionContent">
+<div class="grid grid-cols-1 md:grid-cols-2 gap-space-md">
+<div class="flex flex-col gap-1.5">
+<label class="font-label-sm text-label-sm text-on-surface font-medium flex items-center justify-between">
+<span>Max Checkpoint Depth</span>
+<span class="font-label-xs text-label-xs text-primary">50 entries</span>
+</label>
+<div class="flex items-center gap-3">
+<input class="w-full accent-primary h-1.5 bg-surface-container-high rounded cursor-pointer" max="200" min="10" type="range" value="50"/>
+<span class="font-label-xs text-label-xs text-on-surface-variant bg-surface-container px-2 py-1 rounded">50</span>
+</div>
+<span class="font-body-sm text-body-sm text-outline">Oldest snapshots will be pruned when timeline capacity reaches limit.</span>
+</div>
+<div class="flex flex-col gap-1.5">
+<label class="font-label-sm text-label-sm text-on-surface font-medium">Snapshot Diff Engine</label>
+<select class="w-full bg-surface-container text-on-surface font-body-sm text-body-sm px-3 py-1.5 rounded-lg appearance-none cursor-pointer">
+<option selected="" value="git-tree">Git Tree Diff (Zero-copy native tree objects)</option>
+<option value="in-memory">In-Memory Text Buffer (Best for untracked scratchpads)</option>
+<option value="binary-delta">Binary Delta Patch (Low disk bandwidth)</option>
+</select>
+<span class="font-body-sm text-body-sm text-outline">Requires local git binary in PATH for optimal hashing performance.</span>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- Bottom Visual Break / Telemetry Summary Bento Strip -->
+<div class="grid grid-cols-1 sm:grid-cols-3 gap-space-md mt-space-lg">
+<div class="bg-surface-container-low p-3.5 rounded-xl flex items-center gap-3">
+<div class="w-8 h-8 rounded-lg bg-surface-container flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-primary text-[18px]">memory</span>
+</div>
+<div class="flex flex-col min-w-0">
+<span class="font-label-xs text-label-xs text-outline uppercase">Storage Used</span>
+<span class="font-headline-sm text-headline-sm text-on-surface truncate">24.2 MB across 18 worktrees</span>
+</div>
+</div>
+<div class="bg-surface-container-low p-3.5 rounded-xl flex items-center gap-3">
+<div class="w-8 h-8 rounded-lg bg-surface-container flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-tertiary text-[18px]">bolt</span>
+</div>
+<div class="flex flex-col min-w-0">
+<span class="font-label-xs text-label-xs text-outline uppercase">Diff Latency</span>
+<span class="font-headline-sm text-headline-sm text-on-surface truncate">1.4ms average per tool run</span>
+</div>
+</div>
+<div class="bg-surface-container-low p-3.5 rounded-xl flex items-center gap-3">
+<div class="w-8 h-8 rounded-lg bg-surface-container flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-secondary text-[18px]">shield</span>
+</div>
+<div class="flex flex-col min-w-0">
+<span class="font-label-xs text-label-xs text-outline uppercase">Security Guard</span>
+<span class="font-headline-sm text-headline-sm text-on-surface truncate">Prompt Confirmation Policy</span>
+</div>
+</div>
+</div>
+<!-- Sticky Bottom Actions Bar -->
+<div class="mt-space-xl p-space-md bg-surface-container-low/90 backdrop-blur-md rounded-xl flex items-center justify-between sticky bottom-4 shadow-xl z-20">
+<div class="flex items-center gap-2">
+<span class="w-2 h-2 rounded-full bg-tertiary"></span>
+<span class="font-body-sm text-body-sm text-on-surface-variant" id="saveStatus">All changes saved locally to <code class="font-label-xs text-label-xs bg-surface-container px-1 py-0.5 rounded text-on-surface">~/.openbots/config.json</code></span>
+</div>
+<div class="flex items-center gap-space-sm">
+<button class="flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-primary hover:bg-primary-container text-on-primary font-body-sm text-body-sm font-semibold transition-all shadow-md active:scale-95" id="saveBtn" type="button">
+<span class="material-symbols-outlined text-[16px]">save</span>
+<span>Save Changes</span>
+</button>
+</div>
+</div>
+</div>
+<script>
+  // Simple interactive handling for preferences screen
+  const accordionToggleBtn = document.getElementById('accordionToggleBtn');
+  const accordionContent = document.getElementById('accordionContent');
+  const accordionChevron = document.getElementById('accordionChevron');
+
+  if (accordionToggleBtn && accordionContent) {
+    accordionToggleBtn.addEventListener('click', () => {
+      const isHidden = accordionContent.classList.contains('hidden');
+      if (isHidden) {
+        accordionContent.classList.remove('hidden');
+        accordionContent.classList.add('flex');
+        accordionChevron.classList.add('rotate-180');
+      } else {
+        accordionContent.classList.add('hidden');
+        accordionContent.classList.remove('flex');
+        accordionChevron.classList.remove('rotate-180');
+      }
+    });
+  }
+
+  // Granularity button controls
+  const granButtons = document.querySelectorAll('.gran-btn');
+  const sliderFill = document.getElementById('sliderFill');
+  const granularityDesc = document.getElementById('granularityDescription');
+
+  const granDescriptions = {
+    minimal: '<strong class="font-semibold text-primary">Minimal Mode:</strong> Creates snapshots only when explicit git commits or manual checkpoints are invoked. Zero computational overhead.',
+    balanced: '<strong class="font-semibold text-secondary">Balanced Mode:</strong> Saves lightweight file snapshots after each completed tool execution and file modification. Allows immediate point-in-time revert without workspace overhead.',
+    detailed: '<strong class="font-semibold text-tertiary">Detailed Mode:</strong> High-resolution streaming delta. Captures file line edits, stdout streams, and sub-process micro-steps. Recommended for complex refactors.'
+  };
+
+  const fillWidths = {
+    minimal: 'w-1/6',
+    balanced: 'w-1/2',
+    detailed: 'w-full'
+  };
+
+  granButtons.forEach(btn => {
+    btn.addEventListener('click', () => {
+      granButtons.forEach(b => {
+        b.className = 'gran-btn p-2 rounded-lg flex flex-col items-center gap-1 transition-all bg-surface-container-low text-on-surface-variant hover:text-on-surface';
+      });
+      const level = btn.dataset.level;
+      btn.className = 'gran-btn p-2 rounded-lg flex flex-col items-center gap-1 transition-all bg-secondary-container text-on-surface shadow-md';
+      
+      sliderFill.className = `h-full bg-gradient-to-r from-primary to-secondary transition-all duration-300 ${fillWidths[level]}`;
+      granularityDesc.innerHTML = granDescriptions[level];
+    });
+  });
+
+  // Modal interactions
+  const resetBtn = document.getElementById('resetDefaultsBtn');
+  const resetModal = document.getElementById('resetModal');
+  const cancelResetBtn = document.getElementById('cancelResetBtn');
+  const confirmResetBtn = document.getElementById('confirmResetBtn');
+  const saveBtn = document.getElementById('saveBtn');
+  const saveStatus = document.getElementById('saveStatus');
+
+  if (resetBtn && resetModal) {
+    resetBtn.addEventListener('click', () => resetModal.classList.remove('hidden'));
+    cancelResetBtn.addEventListener('click', () => resetModal.classList.add('hidden'));
+    confirmResetBtn.addEventListener('click', () => {
+      resetModal.classList.add('hidden');
+      saveStatus.textContent = "Preferences reset to factory defaults.";
+      setTimeout(() => {
+        saveStatus.textContent = "All changes saved locally to ~/.openbots/config.json";
+      }, 3000);
+    });
+  }
+
+  if (saveBtn && saveStatus) {
+    saveBtn.addEventListener('click', () => {
+      const orig = saveBtn.innerHTML;
+      saveBtn.innerHTML = '<span class="material-symbols-outlined text-[16px] animate-spin">refresh</span><span>Saving...</span>';
+      setTimeout(() => {
+        saveBtn.innerHTML = '<span class="material-symbols-outlined text-[16px]">check</span><span>Saved</span>';
+        saveStatus.textContent = "All changes written to disk at " + new Date().toLocaleTimeString();
+        setTimeout(() => {
+          saveBtn.innerHTML = orig;
+        }, 2000);
+      }, 500);
+    });
+  }
+</script></main></div></body></html>

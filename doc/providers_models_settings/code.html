@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_dashboard" name="shell-type"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config = {"darkMode":"class","theme":{"extend":{"colors":{"inverse-surface":"#e0e2ef","on-secondary-container":"#c9aeff","inverse-primary":"#1b55d0","tertiary-container":"#8c3d00","on-tertiary-container":"#ffba94","surface-container-lowest":"#0b0e17","on-background":"#e0e2ef","on-secondary":"#3f008e","on-primary-fixed":"#00174b","surface-variant":"#32343f","inverse-on-surface":"#2d303a","primary-container":"#004ac6","on-error":"#690005","secondary-fixed-dim":"#d2bbff","on-tertiary":"#532200","outline":"#8d90a0","surface-bright":"#363943","on-error-container":"#ffdad6","outline-variant":"#434654","surface-tint":"#b4c5ff","surface-container":"#1c1f29","on-secondary-fixed-variant":"#5a00c6","background":"#10131c","on-primary-container":"#b8c8ff","secondary-fixed":"#eaddff","surface-container-highest":"#32343f","tertiary-fixed":"#ffdbca","secondary-container":"#6001d1","on-primary":"#002a78","on-primary-fixed-variant":"#003ea8","on-tertiary-fixed-variant":"#763300","error-container":"#93000a","tertiary":"#ffb68e","on-surface":"#e0e2ef","primary-fixed":"#dbe1ff","tertiary-fixed-dim":"#ffb68e","on-surface-variant":"#c3c6d6","on-secondary-fixed":"#25005a","surface-dim":"#10131c","surface":"#10131c","primary-fixed-dim":"#b4c5ff","on-tertiary-fixed":"#331200","primary":"#b4c5ff","surface-container-low":"#181b25","error":"#ffb4ab","secondary":"#d2bbff","surface-container-high":"#272a33"},"borderRadius":{"DEFAULT":"0.25rem","lg":"0.5rem","xl":"0.75rem","full":"9999px"},"spacing":{"space-md":"0.75rem","space-xs":"0.25rem","space-sm":"0.5rem","space-lg":"1rem","space-xl":"1.5rem","margin":"1rem","gutter":"0.75rem"},"fontFamily":{"headline-sm":["Inter"],"body-sm":["Inter"],"body-md":["Inter"],"headline-lg":["Inter"],"label-sm":["JetBrains Mono"],"headline-md":["Inter"],"code-block":["JetBrains Mono"],"body-lg":["Inter"],"label-lg":["JetBrains Mono"],"label-md":["JetBrains Mono"]},"fontSize":{"headline-sm":["1rem",{"lineHeight":"1.5rem","letterSpacing":"-0.01em","fontWeight":"600"}],"body-sm":["0.75rem",{"lineHeight":"1.125rem","fontWeight":"400"}],"body-md":["0.8125rem",{"lineHeight":"1.25rem","fontWeight":"400"}],"headline-lg":["1.5rem",{"lineHeight":"2rem","letterSpacing":"-0.02em","fontWeight":"600"}],"label-sm":["0.6875rem",{"lineHeight":"0.875rem","letterSpacing":"0.02em","fontWeight":"500"}],"headline-md":["1.25rem",{"lineHeight":"1.75rem","letterSpacing":"-0.015em","fontWeight":"600"}],"code-block":["0.8125rem",{"lineHeight":"1.375rem","fontWeight":"400"}],"body-lg":["0.9375rem",{"lineHeight":"1.375rem","fontWeight":"400"}],"label-lg":["0.8125rem",{"lineHeight":"1.125rem","letterSpacing":"0em","fontWeight":"500"}],"label-md":["0.75rem",{"lineHeight":"1rem","letterSpacing":"0.01em","fontWeight":"500"}]}}}};</script></head><body class="bg-background text-on-surface antialiased select-none"><header class="fixed top-0 left-0 right-0 h-10 bg-surface-container-lowest/90 backdrop-blur-xl z-50 flex items-center justify-between px-space-md select-none border-b border-outline-variant/30"><div class="flex items-center gap-space-md"><div class="flex items-center gap-1.5"><div class="w-3 h-3 rounded-full bg-[#ff5f56] opacity-80 hover:opacity-100 transition-opacity cursor-pointer"></div><div class="w-3 h-3 rounded-full bg-[#ffbd2e] opacity-80 hover:opacity-100 transition-opacity cursor-pointer"></div><div class="w-3 h-3 rounded-full bg-[#27c93f] opacity-80 hover:opacity-100 transition-opacity cursor-pointer"></div></div><div class="flex items-center gap-space-sm pl-2"><img alt="OpenBots Editor Logo" class="h-5 w-auto object-contain" src="https://lh3.googleusercontent.com/aida/AEtjO1WAbqWpHLNxruk_sUTwi0RxAK6Y7y9ivrDkEA1uRlvQFgq3S1qUgLoA0Ak3Lx9Xc_Gyu_LY8nTKbaKx2dK6eqr2LFMv3VVktNECtjAlt2pLmkjccPnrhQqec08h3ZzXgjKL9UO5mumtQddOpQdlAK2agaxfBiGlRNmZbfu-4Xph96nlOVXeBxB5Km29Q_OiXOkaTjoUa6-BZj5KDQZ6Kykmyg_DIC42LjC5yAf2E_-SO0vu3kKQYBHHmoUu"/><span class="font-headline-sm text-headline-sm text-on-surface font-semibold tracking-tight">OpenBots Editor</span><span class="px-1.5 py-0.5 rounded-sm bg-surface-container-high text-on-surface-variant font-label-sm text-label-sm">v1.4.2</span></div></div><div class="flex items-center gap-2 text-on-surface-variant font-body-sm text-body-sm"><span class="text-on-surface-variant/70">OpenBots Settings</span><span class="material-symbols-outlined text-xs">chevron_right</span><span class="text-on-surface font-medium">General</span></div><div class="flex items-center gap-space-sm"><button class="p-1 rounded text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors" title="Toggle Theme"><span class="material-symbols-outlined text-[18px]">dark_mode</span></button><button class="flex items-center gap-1 px-2 py-0.5 rounded text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors" title="Documentation &amp; Shortcuts"><span class="material-symbols-outlined text-[18px]">help</span><span class="font-label-sm text-label-sm uppercase bg-surface-container px-1 rounded text-on-surface-variant">F1</span></button><div class="w-7 h-7 rounded-full bg-primary flex items-center justify-center"><span class="material-symbols-outlined text-on-primary text-[16px]">person</span></div><div class="flex items-center gap-1 pl-2 ml-1 border-l border-outline-variant/30"><button class="w-6 h-6 flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high rounded transition-colors"><span class="material-symbols-outlined text-[16px]">remove</span></button><button class="w-6 h-6 flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high rounded transition-colors"><span class="material-symbols-outlined text-[14px]">crop_square</span></button><button class="w-6 h-6 flex items-center justify-center text-on-surface-variant hover:bg-error hover:text-on-error rounded transition-colors"><span class="material-symbols-outlined text-[16px]">close</span></button></div></div></header><aside class="fixed left-0 top-10 bottom-0 w-[250px] bg-surface-container-low flex flex-col justify-between z-40 border-r border-outline-variant/20 overflow-y-auto"><div class="p-space-sm flex flex-col gap-space-md"><div class="flex flex-col gap-1"><div class="px-space-md py-1 font-label-sm text-label-sm uppercase tracking-wider text-outline">GENERAL</div><nav class="flex flex-col gap-0.5" data-active-classes="bg-primary-container text-on-primary-container font-semibold rounded-lg"><a class="h-[38px] px-space-md rounded-lg flex items-center gap-space-sm text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface font-body-md text-body-md transition-colors" data-path="general" href="#"><span class="material-symbols-outlined text-[18px]">settings</span>General</a><a class="h-[38px] px-space-md rounded-lg flex items-center gap-space-sm text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface font-body-md text-body-md transition-colors" data-path="appearance" href="#"><span class="material-symbols-outlined text-[18px]">palette</span>Appearance</a><a class="h-[38px] px-space-md rounded-lg flex items-center gap-space-sm text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface font-body-md text-body-md transition-colors" data-path="notifications" href="#"><span class="material-symbols-outlined text-[18px]">notifications</span>Notifications</a><a class="h-[38px] px-space-md rounded-lg flex items-center gap-space-sm text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface font-body-md text-body-md transition-colors" data-path="shortcuts" href="#"><span class="material-symbols-outlined text-[18px]">keyboard</span>Shortcuts</a><a class="h-[38px] px-space-md rounded-lg flex items-center gap-space-sm text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface font-body-md text-body-md transition-colors" data-path="pairing" href="#"><span class="material-symbols-outlined text-[18px]">link</span>Pairing</a></nav></div><div class="flex flex-col gap-1"><div class="px-space-md py-1 font-label-sm text-label-sm uppercase tracking-wider text-outline">WORKSPACE</div><nav class="flex flex-col gap-0.5" data-active-classes="bg-primary-container text-on-primary-container font-semibold rounded-lg"><a class="h-[38px] px-space-md rounded-lg flex items-center gap-space-sm text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface font-body-md text-body-md transition-colors" data-path="projects" href="#"><span class="material-symbols-outlined text-[18px]">folder_open</span>Projects</a><a class="h-[38px] px-space-md rounded-lg flex items-center gap-space-sm text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface font-body-md text-body-md transition-colors" data-path="worktrees" href="#"><span class="material-symbols-outlined text-[18px]">account_tree</span>Worktrees</a></nav></div><div class="flex flex-col gap-1"><div class="px-space-md py-1 font-label-sm text-label-sm uppercase tracking-wider text-outline">AI &amp; TOOLS</div><nav class="flex flex-col gap-0.5" data-active-classes="bg-primary-container text-on-primary-container font-semibold rounded-lg"><a aria-current="page" class="h-[38px] px-space-md flex items-center gap-space-sm transition-colors bg-primary-container text-on-primary-container font-semibold rounded-lg" data-path="providers" href="#"><span class="material-symbols-outlined text-[18px]">hub</span>Providers</a><a class="h-[38px] px-space-md rounded-lg flex items-center gap-space-sm text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface font-body-md text-body-md transition-colors" data-path="models" href="#"><span class="material-symbols-outlined text-[18px]">smart_toy</span>Models</a><a class="h-[38px] px-space-md rounded-lg flex items-center gap-space-sm text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface font-body-md text-body-md transition-colors" data-path="mcp-servers" href="#"><span class="material-symbols-outlined text-[18px]">dns</span>MCP Servers</a><a class="h-[38px] px-space-md rounded-lg flex items-center gap-space-sm text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface font-body-md text-body-md transition-colors" data-path="plugins" href="#"><span class="material-symbols-outlined text-[18px]">extension</span>Plugins</a><a class="h-[38px] px-space-md rounded-lg flex items-center gap-space-sm text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface font-body-md text-body-md transition-colors" data-path="skills" href="#"><span class="material-symbols-outlined text-[18px]">psychology</span>Skills</a></nav></div><div class="flex flex-col gap-1"><div class="px-space-md py-1 font-label-sm text-label-sm uppercase tracking-wider text-outline">SYSTEM</div><nav class="flex flex-col gap-0.5" data-active-classes="bg-primary-container text-on-primary-container font-semibold rounded-lg"><a class="h-[38px] px-space-md rounded-lg flex items-center gap-space-sm text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface font-body-md text-body-md transition-colors" data-path="about" href="#"><span class="material-symbols-outlined text-[18px]">info</span>About</a><a class="h-[38px] px-space-md rounded-lg flex items-center gap-space-sm text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface font-body-md text-body-md transition-colors" data-path="experimental" href="#"><span class="material-symbols-outlined text-[18px]">science</span>Experimental</a></nav></div></div><div class="p-space-sm"><div class="bg-surface-container rounded-lg p-space-sm border border-outline-variant/30"><div class="flex items-center gap-2 mb-1.5"><span class="w-2 h-2 rounded-full bg-[#27c93f] animate-pulse"></span><span class="font-label-sm text-label-sm text-on-surface font-medium">Local Engine: Active</span></div><div class="font-label-sm text-label-sm text-on-surface-variant truncate">llama-3-70b-instruct</div><div class="flex items-center justify-between mt-2 pt-2 border-t border-outline-variant/20 font-label-sm text-label-sm text-outline"><span>GPU 0 (CUDA)</span><span class="text-primary font-mono">14ms</span></div></div></div></aside><div class="pl-[250px]"><main class="w-full min-h-[calc(100vh-2.5rem)] pt-10 px-8 py-6 bg-background text-on-surface"><div class="flex flex-col w-full gap-space-xl">
+<!-- Settings Header & Quick Action Row -->
+<div class="flex flex-col lg:flex-row lg:items-center justify-between gap-space-lg">
+<div class="flex flex-col gap-1">
+<div class="flex items-center gap-space-sm">
+<span class="px-2 py-0.5 rounded bg-secondary-container text-on-secondary-container font-label-sm text-label-sm uppercase tracking-wider">AI Subsystem</span>
+<span class="text-outline font-label-sm text-label-sm">Routing Matrix: v2.4</span>
+</div>
+<h1 class="font-headline-lg text-headline-lg text-on-surface font-semibold tracking-tight">AI Providers &amp; Models</h1>
+<p class="font-body-md text-body-md text-on-surface-variant">Configure local LLM runtimes, API keys, context windows, and active model routing.</p>
+</div>
+<!-- Action Toolbar -->
+<div class="flex items-center gap-space-md">
+<div class="relative flex items-center">
+<span class="material-symbols-outlined absolute left-2.5 text-[18px] text-outline pointer-events-none">search</span>
+<input class="h-8 pl-8 pr-3 w-56 rounded-lg bg-surface-container-high text-on-surface font-body-sm text-body-sm placeholder:text-outline focus:bg-surface-bright focus:outline-none focus:ring-2 focus:ring-primary transition-all" placeholder="Filter providers or models..." type="text"/>
+<span class="absolute right-2 font-label-sm text-label-sm text-outline bg-surface-container px-1 py-0.2 rounded">⌘K</span>
+</div>
+<button class="h-8 px-space-md bg-primary hover:bg-surface-tint active:bg-primary-container text-on-primary font-headline-sm text-headline-sm rounded-lg flex items-center gap-1.5 transition-all shadow-sm shadow-primary/20" id="btn-add-provider">
+<span class="material-symbols-outlined text-[18px]">add</span>
+<span>Add Custom Provider</span>
+</button>
+</div>
+</div>
+<!-- Top Provider Status Summary Chips -->
+<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-space-md">
+<!-- Local Engine -->
+<div class="p-space-md rounded-xl bg-surface-container flex flex-col justify-between gap-space-sm hover:bg-surface-container-high transition-colors">
+<div class="flex items-start justify-between">
+<div class="flex items-center gap-2">
+<div class="w-8 h-8 rounded-lg bg-surface-container-high flex items-center justify-center text-primary">
+<span class="material-symbols-outlined text-[20px]">terminal</span>
+</div>
+<div>
+<div class="font-headline-sm text-headline-sm text-on-surface">Local Ollama / vLLM</div>
+<div class="font-label-sm text-label-sm text-outline">127.0.0.1:11434</div>
+</div>
+</div>
+<div class="flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-surface-container-lowest">
+<span class="w-2 h-2 rounded-full bg-[#27c93f] animate-pulse"></span>
+<span class="font-label-sm text-label-sm text-on-surface">Ready</span>
+</div>
+</div>
+<div class="flex items-center justify-between text-outline font-label-sm text-label-sm pt-2 bg-surface-container-low/50 -mx-space-md -mb-space-md px-space-md py-1.5 rounded-b-xl">
+<span>CUDA 12.4 • 16GB VRAM</span>
+<span class="text-primary font-mono font-medium">8ms latency</span>
+</div>
+</div>
+<!-- Anthropic Claude -->
+<div class="p-space-md rounded-xl bg-surface-container flex flex-col justify-between gap-space-sm hover:bg-surface-container-high transition-colors">
+<div class="flex items-start justify-between">
+<div class="flex items-center gap-2">
+<div class="w-8 h-8 rounded-lg bg-surface-container-high flex items-center justify-center text-secondary">
+<span class="material-symbols-outlined text-[20px]">psychology</span>
+</div>
+<div>
+<div class="font-headline-sm text-headline-sm text-on-surface">Anthropic Claude</div>
+<div class="font-label-sm text-label-sm text-outline">v1 Messages API</div>
+</div>
+</div>
+<div class="flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-surface-container-lowest">
+<span class="w-2 h-2 rounded-full bg-[#27c93f]"></span>
+<span class="font-label-sm text-label-sm text-on-surface">Connected</span>
+</div>
+</div>
+<div class="flex items-center justify-between text-outline font-label-sm text-label-sm pt-2 bg-surface-container-low/50 -mx-space-md -mb-space-md px-space-md py-1.5 rounded-b-xl">
+<span class="text-on-surface truncate">Claude 3.5 Sonnet / Haiku</span>
+<span class="text-secondary font-mono">Tier 4</span>
+</div>
+</div>
+<!-- OpenAI API -->
+<div class="p-space-md rounded-xl bg-surface-container flex flex-col justify-between gap-space-sm hover:bg-surface-container-high transition-colors">
+<div class="flex items-start justify-between">
+<div class="flex items-center gap-2">
+<div class="w-8 h-8 rounded-lg bg-surface-container-high flex items-center justify-center text-primary-fixed-dim">
+<span class="material-symbols-outlined text-[20px]">smart_toy</span>
+</div>
+<div>
+<div class="font-headline-sm text-headline-sm text-on-surface">OpenAI Engine</div>
+<div class="font-label-sm text-label-sm text-outline">REST Endpoints</div>
+</div>
+</div>
+<div class="flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-surface-container-lowest">
+<span class="w-2 h-2 rounded-full bg-[#27c93f]"></span>
+<span class="font-label-sm text-label-sm text-on-surface">Connected</span>
+</div>
+</div>
+<div class="flex items-center justify-between text-outline font-label-sm text-label-sm pt-2 bg-surface-container-low/50 -mx-space-md -mb-space-md px-space-md py-1.5 rounded-b-xl">
+<span class="text-on-surface truncate">GPT-4o • o1-mini</span>
+<span class="text-primary font-mono">Org: OpenBots</span>
+</div>
+</div>
+<!-- MCP Servers -->
+<div class="p-space-md rounded-xl bg-surface-container flex flex-col justify-between gap-space-sm hover:bg-surface-container-high transition-colors">
+<div class="flex items-start justify-between">
+<div class="flex items-center gap-2">
+<div class="w-8 h-8 rounded-lg bg-surface-container-high flex items-center justify-center text-tertiary">
+<span class="material-symbols-outlined text-[20px]">dns</span>
+</div>
+<div>
+<div class="font-headline-sm text-headline-sm text-on-surface">Custom MCP Servers</div>
+<div class="font-label-sm text-label-sm text-outline">Model Context Protocol</div>
+</div>
+</div>
+<div class="flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-surface-container-lowest">
+<span class="w-2 h-2 rounded-full bg-[#27c93f]"></span>
+<span class="font-label-sm text-label-sm text-on-surface">2 Active</span>
+</div>
+</div>
+<div class="flex items-center justify-between text-outline font-label-sm text-label-sm pt-2 bg-surface-container-low/50 -mx-space-md -mb-space-md px-space-md py-1.5 rounded-b-xl">
+<span class="text-on-surface truncate">filesystem, postgres-inspector</span>
+<span class="text-tertiary font-mono">18 tools</span>
+</div>
+</div>
+</div>
+<!-- SECTION 1: ACTIVE MODEL ROUTING TABLE -->
+<div class="flex flex-col gap-space-sm">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-primary text-[20px]">alt_route</span>
+<h2 class="font-headline-md text-headline-md text-on-surface font-semibold">Active Model Routing</h2>
+<span class="font-label-sm text-label-sm bg-surface-container-highest px-2 py-0.5 rounded text-on-surface-variant font-mono">Dynamic Dispatch</span>
+</div>
+<button class="font-label-sm text-label-sm text-primary hover:text-on-primary-container flex items-center gap-1 px-2 py-1 rounded bg-surface-container-low hover:bg-surface-container transition-colors">
+<span class="material-symbols-outlined text-[16px]">sync</span>
+        Reset to Defaults
+      </button>
+</div>
+<!-- Table Container -->
+<div class="rounded-xl bg-surface-container overflow-hidden">
+<!-- Table Header -->
+<div class="grid grid-cols-12 px-space-lg py-2.5 bg-surface-container-highest/60 text-outline font-label-sm text-label-sm uppercase tracking-wider items-center">
+<div class="col-span-3">Task Domain / Intent</div>
+<div class="col-span-4">Routed Model Target</div>
+<div class="col-span-2 text-center">Runtime Type</div>
+<div class="col-span-2">Inference Hyperparams</div>
+<div class="col-span-1 text-right">Action</div>
+</div>
+<!-- Row 1: Code Completion -->
+<div class="grid grid-cols-12 px-space-lg py-3 items-center hover:bg-surface-container-high transition-colors bg-surface-container/40">
+<div class="col-span-3 flex flex-col pr-2">
+<div class="flex items-center gap-1.5">
+<span class="material-symbols-outlined text-primary text-[18px]">code</span>
+<span class="font-headline-sm text-headline-sm text-on-surface">Inline FIM &amp; Completion</span>
+</div>
+<span class="font-body-sm text-body-sm text-outline mt-0.5">Ultra-low latency fill-in-the-middle code auto-complete</span>
+</div>
+<div class="col-span-4 flex items-center gap-2">
+<div class="flex flex-col gap-0.5 min-w-0">
+<div class="flex items-center gap-1.5">
+<span class="font-label-md text-label-md text-on-surface font-semibold">DeepSeek-Coder-V2-Lite</span>
+<span class="font-label-sm text-label-sm px-1.5 py-0.2 rounded bg-secondary-container/40 text-secondary font-mono">Q4_K_M</span>
+</div>
+<span class="font-label-sm text-label-sm text-outline truncate">ollama run deepseek-coder-v2:16b-lite</span>
+</div>
+</div>
+<div class="col-span-2 flex justify-center">
+<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-surface-container-highest text-primary font-label-sm text-label-sm">
+<span class="material-symbols-outlined text-[14px]">memory</span>
+            GPU Local (CUDA)
+          </span>
+</div>
+<div class="col-span-2 flex flex-col gap-1 font-label-sm text-label-sm">
+<div class="flex items-center justify-between text-outline">
+<span>Temp: <strong class="text-on-surface font-mono">0.10</strong></span>
+<span>Ctx: <strong class="text-on-surface font-mono">512 tk</strong></span>
+</div>
+<div class="w-full bg-surface-container-highest rounded-full h-1 overflow-hidden">
+<div class="bg-primary h-full w-[20%] rounded-full"></div>
+</div>
+</div>
+<div class="col-span-1 flex justify-end gap-1">
+<button class="w-7 h-7 flex items-center justify-center rounded-lg bg-surface-container-high text-on-surface-variant hover:text-on-surface hover:bg-surface-bright transition-colors" title="Tune Settings">
+<span class="material-symbols-outlined text-[16px]">tune</span>
+</button>
+</div>
+</div>
+<!-- Row 2: Chat & Reasoning -->
+<div class="grid grid-cols-12 px-space-lg py-3 items-center hover:bg-surface-container-high transition-colors bg-surface-container-low/30">
+<div class="col-span-3 flex flex-col pr-2">
+<div class="flex items-center gap-1.5">
+<span class="material-symbols-outlined text-secondary text-[18px]">forum</span>
+<span class="font-headline-sm text-headline-sm text-on-surface">Chat &amp; Reasoning Agent</span>
+</div>
+<span class="font-body-sm text-body-sm text-outline mt-0.5">High-depth refactoring, multi-file workspace modifications</span>
+</div>
+<div class="col-span-4 flex items-center gap-2">
+<div class="flex flex-col gap-0.5 min-w-0">
+<div class="flex items-center gap-1.5">
+<span class="font-label-md text-label-md text-on-surface font-semibold">Claude 3.5 Sonnet</span>
+<span class="font-label-sm text-label-sm px-1.5 py-0.2 rounded bg-primary-container/40 text-on-primary-container font-mono">20241022</span>
+</div>
+<span class="font-label-sm text-label-sm text-outline truncate">anthropic / claude-3-5-sonnet-latest</span>
+</div>
+</div>
+<div class="col-span-2 flex justify-center">
+<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-secondary-container/30 text-secondary font-label-sm text-label-sm">
+<span class="material-symbols-outlined text-[14px]">cloud</span>
+            Remote API
+          </span>
+</div>
+<div class="col-span-2 flex flex-col gap-1 font-label-sm text-label-sm">
+<div class="flex items-center justify-between text-outline">
+<span>Temp: <strong class="text-on-surface font-mono">0.30</strong></span>
+<span>Ctx: <strong class="text-on-surface font-mono">200k tk</strong></span>
+</div>
+<div class="w-full bg-surface-container-highest rounded-full h-1 overflow-hidden">
+<div class="bg-secondary h-full w-[45%] rounded-full"></div>
+</div>
+</div>
+<div class="col-span-1 flex justify-end gap-1">
+<button class="w-7 h-7 flex items-center justify-center rounded-lg bg-surface-container-high text-on-surface-variant hover:text-on-surface hover:bg-surface-bright transition-colors" title="Tune Settings">
+<span class="material-symbols-outlined text-[16px]">tune</span>
+</button>
+</div>
+</div>
+<!-- Row 3: Fast Edits & Planning -->
+<div class="grid grid-cols-12 px-space-lg py-3 items-center hover:bg-surface-container-high transition-colors bg-surface-container/40">
+<div class="col-span-3 flex flex-col pr-2">
+<div class="flex items-center gap-1.5">
+<span class="material-symbols-outlined text-tertiary text-[18px]">bolt</span>
+<span class="font-headline-sm text-headline-sm text-on-surface">Fast Edits &amp; Quick Fixes</span>
+</div>
+<span class="font-body-sm text-body-sm text-outline mt-0.5">Rapid commit messages, documentation, test generation</span>
+</div>
+<div class="col-span-4 flex items-center gap-2">
+<div class="flex flex-col gap-0.5 min-w-0">
+<div class="flex items-center gap-1.5">
+<span class="font-label-md text-label-md text-on-surface font-semibold">GPT-4o-mini</span>
+<span class="font-label-sm text-label-sm px-1.5 py-0.2 rounded bg-tertiary-container/30 text-tertiary font-mono">Fallback: llama-3.1-8b</span>
+</div>
+<span class="font-label-sm text-label-sm text-outline truncate">openai / gpt-4o-mini-2024-07-18</span>
+</div>
+</div>
+<div class="col-span-2 flex justify-center">
+<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-surface-container-highest text-on-surface-variant font-label-sm text-label-sm">
+<span class="material-symbols-outlined text-[14px]">swap_horiz</span>
+            Hybrid Route
+          </span>
+</div>
+<div class="col-span-2 flex flex-col gap-1 font-label-sm text-label-sm">
+<div class="flex items-center justify-between text-outline">
+<span>Temp: <strong class="text-on-surface font-mono">0.20</strong></span>
+<span>Ctx: <strong class="text-on-surface font-mono">128k tk</strong></span>
+</div>
+<div class="w-full bg-surface-container-highest rounded-full h-1 overflow-hidden">
+<div class="bg-tertiary h-full w-[30%] rounded-full"></div>
+</div>
+</div>
+<div class="col-span-1 flex justify-end gap-1">
+<button class="w-7 h-7 flex items-center justify-center rounded-lg bg-surface-container-high text-on-surface-variant hover:text-on-surface hover:bg-surface-bright transition-colors" title="Tune Settings">
+<span class="material-symbols-outlined text-[16px]">tune</span>
+</button>
+</div>
+</div>
+</div>
+</div>
+<!-- SECTION 2: BENTO GRID PROVIDER CONFIGURATION -->
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-space-lg">
+<!-- CARD 1: Local Engine (Ollama / llama.cpp) -->
+<div class="bg-surface-container rounded-xl p-space-lg flex flex-col justify-between gap-space-md shadow-sm">
+<div class="flex flex-col gap-space-md">
+<!-- Header -->
+<div class="flex items-start justify-between">
+<div class="flex items-center gap-space-sm">
+<div class="w-9 h-9 rounded-lg bg-primary-container/20 text-primary flex items-center justify-center">
+<span class="material-symbols-outlined text-[22px]">developer_board</span>
+</div>
+<div>
+<div class="flex items-center gap-2">
+<h3 class="font-headline-sm text-headline-sm text-on-surface">Local Runtime (Ollama / vLLM)</h3>
+<span class="px-2 py-0.5 rounded bg-surface-container-highest text-primary font-label-sm text-label-sm">Embedded</span>
+</div>
+<p class="font-body-sm text-body-sm text-outline">Direct Unix socket &amp; HTTP loopback interface</p>
+</div>
+</div>
+<div class="flex items-center gap-2">
+<button class="h-7 px-2.5 rounded-lg bg-surface-container-high hover:bg-surface-bright text-on-surface font-label-sm text-label-sm flex items-center gap-1.5 transition-colors" id="btn-test-ollama">
+<span class="material-symbols-outlined text-[15px] text-[#27c93f]">bolt</span>
+<span>Test Ping</span>
+<span class="text-outline font-mono ml-1" id="ping-badge">8ms</span>
+</button>
+</div>
+</div>
+<!-- Form Rows -->
+<div class="flex flex-col gap-space-md pt-2">
+<!-- Endpoint URL -->
+<div class="flex flex-col gap-1.5">
+<div class="flex items-center justify-between">
+<label class="font-body-md text-body-md text-on-surface font-medium">Daemon Endpoint URL</label>
+<span class="font-label-sm text-label-sm text-outline">Default: port 11434</span>
+</div>
+<div class="relative flex items-center">
+<input class="w-full h-8 px-3 rounded-lg bg-surface-container-lowest text-on-surface font-label-md text-label-md focus:bg-surface-container-high focus:outline-none focus:ring-2 focus:ring-primary transition-all" type="text" value="http://127.0.0.1:11434"/>
+<span class="absolute right-2.5 flex items-center gap-1 text-on-surface-variant font-label-sm text-label-sm">
+<span class="w-1.5 h-1.5 rounded-full bg-[#27c93f]"></span> HTTP 200
+              </span>
+</div>
+</div>
+<!-- Model Cache Directory -->
+<div class="flex flex-col gap-1.5">
+<label class="font-body-md text-body-md text-on-surface font-medium">Model Weight Storage (GGUF/Safetensors)</label>
+<div class="flex items-center gap-2">
+<input class="flex-1 h-8 px-3 rounded-lg bg-surface-container-lowest text-on-surface font-label-md text-label-md focus:bg-surface-container-high focus:outline-none focus:ring-2 focus:ring-primary transition-all" type="text" value="~/.openbots/models"/>
+<button class="h-8 px-3 rounded-lg bg-surface-container-high hover:bg-surface-bright text-on-surface font-body-sm text-body-sm transition-colors flex items-center gap-1">
+<span class="material-symbols-outlined text-[16px]">folder</span>
+                Browse
+              </button>
+</div>
+</div>
+<!-- GPU Offload & Context Length Grid -->
+<div class="grid grid-cols-2 gap-space-md pt-1">
+<!-- GPU Slider -->
+<div class="flex flex-col gap-2 p-2.5 rounded-lg bg-surface-container-low">
+<div class="flex items-center justify-between">
+<span class="font-body-sm text-body-sm text-on-surface">GPU Offloading</span>
+<span class="font-label-sm text-label-sm text-primary font-bold" id="gpu-val">100% (33/33 layers)</span>
+</div>
+<input class="w-full h-1.5 bg-surface-container-highest rounded-lg appearance-none cursor-pointer accent-primary" id="gpu-slider" max="100" min="0" type="range" value="100"/>
+<div class="flex justify-between font-label-sm text-label-sm text-outline">
+<span>CPU Only</span>
+<span>Full VRAM</span>
+</div>
+</div>
+<!-- Context Length -->
+<div class="flex flex-col gap-1.5 p-2.5 rounded-lg bg-surface-container-low">
+<span class="font-body-sm text-body-sm text-on-surface">Max Context Length</span>
+<select class="w-full h-8 px-2 rounded-lg bg-surface-container-lowest text-on-surface font-label-md text-label-md focus:outline-none focus:ring-2 focus:ring-primary cursor-pointer">
+<option value="8192">8,192 tokens (Low Mem)</option>
+<option value="16384">16,384 tokens (Balanced)</option>
+<option selected="" value="32768">32,768 tokens (Recommended)</option>
+<option value="65536">65,536 tokens (VRAM Intensive)</option>
+</select>
+<span class="font-label-sm text-label-sm text-outline">Allocates ~4.2GB KV Cache</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Footer Info -->
+<div class="flex items-center justify-between pt-space-sm border-t border-outline-variant/20 font-body-sm text-body-sm text-outline">
+<span class="flex items-center gap-1"><span class="material-symbols-outlined text-[16px] text-[#27c93f]">check_circle</span> llama.cpp b3640 detected</span>
+<button class="text-primary hover:underline font-label-sm text-label-sm">View VRAM Profile</button>
+</div>
+</div>
+<!-- CARD 2: Anthropic Provider -->
+<div class="bg-surface-container rounded-xl p-space-lg flex flex-col justify-between gap-space-md shadow-sm">
+<div class="flex flex-col gap-space-md">
+<!-- Header -->
+<div class="flex items-start justify-between">
+<div class="flex items-center gap-space-sm">
+<div class="w-9 h-9 rounded-lg bg-secondary-container/30 text-secondary flex items-center justify-center">
+<span class="material-symbols-outlined text-[22px]">auto_awesome</span>
+</div>
+<div>
+<div class="flex items-center gap-2">
+<h3 class="font-headline-sm text-headline-sm text-on-surface">Anthropic Direct API</h3>
+<span class="px-2 py-0.5 rounded bg-surface-container-highest text-secondary font-label-sm text-label-sm">Encrypted Storage</span>
+</div>
+<p class="font-body-sm text-body-sm text-outline">Native Claude 3.5 Opus, Sonnet, and Haiku endpoints</p>
+</div>
+</div>
+<div class="flex items-center gap-1 px-2 py-1 rounded bg-surface-container-low font-label-sm text-label-sm text-outline">
+<span class="text-on-surface font-semibold font-mono">1.2M</span> / 2.0M TPM
+          </div>
+</div>
+<!-- Form Rows -->
+<div class="flex flex-col gap-space-md pt-2">
+<!-- API Key Input -->
+<div class="flex flex-col gap-1.5">
+<div class="flex items-center justify-between">
+<label class="font-body-md text-body-md text-on-surface font-medium">Anthropic API Key</label>
+<a class="font-label-sm text-label-sm text-secondary hover:underline" href="#">Get Key from Console</a>
+</div>
+<div class="relative flex items-center">
+<input class="w-full h-8 pl-3 pr-10 rounded-lg bg-surface-container-lowest text-on-surface font-label-md text-label-md focus:bg-surface-container-high focus:outline-none focus:ring-2 focus:ring-secondary transition-all" id="anthropic-key-input" type="password" value="sk-ant-api03-9d8f7a6b5c4d3e2f1a0b9c8d7e6f5a4b-99A1Z"/>
+<button class="absolute right-2 text-outline hover:text-on-surface p-1 transition-colors" id="btn-toggle-anthropic-key" title="Reveal/Hide Key" type="button">
+<span class="material-symbols-outlined text-[18px]">visibility</span>
+</button>
+</div>
+</div>
+<!-- Organization ID -->
+<div class="flex flex-col gap-1.5">
+<label class="font-body-md text-body-md text-on-surface font-medium">Organization ID (Optional)</label>
+<input class="w-full h-8 px-3 rounded-lg bg-surface-container-lowest text-on-surface font-label-md text-label-md focus:bg-surface-container-high focus:outline-none focus:ring-2 focus:ring-secondary transition-all" placeholder="org_01H1XYZ98273645" type="text" value="org_99openbots_primary"/>
+</div>
+<!-- Slider: Default Temp & Rate limit warning -->
+<div class="grid grid-cols-2 gap-space-md pt-1">
+<div class="flex flex-col gap-2 p-2.5 rounded-lg bg-surface-container-low">
+<div class="flex items-center justify-between">
+<span class="font-body-sm text-body-sm text-on-surface">Default Temperature</span>
+<span class="font-label-sm text-label-sm text-secondary font-bold" id="anthropic-temp-val">0.20</span>
+</div>
+<input class="w-full h-1.5 bg-surface-container-highest rounded-lg appearance-none cursor-pointer accent-secondary" id="anthropic-temp-slider" max="100" min="0" type="range" value="20"/>
+<div class="flex justify-between font-label-sm text-label-sm text-outline">
+<span>Deterministic</span>
+<span>Creative</span>
+</div>
+</div>
+<!-- Quota / Health -->
+<div class="flex flex-col justify-between p-2.5 rounded-lg bg-surface-container-low">
+<div class="flex items-center justify-between">
+<span class="font-body-sm text-body-sm text-on-surface">Rate Limits</span>
+<span class="w-2 h-2 rounded-full bg-[#27c93f]"></span>
+</div>
+<div class="font-label-sm text-label-sm text-outline flex flex-col gap-1">
+<div class="flex justify-between"><span>Requests / min:</span><span class="text-on-surface font-mono">1,000</span></div>
+<div class="flex justify-between"><span>Token Burst:</span><span class="text-on-surface font-mono">400k</span></div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- Footer Info -->
+<div class="flex items-center justify-between pt-space-sm border-t border-outline-variant/20 font-body-sm text-body-sm text-outline">
+<span class="flex items-center gap-1"><span class="material-symbols-outlined text-[16px] text-[#27c93f]">lock</span> Keychain Encrypted (AES-GCM-256)</span>
+<button class="text-secondary hover:underline font-label-sm text-label-sm">Validate Token</button>
+</div>
+</div>
+<!-- CARD 3: OpenAI / Azure OpenAI -->
+<div class="bg-surface-container rounded-xl p-space-lg flex flex-col justify-between gap-space-md shadow-sm">
+<div class="flex flex-col gap-space-md">
+<!-- Header -->
+<div class="flex items-start justify-between">
+<div class="flex items-center gap-space-sm">
+<div class="w-9 h-9 rounded-lg bg-primary/10 text-primary-fixed-dim flex items-center justify-center">
+<span class="material-symbols-outlined text-[22px]">hub</span>
+</div>
+<div>
+<div class="flex items-center gap-2">
+<h3 class="font-headline-sm text-headline-sm text-on-surface">OpenAI &amp; Azure Compatible</h3>
+<span class="px-2 py-0.5 rounded bg-surface-container-highest text-primary font-label-sm text-label-sm">Custom Gateway</span>
+</div>
+<p class="font-body-sm text-body-sm text-outline">Standard OpenAI spec or self-hosted proxy gateway</p>
+</div>
+</div>
+<span class="px-2 py-0.5 rounded-full bg-surface-container-lowest text-primary font-label-sm text-label-sm">Active</span>
+</div>
+<!-- Form Rows -->
+<div class="flex flex-col gap-space-md pt-2">
+<!-- API Key Input -->
+<div class="flex flex-col gap-1.5">
+<div class="flex items-center justify-between">
+<label class="font-body-md text-body-md text-on-surface font-medium">OpenAI Secret Key</label>
+<span class="font-label-sm text-label-sm text-outline">Bearer Token</span>
+</div>
+<div class="relative flex items-center">
+<input class="w-full h-8 pl-3 pr-10 rounded-lg bg-surface-container-lowest text-on-surface font-label-md text-label-md focus:bg-surface-container-high focus:outline-none focus:ring-2 focus:ring-primary transition-all" id="openai-key-input" type="password" value="sk-proj-09a8b7c6d5e4f3a2b1c0-OPNWk2024"/>
+<button class="absolute right-2 text-outline hover:text-on-surface p-1 transition-colors" id="btn-toggle-openai-key" title="Reveal/Hide Key" type="button">
+<span class="material-symbols-outlined text-[18px]">visibility</span>
+</button>
+</div>
+</div>
+<!-- Base URL Override -->
+<div class="flex flex-col gap-1.5">
+<div class="flex items-center justify-between">
+<label class="font-body-md text-body-md text-on-surface font-medium">Base URL Override</label>
+<span class="font-label-sm text-label-sm text-outline">Omit to use api.openai.com</span>
+</div>
+<input class="w-full h-8 px-3 rounded-lg bg-surface-container-lowest text-on-surface font-label-md text-label-md focus:bg-surface-container-high focus:outline-none focus:ring-2 focus:ring-primary transition-all" placeholder="e.g. https://my-azure-deployment.openai.azure.com/" type="text" value="https://api.openai.com/v1"/>
+</div>
+<!-- Custom Headers JSON Input -->
+<div class="flex flex-col gap-1.5">
+<div class="flex items-center justify-between">
+<label class="font-body-md text-body-md text-on-surface font-medium">Custom Request Headers</label>
+<span class="font-label-sm text-label-sm text-outline">JSON dictionary</span>
+</div>
+<div class="bg-surface-container-lowest rounded-lg p-2 font-code-block text-code-block text-on-surface-variant flex items-center justify-between">
+<span class="font-mono text-primary text-label-sm">{ "api-version": "2024-02-15-preview" }</span>
+<button class="font-label-sm text-label-sm text-outline hover:text-on-surface px-1.5 py-0.5 rounded bg-surface-container-high">Edit Headers</button>
+</div>
+</div>
+</div>
+</div>
+<!-- Footer Info -->
+<div class="flex items-center justify-between pt-space-sm border-t border-outline-variant/20 font-body-sm text-body-sm text-outline">
+<span class="flex items-center gap-1"><span class="material-symbols-outlined text-[16px] text-primary">speed</span> Default Model: gpt-4o-mini</span>
+<button class="text-primary hover:underline font-label-sm text-label-sm">Fetch Available Models</button>
+</div>
+</div>
+<!-- CARD 4: Global Parameters & Execution Safety -->
+<div class="bg-surface-container rounded-xl p-space-lg flex flex-col justify-between gap-space-md shadow-sm">
+<div class="flex flex-col gap-space-md">
+<!-- Header -->
+<div class="flex items-start justify-between">
+<div class="flex items-center gap-space-sm">
+<div class="w-9 h-9 rounded-lg bg-surface-container-highest text-tertiary flex items-center justify-center">
+<span class="material-symbols-outlined text-[22px]">tune</span>
+</div>
+<div>
+<h3 class="font-headline-sm text-headline-sm text-on-surface">Execution Safety &amp; Thresholds</h3>
+<p class="font-body-sm text-body-sm text-outline">Workspace safeguards, streaming pipelines, and MCP policies</p>
+</div>
+</div>
+<span class="px-2 py-0.5 rounded bg-surface-container-highest text-tertiary font-label-sm text-label-sm">Global</span>
+</div>
+<!-- Controls List -->
+<div class="flex flex-col gap-space-md pt-2">
+<!-- Slider: Truncation threshold -->
+<div class="flex flex-col gap-2 p-space-sm rounded-lg bg-surface-container-low">
+<div class="flex items-center justify-between">
+<div class="flex flex-col">
+<span class="font-body-md text-body-md text-on-surface font-medium">Context Window Warning Threshold</span>
+<span class="font-body-sm text-body-sm text-outline">Notify when prompt token accumulation approaches limit</span>
+</div>
+<span class="font-label-md text-label-md text-tertiary font-bold" id="threshold-val">85%</span>
+</div>
+<input class="w-full h-1.5 bg-surface-container-highest rounded-lg appearance-none cursor-pointer accent-tertiary" id="threshold-slider" max="95" min="50" type="range" value="85"/>
+</div>
+<!-- Toggle 1: Streaming responses -->
+<div class="flex items-center justify-between p-space-sm rounded-lg bg-surface-container-low">
+<div class="flex flex-col pr-2">
+<span class="font-body-md text-body-md text-on-surface font-medium">Stream Model Tokens (SSE)</span>
+<span class="font-body-sm text-body-sm text-outline">Render syntax tokens immediately as received from backend</span>
+</div>
+<label class="relative inline-flex items-center cursor-pointer">
+<input checked="" class="sr-only peer" type="checkbox"/>
+<div class="w-8 h-4.5 bg-surface-container-highest rounded-full peer peer-checked:bg-primary transition-all after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-on-primary after:rounded-full after:h-3.5 after:w-3.5 after:transition-all peer-checked:after:translate-x-3.5"></div>
+</label>
+</div>
+<!-- Toggle 2: MCP Tool Calling -->
+<div class="flex items-center justify-between p-space-sm rounded-lg bg-surface-container-low">
+<div class="flex flex-col pr-2">
+<span class="font-body-md text-body-md text-on-surface font-medium">Auto-Invoke Registered MCP Tools</span>
+<span class="font-body-sm text-body-sm text-outline">Allow authorized models to trigger registered local file &amp; DB skills</span>
+</div>
+<label class="relative inline-flex items-center cursor-pointer">
+<input checked="" class="sr-only peer" type="checkbox"/>
+<div class="w-8 h-4.5 bg-surface-container-highest rounded-full peer peer-checked:bg-secondary transition-all after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-on-secondary after:rounded-full after:h-3.5 after:w-3.5 after:transition-all peer-checked:after:translate-x-3.5"></div>
+</label>
+</div>
+</div>
+</div>
+<!-- Footer Info -->
+<div class="flex items-center justify-between pt-space-sm border-t border-outline-variant/20 font-body-sm text-body-sm text-outline">
+<span class="flex items-center gap-1"><span class="material-symbols-outlined text-[16px] text-tertiary">security</span> Dry-run sandbox active</span>
+<button class="text-tertiary hover:underline font-label-sm text-label-sm">Export AI Audit Log</button>
+</div>
+</div>
+</div>
+<!-- Bottom Commit Bar / Status Persistence -->
+<div class="sticky bottom-4 z-20 flex items-center justify-between px-space-lg py-3 rounded-xl bg-surface-container-high/90 backdrop-blur-md shadow-xl border border-outline-variant/30">
+<div class="flex items-center gap-space-md">
+<span class="w-2.5 h-2.5 rounded-full bg-[#27c93f]"></span>
+<div class="flex items-center gap-2">
+<span class="font-body-sm text-body-sm text-on-surface font-medium">Active Config: default-profile.json</span>
+<span class="font-label-sm text-label-sm text-outline">• All changes auto-saved to disk</span>
+</div>
+</div>
+<div class="flex items-center gap-space-sm">
+<button class="h-8 px-space-md rounded-lg bg-surface-container hover:bg-surface-bright text-on-surface font-body-sm text-body-sm transition-colors">
+        Revert Unsaved
+      </button>
+<button class="h-8 px-space-md rounded-lg bg-primary hover:bg-surface-tint text-on-primary font-headline-sm text-headline-sm transition-colors shadow-sm">
+        Sync All Models
+      </button>
+</div>
+</div>
+</div>
+<script>
+  // Micro-interactions for Sliders & Key Reveal
+  const gpuSlider = document.getElementById('gpu-slider');
+  const gpuVal = document.getElementById('gpu-val');
+  if (gpuSlider && gpuVal) {
+    gpuSlider.addEventListener('input', (e) => {
+      const v = e.target.value;
+      const layers = Math.round((v / 100) * 33);
+      gpuVal.textContent = `${v}% (${layers}/33 layers)`;
+    });
+  }
+
+  const anthropicTempSlider = document.getElementById('anthropic-temp-slider');
+  const anthropicTempVal = document.getElementById('anthropic-temp-val');
+  if (anthropicTempSlider && anthropicTempVal) {
+    anthropicTempSlider.addEventListener('input', (e) => {
+      anthropicTempVal.textContent = (e.target.value / 100).toFixed(2);
+    });
+  }
+
+  const thresholdSlider = document.getElementById('threshold-slider');
+  const thresholdVal = document.getElementById('threshold-val');
+  if (thresholdSlider && thresholdVal) {
+    thresholdSlider.addEventListener('input', (e) => {
+      thresholdVal.textContent = `${e.target.value}%`;
+    });
+  }
+
+  // Key Mask/Reveal Toggles
+  function setupKeyToggle(btnId, inputId) {
+    const btn = document.getElementById(btnId);
+    const input = document.getElementById(inputId);
+    if (btn && input) {
+      btn.addEventListener('click', () => {
+        const isPassword = input.type === 'password';
+        input.type = isPassword ? 'text' : 'password';
+        const icon = btn.querySelector('.material-symbols-outlined');
+        if (icon) {
+          icon.textContent = isPassword ? 'visibility_off' : 'visibility';
+        }
+      });
+    }
+  }
+
+  setupKeyToggle('btn-toggle-anthropic-key', 'anthropic-key-input');
+  setupKeyToggle('btn-toggle-openai-key', 'openai-key-input');
+
+  // Ping test simulation
+  const testPingBtn = document.getElementById('btn-test-ollama');
+  const pingBadge = document.getElementById('ping-badge');
+  if (testPingBtn && pingBadge) {
+    testPingBtn.addEventListener('click', () => {
+      pingBadge.textContent = '...';
+      setTimeout(() => {
+        const randomMs = Math.floor(Math.random() * 5) + 6;
+        pingBadge.textContent = `${randomMs}ms`;
+      }, 350);
+    });
+  }
+</script></main></div></body></html>

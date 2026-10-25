@@ -1,6 +1,5 @@
 import { createMemo, createResource, onMount, type Accessor } from "solid-js"
-import type { ColorScheme } from "@opencode/ui/theme/context"
-import { useTheme } from "@opencode/ui/theme/context"
+import { useTheme, type ColorScheme } from "@/settings/theme"
 import {
   monoDefault,
   monoFontFamily,
@@ -76,9 +75,15 @@ export function createServerShellController(server: Accessor<ServerConnection.An
 export function createAppearanceSettingsController() {
   const settings = useSettings()
   const theme = useTheme()
-  const themes = createMemo(() => theme.ids().map((id) => ({ id, name: theme.name(id) })))
 
-  onMount(() => void theme.loadThemes())
+  onMount(() => {
+    // Ensure stored theme is migrated to mercury
+    theme.setTheme("mercury")
+  })
+
+  // Mercury is the exclusive supported theme family
+  const mercuryTheme = () => ({ id: "mercury", name: "Mercury" })
+  const themes = createMemo(() => [mercuryTheme()])
 
   return {
     scheme: {
@@ -87,8 +92,10 @@ export function createAppearanceSettingsController() {
     },
     theme: {
       options: themes,
-      current: createMemo(() => themes().find((option) => option.id === theme.themeId())),
-      select: (option: { id: string } | null) => option && theme.setTheme(option.id),
+      current: createMemo(() => mercuryTheme()),
+      select: (_option: { id: string } | null) => {
+        theme.setTheme("mercury")
+      },
     },
     fonts: {
       ui: createMemo(() => ({
