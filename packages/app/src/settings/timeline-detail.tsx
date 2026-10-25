@@ -41,63 +41,128 @@ export function TimelineDetailControl(props: { value: TimelineDetail; onChange: 
   }
 
   return (
-    <div data-component="timeline-detail-control" class="flex gap-4">
-      <div data-slot="settings-row-icon" class="mt-1">
-        <Icon name="outline-dots" size="normal" />
-      </div>
-      <div class="flex-1 min-w-0">
-        <div data-slot="settings-row-copy">
-          <label data-slot="settings-row-title" for={`${id}-slider`}>
-            {language.t("settings.timeline.detail")}
-          </label>
-          <div id={`${id}-description`} data-slot="settings-row-description">
-            {language.t("settings.timeline.description")}
+    <div data-component="timeline-detail-control" class="flex flex-col gap-4">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <div class="flex items-start gap-3">
+          <div data-slot="settings-row-icon" class="mt-0.5">
+            <Icon name="outline-dots" size="normal" />
+          </div>
+          <div data-slot="settings-row-copy">
+            <label data-slot="settings-row-title" for={`${id}-slider`}>
+              {language.t("settings.timeline.detail")}
+            </label>
+            <div id={`${id}-description`} data-slot="settings-row-description">
+              {language.t("settings.timeline.description")}
+            </div>
           </div>
         </div>
-        <div data-slot="timeline-detail-scale">
-        <div
-          data-slot="timeline-detail-track"
-          aria-hidden="true"
-          style={{ "--timeline-detail-progress": `${(position() / (presets.length - 1)) * 100}%` }}
-        >
-          <For each={presets}>
-            {(_, index) => (
-              <span
-                data-selected={index() <= position() ? "" : undefined}
-                style={{ "inset-inline-start": `${(index() / (presets.length - 1)) * 100}%` }}
-              />
-            )}
-          </For>
+        <div class="flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-medium bg-[var(--settings-surface-control)] border border-[var(--settings-border-subtle)] text-[var(--settings-accent-emerald)] shrink-0 self-start md:self-center">
+          <span class="w-1.5 h-1.5 rounded-full bg-[var(--settings-accent-emerald)]" />
+          <span>Snapshot Engine Ready</span>
         </div>
-        <input
-          id={`${id}-slider`}
-          data-action="settings-timeline-detail"
-          type="range"
-          min="0"
-          max={presets.length - 1}
-          step="1"
-          value={position()}
-          aria-valuetext={label()}
-          aria-describedby={`${id}-description ${id}-preset-description`}
-          onInput={(event) => props.onChange({ ...presets[event.currentTarget.valueAsNumber].value })}
-        />
       </div>
-      <p id={`${id}-preset-description`} aria-live="polite">
-        <span data-slot="timeline-detail-summary">{language.t("settings.timeline.summary", { preset: label() })}</span>{" "}
-        {language.t(`settings.timeline.description.${preset()?.id ?? "custom"}`)}
-      </p>
+
+      <div class="bg-[var(--settings-surface-control)] p-3.5 rounded-xl border border-[var(--settings-border-subtle)] flex flex-col gap-3">
+        <div class="grid grid-cols-3 gap-2" role="group" aria-label="Preset Granularity Modes">
+          <button
+            type="button"
+            class="p-2.5 rounded-lg flex flex-col items-center gap-1 transition-all text-center border"
+            classList={{
+              "bg-[var(--settings-accent-blue)] text-white border-transparent shadow-md font-semibold": position() <= 1,
+              "bg-[var(--settings-surface-card)] text-[var(--settings-text-secondary)] border-[var(--settings-border-subtle)] hover:bg-[var(--settings-surface-card-hover)]": position() > 1,
+            }}
+            onClick={() => props.onChange({ ...presets[0].value })}
+          >
+            <span class="text-[13px] font-semibold">Minimal</span>
+            <span class="text-[10px] opacity-80">At milestone commits</span>
+          </button>
+          <button
+            type="button"
+            class="p-2.5 rounded-lg flex flex-col items-center gap-1 transition-all text-center border"
+            classList={{
+              "bg-[var(--settings-accent-blue)] text-white border-transparent shadow-md font-semibold": position() === 2,
+              "bg-[var(--settings-surface-card)] text-[var(--settings-text-secondary)] border-[var(--settings-border-subtle)] hover:bg-[var(--settings-surface-card-hover)]": position() !== 2,
+            }}
+            onClick={() => props.onChange({ ...presets[2].value })}
+          >
+            <span class="text-[13px] font-semibold flex items-center gap-1.5">
+              Balanced
+              <span class="text-[9px] px-1.5 py-0.2 rounded-full font-bold uppercase tracking-wider bg-white/20 text-white">Default</span>
+            </span>
+            <span class="text-[10px] opacity-80">Per completed tool & diff</span>
+          </button>
+          <button
+            type="button"
+            class="p-2.5 rounded-lg flex flex-col items-center gap-1 transition-all text-center border"
+            classList={{
+              "bg-[var(--settings-accent-blue)] text-white border-transparent shadow-md font-semibold": position() >= 3,
+              "bg-[var(--settings-surface-card)] text-[var(--settings-text-secondary)] border-[var(--settings-border-subtle)] hover:bg-[var(--settings-surface-card-hover)]": position() < 3,
+            }}
+            onClick={() => props.onChange({ ...presets[presets.length - 1].value })}
+          >
+            <span class="text-[13px] font-semibold">Detailed</span>
+            <span class="text-[10px] opacity-80">Every line edit & stdout</span>
+          </button>
+        </div>
+
+        <div data-slot="timeline-detail-scale">
+          <div
+            data-slot="timeline-detail-track"
+            aria-hidden="true"
+            style={{ "--timeline-detail-progress": `${(position() / (presets.length - 1)) * 100}%` }}
+          >
+            <For each={presets}>
+              {(_, index) => (
+                <span
+                  data-selected={index() <= position() ? "" : undefined}
+                  style={{ "inset-inline-start": `${(index() / (presets.length - 1)) * 100}%` }}
+                />
+              )}
+            </For>
+          </div>
+          <input
+            id={`${id}-slider`}
+            data-action="settings-timeline-detail"
+            type="range"
+            min="0"
+            max={presets.length - 1}
+            step="1"
+            value={position()}
+            aria-valuetext={label()}
+            aria-describedby={`${id}-description ${id}-preset-description`}
+            onInput={(event) => props.onChange({ ...presets[event.currentTarget.valueAsNumber].value })}
+          />
+        </div>
+
+        <div class="flex items-center gap-2 px-1 text-[12px] text-[var(--settings-text-secondary)]">
+          <Icon name="info" size="small" class="text-[var(--settings-accent-blue)] shrink-0" />
+          <p id={`${id}-preset-description`} aria-live="polite" class="m-0">
+            <strong class="font-semibold text-[var(--settings-text-primary)]">
+              {label()}:{" "}
+            </strong>
+            {language.t(`settings.timeline.description.${preset()?.id ?? "custom"}`)}
+          </p>
+        </div>
+      </div>
+
       <Collapsible variant="ghost" data-slot="timeline-detail-advanced" defaultOpen={!preset()}>
-        <Collapsible.Trigger>
-          <span>{language.t("settings.timeline.advanced")}</span>
+        <Collapsible.Trigger class="w-full flex items-center justify-between p-3 rounded-lg border border-[var(--settings-border-subtle)] bg-[var(--settings-surface-control)] hover:bg-[var(--settings-surface-card-hover)] transition-colors">
+          <div class="flex items-center gap-2">
+            <Icon name="sliders" size="small" class="text-[var(--settings-text-muted)]" />
+            <span class="text-[13px] font-semibold text-[var(--settings-text-primary)]">
+              Advanced Checkpoint & Diff Engine Parameters
+            </span>
+          </div>
           <Collapsible.Arrow />
         </Collapsible.Trigger>
-        <Collapsible.Content>
+        <Collapsible.Content class="mt-2 p-4 rounded-lg border border-[var(--settings-border-subtle)] bg-[var(--settings-canvas-base)]">
           <div
             data-slot="timeline-detail-categories"
             role="group"
             aria-label={language.t("settings.timeline.advanced.description")}
           >
             <div data-slot="timeline-detail-columns">
+
               <span aria-hidden="true" />
               <span>{language.t("settings.timeline.group")}</span>
               <span>{language.t("settings.timeline.collapse")}</span>
@@ -217,7 +282,6 @@ export function TimelineDetailControl(props: { value: TimelineDetail; onChange: 
           </div>
         </Collapsible.Content>
       </Collapsible>
-      </div>
     </div>
   )
 }

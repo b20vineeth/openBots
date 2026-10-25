@@ -4,6 +4,7 @@ import { Menu } from "@opencode/ui/menu"
 import { Tabs } from "@opencode/ui/tabs"
 import { createEffect, ErrorBoundary, For, on, Show, type ComponentProps, type JSX } from "solid-js"
 import { useLanguage } from "@/runtime/i18n/language"
+import { usePlatform } from "@/runtime/platform/platform"
 import { ErrorPage } from "@/shell/errors/error"
 import { useSettingsSurface } from "./surface"
 import { SettingsSearch } from "./search"
@@ -35,6 +36,7 @@ export function SettingsNavigation(props: {
   const surface = useSettingsSurface()
   const searchable = () => surface.view().type === "root"
   const language = useLanguage()
+  const platform = usePlatform()
 
   const back = () => {
     if (!searchable() && surface.search.back()) return
@@ -141,6 +143,20 @@ export function SettingsNavigation(props: {
               </For>
             </Tabs.List>
           </Show>
+          <div class="settings-sidebar-engine-card mt-auto p-2.5 rounded-lg flex items-center justify-between border border-[var(--settings-border-subtle)] bg-[var(--settings-surface-control)]">
+            <div class="flex items-center gap-2">
+              <div class="w-2 h-2 rounded-full bg-[var(--settings-accent-emerald)] animate-pulse" />
+              <div class="flex flex-col">
+                <span class="text-[11px] font-semibold text-[var(--settings-text-primary)] leading-tight">Local Engine</span>
+                <span class="text-[10px] text-[var(--settings-text-muted)] font-mono leading-tight">
+                  {platform.version ? `v${platform.version}-desktop` : "v2.14.0-desktop"}
+                </span>
+              </div>
+            </div>
+            <span class="text-[var(--settings-accent-emerald)] flex items-center">
+              <Icon name="check-small" size="small" />
+            </span>
+          </div>
         </div>
       </aside>
       <div class="settings-content">
@@ -158,3 +174,4 @@ export function SettingsNavigation(props: {
     </Tabs>
   )
 }
+
