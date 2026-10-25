@@ -137,7 +137,7 @@
   bottom: 6px;
   width: 3px;
   border-radius: 2px;
-  background-color: var(--v2-background-bg-accent);
+  background-color: var(--v2-text-text-base);
 }
 
 :root[data-color-scheme="light"] .settings-nav-groups [data-slot="tabs-v2-trigger-wrapper"]:has([data-selected])::before,
@@ -1747,7 +1747,8 @@
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  padding: 12px 14px;
+  padding-block: 14px;
+  padding-inline: 14px;
   margin: 0;
   border-bottom: 0.5px solid var(--v2-border-border-base);
   border-radius: 6px;
