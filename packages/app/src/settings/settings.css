@@ -675,13 +675,16 @@
 }
 
 [data-component="settings-list"][data-layout="cards"] > [data-component="settings-row"] {
+  display: flex;
+  flex-direction: column;
   background-color: var(--v2-background-bg-layer-01);
   border-radius: 12px;
   box-shadow: inset 0 0 0 1px var(--v2-border-border-muted);
   border-bottom: none;
   padding: 16px;
-  align-items: flex-start;
-  min-height: 108px;
+  align-items: stretch;
+  min-height: 140px;
+  gap: 12px;
   transition: background-color 150ms ease, box-shadow 150ms ease, transform 150ms ease;
 }
 
@@ -700,11 +703,16 @@
   color: var(--v2-icon-icon-accent);
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
   border: 1px solid var(--v2-border-border-muted);
+  flex-shrink: 0;
 }
 
 [data-component="settings-list"][data-layout="cards"] > [data-component="settings-row"] [data-slot="settings-row-copy"] {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
   flex: 1;
   min-width: 0;
+  width: 100%;
 }
 
 [data-component="settings-list"][data-layout="cards"] > [data-component="settings-row"] [data-slot="settings-row-title"] {
@@ -722,17 +730,18 @@
 
 [data-component="settings-list"][data-layout="cards"] > [data-component="settings-row"] [data-slot="settings-row-control"] {
   margin-top: auto;
-  padding-top: 14px;
+  padding-top: 10px;
   width: 100%;
   display: flex;
+  align-items: center;
   justify-content: flex-end;
 }
 
-[data-component="settings-list"][data-layout="cards"] > [data-component="settings-row"] [data-slot="settings-row-control"] [data-component="select"] {
+[data-component="settings-list"][data-layout="cards"] > [data-component="settings-row"] [data-slot="settings-row-control"] [data-component="select-v2-root"] {
   width: 100%;
 }
 
-[data-component="settings-list"][data-layout="cards"] > [data-component="settings-row"] [data-slot="settings-row-control"] [data-component="select"] [data-slot="select-button"] {
+[data-component="settings-list"][data-layout="cards"] > [data-component="settings-row"] [data-slot="settings-row-control"] [data-component="select-v2"] {
   width: 100%;
   justify-content: space-between;
 }
