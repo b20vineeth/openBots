@@ -137,12 +137,12 @@
   bottom: 6px;
   width: 3px;
   border-radius: 2px;
-  background-color: var(--v2-text-text-base);
+  background-color: var(--v2-background-bg-accent);
 }
 
 :root[data-color-scheme="light"] .settings-nav-groups [data-slot="tabs-v2-trigger-wrapper"]:has([data-selected])::before,
 :root:not([data-color-scheme="dark"]) .settings-nav-groups [data-slot="tabs-v2-trigger-wrapper"]:has([data-selected])::before {
-  background-color: var(--v2-text-text-base);
+  background-color: var(--v2-background-bg-accent);
 }
 
 @media (hover: hover) {
