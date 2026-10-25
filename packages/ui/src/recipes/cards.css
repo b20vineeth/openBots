@@ -1,0 +1,28 @@
+/* Card Recipes */
+
+.ob-card {
+  background-color: var(--ob-surface-card);
+  border: 1px solid var(--ob-border-subtle);
+  border-radius: var(--ob-radius-lg);
+  padding: 1.25rem;
+  box-shadow: var(--ob-shadow-card);
+}
+
+.ob-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 1rem;
+}
+
+.ob-card-title {
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--ob-text-primary);
+}
+
+.ob-card-description {
+  font-size: 0.875rem;
+  color: var(--ob-text-secondary);
+  margin-top: 0.25rem;
+}

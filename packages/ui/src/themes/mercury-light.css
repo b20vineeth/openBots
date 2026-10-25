@@ -1,0 +1,54 @@
+/* Mercury Light Theme Palette & Semantic Tokens
+ * Reference: doc/general_settings_light_theme/code.html, DESIGN.md
+ * Canvas: #faf8ff, Card: #ffffff, Primary: #004ac6, AI Accent: #7c3aed
+ */
+
+:root[data-theme="mercury"][data-color-scheme="light"],
+:root[data-color-scheme="light"] {
+  /* Surfaces & Canvas */
+  --ob-canvas: #faf8ff;
+  --ob-canvas-sidebar: #f2f3ff;
+  --ob-surface: #ffffff;
+  --ob-surface-card: #ffffff;
+  --ob-surface-hover: #eaedff;
+  --ob-surface-elevated: #e2e7ff;
+  --ob-surface-highest: #dae2fd;
+  --ob-surface-control: #f8fafc;
+
+  /* Borders */
+  --ob-border: #cbd5e1;
+  --ob-border-subtle: #cbd5e1;
+  --ob-border-muted: #e2e8f0;
+  --ob-border-focus: #004ac6;
+
+  /* Typography / Text */
+  --ob-text: #131b2e;
+  --ob-text-primary: #131b2e;
+  --ob-text-secondary: #434655;
+  --ob-text-muted: #737686;
+
+  /* Primary Brand & Accents */
+  --ob-primary: #004ac6;
+  --ob-primary-hover: #003da6;
+  --ob-primary-text: #ffffff;
+  --ob-accent-primary: #004ac6;
+  --ob-accent-blue: #2563eb;
+  --ob-accent-purple: #7c3aed;
+  --ob-accent-ai: #7c3aed;
+  --ob-accent-emerald: #006329;
+  --ob-accent-teal: #0f766e;
+
+  /* Status & Feedback */
+  --ob-state-error: #ba1a1a;
+  --ob-state-error-bg: #ffdad6;
+  --ob-state-success: #006329;
+  --ob-state-warning: #a16207;
+  --ob-state-info: #1d4ed8;
+
+  /* Elevation & Shadows */
+  --ob-shadow-card: 0 1px 3px rgba(15, 23, 42, 0.05), inset 0 0 0 1px var(--ob-border-subtle);
+  --ob-shadow-card-hover: 0 4px 12px -2px rgba(15, 23, 42, 0.08), inset 0 0 0 1px var(--ob-border-subtle);
+  --ob-shadow-control: 0 1px 2px rgba(15, 23, 42, 0.04);
+  --ob-shadow-dropdown: 0 8px 24px -4px rgba(15, 23, 42, 0.12), inset 0 0 0 1px var(--ob-border-subtle);
+  --ob-shadow-modal: 0 16px 36px -6px rgba(15, 23, 42, 0.16), inset 0 0 0 1px var(--ob-border-subtle);
+}

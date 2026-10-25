@@ -19,6 +19,7 @@
 @import "./utilities.css";
 
 @import "../index.css";
+@import "../openbots.css";
 
 @theme {
   --*: initial;

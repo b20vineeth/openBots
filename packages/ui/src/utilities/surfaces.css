@@ -1,0 +1,35 @@
+/* Surface Utilities for OpenBots Editor */
+
+@utility ob-surface-card {
+  background-color: var(--ob-surface-card);
+  border: 1px solid var(--ob-border-subtle);
+  border-radius: var(--ob-radius-lg);
+  box-shadow: var(--ob-shadow-card);
+}
+
+@utility ob-surface-card-hoverable {
+  background-color: var(--ob-surface-card);
+  border: 1px solid var(--ob-border-subtle);
+  border-radius: var(--ob-radius-lg);
+  box-shadow: var(--ob-shadow-card);
+  transition: background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
+}
+
+@utility ob-surface-card-hoverable:hover {
+  background-color: var(--ob-surface-hover);
+  box-shadow: var(--ob-shadow-card-hover);
+}
+
+@utility ob-surface-elevated {
+  background-color: var(--ob-surface-elevated);
+  border: 1px solid var(--ob-border-subtle);
+  border-radius: var(--ob-radius-md);
+  box-shadow: var(--ob-shadow-dropdown);
+}
+
+@utility ob-surface-control {
+  background-color: var(--ob-surface-control);
+  border: 1px solid var(--ob-border-subtle);
+  border-radius: var(--ob-radius-md);
+  box-shadow: var(--ob-shadow-control);
+}

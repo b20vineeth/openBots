@@ -1,0 +1,13 @@
+/* @openbots/ui permanent styling foundation */
+
+/* 1. Theme palettes (Mercury Dark & Mercury Light) */
+@import "./themes/index.css";
+
+/* 2. Semantic tokens (colors, typography, spacing, radius, elevation, motion) */
+@import "./tokens/index.css";
+
+/* 3. Utility-first extensions */
+@import "./utilities/index.css";
+
+/* 4. Shared visual recipes */
+@import "./recipes/index.css";

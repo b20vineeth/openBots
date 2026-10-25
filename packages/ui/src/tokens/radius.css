@@ -1,0 +1,17 @@
+/* Corner Radii Tokens for OpenBots Editor */
+
+:root {
+  --ob-radius-sm: 4px;
+  --ob-radius-md: 8px;
+  --ob-radius-lg: 12px;
+  --ob-radius-xl: 16px;
+  --ob-radius-pill: 9999px;
+}
+
+@theme inline {
+  --radius-ob-sm: var(--ob-radius-sm);
+  --radius-ob-md: var(--ob-radius-md);
+  --radius-ob-lg: var(--ob-radius-lg);
+  --radius-ob-xl: var(--ob-radius-xl);
+  --radius-ob-pill: var(--ob-radius-pill);
+}
