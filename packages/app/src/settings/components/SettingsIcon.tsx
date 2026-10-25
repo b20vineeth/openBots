@@ -48,24 +48,26 @@ export function SettingsIcon(props: SettingsIconProps) {
   })
 
   const isNamed = () => isIconName(split.name)
-  const sizeClass = () => {
-    switch (split.size) {
-      case "small":
-        return "w-3.5 h-3.5"
-      case "large":
-        return "w-5 h-5"
-      case "normal":
-      default:
-        return "w-4 h-4"
-    }
-  }
+  const pixelSize = () => (split.size === "small" ? 14 : split.size === "large" ? 20 : 16)
+  const icon = () => (isNamed() ? getIcon(split.name as IconName) : { viewBox: "0 0 16 16", body: "" })
 
   return (
     <svg
       role="img"
       aria-hidden="true"
-      fill="currentColor"
-      class={`inline-block shrink-0 align-middle ${sizeClass()} ${rest.class ?? ""}`}
+      fill="none"
+      width={pixelSize()}
+      height={pixelSize()}
+      viewBox={icon().viewBox}
+      style={{
+        display: "inline-block",
+        width: `${pixelSize()}px`,
+        height: `${pixelSize()}px`,
+        "min-width": `${pixelSize()}px`,
+        "min-height": `${pixelSize()}px`,
+        "flex-shrink": 0,
+      }}
+      class={`shrink-0 align-middle ${rest.class ?? ""}`}
       {...rest}
     >
       <Show when={isNamed()} fallback={<title>{split.name}</title>}>

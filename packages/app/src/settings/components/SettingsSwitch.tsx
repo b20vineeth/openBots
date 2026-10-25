@@ -28,15 +28,24 @@ export function SettingsSwitch(props: SettingsSwitchProps) {
           toggle()
         }
       }}
-      class={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full transition-colors duration-200 ease-in-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-settings-border-focus focus-visible:ring-offset-2 focus-visible:ring-offset-settings-canvas-base disabled:cursor-not-allowed disabled:opacity-50 ${
-        local.checked ? "bg-settings-accent-primary" : "bg-settings-surface-elevated"
-      } ${local.class ?? ""}`}
+      style={{
+        "background-color": local.checked
+          ? "var(--settings-accent-primary)"
+          : "var(--settings-surface-highest)",
+        border: "1px solid var(--settings-border-subtle)",
+      }}
+      class={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full p-0.5 transition-colors duration-200 ease-in-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-settings-border-focus disabled:cursor-not-allowed disabled:opacity-50 ${
+        local.class ?? ""
+      }`}
       {...rest}
     >
       <span
         aria-hidden="true"
-        class={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-sm ring-0 transition duration-200 ease-in-out mt-0.5 ${
-          local.checked ? "translate-x-5.5" : "translate-x-0.5"
+        style={{
+          "background-color": local.checked ? "#10131c" : "var(--settings-text-primary)",
+        }}
+        class={`pointer-events-none inline-block h-4.5 w-4.5 transform rounded-full shadow-sm ring-0 transition-transform duration-200 ease-in-out ${
+          local.checked ? "translate-x-5" : "translate-x-0"
         }`}
       />
     </button>

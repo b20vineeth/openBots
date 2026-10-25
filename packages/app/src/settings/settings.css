@@ -748,24 +748,31 @@
 [data-component="settings-list"][data-layout="cards"] {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
+  gap: 16px;
   background-color: transparent;
   padding-inline: 0;
   box-shadow: none;
 }
 
+@media (min-width: 1200px) {
+  [data-component="settings-list"][data-layout="cards"] {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
 [data-component="settings-list"][data-layout="cards"] > [data-component="settings-row"] {
   display: flex;
   flex-direction: column;
+  justify-content: space-between;
   background-color: var(--settings-surface-card);
   border-radius: var(--settings-radius-lg);
+  border: 1px solid var(--settings-border-subtle);
   box-shadow: var(--settings-shadow-card);
-  border-bottom: none;
   padding: 16px;
   align-items: stretch;
-  min-height: 120px;
-  gap: 12px;
-  transition: background-color 150ms ease, box-shadow 150ms ease, transform 150ms ease;
+  min-height: 140px;
+  gap: 16px;
+  transition: background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
 }
 
 [data-component="settings-list"][data-layout="cards"] > [data-component="settings-row"][data-span="full"] {
@@ -835,11 +842,25 @@
 
 [data-component="settings-list"][data-layout="cards"] > [data-component="settings-row"] [data-slot="settings-row-control"] {
   margin-top: auto;
-  padding-top: 10px;
+  padding-top: 12px;
+  border-top: 1px solid color-mix(in oklab, var(--settings-border-subtle) 40%, transparent);
   width: 100%;
   display: flex;
   align-items: center;
-  justify-content: flex-end;
+  justify-content: space-between;
+}
+
+[data-component="settings-list"][data-layout="cards"] > [data-component="settings-row"] [data-slot="settings-row-icon"] {
+  width: 32px;
+  height: 32px;
+  border-radius: var(--settings-radius-md);
+  background-color: var(--settings-surface-elevated);
+  color: var(--settings-text-primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--settings-border-subtle);
+  flex-shrink: 0;
 }
 
 [data-component="settings-list"][data-layout="cards"] > [data-component="settings-row"] [data-slot="settings-row-control"] [data-component="select-v2-root"] {
