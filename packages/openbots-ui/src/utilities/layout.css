@@ -15,12 +15,6 @@
   gap: 1.25rem;
 }
 
-@media (min-width: 64rem) {
-  @utility ob-grid-two-column {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
 @utility ob-flex-between {
   display: flex;
   align-items: center;

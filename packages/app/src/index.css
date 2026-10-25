@@ -1,4 +1,5 @@
 @import "@opencode/ui/styles/tailwind";
+@import "@openbots/ui/styles";
 @import "@opencode/session-ui/styles";
 @import "@opencode/ui/styles/tokens";
 @import "tw-animate-css";
