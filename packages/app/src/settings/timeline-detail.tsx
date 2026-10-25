@@ -41,16 +41,20 @@ export function TimelineDetailControl(props: { value: TimelineDetail; onChange: 
   }
 
   return (
-    <div data-component="timeline-detail-control">
-      <div data-slot="settings-row-copy">
-        <label data-slot="settings-row-title" for={`${id}-slider`}>
-          {language.t("settings.timeline.detail")}
-        </label>
-        <div id={`${id}-description`} data-slot="settings-row-description">
-          {language.t("settings.timeline.description")}
-        </div>
+    <div data-component="timeline-detail-control" class="flex gap-4">
+      <div data-slot="settings-row-icon" class="mt-1">
+        <Icon name="outline-dots" size="normal" />
       </div>
-      <div data-slot="timeline-detail-scale">
+      <div class="flex-1 min-w-0">
+        <div data-slot="settings-row-copy">
+          <label data-slot="settings-row-title" for={`${id}-slider`}>
+            {language.t("settings.timeline.detail")}
+          </label>
+          <div id={`${id}-description`} data-slot="settings-row-description">
+            {language.t("settings.timeline.description")}
+          </div>
+        </div>
+        <div data-slot="timeline-detail-scale">
         <div
           data-slot="timeline-detail-track"
           aria-hidden="true"
@@ -213,6 +217,7 @@ export function TimelineDetailControl(props: { value: TimelineDetail; onChange: 
           </div>
         </Collapsible.Content>
       </Collapsible>
+      </div>
     </div>
   )
 }

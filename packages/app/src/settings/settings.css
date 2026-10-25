@@ -25,7 +25,7 @@
 .settings-screen > .settings {
   display: flex;
   width: 100%;
-  max-width: 1200px;
+  max-width: 1400px;
   min-width: 0;
 }
 
@@ -40,8 +40,8 @@
   > .settings-sidebar {
   min-height: 0;
   flex-shrink: 0;
-  width: 240px;
-  min-width: 240px;
+  width: 260px;
+  min-width: 260px;
   padding-block: 40px 40px;
   padding-inline-start: 24px;
   padding-inline-end: 20px;
@@ -55,9 +55,9 @@
   flex: 1;
   min-width: 0;
   min-height: 0;
-  max-width: 960px;
+  max-width: 1140px;
   padding-inline-start: 40px;
-  padding-inline-end: 24px;
+  padding-inline-end: 32px;
 }
 
 .settings-screen .settings-tab-header {
@@ -622,6 +622,30 @@
   box-shadow: inset 0 0 0 0.5px var(--v2-border-border-muted);
 }
 
+[data-component="settings-list"][data-layout="cards"] {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 16px;
+  background-color: transparent;
+  padding-inline: 0;
+  box-shadow: none;
+}
+
+[data-component="settings-list"][data-layout="cards"] > [data-component="settings-row"] {
+  background-color: var(--v2-background-bg-layer-01);
+  border-radius: 8px;
+  box-shadow: inset 0 0 0 0.5px var(--v2-border-border-muted);
+  border-bottom: none;
+  padding: 16px;
+  align-items: flex-start;
+  min-height: 104px;
+}
+
+[data-component="settings-list"][data-layout="cards"] > [data-component="settings-row"] [data-slot="settings-row-control"] {
+  margin-top: auto;
+  padding-top: 12px;
+}
+
 [data-component="settings-list"][data-variant="catalog"] {
   --settings-list-row-padding: 12px;
   --settings-list-icon-gap: 8px;
@@ -644,6 +668,18 @@
 
 [data-component="settings-row"]:last-child {
   border-bottom: none;
+}
+
+[data-slot="settings-row-icon"] {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  border-radius: 6px;
+  background-color: var(--v2-background-bg-layer-02);
+  color: var(--v2-text-text-muted);
 }
 
 @media (min-width: 640px) {
@@ -726,7 +762,7 @@
   background-color: var(--v2-background-bg-layer-01);
 }
 
-@container settings-screen (min-width: 800px) and (max-width: 1047px) {
+@container settings-screen (min-width: 1024px) and (max-width: 1439px) {
   .settings-screen > .settings {
     padding-inline: 0;
   }
@@ -736,12 +772,41 @@
     > .settings-sidebar {
     width: 240px;
     min-width: 240px;
-    padding-inline-start: 16px;
-    padding-inline-end: 20px;
+    padding-inline-start: 20px;
+    padding-inline-end: 16px;
+  }
+
+  .settings-screen > .settings > .settings-content {
+    padding-inline-start: 32px;
+    padding-inline-end: 24px;
   }
 }
 
-@container settings-screen (max-width: 799px) {
+@container settings-screen (min-width: 768px) and (max-width: 1023px) {
+  .settings-screen > .settings {
+    padding-inline: 0;
+  }
+
+  .settings-screen
+    > .settings[data-component="tabs-v2"][data-variant="settings"][data-orientation="vertical"]
+    > .settings-sidebar {
+    width: 210px;
+    min-width: 210px;
+    padding-inline-start: 14px;
+    padding-inline-end: 14px;
+  }
+
+  .settings-screen > .settings > .settings-content {
+    padding-inline-start: 24px;
+    padding-inline-end: 20px;
+  }
+
+  [data-component="settings-list"][data-layout="cards"] {
+    grid-template-columns: 1fr;
+  }
+}
+
+@container settings-screen (max-width: 767px) {
   .settings-screen > .settings[data-component="tabs-v2"] {
     flex-direction: column;
   }

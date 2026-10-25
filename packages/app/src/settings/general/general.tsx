@@ -25,6 +25,7 @@ const AutoApprovePermissionsSetting: Component = () => {
 
   return (
     <SettingsRow
+      icon="shield"
       title={language.t("command.permissions.autoaccept.enable")}
       description={language.t("settings.permissions.autoAccept.default.description")}
     >
@@ -50,6 +51,7 @@ const WorkspaceDestinationSetting: Component = () => {
 
   return (
     <SettingsRow
+      icon="console"
       title={language.t("settings.workspaces.default.title")}
       description={language.t("settings.workspaces.default.description")}
     >
@@ -79,6 +81,7 @@ export const ShellSetting: Component<{ controller: ShellSettingsController }> = 
 
   return (
     <SettingsRow
+      icon="terminal"
       title={language.t("settings.general.row.shell.title")}
       description={language.t("settings.general.row.shell.description")}
     >
@@ -113,6 +116,7 @@ const TerminalPlacementSetting: Component = () => {
 
   return (
     <SettingsRow
+      icon="console"
       title={language.t("settings.general.row.terminalPlacement.title")}
       description={language.t("settings.general.row.terminalPlacement.description")}
     >
@@ -141,6 +145,7 @@ const FollowUpBehaviorSetting: Component = () => {
 
   return (
     <SettingsRow
+      icon="speech-bubble"
       title={language.t("settings.general.row.followUpBehavior.title")}
       description={language.t("settings.general.row.followUpBehavior.description", {
         keybind: formatKeybind("mod+enter", language.t),
@@ -172,6 +177,7 @@ const LanguageSetting = () => {
 
   return (
     <SettingsRow
+      icon="globe"
       title={language.t("settings.general.row.language.title")}
       description={language.t("settings.general.row.language.description")}
     >
@@ -195,6 +201,7 @@ const TabLayoutSetting = () => {
 
   return (
     <SettingsRow
+      icon="window-cursor"
       title={language.t("settings.appearance.row.tabs.title")}
       description={language.t("settings.appearance.row.tabs.description")}
     >
@@ -224,7 +231,7 @@ export const SettingsGeneral: Component = () => {
   const GeneralSection = () => (
     <div class="settings-section">
       <h3 class="settings-section-title">{language.t("settings.general.section.general")}</h3>
-      <SettingsList>
+      <SettingsList layout="cards">
         <LanguageSetting />
         <TabLayoutSetting />
 
@@ -232,6 +239,7 @@ export const SettingsGeneral: Component = () => {
         <AutoApprovePermissionsSetting />
 
         <SettingsRow
+          icon="subagent"
           title={language.t("settings.general.row.showCustomAgents.title")}
           description={language.t("settings.general.row.showCustomAgents.description")}
         >
