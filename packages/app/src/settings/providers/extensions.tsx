@@ -113,7 +113,9 @@ export const SettingsExtensions: Component<{
                   {(item) => (
                     <div class="settings-extension-row">
                       <div class="settings-extension-lead">
-                        <Icon name="mcp" class="text-v2-icon-icon-muted shrink-0" />
+                        <div class="settings-extension-icon-wrap">
+                          <Icon name="mcp" class="text-v2-icon-icon-base shrink-0" />
+                        </div>
                         <span class="settings-extension-name truncate">{item.name}</span>
                       </div>
                       <Switch checked={item.enabled} onChange={(checked) => handleMcpToggle(item, checked)} hideLabel>
@@ -141,7 +143,9 @@ export const SettingsExtensions: Component<{
                   {(plugin) => (
                     <div class="settings-extension-row">
                       <div class="settings-extension-lead">
-                        <Icon name="cube" class="text-v2-icon-icon-muted shrink-0" />
+                        <div class="settings-extension-icon-wrap">
+                          <Icon name="cube" class="text-v2-icon-icon-base shrink-0" />
+                        </div>
                         <span class="settings-extension-name truncate">{plugin.name}</span>
                       </div>
                     </div>
@@ -166,7 +170,9 @@ export const SettingsExtensions: Component<{
                   {(skill) => (
                     <div class="settings-extension-row">
                       <div class="settings-extension-lead">
-                        <Icon name="post-skill" class="text-v2-icon-icon-muted shrink-0" />
+                        <div class="settings-extension-icon-wrap">
+                          <Icon name="post-skill" class="text-v2-icon-icon-base shrink-0" />
+                        </div>
                         <span class="settings-extension-name truncate">{skill.name}</span>
                       </div>
                     </div>

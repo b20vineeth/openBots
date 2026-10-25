@@ -2332,8 +2332,14 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding-block: var(--settings-list-row-padding, 16px);
+  padding: 12px 14px;
   border-bottom: 0.5px solid var(--v2-border-border-base);
+  border-radius: 6px;
+  transition: background-color 150ms ease;
+}
+
+.settings-extension-row:hover {
+  background-color: var(--v2-background-bg-layer-02);
 }
 
 .settings-extension-row:last-child {
@@ -2345,7 +2351,23 @@
   flex: 1;
   min-width: 0;
   align-items: center;
-  gap: var(--settings-list-icon-gap, 8px);
+  gap: 12px;
+}
+
+.settings-extension-icon-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  background-color: var(--v2-background-bg-layer-02);
+  border: 1px solid var(--v2-border-border-base);
+  flex-shrink: 0;
+}
+
+.settings-extension-row:hover .settings-extension-icon-wrap {
+  background-color: var(--v2-background-bg-layer-03);
 }
 
 .settings-extension-name {
