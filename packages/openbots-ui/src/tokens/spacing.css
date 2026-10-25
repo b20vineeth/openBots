@@ -1,0 +1,15 @@
+/* Spacing Tokens for OpenBots Editor */
+
+:root {
+  --ob-spacing-page: 1.5rem;
+  --ob-spacing-card: 1rem;
+  --ob-spacing-section: 1.25rem;
+  --ob-spacing-control: 0.5rem;
+}
+
+@theme inline {
+  --spacing-ob-page: var(--ob-spacing-page);
+  --spacing-ob-card: var(--ob-spacing-card);
+  --spacing-ob-section: var(--ob-spacing-section);
+  --spacing-ob-control: var(--ob-spacing-control);
+}

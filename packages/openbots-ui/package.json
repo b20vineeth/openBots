@@ -1,0 +1,30 @@
+{
+  "name": "@openbots/ui",
+  "version": "0.1.0",
+  "description": "Permanent Tailwind CSS v4 styling foundation and Mercury design tokens for OpenBots Editor",
+  "type": "module",
+  "license": "MIT",
+  "sideEffects": [
+    "**/*.css"
+  ],
+  "files": [
+    "src/**/*.css",
+    "README.md",
+    "LICENSE"
+  ],
+  "exports": {
+    "./package.json": "./package.json",
+    "./styles": "./src/index.css",
+    "./themes": "./src/themes/index.css",
+    "./themes/*": "./src/themes/*.css",
+    "./tokens": "./src/tokens/index.css",
+    "./tokens/*": "./src/tokens/*.css",
+    "./utilities": "./src/utilities/index.css",
+    "./utilities/*": "./src/utilities/*.css",
+    "./recipes": "./src/recipes/index.css",
+    "./recipes/*": "./src/recipes/*.css"
+  },
+  "devDependencies": {
+    "tailwindcss": "catalog:"
+  }
+}

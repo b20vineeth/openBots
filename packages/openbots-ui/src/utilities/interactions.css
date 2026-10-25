@@ -1,0 +1,25 @@
+/* Interactive State Utilities for OpenBots Editor */
+
+@utility ob-focus-ring {
+  outline: 2px solid transparent;
+  outline-offset: 2px;
+}
+
+@utility ob-focus-ring:focus-visible {
+  outline-color: var(--ob-border-focus);
+}
+
+@utility ob-interactive-row {
+  cursor: pointer;
+  transition: background-color 150ms ease;
+}
+
+@utility ob-interactive-row:hover {
+  background-color: var(--ob-surface-hover);
+}
+
+@utility ob-interactive-row:disabled,
+@utility ob-interactive-row[aria-disabled="true"] {
+  cursor: not-allowed;
+  opacity: 0.5;
+}

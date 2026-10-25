@@ -1,0 +1,56 @@
+/* Mercury Dark Theme Palette & Semantic Tokens
+ * Reference: doc/general_settings_dark_theme/code.html, mercury_desktop_ide/DESIGN.md
+ * Canvas: #10131c, Card/Sidebar: #181b24, Primary: #adc6ff, AI Accent: #c084fc
+ */
+
+:root[data-theme="mercury"][data-color-scheme="dark"],
+:root[data-theme="mercury"]:not([data-color-scheme="light"]),
+:root[data-color-scheme="dark"],
+:root:not([data-color-scheme="light"]) {
+  /* Surfaces & Canvas */
+  --ob-canvas: #10131c;
+  --ob-canvas-sidebar: #181b24;
+  --ob-surface: #181b24;
+  --ob-surface-card: #181b24;
+  --ob-surface-hover: #1c1f29;
+  --ob-surface-elevated: #272a33;
+  --ob-surface-highest: #32343e;
+  --ob-surface-control: #1f2430;
+
+  /* Borders */
+  --ob-border: #2b3245;
+  --ob-border-subtle: #2b3245;
+  --ob-border-muted: #1e2333;
+  --ob-border-focus: #3b82f6;
+
+  /* Typography / Text */
+  --ob-text: #e0e2ef;
+  --ob-text-primary: #e0e2ef;
+  --ob-text-secondary: #c2c6d6;
+  --ob-text-muted: #8c909f;
+
+  /* Primary Brand & Accents */
+  --ob-primary: #adc6ff;
+  --ob-primary-hover: #9bb8f5;
+  --ob-primary-text: #002e69;
+  --ob-accent-primary: #adc6ff;
+  --ob-accent-blue: #3b82f6;
+  --ob-accent-purple: #c084fc;
+  --ob-accent-ai: #c084fc;
+  --ob-accent-emerald: #4edea3;
+  --ob-accent-teal: #2dd4bf;
+
+  /* Status & Feedback */
+  --ob-state-error: #ffb4ab;
+  --ob-state-error-bg: rgba(147, 0, 10, 0.4);
+  --ob-state-success: #4edea3;
+  --ob-state-warning: #facc15;
+  --ob-state-info: #60a5fa;
+
+  /* Elevation & Shadows */
+  --ob-shadow-card: 0 1px 2px rgba(0, 0, 0, 0.25), inset 0 0 0 1px var(--ob-border-subtle);
+  --ob-shadow-card-hover: 0 4px 12px -2px rgba(0, 0, 0, 0.4), inset 0 0 0 1px var(--ob-border-subtle);
+  --ob-shadow-control: 0 1px 2px rgba(0, 0, 0, 0.2);
+  --ob-shadow-dropdown: 0 8px 24px -4px rgba(0, 0, 0, 0.5), inset 0 0 0 1px var(--ob-border-subtle);
+  --ob-shadow-modal: 0 16px 36px -6px rgba(0, 0, 0, 0.6), inset 0 0 0 1px var(--ob-border-subtle);
+}
