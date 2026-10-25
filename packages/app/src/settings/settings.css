@@ -1693,9 +1693,15 @@
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  padding-block: 14px;
+  padding: 12px 14px;
   margin: 0;
   border-bottom: 0.5px solid var(--v2-border-border-base);
+  border-radius: 6px;
+  transition: background-color 150ms ease;
+}
+
+.settings-shortcuts [data-component="settings-list"] > div:hover {
+  background-color: var(--v2-background-bg-layer-02);
 }
 
 .settings-shortcuts [data-component="settings-list"] > div:last-child {
