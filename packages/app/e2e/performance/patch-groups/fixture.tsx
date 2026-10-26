@@ -3,7 +3,7 @@
 import { render } from "solid-js/web"
 import { Show } from "solid-js"
 import { createStore } from "solid-js/store"
-import { ThemeProvider } from "@opencode/ui/theme"
+import { ThemeProvider } from "@openbots/ui/theme"
 import { CurrentSessionProviders } from "../../../../session-ui/src/storybook/current-session-story"
 import { emptySessionDocument } from "../../../../session-ui/src/storybook/current-session-fixtures"
 import { CurrentFileToolGroup, ToolDisplay } from "../../../../session-ui/src/tools/tool-renderer"

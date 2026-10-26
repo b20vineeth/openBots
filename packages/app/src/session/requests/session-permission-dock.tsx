@@ -1,8 +1,8 @@
 import { For, Show } from "solid-js"
 import type { PermissionRequest } from "@opencode/client/promise"
-import { Button } from "@opencode/ui/button"
+import { Button } from "@openbots/ui/button"
 import { DockPrompt } from "@opencode/session-ui/dock-prompt"
-import { Icon } from "@opencode/ui/icon"
+import { Icon } from "@openbots/ui/icon"
 import { useLanguage } from "@/runtime/i18n/language"
 
 export function SessionPermissionDock(props: {

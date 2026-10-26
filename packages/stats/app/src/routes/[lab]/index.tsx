@@ -1,5 +1,5 @@
 import { Meta, Title } from "@solidjs/meta"
-import { ProviderIcon } from "@opencode/ui/provider-icon"
+import { ProviderIcon } from "@openbots/ui/provider-icon"
 import {
   type LabUsageModelEntry,
   type MarketDay,

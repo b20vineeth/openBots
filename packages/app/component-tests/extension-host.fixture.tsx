@@ -1,4 +1,4 @@
-import { DialogProvider } from "@opencode/ui/context/dialog"
+import { DialogProvider } from "@openbots/ui/context/dialog"
 import {
   Panel,
   type Appearance,

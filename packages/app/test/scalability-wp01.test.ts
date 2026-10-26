@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test"
 import type { LocalProject } from "@/shell/state/layout"
-import { displayName } from "@opencode/ui/project-avatar"
+import { displayName } from "@openbots/ui/project-avatar"
 
 function generateSyntheticProjects(count: number): LocalProject[] {
   const projects: LocalProject[] = []

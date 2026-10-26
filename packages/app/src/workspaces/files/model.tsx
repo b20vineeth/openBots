@@ -1,7 +1,7 @@
 import { batch, createComputed, createEffect, createMemo, on, onCleanup } from "solid-js"
 import { createStore, produce, reconcile } from "solid-js/store"
 import { isFileNotFoundError } from "@opencode/client/promise"
-import { createSimpleContext } from "@opencode/ui/context"
+import { createSimpleContext } from "@openbots/ui/context"
 import { showToast } from "@/shell/notifications/toast"
 import { useParams } from "@solidjs/router"
 import { getDirectory, getFilename } from "@opencode/util/path"

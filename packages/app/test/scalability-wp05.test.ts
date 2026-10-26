@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test"
 import type { LocalProject } from "@/shell/state/layout"
-import { displayName } from "@opencode/ui/project-avatar"
+import { displayName } from "@openbots/ui/project-avatar"
 import { BoundedSessionIndexCache, type SessionInfo } from "@/home/sessions/index"
 
 function generateBenchmarkProjects(count: number): LocalProject[] {

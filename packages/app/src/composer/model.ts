@@ -1,5 +1,5 @@
-import { ImagePreview } from "@opencode/ui/image-preview"
-import { useDialog } from "@opencode/ui/context/dialog"
+import { ImagePreview } from "@openbots/ui/image-preview"
+import { useDialog } from "@openbots/ui/context/dialog"
 import type { ReferenceInfo } from "@opencode/client/promise"
 import type { Links, MountedSession } from "@opencode/gui-extensions/sdk"
 import { createComponent, createEffect, createMemo, on } from "solid-js"

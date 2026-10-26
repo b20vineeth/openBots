@@ -19,6 +19,7 @@ import {
 import { formatKeybind } from "@/shell/commands/command"
 import { SettingsList } from "@/settings/list"
 import { SettingsRow } from "@/settings/row"
+import { SettingsSearch } from "@/settings/search"
 import { createShellOptions, type ShellSettingsController } from "./controllers"
 import "@/settings/settings.css"
 
@@ -29,18 +30,20 @@ const AutoApprovePermissionsSetting: Component = () => {
   return (
     <SettingsRow
       icon="shield"
-      span="full"
       variant="caution"
+      category={language.t("settings.general.card.category.aiCore")}
       title={language.t("command.permissions.autoaccept.enable")}
       description={language.t("settings.permissions.autoAccept.default.description")}
       badge={
         <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[var(--settings-state-error-bg)] text-[var(--settings-state-error)]">
           <SettingsIcon name="warning" size="small" />
-          Caution
+          {language.t("settings.general.card.caution")}
         </span>
       }
+      warning={language.t("settings.general.card.permissions.warning")}
     >
-      <div data-action="settings-auto-accept-permissions">
+      <div class="settings-card-footer-control" data-action="settings-auto-accept-permissions">
+        <span>{language.t("settings.general.card.permissions.footer")}</span>
         <SettingsSwitch
           checked={settings.permissions.autoApproveDefault()}
           onChange={(checked) => settings.permissions.setAutoApproveDefault(checked)}
@@ -63,11 +66,12 @@ const WorkspaceDestinationSetting: Component = () => {
   return (
     <SettingsRow
       icon="console"
+      category={language.t("settings.general.card.category.runtime")}
       title={language.t("settings.workspaces.default.title")}
       description={language.t("settings.workspaces.default.description")}
       badge={
         <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[color-mix(in_oklab,var(--settings-accent-emerald)_15%,transparent)] text-[var(--settings-accent-emerald)]">
-          Auto-detected
+          {language.t("settings.general.card.autoDetected")}
         </span>
       }
     >
@@ -134,6 +138,7 @@ const TerminalPlacementSetting: Component = () => {
   return (
     <SettingsRow
       icon="layout-bottom"
+      category={language.t("settings.general.card.category.docking")}
       title={language.t("settings.general.row.terminalPlacement.title")}
       description={language.t("settings.general.row.terminalPlacement.description")}
     >
@@ -161,13 +166,13 @@ const FollowUpBehaviorSetting: Component = () => {
   return (
     <SettingsRow
       icon="speech-bubble"
-      span="full"
+      category={language.t("settings.general.card.category.reactive")}
       title={language.t("settings.general.row.followUpBehavior.title")}
       description={language.t("settings.general.row.followUpBehavior.description", {
         keybind: formatKeybind("mod+enter", language.t),
       })}
     >
-      <div class="w-full sm:w-72">
+      <div class="w-full">
         <SettingsSelect
           data-action="settings-follow-up-behavior"
           options={options()}
@@ -194,6 +199,7 @@ const LanguageSetting = () => {
   return (
     <SettingsRow
       icon="globe"
+      category={language.t("settings.general.card.category.locale")}
       title={language.t("settings.general.row.language.title")}
       description={language.t("settings.general.row.language.description")}
     >
@@ -214,13 +220,22 @@ const TabLayoutSetting = () => {
   const settings = useSettings()
 
   const items = createMemo(() => [
-    { value: "horizontal" as const, label: language.t("settings.appearance.row.tabs.horizontal") },
-    { value: "vertical" as const, label: language.t("settings.appearance.row.tabs.vertical") },
+    {
+      value: "horizontal" as const,
+      label: language.t("settings.appearance.row.tabs.horizontal"),
+      icon: <SettingsIcon name="layout-bottom" size="small" />,
+    },
+    {
+      value: "vertical" as const,
+      label: language.t("settings.appearance.row.tabs.vertical"),
+      icon: <SettingsIcon name="layout-left" size="small" />,
+    },
   ])
 
   return (
     <SettingsRow
       icon="window-cursor"
+      category={language.t("settings.general.card.category.workspaceLayout")}
       title={language.t("settings.appearance.row.tabs.title")}
       description={language.t("settings.appearance.row.tabs.description")}
     >
@@ -246,31 +261,23 @@ export const SettingsGeneral: Component = () => {
   const mobile = createMediaQuery("(max-width: 767px)")
 
   const GeneralSection = () => (
-    <div class="settings-section">
-      <div class="flex items-center justify-between mb-3">
-        <div class="flex items-center gap-2">
-          <SettingsIcon name="terminal" size="small" class="text-[var(--settings-accent-primary)]" />
-          <h3 class="settings-section-title m-0">{language.t("settings.general.section.general")}</h3>
-        </div>
-        <span class="text-[10px] font-mono tracking-wider font-semibold text-[var(--settings-text-muted)] uppercase">
-          WORKSPACE DEFAULTS
-        </span>
-      </div>
+    <div class="settings-section settings-general-cards">
       <SettingsList layout="cards">
         <LanguageSetting />
-        <TabLayoutSetting />
-
         <WorkspaceDestinationSetting />
+        <TabLayoutSetting />
         <TerminalPlacementSetting />
 
         <AutoApprovePermissionsSetting />
 
         <SettingsRow
           icon="subagent"
+          category={language.t("settings.general.card.category.aiCore")}
           title={language.t("settings.general.row.showCustomAgents.title")}
           description={language.t("settings.general.row.showCustomAgents.description")}
         >
-          <div data-action="settings-show-custom-agents">
+          <div class="settings-card-footer-control" data-action="settings-show-custom-agents">
+            <span>{language.t("settings.general.card.showAgent.footer")}</span>
             <SettingsSwitch
               checked={settings.general.showCustomAgents()}
               onChange={(checked) => settings.general.setShowCustomAgents(checked)}
@@ -280,10 +287,12 @@ export const SettingsGeneral: Component = () => {
 
         <SettingsRow
           icon="edit"
+          category={language.t("settings.general.card.category.diffViewer")}
           title={language.t("settings.timeline.row.turnDiffs.title")}
           description={language.t("settings.timeline.row.turnDiffs.description")}
         >
-          <div data-action="settings-show-turn-diffs">
+          <div class="settings-card-footer-control" data-action="settings-show-turn-diffs">
+            <span>{language.t("settings.general.card.turnDiffs.footer")}</span>
             <SettingsSwitch
               checked={settings.general.showTurnDiffs()}
               onChange={(checked) => settings.general.setShowTurnDiffs(checked)}
@@ -315,39 +324,36 @@ export const SettingsGeneral: Component = () => {
   return (
     <>
       <div class="settings-tab-header">
-        <div class="settings-tab-header-glow" aria-hidden="true" />
+        <div class="settings-general-breadcrumb">
+          <span>{language.t("settings.general.header.breadcrumb")}</span>
+          <SettingsIcon name="chevron-right" size="small" />
+          <strong>{language.t("settings.general.section.general")}</strong>
+        </div>
         <div class="settings-tab-header-row">
-          <div class="flex flex-col gap-1.5 max-w-2xl">
-            <div class="flex items-center gap-2">
-              <span class="settings-tab-header-badge">
-                Engine Configuration
-              </span>
-              <span class="settings-tab-header-status">
-                <span class="settings-tab-header-status-dot" />
-                Live Sync Active
-              </span>
+          <div class="settings-general-heading">
+            <div class="settings-general-title-row">
+              <h2 class="settings-tab-title">{language.t("settings.general.header.title")}</h2>
+              <span class="settings-tab-header-badge">{language.t("settings.general.header.badge")}</span>
             </div>
-            <h2 class="settings-tab-title">{language.t("settings.tab.preferences")}</h2>
-            <span class="text-13-regular text-v2-text-text-muted">
-              {language.t("settings.preferences.description")}
-            </span>
+            <span class="settings-general-subtitle">{language.t("settings.general.header.description")}</span>
+          </div>
+          <div class="settings-general-search">
+            <SettingsSearch />
           </div>
         </div>
       </div>
       <div class="settings-tab-body settings-tab-body--sectioned">
         <GeneralSection />
 
-        <section class="settings-section mt-8" aria-label={language.t("settings.timeline.title")}>
-          <div class="flex items-center justify-between mb-3">
-            <div class="flex items-center gap-2">
-              <SettingsIcon name="clock" size="small" class="text-[var(--settings-accent-primary)]" />
-              <h3 class="settings-section-title m-0">Agent Timeline & Checkpoints</h3>
+        <section class="settings-section settings-timeline-card" aria-label={language.t("settings.timeline.title")}>
+          <div class="settings-timeline-card-heading">
+            <div class="settings-timeline-icon"><SettingsIcon name="clock" size="normal" /></div>
+            <div>
+              <h3 class="settings-section-title m-0">{language.t("settings.general.timeline.heading")}</h3>
+              <p>{language.t("settings.general.timeline.description")}</p>
             </div>
-            <span class="text-[10px] font-mono tracking-wider font-semibold text-[var(--settings-text-muted)] uppercase">
-              DIFF ENGINE CONFIG
-            </span>
           </div>
-          <div class="bg-[var(--settings-surface-card)] p-4 rounded-xl border border-[var(--settings-border-subtle)] shadow-[var(--settings-shadow-card)]">
+          <div class="settings-timeline-control">
             <TimelineDetailControl
               value={settings.general.timelineDetail()}
               onChange={settings.general.setTimelineDetail}

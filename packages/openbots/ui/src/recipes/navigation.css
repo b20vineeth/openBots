@@ -1,0 +1,75 @@
+/* Navigation and Segmented Control Recipes matching Stitch lite-button.html and Mercury tokens */
+
+.ob-segmented-control {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px;
+  background-color: var(--ob-surface-control);
+  border: 1px solid var(--ob-border-subtle);
+  border-radius: var(--ob-radius-md, 8px);
+  gap: 2px;
+  user-select: none;
+  box-shadow: var(--ob-shadow-control);
+}
+
+.ob-segmented-control-item {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.25rem 0.625rem;
+  font-family: var(--ob-font-sans);
+  font-size: var(--ob-font-size-sm, 0.75rem);
+  font-weight: var(--ob-font-weight-medium, 500);
+  color: var(--ob-text-secondary);
+  border-radius: calc(var(--ob-radius-md, 8px) - 2px);
+  border: none;
+  background-color: transparent;
+  cursor: pointer;
+  transition: all var(--ob-transition-fast, 150ms ease);
+  outline: none;
+}
+
+.ob-segmented-control-item:hover:not(:disabled) {
+  color: var(--ob-text-primary);
+  background-color: var(--ob-surface-hover);
+}
+
+.ob-segmented-control-item[data-selected="true"],
+.ob-segmented-control-item[aria-checked="true"] {
+  background-color: var(--ob-surface-card);
+  color: var(--ob-primary);
+  font-weight: var(--ob-font-weight-semibold, 600);
+  box-shadow: var(--ob-shadow-control);
+}
+
+.ob-segmented-control-item:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Nav Item */
+.ob-nav-item {
+  display: flex;
+  align-items: center;
+  gap: var(--ob-space-2, 0.5rem);
+  padding: 0.375rem 0.625rem;
+  border-radius: var(--ob-radius-md, 8px);
+  font-size: var(--ob-font-size-sm, 0.75rem);
+  font-weight: var(--ob-font-weight-medium, 500);
+  color: var(--ob-text-secondary);
+  transition: all var(--ob-transition-fast, 150ms ease);
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.ob-nav-item:hover {
+  background-color: var(--ob-surface-hover);
+  color: var(--ob-text-primary);
+}
+
+.ob-nav-item[data-active="true"],
+.ob-nav-item.active {
+  background-color: var(--ob-surface-selected);
+  color: var(--ob-primary);
+  font-weight: var(--ob-font-weight-semibold, 600);
+}

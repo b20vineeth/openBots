@@ -1,7 +1,7 @@
 import { createMemo, For, lazy, Show, Suspense, type JSX } from "solid-js"
 import { createStore } from "solid-js/store"
-import { Tabs } from "@opencode/ui/tabs"
-import { Icon } from "@opencode/ui/icon"
+import { Tabs } from "@openbots/ui/tabs"
+import { Icon } from "@openbots/ui/icon"
 import {
   Panel,
   type PanelSidebar,

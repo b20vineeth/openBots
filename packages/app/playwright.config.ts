@@ -59,10 +59,17 @@ export default defineConfig({
       },
   use: {
     baseURL,
+    launchOptions: process.env.PLAYWRIGHT_EXECUTABLE_PATH
+      ? { executablePath: process.env.PLAYWRIGHT_EXECUTABLE_PATH }
+      : undefined,
     trace: "on-first-retry",
     screenshot: "only-on-failure",
     // CI retries failures, so the retry records the video; local runs have no retries.
-    video: process.env.CI ? "on-first-retry" : "retain-on-failure",
+    video: process.env.PLAYWRIGHT_DISABLE_VIDEO === "1"
+      ? "off"
+      : process.env.CI
+        ? "on-first-retry"
+        : "retain-on-failure",
     // The PWA worker precaches the whole build in every test; e2e/service-worker covers it.
     serviceWorkers: "block",
   },

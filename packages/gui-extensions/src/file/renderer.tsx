@@ -11,7 +11,7 @@ import {
   type Signal,
 } from "solid-js"
 import { createStore, produce } from "solid-js/store"
-import { Icon } from "@opencode/ui/icon"
+import { Icon } from "@openbots/ui/icon"
 import { encodeFilePath, getFilename } from "@opencode/util/path"
 import {
   createKeyed,

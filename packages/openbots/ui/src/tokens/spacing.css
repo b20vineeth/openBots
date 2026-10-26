@@ -1,0 +1,35 @@
+/* Spacing Tokens for OpenBots Editor */
+
+:root {
+  --ob-space-0: 0;
+  --ob-space-1: 0.25rem;
+  --ob-space-2: 0.5rem;
+  --ob-space-3: 0.75rem;
+  --ob-space-4: 1rem;
+  --ob-space-5: 1.25rem;
+  --ob-space-6: 1.5rem;
+  --ob-space-8: 2rem;
+  --ob-space-10: 2.5rem;
+  --ob-space-12: 3rem;
+  --ob-spacing-page: 1.5rem;
+  --ob-spacing-card: 1rem;
+  --ob-spacing-section: 1.25rem;
+  --ob-spacing-control: 0.5rem;
+}
+
+@theme inline {
+  --spacing-ob-0: var(--ob-space-0);
+  --spacing-ob-1: var(--ob-space-1);
+  --spacing-ob-2: var(--ob-space-2);
+  --spacing-ob-3: var(--ob-space-3);
+  --spacing-ob-4: var(--ob-space-4);
+  --spacing-ob-5: var(--ob-space-5);
+  --spacing-ob-6: var(--ob-space-6);
+  --spacing-ob-8: var(--ob-space-8);
+  --spacing-ob-10: var(--ob-space-10);
+  --spacing-ob-12: var(--ob-space-12);
+  --spacing-ob-page: var(--ob-spacing-page);
+  --spacing-ob-card: var(--ob-spacing-card);
+  --spacing-ob-section: var(--ob-spacing-section);
+  --spacing-ob-control: var(--ob-spacing-control);
+}

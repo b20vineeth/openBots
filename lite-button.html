@@ -1,0 +1,1080 @@
+<!DOCTYPE html><html class="h-full" lang="en"><head>
+<meta charset="utf-8">
+<meta content="width=device-width, initial-scale=1.0" name="viewport">
+<title>OpenBots UI - Design System &amp; Component Library</title>
+<!-- Tailwind CSS CDN -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              50: '#F0F6FE',
+              100: '#E1EDFE',
+              200: '#C7DEFD',
+              500: '#1565C0',
+              600: '#1263F1',
+              700: '#004AC6',
+            },
+            sidebar: '#F8FAFC',
+            surface: '#FFFFFF',
+            canvas: '#F8FAFC',
+            border: '#E2E8F0',
+            subtle: '#64748B',
+          },
+          fontFamily: {
+            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
+          },
+          fontSize: {
+            '2xs': '10px',
+            'xs': '11px',
+            'sm': '12.5px',
+            'base': '13.5px',
+          }
+        }
+      }
+    }
+  </script>
+<!-- Typography styles -->
+<style data-purpose="typography">
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+  </style>
+<!-- Custom layout & UI adjustments -->
+<style data-purpose="layout-utilities">
+    /* Custom scrollbars */
+    ::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #CBD5E1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94A3B8;
+    }
+    
+    .card-base {
+      background: #FFFFFF;
+      border: 1px solid #E2E8F0;
+      border-radius: 10px;
+    }
+  </style>
+</head>
+<body class="bg-[#F8FAFC] text-slate-800 antialiased h-full overflow-hidden flex flex-col font-sans select-none">
+<!-- BEGIN: ApplicationLayout -->
+<div class="flex h-screen w-screen overflow-hidden">
+<!-- BEGIN: LeftSidebar -->
+<aside class="w-[188px] min-w-[188px] bg-[#F5F7FC] border-r border-[#E2E6F0] flex flex-col justify-between p-3 select-none z-20">
+<!-- Top Sidebar Area -->
+<div class="space-y-4">
+<!-- Logo -->
+<div class="flex items-center gap-2 px-1 py-1">
+<div class="w-6 h-6 rounded-md bg-gradient-to-tr from-blue-700 to-blue-500 flex items-center justify-center shadow-sm">
+<svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" viewBox="0 0 24 24">
+<rect height="18" rx="5" ry="5" width="18" x="3" y="3"></rect>
+<circle cx="12" cy="12" r="3.5"></circle>
+</svg>
+</div>
+<span class="font-bold text-[14px] tracking-tight text-slate-900">OpenBots</span>
+</div>
+<!-- Main App Navigation Section -->
+<div>
+<nav class="space-y-0.5 text-xs text-slate-600 font-medium">
+<a class="flex items-center gap-2.5 px-2.5 py-1.5 rounded-md hover:bg-slate-200/60 transition-colors" href="#">
+<svg class="w-3.5 h-3.5 text-slate-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+<span class="">Chat</span>
+</a>
+<a class="flex items-center gap-2.5 px-2.5 py-1.5 rounded-md hover:bg-slate-200/60 transition-colors" href="#">
+<svg class="w-3.5 h-3.5 text-slate-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="16 18 22 12 16 6"></polyline><polyline points="8 6 2 12 8 18"></polyline></svg>
+<span class="">Editor</span>
+</a>
+<a class="flex items-center gap-2.5 px-2.5 py-1.5 rounded-md hover:bg-slate-200/60 transition-colors" href="#">
+<svg class="w-3.5 h-3.5 text-slate-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="4 17 10 11 4 5"></polyline><line x1="12" x2="20" y1="19" y2="19"></line></svg>
+<span class="">Terminal</span>
+</a>
+<a class="flex items-center gap-2.5 px-2.5 py-1.5 rounded-md hover:bg-slate-200/60 transition-colors" href="#">
+<svg class="w-3.5 h-3.5 text-slate-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="8" r="5"></circle><path d="M20 21a8 8 0 1 0-16 0"></path></svg>
+<span class="">Agents</span>
+</a>
+<a class="flex items-center gap-2.5 px-2.5 py-1.5 rounded-md hover:bg-slate-200/60 transition-colors" href="#">
+<svg class="w-3.5 h-3.5 text-slate-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect height="7" width="7" x="3" y="3"></rect><rect height="7" width="7" x="14" y="3"></rect><rect height="7" width="7" x="14" y="14"></rect><rect height="7" width="7" x="3" y="14"></rect></svg>
+<span class="">Workflows</span>
+</a>
+<a class="flex items-center gap-2.5 px-2.5 py-1.5 rounded-md hover:bg-slate-200/60 transition-colors" href="#">
+<svg class="w-3.5 h-3.5 text-slate-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+<span class="">Settings</span>
+</a>
+</nav>
+</div>
+<div class="h-px bg-slate-200/80 my-2"></div>
+<!-- Design System Sub-Navigation -->
+<div>
+<div class="px-2.5 pb-1.5 text-[11px] font-semibold text-slate-800">Design System</div>
+<nav class="space-y-0.5 text-xs text-slate-600 font-medium">
+<a class="flex items-center gap-2.5 px-2.5 py-1.5 rounded-md hover:bg-slate-200/60 transition-colors" href="#">
+<svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" x2="8" y1="13" y2="13"></line><line x1="16" x2="8" y1="17" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
+<span class="">Overview</span>
+</a>
+<a class="flex items-center gap-2.5 px-2.5 py-1.5 rounded-md hover:bg-slate-200/60 transition-colors" href="#">
+<svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><path d="m4.93 4.93 4.24 4.24"></path><path d="m14.83 9.17 4.24-4.24"></path><path d="m14.83 14.83 4.24 4.24"></path><path d="m9.17 14.83-4.24 4.24"></path></svg>
+<span class="">Colors</span>
+</a>
+<a class="flex items-center gap-2.5 px-2.5 py-1.5 rounded-md hover:bg-slate-200/60 transition-colors" href="#">
+<svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="4 7 4 4 20 4 20 7"></polyline><line x1="9" x2="15" y1="20" y2="20"></line><line x1="12" x2="12" y1="4" y2="20"></line></svg>
+<span class="">Typography</span>
+</a>
+<!-- Active item -->
+<a class="flex items-center gap-2.5 px-2.5 py-1.5 rounded-md bg-[#E5EEFF] text-[#004AC6] font-semibold transition-colors" href="#">
+<svg class="w-3.5 h-3.5 text-[#004AC6]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path><polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline><line x1="12" x2="12" y1="22.08" y2="12"></line></svg>
+<span class="">Components</span>
+</a>
+<a class="flex items-center gap-2.5 px-2.5 py-1.5 rounded-md hover:bg-slate-200/60 transition-colors" href="#">
+<svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect height="18" rx="2" ry="2" width="18" x="3" y="3"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>
+<span class="">Icons</span>
+</a>
+<a class="flex items-center gap-2.5 px-2.5 py-1.5 rounded-md hover:bg-slate-200/60 transition-colors" href="#">
+<svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect height="18" rx="2" ry="2" width="18" x="3" y="3"></rect><line x1="3" x2="21" y1="9" y2="9"></line><line x1="9" x2="9" y1="21" y2="9"></line></svg>
+<span class="">Layouts</span>
+</a>
+<a class="flex items-center gap-2.5 px-2.5 py-1.5 rounded-md hover:bg-slate-200/60 transition-colors" href="#">
+<svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+<span class="">Patterns</span>
+</a>
+</nav>
+</div>
+</div>
+<!-- Bottom Profile Area -->
+<div class="pt-3 border-t border-slate-200/80">
+<div class="flex items-center gap-2 mb-2 px-1">
+<img alt="Alex Chen" class="w-7 h-7 rounded-full object-cover border border-slate-300" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBGCEU5OdvTWafqKRR3DhYuOJQeuhym-8kl1rCo0z9IdoVFdBhLdKbV1GunzFb7prX0gaCqdA03QldzNPTle4Ri6lfd3LDVNUJQOMjsYdU2TqjgpG86U3qVluNYwwCMEA3_unRoabiT8_tzBV4SouQ2B-ao1O6_rn9MzJv_DObGTe6sdn9U5wh2ibZhryp_163Xq2tJzlIaFTODE13aD6R-fw6N4z2KLkxyG9SxWJIxRzXrghaQsdgn">
+<div class="min-w-0 flex-1">
+<div class="text-[12px] font-semibold text-slate-800 leading-tight truncate">Alex Chen</div>
+<div class="text-[10px] text-slate-400 truncate">alex@openbots.dev</div>
+</div>
+</div>
+<div class="flex items-center justify-between text-[11px] text-slate-500 px-1 pt-1">
+<span class="flex items-center gap-1.5">
+<span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+<span class="">Connected</span>
+</span>
+<span class="text-slate-400 text-[10px]">v1.0.0</span>
+</div>
+</div>
+</aside>
+<!-- END: LeftSidebar -->
+<!-- BEGIN: MainContentArea -->
+<main class="flex-1 flex flex-col h-full bg-[#FAF8FF]/40 overflow-y-auto">
+<!-- Top Bar / App Navigation Header -->
+<header class="h-12 border-b border-[#E2E6F0] bg-white px-6 flex items-center justify-between shrink-0 sticky top-0 z-30">
+<!-- Breadcrumbs -->
+<div class="flex items-center gap-1.5 text-xs text-slate-500">
+<span class="hover:text-slate-700 cursor-pointer">Design System</span>
+<svg class="w-3 h-3 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"></polyline></svg>
+<span class="text-slate-900 font-medium">Components</span>
+</div>
+<!-- Search and Quick Actions -->
+<div class="flex items-center gap-3">
+<div class="relative flex items-center">
+<svg class="w-3.5 h-3.5 absolute left-2.5 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"></circle><line x1="21" x2="16.65" y1="21" y2="16.65"></line></svg>
+<input class="h-7 w-56 pl-8 pr-12 text-xs bg-slate-50 border border-slate-200 rounded-md focus:outline-none focus:border-blue-500 focus:bg-white text-slate-700 placeholder-slate-400" placeholder="Search components..." type="text">
+<span class="absolute right-1.5 px-1.5 py-0.5 text-[9px] bg-slate-200/70 border border-slate-300 text-slate-500 rounded font-medium">Ctrl K</span>
+</div>
+<div class="flex items-center gap-1.5 text-slate-500">
+<button class="w-7 h-7 flex items-center justify-center rounded-md hover:bg-slate-100 text-slate-500 hover:text-slate-700 transition-colors" aria-label="Settings">
+<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+</button>
+<button class="w-7 h-7 flex items-center justify-center rounded-md hover:bg-slate-100 text-slate-500 hover:text-slate-700 transition-colors" aria-label="Toggle theme">
+<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"></circle><line x1="12" x2="12" y1="1" y2="3"></line><line x1="12" x2="12" y1="21" y2="23"></line><line x1="4.22" x2="5.64" y1="4.22" y2="5.64"></line><line x1="18.36" x2="19.78" y1="18.36" y2="19.78"></line><line x1="1" x2="3" y1="12" y2="12"></line><line x1="21" x2="23" y1="12" y2="12"></line><line x1="4.22" x2="5.64" y1="19.78" y2="18.36"></line><line x1="18.36" x2="19.78" y1="5.64" y2="4.22"></line></svg>
+</button>
+<img alt="User" class="w-7 h-7 rounded-full object-cover ml-1 border border-slate-200" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDQYxl_6pn2vVi-vrhNGZam3iQYDbNNHW3kf0NAYYAmuRZM9BXvjeMa_r06DCn1DSuu6n-X_jJ4neEFubD_zxJOfy88GHdlc2jfnNbB6O_TXaz_kCyDQcyxHj-pC1D1bSKeZmGxMtFB-O8g2PcKSx8BgYpnr22iiAcPHwh11R2fg0Jow1jo5oecN_FnS2hxt6x4uvYnnMPiI02s1TwAmBqvvYwo55M_jwicYI8lloWGJRopSca-wS9P">
+</div>
+</div>
+</header>
+<!-- Page Banner / Title Row -->
+<div class="px-6 pt-5 pb-3 bg-white border-b border-[#E2E6F0]">
+<div class="flex items-center gap-3.5 mb-2">
+<!-- Main Big Icon -->
+<div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-[#1263F1] to-[#3B82F6] flex items-center justify-center text-white shadow-md shadow-blue-500/10">
+<div class="w-5 h-5 rounded-md border-2 border-white flex items-center justify-center">
+<div class="w-2 h-2 rounded-full bg-white"></div>
+</div>
+</div>
+<div>
+<div class="flex items-center gap-2">
+<h1 class="text-xl font-bold tracking-tight text-slate-900 leading-none">OpenBots UI</h1>
+<span class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-blue-50 text-[#1263F1] border border-blue-200/60 leading-none">v1.0.0</span>
+</div>
+<p class="text-xs text-slate-500 mt-1 leading-normal">A modern, consistent design system for the OpenBots Editor.</p>
+</div>
+</div>
+<!-- Horizontal Sub Tabs -->
+<div class="flex items-center space-x-6 text-xs font-medium text-slate-500 pt-2 border-t border-slate-100 overflow-x-auto">
+<a class="text-[#1263F1] border-b-2 border-[#1263F1] pb-2 font-semibold" href="#">All Components</a>
+<a class="hover:text-slate-800 pb-2 border-b-2 border-transparent transition-colors" href="#">Colors</a>
+<a class="hover:text-slate-800 pb-2 border-b-2 border-transparent transition-colors" href="#">Typography</a>
+<a class="hover:text-slate-800 pb-2 border-b-2 border-transparent transition-colors" href="#">Icons</a>
+<a class="hover:text-slate-800 pb-2 border-b-2 border-transparent transition-colors" href="#">Inputs</a>
+<a class="hover:text-slate-800 pb-2 border-b-2 border-transparent transition-colors" href="#">Buttons</a>
+<a class="hover:text-slate-800 pb-2 border-b-2 border-transparent transition-colors" href="#">Navigation</a>
+<a class="hover:text-slate-800 pb-2 border-b-2 border-transparent transition-colors" href="#">Data Display</a>
+<a class="hover:text-slate-800 pb-2 border-b-2 border-transparent transition-colors" href="#">Feedback</a>
+<a class="hover:text-slate-800 pb-2 border-b-2 border-transparent transition-colors" href="#">Overlays</a>
+<a class="hover:text-slate-800 pb-2 border-b-2 border-transparent transition-colors" href="#">Layouts</a>
+<a class="hover:text-slate-800 pb-2 border-b-2 border-transparent transition-colors" href="#">Patterns</a>
+</div>
+</div>
+<!-- BEGIN: ComponentShowcaseGrid -->
+<div class="p-6 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+<!-- ============================================== -->
+<!-- COLUMN 1: Buttons, Cards, Typography/Spacing   -->
+<!-- ============================================== -->
+<div class="lg:col-span-5 space-y-5">
+<!-- Buttons Matrix Card -->
+<div class="card-base p-4">
+<div class="flex items-start justify-between mb-3">
+<div>
+<h3 class="text-xs font-bold text-slate-900 leading-snug">Buttons</h3>
+<p class="text-[11px] text-slate-400">Multiple variants, sizes and states.</p>
+</div>
+<button class="px-2 py-0.5 text-[10px] font-medium text-slate-600 bg-slate-100 hover:bg-slate-200/80 rounded border border-slate-200 transition-colors">View code</button>
+</div>
+<!-- Table of Button States -->
+<div class="overflow-x-auto text-[11px]">
+<table class="w-full text-left">
+<thead>
+<tr class="text-[10px] text-slate-400 font-medium border-b border-slate-100">
+<th class="pb-2 font-normal">Variant</th>
+<th class="pb-2 font-normal text-center">Default</th>
+<th class="pb-2 font-normal text-center">Hover</th>
+<th class="pb-2 font-normal text-center">Active</th>
+<th class="pb-2 font-normal text-center">Disabled</th>
+<th class="pb-2 font-normal text-center">Loading</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-slate-50">
+<!-- Primary Row -->
+<tr>
+<td class="py-2 text-slate-700 font-medium">Primary</td>
+<td class="py-2 text-center">
+<button class="px-3 py-1 bg-[#1263F1] text-white rounded-[5px] font-medium text-[11px] shadow-sm">Button</button>
+</td>
+<td class="py-2 text-center">
+<button class="px-3 py-1 bg-blue-600 text-white rounded-[5px] font-medium text-[11px]">Button</button>
+</td>
+<td class="py-2 text-center">
+<button class="px-3 py-1 bg-blue-800 text-white rounded-[5px] font-medium text-[11px]">Button</button>
+</td>
+<td class="py-2 text-center">
+<button class="px-3 py-1 bg-slate-100 text-slate-400 rounded-[5px] font-medium text-[11px] cursor-not-allowed border border-slate-200">Button</button>
+</td>
+<td class="py-2 text-center">
+<button class="px-3 py-1 bg-[#1263F1] text-white rounded-[5px] font-medium text-[11px] inline-flex items-center gap-1.5">
+<svg class="animate-spin h-2.5 w-2.5 text-white" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" d="M4 12a8 8 0 018-8v8H4z" fill="currentColor"></path></svg>
+<span class="">Button</span>
+</button>
+</td>
+</tr>
+<!-- Secondary Row -->
+<tr>
+<td class="py-2 text-slate-700 font-medium">Secondary</td>
+<td class="py-2 text-center">
+<button class="px-3 py-1 bg-[#EEF2F6] text-slate-700 rounded-[5px] font-medium text-[11px] hover:bg-slate-200 border border-slate-200">Button</button>
+</td>
+<td class="py-2 text-center">
+<button class="px-3 py-1 bg-slate-200 text-slate-800 rounded-[5px] font-medium text-[11px] border border-slate-300">Button</button>
+</td>
+<td class="py-2 text-center">
+<button class="px-3 py-1 bg-slate-300 text-slate-900 rounded-[5px] font-medium text-[11px] border border-slate-400">Button</button>
+</td>
+<td class="py-2 text-center">
+<button class="px-3 py-1 bg-slate-100 text-slate-400 rounded-[5px] font-medium text-[11px] cursor-not-allowed border border-slate-200">Button</button>
+</td>
+<td class="py-2 text-center">
+<button class="px-3 py-1 bg-[#EEF2F6] text-slate-700 rounded-[5px] font-medium text-[11px] border border-slate-200">Button</button>
+</td>
+</tr>
+<!-- Tertiary Row -->
+<tr>
+<td class="py-2 text-slate-700 font-medium">Tertiary</td>
+<td class="py-2 text-center">
+<button class="px-3 py-1 bg-white text-blue-600 rounded-[5px] font-medium text-[11px] border border-blue-200">Button</button>
+</td>
+<td class="py-2 text-center">
+<button class="px-3 py-1 bg-blue-50 text-blue-700 rounded-[5px] font-medium text-[11px] border border-blue-300">Button</button>
+</td>
+<td class="py-2 text-center">
+<button class="px-3 py-1 bg-blue-100 text-blue-800 rounded-[5px] font-medium text-[11px] border border-blue-400">Button</button>
+</td>
+<td class="py-2 text-center">
+<button class="px-3 py-1 bg-white text-slate-400 rounded-[5px] font-medium text-[11px] cursor-not-allowed border border-slate-200">Button</button>
+</td>
+<td class="py-2 text-center">
+<button class="px-3 py-1 bg-white text-blue-600 rounded-[5px] font-medium text-[11px] border border-blue-200">Button</button>
+</td>
+</tr>
+<!-- Ghost Row -->
+<tr>
+<td class="py-2 text-slate-700 font-medium">Ghost</td>
+<td class="py-2 text-center">
+<button class="px-3 py-1 text-blue-600 rounded-[5px] font-medium text-[11px]">Button</button>
+</td>
+<td class="py-2 text-center">
+<button class="px-3 py-1 bg-blue-50 text-blue-600 rounded-[5px] font-medium text-[11px]">Button</button>
+</td>
+<td class="py-2 text-center">
+<button class="px-3 py-1 bg-blue-100 text-blue-700 rounded-[5px] font-medium text-[11px]">Button</button>
+</td>
+<td class="py-2 text-center">
+<button class="px-3 py-1 text-slate-400 rounded-[5px] font-medium text-[11px] cursor-not-allowed">Button</button>
+</td>
+<td class="py-2 text-center">
+<button class="px-3 py-1 text-blue-600 rounded-[5px] font-medium text-[11px]">Button</button>
+</td>
+</tr>
+<!-- Destructive Row -->
+<tr>
+<td class="py-2 text-slate-700 font-medium">Destructive</td>
+<td class="py-2 text-center">
+<button class="px-3 py-1 bg-red-500 text-white rounded-[5px] font-medium text-[11px]">Button</button>
+</td>
+<td class="py-2 text-center">
+<button class="px-3 py-1 bg-red-600 text-white rounded-[5px] font-medium text-[11px]">Button</button>
+</td>
+<td class="py-2 text-center">
+<button class="px-3 py-1 bg-red-700 text-white rounded-[5px] font-medium text-[11px]">Button</button>
+</td>
+<td class="py-2 text-center">
+<button class="px-3 py-1 bg-red-100 text-red-300 rounded-[5px] font-medium text-[11px] cursor-not-allowed">Button</button>
+</td>
+<td class="py-2 text-center">
+<button class="px-3 py-1 bg-red-500 text-white rounded-[5px] font-medium text-[11px]">Button</button>
+</td>
+</tr>
+<!-- Icon Button Row -->
+<tr>
+<td class="py-2 text-slate-700 font-medium">Icon Button</td>
+<td class="py-2 text-center">
+<button class="w-6 h-6 inline-flex items-center justify-center rounded-[5px] border border-slate-200 text-slate-600 hover:bg-slate-50"><svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg></button>
+</td>
+<td class="py-2 text-center">
+<button class="w-6 h-6 inline-flex items-center justify-center rounded-[5px] bg-blue-50 border border-blue-200 text-blue-600"><svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg></button>
+</td>
+<td class="py-2 text-center">
+<button class="w-6 h-6 inline-flex items-center justify-center rounded-[5px] bg-blue-100 border border-blue-300 text-blue-700"><svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg></button>
+</td>
+<td class="py-2 text-center">
+<button class="w-6 h-6 inline-flex items-center justify-center rounded-[5px] border border-slate-200 text-slate-300 cursor-not-allowed"><svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg></button>
+</td>
+<td class="py-2 text-center">
+<button class="w-6 h-6 inline-flex items-center justify-center rounded-[5px] border border-blue-300 text-blue-500">
+<svg class="animate-spin h-3.5 w-3.5" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" d="M4 12a8 8 0 018-8v8H4z" fill="currentColor"></path></svg>
+</button>
+</td>
+</tr>
+<!-- Split Button Row -->
+<tr>
+<td class="py-2 text-slate-700 font-medium">Split Button</td>
+<td class="py-2 text-center">
+<div class="inline-flex rounded-[5px] shadow-sm border border-blue-200">
+<span class="px-2 py-0.5 text-[10px] text-blue-600 bg-blue-50 font-medium">Button</span>
+<span class="px-1 py-0.5 text-blue-600 bg-blue-50 border-l border-blue-200"><svg class="w-2.5 h-2.5 inline" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"></polyline></svg></span>
+</div>
+</td>
+<td class="py-2 text-center">
+<div class="inline-flex rounded-[5px] border border-blue-300">
+<span class="px-2 py-0.5 text-[10px] text-blue-700 bg-blue-100 font-medium">Button</span>
+<span class="px-1 py-0.5 text-blue-700 bg-blue-100 border-l border-blue-300"><svg class="w-2.5 h-2.5 inline" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"></polyline></svg></span>
+</div>
+</td>
+<td class="py-2 text-center">
+<div class="inline-flex rounded-[5px] border border-blue-400">
+<span class="px-2 py-0.5 text-[10px] text-blue-800 bg-blue-200 font-medium">Button</span>
+<span class="px-1 py-0.5 text-blue-800 bg-blue-200 border-l border-blue-400"><svg class="w-2.5 h-2.5 inline" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"></polyline></svg></span>
+</div>
+</td>
+<td class="py-2 text-center">
+<div class="inline-flex rounded-[5px] border border-slate-200 bg-slate-50 opacity-60">
+<span class="px-2 py-0.5 text-[10px] text-slate-400">Button</span>
+<span class="px-1 py-0.5 text-slate-400 border-l border-slate-200"><svg class="w-2.5 h-2.5 inline" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"></polyline></svg></span>
+</div>
+</td>
+<td class="py-2 text-center">
+<div class="inline-flex rounded-[5px] border border-blue-200">
+<span class="px-2 py-0.5 text-[10px] text-blue-600 bg-blue-50 font-medium inline-flex items-center gap-1">
+<svg class="animate-spin h-2 w-2 text-blue-600" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" d="M4 12a8 8 0 018-8v8H4z" fill="currentColor"></path></svg>
+                          Button
+                        </span>
+<span class="px-1 py-0.5 text-blue-600 bg-blue-50 border-l border-blue-200"><svg class="w-2.5 h-2.5 inline" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"></polyline></svg></span>
+</div>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<!-- Cards & Surfaces Section -->
+<div class="card-base p-4">
+<div class="flex items-start justify-between mb-3">
+<div>
+<h3 class="text-xs font-bold text-slate-900 leading-snug">Cards &amp; Surfaces</h3>
+<p class="text-[11px] text-slate-400">Different card styles and states.</p>
+</div>
+<button class="px-2 py-0.5 text-[10px] font-medium text-slate-600 bg-slate-100 hover:bg-slate-200/80 rounded border border-slate-200 transition-colors">View code</button>
+</div>
+<!-- 3 Columns of Mini Cards -->
+<div class="grid grid-cols-3 gap-2.5 text-[11px]">
+<!-- Default Card -->
+<div class="border border-slate-200 rounded-lg p-2.5 bg-white flex flex-col justify-between h-24">
+<div>
+<div class="font-bold text-slate-800 text-[10px]">Default Card</div>
+<p class="text-[9.5px] text-slate-400 leading-tight mt-0.5">A simple card with title, description and actions.</p>
+</div>
+<div class="flex justify-end gap-1 mt-1">
+<button class="px-1.5 py-0.5 text-[9px] bg-slate-100 text-slate-600 rounded">Cancel</button>
+<button class="px-2 py-0.5 text-[9px] bg-[#1263F1] text-white rounded">Save</button>
+</div>
+</div>
+<!-- Elevated Card -->
+<div class="border border-slate-100 rounded-lg p-2.5 bg-white shadow-md flex flex-col justify-between h-24">
+<div>
+<div class="font-bold text-slate-800 text-[10px]">Elevated Card</div>
+<p class="text-[9.5px] text-slate-400 leading-tight mt-0.5">A card with shadow for emphasis.</p>
+</div>
+<div class="w-5 h-5 rounded bg-blue-50 border border-blue-100 text-blue-500 flex items-center justify-center">
+<svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect height="18" rx="2" ry="2" width="18" x="3" y="3"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>
+</div>
+</div>
+<!-- Interactive Card -->
+<div class="border border-slate-200 rounded-lg p-2.5 bg-white hover:border-blue-400 transition-colors cursor-pointer flex flex-col justify-between h-24">
+<div class="flex items-start justify-between">
+<div class="font-bold text-slate-800 text-[10px]">Interactive Card</div>
+<svg class="w-2.5 h-2.5 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"></polyline></svg>
+</div>
+<p class="text-[9.5px] text-slate-400 leading-tight">Hover and focus states for interactive content.</p>
+</div>
+<!-- Selected Card -->
+<div class="border-2 border-blue-500 rounded-lg p-2.5 bg-blue-50/20 flex flex-col justify-between h-20">
+<div class="font-bold text-slate-800 text-[10px]">Selected Card</div>
+<p class="text-[9.5px] text-slate-400 leading-tight">Selected state with accent border.</p>
+</div>
+<!-- Disabled Card -->
+<div class="border border-slate-200 bg-slate-50/70 rounded-lg p-2.5 opacity-60 flex flex-col justify-between h-20">
+<div class="font-bold text-slate-500 text-[10px]">Disabled Card</div>
+<p class="text-[9.5px] text-slate-400 leading-tight">A disabled state card.</p>
+</div>
+<!-- General Settings Card -->
+<div class="border border-slate-200 rounded-lg p-2.5 bg-white flex flex-col justify-between h-20 cursor-pointer hover:bg-slate-50">
+<div class="flex items-center justify-between">
+<svg class="w-3.5 h-3.5 text-slate-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+<svg class="w-2.5 h-2.5 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"></polyline></svg>
+</div>
+<div>
+<div class="font-bold text-slate-800 text-[10px]">General Settings</div>
+<p class="text-[9px] text-slate-400">Workspace preferences</p>
+</div>
+</div>
+</div>
+</div>
+<!-- Typography & Spacing Combined Grid -->
+<div class="grid grid-cols-2 gap-4">
+<!-- Typography Box -->
+<div class="card-base p-4">
+<div class="flex items-start justify-between mb-2">
+<div>
+<h3 class="text-xs font-bold text-slate-900 leading-snug">Typography</h3>
+<p class="text-[10px] text-slate-400">Type scale and text styles.</p>
+</div>
+<button class="px-1.5 py-0.5 text-[9px] font-medium text-slate-600 bg-slate-100 rounded border border-slate-200">View code</button>
+</div>
+<div class="space-y-1.5 pt-1">
+<div class="text-[16px] font-bold text-slate-900 leading-tight">Heading 1</div>
+<div class="text-[14px] font-bold text-slate-900 leading-tight">Heading 2</div>
+<div class="text-[12px] font-semibold text-slate-800 leading-tight">Heading 3</div>
+<div class="text-[11px] font-medium text-slate-800 leading-tight">Heading 4</div>
+<div class="pt-1.5 space-y-1 text-[9.5px]">
+<div>
+<span class="font-semibold text-slate-700">Large text</span>
+<p class="text-slate-500 leading-tight">The quick brown fox jumps over the lazy dog.</p>
+</div>
+<div>
+<span class="font-semibold text-slate-700">Body text</span>
+<p class="text-slate-500 leading-tight">The quick brown fox jumps over the lazy dog.</p>
+</div>
+<div>
+<span class="font-semibold text-slate-700">Small text</span>
+<p class="text-slate-400 leading-tight">The quick brown fox jumps over the lazy dog.</p>
+</div>
+<div>
+<span class="font-semibold text-slate-700">Caption</span>
+<p class="text-slate-400 text-[8.5px] leading-tight">The quick brown fox jumps over the lazy dog.</p>
+</div>
+<div>
+<span class="font-semibold text-slate-400">Muted text</span>
+<p class="text-slate-300 text-[8.5px] leading-tight">The quick brown fox jumps over the lazy dog.</p>
+</div>
+</div>
+</div>
+</div>
+<!-- Spacing Box -->
+<div class="card-base p-4">
+<div class="flex items-start justify-between mb-2">
+<div>
+<h3 class="text-xs font-bold text-slate-900 leading-snug">Spacing</h3>
+<p class="text-[10px] text-slate-400">4px spacing scale.</p>
+</div>
+<button class="px-1.5 py-0.5 text-[9px] font-medium text-slate-600 bg-slate-100 rounded border border-slate-200">View code</button>
+</div>
+<div class="space-y-2 pt-1 text-[10px]">
+<div class="flex items-center justify-between">
+<span class="text-slate-500 w-8">4px</span>
+<div class="flex-1 ml-2"><div class="h-2 w-2 rounded bg-blue-100 border border-blue-300"></div></div>
+</div>
+<div class="flex items-center justify-between">
+<span class="text-slate-500 w-8">8px</span>
+<div class="flex-1 ml-2"><div class="h-2.5 w-4 rounded bg-blue-100 border border-blue-300"></div></div>
+</div>
+<div class="flex items-center justify-between">
+<span class="text-slate-500 w-8">12px</span>
+<div class="flex-1 ml-2"><div class="h-3 w-6 rounded bg-blue-100 border border-blue-300"></div></div>
+</div>
+<div class="flex items-center justify-between">
+<span class="text-slate-500 w-8">16px</span>
+<div class="flex-1 ml-2"><div class="h-3.5 w-10 rounded bg-blue-100 border border-blue-300"></div></div>
+</div>
+<div class="flex items-center justify-between">
+<span class="text-slate-500 w-8">24px</span>
+<div class="flex-1 ml-2"><div class="h-4 w-16 rounded bg-blue-100 border border-blue-300"></div></div>
+</div>
+<div class="flex items-center justify-between">
+<span class="text-slate-500 w-8">32px</span>
+<div class="flex-1 ml-2"><div class="h-5 w-24 rounded bg-blue-100 border border-blue-300"></div></div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- ============================================== -->
+<!-- COLUMN 2: Inputs, Form Controls, Navigation     -->
+<!-- ============================================== -->
+<div class="lg:col-span-4 space-y-5">
+<!-- Inputs & Form Controls Card -->
+<div class="card-base p-4">
+<div class="flex items-start justify-between mb-3">
+<div>
+<h3 class="text-xs font-bold text-slate-900 leading-snug">Inputs &amp; Form Controls</h3>
+<p class="text-[11px] text-slate-400">Text inputs, selects, switches and more.</p>
+</div>
+<button class="px-2 py-0.5 text-[10px] font-medium text-slate-600 bg-slate-100 hover:bg-slate-200/80 rounded border border-slate-200 transition-colors">View code</button>
+</div>
+<!-- Form Fields Grid -->
+<div class="space-y-2.5 text-[11px]">
+<!-- 2-col inputs -->
+<div class="grid grid-cols-2 gap-2">
+<div>
+<label class="block text-[10px] font-medium text-slate-600 mb-0.5">Text input</label>
+<input class="w-full text-xs px-2 py-1 rounded border border-slate-200 focus:outline-none focus:border-blue-500" placeholder="Enter text..." type="text">
+</div>
+<div>
+<label class="block text-[10px] font-medium text-slate-600 mb-0.5">Search input</label>
+<div class="relative flex items-center">
+<svg class="w-3 h-3 absolute left-2 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"></circle><line x1="21" x2="16.65" y1="21" y2="16.65"></line></svg>
+<input class="w-full text-xs pl-7 pr-2 py-1 rounded border border-slate-200 focus:outline-none focus:border-blue-500" placeholder="Search..." type="text">
+</div>
+</div>
+</div>
+<!-- Password & Textarea -->
+<div class="grid grid-cols-2 gap-2">
+<div>
+<label class="block text-[10px] font-medium text-slate-600 mb-0.5">Password input</label>
+<div class="relative flex items-center">
+<input class="w-full text-xs px-2 py-1 rounded border border-slate-200 focus:outline-none focus:border-blue-500 tracking-widest" type="password" value="password123">
+<svg class="w-3 h-3 absolute right-2 text-slate-400 cursor-pointer" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+</div>
+</div>
+<div>
+<label class="block text-[10px] font-medium text-slate-600 mb-0.5">Textarea</label>
+<textarea class="w-full text-xs px-2 py-1 rounded border border-slate-200 focus:outline-none focus:border-blue-500 resize-none" placeholder="Enter a longer message..." rows="1"></textarea>
+</div>
+</div>
+<!-- Select, Multi-select, Switch -->
+<div class="grid grid-cols-3 gap-2 items-end">
+<div>
+<label class="block text-[10px] font-medium text-slate-600 mb-0.5">Select</label>
+<select class="w-full text-xs px-2 py-1 rounded border border-slate-200 bg-white text-slate-600">
+<option>Select an option</option>
+</select>
+</div>
+<div>
+<label class="block text-[10px] font-medium text-slate-600 mb-0.5">Multi-select</label>
+<div class="flex items-center gap-1 p-0.5 border border-slate-200 rounded bg-white">
+<span class="bg-blue-50 text-[#1263F1] px-1 py-0.2 rounded text-[9px] flex items-center gap-0.5">Option 1 <span class="cursor-pointer">×</span></span>
+<span class="bg-blue-50 text-[#1263F1] px-1 py-0.2 rounded text-[9px] flex items-center gap-0.5">Option 2 <span class="cursor-pointer">×</span></span>
+</div>
+</div>
+<div class="pb-1 flex flex-col items-start">
+<label class="block text-[10px] font-medium text-slate-600 mb-1">Switch</label>
+<div class="w-8 h-4 bg-blue-600 rounded-full p-0.5 flex items-center justify-end cursor-pointer">
+<div class="w-3 h-3 bg-white rounded-full shadow-sm"></div>
+</div>
+</div>
+</div>
+<!-- Checkbox, Radio, Slider -->
+<div class="grid grid-cols-3 gap-2 items-center pt-1">
+<div>
+<label class="block text-[10px] font-medium text-slate-600 mb-1">Checkbox</label>
+<label class="inline-flex items-center gap-1.5 cursor-pointer">
+<input checked="" class="w-3.5 h-3.5 rounded text-blue-600 border-slate-300" type="checkbox">
+<span class="text-[10px] text-slate-700">Option label</span>
+</label>
+</div>
+<div>
+<label class="block text-[10px] font-medium text-slate-600 mb-1">Radio buttons</label>
+<div class="flex items-center gap-2">
+<label class="inline-flex items-center gap-1 cursor-pointer">
+<input checked="" class="w-3 h-3 text-blue-600" name="opt" type="radio">
+<span class="text-[10px] text-slate-700">Option 1</span>
+</label>
+<label class="inline-flex items-center gap-1 cursor-pointer">
+<input class="w-3 h-3 text-blue-600" name="opt" type="radio">
+<span class="text-[10px] text-slate-700">Option 2</span>
+</label>
+</div>
+</div>
+<div>
+<div class="flex justify-between items-center mb-1">
+<label class="text-[10px] font-medium text-slate-600">Slider</label>
+<span class="text-[9px] text-slate-400">50%</span>
+</div>
+<input class="w-full h-1 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-blue-600" type="range">
+</div>
+</div>
+<!-- File upload -->
+<div class="pt-1">
+<label class="block text-[10px] font-medium text-slate-600 mb-1">File upload</label>
+<div class="border border-dashed border-slate-300 rounded-lg p-3 text-center bg-slate-50/50 flex flex-col items-center justify-center">
+<svg class="w-6 h-6 text-blue-500 mb-1" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"></path><polyline points="12 12 12 16 12 12"></polyline><polyline points="9 15 12 12 15 15"></polyline></svg>
+<div class="text-[10px] text-slate-700 font-medium">Drag and drop files here</div>
+<div class="text-[9px] text-slate-400">or <span class="text-blue-600 cursor-pointer">click to browse</span></div>
+<button class="mt-1.5 px-2 py-0.5 bg-white border border-slate-200 text-slate-600 text-[9px] rounded font-medium shadow-2xs">Browse</button>
+</div>
+</div>
+<!-- Input States (Default, Success, Error) -->
+<div class="pt-1 space-y-1.5">
+<label class="block text-[10px] font-medium text-slate-600">Input states</label>
+<div class="flex items-center gap-2">
+<span class="w-12 text-[9.5px] text-slate-500">Default</span>
+<input class="flex-1 text-xs px-2 py-0.5 rounded border border-slate-200" placeholder="Enter text..." type="text">
+</div>
+<div class="flex items-center gap-2">
+<span class="w-12 text-[9.5px] text-slate-500">Success</span>
+<div class="relative flex-1 flex items-center">
+<input class="w-full text-xs px-2 py-0.5 rounded border border-emerald-400 text-emerald-700 bg-emerald-50/30" type="text" value="Valid input">
+<svg class="w-3.5 h-3.5 absolute right-2 text-emerald-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg>
+</div>
+</div>
+<div class="flex items-center gap-2">
+<span class="w-12 text-[9.5px] text-slate-500">Error</span>
+<div class="relative flex-1 flex items-center">
+<input class="w-full text-xs px-2 py-0.5 rounded border border-red-400 text-red-600 bg-red-50/30" type="text" value="Invalid input">
+<svg class="w-3.5 h-3.5 absolute right-2 text-red-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><line x1="12" x2="12" y1="8" y2="12"></line><line x1="12" x2="12.01" y1="16" y2="16"></line></svg>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- Navigation Card -->
+<div class="card-base p-4">
+<div class="flex items-start justify-between mb-2">
+<div>
+<h3 class="text-xs font-bold text-slate-900 leading-snug">Navigation</h3>
+<p class="text-[10px] text-slate-400">Tabs, breadcrumbs, segmented controls and navigation items.</p>
+</div>
+<button class="px-2 py-0.5 text-[10px] font-medium text-slate-600 bg-slate-100 hover:bg-slate-200/80 rounded border border-slate-200 transition-colors">View code</button>
+</div>
+<!-- Horizontal Tab Bar -->
+<div class="flex items-center gap-4 border-b border-slate-200 text-[10.5px] font-medium mb-2.5">
+<span class="text-blue-600 border-b-2 border-blue-600 pb-1 cursor-pointer">Tab One</span>
+<span class="text-slate-500 pb-1 hover:text-slate-700 cursor-pointer">Tab Two</span>
+<span class="text-slate-500 pb-1 hover:text-slate-700 cursor-pointer">Tab Three</span>
+<span class="text-slate-500 pb-1 hover:text-slate-700 cursor-pointer">Tab Four</span>
+</div>
+<!-- Segmented Control -->
+<div class="inline-flex p-0.5 bg-slate-100 rounded-md text-[10px] font-medium mb-3">
+<button class="px-3 py-1 bg-white text-blue-600 font-semibold rounded shadow-xs">Option 1</button>
+<button class="px-3 py-1 text-slate-600 hover:text-slate-900">Option 2</button>
+<button class="px-3 py-1 text-slate-600 hover:text-slate-900">Option 3</button>
+</div>
+<!-- Small Breadcrumb demo -->
+<div class="flex items-center gap-1.5 text-[10px] text-slate-500 mb-3">
+<svg class="w-3 h-3 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
+<span class="">Home</span>
+<svg class="w-2.5 h-2.5 text-slate-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"></polyline></svg>
+<span class="">Settings</span>
+<svg class="w-2.5 h-2.5 text-slate-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"></polyline></svg>
+<span class="text-slate-800 font-medium">General</span>
+</div>
+<!-- Navigation Items / Toolbar / Pagination -->
+<div class="grid grid-cols-2 gap-3 pt-1 text-[11px]">
+<!-- Navigation items preview -->
+<div class="space-y-0.5 border border-slate-100 rounded-md p-1 bg-slate-50/50">
+<div class="px-2 py-0.5 text-[9.5px] font-semibold text-slate-400">Navigation Items</div>
+<div class="flex items-center justify-between px-2 py-1 rounded bg-blue-50 text-blue-600 font-medium text-[10px]">
+<span class="flex items-center gap-1.5">
+<svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+                    General
+                  </span>
+<svg class="w-2.5 h-2.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"></polyline></svg>
+</div>
+<div class="flex items-center justify-between px-2 py-1 rounded text-slate-600 hover:bg-slate-100 text-[10px]">
+<span class="flex items-center gap-1.5">
+<svg class="w-3 h-3 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><line x1="2" x2="22" y1="12" y2="12"></line><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg>
+                    AI Providers
+                  </span>
+<svg class="w-2.5 h-2.5 text-slate-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"></polyline></svg>
+</div>
+<div class="flex items-center justify-between px-2 py-1 rounded text-slate-600 hover:bg-slate-100 text-[10px]">
+<span class="flex items-center gap-1.5">
+<svg class="w-3 h-3 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="8" r="5"></circle><path d="M20 21a8 8 0 1 0-16 0"></path></svg>
+                    Agents
+                  </span>
+<svg class="w-2.5 h-2.5 text-slate-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"></polyline></svg>
+</div>
+<div class="flex items-center justify-between px-2 py-1 rounded text-slate-600 hover:bg-slate-100 text-[10px]">
+<span class="flex items-center gap-1.5">
+<svg class="w-3 h-3 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+                    Security
+                  </span>
+<svg class="w-2.5 h-2.5 text-slate-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"></polyline></svg>
+</div>
+<div class="flex items-center justify-between px-2 py-1 rounded text-slate-600 hover:bg-slate-100 text-[10px]">
+<span class="flex items-center gap-1.5">
+<svg class="w-3 h-3 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+                    Plugins
+                  </span>
+<svg class="w-2.5 h-2.5 text-slate-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"></polyline></svg>
+</div>
+</div>
+<!-- Toolbar & Pagination -->
+<div class="space-y-3">
+<div>
+<div class="text-[9.5px] font-semibold text-slate-400 mb-1">Toolbar</div>
+<div class="inline-flex rounded border border-slate-200 bg-white p-0.5 shadow-2xs divide-x divide-slate-100">
+<button class="p-1 hover:bg-slate-50 text-slate-600"><svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="12" x2="12" y1="5" y2="19"></line><line x1="5" x2="19" y1="12" y2="12"></line></svg></button>
+<button class="p-1 hover:bg-slate-50 text-slate-600"><svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path></svg></button>
+<button class="p-1 hover:bg-slate-50 text-slate-600"><svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"></circle><line x1="21" x2="16.65" y1="21" y2="16.65"></line></svg></button>
+<button class="p-1 hover:bg-slate-50 text-slate-600"><svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon></svg></button>
+<button class="p-1 hover:bg-slate-50 text-slate-600"><svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="1"></circle><circle cx="19" cy="12" r="1"></circle><circle cx="5" cy="12" r="1"></circle></svg></button>
+</div>
+</div>
+<div>
+<div class="text-[9.5px] font-semibold text-slate-400 mb-1">Pagination</div>
+<div class="inline-flex items-center gap-1 text-[10px]">
+<button class="w-5 h-5 flex items-center justify-center rounded border border-slate-200 text-slate-500 hover:bg-slate-50"><svg class="w-2.5 h-2.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"></polyline></svg></button>
+<button class="w-5 h-5 flex items-center justify-center rounded bg-blue-600 text-white font-medium">1</button>
+<button class="w-5 h-5 flex items-center justify-center rounded border border-slate-200 text-slate-600 hover:bg-slate-50">2</button>
+<button class="w-5 h-5 flex items-center justify-center rounded border border-slate-200 text-slate-600 hover:bg-slate-50">3</button>
+<button class="w-5 h-5 flex items-center justify-center rounded border border-slate-200 text-slate-600 hover:bg-slate-50">4</button>
+<button class="w-5 h-5 flex items-center justify-center rounded border border-slate-200 text-slate-600 hover:bg-slate-50">5</button>
+<button class="w-5 h-5 flex items-center justify-center rounded border border-slate-200 text-slate-500 hover:bg-slate-50"><svg class="w-2.5 h-2.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"></polyline></svg></button>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- Border Radius Card -->
+<div class="card-base p-4">
+<div class="flex items-start justify-between mb-2">
+<div>
+<h3 class="text-xs font-bold text-slate-900 leading-snug">Border Radius</h3>
+<p class="text-[10px] text-slate-400">Component border radius tokens.</p>
+</div>
+<button class="px-1.5 py-0.5 text-[9px] font-medium text-slate-600 bg-slate-100 rounded border border-slate-200">View code</button>
+</div>
+<div class="grid grid-cols-2 gap-x-4 gap-y-2 pt-1 text-[10px] text-slate-600">
+<div class="flex items-center justify-between">
+<span class="">None</span>
+<span class="text-slate-400 text-[9px]">0px</span>
+<div class="w-5 h-5 bg-blue-50 border border-blue-400 rounded-none"></div>
+</div>
+<div class="flex items-center justify-between">
+<span class="">Medium</span>
+<span class="text-slate-400 text-[9px]">12px</span>
+<div class="w-5 h-5 bg-blue-50 border border-blue-400 rounded-md"></div>
+</div>
+<div class="flex items-center justify-between">
+<span class="">Small</span>
+<span class="text-slate-400 text-[9px]">4px</span>
+<div class="w-5 h-5 bg-blue-50 border border-blue-400 rounded-xs"></div>
+</div>
+<div class="flex items-center justify-between">
+<span class="">Large</span>
+<span class="text-slate-400 text-[9px]">16px</span>
+<div class="w-5 h-5 bg-blue-50 border border-blue-400 rounded-lg"></div>
+</div>
+<div class="flex items-center justify-between">
+<span class="">Default</span>
+<span class="text-slate-400 text-[9px]">8px</span>
+<div class="w-5 h-5 bg-blue-50 border border-blue-400 rounded"></div>
+</div>
+<div class="flex items-center justify-between">
+<span class="">XL</span>
+<span class="text-slate-400 text-[9px]">24px</span>
+<div class="w-5 h-5 bg-blue-50 border border-blue-400 rounded-xl"></div>
+</div>
+</div>
+</div>
+</div>
+<!-- ============================================== -->
+<!-- COLUMN 3: Badges, Alerts, Progress, Shadows     -->
+<!-- ============================================== -->
+<div class="lg:col-span-3 space-y-5">
+<!-- Badges & Labels Card -->
+<div class="card-base p-4">
+<div class="flex items-start justify-between mb-2">
+<div>
+<h3 class="text-xs font-bold text-slate-900 leading-snug">Badges &amp; Labels</h3>
+<p class="text-[10px] text-slate-400">Status indicators and labels.</p>
+</div>
+<button class="px-1.5 py-0.5 text-[9px] font-medium text-slate-600 bg-slate-100 hover:bg-slate-200/80 rounded border border-slate-200 transition-colors">View code</button>
+</div>
+<!-- Badges Matrix -->
+<div class="grid grid-cols-3 gap-1.5 pt-1 text-[10px]">
+<span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 font-medium inline-flex items-center justify-center gap-1 border border-slate-200">
+<span class="w-1.5 h-1.5 rounded-full bg-slate-500"></span> Default
+              </span>
+<span class="px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 font-medium inline-flex items-center justify-center gap-1 border border-blue-200">
+<span class="w-1.5 h-1.5 rounded-full bg-blue-500"></span> Primary
+              </span>
+<span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-medium inline-flex items-center justify-center gap-1 border border-emerald-200">
+<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Success
+              </span>
+<span class="px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 font-medium inline-flex items-center justify-center gap-1 border border-amber-200">
+<span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span> Warning
+              </span>
+<span class="px-2 py-0.5 rounded-full bg-red-50 text-red-700 font-medium inline-flex items-center justify-center gap-1 border border-red-200">
+<span class="w-1.5 h-1.5 rounded-full bg-red-500"></span> Error
+              </span>
+<span class="px-2 py-0.5 rounded-full bg-sky-50 text-sky-700 font-medium inline-flex items-center justify-center gap-1 border border-sky-200">
+<span class="w-1.5 h-1.5 rounded-full bg-sky-500"></span> Info
+              </span>
+<span class="px-2 py-0.5 rounded-full bg-purple-50 text-purple-700 font-medium inline-flex items-center justify-center gap-1 border border-purple-200">
+<span class="w-1.5 h-1.5 rounded-full bg-purple-500"></span> New
+              </span>
+<span class="px-2 py-0.5 rounded-full bg-pink-50 text-pink-700 font-medium inline-flex items-center justify-center gap-1 border border-pink-200">
+<span class="w-1.5 h-1.5 rounded-full bg-pink-500"></span> Beta
+              </span>
+<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-medium inline-flex items-center justify-center gap-1 border border-emerald-300">
+<span class="w-1.5 h-1.5 rounded-full bg-emerald-600 animate-pulse"></span> Running
+              </span>
+<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-medium inline-flex items-center justify-center gap-1 border border-amber-300">
+<span class="w-1.5 h-1.5 rounded-full bg-amber-600"></span> Pending
+              </span>
+<span class="px-2 py-0.5 rounded-full bg-slate-200 text-slate-800 font-medium inline-flex items-center justify-center gap-1 border border-slate-300">
+<span class="w-1.5 h-1.5 rounded-full bg-slate-600"></span> Offline
+              </span>
+<span class="px-2 py-0.5 rounded-full bg-violet-100 text-violet-800 font-medium inline-flex items-center justify-center gap-1 border border-violet-300">
+<span class="w-1.5 h-1.5 rounded-full bg-violet-600"></span> Custom
+              </span>
+</div>
+</div>
+<!-- Alerts & Messages Card -->
+<div class="card-base p-4">
+<div class="flex items-start justify-between mb-2">
+<div>
+<h3 class="text-xs font-bold text-slate-900 leading-snug">Alerts &amp; Messages</h3>
+<p class="text-[10px] text-slate-400">Different card styles and states.</p>
+</div>
+<button class="px-1.5 py-0.5 text-[9px] font-medium text-slate-600 bg-slate-100 hover:bg-slate-200/80 rounded border border-slate-200 transition-colors">View code</button>
+</div>
+<div class="space-y-2 pt-1 text-[10.5px]">
+<!-- Info Alert -->
+<div class="p-2 rounded-md bg-blue-50/70 border border-blue-200 flex items-start gap-2 text-blue-900">
+<svg class="w-3.5 h-3.5 text-blue-500 mt-0.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><line x1="12" x2="12" y1="16" y2="12"></line><line x1="12" x2="12.01" y1="8" y2="8"></line></svg>
+<div class="flex-1 min-w-0">
+<div class="font-semibold text-[10.5px]">Information</div>
+<div class="text-[9.5px] text-blue-700 leading-tight">This is an informational message.</div>
+</div>
+<button class="text-blue-400 hover:text-blue-600 leading-none" aria-label="Dismiss information alert">×</button>
+</div>
+<!-- Success Alert -->
+<div class="p-2 rounded-md bg-emerald-50/70 border border-emerald-200 flex items-start gap-2 text-emerald-900">
+<svg class="w-3.5 h-3.5 text-emerald-500 mt-0.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><polyline points="16 12 12 8 8 12"></polyline><line x1="12" x2="12" y1="16" y2="8"></line></svg>
+<div class="flex-1 min-w-0">
+<div class="font-semibold text-[10.5px]">Success</div>
+<div class="text-[9.5px] text-emerald-700 leading-tight">Your changes have been saved.</div>
+</div>
+<button class="text-emerald-400 hover:text-emerald-600 leading-none" aria-label="Dismiss success alert">×</button>
+</div>
+<!-- Warning Alert -->
+<div class="p-2 rounded-md bg-amber-50/70 border border-amber-200 flex items-start gap-2 text-amber-900">
+<svg class="w-3.5 h-3.5 text-amber-500 mt-0.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"></path><line x1="12" x2="12" y1="9" y2="13"></line><line x1="12" x2="12.01" y1="17" y2="17"></line></svg>
+<div class="flex-1 min-w-0">
+<div class="font-semibold text-[10.5px]">Warning</div>
+<div class="text-[9.5px] text-amber-700 leading-tight">Please review your settings.</div>
+</div>
+<button class="text-amber-400 hover:text-amber-600 leading-none" aria-label="Dismiss warning alert">×</button>
+</div>
+<!-- Error Alert -->
+<div class="p-2 rounded-md bg-red-50/70 border border-red-200 flex items-start gap-2 text-red-900">
+<svg class="w-3.5 h-3.5 text-red-500 mt-0.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><line x1="15" x2="9" y1="9" y2="15"></line><line x1="9" x2="15" y1="9" y2="15"></line></svg>
+<div class="flex-1 min-w-0">
+<div class="font-semibold text-[10.5px]">Error</div>
+<div class="text-[9.5px] text-red-700 leading-tight">Something went wrong.</div>
+</div>
+<button class="text-red-400 hover:text-red-600 leading-none" aria-label="Dismiss error alert">×</button>
+</div>
+</div>
+</div>
+<!-- Progress & Loading Card -->
+<div class="card-base p-4">
+<div class="flex items-start justify-between mb-2">
+<div>
+<h3 class="text-xs font-bold text-slate-900 leading-snug">Progress &amp; Loading</h3>
+<p class="text-[10px] text-slate-400">Progress indicators and skeletons.</p>
+</div>
+<button class="px-1.5 py-0.5 text-[9px] font-medium text-slate-600 bg-slate-100 hover:bg-slate-200/80 rounded border border-slate-200 transition-colors">View code</button>
+</div>
+<div class="space-y-3 pt-1 text-[10px]">
+<!-- Progress Bar -->
+<div>
+<div class="flex justify-between text-slate-600 font-medium mb-1">
+<span class="">Progress bar</span>
+<span class="">60%</span>
+</div>
+<div class="w-full bg-slate-100 rounded-full h-1.5 overflow-hidden">
+<div class="bg-blue-600 h-1.5 rounded-full w-[60%]"></div>
+</div>
+</div>
+<!-- Indeterminate Progress -->
+<div>
+<div class="text-slate-600 font-medium mb-1">Indeterminate</div>
+<div class="w-full bg-slate-100 rounded-full h-1.5 overflow-hidden">
+<div class="bg-blue-600 h-1.5 rounded-full w-[45%] animate-pulse"></div>
+</div>
+</div>
+<!-- Stepper -->
+<div>
+<div class="text-slate-600 font-medium mb-1.5">Steps</div>
+<div class="flex items-center justify-between relative">
+<!-- Stepper line -->
+<div class="absolute left-3 right-3 top-2.5 h-0.5 bg-slate-200 -z-0"></div>
+<div class="flex flex-col items-center z-10">
+<div class="w-5 h-5 rounded-full bg-blue-600 text-white flex items-center justify-center text-[9px] font-bold">1</div>
+<span class="text-[8.5px] font-medium text-slate-700 mt-0.5">Setup</span>
+</div>
+<div class="flex flex-col items-center z-10">
+<div class="w-5 h-5 rounded-full bg-white border-2 border-slate-300 text-slate-500 flex items-center justify-center text-[9px]">2</div>
+<span class="text-[8.5px] text-slate-400 mt-0.5">Configure</span>
+</div>
+<div class="flex flex-col items-center z-10">
+<div class="w-5 h-5 rounded-full bg-white border-2 border-slate-300 text-slate-500 flex items-center justify-center text-[9px]">3</div>
+<span class="text-[8.5px] text-slate-400 mt-0.5">Review</span>
+</div>
+<div class="flex flex-col items-center z-10">
+<div class="w-5 h-5 rounded-full bg-white border-2 border-slate-300 text-slate-500 flex items-center justify-center text-[9px]">4</div>
+<span class="text-[8.5px] text-slate-400 mt-0.5">Complete</span>
+</div>
+</div>
+</div>
+<!-- Spinners & Skeletons -->
+<div class="grid grid-cols-2 gap-2 pt-1">
+<div>
+<div class="text-slate-600 font-medium mb-1">Spinners</div>
+<div class="flex items-center gap-2">
+<svg class="animate-spin h-4 w-4 text-blue-600" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" d="M4 12a8 8 0 018-8v8H4z" fill="currentColor"></path></svg>
+<svg class="animate-spin h-3.5 w-3.5 text-blue-400" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" d="M4 12a8 8 0 018-8v8H4z" fill="currentColor"></path></svg>
+<svg class="animate-spin h-3 w-3 text-slate-400" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" d="M4 12a8 8 0 018-8v8H4z" fill="currentColor"></path></svg>
+</div>
+</div>
+<div>
+<div class="text-slate-600 font-medium mb-1">Skeletons</div>
+<div class="flex items-center gap-1.5">
+<div class="w-5 h-5 rounded-full bg-slate-200 animate-pulse"></div>
+<div class="space-y-1 flex-1">
+<div class="h-1.5 bg-slate-200 rounded w-full animate-pulse"></div>
+<div class="h-1.5 bg-slate-200 rounded w-3/4 animate-pulse"></div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- Shadows & Icon Sizes Row -->
+<div class="grid grid-cols-2 gap-4">
+<!-- Shadows Card -->
+<div class="card-base p-4">
+<div class="flex items-start justify-between mb-2">
+<div>
+<h3 class="text-xs font-bold text-slate-900 leading-snug">Shadows</h3>
+<p class="text-[9.5px] text-slate-400">Elevation shadows.</p>
+</div>
+<button class="px-1 py-0.5 text-[8.5px] font-medium text-slate-600 bg-slate-100 rounded border border-slate-200">View code</button>
+</div>
+<div class="grid grid-cols-2 gap-2 pt-1 text-[9.5px]">
+<div class="flex flex-col items-center">
+<div class="w-9 h-7 bg-white border border-slate-200 rounded flex items-center justify-center text-[8px] text-slate-400">None</div>
+<span class="text-slate-500 mt-1">None</span>
+</div>
+<div class="flex flex-col items-center">
+<div class="w-9 h-7 bg-white rounded shadow-md flex items-center justify-center text-[8px] text-slate-400">Popup</div>
+<span class="text-slate-500 mt-1">Popup</span>
+</div>
+<div class="flex flex-col items-center">
+<div class="w-9 h-7 bg-white rounded shadow-sm flex items-center justify-center text-[8px] text-slate-400">Card</div>
+<span class="text-slate-500 mt-1">Card</span>
+</div>
+<div class="flex flex-col items-center">
+<div class="w-9 h-7 bg-white rounded shadow-xl flex items-center justify-center text-[8px] text-slate-400">Modal</div>
+<span class="text-slate-500 mt-1">Modal</span>
+</div>
+</div>
+</div>
+<!-- Icon Sizes Card -->
+<div class="card-base p-4">
+<div class="flex items-start justify-between mb-2">
+<div>
+<h3 class="text-xs font-bold text-slate-900 leading-snug">Icon Sizes</h3>
+<p class="text-[9.5px] text-slate-400">Consistent icon sizing.</p>
+</div>
+<button class="px-1 py-0.5 text-[8.5px] font-medium text-slate-600 bg-slate-100 rounded border border-slate-200">View code</button>
+</div>
+<div class="flex items-end justify-between pt-2 px-1 text-[9px] text-slate-500">
+<div class="flex flex-col items-center gap-1">
+<svg class="w-3.5 h-3.5 text-slate-700" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"></circle><line x1="21" x2="16.65" y1="21" y2="16.65"></line></svg>
+<span class="">16px</span>
+</div>
+<div class="flex flex-col items-center gap-1">
+<svg class="w-4 h-4 text-slate-700" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"></circle><line x1="21" x2="16.65" y1="21" y2="16.65"></line></svg>
+<span class="">20px</span>
+</div>
+<div class="flex flex-col items-center gap-1">
+<svg class="w-5 h-5 text-slate-700" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"></circle><line x1="21" x2="16.65" y1="21" y2="16.65"></line></svg>
+<span class="">24px</span>
+</div>
+<div class="flex flex-col items-center gap-1">
+<svg class="w-6 h-6 text-slate-700" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"></circle><line x1="21" x2="16.65" y1="21" y2="16.65"></line></svg>
+<span class="">32px</span>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- END: ComponentShowcaseGrid -->
+</main>
+<!-- END: MainContentArea -->
+</div>
+<!-- END: ApplicationLayout -->
+
+
+</body></html>

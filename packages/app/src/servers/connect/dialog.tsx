@@ -1,9 +1,9 @@
-import { Button } from "@opencode/ui/button"
-import { Dialog, DialogBody, DialogFooter, DialogHeader, DialogTitle } from "@opencode/ui/dialog"
-import { Divider } from "@opencode/ui/divider"
-import { Icon } from "@opencode/ui/icon"
-import { TextInput } from "@opencode/ui/text-input"
-import { useDialog } from "@opencode/ui/context/dialog"
+import { Button } from "@openbots/ui/button"
+import { Dialog, DialogBody, DialogFooter, DialogHeader, DialogTitle } from "@openbots/ui/dialog"
+import { Divider } from "@openbots/ui/divider"
+import { Icon } from "@openbots/ui/icon"
+import { TextInput } from "@openbots/ui/text-input"
+import { useDialog } from "@openbots/ui/context/dialog"
 import { useMutation } from "@tanstack/solid-query"
 import {
   type Component,

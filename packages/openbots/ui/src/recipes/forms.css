@@ -1,0 +1,219 @@
+/* Form Control Recipes matching Stitch lite-button.html and Mercury tokens */
+
+/* Text Input & Textarea */
+.ob-input,
+.ob-textarea {
+  width: 100%;
+  border-radius: var(--ob-radius-md, 8px);
+  border: 1px solid var(--ob-border-subtle);
+  background-color: var(--ob-surface-control);
+  padding: 0.375rem 0.625rem;
+  font-family: var(--ob-font-sans);
+  font-size: var(--ob-font-size-md, 0.875rem);
+  line-height: var(--ob-line-height-body, 1.5);
+  color: var(--ob-text-primary);
+  box-sizing: border-box;
+  box-shadow: var(--ob-shadow-control);
+  transition: border-color var(--ob-transition-fast, 150ms ease), box-shadow var(--ob-transition-fast, 150ms ease);
+}
+
+.ob-input {
+  height: var(--ob-control-height-md, 2.25rem);
+}
+
+.ob-input-sm {
+  height: var(--ob-control-height-sm, 1.75rem);
+  padding: 0.125rem 0.5rem;
+  font-size: var(--ob-font-size-sm, 0.75rem);
+  border-radius: var(--ob-radius-sm, 4px);
+}
+
+.ob-input-lg {
+  height: var(--ob-control-height-lg, 2.75rem);
+  padding: 0.5rem 0.875rem;
+  font-size: var(--ob-font-size-lg, 1rem);
+  border-radius: var(--ob-radius-lg, 12px);
+}
+
+.ob-input:focus,
+.ob-textarea:focus,
+.ob-input:focus-visible,
+.ob-textarea:focus-visible {
+  outline: none;
+  border-color: var(--ob-border-focus);
+  box-shadow: 0 0 0 1px var(--ob-border-focus);
+}
+
+.ob-input::placeholder,
+.ob-textarea::placeholder {
+  color: var(--ob-text-muted);
+}
+
+.ob-input:disabled,
+.ob-textarea:disabled,
+.ob-input[aria-disabled="true"],
+.ob-textarea[aria-disabled="true"] {
+  cursor: not-allowed;
+  opacity: 0.5;
+  background-color: var(--ob-surface-hover);
+}
+
+.ob-input[aria-invalid="true"],
+.ob-input[data-invalid],
+.ob-textarea[aria-invalid="true"],
+.ob-textarea[data-invalid] {
+  border-color: var(--ob-state-error);
+  color: var(--ob-state-error-text);
+  background-color: var(--ob-state-error-bg);
+}
+
+.ob-input[aria-invalid="true"]:focus,
+.ob-textarea[aria-invalid="true"]:focus {
+  border-color: var(--ob-state-error);
+  box-shadow: 0 0 0 1px var(--ob-state-error);
+}
+
+/* Select */
+.ob-select-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  height: var(--ob-control-height-md, 2.25rem);
+  border-radius: var(--ob-radius-md, 8px);
+  border: 1px solid var(--ob-border-subtle);
+  background-color: var(--ob-surface-control);
+  padding: 0.375rem 0.625rem;
+  font-family: var(--ob-font-sans);
+  font-size: var(--ob-font-size-md, 0.875rem);
+  color: var(--ob-text-primary);
+  box-shadow: var(--ob-shadow-control);
+  cursor: pointer;
+  box-sizing: border-box;
+  transition: border-color var(--ob-transition-fast, 150ms ease);
+}
+
+.ob-select-trigger:focus-visible {
+  outline: none;
+  border-color: var(--ob-border-focus);
+  box-shadow: 0 0 0 1px var(--ob-border-focus);
+}
+
+.ob-select-trigger:disabled,
+.ob-select-trigger[aria-disabled="true"] {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Checkbox */
+.ob-checkbox {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ob-space-2, 0.5rem);
+  cursor: pointer;
+  user-select: none;
+  font-family: var(--ob-font-sans);
+  font-size: var(--ob-font-size-sm, 0.75rem);
+  color: var(--ob-text-primary);
+}
+
+.ob-checkbox-control {
+  width: 1rem;
+  height: 1rem;
+  border-radius: var(--ob-radius-sm, 4px);
+  border: 1px solid var(--ob-border);
+  background-color: var(--ob-surface-control);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: all var(--ob-transition-fast, 150ms ease);
+}
+
+.ob-checkbox[data-checked] .ob-checkbox-control,
+.ob-checkbox-control[data-checked] {
+  background-color: var(--ob-primary);
+  border-color: var(--ob-primary);
+  color: var(--ob-primary-text);
+}
+
+.ob-checkbox:focus-visible .ob-checkbox-control {
+  outline: 2px solid var(--ob-border-focus);
+  outline-offset: 2px;
+}
+
+/* Radio */
+.ob-radio {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ob-space-2, 0.5rem);
+  cursor: pointer;
+  user-select: none;
+  font-family: var(--ob-font-sans);
+  font-size: var(--ob-font-size-sm, 0.75rem);
+  color: var(--ob-text-primary);
+}
+
+.ob-radio-control {
+  width: 1rem;
+  height: 1rem;
+  border-radius: var(--ob-radius-pill, 9999px);
+  border: 1px solid var(--ob-border);
+  background-color: var(--ob-surface-control);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: all var(--ob-transition-fast, 150ms ease);
+}
+
+.ob-radio[data-checked] .ob-radio-control,
+.ob-radio-control[data-checked] {
+  border-color: var(--ob-primary);
+}
+
+.ob-radio-indicator {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: var(--ob-radius-pill, 9999px);
+  background-color: var(--ob-primary);
+}
+
+/* Switch */
+.ob-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ob-space-2, 0.5rem);
+  cursor: pointer;
+  user-select: none;
+}
+
+.ob-switch-control {
+  width: 2rem;
+  height: 1.125rem;
+  border-radius: var(--ob-radius-pill, 9999px);
+  background-color: var(--ob-border);
+  position: relative;
+  transition: background-color var(--ob-transition-fast, 150ms ease);
+  display: inline-flex;
+  align-items: center;
+  padding: 1.5px;
+  box-sizing: border-box;
+}
+
+.ob-switch[data-checked] .ob-switch-control,
+.ob-switch-control[data-checked] {
+  background-color: var(--ob-primary);
+}
+
+.ob-switch-thumb {
+  width: 0.9375rem;
+  height: 0.9375rem;
+  border-radius: var(--ob-radius-pill, 9999px);
+  background-color: var(--ob-primary-text);
+  box-shadow: var(--ob-shadow-control);
+  transition: transform var(--ob-transition-fast, 150ms ease);
+}
+
+.ob-switch[data-checked] .ob-switch-thumb,
+.ob-switch-thumb[data-checked] {
+  transform: translateX(0.875rem);
+}

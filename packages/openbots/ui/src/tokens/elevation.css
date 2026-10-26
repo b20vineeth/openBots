@@ -1,0 +1,20 @@
+/* Elevation and overlay-layer tokens for OpenBots Editor */
+
+:root {
+  --ob-layer-base: 0;
+  --ob-layer-sticky: 20;
+  --ob-layer-dropdown: 40;
+  --ob-layer-popover: 50;
+  --ob-layer-overlay: 60;
+  --ob-layer-modal: 70;
+  --ob-layer-toast: 80;
+  --ob-layer-tooltip: 90;
+}
+
+@theme inline {
+  --shadow-ob-card: var(--ob-shadow-card);
+  --shadow-ob-card-hover: var(--ob-shadow-card-hover);
+  --shadow-ob-control: var(--ob-shadow-control);
+  --shadow-ob-dropdown: var(--ob-shadow-dropdown);
+  --shadow-ob-modal: var(--ob-shadow-modal);
+}

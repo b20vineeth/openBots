@@ -116,6 +116,7 @@ export function SettingsSelect<T = string>(props: SettingsSelectProps<T>) {
   return (
     <div
       ref={containerRef}
+      data-component="settings-select"
       class={`relative inline-block w-full text-left font-sans ${props.class ?? ""}`}
       onKeyDown={onKeyDown}
     >
@@ -124,6 +125,7 @@ export function SettingsSelect<T = string>(props: SettingsSelectProps<T>) {
         type="button"
         id={props.id}
         data-action={props["data-action"]}
+        data-slot="settings-select-trigger"
         aria-haspopup="listbox"
         aria-expanded={open()}
         aria-label={props["aria-label"]}
@@ -142,6 +144,7 @@ export function SettingsSelect<T = string>(props: SettingsSelectProps<T>) {
       <Show when={open()}>
         <ul
           ref={listboxRef}
+          data-slot="settings-select-menu"
           role="listbox"
           tabIndex={-1}
           class={`absolute z-50 mt-1 max-h-60 w-full min-w-[160px] overflow-auto rounded-lg border border-settings-border-subtle bg-settings-surface-card p-1 text-xs shadow-lg focus:outline-none ${
@@ -163,6 +166,9 @@ export function SettingsSelect<T = string>(props: SettingsSelectProps<T>) {
 
               return (
                 <li
+                  data-slot="settings-select-option"
+                  data-selected={isSelected() ? "true" : undefined}
+                  data-highlighted={isHighlighted() ? "true" : undefined}
                   role="option"
                   aria-selected={isSelected()}
                   onClick={() => handleSelect(val)}

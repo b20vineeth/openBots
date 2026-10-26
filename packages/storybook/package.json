@@ -10,7 +10,7 @@
   "devDependencies": {
     "@opencode/client": "workspace:*",
     "@opencode/session-ui": "workspace:*",
-    "@opencode/ui": "workspace:*",
+    "@openbots/ui": "workspace:*",
     "@playwright/test": "catalog:",
     "@solidjs/meta": "catalog:",
     "@storybook/addon-a11y": "10.4.4",

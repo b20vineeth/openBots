@@ -1,7 +1,7 @@
 import { produce, reconcile, unwrap } from "solid-js/store"
 import { createEffect, createMemo } from "solid-js"
 import { Effect, Option, Predicate, Schema, SchemaGetter } from "effect"
-import { createSimpleContext } from "@opencode/ui/context"
+import { createSimpleContext } from "@openbots/ui/context"
 import { timelinePresets, type TimelineCategory, type TimelineDetail } from "@opencode/session-ui/timeline/detail"
 import { persisted } from "@/runtime/persistence/storage"
 import { Persistence } from "@/runtime/persistence/schema"

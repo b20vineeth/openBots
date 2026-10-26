@@ -1,6 +1,6 @@
 import { createMemo, For } from "solid-js"
-import { Button } from "@opencode/ui/button"
-import { Tabs } from "@opencode/ui/tabs"
+import { Button } from "@openbots/ui/button"
+import { Tabs } from "@openbots/ui/tabs"
 import { getFilename } from "@opencode/util/path"
 import type { ChangeKind } from "../review/contract"
 import { useExtension, usePanel, type MountedSession, type SessionScreen } from "../sdk"

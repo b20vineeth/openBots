@@ -40,7 +40,7 @@
     "@opencode/gui-extensions": "workspace:*",
     "@opencode/client": "workspace:*",
     "@opencode/schema": "workspace:*",
-    "@opencode/ui": "workspace:*",
+    "@openbots/ui": "workspace:*",
     "@sentry/solid": "catalog:",
     "@sentry/vite-plugin": "catalog:",
     "@solidjs/router": "catalog:",

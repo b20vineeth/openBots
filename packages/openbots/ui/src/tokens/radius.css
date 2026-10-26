@@ -1,0 +1,23 @@
+/* Corner Radii Tokens for OpenBots Editor */
+
+:root {
+  --ob-radius-sm: 4px;
+  --ob-radius-md: 8px;
+  --ob-radius-lg: 12px;
+  --ob-radius-xl: 16px;
+  --ob-radius-pill: 9999px;
+  --ob-control-height-sm: 1.75rem;
+  --ob-control-height-md: 2.25rem;
+  --ob-control-height-lg: 2.75rem;
+  --ob-icon-size-sm: 0.875rem;
+  --ob-icon-size-md: 1rem;
+  --ob-icon-size-lg: 1.25rem;
+}
+
+@theme inline {
+  --radius-ob-sm: var(--ob-radius-sm);
+  --radius-ob-md: var(--ob-radius-md);
+  --radius-ob-lg: var(--ob-radius-lg);
+  --radius-ob-xl: var(--ob-radius-xl);
+  --radius-ob-pill: var(--ob-radius-pill);
+}

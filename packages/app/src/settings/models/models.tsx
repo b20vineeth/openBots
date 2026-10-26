@@ -1,7 +1,7 @@
-import { Button } from "@opencode/ui/button"
-import { Icon } from "@opencode/ui/icon"
-import { Switch } from "@opencode/ui/switch"
-import { useDialog } from "@opencode/ui/context/dialog"
+import { Button } from "@openbots/ui/button"
+import { Icon } from "@openbots/ui/icon"
+import { Switch } from "@openbots/ui/switch"
+import { useDialog } from "@openbots/ui/context/dialog"
 import { type Component, createMemo, createSignal, For, Show } from "solid-js"
 
 import { useLanguage } from "@/runtime/i18n/language"

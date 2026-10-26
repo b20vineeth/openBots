@@ -1,7 +1,7 @@
-import { Icon } from "@opencode/ui/icon"
-import { Switch } from "@opencode/ui/switch"
-import { Tabs } from "@opencode/ui/tabs"
-import { Button } from "@opencode/ui/button"
+import { Icon } from "@openbots/ui/icon"
+import { Switch } from "@openbots/ui/switch"
+import { Tabs } from "@openbots/ui/tabs"
+import { Button } from "@openbots/ui/button"
 import { useQuery } from "@tanstack/solid-query"
 import {
   type Component,

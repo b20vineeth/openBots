@@ -16,14 +16,14 @@
 }
 
 :is(.settings-search, .settings-filter-search) [data-slot="text-input-v2-icon-button"][data-variant="clear"] {
-  color: var(--v2-icon-icon-faint);
+  color: var(--settings-text-muted);
   cursor: default;
 }
 
 :is(.settings-search, .settings-filter-search)
   [data-slot="text-input-v2-icon-button"][data-variant="clear"]:is(:hover, :active, :focus-visible):not(:disabled) {
   background: transparent;
-  color: var(--v2-icon-icon-base);
+  color: var(--settings-text-primary);
 }
 
 .settings-search > [data-component="text-input-v2"] {
@@ -35,7 +35,7 @@
 
 .settings-search > [data-component="text-input-v2"]:is(:hover, :focus-within):not([data-disabled]),
 .settings-search > [data-component="text-input-v2"]:has(input:not(:placeholder-shown)):not([data-disabled]) {
-  background: var(--v2-overlay-simple-overlay-hover);
+  background: var(--settings-surface-card-hover);
 }
 
 :is(.settings-search, .settings-filter-search) [data-slot="text-input-v2-input"][data-overflow-start="true"] {
@@ -71,7 +71,7 @@
 .settings-search-empty-quoted {
   flex: 1;
   min-width: 0;
-  color: var(--v2-text-text-base);
+  color: var(--settings-text-primary);
 }
 
 .settings-search-empty-measure {
@@ -93,7 +93,7 @@
 .settings-search-group,
 .settings-search-detail,
 .settings-search-note {
-  color: var(--v2-text-text-muted);
+  color: var(--settings-text-muted);
   font-size: 13px;
   line-height: var(--line-height-compact);
   letter-spacing: -0.04px;
@@ -159,7 +159,7 @@
   height: 28px;
   padding: 0 6px;
   padding-inline-start: 8px;
-  color: var(--v2-text-text-muted);
+  color: var(--settings-text-muted);
 }
 
 .settings-search-result {
@@ -191,7 +191,7 @@
 }
 
 .settings-search-title {
-  color: var(--v2-text-text-base);
+  color: var(--settings-text-primary);
   grid-column: 2;
   justify-self: start;
   max-width: 100%;
@@ -236,19 +236,19 @@
 .settings-search-result[data-highlighted="true"],
 .settings-search-result[aria-current="location"],
 .settings-search-result:active {
-  background: var(--v2-background-bg-layer-03);
-  color: var(--v2-text-text-base);
+  background: var(--settings-surface-elevated);
+  color: var(--settings-text-primary);
 }
 
 .settings-search-result:focus-visible {
   outline: none;
-  background: var(--v2-background-bg-layer-03);
-  color: var(--v2-text-text-base);
+  background: var(--settings-surface-elevated);
+  color: var(--settings-text-primary);
 }
 
 @media (hover: hover) {
   .settings-search-result:hover:not([data-highlighted="true"]):not([aria-current="location"]):not(:active) {
-    background: var(--v2-background-bg-layer-03);
+    background: var(--settings-surface-elevated);
   }
 }
 
@@ -277,7 +277,7 @@
   inset-inline: calc(-1 * var(--settings-search-inset, 0px));
   z-index: -1;
   border-radius: 6px;
-  background: var(--v2-background-bg-layer-03);
+  background: var(--settings-surface-elevated);
   pointer-events: none;
   animation: settings-search-reveal 1.8s ease-out forwards;
 }

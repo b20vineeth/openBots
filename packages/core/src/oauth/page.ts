@@ -7,8 +7,8 @@
 // etc.).
 //
 // The visual language mirrors the OpenCode app: the design tokens are a curated
-// subset of the OC-2 semantic tokens in `packages/ui/src/styles/theme.css`, and
-// the wordmark is the same geometry as `packages/ui/src/components/logo.tsx`.
+// subset of the OC-2 semantic tokens in `packages/openbots/ui/src/styles/theme.css`, and
+// the wordmark is the same geometry as `packages/openbots/ui/src/components/logo.tsx`.
 // Keep this file in sync with those sources when the brand changes.
 
 export interface CallbackPageOptions {
@@ -150,7 +150,7 @@ function escapeHtml(value: string) {
     .replaceAll("'", "&#39;")
 }
 
-// Curated subset of OC-2 tokens (packages/ui/src/styles/theme.css). Default is
+// Curated subset of OC-2 tokens (packages/openbots/ui/src/styles/theme.css). Default is
 // light; dark applies via prefers-color-scheme. The [data-theme] selectors let a
 // host force a scheme without changing the default.
 const LIGHT_VARS = `
@@ -253,7 +253,7 @@ const STYLES = `
   @media (prefers-reduced-motion: reduce) { .spinner { animation: none; } }
 `
 
-// OpenBots wordmark — matching geometry in packages/ui/src/components/logo.tsx (Logo).
+// OpenBots wordmark — matching geometry in packages/openbots/ui/src/components/logo.tsx (Logo).
 const WORDMARK = `<svg class="wordmark" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 234 42" fill="none" aria-label="OpenBots" role="img">
         <path d="M18 30H6V18H18V30Z" fill="var(--oc-icon-weak)" />
         <path d="M18 12H6V30H18V12ZM24 36H0V6H24V36Z" fill="var(--oc-icon-base)" />

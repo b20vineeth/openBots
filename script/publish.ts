@@ -100,7 +100,7 @@ console.log("\n=== sdk ===\n")
 await $`bun ./packages/sdk/script/publish.ts`
 
 console.log("\n=== ui ===\n")
-await $`bun ./packages/ui/script/publish.ts`
+await $`bun ./packages/openbots/ui/script/publish.ts`
 
 if (Script.release && !Script.preview) {
   if ((await $`git diff --quiet`.nothrow()).exitCode !== 0) await $`git commit -am "release: ${tag}"`

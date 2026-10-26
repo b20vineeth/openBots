@@ -1,7 +1,7 @@
-import { resolveThemeVariant } from "@opencode/ui/theme/resolve"
-import type { DesktopTheme } from "@opencode/ui/theme/types"
+import { resolveThemeVariant } from "@openbots/ui/theme/resolve"
+import type { DesktopTheme } from "@openbots/ui/theme/types"
 import { nativeTheme } from "electron"
-import oc2ThemeJson from "../../../../ui/src/theme/themes/oc-2.json"
+import oc2ThemeJson from "../../../../openbots/ui/src/theme/themes/oc-2.json"
 import { BACKGROUND_COLOR_KEY } from "../storage/keys"
 import { getStore } from "../storage/store"
 

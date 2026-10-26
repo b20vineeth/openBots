@@ -1,13 +1,13 @@
-import { Icon } from "@opencode/ui/icon"
+import { Icon } from "@openbots/ui/icon"
 import {
   displayName,
   getProjectAvatarVariant,
   ProjectAvatar,
   PROJECT_AVATAR_VARIANTS,
-} from "@opencode/ui/project-avatar"
-import { Select } from "@opencode/ui/select"
-import { Textarea } from "@opencode/ui/textarea"
-import { TextInput } from "@opencode/ui/text-input"
+} from "@openbots/ui/project-avatar"
+import { Select } from "@openbots/ui/select"
+import { Textarea } from "@openbots/ui/textarea"
+import { TextInput } from "@openbots/ui/text-input"
 import { For, Show, createMemo, type Component } from "solid-js"
 import { useLanguage } from "@/runtime/i18n/language"
 import type { LocalProject } from "@/shell/state/layout"

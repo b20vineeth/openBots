@@ -1,5 +1,5 @@
-import { Tabs } from "@opencode/ui/tabs"
-import { useDialog } from "@opencode/ui/context/dialog"
+import { Tabs } from "@openbots/ui/tabs"
+import { useDialog } from "@openbots/ui/context/dialog"
 import {
   createEffect,
   createMemo,
@@ -57,7 +57,7 @@ const GuiExtensionsSettings = import.meta.env.DEV
   : undefined
 
 const rootClientTabs = [
-  { value: "general", icon: pageIcons.general, label: "settings.tab.preferences" },
+  { value: "general", icon: pageIcons.general, label: "settings.general.section.general" },
   { value: "appearance", icon: pageIcons.appearance, label: "settings.general.section.appearance" },
   { value: "notifications", icon: pageIcons.notifications, label: "settings.tab.notifications" },
   { value: "shortcuts", icon: pageIcons.shortcuts, label: "settings.tab.shortcuts" },

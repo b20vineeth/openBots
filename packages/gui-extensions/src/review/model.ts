@@ -4,7 +4,7 @@ import { previewSelectedLines } from "@opencode/session-ui/pierre/selection-brid
 import { artifactMime } from "@opencode/util/artifact"
 import { bytesToBase64 } from "@opencode/util/base64"
 import { checksum } from "@opencode/util/encode"
-import { showToast } from "@opencode/ui/toast"
+import { showToast } from "@openbots/ui/toast"
 import { createQuery, useQueryClient } from "@tanstack/solid-query"
 import { debounce } from "@solid-primitives/scheduled"
 import { createMemo, on, onCleanup, type Accessor } from "solid-js"

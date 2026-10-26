@@ -38,8 +38,8 @@ The redesign previously completed only added superficial approximations:
 
 | Reference Feature (`code.html`) | Production Component | Gap Severity | Functional vs Visual Distinction |
 |---|---|---|---|
-| **Select Dropdowns**: Native-styled rounded box with chevron, matching card width. | `@opencode/ui/select` popover button. | **Low** | *Visual styling*: Style `@opencode/ui/select` trigger to full-width card control with matching background (`#1f2430` dark, `#ffffff` light). Keep existing keyboard accessible popover functionality. |
-| **Toggle Switches**: Modern pill switch (44px × 24px) with thumb translation and glowing active fill. | `@opencode/ui/switch`. | **Low** | *Visual styling*: Refine switch track colors and thumb elevation in `settings.css` without breaking accessibility. |
+| **Select Dropdowns**: Native-styled rounded box with chevron, matching card width. | `@openbots/ui/select` popover button. | **Low** | *Visual styling*: Style `@openbots/ui/select` trigger to full-width card control with matching background (`#1f2430` dark, `#ffffff` light). Keep existing keyboard accessible popover functionality. |
+| **Toggle Switches**: Modern pill switch (44px × 24px) with thumb translation and glowing active fill. | `@openbots/ui/switch`. | **Low** | *Visual styling*: Refine switch track colors and thumb elevation in `settings.css` without breaking accessibility. |
 | **Timeline Detail Control**: 3-button segmented selector (`Minimal`, `Balanced`, `Detailed`) with gradient progress bar (`w-1/6`, `w-1/2`, `w-full`) and dynamic markdown explanation. | `TimelineDetailControl` (`timeline-detail.tsx`) rendering a 5-step native `<input type="range">`. | **Critical** | *Structural & Functional Alignment*: The reference explicitly uses 3 named modes. The app supports 5 preset steps (`off`, `commits`, `turns`, `steps`, `all`). Map 3 visual modes safely to engine presets (`Minimal` = `commits`, `Balanced` = `turns`, `Detailed` = `steps`/`all`) while preserving granular custom presets. |
 | **Action Footer & Status**: Bottom bar showing config file path (`~/.openbots/config.json`) and "Reset to Defaults". | Non-existent; settings save silently via Solid store signals. | **Medium** | *Visual & Functional*: Add footer component displaying real platform config path dynamically (`/home/user/.config/opencode/...` or `%APPDATA%\...`); wire "Reset to Defaults" to a controlled confirmation modal. |
 
@@ -71,5 +71,5 @@ The redesign previously completed only added superficial approximations:
    - `JetBrains Mono`: Loaded by OpenCode core for code editors and TUI. Needs explicit CSS variable exposure (`--font-mono: 'JetBrains Mono', monospace`) for settings metadata badges and shortcut keys.
 2. **Icons**:
    - Reference uses Google Material Symbols Outlined (`terminal`, `security`, `smart_toy`, `translate`, `tune`, `dns`, `memory`).
-   - OpenCode bundles `@opencode/ui/icon` which contains custom SVG glyphs.
-   - **Resolution**: Map all reference icons directly to equivalent bundled SVGs in `@opencode/ui/icon` (or provide inline SVGs where an exact semantic equivalent is missing). Do not add external Google Web Fonts dependencies.
+   - OpenCode bundles `@openbots/ui/icon` which contains custom SVG glyphs.
+   - **Resolution**: Map all reference icons directly to equivalent bundled SVGs in `@openbots/ui/icon` (or provide inline SVGs where an exact semantic equivalent is missing). Do not add external Google Web Fonts dependencies.

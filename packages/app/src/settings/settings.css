@@ -1,5 +1,5 @@
-@import "@opencode/ui/text-input.css";
-@import "@opencode/ui/button.css";
+@import "@openbots/ui/text-input.css";
+@import "@openbots/ui/button.css";
 
 /* ==========================================================================
    OpenBots Settings — Precision Engineering Scoped Theme Tokens (WP-SET-01)
@@ -7,39 +7,58 @@
    ========================================================================== */
 
 .settings-screen {
-  /* Dark Precision Theme (Reference: doc/dark/code.html, DESIGN.md) */
-  --settings-canvas-base: #10131c;
-  --settings-canvas-sidebar: #181b24;
-  --settings-surface-card: #181b24;
-  --settings-surface-card-hover: #1c1f29;
-  --settings-surface-elevated: #272a33;
-  --settings-surface-highest: #32343e;
-  --settings-surface-control: #1f2430;
-  --settings-border-subtle: #2b3245;
-  --settings-border-muted: #1e2333;
-  --settings-border-focus: #3b82f6;
-  --settings-text-primary: #e0e2ef;
-  --settings-text-secondary: #c2c6d6;
-  --settings-text-muted: #8c909f;
-  --settings-accent-primary: #adc6ff;
-  --settings-accent-blue: #3b82f6;
-  --settings-accent-purple: #c084fc;
-  --settings-accent-emerald: #4edea3;
-  --settings-state-error: #ffb4ab;
-  --settings-state-error-bg: rgba(147, 0, 10, 0.4);
+  /* Settings compatibility names resolve to the canonical @openbots/ui palette. */
+  --settings-canvas-base: var(--ob-canvas);
+  --settings-canvas-sidebar: var(--ob-canvas-sidebar);
+  --settings-surface-card: var(--ob-surface-card);
+  --settings-surface-card-hover: var(--ob-surface-hover);
+  --settings-surface-elevated: var(--ob-surface-elevated);
+  --settings-surface-highest: var(--ob-surface-highest);
+  --settings-surface-control: var(--ob-surface-control);
+  --settings-border-subtle: var(--ob-border-subtle);
+  --settings-border-muted: var(--ob-border-muted);
+  --settings-border-focus: var(--ob-border-focus);
+  --settings-text-primary: var(--ob-text-primary);
+  --settings-text-secondary: var(--ob-text-secondary);
+  --settings-text-muted: var(--ob-text-muted);
+  --settings-accent-primary: var(--ob-accent-primary);
+  --settings-accent-blue: var(--ob-accent-blue);
+  --settings-accent-purple: var(--ob-accent-purple);
+  --settings-accent-emerald: var(--ob-accent-emerald);
+  --settings-state-error: var(--ob-state-error);
+  --settings-state-error-bg: var(--ob-state-error-bg);
+  --settings-font-sans: var(--ob-font-sans);
+  --settings-font-mono: var(--ob-font-mono);
+  --settings-radius-sm: var(--ob-radius-sm);
+  --settings-radius-md: var(--ob-radius-md);
+  --settings-radius-lg: var(--ob-radius-lg);
+  --settings-radius-xl: var(--ob-radius-xl);
+  --settings-radius-pill: var(--ob-radius-pill);
+  --settings-shadow-card: var(--ob-shadow-card);
+  --settings-shadow-card-hover: var(--ob-shadow-card-hover);
+  --settings-shadow-control: var(--ob-shadow-control);
 
-  --settings-font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --settings-font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-
-  --settings-radius-sm: 4px;
-  --settings-radius-md: 8px;
-  --settings-radius-lg: 12px;
-  --settings-radius-xl: 16px;
-  --settings-radius-pill: 9999px;
-
-  --settings-shadow-card: 0 1px 2px rgba(0, 0, 0, 0.25), inset 0 0 0 1px var(--settings-border-subtle);
-  --settings-shadow-card-hover: 0 4px 12px -2px rgba(0, 0, 0, 0.4), inset 0 0 0 1px var(--settings-border-subtle);
-  --settings-shadow-control: 0 1px 2px rgba(0, 0, 0, 0.2);
+  /* Existing settings pages still consume the shared UI vocabulary. Bridge it
+   * locally so every settings surface resolves through Mercury without
+   * changing the global application theme. */
+  --v2-background-bg-base: var(--ob-canvas);
+  --v2-background-bg-layer-01: var(--ob-surface-card);
+  --v2-background-bg-layer-02: var(--ob-surface-elevated);
+  --v2-background-bg-layer-03: var(--ob-surface-highest);
+  --v2-border-border-base: var(--ob-border-muted);
+  --v2-border-border-muted: var(--ob-border-subtle);
+  --v2-border-border-strong: var(--ob-border);
+  --v2-border-border-focus: var(--ob-border-focus);
+  --v2-text-text-base: var(--ob-text-primary);
+  --v2-text-text-muted: var(--ob-text-secondary);
+  --v2-text-text-faint: var(--ob-text-muted);
+  --v2-text-text-accent: var(--ob-accent-primary);
+  --v2-text-text-accent-hover: var(--ob-primary-hover);
+  --v2-icon-icon-base: var(--ob-text-primary);
+  --v2-icon-icon-muted: var(--ob-text-secondary);
+  --v2-icon-icon-faint: var(--ob-text-muted);
+  --v2-icon-icon-accent: var(--ob-accent-primary);
+  --v2-overlay-simple-overlay-hover: var(--ob-surface-hover);
 
   background: var(--settings-canvas-base) !important;
   color: var(--settings-text-primary);
@@ -47,31 +66,6 @@
 }
 
 :root[data-color-scheme="light"] .settings-screen {
-  /* Light Precision Theme (Reference: doc/light/code.html, DESIGN.md) */
-  --settings-canvas-base: #faf8ff;
-  --settings-canvas-sidebar: #f2f3ff;
-  --settings-surface-card: #ffffff;
-  --settings-surface-card-hover: #eaedff;
-  --settings-surface-elevated: #e2e7ff;
-  --settings-surface-highest: #dae2fd;
-  --settings-surface-control: #f8fafc;
-  --settings-border-subtle: #cbd5e1;
-  --settings-border-muted: #e2e8f0;
-  --settings-border-focus: #004ac6;
-  --settings-text-primary: #131b2e;
-  --settings-text-secondary: #434655;
-  --settings-text-muted: #737686;
-  --settings-accent-primary: #004ac6;
-  --settings-accent-blue: #2563eb;
-  --settings-accent-purple: #7c3aed;
-  --settings-accent-emerald: #006329;
-  --settings-state-error: #ba1a1a;
-  --settings-state-error-bg: #ffdad6;
-
-  --settings-shadow-card: 0 1px 3px rgba(15, 23, 42, 0.05), inset 0 0 0 1px var(--settings-border-subtle);
-  --settings-shadow-card-hover: 0 4px 12px -2px rgba(15, 23, 42, 0.08), inset 0 0 0 1px var(--settings-border-subtle);
-  --settings-shadow-control: 0 1px 2px rgba(15, 23, 42, 0.04);
-
   background: var(--settings-canvas-base) !important;
   color: var(--settings-text-primary);
 }
@@ -83,16 +77,15 @@
 .settings-screen {
   display: flex;
   flex: 1;
-  width: calc(100% - 2 * var(--shell-inline-inset, 8px));
+  width: 100%;
   min-width: 0;
   min-height: 0;
-  margin-inline: var(--shell-inline-inset, 8px);
-  margin-block: var(--shell-top-inset, 8px) var(--shell-bottom-inset, 8px);
+  margin: 0;
   justify-content: flex-start;
   overflow: hidden;
-  border-radius: 10px;
+  border-radius: 0;
   background: var(--settings-canvas-base);
-  box-shadow: var(--v2-elevation-raised);
+  box-shadow: none;
   outline: none;
   container: settings-screen / inline-size;
 }
@@ -100,7 +93,7 @@
 .settings-screen > .settings {
   display: flex;
   width: 100%;
-  max-width: 1400px;
+  max-width: none;
   min-width: 0;
   background: var(--settings-canvas-base);
 }
@@ -116,11 +109,9 @@
   > .settings-sidebar {
   min-height: 0;
   flex-shrink: 0;
-  width: 260px;
-  min-width: 260px;
-  padding-block: 40px 40px;
-  padding-inline-start: 24px;
-  padding-inline-end: 20px;
+  width: 250px;
+  min-width: 250px;
+  padding: 16px 12px 24px;
   border-inline-end: 1px solid var(--settings-border-subtle);
   background: var(--settings-canvas-sidebar);
 }
@@ -131,14 +122,11 @@
   flex: 1;
   min-width: 0;
   min-height: 0;
-  max-width: 1140px;
-  padding-inline-start: 40px;
-  padding-inline-end: 32px;
+  max-width: none;
+  padding-inline: 0;
 }
 
-.settings-screen .settings-tab-header {
-  padding: 40px 0 0;
-}
+.settings-screen .settings-tab-header { padding: 0; }
 
 .settings-screen .settings-tab-body {
   padding-inline: 0;
@@ -154,9 +142,7 @@
   gap: 16px;
 }
 
-.settings-nav > .settings-back {
-  margin-block-end: 20px;
-}
+.settings-nav > .settings-back { margin-block-end: 4px; }
 
 .settings-nav-groups {
   display: flex;
@@ -170,10 +156,10 @@
 .settings-nav-groups [data-slot="tabs-v2-trigger-wrapper"] {
   position: relative;
   width: 100%;
-  height: 32px;
+  height: 38px;
   flex-shrink: 0;
   border-radius: 6px;
-  color: var(--v2-text-text-muted);
+  color: var(--settings-text-secondary);
   transition: background-color 150ms ease, color 150ms ease;
 }
 
@@ -194,15 +180,15 @@
 }
 
 .settings-nav-groups [data-slot="tabs-v2-trigger-wrapper"]:has([data-selected]) {
-  background: var(--v2-background-bg-layer-03);
-  color: var(--v2-text-text-base);
+  background: var(--settings-accent-blue);
+  color: #ffffff;
   font-weight: 500;
 }
 
 :root[data-color-scheme="light"] .settings-nav-groups [data-slot="tabs-v2-trigger-wrapper"]:has([data-selected]),
 :root:not([data-color-scheme="dark"]) .settings-nav-groups [data-slot="tabs-v2-trigger-wrapper"]:has([data-selected]) {
-  background: var(--v2-background-bg-layer-02);
-  color: var(--v2-text-text-base);
+  background: var(--settings-accent-blue);
+  color: #ffffff;
 }
 
 .settings-nav-groups [data-slot="tabs-v2-trigger-wrapper"]:has([data-selected])::before {
@@ -213,18 +199,18 @@
   bottom: 6px;
   width: 3px;
   border-radius: 2px;
-  background-color: var(--v2-text-text-base);
+  background-color: #ffffff;
 }
 
 :root[data-color-scheme="light"] .settings-nav-groups [data-slot="tabs-v2-trigger-wrapper"]:has([data-selected])::before,
 :root:not([data-color-scheme="dark"]) .settings-nav-groups [data-slot="tabs-v2-trigger-wrapper"]:has([data-selected])::before {
-  background-color: var(--v2-background-bg-accent);
+  background-color: #ffffff;
 }
 
 @media (hover: hover) {
   .settings-nav-groups [data-slot="tabs-v2-trigger-wrapper"]:not(:has([data-selected])):hover {
-    background: var(--v2-overlay-simple-overlay-hover);
-    color: var(--v2-text-text-base);
+    background: var(--settings-surface-card-hover);
+    color: var(--settings-text-primary);
   }
 }
 
@@ -984,7 +970,97 @@
   max-width: 100%;
 }
 
-/* Form Controls inside Settings scoped to Precision Engineering styling */
+/* Local Settings controls expose their own stable DOM contract. */
+.settings-screen [data-component="settings-select"] {
+  font-family: var(--settings-font-sans);
+}
+
+.settings-screen [data-slot="settings-select-trigger"] {
+  min-height: 36px;
+  background: var(--settings-surface-control);
+  border-color: var(--settings-border-subtle);
+  color: var(--settings-text-primary);
+  box-shadow: var(--settings-shadow-control);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.settings-screen [data-slot="settings-select-trigger"]:hover:not(:disabled) {
+  background: var(--settings-surface-card-hover);
+  border-color: var(--settings-accent-primary);
+}
+
+.settings-screen [data-slot="settings-select-trigger"]:focus-visible {
+  border-color: var(--settings-border-focus);
+  outline: 2px solid color-mix(in oklab, var(--settings-border-focus) 30%, transparent);
+  outline-offset: 1px;
+}
+
+.settings-screen [data-slot="settings-select-menu"] {
+  background: var(--settings-surface-card);
+  border-color: var(--settings-border-subtle);
+  color: var(--settings-text-primary);
+  box-shadow: var(--ob-shadow-dropdown);
+}
+
+.settings-screen [data-slot="settings-select-option"]:is([data-highlighted="true"], :hover) {
+  background: var(--settings-surface-card-hover);
+  color: var(--settings-text-primary);
+}
+
+.settings-screen [data-slot="settings-select-option"][data-selected="true"] {
+  background: var(--settings-surface-elevated);
+  color: var(--settings-accent-primary);
+}
+
+.settings-screen [data-component="settings-switch"]:focus-visible {
+  outline: 2px solid var(--settings-border-focus);
+  outline-offset: 2px;
+}
+
+.settings-screen [data-component="settings-switch"]:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.settings-screen [data-component="settings-segmented-control"] {
+  min-height: 36px;
+  background: var(--settings-surface-highest);
+  border-color: var(--settings-border-subtle);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.15);
+}
+
+.settings-screen [data-slot="settings-segmented-control-item"] {
+  min-height: 28px;
+  color: var(--settings-text-secondary);
+}
+
+.settings-screen [data-slot="settings-segmented-control-item"]:hover:not(:disabled):not([data-selected="true"]) {
+  background: var(--settings-surface-card-hover);
+  color: var(--settings-text-primary);
+}
+
+.settings-screen [data-slot="settings-segmented-control-item"][data-selected="true"] {
+  background: var(--settings-accent-blue);
+  color: #ffffff;
+}
+
+.settings-screen [data-slot="settings-segmented-control-item"]:focus-visible {
+  outline: 2px solid var(--settings-border-focus);
+  outline-offset: 1px;
+}
+
+.settings-screen :is([data-component="settings-button"], [data-component="settings-icon-button"]):focus-visible {
+  outline: 2px solid var(--settings-border-focus);
+  outline-offset: 2px;
+}
+
+.settings-screen :is([data-component="settings-button"], [data-component="settings-icon-button"]):disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+/* @openbots/ui controls used by the remaining Settings pages. */
 .settings-screen [data-component="select-v2"] {
   background: var(--settings-surface-control);
   border: 1px solid var(--settings-border-subtle);
@@ -2822,4 +2898,149 @@
   > [data-slot="tabs-v2-list"]
   [data-slot="tabs-v2-trigger"] {
   padding-inline: 8px;
+}
+
+/* General Settings — Stitch bento composition (WP-SETTINGS-02). */
+.settings-panel:has(.settings-general-cards) { container: settings-general / inline-size; }
+.settings-panel:has(.settings-general-cards) .settings-tab-header {
+  position: sticky;
+  padding: 12px 24px 16px;
+  border-bottom: 1px solid var(--settings-border-subtle);
+}
+.settings-panel:has(.settings-general-cards) .settings-tab-header::before { display: none; }
+.settings-general-breadcrumb {
+  display: flex;
+  min-height: 18px;
+  margin-bottom: 8px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: var(--settings-text-muted);
+  font-size: 11px;
+}
+.settings-general-breadcrumb strong { color: var(--settings-text-secondary); font-weight: 600; }
+.settings-panel:has(.settings-general-cards) .settings-tab-header-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+}
+.settings-general-heading { display: flex; min-width: 0; flex-direction: column; gap: 6px; }
+.settings-general-title-row { display: flex; align-items: center; gap: 10px; }
+.settings-general-title-row .settings-tab-title { margin: 0; font-size: 24px; line-height: 1.1; }
+.settings-general-subtitle { color: var(--settings-text-secondary); font-size: 12px; line-height: 1.4; }
+.settings-general-search { position: relative; z-index: 12; width: min(320px, 34%); flex: 0 0 auto; }
+.settings-general-search .settings-search-matches {
+  position: absolute;
+  inset: calc(100% + 8px) 0 auto;
+  max-height: min(520px, 65vh);
+  padding: 8px;
+  border: 1px solid var(--settings-border-subtle);
+  border-radius: var(--settings-radius-lg);
+  background: var(--settings-surface-card);
+  box-shadow: var(--ob-shadow-dropdown);
+}
+.settings-panel:has(.settings-general-cards) .settings-tab-body { gap: 16px; padding: 20px 24px 48px; }
+.settings-general-cards { gap: 0; }
+.settings-general-cards [data-component="settings-list"][data-layout="cards"] {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+.settings-general-cards [data-component="settings-row"] {
+  min-height: 196px;
+  padding: 16px;
+  gap: 10px;
+  border-radius: 12px;
+}
+.settings-general-cards [data-slot="settings-row-kicker"] {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.settings-general-cards [data-slot="settings-row-category"] {
+  color: var(--settings-text-muted);
+  font-family: var(--settings-font-mono);
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+.settings-general-cards [data-slot="settings-row-copy"] { flex: 0 0 auto; }
+.settings-general-cards [data-slot="settings-row-title-row"] { justify-content: space-between; }
+.settings-general-cards [data-slot="settings-row-title"] { font-size: 14px; }
+.settings-general-cards [data-slot="settings-row-description"] {
+  min-height: 36px;
+  margin: 0;
+  line-height: 1.45;
+}
+.settings-general-cards [data-slot="settings-row-warning"] {
+  padding: 10px;
+  border: 1px solid color-mix(in oklab, var(--settings-state-error) 35%, var(--settings-border-subtle));
+  border-radius: 8px;
+  background: color-mix(in oklab, var(--settings-state-error-bg) 75%, transparent);
+  color: var(--settings-state-error);
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.45;
+}
+.settings-general-cards [data-component="settings-row"][data-variant="caution"] {
+  border: 1px solid color-mix(in oklab, var(--settings-state-error) 45%, var(--settings-border-subtle));
+  background: color-mix(in oklab, var(--settings-state-error-bg) 45%, var(--settings-surface-card));
+}
+.settings-general-cards [data-component="settings-row"][data-variant="caution"]:hover {
+  background: color-mix(in oklab, var(--settings-state-error-bg) 55%, var(--settings-surface-card-hover));
+}
+.settings-general-cards [data-slot="settings-row-control"] { min-height: 48px; padding-top: 10px; }
+.settings-card-footer-control {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--settings-text-secondary);
+  font-size: 11px;
+}
+.settings-general-cards [data-component="settings-segmented-control"] > button { flex: 1; }
+.settings-timeline-card {
+  padding: 16px;
+  gap: 14px;
+  border: 1px solid var(--settings-border-subtle);
+  border-radius: 12px;
+  background: var(--settings-surface-card);
+  box-shadow: var(--settings-shadow-card);
+}
+.settings-timeline-card-heading { display: flex; align-items: flex-start; gap: 12px; }
+.settings-timeline-card-heading p { margin: 4px 0 0; color: var(--settings-text-secondary); font-size: 11px; }
+.settings-timeline-icon {
+  display: flex;
+  width: 32px;
+  height: 32px;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--settings-border-subtle);
+  border-radius: var(--settings-radius-md);
+  background: var(--settings-surface-elevated);
+  color: var(--settings-accent-primary);
+}
+.settings-timeline-control { min-width: 0; }
+@container settings-general (max-width: 1050px) {
+  .settings-general-cards [data-component="settings-list"][data-layout="cards"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@container settings-general (max-width: 700px) {
+  .settings-panel:has(.settings-general-cards) .settings-tab-header-row {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .settings-general-search { width: 100%; }
+  .settings-general-cards [data-component="settings-list"][data-layout="cards"] { grid-template-columns: 1fr; }
+}
+@container settings-general (max-width: 520px) {
+  .settings-panel:has(.settings-general-cards) .settings-tab-header,
+  .settings-panel:has(.settings-general-cards) .settings-tab-body { padding-inline: 16px; }
+  .settings-general-breadcrumb { justify-content: flex-start; }
 }

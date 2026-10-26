@@ -1,4 +1,4 @@
-import { Button } from "@opencode/ui/button"
+import { Button } from "@openbots/ui/button"
 import { createSignal } from "solid-js"
 import type { ModelSelection } from "./selection"
 import { ModelSelectorPopoverView } from "./select-dialog"

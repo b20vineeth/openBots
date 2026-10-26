@@ -1,0 +1,1046 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>OpenBots UI: Mercury Light — Popups &amp; Overlays</title>
+<!-- Tailwind CSS v3 CDN with Forms & Container Queries -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<!-- Tailwind Configuration for Mercury Light Theme Tokens -->
+<script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            ob: {
+              canvas: '#FAF8FF',
+              sidebar: '#F5F7FC',
+              card: '#FFFFFF',
+              border: '#E2E6F0',
+              'border-subtle': '#EEF2F8',
+              'text-primary': '#131B2E',
+              'text-secondary': '#52617A',
+              'text-muted': '#8E9BAE',
+              blue: '#1263F1',
+              'blue-hover': '#0E53CD',
+              'blue-accent': '#004AC6',
+              'blue-light': '#E5EEFF',
+              'blue-soft': '#F0F5FF',
+              success: '#16A36A',
+              'success-light': '#E8F7F0',
+              warning: '#F59E0B',
+              'warning-light': '#FEF7EB',
+              error: '#EF4444',
+              'error-light': '#FDF2F2',
+              info: '#0284C7',
+              'info-light': '#E0F2FE'
+            }
+          },
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'Segoe UI', 'Roboto', 'sans-serif'],
+            mono: ['JetBrains Mono', 'Menlo', 'Monaco', 'Courier New', 'monospace']
+          },
+          boxShadow: {
+            'popover': '0 10px 25px -5px rgba(19, 27, 46, 0.08), 0 8px 10px -6px rgba(19, 27, 46, 0.04)',
+            'overlay': '0 20px 30px -10px rgba(19, 27, 46, 0.12), 0 10px 15px -5px rgba(19, 27, 46, 0.06)',
+            'card-sm': '0 1px 3px rgba(19, 27, 46, 0.04)'
+          }
+        }
+      }
+    }
+  </script>
+<!-- Custom CSS for custom tokens and scrollbars -->
+<style data-purpose="design-tokens">
+    :root {
+      --ob-canvas: #FAF8FF;
+      --ob-sidebar: #F5F7FC;
+      --ob-card: #FFFFFF;
+      --ob-border: #E2E6F0;
+      --ob-text-primary: #131B2E;
+      --ob-text-secondary: #52617A;
+      --ob-text-muted: #8E9BAE;
+      --ob-brand-blue: #1263F1;
+      --ob-selected-light: #E5EEFF;
+    }
+    
+    /* Sleek custom scrollbars for desktop electron feel */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #D2D8E6;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #B6C0D4;
+    }
+  </style>
+</head>
+<body class="bg-ob-canvas text-ob-text-primary font-sans antialiased h-screen w-screen overflow-hidden flex flex-col select-none">
+<!-- BEGIN: ApplicationLayout -->
+<div class="flex flex-1 h-screen overflow-hidden" data-purpose="app-shell">
+<!-- BEGIN: LeftSidebar -->
+<aside class="w-[188px] min-w-[188px] max-w-[188px] bg-ob-sidebar border-r border-ob-border flex flex-col justify-between select-none z-20" data-purpose="sidebar-navigation">
+<!-- Upper Section: Branding & Main Navigation -->
+<div class="flex flex-col">
+<!-- Brand Header -->
+<div class="h-14 px-4 flex items-center gap-2.5 border-b border-ob-border">
+<div class="w-7 h-7 rounded-lg bg-ob-blue flex items-center justify-center text-white shadow-sm flex-shrink-0">
+<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" viewbox="0 0 24 24">
+<rect height="14" rx="2" ry="2" width="20" x="2" y="3"></rect>
+<line x1="8" x2="16" y1="21" y2="21"></line>
+<line x1="12" x2="12" y1="17" y2="21"></line>
+</svg>
+</div>
+<span class="font-bold text-[15px] tracking-tight text-ob-text-primary">OpenBots</span>
+</div>
+<!-- Main Workspace Items -->
+<nav class="p-2 space-y-0.5">
+<a class="flex items-center gap-2.5 px-2.5 py-1.5 rounded-md text-[13px] text-ob-text-secondary hover:text-ob-text-primary hover:bg-slate-200/50 transition" href="#">
+<svg class="w-4 h-4 text-ob-text-muted" fill="none" stroke="currentColor" stroke-width="2" viewbox="0 0 24 24">
+<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+</svg>
+<span>Chat</span>
+</a>
+<a class="flex items-center gap-2.5 px-2.5 py-1.5 rounded-md text-[13px] text-ob-text-secondary hover:text-ob-text-primary hover:bg-slate-200/50 transition" href="#">
+<svg class="w-4 h-4 text-ob-text-muted" fill="none" stroke="currentColor" stroke-width="2" viewbox="0 0 24 24">
+<polyline points="16 18 22 12 16 6"></polyline>
+<polyline points="8 6 2 12 8 18"></polyline>
+</svg>
+<span>Editor</span>
+</a>
+<a class="flex items-center gap-2.5 px-2.5 py-1.5 rounded-md text-[13px] text-ob-text-secondary hover:text-ob-text-primary hover:bg-slate-200/50 transition" href="#">
+<svg class="w-4 h-4 text-ob-text-muted" fill="none" stroke="currentColor" stroke-width="2" viewbox="0 0 24 24">
+<polyline points="4 17 10 11 4 5"></polyline>
+<line x1="12" x2="20" y1="19" y2="19"></line>
+</svg>
+<span>Terminal</span>
+</a>
+<a class="flex items-center gap-2.5 px-2.5 py-1.5 rounded-md text-[13px] text-ob-text-secondary hover:text-ob-text-primary hover:bg-slate-200/50 transition" href="#">
+<svg class="w-4 h-4 text-ob-text-muted" fill="none" stroke="currentColor" stroke-width="2" viewbox="0 0 24 24">
+<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+<circle cx="12" cy="7" r="4"></circle>
+</svg>
+<span>Agents</span>
+</a>
+<a class="flex items-center gap-2.5 px-2.5 py-1.5 rounded-md text-[13px] text-ob-text-secondary hover:text-ob-text-primary hover:bg-slate-200/50 transition" href="#">
+<svg class="w-4 h-4 text-ob-text-muted" fill="none" stroke="currentColor" stroke-width="2" viewbox="0 0 24 24">
+<rect height="7" width="7" x="3" y="3"></rect>
+<rect height="7" width="7" x="14" y="3"></rect>
+<rect height="7" width="7" x="14" y="14"></rect>
+<rect height="7" width="7" x="3" y="14"></rect>
+</svg>
+<span>Workflows</span>
+</a>
+<a class="flex items-center gap-2.5 px-2.5 py-1.5 rounded-md text-[13px] text-ob-text-secondary hover:text-ob-text-primary hover:bg-slate-200/50 transition" href="#">
+<svg class="w-4 h-4 text-ob-text-muted" fill="none" stroke="currentColor" stroke-width="2" viewbox="0 0 24 24">
+<circle cx="12" cy="12" r="3"></circle>
+<path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+</svg>
+<span>Settings</span>
+</a>
+</nav>
+<div class="px-3 pt-3 pb-1">
+<div class="text-[10px] font-semibold text-ob-text-muted uppercase tracking-wider">Design System</div>
+</div>
+<!-- Design System Category List -->
+<nav class="p-2 space-y-0.5">
+<a class="flex items-center gap-2.5 px-2.5 py-1.5 rounded-md text-[13px] text-ob-text-secondary hover:text-ob-text-primary hover:bg-slate-200/50 transition" href="#">
+<svg class="w-4 h-4 text-ob-text-muted" fill="none" stroke="currentColor" stroke-width="2" viewbox="0 0 24 24">
+<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+<polyline points="14 2 14 8 20 8"></polyline>
+</svg>
+<span>Overview</span>
+</a>
+<a class="flex items-center gap-2.5 px-2.5 py-1.5 rounded-md text-[13px] text-ob-text-secondary hover:text-ob-text-primary hover:bg-slate-200/50 transition" href="#">
+<svg class="w-4 h-4 text-ob-text-muted" fill="none" stroke="currentColor" stroke-width="2" viewbox="0 0 24 24">
+<circle cx="12" cy="12" r="10"></circle>
+<path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"></path>
+</svg>
+<span>Colors</span>
+</a>
+<a class="flex items-center gap-2.5 px-2.5 py-1.5 rounded-md text-[13px] text-ob-text-secondary hover:text-ob-text-primary hover:bg-slate-200/50 transition" href="#">
+<span class="w-4 text-center font-bold text-xs text-ob-text-muted">T</span>
+<span>Typography</span>
+</a>
+<a class="flex items-center gap-2.5 px-2.5 py-1.5 rounded-md text-[13px] text-ob-text-secondary hover:text-ob-text-primary hover:bg-slate-200/50 transition" href="#">
+<svg class="w-4 h-4 text-ob-text-muted" fill="none" stroke="currentColor" stroke-width="2" viewbox="0 0 24 24">
+<path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
+</svg>
+<span>Components</span>
+</a>
+<a class="flex items-center gap-2.5 px-2.5 py-1.5 rounded-md text-[13px] text-ob-text-secondary hover:text-ob-text-primary hover:bg-slate-200/50 transition" href="#">
+<svg class="w-4 h-4 text-ob-text-muted" fill="none" stroke="currentColor" stroke-width="2" viewbox="0 0 24 24">
+<rect height="18" rx="2" ry="2" width="18" x="3" y="3"></rect>
+<circle cx="8.5" cy="8.5" r="1.5"></circle>
+<polyline points="21 15 16 10 5 21"></polyline>
+</svg>
+<span>Icons</span>
+</a>
+<a class="flex items-center gap-2.5 px-2.5 py-1.5 rounded-md text-[13px] text-ob-text-secondary hover:text-ob-text-primary hover:bg-slate-200/50 transition" href="#">
+<svg class="w-4 h-4 text-ob-text-muted" fill="none" stroke="currentColor" stroke-width="2" viewbox="0 0 24 24">
+<rect height="18" rx="2" width="18" x="3" y="3"></rect>
+<path d="M3 9h18"></path>
+<path d="M9 21V9"></path>
+</svg>
+<span>Layouts</span>
+</a>
+<a class="flex items-center gap-2.5 px-2.5 py-1.5 rounded-md text-[13px] text-ob-text-secondary hover:text-ob-text-primary hover:bg-slate-200/50 transition" href="#">
+<svg class="w-4 h-4 text-ob-text-muted" fill="none" stroke="currentColor" stroke-width="2" viewbox="0 0 24 24">
+<circle cx="6" cy="6" r="3"></circle>
+<circle cx="6" cy="18" r="3"></circle>
+<line x1="20" x2="8.12" y1="4" y2="15.88"></line>
+<line x1="14.47" x2="20" y1="14.48" y2="20"></line>
+<line x1="8.12" x2="12" y1="8.12" y2="12"></line>
+</svg>
+<span>Patterns</span>
+</a>
+<!-- Active Page Indicator -->
+<a class="flex items-center gap-2.5 px-2.5 py-1.5 rounded-md text-[13px] font-semibold text-ob-blue bg-ob-blue-light transition shadow-xs" href="#">
+<svg class="w-4 h-4 text-ob-blue" fill="none" stroke="currentColor" stroke-width="2" viewbox="0 0 24 24">
+<polygon points="12 2 2 7 12 12 22 7 12 2"></polygon>
+<polyline points="2 17 12 22 22 17"></polyline>
+<polyline points="2 12 12 17 22 12"></polyline>
+</svg>
+<span>Popups &amp; Overlays</span>
+</a>
+</nav>
+</div>
+<!-- Lower Section: User Profile & App Status -->
+<div class="p-2 border-t border-ob-border bg-ob-sidebar" data-purpose="user-status-card">
+<div class="flex items-center gap-2.5 p-1.5 rounded-lg hover:bg-slate-200/50 transition cursor-pointer">
+<img alt="Alex Chen Avatar" class="w-7 h-7 rounded-full object-cover border border-ob-border" src="https://lh3.googleusercontent.com/aida-public/AB6AXuANfuCwUtpU_iR8mR0a9GM6ILxG4TpoXwBICgcAMk7YvXroRK6gdyWcvkHjFNb0N-OI7tAxV8y9ebo2TpPf8DOH2aLu5pzDxtIOH_crTMpim9WMCG4x59nG2RgFTpJqvphdjkjJeUZF07424WFU958IMoo2aESlEC_9qK4LBj7XdAtQuaY_QxVHawWTjkmLwBQ5ZXp5b94pICyKk5joLzHZtK1ykgoOmWn2uLAen6kqK6dVqX0MhEgV"/>
+<div class="flex flex-col min-w-0">
+<div class="text-[12px] font-semibold text-ob-text-primary leading-tight truncate">Alex Chen</div>
+<div class="text-[10px] text-ob-text-muted truncate">alex@openbots.dev</div>
+</div>
+</div>
+<div class="mt-2 pt-2 px-1 border-t border-ob-border flex items-center justify-between text-[10px] text-ob-text-muted">
+<div class="flex items-center gap-1.5">
+<span class="w-1.5 h-1.5 rounded-full bg-ob-success animate-pulse"></span>
+<span>Connected</span>
+</div>
+<span class="font-mono text-[9px] text-slate-400">v1.0.0</span>
+</div>
+</div>
+</aside>
+<!-- END: LeftSidebar -->
+<!-- BEGIN: MainContentArea -->
+<div class="flex-1 flex flex-col min-w-0 overflow-hidden bg-ob-canvas">
+<!-- BEGIN: TopBar -->
+<header class="h-14 px-6 border-b border-ob-border bg-white flex items-center justify-between z-10 flex-shrink-0" data-purpose="top-navigation-bar">
+<!-- Breadcrumbs -->
+<div class="flex items-center gap-2 text-xs">
+<span class="text-ob-text-muted">Design System</span>
+<span class="text-ob-text-muted">›</span>
+<span class="font-medium text-ob-text-primary">Popups &amp; Overlays</span>
+</div>
+<!-- Header Actions: Search, Utilities, Avatar -->
+<div class="flex items-center gap-3">
+<!-- Search Input with Keyboard Shortcut -->
+<div class="relative w-64">
+<div class="absolute inset-y-0 left-0 pl-2.5 flex items-center pointer-events-none text-ob-text-muted">
+<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewbox="0 0 24 24">
+<circle cx="11" cy="11" r="8"></circle>
+<line x1="21" x2="16.65" y1="21" y2="16.65"></line>
+</svg>
+</div>
+<input class="w-full pl-8 pr-14 py-1 text-xs bg-slate-50 border border-ob-border rounded-md text-ob-text-primary focus:outline-none focus:border-ob-blue focus:ring-1 focus:ring-ob-blue transition" data-purpose="global-search-input" placeholder="Search components..." type="text"/>
+<div class="absolute inset-y-0 right-0 pr-2 flex items-center pointer-events-none">
+<kbd class="text-[9px] font-mono bg-white text-ob-text-muted px-1.5 py-0.5 border border-ob-border rounded shadow-2xs">Ctrl K</kbd>
+</div>
+</div>
+<div class="h-4 w-[1px] bg-ob-border"></div>
+<!-- Utility Icons -->
+<button class="p-1.5 text-ob-text-secondary hover:text-ob-text-primary hover:bg-slate-100 rounded-md transition" title="Settings">
+<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewbox="0 0 24 24">
+<circle cx="12" cy="12" r="3"></circle>
+<path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+</svg>
+</button>
+<button class="p-1.5 text-ob-text-secondary hover:text-ob-text-primary hover:bg-slate-100 rounded-md transition" title="Toggle Appearance">
+<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewbox="0 0 24 24">
+<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+</svg>
+</button>
+<img alt="Alex Chen Profile" class="w-7 h-7 rounded-full object-cover border border-ob-border shadow-xs cursor-pointer ml-1" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBwDMHImoZ8bbwDQgrgUgxqNbNFVisZlYcOXlnnXH1RJNiZIzgA3HQxhh2CcXuHjGkkkOn-0G0-rWiVhFchWrsjEvGT6hJ2B88gYqQFeJ9oHsk48t85QkuxkGHesZuOQbr9KpEp-UGamsD4eZq8Lcarw_yKt_ve1dzhfJIVGAGUXMqpg-N1w5OTpSgwm7byLFmW3bZPkPAicVgY7_nzFB3_keBIbrSFoQmq-fSRZtP_zaC4Yo2WrX4a"/>
+</div>
+</header>
+<!-- END: TopBar -->
+<!-- BEGIN: PageHeaderAndTabs -->
+<section class="px-6 pt-5 pb-0 bg-white border-b border-ob-border flex-shrink-0" data-purpose="title-and-tabs-bar">
+<div class="flex items-start gap-4">
+<!-- Icon Tile -->
+<div class="w-12 h-12 rounded-xl bg-ob-blue flex items-center justify-center text-white shadow-sm flex-shrink-0">
+<svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24">
+<polygon points="12 2 2 7 12 12 22 7 12 2"></polygon>
+<polyline points="2 17 12 22 22 17"></polyline>
+<polyline points="2 12 12 17 22 12"></polyline>
+</svg>
+</div>
+<div>
+<div class="flex items-center gap-2.5">
+<h1 class="text-xl font-bold tracking-tight text-ob-text-primary">Popups &amp; Overlays</h1>
+<span class="px-2 py-0.5 text-[11px] font-medium bg-ob-blue-light text-ob-blue rounded-md border border-blue-200">v1.0.0</span>
+</div>
+<p class="text-xs text-ob-text-secondary mt-1">Consistent floating interactions, dialogs, menus, and notifications for OpenBots Editor.</p>
+</div>
+</div>
+<!-- Category Horizontal Tabs -->
+<div class="flex items-center gap-6 mt-4 overflow-x-auto text-xs font-medium border-t border-slate-100 pt-1" data-purpose="category-tabs">
+<a class="py-2.5 text-ob-blue border-b-2 border-ob-blue font-semibold whitespace-nowrap" href="#">All Overlays</a>
+<a class="py-2.5 text-ob-text-secondary hover:text-ob-text-primary transition whitespace-nowrap" href="#">Dropdowns</a>
+<a class="py-2.5 text-ob-text-secondary hover:text-ob-text-primary transition whitespace-nowrap" href="#">Context Menus</a>
+<a class="py-2.5 text-ob-text-secondary hover:text-ob-text-primary transition whitespace-nowrap" href="#">Popovers</a>
+<a class="py-2.5 text-ob-text-secondary hover:text-ob-text-primary transition whitespace-nowrap" href="#">Dialogs</a>
+<a class="py-2.5 text-ob-text-secondary hover:text-ob-text-primary transition whitespace-nowrap" href="#">Notifications</a>
+<a class="py-2.5 text-ob-text-secondary hover:text-ob-text-primary transition whitespace-nowrap" href="#">Reminders</a>
+<a class="py-2.5 text-ob-text-secondary hover:text-ob-text-primary transition whitespace-nowrap" href="#">Command Palette</a>
+<a class="py-2.5 text-ob-text-secondary hover:text-ob-text-primary transition whitespace-nowrap" href="#">Tooltips</a>
+<a class="py-2.5 text-ob-text-secondary hover:text-ob-text-primary transition whitespace-nowrap" href="#">Drawers</a>
+</div>
+</section>
+<!-- END: PageHeaderAndTabs -->
+<!-- BEGIN: ShowcaseGridContent -->
+<main class="flex-1 overflow-y-auto p-6 bg-ob-canvas" data-purpose="component-showcase-grid">
+<div class="grid grid-cols-12 gap-5 items-start">
+<!-- ========================================== -->
+<!-- COLUMN 1: MENUS & FLOATING CONTROLS (34%) -->
+<!-- ========================================== -->
+<div class="col-span-12 lg:col-span-4 flex flex-col gap-5">
+<!-- Card 1: Theme Switcher -->
+<article class="bg-ob-card border border-ob-border rounded-xl p-4 shadow-2xs hover:shadow-card-sm transition" data-purpose="theme-switcher-card">
+<div class="flex items-start justify-between pb-3 border-b border-slate-100">
+<div>
+<h2 class="text-[13px] font-semibold text-ob-text-primary">Theme Switcher</h2>
+<p class="text-[11px] text-ob-text-secondary mt-0.5">Choose your preferred appearance.</p>
+</div>
+<button class="text-[11px] text-ob-text-secondary hover:text-ob-blue px-2 py-0.5 rounded border border-ob-border bg-slate-50 transition" data-purpose="view-code-btn">View code</button>
+</div>
+<!-- Open Popup Component Preview -->
+<div class="pt-4 flex flex-col items-start">
+<button class="inline-flex items-center gap-2 px-2.5 py-1.5 rounded-md border border-ob-blue bg-white text-xs font-medium text-ob-text-primary shadow-xs">
+<svg class="w-3.5 h-3.5 text-amber-500" fill="none" stroke="currentColor" stroke-width="2" viewbox="0 0 24 24">
+<circle cx="12" cy="12" r="5"></circle>
+<line x1="12" x2="12" y1="1" y2="3"></line>
+<line x1="12" x2="12" y1="21" y2="23"></line>
+<line x1="4.22" x2="5.64" y1="4.22" y2="5.64"></line>
+<line x1="18.36" x2="19.78" y1="18.36" y2="19.78"></line>
+<line x1="1" x2="3" y1="12" y2="12"></line>
+<line x1="21" x2="23" y1="12" y2="12"></line>
+<line x1="4.22" x2="5.64" y1="19.78" y2="18.36"></line>
+<line x1="18.36" x2="19.78" y1="5.64" y2="4.22"></line>
+</svg>
+<span>Light Mode</span>
+<svg class="w-3 h-3 text-ob-text-muted ml-1" fill="none" stroke="currentColor" stroke-width="2" viewbox="0 0 24 24">
+<polyline points="6 9 12 15 18 9"></polyline>
+</svg>
+</button>
+<!-- Floating Theme Menu -->
+<div class="mt-2 w-[190px] bg-white border border-ob-border rounded-lg shadow-popover p-1 text-xs">
+<div class="flex items-center justify-between px-2.5 py-1.5 rounded-md bg-ob-blue-light text-ob-blue font-medium cursor-pointer">
+<div class="flex items-center gap-2">
+<svg class="w-3.5 h-3.5 text-amber-500" fill="none" stroke="currentColor" stroke-width="2" viewbox="0 0 24 24">
+<circle cx="12" cy="12" r="5"></circle>
+<line x1="12" x2="12" y1="1" y2="3"></line>
+<line x1="12" x2="12" y1="21" y2="23"></line>
+</svg>
+<span>Light</span>
+</div>
+<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewbox="0 0 24 24">
+<polyline points="20 6 9 17 4 12"></polyline>
+</svg>
+</div>
+<div class="flex items-center justify-between px-2.5 py-1.5 rounded-md text-ob-text-secondary hover:text-ob-text-primary hover:bg-slate-50 cursor-pointer">
+<div class="flex items-center gap-2">
+<svg class="w-3.5 h-3.5 text-ob-text-muted" fill="none" stroke="currentColor" stroke-width="2" viewbox="0 0 24 24">
+<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+</svg>
+<span>Dark</span>
+</div>
+</div>
+<div class="flex items-center justify-between px-2.5 py-1.5 rounded-md text-ob-text-secondary hover:text-ob-text-primary hover:bg-slate-50 cursor-pointer">
+<div class="flex items-center gap-2">
+<svg class="w-3.5 h-3.5 text-ob-text-muted" fill="none" stroke="currentColor" stroke-width="2" viewbox="0 0 24 24">
+<rect height="14" rx="2" width="20" x="2" y="3"></rect>
+<line x1="8" x2="16" y1="21" y2="21"></line>
+<line x1="12" x2="12" y1="17" y2="21"></line>
+</svg>
+<span>System</span>
+</div>
+</div>
+</div>
+<div class="text-[10px] text-ob-text-muted mt-2">Follows system appearance when System is selected.</div>
+</div>
+</article>
+<!-- Card 2: Dropdown Menu with shortcuts & submenus -->
+<article class="bg-ob-card border border-ob-border rounded-xl p-4 shadow-2xs hover:shadow-card-sm transition" data-purpose="dropdown-menu-card">
+<div class="flex items-start justify-between pb-3 border-b border-slate-100">
+<div>
+<h2 class="text-[13px] font-semibold text-ob-text-primary">Dropdown Menu</h2>
+<p class="text-[11px] text-ob-text-secondary mt-0.5">Reusable menus with shortcuts and nested actions.</p>
+</div>
+<button class="text-[11px] text-ob-text-secondary hover:text-ob-blue px-2 py-0.5 rounded border border-ob-border bg-slate-50 transition" data-purpose="view-code-btn">View code</button>
+</div>
+<!-- Open Dropdown Preview -->
+<div class="pt-4">
+<button class="inline-flex items-center gap-2 px-3 py-1.5 rounded-md border border-ob-border bg-white text-xs font-medium text-ob-text-primary shadow-2xs">
+<span>More actions</span>
+<svg class="w-3 h-3 text-ob-text-muted" fill="none" stroke="currentColor" stroke-width="2" viewbox="0 0 24 24">
+<polyline points="6 9 12 15 18 9"></polyline>
+</svg>
+</button>
+<div class="mt-2 w-[220px] bg-white border border-ob-border rounded-lg shadow-popover p-1 text-xs space-y-0.5">
+<div class="flex items-center justify-between px-2.5 py-1.5 rounded-md text-ob-text-primary hover:bg-slate-50 cursor-pointer">
+<span class="flex items-center gap-2">
+<svg class="w-3.5 h-3.5 text-ob-text-muted" fill="none" stroke="currentColor" stroke-width="2" viewbox="0 0 24 24">
+<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+<polyline points="14 2 14 8 20 8"></polyline>
+</svg>
+                      New File
+                    </span>
+<kbd class="text-[9px] font-mono text-ob-text-muted bg-slate-100 px-1 py-0.2 rounded">Ctrl+N</kbd>
+</div>
+<div class="flex items-center justify-between px-2.5 py-1.5 rounded-md text-ob-text-primary hover:bg-slate-50 cursor-pointer">
+<span class="flex items-center gap-2">
+<svg class="w-3.5 h-3.5 text-ob-text-muted" fill="none" stroke="currentColor" stroke-width="2" viewbox="0 0 24 24">
+<path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
+</svg>
+                      Open Workspace
+                    </span>
+<kbd class="text-[9px] font-mono text-ob-text-muted bg-slate-100 px-1 py-0.2 rounded">Ctrl+O</kbd>
+</div>
+<div class="flex items-center justify-between px-2.5 py-1.5 rounded-md text-ob-text-primary hover:bg-slate-50 cursor-pointer">
+<span class="flex items-center gap-2">
+<svg class="w-3.5 h-3.5 text-ob-text-muted" fill="none" stroke="currentColor" stroke-width="2" viewbox="0 0 24 24">
+<path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+<path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+</svg>
+                      Rename
+                    </span>
+</div>
+<div class="flex items-center justify-between px-2.5 py-1.5 rounded-md text-ob-text-primary hover:bg-slate-50 cursor-pointer">
+<span class="flex items-center gap-2">
+<svg class="w-3.5 h-3.5 text-ob-text-muted" fill="none" stroke="currentColor" stroke-width="2" viewbox="0 0 24 24">
+<rect height="13" rx="2" ry="2" width="13" x="9" y="9"></rect>
+<path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+</svg>
+                      Duplicate
+                    </span>
+</div>
+<div class="my-1 border-t border-ob-border"></div>
+<!-- Hovered Nested Item -->
+<div class="flex items-center justify-between px-2.5 py-1.5 rounded-md bg-ob-blue-light text-ob-blue font-medium cursor-pointer">
+<span class="flex items-center gap-2">
+<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewbox="0 0 24 24">
+<path d="M15 3h6v6"></path>
+<path d="M10 14L21 3"></path>
+<path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
+</svg>
+                      Move to Project
+                    </span>
+<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewbox="0 0 24 24">
+<polyline points="9 18 15 12 9 6"></polyline>
+</svg>
+</div>
+<div class="flex items-center justify-between px-2.5 py-1.5 rounded-md text-ob-text-primary hover:bg-slate-50 cursor-pointer">
+<span class="flex items-center gap-2">
+<svg class="w-3.5 h-3.5 text-ob-text-muted" fill="none" stroke="currentColor" stroke-width="2" viewbox="0 0 24 24">
+<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+<polyline points="7 10 12 15 17 10"></polyline>
+<line x1="12" x2="12" y1="15" y2="3"></line>
+</svg>
+                      Export
+                    </span>
+</div>
+<div class="my-1 border-t border-ob-border"></div>
+<div class="flex items-center justify-between px-2.5 py-1.5 rounded-md text-ob-error hover:bg-red-50 cursor-pointer">
+<span class="flex items-center gap-2">
+<svg class="w-3.5 h-3.5 text-ob-error" fill="none" stroke="currentColor" stroke-width="2" viewbox="0 0 24 24">
+<polyline points="3 6 5 6 21 6"></polyline>
+<path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+</svg>
+                      Delete
+                    </span>
+<kbd class="text-[9px] font-mono text-ob-error bg-red-100/50 px-1 py-0.2 rounded">Del</kbd>
+</div>
+</div>
+</div>
+</article>
+<!-- Card 3: Context Menu (IDE Simulated) -->
+<article class="bg-ob-card border border-ob-border rounded-xl p-4 shadow-2xs hover:shadow-card-sm transition" data-purpose="context-menu-card">
+<div class="flex items-start justify-between pb-3 border-b border-slate-100">
+<div>
+<h2 class="text-[13px] font-semibold text-ob-text-primary">Context Menu</h2>
+<p class="text-[11px] text-ob-text-secondary mt-0.5">Contextual actions for selected text and files.</p>
+</div>
+<button class="text-[11px] text-ob-text-secondary hover:text-ob-blue px-2 py-0.5 rounded border border-ob-border bg-slate-50 transition" data-purpose="view-code-btn">View code</button>
+</div>
+<!-- Code editor snippet backdrop + floating context menu -->
+<div class="pt-3">
+<div class="relative bg-slate-900 rounded-lg p-3 text-[11px] font-mono text-slate-300 overflow-hidden border border-slate-800">
+<div class="flex items-center gap-1.5 mb-2 pb-1.5 border-b border-slate-800 text-[10px] text-slate-400">
+<span class="w-2 h-2 rounded-full bg-red-500/80"></span>
+<span class="w-2 h-2 rounded-full bg-amber-500/80"></span>
+<span class="w-2 h-2 rounded-full bg-emerald-500/80"></span>
+<span class="ml-2 font-sans text-[10px] text-slate-400">AuthService.ts</span>
+</div>
+<div><span class="text-blue-400">export</span> <span class="text-indigo-300">function</span> <span class="text-amber-300">validateSession</span>() {</div>
+<div class="pl-3">
+<span class="bg-blue-600/40 text-blue-100 px-1 rounded">const token = useAuthToken();</span>
+</div>
+<div>}</div>
+<!-- Floating Light Context Menu -->
+<div class="absolute top-8 left-24 w-[190px] bg-white border border-ob-border rounded-lg shadow-overlay p-1 text-xs font-sans text-ob-text-primary z-10">
+<div class="flex items-center justify-between px-2 py-1 rounded hover:bg-slate-50 cursor-pointer">
+<span>Copy</span>
+<kbd class="text-[9px] font-mono text-ob-text-muted">Ctrl+C</kbd>
+</div>
+<div class="flex items-center justify-between px-2 py-1 rounded hover:bg-slate-50 cursor-pointer">
+<span>Copy as Markdown</span>
+</div>
+<div class="flex items-center justify-between px-2 py-1 rounded hover:bg-slate-50 cursor-pointer">
+<span>Add to Notes</span>
+</div>
+<!-- Blue active item -->
+<div class="flex items-center justify-between px-2 py-1 rounded bg-ob-blue-light text-ob-blue font-medium cursor-pointer">
+<span>Set Reminder</span>
+<svg class="w-3 h-3 text-ob-blue" fill="none" stroke="currentColor" stroke-width="2" viewbox="0 0 24 24">
+<path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+<path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+</svg>
+</div>
+<div class="my-1 border-t border-ob-border"></div>
+<div class="flex items-center justify-between px-2 py-1 rounded hover:bg-slate-50 cursor-pointer text-ob-blue">
+<span>Ask Agent</span>
+<span class="text-[9px] bg-blue-50 px-1 rounded text-ob-blue">AI</span>
+</div>
+<div class="flex items-center justify-between px-2 py-1 rounded hover:bg-slate-50 cursor-pointer">
+<span>Search Workspace</span>
+</div>
+</div>
+</div>
+</div>
+</article>
+<!-- Card 4: Select Menus -->
+<article class="bg-ob-card border border-ob-border rounded-xl p-4 shadow-2xs hover:shadow-card-sm transition" data-purpose="select-menus-card">
+<div class="flex items-start justify-between pb-3 border-b border-slate-100">
+<div>
+<h2 class="text-[13px] font-semibold text-ob-text-primary">Select Menus</h2>
+<p class="text-[11px] text-ob-text-secondary mt-0.5">Single and multiple selection controls.</p>
+</div>
+<button class="text-[11px] text-ob-text-secondary hover:text-ob-blue px-2 py-0.5 rounded border border-ob-border bg-slate-50 transition" data-purpose="view-code-btn">View code</button>
+</div>
+<div class="pt-3 space-y-3">
+<!-- Searchable Select Menu -->
+<div class="w-full bg-white border border-ob-border rounded-lg shadow-sm p-1.5 text-xs">
+<div class="relative mb-1">
+<input class="w-full pl-7 pr-3 py-1 text-xs border border-ob-border rounded bg-slate-50 text-ob-text-primary focus:outline-none" placeholder="Search environment..." type="text" value="General"/>
+<svg class="w-3.5 h-3.5 text-ob-text-muted absolute left-2 top-2" fill="none" stroke="currentColor" stroke-width="2" viewbox="0 0 24 24">
+<circle cx="11" cy="11" r="8"></circle>
+<line x1="21" x2="16.65" y1="21" y2="16.65"></line>
+</svg>
+</div>
+<div class="space-y-0.5">
+<div class="flex items-center justify-between px-2 py-1 rounded bg-ob-blue-light text-ob-blue font-medium cursor-pointer">
+<span>General</span>
+<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewbox="0 0 24 24">
+<polyline points="20 6 9 17 4 12"></polyline>
+</svg>
+</div>
+<div class="flex items-center justify-between px-2 py-1 rounded text-ob-text-secondary hover:bg-slate-50 cursor-pointer">
+<span>Development</span>
+</div>
+<div class="flex items-center justify-between px-2 py-1 rounded text-ob-text-secondary hover:bg-slate-50 cursor-pointer">
+<span>Testing</span>
+</div>
+<div class="flex items-center justify-between px-2 py-1 rounded text-ob-text-secondary hover:bg-slate-50 cursor-pointer">
+<span>Production</span>
+</div>
+</div>
+</div>
+<!-- Multiselect Preview -->
+<div class="p-2 border border-ob-border rounded-lg bg-slate-50/50">
+<div class="text-[10px] text-ob-text-muted mb-1 font-medium">Selected Tags:</div>
+<div class="flex flex-wrap gap-1.5">
+<span class="inline-flex items-center gap-1 text-[11px] bg-white border border-ob-border px-2 py-0.5 rounded-full text-ob-text-primary shadow-2xs">
+                      Frontend
+                      <button class="text-ob-text-muted hover:text-ob-text-primary font-bold">×</button>
+</span>
+<span class="inline-flex items-center gap-1 text-[11px] bg-white border border-ob-border px-2 py-0.5 rounded-full text-ob-text-primary shadow-2xs">
+                      React
+                      <button class="text-ob-text-muted hover:text-ob-text-primary font-bold">×</button>
+</span>
+<span class="inline-flex items-center gap-1 text-[11px] bg-ob-blue-light text-ob-blue border border-blue-200 px-2 py-0.5 rounded-full font-medium">
+                      + Add Tag
+                    </span>
+</div>
+</div>
+</div>
+</article>
+</div>
+<!-- ========================================== -->
+<!-- COLUMN 2: DIALOGS & COMMAND PALETTE (36%) -->
+<!-- ========================================== -->
+<div class="col-span-12 lg:col-span-4 flex flex-col gap-5">
+<!-- Card 1: Command Palette (Keyboard-first) -->
+<article class="bg-ob-card border border-ob-border rounded-xl p-4 shadow-2xs hover:shadow-card-sm transition" data-purpose="command-palette-card">
+<div class="flex items-start justify-between pb-3 border-b border-slate-100">
+<div>
+<h2 class="text-[13px] font-semibold text-ob-text-primary">Command Palette</h2>
+<p class="text-[11px] text-ob-text-secondary mt-0.5">Quick keyboard-driven workspace actions.</p>
+</div>
+<button class="text-[11px] text-ob-text-secondary hover:text-ob-blue px-2 py-0.5 rounded border border-ob-border bg-slate-50 transition" data-purpose="view-code-btn">View code</button>
+</div>
+<!-- Realistic Modal Container -->
+<div class="pt-3">
+<div class="w-full bg-white border border-ob-border rounded-xl shadow-overlay overflow-hidden">
+<!-- Search bar -->
+<div class="p-3 border-b border-ob-border flex items-center gap-2 bg-slate-50/50">
+<svg class="w-4 h-4 text-ob-blue flex-shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewbox="0 0 24 24">
+<circle cx="11" cy="11" r="8"></circle>
+<line x1="21" x2="16.65" y1="21" y2="16.65"></line>
+</svg>
+<input class="w-full bg-transparent border-0 p-0 text-xs text-ob-text-primary focus:ring-0 placeholder:text-ob-text-muted" placeholder="Search commands, files, agents..." type="text" value="terminal"/>
+<kbd class="text-[9px] font-mono text-ob-text-muted bg-white border border-ob-border px-1.5 py-0.5 rounded shadow-2xs">ESC</kbd>
+</div>
+<!-- Command Groups -->
+<div class="p-2 space-y-2 max-h-56 overflow-y-auto text-xs">
+<div>
+<div class="px-2 py-1 text-[10px] font-semibold uppercase text-ob-text-muted tracking-wider">Recent</div>
+<div class="flex items-center justify-between px-2 py-1.5 rounded-md hover:bg-slate-50 cursor-pointer">
+<div class="flex items-center gap-2 text-ob-text-secondary">
+<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewbox="0 0 24 24">
+<circle cx="12" cy="12" r="3"></circle>
+<path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+</svg>
+<span>Open Settings</span>
+</div>
+<kbd class="text-[9px] font-mono text-ob-text-muted">Ctrl+,</kbd>
+</div>
+<div class="flex items-center justify-between px-2 py-1.5 rounded-md hover:bg-slate-50 cursor-pointer">
+<div class="flex items-center gap-2 text-ob-text-secondary">
+<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewbox="0 0 24 24">
+<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+</svg>
+<span>Create New Chat</span>
+</div>
+<kbd class="text-[9px] font-mono text-ob-text-muted">Ctrl+L</kbd>
+</div>
+</div>
+<div>
+<div class="px-2 py-1 text-[10px] font-semibold uppercase text-ob-text-muted tracking-wider">Workspace</div>
+<!-- Selected item -->
+<div class="flex items-center justify-between px-2 py-1.5 rounded-md bg-ob-blue-light text-ob-blue font-medium cursor-pointer">
+<div class="flex items-center gap-2">
+<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewbox="0 0 24 24">
+<polyline points="4 17 10 11 4 5"></polyline>
+<line x1="12" x2="20" y1="19" y2="19"></line>
+</svg>
+<span>Open Integrated Terminal</span>
+</div>
+<kbd class="text-[9px] font-mono bg-white text-ob-blue px-1.5 py-0.5 rounded shadow-2xs border border-blue-200">Ctrl+`</kbd>
+</div>
+<div class="flex items-center justify-between px-2 py-1.5 rounded-md hover:bg-slate-50 cursor-pointer">
+<div class="flex items-center gap-2 text-ob-text-secondary">
+<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewbox="0 0 24 24">
+<circle cx="11" cy="11" r="8"></circle>
+<line x1="21" x2="16.65" y1="21" y2="16.65"></line>
+</svg>
+<span>Search Files by Name</span>
+</div>
+<kbd class="text-[9px] font-mono text-ob-text-muted">Ctrl+P</kbd>
+</div>
+</div>
+<div>
+<div class="px-2 py-1 text-[10px] font-semibold uppercase text-ob-text-muted tracking-wider">AI Agents</div>
+<div class="flex items-center justify-between px-2 py-1.5 rounded-md hover:bg-slate-50 cursor-pointer">
+<div class="flex items-center gap-2 text-ob-text-secondary">
+<svg class="w-3.5 h-3.5 text-purple-600" fill="none" stroke="currentColor" stroke-width="2" viewbox="0 0 24 24">
+<path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"></path>
+</svg>
+<span>Ask Agent to Explain Current Selection</span>
+</div>
+<kbd class="text-[9px] font-mono text-ob-text-muted">Ctrl+K I</kbd>
+</div>
+</div>
+</div>
+<!-- Footer Hints -->
+<div class="px-3 py-2 bg-slate-50 border-t border-ob-border flex items-center justify-between text-[10px] text-ob-text-muted">
+<div class="flex items-center gap-3">
+<span><kbd class="font-mono bg-white border border-slate-200 px-1 rounded">↵</kbd> Select</span>
+<span><kbd class="font-mono bg-white border border-slate-200 px-1 rounded">↑↓</kbd> Navigate</span>
+</div>
+<span><kbd class="font-mono bg-white border border-slate-200 px-1 rounded">Esc</kbd> Close</span>
+</div>
+</div>
+</div>
+</article>
+<!-- Card 2: Confirmation Dialog -->
+<article class="bg-ob-card border border-ob-border rounded-xl p-4 shadow-2xs hover:shadow-card-sm transition" data-purpose="confirmation-dialog-card">
+<div class="flex items-start justify-between pb-3 border-b border-slate-100">
+<div>
+<h2 class="text-[13px] font-semibold text-ob-text-primary">Confirmation Dialog</h2>
+<p class="text-[11px] text-ob-text-secondary mt-0.5">Clear, accessible confirmation flows.</p>
+</div>
+<button class="text-[11px] text-ob-text-secondary hover:text-ob-blue px-2 py-0.5 rounded border border-ob-border bg-slate-50 transition" data-purpose="view-code-btn">View code</button>
+</div>
+<!-- Contained modal on soft backdrop -->
+<div class="pt-3">
+<div class="bg-slate-200/50 p-3 rounded-lg border border-ob-border">
+<div class="bg-white rounded-lg border border-ob-border shadow-popover p-4">
+<div class="flex items-start gap-3">
+<div class="w-8 h-8 rounded-full bg-blue-100 text-ob-blue flex items-center justify-center flex-shrink-0">
+<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewbox="0 0 24 24">
+<circle cx="12" cy="12" r="10"></circle>
+<line x1="12" x2="12" y1="16" y2="12"></line>
+<line x1="12" x2="12.01" y1="8" y2="8"></line>
+</svg>
+</div>
+<div class="flex-1">
+<h3 class="text-xs font-semibold text-ob-text-primary">Save workspace changes?</h3>
+<p class="text-[11px] text-ob-text-secondary mt-1">You have unsaved changes in 2 files. Would you like to save them before closing the session?</p>
+<div class="flex items-center justify-end gap-2 mt-4">
+<button class="px-2.5 py-1 text-xs font-medium text-ob-text-secondary hover:text-ob-text-primary rounded-md border border-ob-border bg-white transition shadow-2xs">
+                            Cancel
+                          </button>
+<button class="px-2.5 py-1 text-xs font-medium text-white bg-ob-blue hover:bg-ob-blue-hover rounded-md transition shadow-2xs">
+                            Save Changes
+                          </button>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</article>
+<!-- Card 3: Destructive Dialog -->
+<article class="bg-ob-card border border-ob-border rounded-xl p-4 shadow-2xs hover:shadow-card-sm transition" data-purpose="destructive-dialog-card">
+<div class="flex items-start justify-between pb-3 border-b border-slate-100">
+<div>
+<h2 class="text-[13px] font-semibold text-ob-text-primary">Destructive Dialog</h2>
+<p class="text-[11px] text-ob-text-secondary mt-0.5">Extra clarity for irreversible operations.</p>
+</div>
+<button class="text-[11px] text-ob-text-secondary hover:text-ob-blue px-2 py-0.5 rounded border border-ob-border bg-slate-50 transition" data-purpose="view-code-btn">View code</button>
+</div>
+<!-- Contained Destructive Dialog -->
+<div class="pt-3">
+<div class="bg-slate-200/50 p-3 rounded-lg border border-ob-border">
+<div class="bg-white rounded-lg border border-ob-border shadow-popover p-4">
+<div class="flex items-start gap-3">
+<div class="w-8 h-8 rounded-full bg-red-100 text-ob-error flex items-center justify-center flex-shrink-0">
+<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewbox="0 0 24 24">
+<path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+<line x1="12" x2="12" y1="9" y2="13"></line>
+<line x1="12" x2="12.01" y1="17" y2="17"></line>
+</svg>
+</div>
+<div class="flex-1">
+<h3 class="text-xs font-semibold text-ob-text-primary">Delete selected files?</h3>
+<p class="text-[11px] text-ob-text-secondary mt-1">This action will permanently delete 3 selected files from your local workspace. This cannot be undone.</p>
+<div class="flex items-center justify-end gap-2 mt-4">
+<button class="px-2.5 py-1 text-xs font-medium text-ob-text-secondary hover:text-ob-text-primary rounded-md border border-ob-border bg-white transition shadow-2xs">
+                            Cancel
+                          </button>
+<button class="px-2.5 py-1 text-xs font-medium text-white bg-ob-error hover:bg-red-600 rounded-md transition shadow-2xs">
+                            Delete Files
+                          </button>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</article>
+<!-- Card 4: Agent Permission Request Dialog -->
+<article class="bg-ob-card border border-ob-border rounded-xl p-4 shadow-2xs hover:shadow-card-sm transition" data-purpose="agent-permission-dialog-card">
+<div class="flex items-start justify-between pb-3 border-b border-slate-100">
+<div>
+<h2 class="text-[13px] font-semibold text-ob-text-primary">Agent Permission Request</h2>
+<p class="text-[11px] text-ob-text-secondary mt-0.5">Review sensitive actions before execution.</p>
+</div>
+<button class="text-[11px] text-ob-text-secondary hover:text-ob-blue px-2 py-0.5 rounded border border-ob-border bg-slate-50 transition" data-purpose="view-code-btn">View code</button>
+</div>
+<!-- Permission Security Approval Dialog -->
+<div class="pt-3">
+<div class="border border-indigo-200 bg-indigo-50/30 rounded-xl p-3.5">
+<div class="flex items-center justify-between pb-2 border-b border-indigo-100">
+<div class="flex items-center gap-2">
+<div class="w-6 h-6 rounded-md bg-purple-600 text-white flex items-center justify-center text-xs font-bold">
+                        AI
+                      </div>
+<span class="text-xs font-semibold text-ob-text-primary">Code Assistant</span>
+</div>
+<span class="text-[10px] font-medium px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200">Permission Required</span>
+</div>
+<div class="mt-2.5 space-y-2 text-xs">
+<div class="text-[11px] text-ob-text-secondary">
+                      The agent requests authorization to execute the following tool:
+                    </div>
+<div class="p-2 rounded bg-white border border-ob-border font-mono text-[11px] space-y-1">
+<div class="text-ob-text-muted text-[10px]">TOOL: <span class="text-purple-700 font-semibold">filesystem.write</span></div>
+<div class="text-ob-text-muted text-[10px]">RESOURCE: <span class="text-ob-text-primary font-sans font-medium">src/components/Settings.tsx</span></div>
+<div class="text-[10px] text-amber-600 font-sans">Risk Level: Moderate (modifies project code)</div>
+</div>
+<div class="flex items-center justify-end gap-2 pt-1">
+<button class="px-2.5 py-1 text-xs font-medium text-ob-text-secondary hover:text-ob-text-primary rounded-md border border-ob-border bg-white transition shadow-2xs">
+                        Reject
+                      </button>
+<button class="px-2.5 py-1 text-xs font-medium text-white bg-ob-blue hover:bg-ob-blue-hover rounded-md transition shadow-2xs">
+                        Approve Once
+                      </button>
+</div>
+</div>
+</div>
+</div>
+</article>
+</div>
+<!-- ========================================== -->
+<!-- COLUMN 3: FEEDBACK & UTILITY OVERLAYS (30%) -->
+<!-- ========================================== -->
+<div class="col-span-12 lg:col-span-4 flex flex-col gap-5">
+<!-- Card 1: Toast Notifications -->
+<article class="bg-ob-card border border-ob-border rounded-xl p-4 shadow-2xs hover:shadow-card-sm transition" data-purpose="toast-notifications-card">
+<div class="flex items-start justify-between pb-3 border-b border-slate-100">
+<div>
+<h2 class="text-[13px] font-semibold text-ob-text-primary">Toast Notifications</h2>
+<p class="text-[11px] text-ob-text-secondary mt-0.5">Non-blocking feedback messages.</p>
+</div>
+<button class="text-[11px] text-ob-text-secondary hover:text-ob-blue px-2 py-0.5 rounded border border-ob-border bg-slate-50 transition" data-purpose="view-code-btn">View code</button>
+</div>
+<!-- Realistic Stack of Toasts -->
+<div class="pt-3 space-y-2.5">
+<!-- Success Toast -->
+<div class="flex items-start gap-2.5 p-2.5 rounded-lg border border-emerald-200 bg-white shadow-card-sm text-xs">
+<div class="w-5 h-5 rounded-full bg-emerald-100 text-ob-success flex items-center justify-center flex-shrink-0 mt-0.5">
+<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewbox="0 0 24 24">
+<polyline points="20 6 9 17 4 12"></polyline>
+</svg>
+</div>
+<div class="flex-1">
+<div class="font-medium text-ob-text-primary">Changes saved</div>
+<div class="text-[11px] text-ob-text-secondary">Your workspace settings have been updated.</div>
+</div>
+<button class="text-ob-text-muted hover:text-ob-text-primary text-xs">×</button>
+</div>
+<!-- Info Toast -->
+<div class="flex items-start gap-2.5 p-2.5 rounded-lg border border-sky-200 bg-white shadow-card-sm text-xs">
+<div class="w-5 h-5 rounded-full bg-sky-100 text-ob-info flex items-center justify-center flex-shrink-0 mt-0.5">
+<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewbox="0 0 24 24">
+<circle cx="12" cy="12" r="10"></circle>
+<line x1="12" x2="12" y1="16" y2="12"></line>
+<line x1="12" x2="12.01" y1="8" y2="8"></line>
+</svg>
+</div>
+<div class="flex-1">
+<div class="font-medium text-ob-text-primary">Update available</div>
+<div class="text-[11px] text-ob-text-secondary">OpenBots Editor v1.1 is ready to install.</div>
+</div>
+<button class="text-ob-text-muted hover:text-ob-text-primary text-xs">×</button>
+</div>
+<!-- Warning Toast -->
+<div class="flex items-start gap-2.5 p-2.5 rounded-lg border border-amber-200 bg-white shadow-card-sm text-xs">
+<div class="w-5 h-5 rounded-full bg-amber-100 text-ob-warning flex items-center justify-center flex-shrink-0 mt-0.5">
+<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewbox="0 0 24 24">
+<path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+</svg>
+</div>
+<div class="flex-1">
+<div class="font-medium text-ob-text-primary">Connection unstable</div>
+<div class="text-[11px] text-ob-text-secondary">Some cloud sync operations may take longer.</div>
+</div>
+<button class="text-ob-text-muted hover:text-ob-text-primary text-xs">×</button>
+</div>
+<!-- Error Toast with Action -->
+<div class="flex items-start gap-2.5 p-2.5 rounded-lg border border-red-200 bg-white shadow-card-sm text-xs">
+<div class="w-5 h-5 rounded-full bg-red-100 text-ob-error flex items-center justify-center flex-shrink-0 mt-0.5">
+<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewbox="0 0 24 24">
+<line x1="18" x2="6" y1="6" y2="18"></line>
+<line x1="6" x2="18" y1="6" y2="18"></line>
+</svg>
+</div>
+<div class="flex-1">
+<div class="font-medium text-ob-text-primary">Action failed</div>
+<div class="text-[11px] text-ob-text-secondary">Unable to save the selected file.</div>
+</div>
+<button class="text-ob-blue font-semibold text-[11px] hover:underline self-center mr-1">Retry</button>
+<button class="text-ob-text-muted hover:text-ob-text-primary text-xs">×</button>
+</div>
+<!-- Compact Toast with Undo -->
+<div class="flex items-center justify-between px-3 py-2 bg-slate-900 text-white rounded-lg shadow-card-sm text-xs">
+<span>Workflow step deleted</span>
+<button class="text-blue-400 font-semibold text-[11px] hover:underline ml-3">Undo</button>
+</div>
+</div>
+</article>
+<!-- Card 2: Create Reminder Popover -->
+<article class="bg-ob-card border border-ob-border rounded-xl p-4 shadow-2xs hover:shadow-card-sm transition" data-purpose="create-reminder-card">
+<div class="flex items-start justify-between pb-3 border-b border-slate-100">
+<div>
+<h2 class="text-[13px] font-semibold text-ob-text-primary">Create Reminder</h2>
+<p class="text-[11px] text-ob-text-secondary mt-0.5">Quick reminders from selected content.</p>
+</div>
+<button class="text-[11px] text-ob-text-secondary hover:text-ob-blue px-2 py-0.5 rounded border border-ob-border bg-slate-50 transition" data-purpose="view-code-btn">View code</button>
+</div>
+<!-- Open Popover Form Anchored to Trigger Button -->
+<div class="pt-3">
+<button class="inline-flex items-center gap-2 px-2.5 py-1 rounded-md border border-ob-border bg-white text-xs text-ob-text-primary shadow-2xs mb-2">
+<svg class="w-3.5 h-3.5 text-ob-blue" fill="none" stroke="currentColor" stroke-width="2" viewbox="0 0 24 24">
+<path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+<path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+</svg>
+<span>Set Reminder</span>
+</button>
+<div class="w-full bg-white border border-ob-border rounded-xl shadow-popover p-3.5 text-xs">
+<div class="text-xs font-semibold text-ob-text-primary mb-2">New Reminder</div>
+<div class="space-y-2">
+<div>
+<label class="text-[10px] font-medium text-ob-text-secondary">Title</label>
+<input class="w-full mt-0.5 px-2 py-1 text-xs border border-ob-border rounded bg-white text-ob-text-primary focus:outline-none focus:border-ob-blue" type="text" value="Review deployment logs"/>
+</div>
+<div class="grid grid-cols-2 gap-2">
+<div>
+<label class="text-[10px] font-medium text-ob-text-secondary">Date</label>
+<input class="w-full mt-0.5 px-2 py-1 text-xs border border-ob-border rounded bg-white text-ob-text-primary" type="text" value="Tomorrow"/>
+</div>
+<div>
+<label class="text-[10px] font-medium text-ob-text-secondary">Time</label>
+<input class="w-full mt-0.5 px-2 py-1 text-xs border border-ob-border rounded bg-white text-ob-text-primary" type="text" value="09:00 AM"/>
+</div>
+</div>
+<div>
+<label class="text-[10px] font-medium text-ob-text-secondary">Notes</label>
+<textarea class="w-full mt-0.5 px-2 py-1 text-xs border border-ob-border rounded bg-white text-ob-text-primary resize-none" rows="2">Verify auth session metrics.</textarea>
+</div>
+<div class="flex items-center justify-between pt-1">
+<span class="text-[11px] text-ob-text-secondary">Send push notification</span>
+<!-- Toggle switch -->
+<div class="w-8 h-4 bg-ob-blue rounded-full relative cursor-pointer flex items-center p-0.5">
+<div class="w-3 h-3 bg-white rounded-full ml-auto shadow-2xs"></div>
+</div>
+</div>
+<div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+<button class="px-2.5 py-1 text-xs text-ob-text-secondary hover:text-ob-text-primary rounded border border-ob-border">Cancel</button>
+<button class="px-2.5 py-1 text-xs font-medium text-white bg-ob-blue hover:bg-ob-blue-hover rounded">Create Reminder</button>
+</div>
+</div>
+</div>
+</div>
+</article>
+<!-- Card 3: Tooltips & Profile Menu -->
+<article class="bg-ob-card border border-ob-border rounded-xl p-4 shadow-2xs hover:shadow-card-sm transition" data-purpose="tooltips-and-profile-card">
+<div class="flex items-start justify-between pb-3 border-b border-slate-100">
+<div>
+<h2 class="text-[13px] font-semibold text-ob-text-primary">Tooltips &amp; Profile Menu</h2>
+<p class="text-[11px] text-ob-text-secondary mt-0.5">Concise contextual guidance &amp; account actions.</p>
+</div>
+<button class="text-[11px] text-ob-text-secondary hover:text-ob-blue px-2 py-0.5 rounded border border-ob-border bg-slate-50 transition" data-purpose="view-code-btn">View code</button>
+</div>
+<div class="pt-3 space-y-3">
+<!-- Tooltips row -->
+<div class="flex items-center justify-around p-2.5 bg-slate-50 border border-ob-border rounded-lg">
+<div class="relative flex flex-col items-center">
+<span class="bg-slate-900 text-white text-[10px] px-2 py-0.5 rounded shadow-sm whitespace-nowrap">Open Terminal — Ctrl+`</span>
+<div class="w-0 h-0 border-x-4 border-x-transparent border-t-4 border-t-slate-900"></div>
+<button class="mt-1 px-2 py-1 bg-white border border-ob-border rounded text-[11px] text-ob-text-secondary hover:text-ob-text-primary shadow-2xs">Top</button>
+</div>
+<div class="relative flex flex-col items-center">
+<button class="mb-1 px-2 py-1 bg-white border border-ob-border rounded text-[11px] text-ob-text-secondary hover:text-ob-text-primary shadow-2xs">Bottom</button>
+<div class="w-0 h-0 border-x-4 border-x-transparent border-b-4 border-b-slate-900"></div>
+<span class="bg-slate-900 text-white text-[10px] px-2 py-0.5 rounded shadow-sm whitespace-nowrap">Save All (Ctrl+S)</span>
+</div>
+</div>
+<!-- Open Profile Account Menu -->
+<div class="w-full bg-white border border-ob-border rounded-lg shadow-popover p-1 text-xs space-y-0.5">
+<div class="px-2.5 py-2 border-b border-ob-border flex items-center gap-2">
+<img alt="Alex Chen" class="w-7 h-7 rounded-full object-cover border border-ob-border" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDw46ur-W1mjrVCLfRAOIsqIsLErEl1qZ_s6BWBHhH0KVHOu6d6Tl4K4gUJGF3VFEtMsuMCZgHN_-hmD_wkt02KC-zUqGOkN0HVjr8TCYcRUzFpCebobhEYfvfpLUsmZnMCK3hioO0DE_goXazRL00EMkbMlO68FIlVEqLqqFjWyD9YUhPOcEcEMpEIj8ynANJY5goWTHdHa1TTnpxNMwvpYVGUavkklv6A615WvSI_yzVxXCLq8aA3"/>
+<div class="flex flex-col min-w-0">
+<div class="font-semibold text-ob-text-primary truncate">Alex Chen</div>
+<div class="text-[10px] text-ob-text-muted truncate">alex@openbots.dev</div>
+</div>
+</div>
+<div class="pt-1">
+<div class="flex items-center justify-between px-2.5 py-1.5 rounded hover:bg-slate-50 cursor-pointer">
+<span>My Profile</span>
+</div>
+<div class="flex items-center justify-between px-2.5 py-1.5 rounded hover:bg-slate-50 cursor-pointer">
+<span>Preferences</span>
+<kbd class="text-[9px] font-mono text-ob-text-muted">Ctrl+,</kbd>
+</div>
+<div class="flex items-center justify-between px-2.5 py-1.5 rounded hover:bg-slate-50 cursor-pointer">
+<span>Keyboard Shortcuts</span>
+</div>
+<div class="flex items-center justify-between px-2.5 py-1.5 rounded hover:bg-slate-50 cursor-pointer">
+<span>Help &amp; Documentation</span>
+</div>
+<div class="my-1 border-t border-ob-border"></div>
+<div class="flex items-center justify-between px-2.5 py-1.5 rounded text-ob-error hover:bg-red-50 cursor-pointer">
+<span>Sign Out</span>
+<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewbox="0 0 24 24">
+<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+<polyline points="16 17 21 12 16 7"></polyline>
+<line x1="21" x2="9" y1="12" y2="12"></line>
+</svg>
+</div>
+</div>
+</div>
+</div>
+</article>
+<!-- Card 4: Side Drawer & Loading Overlay -->
+<article class="bg-ob-card border border-ob-border rounded-xl p-4 shadow-2xs hover:shadow-card-sm transition" data-purpose="drawer-and-loading-card">
+<div class="flex items-start justify-between pb-3 border-b border-slate-100">
+<div>
+<h2 class="text-[13px] font-semibold text-ob-text-primary">Side Drawer &amp; Loading</h2>
+<p class="text-[11px] text-ob-text-secondary mt-0.5">Contextual drawer &amp; progress states.</p>
+</div>
+<button class="text-[11px] text-ob-text-secondary hover:text-ob-blue px-2 py-0.5 rounded border border-ob-border bg-slate-50 transition" data-purpose="view-code-btn">View code</button>
+</div>
+<div class="pt-3 space-y-3">
+<!-- Mini Drawer Component Preview -->
+<div class="relative bg-slate-100 border border-ob-border rounded-lg h-28 overflow-hidden flex justify-end">
+<div class="w-48 h-full bg-white border-l border-ob-border p-2.5 shadow-popover flex flex-col justify-between">
+<div>
+<div class="flex items-center justify-between border-b border-slate-100 pb-1">
+<span class="text-[11px] font-semibold text-ob-text-primary">Task Details</span>
+<span class="text-[9px] bg-amber-100 text-amber-800 px-1.5 rounded font-medium">In Progress</span>
+</div>
+<div class="mt-1.5 text-[10px] text-ob-text-secondary space-y-1">
+<div>Step: Code Generation</div>
+<div class="text-ob-text-muted">Target: workflow_main.ob</div>
+</div>
+</div>
+<button class="w-full py-1 text-[10px] font-medium text-ob-blue bg-ob-blue-light rounded border border-blue-200">
+                      View Logs
+                    </button>
+</div>
+</div>
+<!-- Loading Overlay Preview -->
+<div class="p-3 bg-white border border-ob-border rounded-lg shadow-sm">
+<div class="flex items-center gap-2.5 mb-1.5">
+<!-- Spinning circle -->
+<div class="w-4 h-4 border-2 border-ob-blue border-t-transparent rounded-full animate-spin"></div>
+<span class="text-xs font-medium text-ob-text-primary">Indexing workspace files...</span>
+</div>
+<div class="w-full bg-slate-100 h-1.5 rounded-full overflow-hidden">
+<div class="bg-ob-blue h-full rounded-full" style="width: 65%;"></div>
+</div>
+<div class="flex justify-between items-center text-[10px] text-ob-text-muted mt-1">
+<span>42 of 120 files processed</span>
+<span>65%</span>
+</div>
+</div>
+</div>
+</article>
+</div>
+</div>
+</main>
+<!-- END: ShowcaseGridContent -->
+</div>
+<!-- END: MainContentArea -->
+</div>
+<!-- END: ApplicationLayout -->
+</body></html>

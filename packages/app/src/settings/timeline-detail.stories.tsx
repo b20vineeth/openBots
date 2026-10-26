@@ -1,6 +1,6 @@
 import { Show } from "solid-js"
 import { createStore } from "solid-js/store"
-import { Button } from "@opencode/ui/button"
+import { Button } from "@openbots/ui/button"
 import { timelinePresets, type TimelineDetail } from "@opencode/session-ui/timeline/detail"
 import { SettingsList } from "./list"
 import { TimelineDetailControl } from "./timeline-detail"

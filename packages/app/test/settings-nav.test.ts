@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import { dict } from "@opencode/ui/i18n/en"
+import { dict } from "@openbots/ui/i18n/en"
 import en from "@/runtime/i18n/en"
 
 const strings: Record<string, string> = { ...dict, ...en }
@@ -106,8 +106,8 @@ describe("WP-SETTINGS-NAV-01: settings navigation structure", () => {
     expect(css.includes(`padding-block: 14px;`)).toBe(true)
     expect(css.includes(`border-bottom: 0.5px solid var(--v2-border-border-base);`)).toBe(true)
 
-    // Active navigation item uses verified semantic text token
-    expect(css.includes(`background-color: var(--v2-text-text-base);`)).toBe(true)
+    // Active navigation item uses the shared Mercury blue selection token
+    expect(css.includes(`background: var(--settings-accent-blue);`)).toBe(true)
     expect(css.includes(`--v2-border-border-accent`)).toBe(false)
 
     // Keyboard focus-visible ring is defined with verified focus token

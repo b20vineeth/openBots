@@ -32,7 +32,7 @@
     "@opencode/plugin-browser": "workspace:*",
     "@opencode/schema": "workspace:*",
     "@opencode/session-ui": "workspace:*",
-    "@opencode/ui": "workspace:*",
+    "@openbots/ui": "workspace:*",
     "@opencode/util": "workspace:*",
     "@pierre/trees": "1.0.0-beta.4",
     "@solid-primitives/event-listener": "catalog:",

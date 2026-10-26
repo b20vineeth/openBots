@@ -1,9 +1,0 @@
-/* Elevation and Shadow Tokens for OpenBots Editor */
-
-@theme inline {
-  --shadow-ob-card: var(--ob-shadow-card);
-  --shadow-ob-card-hover: var(--ob-shadow-card-hover);
-  --shadow-ob-control: var(--ob-shadow-control);
-  --shadow-ob-dropdown: var(--ob-shadow-dropdown);
-  --shadow-ob-modal: var(--ob-shadow-modal);
-}

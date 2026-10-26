@@ -1,0 +1,78 @@
+/* Color Token Mappings for Tailwind CSS v4 (@theme inline) */
+
+@theme inline {
+  --color-ob-canvas: var(--ob-canvas);
+  --color-ob-canvas-sidebar: var(--ob-canvas-sidebar);
+  --color-ob-surface: var(--ob-surface);
+  --color-ob-surface-card: var(--ob-surface-card);
+  --color-ob-surface-hover: var(--ob-surface-hover);
+  --color-ob-surface-elevated: var(--ob-surface-elevated);
+  --color-ob-surface-highest: var(--ob-surface-highest);
+  --color-ob-surface-control: var(--ob-surface-control);
+  --color-ob-surface-selected: var(--ob-surface-selected);
+  --color-ob-surface-soft: var(--ob-surface-soft);
+  --color-ob-overlay-scrim: var(--ob-overlay-scrim);
+
+  --color-ob-border: var(--ob-border);
+  --color-ob-border-subtle: var(--ob-border-subtle);
+  --color-ob-border-muted: var(--ob-border-muted);
+  --color-ob-border-strong: var(--ob-border-strong);
+  --color-ob-border-focus: var(--ob-border-focus);
+
+  --color-ob-text: var(--ob-text);
+  --color-ob-text-primary: var(--ob-text-primary);
+  --color-ob-text-secondary: var(--ob-text-secondary);
+  --color-ob-text-muted: var(--ob-text-muted);
+  --color-ob-text-disabled: var(--ob-text-disabled);
+  --color-ob-text-inverse: var(--ob-text-inverse);
+
+  --color-ob-primary: var(--ob-primary);
+  --color-ob-primary-hover: var(--ob-primary-hover);
+  --color-ob-primary-pressed: var(--ob-primary-pressed);
+  --color-ob-primary-text: var(--ob-primary-text);
+  --color-ob-accent-primary: var(--ob-accent-primary);
+  --color-ob-accent-blue: var(--ob-accent-blue);
+  --color-ob-accent-purple: var(--ob-accent-purple);
+  --color-ob-accent-ai: var(--ob-accent-ai);
+  --color-ob-accent-emerald: var(--ob-accent-emerald);
+  --color-ob-accent-teal: var(--ob-accent-teal);
+
+  --color-ob-state-error: var(--ob-state-error);
+  --color-ob-state-error-bg: var(--ob-state-error-bg);
+  --color-ob-state-error-border: var(--ob-state-error-border);
+  --color-ob-state-error-text: var(--ob-state-error-text);
+  --color-ob-state-success: var(--ob-state-success);
+  --color-ob-state-success-bg: var(--ob-state-success-bg);
+  --color-ob-state-success-border: var(--ob-state-success-border);
+  --color-ob-state-success-text: var(--ob-state-success-text);
+  --color-ob-state-warning: var(--ob-state-warning);
+  --color-ob-state-warning-bg: var(--ob-state-warning-bg);
+  --color-ob-state-warning-border: var(--ob-state-warning-border);
+  --color-ob-state-warning-text: var(--ob-state-warning-text);
+  --color-ob-state-info: var(--ob-state-info);
+  --color-ob-state-info-bg: var(--ob-state-info-bg);
+  --color-ob-state-info-border: var(--ob-state-info-border);
+  --color-ob-state-info-text: var(--ob-state-info-text);
+
+  /* Compatibility names used by the Settings component wrappers. Keep these
+   * as aliases so Mercury remains the single palette source. */
+  --color-settings-canvas-base: var(--ob-canvas);
+  --color-settings-canvas-sidebar: var(--ob-canvas-sidebar);
+  --color-settings-surface-card: var(--ob-surface-card);
+  --color-settings-surface-card-hover: var(--ob-surface-hover);
+  --color-settings-surface-elevated: var(--ob-surface-elevated);
+  --color-settings-surface-highest: var(--ob-surface-highest);
+  --color-settings-surface-control: var(--ob-surface-control);
+  --color-settings-border-subtle: var(--ob-border-subtle);
+  --color-settings-border-muted: var(--ob-border-muted);
+  --color-settings-border-focus: var(--ob-border-focus);
+  --color-settings-text-primary: var(--ob-text-primary);
+  --color-settings-text-secondary: var(--ob-text-secondary);
+  --color-settings-text-muted: var(--ob-text-muted);
+  --color-settings-accent-primary: var(--ob-accent-primary);
+  --color-settings-accent-blue: var(--ob-accent-blue);
+  --color-settings-accent-purple: var(--ob-accent-purple);
+  --color-settings-accent-emerald: var(--ob-accent-emerald);
+  --color-settings-state-error: var(--ob-state-error);
+  --color-settings-state-error-bg: var(--ob-state-error-bg);
+}

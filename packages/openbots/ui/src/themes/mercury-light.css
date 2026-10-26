@@ -1,0 +1,73 @@
+/* Mercury Light Theme Palette & Semantic Tokens
+ * Reference: doc/general_settings_light_theme/code.html, DESIGN.md
+ * This file is the canonical Mercury Light color authority.
+ * Reference: lite-button.html and light-popup.html.
+ */
+
+:root[data-theme="mercury"][data-color-scheme="light"],
+:root[data-color-scheme="light"] {
+  /* Surfaces & Canvas */
+  --ob-canvas: #faf8ff;
+  --ob-canvas-sidebar: #f5f7fc;
+  --ob-surface: #ffffff;
+  --ob-surface-card: #ffffff;
+  --ob-surface-hover: #f0f5ff;
+  --ob-surface-elevated: #ffffff;
+  --ob-surface-highest: #e5eeff;
+  --ob-surface-control: #ffffff;
+  --ob-surface-selected: #e5eeff;
+  --ob-surface-soft: #f0f5ff;
+  --ob-overlay-scrim: rgba(19, 27, 46, 0.42);
+
+  /* Borders */
+  --ob-border: #e2e6f0;
+  --ob-border-subtle: #eef2f8;
+  --ob-border-muted: #eef2f8;
+  --ob-border-strong: #cbd5e1;
+  --ob-border-focus: #1263f1;
+
+  /* Typography / Text */
+  --ob-text: #131b2e;
+  --ob-text-primary: #131b2e;
+  --ob-text-secondary: #52617a;
+  --ob-text-muted: #8e9bae;
+  --ob-text-disabled: #aab4c4;
+  --ob-text-inverse: #ffffff;
+
+  /* Primary Brand & Accents */
+  --ob-primary: #1263f1;
+  --ob-primary-hover: #0e53cd;
+  --ob-primary-pressed: #0b46ad;
+  --ob-primary-text: #ffffff;
+  --ob-accent-primary: #004ac6;
+  --ob-accent-blue: #1263f1;
+  --ob-accent-purple: #7c3aed;
+  --ob-accent-ai: #7c3aed;
+  --ob-accent-emerald: #006329;
+  --ob-accent-teal: #0f766e;
+
+  /* Status & Feedback */
+  --ob-state-error: #ef4444;
+  --ob-state-error-bg: #fdf2f2;
+  --ob-state-error-border: #fecaca;
+  --ob-state-error-text: #b91c1c;
+  --ob-state-success: #16a36a;
+  --ob-state-success-bg: #e8f7f0;
+  --ob-state-success-border: #bbebd4;
+  --ob-state-success-text: #087a4b;
+  --ob-state-warning: #f59e0b;
+  --ob-state-warning-bg: #fef7eb;
+  --ob-state-warning-border: #fde1ad;
+  --ob-state-warning-text: #a15c07;
+  --ob-state-info: #0284c7;
+  --ob-state-info-bg: #e0f2fe;
+  --ob-state-info-border: #bae6fd;
+  --ob-state-info-text: #0369a1;
+
+  /* Elevation & Shadows */
+  --ob-shadow-card: 0 1px 3px rgba(19, 27, 46, 0.06);
+  --ob-shadow-card-hover: 0 6px 18px -4px rgba(19, 27, 46, 0.13);
+  --ob-shadow-control: 0 1px 2px rgba(15, 23, 42, 0.04);
+  --ob-shadow-dropdown: 0 12px 32px -8px rgba(19, 27, 46, 0.2);
+  --ob-shadow-modal: 0 24px 64px -12px rgba(19, 27, 46, 0.28);
+}

@@ -1,4 +1,4 @@
-import { useI18n } from "@opencode/ui/context/i18n"
+import { useI18n } from "@openbots/ui/context/i18n"
 import { checksum } from "@opencode/util/encode"
 import {
   type ComponentProps,
@@ -11,9 +11,9 @@ import {
   splitProps,
 } from "solid-js"
 import { isServer, render } from "solid-js/web"
-import { Icon } from "@opencode/ui/icon"
-import { IconButton } from "@opencode/ui/icon-button"
-import { Tooltip } from "@opencode/ui/tooltip"
+import { Icon } from "@openbots/ui/icon"
+import { IconButton } from "@openbots/ui/icon-button"
+import { Tooltip } from "@openbots/ui/tooltip"
 import { canReusePendingBlock, completedProjection } from "./markdown-projection"
 import type { Block, Projection } from "./markdown-stream"
 import {

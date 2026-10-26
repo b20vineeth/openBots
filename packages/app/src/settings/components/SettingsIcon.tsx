@@ -1,5 +1,5 @@
 import { onMount, type ComponentProps, splitProps, Show } from "solid-js"
-import { iconNames, isIconName, getIcon, type IconName } from "@opencode/ui/icons/catalog"
+import { iconNames, isIconName, getIcon, type IconName } from "@openbots/ui/icons/catalog"
 
 const spriteID = "opencode-v2-icon-sprite"
 const symbol = (name: IconName) => `opencode-v2-icon-${name}`

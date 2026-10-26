@@ -1,0 +1,56 @@
+/* Card Recipes matching Stitch lite-button.html and Mercury tokens */
+
+.ob-card {
+  background-color: var(--ob-surface-card);
+  border: 1px solid var(--ob-border-subtle);
+  border-radius: var(--ob-radius-lg, 12px);
+  padding: var(--ob-spacing-card, 1rem);
+  box-shadow: var(--ob-shadow-card);
+  transition: border-color var(--ob-transition-fast, 150ms ease), box-shadow var(--ob-transition-fast, 150ms ease);
+  box-sizing: border-box;
+}
+
+.ob-card-elevated {
+  box-shadow: var(--ob-shadow-card-hover);
+  border-color: var(--ob-border-subtle);
+}
+
+.ob-card-interactive {
+  cursor: pointer;
+}
+
+.ob-card-interactive:hover {
+  border-color: var(--ob-border-focus);
+  background-color: var(--ob-surface-hover);
+}
+
+.ob-card-selected {
+  border: 2px solid var(--ob-primary);
+  background-color: var(--ob-surface-selected);
+}
+
+.ob-card-disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+.ob-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--ob-space-3, 0.75rem);
+}
+
+.ob-card-title {
+  font-size: var(--ob-font-size-md, 0.875rem);
+  font-weight: var(--ob-font-weight-semibold, 600);
+  color: var(--ob-text-primary);
+  line-height: var(--ob-line-height-tight, 1.25);
+}
+
+.ob-card-description {
+  font-size: var(--ob-font-size-sm, 0.75rem);
+  color: var(--ob-text-secondary);
+  margin-top: var(--ob-space-1, 0.25rem);
+}

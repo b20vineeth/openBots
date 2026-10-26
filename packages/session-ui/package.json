@@ -65,7 +65,7 @@
   "dependencies": {
     "@kobalte/core": "catalog:",
     "@opencode/client": "workspace:*",
-    "@opencode/ui": "workspace:*",
+    "@openbots/ui": "workspace:*",
     "@opencode/util": "workspace:*",
     "@pierre/diffs": "catalog:",
     "@pierre/highlights": "catalog:",

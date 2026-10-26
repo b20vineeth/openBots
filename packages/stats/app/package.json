@@ -17,7 +17,7 @@
     "@ibm/plex": "6.4.1",
     "@kobalte/core": "catalog:",
     "@opencode/stats-core": "workspace:*",
-    "@opencode/ui": "workspace:*",
+    "@openbots/ui": "workspace:*",
     "@solidjs/meta": "catalog:",
     "@solidjs/router": "catalog:",
     "@solidjs/start": "catalog:",

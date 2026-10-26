@@ -10,7 +10,7 @@ import {
   type SessionReviewExpandMode,
 } from "@opencode/session-ui/v2/session-review-v2"
 import { SessionReviewFilePreviewV2 } from "@opencode/session-ui/v2/session-review-file-preview-v2"
-import { DiffChanges } from "@opencode/ui/diff-changes"
+import { DiffChanges } from "@openbots/ui/diff-changes"
 import type {
   SessionReviewComment,
   SessionReviewCommentActions,

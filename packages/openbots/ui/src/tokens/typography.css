@@ -1,0 +1,32 @@
+/* Typography Tokens for OpenBots Editor */
+
+:root {
+  --ob-font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, "Helvetica Neue", sans-serif;
+  --ob-font-mono: "JetBrains Mono", "IBM Plex Mono", SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+  --ob-font-size-xs: 0.6875rem;
+  --ob-font-size-sm: 0.75rem;
+  --ob-font-size-body: 0.8125rem;
+  --ob-font-size-md: 0.875rem;
+  --ob-font-size-lg: 1rem;
+  --ob-font-size-xl: 1.25rem;
+  --ob-font-size-2xl: 1.5rem;
+  --ob-line-height-tight: 1.2;
+  --ob-line-height-body: 1.5;
+  --ob-line-height-relaxed: 1.625;
+  --ob-font-weight-normal: 400;
+  --ob-font-weight-medium: 500;
+  --ob-font-weight-semibold: 600;
+  --ob-font-weight-bold: 700;
+}
+
+@theme inline {
+  --font-ob-sans: var(--ob-font-sans);
+  --font-ob-mono: var(--ob-font-mono);
+  --text-ob-xs: var(--ob-font-size-xs);
+  --text-ob-sm: var(--ob-font-size-sm);
+  --text-ob-body: var(--ob-font-size-body);
+  --text-ob-md: var(--ob-font-size-md);
+  --text-ob-lg: var(--ob-font-size-lg);
+  --text-ob-xl: var(--ob-font-size-xl);
+  --text-ob-2xl: var(--ob-font-size-2xl);
+}

@@ -1,5 +1,5 @@
 import { createMemo, For, Show } from "solid-js"
-import { Icon } from "@opencode/ui/icon"
+import { Icon } from "@openbots/ui/icon"
 import { TitlebarItem } from "@opencode/gui-extensions/sdk"
 import { useExtensionHost } from "./host"
 

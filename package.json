@@ -39,6 +39,7 @@
   "workspaces": {
     "packages": [
       "packages/*",
+      "packages/openbots/*",
       "packages/plugins/*",
       "services/*",
       "packages/console/*",

@@ -28,7 +28,7 @@
         "packages/app/**",
         "packages/desktop/**",
         "packages/gui-extensions/**",
-        "packages/ui/**",
+        "packages/openbots/ui/**",
         "packages/session-ui/**"
       ],
       "rules": {

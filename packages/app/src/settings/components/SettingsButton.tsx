@@ -37,6 +37,7 @@ export function SettingsButton(props: SettingsButtonProps) {
 
   return (
     <button
+      data-component="settings-button"
       type="button"
       disabled={local.disabled || local.loading}
       class={`inline-flex items-center justify-center transition-all duration-150 cursor-pointer disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-settings-border-focus ${variantClass()} ${sizeClass()} ${local.class ?? ""}`}
@@ -87,6 +88,7 @@ export function SettingsIconButton(props: SettingsIconButtonProps) {
 
   return (
     <button
+      data-component="settings-icon-button"
       type="button"
       aria-label={local.label}
       title={local.label}

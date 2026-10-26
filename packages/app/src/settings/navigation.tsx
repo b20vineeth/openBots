@@ -1,7 +1,7 @@
-import { Button } from "@opencode/ui/button"
-import { Icon } from "@opencode/ui/icon"
-import { Menu } from "@opencode/ui/menu"
-import { Tabs } from "@opencode/ui/tabs"
+import { Button } from "@openbots/ui/button"
+import { Icon } from "@openbots/ui/icon"
+import { Menu } from "@openbots/ui/menu"
+import { Tabs } from "@openbots/ui/tabs"
 import { createEffect, ErrorBoundary, For, on, Show, type ComponentProps, type JSX } from "solid-js"
 import { useLanguage } from "@/runtime/i18n/language"
 import { usePlatform } from "@/runtime/platform/platform"
@@ -108,7 +108,7 @@ export function SettingsNavigation(props: {
             <Icon name="arrow-left" size="small" class="settings-back-icon" />
             <span>{backLabel()}</span>
           </button>
-          <Show when={searchable()}>
+          <Show when={searchable() && props.value !== "general"}>
             <SettingsSearch />
           </Show>
           <Show when={!searchable() || !surface.search.state.query.trim()}>

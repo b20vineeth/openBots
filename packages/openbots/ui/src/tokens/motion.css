@@ -1,0 +1,26 @@
+/* Motion & Transition Tokens for OpenBots Editor */
+
+:root {
+  --ob-duration-fast: 120ms;
+  --ob-duration-normal: 180ms;
+  --ob-duration-slow: 240ms;
+  --ob-ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
+  --ob-ease-emphasized: cubic-bezier(0.22, 1, 0.36, 1);
+  --ob-transition-fast: var(--ob-duration-fast) var(--ob-ease-standard);
+  --ob-transition-normal: var(--ob-duration-normal) var(--ob-ease-standard);
+  --ob-transition-smooth: var(--ob-duration-slow) var(--ob-ease-emphasized);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --ob-duration-fast: 0ms;
+    --ob-duration-normal: 0ms;
+    --ob-duration-slow: 0ms;
+  }
+}
+
+@theme inline {
+  --transition-ob-fast: var(--ob-transition-fast);
+  --transition-ob-normal: var(--ob-transition-normal);
+  --transition-ob-smooth: var(--ob-transition-smooth);
+}

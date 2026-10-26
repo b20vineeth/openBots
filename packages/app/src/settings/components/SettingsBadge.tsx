@@ -38,6 +38,7 @@ export function SettingsBadge(props: SettingsBadgeProps) {
 
   return (
     <span
+      data-component="settings-badge"
       class={`inline-flex items-center gap-1 rounded-full border ${variantClass()} ${sizeClass()} ${local.class ?? ""}`}
       {...rest}
     >

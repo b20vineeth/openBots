@@ -16,6 +16,8 @@ export function SettingsSwitch(props: SettingsSwitchProps) {
 
   return (
     <button
+      data-component="settings-switch"
+      data-checked={local.checked ? "true" : undefined}
       type="button"
       role="switch"
       aria-checked={local.checked}
@@ -40,6 +42,7 @@ export function SettingsSwitch(props: SettingsSwitchProps) {
       {...rest}
     >
       <span
+        data-slot="settings-switch-thumb"
         aria-hidden="true"
         style={{
           "background-color": local.checked ? "#10131c" : "var(--settings-text-primary)",

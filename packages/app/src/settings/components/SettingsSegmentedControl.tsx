@@ -18,6 +18,7 @@ export interface SettingsSegmentedControlProps<T = string> {
 export function SettingsSegmentedControl<T = string>(props: SettingsSegmentedControlProps<T>) {
   return (
     <div
+      data-component="settings-segmented-control"
       role="radiogroup"
       class={`inline-flex items-center rounded-lg border border-settings-border-subtle bg-settings-surface-card p-0.5 text-xs shadow-sm ${
         props.class ?? ""
@@ -30,6 +31,8 @@ export function SettingsSegmentedControl<T = string>(props: SettingsSegmentedCon
 
           return (
             <button
+              data-slot="settings-segmented-control-item"
+              data-selected={isSelected() ? "true" : undefined}
               type="button"
               role="radio"
               aria-checked={isSelected()}

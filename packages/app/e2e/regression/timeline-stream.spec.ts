@@ -181,7 +181,7 @@ test.describe("static projection", () => {
             "read",
             "completed",
             { path: "src/a.ts" },
-            { metadata: { loaded: ["AGENTS.md", "packages/app/AGENTS.md", "packages/ui/AGENTS.md"] } },
+            { metadata: { loaded: ["AGENTS.md", "packages/app/AGENTS.md", "packages/openbots/ui/AGENTS.md"] } },
           ),
         ]),
       ],
@@ -191,10 +191,10 @@ test.describe("static projection", () => {
     await expect(loaded).toHaveCount(1)
     await expect(loaded).toHaveAttribute(
       "aria-label",
-      "Loaded AGENTS.md, packages/app/AGENTS.md, packages/ui/AGENTS.md",
+      "Loaded AGENTS.md, packages/app/AGENTS.md, packages/openbots/ui/AGENTS.md",
     )
     await expect(loaded.locator('[data-slot="tool-loaded-value"]')).toHaveText(
-      "AGENTS.md, packages/app/AGENTS.md, packages/ui/AGENTS.md",
+      "AGENTS.md, packages/app/AGENTS.md, packages/openbots/ui/AGENTS.md",
     )
     await expect(loaded.locator('[data-slot="tool-loaded-kind"]')).toHaveCount(0)
   })

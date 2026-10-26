@@ -1,4 +1,4 @@
-import { Logo } from "@opencode/ui/logo"
+import { Logo } from "@openbots/ui/logo"
 import "./wordmark.css"
 
 export function NewSessionWordmark() {

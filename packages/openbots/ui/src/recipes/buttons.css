@@ -1,0 +1,208 @@
+/* Framework-agnostic Button Recipes matching Stitch lite-button.html and Mercury tokens */
+
+.ob-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--ob-space-2, 0.5rem);
+  font-family: var(--ob-font-sans);
+  font-weight: var(--ob-font-weight-medium, 500);
+  font-size: var(--ob-font-size-md, 0.875rem);
+  line-height: var(--ob-line-height-tight, 1.25rem);
+  border-radius: var(--ob-radius-md, 8px);
+  padding: 0.375rem 0.75rem;
+  height: var(--ob-control-height-md, 2.25rem);
+  transition: all var(--ob-transition-fast, 150ms ease);
+  cursor: pointer;
+  user-select: none;
+  text-decoration: none;
+  outline: none;
+  border: 1px solid transparent;
+  box-sizing: border-box;
+}
+
+.ob-btn:focus-visible {
+  outline: 2px solid var(--ob-border-focus);
+  outline-offset: 2px;
+}
+
+.ob-btn:disabled,
+.ob-btn[aria-disabled="true"],
+.ob-btn[data-disabled] {
+  cursor: not-allowed;
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+/* Sizes */
+.ob-btn-sm {
+  height: var(--ob-control-height-sm, 1.75rem);
+  padding: 0.25rem 0.5rem;
+  font-size: var(--ob-font-size-sm, 0.75rem);
+  gap: var(--ob-space-1, 0.25rem);
+  border-radius: var(--ob-radius-sm, 4px);
+}
+
+.ob-btn-md {
+  height: var(--ob-control-height-md, 2.25rem);
+  padding: 0.375rem 0.75rem;
+  font-size: var(--ob-font-size-md, 0.875rem);
+  border-radius: var(--ob-radius-md, 8px);
+}
+
+.ob-btn-lg {
+  height: var(--ob-control-height-lg, 2.75rem);
+  padding: 0.5rem 1rem;
+  font-size: var(--ob-font-size-lg, 1rem);
+  gap: var(--ob-space-3, 0.75rem);
+  border-radius: var(--ob-radius-lg, 12px);
+}
+
+/* Primary Variant */
+.ob-btn-primary {
+  background-color: var(--ob-primary);
+  color: var(--ob-primary-text);
+  border-color: transparent;
+  box-shadow: var(--ob-shadow-control);
+}
+
+.ob-btn-primary:hover:not(:disabled) {
+  background-color: var(--ob-primary-hover);
+}
+
+.ob-btn-primary:active:not(:disabled) {
+  background-color: var(--ob-primary-pressed);
+}
+
+/* Secondary Variant */
+.ob-btn-secondary {
+  background-color: var(--ob-surface-card);
+  color: var(--ob-text-primary);
+  border-color: var(--ob-border-subtle);
+  box-shadow: var(--ob-shadow-control);
+}
+
+.ob-btn-secondary:hover:not(:disabled) {
+  background-color: var(--ob-surface-hover);
+  border-color: var(--ob-border);
+}
+
+.ob-btn-secondary:active:not(:disabled) {
+  background-color: var(--ob-surface-highest);
+}
+
+/* Tertiary / Outline Variant */
+.ob-btn-tertiary,
+.ob-btn-outline {
+  background-color: transparent;
+  color: var(--ob-primary);
+  border-color: var(--ob-border);
+}
+
+.ob-btn-tertiary:hover:not(:disabled),
+.ob-btn-outline:hover:not(:disabled) {
+  background-color: var(--ob-surface-soft);
+  border-color: var(--ob-primary);
+}
+
+/* Ghost Variant */
+.ob-btn-ghost {
+  background-color: transparent;
+  color: var(--ob-text-secondary);
+  border-color: transparent;
+}
+
+.ob-btn-ghost:hover:not(:disabled) {
+  background-color: var(--ob-surface-hover);
+  color: var(--ob-text-primary);
+}
+
+.ob-btn-ghost:active:not(:disabled) {
+  background-color: var(--ob-surface-highest);
+}
+
+/* Danger / Destructive Variant */
+.ob-btn-danger,
+.ob-btn-destructive {
+  background-color: var(--ob-state-error-bg);
+  color: var(--ob-state-error-text);
+  border-color: var(--ob-state-error-border);
+}
+
+.ob-btn-danger:hover:not(:disabled),
+.ob-btn-destructive:hover:not(:disabled) {
+  background-color: var(--ob-state-error);
+  color: var(--ob-primary-text);
+  border-color: var(--ob-state-error);
+}
+
+/* Icon Button */
+.ob-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--ob-radius-md, 8px);
+  padding: 0;
+  width: var(--ob-control-height-md, 2.25rem);
+  height: var(--ob-control-height-md, 2.25rem);
+  color: var(--ob-text-secondary);
+  background-color: transparent;
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: all var(--ob-transition-fast, 150ms ease);
+}
+
+.ob-icon-btn:hover:not(:disabled) {
+  background-color: var(--ob-surface-hover);
+  color: var(--ob-text-primary);
+}
+
+.ob-icon-btn:active:not(:disabled) {
+  background-color: var(--ob-surface-highest);
+}
+
+.ob-icon-btn:focus-visible {
+  outline: 2px solid var(--ob-border-focus);
+  outline-offset: 2px;
+}
+
+.ob-icon-btn:disabled,
+.ob-icon-btn[aria-disabled="true"] {
+  opacity: 0.5;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+.ob-icon-btn-sm {
+  width: var(--ob-control-height-sm, 1.75rem);
+  height: var(--ob-control-height-sm, 1.75rem);
+  border-radius: var(--ob-radius-sm, 4px);
+}
+
+.ob-icon-btn-lg {
+  width: var(--ob-control-height-lg, 2.75rem);
+  height: var(--ob-control-height-lg, 2.75rem);
+  border-radius: var(--ob-radius-lg, 12px);
+}
+
+/* Split Button */
+.ob-split-btn {
+  display: inline-flex;
+  align-items: stretch;
+  border-radius: var(--ob-radius-md, 8px);
+  box-shadow: var(--ob-shadow-control);
+  overflow: hidden;
+  border: 1px solid var(--ob-border-subtle);
+}
+
+.ob-split-btn > .ob-btn {
+  border-radius: 0;
+  border: none;
+  box-shadow: none;
+}
+
+.ob-split-btn > .ob-split-btn-trigger {
+  padding-left: 0.375rem;
+  padding-right: 0.375rem;
+  border-left: 1px solid var(--ob-border-subtle);
+}

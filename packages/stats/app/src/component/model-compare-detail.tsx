@@ -1,5 +1,5 @@
 import { Link, Meta, Title } from "@solidjs/meta"
-import { ProviderIcon } from "@opencode/ui/provider-icon"
+import { ProviderIcon } from "@openbots/ui/provider-icon"
 import {
   getStatsModelsComparisonData,
   type ModelUsagePoint,

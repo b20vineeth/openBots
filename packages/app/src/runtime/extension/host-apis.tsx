@@ -12,7 +12,7 @@ import {
 } from "solid-js"
 import { createStore, produce, type Store } from "solid-js/store"
 import type { Schema } from "effect"
-import { useDialog } from "@opencode/ui/context/dialog"
+import { useDialog } from "@openbots/ui/context/dialog"
 import { base64Encode } from "@opencode/util/encode"
 import {
   Panel,

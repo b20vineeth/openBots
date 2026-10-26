@@ -1,5 +1,5 @@
-import { Icon } from "@opencode/ui/icon"
-import { Menu } from "@opencode/ui/menu"
+import { Icon } from "@openbots/ui/icon"
+import { Menu } from "@openbots/ui/menu"
 import { getFilename } from "@opencode/util/path"
 import { createMemo, For, Show } from "solid-js"
 import { createStore } from "solid-js/store"
