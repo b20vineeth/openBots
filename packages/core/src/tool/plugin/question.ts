@@ -1,6 +1,6 @@
 export * as QuestionTool from "./question.js"
 
-import type { Context } from "@opencode/plugin/effect/plugin"
+import type { Context } from "@openbots/plugin/effect/plugin"
 import { ToolFailure } from "@openbots/ai"
 import { Effect, Schema } from "effect"
 import { Form } from "../../form.js"

@@ -1,8 +1,8 @@
 import { net, session, type WebContents } from "electron"
 import type { RpcClient } from "@openbots/client/effect/api"
 import type { Session } from "@opencode/schema/session"
-import { Browser } from "@opencode/plugin-browser/rpc"
-import { BrowserProxy } from "@opencode/plugin-browser/proxy"
+import { Browser } from "@openbots/plugin-browser/rpc"
+import { BrowserProxy } from "@openbots/plugin-browser/proxy"
 import { Effect } from "effect"
 import { Base64 } from "effect/encoding"
 

@@ -1,7 +1,7 @@
 export * as EmbeddedHost from "./host"
 
 import { SdkPlugins } from "@openbots/core/plugin/sdk"
-import type { Plugin } from "@opencode/plugin/effect/plugin"
+import type { Plugin } from "@openbots/plugin/effect/plugin"
 import { SessionRestart } from "@openbots/core/session/execution/restart"
 import { Session } from "@openbots/core/session"
 import { Workspace } from "@openbots/core/workspace"

@@ -1,7 +1,7 @@
 export * as PlanPlugin from "./plan.js"
 
 import { Message, ToolFailure } from "@openbots/ai"
-import { define } from "@opencode/plugin/effect/plugin"
+import { define } from "@openbots/plugin/effect/plugin"
 import { Agent } from "@opencode/schema/agent"
 import type { SessionEvent } from "@opencode/schema/session-event"
 import { Global } from "@openbots/util/global"

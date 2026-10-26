@@ -1,6 +1,6 @@
 export * as BrowserTools from "./tools.js"
 
-import type { Context } from "@opencode/plugin/effect/plugin"
+import type { Context } from "@openbots/plugin/effect/plugin"
 import { Tool } from "@opencode/schema/tool"
 import { Effect, Result, Schema } from "effect"
 import { Base64 } from "effect/encoding"

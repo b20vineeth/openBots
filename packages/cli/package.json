@@ -30,7 +30,7 @@
     "@clack/prompts": "1.0.0-alpha.1",
     "@effect/platform-node": "catalog:",
     "@openbots/client": "workspace:*",
-    "@opencode/plugin": "workspace:*",
+    "@openbots/plugin": "workspace:*",
     "@opencode-ai/pty": "0.3.1",
     "@opencode/schema": "workspace:*",
     "@openbots/server": "workspace:*",

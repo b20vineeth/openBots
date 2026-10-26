@@ -1,7 +1,7 @@
 export * as OptimizePlugin from "./optimize.js"
 
-import { define } from "@opencode/plugin/effect/plugin"
-import type { SessionHooks } from "@opencode/plugin/effect/session"
+import { define } from "@openbots/plugin/effect/plugin"
+import type { SessionHooks } from "@openbots/plugin/effect/session"
 import { Model } from "@opencode/schema/model"
 import { Effect } from "effect"
 import { SessionSystemPrompt } from "../session/system-prompt.js"

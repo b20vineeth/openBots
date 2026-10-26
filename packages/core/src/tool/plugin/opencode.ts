@@ -1,8 +1,8 @@
 export * as OpenCodeTools from "./opencode.js"
 
 import { SystemPart, ToolFailure } from "@openbots/ai"
-import type { Context } from "@opencode/plugin/effect/plugin"
-import type { SessionHooks } from "@opencode/plugin/effect/session"
+import type { Context } from "@openbots/plugin/effect/plugin"
+import type { SessionHooks } from "@openbots/plugin/effect/session"
 import { Model } from "@opencode/schema/model"
 import { AbsolutePath } from "@opencode/schema/schema"
 import { Session } from "@opencode/schema/session"

@@ -32,7 +32,7 @@
   "dependencies": {
     "@openbots/core": "workspace:*",
     "@openbots/ai": "workspace:*",
-    "@opencode/plugin": "workspace:*",
+    "@openbots/plugin": "workspace:*",
     "@openbots/protocol": "workspace:*",
     "@openbots/util": "workspace:*",
     "@opentui/core": "catalog:",

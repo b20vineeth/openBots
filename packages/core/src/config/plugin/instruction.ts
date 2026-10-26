@@ -1,6 +1,6 @@
 export * as ConfigInstructionPlugin from "./instruction.js"
 
-import { define } from "@opencode/plugin/effect/plugin"
+import { define } from "@openbots/plugin/effect/plugin"
 import { FSUtil } from "@openbots/util/fs-util"
 import { Global } from "@openbots/util/global"
 import { sameDirectory } from "@openbots/util/path"

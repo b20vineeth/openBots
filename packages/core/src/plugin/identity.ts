@@ -1,8 +1,8 @@
 export * as IdentityPlugin from "./identity.js"
 
 import { SystemPart } from "@openbots/ai"
-import { define } from "@opencode/plugin/effect/plugin"
-import type { SessionHooks } from "@opencode/plugin/effect/session"
+import { define } from "@openbots/plugin/effect/plugin"
+import type { SessionHooks } from "@openbots/plugin/effect/session"
 import { Model } from "@opencode/schema/model"
 import { Effect } from "effect"
 

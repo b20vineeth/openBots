@@ -1,6 +1,6 @@
 export * as ConfigReferencePlugin from "./reference.js"
 
-import { define } from "@opencode/plugin/effect/plugin"
+import { define } from "@openbots/plugin/effect/plugin"
 import { Document } from "@opencode/schema/config"
 import { ConfigReference } from "@opencode/schema/config/reference"
 import path from "path"

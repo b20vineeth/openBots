@@ -1,7 +1,7 @@
 export * as McpResourceTools from "./mcp-resource.js"
 
 import { ToolFailure } from "@openbots/ai"
-import type { Context } from "@opencode/plugin/effect/plugin"
+import type { Context } from "@openbots/plugin/effect/plugin"
 import { Effect, Schema } from "effect"
 import { Mcp } from "../../mcp/index.js"
 import { Permission } from "../../permission.js"

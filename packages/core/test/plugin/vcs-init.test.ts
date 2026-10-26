@@ -1,6 +1,6 @@
 import { expect } from "bun:test"
-import { Plugin } from "@opencode/plugin"
-import type { VcsDefinition } from "@opencode/plugin/effect/vcs"
+import { Plugin } from "@openbots/plugin"
+import type { VcsDefinition } from "@openbots/plugin/effect/vcs"
 import { PluginPromise } from "@openbots/core/plugin/promise"
 import { State } from "@openbots/core/state"
 import { Effect } from "effect"

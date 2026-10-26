@@ -1,6 +1,6 @@
 import { createData } from "@openbots/client/solid"
 import type { LocationRef } from "@openbots/client"
-import type { Plugin } from "@opencode/plugin/tui"
+import type { Plugin } from "@openbots/plugin/tui"
 import { createStore } from "solid-js/store"
 import { createSimpleContext } from "./helper"
 import { useClient } from "./client"

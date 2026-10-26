@@ -107,7 +107,7 @@ export const run: Run = Effect.fn("Tui.vite")(function* (input: Parameters<Run>[
                 "@opentui/solid",
                 "@opentui/keymap",
                 /^@solid-primitives\//,
-                "@opencode/plugin",
+                "@openbots/plugin",
                 "@openbots/client",
                 "@openbots/latex",
                 "@openbots/merman",

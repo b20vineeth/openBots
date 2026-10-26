@@ -1,6 +1,6 @@
 export * as GrepTool from "./grep.js"
 
-import type { Context } from "@opencode/plugin/effect/plugin"
+import type { Context } from "@openbots/plugin/effect/plugin"
 import { ToolFailure } from "@openbots/ai"
 import { Effect, Schema } from "effect"
 import path from "path"

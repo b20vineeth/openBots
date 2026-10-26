@@ -11,7 +11,7 @@ import { PluginModule } from "@openbots/core/plugin/module"
 import { Session } from "@openbots/core/session"
 import { SessionSchema } from "@openbots/core/session/schema"
 import { Watcher } from "@openbots/core/filesystem/watcher"
-import { fromPromise } from "@opencode/plugin/promise/adapter"
+import { fromPromise } from "@openbots/plugin/promise/adapter"
 import { testEffect } from "./lib/effect"
 import { PluginTestLayer } from "./plugin/fixture"
 

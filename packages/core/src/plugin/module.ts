@@ -1,8 +1,8 @@
 export * as PluginModule from "./module.js"
 
-import type { Plugin } from "@opencode/plugin/effect/plugin"
-import { Host } from "@opencode/plugin/host"
-import { createPluginSources } from "@opencode/plugin/source"
+import type { Plugin } from "@openbots/plugin/effect/plugin"
+import { Host } from "@openbots/plugin/host"
+import { createPluginSources } from "@openbots/plugin/source"
 import { Npm } from "@openbots/util/npm"
 import { Deferred, Effect, FiberSet, PubSub, Schema, Stream } from "effect"
 import path from "path"

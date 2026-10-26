@@ -1,6 +1,6 @@
 export * as ReadTool from "./read.js"
 
-import type { Context } from "@opencode/plugin/effect/plugin"
+import type { Context } from "@openbots/plugin/effect/plugin"
 import { basename, dirname, join } from "path"
 import { ToolFailure } from "@openbots/ai"
 import { Effect, Schema } from "effect"

@@ -2,7 +2,7 @@ export * as Rpc from "./rpc.js"
 export { define } from "@opencode/schema/rpc"
 export type { Definition, EventPayload, Failure } from "@opencode/schema/rpc"
 
-import type { RpcClient, RpcDomain, RpcHandlers } from "@opencode/plugin/effect/rpc"
+import type { RpcClient, RpcDomain, RpcHandlers } from "@openbots/plugin/effect/rpc"
 import type { Rpc } from "@opencode/schema/rpc"
 import { Event } from "@opencode/schema/event"
 import type { Tool } from "@opencode/schema/tool"

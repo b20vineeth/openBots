@@ -1,7 +1,7 @@
 export * as WebSearchTool from "./websearch.js"
 
-import type { Context } from "@opencode/plugin/effect/plugin"
-import type { SessionHooks } from "@opencode/plugin/effect/session"
+import type { Context } from "@openbots/plugin/effect/plugin"
+import type { SessionHooks } from "@openbots/plugin/effect/session"
 import { ToolFailure } from "@openbots/ai"
 import { Effect, Schema, Semaphore } from "effect"
 import { HttpClientError } from "effect/http"

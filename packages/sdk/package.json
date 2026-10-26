@@ -31,7 +31,7 @@
   "dependencies": {
     "@openbots/client": "workspace:*",
     "@openbots/core": "workspace:*",
-    "@opencode/plugin": "workspace:*",
+    "@openbots/plugin": "workspace:*",
     "@opencode/schema": "workspace:*",
     "@openbots/server": "workspace:*",
     "@openbots/util": "workspace:*",

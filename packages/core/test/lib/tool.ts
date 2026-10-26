@@ -5,7 +5,7 @@ import { SessionMessage } from "@openbots/core/session/message"
 import { toSessionError } from "@openbots/core/session/to-session-error"
 import type { SessionError } from "@opencode/schema/session-error"
 import { Tool } from "@openbots/core/tool"
-import type { Context } from "@opencode/plugin/effect/plugin"
+import type { Context } from "@openbots/plugin/effect/plugin"
 import { Effect, type Scope } from "effect"
 import { host } from "../plugin/host"
 

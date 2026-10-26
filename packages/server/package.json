@@ -33,7 +33,7 @@
   "devDependencies": {
     "@opencode-ai/pty": "0.3.1",
     "@openbots/client": "workspace:*",
-    "@opencode/plugin": "workspace:*",
+    "@openbots/plugin": "workspace:*",
     "@tsconfig/bun": "catalog:",
     "@types/bun": "catalog:",
     "@typescript/native": "catalog:",

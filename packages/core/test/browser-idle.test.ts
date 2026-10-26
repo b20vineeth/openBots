@@ -1,6 +1,6 @@
 import { expect } from "bun:test"
 import { Clock, Context, Duration, Effect, Fiber, Layer, RcMap, Schedule } from "effect"
-import { Browser } from "@opencode/plugin-browser/rpc"
+import { Browser } from "@openbots/plugin-browser/rpc"
 import { AppNodeBuilder } from "@openbots/core/effect/app-node-builder"
 import { LayerNode } from "@openbots/util/effect/layer-node"
 import { makeGlobalNode } from "@openbots/util/effect/app-node"

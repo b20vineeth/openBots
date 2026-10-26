@@ -1,4 +1,4 @@
-import { Browser } from "@opencode/plugin-browser/rpc"
+import { Browser } from "@openbots/plugin-browser/rpc"
 import { DialogProvider } from "@openbots/ui/context/dialog"
 import {
   batch,

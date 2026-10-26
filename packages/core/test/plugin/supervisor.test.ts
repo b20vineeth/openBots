@@ -1,7 +1,7 @@
 import { describe, expect } from "bun:test"
 import { Deferred, Duration, Effect, Layer, LayerMap, Stream } from "effect"
 import { TestClock } from "effect/testing"
-import { define } from "@opencode/plugin/effect/plugin"
+import { define } from "@openbots/plugin/effect/plugin"
 import { AppNodeBuilder } from "@openbots/core/effect/app-node-builder"
 import { LayerNode } from "@openbots/util/effect/layer-node"
 import { Global } from "@openbots/util/global"

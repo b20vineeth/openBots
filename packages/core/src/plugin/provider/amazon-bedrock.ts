@@ -1,6 +1,6 @@
 import { Effect } from "effect"
 import path from "node:path"
-import { define } from "@opencode/plugin/effect/plugin"
+import { define } from "@openbots/plugin/effect/plugin"
 import { FSUtil } from "@openbots/util/fs-util"
 import { Global } from "@openbots/util/global"
 import { Provider } from "../../provider.js"

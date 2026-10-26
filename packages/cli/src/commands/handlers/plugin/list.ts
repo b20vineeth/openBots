@@ -9,7 +9,7 @@ import { ServerConnection } from "../../../services/server-connection"
 import { Config } from "../../../config"
 import { Global } from "@openbots/util/global"
 import { Npm } from "@openbots/util/npm"
-import { Host } from "@opencode/plugin/host"
+import { Host } from "@openbots/plugin/host"
 import { fileURLToPath } from "node:url"
 import { discoverPluginTargets, localPluginDirectories, localSource } from "@opencode/tui/plugin/discovery"
 

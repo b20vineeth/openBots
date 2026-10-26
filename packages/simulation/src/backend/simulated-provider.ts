@@ -1,6 +1,6 @@
 import { SdkPlugins } from "@openbots/core/plugin/sdk"
 import { Tool } from "@openbots/core/tool"
-import { Plugin } from "@opencode/plugin/effect"
+import { Plugin } from "@openbots/plugin/effect"
 import { createHash } from "node:crypto"
 import {
   Cause,

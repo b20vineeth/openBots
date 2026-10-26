@@ -1,4 +1,4 @@
-import type { KeymapCommand } from "@opencode/plugin/tui/context"
+import type { KeymapCommand } from "@openbots/plugin/tui/context"
 import type { OpenCodeClient } from "@openbots/client"
 import { measureEditText, type WidthMethod } from "@opentui/core"
 import path from "path"

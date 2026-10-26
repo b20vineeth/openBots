@@ -11,9 +11,9 @@ import {
   Semaphore,
   Stream,
 } from "effect"
-import type { IntegrationOAuthMethodRegistration } from "@opencode/plugin/effect/integration"
-import { define } from "@opencode/plugin/effect/plugin"
-import type { SessionHttpResponse } from "@opencode/plugin/effect/session"
+import type { IntegrationOAuthMethodRegistration } from "@openbots/plugin/effect/integration"
+import { define } from "@openbots/plugin/effect/plugin"
+import type { SessionHttpResponse } from "@openbots/plugin/effect/session"
 import { FetchHttpClient, HttpClient, HttpClientRequest, HttpClientResponse } from "effect/http"
 import { App } from "../../app.js"
 import { Bus } from "../../bus.js"

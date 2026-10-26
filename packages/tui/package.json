@@ -53,7 +53,7 @@
     "@openbots/core": "workspace:*",
     "@openbots/latex": "workspace:*",
     "@openbots/merman": "workspace:*",
-    "@opencode/plugin": "workspace:*",
+    "@openbots/plugin": "workspace:*",
     "@opencode/schema": "workspace:*",
     "@opencode/simulation": "workspace:*",
     "@openbots/theme": "workspace:*",

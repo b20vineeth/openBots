@@ -1,6 +1,6 @@
 import { Effect } from "effect"
 import { Model } from "../../model.js"
-import { define } from "@opencode/plugin/effect/plugin"
+import { define } from "@openbots/plugin/effect/plugin"
 
 export const OpenRouterPlugin = define({
   id: "opencode.provider.openrouter",

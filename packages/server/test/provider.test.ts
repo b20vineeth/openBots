@@ -1,6 +1,6 @@
 import { expect } from "bun:test"
 import { SdkPlugins } from "@openbots/core/plugin/sdk"
-import { Plugin } from "@opencode/plugin/effect"
+import { Plugin } from "@openbots/plugin/effect"
 import { Context, Deferred, Effect, Fiber, Layer } from "effect"
 import { HttpEffect, HttpRouter, HttpServer } from "effect/http"
 import { tmpdirScoped } from "../../core/test/fixture/tmpdir"

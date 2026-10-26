@@ -1,6 +1,6 @@
 export * as ConfigWorktreePlugin from "./worktree.js"
 
-import { define } from "@opencode/plugin/effect/plugin"
+import { define } from "@openbots/plugin/effect/plugin"
 import { Effect } from "effect"
 import path from "path"
 import { Config } from "../../config.js"

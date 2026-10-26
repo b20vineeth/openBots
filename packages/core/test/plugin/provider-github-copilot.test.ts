@@ -20,7 +20,7 @@ import {
 import { Message, SystemPart } from "@openbots/ai"
 import { Provider } from "@openbots/core/provider"
 import { Integration } from "@openbots/core/integration"
-import type { SessionRequestKind } from "@opencode/plugin/effect/session"
+import type { SessionRequestKind } from "@openbots/plugin/effect/session"
 import { fakeSelectorSdk } from "../fixture/selector"
 import { testEffect } from "../lib/effect"
 import { PluginTestLayer } from "./fixture"

@@ -1,5 +1,5 @@
-import { Plugin } from "@opencode/plugin/effect"
-import type { IntegrationMethod } from "@opencode/plugin/effect/integration"
+import { Plugin } from "@openbots/plugin/effect"
+import type { IntegrationMethod } from "@openbots/plugin/effect/integration"
 import { Agent } from "@openbots/core/agent"
 import { Credential } from "@openbots/core/credential"
 import { Integration } from "@openbots/core/integration"

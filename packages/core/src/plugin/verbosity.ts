@@ -1,7 +1,7 @@
 export * as VerbosityPlugin from "./verbosity.js"
 
-import { define } from "@opencode/plugin/effect/plugin"
-import type { SessionRequest } from "@opencode/plugin/effect/session"
+import { define } from "@openbots/plugin/effect/plugin"
+import type { SessionRequest } from "@openbots/plugin/effect/session"
 import { Effect } from "effect"
 import { Model } from "../model.js"
 import { Provider } from "../provider.js"

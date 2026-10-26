@@ -1,5 +1,5 @@
 import { Effect } from "effect"
-import { define } from "@opencode/plugin/effect/plugin"
+import { define } from "@openbots/plugin/effect/plugin"
 
 export const CerebrasPlugin = define({
   id: "opencode.provider.cerebras",

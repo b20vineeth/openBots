@@ -8,7 +8,7 @@ import { Model } from "@openbots/core/model"
 import { Plugin } from "@openbots/core/plugin"
 import { Provider } from "@openbots/core/provider"
 import { State } from "@openbots/core/state"
-import { fromPromise } from "@opencode/plugin/promise/adapter"
+import { fromPromise } from "@openbots/plugin/promise/adapter"
 import { testEffect } from "./lib/effect"
 import { PluginTestLayer } from "./plugin/fixture"
 

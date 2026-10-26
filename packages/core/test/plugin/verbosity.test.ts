@@ -8,7 +8,7 @@ import { PluginHost } from "@openbots/core/plugin/host"
 import { VerbosityPlugin } from "@openbots/core/plugin/verbosity"
 import { Provider } from "@openbots/core/provider"
 import { Session } from "@openbots/core/session"
-import type { SessionHooks } from "@opencode/plugin/effect/session"
+import type { SessionHooks } from "@openbots/plugin/effect/session"
 import { testEffect } from "../lib/effect"
 import { PluginTestLayer } from "./fixture"
 

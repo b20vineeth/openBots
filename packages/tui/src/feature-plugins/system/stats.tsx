@@ -1,5 +1,5 @@
 import type { SessionStatsInfo } from "@openbots/client"
-import { Plugin } from "@opencode/plugin/tui"
+import { Plugin } from "@openbots/plugin/tui"
 import { activityCalendar } from "@openbots/util/activity-calendar"
 import { TextAttributes } from "@opentui/core"
 import { useTerminalDimensions } from "@opentui/solid"

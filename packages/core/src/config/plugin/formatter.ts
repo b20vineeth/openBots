@@ -1,6 +1,6 @@
 export * as ConfigFormatterPlugin from "./formatter.js"
 
-import { define } from "@opencode/plugin/effect/plugin"
+import { define } from "@openbots/plugin/effect/plugin"
 import type { Entry } from "@opencode/schema/config"
 import type { ConfigFormatter } from "@opencode/schema/config/formatter"
 import { FSUtil } from "@openbots/util/fs-util"
