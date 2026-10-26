@@ -1,5 +1,5 @@
 import type { Effect, Fiber, FileSystem } from "effect"
-import type { TuiInput } from "@opencode/tui"
+import type { TuiInput } from "@openbots/tui"
 import type { Global } from "@openbots/util/global"
 import type { Route } from "../../tui/src/context/route"
 

@@ -1,5 +1,5 @@
 {
-  "name": "@opencode/desktop",
+  "name": "@openbots/desktop",
   "private": true,
   "version": "2.1.4",
   "type": "module",
@@ -36,8 +36,8 @@
     "@brendonovich/vite-plugin-opencode": "0.1.3",
     "@effect/platform-node": "catalog:",
     "@lydell/node-pty": "catalog:",
-    "@opencode/app": "workspace:*",
-    "@opencode/gui-extensions": "workspace:*",
+    "@openbots/app": "workspace:*",
+    "@openbots/gui-extensions": "workspace:*",
     "@openbots/client": "workspace:*",
     "@openbots/schema": "workspace:*",
     "@openbots/ui": "workspace:*",

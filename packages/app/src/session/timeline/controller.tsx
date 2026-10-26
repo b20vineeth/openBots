@@ -23,7 +23,7 @@ import { applyTimelineMessageHandoff, timelineChildTitle, visibleTimelineMessage
 import { createTimelineProjection } from "./projection"
 import { useServer } from "@/runtime/server/current"
 import { getSessionMessageHandoff } from "@/session/handoff"
-import type { ReasoningMode } from "@opencode/session-ui/timeline/projection"
+import type { ReasoningMode } from "@openbots/session-ui/timeline/projection"
 
 const emptyMessages: SessionMessageInfo[] = []
 

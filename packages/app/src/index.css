@@ -1,5 +1,5 @@
 @import "@openbots/ui/styles/tailwind";
-@import "@opencode/session-ui/styles";
+@import "@openbots/session-ui/styles";
 @import "@openbots/ui/styles/tokens";
 /* OpenBots Mercury semantics intentionally load after legacy UI tokens. */
 @import "@openbots/ui/styles";

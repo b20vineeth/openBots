@@ -3,7 +3,7 @@ import { Commands } from "../commands"
 import { Runtime } from "../../framework/runtime"
 import { ServerConnection } from "../../services/server-connection"
 import { Config } from "../../config"
-import { resolve } from "@opencode/tui/config"
+import { resolve } from "@openbots/tui/config"
 import { Global } from "@openbots/util/global"
 
 export default Runtime.handler(Commands.commands.mini, (input) =>

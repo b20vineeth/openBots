@@ -1,6 +1,6 @@
 {
   "$schema": "https://json.schemastore.org/package.json",
-  "name": "@opencode/tui",
+  "name": "@openbots/tui",
   "version": "2.1.4",
   "private": true,
   "type": "module",
@@ -55,7 +55,7 @@
     "@openbots/merman": "workspace:*",
     "@openbots/plugin": "workspace:*",
     "@openbots/schema": "workspace:*",
-    "@opencode/simulation": "workspace:*",
+    "@openbots/simulation": "workspace:*",
     "@openbots/theme": "workspace:*",
     "@openbots/ui": "workspace:*",
     "@openbots/util": "workspace:*",

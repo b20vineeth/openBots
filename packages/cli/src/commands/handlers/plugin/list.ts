@@ -11,7 +11,7 @@ import { Global } from "@openbots/util/global"
 import { Npm } from "@openbots/util/npm"
 import { Host } from "@openbots/plugin/host"
 import { fileURLToPath } from "node:url"
-import { discoverPluginTargets, localPluginDirectories, localSource } from "@opencode/tui/plugin/discovery"
+import { discoverPluginTargets, localPluginDirectories, localSource } from "@openbots/tui/plugin/discovery"
 
 export default Runtime.handler(
   Commands.commands.plugin.commands.list,

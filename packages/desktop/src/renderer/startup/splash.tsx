@@ -1,6 +1,6 @@
 import { Splash } from "@openbots/ui/logo"
 import { Wordmark } from "@openbots/ui/wordmark"
-import type { Platform } from "@opencode/app/desktop"
+import type { Platform } from "@openbots/app/desktop"
 import { onCleanup, onMount, Show } from "solid-js"
 import { createStore } from "solid-js/store"
 import "./splash.css"

@@ -1,6 +1,6 @@
 import type { FileDiffInfo } from "@openbots/client/promise"
-import type { SessionReviewLineComment } from "@opencode/session-ui/session-review"
-import { previewSelectedLines } from "@opencode/session-ui/pierre/selection-bridge"
+import type { SessionReviewLineComment } from "@openbots/session-ui/session-review"
+import { previewSelectedLines } from "@openbots/session-ui/pierre/selection-bridge"
 import { artifactMime } from "@openbots/util/artifact"
 import { bytesToBase64 } from "@openbots/util/base64"
 import { checksum } from "@openbots/util/encode"

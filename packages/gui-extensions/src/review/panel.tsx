@@ -8,8 +8,8 @@ import {
   SessionReviewV2Sidebar,
   SessionReviewV2SidebarToggle,
   type SessionReviewExpandMode,
-} from "@opencode/session-ui/v2/session-review-v2"
-import { SessionReviewFilePreviewV2 } from "@opencode/session-ui/v2/session-review-file-preview-v2"
+} from "@openbots/session-ui/v2/session-review-v2"
+import { SessionReviewFilePreviewV2 } from "@openbots/session-ui/v2/session-review-file-preview-v2"
 import { DiffChanges } from "@openbots/ui/diff-changes"
 import type {
   SessionReviewComment,
@@ -19,7 +19,7 @@ import type {
   SessionReviewDiffStyle,
   SessionReviewFocus,
   SessionReviewLineComment,
-} from "@opencode/session-ui/session-review"
+} from "@openbots/session-ui/session-review"
 import { useExtension, usePanel, type MountedSession, type PanelSidebar, type SessionScreen } from "../sdk"
 import type Review from "./index"
 import {

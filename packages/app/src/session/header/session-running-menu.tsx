@@ -1,5 +1,5 @@
-import type { BackgroundTask } from "@opencode/gui-extensions/sdk"
-import { SessionProgressIndicatorV2 } from "@opencode/session-ui/v2/session-progress-indicator-v2"
+import type { BackgroundTask } from "@openbots/gui-extensions/sdk"
+import { SessionProgressIndicatorV2 } from "@openbots/session-ui/v2/session-progress-indicator-v2"
 import { Icon } from "@openbots/ui/icon"
 import { IconButton } from "@openbots/ui/icon-button"
 import { Menu } from "@openbots/ui/menu"

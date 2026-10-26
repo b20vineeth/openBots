@@ -1,6 +1,6 @@
 {
   "$schema": "https://json.schemastore.org/package.json",
-  "name": "@opencode/gui-extensions",
+  "name": "@openbots/gui-extensions",
   "version": "2.1.4",
   "private": true,
   "type": "module",
@@ -31,7 +31,7 @@
     "@openbots/client": "workspace:*",
     "@openbots/plugin-browser": "workspace:*",
     "@openbots/schema": "workspace:*",
-    "@opencode/session-ui": "workspace:*",
+    "@openbots/session-ui": "workspace:*",
     "@openbots/ui": "workspace:*",
     "@openbots/util": "workspace:*",
     "@pierre/trees": "1.0.0-beta.4",

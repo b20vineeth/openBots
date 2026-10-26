@@ -1,5 +1,5 @@
 {
-  "name": "@opencode/session-ui",
+  "name": "@openbots/session-ui",
   "version": "2.1.4",
   "private": true,
   "type": "module",

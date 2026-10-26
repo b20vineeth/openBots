@@ -1,6 +1,6 @@
 import { Service, type Endpoint } from "@openbots/client/effect/service"
 import { ClientError, OpenCode, type OpenCodeClient } from "@openbots/client/promise"
-import type { MiniFrontendInput } from "@opencode/tui/mini"
+import type { MiniFrontendInput } from "@openbots/tui/mini"
 import { noTimeoutFetch } from "@openbots/util/no-timeout-fetch"
 import { setTimeout } from "node:timers/promises"
 import { readStdin } from "./util/io"
@@ -36,7 +36,7 @@ export async function runMini(input: MiniCommandInput) {
     validate(input)
     await usingInteractiveStdin(async (terminal) => {
       const initialInput = mergeInput(process.stdin.isTTY ? undefined : await readStdin(), input.prompt)
-      const frontendTask = import("@opencode/tui/mini")
+      const frontendTask = import("@openbots/tui/mini")
       const directory = localDirectory()
       const connection = createMiniConnection(input.server)
       const sdk = connection.sdk

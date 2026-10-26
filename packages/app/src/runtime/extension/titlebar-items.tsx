@@ -1,6 +1,6 @@
 import { createMemo, For, Show } from "solid-js"
 import { Icon } from "@openbots/ui/icon"
-import { TitlebarItem } from "@opencode/gui-extensions/sdk"
+import { TitlebarItem } from "@openbots/gui-extensions/sdk"
 import { useExtensionHost } from "./host"
 
 /** TitlebarItem contributions placed in the titlebar (the default placement). */

@@ -1,5 +1,5 @@
 {
-  "name": "@opencode/app",
+  "name": "@openbots/app",
   "version": "2.1.4",
   "description": "",
   "type": "module",
@@ -65,8 +65,8 @@
     "@openbots/ui": "workspace:*",
     "@openbots/client": "workspace:*",
     "@openbots/schema": "workspace:*",
-    "@opencode/gui-extensions": "workspace:*",
-    "@opencode/session-ui": "workspace:*",
+    "@openbots/gui-extensions": "workspace:*",
+    "@openbots/session-ui": "workspace:*",
     "@openbots/util": "workspace:*",
     "@pierre/trees": "1.0.0-beta.4",
     "@sentry/solid": "catalog:",

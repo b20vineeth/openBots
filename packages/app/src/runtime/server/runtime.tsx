@@ -19,7 +19,7 @@ import { useLanguage } from "@/runtime/i18n/language"
 import { showToast } from "@/shell/notifications/toast"
 import { formatServerError } from "./errors"
 import { useSettings } from "@/settings/model"
-import { timelinePreset } from "@opencode/session-ui/timeline/detail"
+import { timelinePreset } from "@openbots/session-ui/timeline/detail"
 import type { SessionInfo } from "@openbots/client/promise"
 import { resolveProjectForSession, resolveSessionDetailsProject } from "@/shell/layout/helpers"
 

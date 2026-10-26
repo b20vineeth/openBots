@@ -8,7 +8,7 @@ import {
   type PanelTab,
   type MountedSession,
   type SessionScreen,
-} from "@opencode/gui-extensions/sdk"
+} from "@openbots/gui-extensions/sdk"
 import { useLanguage } from "@/runtime/i18n/language"
 import { useExtensionHost } from "./host"
 import { panelKey } from "./panel-keys"

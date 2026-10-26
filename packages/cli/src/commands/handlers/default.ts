@@ -1,6 +1,6 @@
 import { LayerNode } from "@openbots/util/effect/layer-node"
 import { Global } from "@openbots/util/global"
-import { run } from "@opencode/tui"
+import { run } from "@openbots/tui"
 import { Commands } from "../commands"
 import { Runtime } from "../../framework/runtime"
 import { Config } from "../../config"

@@ -1,6 +1,6 @@
 export * as CodeModeWeb from "./web.js"
 
-import { Extension } from "@opencode/codemode"
+import { Extension } from "@openbots/codemode"
 import { isRecord } from "@openbots/ai/utils/record"
 import { assertAllowedUrl } from "../network-policy.js"
 

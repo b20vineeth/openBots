@@ -21,7 +21,7 @@ mock.module("electron", () => ({
 
 describe("Frontend Source Inspection Restrictions", async () => {
   const { isInspectionInput } = await import("../src/main/windows/security")
-  const { DESKTOP_MENU } = await import("@opencode/app/desktop-menu")
+  const { DESKTOP_MENU } = await import("@openbots/app/desktop-menu")
 
   describe("Keyboard Shortcut Blocking (Windows, Linux, macOS)", () => {
     test("blocks F12 shortcut on all platforms", () => {

@@ -1,5 +1,5 @@
 import { OpenCode, type MigrationV1StatusOutput } from "@openbots/client/promise"
-import { useLanguage } from "@opencode/app/desktop"
+import { useLanguage } from "@openbots/app/desktop"
 import { Loader } from "@openbots/ui/loader"
 import { showToast, toaster, Toast } from "@openbots/ui/toast"
 import { createRoot, createSignal, onCleanup, onMount } from "solid-js"

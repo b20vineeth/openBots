@@ -48,7 +48,7 @@ import {
   type SessionRef,
   type SetupContext,
   type Token,
-} from "@opencode/gui-extensions/sdk"
+} from "@openbots/gui-extensions/sdk"
 import { useLanguage } from "@/runtime/i18n/language"
 import { createSessionStore, whenLoaded } from "./stores"
 

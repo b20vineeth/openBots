@@ -1,7 +1,7 @@
 import { confirm, log, multiselect, password, select, text, type Option } from "@clack/prompts"
 import { Effect, Schema } from "effect"
 import { Form } from "@openbots/schema/form"
-import { formValidateValue } from "@opencode/tui/util/form"
+import { formValidateValue } from "@openbots/tui/util/form"
 import type { FormAnswer, FormField, FormFields } from "@openbots/client"
 import { openUrl, prompt, requireInteractive } from "../../../ui/prompt"
 

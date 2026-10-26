@@ -9,7 +9,7 @@
   },
   "devDependencies": {
     "@openbots/client": "workspace:*",
-    "@opencode/session-ui": "workspace:*",
+    "@openbots/session-ui": "workspace:*",
     "@openbots/ui": "workspace:*",
     "@playwright/test": "catalog:",
     "@solidjs/meta": "catalog:",

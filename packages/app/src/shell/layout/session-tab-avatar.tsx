@@ -7,7 +7,7 @@ import {
   getProjectAvatarVariant,
   ProjectAvatar,
 } from "@openbots/ui/project-avatar"
-import { SessionProgressIndicatorV2 } from "@opencode/session-ui/v2/session-progress-indicator-v2"
+import { SessionProgressIndicatorV2 } from "@openbots/session-ui/v2/session-progress-indicator-v2"
 import { Show } from "solid-js"
 
 export function SessionTabAvatar(props: {

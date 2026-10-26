@@ -1,5 +1,5 @@
 import type { FileDiffInfo } from "@openbots/client/promise"
-import type { TurnDiffInput } from "@opencode/session-ui/context"
+import type { TurnDiffInput } from "@openbots/session-ui/context"
 import { createStore } from "solid-js/store"
 
 /**

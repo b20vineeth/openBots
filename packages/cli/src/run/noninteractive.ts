@@ -10,7 +10,7 @@ import type {
 import { SessionMessage } from "@openbots/schema/session-message"
 import { EOL } from "node:os"
 import { readFile } from "node:fs/promises"
-import { nonEmptyToolContent, toolOutputText, type MiniToolPart } from "@opencode/tui/mini/tool"
+import { nonEmptyToolContent, toolOutputText, type MiniToolPart } from "@openbots/tui/mini/tool"
 import { UI } from "./ui"
 
 type Model = {

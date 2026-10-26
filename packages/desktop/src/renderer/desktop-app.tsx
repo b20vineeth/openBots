@@ -14,7 +14,7 @@ import {
   useExtensionServers,
   useTabs,
   type LayoutRoute,
-} from "@opencode/app/desktop"
+} from "@openbots/app/desktop"
 import { useTheme } from "@openbots/ui/theme/context"
 import type { BaseRouterProps } from "@solidjs/router"
 import { createEffect, createMemo, createResource, lazy, Show, Suspense } from "solid-js"

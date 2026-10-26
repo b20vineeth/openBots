@@ -104,7 +104,7 @@
     "@modelcontextprotocol/core": "2.3.1",
     "@opencode-ai/pty": "0.3.1",
     "@openbots/ai": "workspace:*",
-    "@opencode/codemode": "workspace:*",
+    "@openbots/codemode": "workspace:*",
     "@openbots/plugin": "workspace:*",
     "@openbots/plugin-browser": "workspace:*",
     "@openbots/schema": "workspace:*",

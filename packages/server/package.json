@@ -26,7 +26,7 @@
     "@openbots/core": "workspace:*",
     "@openbots/protocol": "workspace:*",
     "@openbots/schema": "workspace:*",
-    "@opencode/simulation": "workspace:*",
+    "@openbots/simulation": "workspace:*",
     "@openbots/util": "workspace:*",
     "effect": "catalog:"
   },

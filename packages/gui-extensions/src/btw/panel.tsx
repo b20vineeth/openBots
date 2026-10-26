@@ -6,7 +6,7 @@ import { ScrollView } from "@openbots/ui/scroll-view"
 import { TextShimmer } from "@openbots/ui/text-shimmer"
 import { Tooltip } from "@openbots/ui/tooltip"
 import { showToast } from "@openbots/ui/toast"
-import { Markdown } from "@opencode/session-ui/markdown"
+import { Markdown } from "@openbots/session-ui/markdown"
 import { useExtension, type MountedSession } from "../sdk"
 import type { BtwModel } from "./model"
 
