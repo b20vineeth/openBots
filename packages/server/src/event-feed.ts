@@ -24,7 +24,7 @@ export interface Interface {
   readonly subscribe: Effect.Effect<Stream.Stream<string, Error>, never, Scope.Scope>
 }
 
-export class Service extends Context.Service<Service, Interface>()("@opencode/server/EventFeed") {}
+export class Service extends Context.Service<Service, Interface>()("@openbots/server/EventFeed") {}
 
 export function frame(event: OpenCodeEvent) {
   return `data: ${JSON.stringify(event)}\n\n`

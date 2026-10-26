@@ -124,11 +124,11 @@
         "@clack/prompts": "1.0.0-alpha.1",
         "@effect/platform-node": "catalog:",
         "@openbots/client": "workspace:*",
+        "@openbots/server": "workspace:*",
         "@openbots/util": "workspace:*",
         "@opencode-ai/pty": "0.3.1",
         "@opencode/plugin": "workspace:*",
         "@opencode/schema": "workspace:*",
-        "@opencode/server": "workspace:*",
         "@opencode/tui": "workspace:*",
         "@opentui/core": "catalog:",
         "@opentui/solid": "catalog:",
@@ -658,10 +658,10 @@
       "dependencies": {
         "@openbots/client": "workspace:*",
         "@openbots/core": "workspace:*",
+        "@openbots/server": "workspace:*",
         "@openbots/util": "workspace:*",
         "@opencode/plugin": "workspace:*",
         "@opencode/schema": "workspace:*",
-        "@opencode/server": "workspace:*",
         "effect": "catalog:",
       },
       "devDependencies": {
@@ -674,7 +674,7 @@
       },
     },
     "packages/server": {
-      "name": "@opencode/server",
+      "name": "@openbots/server",
       "version": "2.1.4",
       "dependencies": {
         "@effect/platform-node": "catalog:",
@@ -1990,6 +1990,8 @@
 
     "@openbots/protocol": ["@openbots/protocol@workspace:packages/protocol"],
 
+    "@openbots/server": ["@openbots/server@workspace:packages/server"],
+
     "@openbots/theme": ["@openbots/theme@workspace:packages/theme"],
 
     "@openbots/ui": ["@openbots/ui@workspace:packages/openbots/ui"],
@@ -2051,8 +2053,6 @@
     "@opencode/script": ["@opencode/script@workspace:packages/script"],
 
     "@opencode/sdk": ["@opencode/sdk@workspace:packages/sdk"],
-
-    "@opencode/server": ["@opencode/server@workspace:packages/server"],
 
     "@opencode/session-ui": ["@opencode/session-ui@workspace:packages/session-ui"],
 

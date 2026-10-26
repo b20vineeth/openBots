@@ -33,7 +33,7 @@
     "@opencode/plugin": "workspace:*",
     "@opencode-ai/pty": "0.3.1",
     "@opencode/schema": "workspace:*",
-    "@opencode/server": "workspace:*",
+    "@openbots/server": "workspace:*",
     "@opencode/tui": "workspace:*",
     "@openbots/util": "workspace:*",
     "@opentui/core": "catalog:",

@@ -16,7 +16,7 @@ describe("Session UI package boundaries", () => {
 
     expect(dependencies["@openbots/core"]).toBeUndefined()
     expect(dependencies["@opencode/sdk"]).toBeUndefined()
-    expect(dependencies["@opencode/server"]).toBeUndefined()
+    expect(dependencies["@openbots/server"]).toBeUndefined()
   })
 
   test("does not contain old Session message boundaries", async () => {

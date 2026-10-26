@@ -33,7 +33,7 @@
     "@openbots/core": "workspace:*",
     "@opencode/plugin": "workspace:*",
     "@opencode/schema": "workspace:*",
-    "@opencode/server": "workspace:*",
+    "@openbots/server": "workspace:*",
     "@openbots/util": "workspace:*",
     "effect": "catalog:"
   },
