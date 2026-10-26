@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test"
 import path from "path"
 import { ShellSelect } from "@opencode/core/shell/select"
-import { FSUtil } from "@opencode/util/fs-util"
+import { FSUtil } from "@openbots/util/fs-util"
 import { which } from "@opencode/core/util/which"
 import fs from "node:fs/promises"
 import { tmpdir } from "./fixture/tmpdir"

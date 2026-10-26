@@ -1,5 +1,5 @@
 import type { SessionUpdate } from "@agentclientprotocol/sdk"
-import type { OpenCodeClient } from "@opencode/client/effect"
+import type { OpenCodeClient } from "@openbots/client/effect"
 import type { SessionMessage } from "@opencode/schema/session-message"
 import { Effect, Option, Stream } from "effect"
 import type { Capabilities } from "./capabilities"

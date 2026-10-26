@@ -9,7 +9,7 @@
 //      local sessions,
 //   4. runs the prompt queue until the footer closes.
 import { SessionMessage } from "@opencode/schema/session-message"
-import type { LocationRef } from "@opencode/client/promise"
+import type { LocationRef } from "@openbots/client/promise"
 import type { Config } from "../config"
 import { newSessionLocation } from "../config/new-session-location"
 import { errorMessage } from "../util/error"

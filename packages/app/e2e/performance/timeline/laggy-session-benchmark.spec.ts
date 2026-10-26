@@ -1,6 +1,6 @@
 import { readFileSync, mkdirSync, writeFileSync } from "node:fs"
-import type { SessionMessageInfo } from "@opencode/client/promise"
-import { base64Encode } from "@opencode/util/encode"
+import type { SessionMessageInfo } from "@openbots/client/promise"
+import { base64Encode } from "@openbots/util/encode"
 import { timelineCategories, timelinePresets } from "@opencode/session-ui/timeline/detail"
 import { mockOpenCodeServer } from "../../utils/mock-server"
 import { expectSessionTitle } from "../../utils/waits"

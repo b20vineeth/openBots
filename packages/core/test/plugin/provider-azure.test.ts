@@ -16,7 +16,7 @@ import { Integration } from "@opencode/core/integration"
 import { Location } from "@opencode/core/location"
 import { Session } from "@opencode/core/session"
 import { Document, Info } from "@opencode/schema/config"
-import { AppProcess } from "@opencode/util/process"
+import { AppProcess } from "@openbots/util/process"
 import { testEffect } from "../lib/effect"
 import { PluginTestLayer } from "./fixture"
 

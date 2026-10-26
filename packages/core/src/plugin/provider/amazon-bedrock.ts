@@ -1,8 +1,8 @@
 import { Effect } from "effect"
 import path from "node:path"
 import { define } from "@opencode/plugin/effect/plugin"
-import { FSUtil } from "@opencode/util/fs-util"
-import { Global } from "@opencode/util/global"
+import { FSUtil } from "@openbots/util/fs-util"
+import { Global } from "@openbots/util/global"
 import { Provider } from "../../provider.js"
 
 // Ambient inputs the AWS default credential chain can turn into credentials

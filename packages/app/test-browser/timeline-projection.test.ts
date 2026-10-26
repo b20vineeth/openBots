@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import type { SessionMessageAssistant, SessionMessageInfo, SessionStatus } from "@opencode/client/promise"
+import type { SessionMessageAssistant, SessionMessageInfo, SessionStatus } from "@openbots/client/promise"
 import { createRoot } from "solid-js"
 import { createStore, produce } from "solid-js/store"
 import {

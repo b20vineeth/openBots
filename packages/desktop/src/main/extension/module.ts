@@ -11,8 +11,8 @@ const shared = new Map<string, () => Promise<object>>([
   ["effect", () => import("effect")],
   ["@opencode/gui-extensions/sdk/main", () => import("@opencode/gui-extensions/sdk/main")],
   ["@opencode/schema/rpc", () => import("@opencode/schema/rpc")],
-  ["@opencode/client", () => import("@opencode/client")],
-  ["@opencode/client/effect", () => import("@opencode/client/effect")],
+  ["@openbots/client", () => import("@openbots/client")],
+  ["@openbots/client/effect", () => import("@openbots/client/effect")],
 ])
 
 // Installed catalogs ship every locale inline; only built-ins load locales lazily.

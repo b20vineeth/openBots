@@ -49,7 +49,7 @@
     }
   },
   "dependencies": {
-    "@opencode/client": "workspace:*",
+    "@openbots/client": "workspace:*",
     "@opencode/core": "workspace:*",
     "@opencode/latex": "workspace:*",
     "@opencode/merman": "workspace:*",
@@ -58,7 +58,7 @@
     "@opencode/simulation": "workspace:*",
     "@opencode/theme": "workspace:*",
     "@openbots/ui": "workspace:*",
-    "@opencode/util": "workspace:*",
+    "@openbots/util": "workspace:*",
     "@opentui/core": "catalog:",
     "@opentui/keymap": "catalog:",
     "@opentui/solid": "catalog:",

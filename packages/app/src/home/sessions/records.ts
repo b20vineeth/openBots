@@ -1,9 +1,9 @@
-import type { SessionInfo } from "@opencode/client/promise"
+import type { SessionInfo } from "@openbots/client/promise"
 import type { LocalProject } from "@/shell/state/layout"
 import { displayName } from "@openbots/ui/project-avatar"
 import { compareSessionTime } from "@/shell/layout/helpers"
 import { pathKey } from "@/workspaces/path-key"
-import { getFilename } from "@opencode/util/path"
+import { getFilename } from "@openbots/util/path"
 
 export type HomeSessionRecord = {
   session: SessionInfo

@@ -1,6 +1,6 @@
 import { createContext, useContext } from "solid-js"
 import type { Renderable } from "@opentui/core"
-import type { ModelInfo } from "@opencode/client"
+import type { ModelInfo } from "@openbots/client"
 import type { SessionInbox } from "@opencode/schema/session-inbox"
 import type { useConfig } from "../../config"
 import type { ThinkingMode } from "../../context/thinking"

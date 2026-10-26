@@ -1,5 +1,5 @@
 import { expect } from "bun:test"
-import { OpenCode, type SessionMessageInfo } from "@opencode/client"
+import { OpenCode, type SessionMessageInfo } from "@openbots/client"
 import { Session } from "@opencode/schema/session"
 import { Effect } from "effect"
 import { it } from "../../core/test/lib/effect"

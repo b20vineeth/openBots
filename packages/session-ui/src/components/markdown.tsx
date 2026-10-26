@@ -1,5 +1,5 @@
 import { useI18n } from "@openbots/ui/context/i18n"
-import { checksum } from "@opencode/util/encode"
+import { checksum } from "@openbots/util/encode"
 import {
   type ComponentProps,
   createEffect,

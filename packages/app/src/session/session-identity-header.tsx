@@ -1,4 +1,4 @@
-import type { SessionInfo } from "@opencode/client/promise"
+import type { SessionInfo } from "@openbots/client/promise"
 import { Icon } from "@openbots/ui/icon"
 import { IconButton } from "@openbots/ui/icon-button"
 import { Menu } from "@openbots/ui/menu"

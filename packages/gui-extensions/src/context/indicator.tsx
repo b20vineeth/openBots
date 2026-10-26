@@ -3,7 +3,7 @@ import { ProgressCircle } from "@openbots/ui/progress-circle"
 import { Button } from "@openbots/ui/button"
 import { Tooltip } from "@openbots/ui/tooltip"
 import { useI18n } from "@openbots/ui/context/i18n"
-import { lastAssistantWithUsage } from "@opencode/client/solid"
+import { lastAssistantWithUsage } from "@openbots/client/solid"
 import { useExtension, type MountedSession } from "../sdk"
 import { catalogModel, syncCatalog } from "./catalog"
 

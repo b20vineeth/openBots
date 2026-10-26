@@ -1,5 +1,5 @@
 /** @jsxImportSource @opentui/solid */
-import type { FileDiffInfo, LocationRef } from "@opencode/client"
+import type { FileDiffInfo, LocationRef } from "@openbots/client"
 import type { Vcs } from "@opencode/schema/vcs"
 import { Plugin } from "@opencode/plugin/tui"
 import type { KeymapCommand, PanelInput, Route } from "@opencode/plugin/tui/context"

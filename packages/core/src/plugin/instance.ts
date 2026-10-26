@@ -2,7 +2,7 @@ export * as InstancePlugins from "./instance.js"
 
 import type { Plugin } from "@opencode/plugin/effect/plugin"
 import { Context, Layer } from "effect"
-import { makeLocationNode } from "@opencode/util/effect/app-node"
+import { makeLocationNode } from "@openbots/util/effect/app-node"
 import type { Generation } from "../plugin.js"
 
 /**

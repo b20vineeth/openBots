@@ -1,8 +1,8 @@
 #!/usr/bin/env bun
 
 import { $ } from "bun"
-import { OpenCode } from "@opencode/client"
-import { Service } from "@opencode/client/service"
+import { OpenCode } from "@openbots/client"
+import { Service } from "@openbots/client/service"
 import { parse } from "@opencode/script/highlights"
 import { rm } from "fs/promises"
 import path from "path"

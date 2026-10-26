@@ -1,5 +1,5 @@
-import type { OpenCodeClient } from "@opencode/client"
-import type { CredentialApi, GenerateApi, PluginApi } from "@opencode/client/promise/api"
+import type { OpenCodeClient } from "@openbots/client"
+import type { CredentialApi, GenerateApi, PluginApi } from "@openbots/client/promise/api"
 import type { Location } from "@opencode/schema/location"
 import type { PluginOptions } from "../options.js"
 import type { App } from "../app.js"

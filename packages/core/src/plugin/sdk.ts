@@ -2,7 +2,7 @@ export * as SdkPlugins from "./sdk.js"
 
 import type { Plugin } from "@opencode/plugin/effect/plugin"
 import { Context, Effect, Layer } from "effect"
-import { makeGlobalNode } from "@opencode/util/effect/app-node"
+import { makeGlobalNode } from "@openbots/util/effect/app-node"
 import { Bus } from "../bus.js"
 import type { Generation } from "../plugin.js"
 

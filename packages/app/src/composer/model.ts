@@ -1,6 +1,6 @@
 import { ImagePreview } from "@openbots/ui/image-preview"
 import { useDialog } from "@openbots/ui/context/dialog"
-import type { ReferenceInfo } from "@opencode/client/promise"
+import type { ReferenceInfo } from "@openbots/client/promise"
 import type { Links, MountedSession } from "@opencode/gui-extensions/sdk"
 import { createComponent, createEffect, createMemo, on } from "solid-js"
 import { Predicate } from "effect"

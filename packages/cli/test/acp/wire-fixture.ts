@@ -17,7 +17,7 @@ import {
   type RequestPermissionResponse,
   type SessionNotification,
 } from "@agentclientprotocol/sdk"
-import { OpenCode } from "@opencode/client/effect"
+import { OpenCode } from "@openbots/client/effect"
 import type { OpenCodeEventEncoded } from "@opencode/protocol/groups/event"
 import type { Agent } from "@opencode/schema/agent"
 import type { Command } from "@opencode/schema/command"

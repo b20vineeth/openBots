@@ -1,6 +1,6 @@
 export * as Integration from "./integration.js"
 
-import { makeLocationNode } from "@opencode/util/effect/app-node"
+import { makeLocationNode } from "@openbots/util/effect/app-node"
 import {
   Cause,
   Clock,
@@ -23,7 +23,7 @@ import { Credential } from "./credential.js"
 import { State } from "./state.js"
 import { Bus } from "./bus.js"
 import { IntegrationConnection } from "./integration/connection.js"
-import { AppProcess } from "@opencode/util/process"
+import { AppProcess } from "@openbots/util/process"
 import { ChildProcess } from "effect/process"
 import { Form } from "./form.js"
 

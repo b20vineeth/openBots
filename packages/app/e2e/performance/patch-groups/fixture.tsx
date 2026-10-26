@@ -8,7 +8,7 @@ import { CurrentSessionProviders } from "../../../../session-ui/src/storybook/cu
 import { emptySessionDocument } from "../../../../session-ui/src/storybook/current-session-fixtures"
 import { CurrentFileToolGroup, ToolDisplay } from "../../../../session-ui/src/tools/tool-renderer"
 import { patchFileGroups } from "../../../../session-ui/src/components/apply-patch-file"
-import type { SessionMessageAssistantTool } from "@opencode/client/promise"
+import type { SessionMessageAssistantTool } from "@openbots/client/promise"
 import { createTwoFilesPatch, diffLines } from "diff"
 import edit from "../../../../core/src/tool/plugin/edit.ts?raw"
 import patch from "../../../../core/src/tool/plugin/patch.ts?raw"

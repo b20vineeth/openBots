@@ -1,4 +1,4 @@
-import type { CommandApi } from "@opencode/client/effect/api"
+import type { CommandApi } from "@openbots/client/effect/api"
 import type { PromptInput } from "@opencode/schema/prompt-input"
 import type { Session } from "@opencode/schema/session"
 import type { SessionInbox } from "@opencode/schema/session-inbox"

@@ -15,7 +15,7 @@ import { SessionID } from "@opencode/schema/session-id"
 import { SessionEvent } from "@opencode/schema/session-event"
 import { SessionMessage } from "@opencode/schema/session-message"
 import { WorkspaceID } from "@opencode/schema/workspace-id"
-import { LayerNode } from "@opencode/util/effect/layer-node"
+import { LayerNode } from "@openbots/util/effect/layer-node"
 import { location } from "./fixture/location"
 import { testEffect } from "./lib/effect"
 

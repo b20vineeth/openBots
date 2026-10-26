@@ -1,6 +1,6 @@
 import { createSimpleContext } from "@openbots/ui/context"
-import { isLocationNotFoundError, type LocationGetOutput, type LocationRef } from "@opencode/client/promise"
-import { retry } from "@opencode/util/retry"
+import { isLocationNotFoundError, type LocationGetOutput, type LocationRef } from "@openbots/client/promise"
+import { retry } from "@openbots/util/retry"
 import { type Accessor, createEffect, createMemo, onCleanup } from "solid-js"
 import { createStore } from "solid-js/store"
 import { type LocationContext, useServerSDK } from "@/runtime/server/client"

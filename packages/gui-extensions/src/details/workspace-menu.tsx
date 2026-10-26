@@ -1,7 +1,7 @@
 import { Menu } from "@openbots/ui/menu"
 import { Icon } from "@openbots/ui/icon"
 import { showToast } from "@openbots/ui/toast"
-import { comparablePath, containsDirectory, getFilename, sameDirectory } from "@opencode/util/path"
+import { comparablePath, containsDirectory, getFilename, sameDirectory } from "@openbots/util/path"
 import { createStore } from "solid-js/store"
 import { For, onCleanup, Show, type ComponentProps, type JSX } from "solid-js"
 import { createKeyed, useExtension, type Project, type MountedSession } from "../sdk"

@@ -1,4 +1,4 @@
-import type { SessionApi } from "@opencode/client/effect/api"
+import type { SessionApi } from "@openbots/client/effect/api"
 import type { GenerationOptionsFields, Message, SystemPart } from "@opencode/ai"
 import type { Agent } from "@opencode/schema/agent"
 import type { Model } from "@opencode/schema/model"

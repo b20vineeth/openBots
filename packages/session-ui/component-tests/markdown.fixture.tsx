@@ -4,7 +4,7 @@ import { DialogProvider } from "@openbots/ui/context/dialog"
 import { Markdown } from "../src/components/markdown"
 import { preloadMarkdown } from "../src/components/markdown-cache"
 import { MarkdownProvider } from "../src/context/markdown"
-import { OpenCode } from "@opencode/client/promise"
+import { OpenCode } from "@openbots/client/promise"
 import { readLocalImage } from "../../app/src/runtime/server/image"
 
 export {

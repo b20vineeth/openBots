@@ -1,5 +1,5 @@
 import type { SessionUpdate } from "@agentclientprotocol/sdk"
-import type { OpenCodeEvent } from "@opencode/client/effect"
+import type { OpenCodeEvent } from "@openbots/client/effect"
 import type { SessionError } from "@opencode/schema/session-error"
 import { SessionMessage } from "@opencode/schema/session-message"
 

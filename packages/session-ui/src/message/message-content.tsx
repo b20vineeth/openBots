@@ -16,7 +16,7 @@ import { useDialog } from "@openbots/ui/context/dialog"
 import { useI18n } from "@openbots/ui/context/i18n"
 import { Markdown } from "../components/markdown"
 import { ImagePreview } from "@openbots/ui/image-preview"
-import { getFilename } from "@opencode/util/path"
+import { getFilename } from "@openbots/util/path"
 import { AttachmentCard } from "./attachment-card"
 import { CommentCard } from "./comment-card"
 import { TimelineSeparator } from "../components/timeline-separator"
@@ -37,7 +37,7 @@ import type {
   SessionMessageAssistantReasoning,
   SessionMessageCompaction,
   SessionMessageUser,
-} from "@opencode/client/promise"
+} from "@openbots/client/promise"
 import type { SessionUserActions, SessionUserAttachmentReference, SessionUserComment } from "../actions"
 import { attached, typeLabel } from "../components/message-file"
 

@@ -1,5 +1,5 @@
 import { EOL } from "node:os"
-import { isConflictError, type CredentialCreateInput } from "@opencode/client"
+import { isConflictError, type CredentialCreateInput } from "@openbots/client"
 import { CredentialLegacy } from "@opencode/schema/credential-legacy"
 import { Effect, Option, Schema } from "effect"
 import { Commands } from "../../commands"

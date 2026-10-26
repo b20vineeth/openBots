@@ -1,4 +1,4 @@
-import type { FileDiffInfo, SessionMessageUser } from "@opencode/client/promise"
+import type { FileDiffInfo, SessionMessageUser } from "@openbots/client/promise"
 import { HoverCard } from "@kobalte/core/hover-card"
 import { ComponentProps, For, Match, Show, createMemo, createSignal, splitProps, Switch } from "solid-js"
 import { useI18n } from "@openbots/ui/context/i18n"

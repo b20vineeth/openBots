@@ -1,7 +1,7 @@
 import { parseDiffFromFile, parsePatchFiles, processFile, type FileDiffMetadata } from "@pierre/diffs"
 import { parsePatch } from "diff"
-import { checksum } from "@opencode/util/encode"
-import type { FileDiffInfo } from "@opencode/client/promise"
+import { checksum } from "@openbots/util/encode"
+import type { FileDiffInfo } from "@openbots/client/promise"
 import type { PresentationFileDiff } from "../file-presentation"
 
 type LegacyDiff = {

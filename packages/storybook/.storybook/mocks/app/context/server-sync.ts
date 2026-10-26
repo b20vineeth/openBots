@@ -1,4 +1,4 @@
-import type { IntegrationMethod } from "@opencode/client/promise"
+import type { IntegrationMethod } from "@openbots/client/promise"
 
 type ProviderAuthMethod = Extract<IntegrationMethod, { type: "key" | "oauth" }>
 

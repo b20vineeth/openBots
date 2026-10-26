@@ -1,5 +1,5 @@
-import type { RpcApi } from "@opencode/client/effect/api"
-export type { RpcClient } from "@opencode/client/effect/api"
+import type { RpcApi } from "@openbots/client/effect/api"
+export type { RpcClient } from "@openbots/client/effect/api"
 import type { Rpc } from "@opencode/schema/rpc"
 import type { Effect, Scope } from "effect"
 import type { Registration } from "./registration.js"

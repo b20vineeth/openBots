@@ -1,4 +1,4 @@
-import { getDirectory, getFilename } from "@opencode/util/path"
+import { getDirectory, getFilename } from "@openbots/util/path"
 import { FileIcon } from "@openbots/ui/file-icon"
 import { ScrollView } from "@openbots/ui/scroll-view"
 import { Dialog, DialogBody } from "@openbots/ui/dialog"

@@ -1,7 +1,7 @@
 import { createSignal, onCleanup, onMount, Show } from "solid-js"
 import { FileIcon } from "@openbots/ui/file-icon"
 import { Icon } from "@openbots/ui/icon"
-import { getFilenameTruncated } from "@opencode/util/path"
+import { getFilenameTruncated } from "@openbots/util/path"
 import { Tooltip } from "@openbots/ui/tooltip"
 import { AttachmentCard } from "./attachment-card"
 

@@ -1,5 +1,5 @@
 import type { SessionUserActions } from "@opencode/session-ui/message"
-import { getFilename, sameDirectory } from "@opencode/util/path"
+import { getFilename, sameDirectory } from "@openbots/util/path"
 import { useDialog } from "@openbots/ui/context/dialog"
 import { isScrollKeyTarget, scrollKey, scrollKeyOwner } from "@openbots/ui/scroll-view"
 import { makeEventListener } from "@solid-primitives/event-listener"

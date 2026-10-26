@@ -13,7 +13,7 @@ import { ServerConnection, serverName, useServers } from "@/runtime/server/regis
 import { displayName } from "@openbots/ui/project-avatar"
 import { SessionTabAvatarView } from "@/shell/layout/session-tab-avatar"
 import { SessionProgressIndicatorV2 } from "@opencode/session-ui/v2/session-progress-indicator-v2"
-import type { SessionInfo } from "@opencode/client/promise"
+import type { SessionInfo } from "@openbots/client/promise"
 import { sessionTabTitle } from "./tab-title"
 import { TabPreviewPopover } from "./tab-popover"
 import "./tab-nav.css"

@@ -1,4 +1,4 @@
-import type { VcsApi } from "@opencode/client/effect/api"
+import type { VcsApi } from "@openbots/client/effect/api"
 import type { FileDiff } from "@opencode/schema/file-diff"
 import type { Vcs } from "@opencode/schema/vcs"
 import type { Effect } from "effect"

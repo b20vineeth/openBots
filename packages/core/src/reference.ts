@@ -1,9 +1,9 @@
 export * as Reference from "./reference.js"
 
-import { makeLocationNode } from "@opencode/util/effect/app-node"
+import { makeLocationNode } from "@openbots/util/effect/app-node"
 import { Context, Effect, Layer, Scope } from "effect"
 import { Reference } from "@opencode/schema/reference"
-import { Global } from "@opencode/util/global"
+import { Global } from "@openbots/util/global"
 import { Bus } from "./bus.js"
 import { Repository } from "./repository.js"
 import { RepositoryCache } from "./repository-cache.js"

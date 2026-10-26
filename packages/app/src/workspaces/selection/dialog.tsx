@@ -8,7 +8,7 @@ import { createEffect, createMemo, createResource, createSignal, For, onCleanup,
 import { useGlobal } from "@/runtime/server/runtime"
 import { useLanguage } from "@/runtime/i18n/language"
 import { ServerConnection } from "@/runtime/server/registry"
-import type { LocationRef } from "@opencode/client/promise"
+import type { LocationRef } from "@openbots/client/promise"
 import {
   absoluteTreePath,
   activeTreeNavigation,

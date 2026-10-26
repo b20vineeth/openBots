@@ -2,7 +2,7 @@ import { isAbsolute, resolve } from "node:path"
 import type { ToolCall, ToolCallContent, ToolCallLocation, ToolCallUpdate, ToolKind } from "@agentclientprotocol/sdk"
 import type { Tool } from "@opencode/schema/tool"
 import { readDisplayText } from "@opencode/tui/mini/tool"
-import { Patch } from "@opencode/util/patch"
+import { Patch } from "@openbots/util/patch"
 import { Result } from "effect"
 
 export type ToolInput = Record<string, unknown>

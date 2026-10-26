@@ -1,4 +1,4 @@
-import type { PermissionApi } from "@opencode/client/effect/api"
+import type { PermissionApi } from "@openbots/client/effect/api"
 import type { Agent } from "@opencode/schema/agent"
 import type { Permission } from "@opencode/schema/permission"
 import type { Session } from "@opencode/schema/session"

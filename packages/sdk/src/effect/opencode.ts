@@ -1,6 +1,6 @@
 export * as OpenCode from "./opencode"
 
-import { OpenCode, type OpenCodeClient } from "@opencode/client/effect"
+import { OpenCode, type OpenCodeClient } from "@openbots/client/effect"
 import type { Session } from "@opencode/core/session"
 import type { Workspace } from "@opencode/core/workspace"
 import { Context, Effect, Layer } from "effect"

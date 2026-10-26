@@ -1,7 +1,7 @@
 import { createMemo, createSignal, For, Show } from "solid-js"
 import { createVirtualizer, defaultRangeExtractor } from "@tanstack/solid-virtual"
 import { FileIcon } from "@openbots/ui/file-icon"
-import { getDirectory, getFilename } from "@opencode/util/path"
+import { getDirectory, getFilename } from "@openbots/util/path"
 import type { ChangeKind } from "../review/contract"
 import { createKeyed, useExtension, type MountedSession, type SessionScreen } from "../sdk"
 import { OpenInAppContextMenuV2, useOpenInApp } from "./open-in-app"

@@ -3,7 +3,7 @@ import type {
   SessionMessageInfo,
   SessionMessageUser,
   SessionStatus,
-} from "@opencode/client/promise"
+} from "@openbots/client/promise"
 import { useI18n } from "@openbots/ui/context/i18n"
 import { Option, Predicate, Schema } from "effect"
 import { For, Show, createEffect, createMemo, type Accessor, type JSX } from "solid-js"

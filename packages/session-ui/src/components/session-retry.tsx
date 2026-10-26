@@ -1,5 +1,5 @@
 import { createEffect, createMemo, createSignal, on, onCleanup, Show } from "solid-js"
-import type { SessionStatus } from "@opencode/client/promise"
+import type { SessionStatus } from "@openbots/client/promise"
 import { useI18n } from "@openbots/ui/context/i18n"
 import { Card } from "@openbots/ui/card"
 import { Icon } from "@openbots/ui/icon"

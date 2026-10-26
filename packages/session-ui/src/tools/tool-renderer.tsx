@@ -34,8 +34,8 @@ import { Markdown } from "../components/markdown"
 import { createMarkdownImages } from "../components/markdown-image"
 import { createImagePreview } from "../components/image-preview"
 import { useMarkdown } from "../context/markdown"
-import { getDirectory, getFilename } from "@opencode/util/path"
-import { checksum } from "@opencode/util/encode"
+import { getDirectory, getFilename } from "@openbots/util/path"
+import { checksum } from "@openbots/util/encode"
 import { Tooltip } from "@openbots/ui/tooltip"
 import { IconButton } from "@openbots/ui/icon-button"
 import { TextShimmer } from "@openbots/ui/text-shimmer"
@@ -48,7 +48,7 @@ import type {
   SessionMessageAssistantReasoning,
   SessionMessageAssistantTool,
   SessionMessageShell,
-} from "@opencode/client/promise"
+} from "@openbots/client/promise"
 import {
   currentToolError,
   currentToolGroupedRead,

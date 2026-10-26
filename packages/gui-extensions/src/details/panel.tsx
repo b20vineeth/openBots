@@ -1,6 +1,6 @@
 import { DiffChanges } from "@openbots/ui/diff-changes"
 import { Icon } from "@openbots/ui/icon"
-import { containsDirectory, getFilename } from "@opencode/util/path"
+import { containsDirectory, getFilename } from "@openbots/util/path"
 import { createMemo, Show } from "solid-js"
 import { useExtension, type Project, type MountedSession } from "../sdk"
 import { workspaceDirectories } from "./paths"

@@ -1,4 +1,4 @@
-import type { PluginInfo } from "@opencode/client"
+import type { PluginInfo } from "@openbots/client"
 import type { Plugin } from "@opencode/plugin/tui"
 import type { MarkdownCodeBlockRenderer, MarkdownOptions } from "@opentui/core"
 import {

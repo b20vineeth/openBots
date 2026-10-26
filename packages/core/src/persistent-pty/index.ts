@@ -2,12 +2,12 @@ export * as PersistentPty from "./index.js"
 
 import path from "node:path"
 import { Context, Effect, Layer, Schema } from "effect"
-import { makeGlobalNode } from "@opencode/util/effect/app-node"
+import { makeGlobalNode } from "@openbots/util/effect/app-node"
 import { Added, Handoff, PersistentPty, ReadLines, Removed, type ReadResult } from "@opencode/schema/persistent-pty"
 import { Session } from "@opencode/schema/session"
 import { Bus } from "../bus.js"
 import { Pty } from "@opencode/schema/pty"
-import { Global } from "@opencode/util/global"
+import { Global } from "@openbots/util/global"
 import { ShellSelect } from "../shell/select.js"
 import {
   makeDaemonTransport,

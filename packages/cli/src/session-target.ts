@@ -1,4 +1,4 @@
-import type { LocationGetOutput, ModelRef, OpenCodeClient, SessionInfo } from "@opencode/client/promise"
+import type { LocationGetOutput, ModelRef, OpenCodeClient, SessionInfo } from "@openbots/client/promise"
 import { Model } from "@opencode/schema/model"
 import { errorMessage } from "./util/error"
 

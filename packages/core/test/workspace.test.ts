@@ -5,7 +5,7 @@ import { Failed, makeFiles, makeMemoryDriver, NotFound } from "@opencode/core/en
 import { Workspace } from "@opencode/core/workspace"
 import { WorkspaceDriver } from "@opencode/core/workspace/driver"
 import { WorkspaceTable } from "@opencode/core/workspace/sql"
-import { LayerNode } from "@opencode/util/effect/layer-node"
+import { LayerNode } from "@openbots/util/effect/layer-node"
 import { eq } from "drizzle-orm"
 import { Deferred, Effect, Fiber, Sink, Stream } from "effect"
 import { TestClock } from "effect/testing"

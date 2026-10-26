@@ -12,7 +12,7 @@ const ui = realpathSync(path.resolve(import.meta.dir, "../../node_modules/@openb
 
 if (ui !== realpathSync(path.resolve(import.meta.dir, "../../../ui"))) throw new Error(`Wrong workspace source: ${ui}`)
 
-const util = realpathSync(path.resolve(import.meta.dir, "../../node_modules/@opencode/util"))
+const util = realpathSync(path.resolve(import.meta.dir, "../../node_modules/@openbots/util"))
 
 if (util !== realpathSync(path.resolve(import.meta.dir, "../../../util"))) throw new Error(`Wrong workspace source: ${util}`)
 

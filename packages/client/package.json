@@ -1,6 +1,6 @@
 {
   "$schema": "https://json.schemastore.org/package.json",
-  "name": "@opencode/client",
+  "name": "@openbots/client",
   "version": "2.1.4",
   "type": "module",
   "license": "MIT",

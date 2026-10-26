@@ -1,6 +1,6 @@
-import type { SessionStatsInfo } from "@opencode/client"
+import type { SessionStatsInfo } from "@openbots/client"
 import { Plugin } from "@opencode/plugin/tui"
-import { activityCalendar } from "@opencode/util/activity-calendar"
+import { activityCalendar } from "@openbots/util/activity-calendar"
 import { TextAttributes } from "@opentui/core"
 import { useTerminalDimensions } from "@opentui/solid"
 import { createMemo, createResource, createSignal, For, Show } from "solid-js"

@@ -8,7 +8,7 @@
     "build": "storybook build"
   },
   "devDependencies": {
-    "@opencode/client": "workspace:*",
+    "@openbots/client": "workspace:*",
     "@opencode/session-ui": "workspace:*",
     "@openbots/ui": "workspace:*",
     "@playwright/test": "catalog:",

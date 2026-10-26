@@ -1,4 +1,4 @@
-import { Npm } from "@opencode/util/npm"
+import { Npm } from "@openbots/util/npm"
 import { describe, expect } from "bun:test"
 import { Cause, Effect, Layer } from "effect"
 import fs from "fs/promises"

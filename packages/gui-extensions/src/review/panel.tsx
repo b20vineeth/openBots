@@ -1,6 +1,6 @@
 import { createMemo, createResource, createSignal, Show, type JSX } from "solid-js"
 import { Dynamic } from "solid-js/web"
-import type { FileDiffInfo } from "@opencode/client/promise"
+import type { FileDiffInfo } from "@openbots/client/promise"
 import {
   SESSION_REVIEW_V2_SIDEBAR_WIDTH_MAX,
   SESSION_REVIEW_V2_SIDEBAR_WIDTH_MIN,

@@ -13,7 +13,7 @@ const session = await opencode.sessions.create({
 
 Pass imported Promise plugins in `plugins`, or register one later with `await opencode.plugin(plugin)`.
 
-The Promise API uses the same values, errors, request options, and `AsyncIterable` streams as `@opencode/client`.
+The Promise API uses the same values, errors, request options, and `AsyncIterable` streams as `@openbots/client`.
 
 Embedded hosts are silent by default. Set `log` to receive structured log entries:
 

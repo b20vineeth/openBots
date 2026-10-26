@@ -1,7 +1,7 @@
 import { Effect, Layer } from "effect"
 import { HttpClient, HttpClientResponse } from "effect/http"
 import { AppNodeBuilder } from "@opencode/core/effect/app-node-builder"
-import { LayerNode } from "@opencode/util/effect/layer-node"
+import { LayerNode } from "@openbots/util/effect/layer-node"
 import { Credential } from "@opencode/core/credential"
 import { Config } from "@opencode/core/config"
 import { Bus } from "@opencode/core/bus"

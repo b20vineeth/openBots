@@ -1,6 +1,6 @@
 export * as PromiseSdk from "./promise"
 
-import { OpenCode, type OpenCodeClient } from "@opencode/client"
+import { OpenCode, type OpenCodeClient } from "@openbots/client"
 import type { Plugin } from "@opencode/plugin"
 import { Session } from "@opencode/schema/session"
 import { Effect, Schema } from "effect"

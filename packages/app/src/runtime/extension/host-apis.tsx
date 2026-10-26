@@ -13,7 +13,7 @@ import {
 import { createStore, produce, type Store } from "solid-js/store"
 import type { Schema } from "effect"
 import { useDialog } from "@openbots/ui/context/dialog"
-import { base64Encode } from "@opencode/util/encode"
+import { base64Encode } from "@openbots/util/encode"
 import {
   Panel,
   type Build,

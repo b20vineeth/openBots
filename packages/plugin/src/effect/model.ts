@@ -1,4 +1,4 @@
-import type { ModelApi } from "@opencode/client/effect/api"
+import type { ModelApi } from "@openbots/client/effect/api"
 import type { Model } from "@opencode/schema/model"
 import type { Effect, Types } from "effect"
 import type { ProviderRecord } from "./provider.js"

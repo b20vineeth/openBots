@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test"
-import type { SessionInfo, SessionsResponse } from "@opencode/client/promise"
+import type { SessionInfo, SessionsResponse } from "@openbots/client/promise"
 import {
   BoundedSessionIndexCache,
   loadHomeSessionIndex,

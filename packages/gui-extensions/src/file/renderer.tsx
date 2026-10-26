@@ -12,7 +12,7 @@ import {
 } from "solid-js"
 import { createStore, produce } from "solid-js/store"
 import { Icon } from "@openbots/ui/icon"
-import { encodeFilePath, getFilename } from "@opencode/util/path"
+import { encodeFilePath, getFilename } from "@openbots/util/path"
 import {
   createKeyed,
   bindExtension,
@@ -32,7 +32,7 @@ import {
   type Setup,
   onIdle,
 } from "../sdk"
-import { artifactKind } from "@opencode/util/artifact"
+import { artifactKind } from "@openbots/util/artifact"
 import { resolveArtifactPath } from "./artifact"
 import { FileContext, type FileShared } from "./context"
 import type { OpenApp } from "./apps"

@@ -7,8 +7,8 @@ import { Plugin } from "@opencode/core/plugin"
 import { PluginHooks } from "@opencode/core/plugin/hooks"
 import { Skill } from "@opencode/core/skill"
 import type { Location } from "@opencode/schema/location"
-import { makeGlobalNode } from "@opencode/util/effect/app-node"
-import { LayerNode } from "@opencode/util/effect/layer-node"
+import { makeGlobalNode } from "@openbots/util/effect/app-node"
+import { LayerNode } from "@openbots/util/effect/layer-node"
 import { Effect, Layer, LayerMap } from "effect"
 
 // Plain-prompt unit fixtures use virtual directories.

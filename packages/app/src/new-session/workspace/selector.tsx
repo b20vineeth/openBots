@@ -4,7 +4,7 @@ import { createResizeObserver } from "@solid-primitives/resize-observer"
 import { Menu } from "@openbots/ui/menu"
 import { Tooltip } from "@openbots/ui/tooltip"
 import { Icon } from "@openbots/ui/icon"
-import { getFilename, sameDirectory } from "@opencode/util/path"
+import { getFilename, sameDirectory } from "@openbots/util/path"
 import { useLanguage } from "@/runtime/i18n/language"
 import { WorkspaceSubmenu } from "@/workspaces/submenu"
 

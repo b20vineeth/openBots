@@ -1,5 +1,5 @@
 import { expect } from "bun:test"
-import { OpenCode } from "@opencode/client/effect"
+import { OpenCode } from "@openbots/client/effect"
 import { ClientApi } from "@opencode/protocol/client"
 import { Authorization } from "@opencode/protocol/middleware/authorization"
 import { Event } from "@opencode/schema/event"

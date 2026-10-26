@@ -34,7 +34,7 @@
     "@opencode/ai": "workspace:*",
     "@opencode/plugin": "workspace:*",
     "@opencode/protocol": "workspace:*",
-    "@opencode/util": "workspace:*",
+    "@openbots/util": "workspace:*",
     "@opentui/core": "catalog:",
     "effect": "catalog:",
     "ws": "8.21.0"

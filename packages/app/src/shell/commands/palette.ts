@@ -1,6 +1,6 @@
-import { getFilename } from "@opencode/util/path"
+import { getFilename } from "@openbots/util/path"
 import type { Project } from "@/runtime/server/types"
-import type { SessionInfo } from "@opencode/client/promise"
+import type { SessionInfo } from "@openbots/client/promise"
 import { useDialog } from "@openbots/ui/context/dialog"
 import { createMemo, onCleanup } from "solid-js"
 import { commandPaletteOptions, useCommand, type CommandOption } from "@/shell/commands/command"

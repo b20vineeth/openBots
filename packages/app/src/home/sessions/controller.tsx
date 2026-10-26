@@ -1,4 +1,4 @@
-import type { SessionInfo } from "@opencode/client/promise"
+import type { SessionInfo } from "@openbots/client/promise"
 import { useDialog } from "@openbots/ui/context/dialog"
 import { Button } from "@openbots/ui/button"
 import { DialogFooter, DialogHeader, DialogTitleGroup, Dialog } from "@openbots/ui/dialog"

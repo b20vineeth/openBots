@@ -12,7 +12,7 @@ import { Provider } from "@opencode/core/provider"
 import { Variant } from "@opencode/core/variant"
 import { ModelResolver } from "@opencode/core/model-resolver"
 import { AISDK } from "@opencode/core/aisdk"
-import { Npm } from "@opencode/util/npm"
+import { Npm } from "@openbots/util/npm"
 import { it } from "./lib/effect"
 
 interface ModelOptions {

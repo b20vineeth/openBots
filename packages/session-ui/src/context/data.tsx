@@ -4,7 +4,7 @@ import type {
   SessionStatus,
   ShellOutputInput,
   ShellOutputOutput,
-} from "@opencode/client/promise"
+} from "@openbots/client/promise"
 import { createSimpleContext } from "@openbots/ui/context"
 import { PreloadMultiFileDiffResult } from "@pierre/diffs/ssr"
 

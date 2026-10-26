@@ -9,7 +9,7 @@ import {
   isOpenCodeDomain,
 } from "@opencode/core/network-policy"
 import { AppNodeBuilder } from "@opencode/core/effect/app-node-builder"
-import { LayerNodePlatform } from "@opencode/util/effect/app-node-platform"
+import { LayerNodePlatform } from "@openbots/util/effect/app-node-platform"
 import { webSocketConstructor } from "@opencode/core/effect/app-node-platform"
 
 describe("Phase 2A Fail-Closed Network Policy Enforcement", () => {

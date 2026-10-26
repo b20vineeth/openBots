@@ -38,7 +38,7 @@
     "@lydell/node-pty": "catalog:",
     "@opencode/app": "workspace:*",
     "@opencode/gui-extensions": "workspace:*",
-    "@opencode/client": "workspace:*",
+    "@openbots/client": "workspace:*",
     "@opencode/schema": "workspace:*",
     "@openbots/ui": "workspace:*",
     "@sentry/solid": "catalog:",

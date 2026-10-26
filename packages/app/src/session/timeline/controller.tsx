@@ -1,4 +1,4 @@
-import type { SessionMessageInfo } from "@opencode/client/promise"
+import type { SessionMessageInfo } from "@openbots/client/promise"
 import { DialogFooter, DialogHeader, DialogTitleGroup, Dialog } from "@openbots/ui/dialog"
 import { Button } from "@openbots/ui/button"
 import { useNavigate } from "@solidjs/router"

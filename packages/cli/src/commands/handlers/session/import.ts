@@ -1,5 +1,5 @@
-import { OpenCode } from "@opencode/client"
-import { Service } from "@opencode/client/effect/service"
+import { OpenCode } from "@openbots/client"
+import { Service } from "@openbots/client/effect/service"
 import { Session } from "@opencode/schema/session"
 import { Effect, Option, Schema } from "effect"
 import { EOL } from "node:os"

@@ -2,7 +2,7 @@ import { useDialog } from "@openbots/ui/context/dialog"
 import { ServerConnection } from "@/runtime/server/registry"
 import { usePlatform } from "@/runtime/platform/platform"
 import { lazy, Suspense } from "solid-js"
-import type { LocationRef } from "@opencode/client/promise"
+import type { LocationRef } from "@openbots/client/promise"
 import { directoryPickerKind } from "./policy"
 
 const DirectoryPickerDialog = lazy(() =>

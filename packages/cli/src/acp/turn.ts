@@ -1,5 +1,5 @@
 import type { CancelNotification, PromptRequest, PromptResponse, RequestError } from "@agentclientprotocol/sdk"
-import type { OpenCodeClient, OpenCodeEvent } from "@opencode/client/effect"
+import type { OpenCodeClient, OpenCodeEvent } from "@openbots/client/effect"
 import { TokenUsage } from "@opencode/schema/token-usage"
 import {
   Cause,

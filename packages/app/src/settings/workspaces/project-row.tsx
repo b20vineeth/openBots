@@ -1,7 +1,7 @@
 import { Show } from "solid-js"
 import { createStore } from "solid-js/store"
 import { InlineInput } from "@openbots/ui/inline-input"
-import { getFilename } from "@opencode/util/path"
+import { getFilename } from "@openbots/util/path"
 import { useLanguage } from "@/runtime/i18n/language"
 import { useGlobal } from "@/runtime/server/runtime"
 import { ServerConnection } from "@/runtime/server/registry"

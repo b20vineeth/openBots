@@ -1,5 +1,5 @@
 import { useFilteredList } from "@openbots/ui/hooks"
-import { getDirectory, getFilename } from "@opencode/util/path"
+import { getDirectory, getFilename } from "@openbots/util/path"
 import { createSignal, For, onMount, Show, splitProps, type JSX } from "solid-js"
 import { Button } from "@openbots/ui/button"
 import { FileIcon } from "@openbots/ui/file-icon"

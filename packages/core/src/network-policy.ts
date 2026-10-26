@@ -3,4 +3,4 @@ export {
   isOpenCodeDomain,
   assertAllowedUrl,
   isAllowedUrl,
-} from "@opencode/util/network-policy"
+} from "@openbots/util/network-policy"

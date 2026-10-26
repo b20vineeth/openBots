@@ -3,8 +3,8 @@ export type { Services } from "../instance.js"
 
 import { Context, type Effect } from "effect"
 import type { Session } from "@opencode/schema/session"
-import { Node } from "@opencode/util/effect/app-node"
-import { LayerNode } from "@opencode/util/effect/layer-node"
+import { Node } from "@openbots/util/effect/app-node"
+import { LayerNode } from "@openbots/util/effect/layer-node"
 import type { Services, Error } from "../instance.js"
 
 /** Selects Session capabilities; implementations own caching and lifetime. */

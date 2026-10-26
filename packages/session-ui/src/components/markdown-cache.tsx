@@ -1,4 +1,4 @@
-import { checksum } from "@opencode/util/encode"
+import { checksum } from "@openbots/util/encode"
 import { parseSmallMarkdown } from "@openbots/ui/context/marked-base"
 import DOMPurify from "dompurify"
 import { MarkdownWorkerDisposedError, parseMarkdown } from "./markdown-worker"

@@ -1,6 +1,6 @@
 import { Icon } from "@openbots/ui/icon"
 import { Menu } from "@openbots/ui/menu"
-import { getFilename } from "@opencode/util/path"
+import { getFilename } from "@openbots/util/path"
 import { createMemo, For, Show } from "solid-js"
 import { createStore } from "solid-js/store"
 import { useLanguage } from "@/runtime/i18n/language"

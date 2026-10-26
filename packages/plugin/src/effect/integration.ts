@@ -1,5 +1,5 @@
-import type { ConnectionInfo } from "@opencode/client"
-import type { IntegrationApi } from "@opencode/client/effect/api"
+import type { ConnectionInfo } from "@openbots/client"
+import type { IntegrationApi } from "@openbots/client/effect/api"
 import { Connection } from "@opencode/schema/connection"
 import { Credential } from "@opencode/schema/credential"
 import { Form } from "@opencode/schema/form"

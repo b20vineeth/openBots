@@ -1,4 +1,4 @@
-import type { SessionStatsInfo } from "@opencode/client"
+import type { SessionStatsInfo } from "@openbots/client"
 import { TokenUsage } from "@opencode/schema/token-usage"
 
 export function statsMetrics(stats: SessionStatsInfo) {

@@ -1,4 +1,4 @@
-import type { SessionInfo, SessionMessageUser } from "@opencode/client/promise"
+import type { SessionInfo, SessionMessageUser } from "@openbots/client/promise"
 import type { ComposerSelection } from "@/composer/adapter"
 import { createSimpleContext } from "@openbots/ui/context"
 import { createStore, produce } from "solid-js/store"

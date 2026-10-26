@@ -1,10 +1,10 @@
 import { Popover } from "@kobalte/core/popover"
-import type { PluginInfo } from "@opencode/client"
+import type { PluginInfo } from "@openbots/client"
 import { Icon } from "@openbots/ui/icon"
 import { Switch } from "@openbots/ui/switch"
 import { showToast } from "@openbots/ui/toast"
 import { Tooltip } from "@openbots/ui/tooltip"
-import { getDirectory } from "@opencode/util/path"
+import { getDirectory } from "@openbots/util/path"
 import { useMutation } from "@tanstack/solid-query"
 import {
   children,
