@@ -1,4 +1,4 @@
-import { Model } from "@opencode/schema/model"
+import { Model } from "@openbots/schema/model"
 import { Provider } from "./provider.js"
 import type { DeepMutable } from "./schema.js"
 import { Context, Effect, Layer, Stream } from "effect"
@@ -52,7 +52,7 @@ export type RuntimeInfo = Omit<Info, "settings"> & { readonly settings?: Provide
 
 export type MutableInfo = DeepMutable<Info>
 
-export { Event } from "@opencode/schema/model"
+export { Event } from "@openbots/schema/model"
 
 export interface Editor {
   /** Includes disabled candidates so later transforms can re-enable them. */

@@ -3,10 +3,10 @@ export * as PersistentPty from "./index.js"
 import path from "node:path"
 import { Context, Effect, Layer, Schema } from "effect"
 import { makeGlobalNode } from "@openbots/util/effect/app-node"
-import { Added, Handoff, PersistentPty, ReadLines, Removed, type ReadResult } from "@opencode/schema/persistent-pty"
-import { Session } from "@opencode/schema/session"
+import { Added, Handoff, PersistentPty, ReadLines, Removed, type ReadResult } from "@openbots/schema/persistent-pty"
+import { Session } from "@openbots/schema/session"
 import { Bus } from "../bus.js"
-import { Pty } from "@opencode/schema/pty"
+import { Pty } from "@openbots/schema/pty"
 import { Global } from "@openbots/util/global"
 import { ShellSelect } from "../shell/select.js"
 import {
@@ -20,7 +20,7 @@ import {
 import { resolveBinary } from "#persistent-pty-binary"
 
 export type { Role, StreamEvent } from "./daemon.js"
-export { Handoff } from "@opencode/schema/persistent-pty"
+export { Handoff } from "@openbots/schema/persistent-pty"
 export { available } from "#persistent-pty-binary"
 
 export const Options = Schema.Struct({

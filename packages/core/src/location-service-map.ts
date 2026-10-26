@@ -1,7 +1,7 @@
 import { Context, Effect, Exit, Layer, LayerMap, RcMap } from "effect"
 import { LayerNode } from "@openbots/util/effect/layer-node"
 import { Node } from "@openbots/util/effect/app-node"
-import { AbsolutePath } from "@opencode/schema/schema"
+import { AbsolutePath } from "@openbots/schema/schema"
 import path from "path"
 import { Location } from "./location.js"
 import type { Instance } from "./instance.js"

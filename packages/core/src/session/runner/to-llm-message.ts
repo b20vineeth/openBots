@@ -7,13 +7,13 @@ import {
   type ContentPart,
   type ProviderMetadata,
 } from "@openbots/ai"
-import type { Model } from "@opencode/schema/model"
+import type { Model } from "@openbots/schema/model"
 import { Option, Schema } from "effect"
 import { fileURLToPath } from "url"
 import { SessionMessage } from "../message.js"
 import { SessionHistory } from "../history.js"
 import { SessionRecentText } from "../recent-text.js"
-import type { FileAttachment } from "@opencode/schema/prompt"
+import type { FileAttachment } from "@openbots/schema/prompt"
 
 const imageMimes = new Set(["image/png", "image/jpeg", "image/gif", "image/webp"])
 

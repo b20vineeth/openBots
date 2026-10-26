@@ -10,8 +10,8 @@ import type {
   SessionInboxInfo,
 } from "@openbots/client/promise"
 import { ClientError } from "@openbots/client/promise"
-import { Event } from "@opencode/schema/event"
-import { SessionMessage } from "@opencode/schema/session-message"
+import { Event } from "@openbots/schema/event"
+import { SessionMessage } from "@openbots/schema/session-message"
 import { blockerStatus, pickBlockerView } from "./session-data"
 import { writeSessionOutput } from "./stream"
 import { createFragmentReconciler, fragmentRef, type FragmentReconciler } from "./stream-v2.fragment"

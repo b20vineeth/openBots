@@ -33,7 +33,7 @@ import { App } from "@openbots/core/app"
 import { Model } from "@openbots/core/model"
 import { Provider } from "@openbots/core/provider"
 import { AbsolutePath } from "@openbots/core/schema"
-import { Money } from "@opencode/schema/money"
+import { Money } from "@openbots/schema/money"
 import { Deferred, Effect, Fiber, Layer, Stream } from "effect"
 import { testEffect } from "./lib/effect"
 

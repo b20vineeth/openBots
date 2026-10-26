@@ -1,7 +1,7 @@
 import { ConfigPolicyPlugin } from "@openbots/core/config/plugin/policy"
 import { Mcp } from "@openbots/core/mcp/index"
 import { Skill } from "@openbots/core/skill"
-import { ID } from "@opencode/schema/event"
+import { ID } from "@openbots/schema/event"
 import { Effect, Stream } from "effect"
 import { host } from "../plugin/host"
 

@@ -3,7 +3,7 @@ import { ModalModels } from "@openbots/core/modal/models"
 import { Model } from "@openbots/core/model"
 import { Provider } from "@openbots/core/provider"
 import { ProviderPlugins } from "@openbots/core/plugin/provider"
-import { Money } from "@opencode/schema/money"
+import { Money } from "@openbots/schema/money"
 
 const providerID = Provider.ID.make("modal")
 

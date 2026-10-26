@@ -1,5 +1,5 @@
 import type { RpcApi, RpcCallOptions } from "@openbots/client/promise/api"
-import type { Rpc } from "@opencode/schema/rpc"
+import type { Rpc } from "@openbots/schema/rpc"
 import type { Registration } from "./registration.js"
 
 export type { RpcEventPayload } from "@openbots/client/promise/api"

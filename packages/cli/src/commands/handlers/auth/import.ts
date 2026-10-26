@@ -1,6 +1,6 @@
 import { EOL } from "node:os"
 import { isConflictError, type CredentialCreateInput } from "@openbots/client"
-import { CredentialLegacy } from "@opencode/schema/credential-legacy"
+import { CredentialLegacy } from "@openbots/schema/credential-legacy"
 import { Effect, Option, Schema } from "effect"
 import { Commands } from "../../commands"
 import { Runtime } from "../../../framework/runtime"

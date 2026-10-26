@@ -1,7 +1,7 @@
 import { describe, expect } from "bun:test"
 import { AppNodeBuilder } from "@openbots/core/effect/app-node-builder"
 import { Config } from "@openbots/core/config"
-import { Document, Info } from "@opencode/schema/config"
+import { Document, Info } from "@openbots/schema/config"
 import { Effect, Layer, Stream } from "effect"
 import { SkillPlugin } from "@openbots/core/plugin/skill"
 import { Skill } from "@openbots/core/skill"

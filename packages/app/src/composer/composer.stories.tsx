@@ -9,7 +9,7 @@ import type { ComposerPersistedState, ComposerSuggestion } from "./types"
 import { buildPromptRequest } from "./request"
 import { promptLength } from "./prompt-parts"
 import { SessionPreview } from "@/session/story-model"
-import { Skill } from "@opencode/schema/skill"
+import { Skill } from "@openbots/schema/skill"
 import { resolveSessionComposerSelection } from "@/session/composer/selection"
 
 const selectedModel = {

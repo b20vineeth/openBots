@@ -1,6 +1,6 @@
 import { Predicate } from "effect"
 import { base64Encode } from "@openbots/util/encode"
-import { Session } from "@opencode/schema/session"
+import { Session } from "@openbots/schema/session"
 import { startTransition } from "solid-js"
 import type { NewSessionComposerAdapter } from "@/composer/adapter"
 import { useComposerState } from "@/composer/persistence"

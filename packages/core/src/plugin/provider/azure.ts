@@ -2,7 +2,7 @@ import { Clock, Effect, FiberHandle, Option, Schema, Semaphore, Stream } from "e
 import { HttpClient, HttpClientRequest, HttpClientResponse } from "effect/http"
 import { ChildProcess } from "effect/process"
 import { define } from "@openbots/plugin/effect/plugin"
-import { Form } from "@opencode/schema/form"
+import { Form } from "@openbots/schema/form"
 import { AppProcess } from "@openbots/util/process"
 import { App } from "../../app.js"
 import { Bus } from "../../bus.js"

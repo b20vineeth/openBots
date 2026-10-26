@@ -2,7 +2,7 @@ export * as LocationWatcher from "./location-watcher.js"
 
 import { makeLocationNode } from "@openbots/util/effect/app-node"
 import { Cause, Context, Effect, Exit, Layer, Scope, Semaphore, Stream } from "effect"
-import { FileSystem } from "@opencode/schema/filesystem"
+import { FileSystem } from "@openbots/schema/filesystem"
 import path from "path"
 import { Bus } from "../bus.js"
 import { FSUtil } from "@openbots/util/fs-util"

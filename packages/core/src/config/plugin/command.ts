@@ -1,8 +1,8 @@
 export * as ConfigCommandPlugin from "./command.js"
 
 import { define } from "@openbots/plugin/effect/plugin"
-import { Info, type Entry } from "@opencode/schema/config"
-import { ConfigCommand } from "@opencode/schema/config/command"
+import { Info, type Entry } from "@openbots/schema/config"
+import { ConfigCommand } from "@openbots/schema/config/command"
 import { AppProcess } from "@openbots/util/process"
 import path from "path"
 import { Effect, Option, PubSub, Schema, Stream } from "effect"

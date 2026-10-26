@@ -1,7 +1,7 @@
 import { describe, expect } from "bun:test"
 import { Command } from "@openbots/core/command"
 import { AppNodeBuilder } from "@openbots/core/effect/app-node-builder"
-import { Session } from "@opencode/schema/session"
+import { Session } from "@openbots/schema/session"
 import { Effect } from "effect"
 import { testEffect } from "./lib/effect"
 

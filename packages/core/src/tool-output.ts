@@ -6,7 +6,7 @@ import { Context, Duration, Effect, Layer, Schedule } from "effect"
 import { makeGlobalNode, makeLocationNode } from "@openbots/util/effect/app-node"
 import { FSUtil } from "@openbots/util/fs-util"
 import { Global } from "@openbots/util/global"
-import { Identifier } from "@opencode/schema/identifier"
+import { Identifier } from "@openbots/schema/identifier"
 import { FileRetention } from "./file-retention.js"
 import { State } from "./state.js"
 

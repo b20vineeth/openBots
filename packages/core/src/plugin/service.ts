@@ -2,7 +2,7 @@ export * as Plugin from "./service.js"
 
 // The service tag lives apart from the layer so Session entry points can wait on activation without
 // importing the plugin host, which itself depends on Session.
-import { Plugin } from "@opencode/schema/plugin"
+import { Plugin } from "@openbots/schema/plugin"
 import type { Plugin as PluginDefinition } from "@openbots/plugin/effect/plugin"
 import { Context, type Effect, type Exit } from "effect"
 

@@ -1,7 +1,7 @@
 import { Schema, SchemaGetter, Struct } from "effect"
 import { checksum } from "@openbots/util/encode"
-import { SessionMessage } from "@opencode/schema/session-message"
-import { Skill } from "@opencode/schema/skill"
+import { SessionMessage } from "@openbots/schema/session-message"
+import { Skill } from "@openbots/schema/skill"
 import { Persistence } from "@/runtime/persistence/schema"
 import { FileSelection, SelectedLineRange } from "@/workspaces/files/types"
 

@@ -37,7 +37,7 @@
       "version": "2.1.4",
       "dependencies": {
         "@aws-sdk/credential-providers": "3.1057.0",
-        "@opencode/schema": "workspace:*",
+        "@openbots/schema": "workspace:*",
         "@smithy/eventstream-codec": "4.2.14",
         "@smithy/util-utf8": "4.2.2",
         "aws4fetch": "1.0.20",
@@ -66,10 +66,10 @@
         "@ibm/plex": "6.4.1",
         "@kobalte/core": "catalog:",
         "@openbots/client": "workspace:*",
+        "@openbots/schema": "workspace:*",
         "@openbots/ui": "workspace:*",
         "@openbots/util": "workspace:*",
         "@opencode/gui-extensions": "workspace:*",
-        "@opencode/schema": "workspace:*",
         "@opencode/session-ui": "workspace:*",
         "@pierre/trees": "1.0.0-beta.4",
         "@sentry/solid": "catalog:",
@@ -125,10 +125,10 @@
         "@effect/platform-node": "catalog:",
         "@openbots/client": "workspace:*",
         "@openbots/plugin": "workspace:*",
+        "@openbots/schema": "workspace:*",
         "@openbots/server": "workspace:*",
         "@openbots/util": "workspace:*",
         "@opencode-ai/pty": "0.3.1",
-        "@opencode/schema": "workspace:*",
         "@opencode/tui": "workspace:*",
         "@opentui/core": "catalog:",
         "@opentui/solid": "catalog:",
@@ -184,7 +184,7 @@
       "version": "2.1.4",
       "dependencies": {
         "@openbots/protocol": "workspace:*",
-        "@opencode/schema": "workspace:*",
+        "@openbots/schema": "workspace:*",
       },
       "devDependencies": {
         "@effect/platform-node": "catalog:",
@@ -275,10 +275,10 @@
         "@openbots/ai": "workspace:*",
         "@openbots/plugin": "workspace:*",
         "@openbots/plugin-browser": "workspace:*",
+        "@openbots/schema": "workspace:*",
         "@openbots/util": "workspace:*",
         "@opencode-ai/pty": "0.3.1",
         "@opencode/codemode": "workspace:*",
-        "@opencode/schema": "workspace:*",
         "@parcel/watcher": "2.5.1",
         "@silvia-odwyer/photon-node": "0.3.4",
         "@standard-schema/spec": "catalog:",
@@ -339,10 +339,10 @@
         "@effect/platform-node": "catalog:",
         "@lydell/node-pty": "catalog:",
         "@openbots/client": "workspace:*",
+        "@openbots/schema": "workspace:*",
         "@openbots/ui": "workspace:*",
         "@opencode/app": "workspace:*",
         "@opencode/gui-extensions": "workspace:*",
-        "@opencode/schema": "workspace:*",
         "@sentry/solid": "catalog:",
         "@sentry/vite-plugin": "catalog:",
         "@solidjs/router": "catalog:",
@@ -401,9 +401,9 @@
         "@kobalte/core": "catalog:",
         "@openbots/client": "workspace:*",
         "@openbots/plugin-browser": "workspace:*",
+        "@openbots/schema": "workspace:*",
         "@openbots/ui": "workspace:*",
         "@openbots/util": "workspace:*",
-        "@opencode/schema": "workspace:*",
         "@opencode/session-ui": "workspace:*",
         "@pierre/trees": "1.0.0-beta.4",
         "@solid-primitives/event-listener": "catalog:",
@@ -539,8 +539,8 @@
         "@openbots/ai": "workspace:*",
         "@openbots/client": "workspace:*",
         "@openbots/protocol": "workspace:*",
+        "@openbots/schema": "workspace:*",
         "@openbots/util": "workspace:*",
-        "@opencode/schema": "workspace:*",
         "effect": "catalog:",
       },
       "devDependencies": {
@@ -573,7 +573,7 @@
       "version": "2.1.4",
       "dependencies": {
         "@openbots/plugin": "workspace:*",
-        "@opencode/schema": "workspace:*",
+        "@openbots/schema": "workspace:*",
         "effect": "catalog:",
       },
       "devDependencies": {
@@ -617,7 +617,7 @@
       "name": "@openbots/protocol",
       "version": "2.1.4",
       "dependencies": {
-        "@opencode/schema": "workspace:*",
+        "@openbots/schema": "workspace:*",
         "effect": "catalog:",
       },
       "devDependencies": {
@@ -629,7 +629,7 @@
       },
     },
     "packages/schema": {
-      "name": "@opencode/schema",
+      "name": "@openbots/schema",
       "version": "2.1.4",
       "dependencies": {
         "@standard-schema/spec": "catalog:",
@@ -653,15 +653,15 @@
       },
     },
     "packages/sdk": {
-      "name": "@opencode/sdk",
+      "name": "@openbots/sdk",
       "version": "2.1.4",
       "dependencies": {
         "@openbots/client": "workspace:*",
         "@openbots/core": "workspace:*",
         "@openbots/plugin": "workspace:*",
+        "@openbots/schema": "workspace:*",
         "@openbots/server": "workspace:*",
         "@openbots/util": "workspace:*",
-        "@opencode/schema": "workspace:*",
         "effect": "catalog:",
       },
       "devDependencies": {
@@ -681,8 +681,8 @@
         "@effect/platform-node-shared": "catalog:",
         "@openbots/core": "workspace:*",
         "@openbots/protocol": "workspace:*",
+        "@openbots/schema": "workspace:*",
         "@openbots/util": "workspace:*",
-        "@opencode/schema": "workspace:*",
         "@opencode/simulation": "workspace:*",
         "effect": "catalog:",
       },
@@ -864,10 +864,10 @@
         "@openbots/latex": "workspace:*",
         "@openbots/merman": "workspace:*",
         "@openbots/plugin": "workspace:*",
+        "@openbots/schema": "workspace:*",
         "@openbots/theme": "workspace:*",
         "@openbots/ui": "workspace:*",
         "@openbots/util": "workspace:*",
-        "@opencode/schema": "workspace:*",
         "@opencode/simulation": "workspace:*",
         "@opentui/core": "catalog:",
         "@opentui/keymap": "catalog:",
@@ -1996,6 +1996,10 @@
 
     "@openbots/protocol": ["@openbots/protocol@workspace:packages/protocol"],
 
+    "@openbots/schema": ["@openbots/schema@workspace:packages/schema"],
+
+    "@openbots/sdk": ["@openbots/sdk@workspace:packages/sdk"],
+
     "@openbots/server": ["@openbots/server@workspace:packages/server"],
 
     "@openbots/theme": ["@openbots/theme@workspace:packages/theme"],
@@ -2048,11 +2052,7 @@
 
     "@opencode/posts": ["@opencode/posts@workspace:packages/posts"],
 
-    "@opencode/schema": ["@opencode/schema@workspace:packages/schema"],
-
     "@opencode/script": ["@opencode/script@workspace:packages/script"],
-
-    "@opencode/sdk": ["@opencode/sdk@workspace:packages/sdk"],
 
     "@opencode/session-ui": ["@opencode/session-ui@workspace:packages/session-ui"],
 

@@ -3,7 +3,7 @@
 export * as SkillPlugin from "./skill.js"
 
 import { define, type Context } from "@openbots/plugin/effect/plugin"
-import { Document } from "@opencode/schema/config"
+import { Document } from "@openbots/schema/config"
 import { Effect } from "effect"
 import { AbsolutePath } from "../schema.js"
 import { Skill } from "../skill.js"

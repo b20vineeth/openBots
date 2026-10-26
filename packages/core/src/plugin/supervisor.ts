@@ -1,6 +1,6 @@
 export * as PluginSupervisor from "./supervisor.js"
 
-import { Event } from "@opencode/schema/config"
+import { Event } from "@openbots/schema/config"
 import { Cause, Effect, Layer, Queue, Stream } from "effect"
 import path from "path"
 import { ConfigPluginSource } from "../config/plugin/source.js"

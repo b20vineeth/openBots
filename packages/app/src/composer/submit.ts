@@ -1,4 +1,4 @@
-import { SessionMessage } from "@opencode/schema/session-message"
+import { SessionMessage } from "@openbots/schema/session-message"
 import type { SessionMessageUser } from "@openbots/client/promise"
 import type { Accessor } from "solid-js"
 import type { PromptComment } from "./comment-note"

@@ -1,8 +1,8 @@
 export * as Provider from "./provider.js"
 
 import { Context, Effect, Layer, Option, Schema, Stream, Struct } from "effect"
-import { Provider } from "@opencode/schema/provider"
-import { Model } from "@opencode/schema/model"
+import { Provider } from "@openbots/schema/provider"
+import { Model } from "@openbots/schema/model"
 import { makeLocationNode } from "@openbots/util/effect/app-node"
 import { HttpTimeout, type ProviderPackageDefinition } from "@openbots/ai"
 import { isRecord } from "@openbots/ai/utils/record"
@@ -13,7 +13,7 @@ import { Bus } from "./bus.js"
 import { Integration } from "./integration.js"
 import { State } from "./state.js"
 import { IntegrationConnection } from "./integration/connection.js"
-import { Credential } from "@opencode/schema/credential"
+import { Credential } from "@openbots/schema/credential"
 import { Location } from "./location.js"
 import { freeze } from "immer"
 import { AISDKNative } from "./aisdk-native.js"
@@ -285,7 +285,7 @@ export type Info = Provider.Info
 
 export type MutableInfo = DeepMutable<Info>
 
-export { Event } from "@opencode/schema/provider"
+export { Event } from "@openbots/schema/provider"
 
 /** Provider metadata owns its drafts; model definitions remain immutable inputs. */
 export type Definition = {

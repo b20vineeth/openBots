@@ -2,7 +2,7 @@ export * as PromiseSdk from "./promise"
 
 import { OpenCode, type OpenCodeClient } from "@openbots/client"
 import type { Plugin } from "@openbots/plugin"
-import { Session } from "@opencode/schema/session"
+import { Session } from "@openbots/schema/session"
 import { Effect, Schema } from "effect"
 import { EmbeddedHost } from "./internal/host"
 

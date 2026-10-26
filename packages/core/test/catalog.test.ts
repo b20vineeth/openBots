@@ -12,7 +12,7 @@ import { Model } from "@openbots/core/model"
 import { ModelResolver } from "@openbots/core/model-resolver"
 import { Provider } from "@openbots/core/provider"
 import { AbsolutePath } from "@openbots/core/schema"
-import { Money } from "@opencode/schema/money"
+import { Money } from "@openbots/schema/money"
 import { location } from "./fixture/location"
 import { testEffect } from "./lib/effect"
 

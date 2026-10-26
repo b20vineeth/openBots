@@ -5,7 +5,7 @@ import { commentContextItem, readPromptPresentation } from "./comment-note"
 import { buildPromptRequest } from "./request"
 import { contextItemKey, type FileContextItem } from "./schema"
 import { createPathHelpers, decodeFilePath, stripFileProtocol, stripQueryAndHash } from "@/workspaces/files/path"
-import { Skill } from "@opencode/schema/skill"
+import { Skill } from "@openbots/schema/skill"
 
 type Inline =
   | {

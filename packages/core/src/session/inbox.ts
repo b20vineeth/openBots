@@ -15,7 +15,7 @@ import {
   SyntheticPayload,
   User,
   UserPayload,
-} from "@opencode/schema/session-inbox"
+} from "@openbots/schema/session-inbox"
 import { Database } from "../database/database.js"
 import { Bus } from "../bus.js"
 import { KeyedMutex } from "../effect/keyed-mutex.js"

@@ -1,7 +1,7 @@
 export * as Plugin from "./plugin.js"
-export { Event, ID, Info, Source, State } from "@opencode/schema/plugin"
+export { Event, ID, Info, Source, State } from "@openbots/schema/plugin"
 
-import { Plugin } from "@opencode/schema/plugin"
+import { Plugin } from "@openbots/schema/plugin"
 import { Node } from "@openbots/util/effect/app-node"
 import { LayerNode } from "@openbots/util/effect/layer-node"
 import type { PersistentPty } from "./persistent-pty.js"

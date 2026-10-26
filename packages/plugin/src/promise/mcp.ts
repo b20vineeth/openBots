@@ -1,5 +1,5 @@
 import type { McpApi } from "@openbots/client/promise/api"
-import type { Mcp } from "@opencode/schema/mcp"
+import type { Mcp } from "@openbots/schema/mcp"
 import type { Types } from "effect"
 import type { Transform } from "./registration.js"
 

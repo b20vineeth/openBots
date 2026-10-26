@@ -1,5 +1,5 @@
 import type { LocationGetOutput, ModelRef, OpenCodeClient, SessionInfo } from "@openbots/client/promise"
-import { Model } from "@opencode/schema/model"
+import { Model } from "@openbots/schema/model"
 import { errorMessage } from "./util/error"
 
 const SESSION_PAGE_LIMIT = 50

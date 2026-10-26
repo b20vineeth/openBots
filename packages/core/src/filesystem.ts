@@ -7,8 +7,8 @@ import { FSUtil } from "@openbots/util/fs-util"
 import { Location } from "./location.js"
 import { AbsolutePath, PositiveInt, RelativePath } from "./schema.js"
 import { FileSystemSearch } from "./filesystem/search.js"
-import { Entry, FileSystem, FindInput, Write } from "@opencode/schema/filesystem"
-export { Entry, Match, Submatch } from "@opencode/schema/filesystem"
+import { Entry, FileSystem, FindInput, Write } from "@openbots/schema/filesystem"
+export { Entry, Match, Submatch } from "@openbots/schema/filesystem"
 
 export interface ReadInput {
   readonly path: RelativePath

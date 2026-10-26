@@ -10,7 +10,7 @@ import {
   Reference,
   Skill,
 } from "@openbots/plugin/effect"
-import { Tool } from "@opencode/schema/tool"
+import { Tool } from "@openbots/schema/tool"
 
 const key = Symbol.for("opencode.plugin.v2.effect")
 ;(globalThis as typeof globalThis & { [key]?: unknown })[key] = {

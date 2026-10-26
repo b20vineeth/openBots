@@ -1,7 +1,7 @@
 {
   "$schema": "https://json.schemastore.org/package.json",
   "version": "2.1.4",
-  "name": "@opencode/sdk",
+  "name": "@openbots/sdk",
   "type": "module",
   "license": "MIT",
   "repository": {
@@ -32,7 +32,7 @@
     "@openbots/client": "workspace:*",
     "@openbots/core": "workspace:*",
     "@openbots/plugin": "workspace:*",
-    "@opencode/schema": "workspace:*",
+    "@openbots/schema": "workspace:*",
     "@openbots/server": "workspace:*",
     "@openbots/util": "workspace:*",
     "effect": "catalog:"

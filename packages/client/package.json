@@ -35,7 +35,7 @@
     "typecheck:tsc": "tsc --noEmit"
   },
   "dependencies": {
-    "@opencode/schema": "workspace:*",
+    "@openbots/schema": "workspace:*",
     "@openbots/protocol": "workspace:*"
   },
   "peerDependencies": {

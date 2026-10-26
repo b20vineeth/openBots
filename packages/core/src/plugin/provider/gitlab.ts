@@ -4,7 +4,7 @@ import { Clock, Deferred, Effect, Exit, Option, Schema, Semaphore, Stream } from
 import { HttpClient, HttpClientRequest, HttpClientResponse } from "effect/http"
 import type { Server, ServerResponse } from "node:http"
 import { define } from "@openbots/plugin/effect/plugin"
-import { Form } from "@opencode/schema/form"
+import { Form } from "@openbots/schema/form"
 import type { DiscoveredWorkflowModel } from "gitlab-ai-provider"
 import { Bus } from "../../bus.js"
 import { Credential } from "../../credential.js"

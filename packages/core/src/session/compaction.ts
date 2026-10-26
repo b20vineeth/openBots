@@ -16,7 +16,7 @@ import {
 } from "@openbots/ai"
 import type { StreamOptions } from "@openbots/ai/route"
 import type { SessionCompactionResult } from "@openbots/plugin/effect/session"
-import type { SessionError } from "@opencode/schema/session-error"
+import type { SessionError } from "@openbots/schema/session-error"
 import { makeLocationNode } from "@openbots/util/effect/app-node"
 import { Context, Effect, Exit, Fiber, Layer, Result, Scope, Stream } from "effect"
 import { Agent } from "../agent.js"

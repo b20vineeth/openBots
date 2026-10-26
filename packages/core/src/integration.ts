@@ -18,7 +18,7 @@ import {
   SynchronizedRef,
   Types,
 } from "effect"
-import { Integration } from "@opencode/schema/integration"
+import { Integration } from "@openbots/schema/integration"
 import { Credential } from "./credential.js"
 import { State } from "./state.js"
 import { Bus } from "./bus.js"
@@ -140,7 +140,7 @@ export class AttemptNotFoundError extends Schema.TaggedError<AttemptNotFoundErro
 
 export type Error = CodeRequiredError | AuthorizationError | AttemptNotFoundError
 
-export { Event } from "@opencode/schema/integration"
+export { Event } from "@openbots/schema/integration"
 
 export const Ref = Integration.Ref
 export type Ref = Integration.Ref

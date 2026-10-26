@@ -7,7 +7,7 @@ import { LayerNode } from "@openbots/util/effect/layer-node"
 import { Bus } from "@openbots/core/bus"
 import { KV } from "@openbots/core/kv"
 import { WebSearch } from "@openbots/core/websearch"
-import type { Session } from "@opencode/schema/session"
+import type { Session } from "@openbots/schema/session"
 
 export interface Interface extends WebSearch.Interface {
   readonly queries: readonly WebSearch.Input[]

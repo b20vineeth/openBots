@@ -1,7 +1,7 @@
 export * as EventFeed from "./event-feed"
 
 import { Bus } from "@openbots/core/bus"
-import { Event } from "@opencode/schema/event"
+import { Event } from "@openbots/schema/event"
 import { isOpenCodeEvent, type OpenCodeEvent } from "@openbots/protocol/groups/event"
 import { Cause, Context, Effect, Layer, Queue, Schema, Scope, Stream } from "effect"
 

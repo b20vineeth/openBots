@@ -3,7 +3,7 @@ export * as IdentityPlugin from "./identity.js"
 import { SystemPart } from "@openbots/ai"
 import { define } from "@openbots/plugin/effect/plugin"
 import type { SessionHooks } from "@openbots/plugin/effect/session"
-import { Model } from "@opencode/schema/model"
+import { Model } from "@openbots/schema/model"
 import { Effect } from "effect"
 
 export function identity(model: { readonly name: string; readonly ref: Model.Ref }) {

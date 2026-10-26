@@ -1,9 +1,9 @@
 export * as Tool from "./tool.js"
-export { CallID, Content, Error, FileContent, TextContent } from "@opencode/schema/tool"
-export type { Context, Metadata, Namespace, Options, Result } from "@opencode/schema/tool"
+export { CallID, Content, Error, FileContent, TextContent } from "@openbots/schema/tool"
+export type { Context, Metadata, Namespace, Options, Result } from "@openbots/schema/tool"
 
 import { ToolDefinition, type ToolCall } from "@openbots/ai"
-import { Tool } from "@opencode/schema/tool"
+import { Tool } from "@openbots/schema/tool"
 import { Context, Effect, Layer, Result, Schema, SchemaIssue, Types } from "effect"
 import { makeLocationNode } from "@openbots/util/effect/app-node"
 import type { Agent } from "./agent.js"

@@ -1,12 +1,12 @@
 import { expect, test } from "bun:test"
 import { Schema } from "effect"
-import { Agent } from "@opencode/schema/agent"
-import { Config } from "@opencode/schema/config"
-import { Model } from "@opencode/schema/model"
-import { Prompt } from "@opencode/schema/prompt"
-import { Session } from "@opencode/schema/session"
-import { SessionMessage } from "@opencode/schema/session-message"
-import { Vcs } from "@opencode/schema/vcs"
+import { Agent } from "@openbots/schema/agent"
+import { Config } from "@openbots/schema/config"
+import { Model } from "@openbots/schema/model"
+import { Prompt } from "@openbots/schema/prompt"
+import { Session } from "@openbots/schema/session"
+import { SessionMessage } from "@openbots/schema/session-message"
+import { Vcs } from "@openbots/schema/vcs"
 
 const Client = await import("../src/effect")
 

@@ -15,7 +15,7 @@ describe("Session UI package boundaries", () => {
     const dependencies = pkg.dependencies as Record<string, string>
 
     expect(dependencies["@openbots/core"]).toBeUndefined()
-    expect(dependencies["@opencode/sdk"]).toBeUndefined()
+    expect(dependencies["@openbots/sdk"]).toBeUndefined()
     expect(dependencies["@openbots/server"]).toBeUndefined()
   })
 

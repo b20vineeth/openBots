@@ -1,5 +1,5 @@
 import type { SkillApi } from "@openbots/client/promise/api"
-import type { Skill } from "@opencode/schema/skill"
+import type { Skill } from "@openbots/schema/skill"
 import type { Types } from "effect"
 import type { Transform } from "./registration.js"
 

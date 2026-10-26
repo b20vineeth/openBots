@@ -1,5 +1,5 @@
-import { Money } from "@opencode/schema/money"
-import { Agent } from "@opencode/schema/agent"
+import { Money } from "@openbots/schema/money"
+import { Agent } from "@openbots/schema/agent"
 import { Session } from "@openbots/core/session"
 import { OpenAIResponses } from "@openbots/ai/protocols/openai-responses"
 import { describe, expect } from "bun:test"

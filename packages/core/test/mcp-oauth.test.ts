@@ -1,6 +1,6 @@
 import { afterAll, describe, expect, test } from "bun:test"
 import { auth, refreshAuthorization } from "@modelcontextprotocol/client"
-import { ConfigMCP } from "@opencode/schema/config/mcp"
+import { ConfigMCP } from "@openbots/schema/config/mcp"
 import { Credential } from "@openbots/core/credential"
 import { Integration } from "@openbots/core/integration"
 import { McpClient } from "@openbots/core/mcp/client"

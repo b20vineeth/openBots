@@ -1,6 +1,6 @@
 export * as RpcClientRuntime from "./rpc.js"
 
-import type { Rpc } from "@opencode/schema/rpc"
+import type { Rpc } from "@openbots/schema/rpc"
 import type { RpcError, RpcInternalError } from "@openbots/protocol/errors"
 import type { OpenCodeEvent } from "@openbots/protocol/groups/event"
 import { Effect, Schema, Stream } from "effect"

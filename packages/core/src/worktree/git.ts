@@ -1,7 +1,7 @@
 export * as WorktreeGit from "./git.js"
 
 import { Effect } from "effect"
-import { Worktree } from "@opencode/schema/worktree"
+import { Worktree } from "@openbots/schema/worktree"
 import { FSUtil } from "@openbots/util/fs-util"
 import { Git } from "../git.js"
 import { canonical, DirectoryUnavailableError } from "./directory.js"

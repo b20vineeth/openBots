@@ -9,9 +9,9 @@ import {
   type ProviderErrorEvent,
   type ToolCall,
 } from "@openbots/ai"
-import type { Agent } from "@opencode/schema/agent"
+import type { Agent } from "@openbots/schema/agent"
 import { Cause, Clock, Data, Effect, Exit, Fiber, Option, Stream } from "effect"
-import { SessionError } from "@opencode/schema/session-error"
+import { SessionError } from "@openbots/schema/session-error"
 import { Bus } from "../../bus.js"
 import { Permission } from "../../permission.js"
 import { Snapshot } from "../../snapshot.js"

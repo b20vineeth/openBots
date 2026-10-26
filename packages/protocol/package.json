@@ -28,7 +28,7 @@
     "typecheck:tsc": "tsc --noEmit"
   },
   "dependencies": {
-    "@opencode/schema": "workspace:*",
+    "@openbots/schema": "workspace:*",
     "effect": "catalog:"
   },
   "devDependencies": {

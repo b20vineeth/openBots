@@ -5,12 +5,12 @@ import { LayerNode } from "@openbots/util/effect/layer-node"
 import { Database } from "@openbots/core/database/database"
 import { Bus } from "@openbots/core/bus"
 import { EventLogger } from "@openbots/core/event-logger"
-import { Agent } from "@opencode/schema/agent"
-import { Model } from "@opencode/schema/model"
-import { Provider } from "@opencode/schema/provider"
-import { Command } from "@opencode/schema/command"
-import { Config } from "@opencode/schema/config"
-import { McpEvent } from "@opencode/schema/mcp-event"
+import { Agent } from "@openbots/schema/agent"
+import { Model } from "@openbots/schema/model"
+import { Provider } from "@openbots/schema/provider"
+import { Command } from "@openbots/schema/command"
+import { Config } from "@openbots/schema/config"
+import { McpEvent } from "@openbots/schema/mcp-event"
 
 const UnlistedUpdated = Bus.ephemeral({ type: "test.updated", schema: {} })
 

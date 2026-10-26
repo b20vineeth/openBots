@@ -1,7 +1,7 @@
 import type { CommandApi } from "@openbots/client/promise/api"
-import type { PromptInput } from "@opencode/schema/prompt-input"
-import type { Session } from "@opencode/schema/session"
-import type { SessionInbox } from "@opencode/schema/session-inbox"
+import type { PromptInput } from "@openbots/schema/prompt-input"
+import type { Session } from "@openbots/schema/session"
+import type { SessionInbox } from "@openbots/schema/session-inbox"
 import type { Transform } from "./registration.js"
 
 export interface CommandInvocation {

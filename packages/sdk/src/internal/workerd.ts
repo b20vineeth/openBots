@@ -1,6 +1,6 @@
 export * as WorkerdProfile from "./workerd"
 
-import type { Config } from "@opencode/schema/config"
+import type { Config } from "@openbots/schema/config"
 import { ServerWorkerd } from "@openbots/server/workerd"
 
 export type Configuration = Omit<typeof Config.Info.Encoded, "plugins">

@@ -1,7 +1,7 @@
 import type { ToolDefinition } from "@openbots/ai"
 import { emptyInputJsonSchema } from "@openbots/ai/tool"
 import { isRecord } from "@openbots/ai/utils/record"
-import { Tool } from "@opencode/schema/tool"
+import { Tool } from "@openbots/schema/tool"
 import type { StandardJSONSchemaV1, StandardSchemaV1 } from "@standard-schema/spec"
 import { Cache, Effect, JsonPointer, JsonSchema, Schema, SchemaIssue, SchemaRepresentation } from "effect"
 import { $ZodType, toJSONSchema } from "zod/v4/core"

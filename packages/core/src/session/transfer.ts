@@ -1,8 +1,8 @@
 export * as SessionTransfer from "./transfer.js"
 
-import { SessionTransfer } from "@opencode/schema/session-transfer"
-import { Tool } from "@opencode/schema/tool"
-import { Skill } from "@opencode/schema/skill"
+import { SessionTransfer } from "@openbots/schema/session-transfer"
+import { Tool } from "@openbots/schema/tool"
+import { Skill } from "@openbots/schema/skill"
 import { eq } from "drizzle-orm"
 import { Clock, Context, DateTime, Effect, Layer, Schema } from "effect"
 import { map } from "effect/Array"

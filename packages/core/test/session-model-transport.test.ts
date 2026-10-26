@@ -7,7 +7,7 @@ import type {
   WebSocketConnector,
 } from "@openbots/ai/route"
 import { SessionModelTransport } from "@openbots/core/session/model-transport"
-import { Session } from "@opencode/schema/session"
+import { Session } from "@openbots/schema/session"
 import { Cause, Deferred, Effect, Fiber, Metric, Queue, Stream } from "effect"
 import { TestClock } from "effect/testing"
 import { Headers } from "effect/http"

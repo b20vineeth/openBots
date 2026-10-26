@@ -1,7 +1,7 @@
 import { Cause, Context, Duration, Effect, Layer, Option, Schedule, Schema, Semaphore } from "effect"
 import { HttpClient, HttpClientRequest } from "effect/http"
-import { ModelsDev } from "@opencode/schema/models-dev"
-import { Money } from "@opencode/schema/money"
+import { ModelsDev } from "@openbots/schema/models-dev"
+import { Money } from "@openbots/schema/money"
 import { App } from "./app.js"
 import { Hash } from "@openbots/util/hash"
 import { FSUtil } from "@openbots/util/fs-util"
@@ -270,7 +270,7 @@ function modelInfo(
   }
 }
 
-export { Event } from "@opencode/schema/models-dev"
+export { Event } from "@openbots/schema/models-dev"
 
 export interface Interface {
   readonly get: () => Effect.Effect<readonly Snapshot[]>

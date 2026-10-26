@@ -5,19 +5,19 @@ import { Location as CoreLocation } from "@openbots/core/location"
 import { WorkspaceDriver } from "@openbots/core/workspace/driver"
 import { SessionInbox as CoreSessionInbox } from "@openbots/core/session/inbox"
 import { SessionMessage as CoreSessionMessage } from "@openbots/core/session/message"
-import { Agent } from "@opencode/schema/agent"
-import { Config } from "@opencode/schema/config"
-import { Event } from "@opencode/schema/event"
-import { Location } from "@opencode/schema/location"
-import { Model } from "@opencode/schema/model"
-import { Project } from "@opencode/schema/project"
-import { Provider } from "@opencode/schema/provider"
-import { WebSearch } from "@opencode/schema/websearch"
-import { Session } from "@opencode/schema/session"
-import { SessionInbox } from "@opencode/schema/session-inbox"
-import { SessionMessage } from "@opencode/schema/session-message"
-import { Workspace } from "@opencode/schema/workspace"
-import { Worktree } from "@opencode/schema/worktree"
+import { Agent } from "@openbots/schema/agent"
+import { Config } from "@openbots/schema/config"
+import { Event } from "@openbots/schema/event"
+import { Location } from "@openbots/schema/location"
+import { Model } from "@openbots/schema/model"
+import { Project } from "@openbots/schema/project"
+import { Provider } from "@openbots/schema/provider"
+import { WebSearch } from "@openbots/schema/websearch"
+import { Session } from "@openbots/schema/session"
+import { SessionInbox } from "@openbots/schema/session-inbox"
+import { SessionMessage } from "@openbots/schema/session-message"
+import { Workspace } from "@openbots/schema/workspace"
+import { Worktree } from "@openbots/schema/worktree"
 import { Api } from "@openbots/server/api"
 import { ClientApi, groupNames, promiseOmitEndpoints } from "@openbots/protocol/client"
 import { compile, emitPromise } from "@openbots/httpapi-codegen"
@@ -103,7 +103,7 @@ test("client and Server contracts generate identically", () => {
   expect(emitPromise(client)).toEqual(emitPromise(server))
 })
 
-test("re-exports workspace and environment driver contracts from @opencode/sdk/effect", () => {
+test("re-exports workspace and environment driver contracts from @openbots/sdk/effect", () => {
   expect(SDKEffect.WorkspaceDriver).toBe(WorkspaceDriver)
   expect(SDKEffect.EnvironmentDriver).toBe(EnvironmentDriver)
   expect(SDKEffect.EnvironmentFiles).toBe(EnvironmentFiles)

@@ -20,9 +20,9 @@ import type {
   SessionRequestKind,
   SessionTitle,
 } from "@openbots/plugin/effect/session"
-import type { Agent } from "@opencode/schema/agent"
-import type { Model } from "@opencode/schema/model"
-import type { Content } from "@opencode/schema/tool"
+import type { Agent } from "@openbots/schema/agent"
+import type { Model } from "@openbots/schema/model"
+import type { Content } from "@openbots/schema/tool"
 import { Cause, Context, Effect, Layer, Result, Stream } from "effect"
 import { HttpClientRequest, HttpClientResponse } from "effect/http"
 import { makeLocationNode } from "@openbots/util/effect/app-node"

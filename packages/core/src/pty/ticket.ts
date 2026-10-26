@@ -1,8 +1,8 @@
 export * as PtyTicket from "./ticket.js"
 
-import type { Workspace } from "@opencode/schema/workspace"
-import { PtyTicket } from "@opencode/schema/pty-ticket"
-import type { Pty } from "@opencode/schema/pty"
+import type { Workspace } from "@openbots/schema/workspace"
+import { PtyTicket } from "@openbots/schema/pty-ticket"
+import type { Pty } from "@openbots/schema/pty"
 import { Cache, Context, Duration, Effect, Layer } from "effect"
 import { makeGlobalNode } from "@openbots/util/effect/app-node"
 

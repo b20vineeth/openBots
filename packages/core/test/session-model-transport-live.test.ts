@@ -10,7 +10,7 @@ import {
 import { configure } from "@openbots/ai/providers/openai"
 import { SessionModelTransport } from "@openbots/core/session/model-transport"
 import { WebSocketConstructor } from "@openbots/core/effect/websocket-constructor"
-import { Session } from "@opencode/schema/session"
+import { Session } from "@openbots/schema/session"
 import { Effect, Fiber, Layer, Stream } from "effect"
 import { Headers } from "effect/http"
 import { Socket } from "effect/socket"

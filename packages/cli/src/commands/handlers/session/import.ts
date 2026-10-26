@@ -1,6 +1,6 @@
 import { OpenCode } from "@openbots/client"
 import { Service } from "@openbots/client/effect/service"
-import { Session } from "@opencode/schema/session"
+import { Session } from "@openbots/schema/session"
 import { Effect, Option, Schema } from "effect"
 import { EOL } from "node:os"
 import path from "node:path"

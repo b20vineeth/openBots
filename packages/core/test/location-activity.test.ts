@@ -23,8 +23,8 @@ import { SessionRunner } from "@openbots/core/session/runner/index"
 import { SessionTable } from "@openbots/core/session/sql"
 import { SessionStore } from "@openbots/core/session/store"
 import { Workspace } from "@openbots/core/workspace"
-import { Document, Info } from "@opencode/schema/config"
-import { ConfigExperimental } from "@opencode/schema/config/experimental"
+import { Document, Info } from "@openbots/schema/config"
+import { ConfigExperimental } from "@openbots/schema/config/experimental"
 import { testEffect } from "./lib/effect"
 
 // Per-workspace experimental.location_idle_timeout, read by each location's Config.

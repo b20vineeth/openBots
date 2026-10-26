@@ -1,6 +1,6 @@
 import type { VcsApi } from "@openbots/client/effect/api"
-import type { FileDiff } from "@opencode/schema/file-diff"
-import type { Vcs } from "@opencode/schema/vcs"
+import type { FileDiff } from "@openbots/schema/file-diff"
+import type { Vcs } from "@openbots/schema/vcs"
 import type { Effect } from "effect"
 import type { Transform } from "./registration.js"
 

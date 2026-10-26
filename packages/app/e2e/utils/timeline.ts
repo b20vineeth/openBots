@@ -8,8 +8,8 @@ import type {
   SessionStatus,
   SessionStructuredError,
 } from "@openbots/client/promise"
-import { EventManifest } from "@opencode/schema/event-manifest"
-import { SessionMessage } from "@opencode/schema/session-message"
+import { EventManifest } from "@openbots/schema/event-manifest"
+import { SessionMessage } from "@openbots/schema/session-message"
 import type { TimelineDetail } from "@opencode/session-ui/timeline/detail"
 import { expect, test, type Page, type TestInfo } from "@playwright/test"
 import { Schema } from "effect"

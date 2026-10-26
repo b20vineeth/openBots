@@ -2,7 +2,7 @@ export * as Ripgrep from "./ripgrep.js"
 
 import { Context, Effect, Fiber, Layer, Schema, Stream } from "effect"
 import { ChildProcess } from "effect/process"
-import { Entry, Match } from "@opencode/schema/filesystem"
+import { Entry, Match } from "@openbots/schema/filesystem"
 import { makeLocationNode } from "@openbots/util/effect/app-node"
 import { collectStream, waitForAbort } from "@openbots/util/process"
 import { Environment } from "./environment/index.js"

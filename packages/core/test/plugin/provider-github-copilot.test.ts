@@ -1,6 +1,6 @@
 import { AISDK } from "@openbots/core/aisdk"
 import { App } from "@openbots/core/app"
-import { Agent } from "@opencode/schema/agent"
+import { Agent } from "@openbots/schema/agent"
 import { Session } from "@openbots/core/session"
 import { Location } from "@openbots/core/location"
 import { describe, expect, test } from "bun:test"

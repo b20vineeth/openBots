@@ -2,7 +2,7 @@ export * as InstructionEntry from "./instruction-entry.js"
 
 import { and, asc, eq, isNotNull, isNull, ne, or } from "drizzle-orm"
 import { Context, Effect, Layer, Schema } from "effect"
-import { InstructionEntry } from "@opencode/schema/instruction-entry"
+import { InstructionEntry } from "@openbots/schema/instruction-entry"
 import { Database } from "../database/database.js"
 import { makeLocationNode } from "@openbots/util/effect/app-node"
 import { Instructions } from "../instructions/index.js"

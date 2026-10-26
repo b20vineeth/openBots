@@ -1,7 +1,7 @@
 import { expect } from "bun:test"
 import { SdkPlugins } from "@openbots/core/plugin/sdk"
 import { define } from "@openbots/plugin/effect/plugin"
-import { Rpc } from "@opencode/schema/rpc"
+import { Rpc } from "@openbots/schema/rpc"
 import { Context, Effect, Layer, Schema } from "effect"
 import { HttpEffect, HttpRouter, HttpServer } from "effect/http"
 import { tmpdirScoped } from "../../core/test/fixture/tmpdir"

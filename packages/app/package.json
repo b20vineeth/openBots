@@ -64,7 +64,7 @@
     "@kobalte/core": "catalog:",
     "@openbots/ui": "workspace:*",
     "@openbots/client": "workspace:*",
-    "@opencode/schema": "workspace:*",
+    "@openbots/schema": "workspace:*",
     "@opencode/gui-extensions": "workspace:*",
     "@opencode/session-ui": "workspace:*",
     "@openbots/util": "workspace:*",

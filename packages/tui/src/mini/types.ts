@@ -24,7 +24,7 @@ import type {
 import type { Config } from "../config"
 import type { Todo } from "../util/todo"
 import type { CliRenderer } from "@opentui/core"
-import type { SessionInbox } from "@opencode/schema/session-inbox"
+import type { SessionInbox } from "@openbots/schema/session-inbox"
 
 export type RunFilePart = {
   type: "file"

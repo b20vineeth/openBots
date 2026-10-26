@@ -22,7 +22,7 @@ import { Permission } from "@openbots/core/permission"
 import { ID } from "@openbots/core/model"
 import { ModelResolver } from "@openbots/core/model-resolver"
 import { Provider } from "@openbots/core/provider"
-import { Tool } from "@opencode/schema/tool"
+import { Tool } from "@openbots/schema/tool"
 import { toSessionError } from "@openbots/core/session/to-session-error"
 import { SessionRunnerRetry } from "@openbots/core/session/runner/retry"
 

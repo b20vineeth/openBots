@@ -1,7 +1,7 @@
 export * as ConfigV1 from "./config"
 
 import { Schema } from "effect"
-import { ConfigReference } from "@opencode/schema/config/reference"
+import { ConfigReference } from "@openbots/schema/config/reference"
 import { NonNegativeInt, PositiveInt } from "@openbots/core/schema"
 import { ConfigAgentV1 } from "@openbots/core/v1/config/agent"
 import { ConfigAttachmentV1 } from "./attachment"

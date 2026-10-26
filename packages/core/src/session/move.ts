@@ -1,6 +1,6 @@
 export * as SessionMove from "./move.js"
 
-import type { Session } from "@opencode/schema/session"
+import type { Session } from "@openbots/schema/session"
 import { makeGlobalNode } from "@openbots/util/effect/app-node"
 import { FSUtil } from "@openbots/util/fs-util"
 import { Global } from "@openbots/util/global"

@@ -1,6 +1,6 @@
 import { expect } from "bun:test"
 import { McpCodeModeDefaultsPlugin } from "@openbots/core/plugin/mcp-codemode-defaults"
-import type { Mcp } from "@opencode/schema/mcp"
+import type { Mcp } from "@openbots/schema/mcp"
 import { Effect, type Types } from "effect"
 import { it } from "../lib/effect"
 import { host } from "./host"

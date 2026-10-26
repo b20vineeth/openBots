@@ -1,6 +1,6 @@
 import type { OpenCodeClient } from "@openbots/client/effect"
-import { AbsolutePath } from "@opencode/schema/schema"
-import { Session } from "@opencode/schema/session"
+import { AbsolutePath } from "@openbots/schema/schema"
+import { Session } from "@openbots/schema/session"
 import { FSUtil } from "@openbots/util/fs-util"
 import { DateTime, Effect, Ref, Schema } from "effect"
 import { withTimestampedFallback } from "@openbots/util/session-title-fallback"

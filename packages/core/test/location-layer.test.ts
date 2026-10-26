@@ -2,8 +2,8 @@ import type { FileSystem } from "@openbots/core/filesystem"
 import fs from "fs/promises"
 import path from "path"
 import { describe, expect } from "bun:test"
-import { Event } from "@opencode/schema/config"
-import { Money } from "@opencode/schema/money"
+import { Event } from "@openbots/schema/config"
+import { Money } from "@openbots/schema/money"
 import {
   DateTime,
   Deferred,

@@ -1,5 +1,5 @@
 import type { SessionStatsInfo } from "@openbots/client"
-import { TokenUsage } from "@opencode/schema/token-usage"
+import { TokenUsage } from "@openbots/schema/token-usage"
 
 export function statsMetrics(stats: SessionStatsInfo) {
   return [

@@ -1,6 +1,6 @@
 import type { VcsApi } from "@openbots/client/promise/api"
-import type { FileDiff } from "@opencode/schema/file-diff"
-import type { Vcs } from "@opencode/schema/vcs"
+import type { FileDiff } from "@openbots/schema/file-diff"
+import type { Vcs } from "@openbots/schema/vcs"
 import type { Transform } from "./registration.js"
 
 export interface VcsScope {

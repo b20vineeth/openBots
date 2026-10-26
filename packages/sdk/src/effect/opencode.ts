@@ -67,7 +67,7 @@ export const create: <R = never>(
   }
 })
 
-export class Service extends Context.Service<Service, Interface>()("@opencode/sdk/OpenCode") {}
+export class Service extends Context.Service<Service, Interface>()("@openbots/sdk/OpenCode") {}
 
 export const layer = <R = never>(
   options: CreateOptions<R> = {},

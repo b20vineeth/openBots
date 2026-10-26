@@ -32,7 +32,7 @@ import type { Upload } from "../attachments/uploads"
 import { CommentCard } from "@opencode/session-ui/comment-card"
 import { typeLabel } from "@opencode/session-ui/message-file"
 import { getFilename } from "@openbots/util/path"
-import { Skill } from "@opencode/schema/skill"
+import { Skill } from "@openbots/schema/skill"
 import type {
   ComposerAgentPart,
   ComposerAttachment,

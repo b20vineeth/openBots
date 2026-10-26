@@ -1,7 +1,7 @@
 export * as ConfigPluginSource from "./source.js"
 
-import { Directory, Document, type Entry } from "@opencode/schema/config"
-import { ConfigPlugin } from "@opencode/schema/config/plugin"
+import { Directory, Document, type Entry } from "@openbots/schema/config"
+import { ConfigPlugin } from "@openbots/schema/config/plugin"
 import { FSUtil } from "@openbots/util/fs-util"
 import { Host } from "@openbots/plugin/host"
 import { makeLocationNode } from "@openbots/util/effect/app-node"

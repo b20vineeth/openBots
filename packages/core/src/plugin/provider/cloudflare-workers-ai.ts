@@ -1,6 +1,6 @@
 import { Effect } from "effect"
 import { define } from "@openbots/plugin/effect/plugin"
-import { Form } from "@opencode/schema/form"
+import { Form } from "@openbots/schema/form"
 import { Provider } from "../../provider.js"
 import { configuredSettings } from "./configured.js"
 

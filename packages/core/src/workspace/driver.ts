@@ -1,6 +1,6 @@
 export * as WorkspaceDriver from "./driver.js"
 
-import { Workspace } from "@opencode/schema/workspace"
+import { Workspace } from "@openbots/schema/workspace"
 import { makeGlobalNode } from "@openbots/util/effect/app-node"
 import { Context, Effect, Layer, Schema } from "effect"
 import type { Scope } from "effect"

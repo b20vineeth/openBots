@@ -1,9 +1,9 @@
 export * as ManagedPolicy from "./managed-policy.js"
 
-import { Document, type Entry } from "@opencode/schema/config"
+import { Document, type Entry } from "@openbots/schema/config"
 import { isDeepStrictEqual } from "node:util"
 import { Wildcard } from "./util/wildcard.js"
-import { ConfigPolicy } from "@opencode/schema/config/policy"
+import { ConfigPolicy } from "@openbots/schema/config/policy"
 import { Context, Effect, Layer, PubSub, Stream } from "effect"
 import { makeGlobalNode } from "@openbots/util/effect/app-node"
 

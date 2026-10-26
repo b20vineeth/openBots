@@ -39,7 +39,7 @@
     "@opencode/app": "workspace:*",
     "@opencode/gui-extensions": "workspace:*",
     "@openbots/client": "workspace:*",
-    "@opencode/schema": "workspace:*",
+    "@openbots/schema": "workspace:*",
     "@openbots/ui": "workspace:*",
     "@sentry/solid": "catalog:",
     "@sentry/vite-plugin": "catalog:",

@@ -4,7 +4,7 @@ import { Location } from "@openbots/core/location"
 import { AbsolutePath } from "@openbots/core/schema"
 import { Tool } from "@openbots/core/tool"
 import { Effect, Schema } from "effect"
-import type { Info } from "@opencode/schema/tool"
+import type { Info } from "@openbots/schema/tool"
 import { it } from "./lib/effect"
 
 const toolNode = AppNodeBuilder.build(Tool.node, [

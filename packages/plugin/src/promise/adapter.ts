@@ -1,5 +1,5 @@
-import { Tool } from "@opencode/schema/tool"
-import type { Rpc } from "@opencode/schema/rpc"
+import { Tool } from "@openbots/schema/tool"
+import type { Rpc } from "@openbots/schema/rpc"
 import type { RpcCallOptions, RpcEventPayload } from "@openbots/client/promise/api"
 import { Effect, Schema, SchemaAST, Stream } from "effect"
 import type { Scope } from "effect"

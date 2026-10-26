@@ -1,6 +1,6 @@
 export * as Variant from "./variant.js"
 
-import { ConfigProvider } from "@opencode/schema/config/provider"
+import { ConfigProvider } from "@openbots/schema/config/provider"
 import { Model } from "./model.js"
 import { Provider } from "./provider.js"
 

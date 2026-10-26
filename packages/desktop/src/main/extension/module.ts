@@ -10,7 +10,7 @@ const native = createRequire(import.meta.url)
 const shared = new Map<string, () => Promise<object>>([
   ["effect", () => import("effect")],
   ["@opencode/gui-extensions/sdk/main", () => import("@opencode/gui-extensions/sdk/main")],
-  ["@opencode/schema/rpc", () => import("@opencode/schema/rpc")],
+  ["@openbots/schema/rpc", () => import("@openbots/schema/rpc")],
   ["@openbots/client", () => import("@openbots/client")],
   ["@openbots/client/effect", () => import("@openbots/client/effect")],
 ])

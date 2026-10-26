@@ -1,6 +1,6 @@
 import { expect } from "bun:test"
 import { OpenCode, type SessionMessageInfo } from "@openbots/client"
-import { Session } from "@opencode/schema/session"
+import { Session } from "@openbots/schema/session"
 import { Effect } from "effect"
 import { it } from "../../core/test/lib/effect"
 import { ServerFetch } from "../src/fetch"

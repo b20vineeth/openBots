@@ -1,4 +1,4 @@
-import type { WebSearch } from "@opencode/schema/websearch"
+import type { WebSearch } from "@openbots/schema/websearch"
 import type { WebSearchApi } from "@openbots/client/promise/api"
 import type { Transform } from "./registration.js"
 

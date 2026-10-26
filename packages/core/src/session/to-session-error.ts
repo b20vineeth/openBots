@@ -1,6 +1,6 @@
 import { AIError, ToolFailure, type FinishReasonDetails } from "@openbots/ai"
-import { Tool } from "@opencode/schema/tool"
-import { SessionError } from "@opencode/schema/session-error"
+import { Tool } from "@openbots/schema/tool"
+import { SessionError } from "@openbots/schema/session-error"
 import { Permission } from "../permission.js"
 import { Integration } from "../integration.js"
 import { AgentNotFoundError, StepFailedError } from "./error.js"

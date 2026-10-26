@@ -1,5 +1,5 @@
 import type { ModelApi } from "@openbots/client/effect/api"
-import type { Model } from "@opencode/schema/model"
+import type { Model } from "@openbots/schema/model"
 import type { Effect, Types } from "effect"
 import type { ProviderRecord } from "./provider.js"
 import type { Transform } from "./registration.js"

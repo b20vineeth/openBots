@@ -29,7 +29,7 @@
   },
   "dependencies": {
     "@openbots/plugin": "workspace:*",
-    "@opencode/schema": "workspace:*",
+    "@openbots/schema": "workspace:*",
     "effect": "catalog:"
   },
   "devDependencies": {

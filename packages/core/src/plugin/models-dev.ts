@@ -1,6 +1,6 @@
 import { define } from "@openbots/plugin/effect/plugin"
-import { Integration } from "@opencode/schema/integration"
-import { Provider } from "@opencode/schema/provider"
+import { Integration } from "@openbots/schema/integration"
+import { Provider } from "@openbots/schema/provider"
 import { Effect, Stream } from "effect"
 import { Bus } from "../bus.js"
 import { Model } from "../model.js"

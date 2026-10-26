@@ -1,6 +1,6 @@
 export * as Form from "./form.js"
 
-import { Form } from "@opencode/schema/form"
+import { Form } from "@openbots/schema/form"
 import { Cache, Context, Deferred, Duration, Effect, Exit, Layer, Option, Schema } from "effect"
 import { makeLocationNode } from "@openbots/util/effect/app-node"
 import { Bus } from "./bus.js"
@@ -32,7 +32,7 @@ export type Answer = typeof Answer.Type
 export const Reply = Form.Reply
 export type Reply = typeof Reply.Type
 
-export { Event } from "@opencode/schema/form"
+export { Event } from "@openbots/schema/form"
 
 export class NotFoundError extends Schema.TaggedError<NotFoundError>()("Form.NotFoundError", {
   id: ID,

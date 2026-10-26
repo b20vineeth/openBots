@@ -1,6 +1,6 @@
 import { ClientError, OpenCode, type SessionStatsInfo } from "@openbots/client"
 import { Service } from "@openbots/client/effect/service"
-import { TokenUsage } from "@opencode/schema/token-usage"
+import { TokenUsage } from "@openbots/schema/token-usage"
 import { activityCalendar } from "@openbots/util/activity-calendar"
 import { Effect, Option } from "effect"
 import { EOL } from "node:os"

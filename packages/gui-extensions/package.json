@@ -30,7 +30,7 @@
     "@kobalte/core": "catalog:",
     "@openbots/client": "workspace:*",
     "@openbots/plugin-browser": "workspace:*",
-    "@opencode/schema": "workspace:*",
+    "@openbots/schema": "workspace:*",
     "@opencode/session-ui": "workspace:*",
     "@openbots/ui": "workspace:*",
     "@openbots/util": "workspace:*",

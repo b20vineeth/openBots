@@ -1,9 +1,9 @@
 export * as ConfigProviderPlugin from "./provider.js"
 
 import { define } from "@openbots/plugin/effect/plugin"
-import { Document, type Entry } from "@opencode/schema/config"
-import { ConfigProvider } from "@opencode/schema/config/provider"
-import { Money } from "@opencode/schema/money"
+import { Document, type Entry } from "@openbots/schema/config"
+import { ConfigProvider } from "@openbots/schema/config/provider"
+import { Money } from "@openbots/schema/money"
 import { Effect } from "effect"
 import { Config } from "../../config.js"
 import { Model } from "../../model.js"

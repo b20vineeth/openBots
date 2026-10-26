@@ -5,7 +5,7 @@ import { ToolFailure } from "@openbots/ai"
 import { Effect, Schema } from "effect"
 import { Form } from "../../form.js"
 import { Permission } from "../../permission.js"
-import { Question } from "@opencode/schema/question"
+import { Question } from "@openbots/schema/question"
 
 export const name = "question"
 

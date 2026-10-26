@@ -1,7 +1,7 @@
 export * as ConfigSkillPlugin from "./skill.js"
 
 import { define } from "@openbots/plugin/effect/plugin"
-import type { Entry } from "@opencode/schema/config"
+import type { Entry } from "@openbots/schema/config"
 import { FSUtil } from "@openbots/util/fs-util"
 import { Global } from "@openbots/util/global"
 import path from "path"

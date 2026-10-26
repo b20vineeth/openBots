@@ -1,8 +1,8 @@
 export * as WebSearch from "./websearch.js"
 
-import { WebSearch } from "@opencode/schema/websearch"
-import type { Session } from "@opencode/schema/session"
-import { SessionEvent } from "@opencode/schema/session-event"
+import { WebSearch } from "@openbots/schema/websearch"
+import type { Session } from "@openbots/schema/session"
+import { SessionEvent } from "@openbots/schema/session-event"
 import { Clock, Context, Effect, Layer, Option, Schema, Stream } from "effect"
 import { HttpClientError } from "effect/http"
 import { makeLocationNode } from "@openbots/util/effect/app-node"
@@ -16,7 +16,7 @@ export type ID = WebSearch.ID
 export const Provider = WebSearch.Provider
 export type Provider = WebSearch.Provider
 
-export { Event } from "@opencode/schema/websearch"
+export { Event } from "@openbots/schema/websearch"
 
 export const Input = WebSearch.Input
 export type Input = WebSearch.Input

@@ -1,6 +1,6 @@
 import { describe, expect } from "bun:test"
-import { Money } from "@opencode/schema/money"
-import { Document, Info, type Entry } from "@opencode/schema/config"
+import { Money } from "@openbots/schema/money"
+import { Document, Info, type Entry } from "@openbots/schema/config"
 import { Effect, Schema } from "effect"
 import { Config } from "@openbots/core/config"
 import { ConfigProviderPlugin } from "@openbots/core/config/plugin/provider"

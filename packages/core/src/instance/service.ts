@@ -2,7 +2,7 @@ export * as Instance from "./service.js"
 export type { Services } from "../instance.js"
 
 import { Context, type Effect } from "effect"
-import type { Session } from "@opencode/schema/session"
+import type { Session } from "@openbots/schema/session"
 import { Node } from "@openbots/util/effect/app-node"
 import { LayerNode } from "@openbots/util/effect/layer-node"
 import type { Services, Error } from "../instance.js"
