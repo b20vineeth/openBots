@@ -1,14 +1,14 @@
 export * as Voice from "./voice.js"
 
-import { type AIError } from "@opencode/ai"
+import { type AIError } from "@openbots/ai"
 import {
   Realtime,
   type RealtimeSession,
   type RealtimeTransport,
   type RealtimeTransportInput,
   type RealtimeTransportType,
-} from "@opencode/ai/experimental"
-import { RequestExecutor } from "@opencode/ai/route"
+} from "@openbots/ai/experimental"
+import { RequestExecutor } from "@openbots/ai/route"
 import { makeLocationNode } from "@openbots/util/effect/app-node"
 import { Context, Effect, Layer, Redacted, Schema } from "effect"
 import { Credential } from "./credential.js"

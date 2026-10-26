@@ -1,8 +1,8 @@
 import { Effect } from "effect"
 import { HttpApiMiddleware } from "effect/http-api"
-import { InvalidRequestError } from "@opencode/protocol/errors"
-import { SchemaErrorMiddleware } from "@opencode/protocol/middleware/schema-error"
-export { SchemaErrorMiddleware } from "@opencode/protocol/middleware/schema-error"
+import { InvalidRequestError } from "@openbots/protocol/errors"
+import { SchemaErrorMiddleware } from "@openbots/protocol/middleware/schema-error"
+export { SchemaErrorMiddleware } from "@openbots/protocol/middleware/schema-error"
 
 const REASON_LIMIT = 1024
 

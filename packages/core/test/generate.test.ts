@@ -10,10 +10,10 @@ import {
   QuotaExceededError,
   RateLimitError,
   TransportError,
-} from "@opencode/ai"
-import { RequestExecutor } from "@opencode/ai/route"
-import { OpenAIChat } from "@opencode/ai/protocols"
-import { TestLLM } from "@opencode/ai/testing"
+} from "@openbots/ai"
+import { RequestExecutor } from "@openbots/ai/route"
+import { OpenAIChat } from "@openbots/ai/protocols"
+import { TestLLM } from "@openbots/ai/testing"
 import { AISDK } from "@opencode/core/aisdk"
 import { Generate } from "@opencode/core/generate"
 import { Integration } from "@opencode/core/integration"

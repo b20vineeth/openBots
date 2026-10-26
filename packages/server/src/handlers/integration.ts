@@ -8,7 +8,7 @@ import {
   IntegrationMethodNotFoundError,
   IntegrationNotFoundError,
   InvalidRequestError,
-} from "@opencode/protocol/errors"
+} from "@openbots/protocol/errors"
 import { response } from "../location"
 import { WellKnown } from "@opencode/core/wellknown"
 

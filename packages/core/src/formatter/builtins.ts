@@ -1,6 +1,6 @@
 import { Effect } from "effect"
 import { ChildProcess } from "effect/process"
-import { isRecord } from "@opencode/ai/utils/record"
+import { isRecord } from "@openbots/ai/utils/record"
 import { FSUtil } from "@openbots/util/fs-util"
 import { Npm } from "@openbots/util/npm"
 import { AppProcess } from "@openbots/util/process"

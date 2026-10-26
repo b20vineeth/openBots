@@ -1,5 +1,5 @@
 import { LocationServiceMap } from "@opencode/core/location-service-map"
-import { InvalidRequestError, UnknownError } from "@opencode/protocol/errors"
+import { InvalidRequestError, UnknownError } from "@openbots/protocol/errors"
 import { Global } from "@openbots/util/global"
 import { HeapSnapshot } from "@openbots/util/heap-snapshot"
 import { Effect, Option, RcMap } from "effect"

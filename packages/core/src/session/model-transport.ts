@@ -9,8 +9,8 @@ import {
   type WebSocketChannelExecutor,
   type WebSocketConnection,
   type WebSocketConnector,
-} from "@opencode/ai/route"
-import { AIError, AIErrorReason, TransportError, type TransportOperation } from "@opencode/ai"
+} from "@openbots/ai/route"
+import { AIError, AIErrorReason, TransportError, type TransportOperation } from "@openbots/ai"
 import { Hash } from "@openbots/util/hash"
 import { Cause, Clock, Context, Duration, Effect, Fiber, Layer, Metric, Queue, Scope, Semaphore, Stream } from "effect"
 import { Headers } from "effect/http"

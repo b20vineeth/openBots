@@ -17,7 +17,7 @@ const CHAIN_ENV = [
 ]
 
 const isBedrock = (item: { readonly package: string }) =>
-  item.package.startsWith("@opencode/ai/providers/amazon-bedrock")
+  item.package.startsWith("@openbots/ai/providers/amazon-bedrock")
 
 export const AmazonBedrockPlugin = define({
   id: "opencode.provider.amazon.bedrock",

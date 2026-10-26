@@ -36,7 +36,7 @@ it.effect("sets known OpenAI Responses defaults without overriding configured or
     const hooks = yield* PluginHooks.Service
     yield* providers.transform((editor) => {
       editor.add({
-        info: { ...Provider.Info.empty(Provider.ID.make("openai")), package: "@opencode/ai/providers/openai" },
+        info: { ...Provider.Info.empty(Provider.ID.make("openai")), package: "@openbots/ai/providers/openai" },
         models: [
           { ...Model.Info.default(Provider.ID.make("openai"), Model.ID.make("gpt-5.5")) },
           { ...Model.Info.default(Provider.ID.make("openai"), Model.ID.make("gpt-5.6-luna-fast")) },
@@ -55,50 +55,50 @@ it.effect("sets known OpenAI Responses defaults without overriding configured or
           {
             ...Model.Info.default(Provider.ID.make("openai"), Model.ID.make("chat")),
             modelID: Model.ID.make("gpt-5.5"),
-            package: "@opencode/ai/providers/openai/chat",
+            package: "@openbots/ai/providers/openai/chat",
           },
         ],
       })
       editor.add({
         info: {
           ...Provider.Info.empty(Provider.ID.make("opencode")),
-          package: "@opencode/ai/providers/openai-compatible",
+          package: "@openbots/ai/providers/openai-compatible",
         },
         models: [
           {
             ...Model.Info.default(Provider.ID.make("opencode"), Model.ID.make("astra-alias")),
             modelID: Model.ID.make("gpt-6-astra"),
-            package: "@opencode/ai/providers/openai/responses",
+            package: "@openbots/ai/providers/openai/responses",
           },
           {
             ...Model.Info.default(Provider.ID.make("opencode"), Model.ID.make("no-default")),
             modelID: Model.ID.make("gpt-6-astra"),
-            package: "@opencode/ai/providers/openai/responses",
+            package: "@openbots/ai/providers/openai/responses",
             settings: { textVerbosity: null },
           },
         ],
       })
       editor.add({
-        info: { ...Provider.Info.empty(Provider.ID.make("openrouter")), package: "@opencode/ai/providers/openrouter" },
+        info: { ...Provider.Info.empty(Provider.ID.make("openrouter")), package: "@openbots/ai/providers/openrouter" },
         models: [Model.Info.default(Provider.ID.make("openrouter"), Model.ID.make("gpt-5.5"))],
       })
       editor.add({
         info: {
           ...Provider.Info.empty(Provider.ID.make("configured")),
-          package: "@opencode/ai/providers/openai",
+          package: "@openbots/ai/providers/openai",
           settings: { textVerbosity: "medium" },
         },
         models: [Model.Info.default(Provider.ID.make("configured"), Model.ID.make("gpt-5.5"))],
       })
       for (const [providerID, packageName, modelID] of [
-        ["azure", "@opencode/ai/providers/azure/responses", "gpt-5.5"],
-        ["bedrock-mantle", "@opencode/ai/providers/amazon-bedrock/mantle/responses", "openai.gpt-6-sol"],
-        ["cloudflare", "@opencode/ai/providers/cloudflare-ai-gateway", "openai/gpt-5.6-sol"],
-        ["vercel", "@opencode/ai/providers/vercel-ai-gateway", "openai/gpt-6-astra-fast"],
-        ["azure-chat", "@opencode/ai/providers/azure/chat", "gpt-5.5"],
-        ["bedrock-converse", "@opencode/ai/providers/amazon-bedrock", "global.openai.gpt-6-sol"],
-        ["cloudflare-chat", "@opencode/ai/providers/cloudflare-ai-gateway", "workers-ai/gpt-5.5"],
-        ["vercel-other", "@opencode/ai/providers/vercel-ai-gateway", "anthropic/gpt-5.5"],
+        ["azure", "@openbots/ai/providers/azure/responses", "gpt-5.5"],
+        ["bedrock-mantle", "@openbots/ai/providers/amazon-bedrock/mantle/responses", "openai.gpt-6-sol"],
+        ["cloudflare", "@openbots/ai/providers/cloudflare-ai-gateway", "openai/gpt-5.6-sol"],
+        ["vercel", "@openbots/ai/providers/vercel-ai-gateway", "openai/gpt-6-astra-fast"],
+        ["azure-chat", "@openbots/ai/providers/azure/chat", "gpt-5.5"],
+        ["bedrock-converse", "@openbots/ai/providers/amazon-bedrock", "global.openai.gpt-6-sol"],
+        ["cloudflare-chat", "@openbots/ai/providers/cloudflare-ai-gateway", "workers-ai/gpt-5.5"],
+        ["vercel-other", "@openbots/ai/providers/vercel-ai-gateway", "anthropic/gpt-5.5"],
       ] as const) {
         editor.add({
           info: { ...Provider.Info.empty(Provider.ID.make(providerID)), package: packageName },

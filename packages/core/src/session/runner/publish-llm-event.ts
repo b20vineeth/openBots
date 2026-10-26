@@ -1,5 +1,5 @@
-import { type LLMEvent, type ProviderMetadata, type ToolResultValue } from "@opencode/ai"
-import { isRecord } from "@opencode/ai/utils/record"
+import { type LLMEvent, type ProviderMetadata, type ToolResultValue } from "@openbots/ai"
+import { isRecord } from "@openbots/ai/utils/record"
 import type { Agent } from "@opencode/schema/agent"
 import type { Model } from "@opencode/schema/model"
 import type { RelativePath } from "@opencode/schema/schema"

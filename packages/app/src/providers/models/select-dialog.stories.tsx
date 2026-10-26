@@ -6,7 +6,7 @@ import { ModelSelectorPopoverView } from "./select-dialog"
 const chatgpt = {
   id: "gpt-5.6-sol",
   providerID: "openai",
-  api: { id: "gpt-5.6-sol", url: "https://api.openai.com/v1", npm: "@opencode/ai/providers/openai" },
+  api: { id: "gpt-5.6-sol", url: "https://api.openai.com/v1", npm: "@openbots/ai/providers/openai" },
   name: "GPT-5.6 Sol",
   family: "gpt",
   capabilities: {

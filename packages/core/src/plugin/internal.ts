@@ -1,6 +1,6 @@
 export * as PluginInternal from "./internal.js"
 
-import { LLMClient } from "@opencode/ai"
+import { LLMClient } from "@openbots/ai"
 import type { Plugin } from "@opencode/plugin/effect/plugin"
 import { LayerNode } from "@openbots/util/effect/layer-node"
 import { httpClient } from "@openbots/util/effect/app-node-platform"

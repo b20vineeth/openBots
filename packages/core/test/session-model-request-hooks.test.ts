@@ -1,5 +1,5 @@
 import { describe, expect } from "bun:test"
-import { OpenAIChat } from "@opencode/ai/protocols"
+import { OpenAIChat } from "@openbots/ai/protocols"
 import { Agent } from "@opencode/schema/agent"
 import { Money } from "@opencode/schema/money"
 import { Session } from "@opencode/schema/session"

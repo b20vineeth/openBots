@@ -109,8 +109,8 @@ export const run: Run = Effect.fn("Tui.vite")(function* (input: Parameters<Run>[
                 /^@solid-primitives\//,
                 "@opencode/plugin",
                 "@openbots/client",
-                "@opencode/latex",
-                "@opencode/merman",
+                "@openbots/latex",
+                "@openbots/merman",
               ],
               // Exact subpaths are needed for workspace TypeScript exports.
               external: [
@@ -134,8 +134,8 @@ export const run: Run = Effect.fn("Tui.vite")(function* (input: Parameters<Run>[
                 "@opencode/schema/worktree",
                 "@opencode/simulation/frontend",
                 "@opencode/simulation/protocol",
-                "@opencode/theme/tui",
-                "@opencode/theme/tui/v1",
+                "@openbots/theme/tui",
+                "@openbots/theme/tui/v1",
                 "@openbots/util/activity-calendar",
                 "@openbots/util/flock",
                 "@openbots/util/global",

@@ -50,5 +50,5 @@ export { SessionMessage } from "@opencode/schema/session-message"
 export { Skill } from "@opencode/schema/skill"
 export { Prompt } from "@opencode/schema/prompt"
 export { PromptInput } from "@opencode/schema/prompt-input"
-export type { OpenCodeEvent } from "@opencode/protocol/groups/event"
+export type { OpenCodeEvent } from "@openbots/protocol/groups/event"
 export type OpenCodeClient = Effect.Success<ReturnType<typeof OpenCode.make>>

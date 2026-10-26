@@ -10,10 +10,10 @@ import {
   ToolDefinition,
   TransportError,
   type LLMRequest,
-} from "@opencode/ai"
-import { OpenAIChat } from "@opencode/ai/protocols"
-import { TestLLM } from "@opencode/ai/testing"
-import type { StreamOptions } from "@opencode/ai/route"
+} from "@openbots/ai"
+import { OpenAIChat } from "@openbots/ai/protocols"
+import { TestLLM } from "@openbots/ai/testing"
+import type { StreamOptions } from "@openbots/ai/route"
 import { Agent } from "@opencode/core/agent"
 import { Database } from "@opencode/core/database/database"
 import { AppNodeBuilder } from "@opencode/core/effect/app-node-builder"

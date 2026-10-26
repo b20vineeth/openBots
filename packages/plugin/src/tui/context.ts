@@ -23,7 +23,7 @@ import type {
   SkillInfo,
   VcsInfo,
 } from "@openbots/client"
-import type { ResolvedTheme } from "@opencode/theme/tui"
+import type { ResolvedTheme } from "@openbots/theme/tui"
 import type { CliRenderer, KeyEvent, MarkdownCodeBlockRenderer, Renderable } from "@opentui/core"
 import type { JSX } from "@opentui/solid"
 import type { Store } from "solid-js/store"

@@ -19,8 +19,8 @@ import { SessionMessage } from "@opencode/schema/session-message"
 import { Workspace } from "@opencode/schema/workspace"
 import { Worktree } from "@opencode/schema/worktree"
 import { Api } from "@opencode/server/api"
-import { ClientApi, groupNames, promiseOmitEndpoints } from "@opencode/protocol/client"
-import { compile, emitPromise } from "@opencode/httpapi-codegen"
+import { ClientApi, groupNames, promiseOmitEndpoints } from "@openbots/protocol/client"
+import { compile, emitPromise } from "@openbots/httpapi-codegen"
 
 const SDK = await import("../src/index")
 const SDKEffect = await import("../src/effect")

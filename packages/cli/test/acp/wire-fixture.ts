@@ -18,7 +18,7 @@ import {
   type SessionNotification,
 } from "@agentclientprotocol/sdk"
 import { OpenCode } from "@openbots/client/effect"
-import type { OpenCodeEventEncoded } from "@opencode/protocol/groups/event"
+import type { OpenCodeEventEncoded } from "@openbots/protocol/groups/event"
 import type { Agent } from "@opencode/schema/agent"
 import type { Command } from "@opencode/schema/command"
 import { Form } from "@opencode/schema/form"

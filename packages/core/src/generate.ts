@@ -1,6 +1,6 @@
 export * as Generate from "./generate.js"
 
-import { LLM, LLMClient, AIError } from "@opencode/ai"
+import { LLM, LLMClient, AIError } from "@openbots/ai"
 import { SessionID } from "@opencode/schema/session-id"
 import { Context, Effect, Layer, Schema } from "effect"
 import { makeLocationNode } from "@openbots/util/effect/app-node"

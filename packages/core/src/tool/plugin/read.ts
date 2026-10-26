@@ -2,7 +2,7 @@ export * as ReadTool from "./read.js"
 
 import type { Context } from "@opencode/plugin/effect/plugin"
 import { basename, dirname, join } from "path"
-import { ToolFailure } from "@opencode/ai"
+import { ToolFailure } from "@openbots/ai"
 import { Effect, Schema } from "effect"
 import { FSUtil } from "@openbots/util/fs-util"
 import { Location } from "../../location.js"

@@ -163,10 +163,10 @@ export const GoogleVertexPlugin = define({
     yield* ctx.provider.transform((evt) => {
       for (const item of evt.list()) {
         if (
-          !item.provider.package.startsWith("@opencode/ai/providers/google-vertex") &&
+          !item.provider.package.startsWith("@openbots/ai/providers/google-vertex") &&
           !(
             item.provider.id === Provider.ID.googleVertex &&
-            item.provider.package === "@opencode/ai/providers/openai-compatible"
+            item.provider.package === "@openbots/ai/providers/openai-compatible"
           )
         )
           continue
@@ -191,10 +191,10 @@ export const GoogleVertexPlugin = define({
     yield* ctx.model.transform((models) => {
       for (const item of models.provider.list()) {
         if (
-          !item.provider.package.startsWith("@opencode/ai/providers/google-vertex") &&
+          !item.provider.package.startsWith("@openbots/ai/providers/google-vertex") &&
           !(
             item.provider.id === Provider.ID.googleVertex &&
-            item.provider.package === "@opencode/ai/providers/openai-compatible"
+            item.provider.package === "@openbots/ai/providers/openai-compatible"
           )
         )
           continue

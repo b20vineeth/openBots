@@ -1,6 +1,6 @@
 import { describe, expect } from "bun:test"
-import { LanguageModel, LLMClient, LLMEvent } from "@opencode/ai"
-import { OpenAIChat } from "@opencode/ai/protocols"
+import { LanguageModel, LLMClient, LLMEvent } from "@openbots/ai"
+import { OpenAIChat } from "@openbots/ai/protocols"
 import { Bus } from "@opencode/core/bus"
 import { Config } from "@opencode/core/config"
 import { ConfigCompactionPlugin } from "@opencode/core/config/plugin/compaction"

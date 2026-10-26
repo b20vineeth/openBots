@@ -1,10 +1,11 @@
 import { Component } from "solid-js"
-import { Select } from "@openbots/ui/select"
 import { TextInput } from "@openbots/ui/text-input"
 import { useLanguage } from "@/runtime/i18n/language"
 import { ExternalLink } from "@/runtime/platform/external-link"
+import { SettingsIcon, SettingsSelect } from "@/settings/components"
 import { SettingsList } from "@/settings/list"
 import { SettingsRow } from "@/settings/row"
+import { SettingsSearch } from "@/settings/search"
 import { createAppearanceSettingsController, type AppearanceSettingsController } from "@/settings/general/controllers"
 import "@/settings/settings.css"
 
@@ -40,10 +41,20 @@ const FontSetting: Component<{
 }> = (props) => {
   const language = useLanguage()
   const config = () => fontSettings[props.kind]
-
   return (
-    <SettingsRow title={language.t(config().title)} description={language.t(config().description)}>
-      <div class="w-full sm:w-[220px]">
+    <SettingsRow
+      icon={props.kind === "ui" ? "monitor" : props.kind === "code" ? "code-slash" : "terminal"}
+      title={language.t(config().title)}
+      description={language.t(config().description)}
+    >
+      <div class="settings-appearance-font-control">
+        <span
+          class="settings-appearance-font-preview"
+          style={{ "font-family": props.fonts[config().font]().family }}
+          aria-hidden="true"
+        >
+          Aa
+        </span>
         <TextInput
           data-action={config().action}
           type="text"
@@ -70,39 +81,51 @@ export const SettingsAppearance: Component = () => {
   return (
     <>
       <div class="settings-tab-header">
+        <div class="settings-general-breadcrumb">
+          <span>{language.t("settings.general.header.breadcrumb")}</span>
+          <SettingsIcon name="chevron-right" size="small" />
+          <strong>{language.t("settings.general.section.appearance")}</strong>
+        </div>
         <div class="settings-tab-header-row">
-          <div class="flex flex-col gap-1">
-            <h2 class="settings-tab-title">{language.t("settings.general.section.appearance")}</h2>
-            <span class="text-11-regular text-v2-text-text-muted">{language.t("settings.appearance.description")}</span>
+          <div class="settings-general-heading">
+            <div class="settings-general-title-row">
+              <h2 class="settings-tab-title">{language.t("settings.general.section.appearance")}</h2>
+              <span class="settings-tab-header-badge">Mercury UI</span>
+            </div>
+            <span class="settings-general-subtitle">{language.t("settings.appearance.description")}</span>
+          </div>
+          <div class="settings-general-search">
+            <SettingsSearch />
           </div>
         </div>
       </div>
 
-      <div class="settings-tab-body">
-        <div class="settings-section">
-          <SettingsList>
+      <div class="settings-tab-body settings-tab-body--sectioned">
+        <div class="settings-section settings-appearance-cards">
+          <SettingsList layout="cards">
             <SettingsRow
+              icon="monitor"
               title={language.t("settings.general.row.colorScheme.title")}
               description={language.t("settings.general.row.colorScheme.description")}
             >
-              <Select
-                data-action="settings-color-scheme"
-                options={schemeOptions}
-                current={schemeOptions.find((option) => option === appearance.scheme.current())}
-                placement="bottom-end"
-                gutter={6}
-                label={(option) => {
-                  if (option === "system") return language.t("theme.scheme.system")
-
-                  if (option === "light") return language.t("theme.scheme.light")
-
-                  return language.t("theme.scheme.dark")
-                }}
-                onSelect={(option) => option && appearance.scheme.select(option)}
-              />
+              <div class="settings-scheme-options" data-action="settings-color-scheme">
+                {schemeOptions.map((scheme) => (
+                  <button
+                    type="button"
+                    data-scheme={scheme}
+                    data-selected={appearance.scheme.current() === scheme ? "true" : undefined}
+                    aria-pressed={appearance.scheme.current() === scheme}
+                    onClick={() => appearance.scheme.select(scheme)}
+                  >
+                    <span class="settings-scheme-swatch" aria-hidden="true"><i /><i /></span>
+                    <span>{scheme === "system" ? language.t("theme.scheme.system") : scheme === "light" ? language.t("theme.scheme.light") : language.t("theme.scheme.dark")}</span>
+                  </button>
+                ))}
+              </div>
             </SettingsRow>
 
             <SettingsRow
+              icon="settings-gear"
               title={language.t("settings.general.row.theme.title")}
               description={
                 <>
@@ -113,14 +136,14 @@ export const SettingsAppearance: Component = () => {
                 </>
               }
             >
-              <Select
+              <SettingsSelect
                 data-action="settings-theme"
                 options={appearance.theme.options()}
                 current={appearance.theme.current()}
                 placement="bottom-end"
                 gutter={6}
-                value={(option) => option.id}
-                label={(option) => option.name}
+                value={(theme) => theme.id}
+                label={(theme) => theme.name}
                 onSelect={appearance.theme.select}
               />
             </SettingsRow>

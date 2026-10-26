@@ -44,7 +44,7 @@ export const CloudflareWorkersAIPlugin = define({
         const accountId = resolveAccountId(provider.settings ?? {})
         if (!accountId) return
         provider.settings =
-          provider.package === "@opencode/ai/providers/cloudflare-workers-ai"
+          provider.package === "@openbots/ai/providers/cloudflare-workers-ai"
             ? { ...provider.settings, accountId }
             : { ...provider.settings, baseURL: workersEndpoint(accountId) }
       })

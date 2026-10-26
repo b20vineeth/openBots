@@ -1,5 +1,5 @@
 import type { SessionApi } from "@openbots/client/promise/api"
-import type { GenerationOptionsFields, Message, SystemPart } from "@opencode/ai"
+import type { GenerationOptionsFields, Message, SystemPart } from "@openbots/ai"
 import type { Agent } from "@opencode/schema/agent"
 import type { Model } from "@opencode/schema/model"
 import type { PromptInput } from "@opencode/schema/prompt-input"

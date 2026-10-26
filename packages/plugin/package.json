@@ -30,21 +30,21 @@
   ],
   "dependencies": {
     "@ai-sdk/provider": "3.0.8",
-    "@opencode/ai": "workspace:*",
+    "@openbots/ai": "workspace:*",
     "@openbots/client": "workspace:*",
-    "@opencode/protocol": "workspace:*",
+    "@openbots/protocol": "workspace:*",
     "@opencode/schema": "workspace:*",
     "@openbots/util": "workspace:*",
     "effect": "catalog:"
   },
   "peerDependencies": {
-    "@opencode/theme": "workspace:*",
+    "@openbots/theme": "workspace:*",
     "@opentui/core": ">=0.6.8",
     "@opentui/solid": ">=0.6.8",
     "solid-js": ">=1.9.0"
   },
   "peerDependenciesMeta": {
-    "@opencode/theme": {
+    "@openbots/theme": {
       "optional": true
     },
     "@opentui/core": {
@@ -58,7 +58,7 @@
     }
   },
   "devDependencies": {
-    "@opencode/theme": "workspace:*",
+    "@openbots/theme": "workspace:*",
     "@opentui/core": "catalog:",
     "@opentui/solid": "catalog:",
     "@tsconfig/bun": "catalog:",

@@ -1,6 +1,6 @@
 {
   "$schema": "https://json.schemastore.org/package.json",
-  "name": "@opencode/latex",
+  "name": "@openbots/latex",
   "version": "2.1.4",
   "private": true,
   "type": "module",

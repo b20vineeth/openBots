@@ -10,8 +10,8 @@ import {
   type Media,
   Message,
   SystemPart,
-} from "@opencode/ai"
-import type { StreamOptions } from "@opencode/ai/route"
+} from "@openbots/ai"
+import type { StreamOptions } from "@openbots/ai/route"
 import type {
   SessionCompaction,
   SessionContext,

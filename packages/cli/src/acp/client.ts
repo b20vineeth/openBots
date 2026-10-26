@@ -1,5 +1,5 @@
 import { ClientError } from "@openbots/client/effect"
-import { InvalidCursorError, InvalidRequestError, SessionNotFoundError } from "@opencode/protocol/errors"
+import { InvalidCursorError, InvalidRequestError, SessionNotFoundError } from "@openbots/protocol/errors"
 import { Session } from "@opencode/schema/session"
 import { Effect, Schema } from "effect"
 import { HttpClientError } from "effect/http"

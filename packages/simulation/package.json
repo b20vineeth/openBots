@@ -31,9 +31,9 @@
   },
   "dependencies": {
     "@opencode/core": "workspace:*",
-    "@opencode/ai": "workspace:*",
+    "@openbots/ai": "workspace:*",
     "@opencode/plugin": "workspace:*",
-    "@opencode/protocol": "workspace:*",
+    "@openbots/protocol": "workspace:*",
     "@openbots/util": "workspace:*",
     "@opentui/core": "catalog:",
     "effect": "catalog:",

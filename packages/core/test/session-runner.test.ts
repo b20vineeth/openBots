@@ -15,11 +15,11 @@ import {
   InvalidRequestError,
   RateLimitError,
   UnknownProviderError,
-} from "@opencode/ai"
-import { OpenAIChat } from "@opencode/ai/protocols/openai-chat"
-import { AnthropicMessages, OpenAIResponses } from "@opencode/ai/protocols"
-import { compileRequest } from "@opencode/ai/route/client"
-import { TestLLM } from "@opencode/ai/testing"
+} from "@openbots/ai"
+import { OpenAIChat } from "@openbots/ai/protocols/openai-chat"
+import { AnthropicMessages, OpenAIResponses } from "@openbots/ai/protocols"
+import { compileRequest } from "@openbots/ai/route/client"
+import { TestLLM } from "@openbots/ai/testing"
 import type { SessionHooks } from "@opencode/plugin/effect/session"
 import { Database } from "@opencode/core/database/database"
 import { makeLocationNode } from "@openbots/util/effect/app-node"

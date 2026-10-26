@@ -1,6 +1,6 @@
 import { describe, it, expect } from "bun:test"
 import { resolve } from "node:path"
-import { readFileSync } from "node:fs"
+import { existsSync, readFileSync } from "node:fs"
 
 describe("@openbots/ui Tailwind CSS v4 Compilation", () => {
   const root = resolve(import.meta.dir, "..")
@@ -30,6 +30,24 @@ describe("@openbots/ui Tailwind CSS v4 Compilation", () => {
 
     const interactionsCss = readFileSync(resolve(root, "src/utilities/interactions.css"), "utf8")
     expect(interactionsCss).toContain("@utility ob-focus-ring")
+  })
+
+  it("scans the application packages that consume shared utilities", () => {
+    const directory = resolve(root, "src/styles/tailwind")
+    const css = readFileSync(resolve(directory, "index.css"), "utf8")
+    const sources = [
+      "../../../../../app/src",
+      "../../../../../app/index.html",
+      "../../../../../desktop/src/renderer",
+      "../../../../../session-ui/src",
+      "../../../../../gui-extensions/src",
+      "../../../../../storybook",
+    ]
+
+    for (const source of sources) {
+      expect(css).toContain(`@source "${source}";`)
+      expect(existsSync(resolve(directory, source))).toBe(true)
+    }
   })
 
   it("resolves Mercury color schemes and computed values correctly", () => {

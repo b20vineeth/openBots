@@ -2,7 +2,7 @@
 
 import { NodeFileSystem } from "@effect/platform-node"
 import { Service } from "@openbots/client/effect/service"
-import { ServerInfo } from "@opencode/protocol/groups/server"
+import { ServerInfo } from "@openbots/protocol/groups/server"
 import { Effect, Schema } from "effect"
 import fs from "node:fs/promises"
 import os from "node:os"

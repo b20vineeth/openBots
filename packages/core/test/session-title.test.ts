@@ -8,8 +8,8 @@ import {
   SystemPart,
   TransportError,
   type LLMRequest,
-} from "@opencode/ai"
-import { OpenAIChat } from "@opencode/ai/protocols"
+} from "@openbots/ai"
+import { OpenAIChat } from "@openbots/ai/protocols"
 import { Agent } from "@opencode/core/agent"
 import { Database } from "@opencode/core/database/database"
 import { AppNodeBuilder } from "@opencode/core/effect/app-node-builder"

@@ -7,7 +7,7 @@
 export * as EditTool from "./edit.js"
 
 import type { Context } from "@opencode/plugin/effect/plugin"
-import { ToolFailure } from "@opencode/ai"
+import { ToolFailure } from "@openbots/ai"
 import { FileDiff } from "@opencode/schema/file-diff"
 import { Bom } from "@openbots/util/bom"
 import { Effect, Schema } from "effect"

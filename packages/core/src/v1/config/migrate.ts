@@ -167,7 +167,7 @@ function migrateGoogleVertexAnthropicProvider(info: ConfigProviderV1.Info) {
 // Built-in provider routes are already native package specifiers; only npm packages load through the AI SDK.
 function packageSpecifier(npm: string) {
   const name = Provider.packageName(npm)
-  return name.startsWith("@opencode/ai/") ? name : Provider.aisdk(npm)
+  return name.startsWith("@openbots/ai/") ? name : Provider.aisdk(npm)
 }
 
 // Renames retired provider IDs in V1 fields and the shared top-level model.

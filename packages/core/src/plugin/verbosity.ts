@@ -8,14 +8,14 @@ import { Provider } from "../provider.js"
 import type { PluginInternal } from "./internal.js"
 
 const direct = new Set([
-  "@opencode/ai/providers/openai",
-  "@opencode/ai/providers/openai/responses",
-  "@opencode/ai/providers/azure",
-  "@opencode/ai/providers/azure/responses",
+  "@openbots/ai/providers/openai",
+  "@openbots/ai/providers/openai/responses",
+  "@openbots/ai/providers/azure",
+  "@openbots/ai/providers/azure/responses",
 ])
 const gateways = new Set([
-  "@opencode/ai/providers/cloudflare-ai-gateway",
-  "@opencode/ai/providers/vercel-ai-gateway",
+  "@openbots/ai/providers/cloudflare-ai-gateway",
+  "@openbots/ai/providers/vercel-ai-gateway",
   Provider.aisdk("@ai-sdk/gateway"),
 ])
 
@@ -52,7 +52,7 @@ function supportsVerbosity(id: string) {
 function openAIModelID(model: Model.Info) {
   const id = model.modelID.toLowerCase()
   if (direct.has(model.package ?? "")) return id
-  if (model.package === "@opencode/ai/providers/amazon-bedrock/mantle/responses" && id.startsWith("openai."))
+  if (model.package === "@openbots/ai/providers/amazon-bedrock/mantle/responses" && id.startsWith("openai."))
     return id.slice("openai.".length)
   if (gateways.has(model.package ?? "") && id.startsWith("openai/")) return id.slice("openai/".length)
 }

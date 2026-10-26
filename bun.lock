@@ -33,7 +33,7 @@
       },
     },
     "packages/ai": {
-      "name": "@opencode/ai",
+      "name": "@openbots/ai",
       "version": "2.1.4",
       "dependencies": {
         "@aws-sdk/credential-providers": "3.1057.0",
@@ -47,7 +47,7 @@
       "devDependencies": {
         "@clack/prompts": "1.0.0-alpha.1",
         "@effect/platform-node": "catalog:",
-        "@opencode/http-recorder": "workspace:*",
+        "@openbots/http-recorder": "workspace:*",
         "@tsconfig/bun": "catalog:",
         "@types/bun": "catalog:",
         "@typescript/native": "catalog:",
@@ -159,7 +159,7 @@
         "@lydell/node-pty-linux-x64": "1.2.0-beta.12",
         "@lydell/node-pty-win32-arm64": "1.2.0-beta.12",
         "@lydell/node-pty-win32-x64": "1.2.0-beta.12",
-        "@opencode/protocol": "workspace:*",
+        "@openbots/protocol": "workspace:*",
         "@opencode/script": "workspace:*",
         "@parcel/watcher-darwin-arm64": "2.5.1",
         "@parcel/watcher-linux-arm64-glibc": "2.5.1",
@@ -183,13 +183,13 @@
       "name": "@openbots/client",
       "version": "2.1.4",
       "dependencies": {
-        "@opencode/protocol": "workspace:*",
+        "@openbots/protocol": "workspace:*",
         "@opencode/schema": "workspace:*",
       },
       "devDependencies": {
         "@effect/platform-node": "catalog:",
         "@modelcontextprotocol/client": "2.3.1",
-        "@opencode/httpapi-codegen": "workspace:*",
+        "@openbots/httpapi-codegen": "workspace:*",
         "@tsconfig/bun": "catalog:",
         "@types/bun": "catalog:",
         "@typescript/native": "catalog:",
@@ -272,9 +272,9 @@
         "@lydell/node-pty": "catalog:",
         "@modelcontextprotocol/client": "2.3.1",
         "@modelcontextprotocol/core": "2.3.1",
+        "@openbots/ai": "workspace:*",
         "@openbots/util": "workspace:*",
         "@opencode-ai/pty": "0.3.1",
-        "@opencode/ai": "workspace:*",
         "@opencode/codemode": "workspace:*",
         "@opencode/plugin": "workspace:*",
         "@opencode/plugin-browser": "workspace:*",
@@ -307,7 +307,7 @@
         "@effect/platform-node": "catalog:",
         "@effect/sql-sqlite-bun": "catalog:",
         "@modelcontextprotocol/server": "2.3.1",
-        "@opencode/http-recorder": "workspace:*",
+        "@openbots/http-recorder": "workspace:*",
         "@parcel/watcher-darwin-arm64": "2.5.1",
         "@parcel/watcher-darwin-x64": "2.5.1",
         "@parcel/watcher-linux-arm64-glibc": "2.5.1",
@@ -371,7 +371,7 @@
       },
     },
     "packages/function": {
-      "name": "@opencode/function",
+      "name": "@openbots/function",
       "version": "2.1.4",
       "dependencies": {
         "@octokit/auth-app": "8.0.1",
@@ -436,7 +436,7 @@
       },
     },
     "packages/http-recorder": {
-      "name": "@opencode/http-recorder",
+      "name": "@openbots/http-recorder",
       "version": "2.1.4",
       "dependencies": {
         "@effect/platform-node-shared": "catalog:",
@@ -455,7 +455,7 @@
       },
     },
     "packages/httpapi-codegen": {
-      "name": "@opencode/httpapi-codegen",
+      "name": "@openbots/httpapi-codegen",
       "version": "2.1.4",
       "dependencies": {
         "effect": "catalog:",
@@ -468,7 +468,7 @@
       },
     },
     "packages/latex": {
-      "name": "@opencode/latex",
+      "name": "@openbots/latex",
       "version": "2.1.4",
       "dependencies": {
         "@opencode/plugin": "workspace:*",
@@ -482,7 +482,7 @@
       },
     },
     "packages/merman": {
-      "name": "@opencode/merman",
+      "name": "@openbots/merman",
       "version": "2.1.4",
       "dependencies": {
         "@opencode/plugin": "workspace:*",
@@ -536,15 +536,15 @@
       "version": "2.1.4",
       "dependencies": {
         "@ai-sdk/provider": "3.0.8",
+        "@openbots/ai": "workspace:*",
         "@openbots/client": "workspace:*",
+        "@openbots/protocol": "workspace:*",
         "@openbots/util": "workspace:*",
-        "@opencode/ai": "workspace:*",
-        "@opencode/protocol": "workspace:*",
         "@opencode/schema": "workspace:*",
         "effect": "catalog:",
       },
       "devDependencies": {
-        "@opencode/theme": "workspace:*",
+        "@openbots/theme": "workspace:*",
         "@opentui/core": "catalog:",
         "@opentui/solid": "catalog:",
         "@tsconfig/bun": "catalog:",
@@ -556,13 +556,13 @@
         "typescript": "catalog:",
       },
       "peerDependencies": {
-        "@opencode/theme": "workspace:*",
+        "@openbots/theme": "workspace:*",
         "@opentui/core": ">=0.6.8",
         "@opentui/solid": ">=0.6.8",
         "solid-js": ">=1.9.0",
       },
       "optionalPeers": [
-        "@opencode/theme",
+        "@openbots/theme",
         "@opentui/core",
         "@opentui/solid",
         "solid-js",
@@ -614,7 +614,7 @@
       },
     },
     "packages/protocol": {
-      "name": "@opencode/protocol",
+      "name": "@openbots/protocol",
       "version": "2.1.4",
       "dependencies": {
         "@opencode/schema": "workspace:*",
@@ -665,9 +665,9 @@
         "effect": "catalog:",
       },
       "devDependencies": {
-        "@opencode/ai": "workspace:*",
-        "@opencode/httpapi-codegen": "workspace:*",
-        "@opencode/protocol": "workspace:*",
+        "@openbots/ai": "workspace:*",
+        "@openbots/httpapi-codegen": "workspace:*",
+        "@openbots/protocol": "workspace:*",
         "@tsconfig/bun": "catalog:",
         "@types/bun": "catalog:",
         "@typescript/native": "catalog:",
@@ -679,9 +679,9 @@
       "dependencies": {
         "@effect/platform-node": "catalog:",
         "@effect/platform-node-shared": "catalog:",
+        "@openbots/protocol": "workspace:*",
         "@openbots/util": "workspace:*",
         "@opencode/core": "workspace:*",
-        "@opencode/protocol": "workspace:*",
         "@opencode/schema": "workspace:*",
         "@opencode/simulation": "workspace:*",
         "effect": "catalog:",
@@ -734,11 +734,11 @@
       "name": "@opencode/simulation",
       "version": "2.1.4",
       "dependencies": {
+        "@openbots/ai": "workspace:*",
+        "@openbots/protocol": "workspace:*",
         "@openbots/util": "workspace:*",
-        "@opencode/ai": "workspace:*",
         "@opencode/core": "workspace:*",
         "@opencode/plugin": "workspace:*",
-        "@opencode/protocol": "workspace:*",
         "@opentui/core": "catalog:",
         "effect": "catalog:",
         "ws": "8.21.0",
@@ -842,7 +842,7 @@
       },
     },
     "packages/theme": {
-      "name": "@opencode/theme",
+      "name": "@openbots/theme",
       "version": "2.1.4",
       "dependencies": {
         "@opentui/core": "catalog:",
@@ -860,15 +860,15 @@
       "version": "2.1.4",
       "dependencies": {
         "@openbots/client": "workspace:*",
+        "@openbots/latex": "workspace:*",
+        "@openbots/merman": "workspace:*",
+        "@openbots/theme": "workspace:*",
         "@openbots/ui": "workspace:*",
         "@openbots/util": "workspace:*",
         "@opencode/core": "workspace:*",
-        "@opencode/latex": "workspace:*",
-        "@opencode/merman": "workspace:*",
         "@opencode/plugin": "workspace:*",
         "@opencode/schema": "workspace:*",
         "@opencode/simulation": "workspace:*",
-        "@opencode/theme": "workspace:*",
         "@opentui/core": "catalog:",
         "@opentui/keymap": "catalog:",
         "@opentui/solid": "catalog:",
@@ -1972,7 +1972,23 @@
 
     "@octokit/types": ["@octokit/types@14.1.0", "", { "dependencies": { "@octokit/openapi-types": "^25.1.0" } }, "sha512-1y6DgTy8Jomcpu33N+p5w58l6xyt55Ar2I91RPiIA0xCJBXyUAhXCcmZaDWSANiha7R9a6qJJ2CRomGPZ6f46g=="],
 
+    "@openbots/ai": ["@openbots/ai@workspace:packages/ai"],
+
     "@openbots/client": ["@openbots/client@workspace:packages/client"],
+
+    "@openbots/function": ["@openbots/function@workspace:packages/function"],
+
+    "@openbots/http-recorder": ["@openbots/http-recorder@workspace:packages/http-recorder"],
+
+    "@openbots/httpapi-codegen": ["@openbots/httpapi-codegen@workspace:packages/httpapi-codegen"],
+
+    "@openbots/latex": ["@openbots/latex@workspace:packages/latex"],
+
+    "@openbots/merman": ["@openbots/merman@workspace:packages/merman"],
+
+    "@openbots/protocol": ["@openbots/protocol@workspace:packages/protocol"],
+
+    "@openbots/theme": ["@openbots/theme@workspace:packages/theme"],
 
     "@openbots/ui": ["@openbots/ui@workspace:packages/openbots/ui"],
 
@@ -2002,8 +2018,6 @@
 
     "@opencode-ai/schema": ["@opencode-ai/schema@0.0.0-beta-18050", "", { "dependencies": { "@standard-schema/spec": "1.1.0", "effect": "4.0.0-rc.111" } }, "sha512-/D6VXaWlytTXR3IOiMLIKuPcfp7FQNUzRPm9z3K7UBFd1Bw4q/WZksaf5RVcBGz+0YRxYMc1V4D7MFlceSgtyg=="],
 
-    "@opencode/ai": ["@opencode/ai@workspace:packages/ai"],
-
     "@opencode/app": ["@opencode/app@workspace:packages/app"],
 
     "@opencode/changelog": ["@opencode/changelog@workspace:services/changelog"],
@@ -2022,17 +2036,7 @@
 
     "@opencode/files": ["@opencode/files@workspace:services/files"],
 
-    "@opencode/function": ["@opencode/function@workspace:packages/function"],
-
     "@opencode/gui-extensions": ["@opencode/gui-extensions@workspace:packages/gui-extensions"],
-
-    "@opencode/http-recorder": ["@opencode/http-recorder@workspace:packages/http-recorder"],
-
-    "@opencode/httpapi-codegen": ["@opencode/httpapi-codegen@workspace:packages/httpapi-codegen"],
-
-    "@opencode/latex": ["@opencode/latex@workspace:packages/latex"],
-
-    "@opencode/merman": ["@opencode/merman@workspace:packages/merman"],
 
     "@opencode/plugin": ["@opencode/plugin@workspace:packages/plugin"],
 
@@ -2041,8 +2045,6 @@
     "@opencode/plugin-figma": ["@opencode/plugin-figma@workspace:packages/plugins/figma"],
 
     "@opencode/posts": ["@opencode/posts@workspace:packages/posts"],
-
-    "@opencode/protocol": ["@opencode/protocol@workspace:packages/protocol"],
 
     "@opencode/schema": ["@opencode/schema@workspace:packages/schema"],
 
@@ -2063,8 +2065,6 @@
     "@opencode/stats-server": ["@opencode/stats-server@workspace:packages/stats/server"],
 
     "@opencode/storybook": ["@opencode/storybook@workspace:packages/storybook"],
-
-    "@opencode/theme": ["@opencode/theme@workspace:packages/theme"],
 
     "@opencode/tui": ["@opencode/tui@workspace:packages/tui"],
 

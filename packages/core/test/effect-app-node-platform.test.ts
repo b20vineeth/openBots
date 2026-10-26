@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import { WebSocketTransport } from "@opencode/ai/route"
+import { WebSocketTransport } from "@openbots/ai/route"
 import { WebSocketConstructor } from "@opencode/core/effect/websocket-constructor"
 import { Effect } from "effect"
 import { Headers } from "effect/http"

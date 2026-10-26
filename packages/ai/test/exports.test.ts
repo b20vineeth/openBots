@@ -17,9 +17,9 @@ import {
   TranscriptionClient,
   Video,
   VideoClient,
-} from "@opencode/ai"
-import { Route, Protocol, RequestExecutor, WebSocketTransport } from "@opencode/ai/route"
-import { Provider as ProviderSubpath } from "@opencode/ai/provider"
+} from "@openbots/ai"
+import { Route, Protocol, RequestExecutor, WebSocketTransport } from "@openbots/ai/route"
+import { Provider as ProviderSubpath } from "@openbots/ai/provider"
 import {
   Alibaba,
   AssemblyAI,
@@ -47,7 +47,7 @@ import {
   VercelAIGateway,
   XAI,
   ZAI,
-} from "@opencode/ai/providers"
+} from "@openbots/ai/providers"
 import {
   OpenAIChat,
   OpenAICompatibleChat,
@@ -55,10 +55,10 @@ import {
   OpenAIResponses,
   OpenResponses,
   OpenResponsesChannel,
-} from "@opencode/ai/protocols"
-import * as AnthropicMessages from "@opencode/ai/protocols/anthropic-messages"
-import { TestLLM } from "@opencode/ai/testing"
-import { Evaluation, EvaluationClient } from "@opencode/ai/experimental"
+} from "@openbots/ai/protocols"
+import * as AnthropicMessages from "@openbots/ai/protocols/anthropic-messages"
+import { TestLLM } from "@openbots/ai/testing"
+import { Evaluation, EvaluationClient } from "@openbots/ai/experimental"
 
 describe("public exports", () => {
   test("modality, provider, and protocol entrypoints load first in a fresh process", async () => {
@@ -129,7 +129,7 @@ describe("public exports", () => {
   })
 
   test("provider barrels expose user-facing facades", async () => {
-    const { OpenAICompatibleResponses } = await import("@opencode/ai/providers")
+    const { OpenAICompatibleResponses } = await import("@openbots/ai/providers")
 
     expect(OpenAI.model).toBeFunction()
     expect(OpenAI.provider.responses).toBe(OpenAI.responses)
