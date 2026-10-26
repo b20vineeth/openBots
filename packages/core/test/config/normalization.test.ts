@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test"
 import { Arbitrary, Duration, Effect, Schema } from "effect"
-import { ConfigNormalize } from "@opencode/core/config/normalize"
+import { ConfigNormalize } from "@openbots/core/config/normalize"
 import { Info } from "@opencode/schema/config"
 
 const options = { errors: "all", onExcessProperty: "ignore" } as const

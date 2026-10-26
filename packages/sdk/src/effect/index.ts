@@ -1,8 +1,8 @@
 export * as OpenCode from "./opencode"
 export * as Tool from "./tool"
-export { EnvironmentDriver } from "@opencode/core/environment/driver"
-export { EnvironmentFiles } from "@opencode/core/environment/files"
-export { WorkspaceDriver } from "@opencode/core/workspace/driver"
+export { EnvironmentDriver } from "@openbots/core/environment/driver"
+export { EnvironmentFiles } from "@openbots/core/environment/files"
+export { WorkspaceDriver } from "@openbots/core/workspace/driver"
 
 export { ClientError } from "@openbots/client/effect"
 export type { OpenCodeEvent } from "@openbots/client/effect"

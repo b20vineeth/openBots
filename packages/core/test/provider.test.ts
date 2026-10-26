@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test"
 import path from "node:path"
 import { Effect } from "effect"
-import { Provider } from "@opencode/core/provider"
+import { Provider } from "@openbots/core/provider"
 
 describe("Provider", () => {
   test("bundles every native provider entrypoint that exports model()", async () => {

@@ -1,5 +1,5 @@
-import { Instance } from "@opencode/core/instance/service"
-import { Session } from "@opencode/core/session"
+import { Instance } from "@openbots/core/instance/service"
+import { Session } from "@openbots/core/session"
 import { Effect, Layer } from "effect"
 import { HttpRouter } from "effect/http"
 import { HttpApiMiddleware } from "effect/http-api"

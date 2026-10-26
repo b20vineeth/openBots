@@ -1,4 +1,4 @@
-import { LocationServiceMap } from "@opencode/core/location-service-map"
+import { LocationServiceMap } from "@openbots/core/location-service-map"
 import { InvalidRequestError, UnknownError } from "@openbots/protocol/errors"
 import { Global } from "@openbots/util/global"
 import { HeapSnapshot } from "@openbots/util/heap-snapshot"

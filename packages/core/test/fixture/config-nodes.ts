@@ -1,7 +1,7 @@
 import { Effect, Layer } from "effect"
 import { makeGlobalNode } from "@openbots/util/effect/app-node"
-import { Credential } from "@opencode/core/credential"
-import { WellKnown } from "@opencode/core/wellknown"
+import { Credential } from "@openbots/core/credential"
+import { WellKnown } from "@openbots/core/wellknown"
 
 export const emptyCredentialNode = makeGlobalNode({
   service: Credential.Service,

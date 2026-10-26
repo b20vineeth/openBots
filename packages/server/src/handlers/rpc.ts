@@ -1,5 +1,5 @@
-import { Rpc } from "@opencode/core/rpc"
-import { Plugin } from "@opencode/core/plugin"
+import { Rpc } from "@openbots/core/rpc"
+import { Plugin } from "@openbots/core/plugin"
 import { RpcError, RpcInternalError } from "@openbots/protocol/errors"
 import { Effect } from "effect"
 import { HttpApiBuilder } from "effect/http-api"

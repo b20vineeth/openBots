@@ -30,7 +30,7 @@
   },
   "dependencies": {
     "@openbots/client": "workspace:*",
-    "@opencode/core": "workspace:*",
+    "@openbots/core": "workspace:*",
     "@opencode/plugin": "workspace:*",
     "@opencode/schema": "workspace:*",
     "@opencode/server": "workspace:*",

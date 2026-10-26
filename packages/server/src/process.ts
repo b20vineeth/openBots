@@ -1,8 +1,8 @@
 export * as ServerProcess from "./process"
 
 import { NodeHttpServer } from "@effect/platform-node"
-import { Bus } from "@opencode/core/bus"
-import { SessionRestart } from "@opencode/core/session/execution/restart"
+import { Bus } from "@openbots/core/bus"
+import { SessionRestart } from "@openbots/core/session/execution/restart"
 import { InstallationEvent } from "@opencode/schema/installation-event"
 import { hasPtyConnectTicketURL } from "@openbots/protocol/groups/pty"
 import { hasPersistentPtyConnectTicketURL } from "@openbots/protocol/groups/persistent-pty"

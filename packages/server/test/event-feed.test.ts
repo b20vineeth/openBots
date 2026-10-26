@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test"
-import { Agent } from "@opencode/core/agent"
-import { Bus } from "@opencode/core/bus"
+import { Agent } from "@openbots/core/agent"
+import { Bus } from "@openbots/core/bus"
 import { Credential } from "@opencode/schema/credential"
 import { Event } from "@opencode/schema/event"
 import { IntegrationID } from "@opencode/schema/integration-id"

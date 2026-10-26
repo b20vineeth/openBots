@@ -1,8 +1,8 @@
 import path from "path"
 import { describe, expect, test } from "bun:test"
-import type { ConfigDiscovery } from "@opencode/core/config/discovery"
-import { ConfigWatch } from "@opencode/core/config/watch"
-import { AbsolutePath } from "@opencode/core/schema"
+import type { ConfigDiscovery } from "@openbots/core/config/discovery"
+import { ConfigWatch } from "@openbots/core/config/watch"
+import { AbsolutePath } from "@openbots/core/schema"
 import { FSUtil } from "@openbots/util/fs-util"
 
 const project = path.resolve("watch-plan-project")

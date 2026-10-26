@@ -1,7 +1,7 @@
 import { LayerNode } from "@openbots/util/effect/layer-node"
 import { makeGlobalNode } from "@openbots/util/effect/app-node"
 import { httpClient } from "@openbots/util/effect/app-node-platform"
-import { SdkPlugins } from "@opencode/core/plugin/sdk"
+import { SdkPlugins } from "@openbots/core/plugin/sdk"
 import { Config, Effect, FileSystem, Layer } from "effect"
 import { HttpClient } from "effect/http"
 import { DriveManifest } from "../manifest"

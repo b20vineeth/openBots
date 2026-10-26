@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test"
 import { chmod, stat, writeFile } from "node:fs/promises"
 import path from "path"
 import { Effect, Layer } from "effect"
-import { Database } from "@opencode/core/database/database"
+import { Database } from "@openbots/core/database/database"
 import { Global } from "@openbots/util/global"
 import { tmpdir } from "./fixture/tmpdir"
 

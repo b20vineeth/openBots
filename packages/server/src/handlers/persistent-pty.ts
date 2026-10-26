@@ -1,5 +1,5 @@
-import { PersistentPty } from "@opencode/core/persistent-pty"
-import { PtyTicket } from "@opencode/core/pty/ticket"
+import { PersistentPty } from "@openbots/core/persistent-pty"
+import { PtyTicket } from "@openbots/core/pty/ticket"
 import { ForbiddenError, PtyNotFoundError, ServiceUnavailableError } from "@openbots/protocol/errors"
 import {
   PTY_CONNECT_TICKET_QUERY,

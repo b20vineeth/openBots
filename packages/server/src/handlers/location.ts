@@ -1,5 +1,5 @@
-import { Location } from "@opencode/core/location"
-import { LocationServiceMap } from "@opencode/core/location-service-map"
+import { Location } from "@openbots/core/location"
+import { LocationServiceMap } from "@openbots/core/location-service-map"
 import { ServiceUnavailableError } from "@openbots/protocol/errors"
 import { Cause, Effect } from "effect"
 import { HttpApiBuilder } from "effect/http-api"

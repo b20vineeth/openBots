@@ -101,7 +101,7 @@ try {
     ),
     Bun.write(
       join(consumer, "worker.js"),
-      `import { bodyDigest } from "@opencode/core/models-dev"
+      `import { bodyDigest } from "@openbots/core/models-dev"
 import { OpenCodeWorkerd } from "@opencode/sdk/workerd"
 
 export class OpenCodeDO {

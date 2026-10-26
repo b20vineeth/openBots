@@ -1,5 +1,5 @@
-import { FileSystem } from "@opencode/core/filesystem"
-import { RelativePath } from "@opencode/core/schema"
+import { FileSystem } from "@openbots/core/filesystem"
+import { RelativePath } from "@openbots/core/schema"
 import { FileNotFoundError } from "@openbots/protocol/errors"
 import { Effect, Option, Stream } from "effect"
 import { type HttpServerRequest, HttpServerResponse } from "effect/http"

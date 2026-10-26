@@ -1,9 +1,9 @@
 export * as SdkInstances from "./instances"
 
-import { Instance } from "@opencode/core/instance"
-import { LocationServiceMap } from "@opencode/core/location-service-map"
-import { Plugin } from "@opencode/core/plugin"
-import type { InstancePlugins } from "@opencode/core/plugin/instance"
+import { Instance } from "@openbots/core/instance"
+import { LocationServiceMap } from "@openbots/core/location-service-map"
+import { Plugin } from "@openbots/core/plugin"
+import type { InstancePlugins } from "@openbots/core/plugin/instance"
 import type { Session } from "@opencode/schema/session"
 import { makeGlobalNode } from "@openbots/util/effect/app-node"
 import type { LayerNode } from "@openbots/util/effect/layer-node"

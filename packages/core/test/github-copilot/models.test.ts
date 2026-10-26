@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test"
-import { CopilotModels } from "@opencode/core/github-copilot/models"
-import { Model } from "@opencode/core/model"
-import { Provider } from "@opencode/core/provider"
+import { CopilotModels } from "@openbots/core/github-copilot/models"
+import { Model } from "@openbots/core/model"
+import { Provider } from "@openbots/core/provider"
 
 test("defensively syncs advertised Copilot models", async () => {
   const server = Bun.serve({

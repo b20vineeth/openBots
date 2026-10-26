@@ -1,5 +1,5 @@
 import { expect } from "bun:test"
-import { SdkPlugins } from "@opencode/core/plugin/sdk"
+import { SdkPlugins } from "@openbots/core/plugin/sdk"
 import { Plugin } from "@opencode/plugin/effect"
 import { Context, Deferred, Effect, Fiber, Layer } from "effect"
 import { HttpEffect, HttpRouter, HttpServer } from "effect/http"

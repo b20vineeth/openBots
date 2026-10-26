@@ -2,7 +2,7 @@ export * as ServerFetch from "./fetch"
 
 import { Context, Effect, Layer } from "effect"
 import { HttpEffect, HttpMiddleware, HttpRouter, HttpServer } from "effect/http"
-import { SessionRestart } from "@opencode/core/session/execution/restart"
+import { SessionRestart } from "@openbots/core/session/execution/restart"
 import type { LayerNode } from "@openbots/util/effect/layer-node"
 import { isAllowedCorsOrigin } from "./cors"
 import { createRoutes } from "./routes"

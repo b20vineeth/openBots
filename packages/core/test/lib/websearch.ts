@@ -2,11 +2,11 @@ export * as TestWebSearch from "./websearch"
 
 import { Context, Deferred, Effect, Layer } from "effect"
 import { HttpClientError, HttpClientRequest, HttpClientResponse } from "effect/http"
-import { AppNodeBuilder } from "@opencode/core/effect/app-node-builder"
+import { AppNodeBuilder } from "@openbots/core/effect/app-node-builder"
 import { LayerNode } from "@openbots/util/effect/layer-node"
-import { Bus } from "@opencode/core/bus"
-import { KV } from "@opencode/core/kv"
-import { WebSearch } from "@opencode/core/websearch"
+import { Bus } from "@openbots/core/bus"
+import { KV } from "@openbots/core/kv"
+import { WebSearch } from "@openbots/core/websearch"
 import type { Session } from "@opencode/schema/session"
 
 export interface Interface extends WebSearch.Interface {

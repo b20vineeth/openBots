@@ -30,7 +30,7 @@
     "typecheck:tsc": "tsc -b"
   },
   "dependencies": {
-    "@opencode/core": "workspace:*",
+    "@openbots/core": "workspace:*",
     "@openbots/ai": "workspace:*",
     "@opencode/plugin": "workspace:*",
     "@openbots/protocol": "workspace:*",

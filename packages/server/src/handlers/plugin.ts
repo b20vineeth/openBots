@@ -1,5 +1,5 @@
-import { Plugin } from "@opencode/core/plugin"
-import { PluginUpdate } from "@opencode/core/plugin/update"
+import { Plugin } from "@openbots/core/plugin"
+import { PluginUpdate } from "@openbots/core/plugin/update"
 import { InvalidRequestError, ServiceUnavailableError } from "@openbots/protocol/errors"
 import { Cause, Effect, Exit } from "effect"
 import { HttpApiBuilder } from "effect/http-api"

@@ -8,8 +8,8 @@ import {
   type WebSocketChannelExchange,
 } from "@openbots/ai/route"
 import { configure } from "@openbots/ai/providers/openai"
-import { SessionModelTransport } from "@opencode/core/session/model-transport"
-import { WebSocketConstructor } from "@opencode/core/effect/websocket-constructor"
+import { SessionModelTransport } from "@openbots/core/session/model-transport"
+import { WebSocketConstructor } from "@openbots/core/effect/websocket-constructor"
 import { Session } from "@opencode/schema/session"
 import { Effect, Fiber, Layer, Stream } from "effect"
 import { Headers } from "effect/http"

@@ -1,5 +1,5 @@
 import { describe, expect } from "bun:test"
-import { Config } from "@opencode/core/config"
+import { Config } from "@openbots/core/config"
 import { Document, Info, type Entry } from "@opencode/schema/config"
 import { Event } from "@opencode/schema/event"
 import { Deferred, Effect, PubSub, Ref, Stream } from "effect"

@@ -1,11 +1,11 @@
 import { APICallError } from "@ai-sdk/provider"
 import type { LanguageModelV3, LanguageModelV3StreamPart } from "@ai-sdk/provider"
 import { createOpenAICompatible } from "@ai-sdk/openai-compatible"
-import { AISDK } from "@opencode/core/aisdk"
-import { SessionRunnerRetry } from "@opencode/core/session/runner/retry"
-import { toSessionError } from "@opencode/core/session/to-session-error"
-import { Model } from "@opencode/core/model"
-import { Provider } from "@opencode/core/provider"
+import { AISDK } from "@openbots/core/aisdk"
+import { SessionRunnerRetry } from "@openbots/core/session/runner/retry"
+import { toSessionError } from "@openbots/core/session/to-session-error"
+import { Model } from "@openbots/core/model"
+import { Provider } from "@openbots/core/provider"
 import {
   Media,
   LLM,

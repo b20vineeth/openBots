@@ -1,4 +1,4 @@
-import { Credential } from "@opencode/core/credential"
+import { Credential } from "@openbots/core/credential"
 import { ConflictError } from "@openbots/protocol/errors"
 import { Effect } from "effect"
 import { HttpApiBuilder, HttpApiSchema } from "effect/http-api"

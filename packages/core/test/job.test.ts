@@ -1,11 +1,11 @@
 import { describe, expect } from "bun:test"
-import { Job } from "@opencode/core/job"
-import { KV } from "@opencode/core/kv"
-import { AppNodeBuilder } from "@opencode/core/effect/app-node-builder"
-import { Integration } from "@opencode/core/integration"
+import { Job } from "@openbots/core/job"
+import { KV } from "@openbots/core/kv"
+import { AppNodeBuilder } from "@openbots/core/effect/app-node-builder"
+import { Integration } from "@openbots/core/integration"
 import { LayerNode } from "@openbots/util/effect/layer-node"
 import { Cause, Deferred, Effect, Exit, Fiber, Scope } from "effect"
-import { SessionSchema } from "@opencode/core/session/schema"
+import { SessionSchema } from "@openbots/core/session/schema"
 import { testEffect } from "./lib/effect"
 
 const it = testEffect(AppNodeBuilder.build(LayerNode.group([Job.node, KV.node])))

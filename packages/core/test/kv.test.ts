@@ -1,6 +1,6 @@
 import { describe, expect } from "bun:test"
 import { Effect } from "effect"
-import { KV } from "@opencode/core/kv"
+import { KV } from "@openbots/core/kv"
 import { LayerNode } from "@openbots/util/effect/layer-node"
 import { testEffect } from "./lib/effect"
 

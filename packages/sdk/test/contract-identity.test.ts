@@ -1,10 +1,10 @@
 import { expect, test } from "bun:test"
-import { EnvironmentDriver } from "@opencode/core/environment/driver"
-import { EnvironmentFiles } from "@opencode/core/environment/files"
-import { Location as CoreLocation } from "@opencode/core/location"
-import { WorkspaceDriver } from "@opencode/core/workspace/driver"
-import { SessionInbox as CoreSessionInbox } from "@opencode/core/session/inbox"
-import { SessionMessage as CoreSessionMessage } from "@opencode/core/session/message"
+import { EnvironmentDriver } from "@openbots/core/environment/driver"
+import { EnvironmentFiles } from "@openbots/core/environment/files"
+import { Location as CoreLocation } from "@openbots/core/location"
+import { WorkspaceDriver } from "@openbots/core/workspace/driver"
+import { SessionInbox as CoreSessionInbox } from "@openbots/core/session/inbox"
+import { SessionMessage as CoreSessionMessage } from "@openbots/core/session/message"
 import { Agent } from "@opencode/schema/agent"
 import { Config } from "@opencode/schema/config"
 import { Event } from "@opencode/schema/event"
@@ -24,11 +24,11 @@ import { compile, emitPromise } from "@openbots/httpapi-codegen"
 
 const SDK = await import("../src/index")
 const SDKEffect = await import("../src/effect")
-const CoreAgent = await import("@opencode/core/agent")
-const CoreModel = await import("@opencode/core/model")
-const CoreProject = await import("@opencode/core/project")
-const CoreSession = await import("@opencode/core/session")
-const CoreWorktree = await import("@opencode/core/worktree")
+const CoreAgent = await import("@openbots/core/agent")
+const CoreModel = await import("@openbots/core/model")
+const CoreProject = await import("@openbots/core/project")
+const CoreSession = await import("@openbots/core/session")
+const CoreWorktree = await import("@openbots/core/worktree")
 
 test("re-exports canonical contracts directly from Schema", () => {
   expect(SDK.Agent).toBe(Agent)

@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test"
-import { Model } from "@opencode/core/model"
-import { Provider } from "@opencode/core/provider"
-import { Variant } from "@opencode/core/variant"
+import { Model } from "@openbots/core/model"
+import { Provider } from "@openbots/core/provider"
+import { Variant } from "@openbots/core/variant"
 
 const model = (packageName: string, modelID: string, output?: number, providerID = "test") => {
   const result = Model.Info.default(Provider.ID.make(providerID), Model.ID.make(modelID)) as Model.MutableInfo

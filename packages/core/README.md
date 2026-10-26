@@ -1,3 +1,3 @@
-# @opencode/core
+# @openbots/core
 
 Core runtime services for OpenCode.

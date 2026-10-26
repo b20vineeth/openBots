@@ -1,5 +1,5 @@
 import { expect } from "bun:test"
-import { SdkPlugins } from "@opencode/core/plugin/sdk"
+import { SdkPlugins } from "@openbots/core/plugin/sdk"
 import { define } from "@opencode/plugin/effect/plugin"
 import { Rpc } from "@opencode/schema/rpc"
 import { Context, Effect, Layer, Schema } from "effect"

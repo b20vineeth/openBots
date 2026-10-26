@@ -50,7 +50,7 @@
   },
   "dependencies": {
     "@openbots/client": "workspace:*",
-    "@opencode/core": "workspace:*",
+    "@openbots/core": "workspace:*",
     "@openbots/latex": "workspace:*",
     "@openbots/merman": "workspace:*",
     "@opencode/plugin": "workspace:*",

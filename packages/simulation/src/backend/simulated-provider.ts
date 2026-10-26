@@ -1,5 +1,5 @@
-import { SdkPlugins } from "@opencode/core/plugin/sdk"
-import { Tool } from "@opencode/core/tool"
+import { SdkPlugins } from "@openbots/core/plugin/sdk"
+import { Tool } from "@openbots/core/tool"
 import { Plugin } from "@opencode/plugin/effect"
 import { createHash } from "node:crypto"
 import {

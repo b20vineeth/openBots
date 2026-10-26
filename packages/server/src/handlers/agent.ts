@@ -1,4 +1,4 @@
-import { Agent } from "@opencode/core/agent"
+import { Agent } from "@openbots/core/agent"
 import { Effect } from "effect"
 import { HttpApiBuilder } from "effect/http-api"
 import { Api } from "../api"

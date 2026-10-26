@@ -14,7 +14,7 @@ describe("Session UI package boundaries", () => {
     const pkg = await Bun.file(new URL("../package.json", import.meta.url)).json()
     const dependencies = pkg.dependencies as Record<string, string>
 
-    expect(dependencies["@opencode/core"]).toBeUndefined()
+    expect(dependencies["@openbots/core"]).toBeUndefined()
     expect(dependencies["@opencode/sdk"]).toBeUndefined()
     expect(dependencies["@opencode/server"]).toBeUndefined()
   })

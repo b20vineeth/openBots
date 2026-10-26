@@ -1,5 +1,5 @@
-import { SessionMessage } from "@opencode/core/session/message"
-import { Session } from "@opencode/core/session"
+import { SessionMessage } from "@openbots/core/session/message"
+import { Session } from "@openbots/core/session"
 import { Effect, Option, Schema } from "effect"
 import { HttpApiBuilder } from "effect/http-api"
 import { Api } from "../api"

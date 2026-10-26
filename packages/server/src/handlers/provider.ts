@@ -1,4 +1,4 @@
-import { Provider } from "@opencode/core/provider"
+import { Provider } from "@openbots/core/provider"
 import { ProviderNotFoundError } from "@openbots/protocol/errors"
 import { Effect } from "effect"
 import { HttpApiBuilder } from "effect/http-api"

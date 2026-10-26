@@ -1,5 +1,5 @@
-import { Session } from "@opencode/core/session"
-import { SessionMessage } from "@opencode/core/session/message"
+import { Session } from "@openbots/core/session"
+import { SessionMessage } from "@openbots/core/session/message"
 import { SessionNotFoundError, UnknownError } from "@openbots/protocol/errors"
 import { expect, test } from "bun:test"
 import { Effect, Logger, References } from "effect"

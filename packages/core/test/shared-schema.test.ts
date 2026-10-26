@@ -1,8 +1,8 @@
 import { expect, test } from "bun:test"
 import { Schema } from "effect"
-import { Agent } from "@opencode/core/agent"
-import { Session } from "@opencode/core/session"
-import { SessionStore } from "@opencode/core/session/store"
+import { Agent } from "@openbots/core/agent"
+import { Session } from "@openbots/core/session"
+import { SessionStore } from "@openbots/core/session/store"
 import { Location } from "@opencode/schema/location"
 import { Model } from "@opencode/schema/model"
 import { Provider } from "@opencode/schema/provider"
@@ -48,25 +48,25 @@ test("Core reuses the canonical shared schemas", async () => {
     coreSchema,
     coreWorkspace,
   ] = await Promise.all([
-    import("@opencode/core/command"),
-    import("@opencode/core/integration/connection"),
-    import("@opencode/core/credential"),
-    import("@opencode/core/filesystem"),
-    import("@opencode/core/integration"),
-    import("@opencode/core/location"),
+    import("@openbots/core/command"),
+    import("@openbots/core/integration/connection"),
+    import("@openbots/core/credential"),
+    import("@openbots/core/filesystem"),
+    import("@openbots/core/integration"),
+    import("@openbots/core/location"),
     import("@openbots/ai"),
-    import("@opencode/core/model"),
-    import("@opencode/core/permission"),
-    import("@opencode/core/worktree"),
-    import("@opencode/core/pty"),
-    import("@opencode/core/project/schema"),
-    import("@opencode/core/provider"),
-    import("@opencode/core/reference"),
-    import("@opencode/core/session/inbox"),
-    import("@opencode/core/session/message"),
-    import("@opencode/core/skill"),
-    import("@opencode/core/schema"),
-    import("@opencode/core/workspace"),
+    import("@openbots/core/model"),
+    import("@openbots/core/permission"),
+    import("@openbots/core/worktree"),
+    import("@openbots/core/pty"),
+    import("@openbots/core/project/schema"),
+    import("@openbots/core/provider"),
+    import("@openbots/core/reference"),
+    import("@openbots/core/session/inbox"),
+    import("@openbots/core/session/message"),
+    import("@openbots/core/skill"),
+    import("@openbots/core/schema"),
+    import("@openbots/core/workspace"),
   ])
 
   const schemas = [

@@ -1,25 +1,25 @@
-import { AISDK } from "@opencode/core/aisdk"
-import { App } from "@opencode/core/app"
+import { AISDK } from "@openbots/core/aisdk"
+import { App } from "@openbots/core/app"
 import { Agent } from "@opencode/schema/agent"
-import { Session } from "@opencode/core/session"
-import { Location } from "@opencode/core/location"
+import { Session } from "@openbots/core/session"
+import { Location } from "@openbots/core/location"
 import { describe, expect, test } from "bun:test"
 import { Effect } from "effect"
-import { Model } from "@opencode/core/model"
-import { ModelResolver } from "@opencode/core/model-resolver"
-import { Plugin } from "@opencode/core/plugin"
-import { PluginHost } from "@opencode/core/plugin/host"
-import { PluginHooks } from "@opencode/core/plugin/hooks"
+import { Model } from "@openbots/core/model"
+import { ModelResolver } from "@openbots/core/model-resolver"
+import { Plugin } from "@openbots/core/plugin"
+import { PluginHost } from "@openbots/core/plugin/host"
+import { PluginHooks } from "@openbots/core/plugin/hooks"
 import {
   copilotBaseURL,
   copilotEntitlementError,
   copilotFetch,
   GithubCopilotPlugin,
   utilityTitle,
-} from "@opencode/core/plugin/provider/github-copilot"
+} from "@openbots/core/plugin/provider/github-copilot"
 import { Message, SystemPart } from "@openbots/ai"
-import { Provider } from "@opencode/core/provider"
-import { Integration } from "@opencode/core/integration"
+import { Provider } from "@openbots/core/provider"
+import { Integration } from "@openbots/core/integration"
 import type { SessionRequestKind } from "@opencode/plugin/effect/session"
 import { fakeSelectorSdk } from "../fixture/selector"
 import { testEffect } from "../lib/effect"

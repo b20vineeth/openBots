@@ -1,6 +1,6 @@
-import { Database } from "@opencode/core/database/database"
-import { Project } from "@opencode/core/project"
-import { upsertProject } from "@opencode/core/project/sql"
+import { Database } from "@openbots/core/database/database"
+import { Project } from "@openbots/core/project"
+import { upsertProject } from "@openbots/core/project/sql"
 import { makeGlobalNode } from "@openbots/util/effect/app-node"
 import { Effect, Layer } from "effect"
 

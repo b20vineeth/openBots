@@ -1,4 +1,4 @@
-import { Environment } from "@opencode/core/environment/index"
+import { Environment } from "@openbots/core/environment/index"
 import { CrossSpawnSpawner } from "@openbots/util/cross-spawn-spawner"
 import { LayerNode } from "@openbots/util/effect/layer-node"
 import { Effect, Layer } from "effect"

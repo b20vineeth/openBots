@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test"
-import { AISDKNative } from "@opencode/core/aisdk-native"
-import { Provider } from "@opencode/core/provider"
+import { AISDKNative } from "@openbots/core/aisdk-native"
+import { Provider } from "@openbots/core/provider"
 
 function map(
   packageName: string,

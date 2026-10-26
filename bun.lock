@@ -259,7 +259,7 @@
       },
     },
     "packages/core": {
-      "name": "@opencode/core",
+      "name": "@openbots/core",
       "version": "2.1.4",
       "dependencies": {
         "@ai-sdk/cohere": "3.0.27",
@@ -657,8 +657,8 @@
       "version": "2.1.4",
       "dependencies": {
         "@openbots/client": "workspace:*",
+        "@openbots/core": "workspace:*",
         "@openbots/util": "workspace:*",
-        "@opencode/core": "workspace:*",
         "@opencode/plugin": "workspace:*",
         "@opencode/schema": "workspace:*",
         "@opencode/server": "workspace:*",
@@ -679,9 +679,9 @@
       "dependencies": {
         "@effect/platform-node": "catalog:",
         "@effect/platform-node-shared": "catalog:",
+        "@openbots/core": "workspace:*",
         "@openbots/protocol": "workspace:*",
         "@openbots/util": "workspace:*",
-        "@opencode/core": "workspace:*",
         "@opencode/schema": "workspace:*",
         "@opencode/simulation": "workspace:*",
         "effect": "catalog:",
@@ -735,9 +735,9 @@
       "version": "2.1.4",
       "dependencies": {
         "@openbots/ai": "workspace:*",
+        "@openbots/core": "workspace:*",
         "@openbots/protocol": "workspace:*",
         "@openbots/util": "workspace:*",
-        "@opencode/core": "workspace:*",
         "@opencode/plugin": "workspace:*",
         "@opentui/core": "catalog:",
         "effect": "catalog:",
@@ -860,12 +860,12 @@
       "version": "2.1.4",
       "dependencies": {
         "@openbots/client": "workspace:*",
+        "@openbots/core": "workspace:*",
         "@openbots/latex": "workspace:*",
         "@openbots/merman": "workspace:*",
         "@openbots/theme": "workspace:*",
         "@openbots/ui": "workspace:*",
         "@openbots/util": "workspace:*",
-        "@opencode/core": "workspace:*",
         "@opencode/plugin": "workspace:*",
         "@opencode/schema": "workspace:*",
         "@opencode/simulation": "workspace:*",
@@ -1976,6 +1976,8 @@
 
     "@openbots/client": ["@openbots/client@workspace:packages/client"],
 
+    "@openbots/core": ["@openbots/core@workspace:packages/core"],
+
     "@openbots/function": ["@openbots/function@workspace:packages/function"],
 
     "@openbots/http-recorder": ["@openbots/http-recorder@workspace:packages/http-recorder"],
@@ -2029,8 +2031,6 @@
     "@opencode/console-app": ["@opencode/console-app@workspace:packages/console/app"],
 
     "@opencode/console-resource": ["@opencode/console-resource@workspace:packages/console/resource"],
-
-    "@opencode/core": ["@opencode/core@workspace:packages/core"],
 
     "@opencode/desktop": ["@opencode/desktop@workspace:packages/desktop"],
 
@@ -2354,13 +2354,13 @@
 
     "@parcel/watcher-linux-arm-musl": ["@parcel/watcher-linux-arm-musl@2.5.1", "", { "os": "linux", "cpu": "arm" }, "sha512-6E+m/Mm1t1yhB8X412stiKFG3XykmgdIOqhjWj+VL8oHkKABfu/gjFj8DvLrYVHSBNC+/u5PeNrujiSQ1zwd1Q=="],
 
-    "@parcel/watcher-linux-arm64-glibc": ["@parcel/watcher-linux-arm64-glibc@2.5.1", "", { "os": "linux", "cpu": "arm64" }, "sha512-LrGp+f02yU3BN9A+DGuY3v3bmnFUggAITBGriZHUREfNEzZh/GO06FF5u2kx8x+GBEUYfyTGamol4j3m9ANe8w=="],
+    "@parcel/watcher-linux-arm64-glibc": ["@parcel/watcher-linux-arm64-glibc@2.5.1", "", { "os": "linux", "cpu": "arm64", "libc": "glibc" }, "sha512-LrGp+f02yU3BN9A+DGuY3v3bmnFUggAITBGriZHUREfNEzZh/GO06FF5u2kx8x+GBEUYfyTGamol4j3m9ANe8w=="],
 
-    "@parcel/watcher-linux-arm64-musl": ["@parcel/watcher-linux-arm64-musl@2.5.1", "", { "os": "linux", "cpu": "arm64" }, "sha512-cFOjABi92pMYRXS7AcQv9/M1YuKRw8SZniCDw0ssQb/noPkRzA+HBDkwmyOJYp5wXcsTrhxO0zq1U11cK9jsFg=="],
+    "@parcel/watcher-linux-arm64-musl": ["@parcel/watcher-linux-arm64-musl@2.5.1", "", { "os": "linux", "cpu": "arm64", "libc": "musl" }, "sha512-cFOjABi92pMYRXS7AcQv9/M1YuKRw8SZniCDw0ssQb/noPkRzA+HBDkwmyOJYp5wXcsTrhxO0zq1U11cK9jsFg=="],
 
-    "@parcel/watcher-linux-x64-glibc": ["@parcel/watcher-linux-x64-glibc@2.5.1", "", { "os": "linux", "cpu": "x64" }, "sha512-GcESn8NZySmfwlTsIur+49yDqSny2IhPeZfXunQi48DMugKeZ7uy1FX83pO0X22sHntJ4Ub+9k34XQCX+oHt2A=="],
+    "@parcel/watcher-linux-x64-glibc": ["@parcel/watcher-linux-x64-glibc@2.5.1", "", { "os": "linux", "cpu": "x64", "libc": "glibc" }, "sha512-GcESn8NZySmfwlTsIur+49yDqSny2IhPeZfXunQi48DMugKeZ7uy1FX83pO0X22sHntJ4Ub+9k34XQCX+oHt2A=="],
 
-    "@parcel/watcher-linux-x64-musl": ["@parcel/watcher-linux-x64-musl@2.5.1", "", { "os": "linux", "cpu": "x64" }, "sha512-n0E2EQbatQ3bXhcH2D1XIAANAcTZkQICBPVaxMeaCVBtOpBZpWJuf7LwyWPSBDITb7In8mqQgJ7gH8CILCURXg=="],
+    "@parcel/watcher-linux-x64-musl": ["@parcel/watcher-linux-x64-musl@2.5.1", "", { "os": "linux", "cpu": "x64", "libc": "musl" }, "sha512-n0E2EQbatQ3bXhcH2D1XIAANAcTZkQICBPVaxMeaCVBtOpBZpWJuf7LwyWPSBDITb7In8mqQgJ7gH8CILCURXg=="],
 
     "@parcel/watcher-win32-arm64": ["@parcel/watcher-win32-arm64@2.5.1", "", { "os": "win32", "cpu": "arm64" }, "sha512-RFzklRvmc3PkjKjry3hLF9wD7ppR4AKcWNzH7kXR7GUe0Igb3Nz8fyPwtZCSquGrhU5HhUNDr/mKBqj7tqA2Vw=="],
 

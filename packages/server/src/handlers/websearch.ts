@@ -1,4 +1,4 @@
-import { WebSearch } from "@opencode/core/websearch"
+import { WebSearch } from "@openbots/core/websearch"
 import { InvalidRequestError, ServiceUnavailableError } from "@openbots/protocol/errors"
 import { Effect } from "effect"
 import { HttpApiBuilder } from "effect/http-api"

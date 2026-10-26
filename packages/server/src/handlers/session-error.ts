@@ -1,5 +1,5 @@
-import { Session } from "@opencode/core/session"
-import type { Snapshot } from "@opencode/core/snapshot"
+import { Session } from "@openbots/core/session"
+import type { Snapshot } from "@openbots/core/snapshot"
 import { MessageNotFoundError, SessionNotFoundError, UnknownError } from "@openbots/protocol/errors"
 import { Effect } from "effect"
 

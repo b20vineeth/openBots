@@ -1,5 +1,5 @@
-import { Shell } from "@opencode/core/shell"
-import { Location } from "@opencode/core/location"
+import { Shell } from "@openbots/core/shell"
+import { Location } from "@openbots/core/location"
 import { Effect } from "effect"
 import { HttpApiBuilder, HttpApiSchema } from "effect/http-api"
 import { ShellNotFoundError } from "@openbots/protocol/errors"

@@ -1,8 +1,8 @@
 import { expect, test } from "bun:test"
-import { ModalModels } from "@opencode/core/modal/models"
-import { Model } from "@opencode/core/model"
-import { Provider } from "@opencode/core/provider"
-import { ProviderPlugins } from "@opencode/core/plugin/provider"
+import { ModalModels } from "@openbots/core/modal/models"
+import { Model } from "@openbots/core/model"
+import { Provider } from "@openbots/core/provider"
+import { ProviderPlugins } from "@openbots/core/plugin/provider"
 import { Money } from "@opencode/schema/money"
 
 const providerID = Provider.ID.make("modal")

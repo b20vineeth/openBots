@@ -18,13 +18,13 @@ import {
   HttpContext,
 } from "@openbots/ai"
 import { RequestExecutor } from "@openbots/ai/route"
-import { Permission } from "@opencode/core/permission"
-import { ID } from "@opencode/core/model"
-import { ModelResolver } from "@opencode/core/model-resolver"
-import { Provider } from "@opencode/core/provider"
+import { Permission } from "@openbots/core/permission"
+import { ID } from "@openbots/core/model"
+import { ModelResolver } from "@openbots/core/model-resolver"
+import { Provider } from "@openbots/core/provider"
 import { Tool } from "@opencode/schema/tool"
-import { toSessionError } from "@opencode/core/session/to-session-error"
-import { SessionRunnerRetry } from "@opencode/core/session/runner/retry"
+import { toSessionError } from "@openbots/core/session/to-session-error"
+import { SessionRunnerRetry } from "@openbots/core/session/runner/retry"
 
 const llm = (reason: AIError["reason"]) => new AIError({ reason })
 

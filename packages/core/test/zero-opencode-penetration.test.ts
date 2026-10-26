@@ -6,10 +6,10 @@ import {
   assertAllowedUrl,
   BlockedNetworkRequestError,
   isOpenCodeDomain,
-} from "@opencode/core/network-policy"
-import { AppNodeBuilder } from "@opencode/core/effect/app-node-builder"
+} from "@openbots/core/network-policy"
+import { AppNodeBuilder } from "@openbots/core/effect/app-node-builder"
 import { LayerNodePlatform } from "@openbots/util/effect/app-node-platform"
-import { webSocketConstructor } from "@opencode/core/effect/app-node-platform"
+import { webSocketConstructor } from "@openbots/core/effect/app-node-platform"
 
 describe("Phase 2B Live Interception & Security Penetration Verification", () => {
   describe("Controlled Live Mock Server Tests", () => {

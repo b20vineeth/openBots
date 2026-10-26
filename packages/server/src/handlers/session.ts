@@ -1,9 +1,9 @@
-import { Session } from "@opencode/core/session"
-import { SessionStats } from "@opencode/core/session/stats"
-import { SessionTitle } from "@opencode/core/session/title"
-import { SessionTransfer } from "@opencode/core/session/transfer"
-import { InstructionEntry } from "@opencode/core/session/instruction-entry"
-import { Form } from "@opencode/core/form"
+import { Session } from "@openbots/core/session"
+import { SessionStats } from "@openbots/core/session/stats"
+import { SessionTitle } from "@openbots/core/session/title"
+import { SessionTransfer } from "@openbots/core/session/transfer"
+import { InstructionEntry } from "@openbots/core/session/instruction-entry"
+import { Form } from "@openbots/core/form"
 import { DateTime, Effect, Stream } from "effect"
 import { HttpApiBuilder, HttpApiSchema } from "effect/http-api"
 import { Api } from "../api"
@@ -21,7 +21,7 @@ import {
   SessionBusyError,
   SkillNotFoundError,
 } from "@openbots/protocol/errors"
-import { AbsolutePath } from "@opencode/core/schema"
+import { AbsolutePath } from "@openbots/core/schema"
 import { locationErrors } from "../location"
 import { failedMessageDecode, failedSnapshot, missingMessage, missingSession } from "./session-error"
 

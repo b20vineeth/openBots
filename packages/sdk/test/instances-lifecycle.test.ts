@@ -1,6 +1,6 @@
 import { expect } from "bun:test"
-import { Instance } from "@opencode/core/instance/service"
-import { Session } from "@opencode/core/session"
+import { Instance } from "@openbots/core/instance/service"
+import { Session } from "@openbots/core/session"
 import { Location } from "@opencode/schema/location"
 import { AbsolutePath } from "@opencode/schema/schema"
 import { Context, Deferred, Effect, Exit, Fiber, Layer } from "effect"

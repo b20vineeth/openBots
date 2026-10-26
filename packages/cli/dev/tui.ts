@@ -121,7 +121,7 @@ export const run: Run = Effect.fn("Tui.vite")(function* (input: Parameters<Run>[
                 "@openbots/client",
                 "@openbots/client/effect/service",
                 "@openbots/client/promise",
-                "@opencode/core/util/slug",
+                "@openbots/core/util/slug",
                 "@opencode/schema",
                 "@opencode/schema/event",
                 "@opencode/schema/project",
