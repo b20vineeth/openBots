@@ -39,6 +39,8 @@ export const dict = {
   "startup.error.title": "Couldn't start OpenBots Editor",
   "startup.error.description": "The editor could not finish starting. Retry to reload it.",
   "startup.error.timeout": "Startup is taking longer than expected. Retry to reload the editor.",
+  "startup.error.showDetails": "Show details",
+  "startup.error.hideDetails": "Hide details",
   "startup.error.retry": "Retry",
   "startup.error.exportLogs": "Export logs",
 
@@ -382,13 +384,13 @@ export const dict = {
   "server.connect.pair.link": "Run this command on the server's computer to get a pairing link and QR code.",
   "server.connect.scan": "Scan QR code",
   "server.connect.scan.description": "Point your camera at the QR code shown by opencode pair.",
-  "server.connect.scan.invalid": "This is not an OpenCode pairing code. Scan the code shown by opencode pair.",
+  "server.connect.scan.invalid": "This is not an OpenBots pairing code. Scan the code shown by opencode pair.",
   "server.connect.scan.failed": "This browser could not read the QR code. Enter your connection details manually.",
   "server.connect.link.expired": "This pairing link expired or was already used. Run opencode pair to get a new one.",
   "server.connect.link.unreachable":
     "Could not reach {{url}}. Check that this device can reach the server, then try again.",
   "server.connect.link.legacy":
-    "This pairing code is from an older version of OpenCode. Update OpenCode on the server, then run opencode pair again.",
+    "This pairing code is from an older version of OpenBots. Update OpenBots on the server, then run opencode pair again.",
   "server.connect.camera": "Pairing camera",
   "server.connect.camera.starting": "Opening camera…",
   "server.connect.mixedContent":

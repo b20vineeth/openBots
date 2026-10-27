@@ -14,22 +14,23 @@
   }
 }
 
-[data-component="first-launch-splash"] path {
-  /* Outline paths use a normalized length so the drawing scales with the wordmark. */
-  stroke-dasharray: 1;
-  animation: first-launch-wordmark-draw 1000ms ease-out both;
+/* The brand reveal is a transform-only fade, so the splash never shifts layout. */
+[data-component="first-launch-splash"] [data-slot="brand-reveal"] {
+  animation: startup-brand-fade-in 420ms ease-out both;
 }
 
-[data-component="first-launch-splash"][data-drawing="pending"] path {
+[data-component="first-launch-splash"][data-animation="pending"] [data-slot="brand-reveal"] {
   animation-play-state: paused;
 }
 
-@keyframes first-launch-wordmark-draw {
+@keyframes startup-brand-fade-in {
   from {
-    stroke-dashoffset: 1;
+    opacity: 0;
+    transform: translateY(4px);
   }
   to {
-    stroke-dashoffset: 0;
+    opacity: 1;
+    transform: none;
   }
 }
 
@@ -39,8 +40,7 @@
     border-top-color: var(--v2-text-text-muted);
   }
 
-  [data-component="first-launch-splash"] path {
+  [data-component="first-launch-splash"] [data-slot="brand-reveal"] {
     animation: none;
-    stroke-dasharray: none;
   }
 }

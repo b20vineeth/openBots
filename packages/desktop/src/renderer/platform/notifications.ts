@@ -9,7 +9,8 @@ export function createDesktopNotify(api: ElectronAPI): Platform["notify"] {
 
     const notification = new Notification(title, {
       body: description ?? "",
-      icon: "https://opencode.ai/favicon-96x96-v3.png",
+      // Bundled OpenBots icon: the renderer protocol serves the public directory at the same path.
+      icon: new URL("/favicon-96x96-v3.png", location.href).toString(),
       silent: true,
     })
 

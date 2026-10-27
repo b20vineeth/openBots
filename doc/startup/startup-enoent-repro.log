@@ -1,0 +1,8 @@
+[env] {"OPENCODE_DESKTOP_CLI_DEV":"D:/app/proj/opencode-dev/packages/no-such-cli","exists":false}
+[window] {"width":420,"height":260}
+[window] {"width":1280,"height":800}
+[renderer] [desktop-startup] startup failed Desktop IPC handler failed
+[probe] {"label":"t+12s","ariaLabels":[],"bodyText":"Couldn't start OpenBots Editor\n\nThe editor could not finish starting. Retry to reload it.\n\nDesktop IPC handler failed\nRetry\nExport logs","colorScheme":"light","components":{"button-v2":2,"dialog-stack":1,"startup-failure":1,"startup-overlay":1},"images":["./favicon-96x96-v3.png"],"overlayOpacity":"1","svgViewBoxes":[],"visible":"hidden"}
+[probe] {"label":"t+40s","ariaLabels":[],"bodyText":"Couldn't start OpenBots Editor\n\nThe editor could not finish starting. Retry to reload it.\n\nDesktop IPC handler failed\nRetry\nExport logs","colorScheme":"light","components":{"button-v2":2,"dialog-stack":1,"startup-failure":1,"startup-overlay":1},"images":["./favicon-96x96-v3.png"],"overlayOpacity":"1","svgViewBoxes":[],"visible":"visible"}
+[renderer] [desktop-startup] startup failed Desktop IPC handler failed
+[renderer] [desktop-startup] startup failed Desktop IPC handler failed

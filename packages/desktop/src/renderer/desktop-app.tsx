@@ -84,7 +84,7 @@ export function DesktopApp(props: { api: ElectronAPI; version: string }) {
 
     if (error === undefined) return undefined
 
-    return { detail: error instanceof Error ? error.message : String(error) }
+    return { detail: describeStartupFailure(error) }
   })
 
   const readyToReveal = () =>
@@ -108,6 +108,9 @@ export function DesktopApp(props: { api: ElectronAPI; version: string }) {
     )
 
     const servers = createMemo(() => {
+      // This memo is created eagerly and stays alive while the startup failure screen is shown. Do
+      // not let initializationData throw before the loading overlay can present the recovery UI.
+      if (failure()) return []
       const data = initializationData(sidecar)
       const list: ServerConnection.Any[] = []
 
@@ -220,4 +223,62 @@ function DesktopEffects(props: { api: ElectronAPI }) {
   })
 
   return null
+}
+
+// A startup failure reaches the renderer wrapped, and the actionable cause is usually a link or two
+// down the chain: an unspawnable CLI path, a missing directory, a refused port. Errors that cross
+// IPC arrive as encoded plain objects rather than Error instances, so both shapes are walked. The
+// recovery screen shows the whole chain, with credential material stripped because the text is
+// displayed, copied and written to logs.
+function describeStartupFailure(error: unknown) {
+  const chain: string[] = []
+  let current: unknown = error
+
+  for (let depth = 0; current !== undefined && chain.length < 6; depth++) {
+    const segment = readFailureSegment(current)
+
+    if (segment.text && chain.at(-1) !== segment.text) chain.push(segment.text)
+    if (depth > 8) break
+    current = segment.cause
+  }
+
+  if (!chain.length) chain.push(describeOpaqueFailure(error))
+
+  return redactSecrets(chain.join("\n\n"))
+}
+
+function readFailureSegment(value: unknown): { text?: string; cause?: unknown } {
+  if (typeof value === "string") return { text: value }
+
+  if (value instanceof Error)
+    return {
+      text: value.name === "Error" || !value.name ? value.message : `${value.name}: ${value.message}`,
+      cause: value.cause,
+    }
+
+  if (!value || typeof value !== "object") return {}
+
+  const record = value as Record<string, unknown>
+  const message = [record.message, record.error, record.reason].find((item): item is string => typeof item === "string")
+  const tag = typeof record._tag === "string" ? record._tag : undefined
+  const text = message && tag && tag !== "Error" && !message.startsWith(tag) ? `${tag}: ${message}` : message
+
+  return { text, cause: record.defect ?? record.cause }
+}
+
+function describeOpaqueFailure(value: unknown) {
+  if (value === null || typeof value !== "object") return String(value)
+
+  const fields = Object.entries(value as Record<string, unknown>)
+    .filter(([, item]) => typeof item === "string" || typeof item === "number" || typeof item === "boolean")
+    .map(([key, item]) => `${key}=${String(item)}`)
+
+  return fields.length ? fields.join(" ") : String(value)
+}
+
+const CREDENTIAL = /((?:password|passwd|token|secret|api[_-]?key|authorization)["'\s:=]+)[^\s"',;]+/gi
+const CREDENTIAL_URL = /\/\/[^/@\s]+:[^/@\s]+@/g
+
+function redactSecrets(text: string) {
+  return text.replace(CREDENTIAL, "$1[redacted]").replace(CREDENTIAL_URL, "//[redacted]@")
 }

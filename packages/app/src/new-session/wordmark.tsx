@@ -1,4 +1,4 @@
-import { Logo } from "@openbots/ui/logo"
+import { BrandLockup } from "@openbots/ui/brand"
 import "./wordmark.css"
 
 export function NewSessionWordmark() {
@@ -6,11 +6,11 @@ export function NewSessionWordmark() {
     <div
       data-component="new-session-wordmark"
       aria-hidden="true"
-      class="pointer-events-none mx-auto w-full max-w-[720px] text-v2-background-bg-inverse"
+      class="pointer-events-none mx-auto w-full max-w-[720px]"
     >
-      <div data-slot="wordmark-reveal" class="relative mx-auto w-4/5">
-        <Logo class="block aspect-[720/129] w-full opacity-[0.16]" />
-        <Logo class="wordmark-shimmer absolute inset-0 aspect-[720/129] w-full" />
+      <div data-slot="wordmark-reveal" class="relative mx-auto flex w-4/5 justify-center">
+        <BrandLockup variant="icon" imageClass="size-40 opacity-[0.16]" />
+        <BrandLockup variant="icon" imageClass="wordmark-shimmer absolute inset-0 size-40 mx-auto" />
       </div>
     </div>
   )

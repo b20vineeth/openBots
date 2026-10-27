@@ -1,6 +1,5 @@
 import { Button } from "@openbots/ui/button"
-import { Splash } from "@openbots/ui/logo"
-import { Wordmark } from "@openbots/ui/wordmark"
+import { BrandLockup } from "@openbots/ui/brand"
 import { type Platform, useLanguage } from "@openbots/app/desktop"
 import { createEffect, createSignal, onCleanup, onMount, Show } from "solid-js"
 import { createStore } from "solid-js/store"
@@ -22,6 +21,9 @@ const stageKeys = {
   workspace: "startup.stage.workspace",
   editor: "startup.stage.editor",
 } as const
+
+// Segments that name the layer which failed without adding any diagnostic detail of their own.
+const WRAPPER_FAILURE = /^(Desktop IPC handler failed|An error occurred in Effect\.[A-Za-z0-9_]*)$/
 
 export function LoadingSplash(props: {
   deep: boolean
@@ -103,7 +105,7 @@ export function LoadingSplash(props: {
               class="h-dvh w-screen flex flex-col items-center justify-center bg-v2-background-bg-base px-8"
             >
               <div class="flex w-full max-w-[300px] flex-col items-center text-center">
-                <Splash class="h-20 w-16 shrink-0" />
+                <BrandLockup variant="splash" />
                 <h1 class="mt-6 text-[17px] font-semibold tracking-[-0.01em] text-v2-text-text-base">
                   <StartupTitle />
                 </h1>
@@ -119,30 +121,20 @@ export function LoadingSplash(props: {
         >
           <div
             data-component="first-launch-splash"
-            data-drawing={props.preview && !drawing.started ? "pending" : "running"}
-            aria-hidden="true"
+            data-animation={props.preview && !drawing.started ? "pending" : "running"}
             class="h-dvh w-screen bg-v2-background-bg-base"
             style={{
-              // Match the default session's titlebar, panel insets, and wordmark position.
+              // Match the default session's titlebar and panel insets.
               "padding-block-start": `calc(${titlebarHeight()} + ${props.platform.os === "windows" ? 1 : 8}px)`,
               "padding-block-end": "8px",
               "padding-inline": "32px",
             }}
             onAnimationEnd={(event) => {
-              if (event.animationName === "first-launch-wordmark-draw") props.onDrawEnd()
+              if (event.animationName === "startup-brand-fade-in") props.onDrawEnd()
             }}
           >
-            <div class="relative size-full">
-              <div class="absolute inset-x-0 top-[25.375%]">
-                <div class="mx-auto w-full max-w-[720px]">
-                  <Wordmark
-                    outline
-                    fade={false}
-                    muted={false}
-                    class="mx-auto block h-auto w-4/5 text-v2-icon-icon-faint opacity-50"
-                  />
-                </div>
-              </div>
+            <div data-slot="brand-reveal" class="flex size-full items-center justify-center">
+              <BrandSplash />
             </div>
           </div>
         </Show>
@@ -175,6 +167,12 @@ function StartupTitle() {
   return <>{language.t("startup.title")}</>
 }
 
+function BrandSplash() {
+  const language = useLanguage()
+
+  return <BrandLockup variant="splash" text={language.t("startup.title")} class="text-v2-text-text-base" />
+}
+
 function StageLabel(props: { stage: StartupStage }) {
   const language = useLanguage()
 
@@ -189,6 +187,15 @@ function StartupFailure(props: {
 }) {
   const language = useLanguage()
   const [exporting, setExporting] = createSignal(false)
+  const [detailsOpen, setDetailsOpen] = createSignal(false)
+  // The failure detail is a cause chain from the wrapper inwards. Wrapper segments name the failing
+  // layer without saying anything actionable, so the summary is the first segment that carries a real
+  // cause and only falls back to the innermost one when every segment is a wrapper.
+  const summary = () => {
+    if (props.failure.timeout) return language.t("startup.error.timeout")
+    const chain = props.failure.detail.split("\n\n")
+    return chain.find((segment) => !WRAPPER_FAILURE.test(segment.trim())) ?? chain.at(-1) ?? ""
+  }
 
   createEffect(() => props.onDiagnostics())
 
@@ -208,14 +215,34 @@ function StartupFailure(props: {
       class="h-dvh w-screen flex flex-col items-center justify-center bg-v2-background-bg-base px-8"
     >
       <div class="flex w-full max-w-[420px] flex-col items-center text-center" role="alert">
-        <Splash class="h-20 w-16 shrink-0" />
+        <BrandLockup variant="error" />
         <h1 class="mt-6 text-[17px] font-semibold tracking-[-0.01em] text-v2-text-text-base">
           {language.t("startup.error.title")}
         </h1>
         <p class="mt-2 text-[13px] leading-5 text-v2-text-text-muted">{language.t("startup.error.description")}</p>
-        <div class="mt-3 max-h-24 w-full overflow-y-auto rounded-md border border-v2-border-border-base bg-v2-background-bg-deep px-3 py-2 text-left font-mono text-[11px] leading-4 text-v2-text-text-faint whitespace-pre-wrap break-words select-text">
-          {props.failure.timeout ? language.t("startup.error.timeout") : props.failure.detail}
-        </div>
+        <p data-slot="failure-summary" class="mt-3 w-full break-words text-[12px] leading-4 text-v2-text-text-muted">
+          {summary()}
+        </p>
+        <Show when={!props.failure.timeout && props.failure.detail}>
+          <button
+            type="button"
+            aria-expanded={detailsOpen()}
+            aria-controls="startup-failure-details"
+            class="mt-2 text-[12px] text-v2-text-text-muted underline hover:text-v2-text-text-base"
+            onClick={() => setDetailsOpen(!detailsOpen())}
+          >
+            {language.t(detailsOpen() ? "startup.error.hideDetails" : "startup.error.showDetails")}
+          </button>
+          <Show when={detailsOpen()}>
+            <pre
+              id="startup-failure-details"
+              data-slot="failure-details"
+              class="mt-2 max-h-40 w-full select-text overflow-y-auto rounded-md border border-v2-border-border-base bg-v2-background-bg-deep px-3 py-2 text-left font-mono text-[11px] leading-4 break-words whitespace-pre-wrap text-v2-text-text-faint"
+            >
+              {props.failure.detail}
+            </pre>
+          </Show>
+        </Show>
         <div class="mt-5 flex flex-wrap items-center justify-center gap-2">
           <Button size="large" onClick={props.onRetry}>
             {language.t("startup.error.retry")}

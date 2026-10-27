@@ -1,7 +1,7 @@
 export * as DesktopCli from "./desktop-cli"
 
 import { execFile, spawn } from "node:child_process"
-import { existsSync, readFileSync } from "node:fs"
+import { existsSync, readFileSync, statSync } from "node:fs"
 import { promisify } from "node:util"
 import { app } from "electron"
 import { Context, Effect, FileSystem, Layer, Option, Path, Schema } from "effect"
@@ -53,6 +53,16 @@ export const layer = Layer.effect(
 const make = Effect.fn("DesktopCli.resolve")(function* () {
   const development = !app.isPackaged && process.env.OPENCODE_DESKTOP_CLI_DEV
   const version = process.env.OPENCODE_VERSION ?? "local"
+
+  // The dev override names the CLI package the sidecar is launched from. Spawning `bun run --cwd` on
+  // a path that does not exist fails inside the child with a bare "could not change directory", so
+  // validate it here and name the variable in the error the renderer shows.
+  if (development && !statSync(development, { throwIfNoEntry: false })?.isDirectory())
+    yield* Effect.fail(
+      new Error(
+        `OPENCODE_DESKTOP_CLI_DEV is not a directory: ${development}. Point it at the CLI package (for example <repo>/packages/cli) or unset it to launch the bundled CLI.`,
+      ),
+    )
 
   const cli = development
     ? {
