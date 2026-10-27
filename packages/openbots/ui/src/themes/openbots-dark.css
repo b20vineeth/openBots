@@ -1,0 +1,94 @@
+/* OpenBots Dark Theme Palette & Semantic Tokens
+ * Canonical values are sourced from OpenBots Design System (OpenBots Dark).
+ */
+
+:root[data-theme="openbots"][data-color-scheme="dark"],
+:root[data-color-scheme="dark"] {
+  /* Canvas & Surfaces */
+  --ob-canvas: #101118;
+  --ob-sidebar: #161821;
+  --ob-canvas-sidebar: #161821;
+  --ob-surface: #1b1e29;
+  --ob-surface-card: #1b1e29;
+  --ob-surface-elevated: #242735;
+  --ob-surface-highest: #2e3344;
+  --ob-surface-control: #1d212d;
+  --ob-surface-hover: #292d3b;
+  --ob-surface-selected: #302b50;
+  --ob-surface-soft: #201e38;
+  --ob-surface-active: #38345c;
+  --ob-overlay-scrim: rgba(0, 0, 0, 0.68);
+
+  /* Borders */
+  --ob-border: #323646;
+  --ob-border-subtle: #272a38;
+  --ob-border-muted: #202330;
+  --ob-border-strong: #3f4559;
+  --ob-border-focus: #8b82f6;
+
+  /* Typography / Text */
+  --ob-text: #f4f5fa;
+  --ob-text-primary: #f4f5fa;
+  --ob-text-secondary: #a2a7ba;
+  --ob-text-muted: #858ba0;
+  --ob-text-disabled: #585d73;
+  --ob-text-inverse: #101118;
+
+  /* Primary Brand & Accents */
+  --ob-primary: #8b82f6;
+  --ob-primary-hover: #a198ff;
+  --ob-primary-pressed: #786ee6;
+  --ob-primary-text: #101118;
+  --ob-accent-primary: #8b82f6;
+  --ob-accent-blue: #60a5fa;
+  --ob-accent-purple: #a78bfa;
+  --ob-accent-ai: #8b82f6;
+  --ob-accent-emerald: #40b58b;
+  --ob-accent-teal: #2dd4bf;
+
+  /* Form & Interactive Controls */
+  --ob-input-bg: #161821;
+  --ob-input-border: #323646;
+  --ob-input-border-hover: #3f4559;
+  --ob-input-border-focus: #8b82f6;
+  --ob-input-text: #f4f5fa;
+  --ob-input-placeholder: #858ba0;
+  --ob-input-disabled-bg: #1b1e29;
+
+  /* Status & Feedback */
+  --ob-success: #40b58b;
+  --ob-state-success: #40b58b;
+  --ob-state-success-bg: rgba(22, 139, 99, 0.24);
+  --ob-state-success-border: #1a5e45;
+  --ob-state-success-text: #40b58b;
+
+  --ob-warning: #d6a65b;
+  --ob-state-warning: #d6a65b;
+  --ob-state-warning-bg: rgba(183, 121, 31, 0.22);
+  --ob-state-warning-border: #754f17;
+  --ob-state-warning-text: #d6a65b;
+
+  --ob-danger: #ef7887;
+  --ob-state-error: #ef7887;
+  --ob-state-error-bg: rgba(215, 71, 87, 0.24);
+  --ob-state-error-border: #80232e;
+  --ob-state-error-text: #ef7887;
+
+  --ob-info: #60a5fa;
+  --ob-state-info: #60a5fa;
+  --ob-state-info-bg: rgba(37, 99, 235, 0.22);
+  --ob-state-info-border: #1d4ed8;
+  --ob-state-info-text: #60a5fa;
+
+  /* Code & Syntax */
+  --ob-code-bg: #161821;
+  --ob-code-text: #f4f5fa;
+  --ob-code-selection: #3d3663;
+
+  /* Elevation & Shadows */
+  --ob-shadow-card: 0 1px 2px rgba(0, 0, 0, 0.35), inset 0 0 0 1px var(--ob-border-subtle);
+  --ob-shadow-card-hover: 0 4px 16px -2px rgba(0, 0, 0, 0.5), inset 0 0 0 1px var(--ob-border-subtle);
+  --ob-shadow-control: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --ob-shadow-dropdown: 0 12px 32px -6px rgba(0, 0, 0, 0.65), inset 0 0 0 1px var(--ob-border-subtle);
+  --ob-shadow-modal: 0 20px 48px -8px rgba(0, 0, 0, 0.75), inset 0 0 0 1px var(--ob-border-subtle);
+}

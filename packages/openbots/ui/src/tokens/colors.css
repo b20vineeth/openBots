@@ -2,6 +2,7 @@
 
 @theme inline {
   --color-ob-canvas: var(--ob-canvas);
+  --color-ob-sidebar: var(--ob-sidebar);
   --color-ob-canvas-sidebar: var(--ob-canvas-sidebar);
   --color-ob-surface: var(--ob-surface);
   --color-ob-surface-card: var(--ob-surface-card);
@@ -11,6 +12,7 @@
   --color-ob-surface-control: var(--ob-surface-control);
   --color-ob-surface-selected: var(--ob-surface-selected);
   --color-ob-surface-soft: var(--ob-surface-soft);
+  --color-ob-surface-active: var(--ob-surface-active);
   --color-ob-overlay-scrim: var(--ob-overlay-scrim);
 
   --color-ob-border: var(--ob-border);
@@ -37,6 +39,19 @@
   --color-ob-accent-emerald: var(--ob-accent-emerald);
   --color-ob-accent-teal: var(--ob-accent-teal);
 
+  --color-ob-input-bg: var(--ob-input-bg);
+  --color-ob-input-border: var(--ob-input-border);
+  --color-ob-input-border-hover: var(--ob-input-border-hover);
+  --color-ob-input-border-focus: var(--ob-input-border-focus);
+  --color-ob-input-text: var(--ob-input-text);
+  --color-ob-input-placeholder: var(--ob-input-placeholder);
+  --color-ob-input-disabled-bg: var(--ob-input-disabled-bg);
+
+  --color-ob-success: var(--ob-success);
+  --color-ob-warning: var(--ob-warning);
+  --color-ob-danger: var(--ob-danger);
+  --color-ob-info: var(--ob-info);
+
   --color-ob-state-error: var(--ob-state-error);
   --color-ob-state-error-bg: var(--ob-state-error-bg);
   --color-ob-state-error-border: var(--ob-state-error-border);
@@ -54,8 +69,12 @@
   --color-ob-state-info-border: var(--ob-state-info-border);
   --color-ob-state-info-text: var(--ob-state-info-text);
 
-  /* Compatibility names used by the Settings component wrappers. Keep these
-   * as aliases so Mercury remains the single palette source. */
+  --color-ob-code-bg: var(--ob-code-bg);
+  --color-ob-code-text: var(--ob-code-text);
+  --color-ob-code-selection: var(--ob-code-selection);
+
+  /* Compatibility names used by the Settings component wrappers and legacy views. Keep these
+   * as aliases so OpenBots remains the single palette source. */
   --color-settings-canvas-base: var(--ob-canvas);
   --color-settings-canvas-sidebar: var(--ob-canvas-sidebar);
   --color-settings-surface-card: var(--ob-surface-card);

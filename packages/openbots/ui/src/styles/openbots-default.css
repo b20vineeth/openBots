@@ -1,0 +1,198 @@
+/* OpenBots Editor — Default System Stylesheet
+ * Sourced directly from Midnight Studio design tokens in Style/editor.html & Style/component_code.html
+ * Provides core resets, ambient backdrops, surfaces, card taxonomy, navigation states, and typography.
+ */
+
+:root {
+  --ob-font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --ob-font-mono: "JetBrains Mono", "IBM Plex Mono", SFMono-Regular, monospace;
+
+  /* Elevation Shadows matching Style/component_code.html */
+  --ob-shadow-xs: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+  --ob-shadow-sm: 0 1px 3px 0 rgba(0, 0, 0, 0.08), 0 1px 2px -1px rgba(0, 0, 0, 0.08);
+  --ob-shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.08), 0 2px 4px -2px rgba(0, 0, 0, 0.06);
+  --ob-shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.08), 0 4px 6px -4px rgba(0, 0, 0, 0.04);
+  --ob-shadow-card: 0 1px 3px 0 rgba(0, 0, 0, 0.05), inset 0 0 0 1px var(--ob-border-subtle);
+  --ob-shadow-card-hover: 0 4px 12px -2px rgba(0, 0, 0, 0.08), inset 0 0 0 1px var(--ob-border);
+  --ob-shadow-dropdown: 0 8px 24px -4px rgba(0, 0, 0, 0.12), 0 2px 6px -1px rgba(0, 0, 0, 0.06);
+
+  /* Heights */
+  --ob-titlebar-height: 40px;
+  --ob-tabbar-height: 36px;
+  --ob-sidebar-width: 240px;
+}
+
+/* Ambient Radial Glow */
+.ob-ambient-glow {
+  position: absolute;
+  top: -3rem;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 24rem;
+  height: 12rem;
+  background: color-mix(in srgb, var(--ob-primary) 18%, transparent);
+  border-radius: 9999px;
+  filter: blur(48px);
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* OpenBots Window Titlebar */
+.ob-window-header {
+  height: var(--ob-titlebar-height);
+  background-color: var(--ob-canvas);
+  border-bottom: 1px solid var(--ob-border-subtle);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 0.75rem;
+  user-select: none;
+  position: relative;
+  z-index: 40;
+}
+
+/* Global Quick Search Box */
+.ob-global-search {
+  height: 28px;
+  background-color: var(--ob-surface-card);
+  border: 1px solid var(--ob-border-subtle);
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  padding: 0 0.5rem;
+  box-shadow: var(--ob-shadow-xs);
+  cursor: pointer;
+  transition: all 150ms ease;
+
+  &:hover {
+    border-color: var(--ob-border-strong);
+    background-color: var(--ob-surface-hover);
+  }
+
+  .ob-kbd {
+    font-family: var(--ob-font-mono);
+    font-size: 11px;
+    background-color: var(--ob-surface-elevated);
+    color: var(--ob-text-secondary);
+    padding: 2px 6px;
+    border-radius: 4px;
+    box-shadow: var(--ob-shadow-xs);
+    border: 1px solid var(--ob-border-subtle);
+  }
+}
+
+/* Bento Quick-Action Cards */
+.ob-bento-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.75rem;
+  width: 100%;
+  max-width: 48rem;
+  margin: 0 auto 1.25rem;
+  padding: 0 0.5rem;
+}
+
+.ob-bento-card {
+  text-align: left;
+  padding: 0.875rem;
+  border-radius: 8px;
+  background-color: var(--ob-surface-card);
+  border: 1px solid var(--ob-border-subtle);
+  box-shadow: var(--ob-shadow-xs);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 92px;
+  cursor: pointer;
+  transition: all 150ms cubic-bezier(0.4, 0, 0.2, 1);
+
+  &:hover {
+    background-color: var(--ob-surface-hover);
+    border-color: var(--ob-border);
+    transform: translateY(-1px);
+    box-shadow: var(--ob-shadow-sm);
+  }
+
+  .ob-bento-icon {
+    width: 28px;
+    height: 28px;
+    border-radius: 6px;
+    background-color: var(--ob-surface-elevated);
+    color: var(--ob-primary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background-color 150ms ease, color 150ms ease;
+  }
+
+  &:hover .ob-bento-icon {
+    background-color: var(--ob-primary);
+    color: var(--ob-primary-text);
+  }
+
+  .ob-bento-shortcut {
+    font-family: var(--ob-font-mono);
+    font-size: 11px;
+    color: var(--ob-text-muted);
+    transition: color 150ms ease;
+  }
+
+  &:hover .ob-bento-shortcut {
+    color: var(--ob-primary);
+  }
+
+  .ob-bento-title {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--ob-text-primary);
+    transition: color 150ms ease;
+  }
+
+  &:hover .ob-bento-title {
+    color: var(--ob-primary);
+  }
+
+  .ob-bento-desc {
+    font-size: 12px;
+    color: var(--ob-text-secondary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+
+/* AI Chat Composer Container */
+.ob-composer-container {
+  background-color: var(--ob-surface-card);
+  border: 1px solid var(--ob-border-subtle);
+  border-radius: 12px;
+  box-shadow: var(--ob-shadow-md);
+  padding: 0.875rem;
+  transition: all 180ms ease;
+
+  &:focus-within {
+    box-shadow: var(--ob-shadow-lg);
+    border-color: var(--ob-border-focus);
+  }
+}
+
+/* Suggestion Chips */
+.ob-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.25rem 0.75rem;
+  border-radius: 9999px;
+  background-color: var(--ob-surface-card);
+  border: 1px solid var(--ob-border-subtle);
+  color: var(--ob-text-primary);
+  font-size: 12px;
+  box-shadow: var(--ob-shadow-xs);
+  cursor: pointer;
+  transition: all 150ms ease;
+
+  &:hover {
+    background-color: var(--ob-surface-hover);
+    border-color: var(--ob-border);
+    color: var(--ob-primary);
+  }
+}

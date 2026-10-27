@@ -1,16 +1,16 @@
 export type ColorScheme = "light" | "dark" | "system"
 
 export type ThemePreference = {
-  themeId: "mercury"
+  themeId: "openbots"
   colorScheme: ColorScheme
 }
 
-export type ThemeName = "Mercury" | "Mercury Light" | "Mercury Dark"
+export type ThemeName = "OpenBots" | "OpenBots Light" | "OpenBots Dark"
 
 export interface MercuryThemeContextValue {
   colorScheme: () => ColorScheme
   setColorScheme: (scheme: ColorScheme) => void
   mode: () => "light" | "dark"
-  themeId: () => "mercury"
+  themeId: () => "openbots"
   setTheme: (id: string) => void
 }

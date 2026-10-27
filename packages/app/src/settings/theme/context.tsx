@@ -1,112 +1,42 @@
-import {
-  createContext,
-  createEffect,
-  createSignal,
-  onCleanup,
-  onMount,
-  useContext,
-  type ParentProps,
-} from "solid-js"
-import type { ColorScheme, MercuryThemeContextValue } from "./types"
-import {
-  ensureMercuryThemeId,
+import { useTheme as useUiTheme, type ColorScheme } from "@openbots/ui/theme"
+import type { ParentProps } from "solid-js"
+import type { MercuryThemeContextValue } from "./types"
+
+export {
+  STORAGE_KEYS,
+  OPENBOTS_THEME_ID,
+  readStorage,
+  writeStorage,
+  removeStorage,
   readStoredColorScheme,
   writeStoredColorScheme,
-} from "./storage"
+  migrateStoredPreferences,
+} from "@openbots/ui/theme"
 
-function getSystemMode(): "light" | "dark" {
-  if (typeof window !== "object" || typeof window.matchMedia !== "function") return "dark"
-  return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"
+export function ensureOpenBotsThemeId(): void {
+  // Provided for backward compatibility during migration
+  if (typeof localStorage !== "object" || localStorage === null) return
+  try {
+    localStorage.setItem("opencode-theme-id", "openbots")
+  } catch {}
 }
 
-function applyThemeAttributes(mode: "light" | "dark") {
-  if (typeof document === "undefined") return
-  document.documentElement.dataset.theme = "mercury"
-  document.documentElement.dataset.colorScheme = mode
-  document.documentElement.style.backgroundColor = mode === "dark" ? "#10131c" : "#faf8ff"
+export const ensureMercuryThemeId = ensureOpenBotsThemeId
 
-  const meta = document.querySelector('meta[name="theme-color"]')
-  if (meta) {
-    meta.setAttribute("content", mode === "dark" ? "#10131c" : "#faf8ff")
-  }
+export function OpenBotsThemeProvider(props: ParentProps<{ defaultScheme?: ColorScheme }>) {
+  return <>{props.children}</>
 }
 
-const MercuryThemeContext = createContext<MercuryThemeContextValue>()
-
-export function MercuryThemeProvider(props: ParentProps<{ defaultScheme?: ColorScheme }>) {
-  const [colorScheme, setScheme] = createSignal<ColorScheme>(
-    props.defaultScheme ?? readStoredColorScheme(),
-  )
-  const [systemMode, setSystemMode] = createSignal<"light" | "dark">(getSystemMode())
-
-  // Ensure stored theme ID is migrated to mercury
-  onMount(() => {
-    ensureMercuryThemeId()
-
-    if (typeof window !== "object" || typeof window.matchMedia !== "function") return
-    const media = window.matchMedia("(prefers-color-scheme: dark)")
-    const listener = (e: MediaQueryListEvent) => {
-      setSystemMode(e.matches ? "dark" : "light")
-    }
-
-    media.addEventListener("change", listener)
-    onCleanup(() => media.removeEventListener("change", listener))
-  })
-
-  const mode = () => {
-    const current = colorScheme()
-    if (current === "system") return systemMode()
-    return current
-  }
-
-  // Synchronize DOM attributes whenever mode changes
-  createEffect(() => {
-    const currentMode = mode()
-    applyThemeAttributes(currentMode)
-  })
-
-  const setColorScheme = (scheme: ColorScheme) => {
-    setScheme(scheme)
-    writeStoredColorScheme(scheme)
-    ensureMercuryThemeId()
-  }
-
-  const setTheme = (_id: string) => {
-    // Mercury is the exclusive supported theme; enforce mercury
-    ensureMercuryThemeId()
-  }
-
-  const value: MercuryThemeContextValue = {
-    colorScheme,
-    setColorScheme,
-    mode,
-    themeId: () => "mercury" as const,
-    setTheme,
-  }
-
-  return (
-    <MercuryThemeContext.Provider value={value}>
-      {props.children}
-    </MercuryThemeContext.Provider>
-  )
-}
+export const MercuryThemeProvider = OpenBotsThemeProvider
 
 export function useTheme(): MercuryThemeContextValue {
-  const ctx = useContext(MercuryThemeContext)
-  if (ctx) return ctx
-
-  // Fallback if rendered outside of MercuryThemeProvider (e.g., isolated test or subcomponent)
-  const fallbackScheme = readStoredColorScheme()
-  const fallbackMode = fallbackScheme === "system" ? getSystemMode() : fallbackScheme
+  const uiTheme = useUiTheme()
 
   return {
-    colorScheme: () => fallbackScheme,
-    setColorScheme: (scheme: ColorScheme) => {
-      writeStoredColorScheme(scheme)
-      applyThemeAttributes(scheme === "system" ? getSystemMode() : scheme)
-    },
-    mode: () => fallbackMode,
-    themeId: () => "mercury" as const,
-    setTheme: () => ensureMercuryThemeId(),
+    colorScheme: uiTheme.colorScheme,
+    setColorScheme: uiTheme.setColorScheme,
+    mode: uiTheme.mode,
+    themeId: () => "openbots" as any,
+    setTheme: uiTheme.setTheme,
   }
 }

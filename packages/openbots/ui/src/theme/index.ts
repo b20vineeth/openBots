@@ -37,7 +37,18 @@ export { resolveThemeVariantV2, resolveThemeV2, themeV2ToCss, generateV2Primitiv
 
 export { applyTheme, loadThemeFromUrl, getActiveTheme, removeTheme, setColorScheme } from "./loader"
 
-export { ThemeProvider, useTheme, type ColorScheme } from "./context"
+export { ThemeProvider, useTheme, type ColorScheme, applyThemeDom, getSystemMode } from "./context"
+
+export {
+  STORAGE_KEYS,
+  OPENBOTS_THEME_ID,
+  readStorage,
+  writeStorage,
+  removeStorage,
+  readStoredColorScheme,
+  writeStoredColorScheme,
+  migrateStoredPreferences,
+} from "./storage"
 
 export {
   DEFAULT_THEMES,

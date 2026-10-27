@@ -730,7 +730,7 @@ export const dict = {
   "settings.about.copyright": "© Anomaly Innovations, Inc.",
   "settings.preferences.description": "Customize preferences and theme and default behavior",
   "settings.general.header.breadcrumb": "OpenBots Settings",
-  "settings.general.header.title": "Settings",
+  "settings.general.header.title": "General Settings",
   "settings.general.header.badge": "Workspace Core",
   "settings.general.header.description":
     "Customize OpenBots Editor behavior, workspace defaults, and autonomous tool integrations.",
@@ -753,7 +753,7 @@ export const dict = {
     "Control the level of state snapshots, git trees, and tool call traces captured in your session timeline.",
   "settings.appearance.description": "Customize theme and fonts",
   "settings.appearance.row.tabs.title": "Tabs",
-  "settings.appearance.row.tabs.description": "Choose how session tabs are arranged",
+  "settings.appearance.row.tabs.description": "Choose horizontal or vertical session tab layout.",
   "settings.appearance.row.tabs.horizontal": "Horizontal",
   "settings.appearance.row.tabs.vertical": "Vertical",
   "settings.notifications.description": "Choose when to receive notifications and hear sounds",
@@ -1062,7 +1062,7 @@ export const dict = {
   "settings.workspaces.delete.blocked.linked":
     "Linked sessions will remain, but their working directory will no longer exist.",
   "settings.permissions.autoAccept.default.description":
-    "Approve permission requests without asking. Projects can override this in their settings.",
+    "Automatically approve standard tool and execution permissions without prompting. Projects can override this in their settings.",
   "settings.workspaces.default.title": "Default environment",
   "settings.workspaces.default.description": "Choose where new sessions start",
   "settings.workspaces.default.lastUsed": "Last used per project",

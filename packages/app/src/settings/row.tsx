@@ -7,7 +7,7 @@ import "@/settings/settings.css"
 export interface SettingsRowProps {
   title: string | JSX.Element
   description: string | JSX.Element
-  icon?: IconName | (string & {})
+  icon?: IconName | JSX.Element | (string & {})
   category?: string | JSX.Element
   badge?: JSX.Element
   warning?: JSX.Element
@@ -19,6 +19,9 @@ export interface SettingsRowProps {
 }
 
 export const SettingsRow: Component<SettingsRowProps> = (props) => {
+  const isStringIcon = () => typeof props.icon === "string"
+  const isCustomIcon = () => !!props.icon && typeof props.icon !== "string"
+
   return (
     <div
       data-component="settings-row"
@@ -27,21 +30,25 @@ export const SettingsRow: Component<SettingsRowProps> = (props) => {
       class={props.class}
     >
       <Show when={props.category} fallback={
-        <Show when={props.icon}>
-          {(iconName) => (
+        <>
+          <Show when={isStringIcon()}>
             <div data-slot="settings-row-icon">
-              <SettingsIcon name={iconName()} size="normal" />
+              <SettingsIcon name={props.icon as any} size="normal" />
             </div>
-          )}
-        </Show>
+          </Show>
+          <Show when={isCustomIcon()}>
+            {props.icon as JSX.Element}
+          </Show>
+        </>
       }>
         <div data-slot="settings-row-kicker">
-          <Show when={props.icon}>
-            {(iconName) => (
-              <div data-slot="settings-row-icon">
-                <SettingsIcon name={iconName()} size="normal" />
-              </div>
-            )}
+          <Show when={isStringIcon()}>
+            <div data-slot="settings-row-icon">
+              <SettingsIcon name={props.icon as any} size="normal" />
+            </div>
+          </Show>
+          <Show when={isCustomIcon()}>
+            {props.icon as JSX.Element}
           </Show>
           <Show when={props.category}>
             <div data-slot="settings-row-category">{props.category}</div>

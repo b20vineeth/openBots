@@ -20,7 +20,6 @@ import { NEW_SESSION_CONTENT_WIDTH } from "@/new-session/layout"
 import { Persist, persisted } from "@/runtime/persistence/storage"
 import { Persistence } from "@/runtime/persistence/schema"
 import type { NewSessionWorkspaceController } from "./workspace/controller"
-import { NewSessionWordmark } from "./wordmark"
 
 const providerTipDismissalDuration = 30 * 24 * 60 * 60 * 1000
 
@@ -51,21 +50,147 @@ export function NewSessionView(props: {
     if (value !== "main") setOnboarding("used", true)
   }
 
+  const setPromptText = (text: string) => {
+    props.composer.onInput(text, [{ type: "text", content: text, start: 0, end: text.length }])
+    props.composer.restoreFocus()
+  }
+
   return (
     <div class="@container relative flex flex-col min-h-0 h-full flex-1">
       <div
         data-component="new-session"
-        class="relative flex-1 min-h-0 overflow-hidden rounded-[10px] bg-v2-background-bg-base shadow-[var(--v2-elevation-raised)]"
+        class="relative flex-1 min-h-0 overflow-y-auto rounded-[10px] bg-v2-background-bg-base shadow-[var(--v2-elevation-raised)]"
       >
+        {/* Ambient Top Radial Glow from OpenBots Design System */}
+        <div class="ob-ambient-glow" />
+
         <ComposerDropzone
           active={props.composer.state.drag === "active"}
           input={props.composer.model.selection.current()?.capabilities.input}
         />
-        <div class="absolute inset-x-0 top-[25.375%] flex justify-center px-6">
+        <div class="relative z-10 flex flex-col items-center justify-start px-6 pt-10 pb-16">
           <div class={NEW_SESSION_CONTENT_WIDTH}>
-            <NewSessionWordmark />
-            <div class="mt-8 flex flex-col gap-8">
-              <Composer model={props.composer} />
+            {/* Centered Welcome Experience Banner */}
+            <div class="text-center select-none mb-6">
+              <div class="inline-flex p-2.5 rounded-xl bg-ob-surface-card border border-ob-border-subtle shadow-xs mb-3">
+                <Icon name="prompt" class="w-8 h-8 text-ob-primary" />
+              </div>
+              <h1 class="text-[22px] font-semibold tracking-tight text-ob-text-primary mb-1">
+                Welcome to OpenBots Editor
+              </h1>
+              <p class="text-[13px] text-ob-text-secondary">
+                Build, investigate, and automate with AI.
+              </p>
+            </div>
+
+            {/* Quick Action Bento Grid */}
+            <div class="ob-bento-grid">
+              <button
+                type="button"
+                onClick={() => props.composer.restoreFocus()}
+                class="ob-bento-card group"
+              >
+                <div class="flex items-center justify-between w-full mb-2">
+                  <div class="ob-bento-icon">
+                    <Icon name="plus" class="w-4 h-4" />
+                  </div>
+                  <span class="ob-bento-shortcut">⌘N</span>
+                </div>
+                <div>
+                  <div class="ob-bento-title">New Session</div>
+                  <div class="ob-bento-desc">Start a conversation.</div>
+                </div>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setPromptText("Conduct a deep research on: ")}
+                class="ob-bento-card group"
+              >
+                <div class="flex items-center justify-between w-full mb-2">
+                  <div class="ob-bento-icon">
+                    <Icon name="magnifying-glass" class="w-4 h-4" />
+                  </div>
+                  <span class="ob-bento-shortcut">⌘R</span>
+                </div>
+                <div>
+                  <div class="ob-bento-title">Deep Research</div>
+                  <div class="ob-bento-desc">Multi-agent investigation.</div>
+                </div>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setPromptText("Automate browser task: ")}
+                class="ob-bento-card group"
+              >
+                <div class="flex items-center justify-between w-full mb-2">
+                  <div class="ob-bento-icon">
+                    <Icon name="globe" class="w-4 h-4" />
+                  </div>
+                  <span class="ob-bento-shortcut">⌘B</span>
+                </div>
+                <div>
+                  <div class="ob-bento-title">Browser Agent</div>
+                  <div class="ob-bento-desc">Automate web tasks.</div>
+                </div>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setPromptText("Analyze files: ")}
+                class="ob-bento-card group"
+              >
+                <div class="flex items-center justify-between w-full mb-2">
+                  <div class="ob-bento-icon">
+                    <Icon name="code" class="w-4 h-4" />
+                  </div>
+                  <span class="ob-bento-shortcut">⌘F</span>
+                </div>
+                <div>
+                  <div class="ob-bento-title">Analyze Files</div>
+                  <div class="ob-bento-desc">Logs, code, documents.</div>
+                </div>
+              </button>
+            </div>
+
+            <div class="flex flex-col gap-5">
+              <div class="ob-composer-container">
+                <Composer model={props.composer} />
+              </div>
+
+              {/* Quick Suggestion Chips */}
+              <div class="flex items-center justify-center gap-2 flex-wrap">
+                <button
+                  type="button"
+                  onClick={() => setPromptText("Explain this code in detail and suggest improvements:")}
+                  class="ob-chip"
+                >
+                  Explain this code
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPromptText("Analyze these application logs and find the root cause:")}
+                  class="ob-chip"
+                >
+                  Analyze these logs
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPromptText("Summarize the structure and key exports of this file:")}
+                  class="ob-chip"
+                >
+                  Summarize this file
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPromptText("Find potential bugs, edge cases, and performance issues:")}
+                  class="ob-chip"
+                >
+                  Find and fix issues
+                </button>
+              </div>
+
               <Show when={props.project.empty()}>
                 <PromptProjectAddButton controller={props.project} />
               </Show>

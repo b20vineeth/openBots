@@ -2,9 +2,9 @@ import { describe, it, expect, beforeEach } from "bun:test"
 import { readStoredColorScheme, writeStoredColorScheme, ensureMercuryThemeId, STORAGE_KEYS } from "./storage"
 import { useTheme } from "./context"
 
-describe("Mercury Theme System", () => {
+describe("OpenBots Theme System", () => {
   beforeEach(() => {
-    if (typeof localStorage === "object") {
+    if (typeof localStorage === "object" && localStorage !== null) {
       localStorage.clear()
     }
   })
@@ -20,19 +20,19 @@ describe("Mercury Theme System", () => {
     expect(readStoredColorScheme()).toBe("light")
   })
 
-  it("migrates non-mercury stored theme ID to mercury", () => {
-    if (typeof localStorage === "object") {
+  it("migrates legacy stored theme ID to openbots", () => {
+    if (typeof localStorage === "object" && localStorage !== null) {
       localStorage.setItem(STORAGE_KEYS.THEME_ID, "catppuccin")
     }
     ensureMercuryThemeId()
-    if (typeof localStorage === "object") {
-      expect(localStorage.getItem(STORAGE_KEYS.THEME_ID)).toBe("mercury")
+    if (typeof localStorage === "object" && localStorage !== null) {
+      expect(localStorage.getItem(STORAGE_KEYS.THEME_ID)).toBe("openbots")
     }
   })
 
   it("useTheme exposes colorScheme, mode, and themeId", () => {
     const theme = useTheme()
-    expect(theme.themeId()).toBe("mercury")
+    expect(theme.themeId()).toBe("openbots")
     expect(["light", "dark"]).toContain(theme.mode())
   })
 })

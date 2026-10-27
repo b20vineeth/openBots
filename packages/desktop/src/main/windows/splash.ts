@@ -78,23 +78,23 @@ export function splashHtml(): string {
   <title>OpenBots Editor</title>
   <style>
     :root {
-      --bg: #ffffff;
+      --bg: #f7f8fc;
       --border: rgba(0, 0, 0, 0.08);
       --shadow: 0 16px 36px rgba(0, 0, 0, 0.16), 0 4px 12px rgba(0, 0, 0, 0.08);
       --title: #1a1a1a;
       --text: #737373;
       --spinner-track: rgba(0, 0, 0, 0.08);
-      --spinner-head: #d93829;
+      --spinner-head: #6558dc;
     }
     @media (prefers-color-scheme: dark) {
       :root {
-        --bg: #1c1c1e;
+        --bg: #101118;
         --border: rgba(255, 255, 255, 0.1);
         --shadow: 0 20px 48px rgba(0, 0, 0, 0.6), 0 6px 16px rgba(0, 0, 0, 0.35);
         --title: #f2f2f2;
         --text: #a1a1a6;
         --spinner-track: rgba(255, 255, 255, 0.12);
-        --spinner-head: #e54839;
+        --spinner-head: #8b82f6;
       }
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }

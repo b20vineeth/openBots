@@ -15,42 +15,29 @@ beforeEach(() => {
   document.documentElement.removeAttribute("data-theme")
   document.documentElement.removeAttribute("data-color-scheme")
   document.documentElement.style.removeProperty("background-color")
+  document.documentElement.style.removeProperty("color-scheme")
   localStorage.clear()
   setSystemDark(false)
 })
 
 describe("theme preload", () => {
   test.each([
-    { stored: undefined, systemDark: false, scheme: "light", background: "#fafafa" },
-    { stored: "dark", systemDark: false, scheme: "dark", background: "#080808" },
-    { stored: "light", systemDark: true, scheme: "light", background: "#fafafa" },
-    { stored: "system", systemDark: true, scheme: "dark", background: "#080808" },
+    { stored: undefined, systemDark: false, scheme: "light", background: "#f7f8fc" },
+    { stored: "dark", systemDark: false, scheme: "dark", background: "#101118" },
+    { stored: "light", systemDark: true, scheme: "light", background: "#f7f8fc" },
+    { stored: "system", systemDark: true, scheme: "dark", background: "#101118" },
   ])(
-    "paints the default theme in $scheme for stored scheme $stored (system dark: $systemDark)",
+    "paints OpenBots theme in $scheme for stored scheme $stored (system dark: $systemDark)",
     ({ stored, systemDark, scheme, background }) => {
       setSystemDark(systemDark)
 
       if (stored) localStorage.setItem("opencode-color-scheme", stored)
       run()
 
-      expect(document.documentElement.dataset.theme).toBe("oc-2")
+      expect(document.documentElement.dataset.theme).toBe("openbots")
       expect(document.documentElement.dataset.colorScheme).toBe(scheme)
       expect(document.documentElement.style.backgroundColor).toBe(background)
+      expect(document.documentElement.style.colorScheme).toBe(scheme)
     },
   )
-
-  test.each([
-    { scheme: undefined, key: "opencode-theme-css-light", css: "--background-base:#fff;", expected: "light" },
-    { scheme: "dark", key: "opencode-theme-css-dark", css: "--background-base:#010203;", expected: "dark" },
-  ])("restores the cached $expected css of a custom theme", ({ scheme, key, css, expected }) => {
-    localStorage.setItem("opencode-theme-id", "nightowl")
-
-    if (scheme) localStorage.setItem("opencode-color-scheme", scheme)
-    localStorage.setItem(key, css)
-    run()
-
-    expect(document.documentElement.dataset.theme).toBe("nightowl")
-    expect(document.documentElement.dataset.colorScheme).toBe(expected)
-    expect(document.getElementById("oc-theme-preload")?.textContent).toContain(css)
-  })
 })

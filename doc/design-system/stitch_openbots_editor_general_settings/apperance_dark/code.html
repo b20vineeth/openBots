@@ -1,0 +1,566 @@
+<!DOCTYPE html><html class="dark" lang="en" style=""><head><meta charset="utf-8"><meta content="width=device-width, initial-scale=1.0" name="viewport"><meta content="web_dashboard" name="shell-type"><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@100..900&amp;display=swap" rel="stylesheet"><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config={"darkMode":"class","theme":{"extend":{"colors":{"secondary-fixed-dim":"#c6c0ff","surface-container-highest":"#313440","on-secondary-fixed-variant":"#3f2db5","on-error":"#690005","primary-container":"#8b82f6","on-tertiary-container":"#382700","surface-container-lowest":"#0b0e18","tertiary-container":"#ba8800","outline":"#928f9e","on-tertiary-fixed":"#261900","background":"#10131e","on-primary-fixed":"#140067","on-secondary-fixed":"#150066","surface-bright":"#363945","primary-fixed":"#e4dfff","secondary-fixed":"#e4dfff","tertiary-fixed":"#ffdea4","tertiary-fixed-dim":"#f7bd42","inverse-surface":"#e0e1f1","primary-fixed-dim":"#c5c0ff","surface-container":"#1c1f2a","on-secondary-container":"#b6b0ff","on-surface-variant":"#c8c4d5","secondary":"#c6c0ff","on-primary":"#281590","on-secondary":"#2702a0","outline-variant":"#474553","error":"#ffb4ab","inverse-on-surface":"#2d303c","on-tertiary":"#412d00","tertiary":"#f7bd42","surface-tint":"#c5c0ff","on-error-container":"#ffdad6","surface-variant":"#313440","primary":"#c5c0ff","on-surface":"#e0e1f1","surface-container-low":"#181b26","on-primary-container":"#21068a","on-background":"#e0e1f1","surface-container-high":"#272a35","surface":"#10131e","secondary-container":"#4130b7","error-container":"#93000a","inverse-primary":"#584ebf","on-primary-fixed-variant":"#4034a6","on-tertiary-fixed-variant":"#5d4200","surface-dim":"#10131e"},"borderRadius":{"DEFAULT":"0.125rem","lg":"0.25rem","xl":"0.5rem","full":"0.75rem"},"spacing":{"space-md":"0.75rem","margin":"1rem","space-lg":"1.25rem","space-2xl":"2rem","margin-desktop":"2rem","space-base":"1rem","space-2xs":"0.125rem","gutter":"1rem","space-xl":"1.5rem","space-xs":"0.25rem","gutter-desktop":"1.5rem","space-sm":"0.5rem"},"fontFamily":{"code-sm":["JetBrains Mono"],"body-md":["Inter"],"label-sm":["Inter"],"headline-md":["Inter"],"label-md":["Inter"],"headline-lg":["Inter"],"headline-sm":["Inter"],"label-xs":["Inter"],"body-sm":["Inter"],"title-md":["Inter"]},"fontSize":{"code-sm":["0.75rem",{"lineHeight":"1.125rem","letterSpacing":"0em","fontWeight":"400"}],"body-md":["0.875rem",{"lineHeight":"1.375rem","letterSpacing":"0em","fontWeight":"400"}],"label-sm":["0.75rem",{"lineHeight":"0.9375rem","letterSpacing":"0.01em","fontWeight":"500"}],"headline-md":["1.25rem",{"lineHeight":"1.75rem","letterSpacing":"-0.02em","fontWeight":"600"}],"label-md":["0.8125rem",{"lineHeight":"1rem","letterSpacing":"0.005em","fontWeight":"500"}],"headline-lg":["1.5rem",{"lineHeight":"2rem","letterSpacing":"-0.025em","fontWeight":"600"}],"headline-sm":["1.0625rem",{"lineHeight":"1.5rem","letterSpacing":"-0.015em","fontWeight":"600"}],"label-xs":["0.6875rem",{"lineHeight":"0.875rem","letterSpacing":"0.03em","fontWeight":"600"}],"body-sm":["0.8125rem",{"lineHeight":"1.25rem","letterSpacing":"0em","fontWeight":"400"}],"title-md":["0.875rem",{"lineHeight":"1.25rem","letterSpacing":"-0.01em","fontWeight":"600"}]}}}}</script></head><body class="bg-surface font-body-md text-on-surface antialiased"><aside class="fixed left-0 top-0 h-full w-64 bg-surface-container-low z-50 flex flex-col justify-between shadow-[0_1px_8px_rgba(0,0,0,0.4)]"><div class="flex flex-col flex-1 overflow-hidden"><div class="h-14 px-space-base flex items-center justify-between bg-surface-container-low"><div class="flex items-center gap-space-sm"><div class="w-6 h-6 rounded bg-primary-container flex items-center justify-center"><span class="material-symbols-outlined text-on-primary-container text-[16px]">terminal</span></div><div class="flex flex-col"><span class="font-title-md text-title-md text-on-surface tracking-tight leading-none">OpenBots</span><span class="font-label-xs text-label-xs text-outline leading-tight">Editor Studio</span></div></div><span class="font-code-sm text-code-sm text-outline px-space-xs py-space-2xs rounded bg-surface-container-highest">v2.4</span></div><div class="px-space-base pt-space-xs pb-0"><button class="w-full flex items-center gap-space-xs px-space-sm py-1.5 rounded text-outline hover:text-on-surface hover:bg-surface-container transition-colors font-label-sm text-label-sm"><span class="material-symbols-outlined text-[16px]">arrow_back</span><span class="">Back to Chat</span></button></div><div class="px-space-base pt-space-xs pb-space-2xs"><span class="font-label-xs text-label-xs text-outline uppercase tracking-wider">Settings</span></div><nav class="flex-1 px-space-sm space-y-space-2xs overflow-y-auto" data-active-classes="bg-surface-container-high text-on-surface font-label-md"><a class="flex items-center gap-space-sm px-space-md py-space-xs rounded text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors font-label-md text-label-md" data-path="general" href="#"><span class="material-symbols-outlined text-[18px]">tune</span>General</a><a aria-current="page" class="flex items-center gap-space-sm px-space-md py-space-xs rounded transition-colors font-label-md bg-surface-container-high text-on-surface" data-path="appearance" href="#"><span class="material-symbols-outlined text-[18px]">palette</span>Appearance<span class="active-indicator-pill ml-auto w-1.5 h-3.5 rounded-full bg-primary-container"></span></a><a class="flex items-center gap-space-sm px-space-md py-space-xs rounded text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors font-label-md text-label-md" data-path="ai-providers" href="#"><span class="material-symbols-outlined text-[18px]">hub</span>AI Providers</a><a class="flex items-center gap-space-sm px-space-md py-space-xs rounded text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors font-label-md text-label-md" data-path="models" href="#"><span class="material-symbols-outlined text-[18px]">psychology</span>Models</a><a class="flex items-center gap-space-sm px-space-md py-space-xs rounded text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors font-label-md text-label-md" data-path="agents" href="#"><span class="material-symbols-outlined text-[18px]">smart_toy</span>Agents</a><a class="flex items-center gap-space-sm px-space-md py-space-xs rounded text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors font-label-md text-label-md" data-path="plugins-mcp" href="#"><span class="material-symbols-outlined text-[18px]">extension</span>Plugins &amp; MCP</a><a class="flex items-center gap-space-sm px-space-md py-space-xs rounded text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors font-label-md text-label-md" data-path="knowledge-base" href="#"><span class="material-symbols-outlined text-[18px]">menu_book</span>Knowledge Base</a><a class="flex items-center gap-space-sm px-space-md py-space-xs rounded text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors font-label-md text-label-md" data-path="security" href="#"><span class="material-symbols-outlined text-[18px]">shield</span>Security</a><a class="flex items-center gap-space-sm px-space-md py-space-xs rounded text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors font-label-md text-label-md" data-path="keyboard-shortcuts" href="#"><span class="material-symbols-outlined text-[18px]">keyboard</span>Keyboard Shortcuts</a><a class="flex items-center gap-space-sm px-space-md py-space-xs rounded text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors font-label-md text-label-md" data-path="about" href="#"><span class="material-symbols-outlined text-[18px]">info</span>About</a></nav></div><div class="p-space-base bg-surface-container-lowest flex items-center justify-between"><div class="flex items-center gap-space-sm"><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div><div class="flex flex-col"><span class="font-label-md text-label-md text-on-surface">Engineer</span><span class="font-label-xs text-label-xs text-outline">Local Workspace</span></div></div><button class="p-space-xs rounded hover:bg-surface-container text-on-surface-variant hover:text-on-surface transition-colors"><span class="material-symbols-outlined text-[18px]">logout</span></button></div></aside><div class="pl-64"><header class="fixed top-0 left-64 right-0 h-14 bg-surface/80 backdrop-blur-xl z-40 flex items-center justify-between px-space-2xl shadow-[0_1px_8px_rgba(0,0,0,0.04)]"><div class="flex items-center gap-space-md"></div><div class="flex items-center gap-space-md"><div class="flex items-center gap-space-xs text-outline font-code-sm text-code-sm px-space-sm py-space-2xs rounded bg-surface-container-high"><span class="material-symbols-outlined text-[14px]">commit</span>main:b42f7c0</div><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></div></header><main class="relative pt-14 bg-surface min-h-screen px-space-2xl"><div class="flex flex-col w-full pb-space-2xl">
+<!-- Ensure Sidebar 'Appearance' link has active state matching OpenBots studio style -->
+<script>
+    (function() {
+      const activeLink = document.querySelector('aside nav a[data-path="appearance"]');
+      if (activeLink) {
+        document.querySelectorAll('aside nav a').forEach(el => {
+          el.classList.remove('bg-surface-container-high', 'text-on-surface');
+          el.classList.add('text-on-surface-variant');
+        });
+        activeLink.classList.remove('text-on-surface-variant');
+        activeLink.classList.add('bg-surface-container-high', 'text-on-surface');
+        
+        const existingPill = activeLink.querySelector('.active-indicator-pill');
+        if (!existingPill) {
+          const pill = document.createElement('span');
+          pill.className = 'active-indicator-pill ml-auto w-1.5 h-3.5 rounded-full bg-primary-container';
+          activeLink.appendChild(pill);
+        }
+      }
+    })();
+  </script>
+<!-- Sticky Top Context Bar / Breadcrumb Header -->
+<div class="w-full max-w-[860px] mx-auto pt-space-md pb-space-lg flex flex-col gap-space-xs">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-space-xs text-outline font-label-xs text-label-xs tracking-wider uppercase">
+<span class="">Preferences</span>
+<span class="material-symbols-outlined text-[13px] text-outline">chevron_right</span>
+<span class="text-primary font-label-xs">Appearance</span>
+</div>
+<!-- Header Quick Action / System Sync Status -->
+<div class="flex items-center gap-space-sm">
+<div class="flex items-center gap-space-xs px-space-sm py-space-2xs rounded-full bg-surface-container-low text-outline font-label-xs text-label-xs">
+<span class="w-2 h-2 rounded-full bg-primary-container"></span>
+<span class="">Theme: Dark (Active)</span>
+</div>
+<button class="flex items-center gap-space-xs px-space-md py-1 h-8 rounded bg-surface-container-highest hover:bg-surface-bright text-on-surface transition-colors text-label-sm font-label-sm" id="sync-system-btn">
+<span class="material-symbols-outlined text-[15px] text-outline">sync</span>
+<span class="">Sync with System</span>
+</button>
+</div>
+</div>
+<div class="flex items-baseline justify-between mt-space-2xs">
+<div>
+<h1 class="font-headline-lg text-headline-lg text-on-surface tracking-tight">Appearance</h1>
+<p class="font-body-sm text-body-sm text-outline mt-0.5">Customize workspace theme, editor typography, vibrancy, and syntax telemetry.</p>
+</div>
+</div>
+</div>
+<!-- Settings Main Rail Container (Bounded 860px desktop constraint) -->
+<div class="w-full max-w-[860px] mx-auto flex flex-col gap-space-xl">
+<!-- ========================================== -->
+<!-- SECTION A: INTERFACE THEME                -->
+<!-- ========================================== -->
+<section class="flex flex-col gap-space-xs">
+<div class="flex items-center justify-between pb-space-xs">
+<span class="font-label-xs text-label-xs uppercase tracking-wider text-outline font-label-md">Interface Theme</span>
+<span class="font-code-sm text-code-sm text-outline">workbench.colorTheme</span>
+</div>
+<div class="bg-surface-container-low rounded-xl p-space-base shadow-sm flex flex-col gap-space-lg">
+<!-- Theme Mode Cards (Compact 4-column visual tiles) -->
+<div class="grid grid-cols-2 md:grid-cols-4 gap-space-sm">
+<!-- System Default -->
+<div class="group relative cursor-pointer rounded-lg bg-surface-container p-space-sm hover:bg-surface-container-high transition-colors flex flex-col gap-space-sm" data-theme-card="system">
+<div class="w-full h-16 rounded bg-surface-container-lowest p-space-xs flex flex-col justify-between overflow-hidden">
+<div class="flex items-center justify-between">
+<div class="flex gap-1">
+<span class="w-1.5 h-1.5 rounded-full bg-outline-variant"></span>
+<span class="w-1.5 h-1.5 rounded-full bg-outline-variant"></span>
+</div>
+<span class="font-code-sm text-[9px] text-outline">Auto</span>
+</div>
+<div class="flex items-center gap-1.5">
+<div class="h-3 w-7 rounded bg-surface-container-highest"></div>
+<div class="h-3 flex-1 rounded bg-surface-container-high"></div>
+</div>
+<div class="flex gap-1">
+<div class="h-1.5 flex-1 rounded bg-outline-variant"></div>
+<div class="h-1.5 w-4 rounded bg-primary-container opacity-40"></div>
+</div>
+</div>
+<div class="flex items-center justify-between">
+<div class="flex flex-col">
+<span class="font-label-md text-label-md text-on-surface">System Default</span>
+<span class="font-label-xs text-label-xs text-outline">Matches OS state</span>
+</div>
+</div>
+</div>
+<!-- Dark Mode (SELECTED) -->
+<div class="relative cursor-pointer rounded-lg bg-surface-container-high p-space-sm flex flex-col gap-space-sm shadow-md" data-theme-card="dark">
+<div class="w-full h-16 rounded bg-surface-container-lowest p-space-xs flex flex-col justify-between overflow-hidden">
+<div class="flex items-center justify-between">
+<div class="flex gap-1">
+<span class="w-1.5 h-1.5 rounded-full bg-primary-container"></span>
+<span class="w-1.5 h-1.5 rounded-full bg-surface-container-highest"></span>
+</div>
+<span class="font-code-sm text-[9px] text-primary">#101118</span>
+</div>
+<div class="flex items-center gap-1.5">
+<div class="h-3 w-7 rounded bg-surface-container-high"></div>
+<div class="h-3 flex-1 rounded bg-surface-container"></div>
+</div>
+<div class="flex gap-1">
+<div class="h-1.5 flex-1 rounded bg-surface-container-highest"></div>
+<div class="h-1.5 w-4 rounded bg-primary-container"></div>
+</div>
+</div>
+<div class="flex items-center justify-between">
+<div class="flex flex-col">
+<span class="font-label-md text-label-md text-on-surface font-headline-sm">Dark Studio</span>
+<span class="font-label-xs text-label-xs text-primary">Active default</span>
+</div>
+<span class="w-4 h-4 rounded-full bg-primary-container text-on-primary-container flex items-center justify-center">
+<span class="material-symbols-outlined text-[13px] font-bold">check</span>
+</span>
+</div>
+</div>
+<!-- Light Mode -->
+<div class="group relative cursor-pointer rounded-lg bg-surface-container p-space-sm hover:bg-surface-container-high transition-colors flex flex-col gap-space-sm" data-theme-card="light">
+<div class="w-full h-16 rounded bg-inverse-surface p-space-xs flex flex-col justify-between overflow-hidden">
+<div class="flex items-center justify-between">
+<div class="flex gap-1">
+<span class="w-1.5 h-1.5 rounded-full bg-outline"></span>
+<span class="w-1.5 h-1.5 rounded-full bg-outline"></span>
+</div>
+<span class="font-code-sm text-[9px] text-inverse-on-surface">#F7F8FC</span>
+</div>
+<div class="flex items-center gap-1.5">
+<div class="h-3 w-7 rounded bg-surface-variant/20"></div>
+<div class="h-3 flex-1 rounded bg-surface-variant/40"></div>
+</div>
+<div class="flex gap-1">
+<div class="h-1.5 flex-1 rounded bg-surface-variant/30"></div>
+<div class="h-1.5 w-4 rounded bg-primary-container"></div>
+</div>
+</div>
+<div class="flex items-center justify-between">
+<div class="flex flex-col">
+<span class="font-label-md text-label-md text-on-surface">Pure Light</span>
+<span class="font-label-xs text-label-xs text-outline">High ambient daytime</span>
+</div>
+</div>
+</div>
+<!-- High Contrast Dark -->
+<div class="group relative cursor-pointer rounded-lg bg-surface-container p-space-sm hover:bg-surface-container-high transition-colors flex flex-col gap-space-sm" data-theme-card="high-contrast">
+<div class="w-full h-16 rounded bg-black p-space-xs flex flex-col justify-between overflow-hidden">
+<div class="flex items-center justify-between">
+<div class="flex gap-1">
+<span class="w-1.5 h-1.5 rounded-full bg-white"></span>
+<span class="w-1.5 h-1.5 rounded-full bg-white"></span>
+</div>
+<span class="font-code-sm text-[9px] text-white">#000000</span>
+</div>
+<div class="flex items-center gap-1.5">
+<div class="h-3 w-7 rounded bg-surface-bright"></div>
+<div class="h-3 flex-1 rounded bg-surface-bright"></div>
+</div>
+<div class="flex gap-1">
+<div class="h-1.5 flex-1 rounded bg-white"></div>
+<div class="h-1.5 w-4 rounded bg-tertiary"></div>
+</div>
+</div>
+<div class="flex items-center justify-between">
+<div class="flex flex-col">
+<span class="font-label-md text-label-md text-on-surface">OLED Contrast</span>
+<span class="font-label-xs text-label-xs text-outline">Extreme separation</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Divided Row: Accent Color Picker -->
+<div class="pt-space-md bg-surface-container-high/40 rounded-lg p-space-md flex items-center justify-between">
+<div class="flex items-center gap-space-md">
+<span class="material-symbols-outlined text-[20px] text-outline">colorize</span>
+<div class="flex flex-col">
+<span class="font-title-md text-title-md text-on-surface">Accent Color</span>
+<span class="font-body-sm text-body-sm text-outline">Applies to selection highlights, focus indicators, and terminal markers.</span>
+</div>
+</div>
+<div class="flex items-center gap-2">
+<!-- OpenBots Purple (#8B82F6 - Selected) -->
+<button class="w-6 h-6 rounded-full bg-primary-container flex items-center justify-center shadow-md ring-2 ring-primary ring-offset-2 ring-offset-surface-container-low transition-transform active:scale-95" title="OpenBots Violet (#8B82F6)">
+<span class="material-symbols-outlined text-[13px] text-on-primary-container font-bold">check</span>
+</button>
+<!-- Emerald (#10B981) -->
+<button class="w-6 h-6 rounded-full bg-[#10b981] hover:scale-105 transition-transform" title="Emerald (#10B981)"></button>
+<!-- Amber (#F59E0B) -->
+<button class="w-6 h-6 rounded-full bg-tertiary hover:scale-105 transition-transform" title="Amber (#F59E0B)"></button>
+<!-- Cyan (#06B6D4) -->
+<button class="w-6 h-6 rounded-full bg-[#06b6d4] hover:scale-105 transition-transform" title="Cyan (#06B6D4)"></button>
+<!-- Rose (#F43F5E) -->
+<button class="w-6 h-6 rounded-full bg-[#f43f5e] hover:scale-105 transition-transform" title="Rose (#F43F5E)"></button>
+<!-- Slate (#64748B) -->
+<button class="w-6 h-6 rounded-full bg-outline hover:scale-105 transition-transform" title="Slate (#64748B)"></button>
+</div>
+</div>
+<!-- Divided Row: Window Vibrancy / Mica Effect -->
+<div class="pt-space-xs flex items-center justify-between">
+<div class="flex items-center gap-space-md">
+<span class="material-symbols-outlined text-[20px] text-outline">blur_on</span>
+<div class="flex flex-col">
+<span class="font-title-md text-title-md text-on-surface">Window Vibrancy / Mica Effect</span>
+<span class="font-body-sm text-body-sm text-outline">Enable OS-level translucent glass effect across the sidebar, titlebar, and command palette.</span>
+</div>
+</div>
+<!-- Toggle Switch -->
+<label class="relative inline-flex items-center cursor-pointer">
+<input checked="" class="sr-only peer" id="vibrancy-toggle" type="checkbox">
+<div class="w-9 h-5 bg-surface-container-highest rounded-full peer peer-checked:bg-primary-container transition-colors"></div>
+<div class="absolute left-0.5 top-0.5 bg-white w-4 h-4 rounded-full transition-transform peer-checked:translate-x-4"></div>
+</label>
+</div>
+</div>
+</section>
+<!-- ========================================== -->
+<!-- SECTION B: EDITOR & CODE TYPOGRAPHY        -->
+<!-- ========================================== -->
+<section class="flex flex-col gap-space-xs">
+<div class="flex items-center justify-between pb-space-xs">
+<span class="font-label-xs text-label-xs uppercase tracking-wider text-outline font-label-md">Editor &amp; Code Typography</span>
+<span class="font-code-sm text-code-sm text-outline">editor.fontFamily / fontSize</span>
+</div>
+<div class="bg-surface-container-low rounded-xl p-space-base shadow-sm flex flex-col divide-y divide-surface-container-highest">
+<!-- Row: Font Family Select with interactive dropdown -->
+<div class="py-space-md first:pt-0 flex items-center justify-between gap-space-lg">
+<div class="flex items-center gap-space-md">
+<span class="material-symbols-outlined text-[20px] text-outline">match_case</span>
+<div class="flex flex-col">
+<span class="font-title-md text-title-md text-on-surface">Code Font Family</span>
+<span class="font-body-sm text-body-sm text-outline">Monospaced font rendering code editor buffers and integrated terminals.</span>
+</div>
+</div>
+<div class="relative w-64">
+<button class="w-full h-8 px-space-sm bg-surface-container rounded flex items-center justify-between hover:bg-surface-container-high transition-colors text-on-surface font-code-sm text-code-sm" id="font-family-trigger">
+<span class="font-code-sm" id="font-family-selected">JetBrains Mono</span>
+<span class="material-symbols-outlined text-[16px] text-outline">unfold_more</span>
+</button>
+<!-- Dropdown Menu -->
+<div class="hidden absolute top-10 right-0 w-64 bg-surface-container-high rounded-lg shadow-xl p-1 z-30 flex flex-col gap-0.5" id="font-family-dropdown">
+<div class="px-space-sm py-1 flex items-center justify-between text-outline font-label-xs text-label-xs">
+<span class="">AVAILABLE MONOSPACE</span>
+<span class="flex items-center gap-1 text-[10px] text-primary">
+<span class="w-1.5 h-1.5 rounded-full bg-primary-container animate-pulse"></span>
+                  System Synced
+                </span>
+</div>
+<button class="w-full text-left px-space-sm py-1.5 rounded bg-surface-container text-on-surface font-code-sm text-code-sm flex items-center justify-between">
+<span class="">JetBrains Mono</span>
+<span class="material-symbols-outlined text-[14px] text-primary">check</span>
+</button>
+<button class="w-full text-left px-space-sm py-1.5 rounded hover:bg-surface-container text-on-surface-variant hover:text-on-surface font-code-sm text-code-sm transition-colors">
+<span class="">Fira Code</span>
+</button>
+<button class="w-full text-left px-space-sm py-1.5 rounded hover:bg-surface-container text-on-surface-variant hover:text-on-surface font-code-sm text-code-sm transition-colors">
+<span class="">Geist Mono</span>
+</button>
+<button class="w-full text-left px-space-sm py-1.5 rounded hover:bg-surface-container text-on-surface-variant hover:text-on-surface font-code-sm text-code-sm transition-colors">
+<span class="">Cascadia Code</span>
+</button>
+<button class="w-full text-left px-space-sm py-1.5 rounded hover:bg-surface-container text-on-surface-variant hover:text-on-surface font-code-sm text-code-sm transition-colors">
+<span class="">SF Mono</span>
+</button>
+</div>
+</div>
+</div>
+<!-- Row: Font Size Stepper & Slider -->
+<div class="py-space-md flex items-center justify-between gap-space-lg">
+<div class="flex items-center gap-space-md">
+<span class="material-symbols-outlined text-[20px] text-outline">format_size</span>
+<div class="flex flex-col">
+<span class="font-title-md text-title-md text-on-surface">Font Size</span>
+<span class="font-body-sm text-body-sm text-outline">Base editor font scale in CSS pixels. Target 12px–16px.</span>
+</div>
+</div>
+<div class="flex items-center gap-space-md">
+<input class="w-32 accent-primary-container h-1.5 bg-surface-container-highest rounded-lg cursor-pointer" id="font-size-slider" max="18" min="11" step="0.5" type="range" value="13.5">
+<div class="flex items-center bg-surface-container rounded h-8 px-space-xs gap-1">
+<button class="w-6 h-6 rounded flex items-center justify-center text-outline hover:text-on-surface hover:bg-surface-container-high transition-colors" id="font-size-dec">
+<span class="material-symbols-outlined text-[14px]">remove</span>
+</button>
+<span class="font-code-sm text-code-sm text-on-surface px-1 min-w-[52px] text-center" id="font-size-val">13.5 px</span>
+<button class="w-6 h-6 rounded flex items-center justify-center text-outline hover:text-on-surface hover:bg-surface-container-high transition-colors" id="font-size-inc">
+<span class="material-symbols-outlined text-[14px]">add</span>
+</button>
+</div>
+</div>
+</div>
+<!-- Row: Font Ligatures Toggle -->
+<div class="py-space-md flex items-center justify-between gap-space-lg">
+<div class="flex items-center gap-space-md">
+<span class="material-symbols-outlined text-[20px] text-outline">join_inner</span>
+<div class="flex flex-col">
+<span class="font-title-md text-title-md text-on-surface">Font Ligatures</span>
+<span class="font-body-sm text-body-sm text-outline">Enable special glyph unions such as <code class="font-code-sm text-[11px] bg-surface-container px-1 py-0.5 rounded text-primary">=&gt;</code>, <code class="font-code-sm text-[11px] bg-surface-container px-1 py-0.5 rounded text-primary">!==</code>, <code class="font-code-sm text-[11px] bg-surface-container px-1 py-0.5 rounded text-primary">&lt;=</code> and <code class="font-code-sm text-[11px] bg-surface-container px-1 py-0.5 rounded text-primary">--&gt;</code>.</span>
+</div>
+</div>
+<label class="relative inline-flex items-center cursor-pointer">
+<input checked="" class="sr-only peer" id="ligatures-toggle" type="checkbox">
+<div class="w-9 h-5 bg-surface-container-highest rounded-full peer peer-checked:bg-primary-container transition-colors"></div>
+<div class="absolute left-0.5 top-0.5 bg-white w-4 h-4 rounded-full transition-transform peer-checked:translate-x-4"></div>
+</label>
+</div>
+<!-- Row: Line Height Segmented Control -->
+<div class="py-space-md last:pb-0 flex items-center justify-between gap-space-lg">
+<div class="flex items-center gap-space-md">
+<span class="material-symbols-outlined text-[20px] text-outline">density_medium</span>
+<div class="flex flex-col">
+<span class="font-title-md text-title-md text-on-surface">Editor Line Height</span>
+<span class="font-body-sm text-body-sm text-outline">Vertical line breathing room calculated as a multiplier of font size.</span>
+</div>
+</div>
+<div class="inline-flex p-0.5 rounded-md bg-surface-container" role="group">
+<button class="px-space-sm py-1 text-label-xs font-label-xs rounded text-outline hover:text-on-surface transition-colors" data-lh="1.4">Compact (1.4)</button>
+<button class="px-space-sm py-1 text-label-xs font-label-xs rounded bg-surface-container-high text-on-surface shadow-sm font-label-md" data-lh="1.6">Standard (1.6)</button>
+<button class="px-space-sm py-1 text-label-xs font-label-xs rounded text-outline hover:text-on-surface transition-colors" data-lh="1.8">Spacious (1.8)</button>
+</div>
+</div>
+</div>
+</section>
+<!-- ========================================== -->
+<!-- SECTION C: SYNTAX HIGHLIGHTING & PREVIEW   -->
+<!-- ========================================== -->
+<section class="flex flex-col gap-space-xs">
+<div class="flex items-center justify-between pb-space-xs">
+<span class="font-label-xs text-label-xs uppercase tracking-wider text-outline font-label-md">Syntax Highlighting &amp; Code Preview</span>
+<span class="font-code-sm text-code-sm text-outline">editor.tokenColorCustomizations</span>
+</div>
+<div class="bg-surface-container-low rounded-xl p-space-base shadow-sm flex flex-col gap-space-base">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-space-md">
+<span class="material-symbols-outlined text-[20px] text-outline">code_blocks</span>
+<div class="flex flex-col">
+<span class="font-title-md text-title-md text-on-surface">Syntax Color Theme</span>
+<span class="font-body-sm text-body-sm text-outline">Select the token palette applied to programming languages and prompt templates.</span>
+</div>
+</div>
+<!-- Dropdown -->
+<div class="relative">
+<select class="h-8 pl-space-sm pr-space-xl bg-surface-container rounded text-on-surface font-label-sm text-label-sm focus:outline-none appearance-none cursor-pointer hover:bg-surface-container-high transition-colors">
+<option selected="">OpenBots Dark Pro</option>
+<option>GitHub Dark Default</option>
+<option>Tokyo Night Storm</option>
+<option>Catppuccin Mocha</option>
+<option>One Dark Vivid</option>
+</select>
+<span class="material-symbols-outlined text-[16px] text-outline absolute right-2 top-2 pointer-events-none">expand_more</span>
+</div>
+</div>
+<!-- Live Code Preview Container -->
+<div class="rounded-lg bg-surface-container-lowest overflow-hidden flex flex-col">
+<!-- Window Header Bar inside Code Box -->
+<div class="h-7 px-space-sm bg-surface-container flex items-center justify-between">
+<div class="flex items-center gap-2">
+<div class="flex gap-1.5">
+<span class="w-2.5 h-2.5 rounded-full bg-[#ef4444]/60"></span>
+<span class="w-2.5 h-2.5 rounded-full bg-[#f59e0b]/60"></span>
+<span class="w-2.5 h-2.5 rounded-full bg-[#10b981]/60"></span>
+</div>
+<span class="font-code-sm text-[11px] text-outline ml-2 flex items-center gap-1">
+<span class="material-symbols-outlined text-[12px] text-primary">data_object</span>
+                orchestrator.agent.ts
+              </span>
+</div>
+<div class="flex items-center gap-space-sm text-outline font-code-sm text-[10px]">
+<span class="">TypeScript 5.4</span>
+<span class="">UTF-8</span>
+</div>
+</div>
+<!-- Stylized Monospace Code Lines -->
+<div class="p-space-md font-code-sm text-code-sm leading-relaxed overflow-x-auto select-none" id="code-preview-pane">
+<div class="grid grid-cols-[24px_1fr] gap-x-space-md text-outline">
+<span class="text-right opacity-40">1</span>
+<span class=""><span class="text-secondary-fixed-dim">import</span> { <span class="text-tertiary">AgentPipeline</span>, <span class="text-tertiary">McpContext</span> } <span class="text-secondary-fixed-dim">from</span> <span class="text-[#86efac]">"@openbots/runtime"</span>;</span>
+<span class="text-right opacity-40">2</span>
+<span></span>
+<span class="text-right opacity-40">3</span>
+<span class=""><span class="text-outline-variant font-italic">// Orchestrates parallel reasoning execution</span></span>
+<span class="text-right opacity-40">4</span>
+<span class=""><span class="text-secondary-fixed-dim">export async function</span> <span class="text-primary-container font-headline-sm">runOrchestration</span>(ctx: <span class="text-tertiary">McpContext</span>): <span class="text-tertiary">Promise</span>&lt;<span class="text-secondary">void</span>&gt; {</span>
+<span class="text-right opacity-40">5</span>
+<span class="pl-4"><span class="text-secondary-fixed-dim">const</span> pipeline = <span class="text-secondary-fixed-dim">new</span> <span class="text-tertiary">AgentPipeline</span>(ctx.session);</span>
+<span class="text-right opacity-40">6</span>
+<span class="pl-4"><span class="text-secondary-fixed-dim">const</span> tools = <span class="text-secondary-fixed-dim">await</span> pipeline.resolveRegisteredTools();</span>
+<span class="text-right opacity-40">7</span>
+<span></span>
+<span class="text-right opacity-40">8</span>
+<span class="pl-4"><span class="text-secondary-fixed-dim">if</span> (tools.length === <span class="text-tertiary-fixed-dim">0</span> || ctx.aborted) {</span>
+<span class="text-right opacity-40">9</span>
+<span class="pl-8"><span class="text-primary-container">console</span>.<span class="text-on-secondary-container">warn</span>(<span class="text-[#86efac]">"⚠️ Fallback to local heuristic engine"</span>);</span>
+<span class="text-right opacity-40">10</span>
+<span class="pl-8"><span class="text-secondary-fixed-dim">return</span> pipeline.executeOfflineHeuristic();</span>
+<span class="text-right opacity-40">11</span>
+<span class="pl-4">}</span>
+<span class="text-right opacity-40">12</span>
+<span class="">}</span>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- ========================================== -->
+<!-- SECTION D: UI DENSITY & LAYOUT             -->
+<!-- ========================================== -->
+<section class="flex flex-col gap-space-xs">
+<div class="flex items-center justify-between pb-space-xs">
+<span class="font-label-xs text-label-xs uppercase tracking-wider text-outline font-label-md">UI Density &amp; Layout</span>
+<span class="font-code-sm text-code-sm text-outline">workbench.layout.density</span>
+</div>
+<div class="bg-surface-container-low rounded-xl p-space-base shadow-sm flex flex-col divide-y divide-surface-container-highest">
+<!-- Application Density Segmented Control -->
+<div class="py-space-md first:pt-0 flex items-center justify-between gap-space-lg">
+<div class="flex items-center gap-space-md">
+<span class="material-symbols-outlined text-[20px] text-outline">view_compact</span>
+<div class="flex flex-col">
+<span class="font-title-md text-title-md text-on-surface">Application Density</span>
+<span class="font-body-sm text-body-sm text-outline">Adjust padding scale for sidebars, tabs, command palettes, and file trees.</span>
+</div>
+</div>
+<div class="inline-flex p-0.5 rounded-md bg-surface-container" role="group">
+<button class="px-space-sm py-1 text-label-xs font-label-xs rounded bg-surface-container-high text-on-surface shadow-sm font-label-md" data-density="compact">
+              Compact (1280×800)
+            </button>
+<button class="px-space-sm py-1 text-label-xs font-label-xs rounded text-outline hover:text-on-surface transition-colors" data-density="comfortable">
+              Comfortable
+            </button>
+<button class="px-space-sm py-1 text-label-xs font-label-xs rounded text-outline hover:text-on-surface transition-colors" data-density="relaxed">
+              Relaxed
+            </button>
+</div>
+</div>
+<!-- Sidebar Icon Style Segmented Control -->
+<div class="py-space-md flex items-center justify-between gap-space-lg">
+<div class="flex items-center gap-space-md">
+<span class="material-symbols-outlined text-[20px] text-outline">dock_to_right</span>
+<div class="flex flex-col">
+<span class="font-title-md text-title-md text-on-surface">Sidebar Mode</span>
+<span class="font-body-sm text-body-sm text-outline">Choose between full navigation panel or slim activity rail.</span>
+</div>
+</div>
+<div class="inline-flex p-0.5 rounded-md bg-surface-container" role="group">
+<button class="px-space-sm py-1 text-label-xs font-label-xs rounded bg-surface-container-high text-on-surface shadow-sm font-label-md">
+              Icons + Labels
+            </button>
+<button class="px-space-sm py-1 text-label-xs font-label-xs rounded text-outline hover:text-on-surface transition-colors">
+              Compact Icons
+            </button>
+</div>
+</div>
+<!-- Show Breadcrumbs in Titlebar Toggle -->
+<div class="py-space-md last:pb-0 flex items-center justify-between gap-space-lg">
+<div class="flex items-center gap-space-md">
+<span class="material-symbols-outlined text-[20px] text-outline">account_tree</span>
+<div class="flex flex-col">
+<span class="font-title-md text-title-md text-on-surface">Show Breadcrumbs in Titlebar</span>
+<span class="font-body-sm text-body-sm text-outline">Displays current project workspace branch and path hierarchies in the upper bar.</span>
+</div>
+</div>
+<label class="relative inline-flex items-center cursor-pointer">
+<input checked="" class="sr-only peer" id="breadcrumbs-toggle" type="checkbox">
+<div class="w-9 h-5 bg-surface-container-highest rounded-full peer peer-checked:bg-primary-container transition-colors"></div>
+<div class="absolute left-0.5 top-0.5 bg-white w-4 h-4 rounded-full transition-transform peer-checked:translate-x-4"></div>
+</label>
+</div>
+</div>
+</section>
+<!-- Bottom Actions / Quick Reset Bar -->
+<div class="pt-space-xs pb-space-lg flex items-center justify-between text-outline font-label-xs text-label-xs">
+<div class="flex items-center gap-space-sm">
+<span class="material-symbols-outlined text-[16px]">info</span>
+<span class="">Settings apply instantaneously without requiring an application restart.</span>
+</div>
+<button class="text-outline hover:text-on-surface transition-colors underline underline-offset-4 decoration-outline-variant">
+        Reset Appearance to defaults
+      </button>
+</div>
+</div>
+<!-- Interactive Logic for Steppers, Dropdown & Segmented Controls -->
+<script>
+    (function() {
+      // Font Family Dropdown
+      const fontTrigger = document.getElementById('font-family-trigger');
+      const fontDropdown = document.getElementById('font-family-dropdown');
+      const fontSelected = document.getElementById('font-family-selected');
+
+      if (fontTrigger && fontDropdown) {
+        fontTrigger.addEventListener('click', (e) => {
+          e.stopPropagation();
+          fontDropdown.classList.toggle('hidden');
+        });
+
+        fontDropdown.querySelectorAll('button').forEach(btn => {
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const text = btn.querySelector('span').textContent;
+            fontSelected.textContent = text;
+            fontDropdown.classList.add('hidden');
+          });
+        });
+
+        document.addEventListener('click', () => {
+          fontDropdown.classList.add('hidden');
+        });
+      }
+
+      // Font Size Stepper & Slider
+      const fontSlider = document.getElementById('font-size-slider');
+      const fontVal = document.getElementById('font-size-val');
+      const decBtn = document.getElementById('font-size-dec');
+      const incBtn = document.getElementById('font-size-inc');
+
+      function updateFontSize(val) {
+        val = Math.max(11, Math.min(18, parseFloat(val)));
+        if (fontSlider) fontSlider.value = val;
+        if (fontVal) fontVal.textContent = val.toFixed(1) + ' px';
+      }
+
+      if (fontSlider) {
+        fontSlider.addEventListener('input', (e) => updateFontSize(e.target.value));
+      }
+      if (decBtn) {
+        decBtn.addEventListener('click', () => {
+          const current = parseFloat(fontSlider ? fontSlider.value : 13.5);
+          updateFontSize(current - 0.5);
+        });
+      }
+      if (incBtn) {
+        incBtn.addEventListener('click', () => {
+          const current = parseFloat(fontSlider ? fontSlider.value : 13.5);
+          updateFontSize(current + 0.5);
+        });
+      }
+
+      // Segmented controls generic toggle
+      document.querySelectorAll('[role="group"]').forEach(group => {
+        const buttons = group.querySelectorAll('button');
+        buttons.forEach(btn => {
+          btn.addEventListener('click', () => {
+            buttons.forEach(b => {
+              b.classList.remove('bg-surface-container-high', 'text-on-surface', 'shadow-sm', 'font-label-md');
+              b.classList.add('text-outline');
+            });
+            btn.classList.add('bg-surface-container-high', 'text-on-surface', 'shadow-sm', 'font-label-md');
+            btn.classList.remove('text-outline');
+          });
+        });
+      });
+
+      // System Sync Button Toast simulation
+      const syncBtn = document.getElementById('sync-system-btn');
+      if (syncBtn) {
+        syncBtn.addEventListener('click', () => {
+          const prev = syncBtn.innerHTML;
+          syncBtn.innerHTML = '<span class="material-symbols-outlined text-[15px] animate-spin text-primary">sync</span><span>Syncing...</span>';
+          setTimeout(() => {
+            syncBtn.innerHTML = '<span class="material-symbols-outlined text-[15px] text-[#10b981]">check</span><span>Synced to Dark</span>';
+            setTimeout(() => { syncBtn.innerHTML = prev; }, 1800);
+          }, 600);
+        });
+      }
+    })();
+  </script>
+</div></main></div>
+
+</body></html>

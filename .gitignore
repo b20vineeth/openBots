@@ -37,3 +37,9 @@ logs/
 *.bun-build
 tsconfig.tsbuildinfo
 /artifacts/
+ 
+.tmp/
+Style/
+capture-via-http.cjs
+capture-welcome-screenshots.cjs
+verify-electron-welcome.cjs

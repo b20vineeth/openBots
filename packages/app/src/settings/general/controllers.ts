@@ -77,13 +77,21 @@ export function createAppearanceSettingsController() {
   const theme = useTheme()
 
   onMount(() => {
-    // Ensure stored theme is migrated to mercury
-    theme.setTheme("mercury")
+    theme.setTheme("openbots")
   })
 
-  // Mercury is the exclusive supported theme family
-  const mercuryTheme = () => ({ id: "mercury", name: "Mercury" })
-  const themes = createMemo(() => [mercuryTheme()])
+  const openbotsOptions = createMemo(() => [
+    { id: "system", name: "System" },
+    { id: "openbots-light", name: "OpenBots Light" },
+    { id: "openbots-dark", name: "OpenBots Dark" },
+  ])
+
+  const currentOption = createMemo(() => {
+    const scheme = theme.colorScheme()
+    if (scheme === "light") return { id: "openbots-light", name: "OpenBots Light" }
+    if (scheme === "dark") return { id: "openbots-dark", name: "OpenBots Dark" }
+    return { id: "system", name: "System" }
+  })
 
   return {
     scheme: {
@@ -91,10 +99,17 @@ export function createAppearanceSettingsController() {
       select: (value: ColorScheme) => theme.setColorScheme(value),
     },
     theme: {
-      options: themes,
-      current: createMemo(() => mercuryTheme()),
-      select: (_option: { id: string } | null) => {
-        theme.setTheme("mercury")
+      options: openbotsOptions,
+      current: currentOption,
+      select: (option: { id: string } | null) => {
+        if (!option) return
+        if (option.id === "openbots-light" || option.id === "light") {
+          theme.setColorScheme("light")
+        } else if (option.id === "openbots-dark" || option.id === "dark") {
+          theme.setColorScheme("dark")
+        } else {
+          theme.setColorScheme("system")
+        }
       },
     },
     fonts: {

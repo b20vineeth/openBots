@@ -16,6 +16,7 @@ import {
 import { useLanguage } from "@/runtime/i18n/language"
 import "./timeline-detail.css"
 
+// presets in order: [text-only (0), quiet (1), compact/balanced (2), detailed (3), everything (4)]
 const presets = timelinePresets.toReversed()
 
 export function TimelineDetailControl(props: { value: TimelineDetail; onChange: (value: TimelineDetail) => void }) {
@@ -26,94 +27,116 @@ export function TimelineDetailControl(props: { value: TimelineDetail; onChange: 
     Partial<Record<TimelineCategory, Exclude<TimelinePlacement, "hidden">>>
   >({})
 
+  // Persisted or current active preset
   const preset = createMemo(() => timelinePreset(props.value))
 
+  // Slider position: 0 to 4 if matching a preset, or 2 (default balanced position) when custom
   const position = () => {
     const current = preset()
-
     return current ? presets.indexOf(current) : 2
   }
 
+  // Label displayed next to description: "Minimal", "Balanced", "Detailed", or "Custom"
   const label = () => {
     const current = preset()
+    if (!current) return language.t("settings.timeline.custom")
 
-    return current ? language.t(`settings.timeline.preset.${current.id}`) : language.t("settings.timeline.custom")
+    const presetId = current.id as string
+    if (presetId === "text-only" || presetId === "quiet") return "Minimal"
+    if (presetId === "compact") return "Balanced"
+    if (presetId === "everything" || presetId === "detailed") return "Detailed"
+    return language.t(`settings.timeline.preset.${presetId}`)
   }
 
+  // Active status for the three preset buttons
+  const isMinimalActive = () => preset()?.id === "text-only" || preset()?.id === "quiet"
+  const isBalancedActive = () => preset()?.id === "compact"
+  const isDetailedActive = () => preset()?.id === "everything" || preset()?.id === "detailed"
+
   return (
-    <div data-component="timeline-detail-control" class="flex flex-col gap-4">
-      <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
-        <div class="flex items-start gap-3">
-          <div data-slot="settings-row-icon" class="mt-0.5">
+    <div data-component="timeline-detail-control" class="timeline-detail-control">
+      {/* Header Row */}
+      <div class="timeline-detail-header">
+        <div class="timeline-detail-header-left">
+          <div data-slot="settings-row-icon" class="timeline-detail-icon">
             <Icon name="outline-dots" size="normal" />
           </div>
-          <div data-slot="settings-row-copy">
-            <label data-slot="settings-row-title" for={`${id}-slider`}>
+          <div data-slot="settings-row-copy" class="timeline-detail-copy">
+            <label data-slot="settings-row-title" for={`${id}-slider`} class="timeline-detail-title">
               {language.t("settings.timeline.detail")}
             </label>
-            <div id={`${id}-description`} data-slot="settings-row-description">
+            <div id={`${id}-description`} data-slot="settings-row-description" class="timeline-detail-desc">
               {language.t("settings.timeline.description")}
             </div>
           </div>
         </div>
-        <div class="flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-medium bg-[var(--settings-surface-control)] border border-[var(--settings-border-subtle)] text-[var(--settings-accent-emerald)] shrink-0 self-start md:self-center">
-          <span class="w-1.5 h-1.5 rounded-full bg-[var(--settings-accent-emerald)]" />
-          <span>Snapshot Engine Ready</span>
+        <div class="timeline-engine-badge">
+          <span class="timeline-engine-badge-dot" />
+          <span>Snapshot Engine Active</span>
         </div>
       </div>
 
-      <div class="bg-[var(--settings-surface-control)] p-3.5 rounded-xl border border-[var(--settings-border-subtle)] flex flex-col gap-3">
-        <div class="grid grid-cols-3 gap-2" role="group" aria-label="Preset Granularity Modes">
+      {/* Preset Granularity & Slider Box */}
+      <div class="timeline-detail-box">
+        <div class="timeline-presets-group" role="group" aria-label="Preset Granularity Modes">
+          {/* Minimal button (presets[0] -> quiet/text-only) */}
           <button
             type="button"
-            class="p-2.5 rounded-lg flex flex-col items-center gap-1 transition-all text-center border"
+            class="timeline-preset-button"
             classList={{
-              "bg-[var(--settings-accent-blue)] text-white border-transparent shadow-md font-semibold": position() <= 1,
-              "bg-[var(--settings-surface-card)] text-[var(--settings-text-secondary)] border-[var(--settings-border-subtle)] hover:bg-[var(--settings-surface-card-hover)]": position() > 1,
+              "timeline-preset-button--active": isMinimalActive(),
             }}
+            aria-pressed={isMinimalActive()}
             onClick={() => props.onChange({ ...presets[0].value })}
           >
-            <span class="text-[13px] font-semibold">Minimal</span>
-            <span class="text-[10px] opacity-80">At milestone commits</span>
+            <span class="timeline-preset-name">Minimal</span>
+            <span class="timeline-preset-subtext">At milestone commits</span>
           </button>
+
+          {/* Balanced button (presets[2] -> compact, default preset) */}
           <button
             type="button"
-            class="p-2.5 rounded-lg flex flex-col items-center gap-1 transition-all text-center border"
+            class="timeline-preset-button"
             classList={{
-              "bg-[var(--settings-accent-blue)] text-white border-transparent shadow-md font-semibold": position() === 2,
-              "bg-[var(--settings-surface-card)] text-[var(--settings-text-secondary)] border-[var(--settings-border-subtle)] hover:bg-[var(--settings-surface-card-hover)]": position() !== 2,
+              "timeline-preset-button--active": isBalancedActive(),
             }}
+            aria-pressed={isBalancedActive()}
             onClick={() => props.onChange({ ...presets[2].value })}
           >
-            <span class="text-[13px] font-semibold flex items-center gap-1.5">
+            <span class="timeline-preset-name timeline-preset-name--with-badge">
               Balanced
-              <span class="text-[9px] px-1.5 py-0.2 rounded-full font-bold uppercase tracking-wider bg-white/20 text-white">Default</span>
+              <span class="timeline-preset-default-badge" title="Default Configuration">Default</span>
             </span>
-            <span class="text-[10px] opacity-80">Per completed tool & diff</span>
+            <span class="timeline-preset-subtext">Per completed tool & diff</span>
           </button>
+
+          {/* Detailed button (presets[4] -> everything/detailed) */}
           <button
             type="button"
-            class="p-2.5 rounded-lg flex flex-col items-center gap-1 transition-all text-center border"
+            class="timeline-preset-button"
             classList={{
-              "bg-[var(--settings-accent-blue)] text-white border-transparent shadow-md font-semibold": position() >= 3,
-              "bg-[var(--settings-surface-card)] text-[var(--settings-text-secondary)] border-[var(--settings-border-subtle)] hover:bg-[var(--settings-surface-card-hover)]": position() < 3,
+              "timeline-preset-button--active": isDetailedActive(),
             }}
+            aria-pressed={isDetailedActive()}
             onClick={() => props.onChange({ ...presets[presets.length - 1].value })}
           >
-            <span class="text-[13px] font-semibold">Detailed</span>
-            <span class="text-[10px] opacity-80">Every line edit & stdout</span>
+            <span class="timeline-preset-name">Detailed</span>
+            <span class="timeline-preset-subtext">Every line edit & stdout</span>
           </button>
         </div>
 
-        <div data-slot="timeline-detail-scale">
+        {/* Continuous Slider with Track Progress */}
+        <div data-slot="timeline-detail-scale" class="timeline-scale">
           <div
             data-slot="timeline-detail-track"
+            class="timeline-scale-track"
             aria-hidden="true"
             style={{ "--timeline-detail-progress": `${(position() / (presets.length - 1)) * 100}%` }}
           >
             <For each={presets}>
               {(_, index) => (
                 <span
+                  class="timeline-scale-tick"
                   data-selected={index() <= position() ? "" : undefined}
                   style={{ "inset-inline-start": `${(index() / (presets.length - 1)) * 100}%` }}
                 />
@@ -130,53 +153,57 @@ export function TimelineDetailControl(props: { value: TimelineDetail; onChange: 
             value={position()}
             aria-valuetext={label()}
             aria-describedby={`${id}-description ${id}-preset-description`}
+            class="timeline-slider-input"
             onInput={(event) => props.onChange({ ...presets[event.currentTarget.valueAsNumber].value })}
           />
         </div>
 
-        <div class="flex items-center gap-2 px-1 text-[12px] text-[var(--settings-text-secondary)]">
-          <Icon name="info" size="small" class="text-[var(--settings-accent-blue)] shrink-0" />
-          <p id={`${id}-preset-description`} aria-live="polite" class="m-0">
-            <strong class="font-semibold text-[var(--settings-text-primary)]">
+        {/* Description & info note */}
+        <div class="timeline-info-row">
+          <Icon name="info" size="small" class="timeline-info-icon" />
+          <p id={`${id}-preset-description`} aria-live="polite" class="timeline-info-text">
+            <strong class="timeline-info-label">
               {label()}:{" "}
             </strong>
-            {language.t(`settings.timeline.description.${preset()?.id ?? "custom"}`)}
+            {preset()
+              ? language.t(`settings.timeline.description.${preset()!.id}`)
+              : language.t("settings.timeline.description.custom")}
           </p>
         </div>
       </div>
 
-      <Collapsible variant="ghost" data-slot="timeline-detail-advanced" defaultOpen={!preset()}>
-        <Collapsible.Trigger class="w-full flex items-center justify-between p-3 rounded-lg border border-[var(--settings-border-subtle)] bg-[var(--settings-surface-control)] hover:bg-[var(--settings-surface-card-hover)] transition-colors">
-          <div class="flex items-center gap-2">
-            <Icon name="sliders" size="small" class="text-[var(--settings-text-muted)]" />
-            <span class="text-[13px] font-semibold text-[var(--settings-text-primary)]">
-              Advanced Checkpoint & Diff Engine Parameters
-            </span>
+      {/* Advanced Parameters Accordion */}
+      <Collapsible variant="ghost" data-slot="timeline-detail-advanced" defaultOpen={!preset()} class="timeline-advanced-collapsible">
+        <Collapsible.Trigger class="timeline-advanced-trigger">
+          <div class="timeline-advanced-trigger-label">
+            <Icon name="sliders" size="small" class="timeline-advanced-icon" />
+            <span>Advanced Checkpoint & Diff Engine Parameters</span>
           </div>
-          <Collapsible.Arrow />
+          <Collapsible.Arrow class="timeline-advanced-arrow" />
         </Collapsible.Trigger>
-        <Collapsible.Content class="mt-2 p-4 rounded-lg border border-[var(--settings-border-subtle)] bg-[var(--settings-canvas-base)]">
+        <Collapsible.Content class="timeline-advanced-content">
           <div
             data-slot="timeline-detail-categories"
+            class="timeline-categories"
             role="group"
             aria-label={language.t("settings.timeline.advanced.description")}
           >
-            <div data-slot="timeline-detail-columns">
-
+            <div data-slot="timeline-detail-columns" class="timeline-category-columns">
               <span aria-hidden="true" />
               <span>{language.t("settings.timeline.group")}</span>
               <span>{language.t("settings.timeline.collapse")}</span>
             </div>
-            <div data-slot="timeline-detail-list">
+            <div data-slot="timeline-detail-list" class="timeline-category-list">
               <For each={timelineCategories}>
                 {(category) => (
                   <div
                     data-slot="timeline-detail-category"
+                    class="timeline-category-item"
                     data-hidden={props.value[category].placement === "hidden" ? "" : undefined}
                     role="group"
                     aria-labelledby={`${id}-${category}`}
                   >
-                    <div data-slot="timeline-detail-activity">
+                    <div data-slot="timeline-detail-activity" class="timeline-category-activity">
                       <Tooltip
                         placement="top"
                         value={language.t(
@@ -189,91 +216,77 @@ export function TimelineDetailControl(props: { value: TimelineDetail; onChange: 
                           id={`${id}-${category}-visibility`}
                           type="button"
                           variant="ghost-muted"
-                          size="small"
-                          data-action="timeline-detail-visibility"
+                          icon={props.value[category].placement === "hidden" ? "eye-closed" : "eye"}
                           aria-label={language.t("settings.timeline.visibility.label", {
                             activity: language.t(`settings.timeline.category.${category}`),
                           })}
-                          aria-pressed={props.value[category].placement !== "hidden"}
                           onClick={() => {
-                            const placement = props.value[category].placement
+                            if (props.value[category].placement === "hidden") {
+                              props.onChange({
+                                ...props.value,
+                                [category]: {
+                                  ...props.value[category],
+                                  placement: visiblePlacements[category] ?? "grouped",
+                                },
+                              })
+                              return
+                            }
 
-                            if (placement !== "hidden") setVisiblePlacements(category, placement)
+                            setVisiblePlacements(category, props.value[category].placement as "separate" | "grouped")
                             props.onChange({
                               ...props.value,
                               [category]: {
                                 ...props.value[category],
-                                placement:
-                                  placement === "hidden" ? (visiblePlacements[category] ?? "grouped") : "hidden",
+                                placement: "hidden",
                               },
                             })
                           }}
-                          icon={
-                            <Icon
-                              name={props.value[category].placement === "hidden" ? "outline-eye-slash" : "outline-eye"}
-                            />
-                          }
                         />
                       </Tooltip>
-                      <label id={`${id}-${category}`} for={`${id}-${category}-visibility`}>
+                      <label id={`${id}-${category}`} for={`${id}-${category}-grouped`}>
                         {language.t(`settings.timeline.category.${category}`)}
                       </label>
                     </div>
-                    <div data-slot="timeline-detail-placement">
-                      <span data-slot="timeline-detail-field-label" aria-hidden="true">
-                        {language.t("settings.timeline.group")}
-                      </span>
-                      <Show
-                        when={props.value[category].placement !== "hidden"}
-                        fallback={<span data-slot="timeline-detail-unavailable" aria-hidden="true" />}
-                      >
+
+                    <div data-slot="timeline-detail-grouped" class="timeline-category-placement">
+                      <Switch
+                        id={`${id}-${category}-grouped`}
+                        aria-label={language.t("settings.timeline.grouped.label", {
+                          activity: language.t(`settings.timeline.category.${category}`),
+                        })}
+                        checked={props.value[category].placement === "grouped"}
+                        disabled={props.value[category].placement === "hidden"}
+                        onChange={(checked) =>
+                          props.onChange({
+                            ...props.value,
+                            [category]: {
+                              ...props.value[category],
+                              placement: checked ? "grouped" : "separate",
+                            },
+                          })
+                        }
+                      />
+                    </div>
+
+                    <div data-slot="timeline-detail-collapsed" class="timeline-category-expansion">
+                      <Show when={"details" in props.value[category]}>
                         <Switch
-                          data-category={category}
-                          data-field="placement"
-                          hideLabel
-                          checked={props.value[category].placement === "grouped"}
+                          aria-label={language.t("settings.timeline.collapsed.label", {
+                            activity: language.t(`settings.timeline.category.${category}`),
+                          })}
+                          checked={(props.value[category] as { details: "collapsed" | "expanded" }).details === "collapsed"}
+                          disabled={props.value[category].placement === "hidden"}
                           onChange={(checked) =>
                             props.onChange({
                               ...props.value,
-                              [category]: { ...props.value[category], placement: checked ? "grouped" : "separate" },
+                              [category]: {
+                                ...props.value[category],
+                                details: checked ? "collapsed" : "expanded",
+                              },
                             })
                           }
-                        >
-                          {language.t("settings.timeline.grouped.label", {
-                            activity: language.t(`settings.timeline.category.${category}`),
-                          })}
-                        </Switch>
+                        />
                       </Show>
-                    </div>
-                    <div data-slot="timeline-detail-expansion">
-                      {category === "shell" || category === "edit" || category === "thinking" ? (
-                        <>
-                          <span data-slot="timeline-detail-field-label" aria-hidden="true">
-                            {language.t("settings.timeline.collapse")}
-                          </span>
-                          <Show
-                            when={props.value[category].placement !== "hidden"}
-                            fallback={<span data-slot="timeline-detail-unavailable" aria-hidden="true" />}
-                          >
-                            <Switch
-                              data-category={category}
-                              data-field="details"
-                              hideLabel
-                              checked={props.value[category].details === "collapsed"}
-                              onChange={(checked) =>
-                                props.onChange({
-                                  ...props.value,
-                                  [category]: { ...props.value[category], details: checked ? "collapsed" : "expanded" },
-                                })
-                              }
-                            >
-                              {language.t("settings.timeline.collapsed.label", {
-                                activity: language.t(`settings.timeline.category.${category}`),
-                              })}
-                            </Switch>
-                          </Show>
-                        </>
-                      ) : null}
                     </div>
                   </div>
                 )}

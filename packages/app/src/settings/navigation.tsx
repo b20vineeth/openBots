@@ -5,10 +5,10 @@ import { Tabs } from "@openbots/ui/tabs"
 import { createEffect, ErrorBoundary, For, on, Show, type ComponentProps, type JSX } from "solid-js"
 import { useLanguage } from "@/runtime/i18n/language"
 import { usePlatform } from "@/runtime/platform/platform"
+import { useSettingsServers } from "./servers/inventory"
+import { LucideIcon, type LucideIconName, type IconColorTint } from "./icons"
 import { ErrorPage } from "@/shell/errors/error"
 import { useSettingsSurface } from "./surface"
-import { SettingsSearch } from "./search"
-import "./search.css"
 
 export type SettingsNavItem = {
   value: string
@@ -24,6 +24,41 @@ export type SettingsNavGroup = {
   items: readonly SettingsNavItem[]
 }
 
+const navIconMap: Record<string, { icon: LucideIconName; tint: IconColorTint }> = {
+  general: { icon: "sliders-horizontal", tint: "purple" },
+  appearance: { icon: "palette", tint: "orange" },
+  notifications: { icon: "bell", tint: "blue" },
+  shortcuts: { icon: "keyboard", tint: "teal" },
+  pairing: { icon: "smartphone", tint: "violet" },
+  projects: { icon: "folder", tint: "amber" },
+  workspaces: { icon: "git-branch", tint: "teal" },
+  providers: { icon: "cpu", tint: "purple" },
+  models: { icon: "sparkles", tint: "gold" },
+  "extensions:mcps": { icon: "plug", tint: "blue" },
+  "extensions:plugins": { icon: "blocks", tint: "violet" },
+  "extensions:skills": { icon: "book-open", tint: "teal" },
+  servers: { icon: "cpu", tint: "purple" },
+}
+
+function NavItemIcon(props: { value: string; fallbackIcon: ComponentProps<typeof Icon>["name"] }) {
+  const mapped = () => navIconMap[props.value]
+  return (
+    <Show
+      when={mapped()}
+      fallback={<Icon name={props.fallbackIcon} class="shrink-0" />}
+    >
+      {(info) => (
+        <span
+          data-slot={`nav-icon--${info().tint}`}
+          class="shrink-0 inline-flex items-center justify-center w-[18px] h-[18px]"
+        >
+          <LucideIcon name={info().icon} size={16} />
+        </span>
+      )}
+    </Show>
+  )
+}
+
 export function SettingsNavigation(props: {
   value: string
   groups: readonly SettingsNavGroup[]
@@ -37,6 +72,13 @@ export function SettingsNavigation(props: {
   const searchable = () => surface.view().type === "root"
   const language = useLanguage()
   const platform = usePlatform()
+  const servers = useSettingsServers()
+
+  // Real connection status: at least one server connection is alive
+  const isEngineConnected = () => {
+    const list = servers()
+    return list.some((s) => !!s.connection && s.source?.entry.state !== "starting")
+  }
 
   const back = () => {
     if (!searchable() && surface.search.back()) return
@@ -88,7 +130,7 @@ export function SettingsNavigation(props: {
                               }}
                               onFocus={() => !item.disabled && item.onPrefetch?.()}
                             >
-                              <Icon name={item.icon} />
+                              <NavItemIcon value={item.value} fallbackIcon={item.icon} />
                               {item.label}
                             </Menu.RadioItem>
                           )}
@@ -108,11 +150,7 @@ export function SettingsNavigation(props: {
             <Icon name="arrow-left" size="small" class="settings-back-icon" />
             <span>{backLabel()}</span>
           </button>
-          <Show when={searchable() && props.value !== "general"}>
-            <SettingsSearch />
-          </Show>
-          <Show when={!searchable() || !surface.search.state.query.trim()}>
-            <Tabs.List class="settings-nav-groups">
+          <Tabs.List class="settings-nav-groups">
               <For each={props.groups}>
                 {(group) => (
                   <div class="settings-nav-group">
@@ -133,7 +171,7 @@ export function SettingsNavigation(props: {
                           }}
                           onFocus={() => !item.disabled && item.onPrefetch?.()}
                         >
-                          <Icon name={item.icon} />
+                          <NavItemIcon value={item.value} fallbackIcon={item.icon} />
                           {item.label}
                         </Tabs.Trigger>
                       )}
@@ -142,20 +180,36 @@ export function SettingsNavigation(props: {
                 )}
               </For>
             </Tabs.List>
-          </Show>
           <div class="settings-sidebar-engine-card mt-auto p-2.5 rounded-lg flex items-center justify-between border border-[var(--settings-border-subtle)] bg-[var(--settings-surface-control)]">
             <div class="flex items-center gap-2">
-              <div class="w-2 h-2 rounded-full bg-[var(--settings-accent-emerald)] animate-pulse" />
+              <div
+                class={`w-2 h-2 rounded-full ${
+                  isEngineConnected()
+                    ? "bg-[var(--settings-accent-emerald)] animate-pulse"
+                    : "bg-[var(--settings-text-muted)] opacity-60"
+                }`}
+              />
               <div class="flex flex-col">
-                <span class="text-[11px] font-semibold text-[var(--settings-text-primary)] leading-tight">Local Engine</span>
+                <span class="text-[11px] font-semibold text-[var(--settings-text-primary)] leading-tight">
+                  Local Engine
+                </span>
                 <span class="text-[10px] text-[var(--settings-text-muted)] font-mono leading-tight">
                   {platform.version ? `v${platform.version}-desktop` : "v2.14.0-desktop"}
                 </span>
               </div>
             </div>
-            <span class="text-[var(--settings-accent-emerald)] flex items-center">
-              <Icon name="check-small" size="small" />
-            </span>
+            <Show
+              when={isEngineConnected()}
+              fallback={
+                <span class="text-[10px] text-[var(--settings-text-muted)] font-mono">
+                  idle
+                </span>
+              }
+            >
+              <span class="text-[var(--settings-accent-emerald)] flex items-center">
+                <Icon name="check-small" size="small" />
+              </span>
+            </Show>
           </div>
         </div>
       </aside>
@@ -174,4 +228,3 @@ export function SettingsNavigation(props: {
     </Tabs>
   )
 }
-

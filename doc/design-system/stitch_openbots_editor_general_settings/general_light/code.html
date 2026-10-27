@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_dashboard" name="shell-type"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@100..900&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config={darkMode:"class",theme:{extend:{colors:{
+  "primary":"#6558DC",
+  "primary-tint":"#F3F2FC",
+  "primary-hover":"#5447C8",
+  "background":"#F7F8FC",
+  "surface":"#FFFFFF",
+  "surface-card":"#FFFFFF",
+  "surface-muted":"#F4F5FA",
+  "border-subtle":"#E2E5EE",
+  "border-strong":"#D0D5E2",
+  "text-main":"#1C2030",
+  "text-muted":"#687084",
+  "text-tertiary":"#8A92A6",
+  "error":"#E53935",
+  "error-bg":"#FDE8E8",
+  "warning":"#F59E0B"
+},fontFamily:{
+  "sans":["Inter","sans-serif"],
+  "mono":["JetBrains Mono","monospace"]
+}}}};</script></head><body class="bg-background font-sans text-text-main antialiased select-none min-h-screen"><header class="fixed top-0 left-0 right-0 h-10 z-50 bg-surface flex items-center justify-between px-4 border-b border-border-subtle shadow-xs"><div class="flex items-center gap-3"><div class="flex items-center gap-1.5"><button aria-label="Close" class="w-3 h-3 rounded-full bg-[#ED6A5E] hover:opacity-80 transition-opacity"></button><button aria-label="Minimize" class="w-3 h-3 rounded-full bg-[#F5BF4F] hover:opacity-80 transition-opacity"></button><button aria-label="Maximize" class="w-3 h-3 rounded-full bg-[#61C554] hover:opacity-80 transition-opacity"></button></div><div class="flex items-center gap-2 pl-2"><img alt="OpenBots Logo" class="h-6 w-auto object-contain" src="https://lh3.googleusercontent.com/aida/AEtjO1XlmHNLHjCxnIsxZ27T7ddDWtgKShI9xiq2DkpFkqOGmvqwmn7lQjkpFtlokiVPpTRm7FWFHCwvunRg_aXC-XBrKXkJ_5I4afBLJOpRrrVqlrZvmJ2deQtsVXvj1EbXQD9kJONyjQ_-hiImTo1B2vaQr8f0B-AO7ULnBWR5RTvdXYcFFy7p3WbYSRt8ZO_4B9pBtgsOnU5FVeumaK_ItsMwwZOdYnP6XSefj_dnh1OLnw"/><span class="font-semibold text-sm text-text-main tracking-tight">OpenBots Editor</span></div></div><div class="flex items-center gap-2"><button aria-label="Toggle theme" class="w-7 h-7 rounded-md flex items-center justify-center text-text-muted hover:bg-surface-muted hover:text-text-main transition-colors"><span class="material-symbols-outlined text-[17px]">light_mode</span></button><div class="w-7 h-7 rounded-full bg-primary text-white flex items-center justify-center font-medium shadow-xs"><span class="material-symbols-outlined text-[16px]">person</span></div></div></header><aside class="fixed top-10 bottom-0 w-80 bg-surface z-30 flex flex-col p-4 border-r border-border-subtle"><div class="flex flex-col gap-2.5 mb-5"><span class="text-[15px] font-semibold text-text-main px-1">Settings</span><button class="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-surface-muted hover:bg-border-subtle text-text-main border border-border-subtle transition-colors w-full text-xs font-medium"><span class="material-symbols-outlined text-[16px] text-text-muted">arrow_back</span><span>Back to Chat</span></button></div><nav class="flex flex-col gap-1 overflow-y-auto"><a aria-current="page" class="px-3 py-2 rounded-lg bg-primary-tint text-primary font-medium text-xs flex items-center justify-between border border-primary/20" href="#"><span class="flex items-center gap-2">General</span><span class="material-symbols-outlined text-[16px]">tune</span></a><a class="px-3 py-2 rounded-lg text-text-muted hover:bg-surface-muted hover:text-text-main font-medium text-xs transition-colors flex items-center justify-between" href="#"><span>Appearance</span><span class="material-symbols-outlined text-[16px]">palette</span></a><a class="px-3 py-2 rounded-lg text-text-muted hover:bg-surface-muted hover:text-text-main font-medium text-xs transition-colors flex items-center justify-between" href="#"><span>AI Providers</span><span class="material-symbols-outlined text-[16px]">smart_toy</span></a><a class="px-3 py-2 rounded-lg text-text-muted hover:bg-surface-muted hover:text-text-main font-medium text-xs transition-colors flex items-center justify-between" href="#"><span>Models</span><span class="material-symbols-outlined text-[16px]">memory</span></a><a class="px-3 py-2 rounded-lg text-text-muted hover:bg-surface-muted hover:text-text-main font-medium text-xs transition-colors flex items-center justify-between" href="#"><span>Agents</span><span class="material-symbols-outlined text-[16px]">hub</span></a><a class="px-3 py-2 rounded-lg text-text-muted hover:bg-surface-muted hover:text-text-main font-medium text-xs transition-colors flex items-center justify-between" href="#"><span>Plugins &amp; MCP</span><span class="material-symbols-outlined text-[16px]">extension</span></a><a class="px-3 py-2 rounded-lg text-text-muted hover:bg-surface-muted hover:text-text-main font-medium text-xs transition-colors flex items-center justify-between" href="#"><span>Knowledge Base</span><span class="material-symbols-outlined text-[16px]">menu_book</span></a><a class="px-3 py-2 rounded-lg text-text-muted hover:bg-surface-muted hover:text-text-main font-medium text-xs transition-colors flex items-center justify-between" href="#"><span>Security</span><span class="material-symbols-outlined text-[16px]">lock</span></a><a class="px-3 py-2 rounded-lg text-text-muted hover:bg-surface-muted hover:text-text-main font-medium text-xs transition-colors flex items-center justify-between" href="#"><span>Keyboard Shortcuts</span><span class="material-symbols-outlined text-[16px]">keyboard</span></a><a class="px-3 py-2 rounded-lg text-text-muted hover:bg-surface-muted hover:text-text-main font-medium text-xs transition-colors flex items-center justify-between" href="#"><span>About</span><span class="material-symbols-outlined text-[16px]">info</span></a></nav></aside><div class="pl-80"><main class="w-full min-h-screen pt-10 px-8 py-6 bg-background"><div class="flex flex-col w-full">
+<div class="max-w-[720px] w-full flex flex-col gap-6 mx-auto pb-12">
+<!-- Section Header -->
+<div class="flex items-end justify-between pt-2 pb-1">
+<div>
+<div class="flex items-center gap-1.5 text-text-tertiary text-[11px] font-semibold tracking-wider uppercase mb-1">
+<span>Preferences</span>
+<span>/</span>
+<span class="text-primary font-bold">General Environment</span>
+</div>
+<h1 class="text-2xl font-bold text-text-main tracking-tight">General Settings</h1>
+</div>
+<div class="flex items-center">
+<span class="font-mono text-[11px] text-text-muted bg-white border border-border-subtle px-2.5 py-1 rounded shadow-xs">build 2.4.9-rc3</span>
+</div>
+</div>
+<!-- Group 1: Workspace & Startup -->
+<section class="flex flex-col gap-2">
+<div class="flex items-center justify-between px-1">
+<span class="text-[11px] uppercase tracking-widest text-text-tertiary font-bold">Workspace &amp; Startup</span>
+</div>
+<div class="rounded-xl bg-surface border border-border-subtle shadow-sm divide-y divide-border-subtle overflow-hidden">
+<!-- Row 1: Startup Project Restore -->
+<div class="flex items-center justify-between gap-4 p-4 hover:bg-surface-muted/50 transition-colors">
+<div class="flex flex-col gap-1 max-w-[68%]">
+<span class="text-sm font-semibold text-text-main">Auto-restore Recent Sessions</span>
+<span class="text-xs text-text-muted leading-relaxed">Reopen active orchestrator canvas, agent context trees, and editor tabs automatically on launch.</span>
+</div>
+<div class="flex items-center">
+<!-- Switch Active -->
+<button aria-checked="true" class="w-10 h-5 rounded-full bg-primary relative p-0.5 transition-colors focus:outline-none shadow-inner" role="switch">
+<span class="block w-4 h-4 rounded-full bg-white transform translate-x-5 transition-transform shadow-xs"></span>
+</button>
+</div>
+</div>
+<!-- Row 2: Default Workspace Path -->
+<div class="flex items-center justify-between gap-4 p-4 hover:bg-surface-muted/50 transition-colors">
+<div class="flex flex-col gap-1 max-w-[65%]">
+<span class="text-sm font-semibold text-text-main">Workspace Directory</span>
+<span class="text-xs text-text-muted leading-relaxed">Root directory scanned for local agents, pipelines, and autonomous workflows.</span>
+</div>
+<div class="flex items-center gap-2">
+<div class="h-8 px-2.5 rounded-lg bg-surface-muted border border-border-subtle flex items-center gap-1.5 text-text-main max-w-[210px]">
+<span class="material-symbols-outlined text-[15px] text-text-muted">folder</span>
+<span class="font-mono text-xs truncate">~/Dev/OpenBots</span>
+</div>
+<button class="h-8 px-3 rounded-lg bg-white border border-border-subtle hover:bg-surface-muted text-text-main text-xs font-medium shadow-xs transition-colors">
+  Browse
+</button>
+</div>
+</div>
+<!-- Row 3: Telemetry & Traces -->
+<div class="flex items-center justify-between gap-4 p-4 hover:bg-surface-muted/50 transition-colors">
+<div class="flex flex-col gap-1 max-w-[68%]">
+<span class="text-sm font-semibold text-text-main">Diagnostic Tracing &amp; Telemetry</span>
+<span class="text-xs text-text-muted leading-relaxed">Capture non-identifying execution logs, agent latency profiles, and crash dumps.</span>
+</div>
+<div class="flex items-center">
+<!-- Switch Inactive -->
+<button aria-checked="false" class="w-10 h-5 rounded-full bg-border-strong relative p-0.5 transition-colors focus:outline-none" role="switch">
+<span class="block w-4 h-4 rounded-full bg-white transform translate-x-0 transition-transform shadow-xs"></span>
+</button>
+</div>
+</div>
+</div>
+</section>
+<!-- Group 2: SECTION D - Timeline & Checkpoints -->
+<section class="flex flex-col gap-2">
+<div class="flex items-center justify-between px-1">
+<div class="flex items-center gap-1.5">
+<span class="text-[11px] uppercase tracking-widest text-text-tertiary font-bold">Section D</span>
+<span class="text-text-tertiary text-[10px]">•</span>
+<span class="text-[11px] uppercase tracking-widest text-primary font-bold">Timeline &amp; Checkpoints</span>
+</div>
+<span class="text-[11px] font-medium text-text-tertiary">Active Subsystem</span>
+</div>
+<div class="rounded-xl bg-surface border border-border-subtle shadow-sm overflow-hidden">
+<!-- Engine Master Header Row -->
+<div class="flex items-center justify-between gap-4 p-4 bg-surface hover:bg-surface-muted/60 border-b border-border-subtle cursor-pointer transition-colors">
+<div class="flex items-center gap-3 min-w-0">
+<div class="w-8 h-8 rounded-lg bg-primary-tint border border-primary/20 flex items-center justify-center text-primary shrink-0">
+<span class="material-symbols-outlined text-[18px]">history_toggle_off</span>
+</div>
+<div class="flex flex-col min-w-0">
+<div class="flex items-center gap-2">
+<span class="text-sm font-semibold text-text-main">Checkpoint &amp; Diff Engine</span>
+<span class="px-2 py-0.5 rounded-full bg-primary-tint border border-primary/20 text-primary text-[10px] font-semibold uppercase tracking-wider">Enabled</span>
+</div>
+<span class="text-xs text-text-muted truncate">High-fidelity incremental state snapshots and multi-agent rollback engine.</span>
+</div>
+</div>
+<div class="flex items-center shrink-0">
+<span class="material-symbols-outlined text-text-muted text-[20px] transition-transform duration-200">expand_circle_up</span>
+</div>
+</div>
+<!-- Nested Preferences Canvas (Expanded State) -->
+<div class="flex flex-col p-4 gap-4 bg-[#FAFAFD]">
+<!-- Nested 1: Auto-snapshot Frequency -->
+<div class="flex items-center justify-between gap-4 py-1">
+<div class="flex flex-col gap-1 max-w-[55%]">
+<span class="text-xs font-semibold text-text-main">Auto-snapshot Frequency</span>
+<span class="text-[11px] text-text-muted leading-relaxed">Controls state serialization triggers before autonomous agent tool executions.</span>
+</div>
+<div class="inline-flex p-0.5 rounded-lg bg-white border border-border-subtle shrink-0 shadow-xs">
+<button class="h-7 px-3 rounded-md bg-primary text-white font-medium text-xs shadow-xs transition-colors">
+  On Tool Run
+</button>
+<button class="h-7 px-3 rounded-md text-text-muted hover:text-text-main font-medium text-xs transition-colors">
+  Every 5m
+</button>
+<button class="h-7 px-3 rounded-md text-text-muted hover:text-text-main font-medium text-xs transition-colors">
+  Manual
+</button>
+</div>
+</div>
+<div class="h-px bg-border-subtle w-full"></div>
+<!-- Nested 2: Diff Viewer Algorithm -->
+<div class="flex items-center justify-between gap-4 py-1">
+<div class="flex flex-col gap-1 max-w-[55%]">
+<span class="text-xs font-semibold text-text-main">Diff Viewer Algorithm</span>
+<span class="text-[11px] text-text-muted leading-relaxed">Heuristics used to resolve nested structured JSON payloads and source AST transitions.</span>
+</div>
+<div class="relative shrink-0">
+<button class="h-8 px-3 rounded-lg bg-white border border-border-subtle hover:bg-surface-muted text-text-main text-xs flex items-center justify-between gap-3 min-w-[150px] shadow-xs transition-colors">
+<span class="font-mono text-xs text-text-main">Histogram</span>
+<span class="material-symbols-outlined text-[16px] text-text-muted">unfold_more</span>
+</button>
+</div>
+</div>
+<div class="h-px bg-border-subtle w-full"></div>
+<!-- Nested 3: Git Checkpoint Branch Mode -->
+<div class="flex items-center justify-between gap-4 py-1">
+<div class="flex flex-col gap-1 max-w-[55%]">
+<span class="text-xs font-semibold text-text-main">Git Checkpoint Branch Mode</span>
+<span class="text-[11px] text-text-muted leading-relaxed">Mirror engine snapshots as detached Git refs (<code class="font-mono text-primary font-medium">refs/openbots/checkpoints/*</code>) to avoid dirtying local git worktrees.</span>
+</div>
+<div class="flex items-center shrink-0">
+<button aria-checked="true" class="w-10 h-5 rounded-full bg-primary relative p-0.5 transition-colors focus:outline-none shadow-inner" role="switch">
+<span class="block w-4 h-4 rounded-full bg-white transform translate-x-5 transition-transform shadow-xs"></span>
+</button>
+</div>
+</div>
+<div class="h-px bg-border-subtle w-full"></div>
+<!-- Nested 4: Max Cache Size Numeric Field -->
+<div class="flex items-center justify-between gap-4 py-1">
+<div class="flex flex-col gap-1 max-w-[55%]">
+<span class="text-xs font-semibold text-text-main">Max Snapshot Cache Size</span>
+<span class="text-[11px] text-text-muted leading-relaxed">Total on-disk allocation threshold before rolling snapshot eviction kicks in.</span>
+</div>
+<div class="flex items-center gap-1.5 shrink-0">
+<div class="relative flex items-center border border-border-subtle rounded-lg bg-white shadow-xs overflow-hidden">
+<input class="h-8 w-16 px-2 bg-transparent text-right font-mono text-xs text-text-main focus:outline-none" type="text" value="1.5"/>
+<span class="h-8 px-2.5 bg-surface-muted border-l border-border-subtle flex items-center text-[11px] font-semibold text-text-muted select-none">GB</span>
+</div>
+<button class="h-8 w-8 rounded-lg bg-white border border-border-subtle hover:bg-surface-muted flex items-center justify-center text-text-muted hover:text-text-main transition-colors shadow-xs" title="Purge Cache Now">
+<span class="material-symbols-outlined text-[16px]">mop</span>
+</button>
+</div>
+</div>
+<!-- Diff Visualization Metric Card -->
+<div class="mt-1 rounded-lg bg-white border border-border-subtle p-3 flex items-center justify-between shadow-xs">
+<div class="flex items-center gap-2">
+<div class="w-2.5 h-2.5 rounded-full bg-warning animate-pulse"></div>
+<span class="text-xs font-medium text-text-main">Current Storage: 684 MB / 1,500 MB</span>
+</div>
+<div class="w-48 bg-surface-muted border border-border-subtle h-2 rounded-full overflow-hidden">
+<div class="bg-primary h-full rounded-full" style="width: 45.6%;"></div>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- Group 3: Execution & Concurrency -->
+<section class="flex flex-col gap-2">
+<div class="flex items-center justify-between px-1">
+<span class="text-[11px] uppercase tracking-widest text-text-tertiary font-bold">Execution &amp; Concurrency</span>
+</div>
+<div class="rounded-xl bg-surface border border-border-subtle shadow-sm divide-y divide-border-subtle overflow-hidden">
+<!-- Row: Max Parallel Agents -->
+<div class="flex items-center justify-between gap-4 p-4 hover:bg-surface-muted/50 transition-colors">
+<div class="flex flex-col gap-1 max-w-[65%]">
+<span class="text-sm font-semibold text-text-main">Concurrent Autonomous Threads</span>
+<span class="text-xs text-text-muted leading-relaxed">Maximum parallel agent subprocesses scheduled simultaneously before throttling.</span>
+</div>
+<div class="flex items-center gap-3 shrink-0">
+<input class="w-28 accent-primary h-1.5 bg-surface-muted rounded-lg cursor-pointer" max="16" min="1" type="range" value="4"/>
+<span class="font-mono text-xs font-semibold text-text-main w-5 text-right">4</span>
+</div>
+</div>
+<!-- Row: Hotkey Quick Bar -->
+<div class="flex items-center justify-between gap-4 p-4 hover:bg-surface-muted/50 transition-colors">
+<div class="flex flex-col gap-1 max-w-[65%]">
+<span class="text-sm font-semibold text-text-main">Global Palette Trigger</span>
+<span class="text-xs text-text-muted leading-relaxed">Universal shortcut to invoke OpenBots command palette from any active workspace tab.</span>
+</div>
+<div class="flex items-center gap-1">
+<kbd class="px-2 py-1 rounded bg-surface-muted border border-border-subtle font-mono text-xs text-text-main shadow-xs">⌘</kbd>
+<kbd class="px-2 py-1 rounded bg-surface-muted border border-border-subtle font-mono text-xs text-text-main shadow-xs">K</kbd>
+</div>
+</div>
+</div>
+</section>
+<!-- Group 4: Dangerous Actions -->
+<section class="flex flex-col gap-2 pt-1">
+<div class="rounded-xl bg-surface border border-border-subtle shadow-sm p-4 flex items-center justify-between gap-4">
+<div class="flex flex-col gap-1 max-w-[70%]">
+<span class="text-sm font-semibold text-error">Reset Environment Cache</span>
+<span class="text-xs text-text-muted leading-relaxed">Clear all persisted checkpoint indexes, temporary agent scratchpads, and UI layouts to pristine factory defaults.</span>
+</div>
+<button class="h-8 px-3 rounded-lg border border-error/30 text-error hover:bg-error-bg font-medium text-xs transition-colors shrink-0 shadow-xs">
+  Reset All Defaults
+</button>
+</div>
+</section>
+</div>
+</div></main></div>
+</body></html>
