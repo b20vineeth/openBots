@@ -1,128 +1,287 @@
-import path from "path"
-import { Context, Effect, Layer, Stream } from "effect"
-import { HttpClient, HttpClientRequest } from "effect/http"
-import { ChildProcess } from "effect/process"
-import { ChildProcessSpawner } from "effect/process/ChildProcessSpawner"
-import { CrossSpawnSpawner } from "@openbots/util/cross-spawn-spawner"
+import { chmod, lstat, mkdir, mkdtemp, open, readFile, realpath, rename, rm, stat, writeFile } from "node:fs/promises"
+import path from "node:path"
+import { Context, Effect, Layer, Schema } from "effect"
 import { makeGlobalNode } from "@openbots/util/effect/app-node"
-import { httpClient } from "@openbots/util/effect/app-node-platform"
-import { FSUtil } from "@openbots/util/fs-util"
 import { Global } from "@openbots/util/global"
 import { which } from "../util/which.js"
+import { extractArchive, extractedExecutable, sha256, sha256File } from "./archive.js"
+import binding from "./binding.js"
+import { archiveURL, cacheKey, executableName, targetFor, type Release, VERSION } from "./release.js"
 
+/**
+ * Locates the ripgrep executable a search runs. Packaged builds carry a verified copy, so they never
+ * download a binary at runtime: the bundled resource wins over PATH so packaged behaviour stays
+ * identical across machines, and a cache entry is only used when its bytes match the pinned release.
+ */
 export namespace RipgrepBinary {
-  const VERSION = "15.1.0"
-  const PLATFORM = {
-    "arm64-darwin": { platform: "aarch64-apple-darwin", extension: "tar.gz" },
-    "arm64-linux": { platform: "aarch64-unknown-linux-gnu", extension: "tar.gz" },
-    "x64-darwin": { platform: "x86_64-apple-darwin", extension: "tar.gz" },
-    "x64-linux": { platform: "x86_64-unknown-linux-musl", extension: "tar.gz" },
-    "arm64-win32": { platform: "aarch64-pc-windows-msvc", extension: "zip" },
-    "ia32-win32": { platform: "i686-pc-windows-msvc", extension: "zip" },
-    "x64-win32": { platform: "x86_64-pc-windows-msvc", extension: "zip" },
-  } as const
+  export class UnavailableError extends Schema.TaggedError<UnavailableError>()("RipgrepBinary.UnavailableError", {
+    reason: Schema.Literals([
+      "not_found",
+      "unsupported_platform",
+      "checksum_mismatch",
+      "download_disabled",
+      "invalid_binary",
+    ]),
+    platform: Schema.String,
+    arch: Schema.String,
+    /** Every location considered before giving up, so a bug report can show what was tried. */
+    searched: Schema.Array(Schema.String),
+    message: Schema.String,
+    hint: Schema.String,
+  }) {}
 
   interface Interface {
-    readonly filepath: Effect.Effect<string, Error>
+    readonly filepath: Effect.Effect<string, UnavailableError>
   }
 
   export class Service extends Context.Service<Service, Interface>()("@opencode/RipgrepBinary") {}
 
-  const layer = Layer.effect(
+  const hints = {
+    not_found:
+      "Install ripgrep and put rg on PATH, or point OPENCODE_RIPGREP_PATH at a ripgrep executable. Repository search stays unavailable until then.",
+    unsupported_platform:
+      "Install ripgrep and put rg on PATH, or point OPENCODE_RIPGREP_PATH at a ripgrep executable for this platform.",
+    checksum_mismatch:
+      "Refusing to run a ripgrep binary that does not match the audited release. Reinstall OpenBots Editor, or set OPENCODE_RIPGREP_PATH to a binary you trust.",
+    download_disabled:
+      "Packaged applications never download ripgrep. Install ripgrep on PATH, or set OPENCODE_RIPGREP_PATH.",
+    invalid_binary: "Install ripgrep and put rg on PATH, or point OPENCODE_RIPGREP_PATH at a ripgrep executable.",
+  } as const
+
+  export const layer = Layer.effect(
     Service,
     Effect.gen(function* () {
-      const fs = yield* FSUtil.Service
-      const http = HttpClient.filterStatusOk(yield* HttpClient.HttpClient)
-      const spawner = yield* ChildProcessSpawner
       const global = yield* Global.Service
-      const findExecutable = (name: string) => which(name, undefined, global.bin)
-
-      const run = Effect.fnUntraced(function* (command: string, args: string[], cwd: string) {
-        const handle = yield* spawner.spawn(ChildProcess.make(command, args, { cwd, extendEnv: true, stdin: "ignore" }))
-        const [stdout, stderr, code] = yield* Effect.all(
-          [
-            Stream.mkString(Stream.decodeText(handle.stdout)),
-            Stream.mkString(Stream.decodeText(handle.stderr)),
-            handle.exitCode,
-          ],
-          { concurrency: "unbounded" },
-        )
-        return { stdout, stderr, code }
-      }, Effect.scoped)
-
-      const extract = Effect.fnUntraced(function* (
-        archive: string,
-        config: (typeof PLATFORM)[keyof typeof PLATFORM],
-        target: string,
-      ) {
-        const dir = yield* fs.makeTempDirectoryScoped({ directory: global.bin, prefix: "ripgrep-" })
-
-        // Windows zips go through the bsdtar in System32 (Windows 10 1803+), not PowerShell, which policy can block.
-        // Git's GNU tar can come first on PATH and cannot read zip, so the system copy is called by path. bsdtar
-        // decodes its arguments in the ANSI code page, so it runs inside the temp dir and only sees the ASCII
-        // archive name: a profile path such as C:\Users\用户 would otherwise reach it as C:\Users\??.
-        const result = yield* config.extension === "zip"
-          ? run(
-              path.join(process.env.SystemRoot ?? "C:\\Windows", "System32", "tar.exe"),
-              ["-xf", path.relative(dir, archive)],
-              dir,
-            )
-          : run("tar", ["-xzf", archive, "-C", dir], dir)
-        if (result.code !== 0)
-          throw new Error(
-            result.stderr.trim() || result.stdout.trim() || `ripgrep extraction failed with code ${result.code}`,
-          )
-
-        const extracted = path.join(
-          dir,
-          `ripgrep-${VERSION}-${config.platform}`,
-          process.platform === "win32" ? "rg.exe" : "rg",
-        )
-        if (!(yield* fs.isFile(extracted))) throw new Error(`ripgrep archive did not contain executable: ${extracted}`)
-
-        yield* fs.copyFile(extracted, target)
-        if (process.platform !== "win32") yield* fs.chmod(target, 0o755)
-      }, Effect.scoped)
-
-      return Service.of({
-        filepath: yield* Effect.cached(
-          Effect.gen(function* () {
-            const system = yield* Effect.sync(() => findExecutable(process.platform === "win32" ? "rg.exe" : "rg"))
-            if (system && (yield* fs.isFile(system).pipe(Effect.orDie))) return system
-
-            const target = path.join(global.bin, `rg${process.platform === "win32" ? ".exe" : ""}`)
-            if (yield* fs.isFile(target).pipe(Effect.orDie)) return target
-
-            const platformKey = `${process.arch}-${process.platform}` as keyof typeof PLATFORM
-            const config = PLATFORM[platformKey]
-            if (!config) throw new Error(`unsupported platform for ripgrep: ${platformKey}`)
-
-            const filename = `ripgrep-${VERSION}-${config.platform}.${config.extension}`
-            const url = `https://github.com/BurntSushi/ripgrep/releases/download/${VERSION}/${filename}`
-            const archive = path.join(global.bin, filename)
-
-            yield* Effect.logInfo("downloading ripgrep", { url })
-            yield* fs.ensureDir(global.bin).pipe(Effect.orDie)
-            const bytes = yield* HttpClientRequest.get(url).pipe(
-              http.execute,
-              Effect.flatMap((response) => response.arrayBuffer),
-              Effect.mapError((cause) => (cause instanceof Error ? cause : new Error(String(cause)))),
-            )
-            if (bytes.byteLength === 0) throw new Error(`failed to download ripgrep from ${url}`)
-
-            yield* fs.writeWithDirs(archive, new Uint8Array(bytes))
-            yield* extract(archive, config, target)
-            yield* fs.remove(archive, { force: true }).pipe(Effect.ignore)
-            return target
-          }),
-        ),
-      })
+      return Service.of({ filepath: yield* Effect.cached(resolve({ bin: global.bin, workspace: process.cwd() })) })
     }),
   )
+
+  /**
+   * A layer over one cache root and workspace root, so tests can resolve without the machine's real
+   * global directory and without depending on where the test process happens to run.
+   */
+  export const configured = (input: { readonly bin: string; readonly workspace: string }) =>
+    Layer.effect(
+      Service,
+      Effect.gen(function* () {
+        return Service.of({ filepath: yield* Effect.cached(resolve(input)) })
+      }),
+    )
+
+  function resolve(input: { readonly bin: string; readonly workspace: string }): Effect.Effect<string, UnavailableError> {
+    const platform = process.platform
+    const arch = process.arch
+    // The chain reports what it tried, so an unusable environment produces a diagnosis rather than a crash.
+    return Effect.tryPromise({
+      try: () => locate(input),
+      catch: (cause) =>
+        cause instanceof UnavailableError
+          ? cause
+          : new UnavailableError({
+              reason: "invalid_binary",
+              platform,
+              arch,
+              searched: [],
+              message: cause instanceof Error ? cause.message : String(cause),
+              hint: hints.invalid_binary,
+            }),
+    })
+  }
+
+  async function locate(input: { readonly bin: string; readonly workspace: string }): Promise<string> {
+    const bin = input.bin
+    const platform = process.platform
+    const arch = process.arch
+    const target = targetFor(platform, arch)
+    const name = executableName(platform)
+    const searched: string[] = []
+    const unavailable = (reason: keyof typeof hints, message: string) =>
+      new UnavailableError({ reason, platform, arch, searched: [...searched], message, hint: hints[reason] })
+
+    // 1. Explicit packaged binary path: the seam for an installer that provisions its own rg.
+    const explicit = process.env.OPENCODE_RIPGREP_PATH
+    if (explicit) {
+      searched.push(`OPENCODE_RIPGREP_PATH: ${explicit}`)
+      const trusted = await trustedExecutable(explicit, input.workspace)
+      if (trusted) return trusted
+    }
+
+    // 2. Bundled application resource, verified against the pinned release before it is installed.
+    if (binding) {
+      if (!target) throw unsupported(platform, arch, searched)
+      if (binding.version !== VERSION || binding.sha256 !== target.executable)
+        throw unavailable(
+          "checksum_mismatch",
+          `The bundled ripgrep (${binding.version}, ${binding.sha256.slice(0, 16)}) is not the audited ${VERSION} release for ${target.triple}.`,
+        )
+      return install(bin, binding.path, target)
+    }
+
+    // 3. System PATH.
+    const system = which(name)
+    if (system) {
+      searched.push(`PATH: ${system}`)
+      const trusted = await trustedExecutable(system, input.workspace)
+      if (trusted) return trusted
+    }
+
+    // 4. Existing verified cache: bytes must match the pinned executable, so a substituted file is skipped.
+    if (target) {
+      const cached = await verifiedCache(bin, target)
+      if (cached) return cached
+    }
+
+    // 5. Development-only download behind an explicit opt-in, never in a packaged desktop app.
+    if (process.env.OPENCODE_RIPGREP_DOWNLOAD === "1") {
+      searched.push("download: OPENCODE_RIPGREP_DOWNLOAD=1")
+      if (process.env.OPENCODE_CLIENT === "desktop")
+        throw unavailable(
+          "download_disabled",
+          "Refusing to download ripgrep for the desktop application; packaged builds must use their bundled copy.",
+        )
+      if (!target) throw unsupported(platform, arch, searched)
+      return download(bin, target, searched)
+    }
+
+    // 6. Typed, actionable failure. Search reports this message instead of taking the server down.
+    if (!target) throw unsupported(platform, arch, searched)
+    throw unavailable(
+      "not_found",
+      `ripgrep ${name} was not found in a packaged resource, on PATH, or in the verified cache at ${cacheDirectory(bin, target)}.`,
+    )
+  }
+
+  function unsupported(platform: string, arch: string, searched: readonly string[]) {
+    return new UnavailableError({
+      reason: "unsupported_platform",
+      platform,
+      arch,
+      searched: [...searched],
+      message: `No ripgrep release is published for ${platform}-${arch}.`,
+      hint: hints.unsupported_platform,
+    })
+  }
+
+  function cacheDirectory(bin: string, target: Release) {
+    return path.join(bin, "ripgrep", cacheKey(target))
+  }
+
+  /**
+   * Only absolute, regular, executable files outside the workspace are trusted. A repository can ship
+   * a file named `rg`, so a candidate inside the directory being searched is never executed.
+   */
+  async function trustedExecutable(candidate: string, workspace: string) {
+    if (!path.isAbsolute(candidate)) return undefined
+    if (process.platform === "win32" && path.extname(candidate).toLowerCase() !== ".exe") return undefined
+    const resolved = await realpath(candidate).catch(() => undefined)
+    if (!resolved || inside(workspace, resolved)) return undefined
+    const info = await stat(resolved).catch(() => undefined)
+    if (!info?.isFile()) return undefined
+    if (process.platform !== "win32" && (info.mode & 0o111) === 0) return undefined
+    return resolved
+  }
+
+  function inside(directory: string, candidate: string) {
+    // A workspace rooted at a filesystem root cannot exclude anything, and every install location
+    // would otherwise be refused.
+    if (path.parse(directory).root === directory) return false
+    const relative = path.relative(directory, candidate)
+    return relative !== "" && !relative.startsWith("..") && !path.isAbsolute(relative)
+  }
+
+  async function verifiedCache(bin: string, target: Release) {
+    const name = executableName(process.platform)
+    for (const candidate of [path.join(cacheDirectory(bin, target), name), path.join(bin, name)]) {
+      if (!(await matches(candidate, target.executable))) continue
+      // A symlink elsewhere in a shared cache proves content, not provenance.
+      const info = await lstat(candidate).catch(() => undefined)
+      if (!info?.isFile() || info.isSymbolicLink()) continue
+      return candidate
+    }
+    return undefined
+  }
+
+  /** Copies a release executable into the cache, verifying it before the atomic rename and after. */
+  async function install(bin: string, source: string, target: Release) {
+    const bytes = new Uint8Array(await readFile(source))
+    if (sha256(bytes) !== target.executable) throw new Error(`ripgrep does not match the audited release: ${source}`)
+    await privateDirectory(path.join(bin, "ripgrep"))
+    await privateDirectory(cacheDirectory(bin, target))
+    return writeExecutable(cacheDirectory(bin, target), executableName(process.platform), bytes, target.executable)
+  }
+
+  async function download(bin: string, target: Release, searched: string[]) {
+    const url = archiveURL(target)
+    searched.push(`download: ${url}`)
+    const response = await fetch(url, { redirect: "follow" })
+    if (!response.ok) throw new Error(`ripgrep download failed with HTTP ${response.status}: ${url}`)
+    const bytes = new Uint8Array(await response.arrayBuffer())
+    const archived = sha256(bytes)
+    if (archived !== target.archived)
+      throw new Error(`ripgrep archive checksum mismatch: expected ${target.archived}, received ${archived} (${url})`)
+
+    await privateDirectory(path.join(bin, "ripgrep"))
+    const scratch = await mkdtemp(path.join(bin, "ripgrep", "download-"))
+    try {
+      const archive = path.join(scratch, path.basename(new URL(url).pathname))
+      await writeFile(archive, bytes)
+      await extractArchive({ archive, target, directory: scratch })
+      return await install(bin, extractedExecutable(scratch, target), target)
+    } finally {
+      await rm(scratch, { recursive: true, force: true })
+    }
+  }
+
+  async function writeExecutable(directory: string, name: string, bytes: Uint8Array, expected: string) {
+    const destination = path.join(directory, name)
+    if (await matches(destination, expected)) return destination
+    const temporary = path.join(directory, `${name}.${process.pid}.${crypto.randomUUID()}.tmp`)
+    try {
+      const file = await open(temporary, "wx", 0o700)
+      try {
+        await file.writeFile(bytes)
+        await file.sync()
+      } finally {
+        await file.close()
+      }
+      await chmod(temporary, 0o755)
+      await rename(temporary, destination).catch(async (error) => {
+        if (!(await matches(destination, expected))) throw error
+      })
+    } finally {
+      await rm(temporary, { force: true })
+    }
+    return validate(destination, expected)
+  }
+
+  async function privateDirectory(directory: string) {
+    await mkdir(directory, { recursive: true, mode: 0o700 })
+    const info = await lstat(directory)
+    if (!info.isDirectory() || info.isSymbolicLink()) throw new Error(`Unsafe ripgrep directory: ${directory}`)
+    const uid = typeof process.getuid === "function" ? process.getuid() : undefined
+    if (uid !== undefined && info.uid !== uid) throw new Error(`ripgrep directory is owned by another user: ${directory}`)
+    await chmod(directory, 0o700)
+  }
+
+  async function matches(file: string, expected: string) {
+    const info = await stat(file).catch(() => undefined)
+    if (!info?.isFile()) return false
+    return (await sha256File(file).catch(() => undefined)) === expected
+  }
+
+  async function validate(file: string, expected: string) {
+    const info = await lstat(file)
+    if (!info.isFile() || info.isSymbolicLink()) throw new Error(`Unsafe ripgrep executable: ${file}`)
+    const uid = typeof process.getuid === "function" ? process.getuid() : undefined
+    if (uid !== undefined && info.uid !== uid) throw new Error(`ripgrep executable is owned by another user: ${file}`)
+    if ((await sha256File(file)) !== expected) throw new Error(`Cached ripgrep checksum mismatch: ${file}`)
+    await chmod(file, 0o755)
+    return file
+  }
 
   export const node = makeGlobalNode({
     service: Service,
     layer: layer,
-    deps: [FSUtil.node, Global.node, httpClient, CrossSpawnSpawner.node],
+    deps: [Global.node],
   })
 }

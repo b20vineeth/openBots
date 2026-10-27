@@ -12,6 +12,7 @@ import { discoverPluginRuntimeSpecifiers, pluginRuntimeLoaderCode } from "@openb
 import { buildAppArchive } from "./app-assets"
 import { verifyArtifact, verifySimulationGraph } from "./verify-artifact"
 import { resolveOpencodePty } from "./opencode-pty"
+import { resolveRipgrep, ripgrepPlugin } from "./ripgrep"
 import { NativeArch } from "../../../script/native-arch"
 
 const dir = path.resolve(import.meta.dirname, "..")
@@ -140,6 +141,9 @@ export default { path: file, version: ${JSON.stringify(opencodePty.version)}, sh
       )
     },
   }
+  const ripgrep = await resolveRipgrep({ platform: item.os, arch: item.arch })
+  if (!ripgrep) console.warn(`no bundled ripgrep for ${item.os}-${item.arch}; searching needs rg on PATH`)
+  const ripgrepAssets = ripgrepPlugin(ripgrep)
   const parcelWatcherPackage = `@parcel/watcher-${item.os}-${item.arch}${item.os === "linux" ? `-${item.abi ?? "glibc"}` : ""}`
   const parcelWatcherPlugin: BunPlugin = {
     name: "parcel-watcher-binding",
@@ -162,6 +166,7 @@ export default { path: file, version: ${JSON.stringify(opencodePty.version)}, sh
       solidPlugin,
       parcelWatcherPlugin,
       opencodePtyPlugin,
+      ripgrepAssets,
       pluginRuntimePlugin,
       simulationGraphPlugin,
     ],

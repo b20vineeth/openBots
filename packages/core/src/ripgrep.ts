@@ -154,9 +154,13 @@ const layer = Layer.effect(
       const abortable = input.signal ? program.pipe(Effect.raceFirst(waitForAbort(input.signal))) : program
       return abortable.pipe(
         Effect.mapError((cause) =>
-          cause instanceof Error || cause instanceof InvalidPatternError
-            ? cause
-            : failure("ripgrep execution failed", cause),
+          // A missing ripgrep is an environment problem, so keep its remediation next to the diagnosis
+          // instead of reducing it to a bare message the caller cannot act on.
+          cause instanceof RipgrepBinary.UnavailableError
+            ? failure(`${cause.message} ${cause.hint}`, cause)
+            : cause instanceof Error || cause instanceof InvalidPatternError
+              ? cause
+              : failure("ripgrep execution failed", cause),
         ),
       )
     }

@@ -55,6 +55,7 @@
   },
   "devDependencies": {
     "@opencode/script": "workspace:*",
+    "@openbots/core": "workspace:*",
     "@openbots/protocol": "workspace:*",
     "@tsconfig/bun": "catalog:",
     "@types/bun": "catalog:",

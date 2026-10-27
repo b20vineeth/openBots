@@ -93,6 +93,8 @@ test("shared packaging defaults", async () => {
   expect(config.files).toContain("!resources/opencode-cli*")
   expect(config.extraResources).toEqual([
     { from: "resources/", to: "", filter: ["opencode-cli", "opencode-cli.exe", "opencode-cli.version"] },
+    // ripgrep ships inside the CLI executable, so its licences travel with the packaged app.
+    { from: "../core/src/ripgrep/licenses", to: "third-party/ripgrep" },
   ])
 })
 

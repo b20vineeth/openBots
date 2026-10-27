@@ -135,6 +135,11 @@ const getBase = (appId: string): Configuration => {
         to: "",
         filter: ["opencode-cli", "opencode-cli.exe", "opencode-cli.version"],
       },
+      // ripgrep ships inside the CLI executable; its licences must travel with the packaged app.
+      {
+        from: "../core/src/ripgrep/licenses",
+        to: "third-party/ripgrep",
+      },
     ],
     afterPack: async (context) => {
       const arch = Arch[context.arch]
