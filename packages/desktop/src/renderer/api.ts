@@ -53,6 +53,7 @@ export const api: ElectronAPI = {
   getWindowID: () => window.electron.windowID,
   getWindowBootstrap: () => window.electron.bootstrap,
   themeReady: () => invoke("WindowThemeReady"),
+  rendererReady: () => invoke("WindowRendererReady"),
   onMenuCommand: (cb) => listen("MenuCommandTriggered", (event) => cb(event.id)),
   onDeepLink: (cb) => listen("DeepLinksOpened", (event) => cb(mutable(event.urls))),
 

@@ -3892,3 +3892,179 @@
   color: var(--settings-accent-purple, #6558dc) !important;
   stroke: var(--settings-accent-purple, #6558dc) !important;
 }
+
+/* ==========================================================================
+   Settings Notifications Screen
+   ========================================================================== */
+
+.settings-notifications-sections {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+.settings-notifications-group {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.settings-notifications-section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-inline: 4px;
+}
+
+.settings-notifications-section-label {
+  margin: 0;
+  color: var(--settings-text-muted);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: var(--line-height-compact);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.settings-notifications-section-meta {
+  font-family: var(--settings-font-mono);
+  font-size: 11px;
+  color: var(--settings-text-muted);
+}
+
+.settings-notifications-group > [data-component="settings-list"] {
+  overflow: visible;
+  padding-inline: 18px;
+  border: 1px solid var(--settings-border-subtle);
+  border-radius: 12px;
+  background: var(--settings-surface-card);
+  box-shadow: var(--settings-shadow-card);
+}
+
+.settings-notifications-group [data-component="settings-row"] {
+  min-height: 80px;
+  gap: 20px;
+  padding-block: 14px;
+  border-bottom: 1px solid var(--settings-border-subtle);
+}
+
+.settings-notifications-group [data-component="settings-row"]:last-child {
+  border-bottom: 0;
+}
+
+.settings-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-family: var(--settings-font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1;
+}
+
+.settings-badge--telemetry {
+  background: var(--settings-surface-elevated);
+  color: var(--settings-text-secondary);
+  border: 1px solid var(--settings-border-subtle);
+}
+
+.settings-badge--prompt {
+  background: color-mix(in oklab, #d97706 15%, transparent);
+  color: #d97706;
+  border: 1px solid color-mix(in oklab, #d97706 30%, transparent);
+}
+
+.settings-badge--diagnostic {
+  background: var(--settings-state-error-bg);
+  color: var(--settings-state-error);
+  border: 1px solid color-mix(in oklab, var(--settings-state-error) 30%, transparent);
+}
+
+.settings-sound-control-wrapper {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+}
+
+.settings-sound-select-wrapper {
+  flex: 1;
+  min-width: 170px;
+}
+
+/* Acoustic Signal Card */
+.settings-acoustic-signal-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 18px;
+  border-radius: 12px;
+  border: 1px solid var(--settings-border-subtle);
+  background: var(--settings-surface-card);
+  box-shadow: var(--settings-shadow-card);
+}
+
+.settings-acoustic-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  background: var(--settings-surface-elevated);
+  border: 1px solid var(--settings-border-subtle);
+  color: var(--settings-accent-primary);
+  flex-shrink: 0;
+}
+
+.settings-acoustic-sparkline {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 28px;
+  padding: 4px 10px;
+  background: var(--settings-surface-elevated);
+  border: 1px solid var(--settings-border-subtle);
+  border-radius: 6px;
+  flex-shrink: 0;
+}
+
+.settings-spark-bar {
+  width: 3px;
+  background: var(--settings-accent-primary);
+  border-radius: 9999px;
+  animation: settings-spark-pulse 1.2s ease-in-out infinite alternate;
+}
+
+@keyframes settings-spark-pulse {
+  0% { transform: scaleY(0.4); opacity: 0.5; }
+  100% { transform: scaleY(1); opacity: 1; }
+}
+
+/* Notifications Footer Bar */
+.settings-notifications-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding-top: 8px;
+  padding-bottom: 24px;
+  color: var(--settings-text-muted);
+}
+
+.settings-notifications-footer-info {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--settings-text-muted);
+}
+
+.settings-notifications-footer-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}

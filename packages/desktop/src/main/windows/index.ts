@@ -39,6 +39,11 @@ import {
 
 const themeReady = new WeakMap<BrowserWindow, () => void>()
 
+// Electron's ready-to-show only says the first paint is committed. The renderer reports once its
+// shell has mounted, which is the earliest point the native splash can hand over without exposing a
+// blank or half-styled window.
+const rendererReady = new WeakMap<BrowserWindow, () => void>()
+
 const displays = {
   all: () => screen.getAllDisplays().map((display) => display.bounds),
   primary: () => screen.getPrimaryDisplay().bounds,
@@ -121,6 +126,10 @@ export function setWindowThemeReady(win: BrowserWindow) {
   themeReady.get(win)?.()
 }
 
+export function setRendererReady(win: BrowserWindow) {
+  rendererReady.get(win)?.()
+}
+
 export const makeMainWindows = Effect.fn("Window.make")(function* () {
   const fs = yield* FileSystem.FileSystem
   const path = yield* Path.Path
@@ -182,7 +191,7 @@ export const makeMainWindows = Effect.fn("Window.make")(function* () {
 
     if (!early) loadWindow(win, "index.html")
     wireZoom(win)
-    let contentReady = false
+    let rendererMounted = false
     let appliedTheme = false
     let revealed = false
 
@@ -196,7 +205,7 @@ export const makeMainWindows = Effect.fn("Window.make")(function* () {
 
 
     const reveal = () => {
-      if (!contentReady || !appliedTheme || revealed || win.isDestroyed()) return
+      if (!rendererMounted || !appliedTheme || revealed || win.isDestroyed()) return
       revealed = true
       restoreWindowState(win, state)
       win.show()
@@ -205,19 +214,18 @@ export const makeMainWindows = Effect.fn("Window.make")(function* () {
       runFork(Effect.logInfo("main window visible", { window: id }))
     }
 
-    const ready = () => {
-      contentReady = true
-      reveal()
-    }
-
     themeReady.set(win, () => {
       appliedTheme = true
       reveal()
     })
-    win.once("ready-to-show", ready)
-
-    if (process.platform === "linux") win.webContents.once("did-finish-load", ready)
-    win.once("closed", () => themeReady.delete(win))
+    rendererReady.set(win, () => {
+      rendererMounted = true
+      reveal()
+    })
+    win.once("closed", () => {
+      themeReady.delete(win)
+      rendererReady.delete(win)
+    })
 
     return win
   }

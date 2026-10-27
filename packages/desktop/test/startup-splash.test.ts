@@ -1,44 +1,54 @@
 import { describe, expect, mock, test } from "bun:test"
 
-mock.module("electron", () => ({
-  BrowserWindow: class MockBrowserWindow {
-    static getFocusedWindow() {
-      return null
-    }
-    static fromWebContents() {
-      return null
-    }
-  },
-  protocol: {
-    registerSchemesAsPrivileged: () => {},
-  },
-  app: {
-    getPath: () => "mock/path",
-    isPackaged: false,
-    quit: () => {},
-  },
-  nativeTheme: {
-    shouldUseDarkColors: false,
-  },
-  screen: {
-    getAllDisplays: () => [],
-    getPrimaryDisplay: () => ({ bounds: { x: 0, y: 0, width: 1920, height: 1080 } }),
-    getDisplayMatching: () => ({ bounds: { x: 0, y: 0, width: 1920, height: 1080 } }),
-  },
-}))
+const electronApp = {
+  getPath: () => "mock/path",
+  isPackaged: false,
+  quit: () => {},
+}
+
+mock.module("electron", () => {
+  const api = {
+    BrowserWindow: class MockBrowserWindow {
+      static getFocusedWindow() {
+        return null
+      }
+      static fromWebContents() {
+        return null
+      }
+    },
+    protocol: {
+      registerSchemesAsPrivileged: () => {},
+    },
+    ipcMain: {
+      on: () => {},
+    },
+    app: electronApp,
+    nativeTheme: {
+      shouldUseDarkColors: false,
+    },
+    screen: {
+      getAllDisplays: () => [],
+      getPrimaryDisplay: () => ({ bounds: { x: 0, y: 0, width: 1920, height: 1080 } }),
+      getDisplayMatching: () => ({ bounds: { x: 0, y: 0, width: 1920, height: 1080 } }),
+    },
+  }
+
+  // settings-store imports Electron's default export.
+  return { ...api, default: api }
+})
 
 describe("Desktop Startup Splash Window", async () => {
   const { splashHtml, splashErrorHtml } = await import("../src/main/windows/splash")
   const { OPENBOTS_LOGO_DATA_URI } = await import("../src/main/windows/logo-asset")
 
-  test("splashHtml includes the approved OpenBots logo and startup copy", () => {
+  test("splashHtml includes the approved OpenBots logo and branded startup copy", () => {
     const html = splashHtml()
 
     expect(html).toContain("OpenBots Editor")
-    expect(html).toContain("Preparing workspace...")
-    expect(html).toContain("Loading editor components")
+    expect(html).toContain("Starting OpenBots...")
     expect(html).toContain(OPENBOTS_LOGO_DATA_URI)
     expect(html).toContain("spinner")
+    expect(html).toContain('data-tone="light"')
     expect(html).not.toContain("OpenCode")
     // Should not contain fake percentage indicators
     expect(html).not.toMatch(/\b\d+%\b/)
@@ -53,6 +63,8 @@ describe("Desktop Startup Splash Window", async () => {
     expect(html).not.toContain('<script>alert("xss")</script>')
     expect(html).toContain("Retry")
     expect(html).toContain("Close")
+    expect(html).toContain("window.openbotsSplash?.retry()")
+    expect(html).toContain("window.openbotsSplash?.close()")
     expect(html).toContain(OPENBOTS_LOGO_DATA_URI)
   })
 

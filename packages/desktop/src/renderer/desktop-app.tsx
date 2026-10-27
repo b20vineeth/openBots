@@ -25,7 +25,7 @@ import { createDesktopPlatform } from "./platform"
 import { bindDesktopMenu } from "./platform/menu"
 import { createSidecarResolver, initializationData, sidecarHttp } from "./startup/initialization"
 import { preloadStoredLocale } from "./startup/locale"
-import { LoadingSplash } from "./startup/splash"
+import { LoadingSplash, type StartupFailure, type StartupStage } from "./startup/splash"
 import { getLastActiveUrl } from "./window/route-storage"
 import { DesktopMemoryRouter } from "./window/router"
 
@@ -72,13 +72,30 @@ export function DesktopApp(props: { api: ElectronAPI; version: string }) {
 
   const router = (routerProps: BaseRouterProps) => <DesktopMemoryRouter {...routerProps} windowID={windowState.id} />
 
+  // Only report stages the renderer is actually waiting on. A stage is never invented from a timer.
+  const stage = createMemo<StartupStage>(() => {
+    if (sidecar.loading || firstLaunch.loading) return "starting"
+    if (locale.loading) return "workspace"
+    return "editor"
+  })
+
+  const failure = createMemo<StartupFailure | undefined>(() => {
+    const error = sidecar.error ?? locale.error ?? initialRoute.error
+
+    if (error === undefined) return undefined
+
+    return { detail: error instanceof Error ? error.message : String(error) }
+  })
+
   const readyToReveal = () =>
+    !failure() &&
     startup.ready &&
     (!import.meta.env.OPENCODE_TEST_ONBOARDING || !firstLaunch() || initialUrl !== "/" || startup.drawingReady)
 
-  // Reveal only after the theme and the first-launch splash choice are both resolved.
+  // The native splash hands over as soon as the renderer has mounted and applied its theme. The
+  // branded loading screen below covers the remaining initialization instead of a blank window.
   createEffect(() => {
-    if (!startup.themeReady || firstLaunch.loading) return
+    if (!startup.themeReady) return
     void props.api.themeReady()
   })
 
@@ -86,7 +103,9 @@ export function DesktopApp(props: { api: ElectronAPI; version: string }) {
     const extensions = useExtensionServers()
     const language = useLanguage()
 
-    const ready = createMemo(() => !firstLaunch.loading && !sidecar.loading && !locale.loading && extensions.ready())
+    const ready = createMemo(
+      () => !failure() && !firstLaunch.loading && !sidecar.loading && !locale.loading && extensions.ready(),
+    )
 
     const servers = createMemo(() => {
       const data = initializationData(sidecar)
@@ -157,8 +176,12 @@ export function DesktopApp(props: { api: ElectronAPI; version: string }) {
               firstLaunch={!!firstLaunch() && initialUrl === "/"}
               deep={startup.route.type === "draft"}
               platform={platform}
+              stage={stage()}
+              failure={failure()}
+              ready={readyToReveal()}
               preview={import.meta.env.OPENCODE_TEST_ONBOARDING}
               onDrawEnd={() => setStartup("drawingReady", true)}
+              onRetry={() => window.location.reload()}
             />
           </div>
         </Show>

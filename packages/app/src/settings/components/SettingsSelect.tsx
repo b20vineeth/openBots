@@ -13,6 +13,7 @@ export interface SettingsSelectProps<T = string> {
   options: readonly (T | SettingsSelectOption<T>)[]
   current?: T
   onSelect?: (value: T) => void
+  onHighlight?: (value: T | undefined) => void
   label?: (option: T) => string
   value?: (option: T) => string
   placeholder?: string
@@ -172,7 +173,10 @@ export function SettingsSelect<T = string>(props: SettingsSelectProps<T>) {
                   role="option"
                   aria-selected={isSelected()}
                   onClick={() => handleSelect(val)}
-                  onMouseEnter={() => setHighlightedIndex(idx())}
+                  onMouseEnter={() => {
+                    setHighlightedIndex(idx())
+                    props.onHighlight?.(val)
+                  }}
                   class={`relative flex cursor-pointer select-none items-center justify-between rounded-md px-2.5 py-1.5 text-settings-text-primary transition-colors ${
                     isHighlighted()
                       ? "bg-settings-surface-card-hover text-settings-accent-primary font-medium"

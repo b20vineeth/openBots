@@ -1,0 +1,5 @@
+[timeout] main window visible
+[fatal] no main window
+[window] {"width":420,"height":260,"id":1}
+[window] {"width":1280,"height":800,"id":2}
+[main] CPU throttling failed Error: target closed while handling command

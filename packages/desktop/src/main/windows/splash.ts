@@ -1,9 +1,18 @@
-import { BrowserWindow } from "electron"
-import { wireDevToolsGuards } from './security'
+import path from "node:path"
+import { app, BrowserWindow, ipcMain, nativeTheme } from "electron"
+import { SplashCloseChannel, SplashRetryChannel } from "../../shared/splash-ipc"
+import { storedBackgroundColor } from "./defaults"
+import { wireDevToolsGuards } from "./security"
 import { OPENBOTS_LOGO_DATA_URI } from "./logo-asset"
 
 let splashWindow: BrowserWindow | undefined
 let splashClosing = false
+let splashActionsWired = false
+let splashWatchdog: ReturnType<typeof setTimeout> | undefined
+
+// Catastrophic startup failures, such as a renderer that never executes or an IPC port that never
+// arrives, can leave the splash visible forever. This is a failure threshold, not a startup delay.
+const SPLASH_FAILURE_TIMEOUT_MS = 60_000
 
 export function getSplashWindow(): BrowserWindow | undefined {
   if (splashWindow && !splashWindow.isDestroyed()) return splashWindow
@@ -12,6 +21,8 @@ export function getSplashWindow(): BrowserWindow | undefined {
 
 export function createSplashWindow(): BrowserWindow {
   if (splashWindow && !splashWindow.isDestroyed()) return splashWindow
+
+  wireSplashActions()
 
   const win = new BrowserWindow({
     width: 420,
@@ -27,6 +38,7 @@ export function createSplashWindow(): BrowserWindow {
     backgroundColor: "#00000000",
     hasShadow: true,
     webPreferences: {
+      preload: path.join(import.meta.dirname, "../preload/splash.cjs"),
       nodeIntegration: false,
       contextIsolation: true,
       sandbox: true,
@@ -42,6 +54,8 @@ export function createSplashWindow(): BrowserWindow {
   })
 
   win.on("closed", () => {
+    clearSplashWatchdog()
+
     if (splashWindow === win) {
       splashWindow = undefined
       splashClosing = false
@@ -49,11 +63,19 @@ export function createSplashWindow(): BrowserWindow {
   })
 
   void win.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(splashHtml())}`)
+  splashWatchdog = setTimeout(() => {
+    splashWatchdog = undefined
+
+    if (splashWindow !== win || win.isDestroyed()) return
+    showSplashError("Startup is taking longer than expected. Retry to restart the editor.")
+  }, SPLASH_FAILURE_TIMEOUT_MS)
+
   return win
 }
 
 export function closeSplashWindow(): void {
   if (!splashWindow || splashWindow.isDestroyed() || splashClosing) return
+  clearSplashWatchdog()
   splashClosing = true
   const win = splashWindow
   try {
@@ -65,13 +87,36 @@ export function closeSplashWindow(): void {
 
 export function showSplashError(errorDesc: string): void {
   if (!splashWindow || splashWindow.isDestroyed()) return
+  clearSplashWatchdog()
   const html = splashErrorHtml(errorDesc)
   void splashWindow.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(html)}`)
 }
 
+function clearSplashWatchdog() {
+  clearTimeout(splashWatchdog)
+  splashWatchdog = undefined
+}
+
+// Retry restarts the app rather than reloading this data URL, so it also recovers a renderer that
+// never reached the point of reporting readiness.
+function wireSplashActions() {
+  if (splashActionsWired) return
+  splashActionsWired = true
+
+  ipcMain.on(SplashRetryChannel, (event) => {
+    if (!splashWindow || splashWindow.isDestroyed() || event.sender !== splashWindow.webContents) return
+    app.relaunch()
+    app.exit(0)
+  })
+  ipcMain.on(SplashCloseChannel, (event) => {
+    if (!splashWindow || splashWindow.isDestroyed() || event.sender !== splashWindow.webContents) return
+    app.quit()
+  })
+}
+
 export function splashHtml(): string {
   return `<!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-tone="${splashTone()}">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -86,16 +131,14 @@ export function splashHtml(): string {
       --spinner-track: rgba(0, 0, 0, 0.08);
       --spinner-head: #6558dc;
     }
-    @media (prefers-color-scheme: dark) {
-      :root {
-        --bg: #101118;
-        --border: rgba(255, 255, 255, 0.1);
-        --shadow: 0 20px 48px rgba(0, 0, 0, 0.6), 0 6px 16px rgba(0, 0, 0, 0.35);
-        --title: #f2f2f2;
-        --text: #a1a1a6;
-        --spinner-track: rgba(255, 255, 255, 0.12);
-        --spinner-head: #8b82f6;
-      }
+    :root[data-tone="dark"] {
+      --bg: #101118;
+      --border: rgba(255, 255, 255, 0.1);
+      --shadow: 0 20px 48px rgba(0, 0, 0, 0.6), 0 6px 16px rgba(0, 0, 0, 0.35);
+      --title: #f2f2f2;
+      --text: #a1a1a6;
+      --spinner-track: rgba(255, 255, 255, 0.12);
+      --spinner-head: #8b82f6;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     html, body {
@@ -125,18 +168,18 @@ export function splashHtml(): string {
       -webkit-app-region: drag;
     }
     .logo-container {
-      margin-bottom: 16px;
+      margin-bottom: 14px;
       display: flex;
       align-items: center;
       justify-content: center;
     }
     .logo-img {
-      width: 58px;
-      height: 58px;
+      width: 46px;
+      height: 46px;
       object-fit: contain;
       pointer-events: none;
     }
-    .status-title {
+    .brand-title {
       font-size: 16px;
       font-weight: 600;
       color: var(--title);
@@ -149,8 +192,8 @@ export function splashHtml(): string {
       margin-bottom: 18px;
     }
     .spinner {
-      width: 20px;
-      height: 20px;
+      width: 18px;
+      height: 18px;
       border: 2px solid var(--spinner-track);
       border-top-color: var(--spinner-head);
       border-radius: 50%;
@@ -159,6 +202,12 @@ export function splashHtml(): string {
     @keyframes spin {
       to { transform: rotate(360deg); }
     }
+    @media (prefers-reduced-motion: reduce) {
+      .spinner {
+        animation: none;
+        border-top-color: var(--text);
+      }
+    }
   </style>
 </head>
 <body>
@@ -166,9 +215,9 @@ export function splashHtml(): string {
     <div class="logo-container">
       <img src="${OPENBOTS_LOGO_DATA_URI}" class="logo-img" alt="OpenBots" />
     </div>
-    <div class="status-title">Preparing workspace...</div>
-    <div class="status-desc">Loading editor components</div>
-    <div class="spinner"></div>
+    <div class="brand-title">OpenBots Editor</div>
+    <div class="status-desc">Starting OpenBots...</div>
+    <div class="spinner" role="status" aria-label="Starting OpenBots"></div>
   </div>
 </body>
 </html>`
@@ -183,7 +232,7 @@ export function splashErrorHtml(detail: string): string {
     .replaceAll("'", "&#39;")
 
   return `<!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-tone="${splashTone()}">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -200,18 +249,16 @@ export function splashErrorHtml(detail: string): string {
       --btn-text: #1a1a1a;
       --btn-hover: #e5e5e5;
     }
-    @media (prefers-color-scheme: dark) {
-      :root {
-        --bg: #1c1c1e;
-        --border: rgba(255, 255, 255, 0.1);
-        --shadow: 0 20px 48px rgba(0, 0, 0, 0.6), 0 6px 16px rgba(0, 0, 0, 0.35);
-        --title: #f2f2f2;
-        --text: #a1a1a6;
-        --error-color: #e54839;
-        --btn-bg: #2c2c2e;
-        --btn-text: #f2f2f2;
-        --btn-hover: #3a3a3c;
-      }
+    :root[data-tone="dark"] {
+      --bg: #101118;
+      --border: rgba(255, 255, 255, 0.1);
+      --shadow: 0 20px 48px rgba(0, 0, 0, 0.6), 0 6px 16px rgba(0, 0, 0, 0.35);
+      --title: #f2f2f2;
+      --text: #a1a1a6;
+      --error-color: #e54839;
+      --btn-bg: #2c2c2e;
+      --btn-text: #f2f2f2;
+      --btn-hover: #3a3a3c;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     html, body {
@@ -245,8 +292,8 @@ export function splashErrorHtml(detail: string): string {
       margin-bottom: 12px;
     }
     .logo-img {
-      width: 44px;
-      height: 44px;
+      width: 40px;
+      height: 40px;
       object-fit: contain;
     }
     .error-title {
@@ -293,10 +340,22 @@ export function splashErrorHtml(detail: string): string {
     <div class="error-title">Startup Failed</div>
     <div class="error-desc">${sanitized}</div>
     <div class="actions">
-      <button onclick="window.location.reload()">Retry</button>
-      <button onclick="window.close()">Close</button>
+      <button onclick="window.openbotsSplash?.retry()">Retry</button>
+      <button onclick="window.openbotsSplash?.close()">Close</button>
     </div>
   </div>
 </body>
 </html>`
+}
+
+function splashTone(): "light" | "dark" {
+  const stored = storedBackgroundColor()
+  const match = /^#([0-9a-f]{6})$/i.exec(stored.trim())
+
+  if (!match) return nativeTheme.shouldUseDarkColors ? "dark" : "light"
+
+  const value = Number.parseInt(match[1], 16)
+  const luminance = 0.2126 * ((value >> 16) & 0xff) + 0.7152 * ((value >> 8) & 0xff) + 0.0722 * (value & 0xff)
+
+  return luminance < 128 ? "dark" : "light"
 }

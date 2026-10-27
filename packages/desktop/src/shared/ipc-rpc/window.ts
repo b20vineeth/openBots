@@ -3,6 +3,8 @@ import { Rpc, RpcGroup } from "effect/rpc"
 
 export const WindowThemeReady = Rpc.make("WindowThemeReady")
 
+export const WindowRendererReady = Rpc.make("WindowRendererReady")
+
 export const WindowGetFocused = Rpc.make("WindowGetFocused", { success: Schema.Boolean })
 
 export const WindowGetFullscreen = Rpc.make("WindowGetFullscreen", { success: Schema.Boolean })
@@ -36,6 +38,7 @@ export const WindowSetTitlebar = Rpc.make("WindowSetTitlebar", {
 
 export const WindowRpcs = RpcGroup.make(
   WindowThemeReady,
+  WindowRendererReady,
   WindowGetFocused,
   WindowGetFullscreen,
   WindowSetFocus,
