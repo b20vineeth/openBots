@@ -2,42 +2,54 @@
 
 **Repository:** `D:\app\proj\opencode-dev`  
 **Date:** 2026-10-26  
-**Status:** Verification Specification  
+**Status:** Approved Quality Assurance & Verification Specification  
 
 ---
 
 ## 1. Automated Acceptance Tests
 
-### Core Engine Tests (`packages/core/test/`)
-- `project-v2.test.ts`:
-  - Verify explicit project creation with custom name, instructions, and roots.
-  - Verify multiple projects pointing to the same filesystem directory without ID collisions.
-  - Verify project updates (rename, change instructions, add/remove roots).
-  - Verify cascading deletion or archiving behavior.
-- `session-project-isolation.test.ts`:
-  - Verify chat sessions created under Project A cannot access Project B instructions.
-  - Verify workspace tool permission enforcement when a root directory is removed from a project.
-  - Verify migration script preserves existing sessions and message histories.
+### A. Playwright Regression Specs (`packages/app/e2e/regression/`)
 
-### Playwright E2E Tests (`packages/app/e2e/regression/`)
-- `project-first-navigation.spec.ts`:
-  - Open app -> verify sidebar lists Pinned and Recent projects.
-  - Create project via "New Project" dialog modal -> verify project appears in sidebar.
-  - Create chat within project -> verify active chat indicator and tab creation.
-  - Switch between projects -> verify top tabs and sidebar selection remain in sync.
-  - Search projects and chats via `Ctrl+K`.
+1. **`project-first-no-tab-strip.spec.ts`**:
+   - Verify complete absence of `.titlebar-tab-strip`, `[data-slot="tab-strip"]`, and `recently-closed-tabs-menu` in titlebar.
+   - Assert computed top offset of main workspace content is exactly `0px` relative to the minimal titlebar container.
+   - Assert absence of duplicate project titlebar headers, breadcrumb bars, or project dropdown selectors.
+
+2. **`project-first-sidebar-navigation.spec.ts`**:
+   - Verify sidebar rendered at 260px width.
+   - Verify projects listed under Pinned and Recent sections.
+   - Verify clicking Project row opens `/project/:projectID` Project Overview.
+   - Verify expanding Project reveals nested chat list indented by 16px.
+   - Verify clicking a chat row opens `/project/:projectID/chat/:chatID`.
+   - Verify active chat receives `#EFEDFF` background tint and 3px `#6558DC` indicator.
+   - Verify `+ New Chat` creates a new draft without adding any top tab.
+
+3. **`project-first-persistence.spec.ts`**:
+   - Expand project, select chat, type a prompt draft in the composer.
+   - Reload page / restart application.
+   - Verify selected project, expanded state, active chat, and draft prompt reload identically from storage.
 
 ---
 
-## 2. Real Electron Verification Gates
+## 2. Real Electron Verification Matrix
 
-1. **Resolution & Appearance:**
-   - Capture native Electron screenshots at **1440×900** and **1280×800** in both Light and Dark themes.
-   - Verify sidebar geometry matches the 260px standard and adheres to Google Stitch design tokens.
-2. **Persistence Across Restarts:**
-   - Create project, add two chats with multiple conversation turns.
-   - Quit Electron application completely and relaunch.
-   - Verify project structure, active chat selection, and conversation transcripts reload identically.
-3. **Rollback Plan:**
-   - Feature flag `projectFirst.enabled` controls UI routing and API selection.
-   - If a regression is detected, toggling the flag restores legacy Session-first view without data corruption.
+Visual inspection and screenshot validation in real Electron renderer at 4 distinct responsive resolutions:
+
+| Viewport Resolution | Layout State | Verification Criteria |
+| :--- | :--- | :--- |
+| **1920×1080** | Expanded 260px Sidebar | No tab strip, full vertical chat timeline, composer docked cleanly, 3-column overview grid |
+| **1440×900** | Expanded 260px Sidebar | Consistent padding, zero dead horizontal space, clean typography |
+| **1280×800** | Expanded 260px Sidebar | No overflow in sidebar, chat timeline fluid, composer controls fully accessible |
+| **1024×768** | Collapsed 56px Rail | Sidebar collapses to icon rail, click-to-expand functional, chat timeline unobstructed |
+
+Screenshots will be archived in `doc/design-system/project-first-verification/`.
+
+---
+
+## 3. Rollback & Safety Safeguards
+
+1. **Feature Flag `projectFirst.enabled`:**
+   - Default: `true` in development, gated in production releases until acceptance pass completes.
+   - When set to `false`, the shell renders legacy titlebar and layout without database loss.
+2. **Reversible Storage Schemas:**
+   - Legacy session and tab storage keys are not deleted immediately; they remain backward-compatible during the rollout window.

@@ -2,108 +2,84 @@
 
 **Repository:** `D:\app\proj\opencode-dev`  
 **Date:** 2026-10-26  
-**Status:** Implementation Planning & Package Breakdown  
+**Status:** Approved Implementation Planning (Sidebar-Only Architecture)  
 
 ---
 
-## 1. Overview & Phased Roadmap
-
-Transitioning OpenBots from Session-first to Project-first must be executed through controlled, decoupled work packages. Under no circumstances should database migrations, UI redesign, and security enforcement be merged in an unverified state.
+## 1. Phased Architecture & Execution Order
 
 ```
 +-----------------------------------------------------------------------------------------+
-| PACKAGE 1: Project Entity & Core Persistence                                            |
-| - ProjectV2 schema & migrations                                                         |
-| - ProjectService CRUD APIs                                                              |
-| - Multi-project root directory support                                                  |
+| PHASE 1: Core Entity & Data Model (Core + Schema)                                       |
+| - ProjectV2 entity, multi-root directory support, schema migrations                     |
+| - Session association with explicit project ownership                                   |
 +-----------------------------------------------------------------------------------------+
                                            |
                                            v
 +-----------------------------------------------------------------------------------------+
-| PACKAGE 2: Session-to-Project Association & Shared Context Security                     |
-| - Session.create takes explicit projectID                                                |
-| - Project instructions injection into runner with cache-friendly boundaries             |
-| - Workspace permission scoping based on project roots                                   |
+| PHASE 2: Project-First Sidebar Navigation (Sidebar Only)                                |
+| - 260px expanded / 56px collapsed left sidebar                                          |
+| - Pinned & Recent project trees with nested chats                                        |
+| - "+ New Project" modal & context menu actions                                           |
+| - Routing: /project/:projectID, /project/:projectID/chat/:chatID                        |
 +-----------------------------------------------------------------------------------------+
                                            |
                                            v
 +-----------------------------------------------------------------------------------------+
-| PACKAGE 3: Reversible Session Migration                                                 |
-| - Idempotent migration script migrating existing sessions to ProjectV2 records          |
-| - Fallback "General Conversations" bucket for unassigned sessions                       |
-| - Backup & verification gates                                                           |
+| PHASE 3: Complete Removal of Top Session Tab Strip & Shell Cleanup                      |
+| - Remove TitlebarTabStrip, RecentlyClosedTabsMenu, tab-nav, and tab-popover              |
+| - Minimal title bar (App Logo, Sidebar Toggle, Native Window Controls only)             |
+| - Expand main workspace upward into recovered space (zero dead clearance)               |
+| - DO NOT add any project header, selector, or breadcrumbs to the title bar              |
 +-----------------------------------------------------------------------------------------+
                                            |
                                            v
 +-----------------------------------------------------------------------------------------+
-| PACKAGE 4: Desktop Sidebar & Navigation Rebuild                                         |
-| - Compact 260px Project-First sidebar (Projects -> Chats)                               |
-| - Project creation dialog & context menus                                               |
-| - Keyboard navigation & search integration                                              |
+| PHASE 4: Main Workspace Project Overview Screen                                         |
+| - Project Overview route (/project/:projectID)                                          |
+| - Project instructions card, recent chats grid, and workspace status                    |
 +-----------------------------------------------------------------------------------------+
                                            |
                                            v
 +-----------------------------------------------------------------------------------------+
-| PACKAGE 5: Shell Cleanup, Project Overview Screen & Release Gates                       |
-| - Project overview dashboard route                                                      |
-| - Shell actions consolidation (relocating +, hiding debug counters)                     |
-| - Real Electron visual acceptance and 1440x900 / 1280x800 screenshots                   |
+| PHASE 5: Testing, Persistence, & Electron Verification Gates                             |
+| - Playwright automated regression suite                                                 |
+| - Electron screenshot verification at 1920x1080, 1440x900, 1280x800, and 1024x768       |
+| - State survival verification across full application restart                           |
 +-----------------------------------------------------------------------------------------+
 ```
 
 ---
 
-## 2. Work Package Details & Verification Criteria
+## 2. Work Package Breakdown & Boundaries
 
-### Work Package 1: Canonical Project Entity & Persistence
-- **Files Impacted:**
-  - `packages/core/src/project/sql.ts`
-  - `packages/schema/src/project.ts`
-  - `packages/core/src/project.ts`
-  - `packages/core/src/database/migration/`
+### Work Package 1: Project Entity & Schema Scoping
 - **Deliverables:**
-  - New `project_v2` table definition supporting custom name, instructions, roots list, and preferences.
-  - Server endpoints: `project.create`, `project.get`, `project.list`, `project.update`, `project.delete`.
-- **Test Gate:**
-  - `bun test packages/core/test/project-v2.test.ts` passes with 100% coverage of multi-project directory sharing.
+  - `packages/schema/src/project.ts` and `packages/core/src/project/sql.ts`: Canonical project definition with name, instructions, roots list, and timestamps.
+  - Core services for project creation and session grouping.
 
-### Work Package 2: Session Ownership & Context Scoping
-- **Files Impacted:**
-  - `packages/core/src/session.ts`
-  - `packages/core/src/session/sql.ts`
-  - `packages/core/src/session/runner/llm.ts`
-  - `packages/core/src/session/instructions.ts`
+### Work Package 2: Project-First Left Sidebar
 - **Deliverables:**
-  - `Session.create` accepts explicit `projectID`.
-  - Project instructions injected into the system prompt with strict token budgets and defensive XML tag wrapping.
-- **Test Gate:**
-  - Unit tests verifying chat isolation and tool permission checking against project roots.
+  - New SolidJS sidebar component under `packages/app/src/shell/sidebar/`.
+  - Nested project tree with collapsible groups (`Pinned`, `Recent`).
+  - Indented chat rows with `#EFEDFF` active tint and 3px purple indicator.
+  - New Project Dialog modal with directory browsing.
 
-### Work Package 3: Reversible Data Migration
-- **Files Impacted:**
-  - `packages/core/src/database/migration/`
-  - Migration script with automated pre-run backup.
+### Work Package 3: Safe Tab Strip Removal & Title Bar Minimization
 - **Deliverables:**
-  - Non-destructive migration populating `session_v2.project_id_v2`.
-- **Test Gate:**
-  - Verification test verifying zero data loss on real session databases.
+  - Remove `<TitlebarTabStrip />` and `<RecentlyClosedTabsMenu />` from `packages/app/src/shell/titlebar/titlebar.tsx`.
+  - Remove empty horizontal space; adjust `--shell-top-inset` and main workspace padding.
+  - Verify native window controls (Windows caption buttons, macOS traffic lights) and app dragging region.
+  - Retain internal `useTabs` memory state for background draft caching until route migration completes.
 
-### Work Package 4: Desktop Sidebar Rebuild
-- **Files Impacted:**
-  - `packages/app/src/home/projects/view.tsx`
-  - `packages/app/src/shell/layout/`
-  - `packages/app/src/shell/tabs/`
+### Work Package 4: Main Workspace Project Overview
 - **Deliverables:**
-  - Google Stitch-styled collapsible sidebar with Pinned/Recent projects and nested chats.
-- **Test Gate:**
-  - Playwright test exercising project expansion, chat selection, and `Ctrl+K` search.
+  - Create `packages/app/src/project/overview.tsx`.
+  - Render identity header, instructions card, and recent chats grid.
+  - Provide direct "+ New Chat" CTA inside the page.
 
-### Work Package 5: Shell Cleanup & Final Release
-- **Files Impacted:**
-  - `packages/app/src/shell/titlebar/`
-  - `packages/app/src/home/route.tsx`
+### Work Package 5: Quality Assurance & Acceptance Matrix
 - **Deliverables:**
-  - Project Overview dashboard.
-  - Relocation of orphaned buttons and debug metrics moved behind developer mode toggle.
-- **Test Gate:**
-  - Electron visual comparisons at 1440×900 and 1280×800 in Light and Dark themes.
+  - Run Playwright specs in `packages/app/e2e/regression/`.
+  - Real Electron visual checks at 1920×1080, 1440×900, 1280×800, and 1024×768 in Light theme.
+  - Verify zero console errors, zero dead vertical space, and restart persistence.
