@@ -88,6 +88,24 @@ const schema: Omit<DatabaseMigration.Migration, "id"> = {
         );
       `)
       yield* tx.run(`
+        CREATE TABLE \`project_v2\` (
+          \`id\` text PRIMARY KEY,
+          \`name\` text NOT NULL,
+          \`description\` text,
+          \`instructions\` text,
+          \`icon\` text,
+          \`color\` text,
+          \`roots\` text NOT NULL,
+          \`default_root\` text,
+          \`preferences\` text,
+          \`is_pinned\` integer DEFAULT false NOT NULL,
+          \`time_created\` integer NOT NULL,
+          \`time_updated\` integer NOT NULL,
+          \`time_active\` integer DEFAULT 0 NOT NULL,
+          \`time_archived\` integer
+        );
+      `)
+      yield* tx.run(`
         CREATE TABLE \`project_directory\` (
           \`project_id\` text NOT NULL,
           \`directory\` text NOT NULL,
@@ -184,6 +202,7 @@ const schema: Omit<DatabaseMigration.Migration, "id"> = {
         CREATE TABLE \`session_v2\` (
           \`id\` text PRIMARY KEY,
           \`project_id\` text NOT NULL,
+          \`project_v2_id\` text,
           \`workspace_id\` text,
           \`parent_id\` text,
           \`fork_session_id\` text,
@@ -218,7 +237,8 @@ const schema: Omit<DatabaseMigration.Migration, "id"> = {
           \`time_archived\` integer,
           \`time_suspended\` integer,
           \`resume_attempts\` integer DEFAULT 0 NOT NULL,
-          CONSTRAINT \`fk_session_v2_project_id_project_id_fk\` FOREIGN KEY (\`project_id\`) REFERENCES \`project\`(\`id\`) ON DELETE CASCADE
+          CONSTRAINT \`fk_session_v2_project_id_project_id_fk\` FOREIGN KEY (\`project_id\`) REFERENCES \`project\`(\`id\`) ON DELETE CASCADE,
+          CONSTRAINT \`fk_session_v2_project_v2_id_project_v2_id_fk\` FOREIGN KEY (\`project_v2_id\`) REFERENCES \`project_v2\`(\`id\`) ON DELETE SET NULL
         );
       `)
       yield* tx.run(`
@@ -245,6 +265,9 @@ const schema: Omit<DatabaseMigration.Migration, "id"> = {
       yield* tx.run(
         `CREATE UNIQUE INDEX \`permission_project_action_resource_idx\` ON \`permission\` (\`project_id\`,\`action\`,\`resource\`);`,
       )
+      yield* tx.run(`CREATE INDEX \`project_v2_time_active_idx\` ON \`project_v2\` (\`time_active\`);`)
+      yield* tx.run(`CREATE INDEX \`project_v2_time_archived_idx\` ON \`project_v2\` (\`time_archived\`);`)
+      yield* tx.run(`CREATE INDEX \`project_v2_is_pinned_idx\` ON \`project_v2\` (\`is_pinned\`);`)
       yield* tx.run(
         `CREATE INDEX \`session_inbox_session_delivery_seq_idx\` ON \`session_inbox\` (\`session_id\`,\`delivery\`,\`enqueued_seq\`);`,
       )
@@ -271,6 +294,7 @@ const schema: Omit<DatabaseMigration.Migration, "id"> = {
         `CREATE UNIQUE INDEX \`session_pending_session_admitted_seq_idx\` ON \`session_pending\` (\`session_id\`,\`admitted_seq\`);`,
       )
       yield* tx.run(`CREATE INDEX \`session_v2_project_idx\` ON \`session_v2\` (\`project_id\`);`)
+      yield* tx.run(`CREATE INDEX \`session_v2_project_v2_idx\` ON \`session_v2\` (\`project_v2_id\`);`)
       yield* tx.run(`CREATE INDEX \`session_v2_workspace_idx\` ON \`session_v2\` (\`workspace_id\`);`)
       yield* tx.run(`CREATE INDEX \`session_v2_parent_idx\` ON \`session_v2\` (\`parent_id\`);`)
       yield* tx.run(

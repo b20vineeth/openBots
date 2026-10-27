@@ -14,6 +14,7 @@ import { PermissionSaved } from "@openbots/core/permission/saved"
 import { PtyTicket } from "@openbots/core/pty/ticket"
 import { PersistentPty } from "@openbots/core/persistent-pty"
 import { Project } from "@openbots/core/project"
+import { ProjectV2 } from "@openbots/core/project-v2"
 import { Worktree } from "@openbots/core/worktree"
 import { Session } from "@openbots/core/session"
 import { Instance } from "@openbots/core/instance/service"
@@ -58,6 +59,7 @@ const applicationServiceNodes = [
   httpClient,
   Job.node,
   Project.node,
+  ProjectV2.node,
   Project.sweepNode,
   Worktree.node,
   Session.node,

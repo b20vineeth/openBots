@@ -1,6 +1,6 @@
 export * as SessionRunnerLLM from "./llm.js"
 
-import { Message } from "@openbots/ai"
+import { Message, SystemPart } from "@openbots/ai"
 import { and, desc, eq, inArray, sql } from "drizzle-orm"
 import { Cause, Effect, Exit, FiberMap, Layer } from "effect"
 import { Database } from "../../database/database.js"
@@ -30,6 +30,7 @@ import { SessionStep } from "./step.js"
 import { ToolOutput } from "../../tool-output.js"
 import { Plugin } from "../../plugin.js"
 import { MAX_STEPS_PROMPT } from "./max-steps.js"
+import { ProjectV2 } from "../../project-v2.js"
 
 const CONTINUE_AFTER_INCOMPLETE_STREAM =
   "The previous response was interrupted. Continue from where you left off without repeating completed content."
@@ -49,6 +50,7 @@ const layer = Layer.effect(
     const compaction = yield* SessionCompaction.Service
     const plugins = yield* Plugin.Service
     const title = yield* SessionTitle.Service
+    const projects = yield* ProjectV2.Service
     const steps = yield* SessionStep.make
     // Title generation starts once input is visible and must not delay model execution.
     const titles = yield* FiberMap.make<SessionSchema.ID, void, never>()
@@ -226,12 +228,21 @@ const layer = Layer.effect(
           initial: loaded.initial,
           messages: loaded.messages,
         })
+        const project = loaded.session.projectV2ID
+          ? yield* projects.get(loaded.session.projectV2ID).pipe(Effect.option)
+          : undefined
+        const projectInstructions = project?._tag === "Some" ? project.value.instructions?.slice(0, 8_000) : undefined
         const prepared = yield* context.request.primary({
           session: loaded.session,
           agent: loaded.agent.id,
           model: loaded.model,
           tools: loaded.tools,
-          system: transcript.system,
+          system: projectInstructions
+            ? [
+                ...transcript.system,
+                SystemPart.make(`<project_instructions>\n${projectInstructions}\n</project_instructions>`),
+              ]
+            : transcript.system,
           messages: stepLimitReached
             ? [...transcript.messages, Message.assistant(MAX_STEPS_PROMPT)]
             : transcript.messages,
@@ -406,5 +417,6 @@ export const node = makeLocationNode({
     Snapshot.node,
     ToolOutput.node,
     Database.node,
+    ProjectV2.node,
   ],
 })

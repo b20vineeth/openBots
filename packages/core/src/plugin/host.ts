@@ -19,6 +19,7 @@ import { LocationServiceMap } from "../location-service-map.js"
 import { Model } from "../model.js"
 import { Mcp } from "../mcp/index.js"
 import { Session } from "../session.js"
+import { ProjectV2 } from "../project-v2.js"
 import { PersistentPty } from "../persistent-pty.js"
 import { Provider } from "../provider.js"
 import { Reference } from "../reference.js"
@@ -546,7 +547,15 @@ export const make = Effect.fn("PluginHost.make")(function* (
     },
     session: {
       hook: (name, callback, options) => hooks.register("session", name, callback, options),
-      list: sessions.list,
+      list: (input) =>
+        sessions.list(
+          input?.projectV2 === undefined
+            ? input
+            : {
+                ...input,
+                projectV2: input.projectV2 === null ? null : ProjectV2.ID.make(input.projectV2),
+              },
+        ),
       create: (input) =>
         sessions.create({
           id: input?.id,

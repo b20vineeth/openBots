@@ -45,6 +45,24 @@ export const absoluteColumn = customType<{
   },
 })
 
+export const nullableAbsoluteColumn = customType<{
+  data: AbsolutePath | null
+  driverData: string | null
+  driverOutput: string | null
+}>({
+  dataType() {
+    return "text"
+  },
+  toDriver(input) {
+    if (input === null || input === undefined) return null
+    return absolute(input)
+  },
+  fromDriver(input) {
+    if (input === null || input === undefined) return null
+    return AbsolutePath.make(toPlatform(absolute(input)))
+  },
+})
+
 // Legacy sessions may persist an empty directory. Keep that existing value
 // readable while normalizing and validating every real directory.
 export const directoryColumn = customType<{

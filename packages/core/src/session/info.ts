@@ -13,6 +13,7 @@ export function fromRow(row: typeof SessionTable.$inferSelect): SessionSchema.In
   return SessionSchema.Info.make({
     id: row.id,
     projectID: row.project_id,
+    projectV2ID: row.project_v2_id ?? undefined,
     title: row.title ?? undefined,
     parentID: row.parent_id ?? undefined,
     fork:

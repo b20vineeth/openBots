@@ -155,6 +155,7 @@ const projectFork = Effect.fn("SessionProjector.projectFork")(function* (
       fork_session_id: event.data.parentID,
       fork_boundary: event.data.boundary,
       project_id: parent.project_id,
+      project_v2_id: parent.project_v2_id,
       workspace_id: parent.workspace_id,
       slug: Slug.create(),
       directory: parent.directory,
@@ -457,6 +458,7 @@ const layer = Layer.effectDiscard(
           .values({
             id: event.data.sessionID,
             project_id: event.data.projectID,
+            project_v2_id: event.data.projectV2ID,
             workspace_id: event.data.location.workspaceID ?? null,
             parent_id: event.data.parentID,
             slug: event.data.slug,
@@ -494,6 +496,14 @@ const layer = Layer.effectDiscard(
           .run()
           .pipe(Effect.orDie)
       }),
+    )
+    yield* bus.project(SessionEvent.ProjectChanged, (event) =>
+      db
+        .update(SessionTable)
+        .set({ project_v2_id: event.data.projectV2ID, time_updated: sql`${SessionTable.time_updated}` })
+        .where(eq(SessionTable.id, event.data.sessionID))
+        .run()
+        .pipe(Effect.orDie),
     )
     // Sessions whose ownership came from the directory's previous resolution
     // follow its new identity. Location, transcript, instructions, and recency

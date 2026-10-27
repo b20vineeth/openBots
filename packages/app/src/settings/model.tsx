@@ -129,7 +129,12 @@ const appearanceSchema = Persistence.struct({
   mono: Schema.String,
   sans: Schema.String,
   terminal: Schema.String,
-  tabLayout: Schema.Literals(["horizontal", "vertical"]),
+  tabLayout: Schema.String.pipe(
+    Schema.decodeTo(Schema.Literal("horizontal"), {
+      decode: SchemaGetter.transform(() => "horizontal" as const),
+      encode: SchemaGetter.transform(() => "horizontal" as const),
+    }),
+  ),
 })
 
 const permissionsSchema = Persistence.struct({
@@ -397,9 +402,9 @@ export const { use: useSettings, provider: SettingsProvider } = createSimpleCont
         setTerminalFont(value: string) {
           setStore("appearance", "terminal", value.trim() ? value : "")
         },
-        tabLayout: withFallback(() => store.appearance?.tabLayout, defaultSettings.appearance.tabLayout),
-        setTabLayout(value: TabLayout) {
-          setStore("appearance", "tabLayout", value)
+        tabLayout: () => "horizontal" as const,
+        setTabLayout(_value: TabLayout) {
+          setStore("appearance", "tabLayout", "horizontal")
         },
       },
       keybinds: {

@@ -3,7 +3,6 @@ import { createMediaQuery } from "@solid-primitives/media"
 import {
   SettingsSelect,
   SettingsSwitch,
-  SettingsSegmentedControl,
   SettingsIcon,
   type SettingsSelectOption,
 } from "@/settings/components"
@@ -205,44 +204,6 @@ const LanguageSetting = () => {
   )
 }
 
-const TabLayoutSetting = () => {
-  const language = useLanguage()
-  const settings = useSettings()
-
-  const items = createMemo(() => [
-    {
-      value: "horizontal" as const,
-      label: language.t("settings.appearance.row.tabs.horizontal"),
-      icon: <SettingsIcon name="layout-bottom" size="small" />,
-    },
-    {
-      value: "vertical" as const,
-      label: language.t("settings.appearance.row.tabs.vertical"),
-      icon: <SettingsIcon name="layout-left" size="small" />,
-    },
-  ])
-
-  return (
-    <SettingsRow
-      title={language.t("settings.appearance.row.tabs.title")}
-      description="Choose horizontal or vertical session tab layout."
-    >
-      <div data-action="settings-tab-layout" class="w-full">
-        <SettingsSegmentedControl
-          class="w-full justify-center"
-          items={items()}
-          value={settings.appearance.tabLayout()}
-          onChange={(val) => {
-            if (val === "horizontal" || val === "vertical") {
-              settings.appearance.setTabLayout(val)
-            }
-          }}
-        />
-      </div>
-    </SettingsRow>
-  )
-}
-
 export const SettingsGeneral: Component = () => {
   const language = useLanguage()
   const settings = useSettings()
@@ -255,7 +216,6 @@ export const SettingsGeneral: Component = () => {
         <SettingsList>
           <LanguageSetting />
           <WorkspaceDestinationSetting />
-          <TabLayoutSetting />
           <TerminalPlacementSetting />
         </SettingsList>
       </section>

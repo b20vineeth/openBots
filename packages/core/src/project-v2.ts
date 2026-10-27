@@ -1,0 +1,349 @@
+export * as ProjectV2 from "./project-v2.js"
+
+import { Context, Effect, Layer, Schema } from "effect"
+import { asc, desc, eq, isNull, sql } from "drizzle-orm"
+import path from "path"
+import { AbsolutePath } from "./schema.js"
+import { Bus } from "./bus.js"
+import { Database } from "./database/database.js"
+import { FSUtil } from "@openbots/util/fs-util"
+import { makeGlobalNode } from "@openbots/util/effect/app-node"
+import { ProjectV2Schema } from "./project-v2/schema.js"
+import { ProjectV2Table } from "./project-v2/sql.js"
+import { sameDirectory } from "@openbots/util/path"
+
+export const ID = ProjectV2Schema.ID
+export type ID = ProjectV2Schema.ID
+
+export const Name = ProjectV2Schema.Name
+export type Name = ProjectV2Schema.Name
+
+export const Info = ProjectV2Schema.Info
+export interface Info extends Schema.Schema.Type<typeof Info> {}
+
+export const CreateInput = ProjectV2Schema.CreateInput
+export type CreateInput = ProjectV2Schema.CreateInput
+
+export const UpdateInput = ProjectV2Schema.UpdateInput
+export type UpdateInput = ProjectV2Schema.UpdateInput
+
+export const ListInput = ProjectV2Schema.ListInput
+export type ListInput = ProjectV2Schema.ListInput
+
+export const Preferences = ProjectV2Schema.Preferences
+export type Preferences = ProjectV2Schema.Preferences
+
+export const Event = ProjectV2Schema.Event
+
+export class NotFoundError extends Schema.TaggedError<NotFoundError>()(
+  "ProjectV2.NotFoundError",
+  { projectID: ID },
+) {}
+
+export class ValidationError extends Schema.TaggedError<ValidationError>()(
+  "ProjectV2.ValidationError",
+  { message: Schema.String, field: Schema.optional(Schema.String) },
+) {}
+
+export type Error = NotFoundError | ValidationError
+
+export interface Interface {
+  readonly create: (input: CreateInput) => Effect.Effect<Info, ValidationError>
+  readonly get: (projectID: ID) => Effect.Effect<Info, NotFoundError>
+  readonly list: (input?: ListInput) => Effect.Effect<ReadonlyArray<Info>>
+  readonly update: (input: UpdateInput) => Effect.Effect<Info, NotFoundError | ValidationError>
+  readonly archive: (projectID: ID) => Effect.Effect<Info, NotFoundError>
+  readonly restore: (projectID: ID) => Effect.Effect<Info, NotFoundError>
+  readonly activate: (projectID: ID) => Effect.Effect<void>
+  readonly resolveRoot: (input: string) => Effect.Effect<AbsolutePath, ValidationError>
+}
+
+export class Service extends Context.Service<Service, Interface>()("@openbots/ProjectV2") {}
+
+export function fromRow(row: typeof ProjectV2Table.$inferSelect): Info {
+  return {
+    id: row.id,
+    name: row.name,
+    description: row.description ?? undefined,
+    instructions: row.instructions ?? undefined,
+    icon: row.icon ?? undefined,
+    color: row.color ?? undefined,
+    roots: row.roots,
+    defaultRoot: row.default_root ?? null,
+    preferences: row.preferences ?? undefined,
+    isPinned: row.is_pinned,
+    time: {
+      created: row.time_created,
+      updated: row.time_updated,
+      active: row.time_active,
+      archived: row.time_archived ?? undefined,
+    },
+  }
+}
+
+export const layer = Layer.effect(
+  Service,
+  Effect.gen(function* () {
+    const fs = yield* FSUtil.Service
+    const bus = yield* Bus.Service
+    const db = (yield* Database.Service).db
+
+    const resolveRoot = (rawPath: string): Effect.Effect<AbsolutePath, ValidationError> =>
+      Effect.gen(function* () {
+        if (!rawPath || typeof rawPath !== "string") {
+          return yield* new ValidationError({ message: "Workspace root must be a non-empty string path", field: "roots" })
+        }
+        const trimmed = rawPath.trim()
+        const isPosixAbsolute = path.posix.isAbsolute(trimmed)
+        const isWinAbsolute = path.win32.isAbsolute(trimmed)
+        if (!isPosixAbsolute && !isWinAbsolute) {
+          return yield* new ValidationError({
+            message: `Workspace root must be an absolute path: ${trimmed}`,
+            field: "roots",
+          })
+        }
+
+        const resolved = yield* fs.resolve(trimmed).pipe(
+          Effect.map(AbsolutePath.make),
+          Effect.orElseSucceed(() => AbsolutePath.make(path.resolve(trimmed))),
+        )
+
+        return resolved
+      })
+
+    const validateRootsAndDefault = (
+      rootsInput: readonly string[] | undefined,
+      defaultRootInput: string | null | undefined,
+    ): Effect.Effect<{ canonicalRoots: AbsolutePath[]; canonicalDefault: AbsolutePath | null }, ValidationError> =>
+      Effect.gen(function* () {
+        const canonicalRoots: AbsolutePath[] = []
+        if (rootsInput) {
+          for (const root of rootsInput) {
+            const canonical = yield* resolveRoot(root)
+            if (!canonicalRoots.some((existing) => sameDirectory(existing, canonical))) {
+              canonicalRoots.push(canonical)
+            }
+          }
+        }
+
+        let canonicalDefault: AbsolutePath | null = null
+        if (defaultRootInput !== undefined && defaultRootInput !== null) {
+          const canonical = yield* resolveRoot(defaultRootInput)
+          const match = canonicalRoots.find((r) => sameDirectory(r, canonical))
+          if (!match) {
+            return yield* new ValidationError({
+              message: `Default root '${defaultRootInput}' must be one of the configured project roots`,
+              field: "defaultRoot",
+            })
+          }
+          canonicalDefault = match
+        }
+
+        return { canonicalRoots, canonicalDefault }
+      })
+
+    const create = (input: CreateInput): Effect.Effect<Info, ValidationError> =>
+      Effect.gen(function* () {
+        const name = input.name.trim()
+        if (!name) {
+          return yield* new ValidationError({ message: "Project name cannot be empty", field: "name" })
+        }
+
+        const { canonicalRoots, canonicalDefault } = yield* validateRootsAndDefault(input.roots, input.defaultRoot)
+
+        const id = input.id ?? ID.create()
+        const now = Date.now()
+
+        const row = yield* db
+          .insert(ProjectV2Table)
+          .values({
+            id,
+            name,
+            description: input.description ?? null,
+            instructions: input.instructions ?? null,
+            icon: input.icon ?? null,
+            color: input.color ?? null,
+            roots: canonicalRoots,
+            default_root: canonicalDefault,
+            preferences: input.preferences ?? null,
+            is_pinned: input.isPinned ?? false,
+            time_created: now,
+            time_updated: now,
+            time_active: now,
+            time_archived: null,
+          })
+          .returning()
+          .get()
+          .pipe(Effect.orDie)
+
+        const info = fromRow(row)
+        yield* bus.publish(Event.Created, info)
+        return info
+      })
+
+    const get = (projectID: ID): Effect.Effect<Info, NotFoundError> =>
+      Effect.gen(function* () {
+        const row = yield* db
+          .select()
+          .from(ProjectV2Table)
+          .where(eq(ProjectV2Table.id, projectID))
+          .get()
+          .pipe(Effect.orDie)
+
+        if (!row) return yield* new NotFoundError({ projectID })
+        return fromRow(row)
+      })
+
+    const list = (input?: ListInput): Effect.Effect<ReadonlyArray<Info>> =>
+      Effect.gen(function* () {
+        const rows = yield* db
+          .select()
+          .from(ProjectV2Table)
+          .where(input?.archived ? undefined : isNull(ProjectV2Table.time_archived))
+          .orderBy(desc(ProjectV2Table.is_pinned), desc(ProjectV2Table.time_active), asc(ProjectV2Table.id))
+          .all()
+          .pipe(Effect.orDie)
+
+        return rows.map(fromRow)
+      })
+
+    const update = (input: UpdateInput): Effect.Effect<Info, NotFoundError | ValidationError> =>
+      Effect.gen(function* () {
+        const existing = yield* get(input.projectID)
+
+        const nextName = input.name !== undefined ? input.name.trim() : existing.name
+        if (!nextName) {
+          return yield* new ValidationError({ message: "Project name cannot be empty", field: "name" })
+        }
+
+        let nextRoots = [...existing.roots]
+        let nextDefault = existing.defaultRoot
+
+        if (input.roots !== undefined) {
+          const resolved = yield* validateRootsAndDefault(
+            input.roots,
+            input.defaultRoot !== undefined ? input.defaultRoot : existing.defaultRoot,
+          )
+          nextRoots = resolved.canonicalRoots
+          nextDefault = resolved.canonicalDefault
+        } else if (input.defaultRoot !== undefined) {
+          if (input.defaultRoot === null) {
+            nextDefault = null
+          } else {
+            const canonical = yield* resolveRoot(input.defaultRoot)
+            const match = nextRoots.find((r) => sameDirectory(r, canonical))
+            if (!match) {
+              return yield* new ValidationError({
+                message: `Default root '${input.defaultRoot}' must be one of the configured project roots`,
+                field: "defaultRoot",
+              })
+            }
+            nextDefault = match
+          }
+        }
+
+        const now = Date.now()
+        const row = yield* db
+          .update(ProjectV2Table)
+          .set({
+            name: nextName,
+            description: input.description !== undefined ? input.description : (existing.description ?? null),
+            instructions: input.instructions !== undefined ? input.instructions : (existing.instructions ?? null),
+            icon: input.icon !== undefined ? input.icon : (existing.icon ?? null),
+            color: input.color !== undefined ? input.color : (existing.color ?? null),
+            roots: nextRoots,
+            default_root: nextDefault,
+            preferences: input.preferences !== undefined ? input.preferences : (existing.preferences ?? null),
+            is_pinned: input.isPinned !== undefined ? input.isPinned : existing.isPinned,
+            time_updated: now,
+            time_active: now,
+          })
+          .where(eq(ProjectV2Table.id, input.projectID))
+          .returning()
+          .get()
+          .pipe(Effect.orDie)
+
+        if (!row) return yield* new NotFoundError({ projectID: input.projectID })
+        const info = fromRow(row)
+        yield* bus.publish(Event.Updated, info)
+        return info
+      })
+
+    const archive = (projectID: ID): Effect.Effect<Info, NotFoundError> =>
+      Effect.gen(function* () {
+        const existing = yield* get(projectID)
+        if (existing.time.archived !== undefined) return existing
+
+        const now = Date.now()
+        const row = yield* db
+          .update(ProjectV2Table)
+          .set({
+            time_archived: now,
+            time_updated: now,
+          })
+          .where(eq(ProjectV2Table.id, projectID))
+          .returning()
+          .get()
+          .pipe(Effect.orDie)
+
+        if (!row) return yield* new NotFoundError({ projectID })
+        const info = fromRow(row)
+        yield* bus.publish(Event.Archived, info)
+        return info
+      })
+
+    const restore = (projectID: ID): Effect.Effect<Info, NotFoundError> =>
+      Effect.gen(function* () {
+        const existing = yield* get(projectID)
+        if (existing.time.archived === undefined) return existing
+
+        const now = Date.now()
+        const row = yield* db
+          .update(ProjectV2Table)
+          .set({
+            time_archived: null,
+            time_updated: now,
+          })
+          .where(eq(ProjectV2Table.id, projectID))
+          .returning()
+          .get()
+          .pipe(Effect.orDie)
+
+        if (!row) return yield* new NotFoundError({ projectID })
+        const info = fromRow(row)
+        yield* bus.publish(Event.Restored, info)
+        return info
+      })
+
+    const activate = (projectID: ID): Effect.Effect<void> =>
+      Effect.gen(function* () {
+        const now = Date.now()
+        yield* db
+          .update(ProjectV2Table)
+          .set({
+            time_active: now,
+            time_updated: sql`${ProjectV2Table.time_updated}`,
+          })
+          .where(eq(ProjectV2Table.id, projectID))
+          .run()
+          .pipe(Effect.orDie)
+      })
+
+    return Service.of({
+      create,
+      get,
+      list,
+      update,
+      archive,
+      restore,
+      activate,
+      resolveRoot,
+    })
+  }),
+)
+
+export const node = makeGlobalNode({
+  service: Service,
+  layer,
+  deps: [Bus.node, Database.node, FSUtil.node],
+})

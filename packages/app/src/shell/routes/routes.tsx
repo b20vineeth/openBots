@@ -1,6 +1,5 @@
 import { Route, useParams } from "@solidjs/router"
 import { createMemo, lazy, Show, Suspense, type ParentProps } from "solid-js"
-import { Home } from "@/home/route"
 import { ServerProvider } from "@/runtime/server/current"
 import { useGlobal } from "@/runtime/server/runtime"
 import { ServerConnection, useServers } from "@/runtime/server/registry"
@@ -18,6 +17,8 @@ const loadSessionRoute = () => Promise.all([import("@/session/route"), File.prel
 const DraftRoute = lazy(() => import("@/new-session/route").then((module) => ({ default: module.DraftRoute })))
 
 const SettingsScreen = lazy(() => import("@/settings/shell").then((module) => ({ default: module.SettingsScreen })))
+const ProjectOverview = lazy(() => import("@/project-first/overview").then((module) => ({ default: module.ProjectOverview })))
+const ProjectLanding = lazy(() => import("@/project-first/overview").then((module) => ({ default: module.ProjectLanding })))
 
 const ConnectServerScreen = lazy(() =>
   import("@/servers/connect/screen").then((module) => ({ default: module.ConnectServerScreen })),
@@ -43,8 +44,9 @@ export function preloadRoute(url: string) {
 export function AppRoutes() {
   return (
     <Route component={AppLayout}>
-      <Route path="/" component={Home} />
+      <Route path="/" component={ProjectLanding} />
       <Route path="/settings" component={SettingsScreen} />
+      <Route path="/server/:serverKey/project/:projectID" component={ProjectOverview} />
       <Route
         path="/server/:serverKey/session/:id"
         component={() => (

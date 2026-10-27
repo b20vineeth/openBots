@@ -171,6 +171,18 @@ import type {
   CredentialRemoveOutput,
   ProjectListInput,
   ProjectListOutput,
+  ProjectProjectV2CreateInput,
+  ProjectProjectV2CreateOutput,
+  ProjectProjectV2ListInput,
+  ProjectProjectV2ListOutput,
+  ProjectProjectV2GetInput,
+  ProjectProjectV2GetOutput,
+  ProjectProjectV2UpdateInput,
+  ProjectProjectV2UpdateOutput,
+  ProjectProjectV2ArchiveInput,
+  ProjectProjectV2ArchiveOutput,
+  ProjectProjectV2RestoreInput,
+  ProjectProjectV2RestoreOutput,
   ProjectUpdateInput,
   ProjectUpdateOutput,
   FormListInput,
@@ -389,6 +401,7 @@ const EndpointSessionList = (raw: RawClient["server.session"]) => (input?: Sessi
         search: input?.["search"],
         parentID: input?.["parentID"],
         archived: input?.["archived"],
+        projectV2: input?.["projectV2"],
         directory: input?.["directory"],
         project: input?.["project"],
         subpath: input?.["subpath"],
@@ -425,6 +438,7 @@ const EndpointSessionCreate = (raw: RawClient["server.session"]) => (input?: Ses
         location: input?.["location"],
         metadata: input?.["metadata"],
         permissions: input?.["permissions"],
+        projectV2ID: input?.["projectV2ID"],
       },
     }).pipe(
       Effect.mapError(mapClientError),
@@ -502,6 +516,7 @@ const EndpointSessionUpdate = (raw: RawClient["server.session"]) => (input: Sess
         metadata: input["metadata"],
         permissions: input["permissions"],
         archived: input["archived"],
+        projectV2ID: input["projectV2ID"],
       },
     }).pipe(Effect.mapError(mapClientError)),
   )
@@ -1155,6 +1170,62 @@ const EndpointProjectList = (raw: RawClient["server.project"]) => (input?: Proje
     raw["project.list"]({ query: { archived: input?.["archived"] } }).pipe(Effect.mapError(mapClientError)),
   )
 
+const EndpointProjectProjectV2Create = (raw: RawClient["server.project"]) => (input: ProjectProjectV2CreateInput) =>
+  preserveEffect<ProjectProjectV2CreateOutput>()(
+    raw["projectV2.create"]({
+      payload: {
+        id: input["id"],
+        name: input["name"],
+        description: input["description"],
+        instructions: input["instructions"],
+        icon: input["icon"],
+        color: input["color"],
+        roots: input["roots"],
+        defaultRoot: input["defaultRoot"],
+        preferences: input["preferences"],
+        isPinned: input["isPinned"],
+      },
+    }).pipe(Effect.mapError(mapClientError)),
+  )
+
+const EndpointProjectProjectV2List = (raw: RawClient["server.project"]) => (input?: ProjectProjectV2ListInput) =>
+  preserveEffect<ProjectProjectV2ListOutput>()(
+    raw["projectV2.list"]({ query: { archived: input?.["archived"] } }).pipe(Effect.mapError(mapClientError)),
+  )
+
+const EndpointProjectProjectV2Get = (raw: RawClient["server.project"]) => (input: ProjectProjectV2GetInput) =>
+  preserveEffect<ProjectProjectV2GetOutput>()(
+    raw["projectV2.get"]({ params: { projectID: input["projectID"] } }).pipe(Effect.mapError(mapClientError)),
+  )
+
+const EndpointProjectProjectV2Update = (raw: RawClient["server.project"]) => (input: ProjectProjectV2UpdateInput) =>
+  preserveEffect<ProjectProjectV2UpdateOutput>()(
+    raw["projectV2.update"]({
+      params: { projectID: input["projectID"] },
+      payload: {
+        name: input["name"],
+        description: input["description"],
+        instructions: input["instructions"],
+        icon: input["icon"],
+        color: input["color"],
+        roots: input["roots"],
+        defaultRoot: input["defaultRoot"],
+        preferences: input["preferences"],
+        isPinned: input["isPinned"],
+      },
+    }).pipe(Effect.mapError(mapClientError)),
+  )
+
+const EndpointProjectProjectV2Archive = (raw: RawClient["server.project"]) => (input: ProjectProjectV2ArchiveInput) =>
+  preserveEffect<ProjectProjectV2ArchiveOutput>()(
+    raw["projectV2.archive"]({ params: { projectID: input["projectID"] } }).pipe(Effect.mapError(mapClientError)),
+  )
+
+const EndpointProjectProjectV2Restore = (raw: RawClient["server.project"]) => (input: ProjectProjectV2RestoreInput) =>
+  preserveEffect<ProjectProjectV2RestoreOutput>()(
+    raw["projectV2.restore"]({ params: { projectID: input["projectID"] } }).pipe(Effect.mapError(mapClientError)),
+  )
+
 const EndpointProjectUpdate = (raw: RawClient["server.project"]) => (input: ProjectUpdateInput) =>
   preserveEffect<ProjectUpdateOutput>()(
     raw["project.update"]({
@@ -1165,6 +1236,14 @@ const EndpointProjectUpdate = (raw: RawClient["server.project"]) => (input: Proj
 
 const adaptGroupProject = (raw: RawClient["server.project"]) => ({
   list: EndpointProjectList(raw),
+  projectV2: {
+    create: EndpointProjectProjectV2Create(raw),
+    list: EndpointProjectProjectV2List(raw),
+    get: EndpointProjectProjectV2Get(raw),
+    update: EndpointProjectProjectV2Update(raw),
+    archive: EndpointProjectProjectV2Archive(raw),
+    restore: EndpointProjectProjectV2Restore(raw),
+  },
   update: EndpointProjectUpdate(raw),
 })
 

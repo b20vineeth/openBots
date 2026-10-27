@@ -167,3 +167,10 @@
     animation-range: calc(100% - 1.1px) calc(100% - 1px);
   }
 }
+[data-slot="titlebar-tabs"] {
+  display: none;
+}
+
+[data-action="titlebar-new-session"] {
+  display: none;
+}

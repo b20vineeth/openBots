@@ -3,6 +3,7 @@ export * as SessionStore from "./store.js"
 import { and, asc, desc, eq, gt, isNotNull, isNull, like, lt, notInArray, or, sql, type SQL } from "drizzle-orm"
 import { Context, Effect, Layer, Schema } from "effect"
 import { Project } from "@openbots/schema/project"
+import { ProjectV2 } from "@openbots/schema/project-v2"
 import { Workspace } from "@openbots/schema/workspace"
 import { AbsolutePath, PositiveInt, RelativePath } from "@openbots/schema/schema"
 import { Database } from "../database/database.js"
@@ -21,6 +22,7 @@ const ListInputBase = {
   order: Schema.Literals(["asc", "desc"]).pipe(Schema.optional),
   parentID: Schema.NullOr(Session.ID).pipe(Schema.optional),
   archived: Schema.Boolean.pipe(Schema.optional),
+  projectV2: Schema.NullOr(ProjectV2.ID).pipe(Schema.optional),
   anchor: Session.ListAnchor.pipe(Schema.optional),
 }
 
@@ -106,6 +108,8 @@ const layer = Layer.effect(
         if ("directory" in input) conditions.push(eq(SessionTable.directory, input.directory))
         if (input.workspaceID) conditions.push(eq(SessionTable.workspace_id, input.workspaceID))
         if ("project" in input) conditions.push(eq(SessionTable.project_id, input.project))
+        if (input.projectV2 !== undefined)
+          conditions.push(input.projectV2 === null ? isNull(SessionTable.project_v2_id) : eq(SessionTable.project_v2_id, input.projectV2))
         if ("project" in input && input.subpath !== undefined) conditions.push(eq(SessionTable.path, input.subpath))
         if (input.search) conditions.push(like(SessionTable.title, `%${input.search}%`))
         if (input.parentID !== undefined)

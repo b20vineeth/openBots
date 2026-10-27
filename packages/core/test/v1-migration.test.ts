@@ -39,6 +39,7 @@ const session = (
 ): V1Migration.TransformInput["session"] => ({
   id: SessionSchema.ID.make("ses_test"),
   project_id: Project.ID.global,
+  project_v2_id: null,
   workspace_id: null,
   parent_id: null,
   fork_session_id: null,

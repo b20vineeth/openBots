@@ -127,6 +127,24 @@ export class ProjectNotFoundError extends Schema.TaggedError<ProjectNotFoundErro
   { httpApiStatus: 404 },
 ) {}
 
+export class ProjectV2NotFoundError extends Schema.TaggedError<ProjectV2NotFoundError>()(
+  "ProjectV2NotFoundError",
+  {
+    projectID: Schema.String,
+    message: Schema.String,
+  },
+  { httpApiStatus: 404 },
+) {}
+
+export class ProjectV2ValidationError extends Schema.TaggedError<ProjectV2ValidationError>()(
+  "ProjectV2ValidationError",
+  {
+    message: Schema.String,
+    field: Schema.optional(Schema.String),
+  },
+  { httpApiStatus: 400 },
+) {}
+
 export class FileNotFoundError extends Schema.TaggedError<FileNotFoundError>()(
   "FileNotFoundError",
   {

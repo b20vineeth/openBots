@@ -19,6 +19,7 @@ import { Instructions } from "@openbots/core/instructions/index"
 import { Location } from "@openbots/core/location"
 import { Model } from "@openbots/core/model"
 import { Project } from "@openbots/core/project"
+import { ProjectV2 } from "@openbots/core/project-v2"
 import { ProjectTable } from "@openbots/core/project/sql"
 import { Provider } from "@openbots/core/provider"
 import { AbsolutePath, RelativePath } from "@openbots/core/schema"
@@ -50,6 +51,7 @@ const it = testEffect(
       SessionProjector.node,
       SessionStore.node,
       Session.node,
+      ProjectV2.node,
       SessionTransfer.node,
       InstructionEntry.node,
     ]),
@@ -104,6 +106,68 @@ function withTmp<A, E, R>(f: (directory: string) => Effect.Effect<A, E, R>) {
 }
 
 describe("Session.create", () => {
+  it.effect("persists explicit ProjectV2 ownership without changing session identity or execution fields", () =>
+    Effect.gen(function* () {
+      const projects = yield* ProjectV2.Service
+      const sessions = yield* Session.Service
+      const project = yield* projects.create({ name: "Owned", roots: [location.directory], defaultRoot: location.directory })
+      const created = yield* sessions.create({
+        id,
+        location,
+        projectV2ID: project.id,
+        permissions: [{ action: "*", resource: "*", effect: "ask" }],
+      })
+
+      expect(created.id).toBe(id)
+      expect(created.projectV2ID).toBe(project.id)
+      expect(created.location).toEqual(location)
+      expect(created.permissions).toEqual([{ action: "*", resource: "*", effect: "ask" }])
+    }),
+  )
+
+  it.effect("rejects a ProjectV2 conversation outside its configured roots", () =>
+    Effect.gen(function* () {
+      const projects = yield* ProjectV2.Service
+      const sessions = yield* Session.Service
+      const project = yield* projects.create({ name: "Isolated", roots: [location.directory] })
+      const error = yield* sessions
+        .create({
+          location: Location.Ref.make({ directory: AbsolutePath.make("/outside") }),
+          projectV2ID: project.id,
+        })
+        .pipe(Effect.flip)
+
+      expect(error).toBeInstanceOf(ProjectV2.ValidationError)
+    }),
+  )
+
+  it.effect("inherits ProjectV2 ownership for child conversations", () =>
+    Effect.gen(function* () {
+      const projects = yield* ProjectV2.Service
+      const sessions = yield* Session.Service
+      const project = yield* projects.create({ name: "Family", roots: [location.directory] })
+      const parent = yield* sessions.create({ location, projectV2ID: project.id })
+      const child = yield* sessions.create({ parentID: parent.id })
+
+      expect(child.projectV2ID).toBe(project.id)
+    }),
+  )
+
+  it.effect("assigns and unassigns a legacy conversation without changing its history", () =>
+    Effect.gen(function* () {
+      const projects = yield* ProjectV2.Service
+      const sessions = yield* Session.Service
+      const project = yield* projects.create({ name: "Migration", roots: [location.directory] })
+      const created = yield* sessions.create({ location })
+
+      yield* sessions.setProjectV2({ sessionID: created.id, projectV2ID: project.id })
+      expect((yield* sessions.get(created.id)).projectV2ID).toBe(project.id)
+
+      yield* sessions.setProjectV2({ sessionID: created.id, projectV2ID: null })
+      expect((yield* sessions.get(created.id)).projectV2ID).toBeUndefined()
+    }),
+  )
+
   liveIt.live("preserves the project canonical directory when creating a session in another clone", () =>
     withTmp((directory) =>
       Effect.gen(function* () {

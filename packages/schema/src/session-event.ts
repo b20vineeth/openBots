@@ -23,6 +23,7 @@ import { Snapshot } from "./snapshot.js"
 import { TokenUsage } from "./token-usage.js"
 import { SessionInbox } from "./session-inbox.js"
 import { Project } from "./project.js"
+import { ProjectV2 } from "./project-v2.js"
 import { SessionFork } from "./session-fork.js"
 import { Permission } from "./permission.js"
 
@@ -42,6 +43,7 @@ export const Created = Event.durable({
   schema: {
     ...Base,
     projectID: Project.ID,
+    projectV2ID: ProjectV2.ID.pipe(optional),
     location: Location.Ref,
     subpath: RelativePath.pipe(optional),
     parentID: SessionID.pipe(optional),
@@ -56,6 +58,16 @@ export const Created = Event.durable({
   },
 })
 export type Created = typeof Created.Type
+
+export const ProjectChanged = Event.durable({
+  type: "session.project.changed",
+  ...options,
+  schema: {
+    ...Base,
+    projectV2ID: Schema.NullOr(ProjectV2.ID),
+  },
+})
+export type ProjectChanged = typeof ProjectChanged.Type
 
 export const AgentSelected = Event.durable({
   type: "session.agent.selected",
@@ -653,6 +665,7 @@ export namespace RevertEvent {
 
 export const Definitions = Event.inventory(
   Created,
+  ProjectChanged,
   AgentSelected,
   ModelSelected,
   Moved,

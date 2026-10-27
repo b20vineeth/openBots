@@ -148,7 +148,7 @@ describe("settings schema", () => {
       mono: "Custom Mono",
       sans: "",
       terminal: "",
-      tabLayout: "vertical",
+      tabLayout: "horizontal",
     })
     expect(settings.permissions).toEqual({ autoApprove: true, autoApproveProjects: { on: true, off: false } })
     expect(settings.workspaces).toEqual({ defaultDestination: "new", lastUsed: { good: "workspace" } })

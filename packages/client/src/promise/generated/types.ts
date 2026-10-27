@@ -44,6 +44,8 @@ export type SessionID = string
 
 export type SessionMessageID = string
 
+export type ProjectV2ID = string
+
 export type MoneyUSD = number
 
 export type TokenUsageInfo = {
@@ -255,6 +257,8 @@ export type ProjectIcon = { url?: string; override?: string; color?: string }
 export type ProjectCommands = { start?: string }
 
 export type ProjectTime = { created: number; updated: number; active: number; archived?: number }
+
+export type ProjectV2Time = { created: number; updated: number; active: number; archived?: number }
 
 export type PermissionID = string
 
@@ -980,6 +984,16 @@ export type SessionMessageToolStateError = {
   error: SessionStructuredError
   content?: [ToolContent, ...Array<ToolContent>]
   metadata?: { [x: string]: JsonValue }
+}
+
+export type SessionProjectChanged = {
+  id: EventID
+  created: number
+  metadata?: { [x: string]: any }
+  type: "session.project.changed"
+  durable: { aggregateID: string; seq: EventSeq; version: 1 }
+  location?: LocationRef
+  data: { sessionID: SessionID; projectV2ID: ProjectV2ID | null }
 }
 
 export type SessionAgentSelected = {
@@ -2125,6 +2139,7 @@ export type SessionInfo = {
   parentID?: SessionID
   fork?: { sessionID: SessionID; boundary: SessionForkBoundary }
   projectID: ProjectID
+  projectV2ID?: ProjectV2ID
   agent?: AgentID
   model?: ModelRef
   cost: MoneyUSD
@@ -2149,6 +2164,7 @@ export type SessionCreated = {
   data: {
     sessionID: SessionID
     projectID: ProjectID
+    projectV2ID?: ProjectV2ID
     location: LocationRef
     subpath?: RelativePath
     parentID?: SessionID
@@ -2171,6 +2187,8 @@ export type SessionPermissions = {
   location?: LocationRef
   data: { sessionID: SessionID; permissions: PermissionRuleset }
 }
+
+export type ProjectV2Preferences = { model?: ModelRef; permissions?: PermissionRuleset; timelineDetail: JsonValue }
 
 export type ConfigEntry =
   | {
@@ -2415,6 +2433,20 @@ export type SessionsResponse = {
   cursor: { previous?: SessionsCursor | null; next?: SessionsCursor | null }
 }
 
+export type ProjectV2Info = {
+  id: ProjectV2ID
+  name: string
+  description?: string
+  instructions?: string
+  icon?: string
+  color?: string
+  roots: Array<AbsolutePath>
+  defaultRoot: AbsolutePath | null
+  preferences?: ProjectV2Preferences
+  isPinned: boolean
+  time: ProjectV2Time
+}
+
 export type SessionInboxInfo = SessionInboxUser | SessionInboxSynthetic | SessionInboxCompaction | SessionInboxMove
 
 export type SessionMessageAssistant = {
@@ -2517,6 +2549,7 @@ export type SessionMessagesResponse = {
 
 export type SessionEventDurable =
   | SessionCreated
+  | SessionProjectChanged
   | SessionAgentSelected
   | SessionModelSelected
   | SessionMoved
@@ -2582,6 +2615,7 @@ export type V2Event =
   | ModelUpdated
   | AgentUpdated
   | SessionCreated
+  | SessionProjectChanged
   | SessionAgentSelected
   | SessionModelSelected
   | SessionMoved
@@ -2713,6 +2747,14 @@ export type InvalidCursorError = { readonly _tag: "InvalidCursorError"; readonly
 export const isInvalidCursorError = (value: unknown): value is InvalidCursorError =>
   typeof value === "object" && value !== null && "_tag" in value && value["_tag"] === "InvalidCursorError"
 
+export type ProjectV2ValidationError = {
+  readonly _tag: "ProjectV2ValidationError"
+  readonly message: string
+  readonly field?: string | undefined
+}
+export const isProjectV2ValidationError = (value: unknown): value is ProjectV2ValidationError =>
+  typeof value === "object" && value !== null && "_tag" in value && value["_tag"] === "ProjectV2ValidationError"
+
 export type SessionNotFoundError = {
   readonly _tag: "SessionNotFoundError"
   readonly sessionID: string
@@ -2720,6 +2762,14 @@ export type SessionNotFoundError = {
 }
 export const isSessionNotFoundError = (value: unknown): value is SessionNotFoundError =>
   typeof value === "object" && value !== null && "_tag" in value && value["_tag"] === "SessionNotFoundError"
+
+export type ProjectV2NotFoundError = {
+  readonly _tag: "ProjectV2NotFoundError"
+  readonly projectID: string
+  readonly message: string
+}
+export const isProjectV2NotFoundError = (value: unknown): value is ProjectV2NotFoundError =>
+  typeof value === "object" && value !== null && "_tag" in value && value["_tag"] === "ProjectV2NotFoundError"
 
 export type ConflictError = {
   readonly _tag: "ConflictError"
@@ -2982,6 +3032,7 @@ export type SessionListInput = {
     readonly search?: string | undefined
     readonly parentID?: string | null | undefined
     readonly archived?: boolean | undefined
+    readonly projectV2?: string | null | undefined
     readonly directory?: string | undefined
     readonly project?: string | undefined
     readonly subpath?: string | undefined
@@ -2993,6 +3044,7 @@ export type SessionListInput = {
     readonly search?: string | undefined
     readonly parentID?: string | null | undefined
     readonly archived?: boolean | undefined
+    readonly projectV2?: string | null | undefined
     readonly directory?: string | undefined
     readonly project?: string | undefined
     readonly subpath?: string | undefined
@@ -3004,6 +3056,7 @@ export type SessionListInput = {
     readonly search?: string | undefined
     readonly parentID?: string | null | undefined
     readonly archived?: boolean | undefined
+    readonly projectV2?: string | null | undefined
     readonly directory?: string | undefined
     readonly project?: string | undefined
     readonly subpath?: string | undefined
@@ -3015,6 +3068,7 @@ export type SessionListInput = {
     readonly search?: string | undefined
     readonly parentID?: string | null | undefined
     readonly archived?: boolean | undefined
+    readonly projectV2?: string | null | undefined
     readonly directory?: string | undefined
     readonly project?: string | undefined
     readonly subpath?: string | undefined
@@ -3026,17 +3080,31 @@ export type SessionListInput = {
     readonly search?: string | undefined
     readonly parentID?: string | null | undefined
     readonly archived?: boolean | undefined
+    readonly projectV2?: string | null | undefined
     readonly directory?: string | undefined
     readonly project?: string | undefined
     readonly subpath?: string | undefined
     readonly cursor?: string | undefined
   }["archived"]
+  readonly projectV2?: {
+    readonly limit?: number | undefined
+    readonly order?: "asc" | "desc" | undefined
+    readonly search?: string | undefined
+    readonly parentID?: string | null | undefined
+    readonly archived?: boolean | undefined
+    readonly projectV2?: string | null | undefined
+    readonly directory?: string | undefined
+    readonly project?: string | undefined
+    readonly subpath?: string | undefined
+    readonly cursor?: string | undefined
+  }["projectV2"]
   readonly directory?: {
     readonly limit?: number | undefined
     readonly order?: "asc" | "desc" | undefined
     readonly search?: string | undefined
     readonly parentID?: string | null | undefined
     readonly archived?: boolean | undefined
+    readonly projectV2?: string | null | undefined
     readonly directory?: string | undefined
     readonly project?: string | undefined
     readonly subpath?: string | undefined
@@ -3048,6 +3116,7 @@ export type SessionListInput = {
     readonly search?: string | undefined
     readonly parentID?: string | null | undefined
     readonly archived?: boolean | undefined
+    readonly projectV2?: string | null | undefined
     readonly directory?: string | undefined
     readonly project?: string | undefined
     readonly subpath?: string | undefined
@@ -3059,6 +3128,7 @@ export type SessionListInput = {
     readonly search?: string | undefined
     readonly parentID?: string | null | undefined
     readonly archived?: boolean | undefined
+    readonly projectV2?: string | null | undefined
     readonly directory?: string | undefined
     readonly project?: string | undefined
     readonly subpath?: string | undefined
@@ -3070,6 +3140,7 @@ export type SessionListInput = {
     readonly search?: string | undefined
     readonly parentID?: string | null | undefined
     readonly archived?: boolean | undefined
+    readonly projectV2?: string | null | undefined
     readonly directory?: string | undefined
     readonly project?: string | undefined
     readonly subpath?: string | undefined
@@ -3133,6 +3204,7 @@ export type SessionCreateInput = {
       readonly resource: string
       readonly effect: "allow" | "deny" | "ask"
     }> | null
+    readonly projectV2ID?: string | null
   }["id"]
   readonly parentID?: {
     readonly id?: string | null
@@ -3147,6 +3219,7 @@ export type SessionCreateInput = {
       readonly resource: string
       readonly effect: "allow" | "deny" | "ask"
     }> | null
+    readonly projectV2ID?: string | null
   }["parentID"]
   readonly title?: {
     readonly id?: string | null
@@ -3161,6 +3234,7 @@ export type SessionCreateInput = {
       readonly resource: string
       readonly effect: "allow" | "deny" | "ask"
     }> | null
+    readonly projectV2ID?: string | null
   }["title"]
   readonly agent?: {
     readonly id?: string | null
@@ -3175,6 +3249,7 @@ export type SessionCreateInput = {
       readonly resource: string
       readonly effect: "allow" | "deny" | "ask"
     }> | null
+    readonly projectV2ID?: string | null
   }["agent"]
   readonly model?: {
     readonly id?: string | null
@@ -3189,6 +3264,7 @@ export type SessionCreateInput = {
       readonly resource: string
       readonly effect: "allow" | "deny" | "ask"
     }> | null
+    readonly projectV2ID?: string | null
   }["model"]
   readonly location?: {
     readonly id?: string | null
@@ -3203,6 +3279,7 @@ export type SessionCreateInput = {
       readonly resource: string
       readonly effect: "allow" | "deny" | "ask"
     }> | null
+    readonly projectV2ID?: string | null
   }["location"]
   readonly metadata?: {
     readonly id?: string | null
@@ -3217,6 +3294,7 @@ export type SessionCreateInput = {
       readonly resource: string
       readonly effect: "allow" | "deny" | "ask"
     }> | null
+    readonly projectV2ID?: string | null
   }["metadata"]
   readonly permissions?: {
     readonly id?: string | null
@@ -3231,7 +3309,23 @@ export type SessionCreateInput = {
       readonly resource: string
       readonly effect: "allow" | "deny" | "ask"
     }> | null
+    readonly projectV2ID?: string | null
   }["permissions"]
+  readonly projectV2ID?: {
+    readonly id?: string | null
+    readonly parentID?: string | null
+    readonly title?: string | null
+    readonly agent?: string | null
+    readonly model?: { readonly id: string; readonly providerID: string; readonly variant?: string } | null
+    readonly location?: { readonly directory: string } | null
+    readonly metadata?: { readonly [x: string]: JsonValue } | null
+    readonly permissions?: ReadonlyArray<{
+      readonly action: string
+      readonly resource: string
+      readonly effect: "allow" | "deny" | "ask"
+    }> | null
+    readonly projectV2ID?: string | null
+  }["projectV2ID"]
 }
 
 export type SessionCreateOutput = { data: SessionInfo }["data"]
@@ -3248,6 +3342,7 @@ export type SessionImportInput = {
           | { readonly type: "through"; readonly messageID: string }
       }
       readonly projectID: string
+      readonly projectV2ID?: string
       readonly agent?: string
       readonly model?: { readonly id: string; readonly providerID: string; readonly variant?: string }
       readonly cost: number
@@ -3301,6 +3396,7 @@ export type SessionImportInput = {
           | { readonly type: "through"; readonly messageID: string }
       }
       readonly projectID: string
+      readonly projectV2ID?: string
       readonly agent?: string
       readonly model?: { readonly id: string; readonly providerID: string; readonly variant?: string }
       readonly cost: number
@@ -3354,6 +3450,7 @@ export type SessionImportInput = {
           | { readonly type: "through"; readonly messageID: string }
       }
       readonly projectID: string
+      readonly projectV2ID?: string
       readonly agent?: string
       readonly model?: { readonly id: string; readonly providerID: string; readonly variant?: string }
       readonly cost: number
@@ -3449,6 +3546,7 @@ export type SessionUpdateInput = {
       | ReadonlyArray<{ readonly action: string; readonly resource: string; readonly effect: "allow" | "deny" | "ask" }>
       | undefined
     readonly archived?: boolean | undefined
+    readonly projectV2ID?: string | null | undefined
   }["title"]
   readonly metadata?: {
     readonly title?: string | undefined
@@ -3457,6 +3555,7 @@ export type SessionUpdateInput = {
       | ReadonlyArray<{ readonly action: string; readonly resource: string; readonly effect: "allow" | "deny" | "ask" }>
       | undefined
     readonly archived?: boolean | undefined
+    readonly projectV2ID?: string | null | undefined
   }["metadata"]
   readonly permissions?: {
     readonly title?: string | undefined
@@ -3465,6 +3564,7 @@ export type SessionUpdateInput = {
       | ReadonlyArray<{ readonly action: string; readonly resource: string; readonly effect: "allow" | "deny" | "ask" }>
       | undefined
     readonly archived?: boolean | undefined
+    readonly projectV2ID?: string | null | undefined
   }["permissions"]
   readonly archived?: {
     readonly title?: string | undefined
@@ -3473,7 +3573,17 @@ export type SessionUpdateInput = {
       | ReadonlyArray<{ readonly action: string; readonly resource: string; readonly effect: "allow" | "deny" | "ask" }>
       | undefined
     readonly archived?: boolean | undefined
+    readonly projectV2ID?: string | null | undefined
   }["archived"]
+  readonly projectV2ID?: {
+    readonly title?: string | undefined
+    readonly metadata?: { readonly [x: string]: JsonValue } | undefined
+    readonly permissions?:
+      | ReadonlyArray<{ readonly action: string; readonly resource: string; readonly effect: "allow" | "deny" | "ask" }>
+      | undefined
+    readonly archived?: boolean | undefined
+    readonly projectV2ID?: string | null | undefined
+  }["projectV2ID"]
 }
 
 export type SessionUpdateOutput = void
@@ -5366,6 +5476,404 @@ export type CredentialRemoveOutput = void
 export type ProjectListInput = { readonly archived?: { readonly archived?: boolean | undefined }["archived"] }
 
 export type ProjectListOutput = Array<Project>
+
+export type ProjectProjectV2CreateInput = {
+  readonly id?: {
+    readonly id?: string
+    readonly name: string
+    readonly description?: string
+    readonly instructions?: string
+    readonly icon?: string
+    readonly color?: string
+    readonly roots?: ReadonlyArray<string>
+    readonly defaultRoot?: string | null
+    readonly preferences?: {
+      readonly model?: { readonly id: string; readonly providerID: string; readonly variant?: string }
+      readonly permissions?: ReadonlyArray<{
+        readonly action: string
+        readonly resource: string
+        readonly effect: "allow" | "deny" | "ask"
+      }>
+      readonly timelineDetail: JsonValue
+    }
+    readonly isPinned?: boolean
+  }["id"]
+  readonly name: {
+    readonly id?: string
+    readonly name: string
+    readonly description?: string
+    readonly instructions?: string
+    readonly icon?: string
+    readonly color?: string
+    readonly roots?: ReadonlyArray<string>
+    readonly defaultRoot?: string | null
+    readonly preferences?: {
+      readonly model?: { readonly id: string; readonly providerID: string; readonly variant?: string }
+      readonly permissions?: ReadonlyArray<{
+        readonly action: string
+        readonly resource: string
+        readonly effect: "allow" | "deny" | "ask"
+      }>
+      readonly timelineDetail: JsonValue
+    }
+    readonly isPinned?: boolean
+  }["name"]
+  readonly description?: {
+    readonly id?: string
+    readonly name: string
+    readonly description?: string
+    readonly instructions?: string
+    readonly icon?: string
+    readonly color?: string
+    readonly roots?: ReadonlyArray<string>
+    readonly defaultRoot?: string | null
+    readonly preferences?: {
+      readonly model?: { readonly id: string; readonly providerID: string; readonly variant?: string }
+      readonly permissions?: ReadonlyArray<{
+        readonly action: string
+        readonly resource: string
+        readonly effect: "allow" | "deny" | "ask"
+      }>
+      readonly timelineDetail: JsonValue
+    }
+    readonly isPinned?: boolean
+  }["description"]
+  readonly instructions?: {
+    readonly id?: string
+    readonly name: string
+    readonly description?: string
+    readonly instructions?: string
+    readonly icon?: string
+    readonly color?: string
+    readonly roots?: ReadonlyArray<string>
+    readonly defaultRoot?: string | null
+    readonly preferences?: {
+      readonly model?: { readonly id: string; readonly providerID: string; readonly variant?: string }
+      readonly permissions?: ReadonlyArray<{
+        readonly action: string
+        readonly resource: string
+        readonly effect: "allow" | "deny" | "ask"
+      }>
+      readonly timelineDetail: JsonValue
+    }
+    readonly isPinned?: boolean
+  }["instructions"]
+  readonly icon?: {
+    readonly id?: string
+    readonly name: string
+    readonly description?: string
+    readonly instructions?: string
+    readonly icon?: string
+    readonly color?: string
+    readonly roots?: ReadonlyArray<string>
+    readonly defaultRoot?: string | null
+    readonly preferences?: {
+      readonly model?: { readonly id: string; readonly providerID: string; readonly variant?: string }
+      readonly permissions?: ReadonlyArray<{
+        readonly action: string
+        readonly resource: string
+        readonly effect: "allow" | "deny" | "ask"
+      }>
+      readonly timelineDetail: JsonValue
+    }
+    readonly isPinned?: boolean
+  }["icon"]
+  readonly color?: {
+    readonly id?: string
+    readonly name: string
+    readonly description?: string
+    readonly instructions?: string
+    readonly icon?: string
+    readonly color?: string
+    readonly roots?: ReadonlyArray<string>
+    readonly defaultRoot?: string | null
+    readonly preferences?: {
+      readonly model?: { readonly id: string; readonly providerID: string; readonly variant?: string }
+      readonly permissions?: ReadonlyArray<{
+        readonly action: string
+        readonly resource: string
+        readonly effect: "allow" | "deny" | "ask"
+      }>
+      readonly timelineDetail: JsonValue
+    }
+    readonly isPinned?: boolean
+  }["color"]
+  readonly roots?: {
+    readonly id?: string
+    readonly name: string
+    readonly description?: string
+    readonly instructions?: string
+    readonly icon?: string
+    readonly color?: string
+    readonly roots?: ReadonlyArray<string>
+    readonly defaultRoot?: string | null
+    readonly preferences?: {
+      readonly model?: { readonly id: string; readonly providerID: string; readonly variant?: string }
+      readonly permissions?: ReadonlyArray<{
+        readonly action: string
+        readonly resource: string
+        readonly effect: "allow" | "deny" | "ask"
+      }>
+      readonly timelineDetail: JsonValue
+    }
+    readonly isPinned?: boolean
+  }["roots"]
+  readonly defaultRoot?: {
+    readonly id?: string
+    readonly name: string
+    readonly description?: string
+    readonly instructions?: string
+    readonly icon?: string
+    readonly color?: string
+    readonly roots?: ReadonlyArray<string>
+    readonly defaultRoot?: string | null
+    readonly preferences?: {
+      readonly model?: { readonly id: string; readonly providerID: string; readonly variant?: string }
+      readonly permissions?: ReadonlyArray<{
+        readonly action: string
+        readonly resource: string
+        readonly effect: "allow" | "deny" | "ask"
+      }>
+      readonly timelineDetail: JsonValue
+    }
+    readonly isPinned?: boolean
+  }["defaultRoot"]
+  readonly preferences?: {
+    readonly id?: string
+    readonly name: string
+    readonly description?: string
+    readonly instructions?: string
+    readonly icon?: string
+    readonly color?: string
+    readonly roots?: ReadonlyArray<string>
+    readonly defaultRoot?: string | null
+    readonly preferences?: {
+      readonly model?: { readonly id: string; readonly providerID: string; readonly variant?: string }
+      readonly permissions?: ReadonlyArray<{
+        readonly action: string
+        readonly resource: string
+        readonly effect: "allow" | "deny" | "ask"
+      }>
+      readonly timelineDetail: JsonValue
+    }
+    readonly isPinned?: boolean
+  }["preferences"]
+  readonly isPinned?: {
+    readonly id?: string
+    readonly name: string
+    readonly description?: string
+    readonly instructions?: string
+    readonly icon?: string
+    readonly color?: string
+    readonly roots?: ReadonlyArray<string>
+    readonly defaultRoot?: string | null
+    readonly preferences?: {
+      readonly model?: { readonly id: string; readonly providerID: string; readonly variant?: string }
+      readonly permissions?: ReadonlyArray<{
+        readonly action: string
+        readonly resource: string
+        readonly effect: "allow" | "deny" | "ask"
+      }>
+      readonly timelineDetail: JsonValue
+    }
+    readonly isPinned?: boolean
+  }["isPinned"]
+}
+
+export type ProjectProjectV2CreateOutput = ProjectV2Info
+
+export type ProjectProjectV2ListInput = { readonly archived?: { readonly archived?: boolean | undefined }["archived"] }
+
+export type ProjectProjectV2ListOutput = Array<ProjectV2Info>
+
+export type ProjectProjectV2GetInput = { readonly projectID: { readonly projectID: string }["projectID"] }
+
+export type ProjectProjectV2GetOutput = ProjectV2Info
+
+export type ProjectProjectV2UpdateInput = {
+  readonly projectID: { readonly projectID: string }["projectID"]
+  readonly name?: {
+    readonly name?: string
+    readonly description?: string | null
+    readonly instructions?: string | null
+    readonly icon?: string | null
+    readonly color?: string | null
+    readonly roots?: ReadonlyArray<string>
+    readonly defaultRoot?: string | null
+    readonly preferences?: {
+      readonly model?: { readonly id: string; readonly providerID: string; readonly variant?: string }
+      readonly permissions?: ReadonlyArray<{
+        readonly action: string
+        readonly resource: string
+        readonly effect: "allow" | "deny" | "ask"
+      }>
+      readonly timelineDetail: JsonValue
+    } | null
+    readonly isPinned?: boolean
+  }["name"]
+  readonly description?: {
+    readonly name?: string
+    readonly description?: string | null
+    readonly instructions?: string | null
+    readonly icon?: string | null
+    readonly color?: string | null
+    readonly roots?: ReadonlyArray<string>
+    readonly defaultRoot?: string | null
+    readonly preferences?: {
+      readonly model?: { readonly id: string; readonly providerID: string; readonly variant?: string }
+      readonly permissions?: ReadonlyArray<{
+        readonly action: string
+        readonly resource: string
+        readonly effect: "allow" | "deny" | "ask"
+      }>
+      readonly timelineDetail: JsonValue
+    } | null
+    readonly isPinned?: boolean
+  }["description"]
+  readonly instructions?: {
+    readonly name?: string
+    readonly description?: string | null
+    readonly instructions?: string | null
+    readonly icon?: string | null
+    readonly color?: string | null
+    readonly roots?: ReadonlyArray<string>
+    readonly defaultRoot?: string | null
+    readonly preferences?: {
+      readonly model?: { readonly id: string; readonly providerID: string; readonly variant?: string }
+      readonly permissions?: ReadonlyArray<{
+        readonly action: string
+        readonly resource: string
+        readonly effect: "allow" | "deny" | "ask"
+      }>
+      readonly timelineDetail: JsonValue
+    } | null
+    readonly isPinned?: boolean
+  }["instructions"]
+  readonly icon?: {
+    readonly name?: string
+    readonly description?: string | null
+    readonly instructions?: string | null
+    readonly icon?: string | null
+    readonly color?: string | null
+    readonly roots?: ReadonlyArray<string>
+    readonly defaultRoot?: string | null
+    readonly preferences?: {
+      readonly model?: { readonly id: string; readonly providerID: string; readonly variant?: string }
+      readonly permissions?: ReadonlyArray<{
+        readonly action: string
+        readonly resource: string
+        readonly effect: "allow" | "deny" | "ask"
+      }>
+      readonly timelineDetail: JsonValue
+    } | null
+    readonly isPinned?: boolean
+  }["icon"]
+  readonly color?: {
+    readonly name?: string
+    readonly description?: string | null
+    readonly instructions?: string | null
+    readonly icon?: string | null
+    readonly color?: string | null
+    readonly roots?: ReadonlyArray<string>
+    readonly defaultRoot?: string | null
+    readonly preferences?: {
+      readonly model?: { readonly id: string; readonly providerID: string; readonly variant?: string }
+      readonly permissions?: ReadonlyArray<{
+        readonly action: string
+        readonly resource: string
+        readonly effect: "allow" | "deny" | "ask"
+      }>
+      readonly timelineDetail: JsonValue
+    } | null
+    readonly isPinned?: boolean
+  }["color"]
+  readonly roots?: {
+    readonly name?: string
+    readonly description?: string | null
+    readonly instructions?: string | null
+    readonly icon?: string | null
+    readonly color?: string | null
+    readonly roots?: ReadonlyArray<string>
+    readonly defaultRoot?: string | null
+    readonly preferences?: {
+      readonly model?: { readonly id: string; readonly providerID: string; readonly variant?: string }
+      readonly permissions?: ReadonlyArray<{
+        readonly action: string
+        readonly resource: string
+        readonly effect: "allow" | "deny" | "ask"
+      }>
+      readonly timelineDetail: JsonValue
+    } | null
+    readonly isPinned?: boolean
+  }["roots"]
+  readonly defaultRoot?: {
+    readonly name?: string
+    readonly description?: string | null
+    readonly instructions?: string | null
+    readonly icon?: string | null
+    readonly color?: string | null
+    readonly roots?: ReadonlyArray<string>
+    readonly defaultRoot?: string | null
+    readonly preferences?: {
+      readonly model?: { readonly id: string; readonly providerID: string; readonly variant?: string }
+      readonly permissions?: ReadonlyArray<{
+        readonly action: string
+        readonly resource: string
+        readonly effect: "allow" | "deny" | "ask"
+      }>
+      readonly timelineDetail: JsonValue
+    } | null
+    readonly isPinned?: boolean
+  }["defaultRoot"]
+  readonly preferences?: {
+    readonly name?: string
+    readonly description?: string | null
+    readonly instructions?: string | null
+    readonly icon?: string | null
+    readonly color?: string | null
+    readonly roots?: ReadonlyArray<string>
+    readonly defaultRoot?: string | null
+    readonly preferences?: {
+      readonly model?: { readonly id: string; readonly providerID: string; readonly variant?: string }
+      readonly permissions?: ReadonlyArray<{
+        readonly action: string
+        readonly resource: string
+        readonly effect: "allow" | "deny" | "ask"
+      }>
+      readonly timelineDetail: JsonValue
+    } | null
+    readonly isPinned?: boolean
+  }["preferences"]
+  readonly isPinned?: {
+    readonly name?: string
+    readonly description?: string | null
+    readonly instructions?: string | null
+    readonly icon?: string | null
+    readonly color?: string | null
+    readonly roots?: ReadonlyArray<string>
+    readonly defaultRoot?: string | null
+    readonly preferences?: {
+      readonly model?: { readonly id: string; readonly providerID: string; readonly variant?: string }
+      readonly permissions?: ReadonlyArray<{
+        readonly action: string
+        readonly resource: string
+        readonly effect: "allow" | "deny" | "ask"
+      }>
+      readonly timelineDetail: JsonValue
+    } | null
+    readonly isPinned?: boolean
+  }["isPinned"]
+}
+
+export type ProjectProjectV2UpdateOutput = ProjectV2Info
+
+export type ProjectProjectV2ArchiveInput = { readonly projectID: { readonly projectID: string }["projectID"] }
+
+export type ProjectProjectV2ArchiveOutput = ProjectV2Info
+
+export type ProjectProjectV2RestoreInput = { readonly projectID: { readonly projectID: string }["projectID"] }
+
+export type ProjectProjectV2RestoreOutput = ProjectV2Info
 
 export type ProjectUpdateInput = {
   readonly projectID: { readonly projectID: string }["projectID"]

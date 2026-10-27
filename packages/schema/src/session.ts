@@ -6,6 +6,7 @@ import { Agent } from "./agent.js"
 import { Location } from "./location.js"
 import { Model } from "./model.js"
 import { Project } from "./project.js"
+import { ProjectV2 } from "./project-v2.js"
 import { AbsolutePath, DateTimeUtcFromMillis, optional, RelativePath, statics } from "./schema.js"
 import { SessionEvent } from "./session-event.js"
 import { SessionID } from "./session-id.js"
@@ -37,6 +38,7 @@ export const Info = Schema.Struct({
     boundary: ForkBoundary,
   }).pipe(optional),
   projectID: Project.ID,
+  projectV2ID: ProjectV2.ID.pipe(optional),
   agent: Agent.ID.pipe(optional),
   model: Model.Ref.pipe(optional),
   cost: Money.USD,
@@ -96,6 +98,15 @@ const ListFilterFields = {
         "Filter by archive state. Use true to return only archived sessions or false to exclude them. Omit to include both.",
     })
     .pipe(Schema.optional),
+  projectV2: Schema.Union([
+    ProjectV2.ID,
+    Schema.Null.pipe(
+      Schema.encodeTo(Schema.Literal("null"), {
+        decode: SchemaGetter.transform(() => null),
+        encode: SchemaGetter.transform(() => "null" as const),
+      }),
+    ),
+  ]).pipe(Schema.optional),
 }
 
 export const ListFilter = Schema.Struct({

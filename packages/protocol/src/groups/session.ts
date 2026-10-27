@@ -5,6 +5,7 @@ import { Session } from "@openbots/schema/session"
 import { SessionStats } from "@openbots/schema/session-stats"
 import { InstructionEntry } from "@openbots/schema/instruction-entry"
 import { Project } from "@openbots/schema/project"
+import { ProjectV2 } from "@openbots/schema/project-v2"
 import { DateTimeUtcFromMillis, NonNegativeInt, PositiveInt } from "@openbots/schema/schema"
 import { Event } from "@openbots/schema/event"
 import { SessionLegacy } from "@openbots/schema/session-legacy"
@@ -24,6 +25,8 @@ import {
   ServiceUnavailableError,
   SessionBusyError,
   SessionNotFoundError,
+  ProjectV2NotFoundError,
+  ProjectV2ValidationError,
   SkillNotFoundError,
   UnknownError,
 } from "../errors.js"
@@ -163,9 +166,10 @@ export const makeSessionGroup = <I extends HttpApiMiddleware.AnyId, S, FormI ext
           location: Location.PublicRef.pipe(Schema.optional),
           metadata: Session.Metadata.pipe(Schema.optional),
           permissions: Permission.Ruleset.pipe(Schema.optional),
+          projectV2ID: ProjectV2.ID.pipe(Schema.optional),
         }),
         success: Schema.Struct({ data: PublicSessionInfo }),
-        error: SessionNotFoundError,
+        error: [SessionNotFoundError, ProjectV2NotFoundError, ProjectV2ValidationError],
       }).annotateMerge(
         OpenApi.annotations({
           identifier: "session.create",
@@ -304,9 +308,10 @@ export const makeSessionGroup = <I extends HttpApiMiddleware.AnyId, S, FormI ext
           archived: Schema.Boolean.pipe(Schema.optional).annotate({
             description: "Archive the session with true or restore it with false. Repeating the current state is a no-op.",
           }),
+          projectV2ID: Schema.NullOr(ProjectV2.ID).pipe(Schema.optional),
         }),
         success: HttpApiSchema.NoContent,
-        error: SessionNotFoundError,
+        error: [SessionNotFoundError, ProjectV2NotFoundError, ProjectV2ValidationError],
       })
         .middleware(sessionLocationMiddleware)
         .annotateMerge(

@@ -21,6 +21,7 @@ import { Permission } from "@openbots/schema/permission"
 import { PermissionSaved } from "@openbots/schema/permission-saved"
 import { Plugin } from "@openbots/schema/plugin"
 import { Project } from "@openbots/schema/project"
+import { ProjectV2 } from "@openbots/schema/project-v2"
 import { Worktree } from "@openbots/schema/worktree"
 import { AgentAttachment, FileAttachment, Prompt, PromptMention } from "@openbots/schema/prompt"
 import { PromptInput } from "@openbots/schema/prompt-input"
@@ -66,6 +67,7 @@ const effectTypeReferences = [
   ...namespaceTypes("PermissionSaved", "@openbots/schema/permission-saved", PermissionSaved),
   ...namespaceTypes("Plugin", "@openbots/schema/plugin", Plugin),
   ...namespaceTypes("Project", "@openbots/schema/project", Project),
+  ...namespaceTypes("ProjectV2", "@openbots/schema/project-v2", ProjectV2),
   ...namespaceTypes("Worktree", "@openbots/schema/worktree", Worktree),
   ...namespaceTypes("PromptInput", "@openbots/schema/prompt-input", PromptInput),
   ...namespaceTypes("Provider", "@openbots/schema/provider", Provider),

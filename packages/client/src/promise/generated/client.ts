@@ -165,6 +165,18 @@ import type {
   CredentialRemoveOutput,
   ProjectListInput,
   ProjectListOutput,
+  ProjectProjectV2CreateInput,
+  ProjectProjectV2CreateOutput,
+  ProjectProjectV2ListInput,
+  ProjectProjectV2ListOutput,
+  ProjectProjectV2GetInput,
+  ProjectProjectV2GetOutput,
+  ProjectProjectV2UpdateInput,
+  ProjectProjectV2UpdateOutput,
+  ProjectProjectV2ArchiveInput,
+  ProjectProjectV2ArchiveOutput,
+  ProjectProjectV2RestoreInput,
+  ProjectProjectV2RestoreOutput,
   ProjectUpdateInput,
   ProjectUpdateOutput,
   FormListInput,
@@ -556,6 +568,7 @@ export function make(options: ClientOptions) {
               search: input?.["search"],
               parentID: input?.["parentID"],
               archived: input?.["archived"],
+              projectV2: input?.["projectV2"],
               directory: input?.["directory"],
               project: input?.["project"],
               subpath: input?.["subpath"],
@@ -599,6 +612,7 @@ export function make(options: ClientOptions) {
               location: input?.["location"],
               metadata: input?.["metadata"],
               permissions: input?.["permissions"],
+              projectV2ID: input?.["projectV2ID"],
             },
             successStatus: 200,
             declaredStatuses: [400, 401, 404],
@@ -709,6 +723,7 @@ export function make(options: ClientOptions) {
               metadata: input["metadata"],
               permissions: input["permissions"],
               archived: input["archived"],
+              projectV2ID: input["projectV2ID"],
             },
             successStatus: 204,
             declaredStatuses: [400, 401, 404],
@@ -1541,6 +1556,98 @@ export function make(options: ClientOptions) {
           },
           requestOptions,
         ),
+      projectV2: {
+        create: (input: ProjectProjectV2CreateInput, requestOptions?: RequestOptions) =>
+          request<ProjectProjectV2CreateOutput>(
+            {
+              method: "POST",
+              path: `/api/project-v2`,
+              body: {
+                id: input["id"],
+                name: input["name"],
+                description: input["description"],
+                instructions: input["instructions"],
+                icon: input["icon"],
+                color: input["color"],
+                roots: input["roots"],
+                defaultRoot: input["defaultRoot"],
+                preferences: input["preferences"],
+                isPinned: input["isPinned"],
+              },
+              successStatus: 200,
+              declaredStatuses: [400, 401, 404],
+              empty: false,
+            },
+            requestOptions,
+          ),
+        list: (input?: ProjectProjectV2ListInput, requestOptions?: RequestOptions) =>
+          request<ProjectProjectV2ListOutput>(
+            {
+              method: "GET",
+              path: `/api/project-v2`,
+              query: { archived: input?.["archived"] },
+              successStatus: 200,
+              declaredStatuses: [400, 401, 404],
+              empty: false,
+            },
+            requestOptions,
+          ),
+        get: (input: ProjectProjectV2GetInput, requestOptions?: RequestOptions) =>
+          request<ProjectProjectV2GetOutput>(
+            {
+              method: "GET",
+              path: `/api/project-v2/${encodeURIComponent(input.projectID)}`,
+              successStatus: 200,
+              declaredStatuses: [400, 401, 404],
+              empty: false,
+            },
+            requestOptions,
+          ),
+        update: (input: ProjectProjectV2UpdateInput, requestOptions?: RequestOptions) =>
+          request<ProjectProjectV2UpdateOutput>(
+            {
+              method: "PATCH",
+              path: `/api/project-v2/${encodeURIComponent(input.projectID)}`,
+              body: {
+                name: input["name"],
+                description: input["description"],
+                instructions: input["instructions"],
+                icon: input["icon"],
+                color: input["color"],
+                roots: input["roots"],
+                defaultRoot: input["defaultRoot"],
+                preferences: input["preferences"],
+                isPinned: input["isPinned"],
+              },
+              successStatus: 200,
+              declaredStatuses: [400, 401, 404],
+              empty: false,
+            },
+            requestOptions,
+          ),
+        archive: (input: ProjectProjectV2ArchiveInput, requestOptions?: RequestOptions) =>
+          request<ProjectProjectV2ArchiveOutput>(
+            {
+              method: "POST",
+              path: `/api/project-v2/${encodeURIComponent(input.projectID)}/archive`,
+              successStatus: 200,
+              declaredStatuses: [400, 401, 404],
+              empty: false,
+            },
+            requestOptions,
+          ),
+        restore: (input: ProjectProjectV2RestoreInput, requestOptions?: RequestOptions) =>
+          request<ProjectProjectV2RestoreOutput>(
+            {
+              method: "POST",
+              path: `/api/project-v2/${encodeURIComponent(input.projectID)}/restore`,
+              successStatus: 200,
+              declaredStatuses: [400, 401, 404],
+              empty: false,
+            },
+            requestOptions,
+          ),
+      },
       update: (input: ProjectUpdateInput, requestOptions?: RequestOptions) =>
         request<ProjectUpdateOutput>(
           {

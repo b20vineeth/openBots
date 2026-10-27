@@ -4,6 +4,7 @@ import type { Location } from "@openbots/schema/location"
 import type { Agent } from "@openbots/schema/agent"
 import type { Plugin } from "@openbots/schema/plugin"
 import type { Session } from "@openbots/schema/session"
+import type { ProjectV2 } from "@openbots/schema/project-v2"
 import type { AbsolutePath } from "@openbots/schema/schema"
 import type { Project } from "@openbots/schema/project"
 import type { RelativePath } from "@openbots/schema/schema"
@@ -122,6 +123,7 @@ export type SessionListInput = {
   readonly search?: string | undefined
   readonly parentID?: Session.ID | null | undefined
   readonly archived?: boolean | undefined
+  readonly projectV2?: ProjectV2.ID | null | undefined
   readonly directory?: AbsolutePath | undefined
   readonly project?: Project.ID | undefined
   readonly subpath?: RelativePath | undefined
@@ -210,6 +212,7 @@ export type SessionCreateInput = {
   readonly location?: Location.PublicRef | undefined
   readonly metadata?: Session.Metadata | undefined
   readonly permissions?: Permission.Ruleset | undefined
+  readonly projectV2ID?: ProjectV2.ID | undefined
 }
 export type SessionCreateOutput = Session.Info
 export type SessionCreateOperation<E = never> = (input?: SessionCreateInput) => Effect.Effect<SessionCreateOutput, E>
@@ -259,6 +262,7 @@ export type SessionUpdateInput = {
   readonly metadata?: Session.Metadata | undefined
   readonly permissions?: Permission.Ruleset | undefined
   readonly archived?: boolean | undefined
+  readonly projectV2ID?: ProjectV2.ID | null | undefined
 }
 export type SessionUpdateOutput = void
 export type SessionUpdateOperation<E = never> = (input: SessionUpdateInput) => Effect.Effect<SessionUpdateOutput, E>
@@ -443,6 +447,7 @@ export type SessionLogOutput =
           readonly data: {
             readonly sessionID: Session.ID
             readonly projectID: Project.ID
+            readonly projectV2ID?: ProjectV2.ID | undefined
             readonly location: { readonly directory: AbsolutePath; readonly workspaceID?: Workspace.ID | undefined }
             readonly subpath?: RelativePath | undefined
             readonly parentID?: Session.ID | undefined
@@ -454,6 +459,17 @@ export type SessionLogOutput =
             readonly permissions?: Permission.Ruleset | undefined
             readonly version: string
           }
+        }
+      | {
+          readonly id: Event.ID
+          readonly created: number
+          readonly metadata?: { readonly [x: string]: unknown } | undefined
+          readonly type: "session.project.changed"
+          readonly durable: { readonly aggregateID: string; readonly seq: Event.Seq; readonly version: Event.Version }
+          readonly location?:
+            | { readonly directory: AbsolutePath; readonly workspaceID?: Workspace.ID | undefined }
+            | undefined
+          readonly data: { readonly sessionID: Session.ID; readonly projectV2ID: ProjectV2.ID | null }
         }
       | {
           readonly id: Event.ID
@@ -1722,6 +1738,64 @@ export type ProjectListInput = { readonly archived?: boolean | undefined }
 export type ProjectListOutput = ReadonlyArray<Project.Info>
 export type ProjectListOperation<E = never> = (input?: ProjectListInput) => Effect.Effect<ProjectListOutput, E>
 
+export type ProjectProjectV2CreateInput = {
+  readonly id?: ProjectV2.ID | undefined
+  readonly name: ProjectV2.Name
+  readonly description?: string | undefined
+  readonly instructions?: string | undefined
+  readonly icon?: string | undefined
+  readonly color?: string | undefined
+  readonly roots?: ReadonlyArray<AbsolutePath> | undefined
+  readonly defaultRoot?: AbsolutePath | null | undefined
+  readonly preferences?: ProjectV2.Preferences | undefined
+  readonly isPinned?: boolean | undefined
+}
+export type ProjectProjectV2CreateOutput = ProjectV2.Info
+export type ProjectProjectV2CreateOperation<E = never> = (
+  input: ProjectProjectV2CreateInput,
+) => Effect.Effect<ProjectProjectV2CreateOutput, E>
+
+export type ProjectProjectV2ListInput = { readonly archived?: boolean | undefined }
+export type ProjectProjectV2ListOutput = ReadonlyArray<ProjectV2.Info>
+export type ProjectProjectV2ListOperation<E = never> = (
+  input?: ProjectProjectV2ListInput,
+) => Effect.Effect<ProjectProjectV2ListOutput, E>
+
+export type ProjectProjectV2GetInput = { readonly projectID: ProjectV2.ID }
+export type ProjectProjectV2GetOutput = ProjectV2.Info
+export type ProjectProjectV2GetOperation<E = never> = (
+  input: ProjectProjectV2GetInput,
+) => Effect.Effect<ProjectProjectV2GetOutput, E>
+
+export type ProjectProjectV2UpdateInput = {
+  readonly projectID: ProjectV2.ID
+  readonly name?: ProjectV2.Name | undefined
+  readonly description?: string | null | undefined
+  readonly instructions?: string | null | undefined
+  readonly icon?: string | null | undefined
+  readonly color?: string | null | undefined
+  readonly roots?: ReadonlyArray<AbsolutePath> | undefined
+  readonly defaultRoot?: AbsolutePath | null | undefined
+  readonly preferences?: ProjectV2.Preferences | null | undefined
+  readonly isPinned?: boolean | undefined
+}
+export type ProjectProjectV2UpdateOutput = ProjectV2.Info
+export type ProjectProjectV2UpdateOperation<E = never> = (
+  input: ProjectProjectV2UpdateInput,
+) => Effect.Effect<ProjectProjectV2UpdateOutput, E>
+
+export type ProjectProjectV2ArchiveInput = { readonly projectID: ProjectV2.ID }
+export type ProjectProjectV2ArchiveOutput = ProjectV2.Info
+export type ProjectProjectV2ArchiveOperation<E = never> = (
+  input: ProjectProjectV2ArchiveInput,
+) => Effect.Effect<ProjectProjectV2ArchiveOutput, E>
+
+export type ProjectProjectV2RestoreInput = { readonly projectID: ProjectV2.ID }
+export type ProjectProjectV2RestoreOutput = ProjectV2.Info
+export type ProjectProjectV2RestoreOperation<E = never> = (
+  input: ProjectProjectV2RestoreInput,
+) => Effect.Effect<ProjectProjectV2RestoreOutput, E>
+
 export type ProjectUpdateInput = {
   readonly projectID: Project.ID
   readonly canonical?: AbsolutePath | undefined
@@ -1734,6 +1808,14 @@ export type ProjectUpdateOperation<E = never> = (input: ProjectUpdateInput) => E
 
 export interface ProjectApi<E = never> {
   readonly list: ProjectListOperation<E>
+  readonly projectV2: {
+    readonly create: ProjectProjectV2CreateOperation<E>
+    readonly list: ProjectProjectV2ListOperation<E>
+    readonly get: ProjectProjectV2GetOperation<E>
+    readonly update: ProjectProjectV2UpdateOperation<E>
+    readonly archive: ProjectProjectV2ArchiveOperation<E>
+    readonly restore: ProjectProjectV2RestoreOperation<E>
+  }
   readonly update: ProjectUpdateOperation<E>
 }
 

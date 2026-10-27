@@ -6,6 +6,7 @@ import { LLMClient } from "@openbots/ai"
 import { ListAnchor, ListCursor, ListFilter } from "@openbots/schema/session"
 import { and, desc, eq } from "drizzle-orm"
 import { Project } from "./project.js"
+import { ProjectV2 } from "./project-v2.js"
 import { Model } from "@openbots/schema/model"
 import { Location } from "./location.js"
 import type { FileSystem } from "./filesystem.js"
@@ -90,6 +91,7 @@ type CreateBaseInput = {
   model?: Model.Ref
   metadata?: SessionSchema.Metadata
   permissions?: Permission.Ruleset
+  projectV2ID?: ProjectV2.ID
 }
 type CreateInput = CreateBaseInput &
   ({ location: Location.Ref; parentID?: never } | { parentID: SessionSchema.ID; location?: never })
@@ -129,7 +131,9 @@ export interface Interface {
     },
     InvalidListCursorError
   >
-  readonly create: (input: CreateInput) => Effect.Effect<SessionSchema.Info, NotFoundError>
+  readonly create: (
+    input: CreateInput,
+  ) => Effect.Effect<SessionSchema.Info, NotFoundError | ProjectV2.NotFoundError | ProjectV2.ValidationError>
   readonly fork: (
     input: ForkInput,
   ) => Effect.Effect<SessionSchema.Info, NotFoundError | MessageNotFoundError | ForkEmptyError>
@@ -194,6 +198,10 @@ export interface Interface {
     sessionID: SessionSchema.ID
     permissions: Permission.Ruleset
   }) => Effect.Effect<void, NotFoundError>
+  readonly setProjectV2: (input: {
+    sessionID: SessionSchema.ID
+    projectV2ID: ProjectV2.ID | null
+  }) => Effect.Effect<void, NotFoundError | ProjectV2.NotFoundError | ProjectV2.ValidationError>
   readonly move: SessionMove.Interface["move"]
   readonly prompt: (
     input: Parameters<Session.Handle["prompt"]>[0] & { sessionID: SessionSchema.ID },
@@ -258,6 +266,7 @@ const layer = Layer.effect(
     const db = database.db
     const bus = yield* Bus.Service
     const projects = yield* Project.Service
+    const projectsV2 = yield* ProjectV2.Service
     const execution = yield* SessionExecution.Service
     const llm = yield* LLMClient.Service
     const transport = yield* SessionModelTransport.Service
@@ -270,6 +279,23 @@ const layer = Layer.effect(
     const sessions = yield* Session.make()
     const isDurableSessionEvent = (item: Bus.LogItem): item is SessionEvent.DurableEvent =>
       Object.hasOwn(SessionEvent.Durable.cases, item.type)
+    const projectV2At = Effect.fn("Session.projectV2At")(function* (
+      projectV2ID: ProjectV2.ID | undefined,
+      location: Location.Ref,
+    ) {
+      if (projectV2ID === undefined) return undefined
+      const project = yield* projectsV2.get(projectV2ID)
+      if (project.roots.length === 0) return project
+      const allowed = project.roots.some((root) => {
+        const relative = path.relative(root, location.directory)
+        return relative === "" || (!relative.startsWith("..") && !path.isAbsolute(relative))
+      })
+      if (allowed) return project
+      return yield* new ProjectV2.ValidationError({
+        message: "Conversation location must be inside a configured project root",
+        field: "location",
+      })
+    })
 
     const result = Service.of({
       create: Effect.fn("Session.create")(function* (input) {
@@ -282,6 +308,13 @@ const layer = Layer.effect(
         if (location === undefined)
           return yield* Effect.die(new Error("Session.create requires either location or an existing parentID"))
         const project = yield* projects.resolve(location.directory)
+        const projectV2ID = parent?.projectV2ID ?? input.projectV2ID
+        if (parent?.projectV2ID !== undefined && input.projectV2ID !== undefined && parent.projectV2ID !== input.projectV2ID)
+          return yield* new ProjectV2.ValidationError({
+            message: "Child conversations must remain in their parent project",
+            field: "projectV2ID",
+          })
+        const projectV2 = yield* projectV2At(projectV2ID, location)
         const projected = yield* bus
           .publish(
             SessionEvent.Created,
@@ -290,6 +323,7 @@ const layer = Layer.effect(
               slug: Slug.create(),
               version: app.version,
               projectID: project.id,
+              projectV2ID,
               parentID: input.parentID,
               location,
               subpath: RelativePath.make(path.relative(project.directory, location.directory).replaceAll("\\", "/")),
@@ -298,7 +332,7 @@ const layer = Layer.effect(
               // Children inherit metadata and permissions the way they inherit
               // location, so host policies that read them treat the family uniformly.
               metadata: input.metadata ?? parent?.metadata,
-              permissions: input.permissions ?? parent?.permissions,
+              permissions: input.permissions ?? parent?.permissions ?? projectV2?.preferences?.permissions,
               model: input.model,
             },
             { location },
@@ -467,6 +501,12 @@ const layer = Layer.effect(
       unarchive: (sessionID) => sessions.forSession(sessionID).unarchive(),
       setMetadata: (input) => sessions.forSession(input.sessionID).setMetadata(input),
       setPermissions: (input) => sessions.forSession(input.sessionID).setPermissions(input),
+      setProjectV2: Effect.fn("Session.setProjectV2")(function* (input) {
+        const current = yield* result.get(input.sessionID)
+        if (current.projectV2ID === (input.projectV2ID ?? undefined)) return
+        yield* projectV2At(input.projectV2ID ?? undefined, current.location)
+        yield* bus.publish(SessionEvent.ProjectChanged, input, { location: current.location })
+      }),
       move: moves.move,
       compact: (input) => sessions.forSession(input.sessionID).compact(input),
       wait: (sessionID) => sessions.forSession(sessionID).wait(),
@@ -512,6 +552,7 @@ export const node: LayerNode.Provider<Service, never, typeof Node.tags.values.gl
     Database.node,
     Bus.node,
     Project.node,
+    ProjectV2.node,
     SessionExecution.node,
     SessionModelTransport.node,
     llmClient,

@@ -10,6 +10,14 @@ test.each(["settings", "connect"] as const)("%s has its own layout route", (type
   expect(currentRoute(`/${type}`, "")).toEqual({ type })
 })
 
+test("project overview has its own layout route", () => {
+  expect(currentRoute("/server/local/project/project-1", "")).toEqual({
+    type: "project",
+    projectID: "project-1",
+    server: ServerConnection.Key.make("local"),
+  })
+})
+
 describe("layout persistence", () => {
   const schema = Persistence.withInitial(layoutPersistence, initialLayout(ServerConnection.Key.make("local")))
   const decode = Schema.decodeUnknownSync(schema)

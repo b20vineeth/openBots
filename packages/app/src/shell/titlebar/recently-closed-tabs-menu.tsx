@@ -38,6 +38,7 @@ export function RecentlyClosedTabsMenu(props: {
               variant="ghost-muted"
               size="large"
               class="shrink-0"
+              data-action="titlebar-new-session"
               icon={<Icon name="plus" />}
               onClick={props.onNewTab}
               aria-label={language.t("command.session.new")}

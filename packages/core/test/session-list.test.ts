@@ -4,6 +4,7 @@ import { Database } from "@openbots/core/database/database"
 import { AppNodeBuilder } from "@openbots/core/effect/app-node-builder"
 import { Location } from "@openbots/core/location"
 import { Project } from "@openbots/core/project"
+import { ProjectV2 } from "@openbots/core/project-v2"
 import { AbsolutePath } from "@openbots/core/schema"
 import { Session } from "@openbots/core/session"
 import { SessionExecution } from "@openbots/core/session/execution"
@@ -16,7 +17,7 @@ import { globalProjectNode } from "./lib/project"
 
 const it = testEffect(
   AppNodeBuilder.build(
-    LayerNode.group([Database.node, Bus.node, SessionProjector.node, SessionStore.node, Session.node]),
+    LayerNode.group([Database.node, Bus.node, SessionProjector.node, SessionStore.node, Session.node, ProjectV2.node]),
     [
       Bus.node.replace(Bus.configured({ persist: true })),
       Project.node.replace(globalProjectNode),
@@ -28,6 +29,22 @@ const project = Location.Ref.make({ directory: AbsolutePath.make("/project") })
 const other = Location.Ref.make({ directory: AbsolutePath.make("/other") })
 
 describe("Session.list", () => {
+  it.effect("isolates assigned conversations and keeps legacy conversations queryable", () =>
+    Effect.gen(function* () {
+      const projects = yield* ProjectV2.Service
+      const sessions = yield* Session.Service
+      const first = yield* projects.create({ name: "First" })
+      const second = yield* projects.create({ name: "Second" })
+      const firstSession = yield* sessions.create({ location: project, projectV2ID: first.id })
+      const secondSession = yield* sessions.create({ location: project, projectV2ID: second.id })
+      const legacy = yield* sessions.create({ location: project })
+
+      expect((yield* sessions.list({ projectV2: first.id })).data.map((item) => item.id)).toEqual([firstSession.id])
+      expect((yield* sessions.list({ projectV2: second.id })).data.map((item) => item.id)).toEqual([secondSession.id])
+      expect((yield* sessions.list({ projectV2: null })).data.map((item) => item.id)).toEqual([legacy.id])
+    }),
+  )
+
   it.effect("pages through the filtered store results in both directions", () =>
     Effect.gen(function* () {
       const session = yield* Session.Service

@@ -20,6 +20,8 @@ import {
   ServiceUnavailableError,
   SessionBusyError,
   SkillNotFoundError,
+  ProjectV2NotFoundError,
+  ProjectV2ValidationError,
 } from "@openbots/protocol/errors"
 import { AbsolutePath } from "@openbots/core/schema"
 import { locationErrors } from "../location"
@@ -101,11 +103,22 @@ export const SessionHandler = HttpApiBuilder.group(Api, "server.session", (handl
                 model: ctx.payload.model,
                 metadata: ctx.payload.metadata,
                 permissions: ctx.payload.permissions,
+                projectV2ID: ctx.payload.projectV2ID,
                 ...(ctx.payload.parentID === undefined
                   ? { location: ctx.payload.location ?? { directory: AbsolutePath.make(process.cwd()) } }
                   : { parentID: ctx.payload.parentID }),
               })
-              .pipe(Effect.catchTag("Session.NotFoundError", missingSession)),
+              .pipe(
+                Effect.catchTag("Session.NotFoundError", missingSession),
+                Effect.catchTag(
+                  "ProjectV2.NotFoundError",
+                  (error) => new ProjectV2NotFoundError({ projectID: error.projectID, message: "Project not found" }),
+                ),
+                Effect.catchTag(
+                  "ProjectV2.ValidationError",
+                  (error) => new ProjectV2ValidationError({ message: error.message, field: error.field }),
+                ),
+              ),
           }
         }),
       )
@@ -248,6 +261,20 @@ export const SessionHandler = HttpApiBuilder.group(Api, "server.session", (handl
             yield* (ctx.payload.archived ? session.archive : session.unarchive)(ctx.params.sessionID).pipe(
               Effect.catchTag("Session.NotFoundError", missingSession),
             )
+          if (ctx.payload.projectV2ID !== undefined)
+            yield* session
+              .setProjectV2({ sessionID: ctx.params.sessionID, projectV2ID: ctx.payload.projectV2ID })
+              .pipe(
+                Effect.catchTag("Session.NotFoundError", missingSession),
+                Effect.catchTag(
+                  "ProjectV2.NotFoundError",
+                  (error) => new ProjectV2NotFoundError({ projectID: error.projectID, message: "Project not found" }),
+                ),
+                Effect.catchTag(
+                  "ProjectV2.ValidationError",
+                  (error) => new ProjectV2ValidationError({ message: error.message, field: error.field }),
+                ),
+              )
           return HttpApiSchema.NoContent.make()
         }),
       )

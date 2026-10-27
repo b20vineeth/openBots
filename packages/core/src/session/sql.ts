@@ -2,6 +2,8 @@ import { sqliteTable, text, integer, index, primaryKey, real, uniqueIndex } from
 import { sql } from "drizzle-orm"
 import { directoryColumn, pathColumn } from "../database/path.js"
 import { ProjectTable } from "../project/sql.js"
+import { ProjectV2Table } from "../project-v2/sql.js"
+import type { ProjectV2 } from "@openbots/schema/project-v2"
 import type { SessionMessage } from "./message.js"
 import type { SessionInbox } from "./inbox.js"
 import type { Agent } from "@openbots/schema/agent"
@@ -28,6 +30,9 @@ export const SessionTable = sqliteTable(
       .$type<Project.ID>()
       .notNull()
       .references(() => ProjectTable.id, { onDelete: "cascade" }),
+    project_v2_id: text()
+      .$type<ProjectV2.ID>()
+      .references(() => ProjectV2Table.id, { onDelete: "set null" }),
     workspace_id: text().$type<Workspace.ID>(),
     parent_id: text().$type<SessionSchema.ID>(),
     fork_session_id: text().$type<SessionSchema.ID>(),
@@ -69,6 +74,7 @@ export const SessionTable = sqliteTable(
   },
   (table) => [
     index("session_v2_project_idx").on(table.project_id),
+    index("session_v2_project_v2_idx").on(table.project_v2_id),
     index("session_v2_workspace_idx").on(table.workspace_id),
     index("session_v2_parent_idx").on(table.parent_id),
     index("session_v2_time_suspended_idx")
