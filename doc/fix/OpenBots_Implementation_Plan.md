@@ -41,7 +41,13 @@ and is now partly stale. Three findings change the plan materially.
 | **WP-17** Security regression suite | **QUEUED** | `doc/fix/planning/PLANNING-QUEUE.md` §2 | Permission system exists; unified offline security test suite queued. |
 | **WP-18** Competitor benchmarks | **QUEUED** | `doc/fix/planning/PLANNING-QUEUE.md` §2 | Awaits WP-04 standardized measurement protocol. |
 | **WP-19** Packaging identity | **NEEDS APPROVAL** | `doc/fix/planning/DECISION-REGISTER.md` (D-03) | Awaits formal approval of sidecar binary naming vs brand-only rename. |
-| **WP-20** AI provider CLI & discovery | **QUEUED** | `doc/providers_models_settings/cli-connections.md` | Feature implemented in working tree; requires scoped audit and security sign-off before landing. |
+| **WP-20** AI provider CLI & discovery | **LANDED IN DEV** | Commit `d158a4b`; `doc/providers_models_settings/cli-connections.md` | Provider CLI detection, dialogs, model browser, and protocol endpoints landed in main working branch. |
+| **WP-21** Todo Management (`todowrite`) | **READY FOR IMPLEMENTATION** (P1) | `doc/fix/planning/WP-21-24-CAPABILITY-PACKAGES.md` | Audit complete; tool implemented but disabled by default. Enable via feature flag, verify persistence & project isolation, add UI timeline card. |
+| **WP-22** LSP Diagnostics & Symbols | **READY FOR IMPLEMENTATION** (P1) | `doc/fix/planning/WP-21-24-CAPABILITY-PACKAGES.md` | Supersedes WP-06 deferral recommendation. Implement lazy-loaded stdio JSON-RPC client, diagnostics accumulator, and symbol tools with auto-stop timer. |
+| **WP-23** AST Code Outline | **READY FOR IMPLEMENTATION** (P2) | `doc/fix/planning/WP-21-24-CAPABILITY-PACKAGES.md` | Re-use LSP `documentSymbol` where available; fallback to bundled `web-tree-sitter` WASM without persistent daemons. |
+| **WP-24** Documentation-Specific Retrieval | **READY FOR IMPLEMENTATION** (P2) | `doc/fix/planning/WP-21-24-CAPABILITY-PACKAGES.md` | Header-based Markdown section chunking, breadcrumb metadata, and low-memory SQLite FTS5/BM25 indexing. |
+| **WP-25** Embedded Inline Browser Agent | **READY FOR IMPLEMENTATION** (P1) | `doc/fix/planning/WP-25-BROWSER-ARCHITECTURE.md` | Inline chat WebContentsView, read-only URL display, manual takeover handoff, single-instance view pooling for 4 GB RAM. |
+| **WP-26** Codex-Style Agent Activity Timeline | **READY FOR IMPLEMENTATION** (P1) | `doc/fix/planning/WP-26-AGENT-ACTIVITY-ROADMAP.md` | Compact vertical activity rail, grouped file edits & shell execution, lazy diff drilldowns, 64 KB log clamping, zero CoT leakage. |
 
 ### 1.1 Correction: the check gate is already red, for a reason the audit did not name
 

@@ -31,15 +31,16 @@ have since been cleared, and the execution plan below it (`R01`–`R16`) is cano
 | R07 Read-only cache fallback | **NOT COMPLETE** — needs Q4 approved first | §6 R07 |
 | R08 Cache success only | **COMPLETE** (9 tests, mutation-checked) | [WP-02-R08.md](../evidence/WP-02-R08.md) |
 | R09 Cancellation tests | **COMPLETE** (9 tests, two mutants caught; no production change) | [WP-02-R09.md](../evidence/WP-02-R09.md) |
-| R10–R16 | **NOT COMPLETE** — no evidence of implementation exists; each task carries a verification note below | this review, §4/§6 |
+| R16 Search-index memory | **COMPLETE** (measurement only; 48 runs, both index paths) | [WP-02-R16.md](../evidence/WP-02-R16.md) |
+| R10–R15 | **NOT COMPLETE** — no evidence of implementation exists; each task carries a verification note below | this review, §4/§6 |
 | T7 Platform runtime cells | **HARDWARE BLOCKED** | §4 T7, §7 |
 | Q1–Q4 | **NOT APPROVED** — no authorization recorded | §5 |
 | Q5 | Open, not blocking | §5 |
 | Q6 | **APPROVED and APPLIED** by R01 | [WP-02-R01.md](../evidence/WP-02-R01.md) §3 |
 | WP-02 overall | **PARTIAL** | this document |
 
-**Next eligible task: R16 (search-index memory measurement), which needs no decision. R10/R11 wait on
-Q2, R07 on Q4, and R08 and R09 are complete.**
+**R16 is complete (measurement only, 2026-10-27). Next eligible task: R10, which waits on Q2; R07
+waits on Q4, and R08, R09 and R16 are complete.**
 
 ### Historical review status (as written, before R01)
 
@@ -654,7 +655,7 @@ operations, packaging, runtime resolution, search performance, tests and documen
 
 ### R16 — Measure search-index memory (no change yet)
 
-* **Status: NOT COMPLETE (2026-10-27)** — no peak-RSS figure for `FileSystemSearch` is recorded anywhere under `doc/fix/evidence/`.
+* **Status: COMPLETE (2026-10-27)** — evidence: [WP-02-R16.md](../evidence/WP-02-R16.md). 48 runs, 100 000-entry cap path peak RSS **391.0 MiB** (max 400.2) and VCS path (10 000 files) **203.5 MiB**; post-release retention checked with a labelled forced-GC diagnostic; 4 GB hardware explicitly reported unverified. No production file changed; raw data in [WP-02-R16-raw.json](../evidence/WP-02-R16-raw.json).
 * **Objective:** numbers before limits.
 * **Files:** none to change; record in `doc/fix/evidence/WP-02.md`.
 * **Work:** measure peak RSS for `FileSystemSearch` over a large repository on the 100 000-entry path
@@ -779,7 +780,9 @@ strictly after them.
 7. **R12** — only after Q3 and a pre-seeded archive.
 8. **R13 → R14** — the artifact-parity and licence work, once Q1 is settled.
 9. **R15** — documentation, after the reason strings stop changing.
-10. **R16** — measurement; it feeds WP-04/WP-05 and should not block them.
+10. **R16** — measurement; it feeds WP-04/WP-05 and should not block them. **DONE** (evidence:
+    [WP-02-R16.md](../evidence/WP-02-R16.md)); the VCS path's missing entry cap is the risk it hands to
+    WP-04/WP-05.
 
 R02 remains the only task that fixes a search-behaviour defect; R05 also corrected a diagnostic gap
 (a mismatch reported an empty `searched` list). Everything before R02 in this list is safety, and

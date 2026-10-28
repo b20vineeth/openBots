@@ -44,7 +44,7 @@ To prevent ambiguity between scoping work and code changes, the planning queue e
 | WP-01 | Restore typecheck gate | P0 | 0.5–1 d | — | **COMPLETE** (evidence: `doc/fix/evidence/WP-01.md`) |
 | WP-02 | Offline ripgrep packaging and search reliability | P0 | 2–3 d (9–11.5 d for the revised remainder) | — | **IN PROGRESS** — core change **COMMITTED** as `ba76e99` (18 paths); packaged Windows x64 evidenced; the proven Windows defect is fixed (R02/R03); **3 of 16 tasks complete, 13 remaining (R04–R16)** plus hardware-blocked T7; next eligible implementation: **R04**; evidence in `doc/fix/evidence/` |
 | WP-03 | Test baseline | P0 | 1–2 d | WP-01 ✅; benefits from WP-02 landing | **READY FOR PLANNING** (implementation on hold — needs explicit authorization) |
-| WP-04 | Memory accounting | P0 | 2–3 d | WP-01 ✅ | QUEUED |
+| WP-04 | Memory accounting | P0 | 2–3 d | WP-01 ✅; WP-02 R16 ✅ | **PLAN READY** (review) |
 | WP-05 | 4 GB Windows validation | P0 | 2–3 d run time | WP-04; real 4 GB hardware/VM | **BLOCKED** (Needs Hardware D-07) |
 | WP-06 | LSP | P0 → decision | decision now; 15–25 d if approved | product decision D-04 | NEEDS APPROVAL |
 | WP-07 | Resource governor | P0/P1 | 6–10 d | WP-04 signals; WP-05 tier data | QUEUED |
@@ -60,7 +60,13 @@ To prevent ambiguity between scoping work and code changes, the planning queue e
 | WP-17 | Security regression | P1 | 5–8 d | WP-01 ✅ | QUEUED |
 | WP-18 | Competitor benchmarks | P1 | 2–3 d, no product code | WP-04 for the same metrics method | QUEUED |
 | WP-19 | Packaging identity | P1 | 1–2 d decision; 3–5 d if renamed | product approval | NEEDS APPROVAL |
-| WP-20 | AI provider CLI and model discovery | P1 | 1–2 d audit; 3–5 d hardening (estimate firms up after the audit) | uncommitted CLI feature must land first | QUEUED |
+| WP-20 | AI provider CLI and model discovery | P1 | 1–2 d audit; 3–5 d hardening | Landed in dev (`d158a4b`) | LANDED IN DEV |
+| WP-21 | Todo Management (`todowrite`) | P1 | 1–2 d | Implemented, disabled by default | READY FOR IMPLEMENTATION |
+| WP-22 | LSP Diagnostics & Symbols | P1 | 5–8 d | WP-21 | READY FOR IMPLEMENTATION |
+| WP-23 | AST Code Outline | P2 | 2–3 d | WP-22 (for LSP DocumentSymbol) | READY FOR IMPLEMENTATION |
+| WP-24 | Documentation-Specific Retrieval | P2 | 3–4 d | WP-01 ✅ | READY FOR IMPLEMENTATION |
+| WP-25 | Embedded Inline Browser Agent | P1 | 3–5 d | WP-01 ✅, Electron 44 | READY FOR IMPLEMENTATION |
+| WP-26 | Codex-Style Agent Activity Timeline | P1 | 2–3 d | WP-01 ✅, session-ui | READY FOR IMPLEMENTATION |
 
 **Deliberately not queued:** DAP debugger and Test Explorer (D-01, deferred in the master plan), native desktop automation, enterprise connectors, notes/knowledge base (OB-020–OB-022).
 
@@ -101,10 +107,11 @@ To prevent ambiguity between scoping work and code changes, the planning queue e
 **Dependencies:** WP-01 ✅. Feeds WP-05, WP-07, WP-18, and WP-02's T12 (search-index memory).
 **Priority:** P0.
 **Estimated complexity:** 2–3 days.
-**Planning status:** not yet planned.
-**Required approval:** none, but the master plan's terms must be defined once and reused by every later number.
-**Expected planning document:** `doc/fix/planning/WP-04-PLAN.md`.
-**Notes from inspection:** instrumentation exists and was verified — `packages/gui-extensions/src/debug/{metrics.ts,memory-infra.ts,server-heap.ts,bar.tsx}` with tests; the gap is method, aggregation, and a capture script, not a metrics source.
+**Planning status:** **planned — awaiting review.** Plan: [`WP-04-PLAN.md`](./WP-04-PLAN.md).
+**Required approval:** none for the plan; **implementation of enforcement (P3) requires approval**, and the numeric thresholds need D-07 sign-off before WP-05.
+**Planning document:** `doc/fix/planning/WP-04-PLAN.md` ✅.
+**Notes from inspection:** instrumentation exists and was verified — `packages/gui-extensions/src/debug/{metrics.ts,memory-infra.ts,server-heap.ts,bar.tsx}` with tests; the gap is method, aggregation, and a capture script, not a metrics source. **Correction:** `debug/metrics.ts` is provider telemetry (tokens/s, TTFT), not memory — it is not a memory source.
+**Measured basis (WP-02 R16):** 100 000-entry index peaks at 391 MiB RSS (401.3 MiB when the build is interrupted), large grep output at 299.8 MiB, 2.0–2.5 KiB RSS per indexed path, and post-release RSS stays elevated (323 MiB → 156.6 MiB only after GC). No 4 GB limit is proven by these figures.
 
 ### WP-05 — 4 GB Windows validation
 

@@ -28,6 +28,8 @@ import {
 } from "../message/message-content"
 import { ToolRegistry, type ContextGroupPart } from "../tools/tool-renderer"
 import { GenericTool } from "../components/basic-tool"
+import { AgentActivityTimeline } from "./agent-activity-timeline"
+import { projectActivities } from "./activity-projection"
 import { SessionRetry } from "../components/session-retry"
 import { SessionError } from "../components/session-error"
 import { timelineCategory, type TimelineDetail } from "./detail"
@@ -764,8 +766,29 @@ export function createSessionTimelineRowRenderer(input: {
   const render = (row: Accessor<TimelineRow.TimelineRow>, onSizeChange?: () => void) => {
     if (Predicate.isTagged(row(), "TurnGap")) return <div data-timeline-row="TurnGap" aria-hidden="true" class="h-6" />
 
-    // The host owns live status and renders this slot itself.
-    if (Predicate.isTagged(row(), "Activity")) return null
+    if (Predicate.isTagged(row(), "Activity")) {
+      const current = () => {
+        const value = row()
+        if (!Predicate.isTagged(value, "Activity")) throw new Error("Expected an activity timeline row")
+        return value
+      }
+      const activityProjection = createMemo(() => {
+        const msgs = input.projection.assistantMessagesByParent().get(current().userMessageID) ?? []
+        return projectActivities(msgs, input.status())
+      })
+      const group = () => activityProjection().activeGroup ?? activityProjection().groups[0]
+      return (
+        <Show when={group()}>
+          {(g) => (
+            <Frame row={current()}>
+              <div data-slot="session-turn-message-container" class={`w-full ${padding()}`}>
+                <AgentActivityTimeline group={g()} />
+              </div>
+            </Frame>
+          )}
+        </Show>
+      )
+    }
 
     if (Predicate.isTagged(row(), "UserMessage")) {
       const current = () => {
