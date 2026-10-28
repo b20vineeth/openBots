@@ -6,16 +6,16 @@ describe("listAllSessions", () => {
   test("loads every page in server order and retains the query", async () => {
     const calls: SessionListInput[] = []
 
-    const pages = new Map<string | undefined, { data: SessionInfo[]; cursor: { next?: string } }>([
-      [undefined, { data: [sessionInfo("session-3"), sessionInfo("session-2")], cursor: { next: "next" } }],
-      ["next", { data: [sessionInfo("session-1", true)], cursor: {} }],
+    const pages = new Map<string | undefined, { data: SessionInfo[]; total: number; cursor: { next?: string } }>([
+      [undefined, { data: [sessionInfo("session-3"), sessionInfo("session-2")], total: 3, cursor: { next: "next" } }],
+      ["next", { data: [sessionInfo("session-1", true)], total: 3, cursor: {} }],
     ])
 
     const api = {
       list: async (query = {}) => {
         calls.push(query)
 
-        return pages.get(query.cursor) ?? { data: [], cursor: {} }
+        return pages.get(query.cursor) ?? { data: [], total: 0, cursor: {} }
       },
     } satisfies Pick<SessionApi, "list">
 
@@ -36,9 +36,9 @@ describe("listAllSessions", () => {
       list: async (query = {}) => {
         cursors.push(query.cursor)
 
-        if (query.cursor) return { data: [], cursor: { next: "unused" } }
+        if (query.cursor) return { data: [], total: 1, cursor: { next: "unused" } }
 
-        return { data: [sessionInfo("session-1")], cursor: { next: "terminal" } }
+        return { data: [sessionInfo("session-1")], total: 1, cursor: { next: "terminal" } }
       },
     } satisfies Pick<SessionApi, "list">
 

@@ -1,4 +1,3 @@
-import { Button } from "@openbots/ui/button"
 import { Badge } from "@openbots/ui/badge"
 import { useDialog } from "@openbots/ui/context/dialog"
 import { Icon } from "@openbots/ui/icon"
@@ -16,25 +15,25 @@ import { useServerSDK } from "@/runtime/server/client"
 import { formatServerError } from "@/runtime/server/errors"
 import { CONSOLE_INTEGRATION, CONSOLE_PROVIDERS } from "@/providers/connect/controller"
 import { DialogConnectProvider, useProviderConnectController } from "@/providers/connect/dialog"
-import { ProviderModelIcon } from "@/providers/models/provider-group"
+import { providerDescriptionKey } from "@/providers/catalog/descriptions"
+import { ProviderBrandIcon } from "./brand-icon"
 import { SettingsList } from "@/settings/list"
 import { activeProviderAccount, providerAccounts, type ProviderAccount } from "./accounts"
 import { AccountNameInput } from "./account-name"
 import { useProviderAccountActions } from "./account-actions"
+import { ProviderConnectMenu } from "./connect-menu"
+import { Tooltip } from "@openbots/ui/tooltip"
+import { CliProviderSection } from "@/providers/cli/section"
+import { DialogCliProvider } from "@/providers/cli/dialog"
+import { DialogCliModels } from "@/providers/cli/models"
+import { useCliProviders } from "@/providers/cli/state"
+import { CLI_PROVIDER_IDS, type CliInfo } from "@/providers/cli/presentation"
+import { DialogProviderModels } from "@/providers/models/browser"
 import "@/settings/settings.css"
 
 type ProviderSource = "env" | "api" | "account" | "config" | "custom"
 
 type ProviderItem = ReturnType<ReturnType<typeof useProviders>["connected"]>[number]
-
-const PROVIDER_NOTES = [
-  { match: (id: string) => id === "anthropic", key: "dialog.provider.anthropic.note" },
-  { match: (id: string) => id.startsWith("github-copilot"), key: "dialog.provider.copilot.note" },
-  { match: (id: string) => id === "openai", key: "dialog.provider.openai.note" },
-  { match: (id: string) => id === "google", key: "dialog.provider.google.note" },
-  { match: (id: string) => id === "openrouter", key: "dialog.provider.openrouter.note" },
-  { match: (id: string) => id === "vercel", key: "dialog.provider.vercel.note" },
-] as const
 
 export const SettingsProviders: Component<{
   directory: string | undefined
@@ -47,6 +46,7 @@ export const SettingsProviders: Component<{
   const integrations = useIntegrations(() => props.directory)
   const providerConnect = useProviderConnectController()
   const accountActions = useProviderAccountActions(() => props.directory)
+  const cli = useCliProviders()
 
   const [state, setState] = createStore<{
     disconnecting: Record<string, "removing" | "removed" | "absent" | undefined>
@@ -67,23 +67,24 @@ export const SettingsProviders: Component<{
 
   // Console-managed providers (`opencode-go`, `console-*`) connect through the `opencode`
   // integration, so the lookup must follow `integrationID` rather than the provider id.
-  const integration = (item: ProviderItem) => {
+  const integration = (item: { id: string; integrationID?: string }) => {
     const id = item.integrationID ?? item.id
 
     return integrations.list().find((entry) => entry.id === id)
   }
 
-  const connect = (provider?: string) => {
+  const connect = (provider?: string, method?: "key" | "oauth") => {
     // The list stays as it was while the dialog connects, so a new sign-in that briefly drops the
     // Console workspace providers from the catalog can't flash rows behind the dialog.
     setState("held", available())
-    providerConnect.select(provider)
+    providerConnect.select(provider, method)
     void dialog.show(
       () => (
         <DialogConnectProvider
           directory={props.directory}
           defaultLocation={props.directory === undefined}
           controller={providerConnect}
+          preferredMethod={method}
           onConnected={(providerID) => {
             if (CONSOLE_PROVIDERS.has(providerID)) {
               setState("disconnecting", reconcile({}))
@@ -95,11 +96,39 @@ export const SettingsProviders: Component<{
           }}
         />
       ),
-      () => void accountActions
+      () => {
+        providerConnect.reset()
+        void accountActions
           .refresh()
           .catch(() => undefined)
-          .finally(() => setState("held", undefined)),
+          .finally(() => setState("held", undefined))
+      },
     )
+  }
+
+  const openCli = (info: CliInfo) =>
+    void dialog.show(() => <DialogCliProvider cli={cli} info={() => cli.find(info.id)} />)
+
+  const openCliModels = (info: CliInfo) =>
+    void dialog.show(() => <DialogCliModels cliID={info.id} info={() => cli.find(info.id)} />)
+
+  const openModels = (item: ProviderItem) =>
+    void dialog.show(() => (
+      <DialogProviderModels
+        provider={item}
+        connection={type(item)}
+        defaultID={providers.default()[item.id]}
+        directory={props.directory}
+      />
+    ))
+
+  // Detection can finish after the page renders, so a first click refreshes before opening.
+  const connectCli = async (providerID: string) => {
+    const current = cli.forProvider(providerID)
+    if (current) return openCli(current)
+    await cli.refresh()
+    const found = cli.forProvider(providerID)
+    if (found) openCli(found)
   }
 
   const available = createMemo(() => {
@@ -219,8 +248,6 @@ export const SettingsProviders: Component<{
 
   const canManageAccounts = (item: ProviderItem) => providerAccounts(integration(item)).length > 0
 
-  const note = (id: string) => PROVIDER_NOTES.find((item) => item.match(id))?.key
-
   const disconnect = async (item: ProviderItem, name: string) => {
     if (state.disconnecting[item.id]) return
     const group = consoleGroup()
@@ -280,18 +307,15 @@ export const SettingsProviders: Component<{
     setState({ credentialID: undefined, held: undefined })
   }
 
-  function AccountMenu(menuProps: { provider: ProviderItem; name?: string }) {
+  function AccountMenu(menuProps: { provider: ProviderItem; name?: string; canDisconnect: boolean }) {
     const accounts = () => providerAccounts(integration(menuProps.provider))
     const active = () => activeProviderAccount(integration(menuProps.provider))
-    const name = () => menuProps.name ?? menuProps.provider.name
     const renaming = () => accounts().find((account) => account.id === state.renaming)
 
     return (
       <Show
         when={renaming()}
-        fallback={
-          <AccountMenuTrigger provider={menuProps.provider} name={name()} accounts={accounts()} active={active()} />
-        }
+        fallback={<ManageMenu {...menuProps} accounts={accounts()} active={active()} />}
       >
         {(account) => (
           <AccountNameInput
@@ -305,43 +329,41 @@ export const SettingsProviders: Component<{
     )
   }
 
-  function AccountMenuTrigger(menuProps: {
+  function ManageMenu(props: {
     provider: ProviderItem
-    name: string
+    name?: string
+    canDisconnect: boolean
     accounts: ProviderAccount[]
     active: ProviderAccount | undefined
   }) {
-    const accounts = () => menuProps.accounts
-    const active = () => menuProps.active
-    const name = () => menuProps.name
+    const name = () => props.name ?? props.provider.name
 
     return (
-      <div class="settings-provider-account-actions">
-        <Menu placement="bottom-end" gutter={6}>
-          <Menu.Trigger
-            as={Button}
-            size="normal"
-            variant="ghost-muted"
-            class="settings-provider-account-trigger"
-            aria-label={language.t("settings.providers.account.manage", { provider: name() })}
+      <Menu placement="bottom-end" gutter={6}>
+        <Menu.Trigger
+          as={IconButton}
+          variant="ghost-muted"
+          size="normal"
+          icon={<Icon name="settings-2" />}
+          aria-label={language.t("settings.providers.actions.manage", { provider: name() })}
+        />
+        <Menu.Portal>
+          <Menu.Content
+            onEscapeKeyDown={(event) => event.stopPropagation()}
+            onCloseAutoFocus={(event) => state.renaming && event.preventDefault()}
           >
-            <span>{active()?.label}</span>
-            <Icon name="chevron-down" size="small" />
-          </Menu.Trigger>
-          <Menu.Portal>
-            <Menu.Content class="settings-provider-account-menu" onEscapeKeyDown={(event) => event.stopPropagation()}>
+            <Show when={props.accounts.length > 0}>
               <Menu.Group>
                 <Menu.GroupLabel>{language.t("settings.providers.account.group")}</Menu.GroupLabel>
                 <Menu.RadioGroup
                   class="settings-provider-account-list"
-                  value={active()?.id}
+                  value={props.active?.id}
                   onChange={(credentialID) => {
-                    const account = accounts().find((item) => item.id === credentialID)
-
-                    if (account) void activate(menuProps.provider, name(), account)
+                    const account = props.accounts.find((item) => item.id === credentialID)
+                    if (account) void activate(props.provider, name(), account)
                   }}
                 >
-                  <For each={accounts()}>
+                  <For each={props.accounts}>
                     {(account) => (
                       <Menu.RadioItem value={account.id} closeOnSelect disabled={state.credentialID !== undefined}>
                         <span class="settings-provider-account-label">{account.label}</span>
@@ -351,40 +373,35 @@ export const SettingsProviders: Component<{
                 </Menu.RadioGroup>
               </Menu.Group>
               <Menu.Separator />
-              <Menu.Item disabled={state.credentialID !== undefined} onSelect={() => connect(menuProps.provider.id)}>
-                <Icon name="plus" size="small" class="shrink-0" />
-                {language.t("settings.providers.account.add")}
-              </Menu.Item>
-            </Menu.Content>
-          </Menu.Portal>
-        </Menu>
-        <Menu placement="bottom-end" gutter={6}>
-          <Menu.Trigger
-            as={IconButton}
-            variant="ghost-muted"
-            size="large"
-            icon={<Icon name="outline-dots" />}
-            disabled={state.credentialID !== undefined || !active()}
-            aria-label={language.t("dialog.provider.accounts.options", { account: active()?.label ?? "" })}
-          />
-          <Menu.Portal>
-            <Menu.Content onCloseAutoFocus={(event) => state.renaming && event.preventDefault()}>
-              <Menu.Item onSelect={() => setState("renaming", active()?.id)}>
+              <Menu.Item
+                disabled={state.credentialID !== undefined}
+                onSelect={() => setState("renaming", props.active?.id)}
+              >
                 {language.t("common.rename")}
               </Menu.Item>
               <Menu.Item
+                disabled={state.credentialID !== undefined}
                 onSelect={() => {
-                  const account = active()
-
-                  if (account) void remove(menuProps.provider, name(), account)
+                  const account = props.active
+                  if (account) void remove(props.provider, name(), account)
                 }}
               >
                 {language.t("dialog.provider.accounts.remove")}
               </Menu.Item>
-            </Menu.Content>
-          </Menu.Portal>
-        </Menu>
-      </div>
+              <Menu.Separator />
+            </Show>
+            <Menu.Item disabled={state.credentialID !== undefined} onSelect={() => connect(props.provider.id)}>
+              <Icon name="plus" size="small" class="shrink-0" />
+              {language.t("settings.providers.account.add")}
+            </Menu.Item>
+            <Show when={props.canDisconnect}>
+              <Menu.Item onSelect={() => void disconnect(props.provider, name())}>
+                {language.t("common.disconnect")}
+              </Menu.Item>
+            </Show>
+          </Menu.Content>
+        </Menu.Portal>
+      </Menu>
     )
   }
 
@@ -392,9 +409,9 @@ export const SettingsProviders: Component<{
     <>
       <div class="settings-tab-header">
         <div class="settings-tab-header-row">
-          <div class="flex flex-col gap-1">
+          <div class="flex flex-col gap-1.5">
             <h2 class="settings-tab-title">{language.t("settings.providers.title")}</h2>
-            <span class="text-11-regular text-v2-text-text-muted">{language.t("settings.providers.description")}</span>
+            <span class="settings-tab-subtitle">{language.t("settings.providers.description")}</span>
           </div>
         </div>
       </div>
@@ -417,38 +434,40 @@ export const SettingsProviders: Component<{
                       fallback={
                         <div class="settings-provider-row group">
                           <div class="settings-provider-lead">
-                            <ProviderModelIcon provider={item} class="settings-provider-icon shrink-0" />
+                            <ProviderBrandIcon provider={item} />
 
                             <div class="settings-provider-main">
                               <span class="settings-provider-name truncate">
                                 {item.name}
                               </span>
                               <Badge>{type(item)}</Badge>
+                              <span class="settings-provider-status">
+                                <Icon name="check-circle-2" size="small" />
+                                {language.t("settings.providers.connected.status")}
+                              </span>
                             </div>
                           </div>
-                          <Show
-                            when={canManageAccounts(item)}
-                            fallback={
-                              <Show
-                                when={canDisconnect(item)}
-                                fallback={
-                                  <span class="settings-provider-env-hint">
-                                    {language.t("settings.providers.connected.environmentDescription")}
-                                  </span>
-                                }
-                              >
-                                <Button
-                                  size="normal"
-                                  variant="ghost-muted"
-                                  onClick={() => void disconnect(item, item.name)}
-                                >
-                                  {language.t("common.disconnect")}
-                                </Button>
-                              </Show>
-                            }
-                          >
-                            <AccountMenu provider={item} />
-                          </Show>
+                          <div class="settings-provider-actions">
+                            <Tooltip value={language.t("settings.providers.actions.viewModels")}>
+                              <IconButton
+                                variant="ghost-muted"
+                                size="normal"
+                                icon={<Icon name="layers" />}
+                                aria-label={language.t("settings.providers.actions.viewModels")}
+                                onClick={() => openModels(item)}
+                              />
+                            </Tooltip>
+                            <Show
+                              when={canManageAccounts(item) || canDisconnect(item)}
+                              fallback={
+                                <span class="settings-provider-env-hint">
+                                  {language.t("settings.providers.connected.environmentDescription")}
+                                </span>
+                              }
+                            >
+                              <AccountMenu provider={item} canDisconnect={canDisconnect(item)} />
+                            </Show>
+                          </div>
                         </div>
                       }
                     >
@@ -456,7 +475,7 @@ export const SettingsProviders: Component<{
                         <div class="settings-provider-console group">
                           <div class="settings-provider-console-header">
                             <div class="settings-provider-lead">
-                              <OpenCodeLogo class="settings-provider-icon size-4 shrink-0" />
+                              <OpenCodeLogo class="settings-provider-logo shrink-0" />
                               <div class="settings-provider-console-summary">
                                 <div class="settings-provider-main">
                                   <span class="settings-provider-name truncate">
@@ -490,20 +509,22 @@ export const SettingsProviders: Component<{
                                 </Show>
                               </div>
                             </div>
-                            <Show
-                              when={canManageAccounts(item)}
-                              fallback={
-                                <Button
-                                  size="normal"
+                            <div class="settings-provider-actions">
+                              <Tooltip value={language.t("settings.providers.actions.viewModels")}>
+                                <IconButton
                                   variant="ghost-muted"
-                                  onClick={() => void disconnect(item, language.t("provider.connect.opencode.name"))}
-                                >
-                                  {language.t("common.disconnect")}
-                                </Button>
-                              }
-                            >
-                              <AccountMenu provider={item} name={language.t("provider.connect.opencode.name")} />
-                            </Show>
+                                  size="normal"
+                                  icon={<Icon name="layers" />}
+                                  aria-label={language.t("settings.providers.actions.viewModels")}
+                                  onClick={() => openModels(item)}
+                                />
+                              </Tooltip>
+                              <AccountMenu
+                                provider={item}
+                                name={language.t("provider.connect.opencode.name")}
+                                canDisconnect={canDisconnect(item)}
+                              />
+                            </div>
                           </div>
                           <Show when={state.consoleExpanded}>
                             <div class="settings-provider-console-list">
@@ -536,14 +557,16 @@ export const SettingsProviders: Component<{
           </SettingsList>
         </div>
 
-        <div class="settings-section">
+        <CliProviderSection cli={cli} onOpen={openCli} onModels={openCliModels} />
+
+        <div class="settings-section" data-component="popular-providers-section">
           <h3 class="settings-section-title">{language.t("settings.providers.section.popular")}</h3>
           <SettingsList variant="catalog">
             <For each={popular()}>
               {(item) => (
                 <div class="settings-provider-row">
                   <div class="settings-provider-lead">
-                    <ProviderModelIcon provider={item} class="settings-provider-icon shrink-0" />
+                    <ProviderBrandIcon provider={item} />
 
                     <div class="settings-provider-copy">
                       <div class="settings-provider-main">
@@ -551,14 +574,19 @@ export const SettingsProviders: Component<{
                           {item.name}
                         </span>
                       </div>
-                      <Show when={note(item.id)}>
+                      <Show when={providerDescriptionKey(item.id)}>
                         {(key) => <p class="settings-provider-description">{language.t(key())}</p>}
                       </Show>
                     </div>
                   </div>
-                  <Button size="normal" variant="neutral" icon="plus" onClick={() => connect(item.id)}>
-                    {language.t("common.connect")}
-                  </Button>
+                  <ProviderConnectMenu
+                    methods={integration(item)?.methods ?? []}
+                    cliAvailable={!!(cli.forProvider(item.id) ?? CLI_PROVIDER_IDS[item.id])}
+                    cliLoading={cli.loading()}
+                    onKey={() => connect(item.id, "key")}
+                    onAccount={() => connect(item.id, "oauth")}
+                    onCli={() => void connectCli(item.id)}
+                  />
                 </div>
               )}
             </For>

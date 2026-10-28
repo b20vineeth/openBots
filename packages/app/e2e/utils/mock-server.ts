@@ -66,6 +66,9 @@ export interface MockServerConfig {
   project: unknown
   // Replaces the `/api/project` inventory, which defaults to `[project]`.
   projects?: Resolvable<unknown[]>
+  // Replaces the `/api/project-v2` inventory (the project-first sidebar's projects), which defaults to none.
+  // Creates, updates, and archives mutate a configured array in place.
+  projectV2s?: Resolvable<unknown[]>
   sessions: MockSession[]
   pageMessages: (
     sessionId: string,
@@ -825,20 +828,16 @@ function mockHandlers(
 
           if (answer) return HttpServerResponse.jsonUnsafe(answer.body, { status: answer.status })
 
-          const created = currentSession(
-            {
-              ...payload,
-              id: fields?.id ?? "ses_mock_created",
-              projectID: projectSeed(config)?.id,
-              title: config.createdSessionTitle ?? fields?.title ?? "New session",
-              parentID: fields?.parentID,
-            },
-            config.directory,
-          )
+          const fixture = {
+            ...payload,
+            id: fields?.id ?? "ses_mock_created",
+            projectID: projectSeed(config)?.id,
+            title: config.createdSessionTitle ?? fields?.title ?? "New session",
+            parentID: fields?.parentID,
+          }
+          config.sessions.push(fixture)
 
-          config.sessions.push(created)
-
-          return HttpServerResponse.jsonUnsafe({ data: created })
+          return HttpServerResponse.jsonUnsafe({ data: currentSession(fixture, config.directory) })
         }),
       )
       .handleAll({
@@ -959,6 +958,53 @@ function mockHandlers(
             const seed = projectSeed(config)
 
             return [{ ...projectFields(config), canonical: seed?.canonical ?? seed?.worktree ?? config.directory }]
+          }),
+        // The project-first sidebar lists v2 projects while the app boots. Settings fixtures do not
+        // model them, so an empty inventory keeps every unrelated route reachable.
+        projectV2List: () =>
+          Effect.sync(() =>
+            resolve(config.projectV2s ?? []).filter(
+              (project) => !(Predicate.isObject(project) && Predicate.isObject(project.time) && "archived" in project.time),
+            ),
+          ),
+        projectV2Create: (ctx) =>
+          Effect.sync(() => {
+            if (!Array.isArray(config.projectV2s)) config.projectV2s = []
+            const now = Date.now()
+            const created = {
+              name: "New Project",
+              roots: [],
+              defaultRoot: null,
+              isPinned: false,
+              time: { created: now, updated: now, active: now },
+              ...(Predicate.isObject(ctx.payload) ? ctx.payload : {}),
+            }
+            config.projectV2s.push(created)
+
+            return created
+          }),
+        projectV2Update: (ctx) =>
+          Effect.suspend(() => {
+            const fixture = resolve(config.projectV2s ?? []).find(
+              (project) => Predicate.isObject(project) && project.id === ctx.params.projectID,
+            )
+
+            if (!Predicate.isObject(fixture)) return Effect.fail(new MockNotFound({ message: "Project not found" }))
+
+            return Effect.succeed(Object.assign(fixture, Predicate.isObject(ctx.payload) ? ctx.payload : {}))
+          }),
+        projectV2Archive: (ctx) =>
+          Effect.suspend(() => {
+            const fixture = resolve(config.projectV2s ?? []).find(
+              (project) => Predicate.isObject(project) && project.id === ctx.params.projectID,
+            )
+
+            if (!Predicate.isObject(fixture)) return Effect.fail(new MockNotFound({ message: "Project not found" }))
+
+            const time = Predicate.isObject(fixture.time) ? fixture.time : (fixture.time = {})
+            time.archived = Date.now()
+
+            return Effect.succeed(fixture)
           }),
         projectUpdate: (ctx) =>
           Effect.succeed({
@@ -1172,6 +1218,20 @@ function mockHandlers(
           ),
         sessionList: (ctx) => {
           const sessions = config.sessions
+            .filter((session) =>
+              ctx.query.projectV2 === undefined
+                ? true
+                : ctx.query.projectV2 === "null"
+                  ? session.projectV2ID === undefined
+                  : session.projectV2ID === ctx.query.projectV2,
+            )
+            .filter((session) =>
+              ctx.query.archived === undefined
+                ? true
+                : ctx.query.archived === "true"
+                  ? session.archived === true
+                  : session.archived !== true,
+            )
             .filter(
               (session) =>
                 !ctx.query.directory ||
@@ -1200,6 +1260,8 @@ function mockHandlers(
 
           return Effect.succeed({
             data: data.map((session) => currentSession(session, config.directory)),
+            // The sidebar's "See all (N)" reads this count, which spans every page.
+            total: ordered.length,
             cursor: { next: offset + limit < ordered.length ? String(offset + limit) : undefined },
           })
         },

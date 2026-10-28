@@ -12,7 +12,7 @@ import { useLanguage } from "@/runtime/i18n/language"
 import customManagedProvider from "@/providers/custom-managed-provider.svg"
 import "@/settings/settings.css"
 
-type ModelProvider = { id: string; canonical?: string; name: string }
+export type ModelProvider = { id: string; canonical?: string; name: string }
 
 type ModelItem = { provider: ModelProvider & { integrationID?: string }; cost?: { input: number } }
 
@@ -24,13 +24,16 @@ export function CustomManagedProviderIcon(props: { class?: string }) {
   return <img data-component="custom-managed-provider-icon" src={customManagedProvider} alt="" class={props.class} />
 }
 
+export function providerIconID(provider: ModelProvider) {
+  return [
+    provider.canonical,
+    provider.canonical?.replace(/-token-plan$/, ""),
+    provider.id.replace(/^console-/, ""),
+  ].find((id): id is IconName => !!id && id !== "synthetic" && iconNames.includes(id as IconName))
+}
+
 export function ProviderModelIcon(props: { provider: ModelProvider; class?: string }) {
-  const icon = () =>
-    [
-      props.provider.canonical,
-      props.provider.canonical?.replace(/-token-plan$/, ""),
-      props.provider.id.replace(/^console-/, ""),
-    ].find((id): id is IconName => !!id && id !== "synthetic" && iconNames.includes(id as IconName))
+  const icon = () => providerIconID(props.provider)
 
   return (
     <Switch>

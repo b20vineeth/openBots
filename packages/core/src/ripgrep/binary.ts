@@ -1,11 +1,11 @@
 import { chmod, lstat, mkdir, mkdtemp, open, readFile, realpath, rename, rm, stat, writeFile } from "node:fs/promises"
 import path from "node:path"
-import { Context, Effect, Layer, Schema } from "effect"
+import { Context, Duration, Effect, Exit, Layer, Schema } from "effect"
 import { makeGlobalNode } from "@openbots/util/effect/app-node"
 import { Global } from "@openbots/util/global"
 import { which } from "../util/which.js"
 import { extractArchive, extractedExecutable, sha256, sha256File } from "./archive.js"
-import binding from "./binding.js"
+import binding, { type Binding } from "./binding.js"
 import { archiveURL, cacheKey, executableName, targetFor, type Release, VERSION } from "./release.js"
 
 /**
@@ -36,6 +36,18 @@ export namespace RipgrepBinary {
 
   export class Service extends Context.Service<Service, Interface>()("@opencode/RipgrepBinary") {}
 
+  /**
+   * Resolution inputs. `binding` stands in for the bundled executable's metadata built into the
+   * application: production omits it, so the compile-time binding applies, while a source checkout
+   * has no binding to resolve and a test supplies one to reach the bundled branch. Nothing is stored
+   * globally, so configurations in the same process stay independent.
+   */
+  export type Options = {
+    readonly bin: string
+    readonly workspace: string
+    readonly binding?: Binding
+  }
+
   const hints = {
     not_found:
       "Install ripgrep and put rg on PATH, or point OPENCODE_RIPGREP_PATH at a ripgrep executable. Repository search stays unavailable until then.",
@@ -52,7 +64,7 @@ export namespace RipgrepBinary {
     Service,
     Effect.gen(function* () {
       const global = yield* Global.Service
-      return Service.of({ filepath: yield* Effect.cached(resolve({ bin: global.bin, workspace: process.cwd() })) })
+      return Service.of({ filepath: yield* cachedSuccess(resolve({ bin: global.bin, workspace: process.cwd() })) })
     }),
   )
 
@@ -60,15 +72,29 @@ export namespace RipgrepBinary {
    * A layer over one cache root and workspace root, so tests can resolve without the machine's real
    * global directory and without depending on where the test process happens to run.
    */
-  export const configured = (input: { readonly bin: string; readonly workspace: string }) =>
+  export const configured = (input: Options) =>
     Layer.effect(
       Service,
       Effect.gen(function* () {
-        return Service.of({ filepath: yield* Effect.cached(resolve(input)) })
+        return Service.of({ filepath: yield* cachedSuccess(resolve(input)) })
       }),
     )
 
-  function resolve(input: { readonly bin: string; readonly workspace: string }): Effect.Effect<string, UnavailableError> {
+  /**
+   * Memoizes a resolution once it succeeds, but never memoizes a failure, so the same service instance
+   * recovers when the environment is repaired instead of repeating one transient failure for the life
+   * of the process. Concurrent callers still join a single in-flight attempt, so a burst of searches
+   * does not race the filesystem.
+   */
+  function cachedSuccess<A, E, R>(self: Effect.Effect<A, E, R>) {
+    return Effect.map(
+      Effect.cachedInvalidateWithTTL(self, (exit) => (Exit.isSuccess(exit) ? Duration.infinity : Duration.zero)),
+      // The invalidation effect is unused: a failure is already expired, and a success is final.
+      (cached) => cached[0],
+    )
+  }
+
+  function resolve(input: Options): Effect.Effect<string, UnavailableError> {
     const platform = process.platform
     const arch = process.arch
     // The chain reports what it tried, so an unusable environment produces a diagnosis rather than a crash.
@@ -88,7 +114,7 @@ export namespace RipgrepBinary {
     })
   }
 
-  async function locate(input: { readonly bin: string; readonly workspace: string }): Promise<string> {
+  async function locate(input: Options): Promise<string> {
     const bin = input.bin
     const platform = process.platform
     const arch = process.arch
@@ -107,14 +133,18 @@ export namespace RipgrepBinary {
     }
 
     // 2. Bundled application resource, verified against the pinned release before it is installed.
-    if (binding) {
+    //    An injected binding replaces the compile-time one for this resolution only.
+    const bundled = input.binding ?? binding
+    if (bundled) {
+      // Recorded before validation so a rejected asset still reports which copy was inspected.
+      searched.push(`bundled: ${bundled.path} (${bundled.version})`)
       if (!target) throw unsupported(platform, arch, searched)
-      if (binding.version !== VERSION || binding.sha256 !== target.executable)
+      if (bundled.version !== VERSION || bundled.sha256 !== target.executable)
         throw unavailable(
           "checksum_mismatch",
-          `The bundled ripgrep (${binding.version}, ${binding.sha256.slice(0, 16)}) is not the audited ${VERSION} release for ${target.triple}.`,
+          `The bundled ripgrep (${bundled.version}, ${bundled.sha256.slice(0, 16)}) is not the audited ${VERSION} release for ${target.triple}.`,
         )
-      return install(bin, binding.path, target)
+      return install(bin, bundled.path, target)
     }
 
     // 3. System PATH.

@@ -127,6 +127,8 @@ export interface Interface {
   readonly list: (input?: ListFilter & { readonly limit?: number; readonly cursor?: ListCursor }) => Effect.Effect<
     {
       readonly data: SessionSchema.Info[]
+      /** Total sessions matching the filters, across all pages. */
+      readonly total: number
       readonly cursor: { readonly previous?: ListCursor; readonly next?: ListCursor }
     },
     InvalidListCursorError
@@ -422,10 +424,12 @@ const layer = Layer.effect(
             ? input
             : yield* ListCursor.parse(input.cursor).pipe(Effect.mapError(() => new InvalidListCursorError()))
         const data = yield* store.list({ ...filter, limit: input.limit ?? DefaultListLimit })
+        const total = yield* store.count(filter)
         const first = data[0]
         const last = data.at(-1)
         return {
           data,
+          total,
           cursor: {
             previous: first
               ? ListCursor.make({

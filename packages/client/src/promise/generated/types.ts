@@ -250,6 +250,30 @@ export type PtyTicketConnectToken = { ticket: string; expires_in: number }
 
 export type CredentialKey = { type: "key"; key: string; metadata?: { [x: string]: JsonValue } }
 
+export type CliAttemptID = string
+
+export type CliAttemptStatus =
+  | {
+      status: "pending"
+      message?: string
+      time: { created: number | "Infinity" | "-Infinity" | "NaN"; expires: number | "Infinity" | "-Infinity" | "NaN" }
+    }
+  | {
+      status: "complete"
+      message?: string
+      time: { created: number | "Infinity" | "-Infinity" | "NaN"; expires: number | "Infinity" | "-Infinity" | "NaN" }
+    }
+  | {
+      status: "failed"
+      message: string
+      time: { created: number | "Infinity" | "-Infinity" | "NaN"; expires: number | "Infinity" | "-Infinity" | "NaN" }
+    }
+  | {
+      status: "expired"
+      message?: string
+      time: { created: number | "Infinity" | "-Infinity" | "NaN"; expires: number | "Infinity" | "-Infinity" | "NaN" }
+    }
+
 export type ProjectVcs = string
 
 export type ProjectIcon = { url?: string; override?: string; color?: string }
@@ -2430,6 +2454,7 @@ export type FormFields2 = [FormField1, ...Array<FormField1>]
 
 export type SessionsResponse = {
   data: Array<SessionInfo>
+  total: number
   cursor: { previous?: SessionsCursor | null; next?: SessionsCursor | null }
 }
 
@@ -5472,6 +5497,88 @@ export type CredentialActivateOutput = void
 export type CredentialRemoveInput = { readonly credentialID: { readonly credentialID: string }["credentialID"] }
 
 export type CredentialRemoveOutput = void
+
+export type CliListInput = { readonly refresh?: { readonly refresh?: "1" | undefined }["refresh"] }
+
+export type CliListOutput = {
+  data: Array<{
+    id: "codex" | "claude" | "gemini" | "copilot"
+    name: string
+    providerID: string
+    executable: string
+    documentation: string
+    status:
+      | "not_installed"
+      | "not_authenticated"
+      | "connecting"
+      | "connected"
+      | "expired"
+      | "error"
+      | "unsupported_version"
+      | "unverified"
+    installed: boolean
+    version?: string
+    auth: { status: "authenticated" | "unauthenticated" | "unknown"; method?: string; detail?: string }
+    login: { supported: boolean; needsTerminal: boolean; command?: string }
+    discovery: "official" | "catalog" | "none"
+    message?: string
+  }>
+}["data"]
+
+export type CliLoginStartInput = {
+  readonly cliID: { readonly cliID: "codex" | "claude" | "gemini" | "copilot" }["cliID"]
+}
+
+export type CliLoginStartOutput = {
+  data: {
+    attemptID: CliAttemptID
+    instructions: string
+    url?: string
+    time: { created: number | "Infinity" | "-Infinity" | "NaN"; expires: number | "Infinity" | "-Infinity" | "NaN" }
+  }
+}["data"]
+
+export type CliLoginStatusInput = {
+  readonly cliID: { readonly cliID: "codex" | "claude" | "gemini" | "copilot"; readonly attemptID: string }["cliID"]
+  readonly attemptID: {
+    readonly cliID: "codex" | "claude" | "gemini" | "copilot"
+    readonly attemptID: string
+  }["attemptID"]
+}
+
+export type CliLoginStatusOutput = { data: CliAttemptStatus }["data"]
+
+export type CliLoginCancelInput = {
+  readonly cliID: { readonly cliID: "codex" | "claude" | "gemini" | "copilot"; readonly attemptID: string }["cliID"]
+  readonly attemptID: {
+    readonly cliID: "codex" | "claude" | "gemini" | "copilot"
+    readonly attemptID: string
+  }["attemptID"]
+}
+
+export type CliLoginCancelOutput = void
+
+export type CliModelsInput = { readonly cliID: { readonly cliID: "codex" | "claude" | "gemini" | "copilot" }["cliID"] }
+
+export type CliModelsOutput = {
+  data: {
+    catalogVersion?: string
+    models: Array<{
+      id: string
+      name: string
+      providerID: string
+      connection: "cli"
+      cliID: "codex" | "claude" | "gemini" | "copilot"
+      availability: "verified" | "unverified"
+      contextWindow?: number | "Infinity" | "-Infinity" | "NaN"
+      capabilities: Array<"text" | "reasoning" | "vision" | "tools" | "structured-output">
+      default: boolean
+      source: "cli" | "catalog"
+      sourceURL?: string
+    }>
+    note?: string
+  }
+}["data"]
 
 export type ProjectListInput = { readonly archived?: { readonly archived?: boolean | undefined }["archived"] }
 

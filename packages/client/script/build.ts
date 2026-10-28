@@ -4,6 +4,7 @@ import { ClientApi, effectOmitEndpoints, groupNames, promiseOmitEndpoints } from
 import { Agent } from "@openbots/schema/agent"
 import { Command } from "@openbots/schema/command"
 import { Config } from "@openbots/schema/config"
+import { Cli } from "@openbots/schema/cli"
 import { Credential } from "@openbots/schema/credential"
 import { Event } from "@openbots/schema/event"
 import { EventLog } from "@openbots/schema/event-log"
@@ -49,6 +50,7 @@ const effectTypeReferences = [
   ...namespaceTypes("Agent", "@openbots/schema/agent", Agent),
   ...namespaceTypes("Command", "@openbots/schema/command", Command),
   ...namespaceTypes("Config", "@openbots/schema/config", Config),
+  ...namespaceTypes("Cli", "@openbots/schema/cli", Cli),
   ...namespaceTypes("Credential", "@openbots/schema/credential", Credential),
   ...namespaceTypes("Event", "@openbots/schema/event", Event),
   ...namespaceTypes("EventLog", "@openbots/schema/event-log", EventLog),

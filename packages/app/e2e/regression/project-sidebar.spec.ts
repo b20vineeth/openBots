@@ -1,0 +1,184 @@
+import { expect, test, type Page } from "@playwright/test"
+import { SERVER, seed, session, provider } from "../utils/app"
+import { mockOpenCodeServer, type MockSession } from "../utils/mock-server"
+
+test.use({ viewport: { width: 1440, height: 900 } })
+
+const DIRECTORY = "C:/OpenCode/SidebarQa"
+// Recent relative to the run, so timestamps render as short "Xm ago" labels rather than old dates.
+const T0 = Date.now()
+
+// The sidebar's accessible name carries the timestamp, so titles stay zero-padded to keep substrings unique.
+const ALPHA = "proj_sidebar_alpha"
+const BETA = "proj_sidebar_beta"
+
+const v2Project = (id: string, name: string, extra: Record<string, unknown> = {}) => ({
+  id,
+  name,
+  roots: [],
+  defaultRoot: null,
+  isPinned: false,
+  time: { created: T0, updated: T0, active: T0 },
+  ...extra,
+})
+
+// Oldest first; the list endpoint reverses, so the sidebar shows the newest conversations first.
+const conversations = (count: number, prefix: string, projectV2ID: string): MockSession[] =>
+  Array.from({ length: count }, (_, index) =>
+    session({
+      id: `ses_${prefix}_${String(index + 1).padStart(2, "0")}`,
+      directory: DIRECTORY,
+      title: `Conversation ${prefix} ${String(index + 1).padStart(2, "0")}`,
+      projectV2ID,
+      created: T0 - (count - index) * 60_000,
+    }) as MockSession,
+  )
+
+async function bootSidebar(
+  page: Page,
+  input: { primary: string; projectV2s: unknown[]; sessions: MockSession[] },
+) {
+  await mockOpenCodeServer(page, {
+    provider: provider(),
+    pageMessages: () => ({ items: [] }),
+    directory: DIRECTORY,
+    project: { id: "proj_sidebar_legacy", directory: DIRECTORY, name: "SidebarQa" },
+    sessions: input.sessions,
+    projectV2s: input.projectV2s,
+  })
+  await seed(page, { servers: [SERVER] })
+  await page.goto("/")
+
+  const sidebar = page.getByRole("navigation", { name: "Projects" })
+  await expect(sidebar).toBeVisible()
+  await expect(sidebar.getByRole("button", { name: `Collapse project ${input.primary}`, exact: true })).toBeVisible()
+  return sidebar
+}
+
+test("shows six conversations with See all's real total and Show less restores the preview", async ({ page }) => {
+  const sidebar = await bootSidebar(page, {
+    primary: "Alpha project",
+    projectV2s: [v2Project(ALPHA, "Alpha project"), v2Project(BETA, "Beta project")],
+    sessions: [...conversations(8, "alpha", ALPHA), ...conversations(2, "beta", BETA)],
+  })
+
+  // Six newest first: conversations 03-08.
+  await expect(sidebar.getByRole("button", { name: "Conversation alpha 03" })).toBeVisible()
+  await expect(sidebar.getByRole("button", { name: "Conversation alpha 08" })).toBeVisible()
+  await expect(sidebar.getByRole("button", { name: "Conversation alpha 02" })).toHaveCount(0)
+
+  await expect(sidebar.getByRole("button", { name: "See all (8)", exact: true })).toBeVisible()
+  await sidebar.getByRole("button", { name: "See all (8)", exact: true }).click()
+  await expect(sidebar.getByRole("button", { name: "Conversation alpha 01" })).toBeVisible()
+  await expect(sidebar.getByRole("button", { name: /^Conversation alpha/ })).toHaveCount(8)
+
+  await sidebar.getByRole("button", { name: "Show less", exact: true }).click()
+  await expect(sidebar.getByRole("button", { name: "Conversation alpha 01" })).toHaveCount(0)
+  await expect(sidebar.getByRole("button", { name: /^Conversation alpha/ })).toHaveCount(6)
+})
+
+test("the button row expands and collapses a project and the count stays six after reload", async ({ page }) => {
+  const sidebar = await bootSidebar(page, {
+    primary: "Alpha project",
+    projectV2s: [v2Project(ALPHA, "Alpha project")],
+    sessions: conversations(3, "alpha", ALPHA),
+  })
+
+  const row = sidebar.getByRole("button", { name: "Collapse project Alpha project", exact: true })
+  await expect(row).toHaveAttribute("aria-expanded", "true")
+  await row.click()
+  await expect(sidebar.getByRole("button", { name: "Expand project Alpha project", exact: true })).toBeVisible()
+  await expect(sidebar.getByRole("button", { name: /^Conversation alpha/ })).toHaveCount(0)
+
+  await sidebar.getByRole("button", { name: "Expand project Alpha project", exact: true }).click()
+  await expect(sidebar.getByRole("button", { name: /^Conversation alpha/ })).toHaveCount(3)
+
+  await page.reload()
+  await expect(sidebar.getByRole("button", { name: "Collapse project Alpha project", exact: true })).toBeVisible()
+  await expect(sidebar.getByRole("button", { name: /^Conversation alpha/ })).toHaveCount(3)
+})
+
+test("plus creates exactly one conversation in the project and opens it", async ({ page }) => {
+  let creates = 0
+  page.on("request", (request) => {
+    if (request.method() === "POST" && new URL(request.url()).pathname === "/api/session") creates += 1
+  })
+
+  const sidebar = await bootSidebar(page, {
+    primary: "Alpha project",
+    projectV2s: [v2Project(ALPHA, "Alpha project")],
+    sessions: conversations(1, "alpha", ALPHA),
+  })
+
+  await sidebar.getByRole("button", { name: "New conversation in Alpha project", exact: true }).click()
+  await expect(page).toHaveURL(/\/session\/ses_mock_created/)
+  await expect(sidebar.getByRole("button", { name: "New session" })).toBeVisible()
+  expect(creates).toBe(1)
+})
+
+test("the project context menu with its actions opens and Escape dismisses", async ({ page }) => {
+  const sidebar = await bootSidebar(page, {
+    primary: "Alpha project",
+    projectV2s: [v2Project(ALPHA, "Alpha project", { defaultRoot: DIRECTORY, roots: [DIRECTORY] })],
+    sessions: conversations(1, "alpha", ALPHA),
+  })
+
+  const row = sidebar
+    .getByRole("button", { name: "Collapse project Alpha project", exact: true })
+    .locator("xpath=..")
+
+  // Hover/focus path first: the row's three-dot trigger.
+  await row.getByRole("button", { name: "More options", exact: true }).click()
+
+  const menu = page.getByRole("menu", { name: "More options" })
+  await expect(menu).toBeVisible()
+  for (const item of [
+    "New Conversation",
+    "Copy Project Name",
+    "Copy Project Path",
+    "Edit project",
+    "Open containing folder",
+    "Rename Project",
+    "Pin Project",
+    "Refresh Project",
+    "Remove Project",
+  ]) {
+    await expect(menu.getByRole("menuitem", { name: item, exact: true })).toBeVisible()
+  }
+
+  await page.keyboard.press("Escape")
+  await expect(menu).toHaveCount(0)
+
+  // Right-click on the row opens the same menu.
+  await row.click({ button: "right" })
+  await expect(menu).toBeVisible()
+  await page.keyboard.press("Escape")
+  await expect(menu).toHaveCount(0)
+})
+
+test("filter narrows every project's conversations and unassigned stays out of projects", async ({ page }) => {
+  const sidebar = await bootSidebar(page, {
+    primary: "Alpha project",
+    projectV2s: [v2Project(ALPHA, "Alpha project"), v2Project(BETA, "Beta project")],
+    sessions: [
+      ...conversations(2, "alpha", ALPHA),
+      ...conversations(2, "beta", BETA),
+      session({
+        id: "ses_sidebar_stray",
+        directory: DIRECTORY,
+        title: "Conversation stray 01",
+        created: T0 - 60_000,
+      }) as MockSession,
+    ],
+  })
+
+  await expect(sidebar.getByText("Unassigned", { exact: true })).toBeVisible()
+  await expect(sidebar.getByRole("button", { name: "Conversation stray 01" })).toBeVisible()
+
+  // Header actions live beside the navigation, not inside it.
+  await page.getByRole("button", { name: "Search conversations", exact: true }).click()
+  await page.getByRole("searchbox", { name: "Filter conversations" }).fill("alpha")
+  await expect(sidebar.getByRole("button", { name: /^Conversation alpha/ })).toHaveCount(2)
+  await expect(sidebar.getByRole("button", { name: "Conversation beta 01" })).toHaveCount(0)
+  await expect(sidebar.getByRole("button", { name: "Conversation stray 01" })).toHaveCount(0)
+})

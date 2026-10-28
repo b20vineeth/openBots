@@ -32,6 +32,7 @@ import type { Integration } from "@openbots/schema/integration"
 import type { Mcp } from "@openbots/schema/mcp"
 import type { PtyTicket } from "@openbots/schema/pty-ticket"
 import type { Credential } from "@openbots/schema/credential"
+import type { Cli } from "@openbots/schema/cli"
 import type { PermissionSaved } from "@openbots/schema/permission-saved"
 import type { FileSystem } from "@openbots/schema/filesystem"
 import type { Command } from "@openbots/schema/command"
@@ -131,6 +132,7 @@ export type SessionListInput = {
 }
 export type SessionListOutput = {
   readonly data: ReadonlyArray<Session.Info>
+  readonly total: number
   readonly cursor: {
     readonly previous?: Session.ListCursor | undefined
     readonly next?: Session.ListCursor | undefined
@@ -1734,6 +1736,92 @@ export interface CredentialApi<E = never> {
   readonly remove: CredentialRemoveOperation<E>
 }
 
+export type CliListInput = { readonly refresh?: "1" | undefined }
+export type CliListOutput = ReadonlyArray<{
+  readonly id: "codex" | "claude" | "gemini" | "copilot"
+  readonly name: string
+  readonly providerID: string
+  readonly executable: string
+  readonly documentation: string
+  readonly status:
+    | "not_installed"
+    | "not_authenticated"
+    | "connecting"
+    | "connected"
+    | "expired"
+    | "error"
+    | "unsupported_version"
+    | "unverified"
+  readonly installed: boolean
+  readonly version?: string | undefined
+  readonly auth: {
+    readonly status: "authenticated" | "unauthenticated" | "unknown"
+    readonly method?: string | undefined
+    readonly detail?: string | undefined
+  }
+  readonly login: {
+    readonly supported: boolean
+    readonly needsTerminal: boolean
+    readonly command?: string | undefined
+  }
+  readonly discovery: "official" | "catalog" | "none"
+  readonly message?: string | undefined
+}>
+export type CliListOperation<E = never> = (input?: CliListInput) => Effect.Effect<CliListOutput, E>
+
+export type CliLoginStartInput = { readonly cliID: "codex" | "claude" | "gemini" | "copilot" }
+export type CliLoginStartOutput = {
+  readonly attemptID: Cli.AttemptID
+  readonly instructions: string
+  readonly url?: string | undefined
+  readonly time: { readonly created: number; readonly expires: number }
+}
+export type CliLoginStartOperation<E = never> = (input: CliLoginStartInput) => Effect.Effect<CliLoginStartOutput, E>
+
+export type CliLoginStatusInput = {
+  readonly cliID: "codex" | "claude" | "gemini" | "copilot"
+  readonly attemptID: Cli.AttemptID
+}
+export type CliLoginStatusOutput = Cli.AttemptStatus
+export type CliLoginStatusOperation<E = never> = (input: CliLoginStatusInput) => Effect.Effect<CliLoginStatusOutput, E>
+
+export type CliLoginCancelInput = {
+  readonly cliID: "codex" | "claude" | "gemini" | "copilot"
+  readonly attemptID: Cli.AttemptID
+}
+export type CliLoginCancelOutput = void
+export type CliLoginCancelOperation<E = never> = (input: CliLoginCancelInput) => Effect.Effect<CliLoginCancelOutput, E>
+
+export type CliModelsInput = { readonly cliID: "codex" | "claude" | "gemini" | "copilot" }
+export type CliModelsOutput = {
+  readonly catalogVersion?: string | undefined
+  readonly models: ReadonlyArray<{
+    readonly id: string
+    readonly name: string
+    readonly providerID: string
+    readonly connection: "cli"
+    readonly cliID: "codex" | "claude" | "gemini" | "copilot"
+    readonly availability: "verified" | "unverified"
+    readonly contextWindow?: number | undefined
+    readonly capabilities: ReadonlyArray<"text" | "reasoning" | "vision" | "tools" | "structured-output">
+    readonly default: boolean
+    readonly source: "cli" | "catalog"
+    readonly sourceURL?: string | undefined
+  }>
+  readonly note?: string | undefined
+}
+export type CliModelsOperation<E = never> = (input: CliModelsInput) => Effect.Effect<CliModelsOutput, E>
+
+export interface CliApi<E = never> {
+  readonly list: CliListOperation<E>
+  readonly login: {
+    readonly start: CliLoginStartOperation<E>
+    readonly status: CliLoginStatusOperation<E>
+    readonly cancel: CliLoginCancelOperation<E>
+  }
+  readonly models: CliModelsOperation<E>
+}
+
 export type ProjectListInput = { readonly archived?: boolean | undefined }
 export type ProjectListOutput = ReadonlyArray<Project.Info>
 export type ProjectListOperation<E = never> = (input?: ProjectListInput) => Effect.Effect<ProjectListOutput, E>
@@ -2443,6 +2531,7 @@ export interface AppApi<E = never> {
   readonly integration: IntegrationApi<E>
   readonly mcp: McpApi<E>
   readonly credential: CredentialApi<E>
+  readonly cli: CliApi<E>
   readonly project: ProjectApi<E>
   readonly form: FormApi<E>
   readonly permission: PermissionApi<E>

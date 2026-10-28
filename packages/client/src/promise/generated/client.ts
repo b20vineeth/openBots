@@ -163,6 +163,16 @@ import type {
   CredentialActivateOutput,
   CredentialRemoveInput,
   CredentialRemoveOutput,
+  CliListInput,
+  CliListOutput,
+  CliLoginStartInput,
+  CliLoginStartOutput,
+  CliLoginStatusInput,
+  CliLoginStatusOutput,
+  CliLoginCancelInput,
+  CliLoginCancelOutput,
+  CliModelsInput,
+  CliModelsOutput,
   ProjectListInput,
   ProjectListOutput,
   ProjectProjectV2CreateInput,
@@ -1542,6 +1552,66 @@ export function make(options: ClientOptions) {
           },
           requestOptions,
         ),
+    },
+    cli: {
+      list: (input?: CliListInput, requestOptions?: RequestOptions) =>
+        request<{ readonly data: CliListOutput }>(
+          {
+            method: "GET",
+            path: `/api/cli`,
+            query: { refresh: input?.["refresh"] },
+            successStatus: 200,
+            declaredStatuses: [400, 401],
+            empty: false,
+          },
+          requestOptions,
+        ).then((value) => value.data),
+      login: {
+        start: (input: CliLoginStartInput, requestOptions?: RequestOptions) =>
+          request<{ readonly data: CliLoginStartOutput }>(
+            {
+              method: "POST",
+              path: `/api/cli/${encodeURIComponent(input.cliID)}/login`,
+              successStatus: 200,
+              declaredStatuses: [400, 401],
+              empty: false,
+            },
+            requestOptions,
+          ).then((value) => value.data),
+        status: (input: CliLoginStatusInput, requestOptions?: RequestOptions) =>
+          request<{ readonly data: CliLoginStatusOutput }>(
+            {
+              method: "GET",
+              path: `/api/cli/${encodeURIComponent(input.cliID)}/login/${encodeURIComponent(input.attemptID)}`,
+              successStatus: 200,
+              declaredStatuses: [400, 401],
+              empty: false,
+            },
+            requestOptions,
+          ).then((value) => value.data),
+        cancel: (input: CliLoginCancelInput, requestOptions?: RequestOptions) =>
+          request<CliLoginCancelOutput>(
+            {
+              method: "DELETE",
+              path: `/api/cli/${encodeURIComponent(input.cliID)}/login/${encodeURIComponent(input.attemptID)}`,
+              successStatus: 204,
+              declaredStatuses: [400, 401],
+              empty: true,
+            },
+            requestOptions,
+          ),
+      },
+      models: (input: CliModelsInput, requestOptions?: RequestOptions) =>
+        request<{ readonly data: CliModelsOutput }>(
+          {
+            method: "GET",
+            path: `/api/cli/${encodeURIComponent(input.cliID)}/models`,
+            successStatus: 200,
+            declaredStatuses: [400, 401],
+            empty: false,
+          },
+          requestOptions,
+        ).then((value) => value.data),
     },
     project: {
       list: (input?: ProjectListInput, requestOptions?: RequestOptions) =>

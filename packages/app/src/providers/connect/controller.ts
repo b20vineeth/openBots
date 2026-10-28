@@ -64,6 +64,8 @@ export function createProviderConnectionController(options: {
   onComplete: () => void
   /** Skips auto-selecting a lone method; the caller starts it. */
   manual?: () => boolean
+  /** Authentication method chosen on the provider card, so its form opens directly. */
+  preferred?: () => "key" | "oauth" | undefined
   /** Runs after the catalogs refresh; returning false keeps the dialog on a retryable error. */
   prepare?: (active: () => boolean) => Promise<boolean>
   pollInterval?: number
@@ -149,6 +151,12 @@ export function createProviderConnectionController(options: {
 
   const autoIndex = createMemo(() => {
     if (integration.loading || options.manual?.()) return undefined
+    const preferred = options.preferred?.()
+
+    if (preferred) {
+      const index = methods().findIndex((method) => method.type === preferred)
+      if (index !== -1) return index
+    }
 
     return methods().length === 1 ? 0 : undefined
   })

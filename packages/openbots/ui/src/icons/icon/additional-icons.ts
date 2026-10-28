@@ -1,5 +1,12 @@
 /** Additional UI artwork, independent of a renderer. */
 export const additionalIcons = {
+  plug: `<path d="M7 2.5V6.5M13 2.5V6.5M5 6.5H15V9.5C15 12.2614 12.7614 14.5 10 14.5C7.23858 14.5 5 12.2614 5 9.5V6.5ZM10 14.5V17.5" stroke="currentColor" stroke-linecap="square"/>`,
+  "key-round": `<circle cx="6.5" cy="13.5" r="3.5" stroke="currentColor"/><path d="M9 11L17 3M13.75 6.25L16.25 8.75M11.25 8.75L13.25 10.75" stroke="currentColor" stroke-linecap="square"/>`,
+  layers: `<path d="M10 2.5L18 7L10 11.5L2 7L10 2.5Z" stroke="currentColor" stroke-linejoin="round"/><path d="M2 11L10 15.5L18 11M2 14.5L10 19L18 14.5" stroke="currentColor" stroke-linejoin="round"/>`,
+  "settings-2": `<path d="M2.5 5H9.5M13.5 5H17.5M2.5 10H5.5M9.5 10H17.5M2.5 15H10.5M14.5 15H17.5" stroke="currentColor" stroke-linecap="square"/><circle cx="11.5" cy="5" r="2" stroke="currentColor"/><circle cx="7.5" cy="10" r="2" stroke="currentColor"/><circle cx="12.5" cy="15" r="2" stroke="currentColor"/>`,
+  "check-circle-2": `<circle cx="10" cy="10" r="7.5" stroke="currentColor"/><path d="M6.5 10.5L9 13L14 7.5" stroke="currentColor" stroke-linecap="square"/>`,
+  "alert-circle": `<circle cx="10" cy="10" r="7.5" stroke="currentColor"/><path d="M10 5.75V10.75M10 13.5V13.75" stroke="currentColor" stroke-linecap="square"/>`,
+  "refresh-cw": `<path d="M17 9A7 7 0 0 0 5 5.5L2.5 8M2.5 8V3.5M2.5 8H7M3 11A7 7 0 0 0 15 14.5L17.5 12M17.5 12V16.5M17.5 12H13" stroke="currentColor" stroke-linecap="square"/>`,
   "align-right": `<path d="M12.292 6.04167L16.2503 9.99998L12.292 13.9583M2.91699 9.99998H15.6253M17.0837 3.75V16.25" stroke="currentColor" stroke-linecap="square"/>`,
   "arrow-up": `<path fill-rule="evenodd" clip-rule="evenodd" d="M9.99991 2.24121L16.0921 8.33343L15.2083 9.21731L10.6249 4.63397V17.5001H9.37492V4.63398L4.7916 9.21731L3.90771 8.33343L9.99991 2.24121Z" fill="currentColor"/>`,
   "arrow-left": `<path d="M8.33464 4.58398L2.91797 10.0007L8.33464 15.4173M3.33464 10.0007H17.0846" stroke="currentColor" stroke-linecap="square"/>`,

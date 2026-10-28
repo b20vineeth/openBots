@@ -121,6 +121,9 @@ export const makeSessionGroup = <I extends HttpApiMiddleware.AnyId, S, FormI ext
         query: SessionsQuery,
         success: Schema.Struct({
           data: Schema.Array(PublicSessionInfo),
+          total: NonNegativeInt.annotate({
+            description: "Total sessions matching the filters, across all pages.",
+          }),
           cursor: Schema.Struct({
             previous: Session.ListCursor.pipe(Schema.optional),
             next: Session.ListCursor.pipe(Schema.optional),

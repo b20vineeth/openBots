@@ -46,9 +46,9 @@ describe("Home session index", () => {
     const result = await loadHomeSessionIndex(async (input) => {
       calls.push(input)
 
-      if (!input.cursor) return { data: all.slice(0, HOME_V2_SESSION_PAGE_LIMIT), cursor: { next: "next" } }
+      if (!input.cursor) return { data: all.slice(0, HOME_V2_SESSION_PAGE_LIMIT), total: all.length, cursor: { next: "next" } }
 
-      return { data: all.slice(HOME_V2_SESSION_PAGE_LIMIT), cursor: {} }
+      return { data: all.slice(HOME_V2_SESSION_PAGE_LIMIT), total: all.length, cursor: {} }
     })
 
     expect(calls.map((call) => call.cursor)).toEqual([undefined, "next"])
@@ -68,9 +68,9 @@ describe("Home session index", () => {
     // Server order is global by updated time: /quiet is older than all of /busy
     // and only arrives on the second page.
     const result = await loadHomeSessionIndex(async (input) => {
-      if (!input.cursor) return { data: busy.slice(0, HOME_V2_SESSION_PAGE_LIMIT), cursor: { next: "next" } }
+      if (!input.cursor) return { data: busy.slice(0, HOME_V2_SESSION_PAGE_LIMIT), total: busy.length + quiet.length, cursor: { next: "next" } }
 
-      return { data: [...busy.slice(HOME_V2_SESSION_PAGE_LIMIT), ...quiet], cursor: {} }
+      return { data: [...busy.slice(HOME_V2_SESSION_PAGE_LIMIT), ...quiet], total: busy.length + quiet.length, cursor: {} }
     })
 
     expect(ids(result.filter((item) => item.location.directory === "/quiet"))).toEqual(ids(quiet))
@@ -88,7 +88,7 @@ describe("Home session index", () => {
       time: { created: item.time.created - 300 * minute, updated: item.time.updated - 300 * minute },
     }))
 
-    const result = await loadHomeSessionIndex(async () => ({ data: [...archived, ...live], cursor: {} }))
+    const result = await loadHomeSessionIndex(async () => ({ data: [...archived, ...live], total: archived.length + live.length, cursor: {} }))
     expect(ids(result)).toEqual(ids(live))
   })
 
@@ -118,7 +118,7 @@ describe("Home session index parity with the complete index", () => {
       ),
     ).toSorted()
 
-  const loaded = () => loadHomeSessionIndex(async () => ({ data: complete, cursor: {} }))
+  const loaded = () => loadHomeSessionIndex(async () => ({ data: complete, total: complete.length, cursor: {} }))
 
   test("without local changes", async () => {
     const result = view(await loaded(), [])
@@ -156,7 +156,7 @@ describe("Home session index parity with the complete index", () => {
     }))
 
     expect(hot.every((item) => item.time.updated > now - SESSION_RECENT_WINDOW)).toBe(true)
-    const index = await loadHomeSessionIndex(async () => ({ data: hot, cursor: {} }))
+    const index = await loadHomeSessionIndex(async () => ({ data: hot, total: hot.length, cursor: {} }))
     expect(index).toHaveLength(HOME_SESSION_INDEX_LIMIT + SESSION_RECENT_LIMIT)
     expect(view(index, [])).toEqual(view(hot, []))
   })

@@ -1,97 +1,184 @@
 import type { ProjectV2Info, SessionInfo } from "@openbots/client/promise"
 import { useLocation, useNavigate } from "@solidjs/router"
-import { createEffect, createMemo, createSignal, For, onCleanup, Show } from "solid-js"
-import { base64Encode } from "@openbots/util/encode"
+import { createEffect, createMemo, createSignal, For, onCleanup, Show, type JSX } from "solid-js"
 import { FileIcon } from "@openbots/ui/file-icon"
 import { Icon } from "@openbots/ui/icon"
+import { IconButton } from "@openbots/ui/icon-button"
+import { Menu } from "@openbots/ui/menu"
+import { Tooltip } from "@openbots/ui/tooltip"
+import { usePlatform } from "@/runtime/platform/platform"
+import { useSettingsSurface } from "@/settings/surface"
+import { useLanguage } from "@/runtime/i18n/language"
 import { useGlobal } from "@/runtime/server/runtime"
 import { ServerConnection, useServers } from "@/runtime/server/registry"
 import { sessionHref } from "@/shell/routes/session"
+import { fileManagerApp } from "@/home/projects/file-manager"
+import { useDirectoryPicker } from "@/workspaces/selection/picker"
+import { getRelativeTime } from "@/shell/time"
 import {
+  PAGE_LIMIT,
+  PREVIEW_LIMIT,
   PROJECT_EXPANDED_KEY,
-  PROJECT_SECTIONS_KEY,
   buildNewConversationInput,
+  conversationTitle,
   isProjectExpanded,
-  isSectionOpen,
   matchesConversationFilter,
+  projectNameFromDirectory,
   readSidebarMap,
-  sectionKey,
   toggleProjectExpanded,
-  toggleSection,
   writeSidebarMap,
 } from "./sidebar-state"
 
-type ProjectEntry = { project: ProjectV2Info; sessions: SessionInfo[] }
+type Preview = { sessions: SessionInfo[]; total: number }
+type ProjectEntry = { project: ProjectV2Info; preview: Preview }
+
+type ProjectDialog = { mode: "create" } | { mode: "rename"; project: ProjectV2Info } | { mode: "remove"; project: ProjectV2Info }
+
+const UNASSIGNED = "unassigned"
+const REFRESH_INTERVAL_MS = 10_000
+
+const ACTION_BUTTON =
+  "flex size-6 shrink-0 items-center justify-center rounded-md text-text-weaker hover:bg-background-base hover:text-text-base"
+const ROW_FOCUS =
+  "focus-visible:outline-2 focus-visible:outline-offset-[-1px] focus-visible:outline-border-focus"
+const HOVER_REVEAL =
+  "opacity-0 [@media(hover:none)]:opacity-100 group-hover:opacity-100 focus-visible:opacity-100"
+const SEE_ALL_BUTTON = `h-8 rounded-md px-2 text-left text-sm text-text-weaker hover:bg-background-base hover:text-text-base ${ROW_FOCUS}`
 
 export function ProjectFirstSidebar() {
   const global = useGlobal()
   const servers = useServers()
   const location = useLocation()
   const navigate = useNavigate()
+  const language = useLanguage()
+  const platform = usePlatform()
+  const settingsSurface = useSettingsSurface()
+  const pickDirectory = useDirectoryPicker()
+
   const [entries, setEntries] = createSignal<ProjectEntry[]>([])
-  const [unassigned, setUnassigned] = createSignal<SessionInfo[]>([])
+  const [unassigned, setUnassigned] = createSignal<Preview>({ sessions: [], total: 0 })
   const [expanded, setExpanded] = createSignal<Record<string, boolean>>(readSidebarMap(PROJECT_EXPANDED_KEY))
-  const [sections, setSections] = createSignal<Record<string, boolean>>(readSidebarMap(PROJECT_SECTIONS_KEY))
+  /** Full per-project conversation lists loaded behind "See all", kept until "Show less". */
+  const [full, setFull] = createSignal<Record<string, SessionInfo[]>>({})
+  const [loadingSeeAll, setLoadingSeeAll] = createSignal<Record<string, boolean>>({})
   const [filterOpen, setFilterOpen] = createSignal(false)
   const [filter, setFilter] = createSignal("")
-  const [creating, setCreating] = createSignal(false)
-  const [name, setName] = createSignal("")
   const [busy, setBusy] = createSignal(false)
   const [error, setError] = createSignal<string>()
-  const connection = createMemo(() => servers.visible[0])
+  const [dialog, setDialog] = createSignal<ProjectDialog>()
+  const [name, setName] = createSignal("")
+  const [projectMenuKey, setProjectMenuKey] = createSignal<string>()
+  const [conversationMenuKey, setConversationMenuKey] = createSignal<string>()
+
   const context = () => {
-    const current = connection()
+    const current = servers.visible[0]
     return current ? global.ensureServerCtx(current) : undefined
   }
   const serverKey = () => {
-    const current = connection()
+    const current = servers.visible[0]
     return current ? ServerConnection.key(current) : undefined
+  }
+
+  const search = () => {
+    const value = filter().trim()
+    return value ? value : undefined
+  }
+
+  const activeSessionID = () => (location.pathname.match(/\/session\/([^/]+)$/)?.[1] as string | undefined) ?? null
+  const isExpanded = (projectID: string) => isProjectExpanded(expanded(), projectID)
+  const matchesFilter = (session: SessionInfo) => matchesConversationFilter(session, filter())
+  const relativeTime = (session: SessionInfo) => getRelativeTime(new Date(session.time.updated).toISOString(), language.t)
+  const revealLabel = () =>
+    language.t(fileManagerApp(platform.platform === "desktop" ? (platform.os ?? "unknown") : "unknown").actionLabel)
+
+  const dialogTitle = (mode: ProjectDialog["mode"]) =>
+    language.t(
+      mode === "rename" ? "sidebar.project.renameTitle" : mode === "remove" ? "sidebar.project.removeTitle" : "sidebar.project.createTitle",
+    )
+  const dialogAction = (mode: ProjectDialog["mode"]) =>
+    language.t(mode === "rename" ? "common.save" : mode === "remove" ? "sidebar.project.remove" : "sidebar.project.create")
+
+  // The preview request carries one extra row beyond the cutoff, so the "See all" decision is exact; trim it for display.
+  const list = (key: string, preview: Preview) => full()[key] ?? preview.sessions.slice(0, PREVIEW_LIMIT)
+
+  const loadPage = (projectV2: string | null, cursor: string | undefined, limit: number) => {
+    const ctx = context()
+    if (!ctx) return undefined
+    return ctx.sdk.api.session.list({
+      projectV2,
+      archived: false,
+      order: "desc",
+      search: search(),
+      limit,
+      cursor,
+    })
+  }
+
+  const loadPreview = (projectV2: string | null) => {
+    const page = loadPage(projectV2, undefined, PREVIEW_LIMIT + 1)
+    return (
+      page ?? Promise.resolve({ data: [] as SessionInfo[], total: 0, cursor: {} as { next?: string; previous?: string } })
+    ).then((result) => ({ sessions: result.data, total: result.total }) satisfies Preview)
+  }
+
+  const loadAll = async (projectV2: string | null) => {
+    const sessions: SessionInfo[] = []
+    let cursor: string | undefined
+    while (true) {
+      const page = await loadPage(projectV2, cursor, PAGE_LIMIT)
+      if (!page) break
+      sessions.push(...page.data)
+      if (page.data.length < PAGE_LIMIT) break
+      cursor = page.cursor.next ?? undefined
+    }
+    return sessions
+  }
+
+  const refreshUnassigned = async () => {
+    const preview = await loadPreview(null)
+    const loaded = full()[UNASSIGNED]
+    setUnassigned(loaded ? { sessions: loaded, total: preview.total } : preview)
+  }
+
+  const refreshProject = async (project: ProjectV2Info) => {
+    const preview = await loadPreview(project.id)
+    const loaded = full()[project.id]
+    const view: Preview = loaded ? { sessions: loaded, total: preview.total } : preview
+    setEntries((value) => value.map((item) => (item.project.id === project.id ? { project, preview: view } : item)))
   }
 
   const refresh = async () => {
     const ctx = context()
     if (!ctx || ctx.sdk.connection.status() !== "connected") return
-    const projects = await ctx.sdk.api.project.projectV2.list()
-    const conversations = await Promise.all(
-      projects.map(async (project) => ({
-        project,
-        sessions: (await ctx.sdk.api.session.list({ projectV2: project.id, archived: false, limit: 100 })).data,
-      })),
-    )
-    setEntries(conversations)
-    setUnassigned((await ctx.sdk.api.session.list({ projectV2: null, archived: false, limit: 100 })).data)
+    try {
+      const projects = await ctx.sdk.api.project.projectV2.list()
+      setEntries(
+        await Promise.all(
+          projects.map(async (project): Promise<ProjectEntry> => {
+            const loaded = full()[project.id]
+            const preview = await loadPreview(project.id)
+            return loaded ? { project, preview: { sessions: loaded, total: preview.total } } : { project, preview }
+          }),
+        ),
+      )
+      await refreshUnassigned()
+      setError(undefined)
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : language.t("common.requestFailed"))
+    }
   }
 
   createEffect(() => {
     context()?.sdk.connection.status()
     void refresh()
   })
-  const interval = window.setInterval(() => void refresh(), 10_000)
+  const interval = window.setInterval(() => void refresh(), REFRESH_INTERVAL_MS)
   onCleanup(() => window.clearInterval(interval))
 
   const toggle = (projectID: string) => {
     const next = toggleProjectExpanded(expanded(), projectID)
     setExpanded(next)
     writeSidebarMap(PROJECT_EXPANDED_KEY, next)
-  }
-
-  const isExpanded = (projectID: string) => isProjectExpanded(expanded(), projectID)
-
-  const toggleSectionKey = (key: string) => {
-    const next = toggleSection(sections(), key)
-    setSections(next)
-    writeSidebarMap(PROJECT_SECTIONS_KEY, next)
-  }
-
-  const isSectionKeyOpen = (key: string) => isSectionOpen(sections(), key)
-
-  const matchesFilter = (session: SessionInfo) => matchesConversationFilter(session, filter())
-
-  const openProject = (project: ProjectV2Info) => {
-    const key = serverKey()
-    if (!key) return
-    setExpanded((value) => ({ ...value, [project.id]: true }))
-    navigate(`/server/${base64Encode(key)}/project/${project.id}`)
   }
 
   const openConversation = (session: SessionInfo) => {
@@ -102,7 +189,7 @@ export function ProjectFirstSidebar() {
 
   const newConversation = async (project: ProjectV2Info) => {
     const ctx = context()
-    if (!ctx) return
+    if (!ctx || busy()) return
     setBusy(true)
     setError(undefined)
     try {
@@ -110,246 +197,480 @@ export function ProjectFirstSidebar() {
       await refresh()
       openConversation(session)
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Could not create conversation")
+      setError(cause instanceof Error ? cause.message : language.t("common.requestFailed"))
     } finally {
       setBusy(false)
     }
   }
 
-  const createProject = async (event: SubmitEvent) => {
+  const toggleSeeAll = async (key: string, projectV2: string | null) => {
+    if (full()[key]) {
+      setFull((value) => {
+        const next = { ...value }
+        delete next[key]
+        return next
+      })
+      return
+    }
+    if (loadingSeeAll()[key]) return
+    setLoadingSeeAll((value) => ({ ...value, [key]: true }))
+    try {
+      const loaded = await loadAll(projectV2)
+      setFull((value) => ({ ...value, [key]: loaded }))
+      if (projectV2 === null) setUnassigned({ sessions: loaded, total: loaded.length })
+      else
+        setEntries((value) =>
+          value.map((item) =>
+            item.project.id === key ? { project: item.project, preview: { sessions: loaded, total: loaded.length } } : item,
+          ),
+        )
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : language.t("common.requestFailed"))
+    } finally {
+      setLoadingSeeAll((value) => ({ ...value, [key]: false }))
+    }
+  }
+
+  const closeDialog = () => {
+    setDialog(undefined)
+    setName("")
+  }
+
+  const submitDialog = async (event: SubmitEvent) => {
     event.preventDefault()
     const ctx = context()
-    if (!ctx || !name().trim()) return
+    if (!ctx) return
+    if (dialog()?.mode === "create") {
+      const value = name().trim()
+      if (!value) return
+      setBusy(true)
+      setError(undefined)
+      try {
+        const project = await ctx.sdk.api.project.projectV2.create({ name: value, roots: [], defaultRoot: null })
+        closeDialog()
+        await refresh()
+        toggle(project.id)
+      } catch (cause) {
+        setError(cause instanceof Error ? cause.message : language.t("common.requestFailed"))
+      } finally {
+        setBusy(false)
+      }
+      return
+    }
+    const current = dialog()
+    if (!current) return
     setBusy(true)
     setError(undefined)
     try {
-      const project = await ctx.sdk.api.project.projectV2.create({ name: name().trim(), roots: [], defaultRoot: null })
-      setName("")
-      setCreating(false)
+      if (current.mode === "rename") {
+        const value = name().trim()
+        if (value && value !== current.project.name)
+          await ctx.sdk.api.project.projectV2.update({ projectID: current.project.id, name: value })
+      }
+      if (current.mode === "remove") {
+        // Archiving unregisters the project without touching its files on disk.
+        await ctx.sdk.api.project.projectV2.archive({ projectID: current.project.id })
+      }
+      closeDialog()
       await refresh()
-      openProject(project)
+      if (current.mode === "remove" && location.pathname.includes(current.project.id)) navigate("/")
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Could not create project")
+      setError(cause instanceof Error ? cause.message : language.t("common.requestFailed"))
     } finally {
       setBusy(false)
     }
   }
 
+  const copyText = (value: string) => {
+    const write = platform.writeClipboardText
+    if (write) return void write(value)
+    void navigator.clipboard.writeText(value)
+  }
+
+  const openFolder = () => {
+    const current = servers.visible[0]
+    if (!current) return
+    pickDirectory({
+      server: current,
+      title: language.t("sidebar.project.openFolder"),
+      multiple: false,
+      onSelect: (result) => void registerOpenedFolder((Array.isArray(result) ? result[0] : result) ?? undefined),
+    })
+  }
+
+  const registerOpenedFolder = async (directory: string | undefined) => {
+    if (!directory) return
+    // An already-registered project only needs its conversations visible.
+    const existing = entries().find(
+      (item) => item.project.defaultRoot === directory || item.project.roots.includes(directory),
+    )
+    if (existing) {
+      if (!isExpanded(existing.project.id)) toggle(existing.project.id)
+      return
+    }
+    const ctx = context()
+    if (!ctx) return
+    setBusy(true)
+    setError(undefined)
+    try {
+      const project = await ctx.sdk.api.project.projectV2.create({
+        name: projectNameFromDirectory(directory),
+        roots: [directory],
+        defaultRoot: directory,
+      })
+      await refresh()
+      toggle(project.id)
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : language.t("common.requestFailed"))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const revealProject = (project: ProjectV2Info) => {
+    const directory = project.defaultRoot
+    const reveal = platform.revealPath
+    if (!directory || !reveal) return
+    void reveal(directory).then((revealed) => {
+      if (revealed) return
+      setError(language.t("sidebar.project.revealFailed"))
+    })
+  }
+
+  const openProjectSettings = (project: ProjectV2Info) => {
+    const key = serverKey()
+    if (!key || !project.defaultRoot) return
+    settingsSurface.openProject({ server: key, project: project.defaultRoot })
+  }
+
+  const updateProject = (project: ProjectV2Info, input: { name?: string; isPinned?: boolean }) => {
+    const ctx = context()
+    if (!input.name && input.isPinned === undefined) return
+    if (!ctx) return
+    setBusy(true)
+    setError(undefined)
+    ctx.sdk.api.project.projectV2
+      .update({ projectID: project.id, ...input })
+      .then(refresh)
+      .catch((cause: unknown) => setError(cause instanceof Error ? cause.message : language.t("common.requestFailed")))
+      .finally(() => setBusy(false))
+  }
+
+  const conversationRow = (session: SessionInfo): JSX.Element => {
+    const active = activeSessionID() === session.id
+    return (
+      <div
+        class={`group relative flex h-8 items-center rounded-md pe-1 ps-2 ${
+          active ? "bg-background-selected" : "hover:bg-background-base"
+        }`}
+      >
+        <button
+          type="button"
+          class={`flex min-w-0 flex-1 cursor-default items-center gap-1.5 rounded-md text-left ${ROW_FOCUS}`}
+          title={conversationTitle(session)}
+          onClick={() => openConversation(session)}
+        >
+          <Icon name="speech-bubble" size="small" class="size-4 shrink-0 text-text-weaker" aria-hidden="true" />
+          <span class={`min-w-0 flex-1 truncate text-sm ${active ? "text-text-strong" : "text-text-weak"}`}>
+            {conversationTitle(session)}
+          </span>
+          <span class="shrink-0 text-xs text-text-weaker">{relativeTime(session)}</span>
+        </button>
+        <Menu
+          gutter={6}
+          modal={false}
+          placement="bottom-end"
+          open={conversationMenuKey() === session.id}
+          onOpenChange={(open) => setConversationMenuKey(open ? session.id : undefined)}
+        >
+          <Menu.Trigger
+            class={`${ACTION_BUTTON} ${HOVER_REVEAL}`}
+            aria-label={language.t("common.moreOptions")}
+          >
+            <Icon name="outline-dots" size="small" />
+          </Menu.Trigger>
+          <Menu.Portal>
+            <Menu.Content aria-label={conversationTitle(session)}>
+              <Menu.Item onSelect={() => openConversation(session)}>{language.t("sidebar.project.openConversation")}</Menu.Item>
+              <Menu.Item onSelect={() => copyText(conversationTitle(session))}>{language.t("sidebar.project.copyTitle")}</Menu.Item>
+            </Menu.Content>
+          </Menu.Portal>
+        </Menu>
+      </div>
+    )
+  }
+
+  const seeAllToggle = (key: string, preview: Preview): JSX.Element => {
+    const loaded = !!full()[key]
+    return (
+      <button
+        type="button"
+        class={SEE_ALL_BUTTON}
+        aria-expanded={loaded}
+        onClick={() => void toggleSeeAll(key, key === UNASSIGNED ? null : key)}
+      >
+        <Show when={loaded} fallback={language.t("sidebar.project.seeAll", { count: preview.total })}>
+          {language.t("sidebar.project.showLess")}
+        </Show>
+      </button>
+    )
+  }
+
+  const conversationListRows = (key: string, preview: Preview): JSX.Element => {
+    const visible = list(key, preview).filter(matchesFilter)
+    // The toggle carries "See all (N)" in the compact view and "Show less" once fully loaded.
+    const expandable = !!full()[key] || preview.total > PREVIEW_LIMIT
+    return (
+      <>
+        <For each={visible} fallback={<div class="px-2 py-1.5 text-xs text-text-weaker">{language.t("sidebar.project.noConversations")}</div>}>
+          {(session) => conversationRow(session)}
+        </For>
+        <Show when={expandable}>{seeAllToggle(key, preview)}</Show>
+      </>
+    )
+  }
+
+  const projectRow = (entry: ProjectEntry): JSX.Element => {
+    const project = entry.project
+    const menuOpen = () => projectMenuKey() === project.id
+    return (
+      <div class="mb-0.5">
+        <div
+          class={`group flex h-8 items-center gap-0.5 rounded-md pe-1 ps-1 ${
+            location.pathname.includes(project.id) ? "bg-background-selected" : "hover:bg-background-base"
+          }`}
+          onContextMenu={(event) => {
+            event.preventDefault()
+            setProjectMenuKey(project.id)
+          }}
+        >
+          <button
+            type="button"
+            class={`flex h-7 min-w-0 flex-1 items-center gap-1.5 rounded-md text-left ${ROW_FOCUS}`}
+            aria-expanded={isExpanded(project.id)}
+            aria-label={language.t(isExpanded(project.id) ? "sidebar.project.collapse" : "sidebar.project.expand", {
+              project: project.name,
+            })}
+            title={project.name}
+            onClick={() => toggle(project.id)}
+            onKeyDown={(event) => {
+              if (event.key === "ArrowRight" && !isExpanded(project.id)) toggle(project.id)
+              if (event.key === "ArrowLeft" && isExpanded(project.id)) toggle(project.id)
+            }}
+          >
+            <Icon
+              name="chevron-down"
+              size="small"
+              class={`shrink-0 text-text-weaker transition-transform ${isExpanded(project.id) ? "" : "-rotate-90"}`}
+              aria-hidden="true"
+            />
+            <FileIcon
+              node={{ path: project.name, type: "directory" }}
+              expanded={isExpanded(project.id)}
+              class="size-4 shrink-0"
+              aria-hidden="true"
+            />
+            <span class="min-w-0 flex-1 truncate text-sm font-medium text-text-base">{project.name}</span>
+          </button>
+          <Menu gutter={6} modal={false} placement="bottom-end" open={menuOpen()} onOpenChange={(open) => setProjectMenuKey(open ? project.id : undefined)}>
+            <Menu.Trigger class={`${ACTION_BUTTON} ${HOVER_REVEAL}`} aria-label={language.t("common.moreOptions")}>
+              <Icon name="outline-dots" size="small" />
+            </Menu.Trigger>
+            <Menu.Portal>
+              <Menu.Content aria-label={project.name}>
+                <Menu.Item onSelect={() => void newConversation(project)}>{language.t("sidebar.project.newConversation")}</Menu.Item>
+                <Menu.Item onSelect={() => copyText(project.name)}>{language.t("sidebar.project.copyName")}</Menu.Item>
+                <Show when={project.defaultRoot}>
+                  {(directory) => (
+                    <Menu.Item onSelect={() => copyText(directory())}>{language.t("sidebar.project.copyPath")}</Menu.Item>
+                  )}
+                </Show>
+                <Show when={project.defaultRoot}>
+                  {(directory) => (
+                    <Menu.Item onSelect={() => openProjectSettings(project)}>{language.t("project.settings.title")}</Menu.Item>
+                  )}
+                </Show>
+                <Menu.Item onSelect={() => revealProject(project)}>{revealLabel()}</Menu.Item>
+                <Menu.Separator />
+                <Menu.Item onSelect={() => (setName(project.name), setDialog({ mode: "rename", project }))}>
+                  {language.t("sidebar.project.rename")}
+                </Menu.Item>
+                <Menu.Item onSelect={() => updateProject(project, { isPinned: !project.isPinned })}>
+                  {project.isPinned ? language.t("sidebar.project.unpin") : language.t("sidebar.project.pin")}
+                </Menu.Item>
+                <Menu.Item onSelect={() => void refreshProject(project).catch((cause: unknown) => setError(cause instanceof Error ? cause.message : language.t("common.requestFailed")))}>
+                  {language.t("sidebar.project.refresh")}
+                </Menu.Item>
+                <Menu.Separator />
+                <Menu.Item
+                  onSelect={() => (setName(project.name), setDialog({ mode: "remove", project }))}
+                  class="data-[highlighted]:bg-background-feedback-error data-[highlighted]:text-text-feedback-error"
+                >
+                  {language.t("sidebar.project.remove")}
+                </Menu.Item>
+              </Menu.Content>
+            </Menu.Portal>
+          </Menu>
+          <Tooltip placement="bottom" value={language.t("sidebar.project.newConversationIn", { project: project.name })}>
+            <IconButton
+              variant="ghost-muted"
+              size="small"
+              icon={<Icon name="plus" />}
+              class={HOVER_REVEAL}
+              aria-label={language.t("sidebar.project.newConversationIn", { project: project.name })}
+              disabled={busy()}
+              onClick={() => void newConversation(project)}
+            />
+          </Tooltip>
+        </div>
+        <Show when={isExpanded(project.id)}>
+          <div class="ms-5 flex flex-col">{conversationListRows(project.id, entry.preview)}</div>
+        </Show>
+      </div>
+    )
+  }
+
+  const pinnedFirst = createMemo(() => {
+    const values = entries()
+    return [...values].sort((a, b) => Number(b.project.isPinned) - Number(a.project.isPinned))
+  })
+
   return (
-    <aside class="flex h-full w-[260px] shrink-0 flex-col border-r border-border-weak-base bg-background-stronger px-2 pb-3 pt-2 text-text-base">
-      <div class="flex h-10 items-center gap-1 px-1">
-        <button
-          type="button"
-          class="flex h-7 min-w-0 flex-1 items-center gap-1 rounded-md px-2 text-left text-sm font-semibold text-text-strong hover:bg-background-base focus-visible:outline-2 focus-visible:outline-border-focus"
-          aria-label="Projects"
-          title="Projects"
-          onClick={() => setFilterOpen((value) => !value)}
-        >
-          <span class="truncate">Projects</span>
-          <Icon name="chevron-down" size="small" class="shrink-0 text-text-weak" />
-        </button>
-        <button
-          type="button"
-          class="flex size-7 shrink-0 items-center justify-center rounded-md text-text-weak hover:bg-background-base hover:text-text-base focus-visible:outline-2 focus-visible:outline-border-focus"
-          aria-label={filterOpen() ? "Close search" : "Search conversations"}
-          title="Search conversations"
-          aria-expanded={filterOpen()}
-          onClick={() => setFilterOpen((value) => !value)}
-        >
-          <Icon name="magnifying-glass" size="small" />
-        </button>
-        <button
-          type="button"
-          class="flex size-7 shrink-0 items-center justify-center rounded-md text-text-weak hover:bg-background-base hover:text-text-base focus-visible:outline-2 focus-visible:outline-border-focus"
-          aria-label="New project"
-          title="New project"
-          onClick={() => setCreating(true)}
-        >
-          <Icon name="plus" size="small" />
-        </button>
+    <aside class="flex h-full w-[260px] shrink-0 flex-col border-r border-border-weak-base bg-background-stronger px-2 pb-3 pt-1 text-text-base">
+      <div class="flex h-9 shrink-0 items-center gap-0.5 px-1">
+        <span class="flex min-w-0 flex-1 items-center gap-1 truncate px-1 text-sm font-semibold text-text-strong">
+          {language.t("sidebar.project.title")}
+          <Icon name="chevron-down" size="small" class="shrink-0 text-text-weaker" aria-hidden="true" />
+        </span>
+        <Tooltip placement="bottom" value={language.t("sidebar.project.filter")}>
+          <IconButton
+            variant="ghost-muted"
+            size="small"
+            icon={<Icon name="magnifying-glass" />}
+            aria-label={language.t("sidebar.project.filter")}
+            aria-expanded={filterOpen()}
+            onClick={() => setFilterOpen((value) => !value)}
+          />
+        </Tooltip>
+        <Menu gutter={6} modal={false} placement="bottom-end">
+          <Menu.Trigger
+            as={IconButton}
+            variant="ghost-muted"
+            size="small"
+            icon={<Icon name="plus" />}
+            aria-label={language.t("sidebar.project.newProjectMenu")}
+          />
+          <Menu.Portal>
+            <Menu.Content aria-label={language.t("sidebar.project.newProjectMenu")}>
+              <Menu.Item
+                onSelect={() => {
+                  setName("")
+                  setDialog({ mode: "create" })
+                }}
+              >
+                {language.t("sidebar.project.newProject")}
+              </Menu.Item>
+              <Menu.Item onSelect={openFolder}>{language.t("sidebar.project.openFolder")}</Menu.Item>
+              <Menu.Item onSelect={() => navigate("/new-session")}>{language.t("command.session.new")}</Menu.Item>
+            </Menu.Content>
+          </Menu.Portal>
+        </Menu>
       </div>
       <Show when={filterOpen()}>
-        <div class="px-1 pb-2">
+        <div class="px-1 pb-1">
           <input
             type="search"
+            autofocus
             value={filter()}
             onInput={(event) => setFilter(event.currentTarget.value)}
-            placeholder="Filter conversations"
-            aria-label="Filter conversations"
+            onKeyDown={(event) => event.key === "Escape" && setFilterOpen(false)}
+            placeholder={language.t("sidebar.project.filterPlaceholder")}
+            aria-label={language.t("sidebar.project.filterPlaceholder")}
             class="h-7 w-full rounded-md border border-border-base bg-background-base px-2 text-sm text-text-base outline-none placeholder:text-text-weaker focus:border-border-focus"
           />
         </div>
       </Show>
-      <nav class="min-h-0 flex-1 overflow-y-auto" aria-label="Projects and conversations">
-        <For each={entries()}>
-          {(entry) => (
-            <div class="mb-1">
-              <div
-                class={`group flex h-8 items-center gap-0.5 rounded-md pr-1 ${location.pathname.includes(entry.project.id) ? "bg-background-selected" : "hover:bg-background-base"}`}
-              >
-                <button
-                  type="button"
-                  class="flex size-7 shrink-0 items-center justify-center rounded-md text-text-weak hover:text-text-base focus-visible:outline-2 focus-visible:outline-border-focus"
-                  aria-label={`${isExpanded(entry.project.id) ? "Collapse" : "Expand"} project ${entry.project.name}`}
-                  aria-expanded={isExpanded(entry.project.id)}
-                  title={isExpanded(entry.project.id) ? "Collapse" : "Expand"}
-                  onClick={() => toggle(entry.project.id)}
-                  onKeyDown={(event) => {
-                    if (event.key === "ArrowRight" && !isExpanded(entry.project.id)) toggle(entry.project.id)
-                    if (event.key === "ArrowLeft" && isExpanded(entry.project.id)) toggle(entry.project.id)
-                  }}
-                >
-                  <Icon
-                    name="chevron-down"
-                    size="small"
-                    class={`transition-transform ${isExpanded(entry.project.id) ? "" : "-rotate-90"}`}
-                  />
-                </button>
-                <button
-                  type="button"
-                  class="flex min-w-0 flex-1 items-center gap-1.5 rounded-md py-1 text-left focus-visible:outline-2 focus-visible:outline-border-focus"
-                  title={entry.project.name}
-                  aria-label={`Open project ${entry.project.name}`}
-                  onClick={() => openProject(entry.project)}
-                >
-                  <FileIcon
-                    node={{ path: entry.project.name, type: "directory" }}
-                    expanded={isExpanded(entry.project.id)}
-                    class="size-4 shrink-0"
-                    aria-hidden="true"
-                  />
-                  <span class="min-w-0 flex-1 truncate text-sm font-medium text-text-base">{entry.project.name}</span>
-                </button>
-                <span
-                  role="button"
-                  tabindex={0}
-                  aria-disabled="true"
-                  aria-label={`Project actions for ${entry.project.name} unavailable until the project menu arrives`}
-                  title="Project menu arrives in a later update and performs no action yet"
-                  class="flex size-7 shrink-0 cursor-not-allowed items-center justify-center rounded-md text-text-weak opacity-0 group-hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-border-focus [@media(hover:none)]:opacity-100"
-                  onKeyDown={(event) => event.preventDefault()}
-                >
-                  <Icon name="outline-dots" size="small" />
-                </span>
-                <button
-                  type="button"
-                  class="flex size-7 shrink-0 items-center justify-center rounded-md text-text-weak opacity-0 hover:bg-background-base hover:text-text-base group-hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-border-focus [@media(hover:none)]:opacity-100"
-                  disabled={busy()}
-                  aria-label={`New conversation in ${entry.project.name}`}
-                  title={`New conversation in ${entry.project.name}`}
-                  onClick={() => void newConversation(entry.project)}
-                >
-                  <Icon name="plus" size="small" />
-                </button>
-              </div>
-              <Show when={isExpanded(entry.project.id)}>
-                <div class="ms-4 border-s border-border-weak-base ps-1">
-                  <button
-                    type="button"
-                    class="flex h-7 w-full items-center gap-1 rounded-md px-2 text-left text-xs font-medium uppercase tracking-wide text-text-weak hover:text-text-base focus-visible:outline-2 focus-visible:outline-border-focus"
-                    aria-expanded={isSectionKeyOpen(sectionKey(entry.project.id, "conversations"))}
-                    aria-controls={`conversations-${entry.project.id}`}
-                    onClick={() => toggleSectionKey(sectionKey(entry.project.id, "conversations"))}
-                  >
-                    <Icon
-                      name="chevron-down"
-                      size="small"
-                      class={`shrink-0 transition-transform ${isSectionKeyOpen(sectionKey(entry.project.id, "conversations")) ? "" : "-rotate-90"}`}
-                    />
-                    <span class="truncate">Conversations</span>
-                  </button>
-                  <Show when={isSectionKeyOpen(sectionKey(entry.project.id, "conversations"))}>
-                    <div id={`conversations-${entry.project.id}`} role="group" aria-label={`Conversations in ${entry.project.name}`}>
-                      <For each={entry.sessions.filter(matchesFilter)} fallback={<div class="px-2 py-1.5 text-xs text-text-weaker">No conversations</div>}>
-                        {(session) => (
-                          <button
-                            type="button"
-                            title={session.title || "Untitled conversation"}
-                            class={`block h-7 w-full truncate rounded-md px-2 text-left text-sm ${location.pathname.endsWith(`/session/${session.id}`) ? "bg-background-selected text-text-strong" : "text-text-weak hover:bg-background-base hover:text-text-base"} focus-visible:outline-2 focus-visible:outline-border-focus`}
-                            onClick={() => openConversation(session)}
-                          >
-                            {session.title || "Untitled conversation"}
-                          </button>
-                        )}
-                      </For>
-                      <button
-                        type="button"
-                        class="h-7 w-full rounded-md px-2 text-left text-xs text-text-weak hover:text-text-base focus-visible:outline-2 focus-visible:outline-border-focus"
-                        disabled={busy()}
-                        onClick={() => void newConversation(entry.project)}
-                      >
-                        + New Conversation
-                      </button>
-                    </div>
-                  </Show>
-                  <button
-                    type="button"
-                    class="flex h-7 w-full items-center gap-1 rounded-md px-2 text-left text-xs font-medium uppercase tracking-wide text-text-weak hover:text-text-base focus-visible:outline-2 focus-visible:outline-border-focus"
-                    aria-expanded={isSectionKeyOpen(sectionKey(entry.project.id, "files"))}
-                    aria-controls={`files-${entry.project.id}`}
-                    onClick={() => toggleSectionKey(sectionKey(entry.project.id, "files"))}
-                  >
-                    <Icon
-                      name="chevron-down"
-                      size="small"
-                      class={`shrink-0 transition-transform ${isSectionKeyOpen(sectionKey(entry.project.id, "files")) ? "" : "-rotate-90"}`}
-                    />
-                    <span class="truncate">Files</span>
-                  </button>
-                  <Show when={isSectionKeyOpen(sectionKey(entry.project.id, "files"))}>
-                    <div
-                      id={`files-${entry.project.id}`}
-                      role="group"
-                      aria-label={`Files in ${entry.project.name} (placeholder)`}
-                      class="px-2 py-1.5"
-                    >
-                      <p class="rounded-md bg-background-base px-2 py-1.5 text-xs leading-5 text-text-weaker">
-                        Folder explorer arrives in WP-SIDEBAR-03. Filesystem actions are not available yet.
-                      </p>
-                    </div>
-                  </Show>
-                </div>
-              </Show>
-            </div>
-          )}
-        </For>
-        <Show when={unassigned().filter(matchesFilter).length > 0}>
-          <div class="mt-4 px-2 text-xs font-medium uppercase tracking-wide text-text-weaker">Unassigned</div>
-          <For each={unassigned().filter(matchesFilter)}>
-            {(session) => (
-              <button
-                type="button"
-                title={session.title || "Untitled conversation"}
-                class="block h-7 w-full truncate rounded-md px-3 text-left text-sm text-text-weak hover:bg-background-base focus-visible:outline-2 focus-visible:outline-border-focus"
-                onClick={() => openConversation(session)}
-              >
-                {session.title || "Untitled conversation"}
-              </button>
-            )}
-          </For>
+      <nav class="min-h-0 flex-1 overflow-y-auto" aria-label={language.t("sidebar.project.title")}>
+        <For each={pinnedFirst()}>{(entry: ProjectEntry) => projectRow(entry)}</For>
+        <Show when={unassigned().sessions.length > 0}>
+          <div class="mt-3 px-2 pb-1 text-xs font-medium uppercase tracking-wide text-text-weaker">
+            {language.t("sidebar.project.unassigned")}
+          </div>
+          <div>{conversationListRows(UNASSIGNED, unassigned())}</div>
+        </Show>
+        <Show when={entries().length === 0 && unassigned().sessions.length === 0}>
+          <div class="px-2 py-4 text-xs text-text-weaker">{language.t("sidebar.project.empty")}</div>
         </Show>
       </nav>
-      <Show when={error()}>{(message) => <div class="mt-2 rounded bg-background-feedback-error px-2 py-1.5 text-xs text-text-feedback-error">{message()}</div>}</Show>
-      <Show when={creating()}>
-        <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/40" role="presentation" onMouseDown={(event) => event.currentTarget === event.target && setCreating(false)}>
-          <form
-            class="w-[420px] rounded-xl border border-border-base bg-background-strong p-5 shadow-xl"
-            onSubmit={createProject}
-            role="dialog"
-            aria-modal="true"
-            aria-label="Create project"
-            onKeyDown={(event) => event.key === "Escape" && setCreating(false)}
+      <Show when={error()}>{(message) => <div class="mt-1 rounded-md bg-background-feedback-error px-2 py-1.5 text-xs text-text-feedback-error">{message()}</div>}</Show>
+      <Show when={dialog()}>
+        {(currentAccessor) => {
+          const current = currentAccessor()
+          return (
+          <div
+            class="fixed inset-0 z-50 flex items-center justify-center bg-black/40"
+            role="presentation"
+            onMouseDown={(event) => event.currentTarget === event.target && closeDialog()}
           >
-            <h2 class="text-base font-semibold text-text-strong">Create Project</h2>
-            <p class="mt-1 text-sm text-text-weak">Start a project now. Workspace folders can be added later.</p>
-            <label class="mt-4 block text-xs font-medium text-text-weak" for="project-name">Project name</label>
-            <input id="project-name" autofocus value={name()} onInput={(event) => setName(event.currentTarget.value)} class="mt-1 w-full rounded-md border border-border-base bg-background-base px-3 py-2 text-sm outline-none focus:border-border-focus" />
-            <div class="mt-5 flex justify-end gap-2">
-              <button type="button" class="rounded-md px-3 py-2 text-sm hover:bg-background-base focus-visible:outline-2 focus-visible:outline-border-focus" onClick={() => setCreating(false)}>Cancel</button>
-              <button type="submit" disabled={busy() || !name().trim()} class="rounded-md bg-background-invert px-3 py-2 text-sm text-text-invert disabled:opacity-50">Create Project</button>
-            </div>
-          </form>
-        </div>
+            <form
+              class="w-[420px] rounded-xl border border-border-base bg-background-strong p-5 shadow-xl"
+              onSubmit={submitDialog}
+              role="dialog"
+              aria-modal="true"
+              aria-label={dialogTitle(current.mode)}
+              onKeyDown={(event) => event.key === "Escape" && closeDialog()}
+            >
+              <h2 class="text-base font-semibold text-text-strong">{dialogTitle(current.mode)}</h2>
+              <Show when={current.mode === "remove" ? current : undefined}>
+                {(removeAccessor) => (
+                  <p class="mt-1 text-sm text-text-weak">
+                    {language.t("sidebar.project.removeHint", { project: removeAccessor().project.name })}
+                  </p>
+                )}
+              </Show>
+              <Show when={current.mode === "create" || current.mode === "rename" ? current : undefined}>
+                {(editableAccessor) => (
+                  <>
+                    <Show when={editableAccessor().mode === "create"}>
+                      <p class="mt-1 text-sm text-text-weak">{language.t("sidebar.project.createHint")}</p>
+                    </Show>
+                    <label class="mt-4 block text-xs font-medium text-text-weak" for="project-name">
+                      {language.t("sidebar.project.nameLabel")}
+                    </label>
+                    <input
+                      id="project-name"
+                      autofocus
+                      value={name()}
+                      onInput={(event) => setName(event.currentTarget.value)}
+                      class="mt-1 w-full rounded-md border border-border-base bg-background-base px-3 py-2 text-sm outline-none focus:border-border-focus"
+                    />
+                  </>
+                )}
+              </Show>
+              <div class="mt-5 flex justify-end gap-2">
+                <button
+                  type="button"
+                  class="rounded-md px-3 py-2 text-sm hover:bg-background-base focus-visible:outline-2 focus-visible:outline-border-focus"
+                  onClick={closeDialog}
+                >
+                  {language.t("common.cancel")}
+                </button>
+                <button
+                  type="submit"
+                  disabled={busy() || (current.mode !== "remove" && !name().trim())}
+                  class={`rounded-md px-3 py-2 text-sm disabled:opacity-50 ${
+                    current.mode === "remove"
+                      ? "bg-background-feedback-error text-text-feedback-error"
+                      : "bg-background-invert text-text-invert"
+                  }`}
+                >
+                  {dialogAction(current.mode)}
+                </button>
+              </div>
+            </form>
+          </div>
+          )
+        }}
       </Show>
     </aside>
   )

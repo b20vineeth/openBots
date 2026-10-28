@@ -53,11 +53,14 @@ import { ConsoleAuthorization } from "./console"
 import { DialogChatGPTPlanWelcome } from "./chatgpt-welcome"
 import { authServerName, RemoteAuthNotice } from "./remote"
 import { providerAccounts, type ProviderAccount } from "@/settings/providers/accounts"
+import { providerDescriptionKey } from "@/providers/catalog/descriptions"
+import { ProviderBrandIcon } from "@/settings/providers/brand-icon"
 import { AccountNameInput } from "@/settings/providers/account-name"
 import { useProviderAccountActions } from "@/settings/providers/account-actions"
 import { IconButton } from "@openbots/ui/icon-button"
 import { Menu } from "@openbots/ui/menu"
 import "./models.css"
+import "./dialog.css"
 
 const CUSTOM_ID = "_custom"
 
@@ -66,12 +69,13 @@ type IntegrationForm = NonNullable<ProviderConnectMethod["form"]>[number]
 type StringForm = Extract<IntegrationForm, { type: "string" }>
 
 export function useProviderConnectController() {
-  const [store, setStore] = createStore<{ selected?: string }>({})
-  const reset = () => setStore("selected", undefined)
+  const [store, setStore] = createStore<{ selected?: string; method?: "key" | "oauth" }>({})
+  const reset = () => setStore({ selected: undefined, method: undefined })
 
   return {
     selected: () => store.selected,
-    select: (provider?: string) => setStore("selected", provider),
+    method: () => store.method,
+    select: (provider?: string, method?: "key" | "oauth") => setStore({ selected: provider, method }),
     reset,
   }
 }
@@ -81,6 +85,8 @@ export const DialogConnectProvider: Component<{
   /** Connects at the server's default Location instead of the current route's directory. */
   defaultLocation?: boolean
   controller?: ReturnType<typeof useProviderConnectController>
+  /** Authentication method chosen on a provider card; ignored when the dialog is used as a picker. */
+  preferredMethod?: "key" | "oauth"
   selection?: ModelSelection
   onDone?: () => void
   onConnected?: (provider: string) => void
@@ -113,6 +119,8 @@ export const DialogConnectProvider: Component<{
   const reset = controller.reset
   const back = { current: reset }
   const consoleSelected = () => CONSOLE_PROVIDERS.has(controller.selected() ?? "")
+  // The provider picker is the only step without a selection; connection steps keep their own sizing.
+  const picker = () => !controller.selected() && !state.modelProvider
   let focusHost: HTMLDivElement | undefined
   const holdFocus = () => focusHost?.focus({ preventScroll: true })
 
@@ -136,6 +144,7 @@ export const DialogConnectProvider: Component<{
             <ProviderConnection
               provider={provider}
               accounts={state.picked}
+              preferredMethod={props.preferredMethod ?? controller.method()}
               directory={props.directory}
               defaultLocation={props.defaultLocation}
               onBack={reset}
@@ -167,7 +176,9 @@ export const DialogConnectProvider: Component<{
           ? "!h-[min(calc(100vh_-_16px),560px)] !w-[min(calc(100vw_-_16px),640px)]"
           : consoleSelected() && state.authorization
             ? "!h-auto !max-h-[min(calc(100vh_-_16px),560px)] !w-[min(calc(100vw_-_16px),640px)]"
-            : "!h-[min(calc(100vh_-_16px),512px)] !w-[min(calc(100vw_-_16px),640px)]"
+            : picker()
+              ? "settings-provider-dialog !h-[min(calc(100vh_-_64px),720px)] !w-[min(calc(100vw_-_32px),660px)]"
+              : "!h-[min(calc(100vh_-_16px),512px)] !w-[min(calc(100vw_-_16px),640px)]"
       }
       onCloseAutoFocus={(event) => {
         if (state.completed && props.onDone) {
@@ -182,7 +193,11 @@ export const DialogConnectProvider: Component<{
           void dialog.show(() => <DialogChatGPTPlanWelcome />)
         })
       }}
-      class="[font-family:var(--v2-font-family-sans)] [&_[data-slot=dialog-header]]:!px-5 [&_[data-slot=dialog-header-title]]:!text-[15px] [&_[data-slot=dialog-header-title]]:!tracking-[-0.13px]"
+      class={
+        picker()
+          ? "[font-family:var(--v2-font-family-sans)] [&_[data-slot=dialog-header]]:!px-5"
+          : "[font-family:var(--v2-font-family-sans)] [&_[data-slot=dialog-header]]:!px-5 [&_[data-slot=dialog-header-title]]:!text-[15px] [&_[data-slot=dialog-header-title]]:!tracking-[-0.13px]"
+      }
       classList={{
         "[&_[data-slot=dialog-header]]:!pt-4 [&_[data-slot=dialog-header]]:!pb-3":
           consoleSelected() && !state.modelProvider,
@@ -210,12 +225,19 @@ export const DialogConnectProvider: Component<{
             </button>
           </Match>
           <Match when={true}>
-            <DialogTitle>{language.t("command.provider.connect")}</DialogTitle>
+            <div class="settings-provider-dialog-heading">
+              <DialogTitle>{language.t("command.provider.connect")}</DialogTitle>
+              <span class="settings-provider-dialog-subtitle">
+                {language.t("dialog.provider.connect.subtitle")}
+              </span>
+            </div>
           </Match>
         </Switch>
       </DialogHeader>
       <DialogBody
-        class={`min-h-0 flex-1 overflow-hidden px-2 ${state.modelProvider || consoleSelected() ? "pb-0" : "pb-2"}`}
+        class={`min-h-0 flex-1 overflow-hidden ${
+          picker() ? "" : `px-2 ${state.modelProvider || consoleSelected() ? "pb-0" : "pb-2"}`
+        }`}
       >
         <div ref={focusHost} tabIndex={-1} class="flex min-h-0 flex-1 flex-col outline-none">
           <Content />
@@ -237,7 +259,7 @@ function ProviderPicker(props: { directory?: string; onSelect: (provider: string
     filter: "",
   })
 
-  const featured = ["anthropic", "openai", "google", "openrouter", "github-copilot", "ollama", "vercel"]
+  const featured = ["anthropic", "openai", "google", "openrouter", "github-copilot", "lmstudio", "vercel"]
   const custom = () => ({ id: CUSTOM_ID, name: language.t("dialog.provider.custom.label") })
 
   const all = createMemo(() => {
@@ -271,13 +293,13 @@ function ProviderPicker(props: { directory?: string; onSelect: (provider: string
 
   const rows = createMemo(() => [...popular(), ...other()])
 
-  const accountCount = (provider: { id: string }) =>
-    providerAccounts(integrations.list().find((integration) => integration.id === provider.id)).length
+  const integration = (provider: { id: string }) =>
+    integrations.list().find((entry) => entry.id === provider.id)
+  const accountCount = (provider: { id: string }) => providerAccounts(integration(provider)).length
+  // Only the integration list is read here, so opening the picker never loads a model catalog.
+  const connected = (provider: { id: string }) => (integration(provider)?.connections.length ?? 0) > 0
 
   let picker: HTMLDivElement | undefined
-  let search: HTMLInputElement | undefined
-
-  onMount(() => search?.focus({ preventScroll: true }))
 
   const connect = (provider: string) => {
     props.onPrepare?.()
@@ -308,12 +330,14 @@ function ProviderPicker(props: { directory?: string; onSelect: (provider: string
   }
 
   return (
-    <div ref={picker} class="flex min-h-0 flex-1 flex-col gap-4" onKeyDown={handleKeyDown}>
-      <div class="shrink-0 px-1 pt-px">
+    <div ref={picker} class="settings-provider-picker" onKeyDown={handleKeyDown}>
+      <div class="settings-provider-picker-search">
         <TextInput
-          ref={search}
           type="search"
-          class="!w-full [font-family:var(--v2-font-family-sans)]"
+          autofocus
+          class="settings-provider-search"
+          appearance="large"
+          aria-label={language.t("dialog.provider.search.placeholder")}
           leadingIcon={<Icon name="magnifying-glass" size="small" />}
           placeholder={language.t("dialog.provider.search.placeholder")}
           value={store.filter}
@@ -323,7 +347,7 @@ function ProviderPicker(props: { directory?: string; onSelect: (provider: string
         />
       </div>
       <div class="relative min-h-0 flex-1">
-        <div class="flex size-full min-h-0 flex-col gap-4 overflow-y-auto pb-8 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <div class="settings-provider-picker-results">
           <For
             each={[
               { title: language.t("dialog.provider.group.popular"), items: popular },
@@ -332,8 +356,8 @@ function ProviderPicker(props: { directory?: string; onSelect: (provider: string
           >
             {(group) => (
               <Show when={group.items().length > 0}>
-                <section class="flex flex-col">
-                  <div class="px-3 pb-2 text-[13px] font-[440] leading-text-compact tracking-[-0.04px] text-v2-text-text-muted">
+                <section class="settings-provider-pick-group">
+                  <div class="settings-provider-pick-group-title">
                     {group.title}
                   </div>
                   <For each={group.items()}>
@@ -341,46 +365,50 @@ function ProviderPicker(props: { directory?: string; onSelect: (provider: string
                       <button
                         type="button"
                         data-provider-id={provider.id}
-                        class="flex min-h-9 w-full items-center gap-2 rounded-md px-3 py-2.5 text-left text-[13px] leading-text-compact tracking-[-0.04px] hover:bg-v2-overlay-simple-overlay-hover focus:bg-v2-overlay-simple-overlay-hover focus:outline-none"
+                        class="settings-provider-pick"
                         classList={{ "bg-v2-overlay-simple-overlay-hover": store.active === provider.id }}
                         onMouseEnter={() => setStore("active", provider.id)}
                         disabled={store.connecting !== undefined}
                         aria-busy={store.connecting === provider.id}
                         onClick={() => connect(provider.id)}
                       >
-                        <ProviderModelIcon provider={provider} class="shrink-0 text-v2-icon-icon-base" />
-                        <span class="min-w-0 truncate font-[530] text-v2-text-text-base">{provider.name}</span>
-                        <Show when={accountCount(provider) > 0}>
-                          <Badge
-                            variant="subtle"
-                            class="shrink-0"
-                            aria-label={language.plural("dialog.provider.accounts.count", accountCount(provider), {
-                              count: accountCount(provider),
-                            })}
-                          >
-                            {accountCount(provider)}
-                          </Badge>
-                        </Show>
-                        <Show when={CONSOLE_PROVIDERS.has(provider.id) && accountCount(provider) === 0}>
-                          <span class="min-w-0 truncate font-[440] text-v2-text-text-muted">
-                            {language.t(
-                              provider.id === "opencode"
-                                ? "dialog.provider.opencode.tagline"
-                                : "dialog.provider.opencodeGo.tagline",
-                            )}
-                          </span>
-                          <span class="flex h-4 shrink-0 items-center rounded-xs border-[0.5px] border-v2-border-border-base bg-v2-background-bg-layer-03 px-1 text-[11px] font-[530] leading-none tracking-[0.05px] text-v2-text-text-muted">
-                            {language.t("dialog.provider.tag.recommended")}
-                          </span>
-                        </Show>
-                        <Show when={provider.id === CUSTOM_ID}>
-                          <span class="flex h-4 shrink-0 items-center rounded-xs border-[0.5px] border-v2-border-border-base bg-v2-background-bg-layer-03 px-1 text-[11px] font-[530] leading-none tracking-[0.05px] text-v2-text-text-muted">
-                            {language.t("settings.providers.tag.custom")}
-                          </span>
-                        </Show>
+                        <ProviderBrandIcon provider={provider} />
+                        <span class="settings-provider-pick-title">
+                          {provider.name}
+                          <Show when={accountCount(provider) > 0}>
+                            <Badge
+                              variant="subtle"
+                              class="shrink-0"
+                              aria-label={language.plural("dialog.provider.accounts.count", accountCount(provider), {
+                                count: accountCount(provider),
+                              })}
+                            >
+                              {accountCount(provider)}
+                            </Badge>
+                          </Show>
+                          <Show when={connected(provider)}>
+                            <span class="settings-provider-pick-status">
+                              {language.t("settings.providers.connected.status")}
+                            </span>
+                          </Show>
+                          <Show when={CONSOLE_PROVIDERS.has(provider.id) && accountCount(provider) === 0}>
+                            <span class="settings-provider-pick-tag">
+                              {language.t("dialog.provider.tag.recommended")}
+                            </span>
+                          </Show>
+                          <Show when={provider.id === CUSTOM_ID}>
+                            <span class="settings-provider-pick-tag">
+                              {language.t("settings.providers.tag.custom")}
+                            </span>
+                          </Show>
+                          <Show when={providerDescriptionKey(provider.id)}>
+                            {(key) => <span class="settings-provider-pick-description">{language.t(key())}</span>}
+                          </Show>
+                        </span>
                         <Show when={store.connecting === provider.id}>
                           <Spinner class="ml-auto size-4 shrink-0 text-v2-icon-icon-muted" />
                         </Show>
+                        <Icon name="chevron-right" size="small" class="settings-provider-pick-chevron" />
                       </button>
                     )}
                   </For>
@@ -389,7 +417,7 @@ function ProviderPicker(props: { directory?: string; onSelect: (provider: string
             )}
           </For>
           <Show when={rows().length === 0}>
-            <div class="flex h-24 items-center justify-center text-[13px] font-[440] text-v2-text-text-muted">
+            <div class="settings-provider-picker-empty">
               {language.t("dialog.provider.empty")}
             </div>
           </Show>
@@ -414,6 +442,7 @@ function ProviderConnection(props: {
   onConnected?: (methodID?: string) => void
   onFirstConnection: (provider: { id: string; name: string }) => void
   onAuthorization: (authorization: boolean) => void
+  preferredMethod?: "key" | "oauth"
   accounts?: boolean
 }) {
   const dialog = useDialog()
@@ -480,6 +509,7 @@ function ProviderConnection(props: {
     keyProvider: () => props.provider,
     directory,
     manual: () => isConsole || (!!props.accounts && accounts().length > 0),
+    preferred: () => props.preferredMethod,
     prepare: isConsole ? prepareConsoleCatalog : undefined,
     pollInterval: isConsole ? 500 : undefined,
     onComplete: () => {

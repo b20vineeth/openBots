@@ -1,13 +1,18 @@
 import { describe, expect, test } from "bun:test"
+import type { SessionInfo } from "@openbots/client/promise"
 import {
+  PREVIEW_LIMIT,
+  appendSessions,
   buildNewConversationInput,
   conversationTitle,
+  hasMoreSessions,
   isProjectExpanded,
-  isSectionOpen,
+  isSeeAll,
   matchesConversationFilter,
-  sectionKey,
+  projectNameFromDirectory,
+  showAllLabel,
   toggleProjectExpanded,
-  toggleSection,
+  visibleSessions,
 } from "./sidebar-state"
 
 describe("sidebar project expansion", () => {
@@ -28,22 +33,63 @@ describe("sidebar project expansion", () => {
   })
 })
 
-describe("sidebar section expansion", () => {
-  test("conversations and files sections default to open", () => {
-    expect(isSectionOpen({}, sectionKey("p1", "conversations"))).toBe(true)
-    expect(isSectionOpen({}, sectionKey("p1", "files"))).toBe(true)
+describe("sidebar conversation preview", () => {
+  const session = (index: number) => ({ id: `ses_${index}`, title: "" }) as SessionInfo
+  const sessions = Array.from({ length: 9 }, (_, index) => session(index))
+
+  test("projects show the preview window until See all is active", () => {
+    expect(visibleSessions(sessions, "p1", [])).toHaveLength(PREVIEW_LIMIT)
   })
 
-  test("sections expand and collapse independently", () => {
-    const conversations = sectionKey("p1", "conversations")
-    const files = sectionKey("p1", "files")
-    const next = toggleSection({}, conversations)
-    expect(isSectionOpen(next, conversations)).toBe(false)
-    expect(isSectionOpen(next, files)).toBe(true)
+  test("See all shows the loaded list for that project only", () => {
+    expect(visibleSessions(sessions, "p1", ["p1"])).toHaveLength(9)
+    expect(visibleSessions(sessions, "p2", ["p1"])).toHaveLength(PREVIEW_LIMIT)
   })
 
-  test("section keys are scoped per project", () => {
-    expect(sectionKey("p1", "files")).not.toBe(sectionKey("p2", "files"))
+  test("the unassigned group respects its See all key", () => {
+    expect(visibleSessions(sessions, "unassigned", ["p1"])).toHaveLength(PREVIEW_LIMIT)
+    expect(visibleSessions(sessions, "unassigned", ["p1", "unassigned"])).toHaveLength(9)
+  })
+
+  test("short lists render in full while compact", () => {
+    expect(visibleSessions(sessions.slice(0, 3), "p1", [])).toHaveLength(3)
+  })
+
+  test("See all membership is exact", () => {
+    expect(isSeeAll(["p1", "p2"], "p2")).toBe(true)
+    expect(isSeeAll(["p1", "p2"], "p3")).toBe(false)
+  })
+})
+
+describe("sidebar conversation paging", () => {
+  const session = (id: string) => ({ id, title: id }) as SessionInfo
+
+  test("known totals decide whether another page is worth loading", () => {
+    expect(hasMoreSessions(PREVIEW_LIMIT, 29, undefined)).toBe(true)
+    expect(hasMoreSessions(29, 29, undefined)).toBe(false)
+  })
+
+  test("servers without a total rely on the cursor instead", () => {
+    expect(hasMoreSessions(PREVIEW_LIMIT, undefined, "next")).toBe(true)
+    expect(hasMoreSessions(29, undefined, undefined)).toBe(false)
+  })
+
+  test("the show all label never invents a count", () => {
+    expect(showAllLabel(29)).toBe("Show all (29)")
+    expect(showAllLabel(undefined)).toBe("Show all")
+  })
+
+  test("appending a page keeps order and drops conversations already loaded", () => {
+    expect(appendSessions([session("a"), session("b")], [session("b"), session("c")]).map((item) => item.id)).toEqual([
+      "a",
+      "b",
+      "c",
+    ])
+  })
+
+  test("appending an empty page leaves the loaded conversations untouched", () => {
+    const loaded = [session("a")]
+    expect(appendSessions(loaded, [])).toEqual(loaded)
   })
 })
 
@@ -65,6 +111,13 @@ describe("sidebar conversation search", () => {
   test("untitled conversations fall back to their placeholder title", () => {
     expect(conversationTitle({ title: "" })).toBe("Untitled conversation")
     expect(matchesConversationFilter({ title: "" }, "untitled")).toBe(true)
+  })
+})
+
+describe("sidebar opened folders", () => {
+  test("picked folders get their last path segment as the project name", () => {
+    expect(projectNameFromDirectory("/home/user/projects/design-system")).toBe("design-system")
+    expect(projectNameFromDirectory("C:\\repos\\opencode-dev")).toBe("opencode-dev")
   })
 })
 

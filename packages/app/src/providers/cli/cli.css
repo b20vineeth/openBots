@@ -1,0 +1,387 @@
+/* CLI connection and model surfaces. Dialogs portal outside `.settings-screen`, so these rules use
+   the global OpenBots tokens rather than the Settings-scoped aliases. */
+
+.settings-provider-actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+}
+
+/* The settings card appends the status text to the description; keep the icon on the text baseline. */
+.settings-provider-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.cli-dialog-heading {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 12px;
+}
+
+.cli-dialog-body,
+.cli-models-body {
+  display: flex;
+  min-height: 0;
+  flex-direction: column;
+  gap: 16px;
+  overflow-y: auto;
+}
+
+.cli-dialog-brand {
+  width: 36px;
+  height: 36px;
+}
+
+.cli-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: fit-content;
+  border-radius: 999px;
+  padding: 2px 10px;
+  font-size: 12px;
+  font-weight: 520;
+  line-height: 18px;
+  color: var(--ob-text-secondary);
+  background: var(--ob-surface-elevated);
+}
+
+.cli-status svg {
+  flex: none;
+}
+
+.cli-status[data-tone="success"] {
+  color: var(--ob-state-success-text, var(--ob-state-success));
+  background: var(--ob-state-success-bg);
+}
+
+.cli-status[data-tone="warning"] {
+  color: var(--ob-state-warning-text, var(--ob-state-warning));
+  background: var(--ob-state-warning-bg);
+}
+
+.cli-status[data-tone="danger"] {
+  color: var(--ob-state-error-text, var(--ob-state-error));
+  background: var(--ob-state-error-bg);
+}
+
+.cli-status-version {
+  color: var(--ob-text-secondary);
+  font-family: var(--ob-font-mono);
+  font-size: 11px;
+}
+
+.cli-details {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  margin: 0;
+  border-radius: 10px;
+  border: 1px solid var(--ob-border-subtle);
+  background: var(--ob-surface-card);
+}
+
+.cli-detail {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--ob-border-subtle);
+  font-size: 13px;
+  line-height: 20px;
+}
+
+.cli-detail:last-child {
+  border-bottom: none;
+}
+
+.cli-detail dt {
+  flex: none;
+  color: var(--ob-text-secondary);
+}
+
+.cli-detail dd {
+  display: flex;
+  min-width: 0;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0;
+  text-align: right;
+  overflow-wrap: anywhere;
+  color: var(--ob-text-primary);
+}
+
+.cli-detail-method {
+  border-radius: 6px;
+  padding: 0 6px;
+  font-family: var(--ob-font-mono);
+  font-size: 11px;
+  color: var(--ob-text-secondary);
+  background: var(--ob-surface-elevated);
+}
+
+.cli-alert {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0;
+  border-radius: 8px;
+  padding: 10px 12px;
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--ob-state-error-text, var(--ob-state-error));
+  background: var(--ob-state-error-bg);
+}
+
+.cli-alert svg {
+  flex: none;
+  margin-top: 3px;
+}
+
+.cli-success {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0;
+  border-radius: 8px;
+  padding: 10px 12px;
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--ob-state-success-text, var(--ob-state-success));
+  background: var(--ob-state-success-bg);
+}
+
+.cli-success svg {
+  flex: none;
+  margin-top: 3px;
+}
+
+.cli-instructions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  border-radius: 10px;
+  padding: 12px;
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--ob-text-primary);
+  background: var(--ob-surface-elevated);
+}
+
+.cli-instructions p {
+  margin: 0;
+}
+
+.cli-command {
+  width: fit-content;
+  border-radius: 6px;
+  padding: 4px 8px;
+  font-family: var(--ob-font-mono);
+  font-size: 12px;
+  color: var(--ob-text-primary);
+  background: var(--ob-surface-card);
+  box-shadow: inset 0 0 0 1px var(--ob-border-subtle);
+}
+
+.cli-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  width: fit-content;
+  color: var(--ob-accent-primary);
+  font-size: 13px;
+  text-decoration: none;
+}
+
+.cli-link:hover {
+  text-decoration: underline;
+}
+
+.cli-security {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--ob-text-secondary);
+}
+
+.cli-security svg {
+  flex: none;
+  margin-top: 2px;
+}
+
+.cli-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.cli-dialog-muted {
+  margin: 0;
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--ob-text-secondary);
+}
+
+.cli-row-executable,
+.cli-row-version {
+  margin-inline-end: 8px;
+  font-family: var(--ob-font-mono);
+  font-size: 12px;
+  color: var(--ob-text-secondary);
+}
+
+.settings-provider-description .cli-status {
+  margin-inline-start: 4px;
+  vertical-align: middle;
+}
+
+.cli-models-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.cli-models-toolbar-spacer {
+  flex: 1;
+}
+
+.cli-models-search {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+
+.cli-models-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.cli-models-empty {
+  border-radius: 10px;
+  padding: 24px 16px;
+  text-align: center;
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--ob-text-secondary);
+  background: var(--ob-surface-elevated);
+}
+
+.cli-models-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cli-model {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  border-radius: 10px;
+  padding: 12px;
+  background: var(--ob-surface-card);
+  box-shadow: inset 0 0 0 1px var(--ob-border-subtle);
+}
+
+.cli-model[data-selected="true"] {
+  box-shadow: inset 0 0 0 1px var(--ob-border-focus);
+}
+
+.cli-model-main {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.cli-model-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 540;
+  line-height: 20px;
+  color: var(--ob-text-primary);
+}
+
+.cli-model-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 0;
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.cli-model-meta div {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+}
+
+.cli-model-meta dt {
+  color: var(--ob-text-secondary);
+}
+
+.cli-model-meta dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+  color: var(--ob-text-primary);
+}
+
+.cli-model-id,
+.cli-model-description .cli-model-id {
+  font-family: var(--ob-font-mono);
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+
+.cli-model-description {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--ob-text-secondary);
+}
+
+.cli-models-note {
+  margin: 0;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--ob-text-secondary);
+}
+
+.cli-models-warning {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0;
+  border-radius: 8px;
+  padding: 10px 12px;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--ob-state-warning-text, var(--ob-state-warning));
+  background: var(--ob-state-warning-bg);
+}
+
+.cli-models-warning svg {
+  flex: none;
+  margin-top: 2px;
+}

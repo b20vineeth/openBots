@@ -9,6 +9,7 @@ import { Bus } from "@openbots/core/bus"
 import { EventLogger } from "@openbots/core/event-logger"
 import { FileSystemSearch } from "@openbots/core/filesystem/search"
 import { Credential } from "@openbots/core/credential"
+import { Cli } from "@openbots/core/cli"
 import { Config } from "@openbots/core/config"
 import { PermissionSaved } from "@openbots/core/permission/saved"
 import { PtyTicket } from "@openbots/core/pty/ticket"
@@ -71,6 +72,7 @@ const applicationServiceNodes = [
   PtyTicket.node,
   PersistentPty.node,
   Credential.node,
+  Cli.node,
   WellKnown.node,
   ServerPairing.node,
   LocationServiceMap.node,

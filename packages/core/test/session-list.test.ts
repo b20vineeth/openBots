@@ -65,7 +65,7 @@ describe("Session.list", () => {
       expect(expected).toHaveLength(3)
       expect([...first.data, ...second.data].map((item) => item.id)).toEqual(expected)
       expect(back.data.map((item) => item.id)).toEqual(expected.slice(0, 2))
-      expect(end).toEqual({ data: [], cursor: { previous: undefined, next: undefined } })
+      expect(end).toEqual({ data: [], total: 3, cursor: { previous: undefined, next: undefined } })
     }),
   )
 

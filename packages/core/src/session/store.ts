@@ -1,6 +1,6 @@
 export * as SessionStore from "./store.js"
 
-import { and, asc, desc, eq, gt, isNotNull, isNull, like, lt, notInArray, or, sql, type SQL } from "drizzle-orm"
+import { and, asc, count, desc, eq, gt, isNotNull, isNull, like, lt, notInArray, or, sql, type SQL } from "drizzle-orm"
 import { Context, Effect, Layer, Schema } from "effect"
 import { Project } from "@openbots/schema/project"
 import { ProjectV2 } from "@openbots/schema/project-v2"
@@ -56,6 +56,8 @@ export type MessagesInput = {
 export interface Interface {
   readonly get: (sessionID: Session.ID) => Effect.Effect<Session.Info | undefined>
   readonly list: (input?: ListInput) => Effect.Effect<Session.Info[]>
+  /** Number of sessions matching the filter, ignoring limit, order, and cursor anchor. */
+  readonly count: (input?: ListInput) => Effect.Effect<number>
   readonly messages: (input: MessagesInput) => Effect.Effect<SessionMessage.Info[], MessageDecodeError>
   readonly context: (sessionID: Session.ID) => Effect.Effect<SessionMessage.Info[], MessageDecodeError>
   readonly message: (
@@ -89,6 +91,25 @@ export interface Interface {
 
 export class Service extends Context.Service<Service, Interface>()("@opencode/SessionStore") {}
 
+/** WHERE conditions for a list query, excluding the cursor anchor so `count` can reuse it. */
+const filterConditions = (input: ListInput): SQL[] => {
+  const conditions: SQL[] = []
+  if ("directory" in input) conditions.push(eq(SessionTable.directory, input.directory))
+  if (input.workspaceID) conditions.push(eq(SessionTable.workspace_id, input.workspaceID))
+  if ("project" in input) conditions.push(eq(SessionTable.project_id, input.project))
+  if (input.projectV2 !== undefined)
+    conditions.push(input.projectV2 === null ? isNull(SessionTable.project_v2_id) : eq(SessionTable.project_v2_id, input.projectV2))
+  if ("project" in input && input.subpath !== undefined) conditions.push(eq(SessionTable.path, input.subpath))
+  if (input.search) conditions.push(like(SessionTable.title, `%${input.search}%`))
+  if (input.parentID !== undefined)
+    conditions.push(
+      input.parentID === null ? isNull(SessionTable.parent_id) : eq(SessionTable.parent_id, input.parentID),
+    )
+  if (input.archived !== undefined)
+    conditions.push(input.archived ? isNotNull(SessionTable.time_archived) : isNull(SessionTable.time_archived))
+  return conditions
+}
+
 const layer = Layer.effect(
   Service,
   Effect.gen(function* () {
@@ -104,20 +125,7 @@ const layer = Layer.effect(
         const requestedOrder = input.order ?? "desc"
         const order = direction === "previous" ? (requestedOrder === "asc" ? "desc" : "asc") : requestedOrder
         const sortColumn = SessionTable.time_updated
-        const conditions: SQL[] = []
-        if ("directory" in input) conditions.push(eq(SessionTable.directory, input.directory))
-        if (input.workspaceID) conditions.push(eq(SessionTable.workspace_id, input.workspaceID))
-        if ("project" in input) conditions.push(eq(SessionTable.project_id, input.project))
-        if (input.projectV2 !== undefined)
-          conditions.push(input.projectV2 === null ? isNull(SessionTable.project_v2_id) : eq(SessionTable.project_v2_id, input.projectV2))
-        if ("project" in input && input.subpath !== undefined) conditions.push(eq(SessionTable.path, input.subpath))
-        if (input.search) conditions.push(like(SessionTable.title, `%${input.search}%`))
-        if (input.parentID !== undefined)
-          conditions.push(
-            input.parentID === null ? isNull(SessionTable.parent_id) : eq(SessionTable.parent_id, input.parentID),
-          )
-        if (input.archived !== undefined)
-          conditions.push(input.archived ? isNotNull(SessionTable.time_archived) : isNull(SessionTable.time_archived))
+        const conditions: SQL[] = filterConditions(input)
         if (input.anchor) {
           conditions.push(
             order === "asc"
@@ -143,6 +151,16 @@ const layer = Layer.effect(
           Effect.orDie,
         )
         return (direction === "previous" ? rows.toReversed() : rows).map((row) => fromRow(row))
+      }),
+      count: Effect.fn("SessionStore.count")(function* (input = {}) {
+        const conditions = filterConditions(input)
+        const rows = yield* db
+          .select({ value: count() })
+          .from(SessionTable)
+          .where(conditions.length > 0 ? and(...conditions) : undefined)
+          .all()
+          .pipe(Effect.orDie)
+        return rows[0]?.value ?? 0
       }),
       messages: Effect.fn("SessionStore.messages")(function* (input) {
         const direction = input.cursor?.direction ?? "next"

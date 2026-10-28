@@ -33,6 +33,8 @@ const Query = Schema.Struct({
   order: Schema.optional(Schema.String),
   cursor: Schema.optional(Schema.String),
   limit: Schema.optional(Schema.NumberFromString),
+  projectV2: Schema.optional(Schema.String),
+  archived: Schema.optional(Schema.String),
   path: Schema.optional(Schema.String),
   query: Schema.optional(Schema.String),
   type: Schema.optional(Schema.String),
@@ -164,6 +166,29 @@ const Group = HttpApiGroup.make("mock")
   )
   .add(HttpApiEndpoint.get("mcpResource", "/api/mcp/resource", { success: Json }))
   .add(HttpApiEndpoint.get("projectList", "/api/project", { success: Json }))
+  .add(HttpApiEndpoint.get("projectV2List", "/api/project-v2", { success: Json }))
+  .add(
+    HttpApiEndpoint.post("projectV2Create", "/api/project-v2", {
+      payload: JsonPayload,
+      success: Json,
+      error: MockNotFound.pipe(HttpApiSchema.status(404)),
+    }),
+  )
+  .add(
+    HttpApiEndpoint.patch("projectV2Update", "/api/project-v2/:projectID", {
+      params: { projectID: Schema.String },
+      payload: JsonPayload,
+      success: Json,
+      error: MockNotFound.pipe(HttpApiSchema.status(404)),
+    }),
+  )
+  .add(
+    HttpApiEndpoint.post("projectV2Archive", "/api/project-v2/:projectID/archive", {
+      params: { projectID: Schema.String },
+      success: Json,
+      error: MockNotFound.pipe(HttpApiSchema.status(404)),
+    }),
+  )
   .add(
     HttpApiEndpoint.patch("projectUpdate", "/api/project/:projectID", {
       params: { projectID: Schema.String },

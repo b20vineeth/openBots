@@ -169,6 +169,16 @@ import type {
   CredentialActivateOutput,
   CredentialRemoveInput,
   CredentialRemoveOutput,
+  CliListInput,
+  CliListOutput,
+  CliLoginStartInput,
+  CliLoginStartOutput,
+  CliLoginStatusInput,
+  CliLoginStatusOutput,
+  CliLoginCancelInput,
+  CliLoginCancelOutput,
+  CliModelsInput,
+  CliModelsOutput,
   ProjectListInput,
   ProjectListOutput,
   ProjectProjectV2CreateInput,
@@ -1165,6 +1175,55 @@ const adaptGroupCredential = (raw: RawClient["server.credential"]) => ({
   remove: EndpointCredentialRemove(raw),
 })
 
+const EndpointCliList = (raw: RawClient["server.cli"]) => (input?: CliListInput) =>
+  preserveEffect<CliListOutput>()(
+    raw["cli.list"]({ query: { refresh: input?.["refresh"] } }).pipe(
+      Effect.mapError(mapClientError),
+      Effect.map((value) => value.data),
+    ),
+  )
+
+const EndpointCliLoginStart = (raw: RawClient["server.cli"]) => (input: CliLoginStartInput) =>
+  preserveEffect<CliLoginStartOutput>()(
+    raw["cli.login.start"]({ params: { cliID: input["cliID"] } }).pipe(
+      Effect.mapError(mapClientError),
+      Effect.map((value) => value.data),
+    ),
+  )
+
+const EndpointCliLoginStatus = (raw: RawClient["server.cli"]) => (input: CliLoginStatusInput) =>
+  preserveEffect<CliLoginStatusOutput>()(
+    raw["cli.login.status"]({ params: { cliID: input["cliID"], attemptID: input["attemptID"] } }).pipe(
+      Effect.mapError(mapClientError),
+      Effect.map((value) => value.data),
+    ),
+  )
+
+const EndpointCliLoginCancel = (raw: RawClient["server.cli"]) => (input: CliLoginCancelInput) =>
+  preserveEffect<CliLoginCancelOutput>()(
+    raw["cli.login.cancel"]({ params: { cliID: input["cliID"], attemptID: input["attemptID"] } }).pipe(
+      Effect.mapError(mapClientError),
+    ),
+  )
+
+const EndpointCliModels = (raw: RawClient["server.cli"]) => (input: CliModelsInput) =>
+  preserveEffect<CliModelsOutput>()(
+    raw["cli.models"]({ params: { cliID: input["cliID"] } }).pipe(
+      Effect.mapError(mapClientError),
+      Effect.map((value) => value.data),
+    ),
+  )
+
+const adaptGroupCli = (raw: RawClient["server.cli"]) => ({
+  list: EndpointCliList(raw),
+  login: {
+    start: EndpointCliLoginStart(raw),
+    status: EndpointCliLoginStatus(raw),
+    cancel: EndpointCliLoginCancel(raw),
+  },
+  models: EndpointCliModels(raw),
+})
+
 const EndpointProjectList = (raw: RawClient["server.project"]) => (input?: ProjectListInput) =>
   preserveEffect<ProjectListOutput>()(
     raw["project.list"]({ query: { archived: input?.["archived"] } }).pipe(Effect.mapError(mapClientError)),
@@ -1768,6 +1827,7 @@ const adaptClient = (raw: RawClient) => ({
   integration: adaptGroupIntegration(raw["server.integration"]),
   mcp: adaptGroupMcp(raw["server.mcp"]),
   credential: adaptGroupCredential(raw["server.credential"]),
+  cli: adaptGroupCli(raw["server.cli"]),
   project: adaptGroupProject(raw["server.project"]),
   form: adaptGroupForm(raw["server.form"]),
   permission: adaptGroupPermission(raw["server.permission"]),

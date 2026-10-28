@@ -1581,23 +1581,6 @@
   }
 }
 
-.settings-providers [data-component="provider-icon"] {
-  color: var(--v2-icon-icon-base);
-}
-
-.settings-provider-icon {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 32px;
-  height: 32px;
-  border-radius: 8px;
-  background-color: var(--v2-background-bg-layer-02);
-  color: var(--v2-icon-icon-accent);
-  padding: 6px;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
-}
-
 .settings-provider-lead {
   display: flex;
   min-width: 0;
@@ -1728,6 +1711,12 @@
 
 .settings-providers-view-all:hover {
   color: var(--v2-text-text-accent-hover);
+}
+
+.settings-providers-view-all:focus-visible {
+  border-radius: 4px;
+  outline: 2px solid var(--settings-border-focus);
+  outline-offset: 2px;
 }
 
 .settings-tab-header.settings-tab-header--stacked {
@@ -4067,4 +4056,331 @@
   align-items: center;
   gap: 10px;
   flex-shrink: 0;
+}
+
+/* ==========================================================================
+   Shared Settings layout — full-width, compact workspace alignment
+   ========================================================================== */
+
+.settings-content > .settings-panel {
+  padding-inline: 0;
+}
+
+.settings-panel > .settings-tab-header,
+.settings-panel > .settings-tab-body,
+.settings-panel:has(.settings-general-sections) .settings-tab-header,
+.settings-panel:has(.settings-general-sections) .settings-tab-body,
+.settings-panel:has(.settings-appearance-sections) .settings-tab-header,
+.settings-panel:has(.settings-appearance-sections) .settings-tab-body {
+  width: 100%;
+  max-width: none;
+  margin-inline: 0;
+  box-sizing: border-box;
+}
+
+.settings-panel > .settings-tab-header,
+.settings-panel:has(.settings-general-sections) .settings-tab-header,
+.settings-panel:has(.settings-appearance-sections) .settings-tab-header,
+.settings-panel:has(.settings-notifications-sections) .settings-tab-header {
+  padding: 24px 16px 0;
+  border-bottom: 0;
+}
+
+.settings-panel > .settings-tab-body,
+.settings-panel:has(.settings-general-sections) .settings-tab-body,
+.settings-panel:has(.settings-appearance-sections) .settings-tab-body,
+.settings-panel:has(.settings-notifications-sections) .settings-tab-body {
+  width: 100%;
+  max-width: none;
+  margin-inline: 0;
+  padding: 20px 16px calc(24px + var(--settings-bottom-inset, 0px));
+  box-sizing: border-box;
+}
+
+.settings-panel > .settings-tab-header .settings-tab-title {
+  font-size: 27px;
+  line-height: 1.2;
+}
+
+.settings-panel:has(.settings-general-sections) .settings-tab-header-row,
+.settings-panel:has(.settings-notifications-sections) .settings-tab-header-row {
+  width: 100%;
+  max-width: none;
+  margin-inline: 0;
+  align-items: flex-start;
+}
+
+.settings-panel:has(.settings-general-sections) .settings-general-title-row .settings-tab-title {
+  font-size: 27px;
+  line-height: 1.2;
+}
+
+.settings-general-sections,
+.settings-appearance-sections,
+.settings-notifications-sections {
+  width: 100%;
+  gap: 24px;
+}
+
+.settings-general-group,
+.settings-appearance-group,
+.settings-notifications-group {
+  gap: 10px;
+}
+
+.settings-general-group > [data-component="settings-list"],
+.settings-appearance-group > [data-component="settings-list"],
+.settings-notifications-group > [data-component="settings-list"],
+.settings-theme-cards-container,
+.settings-code-preview-card,
+.settings-acoustic-signal-card {
+  border-radius: 10px;
+}
+
+.settings-general-group > [data-component="settings-list"],
+.settings-appearance-group > [data-component="settings-list"],
+.settings-notifications-group > [data-component="settings-list"] {
+  padding-inline: 20px;
+}
+
+.settings-general-group [data-component="settings-row"],
+.settings-appearance-group [data-component="settings-row"],
+.settings-notifications-group [data-component="settings-row"] {
+  min-height: 72px;
+  padding-block: 16px;
+}
+
+.settings-general-group .settings-icon-badge {
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
+  min-height: 40px;
+  border-radius: 9px;
+}
+
+.settings-general-group [data-slot="settings-row-copy"] {
+  max-width: none;
+}
+
+.settings-general-group [data-slot="settings-row-control"] {
+  width: min(300px, 35%);
+  max-width: 300px;
+}
+
+.settings-general-group [data-slot="settings-row-control"] [data-component="settings-select"],
+.settings-general-group [data-slot="settings-row-control"] [data-component="settings-select"] > button {
+  width: 100%;
+}
+
+.settings-general-group [data-slot="settings-row-warning"] {
+  padding: 12px 16px;
+  border-radius: 7px;
+}
+
+.settings-panel:has(.settings-notifications-sections) .settings-acoustic-signal-card,
+.settings-panel:has(.settings-notifications-sections) .settings-notifications-footer,
+.settings-panel:has(.settings-notifications-sections) .settings-notifications-footer-actions {
+  flex-wrap: wrap;
+}
+
+@container settings-panel (max-width: 767px) {
+  .settings-panel > .settings-tab-header,
+  .settings-panel:has(.settings-general-sections) .settings-tab-header,
+  .settings-panel:has(.settings-appearance-sections) .settings-tab-header,
+  .settings-panel:has(.settings-notifications-sections) .settings-tab-header {
+    padding: 16px 12px 0;
+  }
+
+  .settings-panel > .settings-tab-body,
+  .settings-panel:has(.settings-general-sections) .settings-tab-body,
+  .settings-panel:has(.settings-appearance-sections) .settings-tab-body,
+  .settings-panel:has(.settings-notifications-sections) .settings-tab-body {
+    padding: 20px 12px calc(24px + var(--settings-bottom-inset, 0px));
+  }
+
+  .settings-general-group [data-component="settings-row"],
+  .settings-appearance-group [data-component="settings-row"],
+  .settings-notifications-group [data-component="settings-row"] {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+
+  .settings-general-group [data-slot="settings-row-copy"],
+  .settings-general-group [data-slot="settings-row-control"] {
+    width: 100%;
+    max-width: none;
+  }
+
+  .settings-general-group [data-slot="settings-row-control"] {
+    margin-inline-start: 56px;
+  }
+
+  .settings-general-group [data-slot="settings-row-warning"] {
+    margin-inline-start: 56px;
+  }
+
+  .settings-panel:has(.settings-notifications-sections) .settings-sound-control-wrapper {
+    flex-wrap: wrap;
+  }
+
+  .settings-panel:has(.settings-notifications-sections) .settings-sound-select-wrapper {
+    flex-basis: 100%;
+    min-width: 0;
+  }
+}
+
+@container settings-panel (max-width: 520px) {
+  .settings-general-group [data-slot="settings-row-control"],
+  .settings-general-group [data-slot="settings-row-warning"] {
+    margin-inline-start: 0;
+  }
+}
+
+/* ==========================================================================
+   Providers page — brand tiles, compact rows, aligned connect actions
+   ========================================================================== */
+
+.settings-tab-subtitle {
+  font-size: 13px;
+  font-weight: 440;
+  line-height: 20px;
+  color: var(--settings-text-muted);
+}
+
+.settings-providers {
+  gap: 24px;
+  padding-top: 24px;
+}
+
+.settings-providers .settings-section {
+  gap: 12px;
+}
+
+.settings-providers [data-component="settings-list"] {
+  padding-inline: 16px;
+}
+
+.settings-providers .settings-provider-row,
+.settings-providers .settings-provider-console-header {
+  min-height: 64px;
+  gap: 16px;
+  padding-block: 10px;
+  border-bottom: 1px solid var(--settings-border-subtle);
+}
+
+.settings-providers [data-component="popular-providers-section"] .settings-provider-row {
+  min-height: 72px;
+  padding-block: 12px;
+}
+
+.settings-providers .settings-provider-row:last-child {
+  border-bottom: none;
+}
+
+.settings-providers .settings-provider-lead {
+  align-items: center;
+}
+
+.settings-providers .settings-provider-copy {
+  gap: 2px;
+}
+
+.settings-providers .settings-provider-name {
+  font-size: 14px;
+  font-weight: 540;
+}
+
+.settings-providers .settings-provider-description {
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.settings-provider-status {
+  font-size: 12px;
+  font-weight: 440;
+  line-height: 20px;
+  color: var(--settings-text-muted);
+}
+
+.settings-provider-connect {
+  min-width: 104px;
+  border-radius: 8px;
+}
+
+.settings-providers-view-all {
+  align-self: flex-start;
+  width: fit-content;
+  margin-top: 12px;
+}
+
+/* Brand tiles are shared by the page and the connect dialog, which renders outside the
+   Settings token scope, so these rules resolve through the global UI tokens. */
+.settings-provider-brand {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: var(--brand-surface, var(--v2-background-bg-layer-02));
+  color: var(--brand-tint, var(--v2-text-text-base));
+  box-shadow: inset 0 0 0 1px var(--brand-border, transparent);
+}
+
+.settings-provider-brand [data-component="provider-icon"],
+.settings-provider-brand-glyph {
+  display: block;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  object-fit: contain;
+}
+
+.settings-provider-logo {
+  width: 24px;
+  height: 24px;
+}
+
+.settings-provider-brand[data-brand="anthropic"] {
+  --brand-tint: #b4532f;
+  --brand-surface: #f6ece4;
+}
+
+.settings-provider-brand[data-brand="google"] {
+  --brand-surface: #ffffff;
+  --brand-border: var(--v2-border-border-muted);
+}
+
+.settings-provider-brand[data-brand="lmstudio"] {
+  --brand-surface: #5a32f5;
+  --brand-border: rgba(0, 0, 0, 0.08);
+}
+
+.settings-provider-brand[data-brand="openai"],
+.settings-provider-brand[data-brand="openrouter"],
+.settings-provider-brand[data-brand="vercel"],
+.settings-provider-brand[data-brand="github-copilot"],
+.settings-provider-brand[data-brand="abacus"] {
+  --brand-surface: var(--v2-background-bg-layer-02);
+  --brand-border: var(--v2-border-border-muted);
+}
+
+:root[data-color-scheme="dark"] .settings-provider-brand[data-brand="anthropic"] {
+  --brand-tint: #e79b78;
+  --brand-surface: color-mix(in oklab, #d97757 18%, var(--v2-background-bg-layer-01));
+}
+
+:root[data-color-scheme="dark"] .settings-provider-brand[data-brand="google"] {
+  --brand-border: rgba(255, 255, 255, 0.16);
+}
+
+@container settings-panel (max-width: 520px) {
+  .settings-providers .settings-provider-row {
+    align-items: flex-start;
+  }
+
+  .settings-provider-connect {
+    margin-inline-start: auto;
+  }
 }

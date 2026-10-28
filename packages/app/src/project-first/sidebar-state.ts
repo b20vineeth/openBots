@@ -1,7 +1,8 @@
 import type { ProjectV2Info, SessionInfo } from "@openbots/client/promise"
 
 export const PROJECT_EXPANDED_KEY = "project-first.expanded"
-export const PROJECT_SECTIONS_KEY = "project-first.sections"
+export const UNASSIGNED_KEY = "project-first.unassigned"
+export const UNASSIGNED_SEE_ALL_KEY = "project-first.unassigned.seeAll"
 
 export type ExpandedMap = Record<string, boolean>
 
@@ -25,16 +26,37 @@ export function toggleProjectExpanded(value: ExpandedMap, projectID: string): Ex
   return { ...value, [projectID]: value[projectID] === false }
 }
 
-export function sectionKey(projectID: string, section: "conversations" | "files") {
-  return `${projectID}:${section}`
+/** Conversations a project shows before "See all" loads the rest on demand. */
+export const PREVIEW_LIMIT = 6
+
+/** Sessions fetched per page while a project's full conversation list loads under "See all". */
+export const PAGE_LIMIT = 50
+
+export function visibleSessions(sessions: readonly SessionInfo[], key: string, seeAll: readonly string[]) {
+  return isSeeAll(seeAll, key) ? sessions : sessions.slice(0, PREVIEW_LIMIT)
 }
 
-export function isSectionOpen(value: ExpandedMap, key: string) {
-  return value[key] !== false
+/**
+ * Whether the project has conversations beyond the loaded page. Servers that predate the total field
+ * report only a cursor, and a server with no next cursor has nothing left to load.
+ */
+export function hasMoreSessions(loaded: number, total: number | undefined, cursor: string | undefined) {
+  return total !== undefined ? loaded < total : cursor !== undefined
 }
 
-export function toggleSection(value: ExpandedMap, key: string): ExpandedMap {
-  return { ...value, [key]: value[key] === false }
+/** "Show all" carries the server total when the server reports one, and never invents a count. */
+export function showAllLabel(total: number | undefined) {
+  return total === undefined ? "Show all" : `Show all (${total})`
+}
+
+/** Appends one page of conversations, dropping any the sidebar already shows. */
+export function appendSessions(current: readonly SessionInfo[], page: readonly SessionInfo[]) {
+  const known = new Set(current.map((session) => session.id))
+  return [...current, ...page.filter((session) => !known.has(session.id))]
+}
+
+export function isSeeAll(seeAll: readonly string[], key: string) {
+  return seeAll.includes(key)
 }
 
 export function conversationTitle(session: Pick<SessionInfo, "title">) {
@@ -45,6 +67,11 @@ export function matchesConversationFilter(session: Pick<SessionInfo, "title">, q
   const normalized = query.trim().toLowerCase()
   if (!normalized) return true
   return conversationTitle(session).toLowerCase().includes(normalized)
+}
+
+export function projectNameFromDirectory(directory: string) {
+  const parts = directory.split(/[\\/]/).filter(Boolean)
+  return parts.length ? (parts[parts.length - 1]! ?? directory) : directory
 }
 
 export function buildNewConversationInput(project: Pick<ProjectV2Info, "id" | "defaultRoot">) {

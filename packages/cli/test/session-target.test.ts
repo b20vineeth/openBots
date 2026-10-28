@@ -69,8 +69,8 @@ describe("session target resolver", () => {
     spyOn(client.location, "get").mockResolvedValue(location("/project"))
     const explicit = Array.from({ length: 50 }, (_, index) => session(`ses_${index}`, `/other/${index}`))
     const list = spyOn(client.session, "list")
-      .mockResolvedValueOnce({ data: explicit, cursor: { next: "page_2" } })
-      .mockResolvedValueOnce({ data: [session("ses_implicit", "/project")], cursor: {} })
+      .mockResolvedValueOnce({ data: explicit, total: explicit.length + 1, cursor: { next: "page_2" } })
+      .mockResolvedValueOnce({ data: [session("ses_implicit", "/project")], total: explicit.length + 1, cursor: {} })
 
     const target = await resolveSessionTarget({ client, location: { directory: "/project" }, continue: true, prepare })
     expect(list).toHaveBeenCalledTimes(2)
