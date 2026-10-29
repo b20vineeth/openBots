@@ -1,0 +1,287 @@
+# @openbots/app#test:browser
+# script: bun run --cwd packages\app test:browser
+
+## stdout
+bun test v1.4.4 (38afee6c8)
+
+
+## stderr
+$ bun test --conditions=browser --isolate --preload ../openbots/ui/test/solid-jsx.ts --preload ./happydom.ts ./test-browser "--reporter=junit" "--reporter-outfile=D:\\app\\proj\\opencode-dev\\doc\\fix\\baseline\\2e70336124b1\\raw\\_openbots_app_test_browser.xml"
+
+test-browser\animated-presence-state.test.ts:
+(pass) animates visibility changes without animating initial presence [4.82ms]
+(pass) animates the first appearance when initially hidden [2.68ms]
+(pass) does not animate visibility changes across identities [0.36ms]
+
+test-browser\auto-scroll.test.ts:
+(pass) restores bottom anchoring when Suspense reattaches the scroll viewport [20.01ms]
+
+test-browser\child-store-eviction.test.ts:
+(pass) keeps project stores alive when a memo over more directories than the store limit re-runs [162.87ms]
+
+test-browser\command-palette-search.test.ts:
+(pass) command palette search > matches commands synchronously and cancels obsolete requests [1.78ms]
+(pass) command palette search > publishes each source independently and drops stale results on a new query [2.86ms]
+(pass) command palette search > failed searches do not hide commands or successful sources [3.20ms]
+
+test-browser\command-palette.test.ts:
+(pass) command palette sessions > uses the home project avatar and cancels superseded searches [106.67ms]
+(pass) command palette sessions > loads an exact session when the query looks like an ID [115.63ms]
+
+test-browser\composer-attachment-ownership.test.tsx:
+(pass) Composer attachment ownership > keeps an async attachment with the Composer where it started [11.76ms]
+
+test-browser\composer-drag-cancel.test.tsx:
+(pass) clears drag state on platform cancellation [1.94ms]
+
+test-browser\composer-write-batch.test.ts:
+(pass) composer-write-batch: a burst of edits persists once with prompt, cursor and retry together [13.42ms]
+(pass) composer-write-batch: a save with no serialized change writes nothing [2.77ms]
+(pass) composer-write-batch: state replacement snapshots the value at save time [1.27ms]
+(pass) composer-write-batch: the last edit in a window wins and attachments are retained [1.97ms]
+(pass) composer-write-batch: an edit still wins over a pending persisted read [2.30ms]
+(pass) composer-write-batch: observers see every edit before anything is persisted [1.12ms]
+(pass) composer-write-batch: disposing the owner saves pending edits [0.59ms]
+
+test-browser\draft-history-cache.test.ts:
+(pass) loading history and a draft reads no image bytes [1.55ms]
+(pass) deduplicates concurrent resolves without invalidating either live reference [0.83ms]
+(pass) a document re-read while its image is live gets the URL back without a read [0.77ms]
+(pass) reuses a just-stored attachment without a round trip [0.91ms]
+(pass) does not retain a missing blob result [0.32ms]
+(pass) retries after a failed blob read [0.30ms]
+(pass) keeps different blob IDs independent [0.34ms]
+
+test-browser\extension-installed.test.ts:
+(pass) a list main pushes while the initial list is pending wins over the older reply [1.36ms]
+
+test-browser\extension-migrations.test.ts:
+(pass) namespace extension.summary.* → extension.details.* [5.78ms]
+(pass) settings sessionSummary, from before extensions → extension.details.prefs [2.83ms]
+(pass) layout review.diffStyle, from the unprefixed layout when the newer one lacks it → extension.review.diff [1.89ms]
+(pass) Preferences releaseNotes → extension.updater.releaseNotes [0.87ms]
+(pass) Preferences mobileDiffWrap → extension.review.mobileDiff [0.82ms]
+(pass) What's New highlights.v1 → extension.updater.seen [0.62ms]
+(pass) keybind summary.toggle → details.toggle [0.37ms]
+(pass) keybind session.summary.toggle, from before extensions → details.toggle [0.06ms]
+(pass) panel key usage:context → context:main [0.34ms]
+(pass) panel key context, from before extensions → context:main [0.09ms]
+
+test-browser\extension-primitives.test.ts:
+(pass) extension primitives > createKeyed: a Live source runs once per generation and otherwise between them [1.73ms]
+(pass) extension primitives > createKeyed: a plain accessor runs once per value identity and otherwise while it is empty [0.51ms]
+(pass) extension primitives > createKeyed with equals keys an object source by the fields it compares [0.42ms]
+(pass) extension primitives > createLatest clears the error when the next request starts and while the source has no value [4.02ms]
+(pass) extension primitives > createLatest aborts the previous request and drops its late reply [0.96ms]
+(pass) extension primitives > createVisitState returns to its initial value on every routing visit [0.92ms]
+(pass) extension primitives > store writes made while the storage read is held apply in order over the stored value [7.59ms]
+(pass) extension primitives > store writes made while the session location is unknown apply in order over the stored value [2.86ms]
+[extension storage] Load or queued write failed 102 |           produce((draft) => {
+103 |             // SAFETY: Solid's produce draft is writable recursively; schema readonly fields constrain readers, not drafts.
+104 |             const returned = mutate(draft as Mutable<T>)
+105 | 
+106 |             if (returned !== undefined)
+107 |               throw new Error("Persisted.update must not return a value. Use set(next) to replace the value.")
+                              ^
+error: Persisted.update must not return a value. Use set(next) to replace the value.
+      at <anonymous> (D:\app\proj\opencode-dev\packages\app\src\runtime\extension\stores.ts:107:25)
+      at <anonymous> (D:\app\proj\opencode-dev\node_modules\.bun\solid-js@1.9.15\node_modules\solid-js\store\dist\store.js:446:7)
+      at updatePath (D:\app\proj\opencode-dev\node_modules\.bun\solid-js@1.9.15\node_modules\solid-js\store\dist\store.js:215:13)
+      at <anonymous> (D:\app\proj\opencode-dev\node_modules\.bun\solid-js@1.9.15\node_modules\solid-js\store\dist\store.js:230:77)
+      at setStore (D:\app\proj\opencode-dev\node_modules\.bun\solid-js@1.9.15\node_modules\solid-js\store\dist\store.js:229:5)
+      at setStore (D:\app\proj\opencode-dev\packages\app\src\runtime\persistence\persist.ts:75:5)
+      at forEach (1:11)
+      at <anonymous> (D:\app\proj\opencode-dev\packages\app\src\runtime\extension\stores.ts:86:23)
+      at runUpdates (D:\app\proj\opencode-dev\node_modules\.bun\solid-js@1.9.15\node_modules\solid-js\dist\solid.js:826:17)
+
+(pass) extension primitives > store writes made while held with an invalid returned replacement apply in order over the stored value [1.90ms]
+(pass) extension primitives > store writes: an edit to the draft becomes the whole stored value [2.88ms]
+(pass) extension primitives > store writes: set replaces becomes the whole stored value [1.78ms]
+(pass) extension primitives > store writes: update rejects a returned replacement becomes the whole stored value [1.53ms]
+(pass) extension primitives > store remove: a store whose older key was never imported reads its initial value again and never imports its older key [1.23ms]
+(pass) extension primitives > store remove: a store that picked its value from a shared key reads its initial value again and never imports its older key [2.36ms]
+(pass) extension primitives > a session store follows the host's live ref for its key, not the object it first opened with [0.58ms]
+(pass) extension primitives > a session store opened through each routed session's object reads that session, A to B (pending) to A [0.85ms]
+(pass) extension primitives > a routed session store survives before its tab is listed, while a closed tab's store is dropped [0.83ms]
+(pass) extension primitives > a layout write held while the session location is unknown runs once, in order, when it is known [0.80ms]
+
+test-browser\message-page-publication.test.ts:
+(pass) publishes an initial message page, its index, and its cursor together [14.27ms]
+
+test-browser\model-selection.test.ts:
+(pass) LocalProvider selection integration [2262.47ms]
+
+test-browser\motion-spring.test.ts:
+(pass) snaps spring progress when the session changes [31.61ms]
+
+test-browser\persisted-consumers.test.ts:
+(pass) persisted model selection hydrates, updates and serializes the schema shape [20.14ms]
+
+test-browser\playwright-config.test.ts:
+(pass) Playwright uses local development [621.85ms]
+(pass) Playwright uses local production build [879.97ms]
+(pass) Playwright uses CI production build [613.87ms]
+(pass) Playwright uses CI cannot opt into development [521.27ms]
+(pass) ./playwright.config.ts leaves an explicit external app unmanaged [804.62ms]
+(pass) ./e2e/performance/playwright.config.ts leaves an explicit external app unmanaged [655.91ms]
+(pass) ./e2e/performance/playwright.uncapped.config.ts leaves an explicit external app unmanaged [524.18ms]
+(pass) ./e2e/performance/timeline-stability/playwright.config.ts leaves an explicit external app unmanaged [574.05ms]
+(pass) Playwright rejects HTTPS targets unsupported by the API fixtures [571.63ms]
+
+test-browser\prompt-motion.test.ts:
+(pass) rejects a prompt that disappears after it painted [0.59ms]
+(pass) rejects a prompt that moves back up [0.06ms]
+
+test-browser\prompt-persistence.test.ts:
+(pass) prompt persistence > keeps dynamic initial input with unavailable stored state: %s [5.13ms]
+(pass) prompt persistence > keeps dynamic initial input with unavailable stored state: null [12.47ms]
+(pass) prompt persistence > keeps dynamic initial input with unavailable stored state: "invalid" [7.04ms]
+(pass) prompt persistence > keeps dynamic initial input with unavailable stored state: not json [2.03ms]
+(pass) prompt persistence > decodes hydrated images and writes canonical blob references through draft storage [16.16ms]
+(pass) prompt persistence > relocates a previous key into canonical storage [1.59ms]
+(pass) prompt persistence > waits for an async draft to hydrate before reporting ready [2.05ms]
+(pass) prompt persistence > relocates a current prompt into the draft store [2.36ms]
+(pass) prompt persistence > relocates a previous prompt key into the draft store [9.03ms]
+(pass) moves image data URLs into blobs and resolves object URLs on demand [12.56ms]
+(pass) does not let delayed blob migration overwrite a newer draft [1.20ms]
+
+test-browser\prompt-scope.test.ts:
+(pass) selects the explicitly scoped session tab instead of the active tab [0.47ms]
+
+test-browser\prompt-submission-state.test.ts:
+(pass) prompt submission state > keeps failed submission restoration with the prompt where it started [7.18ms]
+(pass) prompt submission state > moves first-submit restoration and context to the promoted session [1.35ms]
+(pass) prompt submission state > clears the original first-submit prompt after retargeting [2.45ms]
+(pass) prompt submission state > does not restore over a prompt edited after submission [1.41ms]
+(pass) prompt submission state > preserves a prepared follow-up and recovers both inputs when the first send fails [5.42ms]
+
+test-browser\provider-catalog.test.ts:
+(pass) preserves an already normalized reactive catalog [0.91ms]
+(pass) shares catalog snapshots and reacts to replacement lists [2.58ms]
+
+test-browser\pwa-route.test.ts:
+(pass) normal browser windows are not standalone [4.48ms]
+(pass) detects iOS home-screen apps when the standalone media query does not match [0.28ms]
+(pass) restores the last PWA route including query and hash without adding history [1.13ms]
+(pass) preserves explicit launch routes, queries, and hashes [0.44ms]
+(pass) ignores missing, invalid, external, and auth-bearing saved routes [0.54ms]
+(pass) persists router navigation including returning home [10.00ms]
+
+test-browser\schema-persistence.test.ts:
+(pass) schema-backed persistence > clears the recent tab after restoring it from storage [5.43ms]
+(pass) schema-backed persistence > migrates sync storage and writes only the current representation [3.27ms]
+(pass) schema-backed persistence > keeps valid current fields that the migration reader does not name [1.80ms]
+(pass) schema-backed persistence > recovers invalid fields and strips fields outside the schema [5.86ms]
+(pass) schema-backed persistence > malformed JSON falls back to a typed initial state [2.32ms]
+(pass) schema-backed persistence > relocates and canonicalizes desktop state before becoming ready [21.33ms]
+(pass) schema-backed persistence > a late desktop read does not overwrite an edit made while loading [1.48ms]
+(pass) schema-backed persistence > a full or failing storage scope stops writing without disabling other scopes [5.20ms]
+(pass) schema-backed persistence > cross-window updates use the same migration and validation boundary [3.39ms]
+
+test-browser\server-connection-sync.test.ts:
+(pass) invalidates disconnected data and synchronizes after each handshake [0.81ms]
+
+test-browser\server-notification-state.test.ts:
+(pass) system alert for session.execution.succeeded requires an open session tab [7.61ms]
+(pass) system alert for session.execution.failed requires an open session tab [7.02ms]
+(pass) unread state and viewing follow the server's idle and viewed watermarks [311.16ms]
+(pass) unread state honours the old local list until its viewed state is carried to the server, then deletes it [10.25ms]
+
+test-browser\session-background.test.ts:
+(pass) createSessionBackground > excludes completed children and shells using either shell or tool-call IDs [4.35ms]
+(pass) createSessionBackground > joins live tasks while idle without rescanning history, then switches sessions [7.57ms]
+(pass) createSessionBackground > tracks blocking, backgrounding, and completion through nested store updates [4.09ms]
+
+test-browser\session-ownership.test.ts:
+(pass) createSessionOwnership > invalidates captured work when its Solid owner is disposed [0.52ms]
+(pass) createSessionOwnership > does not run a continuation after navigation [0.31ms]
+(pass) createSessionOwnership > does not revive a continuation after A to B to A navigation [0.19ms]
+
+test-browser\session-resolution.test.ts:
+(pass) refreshes the current session on reconnect while keeping cached content visible [2.47ms]
+(pass) starts metadata and messages in parallel once the route has a session ID [0.87ms]
+(pass) message failure does not fail metadata resolution [0.61ms]
+(pass) re-resolves when navigating to an uncached session without a remount [0.80ms]
+(pass) ignores a stale resolution failure after the target changes [0.96ms]
+(pass) returning to a pruned session re-resolves instead of throwing not found [1.04ms]
+(pass) revisiting a session whose resolution failed while unfocused retries cleanly [0.58ms]
+(pass) re-resolves against a replaced session store [0.64ms]
+(pass) throws not found when the settled session is deleted [0.78ms]
+
+test-browser\session-router.test.ts:
+(pass) session ownership follows navigation, back, forward, replacement, and route disposal [31.25ms]
+
+test-browser\settings-keybinds.test.ts:
+(pass) keybind settings controller > derives the catalog, effective bindings, and filtered groups [10.76ms]
+(pass) keybind settings controller > captures bindings, rejects conflicts, and restores command handling [2.52ms]
+(pass) keybind settings controller > resets persisted overrides and reports success [0.35ms]
+
+test-browser\solid-router-cleanup.test.ts:
+(pass) route cleanup cannot invalidate an owner list being disposed [17.66ms]
+
+test-browser\solid-runtime.test.ts:
+(pass) a memo created during a paused transition has a committed value [4.90ms]
+(pass) solid.js reentrant disposal cleans owned computations and callbacks exactly once [1.02ms]
+(pass) solid.cjs reentrant disposal cleans owned computations and callbacks exactly once [8.13ms]
+(pass) dev.js reentrant disposal cleans owned computations and callbacks exactly once [8.03ms]
+You appear to have multiple instances of Solid. This can lead to unexpected behavior.
+(pass) dev.cjs reentrant disposal cleans owned computations and callbacks exactly once [8.06ms]
+(pass) server.js reentrant disposal cleans owned computations and callbacks exactly once [2.99ms]
+(pass) server.cjs reentrant disposal cleans owned computations and callbacks exactly once [4.04ms]
+
+test-browser\solid-virtual.test.ts:
+(pass) end anchoring survives consecutive resizes when the first scroll write is clamped [15.01ms]
+(pass) start anchoring preserves a stable visible item across prepends [4.10ms]
+(pass) prepend anchoring survives when the nearest keys are re-keyed [1.49ms]
+(pass) reactive count updates preserve measured row sizes [4.50ms]
+(pass) explicit measurement refreshes a cached row size with a custom measurer [2.00ms]
+(pass) initial rect projects rows before a scroll element connects [2.01ms]
+(pass) clamps oversized offsets with scroll margin and padding changes [0.57ms]
+(pass) stale pinned indexes do not produce missing virtual items after count shrinks [2.09ms]
+(pass) snapshots materialize only measured rows and restore their current geometry [1.99ms]
+
+test-browser\ssh-composer.test.ts:
+(pass) a disconnected composer preserves text and ignores submissions until reconnect [5.28ms]
+
+test-browser\ssh-health.test.ts:
+(pass) SSH health is checked only with an active tunnel, and cancellation clears stale failures [5.44ms]
+(pass) a late failure from the old endpoint cannot overwrite the new endpoint check [1.37ms]
+
+test-browser\timeline-cache.test.ts:
+(pass) reuses a session view and refreshes its own history when selected again [6.54ms]
+(pass) suspends a detached mobile view and reuses it when the conversation returns [1.14ms]
+(pass) disposes views whose Location-scoped providers no longer match [2.24ms]
+(pass) disposes views on workspace changes while the destination is not rendered [1.04ms]
+(pass) keeps views live across five workspaces when updates are session-first [9.98ms]
+(pass) keeps views live across five workspaces when updates are workspace-first [5.43ms]
+(pass) evicts the least recently selected view and disposes all retained owners [6.37ms]
+
+test-browser\timeline-projection.test.ts:
+(pass) createTimelineProjection > only crosses the renderable boundary on text deltas, while retaining live content [33.27ms]
+(pass) createTimelineProjection > matches full construction through grouping, notices, history and preference transitions [69.05ms]
+(pass) createReactiveTimelineProjection > only crosses the renderable boundary on text deltas, while retaining live content [2.24ms]
+(pass) createReactiveTimelineProjection > matches full construction through grouping, notices, history and preference transitions [38.14ms]
+
+test-browser\toast-owner.test.ts:
+(pass) showToast > coalesces exact active content [1.74ms]
+(pass) showToast > allows dismissed content to appear again [0.26ms]
+(pass) showToast > recreates matching content when it is not the topmost toast [0.21ms]
+(pass) showToast > creates no reactive computations at call time [0.36ms]
+
+test-browser\websearch-request.test.ts:
+(pass) web search request state > loads providers for the form owner, not the viewed parent, and waits for consent [4.42ms]
+(pass) web search request state > does not load providers when there is no consent request [0.44ms]
+(pass) web search request state > holds the card across both forms and prevents duplicate submissions [2.19ms]
+(pass) web search request state > direct provider requests need confirmation and do not load a different provider list [1.29ms]
+(pass) web search request state > keeps the selected provider after failure and retries only the provider form [1.73ms]
+(pass) web search request state > can retry loading providers without submitting consent [0.77ms]
+(pass) web search request state > stops automatic replies on navigate [1.42ms]
+(pass) web search request state > stops automatic replies on disconnect [0.99ms]
+(pass) web search request state > stops automatic replies on dispose [0.65ms]
+(pass) web search request state > stops automatic replies on cancel [0.93ms]
+
+ 173 pass
+ 0 fail
+ 1804 expect() calls
+Ran 173 tests across 40 files. [19.78s]
+

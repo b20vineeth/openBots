@@ -1,0 +1,164 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="bun test" tests="89" assertions="275" failures="1" skipped="0" time="0.2952477">
+  <testsuite name="test\agent.test.ts" file="test\agent.test.ts" tests="1" assertions="2" failures="0" skipped="0" time="0.159461" hostname="">
+    <testcase name="Agent.Color preserves configured colors at the public boundary" classname="" time="0.000472" file="test\agent.test.ts" line="5" assertions="2" />
+  </testsuite>
+  <testsuite name="test\compatibility.test.ts" file="test\compatibility.test.ts" tests="1" assertions="2" failures="0" skipped="0" time="0.0030651" hostname="">
+    <testsuite name="schema compatibility" file="test\compatibility.test.ts" line="4" tests="1" assertions="2" failures="0" skipped="0" time="0" hostname="">
+      <testcase name="moved class schemas remain constructible" classname="schema compatibility" time="0.00079" file="test\compatibility.test.ts" line="5" assertions="2" />
+    </testsuite>
+  </testsuite>
+  <testsuite name="test\config.test.ts" file="test\config.test.ts" tests="8" assertions="31" failures="0" skipped="0" time="0.0445261" hostname="">
+    <testsuite name="Config.Entry" file="test\config.test.ts" line="12" tests="8" assertions="31" failures="0" skipped="0" time="0.026" hostname="">
+      <testcase name="round-trips tool.use and rejects unsupported action spellings" classname="Config.Entry" time="0.010219" file="test\config.test.ts" line="13" assertions="3" />
+      <testcase name="accepts directory-only worktree config and omits it when absent" classname="Config.Entry" time="0.001562" file="test\config.test.ts" line="32" assertions="5" />
+      <testcase name="round-trips canonical provider IDs without changing config keys" classname="Config.Entry" time="0.009335" file="test\config.test.ts" line="41" assertions="3" />
+      <testcase name="round-trips disabled and numeric provider HTTP timeouts" classname="Config.Entry" time="0.003251" file="test\config.test.ts" line="49" assertions="3" />
+      <testcase name="accepts disabled, fixed, and random web search selection" classname="Config.Entry" time="0.001054" file="test\config.test.ts" line="66" assertions="3" />
+      <testcase name="round-trips every configuration entry type" classname="Config.Entry" time="0.001844" file="test\config.test.ts" line="74" assertions="5" />
+      <testcase name="has a stable public identifier" classname="Config.Entry" time="0.000032" file="test\config.test.ts" line="103" assertions="1" />
+      <testcase name="omits undefined optional properties while encoding" classname="Config.Entry" time="0.00122" file="test\config.test.ts" line="107" assertions="8" />
+    </testsuite>
+  </testsuite>
+  <testsuite name="test\contract-hygiene.test.ts" file="test\contract-hygiene.test.ts" tests="15" assertions="56" failures="0" skipped="0" time="0.0355847" hostname="">
+    <testsuite name="contract hygiene" file="test\contract-hygiene.test.ts" line="27" tests="15" assertions="56" failures="0" skipped="0" time="0.007" hostname="">
+      <testcase name="restricts agent colors to six-digit hex values" classname="contract hygiene" time="0.000266" file="test\contract-hygiene.test.ts" line="28" assertions="2" />
+      <testcase name="keeps absolute costs distinct from model rates" classname="contract hygiene" time="0.000099" file="test\contract-hygiene.test.ts" line="34" assertions="4" />
+      <testcase name="optional properties preserve transformations and omit undefined while encoding" classname="contract hygiene" time="0.00228" file="test\contract-hygiene.test.ts" line="48" assertions="7" />
+      <testcase name="skill attachments retain legacy references while accepting prepared instructions" classname="contract hygiene" time="0.000318" file="test\contract-hygiene.test.ts" line="86" assertions="3" />
+      <testcase name="session inbox items omit the internal enqueue sequence" classname="contract hygiene" time="0.000977" file="test\contract-hygiene.test.ts" line="96" assertions="1" />
+      <testcase name="forms require at least one field" classname="contract hygiene" time="0.001736" file="test\contract-hygiene.test.ts" line="119" assertions="3" />
+      <testcase name="model defaults and provider overlays preserve public invariants" classname="contract hygiene" time="0.000378" file="test\contract-hygiene.test.ts" line="146" assertions="3" />
+      <testcase name="current ID constructors expose create" classname="contract hygiene" time="0.000119" file="test\contract-hygiene.test.ts" line="161" assertions="2" />
+      <testcase name="VCS info omits unavailable branch names" classname="contract hygiene" time="0.000078" file="test\contract-hygiene.test.ts" line="166" assertions="1" />
+      <testcase name="reusable public identifiers are stable and unique" classname="contract hygiene" time="0.000158" file="test\contract-hygiene.test.ts" line="170" assertions="2" />
+      <testcase name="all session inbox item types accept both delivery modes" classname="contract hygiene" time="0.000346" file="test\contract-hygiene.test.ts" line="221" assertions="8" />
+      <testcase name="current source limits Any to reviewed boundaries and avoids mutable contract wrappers" classname="contract hygiene" time="0.003472" file="test\contract-hygiene.test.ts" line="236" assertions="5" />
+      <testcase name="assistant content keeps only domain identities" classname="contract hygiene" time="0.000749" file="test\contract-hygiene.test.ts" line="257" assertions="3" />
+      <testcase name="reviewed session contracts use their canonical current shapes" classname="contract hygiene" time="0.000478" file="test\contract-hygiene.test.ts" line="278" assertions="7" />
+      <testcase name="keeps shared persisted revert compatibility" classname="contract hygiene" time="0.00102" file="test\contract-hygiene.test.ts" line="318" assertions="5" />
+    </testsuite>
+  </testsuite>
+  <testsuite name="test\credential-legacy.test.ts" file="test\credential-legacy.test.ts" tests="4" assertions="7" failures="0" skipped="0" time="0.0025481" hostname="">
+    <testsuite name="CredentialLegacy" file="test\credential-legacy.test.ts" line="14" tests="4" assertions="7" failures="0" skipped="0" time="0" hostname="">
+      <testcase name="decodes key form answers written to configuration before v2.1 into metadata, keeping answers first" classname="CredentialLegacy" time="0.000463" file="test\credential-legacy.test.ts" line="15" assertions="2" />
+      <testcase name="decodes current values and exported entries unchanged" classname="CredentialLegacy" time="0.00032" file="test\credential-legacy.test.ts" line="28" assertions="3" />
+      <testcase name="rejects invalid legacy configuration" classname="CredentialLegacy" time="0.000282" file="test\credential-legacy.test.ts" line="44" assertions="1" />
+      <testcase name="the public credential schema does not know configuration" classname="CredentialLegacy" time="0.000079" file="test\credential-legacy.test.ts" line="48" assertions="1" />
+    </testsuite>
+  </testsuite>
+  <testsuite name="test\event-manifest.test.ts" file="test\event-manifest.test.ts" tests="7" assertions="68" failures="1" skipped="0" time="0.013647" hostname="">
+    <testsuite name="public event manifest" file="test\event-manifest.test.ts" line="24" tests="7" assertions="68" failures="1" skipped="0" time="0" hostname="">
+      <testcase name="owns the complete public event surface" classname="public event manifest" time="0.000273" file="test\event-manifest.test.ts" line="25" assertions="14" />
+      <testcase name="uses canonical definitions for current public events" classname="public event manifest" time="0.000118" file="test\event-manifest.test.ts" line="48" assertions="22" />
+      <testcase name="keeps credential events public, canonical, and ephemeral" classname="public event manifest" time="0.000211" file="test\event-manifest.test.ts" line="73" assertions="20" />
+      <testcase name="derives durable definitions from explicit definition durability" classname="public event manifest" time="0.00054" file="test\event-manifest.test.ts" line="102" assertions="1">
+        <failure type="AssertionError" message="expect(received).toEqual(expected)&#10;&#10;  [&#10;    &quot;session.agent.selected.1&quot;,&#10;    &quot;session.archived.1&quot;,&#10;    &quot;session.compaction.ended.1&quot;,&#10;    &quot;session.compaction.failed.1&quot;,&#10;    &quot;session.compaction.started.1&quot;,&#10;    &quot;session.created.1&quot;,&#10;    &quot;session.deleted.2&quot;,&#10;    &quot;session.execution.failed.1&quot;,&#10;    &quot;session.execution.interrupted.1&quot;,&#10;    &quot;session.execution.started.1&quot;,&#10;    &quot;session.execution.succeeded.1&quot;,&#10;    &quot;session.forked.2&quot;,&#10;    &quot;session.inbox.cancelled.1&quot;,&#10;    &quot;session.inbox.delivered.1&quot;,&#10;    &quot;session.inbox.delivery.changed.1&quot;,&#10;    &quot;session.inbox.enqueued.1&quot;,&#10;    &quot;session.instructions.updated.2&quot;,&#10;    &quot;session.message.content.updated.1&quot;,&#10;    &quot;session.metadata.updated.1&quot;,&#10;    &quot;session.model.selected.1&quot;,&#10;    &quot;session.moved.1&quot;,&#10;    &quot;session.permissions.1&quot;,&#10;+   &quot;session.project.changed.1&quot;,&#10;    &quot;session.reasoning.ended.1&quot;,&#10;    &quot;session.reasoning.started.1&quot;,&#10;    &quot;session.renamed.1&quot;,&#10;    &quot;session.retry.scheduled.1&quot;,&#10;    &quot;session.revert.cleared.1&quot;,&#10;    &quot;session.revert.committed.1&quot;,&#10;    &quot;session.revert.staged.1&quot;,&#10;    &quot;session.shell.ended.1&quot;,&#10;    &quot;session.shell.started.1&quot;,&#10;    &quot;session.skill.activated.1&quot;,&#10;    &quot;session.step.ended.1&quot;,&#10;    &quot;session.step.failed.1&quot;,&#10;    &quot;session.step.started.1&quot;,&#10;    &quot;session.step.streamed.1&quot;,&#10;    &quot;session.synthetic.1&quot;,&#10;    &quot;session.text.ended.1&quot;,&#10;    &quot;session.text.started.1&quot;,&#10;    &quot;session.tool.called.1&quot;,&#10;    &quot;session.tool.failed.2&quot;,&#10;    &quot;session.tool.input.ended.1&quot;,&#10;    &quot;session.tool.input.started.1&quot;,&#10;    &quot;session.tool.success.2&quot;,&#10;    &quot;session.unarchived.1&quot;,&#10;    &quot;session.usage.recorded.1&quot;,&#10;    &quot;session.viewed.1&quot;,&#10;    &quot;worktree.resolved.1&quot;,&#10;  ]&#10;&#10;- Expected  - 0&#10;+ Received  + 1&#10;">AssertionError: expect(received).toEqual(expected)&#10;&#10;  [&#10;    &quot;session.agent.selected.1&quot;,&#10;    &quot;session.archived.1&quot;,&#10;    &quot;session.compaction.ended.1&quot;,&#10;    &quot;session.compaction.failed.1&quot;,&#10;    &quot;session.compaction.started.1&quot;,&#10;    &quot;session.created.1&quot;,&#10;    &quot;session.deleted.2&quot;,&#10;    &quot;session.execution.failed.1&quot;,&#10;    &quot;session.execution.interrupted.1&quot;,&#10;    &quot;session.execution.started.1&quot;,&#10;    &quot;session.execution.succeeded.1&quot;,&#10;    &quot;session.forked.2&quot;,&#10;    &quot;session.inbox.cancelled.1&quot;,&#10;    &quot;session.inbox.delivered.1&quot;,&#10;    &quot;session.inbox.delivery.changed.1&quot;,&#10;    &quot;session.inbox.enqueued.1&quot;,&#10;    &quot;session.instructions.updated.2&quot;,&#10;    &quot;session.message.content.updated.1&quot;,&#10;    &quot;session.metadata.updated.1&quot;,&#10;    &quot;session.model.selected.1&quot;,&#10;    &quot;session.moved.1&quot;,&#10;    &quot;session.permissions.1&quot;,&#10;+   &quot;session.project.changed.1&quot;,&#10;    &quot;session.reasoning.ended.1&quot;,&#10;    &quot;session.reasoning.started.1&quot;,&#10;    &quot;session.renamed.1&quot;,&#10;    &quot;session.retry.scheduled.1&quot;,&#10;    &quot;session.revert.cleared.1&quot;,&#10;    &quot;session.revert.committed.1&quot;,&#10;    &quot;session.revert.staged.1&quot;,&#10;    &quot;session.shell.ended.1&quot;,&#10;    &quot;session.shell.started.1&quot;,&#10;    &quot;session.skill.activated.1&quot;,&#10;    &quot;session.step.ended.1&quot;,&#10;    &quot;session.step.failed.1&quot;,&#10;    &quot;session.step.started.1&quot;,&#10;    &quot;session.step.streamed.1&quot;,&#10;    &quot;session.synthetic.1&quot;,&#10;    &quot;session.text.ended.1&quot;,&#10;    &quot;session.text.started.1&quot;,&#10;    &quot;session.tool.called.1&quot;,&#10;    &quot;session.tool.failed.2&quot;,&#10;    &quot;session.tool.input.ended.1&quot;,&#10;    &quot;session.tool.input.started.1&quot;,&#10;    &quot;session.tool.success.2&quot;,&#10;    &quot;session.unarchived.1&quot;,&#10;    &quot;session.usage.recorded.1&quot;,&#10;    &quot;session.viewed.1&quot;,&#10;    &quot;worktree.resolved.1&quot;,&#10;  ]&#10;&#10;- Expected  - 0&#10;+ Received  + 1&#10;&#10;      at test/event-manifest.test.ts:103:65&#10;</failure>
+      </testcase>
+      <testcase name="uses the current Session skill event as durable version 1" classname="public event manifest" time="0.000042" file="test\event-manifest.test.ts" line="175" assertions="2" />
+      <testcase name="keeps simplified session fragment and tool payloads on durable version 1" classname="public event manifest" time="0.000218" file="test\event-manifest.test.ts" line="180" assertions="7" />
+      <testcase name="keeps current session deletion minimal" classname="public event manifest" time="0.000039" file="test\event-manifest.test.ts" line="209" assertions="2" />
+    </testsuite>
+  </testsuite>
+  <testsuite name="test\event.test.ts" file="test\event.test.ts" tests="4" assertions="6" failures="0" skipped="0" time="0.001419" hostname="">
+    <testsuite name="public event schemas" file="test\event.test.ts" line="6" tests="4" assertions="6" failures="0" skipped="0" time="0" hostname="">
+      <testcase name="definition is pure" classname="public event schemas" time="0.000089" file="test\event.test.ts" line="7" assertions="1" />
+      <testcase name="latest selection is independent of declaration order" classname="public event schemas" time="0.000154" file="test\event.test.ts" line="13" assertions="2" />
+      <testcase name="durable definitions are indexed by type and version" classname="public event schemas" time="0.000063" file="test\event.test.ts" line="29" assertions="1" />
+      <testcase name="synced marker encodes the captured watermark" classname="public event schemas" time="0.000141" file="test\event.test.ts" line="39" assertions="2" />
+    </testsuite>
+  </testsuite>
+  <testsuite name="test\legacy-event.test.ts" file="test\legacy-event.test.ts" tests="2" assertions="5" failures="0" skipped="0" time="0.0015198" hostname="">
+    <testsuite name="legacy public event schemas" file="test\legacy-event.test.ts" line="7" tests="2" assertions="5" failures="0" skipped="0" time="0" hostname="">
+      <testcase name="owns all SessionV1 definitions" classname="legacy public event schemas" time="0.000122" file="test\legacy-event.test.ts" line="8" assertions="4" />
+      <testcase name="owns the legacy transient public definitions" classname="legacy public event schemas" time="0.00004" file="test\legacy-event.test.ts" line="27" assertions="1" />
+    </testsuite>
+  </testsuite>
+  <testsuite name="test\mcp.test.ts" file="test\mcp.test.ts" tests="2" assertions="2" failures="0" skipped="0" time="0.0008455" hostname="">
+    <testsuite name="Mcp resources" file="test\mcp.test.ts" line="5" tests="2" assertions="2" failures="0" skipped="0" time="0" hostname="">
+      <testcase name="decodes resource catalogs and omits absent metadata" classname="Mcp resources" time="0.00024" file="test\mcp.test.ts" line="6" assertions="1" />
+      <testcase name="preserves text and base64 blob contents" classname="Mcp resources" time="0.000162" file="test\mcp.test.ts" line="18" assertions="1" />
+    </testsuite>
+  </testsuite>
+  <testsuite name="test\model.test.ts" file="test\model.test.ts" tests="9" assertions="24" failures="0" skipped="0" time="0.003833" hostname="">
+    <testsuite name="Model.Ref" file="test\model.test.ts" line="6" tests="2" assertions="9" failures="0" skipped="0" time="0" hostname="">
+      <testcase name="parses model references with optional variants" classname="Model.Ref" time="0.00023" file="test\model.test.ts" line="7" assertions="6" />
+      <testcase name="rejects malformed model references" classname="Model.Ref" time="0.000068" file="test\model.test.ts" line="19" assertions="3" />
+    </testsuite>
+    <testsuite name="Model.ReasoningField" file="test\model.test.ts" line="26" tests="1" assertions="4" failures="0" skipped="0" time="0" hostname="">
+      <testcase name="accepts suggested and custom fields" classname="Model.ReasoningField" time="0.000505" file="test\model.test.ts" line="27" assertions="4" />
+    </testsuite>
+    <testsuite name="Model.Compatibility" file="test\model.test.ts" line="35" tests="3" assertions="5" failures="0" skipped="0" time="0" hostname="">
+      <testcase name="decodes model compatibility overrides" classname="Model.Compatibility" time="0.000485" file="test\model.test.ts" line="36" assertions="2" />
+      <testcase name="keeps capability overrides that gate protocol features" classname="Model.Compatibility" time="0.000322" file="test\model.test.ts" line="57" assertions="2" />
+      <testcase name="omits undefined protocol capability overrides when encoded" classname="Model.Compatibility" time="0.000197" file="test\model.test.ts" line="68" assertions="1" />
+    </testsuite>
+    <testsuite name="Model.Info" file="test\model.test.ts" line="78" tests="2" assertions="5" failures="0" skipped="0" time="0.001" hostname="">
+      <testcase name="provider compaction policy is a typed setting" classname="Model.Info" time="0.001156" file="test\model.test.ts" line="79" assertions="4" />
+      <testcase name="uses practical token limits for unknown models" classname="Model.Info" time="0.00005" file="test\model.test.ts" line="91" assertions="1" />
+    </testsuite>
+    <testsuite name="Model.Settings" file="test\model.test.ts" line="98" tests="1" assertions="1" failures="0" skipped="0" time="0" hostname="">
+      <testcase name="preserves provider-specific model options" classname="Model.Settings" time="0.000051" file="test\model.test.ts" line="99" assertions="1" />
+    </testsuite>
+  </testsuite>
+  <testsuite name="test\session-cursor.test.ts" file="test\session-cursor.test.ts" tests="1" assertions="1" failures="0" skipped="0" time="0.0032699" hostname="">
+    <testsuite name="Session.ListCursor" file="test\session-cursor.test.ts" line="5" tests="1" assertions="1" failures="0" skipped="0" time="0.002" hostname="">
+      <testcase name="round trips without Node globals" classname="Session.ListCursor" time="0.002308" file="test\session-cursor.test.ts" line="6" assertions="1" />
+    </testsuite>
+  </testsuite>
+  <testsuite name="test\session-error.test.ts" file="test\session-error.test.ts" tests="5" assertions="14" failures="0" skipped="0" time="0.0020614" hostname="">
+    <testsuite name="SessionError" file="test\session-error.test.ts" line="5" tests="4" assertions="12" failures="0" skipped="0" time="0" hostname="">
+      <testcase name="exports one identified open envelope" classname="SessionError" time="0.000056" file="test\session-error.test.ts" line="6" assertions="2" />
+      <testcase name="round trips current and future error types through JSON" classname="SessionError" time="0.000855" file="test\session-error.test.ts" line="11" assertions="6" />
+      <testcase name="accepts future fields while exposing only the stable envelope" classname="SessionError" time="0.000063" file="test\session-error.test.ts" line="28" assertions="1" />
+      <testcase name="rejects missing envelope fields" classname="SessionError" time="0.000216" file="test\session-error.test.ts" line="38" assertions="3" />
+    </testsuite>
+    <testcase name="FinishReason is the closed normalized provider set" classname="" time="0.00016" file="test\session-error.test.ts" line="47" assertions="2" />
+  </testsuite>
+  <testsuite name="test\session-legacy.test.ts" file="test\session-legacy.test.ts" tests="17" assertions="24" failures="0" skipped="0" time="0.0040158" hostname="">
+    <testsuite name="SessionLegacy" file="test\session-legacy.test.ts" line="28" tests="17" assertions="24" failures="0" skipped="0" time="0" hostname="">
+      <testcase name="upgrades session.text.ended.1" classname="SessionLegacy" time="0.000265" file="test\session-legacy.test.ts" line="43" assertions="1" />
+      <testcase name="upgrades session.reasoning.started.1" classname="SessionLegacy" time="0.000051" file="test\session-legacy.test.ts" line="43" assertions="1" />
+      <testcase name="upgrades session.reasoning.ended.1" classname="SessionLegacy" time="0.000045" file="test\session-legacy.test.ts" line="43" assertions="1" />
+      <testcase name="upgrades session.tool.called.1" classname="SessionLegacy" time="0.000038" file="test\session-legacy.test.ts" line="43" assertions="1" />
+      <testcase name="upgrades session.step.ended.1" classname="SessionLegacy" time="0.000059" file="test\session-legacy.test.ts" line="43" assertions="1" />
+      <testcase name="upgrades session.step.failed.1" classname="SessionLegacy" time="0.00006" file="test\session-legacy.test.ts" line="43" assertions="1" />
+      <testcase name="upgrades session.compaction.ended.1" classname="SessionLegacy" time="0.000118" file="test\session-legacy.test.ts" line="43" assertions="1" />
+      <testcase name="upgrades session.tool.success.2 result native data" classname="SessionLegacy" time="0.000106" file="test\session-legacy.test.ts" line="53" assertions="1" />
+      <testcase name="upgrades session.tool.failed.2 result native data" classname="SessionLegacy" time="0.00008" file="test\session-legacy.test.ts" line="53" assertions="1" />
+      <testcase name="upgrades replaced assistant content without touching tool status" classname="SessionLegacy" time="0.000301" file="test\session-legacy.test.ts" line="57" assertions="1" />
+      <testcase name="leaves current and unrelated payloads unchanged" classname="SessionLegacy" time="0.000074" file="test\session-legacy.test.ts" line="72" assertions="3" />
+      <testcase name="keeps the current name when a payload carries both" classname="SessionLegacy" time="0.000042" file="test\session-legacy.test.ts" line="81" assertions="1" />
+      <testcase name="merges legacy tool result data over call data without touching lifecycle state" classname="SessionLegacy" time="0.000046" file="test\session-legacy.test.ts" line="88" assertions="1" />
+      <testcase name="upgrades assistant and compaction messages" classname="SessionLegacy" time="0.000075" file="test\session-legacy.test.ts" line="104" assertions="2" />
+      <testcase name="moves the kept text a compaction stored in recent into metadata" classname="SessionLegacy" time="0.000049" file="test\session-legacy.test.ts" line="125" assertions="4" />
+      <testcase name="moves a provider compaction&apos;s window from providerContext into native" classname="SessionLegacy" time="0.00012" file="test\session-legacy.test.ts" line="138" assertions="2" />
+      <testcase name="upgrades exported messages before decoding" classname="SessionLegacy" time="0.00047" file="test\session-legacy.test.ts" line="156" assertions="1" />
+    </testsuite>
+  </testsuite>
+  <testsuite name="test\session-terminal.test.ts" file="test\session-terminal.test.ts" tests="2" assertions="5" failures="0" skipped="0" time="0.0013077" hostname="">
+    <testcase name="assistant terminal diagnostics remain optional and round trip" classname="" time="0.000454" file="test\session-terminal.test.ts" line="15" assertions="2" />
+    <testcase name="failed steps only override the assistant finish for content filters" classname="" time="0.000304" file="test\session-terminal.test.ts" line="36" assertions="3" />
+  </testsuite>
+  <testsuite name="test\token-usage.test.ts" file="test\token-usage.test.ts" tests="2" assertions="3" failures="0" skipped="0" time="0.0004646" hostname="">
+    <testcase name="totals every token category" classname="" time="0.000051" file="test\token-usage.test.ts" line="4" assertions="1" />
+    <testcase name="supports zero and large usage totals without rounding" classname="" time="0.000025" file="test\token-usage.test.ts" line="8" assertions="2" />
+  </testsuite>
+  <testsuite name="test\v1-isolation.test.ts" file="test\v1-isolation.test.ts" tests="2" assertions="4" failures="0" skipped="0" time="0.0027871" hostname="">
+    <testcase name="compatibility entrypoints preserve isolated V1 schema identity" classname="" time="0.000052" file="test\v1-isolation.test.ts" line="10" assertions="3" />
+    <testcase name="current source does not import the V1 subtree directly" classname="" time="0.00218" file="test\v1-isolation.test.ts" line="16" assertions="1" />
+  </testsuite>
+  <testsuite name="test\vcs.test.ts" file="test\vcs.test.ts" tests="2" assertions="9" failures="0" skipped="0" time="0.0020602" hostname="">
+    <testcase name="review base preserves its stable identity and local provenance" classname="" time="0.000867" file="test\vcs.test.ts" line="5" assertions="5" />
+    <testcase name="review modes preserve shipped working and combined branch names" classname="" time="0.000314" file="test\vcs.test.ts" line="18" assertions="4" />
+  </testsuite>
+  <testsuite name="test\worktree.test.ts" file="test\worktree.test.ts" tests="5" assertions="12" failures="0" skipped="0" time="0.0023246" hostname="">
+    <testsuite name="Worktree.CreateInput" file="test\worktree.test.ts" line="5" tests="2" assertions="3" failures="0" skipped="0" time="0" hostname="">
+      <testcase name="allows the server to choose the destination" classname="Worktree.CreateInput" time="0.000301" file="test\worktree.test.ts" line="6" assertions="2" />
+      <testcase name="preserves an explicit destination" classname="Worktree.CreateInput" time="0.000142" file="test\worktree.test.ts" line="16" assertions="1" />
+    </testsuite>
+    <testcase name="worktree mutations require a project and configuration owns strategy selection" classname="" time="0.000379" file="test\worktree.test.ts" line="24" assertions="6" />
+    <testcase name="inventory contains only the directory and its owning strategy" classname="" time="0.000138" file="test\worktree.test.ts" line="34" assertions="1" />
+    <testcase name="strategy failures can request force confirmation without Core or Git dependencies" classname="" time="0.000405" file="test\worktree.test.ts" line="39" assertions="2" />
+  </testsuite>
+</testsuites>

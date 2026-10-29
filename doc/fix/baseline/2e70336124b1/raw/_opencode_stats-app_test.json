@@ -1,0 +1,19 @@
+{
+  "id": "@opencode/stats-app#test",
+  "name": "@opencode/stats-app",
+  "script": "test",
+  "shape": "bun",
+  "exitCode": 0,
+  "durationMs": 209,
+  "timedOut": false,
+  "reused": false,
+  "status": "pass",
+  "counts": {
+    "tests": 18,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "junit": "raw\\_opencode_stats-app_test.xml",
+  "log": "raw\\_opencode_stats-app_test.log"
+}

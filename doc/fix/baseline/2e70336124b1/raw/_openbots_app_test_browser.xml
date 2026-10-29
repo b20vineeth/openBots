@@ -1,0 +1,284 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="bun test" tests="173" assertions="1804" failures="0" skipped="0" time="19.7778109">
+  <testsuite name="test-browser\animated-presence-state.test.ts" file="test-browser\animated-presence-state.test.ts" tests="3" assertions="21" failures="0" skipped="0" time="0.3057802" hostname="">
+    <testcase name="animates visibility changes without animating initial presence" classname="" time="0.004818" file="test-browser\animated-presence-state.test.ts" line="5" assertions="12" />
+    <testcase name="animates the first appearance when initially hidden" classname="" time="0.002683" file="test-browser\animated-presence-state.test.ts" line="33" assertions="6" />
+    <testcase name="does not animate visibility changes across identities" classname="" time="0.000364" file="test-browser\animated-presence-state.test.ts" line="51" assertions="3" />
+  </testsuite>
+  <testsuite name="test-browser\auto-scroll.test.ts" file="test-browser\auto-scroll.test.ts" tests="1" assertions="1" failures="0" skipped="0" time="0.2666794" hostname="">
+    <testcase name="restores bottom anchoring when Suspense reattaches the scroll viewport" classname="" time="0.020011" file="test-browser\auto-scroll.test.ts" line="5" assertions="1" />
+  </testsuite>
+  <testsuite name="test-browser\child-store-eviction.test.ts" file="test-browser\child-store-eviction.test.ts" tests="1" assertions="2" failures="0" skipped="0" time="0.6745003" hostname="">
+    <testcase name="keeps project stores alive when a memo over more directories than the store limit re-runs" classname="" time="0.162867" file="test-browser\child-store-eviction.test.ts" line="35" assertions="2" />
+  </testsuite>
+  <testsuite name="test-browser\command-palette-search.test.ts" file="test-browser\command-palette-search.test.ts" tests="3" assertions="13" failures="0" skipped="0" time="0.6384918" hostname="">
+    <testsuite name="command palette search" file="test-browser\command-palette-search.test.ts" line="22" tests="3" assertions="13" failures="0" skipped="0" time="0.006" hostname="">
+      <testcase name="matches commands synchronously and cancels obsolete requests" classname="command palette search" time="0.001783" file="test-browser\command-palette-search.test.ts" line="23" assertions="6" />
+      <testcase name="publishes each source independently and drops stale results on a new query" classname="command palette search" time="0.002864" file="test-browser\command-palette-search.test.ts" line="55" assertions="6" />
+      <testcase name="failed searches do not hide commands or successful sources" classname="command palette search" time="0.003202" file="test-browser\command-palette-search.test.ts" line="93" assertions="1" />
+    </testsuite>
+  </testsuite>
+  <testsuite name="test-browser\command-palette.test.ts" file="test-browser\command-palette.test.ts" tests="2" assertions="8" failures="0" skipped="0" time="0.5354999" hostname="">
+    <testsuite name="command palette sessions" file="test-browser\command-palette.test.ts" line="30" tests="2" assertions="8" failures="0" skipped="0" time="0.221" hostname="">
+      <testcase name="uses the home project avatar and cancels superseded searches" classname="command palette sessions" time="0.106668" file="test-browser\command-palette.test.ts" line="31" assertions="6" />
+      <testcase name="loads an exact session when the query looks like an ID" classname="command palette sessions" time="0.115631" file="test-browser\command-palette.test.ts" line="91" assertions="2" />
+    </testsuite>
+  </testsuite>
+  <testsuite name="test-browser\composer-attachment-ownership.test.tsx" file="test-browser\composer-attachment-ownership.test.tsx" tests="1" assertions="2" failures="0" skipped="0" time="0.2861699" hostname="">
+    <testsuite name="Composer attachment ownership" file="test-browser\composer-attachment-ownership.test.tsx" line="19" tests="1" assertions="2" failures="0" skipped="0" time="0.011" hostname="">
+      <testcase name="keeps an async attachment with the Composer where it started" classname="Composer attachment ownership" time="0.011762" file="test-browser\composer-attachment-ownership.test.tsx" line="20" assertions="2" />
+    </testsuite>
+  </testsuite>
+  <testsuite name="test-browser\composer-drag-cancel.test.tsx" file="test-browser\composer-drag-cancel.test.tsx" tests="1" assertions="2" failures="0" skipped="0" time="0.3080613" hostname="">
+    <testcase name="clears drag state on platform cancellation" classname="" time="0.00194" file="test-browser\composer-drag-cancel.test.tsx" line="4" assertions="2" />
+  </testsuite>
+  <testsuite name="test-browser\composer-write-batch.test.ts" file="test-browser\composer-write-batch.test.ts" tests="7" assertions="23" failures="0" skipped="0" time="0.241172" hostname="">
+    <testcase name="composer-write-batch: a burst of edits persists once with prompt, cursor and retry together" classname="" time="0.013419" file="test-browser\composer-write-batch.test.ts" line="33" assertions="4" />
+    <testcase name="composer-write-batch: a save with no serialized change writes nothing" classname="" time="0.002771" file="test-browser\composer-write-batch.test.ts" line="58" assertions="3" />
+    <testcase name="composer-write-batch: state replacement snapshots the value at save time" classname="" time="0.001266" file="test-browser\composer-write-batch.test.ts" line="80" assertions="4" />
+    <testcase name="composer-write-batch: the last edit in a window wins and attachments are retained" classname="" time="0.001971" file="test-browser\composer-write-batch.test.ts" line="101" assertions="3" />
+    <testcase name="composer-write-batch: an edit still wins over a pending persisted read" classname="" time="0.002299" file="test-browser\composer-write-batch.test.ts" line="141" assertions="4" />
+    <testcase name="composer-write-batch: observers see every edit before anything is persisted" classname="" time="0.001119" file="test-browser\composer-write-batch.test.ts" line="165" assertions="2" />
+    <testcase name="composer-write-batch: disposing the owner saves pending edits" classname="" time="0.00059" file="test-browser\composer-write-batch.test.ts" line="191" assertions="3" />
+  </testsuite>
+  <testsuite name="test-browser\draft-history-cache.test.ts" file="test-browser\draft-history-cache.test.ts" tests="7" assertions="24" failures="0" skipped="0" time="0.1375893" hostname="">
+    <testcase name="loading history and a draft reads no image bytes" classname="" time="0.001548" file="test-browser\draft-history-cache.test.ts" line="26" assertions="3" />
+    <testcase name="deduplicates concurrent resolves without invalidating either live reference" classname="" time="0.000831" file="test-browser\draft-history-cache.test.ts" line="41" assertions="5" />
+    <testcase name="a document re-read while its image is live gets the URL back without a read" classname="" time="0.000765" file="test-browser\draft-history-cache.test.ts" line="67" assertions="3" />
+    <testcase name="reuses a just-stored attachment without a round trip" classname="" time="0.000915" file="test-browser\draft-history-cache.test.ts" line="86" assertions="4" />
+    <testcase name="does not retain a missing blob result" classname="" time="0.000316" file="test-browser\draft-history-cache.test.ts" line="102" assertions="3" />
+    <testcase name="retries after a failed blob read" classname="" time="0.000298" file="test-browser\draft-history-cache.test.ts" line="110" assertions="3" />
+    <testcase name="keeps different blob IDs independent" classname="" time="0.000341" file="test-browser\draft-history-cache.test.ts" line="122" assertions="3" />
+  </testsuite>
+  <testsuite name="test-browser\extension-installed.test.ts" file="test-browser\extension-installed.test.ts" tests="1" assertions="1" failures="0" skipped="0" time="0.0791455" hostname="">
+    <testcase name="a list main pushes while the initial list is pending wins over the older reply" classname="" time="0.001359" file="test-browser\extension-installed.test.ts" line="6" assertions="1" />
+  </testsuite>
+  <testsuite name="test-browser\extension-migrations.test.ts" file="test-browser\extension-migrations.test.ts" tests="10" assertions="10" failures="0" skipped="0" time="0.2613963" hostname="">
+    <testcase name="namespace extension.summary.* → extension.details.*" classname="" time="0.005776" file="test-browser\extension-migrations.test.ts" line="100" assertions="1" />
+    <testcase name="settings sessionSummary, from before extensions → extension.details.prefs" classname="" time="0.002828" file="test-browser\extension-migrations.test.ts" line="100" assertions="1" />
+    <testcase name="layout review.diffStyle, from the unprefixed layout when the newer one lacks it → extension.review.diff" classname="" time="0.001891" file="test-browser\extension-migrations.test.ts" line="100" assertions="1" />
+    <testcase name="Preferences releaseNotes → extension.updater.releaseNotes" classname="" time="0.000869" file="test-browser\extension-migrations.test.ts" line="100" assertions="1" />
+    <testcase name="Preferences mobileDiffWrap → extension.review.mobileDiff" classname="" time="0.000825" file="test-browser\extension-migrations.test.ts" line="100" assertions="1" />
+    <testcase name="What&apos;s New highlights.v1 → extension.updater.seen" classname="" time="0.000625" file="test-browser\extension-migrations.test.ts" line="100" assertions="1" />
+    <testcase name="keybind summary.toggle → details.toggle" classname="" time="0.00037" file="test-browser\extension-migrations.test.ts" line="100" assertions="1" />
+    <testcase name="keybind session.summary.toggle, from before extensions → details.toggle" classname="" time="0.000057" file="test-browser\extension-migrations.test.ts" line="100" assertions="1" />
+    <testcase name="panel key usage:context → context:main" classname="" time="0.000341" file="test-browser\extension-migrations.test.ts" line="100" assertions="1" />
+    <testcase name="panel key context, from before extensions → context:main" classname="" time="0.000095" file="test-browser\extension-migrations.test.ts" line="100" assertions="1" />
+  </testsuite>
+  <testsuite name="test-browser\extension-primitives.test.ts" file="test-browser\extension-primitives.test.ts" tests="18" assertions="25" failures="0" skipped="0" time="0.2300583" hostname="">
+    <testsuite name="extension primitives" file="test-browser\extension-primitives.test.ts" line="60" tests="18" assertions="25" failures="0" skipped="0" time="0.022" hostname="">
+      <testcase name="createKeyed: a Live source runs once per generation and otherwise between them" classname="extension primitives" time="0.001729" file="test-browser\extension-primitives.test.ts" line="106" assertions="1" />
+      <testcase name="createKeyed: a plain accessor runs once per value identity and otherwise while it is empty" classname="extension primitives" time="0.000508" file="test-browser\extension-primitives.test.ts" line="106" assertions="1" />
+      <testcase name="createKeyed with equals keys an object source by the fields it compares" classname="extension primitives" time="0.000419" file="test-browser\extension-primitives.test.ts" line="133" assertions="1" />
+      <testcase name="createLatest clears the error when the next request starts and while the source has no value" classname="extension primitives" time="0.004022" file="test-browser\extension-primitives.test.ts" line="157" assertions="1" />
+      <testcase name="createLatest aborts the previous request and drops its late reply" classname="extension primitives" time="0.00096" file="test-browser\extension-primitives.test.ts" line="188" assertions="3" />
+      <testcase name="createVisitState returns to its initial value on every routing visit" classname="extension primitives" time="0.000918" file="test-browser\extension-primitives.test.ts" line="217" assertions="1" />
+      <testcase name="store writes made while the storage read is held apply in order over the stored value" classname="extension primitives" time="0.007587" file="test-browser\extension-primitives.test.ts" line="255" assertions="1" />
+      <testcase name="store writes made while the session location is unknown apply in order over the stored value" classname="extension primitives" time="0.002864" file="test-browser\extension-primitives.test.ts" line="255" assertions="1" />
+      <testcase name="store writes made while held with an invalid returned replacement apply in order over the stored value" classname="extension primitives" time="0.001899" file="test-browser\extension-primitives.test.ts" line="255" assertions="1" />
+      <testcase name="store writes: an edit to the draft becomes the whole stored value" classname="extension primitives" time="0.002876" file="test-browser\extension-primitives.test.ts" line="351" assertions="1" />
+      <testcase name="store writes: set replaces becomes the whole stored value" classname="extension primitives" time="0.001784" file="test-browser\extension-primitives.test.ts" line="351" assertions="1" />
+      <testcase name="store writes: update rejects a returned replacement becomes the whole stored value" classname="extension primitives" time="0.001531" file="test-browser\extension-primitives.test.ts" line="351" assertions="2" />
+      <testcase name="store remove: a store whose older key was never imported reads its initial value again and never imports its older key" classname="extension primitives" time="0.001226" file="test-browser\extension-primitives.test.ts" line="388" assertions="1" />
+      <testcase name="store remove: a store that picked its value from a shared key reads its initial value again and never imports its older key" classname="extension primitives" time="0.002356" file="test-browser\extension-primitives.test.ts" line="388" assertions="1" />
+      <testcase name="a session store follows the host&apos;s live ref for its key, not the object it first opened with" classname="extension primitives" time="0.000578" file="test-browser\extension-primitives.test.ts" line="415" assertions="1" />
+      <testcase name="a session store opened through each routed session&apos;s object reads that session, A to B (pending) to A" classname="extension primitives" time="0.000847" file="test-browser\extension-primitives.test.ts" line="448" assertions="1" />
+      <testcase name="a routed session store survives before its tab is listed, while a closed tab&apos;s store is dropped" classname="extension primitives" time="0.000835" file="test-browser\extension-primitives.test.ts" line="511" assertions="5" />
+      <testcase name="a layout write held while the session location is unknown runs once, in order, when it is known" classname="extension primitives" time="0.000804" file="test-browser\extension-primitives.test.ts" line="560" assertions="1" />
+    </testsuite>
+  </testsuite>
+  <testsuite name="test-browser\message-page-publication.test.ts" file="test-browser\message-page-publication.test.ts" tests="1" assertions="1" failures="0" skipped="0" time="0.2385738" hostname="">
+    <testcase name="publishes an initial message page, its index, and its cursor together" classname="" time="0.014273" file="test-browser\message-page-publication.test.ts" line="6" assertions="1" />
+  </testsuite>
+  <testsuite name="test-browser\model-selection.test.ts" file="test-browser\model-selection.test.ts" tests="1" assertions="1" failures="0" skipped="0" time="2.4066257" hostname="">
+    <testcase name="LocalProvider selection integration" classname="" time="2.262469" file="test-browser\model-selection.test.ts" line="4" assertions="1" />
+  </testsuite>
+  <testsuite name="test-browser\motion-spring.test.ts" file="test-browser\motion-spring.test.ts" tests="1" assertions="2" failures="0" skipped="0" time="0.6401582" hostname="">
+    <testcase name="snaps spring progress when the session changes" classname="" time="0.031611" file="test-browser\motion-spring.test.ts" line="5" assertions="2" />
+  </testsuite>
+  <testsuite name="test-browser\persisted-consumers.test.ts" file="test-browser\persisted-consumers.test.ts" tests="1" assertions="3" failures="0" skipped="0" time="0.5239453" hostname="">
+    <testcase name="persisted model selection hydrates, updates and serializes the schema shape" classname="" time="0.020142" file="test-browser\persisted-consumers.test.ts" line="7" assertions="3" />
+  </testsuite>
+  <testsuite name="test-browser\playwright-config.test.ts" file="test-browser\playwright-config.test.ts" tests="9" assertions="46" failures="0" skipped="0" time="5.97122" hostname="">
+    <testcase name="Playwright uses local development" classname="" time="0.621852" file="test-browser\playwright-config.test.ts" line="9" assertions="6" />
+    <testcase name="Playwright uses local production build" classname="" time="0.879973" file="test-browser\playwright-config.test.ts" line="9" assertions="6" />
+    <testcase name="Playwright uses CI production build" classname="" time="0.61387" file="test-browser\playwright-config.test.ts" line="9" assertions="6" />
+    <testcase name="Playwright uses CI cannot opt into development" classname="" time="0.521273" file="test-browser\playwright-config.test.ts" line="9" assertions="6" />
+    <testcase name="./playwright.config.ts leaves an explicit external app unmanaged" classname="" time="0.804623" file="test-browser\playwright-config.test.ts" line="46" assertions="5" />
+    <testcase name="./e2e/performance/playwright.config.ts leaves an explicit external app unmanaged" classname="" time="0.655914" file="test-browser\playwright-config.test.ts" line="46" assertions="5" />
+    <testcase name="./e2e/performance/playwright.uncapped.config.ts leaves an explicit external app unmanaged" classname="" time="0.524183" file="test-browser\playwright-config.test.ts" line="46" assertions="5" />
+    <testcase name="./e2e/performance/timeline-stability/playwright.config.ts leaves an explicit external app unmanaged" classname="" time="0.574049" file="test-browser\playwright-config.test.ts" line="46" assertions="5" />
+    <testcase name="Playwright rejects HTTPS targets unsupported by the API fixtures" classname="" time="0.57163" file="test-browser\playwright-config.test.ts" line="65" assertions="2" />
+  </testsuite>
+  <testsuite name="test-browser\prompt-motion.test.ts" file="test-browser\prompt-motion.test.ts" tests="2" assertions="2" failures="0" skipped="0" time="0.1766176" hostname="">
+    <testcase name="rejects a prompt that disappears after it painted" classname="" time="0.000592" file="test-browser\prompt-motion.test.ts" line="8" assertions="1" />
+    <testcase name="rejects a prompt that moves back up" classname="" time="0.000055" file="test-browser\prompt-motion.test.ts" line="8" assertions="1" />
+  </testsuite>
+  <testsuite name="test-browser\prompt-persistence.test.ts" file="test-browser\prompt-persistence.test.ts" tests="11" assertions="34" failures="0" skipped="0" time="0.3683152" hostname="">
+    <testsuite name="prompt persistence" file="test-browser\prompt-persistence.test.ts" line="37" tests="9" assertions="30" failures="0" skipped="0" time="0.056" hostname="">
+      <testcase name="keeps dynamic initial input with unavailable stored state: %s" classname="prompt persistence" time="0.005134" file="test-browser\prompt-persistence.test.ts" line="39" assertions="3" />
+      <testcase name="keeps dynamic initial input with unavailable stored state: null" classname="prompt persistence" time="0.012473" file="test-browser\prompt-persistence.test.ts" line="39" assertions="3" />
+      <testcase name="keeps dynamic initial input with unavailable stored state: &quot;invalid&quot;" classname="prompt persistence" time="0.007043" file="test-browser\prompt-persistence.test.ts" line="39" assertions="3" />
+      <testcase name="keeps dynamic initial input with unavailable stored state: not json" classname="prompt persistence" time="0.002032" file="test-browser\prompt-persistence.test.ts" line="39" assertions="3" />
+      <testcase name="decodes hydrated images and writes canonical blob references through draft storage" classname="prompt persistence" time="0.016163" file="test-browser\prompt-persistence.test.ts" line="69" assertions="6" />
+      <testcase name="relocates a previous key into canonical storage" classname="prompt persistence" time="0.001586" file="test-browser\prompt-persistence.test.ts" line="130" assertions="3" />
+      <testcase name="waits for an async draft to hydrate before reporting ready" classname="prompt persistence" time="0.002047" file="test-browser\prompt-persistence.test.ts" line="145" assertions="3" />
+      <testcase name="relocates a current prompt into the draft store" classname="prompt persistence" time="0.00236" file="test-browser\prompt-persistence.test.ts" line="178" assertions="3" />
+      <testcase name="relocates a previous prompt key into the draft store" classname="prompt persistence" time="0.00903" file="test-browser\prompt-persistence.test.ts" line="216" assertions="3" />
+    </testsuite>
+    <testcase name="moves image data URLs into blobs and resolves object URLs on demand" classname="" time="0.012555" file="test-browser\prompt-persistence.test.ts" line="253" assertions="3" />
+    <testcase name="does not let delayed blob migration overwrite a newer draft" classname="" time="0.001199" file="test-browser\prompt-persistence.test.ts" line="281" assertions="1" />
+  </testsuite>
+  <testsuite name="test-browser\prompt-scope.test.ts" file="test-browser\prompt-scope.test.ts" tests="1" assertions="1" failures="0" skipped="0" time="0.3265775" hostname="">
+    <testcase name="selects the explicitly scoped session tab instead of the active tab" classname="" time="0.000467" file="test-browser\prompt-scope.test.ts" line="6" assertions="1" />
+  </testsuite>
+  <testsuite name="test-browser\prompt-submission-state.test.ts" file="test-browser\prompt-submission-state.test.ts" tests="5" assertions="12" failures="0" skipped="0" time="0.3582731" hostname="">
+    <testsuite name="prompt submission state" file="test-browser\prompt-submission-state.test.ts" line="5" tests="5" assertions="12" failures="0" skipped="0" time="0.016" hostname="">
+      <testcase name="keeps failed submission restoration with the prompt where it started" classname="prompt submission state" time="0.007183" file="test-browser\prompt-submission-state.test.ts" line="6" assertions="1" />
+      <testcase name="moves first-submit restoration and context to the promoted session" classname="prompt submission state" time="0.001346" file="test-browser\prompt-submission-state.test.ts" line="22" assertions="3" />
+      <testcase name="clears the original first-submit prompt after retargeting" classname="prompt submission state" time="0.002455" file="test-browser\prompt-submission-state.test.ts" line="43" assertions="2" />
+      <testcase name="does not restore over a prompt edited after submission" classname="prompt submission state" time="0.001406" file="test-browser\prompt-submission-state.test.ts" line="61" assertions="2" />
+      <testcase name="preserves a prepared follow-up and recovers both inputs when the first send fails" classname="prompt submission state" time="0.005415" file="test-browser\prompt-submission-state.test.ts" line="78" assertions="4" />
+    </testsuite>
+  </testsuite>
+  <testsuite name="test-browser\provider-catalog.test.ts" file="test-browser\provider-catalog.test.ts" tests="2" assertions="11" failures="0" skipped="0" time="0.1473164" hostname="">
+    <testcase name="preserves an already normalized reactive catalog" classname="" time="0.00091" file="test-browser\provider-catalog.test.ts" line="6" assertions="1" />
+    <testcase name="shares catalog snapshots and reacts to replacement lists" classname="" time="0.002578" file="test-browser\provider-catalog.test.ts" line="11" assertions="10" />
+  </testsuite>
+  <testsuite name="test-browser\pwa-route.test.ts" file="test-browser\pwa-route.test.ts" tests="6" assertions="19" failures="0" skipped="0" time="0.1501429" hostname="">
+    <testcase name="normal browser windows are not standalone" classname="" time="0.004478" file="test-browser\pwa-route.test.ts" line="19" assertions="1" />
+    <testcase name="detects iOS home-screen apps when the standalone media query does not match" classname="" time="0.000281" file="test-browser\pwa-route.test.ts" line="23" assertions="2" />
+    <testcase name="restores the last PWA route including query and hash without adding history" classname="" time="0.001134" file="test-browser\pwa-route.test.ts" line="37" assertions="3" />
+    <testcase name="preserves explicit launch routes, queries, and hashes" classname="" time="0.000438" file="test-browser\pwa-route.test.ts" line="51" assertions="4" />
+    <testcase name="ignores missing, invalid, external, and auth-bearing saved routes" classname="" time="0.000541" file="test-browser\pwa-route.test.ts" line="61" assertions="6" />
+    <testcase name="persists router navigation including returning home" classname="" time="0.010002" file="test-browser\pwa-route.test.ts" line="79" assertions="3" />
+  </testsuite>
+  <testsuite name="test-browser\schema-persistence.test.ts" file="test-browser\schema-persistence.test.ts" tests="9" assertions="28" failures="0" skipped="0" time="0.3020657" hostname="">
+    <testsuite name="schema-backed persistence" file="test-browser\schema-persistence.test.ts" line="54" tests="9" assertions="28" failures="0" skipped="0" time="0.046" hostname="">
+      <testcase name="clears the recent tab after restoring it from storage" classname="schema-backed persistence" time="0.005426" file="test-browser\schema-persistence.test.ts" line="55" assertions="3" />
+      <testcase name="migrates sync storage and writes only the current representation" classname="schema-backed persistence" time="0.003267" file="test-browser\schema-persistence.test.ts" line="74" assertions="4" />
+      <testcase name="keeps valid current fields that the migration reader does not name" classname="schema-backed persistence" time="0.001798" file="test-browser\schema-persistence.test.ts" line="90" assertions="2" />
+      <testcase name="recovers invalid fields and strips fields outside the schema" classname="schema-backed persistence" time="0.00586" file="test-browser\schema-persistence.test.ts" line="102" assertions="1" />
+      <testcase name="malformed JSON falls back to a typed initial state" classname="schema-backed persistence" time="0.002315" file="test-browser\schema-persistence.test.ts" line="115" assertions="2" />
+      <testcase name="relocates and canonicalizes desktop state before becoming ready" classname="schema-backed persistence" time="0.021326" file="test-browser\schema-persistence.test.ts" line="126" assertions="5" />
+      <testcase name="a late desktop read does not overwrite an edit made while loading" classname="schema-backed persistence" time="0.001476" file="test-browser\schema-persistence.test.ts" line="160" assertions="1" />
+      <testcase name="a full or failing storage scope stops writing without disabling other scopes" classname="schema-backed persistence" time="0.005202" file="test-browser\schema-persistence.test.ts" line="184" assertions="7" />
+      <testcase name="cross-window updates use the same migration and validation boundary" classname="schema-backed persistence" time="0.003386" file="test-browser\schema-persistence.test.ts" line="256" assertions="3" />
+    </testsuite>
+  </testsuite>
+  <testsuite name="test-browser\server-connection-sync.test.ts" file="test-browser\server-connection-sync.test.ts" tests="1" assertions="3" failures="0" skipped="0" time="0.1640543" hostname="">
+    <testcase name="invalidates disconnected data and synchronizes after each handshake" classname="" time="0.000808" file="test-browser\server-connection-sync.test.ts" line="6" assertions="3" />
+  </testsuite>
+  <testsuite name="test-browser\server-notification-state.test.ts" file="test-browser\server-notification-state.test.ts" tests="4" assertions="24" failures="0" skipped="0" time="0.682732" hostname="">
+    <testcase name="system alert for session.execution.succeeded requires an open session tab" classname="" time="0.007607" file="test-browser\server-notification-state.test.ts" line="62" assertions="2" />
+    <testcase name="system alert for session.execution.failed requires an open session tab" classname="" time="0.007024" file="test-browser\server-notification-state.test.ts" line="62" assertions="2" />
+    <testcase name="unread state and viewing follow the server&apos;s idle and viewed watermarks" classname="" time="0.311158" file="test-browser\server-notification-state.test.ts" line="103" assertions="8" />
+    <testcase name="unread state honours the old local list until its viewed state is carried to the server, then deletes it" classname="" time="0.010252" file="test-browser\server-notification-state.test.ts" line="189" assertions="12" />
+  </testsuite>
+  <testsuite name="test-browser\session-background.test.ts" file="test-browser\session-background.test.ts" tests="3" assertions="22" failures="0" skipped="0" time="0.1622411" hostname="">
+    <testsuite name="createSessionBackground" file="test-browser\session-background.test.ts" line="63" tests="3" assertions="22" failures="0" skipped="0" time="0.015" hostname="">
+      <testcase name="excludes completed children and shells using either shell or tool-call IDs" classname="createSessionBackground" time="0.004348" file="test-browser\session-background.test.ts" line="64" assertions="1" />
+      <testcase name="joins live tasks while idle without rescanning history, then switches sessions" classname="createSessionBackground" time="0.007566" file="test-browser\session-background.test.ts" line="91" assertions="12" />
+      <testcase name="tracks blocking, backgrounding, and completion through nested store updates" classname="createSessionBackground" time="0.00409" file="test-browser\session-background.test.ts" line="154" assertions="9" />
+    </testsuite>
+  </testsuite>
+  <testsuite name="test-browser\session-ownership.test.ts" file="test-browser\session-ownership.test.ts" tests="3" assertions="3" failures="0" skipped="0" time="0.188659" hostname="">
+    <testsuite name="createSessionOwnership" file="test-browser\session-ownership.test.ts" line="5" tests="3" assertions="3" failures="0" skipped="0" time="0" hostname="">
+      <testcase name="invalidates captured work when its Solid owner is disposed" classname="createSessionOwnership" time="0.000518" file="test-browser\session-ownership.test.ts" line="6" assertions="1" />
+      <testcase name="does not run a continuation after navigation" classname="createSessionOwnership" time="0.000314" file="test-browser\session-ownership.test.ts" line="17" assertions="1" />
+      <testcase name="does not revive a continuation after A to B to A navigation" classname="createSessionOwnership" time="0.00019" file="test-browser\session-ownership.test.ts" line="33" assertions="1" />
+    </testsuite>
+  </testsuite>
+  <testsuite name="test-browser\session-resolution.test.ts" file="test-browser\session-resolution.test.ts" tests="9" assertions="44" failures="0" skipped="0" time="0.1471172" hostname="">
+    <testcase name="refreshes the current session on reconnect while keeping cached content visible" classname="" time="0.002475" file="test-browser\session-resolution.test.ts" line="76" assertions="10" />
+    <testcase name="starts metadata and messages in parallel once the route has a session ID" classname="" time="0.000866" file="test-browser\session-resolution.test.ts" line="110" assertions="7" />
+    <testcase name="message failure does not fail metadata resolution" classname="" time="0.000608" file="test-browser\session-resolution.test.ts" line="137" assertions="2" />
+    <testcase name="re-resolves when navigating to an uncached session without a remount" classname="" time="0.000796" file="test-browser\session-resolution.test.ts" line="162" assertions="7" />
+    <testcase name="ignores a stale resolution failure after the target changes" classname="" time="0.000959" file="test-browser\session-resolution.test.ts" line="190" assertions="2" />
+    <testcase name="returning to a pruned session re-resolves instead of throwing not found" classname="" time="0.00104" file="test-browser\session-resolution.test.ts" line="210" assertions="4" />
+    <testcase name="revisiting a session whose resolution failed while unfocused retries cleanly" classname="" time="0.00058" file="test-browser\session-resolution.test.ts" line="243" assertions="4" />
+    <testcase name="re-resolves against a replaced session store" classname="" time="0.000636" file="test-browser\session-resolution.test.ts" line="272" assertions="6" />
+    <testcase name="throws not found when the settled session is deleted" classname="" time="0.000781" file="test-browser\session-resolution.test.ts" line="303" assertions="2" />
+  </testsuite>
+  <testsuite name="test-browser\session-router.test.ts" file="test-browser\session-router.test.ts" tests="1" assertions="22" failures="0" skipped="0" time="0.1613493" hostname="">
+    <testcase name="session ownership follows navigation, back, forward, replacement, and route disposal" classname="" time="0.031252" file="test-browser\session-router.test.ts" line="7" assertions="22" />
+  </testsuite>
+  <testsuite name="test-browser\settings-keybinds.test.ts" file="test-browser\settings-keybinds.test.ts" tests="3" assertions="14" failures="0" skipped="0" time="0.4233966" hostname="">
+    <testsuite name="keybind settings controller" file="test-browser\settings-keybinds.test.ts" line="69" tests="3" assertions="14" failures="0" skipped="0" time="0.012" hostname="">
+      <testcase name="derives the catalog, effective bindings, and filtered groups" classname="keybind settings controller" time="0.010755" file="test-browser\settings-keybinds.test.ts" line="70" assertions="4" />
+      <testcase name="captures bindings, rejects conflicts, and restores command handling" classname="keybind settings controller" time="0.002519" file="test-browser\settings-keybinds.test.ts" line="81" assertions="8" />
+      <testcase name="resets persisted overrides and reports success" classname="keybind settings controller" time="0.000354" file="test-browser\settings-keybinds.test.ts" line="102" assertions="2" />
+    </testsuite>
+  </testsuite>
+  <testsuite name="test-browser\solid-router-cleanup.test.ts" file="test-browser\solid-router-cleanup.test.ts" tests="1" assertions="3" failures="0" skipped="0" time="0.1819762" hostname="">
+    <testcase name="route cleanup cannot invalidate an owner list being disposed" classname="" time="0.017665" file="test-browser\solid-router-cleanup.test.ts" line="7" assertions="3" />
+  </testsuite>
+  <testsuite name="test-browser\solid-runtime.test.ts" file="test-browser\solid-runtime.test.ts" tests="7" assertions="24" failures="0" skipped="0" time="0.1895824" hostname="">
+    <testcase name="a memo created during a paused transition has a committed value" classname="" time="0.004895" file="test-browser\solid-runtime.test.ts" line="17" assertions="6" />
+    <testcase name="solid.js reentrant disposal cleans owned computations and callbacks exactly once" classname="" time="0.001023" file="test-browser\solid-runtime.test.ts" line="62" assertions="3" />
+    <testcase name="solid.cjs reentrant disposal cleans owned computations and callbacks exactly once" classname="" time="0.008134" file="test-browser\solid-runtime.test.ts" line="62" assertions="3" />
+    <testcase name="dev.js reentrant disposal cleans owned computations and callbacks exactly once" classname="" time="0.00803" file="test-browser\solid-runtime.test.ts" line="62" assertions="3" />
+    <testcase name="dev.cjs reentrant disposal cleans owned computations and callbacks exactly once" classname="" time="0.00806" file="test-browser\solid-runtime.test.ts" line="62" assertions="3" />
+    <testcase name="server.js reentrant disposal cleans owned computations and callbacks exactly once" classname="" time="0.002987" file="test-browser\solid-runtime.test.ts" line="62" assertions="3" />
+    <testcase name="server.cjs reentrant disposal cleans owned computations and callbacks exactly once" classname="" time="0.004036" file="test-browser\solid-runtime.test.ts" line="62" assertions="3" />
+  </testsuite>
+  <testsuite name="test-browser\solid-virtual.test.ts" file="test-browser\solid-virtual.test.ts" tests="9" assertions="24" failures="0" skipped="0" time="0.2352117" hostname="">
+    <testcase name="end anchoring survives consecutive resizes when the first scroll write is clamped" classname="" time="0.015007" file="test-browser\solid-virtual.test.ts" line="6" assertions="2" />
+    <testcase name="start anchoring preserves a stable visible item across prepends" classname="" time="0.004098" file="test-browser\solid-virtual.test.ts" line="31" assertions="2" />
+    <testcase name="prepend anchoring survives when the nearest keys are re-keyed" classname="" time="0.001489" file="test-browser\solid-virtual.test.ts" line="64" assertions="2" />
+    <testcase name="reactive count updates preserve measured row sizes" classname="" time="0.004502" file="test-browser\solid-virtual.test.ts" line="97" assertions="4" />
+    <testcase name="explicit measurement refreshes a cached row size with a custom measurer" classname="" time="0.002004" file="test-browser\solid-virtual.test.ts" line="122" assertions="2" />
+    <testcase name="initial rect projects rows before a scroll element connects" classname="" time="0.002014" file="test-browser\solid-virtual.test.ts" line="148" assertions="1" />
+    <testcase name="clamps oversized offsets with scroll margin and padding changes" classname="" time="0.000572" file="test-browser\solid-virtual.test.ts" line="163" assertions="2" />
+    <testcase name="stale pinned indexes do not produce missing virtual items after count shrinks" classname="" time="0.002086" file="test-browser\solid-virtual.test.ts" line="186" assertions="3" />
+    <testcase name="snapshots materialize only measured rows and restore their current geometry" classname="" time="0.001986" file="test-browser\solid-virtual.test.ts" line="210" assertions="6" />
+  </testsuite>
+  <testsuite name="test-browser\ssh-composer.test.ts" file="test-browser\ssh-composer.test.ts" tests="1" assertions="5" failures="0" skipped="0" time="0.2780322" hostname="">
+    <testcase name="a disconnected composer preserves text and ignores submissions until reconnect" classname="" time="0.005277" file="test-browser\ssh-composer.test.ts" line="7" assertions="5" />
+  </testsuite>
+  <testsuite name="test-browser\ssh-health.test.ts" file="test-browser\ssh-health.test.ts" tests="2" assertions="11" failures="0" skipped="0" time="0.2617683" hostname="">
+    <testcase name="SSH health is checked only with an active tunnel, and cancellation clears stale failures" classname="" time="0.005437" file="test-browser\ssh-health.test.ts" line="7" assertions="9" />
+    <testcase name="a late failure from the old endpoint cannot overwrite the new endpoint check" classname="" time="0.001371" file="test-browser\ssh-health.test.ts" line="67" assertions="2" />
+  </testsuite>
+  <testsuite name="test-browser\timeline-cache.test.ts" file="test-browser\timeline-cache.test.ts" tests="7" assertions="85" failures="0" skipped="0" time="0.2348524" hostname="">
+    <testcase name="reuses a session view and refreshes its own history when selected again" classname="" time="0.006545" file="test-browser\timeline-cache.test.ts" line="80" assertions="10" />
+    <testcase name="suspends a detached mobile view and reuses it when the conversation returns" classname="" time="0.001138" file="test-browser\timeline-cache.test.ts" line="108" assertions="3" />
+    <testcase name="disposes views whose Location-scoped providers no longer match" classname="" time="0.002237" file="test-browser\timeline-cache.test.ts" line="123" assertions="5" />
+    <testcase name="disposes views on workspace changes while the destination is not rendered" classname="" time="0.001044" file="test-browser\timeline-cache.test.ts" line="141" assertions="3" />
+    <testcase name="keeps views live across five workspaces when updates are session-first" classname="" time="0.009981" file="test-browser\timeline-cache.test.ts" line="160" assertions="30" />
+    <testcase name="keeps views live across five workspaces when updates are workspace-first" classname="" time="0.005434" file="test-browser\timeline-cache.test.ts" line="160" assertions="30" />
+    <testcase name="evicts the least recently selected view and disposes all retained owners" classname="" time="0.00637" file="test-browser\timeline-cache.test.ts" line="190" assertions="4" />
+  </testsuite>
+  <testsuite name="test-browser\timeline-projection.test.ts" file="test-browser\timeline-projection.test.ts" tests="4" assertions="1180" failures="0" skipped="0" time="0.4219557" hostname="">
+    <testsuite name="createTimelineProjection" file="test-browser\timeline-projection.test.ts" line="24" tests="2" assertions="590" failures="0" skipped="0" time="0.102" hostname="">
+      <testcase name="only crosses the renderable boundary on text deltas, while retaining live content" classname="createTimelineProjection" time="0.033272" file="test-browser\timeline-projection.test.ts" line="25" assertions="9" />
+      <testcase name="matches full construction through grouping, notices, history and preference transitions" classname="createTimelineProjection" time="0.069046" file="test-browser\timeline-projection.test.ts" line="88" assertions="581" />
+    </testsuite>
+    <testsuite name="createReactiveTimelineProjection" file="test-browser\timeline-projection.test.ts" line="24" tests="2" assertions="590" failures="0" skipped="0" time="0.04" hostname="">
+      <testcase name="only crosses the renderable boundary on text deltas, while retaining live content" classname="createReactiveTimelineProjection" time="0.002243" file="test-browser\timeline-projection.test.ts" line="25" assertions="9" />
+      <testcase name="matches full construction through grouping, notices, history and preference transitions" classname="createReactiveTimelineProjection" time="0.038138" file="test-browser\timeline-projection.test.ts" line="88" assertions="581" />
+    </testsuite>
+  </testsuite>
+  <testsuite name="test-browser\toast-owner.test.ts" file="test-browser\toast-owner.test.ts" tests="4" assertions="6" failures="0" skipped="0" time="0.2208805" hostname="">
+    <testsuite name="showToast" file="test-browser\toast-owner.test.ts" line="5" tests="4" assertions="6" failures="0" skipped="0" time="0.001" hostname="">
+      <testcase name="coalesces exact active content" classname="showToast" time="0.00174" file="test-browser\toast-owner.test.ts" line="11" assertions="2" />
+      <testcase name="allows dismissed content to appear again" classname="showToast" time="0.000265" file="test-browser\toast-owner.test.ts" line="23" assertions="1" />
+      <testcase name="recreates matching content when it is not the topmost toast" classname="showToast" time="0.000207" file="test-browser\toast-owner.test.ts" line="33" assertions="1" />
+      <testcase name="creates no reactive computations at call time" classname="showToast" time="0.000363" file="test-browser\toast-owner.test.ts" line="44" assertions="2" />
+    </testsuite>
+  </testsuite>
+  <testsuite name="test-browser\websearch-request.test.ts" file="test-browser\websearch-request.test.ts" tests="10" assertions="42" failures="0" skipped="0" time="0.2000368" hostname="">
+    <testsuite name="web search request state" file="test-browser\websearch-request.test.ts" line="120" tests="10" assertions="42" failures="0" skipped="0" time="0.009" hostname="">
+      <testcase name="loads providers for the form owner, not the viewed parent, and waits for consent" classname="web search request state" time="0.004423" file="test-browser\websearch-request.test.ts" line="121" assertions="6" />
+      <testcase name="does not load providers when there is no consent request" classname="web search request state" time="0.000444" file="test-browser\websearch-request.test.ts" line="134" assertions="2" />
+      <testcase name="holds the card across both forms and prevents duplicate submissions" classname="web search request state" time="0.002193" file="test-browser\websearch-request.test.ts" line="140" assertions="7" />
+      <testcase name="direct provider requests need confirmation and do not load a different provider list" classname="web search request state" time="0.00129" file="test-browser\websearch-request.test.ts" line="157" assertions="5" />
+      <testcase name="keeps the selected provider after failure and retries only the provider form" classname="web search request state" time="0.001731" file="test-browser\websearch-request.test.ts" line="168" assertions="6" />
+      <testcase name="can retry loading providers without submitting consent" classname="web search request state" time="0.000769" file="test-browser\websearch-request.test.ts" line="190" assertions="4" />
+      <testcase name="stops automatic replies on navigate" classname="web search request state" time="0.001419" file="test-browser\websearch-request.test.ts" line="205" assertions="3" />
+      <testcase name="stops automatic replies on disconnect" classname="web search request state" time="0.000988" file="test-browser\websearch-request.test.ts" line="205" assertions="3" />
+      <testcase name="stops automatic replies on dispose" classname="web search request state" time="0.000646" file="test-browser\websearch-request.test.ts" line="205" assertions="3" />
+      <testcase name="stops automatic replies on cancel" classname="web search request state" time="0.000927" file="test-browser\websearch-request.test.ts" line="205" assertions="3" />
+    </testsuite>
+  </testsuite>
+</testsuites>

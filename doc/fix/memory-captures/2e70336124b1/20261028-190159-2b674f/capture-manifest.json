@@ -1,0 +1,62 @@
+{
+  "version": 2,
+  "accountingVersion": 2,
+  "captureId": "20261028-190159-2b674f",
+  "status": "complete",
+  "stopped": "duration",
+  "startedAt": 1793232120093,
+  "endedAt": 1793232122112,
+  "config": {
+    "staleAfterMs": 500,
+    "cadenceMs": 25,
+    "durationMs": 2000,
+    "providers": [
+      "process.root",
+      "process.tree"
+    ]
+  },
+  "providers": [
+    {
+      "name": "process.root",
+      "status": "collected",
+      "rowCount": 1,
+      "detail": null
+    },
+    {
+      "name": "process.tree",
+      "status": "collected",
+      "rowCount": 5,
+      "detail": null
+    }
+  ],
+  "artifacts": [
+    {
+      "name": "memory.json",
+      "path": "memory.json",
+      "bytes": 3744,
+      "sha256": "0c63cdba7799e9d1293b973faa1634ed502b8001ba1bb64177f4612556b0c871"
+    },
+    {
+      "name": "memory-timeline.jsonl",
+      "path": "memory-timeline.jsonl",
+      "bytes": 39557,
+      "sha256": "5f65ad9fab50fac2bb795b2dcedf352efe9ac2d352fddc75645ba75656364b7b"
+    },
+    {
+      "name": "summary.md",
+      "path": "summary.md",
+      "bytes": 1466,
+      "sha256": "3ad6083c878c68727379c9295543ad9020160f37e4c1ef9bdc5adf2432346c01"
+    }
+  ],
+  "report": {
+    "version": 2,
+    "accountingVersion": 2,
+    "completeness": "complete",
+    "totalAccountedBytes": 883482624,
+    "measuredRowCount": 6,
+    "unmeasured": []
+  },
+  "errors": [],
+  "warnings": []
+}

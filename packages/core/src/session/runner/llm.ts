@@ -31,6 +31,7 @@ import { ToolOutput } from "../../tool-output.js"
 import { Plugin } from "../../plugin.js"
 import { MAX_STEPS_PROMPT } from "./max-steps.js"
 import { ProjectV2 } from "../../project-v2.js"
+import { projectFolderParts } from "./project-folders-prompt.js"
 
 const CONTINUE_AFTER_INCOMPLETE_STREAM =
   "The previous response was interrupted. Continue from where you left off without repeating completed content."
@@ -231,18 +232,20 @@ const layer = Layer.effect(
         const project = loaded.session.projectV2ID
           ? yield* projects.get(loaded.session.projectV2ID).pipe(Effect.option)
           : undefined
-        const projectInstructions = project?._tag === "Some" ? project.value.instructions?.slice(0, 8_000) : undefined
+        const projectRecord = project?._tag === "Some" ? project.value : undefined
+        const projectInstructions = projectRecord?.instructions?.slice(0, 8_000)
         const prepared = yield* context.request.primary({
           session: loaded.session,
           agent: loaded.agent.id,
           model: loaded.model,
           tools: loaded.tools,
-          system: projectInstructions
-            ? [
-                ...transcript.system,
-                SystemPart.make(`<project_instructions>\n${projectInstructions}\n</project_instructions>`),
-              ]
-            : transcript.system,
+          system: [
+            ...transcript.system,
+            ...(projectInstructions
+              ? [SystemPart.make(`<project_instructions>\n${projectInstructions}\n</project_instructions>`)]
+              : []),
+            ...(projectRecord ? projectFolderParts(projectRecord) : []),
+          ],
           messages: stepLimitReached
             ? [...transcript.messages, Message.assistant(MAX_STEPS_PROMPT)]
             : transcript.messages,

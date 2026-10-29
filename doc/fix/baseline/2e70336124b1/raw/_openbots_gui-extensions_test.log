@@ -1,0 +1,545 @@
+# @openbots/gui-extensions#test
+# script: bun run --cwd packages\gui-extensions test
+
+## stdout
+bun test v1.4.4 (38afee6c8)
+[05:49:10.154] INFO (#75): updater state changed {
+  from: "idle",
+  to: "checking",
+}
+[05:49:10.165] INFO (#76): updater state changed {
+  from: "checking",
+  to: "downloading",
+}
+[05:49:10.166] INFO (#72): skipping differential download, updater cache is stale {
+  current: "1.0.0",
+  staged: "2.0.0",
+  version: "2.0.0",
+}
+[05:49:10.167] INFO (#77): updater state changed {
+  from: "downloading",
+  to: "ready",
+}
+[05:49:10.203] INFO (#83): updater state changed {
+  from: "idle",
+  to: "checking",
+}
+[05:49:10.203] INFO (#84): updater state changed {
+  from: "checking",
+  to: "up-to-date",
+}
+[05:49:10.208] INFO (#90): updater state changed {
+  from: "idle",
+  to: "checking",
+}
+[05:49:10.209] INFO (#91): updater state changed {
+  from: "checking",
+  to: "downloading",
+}
+[05:49:10.209] INFO (#92): updater state changed {
+  from: "downloading",
+  to: "ready",
+}
+[05:49:10.211] INFO (#98): updater state changed {
+  from: "idle",
+  to: "checking",
+}
+[05:49:10.211] INFO (#99): updater state changed {
+  from: "checking",
+  to: "downloading",
+}
+[05:49:10.211] INFO (#100): updater state changed {
+  from: "downloading",
+  to: "ready",
+}
+[05:49:10.212] INFO (#101): skipping differential download, updater cache is stale {
+  current: "1.0.0",
+  staged: "2.0.0",
+  version: "3.0.0",
+}
+[05:49:10.212] INFO (#102): updater state changed {
+  from: "ready",
+  to: "ready",
+}
+[05:49:10.214] INFO (#108): updater state changed {
+  from: "idle",
+  to: "checking",
+}
+[05:49:10.214] INFO (#109): updater state changed {
+  from: "checking",
+  to: "downloading",
+}
+[05:49:10.214] INFO (#110): updater state changed {
+  from: "downloading",
+  to: "ready",
+}
+[05:49:10.214] INFO (#112): skipping differential download, updater cache is stale {
+  current: "1.0.0",
+  staged: "2.0.0",
+  version: "3.0.0",
+}
+[05:49:10.214] INFO (#113): updater state changed {
+  from: "ready",
+  to: "ready",
+}
+[05:49:10.215] INFO (#119): updater state changed {
+  from: "idle",
+  to: "checking",
+}
+[05:49:10.215] INFO (#120): updater state changed {
+  from: "checking",
+  to: "downloading",
+}
+[05:49:10.216] INFO (#121): updater state changed {
+  from: "downloading",
+  to: "ready",
+}
+[05:49:10.216] WARN (#123): updater refresh failed, keeping staged update {
+  staged: "2.0.0",
+  message: "offline",
+}
+[05:49:10.217] INFO (#129): updater state changed {
+  from: "idle",
+  to: "checking",
+}
+[05:49:10.217] INFO (#130): updater state changed {
+  from: "checking",
+  to: "download-required",
+}
+[05:49:10.218] INFO (#136): updater state changed {
+  from: "idle",
+  to: "checking",
+}
+[05:49:10.219] INFO (#137): updater state changed {
+  from: "checking",
+  to: "download-required",
+}
+[05:49:10.219] WARN (#139): external updater refresh failed, keeping download available {
+  message: "offline",
+}
+[05:49:10.221] INFO (#145): updater state changed {
+  from: "idle",
+  to: "checking",
+}
+[05:49:10.221] INFO (#146): updater state changed {
+  from: "checking",
+  to: "downloading",
+}
+[05:49:10.221] INFO (#147): updater state changed {
+  from: "downloading",
+  to: "ready",
+}
+[05:49:10.227] INFO (#149): updater state changed {
+  from: "ready",
+  to: "installing",
+}
+[05:49:10.233] INFO (#156): updater state changed {
+  from: "idle",
+  to: "checking",
+}
+[05:49:10.233] INFO (#157): updater state changed {
+  from: "checking",
+  to: "downloading",
+}
+[05:49:10.234] INFO (#158): updater state changed {
+  from: "downloading",
+  to: "ready",
+}
+[05:49:10.234] INFO (#160): updater state changed {
+  from: "ready",
+  to: "installing",
+}
+[05:49:10.237] INFO (#167): updater state changed {
+  from: "idle",
+  to: "checking",
+}
+[05:49:10.237] INFO (#168): updater state changed {
+  from: "checking",
+  to: "downloading",
+}
+[05:49:10.237] INFO (#169): updater state changed {
+  from: "downloading",
+  to: "ready",
+}
+[05:49:10.238] INFO (#171): updater state changed {
+  from: "ready",
+  to: "installing",
+}
+[05:49:10.238] INFO (#170): skipping differential download, updater cache is stale {
+  current: "1.0.0",
+  staged: "2.0.0",
+  version: "3.0.0",
+}
+[05:49:10.238] INFO (#172): updater state changed {
+  from: "installing",
+  to: "installing",
+}
+[05:49:10.247] INFO (#178): updater state changed {
+  from: "idle",
+  to: "checking",
+}
+[05:49:10.247] INFO (#179): updater state changed {
+  from: "checking",
+  to: "downloading",
+}
+[05:49:10.247] INFO (#180): updater state changed {
+  from: "downloading",
+  to: "ready",
+}
+[05:49:10.247] INFO (#182): updater state changed {
+  from: "ready",
+  to: "installing",
+}
+[05:49:10.248] WARN (#183): updater refresh failed, keeping staged update {
+  staged: "2.0.0",
+  message: "offline",
+}
+[05:49:10.250] INFO (#189): updater state changed {
+  from: "idle",
+  to: "checking",
+}
+[05:49:10.251] INFO (#190): updater state changed {
+  from: "checking",
+  to: "download-required",
+}
+[05:49:10.252] INFO (#192): updater state changed {
+  from: "download-required",
+  to: "installing",
+}
+[05:49:10.252] INFO (#193): updater state changed {
+  from: "installing",
+  to: "download-required",
+}
+[05:49:10.254] INFO (#199): updater state changed {
+  from: "idle",
+  to: "checking",
+}
+[05:49:10.254] INFO (#200): updater state changed {
+  from: "checking",
+  to: "download-required",
+}
+[05:49:10.254] INFO (#202): updater state changed {
+  from: "download-required",
+  to: "installing",
+}
+[05:49:10.256] INFO (#204): updater state changed {
+  from: "installing",
+  to: "download-required",
+}
+[05:49:10.258] INFO (#210): updater state changed {
+  from: "idle",
+  to: "checking",
+}
+[05:49:10.258] INFO (#211): updater state changed {
+  from: "checking",
+  to: "downloading",
+}
+[05:49:10.258] INFO (#214): updater state changed {
+  from: "downloading",
+  to: "ready",
+}
+[05:49:10.260] INFO (#220): updater state changed {
+  from: "idle",
+  to: "checking",
+}
+[05:49:10.261] INFO (#221): updater state changed {
+  from: "checking",
+  to: "downloading",
+}
+[05:49:10.261] INFO (#222): updater state changed {
+  from: "downloading",
+  to: "ready",
+}
+[05:49:10.262] INFO (#223): skipping differential download, updater cache is stale {
+  current: "1.0.0",
+  staged: "2.0.0",
+  version: "3.0.0",
+}
+[05:49:10.263] INFO (#225): updater state changed {
+  from: "ready",
+  to: "installing",
+}
+[05:49:10.263] INFO (#226): updater state changed {
+  from: "installing",
+  to: "installing",
+}
+[05:49:10.266] INFO (#232): updater state changed {
+  from: "idle",
+  to: "checking",
+}
+[05:49:10.266] INFO (#233): updater state changed {
+  from: "checking",
+  to: "downloading",
+}
+[05:49:10.267] INFO (#234): updater state changed {
+  from: "downloading",
+  to: "ready",
+}
+[05:49:10.267] INFO (#236): updater state changed {
+  from: "ready",
+  to: "installing",
+}
+[05:49:10.268] INFO (#237): updater state changed {
+  from: "installing",
+  to: "ready",
+}
+[05:49:10.268] INFO (#239): updater state changed {
+  from: "ready",
+  to: "installing",
+}
+
+
+## stderr
+$ bun test "--reporter=junit" "--reporter-outfile=D:\\app\\proj\\opencode-dev\\doc\\fix\\baseline\\2e70336124b1\\raw\\_openbots_gui-extensions_test.xml"
+
+src\browser\address.test.ts:
+(pass) the address field navigates to what reads as an address and searches for anything else [1.11ms]
+(pass) the field draws the whole URL, split around its host, in exactly the input's characters [0.34ms]
+(pass) history keeps one newest-first visit per URL and suggests addresses that complete the query first [2.28ms]
+
+src\browser\analysis.test.ts:
+(pass) trace analysis reports observed durations without inventing Web Vitals [3.29ms]
+(pass) CPU analysis attributes sample intervals to their functions [1.04ms]
+(pass) heap queries and object links use snapshot IDs and shallow sizes [4.42ms]
+(pass) heap parsing rejects edge counts and targets the file does not carry [1.15ms]
+(pass) wrong capture formats identify the matching capture tool [0.84ms]
+
+src\browser\comment.test.ts:
+(pass) element comment notes > explain a selector that crosses into a shadow root [0.30ms]
+(pass) element comment notes > leave out a selector that was too long to keep [0.05ms]
+
+src\browser\connection.test.ts:
+(pass) preview events reach the session without touching connection state [6.47ms]
+(pass) focus events reach the session without touching connection state [27.02ms]
+(pass) inspect events reach the session without touching connection state [0.18ms]
+(pass) highlights of picked elements reach the page [15.67ms]
+(pass) suspension retains tabs and reconnects once on demand using the current target [7.66ms]
+(pass) a registration lost with the pane's Ipc registers again with its tabs once the Ipc is back [1.28ms]
+(pass) only a native inventory, the first one included, closes stored tabs the desktop lacks [0.49ms]
+(pass) a mirror held while the strip cannot be written still adds new tabs and prunes once it lands [0.46ms]
+(pass) a rejected registration clears itself and retries with its tabs after the backoff [3.61ms]
+(pass) a command wakes its attachment once and is not replayed [10.88ms]
+(pass) browser.pane.replaced blocks automatic ownership recovery (register rejected first: false) [0.60ms]
+(pass) browser.pane.unsupported blocks automatic ownership recovery (register rejected first: false) [0.11ms]
+(pass) browser.pane.replaced blocks automatic ownership recovery (register rejected first: true) [0.22ms]
+(pass) browser.pane.unsupported blocks automatic ownership recovery (register rejected first: true) [0.28ms]
+
+src\browser\errors.test.ts:
+(pass) navigation failures explain the server network and never recommend disabling TLS [0.57ms]
+(pass) native protocol errors keep the cause and give a valid recovery operation [0.72ms]
+(pass) long page errors retain the operation context without classifying script text as a navigation error [0.20ms]
+
+src\browser\files.test.ts:
+(pass) files distinguish pending, failed, unknown and missing desktop copies [21.98ms]
+
+src\browser\policy.test.ts:
+(pass) allows cross-origin HTTP navigation but rejects unsafe destinations and embedded credentials [0.13ms]
+(pass) file documents load only from allowed workspace roots and never from a host [6.34ms]
+(pass) the pane names why it refuses an address, so the window can explain it [1.24ms]
+(pass) windows workspace roots match drive-letter file URLs [0.12ms]
+
+src\browser\refs.test.ts:
+(pass) element refs stay unique when the pane's main entry reloads over the same storage [1.26ms]
+
+src\debug\memory-infra.test.ts:
+(pass) summarizes each process's latest complete dump, largest first [18.73ms]
+(pass) falls back to the latest dump with allocators when no dump reached every process [0.91ms]
+(pass) a trace without memory dumps summarizes to nothing [0.33ms]
+
+src\debug\metrics.test.ts:
+(pass) calculates provider response metrics from durable events [0.20ms]
+(pass) derives a baseline from the latest completed projected request [0.13ms]
+
+src\debug\server-heap.test.ts:
+(pass) asks the server to write into the folder, and records where an older server wrote instead [20.84ms]
+(pass) records why the server has no snapshot [4.82ms]
+
+src\details\configured-lsp.test.ts:
+(pass) lists configured LSP names with project overrides and no inferred built-ins [0.98ms]
+(pass) a later whole-LSP setting clears earlier names [0.08ms]
+
+src\file\artifact.test.ts:
+(pass) binary content helpers > reads size and independent byte copies from raw bytes [0.20ms]
+(pass) parseDelimited > handles quotes, embedded delimiters, newlines, and CRLF [0.36ms]
+(pass) parseDelimited > counts rows past the limit without keeping them [0.05ms]
+(pass) resolveArtifactPath > resolves docs + guide.md [0.10ms]
+(pass) resolveArtifactPath > resolves docs + ./img/a.png [0.01ms]
+(pass) resolveArtifactPath > resolves docs/api + ../index.md
+(pass) resolveArtifactPath > resolves  + src/app.ts
+(pass) resolveArtifactPath > resolves docs + sub\win.md
+(pass) resolveArtifactPath > resolves  + docs/guide.md
+(pass) resolveArtifactPath > resolves /tmp/notes/ + ../out/a.pdf
+(pass) resolveArtifactPath > resolves C:/tmp/notes/ + img.png
+(pass) resolveArtifactPath > resolves /repo + ../shared/report.pdf
+(pass) resolveArtifactPath > rejects docs + ../../etc/passwd [0.03ms]
+(pass) resolveArtifactPath > rejects  + ../x
+(pass) resolveArtifactPath > rejects docs + /abs/path
+
+src\file\path.test.ts:
+(pass) resolveOpenInAppPath > joins relative paths using the workspace separator [0.19ms]
+(pass) resolveOpenInAppPath > preserves absolute POSIX, Windows, and UNC paths [0.03ms]
+(pass) openInAppParentPath > preserves POSIX and Windows roots [0.08ms]
+
+src\file\resolve-link.test.ts:
+(pass) parseFileLink > parses packages/app/src/app.tsx [1.43ms]
+(pass) parseFileLink > parses session/timeline/interaction.ts:74 [0.10ms]
+(pass) parseFileLink > parses packages/app/src/workspaces/files/model.tsx:164:11 [0.02ms]
+(pass) parseFileLink > parses src/components/markdown.tsx:398-410
+(pass) parseFileLink > parses src/components/markdown.tsx#L398
+(pass) parseFileLink > parses src/components/markdown.tsx#L398-L410
+(pass) parseFileLink > parses file:///C:/repo/a/b.ts?x=1#L3 [0.03ms]
+(pass) parseFileLink > parses what?.md
+(pass) parseFileLink > parses a#b.md#L10
+(pass) parseFileLink > parses foo.ts:0
+(pass) parseFileLink > parses ./a/../b.ts [0.01ms]
+(pass) parseFileLink > parses ..
+(pass) parseFileLink > parses C:12
+(pass) parseFileLink > parses ../timeline/interaction.ts:74 [0.03ms]
+(pass) parseFileLink > parses src/C#/a.cs
+(pass) parseFileLink > parses foo#bar.ts
+(pass) parseFileLink > parses foo.ts:12:
+(pass) parseFileLink > parses foo.ts:99999999999999999999 [0.02ms]
+(pass) parseFileLink > parses \\server\share\x.ts [0.01ms]
+(pass) parseFileLink > parses file://server/share/x%20y.ts [0.06ms]
+(pass) parseFileLink > parses a%2520b.ts
+(pass) parseFileLink > parses C:/foo/../../x.ts [0.02ms]
+(pass) parseFileLink > parses file:///C:/tmp/demo%20file.ts:12 [0.01ms]
+(pass) findFileLink > src/index.ts [0.54ms]
+(pass) findFileLink > session/timeline/interaction.ts [0.61ms]
+(pass) findFileLink > ../timeline/interaction.ts [0.05ms]
+(pass) findFileLink > markdown.tsx [0.02ms]
+(pass) findFileLink > index.ts [0.03ms]
+(pass) findFileLink > util/path.ts [0.02ms]
+(pass) findFileLink > console.log [0.03ms]
+(pass) findFileLink > session-ui/markdown.tsx [0.03ms]
+(pass) checkFileLinkExists > confirms indexed and absolute files without reading them [0.62ms]
+
+src\file\tree-model.test.ts:
+(pass) buildFileTreeV2Model > builds a sorted tree and flattens expanded directories [1.04ms]
+(pass) buildFileTreeV2Model > normalizes duplicate and messy paths [0.31ms]
+(pass) flattenLiveFileTreeV2 > flattens live children using original paths for nested lookups [0.37ms]
+
+src\microsoft-office\fonts.test.ts:
+(pass) presentationFace > draws East Asian families with a face the app ships [7.81ms]
+(pass) presentationFace > keeps a serif East Asian family serif when only its weight variant is named [0.18ms]
+(pass) presentationFace > still resolves Latin families to their metric-compatible faces [0.11ms]
+(pass) wordFonts > offers no metric-compatible face for an East Asian family, so Word's fallback measures it [7.28ms]
+(pass) wordFonts > loads a last-resort face for every East Asian weight variant [4.12ms]
+(pass) wordFonts > still loads metric-compatible faces for Latin families [0.32ms]
+
+src\microsoft-office\links.test.ts:
+(pass) externalUrl > allows the web and mail addresses the host opens [0.39ms]
+(pass) externalUrl > refuses every other scheme and anything that is not a URL [0.11ms]
+(pass) wordLink > follows bookmarks and allowed addresses [0.22ms]
+(pass) wordLink > leaves other links as text [0.09ms]
+
+src\microsoft-office\sheet-cells.test.ts:
+(pass) columnName > names columns as Excel does, up to the last one [0.10ms]
+(pass) parseRange > reads cells and ranges, absolute or not, in either corner order [0.30ms]
+(pass) parseRange > rejects anything else, including cells past the sheet [0.07ms]
+(pass) parseSpans > reads hidden row and column spans and drops malformed ones [0.19ms]
+(pass) hiddenAt > tells whether an index lies in a span, ends included [0.12ms]
+(pass) coverMerges > grows a range over every merge it touches, including merges a grown range reaches [0.13ms]
+(pass) settleMerges > selects a merge's first cell when a move lands in it [0.14ms]
+(pass) settleMerges > steps past the merge it started in, in the direction of the move [0.10ms]
+(pass) settleMerges > leaves a range selection and a move clear of merges as they are [0.04ms]
+(pass) skipHidden > moves on past hidden rows in the direction of the move [0.11ms]
+(pass) skipHidden > stays where it started when only hidden cells lie ahead [0.02ms]
+(pass) skipHidden > keeps a range's anchor and a selection already clear [0.04ms]
+
+src\microsoft-office\slide-text.test.ts:
+(pass) withoutMedia > drops the media entries and keeps every other entry readable [2.45ms]
+(pass) withoutMedia > reads a package that is a slice of a larger buffer [0.43ms]
+(pass) withoutMedia > returns a package without media as it is [0.15ms]
+(pass) withoutMedia > returns bytes that are not a zip package as they are [0.07ms]
+(pass) withoutMedia > returns a ZIP64 package as it is [0.95ms]
+(pass) withoutMedia > returns a truncated package as it is [0.44ms]
+(pass) withoutMedia > returns a package with a malformed central directory as it is [1.25ms]
+
+src\microsoft-office\worker-rpc.test.ts:
+(pass) worker rpc > a newer call with the same key replaces one still waiting to run [83.54ms]
+(pass) worker rpc > an aborted call rejects at once, and never runs while it waits [72.51ms]
+(pass) worker rpc > an aborted running call aborts its handler's signal [16.15ms]
+(pass) worker rpc > a handler that finishes after its call was aborted closes its bitmaps instead of replying [222.24ms]
+(pass) worker rpc > a reply that crosses its call's cancel is dropped [116.53ms]
+(pass) worker rpc > close rejects the pending calls and every later one [0.74ms]
+
+src\pairing\remote.test.ts:
+(pass) remote address: the tunnel among the server's own addresses [0.19ms]
+(pass) remote address: nothing while the tunnel is off or still connecting [0.02ms]
+(pass) remote address: nothing from a malformed address
+
+src\review\kinds.test.ts:
+(pass) reviewDiffNeedsLoad > loads changed files whose aggregate patch has no hunks [0.12ms]
+(pass) reviewDiffNeedsLoad > keeps complete patches and empty changes [0.05ms]
+(pass) reviewDiffDirectory > scopes nested files to their parent directory [0.17ms]
+(pass) reviewDiffDirectory > does not rescope root files [0.32ms]
+(pass) sortReviewPaths > orders navigation depth-first with directories before sibling files [0.57ms]
+(pass) sortReviewPaths > preserves original paths for selection [0.11ms]
+
+src\sdk\scope.test.ts:
+(pass) close aborts the signal at once and runs finalizers in reverse, past one that fails [3.92ms]
+(pass) a finalizer added after close runs at once, and closing again waits for it [325.06ms]
+(pass) a fork closes with its parent in reverse order like a finalizer, or earlier on its own [1.17ms]
+(pass) the deadline gives up on a hung finalizer, logs it, and runs the rest [71.52ms]
+
+src\ssh\askpass.test.ts:
+(pass) per-prompt replies are isolated, including confirmation and OTP [49.76ms]
+(pass) closing the scope closes waiting helpers; invalid bridge credentials cannot prompt [18.58ms]
+(pass) oversized requests never prompt; disconnecting a helper clears its prompt [16.89ms]
+(pass) a request split inside a multi-byte character arrives intact [58.56ms]
+
+src\ssh\bootstrap.test.ts:
+(pass) ignores stopped services and registrations that do not match the healthy endpoint [0.98ms]
+(pass) rejects unsafe versions and platforms in remote installation paths [0.42ms]
+
+src\ssh\command.test.ts:
+(pass) SSH connection commands > classifies a missing SSH executable from the platform error [0.33ms]
+(pass) SSH connection commands > forwarding overrides bootstrap persistence before reusing the control socket [0.10ms]
+(pass) SSH connection commands > retains CLI stdout failures without exposing private connection details [0.13ms]
+(pass) SSH connection commands > preserves aliases and connection options without invoking a shell [0.32ms]
+(pass) SSH connection commands > rejects remote commands, shell syntax, and transport overrides [0.31ms]
+
+src\terminal\serialize.test.ts:
+(pass) SerializeAddon > scrollback reads only the requested tail and restores the cursor on its screen row [64.74ms]
+(pass) SerializeAddon > preserves color scheme reporting mode [37.03ms]
+(pass) SerializeAddon > round trip keeps text, alternate screen, and colors [89.51ms]
+
+src\terminal\state.test.ts:
+(pass) TerminalState > drops invalid terminals and restores a valid active terminal [5.40ms]
+(pass) TerminalState > defaults missing and malformed fields without dropping usable terminals [5.68ms]
+
+src\terminal\writer.test.ts:
+(pass) terminalWriter > final flush preserves output queued behind an in-flight write [0.61ms]
+
+src\updater\machine.test.ts:
+(pass) updater > revalidates a persisted target through the updater cache on launch without a differential download [37.31ms]
+(pass) updater > reports up to date and clears the record once the update is installed [18.83ms]
+(pass) updater > keeps differential downloads after the persisted target was installed [3.20ms]
+(pass) updater > downloads newer releases in full once one is staged [2.59ms]
+(pass) updater > later checks stay silent while ready and pick up newer versions [1.91ms]
+(pass) updater > keeps the staged update installable when a silent re-check fails [1.73ms]
+(pass) updater > offers an external installer when its version equals the running beta [1.28ms]
+(pass) updater > keeps an external installer available when a refresh fails [2.07ms]
+(pass) updater > clicking install twice checks once and installs the staged version once [12.05ms]
+(pass) updater > ignores checks while an installation is in progress [3.77ms]
+(pass) updater > clicking install downloads and installs a newer release [9.92ms]
+(pass) updater > clicking install uses the staged release when the final check fails [3.35ms]
+(pass) updater > offers an external installer without staging or preparing to restart [3.54ms]
+(pass) updater > opens an external installer once for concurrent clicks [4.10ms]
+(pass) updater > concurrent checks share one platform check [2.14ms]
+(pass) updater > install during a silent refresh waits for the download, then installs the newer version [6.06ms]
+(pass) updater > returns to ready after a failed installation and allows a retry [4.54ms]
+
+src\wsl\runtime.test.ts:
+(pass) wslArgs bypasses the distro default shell [0.10ms]
+(pass) inline scripts keep their own variable expansion inside WSL [3030.91ms]
+
+src\wsl\servers.test.ts:
+(pass) teardown during a pending start resolves only after the started process exited [26.07ms]
+
+ 180 pass
+ 0 fail
+ 527 expect() calls
+Ran 180 tests across 33 files. [6.43s]
+

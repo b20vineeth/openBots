@@ -1,0 +1,15 @@
+# @openbots/util#test
+# script: bun run --cwd packages\util test
+
+## stdout
+bun test v1.4.4 (38afee6c8)
+
+
+## stderr
+$ bun test --only-failures "--reporter=junit" "--reporter-outfile=D:\\app\\proj\\opencode-dev\\doc\\fix\\baseline\\2e70336124b1\\raw\\_openbots_util_test.xml"
+
+ 97 pass
+ 0 fail
+ 229 expect() calls
+Ran 97 tests across 14 files. [1.68s]
+

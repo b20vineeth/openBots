@@ -24,6 +24,8 @@ const ConnectServerScreen = lazy(() =>
   import("@/servers/connect/screen").then((module) => ({ default: module.ConnectServerScreen })),
 )
 
+const TaskCenter = lazy(() => import("@/task-center/screen").then((module) => ({ default: module.TaskCenterScreen })))
+
 const TargetSessionRouteContent = lazy(() =>
   loadSessionRoute().then((module) => ({ default: module.TargetSessionRouteContent })),
 )
@@ -34,6 +36,8 @@ export function preloadRoute(url: string) {
   if (pathname === "/new-session") return DraftRoute.preload().then(() => undefined)
 
   if (pathname === "/settings") return SettingsScreen.preload().then(() => undefined)
+
+  if (/^\/server\/[^/]+\/tasks$/.test(pathname)) return TaskCenter.preload().then(() => undefined)
 
   if (/^\/server\/[^/]+\/session\/[^/]+$/.test(pathname))
     return TargetSessionRouteContent.preload().then(() => undefined)
@@ -46,6 +50,7 @@ export function AppRoutes() {
     <Route component={AppLayout}>
       <Route path="/" component={ProjectLanding} />
       <Route path="/settings" component={SettingsScreen} />
+      <Route path="/server/:serverKey/tasks" component={TaskCenter} />
       <Route path="/server/:serverKey/project/:projectID" component={ProjectOverview} />
       <Route
         path="/server/:serverKey/session/:id"

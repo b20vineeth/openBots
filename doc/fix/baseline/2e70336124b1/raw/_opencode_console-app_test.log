@@ -1,0 +1,32 @@
+# @opencode/console-app#test
+# script: bun run --cwd packages\console\app test
+
+## stdout
+bun test v1.4.4 (38afee6c8)
+Enterprise inquiry spam score {
+  probability: 0.95,
+}
+Enterprise inquiry spam score {
+  probability: 0.6,
+}
+
+
+## stderr
+$ bun test --only-failures "--reporter=junit" "--reporter-outfile=D:\\app\\proj\\opencode-dev\\doc\\fix\\baseline\\2e70336124b1\\raw\\_opencode_console-app_test.xml"
+
+src\lib\enterprise-spam.test.ts:
+Enterprise spam scoring failed: 401
+Enterprise spam scoring unavailable: Error
+Enterprise spam scoring returned no probability
+Enterprise spam scoring returned no probability
+Enterprise spam scoring returned no probability
+Enterprise spam scoring unavailable: TimeoutError
+
+src\lib\salesforce.test.ts:
+Enterprise spam scoring unavailable: Error
+
+ 46 pass
+ 0 fail
+ 113 expect() calls
+Ran 46 tests across 8 files. [839.00ms]
+

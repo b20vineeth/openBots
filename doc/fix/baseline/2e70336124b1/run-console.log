@@ -1,0 +1,36 @@
+2026-10-28T05:32:13Z
+cmd: bun script/report-baseline.ts --run --timeout 1200
+PASS @openbots/ai#test  exit 0  16973ms  tests 1890, failures 0, skipped 28
+PASS @openbots/app#test:browser  exit 0  20856ms  tests 173, failures 0, skipped 0
+FAIL @openbots/app#test:unit  exit 1  27190ms  tests 797, failures 2, skipped 0
+FAIL @openbots/cli#test  exit 1  202621ms  tests 347, failures 31, skipped 10
+FAIL @openbots/client#test  exit 1  25323ms  tests 233, failures 2, skipped 4
+PASS @openbots/codemode#test  exit 0  10213ms  tests 1415, failures 0, skipped 0
+FAIL @openbots/core#test  exit 1  696984ms  tests 6906, failures 55, skipped 1123
+FAIL @openbots/desktop#test  exit 1  11979ms  tests 131, failures 1, skipped 0
+PASS @openbots/function#test  exit 0  88ms  tests 7, failures 0, skipped 0
+PASS @openbots/gui-extensions#test  exit 0  6550ms  tests 180, failures 0, skipped 0
+PASS @openbots/http-recorder#test  exit 0  1408ms  tests 53, failures 0, skipped 0
+PASS @openbots/httpapi-codegen#test  exit 0  1552ms  tests 98, failures 0, skipped 0
+PASS @openbots/latex#test  exit 0  1268ms  tests 123, failures 0, skipped 0
+PASS @openbots/merman#test  exit 0  26684ms  tests 506, failures 0, skipped 0
+PASS @openbots/plugin-browser#test  exit 0  353ms  tests 44, failures 0, skipped 0
+PASS @openbots/plugin#test  exit 0  150ms  tests 9, failures 0, skipped 0
+PASS @openbots/protocol#test  exit 0  506ms  tests 9, failures 0, skipped 0
+FAIL @openbots/schema#test  exit 1  436ms  tests 89, failures 1, skipped 0
+PASS @openbots/sdk#test  exit 0  18722ms  tests 39, failures 0, skipped 0
+PASS @openbots/server#test  exit 0  52544ms  tests 97, failures 0, skipped 6
+PASS @openbots/session-ui#test  exit 0  1312ms  tests 266, failures 0, skipped 0
+PASS @openbots/simulation#test  exit 0  3532ms  tests 48, failures 0, skipped 0
+PASS @openbots/theme#test  exit 0  306ms  tests 2, failures 0, skipped 0
+PASS @openbots/tui#test  exit 0  161566ms  tests 1549, failures 0, skipped 16
+PASS @openbots/ui#test  exit 0  401ms  tests 153, failures 0, skipped 0
+PASS @openbots/util#test  exit 0  1743ms  tests 97, failures 0, skipped 0
+PASS @opencode/changelog#test  exit 0  169ms  tests 19, failures 0, skipped 0
+PASS @opencode/console-app#test  exit 0  921ms  tests 46, failures 0, skipped 0
+FAIL @opencode/script#test  exit 1  721ms  tests 62, failures 1, skipped 0
+PASS @opencode/stats-app#test  exit 0  209ms  tests 18, failures 0, skipped 0
+PASS @opencode/stats-core#test  exit 0  20750ms  tests 52, failures 0, skipped 0
+PASS @opencode/update#test  exit 0  171ms  tests 12, failures 0, skipped 0
+report-baseline: 25 pass, 7 fail, 0 skip, 0 not run -> D:\app\proj\opencode-dev\doc\fix\baseline\2e70336124b1
+EXIT:1

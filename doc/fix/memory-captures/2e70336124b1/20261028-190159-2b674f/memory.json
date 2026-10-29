@@ -1,0 +1,149 @@
+{
+  "version": 2,
+  "accountingVersion": 2,
+  "captureId": "20261028-190159-2b674f",
+  "at": 1793232122067,
+  "policy": {
+    "staleAfterMs": 500
+  },
+  "environment": {
+    "os": "win32",
+    "arch": "x64",
+    "release": "10.0.26300",
+    "runtime": {
+      "bun": "1.4.4",
+      "node": "26.3.0"
+    },
+    "totalPhysicalBytes": 16876888064
+  },
+  "git": {
+    "commit": "2e70336124b1fd29b9b432cd156400d7595d2fb6",
+    "branch": "main",
+    "dirty": true
+  },
+  "snapshot": {
+    "at": 1793232122067,
+    "rows": [
+      {
+        "id": "server-tree:10452:1793231705906",
+        "owner": "server",
+        "category": "server.bun",
+        "basis": "measured",
+        "source": "server-tree",
+        "identity": {
+          "pid": 10452,
+          "startTime": 1793231705906
+        },
+        "measuredAt": 1793232122097,
+        "footprintBytes": 294580224,
+        "privateBytes": 520548352,
+        "status": "measured",
+        "detail": null
+      },
+      {
+        "id": "server-tree:13808:1793231705008",
+        "owner": "server",
+        "category": "other",
+        "basis": "measured",
+        "source": "server-tree",
+        "identity": {
+          "pid": 13808,
+          "startTime": 1793231705008
+        },
+        "measuredAt": 1793232122067,
+        "footprintBytes": 158285824,
+        "privateBytes": 112783360,
+        "status": "measured",
+        "detail": null
+      },
+      {
+        "id": "server-tree:15224:1793231705467",
+        "owner": "server",
+        "category": "other",
+        "basis": "measured",
+        "source": "server-tree",
+        "identity": {
+          "pid": 15224,
+          "startTime": 1793231705467
+        },
+        "measuredAt": 1793232122097,
+        "footprintBytes": 205414400,
+        "privateBytes": 145190912,
+        "status": "measured",
+        "detail": null
+      },
+      {
+        "id": "server-tree:19520:1793231705362",
+        "owner": "server",
+        "category": "other",
+        "basis": "measured",
+        "source": "server-tree",
+        "identity": {
+          "pid": 19520,
+          "startTime": 1793231705362
+        },
+        "measuredAt": 1793232122097,
+        "footprintBytes": 58634240,
+        "privateBytes": 14856192,
+        "status": "measured",
+        "detail": null
+      },
+      {
+        "id": "server-tree:30576:1793231705363",
+        "owner": "server",
+        "category": "other",
+        "basis": "measured",
+        "source": "server-tree",
+        "identity": {
+          "pid": 30576,
+          "startTime": 1793231705363
+        },
+        "measuredAt": 1793232122097,
+        "footprintBytes": 133255168,
+        "privateBytes": 105062400,
+        "status": "measured",
+        "detail": null
+      },
+      {
+        "id": "server-tree:31312:1793231706099",
+        "owner": "server",
+        "category": "other",
+        "basis": "measured",
+        "source": "server-tree",
+        "identity": {
+          "pid": 31312,
+          "startTime": 1793231706099
+        },
+        "measuredAt": 1793232122097,
+        "footprintBytes": 33312768,
+        "privateBytes": 9510912,
+        "status": "measured",
+        "detail": null
+      }
+    ],
+    "tree": {
+      "source": "server-tree",
+      "measuredAt": 1793232122097,
+      "footprintBytes": 883482624
+    },
+    "unmeasured": []
+  },
+  "totals": {
+    "at": 1793232122067,
+    "totalAccountedBytes": 883482624,
+    "measuredRowCount": 6,
+    "estimatedReservedBytes": 0,
+    "estimatedRowCount": 0,
+    "treeFootprintBytes": 883482624,
+    "overlapBytes": 0,
+    "treeConsistent": true,
+    "completeness": "complete",
+    "stale": [],
+    "unsupported": [],
+    "unavailable": [],
+    "errors": [],
+    "duplicates": [],
+    "unmeasured": []
+  },
+  "warnings": []
+}

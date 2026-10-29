@@ -1,0 +1,152 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="bun test" tests="97" assertions="229" failures="0" skipped="0" time="1.6839004">
+  <testsuite name="src\activity-calendar.test.ts" file="src\activity-calendar.test.ts" tests="10" assertions="26" failures="0" skipped="0" time="0.015613" hostname="">
+    <testsuite name="activity calendar" file="src\activity-calendar.test.ts" line="14" tests="10" assertions="26" failures="0" skipped="0" time="0.005" hostname="">
+      <testcase name="aligns Monday-first weeks and excludes cells outside the end-exclusive range" classname="activity calendar" time="0.00388" file="src\activity-calendar.test.ts" line="15" assertions="8" />
+      <testcase name="clips to the latest weeks and keeps empty days distinct from out-of-range cells" classname="activity calendar" time="0.000251" file="src\activity-calendar.test.ts" line="27" assertions="4" />
+      <testcase name="caps long histories at 53 weeks" classname="activity calendar" time="0.002422" file="src\activity-calendar.test.ts" line="35" assertions="4" />
+      <testcase name="returns month positions and spans for partial first and last months" classname="activity calendar" time="0.000354" file="src\activity-calendar.test.ts" line="43" assertions="2" />
+      <testcase name="places month labels across a year boundary" classname="activity calendar" time="0.000091" file="src\activity-calendar.test.ts" line="61" assertions="1" />
+      <testcase name="keeps exactly seven distinct cells per week across DST and leap days" classname="activity calendar" time="0.000152" file="src\activity-calendar.test.ts" line="73" assertions="3" />
+      <testcase name="uses the highest intensity for a single distinct positive count" classname="activity calendar" time="0.000118" file="src\activity-calendar.test.ts" line="93" assertions="1" />
+      <testcase name="ranks distinct activity counts in four levels" classname="activity calendar" time="0.000128" file="src\activity-calendar.test.ts" line="103" assertions="1" />
+      <testcase name="keeps intensity relative to the requested range when older weeks are clipped" classname="activity calendar" time="0.000065" file="src\activity-calendar.test.ts" line="117" assertions="1" />
+      <testcase name="returns an empty calendar for an empty range" classname="activity calendar" time="0.000062" file="src\activity-calendar.test.ts" line="129" assertions="1" />
+    </testsuite>
+  </testsuite>
+  <testsuite name="src\artifact.test.ts" file="src\artifact.test.ts" tests="20" assertions="20" failures="0" skipped="0" time="0.0017539" hostname="">
+    <testsuite name="artifactKind" file="src\artifact.test.ts" line="4" tests="20" assertions="20" failures="0" skipped="0" time="0" hostname="">
+      <testcase name="classifies shot.PNG as image" classname="artifactKind" time="0.000164" file="src\artifact.test.ts" line="26" assertions="1" />
+      <testcase name="classifies logo.svg as svg" classname="artifactKind" time="0.000009" file="src\artifact.test.ts" line="26" assertions="1" />
+      <testcase name="classifies song.mp3 as audio" classname="artifactKind" time="0.000003" file="src\artifact.test.ts" line="26" assertions="1" />
+      <testcase name="classifies demo.mp4 as video" classname="artifactKind" time="0.000003" file="src\artifact.test.ts" line="26" assertions="1" />
+      <testcase name="classifies clip.webm as video" classname="artifactKind" time="0.000002" file="src\artifact.test.ts" line="26" assertions="1" />
+      <testcase name="classifies paper.pdf as pdf" classname="artifactKind" time="0.000001" file="src\artifact.test.ts" line="26" assertions="1" />
+      <testcase name="classifies out/index.html as html" classname="artifactKind" time="0.000002" file="src\artifact.test.ts" line="26" assertions="1" />
+      <testcase name="classifies README.md as markdown" classname="artifactKind" time="0.000002" file="src\artifact.test.ts" line="26" assertions="1" />
+      <testcase name="classifies flow.mmd as mermaid" classname="artifactKind" time="0.000006" file="src\artifact.test.ts" line="26" assertions="1" />
+      <testcase name="classifies data.csv as table" classname="artifactKind" time="0.000001" file="src\artifact.test.ts" line="26" assertions="1" />
+      <testcase name="classifies data.tsv as table" classname="artifactKind" time="0.000001" file="src\artifact.test.ts" line="26" assertions="1" />
+      <testcase name="classifies Inter.woff2 as font" classname="artifactKind" time="0.000001" file="src\artifact.test.ts" line="26" assertions="1" />
+      <testcase name="classifies report.docx as document" classname="artifactKind" time="0.000001" file="src\artifact.test.ts" line="26" assertions="1" />
+      <testcase name="classifies budget.XLSX as spreadsheet" classname="artifactKind" time="0.000001" file="src\artifact.test.ts" line="26" assertions="1" />
+      <testcase name="classifies deck.pptx as presentation" classname="artifactKind" time="0.000001" file="src\artifact.test.ts" line="26" assertions="1" />
+      <testcase name="classifies legacy.doc as text" classname="artifactKind" time="0.000001" file="src\artifact.test.ts" line="26" assertions="1" />
+      <testcase name="classifies src/app.ts as text" classname="artifactKind" time="0.000001" file="src\artifact.test.ts" line="26" assertions="1" />
+      <testcase name="classifies Makefile as text" classname="artifactKind" time="0.000001" file="src\artifact.test.ts" line="26" assertions="1" />
+      <testcase name="classifies .env as text" classname="artifactKind" time="0.000001" file="src\artifact.test.ts" line="26" assertions="1" />
+      <testcase name="classifies archive.tar.gz as text" classname="artifactKind" time="0.000001" file="src\artifact.test.ts" line="26" assertions="1" />
+    </testsuite>
+  </testsuite>
+  <testsuite name="src\base64.test.ts" file="src\base64.test.ts" tests="1" assertions="2" failures="0" skipped="0" time="0.0035596" hostname="">
+    <testsuite name="base64" file="src\base64.test.ts" line="4" tests="1" assertions="2" failures="0" skipped="0" time="0.002" hostname="">
+      <testcase name="encodes as standard base64 and decodes back to the same bytes" classname="base64" time="0.002785" file="src\base64.test.ts" line="5" assertions="2" />
+    </testsuite>
+  </testsuite>
+  <testsuite name="src\binary.test.ts" file="src\binary.test.ts" tests="2" assertions="5" failures="0" skipped="0" time="0.0012675" hostname="">
+    <testsuite name="binary search" file="src\binary.test.ts" line="4" tests="2" assertions="5" failures="0" skipped="0" time="0" hostname="">
+      <testcase name="finds sorted values and their insertion points" classname="binary search" time="0.000101" file="src\binary.test.ts" line="5" assertions="3" />
+      <testcase name="inserts before the first matching sorted value" classname="binary search" time="0.000052" file="src\binary.test.ts" line="12" assertions="2" />
+    </testsuite>
+  </testsuite>
+  <testsuite name="src\bom.test.ts" file="src\bom.test.ts" tests="6" assertions="12" failures="0" skipped="0" time="0.1137577" hostname="">
+    <testcase name="syncBytes({&quot;prefix&quot;:&quot;&quot;,&quot;bom&quot;:false})" classname="" time="0.000144" file="src\bom.test.ts" line="11" assertions="2" />
+    <testcase name="syncBytes({&quot;prefix&quot;:&quot;&quot;,&quot;bom&quot;:true,&quot;expected&quot;:&quot;﻿&quot;})" classname="" time="0.000017" file="src\bom.test.ts" line="11" assertions="2" />
+    <testcase name="syncBytes({&quot;prefix&quot;:&quot;﻿&quot;,&quot;bom&quot;:false,&quot;expected&quot;:&quot;&quot;})" classname="" time="0.000006" file="src\bom.test.ts" line="11" assertions="2" />
+    <testcase name="syncBytes({&quot;prefix&quot;:&quot;﻿&quot;,&quot;bom&quot;:true})" classname="" time="0.000004" file="src\bom.test.ts" line="11" assertions="2" />
+    <testcase name="syncBytes({&quot;prefix&quot;:&quot;﻿﻿&quot;,&quot;bom&quot;:false,&quot;expected&quot;:&quot;&quot;})" classname="" time="0.000003" file="src\bom.test.ts" line="11" assertions="2" />
+    <testcase name="syncBytes({&quot;prefix&quot;:&quot;﻿﻿&quot;,&quot;bom&quot;:true,&quot;expected&quot;:&quot;﻿&quot;})" classname="" time="0.000004" file="src\bom.test.ts" line="11" assertions="2" />
+  </testsuite>
+  <testsuite name="src\encode.test.ts" file="src\encode.test.ts" tests="4" assertions="10" failures="0" skipped="0" time="0.003581" hostname="">
+    <testsuite name="frontend encoding" file="src\encode.test.ts" line="4" tests="4" assertions="10" failures="0" skipped="0" time="0" hostname="">
+      <testcase name="uses unpadded URL-safe UTF-8 base64" classname="frontend encoding" time="0.000508" file="src\encode.test.ts" line="5" assertions="4" />
+      <testcase name="rejects invalid base64" classname="frontend encoding" time="0.000113" file="src\encode.test.ts" line="12" assertions="1" />
+      <testcase name="keeps stable FNV checksums" classname="frontend encoding" time="0.00008" file="src\encode.test.ts" line="16" assertions="3" />
+      <testcase name="samples large values without changing the size boundary" classname="frontend encoding" time="0.000429" file="src\encode.test.ts" line="22" assertions="2" />
+    </testsuite>
+  </testsuite>
+  <testsuite name="src\no-timeout-fetch.test.ts" file="src\no-timeout-fetch.test.ts" tests="2" assertions="2" failures="0" skipped="0" time="0.0139263" hostname="">
+    <testcase name="preserves the request init" classname="" time="0.004377" file="src\no-timeout-fetch.test.ts" line="18" assertions="1" />
+    <testcase name="still honours an abort signal" classname="" time="0.000569" file="src\no-timeout-fetch.test.ts" line="27" assertions="1" />
+  </testsuite>
+  <testsuite name="src\open.test.ts" file="src\open.test.ts" tests="2" assertions="6" failures="0" skipped="0" time="0.0176819" hostname="">
+    <testsuite name="openUrl" file="src\open.test.ts" line="4" tests="2" assertions="6" failures="0" skipped="0" time="0" hostname="">
+      <testcase name="rejects values that are not URLs" classname="openUrl" time="0.000112" file="src\open.test.ts" line="5" assertions="2" />
+      <testcase name="rejects non-http schemes" classname="openUrl" time="0.000073" file="src\open.test.ts" line="10" assertions="4" />
+    </testsuite>
+  </testsuite>
+  <testsuite name="src\path.test.ts" file="src\path.test.ts" tests="35" assertions="85" failures="0" skipped="0" time="0.0021943" hostname="">
+    <testsuite name="client paths" file="src\path.test.ts" line="4" tests="13" assertions="22" failures="0" skipped="0" time="0" hostname="">
+      <testcase name="reads POSIX and Windows paths with the same rules" classname="client paths" time="0.000124" file="src\path.test.ts" line="5" assertions="4" />
+      <testcase name="preserves root, UNC, mixed, and single-segment behavior" classname="client paths" time="0.00004" file="src\path.test.ts" line="12" assertions="6" />
+      <testcase name="reads the filename from &quot;/repo/src/index.ts///&quot;" classname="client paths" time="0.000011" file="src\path.test.ts" line="32" assertions="1" />
+      <testcase name="reads the filename from &quot;C:\\repo\\src\\index.ts&quot;" classname="client paths" time="0.000002" file="src\path.test.ts" line="32" assertions="1" />
+      <testcase name="reads the filename from &quot;C:\\repo/src\\file&quot;" classname="client paths" time="0.000001" file="src\path.test.ts" line="32" assertions="1" />
+      <testcase name="reads the filename from &quot;C:/repo\\src/file/\\&quot;" classname="client paths" time="0.000001" file="src\path.test.ts" line="32" assertions="1" />
+      <testcase name="reads the filename from &quot;/&quot;" classname="client paths" time="0.000001" file="src\path.test.ts" line="32" assertions="1" />
+      <testcase name="reads the filename from &quot;\\&quot;" classname="client paths" time="0.000001" file="src\path.test.ts" line="32" assertions="1" />
+      <testcase name="reads the filename from &quot;/\\/\\&quot;" classname="client paths" time="0.000001" file="src\path.test.ts" line="32" assertions="1" />
+      <testcase name="reads the filename from &quot;C:\\&quot;" classname="client paths" time="0.000001" file="src\path.test.ts" line="32" assertions="1" />
+      <testcase name="reads the filename from &quot;file&quot;" classname="client paths" time="0.000001" file="src\path.test.ts" line="32" assertions="1" />
+      <testcase name="reads the filename from &quot;&quot;" classname="client paths" time="0." file="src\path.test.ts" line="32" assertions="1" />
+      <testcase name="keeps filename truncation stable" classname="client paths" time="0.000063" file="src\path.test.ts" line="36" assertions="2" />
+    </testsuite>
+    <testsuite name="encodeFilePath" file="src\path.test.ts" line="42" tests="22" assertions="63" failures="0" skipped="0" time="0" hostname="">
+      <testcase name="encodes &quot;/home/user/project/README.md&quot; as &quot;/home/user/project/README.md&quot;" classname="encodeFilePath" time="0.00008" file="src\path.test.ts" line="67" assertions="1" />
+      <testcase name="encodes &quot;/home/user/file#name with spaces.txt&quot; as &quot;/home/user/file%23name%20with%20spaces.txt&quot;" classname="encodeFilePath" time="0.000009" file="src\path.test.ts" line="67" assertions="1" />
+      <testcase name="encodes &quot;/path/to/file#with?special%chars&amp;more.txt&quot; as &quot;/path/to/file%23with%3Fspecial%25chars%26more.txt&quot;" classname="encodeFilePath" time="0.000004" file="src\path.test.ts" line="67" assertions="1" />
+      <testcase name="encodes &quot;/path/to/file?name.txt&quot; as &quot;/path/to/file%3Fname.txt&quot;" classname="encodeFilePath" time="0.000002" file="src\path.test.ts" line="67" assertions="1" />
+      <testcase name="encodes &quot;/path/to/file%name.txt&quot; as &quot;/path/to/file%25name.txt&quot;" classname="encodeFilePath" time="0.000002" file="src\path.test.ts" line="67" assertions="1" />
+      <testcase name="encodes &quot;/home/user/文档/README.md&quot; as &quot;/home/user/%E6%96%87%E6%A1%A3/README.md&quot;" classname="encodeFilePath" time="0.000011" file="src\path.test.ts" line="67" assertions="1" />
+      <testcase name="encodes &quot;/&quot; as &quot;/&quot;" classname="encodeFilePath" time="0.000001" file="src\path.test.ts" line="67" assertions="1" />
+      <testcase name="encodes &quot;&quot; as &quot;&quot;" classname="encodeFilePath" time="0.000001" file="src\path.test.ts" line="67" assertions="1" />
+      <testcase name="encodes &quot;//path//to///file.txt&quot; as &quot;//path//to///file.txt&quot;" classname="encodeFilePath" time="0.00002" file="src\path.test.ts" line="67" assertions="1" />
+      <testcase name="encodes &quot;src/components/App.tsx&quot; as &quot;src/components/App.tsx&quot;" classname="encodeFilePath" time="0.000003" file="src\path.test.ts" line="67" assertions="1" />
+      <testcase name="encodes &quot;src\\components\\App.tsx&quot; as &quot;src/components/App.tsx&quot;" classname="encodeFilePath" time="0.000005" file="src\path.test.ts" line="67" assertions="1" />
+      <testcase name="encodes &quot;D:\\dev\\projects\\opencode\\README.bs.md&quot; as &quot;/D:/dev/projects/opencode/README.bs.md&quot;" classname="encodeFilePath" time="0.000006" file="src\path.test.ts" line="67" assertions="1" />
+      <testcase name="encodes &quot;D:\\dev\\projects\\opencode/README.bs.md&quot; as &quot;/D:/dev/projects/opencode/README.bs.md&quot;" classname="encodeFilePath" time="0.000003" file="src\path.test.ts" line="67" assertions="1" />
+      <testcase name="encodes &quot;C:\\Program Files\\MyApp\\file with spaces.txt&quot; as &quot;/C:/Program%20Files/MyApp/file%20with%20spaces.txt&quot;" classname="encodeFilePath" time="0.000003" file="src\path.test.ts" line="67" assertions="1" />
+      <testcase name="encodes &quot;D:\\projects\\file#name with ?marks.txt&quot; as &quot;/D:/projects/file%23name%20with%20%3Fmarks.txt&quot;" classname="encodeFilePath" time="0.000003" file="src\path.test.ts" line="67" assertions="1" />
+      <testcase name="encodes &quot;C:\\&quot; as &quot;/C:/&quot;" classname="encodeFilePath" time="0.000002" file="src\path.test.ts" line="67" assertions="1" />
+      <testcase name="encodes &quot;c:\\users\\test\\file.txt&quot; as &quot;/c:/users/test/file.txt&quot;" classname="encodeFilePath" time="0.000003" file="src\path.test.ts" line="67" assertions="1" />
+      <testcase name="encodes &quot;D:&quot; as &quot;/D:&quot;" classname="encodeFilePath" time="0.000002" file="src\path.test.ts" line="67" assertions="1" />
+      <testcase name="encodes &quot;C:\\Users\\test\\&quot; as &quot;/C:/Users/test/&quot;" classname="encodeFilePath" time="0.000008" file="src\path.test.ts" line="67" assertions="1" />
+      <testcase name="encodes &quot;C:\\Users\\..\\test\\.\\file.txt&quot; as &quot;/C:/Users/../test/./file.txt&quot;" classname="encodeFilePath" time="0.000004" file="src\path.test.ts" line="67" assertions="1" />
+      <testcase name="encodes &quot;/D:/path/file.txt&quot; as &quot;/D:/path/file.txt&quot;" classname="encodeFilePath" time="0.000003" file="src\path.test.ts" line="67" assertions="1" />
+      <testcase name="every encoded path forms a file URL that keeps its query" classname="encodeFilePath" time="0.000235" file="src\path.test.ts" line="71" assertions="42" />
+    </testsuite>
+  </testsuite>
+  <testsuite name="src\retry.test.ts" file="src\retry.test.ts" tests="5" assertions="11" failures="0" skipped="0" time="0.0135708" hostname="">
+    <testsuite name="client retry" file="src\retry.test.ts" line="4" tests="5" assertions="11" failures="0" skipped="0" time="0.01" hostname="">
+      <testcase name="retries transient failures up to the configured attempt count" classname="client retry" time="0.003918" file="src\retry.test.ts" line="5" assertions="2" />
+      <testcase name="retries a real network failure wrapped as the cause of a transport error" classname="client retry" time="0.005552" file="src\retry.test.ts" line="20" assertions="3" />
+      <testcase name="does not retry a transport error whose cause is not transient" classname="client retry" time="0.000259" file="src\retry.test.ts" line="52" assertions="2" />
+      <testcase name="does not retry other failures" classname="client retry" time="0.000151" file="src\retry.test.ts" line="63" assertions="2" />
+      <testcase name="uses a caller-owned retry condition" classname="client retry" time="0.002035" file="src\retry.test.ts" line="74" assertions="2" />
+    </testsuite>
+  </testsuite>
+  <testsuite name="test\global-roots.test.ts" file="test\global-roots.test.ts" tests="2" assertions="4" failures="0" skipped="0" time="0.0662143" hostname="">
+    <testsuite name="global roots" file="test\global-roots.test.ts" line="8" tests="2" assertions="4" failures="0" skipped="0" time="0.064" hostname="">
+      <testcase name="uses XDG overrides" classname="global roots" time="0.034441" file="test\global-roots.test.ts" line="9" assertions="2" />
+      <testcase name="empty XDG overrides use home directory defaults" classname="global roots" time="0.03037" file="test\global-roots.test.ts" line="27" assertions="2" />
+    </testsuite>
+  </testsuite>
+  <testsuite name="test\global.test.ts" file="test\global.test.ts" tests="3" assertions="23" failures="0" skipped="0" time="1.0500264" hostname="">
+    <testsuite name="global" file="test\global.test.ts" line="9" tests="3" assertions="23" failures="0" skipped="0" time="1.037" hostname="">
+      <testcase name="importing the module does not create directories" classname="global" time="0.443015" file="test\global.test.ts" line="10" assertions="6" />
+      <testcase name="building layerWith creates service directories and preserves an explicit tmp" classname="global" time="0.014178" file="test\global.test.ts" line="34" assertions="8" />
+      <testcase name="building a layer with default tmp creates and canonicalizes it" classname="global" time="0.580907" file="test\global.test.ts" line="53" assertions="9" />
+    </testsuite>
+  </testsuite>
+  <testsuite name="test\observability-otlp.test.ts" file="test\observability-otlp.test.ts" tests="1" assertions="4" failures="0" skipped="0" time="0.3687835" hostname="">
+    <testcase name="exports a span through the configured OTLP trace endpoint" classname="" time="0.320443" file="test\observability-otlp.test.ts" line="5" assertions="4" />
+  </testsuite>
+  <testsuite name="test\session-title-fallback.test.ts" file="test\session-title-fallback.test.ts" tests="4" assertions="19" failures="0" skipped="0" time="0.0021812" hostname="">
+    <testsuite name="SessionTitleFallback" file="test\session-title-fallback.test.ts" line="7" tests="4" assertions="19" failures="0" skipped="0" time="0" hostname="">
+      <testcase name="supplies timestamped compatibility titles" classname="SessionTitleFallback" time="0.000093" file="test\session-title-fallback.test.ts" line="8" assertions="4" />
+      <testcase name="supplies compact display labels" classname="SessionTitleFallback" time="0.000121" file="test\session-title-fallback.test.ts" line="15" assertions="6" />
+      <testcase name="recognizes historical fallback titles" classname="SessionTitleFallback" time="0.000068" file="test\session-title-fallback.test.ts" line="26" assertions="5" />
+      <testcase name="recognizes only the fallback associated with a session" classname="SessionTitleFallback" time="0.000047" file="test\session-title-fallback.test.ts" line="34" assertions="4" />
+    </testsuite>
+  </testsuite>
+</testsuites>

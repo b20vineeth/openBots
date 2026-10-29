@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="bun test" tests="2" assertions="6" failures="0" skipped="0" time="0.2108572">
+  <testsuite name="test\theme.test.ts" file="test\theme.test.ts" tests="2" assertions="6" failures="0" skipped="0" time="0.2022983" hostname="">
+    <testcase name="resolves light themes without status tokens" classname="" time="0.004537" file="test\theme.test.ts" line="10" assertions="3" />
+    <testcase name="resolves dark themes without status tokens" classname="" time="0.001647" file="test\theme.test.ts" line="10" assertions="3" />
+  </testsuite>
+</testsuites>

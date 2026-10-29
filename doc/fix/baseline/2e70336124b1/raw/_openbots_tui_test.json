@@ -1,0 +1,19 @@
+{
+  "id": "@openbots/tui#test",
+  "name": "@openbots/tui",
+  "script": "test",
+  "shape": "bun",
+  "exitCode": 0,
+  "durationMs": 161566,
+  "timedOut": false,
+  "reused": false,
+  "status": "pass",
+  "counts": {
+    "tests": 1549,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 16
+  },
+  "junit": "raw\\_openbots_tui_test.xml",
+  "log": "raw\\_openbots_tui_test.log"
+}

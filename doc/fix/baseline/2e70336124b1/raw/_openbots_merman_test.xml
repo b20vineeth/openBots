@@ -1,0 +1,607 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="bun test" tests="506" assertions="23965" failures="0" skipped="0" time="26.5977251">
+  <testsuite name="src\layout-audit.test.ts" file="src\layout-audit.test.ts" tests="1" assertions="265" failures="0" skipped="0" time="11.8060672" hostname="">
+    <testcase name="audits deterministic flowchart and state layout families" classname="" time="11.621245" file="src\layout-audit.test.ts" line="5" assertions="265" />
+  </testsuite>
+  <testsuite name="src\palette.test.ts" file="src\palette.test.ts" tests="4" assertions="46" failures="0" skipped="0" time="0.0119467" hostname="">
+    <testsuite name="OpenCode diagram palette" file="src\palette.test.ts" line="10" tests="4" assertions="46" failures="0" skipped="0" time="0" hostname="">
+      <testcase name="derives a controlled neutral ladder for a dark theme" classname="OpenCode diagram palette" time="0.000502" file="src\palette.test.ts" line="32" assertions="20" />
+      <testcase name="derives a controlled neutral ladder for a light theme" classname="OpenCode diagram palette" time="0.000106" file="src\palette.test.ts" line="32" assertions="20" />
+      <testcase name="uses the selected dark mode even with a literal background" classname="OpenCode diagram palette" time="0.000213" file="src\palette.test.ts" line="77" assertions="3" />
+      <testcase name="uses the selected light mode even with a literal background" classname="OpenCode diagram palette" time="0.000033" file="src\palette.test.ts" line="77" assertions="3" />
+    </testsuite>
+  </testsuite>
+  <testsuite name="src\core\canvas.test.ts" file="src\core\canvas.test.ts" tests="15" assertions="32" failures="0" skipped="0" time="0.0055007" hostname="">
+    <testsuite name="DiagramCanvas" file="src\core\canvas.test.ts" line="5" tests="15" assertions="32" failures="0" skipped="0" time="0.001" hostname="">
+      <testcase name="rejects canvases that exceed the rendering budget" classname="DiagramCanvas" time="0.001647" file="src\core\canvas.test.ts" line="6" assertions="1" />
+      <testcase name="rejects invalid canvas dimensions" classname="DiagramCanvas" time="0.00018" file="src\core\canvas.test.ts" line="10" assertions="5" />
+      <testcase name="writes cells and text while clipping out-of-bounds positions" classname="DiagramCanvas" time="0.000072" file="src\core\canvas.test.ts" line="22" assertions="1" />
+      <testcase name="uses measured character widths for text placement" classname="DiagramCanvas" time="0.000076" file="src\core\canvas.test.ts" line="32" assertions="2" />
+      <testcase name="does not emit partial wide graphemes" classname="DiagramCanvas" time="0.000018" file="src\core\canvas.test.ts" line="41" assertions="1" />
+      <testcase name="keeps custom measurement for ASCII text" classname="DiagramCanvas" time="0.000095" file="src\core\canvas.test.ts" line="47" assertions="2" />
+      <testcase name="preserves combined graphemes while placing later text" classname="DiagramCanvas" time="0.000027" file="src\core\canvas.test.ts" line="62" assertions="2" />
+      <testcase name="merges cells through the adapter-provided merge function" classname="DiagramCanvas" time="0.00005" file="src\core\canvas.test.ts" line="71" assertions="2" />
+      <testcase name="iterates style and metadata runs" classname="DiagramCanvas" time="0.00026" file="src\core\canvas.test.ts" line="89" assertions="1" />
+      <testcase name="retains styled trailing padding in render runs without changing plain text" classname="DiagramCanvas" time="0.000059" file="src\core\canvas.test.ts" line="107" assertions="2" />
+      <testcase name="can trim bottom whitespace for renderers with dynamic height" classname="DiagramCanvas" time="0.000092" file="src\core\canvas.test.ts" line="121" assertions="5" />
+      <testcase name="can trim unused leading whitespace reserved by layout" classname="DiagramCanvas" time="0.000034" file="src\core\canvas.test.ts" line="139" assertions="2" />
+      <testcase name="measures trim-aware text height without measuring row width" classname="DiagramCanvas" time="0.000163" file="src\core\canvas.test.ts" line="147" assertions="2" />
+      <testcase name="updates tracked row extents when the last visible cell is cleared" classname="DiagramCanvas" time="0.000036" file="src\core\canvas.test.ts" line="162" assertions="2" />
+      <testcase name="keeps tracked extents equivalent to scanning after mixed writes" classname="DiagramCanvas" time="0.000391" file="src\core\canvas.test.ts" line="171" assertions="2" />
+    </testsuite>
+  </testsuite>
+  <testsuite name="src\core\drawing.test.ts" file="src\core\drawing.test.ts" tests="8" assertions="13" failures="0" skipped="0" time="0.0025204" hostname="">
+    <testsuite name="diagram drawing" file="src\core\drawing.test.ts" line="12" tests="8" assertions="13" failures="0" skipped="0" time="0" hostname="">
+      <testcase name="merges line glyphs with square and rounded corners" classname="diagram drawing" time="0.000119" file="src\core\drawing.test.ts" line="13" assertions="4" />
+      <testcase name="draws frames through caller-provided cell writers" classname="diagram drawing" time="0.000368" file="src\core\drawing.test.ts" line="20" assertions="1" />
+      <testcase name="draws diamond frames through caller-provided cell writers" classname="diagram drawing" time="0.000467" file="src\core\drawing.test.ts" line="31" assertions="2" />
+      <testcase name="draws orthogonal paths with selected corner style" classname="diagram drawing" time="0.000217" file="src\core\drawing.test.ts" line="41" assertions="1" />
+      <testcase name="draws orthogonal paths with heavy line style" classname="diagram drawing" time="0.00025" file="src\core\drawing.test.ts" line="57" assertions="1" />
+      <testcase name="draws orthogonal paths with dashed line style" classname="diagram drawing" time="0.000102" file="src\core\drawing.test.ts" line="73" assertions="1" />
+      <testcase name="keeps container frame policy separate from edge drawing policy" classname="diagram drawing" time="0.000194" file="src\core\drawing.test.ts" line="87" assertions="1" />
+      <testcase name="selects filled and line arrow heads" classname="diagram drawing" time="0.00003" file="src\core\drawing.test.ts" line="112" assertions="2" />
+    </testsuite>
+  </testsuite>
+  <testsuite name="src\core\geometry.test.ts" file="src\core\geometry.test.ts" tests="8" assertions="26" failures="0" skipped="0" time="0.00191" hostname="">
+    <testsuite name="diagram geometry" file="src\core\geometry.test.ts" line="18" tests="8" assertions="26" failures="0" skipped="0" time="0" hostname="">
+      <testcase name="directions are only defined for orthogonal point pairs" classname="diagram geometry" time="0.000056" file="src\core\geometry.test.ts" line="19" assertions="4" />
+      <testcase name="bounds side points describe border and outside ports" classname="diagram geometry" time="0.000171" file="src\core\geometry.test.ts" line="26" assertions="6" />
+      <testcase name="bounds helpers create, translate, and union bounds" classname="diagram geometry" time="0.000153" file="src\core\geometry.test.ts" line="37" assertions="4" />
+      <testcase name="paths compose through lanes while removing duplicate joints" classname="diagram geometry" time="0.000183" file="src\core\geometry.test.ts" line="61" assertions="2" />
+      <testcase name="composed paths do not alias caller-owned points" classname="diagram geometry" time="0.000096" file="src\core\geometry.test.ts" line="71" assertions="7" />
+      <testcase name="orthogonal paths choose a terminal lane on the dominant axis" classname="diagram geometry" time="0.000087" file="src\core\geometry.test.ts" line="90" assertions="1" />
+      <testcase name="orthogonal segment walkers exclude endpoints" classname="diagram geometry" time="0.000077" file="src\core\geometry.test.ts" line="94" assertions="1" />
+      <testcase name="orthogonal path points include endpoints without duplicating joints" classname="diagram geometry" time="0.000039" file="src\core\geometry.test.ts" line="102" assertions="1" />
+    </testsuite>
+  </testsuite>
+  <testsuite name="src\core\spatial.test.ts" file="src\core\spatial.test.ts" tests="7" assertions="18" failures="0" skipped="0" time="0.0015832" hostname="">
+    <testsuite name="SpatialIndex" file="src\core\spatial.test.ts" line="11" tests="7" assertions="18" failures="0" skipped="0" time="0" hostname="">
+      <testcase name="composition is associative, commutative, idempotent, and has an identity" classname="SpatialIndex" time="0.000273" file="src\core\spatial.test.ts" line="12" assertions="4" />
+      <testcase name="routes may share routes but cannot cross unrelated semantic bodies" classname="SpatialIndex" time="0.000078" file="src\core\spatial.test.ts" line="23" assertions="2" />
+      <testcase name="declared endpoint contacts do not permit contact elsewhere" classname="SpatialIndex" time="0.000112" file="src\core\spatial.test.ts" line="38" assertions="2" />
+      <testcase name="firstFit chooses the first collision-free candidate" classname="SpatialIndex" time="0.000077" file="src\core\spatial.test.ts" line="49" assertions="1" />
+      <testcase name="clearance is symmetric in both axes" classname="SpatialIndex" time="0.000061" file="src\core\spatial.test.ts" line="57" assertions="4" />
+      <testcase name="axis-specific clearance does not move unrelated rows" classname="SpatialIndex" time="0.000035" file="src\core\spatial.test.ts" line="68" assertions="2" />
+      <testcase name="rejects malformed geometry instead of weakening collision checks" classname="SpatialIndex" time="0.00013" file="src\core\spatial.test.ts" line="77" assertions="3" />
+    </testsuite>
+  </testsuite>
+  <testsuite name="src\core\text.test.ts" file="src\core\text.test.ts" tests="4" assertions="4" failures="0" skipped="0" time="0.0006488" hostname="">
+    <testsuite name="diagram text helpers" file="src\core\text.test.ts" line="4" tests="4" assertions="4" failures="0" skipped="0" time="0" hostname="">
+      <testcase name="splits Mermaid-style line breaks" classname="diagram text helpers" time="0.000054" file="src\core\text.test.ts" line="5" assertions="1" />
+      <testcase name="extracts Mermaid italic markup from visible text" classname="diagram text helpers" time="0.00008" file="src\core\text.test.ts" line="9" assertions="1" />
+      <testcase name="measures padded text boxes" classname="diagram text helpers" time="0.000053" file="src\core\text.test.ts" line="22" assertions="1" />
+      <testcase name="measures terminal cell width" classname="diagram text helpers" time="0.000012" file="src\core\text.test.ts" line="30" assertions="1" />
+    </testsuite>
+  </testsuite>
+  <testsuite name="src\flowchart\flowchart.test.ts" file="src\flowchart\flowchart.test.ts" tests="182" assertions="22281" failures="0" skipped="0" time="2.8147241" hostname="">
+    <testcase name="separates subgraph labels from their frame style" classname="" time="0.000557" file="src\flowchart\flowchart.test.ts" line="29" assertions="2" />
+    <testcase name="keeps every branch connected at a shared source junction" classname="" time="0.000431" file="src\flowchart\flowchart.test.ts" line="40" assertions="2" />
+    <testsuite name="FlowchartDiagram" file="src\flowchart\flowchart.test.ts" line="308" tests="180" assertions="22277" failures="0" skipped="0" time="2.729" hostname="">
+      <testcase name="renders compact horizontal flowcharts with shorter routes" classname="FlowchartDiagram" time="0.00052" file="src\flowchart\flowchart.test.ts" line="309" assertions="1" />
+      <testcase name="renders compact vertical flowcharts with a readable arrow stem" classname="FlowchartDiagram" time="0.000212" file="src\flowchart\flowchart.test.ts" line="325" assertions="1" />
+      <testcase name="routes compact vertical sibling subtrees from their true parents" classname="FlowchartDiagram" time="0.000661" file="src\flowchart\flowchart.test.ts" line="344" assertions="1" />
+      <testcase name="routes vertical sibling subtrees from their true parents" classname="FlowchartDiagram" time="0.000731" file="src\flowchart\flowchart.test.ts" line="377" assertions="1" />
+      <testcase name="keeps Unicode node labels inside their measured frame" classname="FlowchartDiagram" time="0.000348" file="src\flowchart\flowchart.test.ts" line="413" assertions="2" />
+      <testcase name="does not mutate a parsed diagram when laying out with a direction override" classname="FlowchartDiagram" time="0.000138" file="src\flowchart\flowchart.test.ts" line="422" assertions="1" />
+      <testcase name="does not draw reverse-flow arrowheads on a target&apos;s opposite side" classname="FlowchartDiagram" time="0.001031" file="src\flowchart\flowchart.test.ts" line="431" assertions="3" />
+      <testcase name="preserves arrowheads for horizontal cycles" classname="FlowchartDiagram" time="0.000578" file="src\flowchart\flowchart.test.ts" line="445" assertions="1" />
+      <testcase name="preserves every target arrowhead after painting LR routes with compact=false" classname="FlowchartDiagram" time="0.001043" file="src\flowchart\flowchart.test.ts" line="466" assertions="3" />
+      <testcase name="preserves every target arrowhead after painting LR routes with compact=true" classname="FlowchartDiagram" time="0.000768" file="src\flowchart\flowchart.test.ts" line="466" assertions="3" />
+      <testcase name="preserves every target arrowhead after painting RL routes with compact=false" classname="FlowchartDiagram" time="0.000769" file="src\flowchart\flowchart.test.ts" line="466" assertions="3" />
+      <testcase name="preserves every target arrowhead after painting RL routes with compact=true" classname="FlowchartDiagram" time="0.000643" file="src\flowchart\flowchart.test.ts" line="466" assertions="3" />
+      <testcase name="preserves every target arrowhead after painting TD routes with compact=false" classname="FlowchartDiagram" time="0.000684" file="src\flowchart\flowchart.test.ts" line="466" assertions="3" />
+      <testcase name="preserves every target arrowhead after painting TD routes with compact=true" classname="FlowchartDiagram" time="0.000655" file="src\flowchart\flowchart.test.ts" line="466" assertions="3" />
+      <testcase name="preserves every target arrowhead after painting TB routes with compact=false" classname="FlowchartDiagram" time="0.000627" file="src\flowchart\flowchart.test.ts" line="466" assertions="3" />
+      <testcase name="preserves every target arrowhead after painting TB routes with compact=true" classname="FlowchartDiagram" time="0.000781" file="src\flowchart\flowchart.test.ts" line="466" assertions="3" />
+      <testcase name="preserves every target arrowhead after painting BT routes with compact=false" classname="FlowchartDiagram" time="0.000699" file="src\flowchart\flowchart.test.ts" line="466" assertions="3" />
+      <testcase name="preserves every target arrowhead after painting BT routes with compact=true" classname="FlowchartDiagram" time="0.000649" file="src\flowchart\flowchart.test.ts" line="466" assertions="3" />
+      <testcase name="keeps crossed endpoint-disjoint LR routes separate with compact=false" classname="FlowchartDiagram" time="0.000511" file="src\flowchart\flowchart.test.ts" line="491" assertions="2" />
+      <testcase name="keeps crossed endpoint-disjoint LR routes separate with compact=true" classname="FlowchartDiagram" time="0.000325" file="src\flowchart\flowchart.test.ts" line="491" assertions="2" />
+      <testcase name="keeps crossed endpoint-disjoint RL routes separate with compact=false" classname="FlowchartDiagram" time="0.000107" file="src\flowchart\flowchart.test.ts" line="491" assertions="2" />
+      <testcase name="keeps crossed endpoint-disjoint RL routes separate with compact=true" classname="FlowchartDiagram" time="0.000087" file="src\flowchart\flowchart.test.ts" line="491" assertions="2" />
+      <testcase name="keeps crossed endpoint-disjoint TD routes separate with compact=false" classname="FlowchartDiagram" time="0.000113" file="src\flowchart\flowchart.test.ts" line="491" assertions="2" />
+      <testcase name="keeps crossed endpoint-disjoint TD routes separate with compact=true" classname="FlowchartDiagram" time="0.000073" file="src\flowchart\flowchart.test.ts" line="491" assertions="2" />
+      <testcase name="keeps crossed endpoint-disjoint TB routes separate with compact=false" classname="FlowchartDiagram" time="0.000082" file="src\flowchart\flowchart.test.ts" line="491" assertions="2" />
+      <testcase name="keeps crossed endpoint-disjoint TB routes separate with compact=true" classname="FlowchartDiagram" time="0.000091" file="src\flowchart\flowchart.test.ts" line="491" assertions="2" />
+      <testcase name="keeps crossed endpoint-disjoint BT routes separate with compact=false" classname="FlowchartDiagram" time="0.000126" file="src\flowchart\flowchart.test.ts" line="491" assertions="2" />
+      <testcase name="keeps crossed endpoint-disjoint BT routes separate with compact=true" classname="FlowchartDiagram" time="0.000126" file="src\flowchart\flowchart.test.ts" line="491" assertions="2" />
+      <testcase name="keeps vertical feedback labels clear of unrelated nodes" classname="FlowchartDiagram" time="0.001727" file="src\flowchart\flowchart.test.ts" line="507" assertions="4" />
+      <testcase name="routes horizontal feedback edges around sibling nodes" classname="FlowchartDiagram" time="0.000572" file="src\flowchart\flowchart.test.ts" line="525" assertions="2" />
+      <testcase name="keeps compact vertical fan-in arrowheads pointed at the target" classname="FlowchartDiagram" time="0.000633" file="src\flowchart\flowchart.test.ts" line="538" assertions="5" />
+      <testcase name="routes same-rank vertical-flow edges into the target side" classname="FlowchartDiagram" time="0.000302" file="src\flowchart\flowchart.test.ts" line="553" assertions="2" />
+      <testcase name="renders parallel same-endpoint edges without losing labels" classname="FlowchartDiagram" time="0.000548" file="src\flowchart\flowchart.test.ts" line="568" assertions="4" />
+      <testcase name="keeps reciprocal edge labels disjoint from nodes, labels, and other routes" classname="FlowchartDiagram" time="0.001923" file="src\flowchart\flowchart.test.ts" line="581" assertions="45" />
+      <testcase name="keeps labeled parallel BT edges on distinct unobstructed routes" classname="FlowchartDiagram" time="0.007574" file="src\flowchart\flowchart.test.ts" line="589" assertions="254" />
+      <testcase name="keeps every label in the cyclic parallel BT fuzz fixture" classname="FlowchartDiagram" time="0.038351" file="src\flowchart\flowchart.test.ts" line="608" assertions="601" />
+      <testcase name="keeps every label in the cyclic parallel TB fuzz fixture" classname="FlowchartDiagram" time="0.033514" file="src\flowchart\flowchart.test.ts" line="629" assertions="866" />
+      <testcase name="keeps routes outside unrelated nodes in the cyclic TB fuzz fixture" classname="FlowchartDiagram" time="0.041857" file="src\flowchart\flowchart.test.ts" line="654" assertions="891" />
+      <testcase name="keeps every label clear in the cyclic BT fuzz fixture" classname="FlowchartDiagram" time="0.092507" file="src\flowchart\flowchart.test.ts" line="680" assertions="867" />
+      <testcase name="keeps translated top feedback labels distinct in the cyclic BT fuzz fixture" classname="FlowchartDiagram" time="0.067179" file="src\flowchart\flowchart.test.ts" line="704" assertions="1181" />
+      <testcase name="keeps feedback labels outside their endpoint nodes in the cyclic BT fuzz fixture" classname="FlowchartDiagram" time="0.030181" file="src\flowchart\flowchart.test.ts" line="732" assertions="558" />
+      <testcase name="keeps self-loop labels outside their node in the cyclic TB fuzz fixture" classname="FlowchartDiagram" time="0.041962" file="src\flowchart\flowchart.test.ts" line="754" assertions="995" />
+      <testcase name="keeps multiple LR self-loop labels clear amid surrounding cycles" classname="FlowchartDiagram" time="0.007268" file="src\flowchart\flowchart.test.ts" line="780" assertions="217" />
+      <testcase name="keeps multiple RL self-loop labels clear amid surrounding cycles" classname="FlowchartDiagram" time="0.004338" file="src\flowchart\flowchart.test.ts" line="780" assertions="217" />
+      <testcase name="keeps multiple TD self-loop labels clear amid surrounding cycles" classname="FlowchartDiagram" time="0.008598" file="src\flowchart\flowchart.test.ts" line="780" assertions="217" />
+      <testcase name="keeps multiple TB self-loop labels clear amid surrounding cycles" classname="FlowchartDiagram" time="0.005555" file="src\flowchart\flowchart.test.ts" line="780" assertions="217" />
+      <testcase name="keeps multiple BT self-loop labels clear amid surrounding cycles" classname="FlowchartDiagram" time="0.009667" file="src\flowchart\flowchart.test.ts" line="780" assertions="217" />
+      <testcase name="keeps 2 parallel LR labels clear amid surrounding cycles" classname="FlowchartDiagram" time="0.004695" file="src\flowchart\flowchart.test.ts" line="801" assertions="230" />
+      <testcase name="keeps 3 parallel LR labels clear amid surrounding cycles" classname="FlowchartDiagram" time="0.004627" file="src\flowchart\flowchart.test.ts" line="801" assertions="302" />
+      <testcase name="keeps 4 parallel LR labels clear amid surrounding cycles" classname="FlowchartDiagram" time="0.009282" file="src\flowchart\flowchart.test.ts" line="801" assertions="382" />
+      <testcase name="keeps 2 parallel RL labels clear amid surrounding cycles" classname="FlowchartDiagram" time="0.003876" file="src\flowchart\flowchart.test.ts" line="801" assertions="230" />
+      <testcase name="keeps 3 parallel RL labels clear amid surrounding cycles" classname="FlowchartDiagram" time="0.004601" file="src\flowchart\flowchart.test.ts" line="801" assertions="302" />
+      <testcase name="keeps 4 parallel RL labels clear amid surrounding cycles" classname="FlowchartDiagram" time="0.011209" file="src\flowchart\flowchart.test.ts" line="801" assertions="382" />
+      <testcase name="keeps 2 parallel TD labels clear amid surrounding cycles" classname="FlowchartDiagram" time="0.006003" file="src\flowchart\flowchart.test.ts" line="801" assertions="230" />
+      <testcase name="keeps 3 parallel TD labels clear amid surrounding cycles" classname="FlowchartDiagram" time="0.009945" file="src\flowchart\flowchart.test.ts" line="801" assertions="302" />
+      <testcase name="keeps 4 parallel TD labels clear amid surrounding cycles" classname="FlowchartDiagram" time="0.011632" file="src\flowchart\flowchart.test.ts" line="801" assertions="382" />
+      <testcase name="keeps 2 parallel TB labels clear amid surrounding cycles" classname="FlowchartDiagram" time="0.006174" file="src\flowchart\flowchart.test.ts" line="801" assertions="230" />
+      <testcase name="keeps 3 parallel TB labels clear amid surrounding cycles" classname="FlowchartDiagram" time="0.010162" file="src\flowchart\flowchart.test.ts" line="801" assertions="302" />
+      <testcase name="keeps 4 parallel TB labels clear amid surrounding cycles" classname="FlowchartDiagram" time="0.011264" file="src\flowchart\flowchart.test.ts" line="801" assertions="382" />
+      <testcase name="keeps 2 parallel BT labels clear amid surrounding cycles" classname="FlowchartDiagram" time="0.007111" file="src\flowchart\flowchart.test.ts" line="801" assertions="230" />
+      <testcase name="keeps 3 parallel BT labels clear amid surrounding cycles" classname="FlowchartDiagram" time="0.007296" file="src\flowchart\flowchart.test.ts" line="801" assertions="302" />
+      <testcase name="keeps 4 parallel BT labels clear amid surrounding cycles" classname="FlowchartDiagram" time="0.013771" file="src\flowchart\flowchart.test.ts" line="801" assertions="382" />
+      <testcase name="keeps three parallel multiline edges legible in both orientations" classname="FlowchartDiagram" time="0.001538" file="src\flowchart\flowchart.test.ts" line="818" assertions="12" />
+      <testcase name="keeps five parallel multiline edge labels distinct" classname="FlowchartDiagram" time="0.001392" file="src\flowchart\flowchart.test.ts" line="836" assertions="10" />
+      <testcase name="does not reserve label gaps for unlabeled fan-out" classname="FlowchartDiagram" time="0.000696" file="src\flowchart\flowchart.test.ts" line="850" assertions="1" />
+      <testcase name="keeps transitive targets below intermediate vertical stages" classname="FlowchartDiagram" time="0.000458" file="src\flowchart\flowchart.test.ts" line="866" assertions="2" />
+      <testcase name="orders rank nodes to remove crossings between branches" classname="FlowchartDiagram" time="0.011273" file="src\flowchart\flowchart.test.ts" line="878" assertions="3" />
+      <testcase name="routes transitive horizontal shortcuts around intermediate stages" classname="FlowchartDiagram" time="0.00053" file="src\flowchart\flowchart.test.ts" line="935" assertions="2" />
+      <testcase name="folds oversized horizontal activity pipelines into a readable vertical layout" classname="FlowchartDiagram" time="0.000611" file="src\flowchart\flowchart.test.ts" line="947" assertions="1" />
+      <testcase name="folds oversized horizontal feedback pipelines without losing labeled routes" classname="FlowchartDiagram" time="0.001652" file="src\flowchart\flowchart.test.ts" line="1000" assertions="1" />
+      <testcase name="wraps the real deployment chart responsively without losing content or geometry" classname="FlowchartDiagram" time="1.237316" file="src\flowchart\flowchart.test.ts" line="1049" assertions="1730" />
+      <testcase name="wraps generated %s-node Unicode subgraph ranks across width targets" classname="FlowchartDiagram" time="0.237672" file="src\flowchart\flowchart.test.ts" line="1072" assertions="959" />
+      <testcase name="wraps generated %s-node Unicode subgraph ranks across width targets" classname="FlowchartDiagram" time="0.336778" file="src\flowchart\flowchart.test.ts" line="1072" assertions="1348" />
+      <testcase name="keeps responsive local-direction subgraphs clear of sibling nodes" classname="FlowchartDiagram" time="0.002607" file="src\flowchart\flowchart.test.ts" line="1083" assertions="15" />
+      <testcase name="keeps external nodes outside local-direction subgraph frames" classname="FlowchartDiagram" time="0.047772" file="src\flowchart\flowchart.test.ts" line="1112" assertions="2" />
+      <testcase name="keeps responsive sibling subgraph frames and long titles disjoint" classname="FlowchartDiagram" time="0.001508" file="src\flowchart\flowchart.test.ts" line="1137" assertions="1" />
+      <testcase name="keeps nested deployment groups compact and dependency-ordered at width %s" classname="FlowchartDiagram" time="0.007031" file="src\flowchart\flowchart.test.ts" line="1158" assertions="41" />
+      <testcase name="keeps nested deployment groups compact and dependency-ordered at width %s" classname="FlowchartDiagram" time="0.004901" file="src\flowchart\flowchart.test.ts" line="1158" assertions="41" />
+      <testcase name="keeps responsive labeled fan-out on one rank with a shared source junction" classname="FlowchartDiagram" time="0.006406" file="src\flowchart\flowchart.test.ts" line="1208" assertions="6" />
+      <testcase name="does not change parallel routes for a non-binding width target" classname="FlowchartDiagram" time="0.000487" file="src\flowchart\flowchart.test.ts" line="1230" assertions="1" />
+      <testcase name="keeps responsive fan-out labels inside the width target" classname="FlowchartDiagram" time="0.003644" file="src\flowchart\flowchart.test.ts" line="1240" assertions="5" />
+      <testcase name="parses Mermaid flowchart nodes and standard arrows" classname="FlowchartDiagram" time="0.000255" file="src\flowchart\flowchart.test.ts" line="1259" assertions="3" />
+      <testcase name="decodes HTML entities in node and edge labels" classname="FlowchartDiagram" time="0.000696" file="src\flowchart\flowchart.test.ts" line="1284" assertions="2" />
+      <testcase name="preserves quoted multiline edge labels" classname="FlowchartDiagram" time="0.000057" file="src\flowchart\flowchart.test.ts" line="1292" assertions="1" />
+      <testcase name="parses and renders each edge in a chained flowchart statement" classname="FlowchartDiagram" time="0.000317" file="src\flowchart\flowchart.test.ts" line="1305" assertions="3" />
+      <testcase name="preserves labels and styles on every edge in a chain" classname="FlowchartDiagram" time="0.000073" file="src\flowchart\flowchart.test.ts" line="1329" assertions="1" />
+      <testcase name="expands &amp; node groups into fan-in and fan-out edges" classname="FlowchartDiagram" time="0.000109" file="src\flowchart\flowchart.test.ts" line="1340" assertions="2" />
+      <testcase name="expands &amp; groups on both sides of an edge and through a chain" classname="FlowchartDiagram" time="0.000036" file="src\flowchart\flowchart.test.ts" line="1362" assertions="1" />
+      <testcase name="declares every node of a bare &amp; group inside the current subgraph" classname="FlowchartDiagram" time="0.000064" file="src\flowchart\flowchart.test.ts" line="1376" assertions="2" />
+      <testcase name="keeps &amp; inside quoted or bracketed labels as label text" classname="FlowchartDiagram" time="0.000235" file="src\flowchart\flowchart.test.ts" line="1390" assertions="2" />
+      <testcase name="keeps &amp; inside edge labels as label text" classname="FlowchartDiagram" time="0.000073" file="src\flowchart\flowchart.test.ts" line="1405" assertions="2" />
+      <testcase name="treats apostrophes in labels as text rather than string delimiters" classname="FlowchartDiagram" time="0.000093" file="src\flowchart\flowchart.test.ts" line="1413" assertions="2" />
+      <testcase name="rejects empty &amp; group members" classname="FlowchartDiagram" time="0.000819" file="src\flowchart\flowchart.test.ts" line="1432" assertions="4" />
+      <testcase name="renders a fan-in expressed with &amp; the same as separate edge statements" classname="FlowchartDiagram" time="0.001425" file="src\flowchart\flowchart.test.ts" line="1440" assertions="2" />
+      <testcase name="parses chained undirected solid edges" classname="FlowchartDiagram" time="0.000282" file="src\flowchart\flowchart.test.ts" line="1453" assertions="1" />
+      <testcase name="parses labeled undirected dashed and bidirectional edges" classname="FlowchartDiagram" time="0.00227" file="src\flowchart\flowchart.test.ts" line="1463" assertions="3" />
+      <testcase name="renders the volume persistence diagram with an undirected solid edge" classname="FlowchartDiagram" time="0.017667" file="src\flowchart\flowchart.test.ts" line="1482" assertions="6" />
+      <testcase name="keeps undirected LR routes continuous up to the target" classname="FlowchartDiagram" time="0.000543" file="src\flowchart\flowchart.test.ts" line="1509" assertions="9" />
+      <testcase name="keeps undirected RL routes continuous up to the target" classname="FlowchartDiagram" time="0.000204" file="src\flowchart\flowchart.test.ts" line="1509" assertions="9" />
+      <testcase name="keeps undirected TD routes continuous up to the target" classname="FlowchartDiagram" time="0.00017" file="src\flowchart\flowchart.test.ts" line="1509" assertions="6" />
+      <testcase name="keeps undirected BT routes continuous up to the target" classname="FlowchartDiagram" time="0.000126" file="src\flowchart\flowchart.test.ts" line="1509" assertions="6" />
+      <testcase name="keeps independent horizontal fan-out groups on distinct routes" classname="FlowchartDiagram" time="0.001425" file="src\flowchart\flowchart.test.ts" line="1532" assertions="8" />
+      <testcase name="parses and renders inline dashed edge labels" classname="FlowchartDiagram" time="0.000704" file="src\flowchart\flowchart.test.ts" line="1551" assertions="3" />
+      <testcase name="uses invisible subgraph links for ordering without rendering them" classname="FlowchartDiagram" time="0.002519" file="src\flowchart\flowchart.test.ts" line="1568" assertions="10" />
+      <testcase name="keeps every node and edge in a long chain distinct and in its subgraph" classname="FlowchartDiagram" time="0.000196" file="src\flowchart\flowchart.test.ts" line="1599" assertions="3" />
+      <testcase name="parses bare subgraph nodes before a chained edge" classname="FlowchartDiagram" time="0.000086" file="src\flowchart\flowchart.test.ts" line="1622" assertions="3" />
+      <testcase name="parses Mermaid subgraph groups" classname="FlowchartDiagram" time="0.000071" file="src\flowchart\flowchart.test.ts" line="1638" assertions="1" />
+      <testcase name="parses Mermaid subgraph-local directions" classname="FlowchartDiagram" time="0.000041" file="src\flowchart\flowchart.test.ts" line="1655" assertions="1" />
+      <testcase name="parses and renders Mermaid subroutine nodes" classname="FlowchartDiagram" time="0.000298" file="src\flowchart\flowchart.test.ts" line="1669" assertions="4" />
+      <testcase name="parses and renders Mermaid thick edges" classname="FlowchartDiagram" time="0.000219" file="src\flowchart\flowchart.test.ts" line="1681" assertions="2" />
+      <testcase name="parses and renders Mermaid dashed edges" classname="FlowchartDiagram" time="0.000154" file="src\flowchart\flowchart.test.ts" line="1693" assertions="2" />
+      <testcase name="paints horizontal and vertical dashed routes with solid terminal cells" classname="FlowchartDiagram" time="0.000434" file="src\flowchart\flowchart.test.ts" line="1705" assertions="13" />
+      <testcase name="leaves shared fan-out junctions neutral" classname="FlowchartDiagram" time="0.000344" file="src\flowchart\flowchart.test.ts" line="1727" assertions="1" />
+      <testcase name="distributes short source fades before the first corner" classname="FlowchartDiagram" time="0.000661" file="src\flowchart\flowchart.test.ts" line="1740" assertions="3" />
+      <testcase name="tracks nested Mermaid subgraphs" classname="FlowchartDiagram" time="0.00012" file="src\flowchart\flowchart.test.ts" line="1755" assertions="1" />
+      <testcase name="detects graph headers and renders a terminal flowchart" classname="FlowchartDiagram" time="0.000401" file="src\flowchart\flowchart.test.ts" line="1772" assertions="1" />
+      <testcase name="renders Mermaid decision diamond nodes" classname="FlowchartDiagram" time="0.000462" file="src\flowchart\flowchart.test.ts" line="1788" assertions="6" />
+      <testcase name="pads edge labels away from corners and arrowheads" classname="FlowchartDiagram" time="0.000438" file="src\flowchart\flowchart.test.ts" line="1804" assertions="6" />
+      <testcase name="renders br-delimited edge labels on separate rows" classname="FlowchartDiagram" time="0.000284" file="src\flowchart\flowchart.test.ts" line="1819" assertions="4" />
+      <testcase name="renders edge labels with an independent background" classname="FlowchartDiagram" time="0.002085" file="src\flowchart\flowchart.test.ts" line="1829" assertions="2" />
+      <testcase name="keeps quoted multiline labels compact and renders italic node text" classname="FlowchartDiagram" time="0.004939" file="src\flowchart\flowchart.test.ts" line="1842" assertions="3" />
+      <testcase name="keeps quoted architecture labels from distorting subgraph routes" classname="FlowchartDiagram" time="0.005492" file="src\flowchart\flowchart.test.ts" line="1861" assertions="10" />
+      <testcase name="keeps tall multiline branch labels out of sibling nodes" classname="FlowchartDiagram" time="0.000673" file="src\flowchart\flowchart.test.ts" line="1897" assertions="2" />
+      <testcase name="keeps multiline vertical edge labels above their target node" classname="FlowchartDiagram" time="0.000399" file="src\flowchart\flowchart.test.ts" line="1911" assertions="3" />
+      <testcase name="keeps 2-line TD labels off both terminal rows with compact=false" classname="FlowchartDiagram" time="0.000293" file="src\flowchart\flowchart.test.ts" line="1928" assertions="2" />
+      <testcase name="keeps 4-line TD labels off both terminal rows with compact=false" classname="FlowchartDiagram" time="0.000162" file="src\flowchart\flowchart.test.ts" line="1928" assertions="4" />
+      <testcase name="keeps 2-line TD labels off both terminal rows with compact=true" classname="FlowchartDiagram" time="0.000231" file="src\flowchart\flowchart.test.ts" line="1928" assertions="2" />
+      <testcase name="keeps 4-line TD labels off both terminal rows with compact=true" classname="FlowchartDiagram" time="0.00102" file="src\flowchart\flowchart.test.ts" line="1928" assertions="4" />
+      <testcase name="keeps 2-line BT labels off both terminal rows with compact=false" classname="FlowchartDiagram" time="0.003507" file="src\flowchart\flowchart.test.ts" line="1928" assertions="2" />
+      <testcase name="keeps 4-line BT labels off both terminal rows with compact=false" classname="FlowchartDiagram" time="0.000534" file="src\flowchart\flowchart.test.ts" line="1928" assertions="4" />
+      <testcase name="keeps 2-line BT labels off both terminal rows with compact=true" classname="FlowchartDiagram" time="0.000344" file="src\flowchart\flowchart.test.ts" line="1928" assertions="2" />
+      <testcase name="keeps 4-line BT labels off both terminal rows with compact=true" classname="FlowchartDiagram" time="0.000412" file="src\flowchart\flowchart.test.ts" line="1928" assertions="4" />
+      <testcase name="expands canvas for multiline back-edge labels" classname="FlowchartDiagram" time="0.001045" file="src\flowchart\flowchart.test.ts" line="1939" assertions="3" />
+      <testcase name="only expands horizontal rank gaps for labeled edges" classname="FlowchartDiagram" time="0.000922" file="src\flowchart\flowchart.test.ts" line="1949" assertions="4" />
+      <testcase name="renders Mermaid subgraph frames" classname="FlowchartDiagram" time="0.001537" file="src\flowchart\flowchart.test.ts" line="1969" assertions="6" />
+      <testcase name="breaks vertical subgraph borders where horizontal routes pass through" classname="FlowchartDiagram" time="0.00043" file="src\flowchart\flowchart.test.ts" line="1986" assertions="5" />
+      <testcase name="breaks horizontal subgraph borders where vertical routes pass through" classname="FlowchartDiagram" time="0.000479" file="src\flowchart\flowchart.test.ts" line="2005" assertions="5" />
+      <testcase name="reserves frame rows for br-delimited subgraph labels" classname="FlowchartDiagram" time="0.000283" file="src\flowchart\flowchart.test.ts" line="2026" assertions="4" />
+      <testcase name="moves multiline subgraph labels away from entering routes" classname="FlowchartDiagram" time="0.000388" file="src\flowchart\flowchart.test.ts" line="2042" assertions="3" />
+      <testcase name="keeps long Unicode subgraph titles from replacing entering arrowheads" classname="FlowchartDiagram" time="0.000661" file="src\flowchart\flowchart.test.ts" line="2058" assertions="1" />
+      <testcase name="lays out subgraph-local directions independently from the outer flow" classname="FlowchartDiagram" time="0.00071" file="src\flowchart\flowchart.test.ts" line="2074" assertions="5" />
+      <testcase name="routes cross-subgraph edges around local-direction siblings" classname="FlowchartDiagram" time="0.000869" file="src\flowchart\flowchart.test.ts" line="2098" assertions="1" />
+      <testcase name="keeps labeled cross-group routes clear of sibling nodes in BT layouts" classname="FlowchartDiagram" time="0.010609" file="src\flowchart\flowchart.test.ts" line="2118" assertions="3" />
+      <testcase name="keeps labeled cross-group routes clear of sibling nodes in LR layouts" classname="FlowchartDiagram" time="0.005075" file="src\flowchart\flowchart.test.ts" line="2118" assertions="2" />
+      <testcase name="keeps labeled cross-group routes clear of sibling nodes in RL layouts" classname="FlowchartDiagram" time="0.006828" file="src\flowchart\flowchart.test.ts" line="2118" assertions="3" />
+      <testcase name="keeps nested result labels and target-facing entry routes in LR layouts" classname="FlowchartDiagram" time="0.007911" file="src\flowchart\flowchart.test.ts" line="2139" assertions="2" />
+      <testcase name="keeps nested result labels and target-facing entry routes in RL layouts" classname="FlowchartDiagram" time="0.008169" file="src\flowchart\flowchart.test.ts" line="2139" assertions="2" />
+      <testcase name="keeps labels on nested routes that pass translated outer siblings" classname="FlowchartDiagram" time="0.006701" file="src\flowchart\flowchart.test.ts" line="2162" assertions="1" />
+      <testcase name="routes nested RL local edges around outer siblings" classname="FlowchartDiagram" time="0.008051" file="src\flowchart\flowchart.test.ts" line="2179" assertions="3" />
+      <testcase name="keeps nested local-direction layouts rigid across direction and compact matrices" classname="FlowchartDiagram" time="0.226336" file="src\flowchart\flowchart.test.ts" line="2203" assertions="5760" />
+      <testcase name="compacts stacked subgraph-local direction rows" classname="FlowchartDiagram" time="0.000843" file="src\flowchart\flowchart.test.ts" line="2262" assertions="4" />
+      <testcase name="keeps subgraph labels readable when routes enter through the frame" classname="FlowchartDiagram" time="0.000384" file="src\flowchart\flowchart.test.ts" line="2287" assertions="2" />
+      <testcase name="keeps local LR branch joins compact when they feed a vertical stage" classname="FlowchartDiagram" time="0.002824" file="src\flowchart\flowchart.test.ts" line="2301" assertions="5" />
+      <testcase name="routes transitions between local LR subgraphs outside their frames" classname="FlowchartDiagram" time="0.002353" file="src\flowchart\flowchart.test.ts" line="2343" assertions="9" />
+      <testcase name="keeps grouped fan routes orthogonal after subgraph translation" classname="FlowchartDiagram" time="0.000526" file="src\flowchart\flowchart.test.ts" line="2374" assertions="13" />
+      <testcase name="separates cross-dependent top-level subgraphs" classname="FlowchartDiagram" time="0.011058" file="src\flowchart\flowchart.test.ts" line="2395" assertions="29" />
+      <testcase name="keeps parallel top-level subgraphs in the same rank for TD diagrams" classname="FlowchartDiagram" time="0.000468" file="src\flowchart\flowchart.test.ts" line="2441" assertions="2" />
+      <testcase name="keeps parallel top-level subgraphs in the same rank for BT diagrams" classname="FlowchartDiagram" time="0.000234" file="src\flowchart\flowchart.test.ts" line="2441" assertions="2" />
+      <testcase name="keeps parallel top-level subgraphs in the same rank for LR diagrams" classname="FlowchartDiagram" time="0.00023" file="src\flowchart\flowchart.test.ts" line="2441" assertions="2" />
+      <testcase name="keeps parallel top-level subgraphs in the same rank for RL diagrams" classname="FlowchartDiagram" time="0.000258" file="src\flowchart\flowchart.test.ts" line="2441" assertions="2" />
+      <testcase name="separates oversized parallel subgraph labels across TD diagrams" classname="FlowchartDiagram" time="0.000337" file="src\flowchart\flowchart.test.ts" line="2475" assertions="1" />
+      <testcase name="separates oversized parallel subgraph labels across BT diagrams" classname="FlowchartDiagram" time="0.000236" file="src\flowchart\flowchart.test.ts" line="2475" assertions="1" />
+      <testcase name="separates oversized parallel subgraph labels across LR diagrams" classname="FlowchartDiagram" time="0.000266" file="src\flowchart\flowchart.test.ts" line="2475" assertions="1" />
+      <testcase name="separates oversized parallel subgraph labels across RL diagrams" classname="FlowchartDiagram" time="0.000303" file="src\flowchart\flowchart.test.ts" line="2475" assertions="1" />
+      <testcase name="ranks nested order-only subgraph dependencies for TD diagrams" classname="FlowchartDiagram" time="0.000353" file="src\flowchart\flowchart.test.ts" line="2506" assertions="1" />
+      <testcase name="ranks nested order-only subgraph dependencies for BT diagrams" classname="FlowchartDiagram" time="0.000185" file="src\flowchart\flowchart.test.ts" line="2506" assertions="1" />
+      <testcase name="ranks nested order-only subgraph dependencies for LR diagrams" classname="FlowchartDiagram" time="0.000167" file="src\flowchart\flowchart.test.ts" line="2506" assertions="1" />
+      <testcase name="ranks nested order-only subgraph dependencies for RL diagrams" classname="FlowchartDiagram" time="0.000149" file="src\flowchart\flowchart.test.ts" line="2506" assertions="1" />
+      <testcase name="ranks cyclic top-level subgraphs as one downstream component for TD diagrams" classname="FlowchartDiagram" time="0.000488" file="src\flowchart\flowchart.test.ts" line="2536" assertions="1" />
+      <testcase name="ranks cyclic top-level subgraphs as one downstream component for BT diagrams" classname="FlowchartDiagram" time="0.000404" file="src\flowchart\flowchart.test.ts" line="2536" assertions="1" />
+      <testcase name="ranks cyclic top-level subgraphs as one downstream component for LR diagrams" classname="FlowchartDiagram" time="0.000381" file="src\flowchart\flowchart.test.ts" line="2536" assertions="1" />
+      <testcase name="ranks cyclic top-level subgraphs as one downstream component for RL diagrams" classname="FlowchartDiagram" time="0.000272" file="src\flowchart\flowchart.test.ts" line="2536" assertions="1" />
+      <testcase name="moves subgraph labels away from crossing routes" classname="FlowchartDiagram" time="0.00073" file="src\flowchart\flowchart.test.ts" line="2567" assertions="2" />
+      <testcase name="renders labeled vertical branches" classname="FlowchartDiagram" time="0.000407" file="src\flowchart\flowchart.test.ts" line="2586" assertions="7" />
+      <testcase name="routes branch edges without diagonal glyphs" classname="FlowchartDiagram" time="0.000819" file="src\flowchart\flowchart.test.ts" line="2603" assertions="6" />
+      <testcase name="keeps vertical branch labels separated from return edges" classname="FlowchartDiagram" time="0.000876" file="src\flowchart\flowchart.test.ts" line="2623" assertions="4" />
+      <testcase name="expands canvas to include back-edge labels" classname="FlowchartDiagram" time="0.000275" file="src\flowchart\flowchart.test.ts" line="2640" assertions="1" />
+      <testcase name="keeps vertical flowcharts compact with attached source connectors" classname="FlowchartDiagram" time="0.000853" file="src\flowchart\flowchart.test.ts" line="2650" assertions="2" />
+      <testcase name="keeps short back-edge labels out of source nodes" classname="FlowchartDiagram" time="0.003088" file="src\flowchart\flowchart.test.ts" line="2668" assertions="3" />
+      <testcase name="applies the global flowchart StyledText theme" classname="FlowchartDiagram" time="0.000609" file="src\flowchart\flowchart.test.ts" line="2684" assertions="2" />
+    </testsuite>
+  </testsuite>
+  <testsuite name="src\flowchart\labels.test.ts" file="src\flowchart\labels.test.ts" tests="7" assertions="12" failures="0" skipped="0" time="0.002772" hostname="">
+    <testsuite name="flowchart edge labels" file="src\flowchart\labels.test.ts" line="6" tests="7" assertions="12" failures="0" skipped="0" time="0.001" hostname="">
+      <testcase name="places vertical-route labels beside the bus" classname="flowchart edge labels" time="0.000187" file="src\flowchart\labels.test.ts" line="7" assertions="1" />
+      <testcase name="places labels inline only when padded text fits with clearance" classname="flowchart edge labels" time="0.000078" file="src\flowchart\labels.test.ts" line="20" assertions="3" />
+      <testcase name="uses vertical bus labels before short terminal branches" classname="flowchart edge labels" time="0.00137" file="src\flowchart\labels.test.ts" line="55" assertions="1" />
+      <testcase name="keeps side-route labels on the vertical bus when horizontal arms grow" classname="flowchart edge labels" time="0.000114" file="src\flowchart\labels.test.ts" line="70" assertions="1" />
+      <testcase name="measures br-delimited edge label lines as a block" classname="flowchart edge labels" time="0.000048" file="src\flowchart\labels.test.ts" line="86" assertions="3" />
+      <testcase name="places multiline horizontal edge labels outside the route row" classname="flowchart edge labels" time="0.000023" file="src\flowchart\labels.test.ts" line="101" assertions="1" />
+      <testcase name="centers multiline vertical edge labels beside their route" classname="flowchart edge labels" time="0.000023" file="src\flowchart\labels.test.ts" line="114" assertions="2" />
+    </testsuite>
+  </testsuite>
+  <testsuite name="src\flowchart\routing.test.ts" file="src\flowchart\routing.test.ts" tests="14" assertions="19" failures="0" skipped="0" time="0.006903" hostname="">
+    <testsuite name="flowchart routing" file="src\flowchart\routing.test.ts" line="51" tests="14" assertions="19" failures="0" skipped="0" time="0" hostname="">
+      <testcase name="routes a simple horizontal edge from source port to target port" classname="flowchart routing" time="0.000331" file="src\flowchart\routing.test.ts" line="52" assertions="1" />
+      <testcase name="routes a simple reverse horizontal edge into the target right port" classname="flowchart routing" time="0.000088" file="src\flowchart\routing.test.ts" line="73" assertions="1" />
+      <testcase name="routes horizontal back-edges above forward lanes" classname="flowchart routing" time="0.000052" file="src\flowchart\routing.test.ts" line="94" assertions="1" />
+      <testcase name="routes parallel horizontal edges on independent lanes" classname="flowchart routing" time="0.00038" file="src\flowchart\routing.test.ts" line="117" assertions="3" />
+      <testcase name="spaces parallel horizontal lanes for multiline labels" classname="flowchart routing" time="0.000281" file="src\flowchart\routing.test.ts" line="138" assertions="1" />
+      <testcase name="routes horizontal fan-out through a shared bus lane" classname="flowchart routing" time="0.00012" file="src\flowchart\routing.test.ts" line="155" assertions="1" />
+      <testcase name="routes each horizontal edge once when fan-in and fan-out overlap" classname="flowchart routing" time="0.00032" file="src\flowchart\routing.test.ts" line="185" assertions="2" />
+      <testcase name="routes vertical back-edges around the left side" classname="flowchart routing" time="0.000076" file="src\flowchart\routing.test.ts" line="211" assertions="1" />
+      <testcase name="routes self edges below the source node" classname="flowchart routing" time="0.000079" file="src\flowchart\routing.test.ts" line="234" assertions="1" />
+      <testcase name="routes same-column horizontal-flow edges through vertical ports" classname="flowchart routing" time="0.000103" file="src\flowchart\routing.test.ts" line="252" assertions="1" />
+      <testcase name="routes overlapping horizontal-flow columns through vertical ports" classname="flowchart routing" time="0.000064" file="src\flowchart\routing.test.ts" line="273" assertions="1" />
+      <testcase name="does not route a fallback through its own source node" classname="flowchart routing" time="0.000467" file="src\flowchart\routing.test.ts" line="294" assertions="2" />
+      <testcase name="ignores zero-width blank label interiors as route obstacles" classname="flowchart routing" time="0.000413" file="src\flowchart\routing.test.ts" line="310" assertions="1" />
+      <testcase name="checks earlier labels against finalized later fallback routes" classname="flowchart routing" time="0.000812" file="src\flowchart\routing.test.ts" line="331" assertions="2" />
+    </testsuite>
+  </testsuite>
+  <testsuite name="src\gantt\diagram.test.ts" file="src\gantt\diagram.test.ts" tests="7" assertions="37" failures="0" skipped="0" time="0.015426" hostname="">
+    <testsuite name="GanttDiagram" file="src\gantt\diagram.test.ts" line="23" tests="7" assertions="37" failures="0" skipped="0" time="0.006" hostname="">
+      <testcase name="detects and parses second-based task ranges and states" classname="GanttDiagram" time="0.001357" file="src\gantt\diagram.test.ts" line="24" assertions="5" />
+      <testcase name="renders sections, a formatted axis, and aligned task bars" classname="GanttDiagram" time="0.001857" file="src\gantt\diagram.test.ts" line="44" assertions="11" />
+      <testcase name="renders alternate terminal bar styles" classname="GanttDiagram" time="0.004672" file="src\gantt\diagram.test.ts" line="60" assertions="13" />
+      <testcase name="resolves task ids, after dependencies, durations, and milestones" classname="GanttDiagram" time="0.000469" file="src\gantt\diagram.test.ts" line="82" assertions="2" />
+      <testcase name="rejects unsupported or ambiguous syntax with source diagnostics" classname="GanttDiagram" time="0.00017" file="src\gantt\diagram.test.ts" line="101" assertions="3" />
+      <testcase name="recognizes only Gantt headers" classname="GanttDiagram" time="0.000079" file="src\gantt\diagram.test.ts" line="116" assertions="2" />
+      <testcase name="renders partial diagrams containing only sections" classname="GanttDiagram" time="0.000052" file="src\gantt\diagram.test.ts" line="121" assertions="1" />
+    </testsuite>
+  </testsuite>
+  <testsuite name="src\gitgraph\diagram.test.ts" file="src\gitgraph\diagram.test.ts" tests="11" assertions="22" failures="0" skipped="0" time="0.0101396" hostname="">
+    <testsuite name="GitGraphDiagram" file="src\gitgraph\diagram.test.ts" line="9" tests="11" assertions="22" failures="0" skipped="0" time="0.002" hostname="">
+      <testcase name="detects and parses commits, branches, checkout, tags, types, and merges" classname="GitGraphDiagram" time="0.001735" file="src\gitgraph\diagram.test.ts" line="10" assertions="1" />
+      <testcase name="renders branch and merge transitions beside compact labels" classname="GitGraphDiagram" time="0.001794" file="src\gitgraph\diagram.test.ts" line="40" assertions="1" />
+      <testcase name="uses deterministic generated ids" classname="GitGraphDiagram" time="0.000205" file="src\gitgraph\diagram.test.ts" line="58" assertions="1" />
+      <testcase name="supports shorthand messages and preserves branch heads without direct commits" classname="GitGraphDiagram" time="0.000422" file="src\gitgraph\diagram.test.ts" line="65" assertions="3" />
+      <testcase name="places unordered branches before explicitly ordered branches" classname="GitGraphDiagram" time="0.000216" file="src\gitgraph\diagram.test.ts" line="86" assertions="1" />
+      <testcase name="keeps comment markers inside quoted labels" classname="GitGraphDiagram" time="0.000088" file="src\gitgraph\diagram.test.ts" line="98" assertions="1" />
+      <testcase name="uses rounded routing for wide lane transitions" classname="GitGraphDiagram" time="0.000272" file="src\gitgraph\diagram.test.ts" line="104" assertions="1" />
+      <testcase name="preserves direction semantics while rendering vertically" classname="GitGraphDiagram" time="0.00018" file="src\gitgraph\diagram.test.ts" line="116" assertions="2" />
+      <testcase name="reports semantic failures with source diagnostics" classname="GitGraphDiagram" time="0.000224" file="src\gitgraph\diagram.test.ts" line="125" assertions="5" />
+      <testcase name="draws semantic styles for rails, commit types, merges, and labels" classname="GitGraphDiagram" time="0.000396" file="src\gitgraph\diagram.test.ts" line="143" assertions="2" />
+      <testcase name="recognizes only GitGraph headers" classname="GitGraphDiagram" time="0.0001" file="src\gitgraph\diagram.test.ts" line="175" assertions="4" />
+    </testsuite>
+  </testsuite>
+  <testsuite name="src\sequence\diagram.test.ts" file="src\sequence\diagram.test.ts" tests="41" assertions="97" failures="0" skipped="0" time="0.0314929" hostname="">
+    <testsuite name="SequenceDiagram" file="src\sequence\diagram.test.ts" line="8" tests="41" assertions="97" failures="0" skipped="0" time="0.009" hostname="">
+      <testcase name="parses Mermaid sequenceDiagram participants and messages" classname="SequenceDiagram" time="0.000621" file="src\sequence\diagram.test.ts" line="9" assertions="3" />
+      <testcase name="decodes HTML entities in participant, message, and note labels" classname="SequenceDiagram" time="0.000216" file="src\sequence\diagram.test.ts" line="32" assertions="3" />
+      <testcase name="renders a terminal sequence diagram" classname="SequenceDiagram" time="0.001592" file="src\sequence\diagram.test.ts" line="44" assertions="1" />
+      <testcase name="renders a compact terminal sequence diagram without participant boxes" classname="SequenceDiagram" time="0.00072" file="src\sequence\diagram.test.ts" line="66" assertions="1" />
+      <testcase name="keeps structured sequence steps visible in compact mode" classname="SequenceDiagram" time="0.00153" file="src\sequence\diagram.test.ts" line="98" assertions="6" />
+      <testcase name="keeps compact labels above arrows when they do not fit inline" classname="SequenceDiagram" time="0.000732" file="src\sequence\diagram.test.ts" line="116" assertions="1" />
+      <testcase name="normalizes invalid participant gaps for text rendering" classname="SequenceDiagram" time="0.000355" file="src\sequence\diagram.test.ts" line="128" assertions="1" />
+      <testcase name="connects participant headers to lifelines" classname="SequenceDiagram" time="0.000256" file="src\sequence\diagram.test.ts" line="134" assertions="4" />
+      <testcase name="ramps participant frames into neutral lifelines" classname="SequenceDiagram" time="0.000776" file="src\sequence\diagram.test.ts" line="151" assertions="1" />
+      <testcase name="renders notes and long cross-participant messages in order" classname="SequenceDiagram" time="0.00086" file="src\sequence\diagram.test.ts" line="164" assertions="3" />
+      <testcase name="renders notes to the left and right of a participant" classname="SequenceDiagram" time="0.000979" file="src\sequence\diagram.test.ts" line="182" assertions="2" />
+      <testcase name="preserves the parsed shape of notes over participants" classname="SequenceDiagram" time="0.000132" file="src\sequence\diagram.test.ts" line="192" assertions="1" />
+      <testcase name="parses the complete source of a br-delimited note" classname="SequenceDiagram" time="0.000158" file="src\sequence\diagram.test.ts" line="200" assertions="1" />
+      <testcase name="parses activation shorthand and control blocks" classname="SequenceDiagram" time="0.000118" file="src\sequence\diagram.test.ts" line="214" assertions="1" />
+      <testcase name="renders activation syntax as visible intervals" classname="SequenceDiagram" time="0.000285" file="src\sequence\diagram.test.ts" line="260" assertions="3" />
+      <testcase name="renders br-delimited participant aliases on separate lines" classname="SequenceDiagram" time="0.000185" file="src\sequence\diagram.test.ts" line="272" assertions="3" />
+      <testcase name="parses Mermaid arrow head variants" classname="SequenceDiagram" time="0.000098" file="src\sequence\diagram.test.ts" line="283" assertions="1" />
+      <testcase name="renders Mermaid arrow head variants" classname="SequenceDiagram" time="0.000341" file="src\sequence\diagram.test.ts" line="304" assertions="1" />
+      <testcase name="renders boxed alt else regions" classname="SequenceDiagram" time="0.000333" file="src\sequence\diagram.test.ts" line="340" assertions="6" />
+      <testcase name="expands a fragment frame for a longer else label" classname="SequenceDiagram" time="0.000354" file="src\sequence\diagram.test.ts" line="354" assertions="1" />
+      <testcase name="preserves combined graphemes in participant names" classname="SequenceDiagram" time="0.000194" file="src\sequence\diagram.test.ts" line="369" assertions="1" />
+      <testcase name="renders fragment boxes with lifeline overhang" classname="SequenceDiagram" time="0.000263" file="src\sequence\diagram.test.ts" line="378" assertions="1" />
+      <testcase name="supports configurable fragment border styles" classname="SequenceDiagram" time="0.000308" file="src\sequence\diagram.test.ts" line="394" assertions="5" />
+      <testcase name="parses and renders autonumbered messages" classname="SequenceDiagram" time="0.000289" file="src\sequence\diagram.test.ts" line="416" assertions="3" />
+      <testcase name="supports autonumber start and increment" classname="SequenceDiagram" time="0.000297" file="src\sequence\diagram.test.ts" line="435" assertions="3" />
+      <testcase name="parses and renders loop regions" classname="SequenceDiagram" time="0.000389" file="src\sequence\diagram.test.ts" line="454" assertions="4" />
+      <testcase name="parses Mermaid box participant groups" classname="SequenceDiagram" time="0.000307" file="src\sequence\diagram.test.ts" line="479" assertions="2" />
+      <testcase name="adds implicit participants inside box groups" classname="SequenceDiagram" time="0.000045" file="src\sequence\diagram.test.ts" line="509" assertions="2" />
+      <testcase name="does not clip long non-adjacent messages or notes" classname="SequenceDiagram" time="0.000544" file="src\sequence\diagram.test.ts" line="524" assertions="2" />
+      <testcase name="keeps long content inside participant groups and fragment frames" classname="SequenceDiagram" time="0.001042" file="src\sequence\diagram.test.ts" line="538" assertions="3" />
+      <testcase name="keeps long notes inside groups and nested fragment frames intact" classname="SequenceDiagram" time="0.001217" file="src\sequence\diagram.test.ts" line="561" assertions="4" />
+      <testcase name="does not draw external participants inside groups expanded by self messages" classname="SequenceDiagram" time="0.000443" file="src\sequence\diagram.test.ts" line="591" assertions="1" />
+      <testcase name="keeps adjacent wide participant group frames separate" classname="SequenceDiagram" time="0.000333" file="src\sequence\diagram.test.ts" line="606" assertions="3" />
+      <testcase name="renders many adjacent wide participant groups without excessive canvas growth" classname="SequenceDiagram" time="0.004804" file="src\sequence\diagram.test.ts" line="625" assertions="1" />
+      <testcase name="renders full-height participant group boxes" classname="SequenceDiagram" time="0.001098" file="src\sequence\diagram.test.ts" line="642" assertions="1" />
+      <testcase name="lets message lines pass through group borders without intersections" classname="SequenceDiagram" time="0.000455" file="src\sequence\diagram.test.ts" line="670" assertions="2" />
+      <testcase name="keeps filled arrowheads to one terminal column" classname="SequenceDiagram" time="0.000417" file="src\sequence\diagram.test.ts" line="685" assertions="1" />
+      <testcase name="renders self messages as loopback arrows" classname="SequenceDiagram" time="0.000164" file="src\sequence\diagram.test.ts" line="698" assertions="1" />
+      <testcase name="renders note badges in their reserved rows" classname="SequenceDiagram" time="0.000359" file="src\sequence\diagram.test.ts" line="716" assertions="5" />
+      <testcase name="renders br-delimited message labels across multiple rows" classname="SequenceDiagram" time="0.000292" file="src\sequence\diagram.test.ts" line="734" assertions="4" />
+      <testcase name="renders br-delimited notes as rows without source tags" classname="SequenceDiagram" time="0.000695" file="src\sequence\diagram.test.ts" line="746" assertions="4" />
+    </testsuite>
+  </testsuite>
+  <testsuite name="src\sequence\placement.test.ts" file="src\sequence\placement.test.ts" tests="11" assertions="38" failures="0" skipped="0" time="0.0116925" hostname="">
+    <testsuite name="createSequencePlacementPlan" file="src\sequence\placement.test.ts" line="6" tests="11" assertions="38" failures="0" skipped="0" time="0.005" hostname="">
+      <testcase name="expands one fragment frame for a longer else label" classname="createSequencePlacementPlan" time="0.000447" file="src\sequence\placement.test.ts" line="7" assertions="3" />
+      <testcase name="includes non-adjacent message and note labels within planned width" classname="createSequencePlacementPlan" time="0.000365" file="src\sequence\placement.test.ts" line="28" assertions="2" />
+      <testcase name="keeps side notes clear of adjacent participant lifelines" classname="createSequencePlacementPlan" time="0.000358" file="src\sequence\placement.test.ts" line="45" assertions="2" />
+      <testcase name="allocates group space around a contained self-message loop" classname="createSequencePlacementPlan" time="0.000159" file="src\sequence\placement.test.ts" line="62" assertions="3" />
+      <testcase name="keeps external participants outside a group expanded by internal content" classname="createSequencePlacementPlan" time="0.000206" file="src\sequence\placement.test.ts" line="78" assertions="1" />
+      <testcase name="keeps many adjacent wide groups at a linear width" classname="createSequencePlacementPlan" time="0.00502" file="src\sequence\placement.test.ts" line="93" assertions="17" />
+      <testcase name="expands group and fragment frames around contained long content" classname="createSequencePlacementPlan" time="0.000566" file="src\sequence\placement.test.ts" line="112" assertions="2" />
+      <testcase name="sizes multiline notes and their group and fragment bounds for every br spelling" classname="createSequencePlacementPlan" time="0.0009" file="src\sequence\placement.test.ts" line="147" assertions="5" />
+      <testcase name="preserves nesting inset when a child fragment has a wide heading" classname="createSequencePlacementPlan" time="0.000172" file="src\sequence\placement.test.ts" line="174" assertions="1" />
+      <testcase name="aligns explicit and shorthand activation intervals to message events" classname="createSequencePlacementPlan" time="0.000241" file="src\sequence\placement.test.ts" line="192" assertions="1" />
+      <testcase name="left-aligns message label blocks inside their arrow span" classname="createSequencePlacementPlan" time="0.000083" file="src\sequence\placement.test.ts" line="209" assertions="1" />
+    </testsuite>
+  </testsuite>
+  <testsuite name="src\state\diagram.test.ts" file="src\state\diagram.test.ts" tests="86" assertions="722" failures="0" skipped="0" time="8.7360641" hostname="">
+    <testsuite name="StateDiagram" file="src\state\diagram.test.ts" line="92" tests="86" assertions="722" failures="0" skipped="0" time="8.686" hostname="">
+      <testcase name="detects and parses Mermaid state diagrams" classname="StateDiagram" time="0.00012" file="src\state\diagram.test.ts" line="93" assertions="3" />
+      <testcase name="parses quoted state aliases" classname="StateDiagram" time="0.000025" file="src\state\diagram.test.ts" line="120" assertions="1" />
+      <testcase name="decodes HTML entities in state, transition, and note labels" classname="StateDiagram" time="0.000092" file="src\state\diagram.test.ts" line="134" assertions="3" />
+      <testcase name="parses choice pseudo-states" classname="StateDiagram" time="0.000043" file="src\state\diagram.test.ts" line="145" assertions="1" />
+      <testcase name="parses composite states and notes" classname="StateDiagram" time="0.000114" file="src\state\diagram.test.ts" line="156" assertions="4" />
+      <testcase name="renders a horizontal state diagram" classname="StateDiagram" time="0.001196" file="src\state\diagram.test.ts" line="184" assertions="1" />
+      <testcase name="renders reverse horizontal direction from right to left" classname="StateDiagram" time="0.000351" file="src\state\diagram.test.ts" line="201" assertions="2" />
+      <testcase name="renders reverse vertical direction from bottom to top" classname="StateDiagram" time="0.000265" file="src\state\diagram.test.ts" line="211" assertions="2" />
+      <testcase name="folds responsive LR short chains at 60 columns" classname="StateDiagram" time="0.005721" file="src\state\diagram.test.ts" line="227" assertions="12" />
+      <testcase name="folds responsive LR short chains at 80 columns" classname="StateDiagram" time="0.005819" file="src\state\diagram.test.ts" line="227" assertions="12" />
+      <testcase name="folds responsive LR short chains at 120 columns" classname="StateDiagram" time="0.005645" file="src\state\diagram.test.ts" line="227" assertions="12" />
+      <testcase name="folds responsive LR long chains at 60 columns" classname="StateDiagram" time="0.017923" file="src\state\diagram.test.ts" line="227" assertions="12" />
+      <testcase name="folds responsive LR long chains at 80 columns" classname="StateDiagram" time="0.016101" file="src\state\diagram.test.ts" line="227" assertions="12" />
+      <testcase name="folds responsive LR long chains at 120 columns" classname="StateDiagram" time="0.017172" file="src\state\diagram.test.ts" line="227" assertions="12" />
+      <testcase name="folds responsive LR unicode chains at 60 columns" classname="StateDiagram" time="0.013486" file="src\state\diagram.test.ts" line="227" assertions="12" />
+      <testcase name="folds responsive LR unicode chains at 80 columns" classname="StateDiagram" time="0.013869" file="src\state\diagram.test.ts" line="227" assertions="12" />
+      <testcase name="folds responsive LR unicode chains at 120 columns" classname="StateDiagram" time="0.008882" file="src\state\diagram.test.ts" line="227" assertions="12" />
+      <testcase name="folds responsive RL short chains at 60 columns" classname="StateDiagram" time="0.007023" file="src\state\diagram.test.ts" line="227" assertions="12" />
+      <testcase name="folds responsive RL short chains at 80 columns" classname="StateDiagram" time="0.006532" file="src\state\diagram.test.ts" line="227" assertions="12" />
+      <testcase name="folds responsive RL short chains at 120 columns" classname="StateDiagram" time="0.007307" file="src\state\diagram.test.ts" line="227" assertions="12" />
+      <testcase name="folds responsive RL long chains at 60 columns" classname="StateDiagram" time="0.011731" file="src\state\diagram.test.ts" line="227" assertions="12" />
+      <testcase name="folds responsive RL long chains at 80 columns" classname="StateDiagram" time="0.014385" file="src\state\diagram.test.ts" line="227" assertions="12" />
+      <testcase name="folds responsive RL long chains at 120 columns" classname="StateDiagram" time="0.013253" file="src\state\diagram.test.ts" line="227" assertions="12" />
+      <testcase name="folds responsive RL unicode chains at 60 columns" classname="StateDiagram" time="0.009847" file="src\state\diagram.test.ts" line="227" assertions="12" />
+      <testcase name="folds responsive RL unicode chains at 80 columns" classname="StateDiagram" time="0.011556" file="src\state\diagram.test.ts" line="227" assertions="12" />
+      <testcase name="folds responsive RL unicode chains at 120 columns" classname="StateDiagram" time="0.010674" file="src\state\diagram.test.ts" line="227" assertions="12" />
+      <testcase name="keeps the narrower LR orientation for broad ranks" classname="StateDiagram" time="0.007563" file="src\state\diagram.test.ts" line="241" assertions="2" />
+      <testcase name="keeps the narrower RL orientation for broad ranks" classname="StateDiagram" time="0.008405" file="src\state\diagram.test.ts" line="241" assertions="2" />
+      <testcase name="falls back before allocating an oversized horizontal canvas" classname="StateDiagram" time="7.43442" file="src\state\diagram.test.ts" line="253" assertions="3" />
+      <testcase name="preserves explicit TB layouts under a narrow width target" classname="StateDiagram" time="0.000683" file="src\state\diagram.test.ts" line="269" assertions="1" />
+      <testcase name="preserves explicit TD layouts under a narrow width target" classname="StateDiagram" time="0.000283" file="src\state\diagram.test.ts" line="269" assertions="1" />
+      <testcase name="preserves explicit BT layouts under a narrow width target" classname="StateDiagram" time="0.000252" file="src\state\diagram.test.ts" line="269" assertions="1" />
+      <testcase name="preserves horizontal layouts that fit or have no finite width target" classname="StateDiagram" time="0.000579" file="src\state\diagram.test.ts" line="277" assertions="2" />
+      <testcase name="treats a single irreducibly wide state as soft overflow" classname="StateDiagram" time="0.004857" file="src\state\diagram.test.ts" line="287" assertions="2" />
+      <testcase name="does not mutate a parsed diagram when rendering with a direction override" classname="StateDiagram" time="0.000475" file="src\state\diagram.test.ts" line="300" assertions="1" />
+      <testcase name="places right-to-left transition labels between intact frames" classname="StateDiagram" time="0.000605" file="src\state\diagram.test.ts" line="310" assertions="3" />
+      <testcase name="keeps Unicode state labels inside their measured frame" classname="StateDiagram" time="0.000193" file="src\state\diagram.test.ts" line="320" assertions="2" />
+      <testcase name="reserves horizontal room for long transition labels" classname="StateDiagram" time="0.000489" file="src\state\diagram.test.ts" line="330" assertions="1" />
+      <testcase name="renders every line of multiline transition labels" classname="StateDiagram" time="0.000305" file="src\state\diagram.test.ts" line="340" assertions="2" />
+      <testcase name="keeps reciprocal multiline transition labels clear of routes" classname="StateDiagram" time="0.006317" file="src\state\diagram.test.ts" line="349" assertions="10" />
+      <testcase name="renders a vertical state diagram" classname="StateDiagram" time="0.001058" file="src\state\diagram.test.ts" line="388" assertions="1" />
+      <testcase name="renders branched and backward transitions visibly" classname="StateDiagram" time="0.001577" file="src\state\diagram.test.ts" line="423" assertions="1" />
+      <testcase name="captures converging labeled branches with long state names" classname="StateDiagram" time="0.002596" file="src\state\diagram.test.ts" line="448" assertions="1" />
+      <testcase name="keeps raised note connectors off outgoing transitions" classname="StateDiagram" time="0.002672" file="src\state\diagram.test.ts" line="476" assertions="1" />
+      <testcase name="places a composite note above an occupied right side" classname="StateDiagram" time="0.003424" file="src\state\diagram.test.ts" line="507" assertions="4" />
+      <testcase name="renders configurable line arrowheads" classname="StateDiagram" time="0.000464" file="src\state\diagram.test.ts" line="538" assertions="2" />
+      <testcase name="renders self transitions and choice branches" classname="StateDiagram" time="0.00276" file="src\state\diagram.test.ts" line="553" assertions="1" />
+      <testcase name="connects lower routed branches into choice junctions" classname="StateDiagram" time="0.002415" file="src\state\diagram.test.ts" line="583" assertions="1" />
+      <testcase name="renders self transitions as loops in vertical diagrams" classname="StateDiagram" time="0.000437" file="src\state\diagram.test.ts" line="598" assertions="1" />
+      <testcase name="renders self transitions from choice pseudo-states" classname="StateDiagram" time="0.000343" file="src\state\diagram.test.ts" line="612" assertions="3" />
+      <testcase name="trims leading rows from standalone LR choices" classname="StateDiagram" time="0.000084" file="src\state\diagram.test.ts" line="623" assertions="1" />
+      <testcase name="trims leading rows from standalone RL choices" classname="StateDiagram" time="0.000041" file="src\state\diagram.test.ts" line="623" assertions="1" />
+      <testcase name="renders parallel transitions without losing labels" classname="StateDiagram" time="0.00093" file="src\state\diagram.test.ts" line="631" assertions="4" />
+      <testcase name="renders cyclic same-rank vertical parallels with a note" classname="StateDiagram" time="0.235698" file="src\state\diagram.test.ts" line="647" assertions="17" />
+      <testcase name="preserves every state in a routed multi-note vertical graph" classname="StateDiagram" time="0.150877" file="src\state\diagram.test.ts" line="673" assertions="70" />
+      <testcase name="renders every note in a cyclic vertical graph" classname="StateDiagram" time="0.363263" file="src\state\diagram.test.ts" line="701" assertions="72" />
+      <testcase name="places exhausted notes on deterministic exterior lanes" classname="StateDiagram" time="0.019761" file="src\state\diagram.test.ts" line="730" assertions="74" />
+      <testcase name="separates reciprocal RL branches sharing a parallel lane" classname="StateDiagram" time="0.144295" file="src\state\diagram.test.ts" line="766" assertions="72" />
+      <testcase name="separates labels on four parallel vertical transitions" classname="StateDiagram" time="0.007983" file="src\state\diagram.test.ts" line="795" assertions="5" />
+      <testcase name="grows parallel vertical diagrams by the maximum label width rather than their sum" classname="StateDiagram" time="0.001943" file="src\state\diagram.test.ts" line="809" assertions="1" />
+      <testcase name="keeps audited parallel labels clear of frames and rails" classname="StateDiagram" time="0.001043" file="src\state\diagram.test.ts" line="828" assertions="1" />
+      <testcase name="keeps audited repeated self-transition lanes distinct and readable" classname="StateDiagram" time="0.000666" file="src\state\diagram.test.ts" line="849" assertions="1" />
+      <testcase name="expands composites around self-transition labels without engulfing external states" classname="StateDiagram" time="0.003495" file="src\state\diagram.test.ts" line="871" assertions="19" />
+      <testcase name="keeps audited nested note connectors direct and inside every frame" classname="StateDiagram" time="0.003908" file="src\state\diagram.test.ts" line="905" assertions="1" />
+      <testcase name="leaves frame gaps where external transitions cross nested composite boundaries" classname="StateDiagram" time="0.00076" file="src\state\diagram.test.ts" line="938" assertions="3" />
+      <testcase name="keeps explicit choices visible in choice-only cycles" classname="StateDiagram" time="0.000699" file="src\state\diagram.test.ts" line="966" assertions="1" />
+      <testcase name="routes dense horizontal transitions around unrelated states" classname="StateDiagram" time="0.014334" file="src\state\diagram.test.ts" line="979" assertions="4" />
+      <testcase name="keeps dense vertical fan routes out of sibling states" classname="StateDiagram" time="0.001283" file="src\state\diagram.test.ts" line="998" assertions="6" />
+      <testcase name="routes parallel transitions around vertically offset states" classname="StateDiagram" time="0.001418" file="src\state\diagram.test.ts" line="1016" assertions="5" />
+      <testcase name="keeps independent overlapping feedback labels and paths distinct" classname="StateDiagram" time="0.003355" file="src\state\diagram.test.ts" line="1029" assertions="6" />
+      <testcase name="keeps independent internal feedback paths inside their composite frame" classname="StateDiagram" time="0.001547" file="src\state\diagram.test.ts" line="1046" assertions="3" />
+      <testcase name="places notes away from independent feedback corridors" classname="StateDiagram" time="0.003689" file="src\state\diagram.test.ts" line="1065" assertions="4" />
+      <testcase name="places notes away from transition routes and labels" classname="StateDiagram" time="0.01017" file="src\state\diagram.test.ts" line="1081" assertions="4" />
+      <testcase name="keeps adjacent note connectors out of other notes" classname="StateDiagram" time="0.002488" file="src\state\diagram.test.ts" line="1093" assertions="6" />
+      <testcase name="keeps note connectors out of vertical loop and transition labels" classname="StateDiagram" time="0.031712" file="src\state\diagram.test.ts" line="1108" assertions="5" />
+      <testcase name="keeps nested state labels clear of note connectors" classname="StateDiagram" time="0.001774" file="src\state\diagram.test.ts" line="1128" assertions="7" />
+      <testcase name="keeps duplicate feedback labels away from an independent return path" classname="StateDiagram" time="0.002354" file="src\state\diagram.test.ts" line="1143" assertions="4" />
+      <testcase name="renders composite state containers" classname="StateDiagram" time="0.000755" file="src\state\diagram.test.ts" line="1159" assertions="1" />
+      <testcase name="routes transitions entering and leaving composite states through scoped markers" classname="StateDiagram" time="0.002096" file="src\state\diagram.test.ts" line="1181" assertions="3" />
+      <testcase name="keeps nested composite entry and exit routes within the outer frame height" classname="StateDiagram" time="0.006877" file="src\state\diagram.test.ts" line="1217" assertions="7" />
+      <testcase name="renders notes attached to states" classname="StateDiagram" time="0.000913" file="src\state\diagram.test.ts" line="1248" assertions="1" />
+      <testcase name="keeps composite-to-choice elbows connected" classname="StateDiagram" time="0.001468" file="src\state\diagram.test.ts" line="1264" assertions="2" />
+      <testcase name="keeps vertical branch labels from overwriting state labels" classname="StateDiagram" time="0.001373" file="src\state\diagram.test.ts" line="1282" assertions="9" />
+      <testcase name="routes vertical branch feedback around sibling state bodies" classname="StateDiagram" time="0.000979" file="src\state\diagram.test.ts" line="1310" assertions="6" />
+      <testcase name="keeps lifecycle states intact around branches and feedback" classname="StateDiagram" time="0.01478" file="src\state\diagram.test.ts" line="1327" assertions="6" />
+      <testcase name="keeps composite titles intact under reciprocal composite routes" classname="StateDiagram" time="0.007436" file="src\state\diagram.test.ts" line="1345" assertions="8" />
+    </testsuite>
+  </testsuite>
+  <testsuite name="src\state\layout.test.ts" file="src\state\layout.test.ts" tests="12" assertions="55" failures="0" skipped="0" time="0.0234054" hostname="">
+    <testsuite name="StateDiagramLayout" file="src\state\layout.test.ts" line="11" tests="12" assertions="55" failures="0" skipped="0" time="0.013" hostname="">
+      <testcase name="lays out horizontal main-path states before branch states" classname="StateDiagramLayout" time="0.000308" file="src\state\layout.test.ts" line="12" assertions="2" />
+      <testcase name="aligns a reconverging side branch under the parallel main-path stage" classname="StateDiagramLayout" time="0.000157" file="src\state\layout.test.ts" line="37" assertions="2" />
+      <testcase name="places note bounds outside their target state" classname="StateDiagramLayout" time="0.00064" file="src\state\layout.test.ts" line="59" assertions="2" />
+      <testcase name="widens only the horizontal gap that carries a long label" classname="StateDiagramLayout" time="0.000125" file="src\state\layout.test.ts" line="79" assertions="1" />
+      <testcase name="reserves notes and connectors from final transition geometry" classname="StateDiagramLayout" time="0.003022" file="src\state\layout.test.ts" line="105" assertions="7" />
+      <testcase name="finalizes nested composite bounds after transition-aware note placement" classname="StateDiagramLayout" time="0.001815" file="src\state\layout.test.ts" line="155" assertions="10" />
+      <testcase name="keeps a reciprocal pair on the LR axis" classname="StateDiagramLayout" time="0.000143" file="src\state\layout.test.ts" line="199" assertions="2" />
+      <testcase name="keeps a reciprocal pair on the RL axis" classname="StateDiagramLayout" time="0.000041" file="src\state\layout.test.ts" line="199" assertions="2" />
+      <testcase name="continues the horizontal backbone through a reciprocal pair after an entry marker" classname="StateDiagramLayout" time="0.000129" file="src\state\layout.test.ts" line="214" assertions="4" />
+      <testcase name="does not reserve an unused right-side lane for aligned nested composite transitions" classname="StateDiagramLayout" time="0.002511" file="src\state\layout.test.ts" line="235" assertions="1" />
+      <testcase name="contains nested internal feedback with strict margins in TB diagrams" classname="StateDiagramLayout" time="0.005127" file="src\state\layout.test.ts" line="263" assertions="11" />
+      <testcase name="contains nested internal feedback with strict margins in TD diagrams" classname="StateDiagramLayout" time="0.002895" file="src\state\layout.test.ts" line="263" assertions="11" />
+    </testsuite>
+  </testsuite>
+  <testsuite name="src\state\routing.test.ts" file="src\state\routing.test.ts" tests="30" assertions="136" failures="0" skipped="0" time="0.3814438" hostname="">
+    <testsuite name="createStateTransitionRoutePlans" file="src\state\routing.test.ts" line="18" tests="7" assertions="13" failures="0" skipped="0" time="0.002" hostname="">
+      <testcase name="classifies horizontal transition behavior before painting" classname="createStateTransitionRoutePlans" time="0.000314" file="src\state\routing.test.ts" line="19" assertions="2" />
+      <testcase name="classifies vertical self-transitions as loops before directional routing" classname="createStateTransitionRoutePlans" time="0.00005" file="src\state\routing.test.ts" line="49" assertions="1" />
+      <testcase name="allocates separate lanes for parallel transitions" classname="createStateTransitionRoutePlans" time="0.000137" file="src\state\routing.test.ts" line="65" assertions="2" />
+      <testcase name="uses a bottom lane for same-rank parallel transitions in vertical diagrams" classname="createStateTransitionRoutePlans" time="0.000085" file="src\state\routing.test.ts" line="96" assertions="1" />
+      <testcase name="routes interleaving independent feedback transitions on opposite sides" classname="createStateTransitionRoutePlans" time="0.001444" file="src\state\routing.test.ts" line="118" assertions="2" />
+      <testcase name="routes nested same-side feedback transitions from inner to outer rails" classname="createStateTransitionRoutePlans" time="0.000682" file="src\state\routing.test.ts" line="147" assertions="3" />
+      <testcase name="allocates duplicate feedback transitions without crossing an independent feedback path" classname="createStateTransitionRoutePlans" time="0.001873" file="src\state\routing.test.ts" line="174" assertions="2" />
+    </testsuite>
+    <testsuite name="createStateTransitionRenderPlans" file="src\state\routing.test.ts" line="202" tests="20" assertions="109" failures="0" skipped="0" time="0.362" hostname="">
+      <testcase name="prepares concrete cells, labels, and route paths before painting" classname="createStateTransitionRenderPlans" time="0.000565" file="src\state\routing.test.ts" line="203" assertions="3" />
+      <testcase name="anchors choice labels to their distinct outgoing branches" classname="createStateTransitionRenderPlans" time="0.002314" file="src\state\routing.test.ts" line="237" assertions="2" />
+      <testcase name="keeps crowded loop and forward labels below their source state" classname="createStateTransitionRenderPlans" time="0.329536" file="src\state\routing.test.ts" line="258" assertions="16" />
+      <testcase name="separates nested feedback labels without moving them outside their routes" classname="createStateTransitionRenderPlans" time="0.015168" file="src\state\routing.test.ts" line="289" assertions="9" />
+      <testcase name="keeps vertical branch routes out of unrelated state bounds" classname="createStateTransitionRenderPlans" time="0.002345" file="src\state\routing.test.ts" line="322" assertions="5" />
+      <testcase name="keeps vertical feedback routes out of compact sibling state bounds" classname="createStateTransitionRenderPlans" time="0.001462" file="src\state\routing.test.ts" line="355" assertions="1" />
+      <testcase name="keeps every dense vertical fan route out of unrelated state bounds" classname="createStateTransitionRenderPlans" time="0.001501" file="src\state\routing.test.ts" line="380" assertions="5" />
+      <testcase name="keeps routes to offset end markers continuous" classname="createStateTransitionRenderPlans" time="0.000896" file="src\state\routing.test.ts" line="413" assertions="1" />
+      <testcase name="keeps endpoint-disjoint LR transitions on separate cells when a detour exists" classname="createStateTransitionRenderPlans" time="0.001059" file="src\state\routing.test.ts" line="436" assertions="1" />
+      <testcase name="keeps endpoint-disjoint RL transitions on separate cells when a detour exists" classname="createStateTransitionRenderPlans" time="0.003015" file="src\state\routing.test.ts" line="436" assertions="1" />
+      <testcase name="keeps endpoint-disjoint TB transitions on separate cells when a detour exists" classname="createStateTransitionRenderPlans" time="0.001038" file="src\state\routing.test.ts" line="436" assertions="1" />
+      <testcase name="keeps endpoint-disjoint TD transitions on separate cells when a detour exists" classname="createStateTransitionRenderPlans" time="0.00088" file="src\state\routing.test.ts" line="436" assertions="1" />
+      <testcase name="anchors labels to final repaired transition geometry" classname="createStateTransitionRenderPlans" time="0.000935" file="src\state\routing.test.ts" line="456" assertions="2" />
+      <testcase name="allocates distinct connected self-transition lanes in LR diagrams" classname="createStateTransitionRenderPlans" time="0.001704" file="src\state\routing.test.ts" line="495" assertions="12" />
+      <testcase name="allocates distinct connected self-transition lanes in RL diagrams" classname="createStateTransitionRenderPlans" time="0.001288" file="src\state\routing.test.ts" line="495" assertions="12" />
+      <testcase name="allocates distinct connected self-transition lanes in TB diagrams" classname="createStateTransitionRenderPlans" time="0.001257" file="src\state\routing.test.ts" line="495" assertions="12" />
+      <testcase name="allocates distinct connected self-transition lanes in TD diagrams" classname="createStateTransitionRenderPlans" time="0.003335" file="src\state\routing.test.ts" line="495" assertions="12" />
+      <testcase name="uses fixed-width side lanes for long parallel vertical labels" classname="createStateTransitionRenderPlans" time="0.000547" file="src\state\routing.test.ts" line="519" assertions="2" />
+      <testcase name="keeps parallel labels one column clear of frames and route rails" classname="createStateTransitionRenderPlans" time="0.001958" file="src\state\routing.test.ts" line="555" assertions="6" />
+      <testcase name="keeps self labels one column clear of frames and route rails" classname="createStateTransitionRenderPlans" time="0.000636" file="src\state\routing.test.ts" line="555" assertions="5" />
+    </testsuite>
+    <testsuite name="createStateTransitionJunctionPlans" file="src\state\routing.test.ts" line="588" tests="2" assertions="4" failures="0" skipped="0" time="0" hostname="">
+      <testcase name="prepares choice topology from connected transitions" classname="createStateTransitionJunctionPlans" time="0.00043" file="src\state\routing.test.ts" line="589" assertions="3" />
+      <testcase name="derives a lower choice connection from its routed elbow approach" classname="createStateTransitionJunctionPlans" time="0.00026" file="src\state\routing.test.ts" line="624" assertions="1" />
+    </testsuite>
+    <testsuite name="reconverging vertical elbows" file="src\state\routing.test.ts" line="655" tests="1" assertions="10" failures="0" skipped="0" time="0" hostname="">
+      <testcase name="uses separate top connectors for a lower parallel lane" classname="reconverging vertical elbows" time="0.000695" file="src\state\routing.test.ts" line="656" assertions="10" />
+    </testsuite>
+  </testsuite>
+  <testsuite name="src\state\style.test.ts" file="src\state\style.test.ts" tests="6" assertions="17" failures="0" skipped="0" time="0.0075681" hostname="">
+    <testsuite name="state note connector styles" file="src\state\style.test.ts" line="8" tests="2" assertions="3" failures="0" skipped="0" time="0.002" hostname="">
+      <testcase name="ramps the final connector cells into the note border" classname="state note connector styles" time="0.002675" file="src\state\style.test.ts" line="9" assertions="1" />
+      <testcase name="resolves the ramp from connector color toward border color" classname="state note connector styles" time="0.000275" file="src\state\style.test.ts" line="25" assertions="2" />
+    </testsuite>
+    <testsuite name="state transition departure styles" file="src\state\style.test.ts" line="43" tests="1" assertions="2" failures="0" skipped="0" time="0.001" hostname="">
+      <testcase name="ramps once from an ordinary state without restarting at a choice fork" classname="state transition departure styles" time="0.001011" file="src\state\style.test.ts" line="44" assertions="2" />
+    </testsuite>
+    <testsuite name="state component styles" file="src\state\style.test.ts" line="61" tests="3" assertions="12" failures="0" skipped="0" time="0" hostname="">
+      <testcase name="separates box and group text from their borders" classname="state component styles" time="0.000488" file="src\state\style.test.ts" line="62" assertions="4" />
+      <testcase name="resolves independent box and group text colors" classname="state component styles" time="0.00013" file="src\state\style.test.ts" line="77" assertions="4" />
+      <testcase name="renders transition labels with an independent background" classname="state component styles" time="0.000744" file="src\state\style.test.ts" line="90" assertions="4" />
+    </testsuite>
+  </testsuite>
+  <testsuite name="src\state\visible-model.test.ts" file="src\state\visible-model.test.ts" tests="4" assertions="13" failures="0" skipped="0" time="0.0010686" hostname="">
+    <testsuite name="prepareVisibleStateDiagram" file="src\state\visible-model.test.ts" line="5" tests="4" assertions="13" failures="0" skipped="0" time="0" hostname="">
+      <testcase name="collapses composite marker transitions" classname="prepareVisibleStateDiagram" time="0.000175" file="src\state\visible-model.test.ts" line="6" assertions="4" />
+      <testcase name="collapses nested composite entry chains without retaining scoped markers" classname="prepareVisibleStateDiagram" time="0.000119" file="src\state\visible-model.test.ts" line="26" assertions="4" />
+      <testcase name="resolves an outgoing composite transition through its concrete exit state" classname="prepareVisibleStateDiagram" time="0.000071" file="src\state\visible-model.test.ts" line="48" assertions="3" />
+      <testcase name="preserves labels on both sides of collapsed composite markers" classname="prepareVisibleStateDiagram" time="0.000043" file="src\state\visible-model.test.ts" line="70" assertions="2" />
+    </testsuite>
+  </testsuite>
+  <testsuite name="src\test\diagnostics.test.ts" file="src\test\diagnostics.test.ts" tests="15" assertions="25" failures="0" skipped="0" time="0.0136123" hostname="">
+    <testsuite name="parser diagnostics" file="src\test\diagnostics.test.ts" line="10" tests="15" assertions="25" failures="0" skipped="0" time="0" hostname="">
+      <testcase name="ignores flowchart presentation directives that do not change terminal structure" classname="parser diagnostics" time="0.00019" file="src\test\diagnostics.test.ts" line="11" assertions="2" />
+      <testcase name="reports unsupported structural flowchart statements with source location" classname="parser diagnostics" time="0.000106" file="src\test\diagnostics.test.ts" line="23" assertions="1" />
+      <testcase name="does not partially parse unsupported flowchart syntax" classname="parser diagnostics" time="0.000177" file="src\test\diagnostics.test.ts" line="31" assertions="3" />
+      <testcase name="does not treat arrows inside flowchart node labels as edges" classname="parser diagnostics" time="0.000086" file="src\test\diagnostics.test.ts" line="37" assertions="3" />
+      <testcase name="rejects pathological flowchart statements before parsing edge operators" classname="parser diagnostics" time="0.000119" file="src\test\diagnostics.test.ts" line="46" assertions="1" />
+      <testcase name="exposes structured syntax errors through top-level rendering" classname="parser diagnostics" time="0.000098" file="src\test\diagnostics.test.ts" line="51" assertions="4" />
+      <testcase name="rejects unsupported bidirectional sequence arrows without phantom participants" classname="parser diagnostics" time="0.000087" file="src\test\diagnostics.test.ts" line="66" assertions="2" />
+      <testcase name="rejects chained sequence and state transitions instead of creating phantom endpoints" classname="parser diagnostics" time="0.000057" file="src\test\diagnostics.test.ts" line="72" assertions="2" />
+      <testcase name="reports unclosed state constructs at their opening line" classname="parser diagnostics" time="0.000038" file="src\test\diagnostics.test.ts" line="77" assertions="1" />
+      <testcase name="reports unsupported state statements" classname="parser diagnostics" time="0.000021" file="src\test\diagnostics.test.ts" line="85" assertions="1" />
+      <testcase name="rejects unsupported composite-local state directions" classname="parser diagnostics" time="0.000022" file="src\test\diagnostics.test.ts" line="91" assertions="1" />
+      <testcase name="reports malformed sequence block endings" classname="parser diagnostics" time="0.000019" file="src\test\diagnostics.test.ts" line="102" assertions="1" />
+      <testcase name="reports malformed timeline continuations with timeline diagnostics" classname="parser diagnostics" time="0.000414" file="src\test\diagnostics.test.ts" line="109" assertions="1" />
+      <testcase name="reports unsupported GitGraph operations with source diagnostics" classname="parser diagnostics" time="0.000073" file="src\test\diagnostics.test.ts" line="115" assertions="1" />
+      <testcase name="does not attach else through an unclosed nested sequence block" classname="parser diagnostics" time="0.000059" file="src\test\diagnostics.test.ts" line="121" assertions="1" />
+    </testsuite>
+  </testsuite>
+  <testsuite name="src\test\markdown.test.ts" file="src\test\markdown.test.ts" tests="16" assertions="48" failures="0" skipped="0" time="2.6826971" hostname="">
+    <testcase name="renders a Mermaid flowchart fence inside MarkdownRenderable" classname="" time="0.06105" file="src\test\markdown.test.ts" line="62" assertions="4" />
+    <testcase name="uses compact terminal spacing for Mermaid diagrams by default" classname="" time="0.145136" file="src\test\markdown.test.ts" line="86" assertions="1" />
+    <testcase name="recognizes normalized Mermaid fence info strings" classname="" time="0.028432" file="src\test\markdown.test.ts" line="108" assertions="2" />
+    <testcase name="keeps surrounding Markdown content visible around a Mermaid diagram" classname="" time="0.115985" file="src\test\markdown.test.ts" line="130" assertions="4" />
+    <testcase name="renders an incomplete Mermaid fence as ordinary code" classname="" time="0.021695" file="src\test\markdown.test.ts" line="158" assertions="1" />
+    <testcase name="keeps the last valid Mermaid diagram while a fence is streaming" classname="" time="0.025729" file="src\test\markdown.test.ts" line="178" assertions="4" />
+    <testcase name="renders the valid prefix of an interrupted Mermaid fence" classname="" time="0.009182" file="src\test\markdown.test.ts" line="214" assertions="3" />
+    <testcase name="renders a Mermaid sequence fence inside MarkdownRenderable" classname="" time="0.126842" file="src\test\markdown.test.ts" line="239" assertions="3" />
+    <testcase name="wraps wide Mermaid diagrams in a horizontal viewport" classname="" time="0.080167" file="src\test\markdown.test.ts" line="262" assertions="5" />
+    <testcase name="keeps surrounding Markdown anchored around a wide flowchart" classname="" time="0.919223" file="src\test\markdown.test.ts" line="299" assertions="4" />
+    <testcase name="folds a horizontal flowchart to fit the Markdown viewport" classname="" time="0.01026" file="src\test\markdown.test.ts" line="337" assertions="3" />
+    <testcase name="folds a horizontal state diagram to the Markdown context width" classname="" time="0.692399" file="src\test\markdown.test.ts" line="358" assertions="3" />
+    <testcase name="renders a Mermaid state fence inside MarkdownRenderable" classname="" time="0.099621" file="src\test\markdown.test.ts" line="384" assertions="2" />
+    <testcase name="sizes a standalone state choice after trimming leading rows" classname="" time="0.009396" file="src\test\markdown.test.ts" line="406" assertions="2" />
+    <testcase name="renders a Mermaid timeline fence inside MarkdownRenderable" classname="" time="0.192047" file="src\test\markdown.test.ts" line="426" assertions="4" />
+    <testcase name="renders a Mermaid GitGraph fence inside MarkdownRenderable" classname="" time="0.099962" file="src\test\markdown.test.ts" line="453" assertions="3" />
+  </testsuite>
+  <testsuite name="src\timeline\diagram.test.ts" file="src\timeline\diagram.test.ts" tests="15" assertions="32" failures="0" skipped="0" time="0.0109694" hostname="">
+    <testsuite name="TimelineDiagram" file="src\timeline\diagram.test.ts" line="8" tests="15" assertions="32" failures="0" skipped="0" time="0" hostname="">
+      <testcase name="detects and parses titles, sections, periods, inline events, and continuations" classname="TimelineDiagram" time="0.00024" file="src\timeline\diagram.test.ts" line="9" assertions="5" />
+      <testcase name="renders a vertical spine with title, section, periods, events, entities, and line breaks" classname="TimelineDiagram" time="0.000237" file="src\timeline\diagram.test.ts" line="32" assertions="1" />
+      <testcase name="uses the vertical terminal layout for timeline" classname="TimelineDiagram" time="0.000106" file="src\timeline\diagram.test.ts" line="56" assertions="3" />
+      <testcase name="uses the vertical terminal layout for timeline TD" classname="TimelineDiagram" time="0.000044" file="src\timeline\diagram.test.ts" line="56" assertions="3" />
+      <testcase name="uses the vertical terminal layout for timeline LR" classname="TimelineDiagram" time="0.000058" file="src\timeline\diagram.test.ts" line="56" assertions="3" />
+      <testcase name="preserves Mermaid direction semantics while using vertical terminal layout" classname="TimelineDiagram" time="0.000026" file="src\timeline\diagram.test.ts" line="67" assertions="2" />
+      <testcase name="keeps ordinary colons in event text" classname="TimelineDiagram" time="0.000038" file="src\timeline\diagram.test.ts" line="72" assertions="1" />
+      <testcase name="does not treat apostrophes in event prose as quotes" classname="TimelineDiagram" time="0.000022" file="src\timeline\diagram.test.ts" line="79" assertions="1" />
+      <testcase name="supports standalone periods followed by continuation events" classname="TimelineDiagram" time="0.000027" file="src\timeline\diagram.test.ts" line="85" assertions="1" />
+      <testcase name="ignores timeline comments and accessibility directives" classname="TimelineDiagram" time="0.000028" file="src\timeline\diagram.test.ts" line="94" assertions="1" />
+      <testcase name="ignores multiline accessibility descriptions" classname="TimelineDiagram" time="0.000021" file="src\timeline\diagram.test.ts" line="104" assertions="1" />
+      <testcase name="rejects a continuation without a period with source diagnostics" classname="TimelineDiagram" time="0.000047" file="src\timeline\diagram.test.ts" line="115" assertions="1" />
+      <testcase name="rejects unsupported and empty syntax" classname="TimelineDiagram" time="0.000051" file="src\timeline\diagram.test.ts" line="121" assertions="3" />
+      <testcase name="draws semantic styles for every timeline role" classname="TimelineDiagram" time="0.000225" file="src\timeline\diagram.test.ts" line="127" assertions="3" />
+      <testcase name="uses section starts and joins with ordered color ramps" classname="TimelineDiagram" time="0.000101" file="src\timeline\diagram.test.ts" line="166" assertions="3" />
+    </testsuite>
+  </testsuite>
+  <testsuite name="src\core\color\style.test.ts" file="src\core\color\style.test.ts" tests="2" assertions="7" failures="0" skipped="0" time="0.0006252" hostname="">
+    <testsuite name="diagram style helpers" file="src\core\color\style.test.ts" line="5" tests="2" assertions="7" failures="0" skipped="0" time="0" hostname="">
+      <testcase name="converts rgb tuples and blends optional RGBA values" classname="diagram style helpers" time="0.000055" file="src\core\color\style.test.ts" line="6" assertions="4" />
+      <testcase name="creates numbered style keys and color ramps" classname="diagram style helpers" time="0.000043" file="src\core\color\style.test.ts" line="16" assertions="3" />
+    </testsuite>
+  </testsuite>
+</testsuites>

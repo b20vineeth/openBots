@@ -1,0 +1,50 @@
+# @openbots/server#test
+# script: bun run --cwd packages\server test
+
+## stdout
+bun test v1.4.4 (38afee6c8)
+[05:50:22.661] INFO (#25857): spawning process {
+  command: "C:\\Users\\Vineeth\\AppData\\Roaming\\npm\\bun.exe",
+  args: [ "D:\\app\\proj\\opencode-dev\\packages\\server\\test\\fixture\\mcp-starts.cjs", "C:\\Users\\Vineeth\\AppData\\Local\\Temp\\opencode-core-test-eNFvJU\\starts" ],
+  cwd: "C:\\Users\\Vineeth\\AppData\\Local\\Temp\\opencode-core-test-eNFvJU\\root\\current",
+}
+[05:50:22.737] INFO (#25678): event {
+  event: {
+    id: "evt_1810f40110023Lvc3BRxDOcSMt",
+    created: 1793166622737,
+    type: "command.updated",
+    location: {
+      directory: "C:\\Users\\Vineeth\\AppData\\Local\\Temp\\opencode-core-test-eNFvJU\\root\\current",
+      workspaceID: undefined,
+    },
+    data: {},
+  },
+}
+[05:50:39.883] INFO (#49734) http.span=2ms: Sent HTTP response {
+  "http.method": "GET",
+  "http.url": "/api/experimental/session/ses_test/log",
+  "http.status": 200,
+}
+[05:50:39.900] INFO (#49737) http.span=1ms: Sent HTTP response {
+  "http.method": "GET",
+  "http.url": "/api/experimental/session/ses_test/log",
+  "http.status": 200,
+}
+
+
+## stderr
+$ bun test --only-failures "--reporter=junit" "--reporter-outfile=D:\\app\\proj\\opencode-dev\\doc\\fix\\baseline\\2e70336124b1\\raw\\_openbots_server_test.xml"
+(node:1764) MaxListenersExceededWarning: Possible EventEmitter memory leak detected. 11 listening listeners added to [Server]. MaxListeners is 10. Use emitter.setMaxListeners() to increase limit
+(Use `bun.exe --trace-warnings ...` to show where the warning was created)
+(node:1764) MaxListenersExceededWarning: Possible EventEmitter memory leak detected. 11 listening listeners added to [Server]. MaxListeners is 10. Use emitter.setMaxListeners() to increase limit
+
+test\fs.test.ts:
+
+test\sse-failure.test.ts:
+
+ 91 pass
+ 6 skip
+ 0 fail
+ 5904 expect() calls
+Ran 97 tests across 34 files. [52.43s]
+

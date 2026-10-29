@@ -1,0 +1,184 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="bun test" tests="97" assertions="5904" failures="0" skipped="6" time="52.4328834">
+  <testsuite name="test\auth.test.ts" file="test\auth.test.ts" tests="2" assertions="9" failures="0" skipped="0" time="0.1483826" hostname="">
+    <testcase name="accepts only the fixed opencode username" classname="" time="0.000149" file="test\auth.test.ts" line="5" assertions="2" />
+    <testcase name="session tokens expire, resist tampering, and are revoked by changing the password" classname="" time="0.000519" file="test\auth.test.ts" line="11" assertions="7" />
+  </testsuite>
+  <testsuite name="test\cli.test.ts" file="test\cli.test.ts" tests="1" assertions="36" failures="0" skipped="0" time="5.7028768" hostname="">
+    <testcase name="serves CLI detection and unverified catalogs without credentials" classname="" time="4.638693" file="test\cli.test.ts" line="18" assertions="36" />
+  </testsuite>
+  <testsuite name="test\client-mcp.test.ts" file="test\client-mcp.test.ts" tests="5" assertions="19" failures="0" skipped="0" time="1.9525071" hostname="">
+    <testcase name="attaches a client MCP server for the lifetime of its socket" classname="" time="0.929963" file="test\client-mcp.test.ts" line="119" assertions="6" />
+    <testcase name="accepts a single-use ticket instead of credentials" classname="" time="0.397128" file="test\client-mcp.test.ts" line="172" assertions="9" />
+    <testcase name="rejects an invalid client name" classname="" time="0.058292" file="test\client-mcp.test.ts" line="227" assertions="2" />
+    <testcase name="closes with 1011 when the client rejects initialize" classname="" time="0.290229" file="test\client-mcp.test.ts" line="244" assertions="1" />
+    <testcase name="shuts the server down while a client is attached" classname="" time="0.2741" file="test\client-mcp.test.ts" line="274" assertions="1" />
+  </testsuite>
+  <testsuite name="test\config.test.ts" file="test\config.test.ts" tests="2" assertions="14" failures="0" skipped="0" time="0.4372921" hostname="">
+    <testcase name="returns ordered config entries for the requested directory" classname="" time="0.106839" file="test\config.test.ts" line="11" assertions="8" />
+    <testcase name="updates the global shell without replacing unrelated JSONC" classname="" time="0.326137" file="test\config.test.ts" line="62" assertions="6" />
+  </testsuite>
+  <testsuite name="test\cors.test.ts" file="test\cors.test.ts" tests="2" assertions="14" failures="0" skipped="0" time="0.0019833" hostname="">
+    <testcase name="custom origins extend the defaults without allowing other origins" classname="" time="0.000158" file="test\cors.test.ts" line="4" assertions="10" />
+    <testcase name="PTY origin checks use the same allowlist and retain same-host access" classname="" time="0.000068" file="test\cors.test.ts" line="18" assertions="4" />
+  </testsuite>
+  <testsuite name="test\event-feed.test.ts" file="test\event-feed.test.ts" tests="6" assertions="11" failures="0" skipped="0" time="0.0078281" hostname="">
+    <testsuite name="EventFeed" file="test\event-feed.test.ts" line="41" tests="6" assertions="11" failures="0" skipped="0" time="0.002" hostname="">
+      <testcase name="preserves the public SSE frame encoding" classname="EventFeed" time="0.000093" file="test\event-feed.test.ts" line="42" assertions="1" />
+      <testcase name="encodes once and delivers the same frame to every subscriber" classname="EventFeed" time="0.001829" file="test\event-feed.test.ts" line="47" assertions="2" />
+      <testcase name="fails only the subscriber that exceeds its lag capacity" classname="EventFeed" time="0.001233" file="test\event-feed.test.ts" line="72" assertions="3" />
+      <testcase name="delivers global credential events to public subscribers" classname="EventFeed" time="0.000656" file="test\event-feed.test.ts" line="116" assertions="1" />
+      <testcase name="filters internal events before they consume subscriber capacity" classname="EventFeed" time="0.000537" file="test\event-feed.test.ts" line="137" assertions="1" />
+      <testcase name="disconnects current subscribers after an encoding failure and continues for later subscribers" classname="EventFeed" time="0.000999" file="test\event-feed.test.ts" line="151" assertions="3" />
+    </testsuite>
+  </testsuite>
+  <testsuite name="test\fetch.test.ts" file="test\fetch.test.ts" tests="12" assertions="102" failures="0" skipped="0" time="9.1943929" hostname="">
+    <testcase name="returns LocationNotFoundError for a missing folder and recovers once it exists" classname="" time="0.572309" file="test\fetch.test.ts" line="22" assertions="14" />
+    <testcase name="serves the HttpApi and enforces Basic auth like the Node server" classname="" time="0.024282" file="test\fetch.test.ts" line="148" assertions="5" />
+    <testcase name="activates credentials through the HttpApi" classname="" time="0.020522" file="test\fetch.test.ts" line="172" assertions="1" />
+    <testcase name="serves unauthenticated and answers CORS preflight when no password is configured" classname="" time="0.022843" file="test\fetch.test.ts" line="182" assertions="2" />
+    <testcase name="applies custom CORS origins to HTTP responses and PTY ticket checks" classname="" time="0.344446" file="test\fetch.test.ts" line="204" assertions="33" />
+    <testcase name="returns 404 when a previously readable file is deleted" classname="" time="0.200804" file="test\fetch.test.ts" line="347" assertions="4" />
+    <testcase name="cancels a stale OpenAI OAuth callback server before falling back" classname="" time="0.840327" file="test\fetch.test.ts" line="375" assertions="4" />
+    <testcase name="falls back to port 1457 when OpenAI OAuth port 1455 remains busy" classname="" time="2.394864" file="test\fetch.test.ts" line="388" assertions="4" />
+    <testcase name="explains how to recover when both OpenAI OAuth callback ports are busy" classname="" time="4.207637" file="test\fetch.test.ts" line="402" assertions="3" />
+    <testcase name="serves the session view operation and missing-session error" classname="" time="0.14538" file="test\fetch.test.ts" line="422" assertions="3" />
+    <testcase name="routes pending requests through the Session&apos;s instance" classname="" time="0.387963" file="test\fetch.test.ts" line="469" assertions="27" />
+    <testcase name="stays serviceable when the first request aborts" classname="" time="0.029601" file="test\fetch.test.ts" line="612" assertions="2" />
+  </testsuite>
+  <testsuite name="test\fs.test.ts" file="test\fs.test.ts" tests="3" assertions="202" failures="0" skipped="0" time="1.2691684" hostname="">
+    <testcase name="browsing parents and siblings reuses the current Location and its MCP process" classname="" time="0.818311" file="test\fs.test.ts" line="10" assertions="20" />
+    <testcase name="streams files with Range, conditional requests, confinement, and multi-megabyte byte integrity" classname="" time="0.442785" file="test\fs.test.ts" line="82" assertions="182" />
+    <testcase name="opens no file for HEAD and closes it when a download is aborted" classname="" time="0.000673" file="test\fs.test.ts" line="298" assertions="0" />
+  </testsuite>
+  <testsuite name="test\generate.test.ts" file="test\generate.test.ts" tests="1" assertions="5" failures="0" skipped="0" time="0.2385529" hostname="">
+    <testcase name="uses base configuration without depending on process.cwd()" classname="" time="0.237024" file="test\generate.test.ts" line="33" assertions="5" />
+  </testsuite>
+  <testsuite name="test\handler-policy.test.ts" file="test\handler-policy.test.ts" tests="2" assertions="7" failures="0" skipped="0" time="0.0073374" hostname="">
+    <testcase name="yieldable session errors preserve the handler failure policy" classname="" time="0.000403" file="test\handler-policy.test.ts" line="8" assertions="2" />
+    <testcase name="message decode policy preserves its reference and log annotations" classname="" time="0.000918" file="test\handler-policy.test.ts" line="21" assertions="5" />
+  </testsuite>
+  <testsuite name="test\heap-dump.test.ts" file="test\heap-dump.test.ts" tests="3" assertions="28" failures="0" skipped="0" time="9.9133019" hostname="">
+    <testcase name="writes completed private snapshots of the server process, one at a time" classname="" time="5.317035" file="test\heap-dump.test.ts" line="42" assertions="18" />
+    <testcase name="reports a failed write without blocking later snapshots" classname="" time="2.27713" file="test\heap-dump.test.ts" line="87" assertions="4" />
+    <testcase name="writes into a requested directory, creating it, and rejects a relative one" classname="" time="2.317708" file="test\heap-dump.test.ts" line="117" assertions="6" />
+  </testsuite>
+  <testsuite name="test\message.test.ts" file="test\message.test.ts" tests="2" assertions="21" failures="0" skipped="0" time="0.4966485" hostname="">
+    <testcase name="filters message types before paginating in either direction through the generated client" classname="" time="0.254514" file="test\message.test.ts" line="56" assertions="13" />
+    <testcase name="rejects unknown message type filters at the HTTP boundary" classname="" time="0.233722" file="test\message.test.ts" line="92" assertions="8" />
+  </testsuite>
+  <testsuite name="test\model.test.ts" file="test\model.test.ts" tests="1" assertions="2" failures="0" skipped="0" time="0.2205865" hostname="">
+    <testcase name="waits for plugin initialization before listing models" classname="" time="0.214037" file="test\model.test.ts" line="9" assertions="2" />
+  </testsuite>
+  <testsuite name="test\options.test.ts" file="test\options.test.ts" tests="5" assertions="9" failures="0" skipped="0" time="0.007511" hostname="">
+    <testcase name="accepts ephemeral port zero" classname="" time="0.000143" file="test\options.test.ts" line="7" assertions="1" />
+    <testcase name="rejects ports outside the valid range" classname="" time="0.000111" file="test\options.test.ts" line="11" assertions="2" />
+    <testcase name="accepts optional app metadata" classname="" time="0.000059" file="test\options.test.ts" line="16" assertions="1" />
+    <testcase name="accepts durable event persistence configuration" classname="" time="0.000027" file="test\options.test.ts" line="24" assertions="1" />
+    <testcase name="accepts an optional CORS allowlist" classname="" time="0.000089" file="test\options.test.ts" line="28" assertions="4" />
+  </testsuite>
+  <testsuite name="test\permission-saved.test.ts" file="test\permission-saved.test.ts" tests="1" assertions="9" failures="0" skipped="0" time="0.3957891" hostname="">
+    <testcase name="edits saved permissions through PATCH" classname="" time="0.39497" file="test\permission-saved.test.ts" line="13" assertions="9" />
+  </testsuite>
+  <testsuite name="test\persistent-pty.test.ts" file="test\persistent-pty.test.ts" tests="4" assertions="0" failures="0" skipped="4" time="0.0056171" hostname="">
+    <testcase name="reads the latest controlled terminal with optional physical line counts through the SDK" classname="" time="0" file="test\persistent-pty.test.ts" line="20" assertions="0">
+      <skipped />
+    </testcase>
+    <testcase name="creates two persistent terminals for one session through the client API" classname="" time="0" file="test\persistent-pty.test.ts" line="145" assertions="0">
+      <skipped />
+    </testcase>
+    <testcase name="isolates servers sharing a database and preserves terminals only through explicit restart handoff" classname="" time="0" file="test\persistent-pty.test.ts" line="320" assertions="0">
+      <skipped />
+    </testcase>
+    <testcase name="migrates a legacy runtime directory on restart and boots fresh when the registration is gone" classname="" time="0" file="test\persistent-pty.test.ts" line="395" assertions="0">
+      <skipped />
+    </testcase>
+  </testsuite>
+  <testsuite name="test\process.test.ts" file="test\process.test.ts" tests="3" assertions="141" failures="0" skipped="0" time="0.3567458" hostname="">
+    <testcase name="authenticates API requests behind the frontend transform while allowing browser preflight" classname="" time="0.194946" file="test\process.test.ts" line="7" assertions="117" />
+    <testcase name="pairing links sign in browsers with a cookie and API clients with a token" classname="" time="0.084121" file="test\process.test.ts" line="170" assertions="22" />
+    <testcase name="server info lists remote URLs alongside local addresses while they are available" classname="" time="0.075491" file="test\process.test.ts" line="240" assertions="2" />
+  </testsuite>
+  <testsuite name="test\provider.test.ts" file="test\provider.test.ts" tests="1" assertions="6" failures="0" skipped="0" time="0.2199458" hostname="">
+    <testcase name="provider reads stay nonblocking while authentication discovery waits for plugins" classname="" time="0.217602" file="test\provider.test.ts" line="11" assertions="6" />
+  </testsuite>
+  <testsuite name="test\pty-socket.property.test.ts" file="test\pty-socket.property.test.ts" tests="1" assertions="5050" failures="0" skipped="0" time="0.6444764" hostname="">
+    <testcase name="runPtySocket preserves ordering, detaches once, and ends correctly under random interleavings" classname="" time="0.621885" file="test\pty-socket.property.test.ts" line="233" assertions="5050" />
+  </testsuite>
+  <testsuite name="test\pty-socket.test.ts" file="test\pty-socket.test.ts" tests="4" assertions="12" failures="0" skipped="0" time="0.0086494" hostname="">
+    <testcase name="delivers input in order and detaches when the client closes" classname="" time="0.000885" file="test\pty-socket.test.ts" line="46" assertions="5" />
+    <testcase name="writes queued output through the close frame and detaches" classname="" time="0.0003" file="test\pty-socket.test.ts" line="58" assertions="3" />
+    <testcase name="detaches when the socket fails while the outbox drain is blocked" classname="" time="0.000307" file="test\pty-socket.test.ts" line="70" assertions="2" />
+    <testcase name="detaches when interrupted" classname="" time="0.000217" file="test\pty-socket.test.ts" line="80" assertions="2" />
+  </testsuite>
+  <testsuite name="test\pty-transport.test.ts" file="test\pty-transport.test.ts" tests="1" assertions="0" failures="0" skipped="1" time="0.0014302" hostname="">
+    <testcase name="PTY websocket preserves replay, text and binary input, resize, reconnect, and exit" classname="" time="0" file="test\pty-transport.test.ts" line="14" assertions="0">
+      <skipped />
+    </testcase>
+  </testsuite>
+  <testsuite name="test\request-tracing.test.ts" file="test\request-tracing.test.ts" tests="1" assertions="6" failures="0" skipped="0" time="0.0014305" hostname="">
+    <testcase name="requests ignore ambient parents and continue inbound trace context" classname="" time="0.000909" file="test\request-tracing.test.ts" line="6" assertions="6" />
+  </testsuite>
+  <testsuite name="test\rpc-handler-errors.test.ts" file="test\rpc-handler-errors.test.ts" tests="2" assertions="4" failures="0" skipped="0" time="0.5114657" hostname="">
+    <testcase name="returns HTTP 500 without exposing the handler defect" classname="" time="0.212364" file="test\rpc-handler-errors.test.ts" line="28" assertions="2" />
+    <testcase name="returns HTTP 500 without exposing the schema defect" classname="" time="0.298353" file="test\rpc-handler-errors.test.ts" line="28" assertions="2" />
+  </testsuite>
+  <testsuite name="test\service-status.test.ts" file="test\service-status.test.ts" tests="3" assertions="5" failures="0" skipped="0" time="0.001944" hostname="">
+    <testcase name="moves from starting to ready" classname="" time="0.000503" file="test\service-status.test.ts" line="6" assertions="2" />
+    <testcase name="keeps a startup failure until shutdown" classname="" time="0.000332" file="test\service-status.test.ts" line="15" assertions="1" />
+    <testcase name="keeps stopping after shutdown begins" classname="" time="0.000267" file="test\service-status.test.ts" line="25" assertions="2" />
+  </testsuite>
+  <testsuite name="test\session-create.test.ts" file="test\session-create.test.ts" tests="2" assertions="7" failures="0" skipped="0" time="0.3471898" hostname="">
+    <testcase name="creates a child at its parent&apos;s location and lists it under the parent" classname="" time="0.333424" file="test\session-create.test.ts" line="10" assertions="5" />
+    <testcase name="returns not found when creating a child of a missing session" classname="" time="0.012629" file="test\session-create.test.ts" line="42" assertions="2" />
+  </testsuite>
+  <testsuite name="test\session-diff.test.ts" file="test\session-diff.test.ts" tests="1" assertions="6" failures="0" skipped="0" time="0.2206876" hostname="">
+    <testcase name="serves turn diffs by user message with range validation" classname="" time="0.217137" file="test\session-diff.test.ts" line="19" assertions="6" />
+  </testsuite>
+  <testsuite name="test\session-import.test.ts" file="test\session-import.test.ts" tests="5" assertions="24" failures="0" skipped="0" time="1.1201358" hostname="">
+    <testcase name="preserves imported parentID through HTTP import, read, and parent filter" classname="" time="0.243967" file="test\session-import.test.ts" line="31" assertions="5" />
+    <testcase name="upgrades native data in transcripts exported before v2.1" classname="" time="0.396015" file="test\session-import.test.ts" line="54" assertions="4" />
+    <testcase name="rejects an invalid imported message without creating the session" classname="" time="0.200048" file="test\session-import.test.ts" line="115" assertions="5" />
+    <testcase name="rejects a missing parent without creating the imported session" classname="" time="0.146884" file="test\session-import.test.ts" line="134" assertions="5" />
+    <testcase name="rejects a self parent without creating the imported session" classname="" time="0.124173" file="test\session-import.test.ts" line="134" assertions="5" />
+  </testsuite>
+  <testsuite name="test\session-instances.test.ts" file="test\session-instances.test.ts" tests="1" assertions="52" failures="0" skipped="0" time="0.7159215" hostname="">
+    <testcase name="isolates same-directory Session tools, hooks, commands, and HTTP requests through one selector" classname="" time="0.701234" file="test\session-instances.test.ts" line="34" assertions="52" />
+  </testsuite>
+  <testsuite name="test\session-update.test.ts" file="test\session-update.test.ts" tests="2" assertions="17" failures="0" skipped="0" time="0.7161531" hostname="">
+    <testcase name="updates session metadata through PATCH" classname="" time="0.257342" file="test\session-update.test.ts" line="31" assertions="4" />
+    <testcase name="archives and unarchives a session through PATCH" classname="" time="0.451834" file="test\session-update.test.ts" line="44" assertions="13" />
+  </testsuite>
+  <testsuite name="test\sse-failure.test.ts" file="test\sse-failure.test.ts" tests="2" assertions="5" failures="0" skipped="0" time="0.1330393" hostname="">
+    <testcase name="encodes a mid-stream session log failure as the reserved SSE failure event" classname="" time="0.002919" file="test\sse-failure.test.ts" line="42" assertions="2" />
+    <testcase name="the generated Effect client fails the session log stream with the server&apos;s defect" classname="" time="0.018912" file="test\sse-failure.test.ts" line="51" assertions="3" />
+  </testsuite>
+  <testsuite name="test\vcs.test.ts" file="test\vcs.test.ts" tests="7" assertions="34" failures="0" skipped="1" time="5.633901" hostname="">
+    <testcase name="initializes Git in a markerless project and refreshes its location" classname="" time="1.879653" file="test\vcs.test.ts" line="12" assertions="11" />
+    <testcase name="does not create a project directory while initializing Git" classname="" time="0.234302" file="test\vcs.test.ts" line="68" assertions="2" />
+    <testcase name="accepts an explicit Git provider and rejects unknown providers without initializing" classname="" time="0.490208" file="test\vcs.test.ts" line="84" assertions="6" />
+    <testcase name="returns 501 when a registered VCS provider has no initializer" classname="" time="0.265595" file="test\vcs.test.ts" line="108" assertions="4" />
+    <testsuite name="Mercurial initialization" file="test\vcs.test.ts" line="166" tests="1" assertions="0" failures="0" skipped="1" time="0" hostname="">
+      <testcase name="initializes and serves an untracked-file diff through the Hg provider" classname="Mercurial initialization" time="0" file="test\vcs.test.ts" line="168" assertions="0">
+        <skipped />
+      </testcase>
+    </testsuite>
+    <testcase name="serves lazy review bases, committed diffs, and unavailable-base errors" classname="" time="2.632899" file="test\vcs.test.ts" line="210" assertions="9" />
+    <testcase name="maps a failing base provider to HTTP 503 instead of null metadata" classname="" time="0.1217" file="test\vcs.test.ts" line="278" assertions="2" />
+  </testsuite>
+  <testsuite name="test\voice.test.ts" file="test\voice.test.ts" tests="1" assertions="8" failures="0" skipped="0" time="0.2565297" hostname="">
+    <testcase name="routes experimental voice models and session endpoints" classname="" time="0.249049" file="test\voice.test.ts" line="47" assertions="8" />
+  </testsuite>
+  <testsuite name="test\workerd.test.ts" file="test\workerd.test.ts" tests="1" assertions="3" failures="0" skipped="0" time="0.1184389" hostname="">
+    <testcase name="boots the workerd profile over durable object storage" classname="" time="0.026586" file="test\workerd.test.ts" line="9" assertions="3" />
+  </testsuite>
+  <testsuite name="test\worktree.test.ts" file="test\worktree.test.ts" tests="7" assertions="36" failures="0" skipped="0" time="11.4122849" hostname="">
+    <testcase name="list reads saved inventory even when its checkout is missing, without booting a location" classname="" time="0.423391" file="test\worktree.test.ts" line="12" assertions="6" />
+    <testcase name="refresh discovers both clones while list alone never discovers external worktrees" classname="" time="2.259743" file="test\worktree.test.ts" line="48" assertions="6" />
+    <testcase name="remove loads canonical strategies and enforces project ownership" classname="" time="1.72799" file="test\worktree.test.ts" line="92" assertions="4" />
+    <testcase name="lists, creates, and removes worktrees by project ID" classname="" time="1.491322" file="test\worktree.test.ts" line="124" assertions="4" />
+    <testcase name="uses project configuration independently of default location headers" classname="" time="1.563787" file="test\worktree.test.ts" line="180" assertions="3" />
+    <testcase name="uses canonical plugins for shared clones and recorded strategy removal" classname="" time="2.481325" file="test\worktree.test.ts" line="216" assertions="12" />
+    <testcase name="canonical plugin setup can create using registrations made so far" classname="" time="1.461065" file="test\worktree.test.ts" line="298" assertions="1" />
+  </testsuite>
+</testsuites>

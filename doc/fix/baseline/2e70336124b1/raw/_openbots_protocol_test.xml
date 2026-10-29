@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="bun test" tests="9" assertions="15" failures="0" skipped="0" time="0.4486889">
+  <testsuite name="test\event.test.ts" file="test\event.test.ts" tests="2" assertions="6" failures="0" skipped="0" time="0.3093138" hostname="">
+    <testcase name="classifies public events by type" classname="" time="0.00117" file="test\event.test.ts" line="24" assertions="5" />
+    <testcase name="keeps public event runtime values within the encoded contract" classname="" time="0.002346" file="test\event.test.ts" line="32" assertions="1" />
+  </testsuite>
+  <testsuite name="test\openapi-patterns.test.ts" file="test\openapi-patterns.test.ts" tests="1" assertions="1" failures="0" skipped="0" time="0.1211005" hostname="">
+    <testcase name="the OpenAPI document keeps string pattern constraints from protocol schemas" classname="" time="0.082699" file="test\openapi-patterns.test.ts" line="5" assertions="1" />
+  </testsuite>
+  <testsuite name="test\openapi-stabilize.test.ts" file="test\openapi-stabilize.test.ts" tests="5" assertions="7" failures="0" skipped="0" time="0.0084901" hostname="">
+    <testcase name="content-addresses anonymous components without changing reference siblings" classname="" time="0.001028" file="test\openapi-stabilize.test.ts" line="4" assertions="3" />
+    <testcase name="keeps anonymous names stable across encounter order and nested ordinals" classname="" time="0.000323" file="test\openapi-stabilize.test.ts" line="28" assertions="1" />
+    <testcase name="merges structurally identical anonymous components" classname="" time="0.000251" file="test\openapi-stabilize.test.ts" line="44" assertions="1" />
+    <testcase name="includes reference siblings in anonymous component hashes" classname="" time="0.000168" file="test\openapi-stabilize.test.ts" line="57" assertions="1" />
+    <testcase name="preserves authored synthetic-looking names without an anonymous family root" classname="" time="0.000064" file="test\openapi-stabilize.test.ts" line="71" assertions="1" />
+  </testsuite>
+  <testsuite name="test\session-cursor.test.ts" file="test\session-cursor.test.ts" tests="1" assertions="1" failures="0" skipped="0" time="0.0005395" hostname="">
+    <testcase name="SessionsCursor remains the canonical session list cursor" classname="" time="0.000029" file="test\session-cursor.test.ts" line="5" assertions="1" />
+  </testsuite>
+</testsuites>

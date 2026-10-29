@@ -1,0 +1,76 @@
+# @openbots/sdk#test
+# script: bun run --cwd packages\sdk test
+
+## stdout
+bun test v1.4.4 (38afee6c8)
+
+
+## stderr
+$ bun test --timeout 5000 "--reporter=junit" "--reporter-outfile=D:\\app\\proj\\opencode-dev\\doc\\fix\\baseline\\2e70336124b1\\raw\\_openbots_sdk_test.xml"
+
+test\contract-identity.test.ts:
+(pass) re-exports canonical contracts directly from Schema [0.16ms]
+(pass) Core and Server reuse the authoritative Schema and Protocol values [0.72ms]
+(pass) client and Server contracts generate identically [1052.89ms]
+(pass) re-exports workspace and environment driver contracts from @openbots/sdk/effect [0.11ms]
+
+test\embedded.test.ts:
+(pass) generate.text uses configured providers with explicit model selection [1389.40ms]
+(pass) generate.text uses configured providers with default model selection [418.85ms]
+(pass) seeds host plugins from CreateOptions and waits for delayed model plugins without self-deadlock [371.81ms]
+(pass) OpenCodeWorkerd seeds plugins before cold model resolution [329.87ms]
+(pass) embedded client uses the real router and handlers [650.19ms]
+(pass) embedded client exposes plugin-backed web search [359.78ms]
+(pass) Location-owned runner events reach the ready global client [497.55ms]
+(pass) independent embedded hosts do not share live notifications [481.34ms]
+(pass) embedded client is available as a Layer service [48.26ms]
+(pass) configures workspace providers through the SDK facade [63.44ms]
+(pass) starts model execution while eager workspace provisioning is blocked [400.78ms]
+(pass) starts model execution without provisioning a lazy workspace [346.65ms]
+(pass) blocks the model-selected first tool on lazy provisioning [488.04ms]
+(pass) preserves unknown workspace provider errors [25.56ms]
+
+test\import-boundaries.test.ts:
+(pass) bundles the Promise and Effect clients with the in-memory host [1467.52ms]
+
+test\instances-effect.test.ts:
+(pass) reconstructs configured instances before automatic recovery executes tools [1437.33ms]
+(pass) qualifies application keys by workspace and reselects a moved Session [1024.56ms]
+(pass) configures instances from services provided to the SDK layer [296.07ms]
+
+test\instances-lifecycle.test.ts:
+(pass) a cancelled borrower cannot strand a later failed instance construction [432.72ms]
+
+test\instances.test.ts:
+(pass) Promise instances are lazy, share by key and Location, and stay isolated between hosts [989.93ms]
+(pass) Promise instance configuration failure admits nothing, preserves healthy instances, and can be retried [585.61ms]
+(pass) Promise instance plugin setup failure admits nothing, preserves healthy instances, and can be retried [558.52ms]
+(pass) Promise instances reconstruct callbacks for persisted Sessions only on a cold prompt [381.32ms]
+(pass) Promise instance plugin ID collisions reject admission and reconstruct on retry [324.48ms]
+
+test\logging.test.ts:
+(pass) maps Effect log levels to SDK log levels [1.04ms]
+
+test\promise.test.ts:
+(pass) Promise host uses the embedded router [31.52ms]
+(pass) Promise event streams support cancellation [19.85ms]
+(pass) closing cancels active Promise event streams [33.95ms]
+
+test\request-retention.test.ts:
+(pass) releases completed embedded requests while the host stays open [354.13ms]
+(pass) releases failed embedded requests while the host and caller signal stay open [88.67ms]
+(pass) keeps caller abort and host shutdown wired to active requests [0.74ms]
+(pass) cancels an open response body on host shutdown before disposing the handler [0.36ms]
+
+test\transport.test.ts:
+(pass) create keeps requests and streams on its own transport despite an ambient Fetch [33.55ms]
+(pass) layer keeps requests and streams on its own transport despite an ambient Fetch [25.95ms]
+
+test\worktree.test.ts:
+(pass) embedded worktree APIs use project IDs and SDK-registered strategies [1992.42ms]
+
+ 39 pass
+ 0 fail
+ 607 expect() calls
+Ran 39 tests across 11 files. [18.62s]
+

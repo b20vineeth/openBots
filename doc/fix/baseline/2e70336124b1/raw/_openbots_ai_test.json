@@ -1,0 +1,19 @@
+{
+  "id": "@openbots/ai#test",
+  "name": "@openbots/ai",
+  "script": "test",
+  "shape": "bun",
+  "exitCode": 0,
+  "durationMs": 16973,
+  "timedOut": false,
+  "reused": false,
+  "status": "pass",
+  "counts": {
+    "tests": 1890,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 28
+  },
+  "junit": "raw\\_openbots_ai_test.xml",
+  "log": "raw\\_openbots_ai_test.log"
+}

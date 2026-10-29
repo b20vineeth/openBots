@@ -264,6 +264,8 @@ import type {
   ShellOutputOutput,
   ShellRemoveInput,
   ShellRemoveOutput,
+  TaskListInput,
+  TaskListOutput,
   ReferenceListInput,
   ReferenceListOutput,
   WorktreeListInput,
@@ -291,6 +293,7 @@ import type {
   DebugLocationListOutput,
   DebugLocationEvictInput,
   DebugLocationEvictOutput,
+  DebugProcessTableOutput,
   MigrationV1StatusOutput,
   WebsearchProvidersInput,
   WebsearchProvidersOutput,
@@ -1664,6 +1667,13 @@ const adaptGroupShell = (raw: RawClient["server.shell"]) => ({
   remove: EndpointShellRemove(raw),
 })
 
+const EndpointTaskList = (raw: RawClient["server.task"]) => (input?: TaskListInput) =>
+  preserveEffect<TaskListOutput>()(
+    raw["task.list"]({ query: { location: input?.["location"] } }).pipe(Effect.mapError(mapClientError)),
+  )
+
+const adaptGroupTask = (raw: RawClient["server.task"]) => ({ list: EndpointTaskList(raw) })
+
 const EndpointReferenceList = (raw: RawClient["server.reference"]) => (input?: ReferenceListInput) =>
   preserveEffect<ReferenceListOutput>()(
     raw["reference.list"]({ query: { location: input?.["location"] } }).pipe(Effect.mapError(mapClientError)),
@@ -1766,9 +1776,13 @@ const EndpointDebugLocationEvict = (raw: RawClient["server.debug"]) => (input?: 
     raw["debug.location.evict"]({ query: { location: input?.["location"] } }).pipe(Effect.mapError(mapClientError)),
   )
 
+const EndpointDebugProcessTable = (raw: RawClient["server.debug"]) => () =>
+  preserveEffect<DebugProcessTableOutput>()(raw["debug.processTable"]({}).pipe(Effect.mapError(mapClientError)))
+
 const adaptGroupDebug = (raw: RawClient["server.debug"]) => ({
   heapDump: EndpointDebugHeapDump(raw),
   location: { list: EndpointDebugLocationList(raw), evict: EndpointDebugLocationEvict(raw) },
+  processTable: EndpointDebugProcessTable(raw),
 })
 
 const EndpointMigrationV1Status = (raw: RawClient["server.migration"]) => () =>
@@ -1839,6 +1853,7 @@ const adaptClient = (raw: RawClient) => ({
   pty: adaptGroupPty(raw["server.pty"]),
   experimental: adaptGroupExperimental(raw["server.experimental"]),
   shell: adaptGroupShell(raw["server.shell"]),
+  task: adaptGroupTask(raw["server.task"]),
   reference: adaptGroupReference(raw["server.reference"]),
   worktree: adaptGroupWorktree(raw["server.worktree"]),
   vcs: adaptGroupVcs(raw["server.vcs"]),

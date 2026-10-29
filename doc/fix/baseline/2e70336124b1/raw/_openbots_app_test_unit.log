@@ -1,0 +1,88 @@
+# @openbots/app#test:unit
+# script: bun run --cwd packages\app test:unit
+
+## stdout
+bun test v1.4.4 (38afee6c8)
+
+
+## stderr
+$ bun test --conditions=solid --only-failures --isolate --preload ../openbots/ui/test/solid-jsx.ts --preload ./happydom.ts ./src "--reporter=junit" "--reporter-outfile=D:\\app\\proj\\opencode-dev\\doc\\fix\\baseline\\2e70336124b1\\raw\\_openbots_app_test_unit.xml"
+
+src\runtime\persistence\namespace.test.ts:
+[persistence] flush failed for w 23 |     },
+24 |     update: async (name, insert, remove) => {
+25 |       calls.push({ kind: "update", name, insert, remove })
+26 |       await gate
+27 | 
+28 |       if (fail(insert)) throw new Error("disk full")
+                                       ^
+error: disk full
+      at <anonymous> (D:\app\proj\opencode-dev\packages\app\src\runtime\persistence\namespace.test.ts:28:35)
+
+[persistence] flush failed for w 23 |     },
+24 |     update: async (name, insert, remove) => {
+25 |       calls.push({ kind: "update", name, insert, remove })
+26 |       await gate
+27 | 
+28 |       if (fail(insert)) throw new Error("disk full")
+                                       ^
+error: disk full
+      at <anonymous> (D:\app\proj\opencode-dev\packages\app\src\runtime\persistence\namespace.test.ts:28:35)
+
+
+src\settings\theme\theme.test.ts:
+24 | 
+25 |         return ready === undefined || (typeof ready === "function" ? ready() : ready)
+26 |       })
+27 | 
+28 |       return (
+29 |         <Show when={isReady()}>
+                                                                                           ^
+error: Theme context must be used within a context provider
+      at use (D:\app\proj\opencode-dev\packages\openbots\ui\src\context\helper.tsx:29:87)
+      at useTheme (D:\app\proj\opencode-dev\packages\app\src\settings\theme\context.tsx:27:19)
+      at <anonymous> (D:\app\proj\opencode-dev\packages\app\src\settings\theme\theme.test.ts:34:19)
+(fail) OpenBots Theme System > useTheme exposes colorScheme, mode, and themeId [0.75ms]
+
+src\shell\state\layout.test.ts:
+ 7 | }
+ 8 | 
+ 9 | export function requireServerKey(segment: string | undefined) {
+10 |   const key = decode64(segment)
+11 | 
+12 |   if (!key || base64Encode(key) !== segment) throw new Error("Invalid server route")
+                                                                                        ^
+error: Invalid server route
+      at requireServerKey (D:\app\proj\opencode-dev\packages\app\src\shell\routes\session.ts:12:84)
+      at currentRoute (D:\app\proj\opencode-dev\packages\app\src\shell\state\layout.tsx:39:15)
+      at <anonymous> (D:\app\proj\opencode-dev\packages\app\src\shell\state\layout.test.ts:14:10)
+(fail) project overview has its own layout route [1.16ms]
+
+src\runtime\server\global-sync\bootstrap.test.ts:
+error: connect ECONNRESET 127.0.0.1:62150
+   errno: -4077,
+ syscall: "connect",
+    port: 62150,
+ address: "127.0.0.1",
+    code: "ECONNRESET"
+
+      at afterConnect (node:net:1999:39)
+      at connectError (node:net:963:21)
+
+error: connect ECONNRESET 127.0.0.1:62150
+   errno: -4077,
+ syscall: "connect",
+    port: 62150,
+ address: "127.0.0.1",
+    code: "ECONNRESET"
+
+      at afterConnect (node:net:1999:39)
+      at connectError (node:net:963:21)
+
+
+ 795 pass
+ 2 fail
+ 2340 expect() calls
+Ran 797 tests across 113 files. [27.10s]
+error: script "test:unit" exited with code 1
+

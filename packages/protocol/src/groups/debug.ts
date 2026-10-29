@@ -4,6 +4,26 @@ import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema, OpenApi } from "effect/ht
 import { InvalidRequestError, UnknownError } from "../errors.js"
 import { LocationQuery, locationQueryOpenApi } from "./location.js"
 
+// One OS process as the memory accounting walks it. Deliberately narrow: identity, parentage and byte counters.
+// No paths, command lines or environment reach the wire.
+export const ProcessTableEntry = Schema.Struct({
+  pid: Schema.Int,
+  parentPid: Schema.Int,
+  name: Schema.String,
+  startTime: Schema.NullOr(Schema.Int),
+  workingSetBytes: Schema.NullOr(Schema.Int),
+  privateBytes: Schema.NullOr(Schema.Int),
+  detail: Schema.NullOr(Schema.String),
+}).annotate({ identifier: "Debug.ProcessTableEntry" })
+export type ProcessTableEntry = typeof ProcessTableEntry.Type
+
+export const ProcessTable = Schema.Struct({
+  supported: Schema.Boolean,
+  reason: Schema.optional(Schema.String),
+  entries: Schema.Array(ProcessTableEntry),
+}).annotate({ identifier: "Debug.ProcessTable" })
+export type ProcessTable = typeof ProcessTable.Type
+
 export const DebugGroup = HttpApiGroup.make("server.debug")
   .add(
     HttpApiEndpoint.post("debug.heapDump", "/api/debug/heap-dump", {
@@ -64,5 +84,17 @@ export const DebugGroup = HttpApiGroup.make("server.debug")
           description: "Dispose the requested location's cached services so its next use boots them fresh.",
         }),
       ),
+  )
+  .add(
+    HttpApiEndpoint.get("debug.processTable", "/api/debug/process-table", {
+      success: ProcessTable,
+    }).annotateMerge(
+      OpenApi.annotations({
+        identifier: "debug.processTable",
+        summary: "Read the OS process table",
+        description:
+          "Return the read-only process table the memory accounting walks: pid, parent pid, executable name, creation time and resident/private byte counters. Contains no paths or command lines. Platforms without a provider answer supported: false with a reason.",
+      }),
+    ),
   )
   .annotateMerge(OpenApi.annotations({ title: "debug" }))

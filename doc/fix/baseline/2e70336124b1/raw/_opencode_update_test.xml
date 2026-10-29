@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="bun test" tests="12" assertions="1866" failures="0" skipped="0" time="0.1294576">
+  <testsuite name="test\index.test.ts" file="test\index.test.ts" tests="12" assertions="1866" failures="0" skipped="0" time="0.124016" hostname="">
+    <testcase name="returns a retryable 503 when D1 rejects a lookup" classname="" time="0.001602" file="test\index.test.ts" line="56" assertions="4" />
+    <testcase name="reuses D1 reads across lookups for 1 minute" classname="" time="0.003727" file="test\index.test.ts" line="73" assertions="10" />
+    <testcase name="evicts stale and cold entries without clearing hot reads" classname="" time="0.017686" file="test\index.test.ts" line="96" assertions="1804" />
+    <testcase name="retries D1 on the next lookup after a failed read" classname="" time="0.001981" file="test\index.test.ts" line="111" assertions="3" />
+    <testcase name="selects the minimum and active artifacts from the partial indexes" classname="" time="0.005199" file="test\index.test.ts" line="126" assertions="8" />
+    <testcase name="caches rollout fallback reads across caller IPs and overlapping releases" classname="" time="0.003231" file="test\index.test.ts" line="144" assertions="25" />
+    <testcase name="accepts publish tokens from refs/heads/dev" classname="" time="0.000268" file="test\index.test.ts" line="186" assertions="2" />
+    <testcase name="accepts publish tokens from refs/heads/beta" classname="" time="0.000016" file="test\index.test.ts" line="186" assertions="2" />
+    <testcase name="rejects publish tokens from refs/heads/v2" classname="" time="0.00002" file="test\index.test.ts" line="193" assertions="2" />
+    <testcase name="rejects publish tokens from refs/heads/ci" classname="" time="0.000004" file="test\index.test.ts" line="193" assertions="2" />
+    <testcase name="rejects publish tokens from refs/heads/fix/npm-native-binary-install" classname="" time="0.000002" file="test\index.test.ts" line="193" assertions="2" />
+    <testcase name="rejects publish tokens from refs/heads/snapshot-otui" classname="" time="0.000002" file="test\index.test.ts" line="193" assertions="2" />
+  </testsuite>
+</testsuites>

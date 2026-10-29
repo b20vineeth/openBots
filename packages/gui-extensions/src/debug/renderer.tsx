@@ -1,6 +1,6 @@
 import { showToast, toaster } from "@openbots/ui/toast"
-import { createSignal, lazy, Show, Suspense } from "solid-js"
-import { createKeyed, Command, Slot, TitlebarItem, type Setup } from "../sdk"
+import { createSignal, lazy, onCleanup, Show, Suspense } from "solid-js"
+import { createKeyed, Command, onIdle, SettingsPage, Slot, TitlebarItem, type Setup } from "../sdk"
 import type Debug from "./index"
 
 const setup: Setup<typeof Debug> = (ctx) => {
@@ -60,6 +60,35 @@ const setup: Setup<typeof Debug> = (ctx) => {
         },
       }),
     )
+
+  const MemoryUsage = lazy(() => import("./memory-page"))
+  // The page is small and asks main for nothing until it opens; load it while idle so Settings opens without a blank tab.
+  onCleanup(onIdle(() => void MemoryUsage.preload()))
+
+  // Read-only memory accounting (WP-04). Every process row, total and warning comes from the `debug.memory` Ipc.
+  ctx.add(SettingsPage, {
+    id: "memory",
+    icon: "waveform",
+    available: "desktop",
+    get title() {
+      return ctx.t("memory.title")
+    },
+    get entries() {
+      return [
+        {
+          id: "memory",
+          title: ctx.t("memory.title"),
+          description: ctx.t("memory.description"),
+          keywords: "memory usage ram rss process footprint",
+        },
+      ]
+    },
+    render: () => (
+      <Suspense>
+        <MemoryUsage />
+      </Suspense>
+    ),
+  })
 
   ctx.add(Slot, {
     at: "window.bottom",

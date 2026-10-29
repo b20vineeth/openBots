@@ -1,0 +1,155 @@
+import { Button } from "@openbots/ui/button"
+import { Icon } from "@openbots/ui/icon"
+import { IconButton } from "@openbots/ui/icon-button"
+import { For, Show, type Component } from "solid-js"
+import type { FolderError, FolderRow, FolderStatus } from "./project-folders"
+import "./project.css"
+
+export type ProjectFoldersLabels = {
+  readonly title: string
+  readonly description: string
+  readonly count: (count: number) => string
+  readonly empty: string
+  readonly loading: string
+  readonly unavailable: string
+  readonly primary: string
+  readonly makePrimary: string
+  readonly remove: (name: string) => string
+  readonly add: string
+  readonly save: string
+  readonly saving: string
+  readonly cancel: string
+  readonly error: Record<FolderError["code"], string>
+}
+
+export type ProjectFoldersViewProps = {
+  readonly status: FolderStatus
+  readonly rows: readonly FolderRow[]
+  readonly dirty: boolean
+  readonly saving: boolean
+  readonly error?: FolderError
+  readonly labels: ProjectFoldersLabels
+  readonly onAdd: () => void
+  readonly onRemove: (directory: string) => void
+  readonly onMakePrimary: (directory: string) => void
+  readonly onSave: () => void
+  readonly onCancel: () => void
+}
+
+const errorText = (error: FolderError, labels: ProjectFoldersLabels) => {
+  const base = labels.error[error.code]
+  return "detail" in error && error.detail ? `${base} ${error.detail}` : base
+}
+
+export const ProjectFoldersView: Component<ProjectFoldersViewProps> = (props) => {
+  const ready = () => props.status === "ready"
+  const disabled = () => props.saving || !props.dirty
+
+  return (
+    <section data-component="project-folders" aria-labelledby="project-folders-title" class="project-folders">
+      <div class="project-folders-header">
+        <div class="project-folders-copy">
+          <h3 id="project-folders-title" class="project-folders-title">
+            {props.labels.title}
+          </h3>
+          <p class="project-folders-description">{props.labels.description}</p>
+        </div>
+        <Show when={ready()}>
+          <span class="project-folders-count">{props.labels.count(props.rows.length)}</span>
+        </Show>
+      </div>
+
+      <Show
+        when={props.status !== "loading"}
+        fallback={<p class="project-folders-empty">{props.labels.loading}</p>}
+      >
+        <ul role="list" class="project-folders-list">
+          <For each={props.rows}>
+            {(row) => (
+              <li class="project-folders-row" data-primary={row.primary}>
+                <Icon name="folder" class="project-folders-icon" aria-hidden="true" />
+                <div class="project-folders-row-copy">
+                  <span class="project-folders-name">
+                    <bdi dir="auto">{row.name}</bdi>
+                  </span>
+                  <span class="project-folders-path" title={row.directory}>
+                    <bdi dir="ltr">{row.directory}</bdi>
+                  </span>
+                </div>
+                <Show when={row.primary}>
+                  <span class="project-folders-primary">{props.labels.primary}</span>
+                </Show>
+                <Show when={ready() && !row.primary}>
+                  <Button
+                    size="small"
+                    variant="ghost"
+                    data-action="project-folder-primary"
+                    onClick={() => props.onMakePrimary(row.directory)}
+                  >
+                    {props.labels.makePrimary}
+                  </Button>
+                  <IconButton
+                    size="small"
+                    variant="ghost-muted"
+                    data-action="project-folder-remove"
+                    aria-label={props.labels.remove(row.name)}
+                    icon={<Icon name="close" />}
+                    onClick={() => props.onRemove(row.directory)}
+                  />
+                </Show>
+              </li>
+            )}
+          </For>
+        </ul>
+        <Show when={props.rows.length === 0}>
+          <p class="project-folders-empty">{props.labels.empty}</p>
+        </Show>
+      </Show>
+
+      <Show when={props.status === "missing"}>
+        <p class="project-folders-note">{props.labels.unavailable}</p>
+      </Show>
+
+      <Show when={props.error}>
+        {(error) => (
+          <p role="alert" class="project-folders-error">
+            {errorText(error(), props.labels)}
+          </p>
+        )}
+      </Show>
+
+      <Show when={ready()}>
+        <div class="project-folders-actions">
+          <Button
+            size="small"
+            variant="outline"
+            icon="plus"
+            data-action="project-folder-add"
+            onClick={() => props.onAdd()}
+          >
+            {props.labels.add}
+          </Button>
+          <div class="project-folders-actions-end">
+            <Button
+              size="small"
+              variant="ghost"
+              data-action="project-folders-cancel"
+              disabled={disabled()}
+              onClick={() => props.onCancel()}
+            >
+              {props.labels.cancel}
+            </Button>
+            <Button
+              size="small"
+              data-action="project-folders-save"
+              disabled={disabled()}
+              onClick={() => props.onSave()}
+            >
+              {props.saving ? props.labels.saving : props.labels.save}
+            </Button>
+          </div>
+        </div>
+      </Show>
+    </section>
+  )
+}

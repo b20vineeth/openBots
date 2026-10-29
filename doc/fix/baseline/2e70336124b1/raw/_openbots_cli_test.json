@@ -1,0 +1,19 @@
+{
+  "id": "@openbots/cli#test",
+  "name": "@openbots/cli",
+  "script": "test",
+  "shape": "bun",
+  "exitCode": 1,
+  "durationMs": 202621,
+  "timedOut": false,
+  "reused": false,
+  "status": "fail",
+  "counts": {
+    "tests": 347,
+    "failures": 31,
+    "errors": 0,
+    "skipped": 10
+  },
+  "junit": "raw\\_openbots_cli_test.xml",
+  "log": "raw\\_openbots_cli_test.log"
+}

@@ -8,6 +8,7 @@ import path from "path"
 import { Location } from "./location.js"
 import { Permission } from "./permission.js"
 import { Project } from "./project.js"
+import { ProjectRoots } from "./project-roots.js"
 import { AbsolutePath } from "./schema.js"
 import type { SessionErrors } from "./session/error.js"
 import type { Tool } from "./tool.js"
@@ -35,6 +36,16 @@ export interface Target {
   /** Location-relative for internal paths, absolute for external paths. */
   readonly resource: string
   readonly externalDirectory?: ExternalDirectoryAuthorization
+  /**
+   * The associated project folder that owns the target. Set only when the target is outside the
+   * session location but inside a source folder stored for the session's project.
+   */
+  readonly root?: AbsolutePath
+  /**
+   * Approval a mutation of this target still needs. An associated folder is excludable from the
+   * location boundary — so reads and searches reach it — without that association authorising writes.
+   */
+  readonly writeApproval?: ExternalDirectoryAuthorization
 }
 
 export type Invocation = Pick<Tool.Context, "sessionID" | "agent" | "messageID" | "id">
@@ -45,10 +56,20 @@ export interface ReadOptions {
 }
 
 export interface Interface {
-  /** Resolve a lexical path and its permission resources, without requesting approval. */
-  readonly resolve: (input: ResolveInput) => Effect.Effect<Target, FSUtil.Error>
+  /**
+   * Resolve a lexical path and its permission resources, without requesting approval. Passing the
+   * invocation extends the internal boundary to the session project's associated folders; omitting it
+   * keeps the boundary at the session location and its legacy project directory.
+   */
+  readonly resolve: (input: ResolveInput, context?: Invocation) => Effect.Effect<Target, FSUtil.Error>
   /** Approve external directories in one batch, preserving first-seen resource order. */
   readonly authorizeExternal: (
+    targets: readonly Target[],
+    context: Invocation,
+    metadata?: Permission.AssertInput["metadata"],
+  ) => Effect.Effect<void, Permission.Error | SessionErrors.NotFoundError>
+  /** Approve every target a mutation reaches beyond the location boundary, associated folders included. */
+  readonly authorizeMutation: (
     targets: readonly Target[],
     context: Invocation,
     metadata?: Permission.AssertInput["metadata"],
@@ -89,8 +110,9 @@ const layer = Layer.effect(
     const fs = yield* FSUtil.Service
     const location = yield* Location.Service
     const permission = yield* Permission.Service
+    const roots = yield* ProjectRoots.Service
 
-    const resolve = Effect.fn("FileAccess.resolve")(function* (input: ResolveInput) {
+    const resolve = Effect.fn("FileAccess.resolve")(function* (input: ResolveInput, context?: Invocation) {
       const absolute = AbsolutePath.make(resolvePath(location.directory, input.path))
       const worktree = path.resolve(location.project.directory)
       const internal =
@@ -100,6 +122,25 @@ const layer = Layer.effect(
         return {
           absolute,
           resource: slash(path.relative(location.directory, absolute) || "."),
+        } satisfies Target
+      }
+      // The folder set comes from the stored session's project row, never from the request or the
+      // model. A same-directory or nested folder keeps the most specific owner.
+      const folder =
+        context === undefined
+          ? undefined
+          : ProjectRoots.folderOf((yield* roots.forSession(context.sessionID)).folders, absolute)
+      if (folder !== undefined) {
+        return {
+          absolute,
+          resource: slash(path.relative(location.directory, absolute) || "."),
+          root: folder.directory,
+          writeApproval: {
+            action: "external_directory",
+            directory: folder.directory,
+            resource: slash(path.join(folder.directory, "*")),
+            save: slash(path.join((yield* Project.root(fs, folder.directory)) ?? folder.directory, "*")),
+          },
         } satisfies Target
       }
       const type =
@@ -122,15 +163,12 @@ const layer = Layer.effect(
       } satisfies Target
     })
 
-    const authorizeExternal = Effect.fn("FileAccess.authorizeExternal")(function* (
-      targets: readonly Target[],
+    const approve = Effect.fn("FileAccess.approve")(function* (
+      approvals: readonly ExternalDirectoryAuthorization[],
       context: Invocation,
       metadata?: Permission.AssertInput["metadata"],
     ) {
-      const external = Array.dedupeWith(
-        targets.flatMap((target) => (target.externalDirectory ? [target.externalDirectory] : [])),
-        (left, right) => left.resource === right.resource,
-      )
+      const external = Array.dedupeWith(approvals, (left, right) => left.resource === right.resource)
       if (external.length === 0) return
       yield* permission.assert({
         action: "external_directory",
@@ -141,12 +179,39 @@ const layer = Layer.effect(
       })
     })
 
+    const authorizeExternal = Effect.fn("FileAccess.authorizeExternal")(function* (
+      targets: readonly Target[],
+      context: Invocation,
+      metadata?: Permission.AssertInput["metadata"],
+    ) {
+      yield* approve(
+        targets.flatMap((target) => (target.externalDirectory ? [target.externalDirectory] : [])),
+        context,
+        metadata,
+      )
+    })
+
+    const authorizeMutation = Effect.fn("FileAccess.authorizeMutation")(function* (
+      targets: readonly Target[],
+      context: Invocation,
+      metadata?: Permission.AssertInput["metadata"],
+    ) {
+      yield* approve(
+        targets.flatMap((target) => {
+          const approval = target.externalDirectory ?? target.writeApproval
+          return approval ? [approval] : []
+        }),
+        context,
+        metadata,
+      )
+    })
+
     const authorizeRead = Effect.fn("FileAccess.authorizeRead")(function* (
       file: string,
       context: Invocation,
       options?: ReadOptions,
     ) {
-      const target = yield* resolve({ path: file, kind: options ? "file" : undefined })
+      const target = yield* resolve({ path: file, kind: options ? "file" : undefined }, context)
       const sibling = options && path.dirname(target.absolute) === path.dirname(options.siblingOf.absolute)
 
       // Filename recovery shares the directory approval, but checks the recovered file's own read rules.
@@ -160,8 +225,12 @@ const layer = Layer.effect(
       return target
     })
 
-    return Service.of({ resolve, authorizeExternal, authorizeRead })
+    return Service.of({ resolve, authorizeExternal, authorizeMutation, authorizeRead })
   }),
 )
 
-export const node = makeLocationNode({ service: Service, layer, deps: [FSUtil.node, Location.node, Permission.node] })
+export const node = makeLocationNode({
+  service: Service,
+  layer,
+  deps: [FSUtil.node, Location.node, Permission.node, ProjectRoots.node],
+})

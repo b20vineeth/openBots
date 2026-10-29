@@ -1,0 +1,408 @@
+# @openbots/client#test
+# script: bun run --cwd packages\client test
+
+## stdout
+bun test v1.4.4 (38afee6c8)
+[05:36:54.839] WARN (#71): Background service is unresponsive; recovery cannot preserve persistent terminals
+[05:37:01.380] WARN (#82): Background service is unresponsive; recovery cannot preserve persistent terminals
+
+
+## stderr
+$ bun test --timeout 5000 "--reporter=junit" "--reporter-outfile=D:\\app\\proj\\opencode-dev\\doc\\fix\\baseline\\2e70336124b1\\raw\\_openbots_client_test.xml"
+
+test\contract-identity.test.ts:
+(pass) effect entrypoint exposes canonical Schema contracts [0.05ms]
+(pass) generated Effect API names canonical and composed outputs [2.08ms]
+(pass) shared DTO schemas construct and decode plain objects [1.49ms]
+
+test\effect.test.ts:
+(pass) server.info decodes the readiness response [26.09ms]
+(pass) vcs.base decodes nullable review-base metadata [16.56ms]
+(pass) session.get returns the decoded Effect projection [5.49ms]
+(pass) session instructions methods use the public HTTP contract [13.72ms]
+(pass) event.subscribe exposes and decodes the native Effect event stream [20.20ms]
+(pass) shared event source runs with the Effect context captured by make [20.56ms]
+(pass) event.subscribe terminates on Effect protocol decode failures [24.73ms]
+306 | 
+307 | type RawClient = HttpApiClient.ForApi<typeof ClientApi>
+308 | 
+309 | const mapClientError = <E>(error: E) =>
+310 |   HttpClientError.isHttpClientError(error) || Schema.isSchemaError(error) || Sse.Retry.is(error)
+311 |     ? new ClientError({ cause: error })
+            ^
+Error: 
+ _tag: "ClientError",
+
+      at mapClientError (D:\app\proj\opencode-dev\packages\client\src\effect\generated\client.ts:311:7)
+      at <anonymous> (D:\app\proj\opencode-dev\node_modules\.bun\effect@4.0.1\node_modules\effect\dist\internal\effect.js:742:53)
+      at runLoop (D:\app\proj\opencode-dev\node_modules\.bun\effect@4.0.1\node_modules\effect\dist\internal\effect.js:448:86)
+      at evaluate (D:\app\proj\opencode-dev\node_modules\.bun\effect@4.0.1\node_modules\effect\dist\internal\effect.js:398:23)
+      at runInAsyncScope (node:async_hooks:207:23)
+      at <anonymous> (D:\app\proj\opencode-dev\node_modules\.bun\effect@4.0.1\node_modules\effect\dist\internal\effect.js:802:17)
+      at evaluate (D:\app\proj\opencode-dev\node_modules\.bun\effect@4.0.1\node_modules\effect\dist\internal\effect.js:419:19)
+      at runInAsyncScope (node:async_hooks:207:23)
+      at <anonymous> (D:\app\proj\opencode-dev\node_modules\.bun\effect@4.0.1\node_modules\effect\dist\internal\effect.js:802:17)
+
+error: Missing key
+  at ["total"]
+      issue: AnyOf {
+  "~effect/SchemaIssue/Issue": "~effect/SchemaIssue/Issue",
+  _tag: "AnyOf",
+  ast: [Object ...],
+  issues: [Array ...],
+},
+       _tag: "SchemaError",
+ ~effect/Schema/SchemaError: "~effect/Schema/SchemaError",
+
+(fail) session methods retain decoded Effect inputs and outputs [9.86ms]
+(pass) session.log retains the typed SessionNotFoundError [6.34ms]
+
+test\import-boundaries.test.ts:
+(pass) public import boundaries > isolates each public entrypoint [286.93ms]
+
+test\mcp.test.ts:
+(pass) connectClientMcp > serves registered tools to the opencode server [43.75ms]
+(pass) connectClientMcp > reconnects after the server drops the socket [520.90ms]
+(pass) connectClientMcp > close cancels a pending reconnect [6.38ms]
+(pass) connectClientMcp > keeps backing off while the opencode server never initializes [7.69ms]
+
+test\promise-service.test.ts:
+(pass) discovers a registered service [78.85ms]
+(pass) discovers a compatible registered service [74.06ms]
+(pass) ensures a missing service with native promises [293.37ms]
+(pass) adds configured environment variables with native promises [57.60ms]
+(pass) passes the prepared handoff to the replacement server [137.42ms]
+(pass) waits for a live contender when another native contender fails [583.07ms]
+(pass) reports a failed registered service [56.29ms]
+(pass) reports overlapping contender failures without recruiting replacements [761.88ms]
+(pass) retains a contender failure until the deadline while its survivor stalls [3012.29ms]
+(pass) accepts a surviving contender after a failure without recruiting replacements [783.03ms]
+Background service is unresponsive; recovery cannot preserve persistent terminals
+(pass) recovers when an unresponsive contender is evicted after a prior failure [664.97ms]
+(pass) reports a bounded contender stderr tail with native promises [32.36ms]
+Background service is unresponsive; recovery cannot preserve persistent terminals
+(pass) evicts an unresponsive registered service before starting its replacement [437.33ms]
+(pass) recovers when the starting service it waits for is stopped [106.80ms]
+(pass) replaces a crashed service whose registration names a dead process [324.13ms]
+Background service cannot hand off persistent terminals; shutting them down before replacement ClientError: UnexpectedStatus: 500
+ reason: "UnexpectedStatus",
+
+      at <anonymous> (D:\app\proj\opencode-dev\packages\client\src\promise\generated\client.ts:380:11)
+
+(pass) stops the registered service even when terminal handoff fails [50.27ms]
+(pass) signals the registered service process [40.78ms]
+(pass) stop escalates when the registration disappears before the process exits [41.60ms]
+(skip) stop fails when the process survives SIGKILL
+(skip) stop waits for the original process while preserving a newly registered successor
+
+test\promise.test.ts:
+2 | import { isSessionNotFoundError, isUnauthorizedError, OpenCode } from "../src/promise/index"
+3 | 
+4 | test("exposes every standard HTTP API group", () => {
+5 |   const client = OpenCode.make({ baseUrl: "http://localhost:3000" })
+6 | 
+7 |   expect(Object.keys(client)).toEqual([
+                                  ^
+error: expect(received).toEqual(expected)
+
+  [
+    "server",
+    "location",
+    "agent",
+    "plugin",
+    "session",
+    "message",
+    "model",
+    "generate",
+    "voice",
+    "provider",
+    "integration",
+    "mcp",
+    "credential",
++   "cli",
+    "project",
+    "form",
+    "permission",
+    "file",
+    "command",
+    "skill",
+    "rpc",
+    "event",
+    "pty",
+    "experimental",
+    "shell",
+    "reference",
+    "worktree",
+    "vcs",
+    "debug",
+    "migration",
+    "websearch",
+    "config",
+  ]
+
+- Expected  - 0
++ Received  + 1
+
+      at <anonymous> (D:\app\proj\opencode-dev\packages\client\test\promise.test.ts:7:31)
+(fail) exposes every standard HTTP API group [0.38ms]
+(pass) config.get returns ordered config entries for a location [0.41ms]
+(pass) requests keep a path prefix on baseUrl [0.16ms]
+(pass) requests join against the base URL pathname [0.11ms]
+(pass) vcs.base and committed diffs preserve location and explicit base on the wire [0.28ms]
+(pass) vcs.diff exposes unavailable comparisons as errors, not empty diffs [0.15ms]
+(pass) declared errors are thrown as Error instances that keep the body [0.20ms]
+(pass) worktree errors retain the existing envelope with or without a tag [0.25ms]
+(pass) client errors keep the reason and describe the failure in the message [0.32ms]
+(pass) project.update uses the global project contract [0.21ms]
+(pass) generate.text uses the locationless public contract [0.20ms]
+(pass) websearch.query uses the public HTTP contract [0.20ms]
+(pass) server.info uses the public HTTP contract [0.13ms]
+(pass) experimental wellknown integration add uses the public HTTP contract [0.15ms]
+(pass) credential.activate uses the public HTTP contract [0.13ms]
+(pass) integration connections optionally submit a form answer [0.27ms]
+(pass) MCP resource catalog uses the public HTTP contract [0.17ms]
+(pass) file.read returns binary content from the public HTTP contract [0.24ms]
+(pass) all worktree operations require a project ID [0.38ms]
+(pass) worktree operations use the explicit project even with default location headers [0.30ms]
+(pass) shell list and remove use the public HTTP contract [0.25ms]
+(pass) session.get returns the wire projection [0.14ms]
+(pass) session instructions methods use the public HTTP contract [0.27ms]
+(pass) session.inbox.list uses the public HTTP contract [0.15ms]
+(pass) session.inbox mutations use the public HTTP contract [0.18ms]
+(pass) event.subscribe exposes the Promise event stream wire projection [0.68ms]
+(pass) event.subscribe keeps one request open while delivering multiple events [0.30ms]
+(pass) event.subscribe delivers every event from one stream chunk [0.33ms]
+(pass) event.subscribe parses split JSON and a split multibyte code point [0.45ms]
+(pass) event.subscribe ignores server heartbeat comments [0.35ms]
+(pass) event.subscribe reports heartbeat comments as stream activity [0.71ms]
+(pass) event transport passes through ordinary info requests [0.51ms]
+(pass) event.subscribe terminates on malformed Promise SSE data [0.33ms]
+(pass) native event signals cancel only their listener and close transport after the last listener [0.57ms]
+(pass) native pre-aborted event signals do not open a transport [0.17ms]
+(pass) event.subscribe accepts a fragmented SSE event below the size limit [451.11ms]
+(pass) event.subscribe rejects an SSE event above the size limit [63.57ms]
+(pass) session methods use the public HTTP contract [1.69ms]
+(pass) middleware errors remain declared client errors [0.23ms]
+(pass) session.log decodes SessionNotFoundError [0.21ms]
+
+test\service-contender-pool.test.ts:
+(pass) remembers the first startup failure and reports it once no attempt is left [88.16ms]
+(pass) evicting a replaced owner forgets its failure and restarts the spawn clock [28.83ms]
+(pass) an unanswered registration gets one spawn delay before an attempt competes [0.19ms]
+(pass) keeps at most two attempts alive [21.61ms]
+(pass) clean exits back off up to the maximum spawn delay [324.10ms]
+(pass) an answering service resets the backoff to the base spawn delay [255.11ms]
+
+test\service-decision.test.ts:
+(pass) a missing health endpoint fails unless the caller requires a different version [0.14ms]
+(pass) a compatible service is reused when ready, awaited while starting, and fails when it failed [0.04ms]
+(pass) a version mismatch replaces the service, handing off terminals only when it is ready [0.03ms]
+
+test\service-reconnect.test.ts:
+(pass) Promise reconnect preserves a protocol-incompatible owner with no version requirement [49.83ms]
+(pass) Promise reconnect preserves a protocol-incompatible owner with matching exact version [44.39ms]
+(pass) Promise reconnect preserves a protocol-incompatible owner with accepting version predicate [46.27ms]
+(pass) Promise can explicitly replace a protocol-incompatible owner with a nonmatching version [118.52ms]
+(pass) Promise can explicitly stop a protocol-incompatible owner [41.19ms]
+(pass) Effect reconnect preserves a protocol-incompatible owner with no version requirement [47.09ms]
+(pass) Effect reconnect preserves a protocol-incompatible owner with matching exact version [46.15ms]
+(pass) Effect reconnect preserves a protocol-incompatible owner with accepting version predicate [49.71ms]
+(pass) Effect can explicitly replace a protocol-incompatible owner with a nonmatching version [138.78ms]
+(pass) Effect can explicitly stop a protocol-incompatible owner [39.63ms]
+
+test\service.test.ts:
+(pass) a concurrent same-version start cannot invalidate a resolved endpoint [73.98ms]
+(pass) reuses a compatible registered service [41.47ms]
+(pass) adds configured environment variables when starting a service [54.28ms]
+Background service cannot hand off persistent terminals; shutting them down before replacement ClientError: UnexpectedStatus: 404
+ reason: "UnexpectedStatus",
+
+      at <anonymous> (D:\app\proj\opencode-dev\packages\client\src\promise\generated\client.ts:380:11)
+
+(pass) replaces an incompatible registered service [124.77ms]
+(pass) waits for a registered service to finish starting [67.19ms]
+(pass) recovers when the starting service it waits for is stopped [121.87ms]
+(pass) replaces a crashed service whose registration names a dead process [332.34ms]
+(pass) reports a failed registered service without spawning [69.50ms]
+(pass) evicts an unresponsive registered service before starting its replacement [500.02ms]
+(pass) signals an unresponsive registered service process [49.40ms]
+(pass) stop escalates when the registration disappears before the process exits [44.44ms]
+(skip) stop fails when the process survives SIGKILL
+(skip) stop waits for the original process while preserving a newly registered successor
+Background service cannot hand off persistent terminals; shutting them down before replacement ClientError: UnexpectedStatus: 404
+ reason: "UnexpectedStatus",
+
+      at <anonymous> (D:\app\proj\opencode-dev\packages\client\src\promise\generated\client.ts:380:11)
+
+(pass) signals an incompatible service before starting its replacement [155.89ms]
+(pass) waits for a slow winner while bounding lock probes [283.05ms]
+(pass) waits for a live contender when another contender fails [596.29ms]
+(pass) reports a contender that fails to start [90.16ms]
+(pass) reports overlapping contender failures without recruiting replacements [763.68ms]
+(pass) retains a contender failure until the deadline while its survivor stalls [3030.49ms]
+(pass) accepts a surviving contender after a failure without recruiting replacements [790.97ms]
+(pass) recovers when an unresponsive contender is evicted after a prior failure [694.19ms]
+(pass) reports a bounded contender stderr tail [38.91ms]
+(pass) reports a contender terminated by a signal [34.03ms]
+(pass) reports a slow contender that eventually fails [555.22ms]
+Background service cannot hand off persistent terminals; shutting them down before replacement ClientError: UnexpectedStatus: 404
+ reason: "UnexpectedStatus",
+
+      at <anonymous> (D:\app\proj\opencode-dev\packages\client\src\promise\generated\client.ts:380:11)
+
+(pass) replaces an incompatible owner that appears during startup [564.86ms]
+
+test\session-parent-create.test.ts:
+(pass) session.create forwards parentID from the Promise client [0.39ms]
+
+test\shared-events.test.ts:
+(pass) creation, subscription, and idle iterators are lazy [1.53ms]
+(pass) pre-aborted subscribers do not open a source [0.27ms]
+(pass) multiple consumers share one source and receive live native and RPC events [0.91ms]
+(pass) a slow consumer does not stall other subscribers [0.71ms]
+(pass) an idle consumer does not stall events for an active consumer [0.94ms]
+(pass) an idle consumer fails instead of buffering events without bound [7.74ms]
+(pass) source completion preserves events already buffered for an idle consumer [2.24ms]
+(pass) late consumers receive the latest connection marker but no business event replay [0.84ms]
+(pass) abort removes only its subscriber; last return closes the native source and resolves pending reads [0.77ms]
+(pass) breaking a native for-await loop closes the last source [0.69ms]
+(pass) rapid resubscription opens a replacement while old cleanup finishes [1.11ms]
+(pass) source EOF finishes all consumers and permits a fresh subscription without retry [0.84ms]
+(pass) source failures preserve error identity for every consumer and permit a new subscription [0.82ms]
+(pass) synchronous source creation failures reject subscribers without automatic retry [0.50ms]
+(pass) source activity fans out to every subscriber that asked for it [0.57ms]
+
+test\solid-compaction.test.ts:
+(pass) admits compaction before model setup and serializes the following prompt [17.00ms]
+(pass) coalesces duplicate gestures until the admission request settles [7.77ms]
+(pass) substitutes the canonical response ID and reconciles its later echo [3.91ms]
+(pass) adopts the proposed echo before the response without duplicating it [1.05ms]
+(pass) adopts the canonical echo before the response without duplicating it [0.68ms]
+(pass) does not resurrect a canonical item already started before the response [1.99ms]
+(pass) does not resurrect a canonical item already cancelled before the response [0.74ms]
+(pass) does not resurrect a canonical item already failed before the response [0.79ms]
+(pass) rolls back a rejected model RPC and releases the following prompt [1.44ms]
+(pass) rolls back a rejected compact RPC and releases the following prompt [0.85ms]
+(pass) preserves acknowledged proposed compaction after an HTTP error [0.93ms]
+(pass) preserves acknowledged canonical compaction after an HTTP error [0.49ms]
+(pass) preserves acknowledged existing compaction after an HTTP error [0.39ms]
+(pass) uses a fresh control ID when the known pending compaction starts during model setup [7.13ms]
+(pass) preserves a fetched durable compaction when SSE is delayed and HTTP fails [1.40ms]
+(pass) preserves a fetched durable canonical compaction when SSE is delayed and HTTP fails [0.63ms]
+(pass) preserves a fetched durable user when SSE is delayed and HTTP fails [0.58ms]
+(pass) keeps one event listener and removes it when the data owner is disposed during a gate [0.66ms]
+(pass) routes concurrent compaction observations by session through one listener [1.01ms]
+(pass) a preceding prompt's failed gate does not block compaction or following model preparation [7.49ms]
+(pass) a preceding prompt's failed prepare does not block compaction or following model preparation [12.68ms]
+(pass) creation failure rejects gated prompt, compaction, and following preparation without sending their RPCs [2.16ms]
+
+test\solid-connection.test.ts:
+(pass) a stream that goes silent past the idle timeout is replaced [1073.17ms]
+(pass) keepalive comments hold a quiet stream open [259.19ms]
+(pass) a forced resync replaces the stream immediately and only while connected [18.74ms]
+(pass) a stream the server closes reconnects and reports the disconnect [1013.32ms]
+(pass) a stream the server fails reconnects and reports the disconnect [1009.10ms]
+(pass) a reconnect does not ask the volatile event stream to replay [1008.33ms]
+
+test\solid-data.test.ts:
+(pass) uses the configured initial window and retains normal cursor page sizes [2.67ms]
+(pass) counts every subagent page in a root session's cost [5.99ms]
+(pass) keeps the previous model in a live variant notice until the projected message arrives [13.69ms]
+(pass) reconciles a stale running tool when execution settles [13.81ms]
+(pass) revalidates after an event overtakes an active session read [33.30ms]
+(pass) preserves a live session rename across concurrent session and family reads [16.13ms]
+(pass) updates authoritative cached project metadata from live events [1.40ms]
+(pass) adopts cached directory-project sessions when their repository is resolved [13.85ms]
+(pass) refreshes global credential events across every loaded location [19.20ms]
+(pass) refreshes provider values only at the location named by provider.updated [13.50ms]
+(pass) refreshes model values only at the location named by model.updated [11.86ms]
+(pass) revalidates model discovery when an update overtakes an in-flight model list [12.49ms]
+(pass) refreshes references for the location an update names [2.04ms]
+(pass) preserves sibling catalogs through location preload, branch, shell, and websearch updates [16.13ms]
+(pass) reports optimistic sessions as creating until the request settles [1.21ms]
+(pass) loads bounded message pages [0.98ms]
+(pass) bulk history (success) [15.40ms]
+(pass) bulk history (failure) [13.56ms]
+(pass) bulk history (cancel) [12.47ms]
+(pass) bulk history (cancel-retry) [13.21ms]
+(pass) bulk history (cancel-page) [12.19ms]
+(pass) bulk history (join-cancel) [12.38ms]
+(pass) bulk history (join-failure) [11.05ms]
+(pass) preserves session.execution.succeeded activity when an older snapshot arrives [12.28ms]
+(pass) preserves session.execution.failed activity when an older snapshot arrives [12.06ms]
+(pass) preserves session.execution.interrupted activity when an older snapshot arrives [11.81ms]
+(pass) preserves session.execution.started activity when an older snapshot arrives [11.53ms]
+(pass) preserves session.deleted activity when an older snapshot arrives [11.84ms]
+(pass) ignores activity snapshots from an older connection [33.55ms]
+(pass) projects background user shell metadata from durable shell data [0.45ms]
+
+test\solid-eviction.test.ts:
+(pass) evicts a whole family while preserving metadata and attention [3.79ms]
+(pass) evicting an in-flight read leaves the next sync invalidated [0.89ms]
+(pass) eviction preserves optimistic submissions until echo [1.08ms]
+(pass) eviction preserves optimistic submissions until reject [0.43ms]
+
+test\solid-inbox-race.test.ts:
+(pass) a delayed inbox snapshot cannot resurrect a delivered prompt [1.66ms]
+(pass) a delayed inbox snapshot cannot resurrect a cancelled prompt [0.44ms]
+(pass) inbox hydration retains a concurrent enqueue event [0.72ms]
+(pass) inbox hydration retains a concurrent delivery event [0.54ms]
+(pass) hydration preserves submission order across optimistic admissions [1.11ms]
+(pass) hydration coalesces a concurrent optimistic compaction even if its POST fails [1.05ms]
+
+test\solid-pending-status.test.ts:
+(pass) an idle send is starting from optimistic admission until delivery [1.79ms]
+(pass) a steer sent after the execution delivered input is steering, and follows delivery changes [0.52ms]
+(pass) rapid follow-ups join the starting execution until it delivers without them [0.30ms]
+(pass) an undelivered steer is stranded after execution failed [0.59ms]
+(pass) an undelivered steer is stranded after execution interrupted [0.28ms]
+(pass) a later execution starts fresh after an earlier turn delivered input [0.35ms]
+(pass) a remote idle prompt is starting [0.23ms]
+(pass) a queued prompt is queued regardless of execution state [0.24ms]
+(pass) optimistic prompt admission preserves inline data attachments before the server echo [0.88ms]
+
+test\solid-pty.test.ts:
+(pass) createPtyClient > mints an authenticated ticket before opening the terminal socket [0.99ms]
+(pass) createPtyClient > does not open a socket when ticket minting fails [0.50ms]
+(pass) createPtyClient > keeps the server path prefix when opening the terminal socket [0.38ms]
+(pass) createPersistentPtyClient > mints an authenticated ticket before opening the persistent terminal socket [0.87ms]
+(pass) createPersistentPtyClient > keeps the server path prefix when opening the persistent terminal socket [0.48ms]
+
+test\solid-refresh.test.ts:
+(pass) config reads and update refreshes are opt-in [14.70ms]
+(pass) event refreshes report failures, remain retryable, and preserve explicit read errors [1.59ms]
+(pass) background reads respect reconnecting owners [0.54ms]
+(pass) background reads respect disposed owners [0.33ms]
+(pass) a burst of mcp.status.changed events refetches the server list once it settles [302.31ms]
+(pass) invalidations that land before a queued reload starts are absorbed by it [0.71ms]
+
+test\solid-usage.test.ts:
+(pass) lastAssistantWithUsage > tracks usage across undo and redo boundaries [0.37ms]
+(pass) lastAssistantWithUsage > resets usage at completed compaction until the next assistant reports it [0.09ms]
+
+test\worktree.test.ts:
+(pass) Worktree.adopt > adopts explicitly superseded directory projects [0.12ms]
+(pass) Worktree.adopt > preserves existing previous-project and global adoption [0.09ms]
+(pass) Worktree.adopt > leaves unrelated projects, sibling directories, and workspaces unchanged [0.09ms]
+(pass) Worktree.adopt > normalizes Windows directory separators [0.13ms]
+(pass) Worktree.adopt > normalizes aliases and rejects paths that leave the repository [0.16ms]
+(pass) Worktree.adopt > decodes existing durable events without adopted project IDs [0.26ms]
+
+4 tests skipped:
+(skip) stop fails when the process survives SIGKILL
+(skip) stop waits for the original process while preserving a newly registered successor
+(skip) stop fails when the process survives SIGKILL
+(skip) stop waits for the original process while preserving a newly registered successor
+
+
+2 tests failed:
+(fail) session methods retain decoded Effect inputs and outputs [9.86ms]
+(fail) exposes every standard HTTP API group [0.38ms]
+
+ 227 pass
+ 4 skip
+ 2 fail
+ 886 expect() calls
+Ran 233 tests across 22 files. [25.26s]
+error: script "test" exited with code 1
+

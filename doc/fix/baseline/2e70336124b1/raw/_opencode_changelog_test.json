@@ -1,0 +1,19 @@
+{
+  "id": "@opencode/changelog#test",
+  "name": "@opencode/changelog",
+  "script": "test",
+  "shape": "bun",
+  "exitCode": 0,
+  "durationMs": 169,
+  "timedOut": false,
+  "reused": false,
+  "status": "pass",
+  "counts": {
+    "tests": 19,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "junit": "raw\\_opencode_changelog_test.xml",
+  "log": "raw\\_opencode_changelog_test.log"
+}

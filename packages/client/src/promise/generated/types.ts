@@ -317,6 +317,18 @@ export type SessionStatus =
 
 export type PersistentPtyHandoff = { directory: string; instanceID: string; ticket: string; expiresAt: number }
 
+export type TaskID = string
+
+export type TaskType = "conversation" | "subagent" | "shell" | "terminal"
+
+export type TaskState = "queued" | "running" | "completed" | "failed" | "cancelled" | "unknown"
+
+export type TaskProgress = { kind: "step" | "tool" | "queued"; label: string; at: number }
+
+export type TaskError = { type: string; message: string; redacted: boolean }
+
+export type TaskActions = { open: boolean; cancel: boolean }
+
 export type ReferenceGitSource = { type: "git"; repository: string; branch?: string }
 
 export type VcsBranch = { current?: string; default?: string }
@@ -331,6 +343,16 @@ export type VcsFileStatus = {
 }
 
 export type VcsBranchList = Array<string>
+
+export type DebugProcessTableEntry = {
+  pid: number
+  parentPid: number
+  name: string
+  startTime: number | null
+  workingSetBytes: number | null
+  privateBytes: number | null
+  detail: string | null
+}
 
 export type WebSearchID = string
 
@@ -882,7 +904,18 @@ export type FormMultiselectField1 = {
 
 export type FormAnswer1 = { [x: string]: FormValue1 }
 
+export type TaskTarget =
+  | { kind: "session"; sessionID: TaskID }
+  | { kind: "shell"; shellID: TaskID }
+  | { kind: "terminal"; ptyID: TaskID }
+
 export type VcsInfo = { provider?: string; branch: VcsBranch }
+
+export type DebugProcessTable = {
+  supported: boolean
+  reason?: string | undefined
+  entries: Array<DebugProcessTableEntry>
+}
 
 export type WebSearchProvider = { id: WebSearchID; name: string }
 
@@ -2086,6 +2119,23 @@ export type FormReplied = {
   data: { id: FormID; sessionID: string; answer: FormAnswer1 }
 }
 
+export type TaskRow = {
+  id: TaskID
+  type: TaskType
+  title: string
+  projectID: ProjectID
+  projectV2ID?: ProjectV2ID
+  conversationID?: TaskID
+  parentTaskID?: TaskID
+  state: TaskState
+  startedAt?: number
+  completedAt?: number
+  progress?: TaskProgress
+  error?: TaskError
+  target: TaskTarget
+  actions: TaskActions
+}
+
 export type SessionInboxMove = {
   id: SessionMessageID
   sessionID: SessionID
@@ -2451,6 +2501,8 @@ export type CredentialEntry = {
 }
 
 export type FormFields2 = [FormField1, ...Array<FormField1>]
+
+export type TaskSnapshot = { at: number; rows: Array<TaskRow>; truncated: boolean }
 
 export type SessionsResponse = {
   data: Array<SessionInfo>
@@ -6478,6 +6530,12 @@ export type ShellRemoveInput = {
 
 export type ShellRemoveOutput = void
 
+export type TaskListInput = {
+  readonly location?: { readonly location?: { readonly directory?: string | undefined } | undefined }["location"]
+}
+
+export type TaskListOutput = { location: LocationPublicRef; data: TaskSnapshot }
+
 export type ReferenceListInput = {
   readonly location?: { readonly location?: { readonly directory?: string | undefined } | undefined }["location"]
 }
@@ -6635,6 +6693,8 @@ export type DebugLocationEvictInput = {
 }
 
 export type DebugLocationEvictOutput = void
+
+export type DebugProcessTableOutput = DebugProcessTable
 
 export type MigrationV1StatusOutput =
   | { status: "required" | "completed" }

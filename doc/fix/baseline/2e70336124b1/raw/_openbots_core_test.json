@@ -1,0 +1,19 @@
+{
+  "id": "@openbots/core#test",
+  "name": "@openbots/core",
+  "script": "test",
+  "shape": "custom",
+  "exitCode": 1,
+  "durationMs": 696984,
+  "timedOut": false,
+  "reused": false,
+  "status": "fail",
+  "counts": {
+    "tests": 6906,
+    "failures": 55,
+    "errors": 0,
+    "skipped": 1123
+  },
+  "junit": "raw\\_openbots_core_test.xml",
+  "log": "raw\\_openbots_core_test.log"
+}

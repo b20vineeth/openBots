@@ -2338,6 +2338,41 @@ export interface ShellApi<E = never> {
   readonly remove: ShellRemoveOperation<E>
 }
 
+export type TaskListInput = { readonly location?: { readonly directory?: string | undefined } | undefined }
+export type TaskListOutput = {
+  readonly location: Location.PublicRef
+  readonly data: {
+    readonly at: number
+    readonly rows: ReadonlyArray<{
+      readonly id: string
+      readonly type: "conversation" | "subagent" | "shell" | "terminal"
+      readonly title: string
+      readonly projectID: Project.ID
+      readonly projectV2ID?: ProjectV2.ID | undefined
+      readonly conversationID?: string | undefined
+      readonly parentTaskID?: string | undefined
+      readonly state: "queued" | "running" | "completed" | "failed" | "cancelled" | "unknown"
+      readonly startedAt?: number | undefined
+      readonly completedAt?: number | undefined
+      readonly progress?:
+        | { readonly kind: "step" | "tool" | "queued"; readonly label: string; readonly at: number }
+        | undefined
+      readonly error?: { readonly type: string; readonly message: string; readonly redacted: boolean } | undefined
+      readonly target:
+        | { readonly kind: "session"; readonly sessionID: string }
+        | { readonly kind: "shell"; readonly shellID: string }
+        | { readonly kind: "terminal"; readonly ptyID: string }
+      readonly actions: { readonly open: boolean; readonly cancel: boolean }
+    }>
+    readonly truncated: boolean
+  }
+}
+export type TaskListOperation<E = never> = (input?: TaskListInput) => Effect.Effect<TaskListOutput, E>
+
+export interface TaskApi<E = never> {
+  readonly list: TaskListOperation<E>
+}
+
 export type ReferenceListInput = { readonly location?: { readonly directory?: string | undefined } | undefined }
 export type ReferenceListOutput = {
   readonly location: Location.PublicRef
@@ -2452,9 +2487,25 @@ export type DebugLocationEvictOperation<E = never> = (
   input?: DebugLocationEvictInput,
 ) => Effect.Effect<DebugLocationEvictOutput, E>
 
+export type DebugProcessTableOutput = {
+  readonly supported: boolean
+  readonly reason?: string | undefined
+  readonly entries: ReadonlyArray<{
+    readonly pid: number
+    readonly parentPid: number
+    readonly name: string
+    readonly startTime: number | null
+    readonly workingSetBytes: number | null
+    readonly privateBytes: number | null
+    readonly detail: string | null
+  }>
+}
+export type DebugProcessTableOperation<E = never> = () => Effect.Effect<DebugProcessTableOutput, E>
+
 export interface DebugApi<E = never> {
   readonly heapDump: DebugHeapDumpOperation<E>
   readonly location: { readonly list: DebugLocationListOperation<E>; readonly evict: DebugLocationEvictOperation<E> }
+  readonly processTable: DebugProcessTableOperation<E>
 }
 
 export type MigrationV1StatusOutput =
@@ -2543,6 +2594,7 @@ export interface AppApi<E = never> {
   readonly pty: PtyApi<E>
   readonly experimental: ExperimentalApi<E>
   readonly shell: ShellApi<E>
+  readonly task: TaskApi<E>
   readonly reference: ReferenceApi<E>
   readonly worktree: WorktreeApi<E>
   readonly vcs: VcsApi<E>

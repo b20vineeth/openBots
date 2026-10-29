@@ -1,0 +1,19 @@
+{
+  "id": "@openbots/plugin-browser#test",
+  "name": "@openbots/plugin-browser",
+  "script": "test",
+  "shape": "bun",
+  "exitCode": 0,
+  "durationMs": 353,
+  "timedOut": false,
+  "reused": false,
+  "status": "pass",
+  "counts": {
+    "tests": 44,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "junit": "raw\\_openbots_plugin-browser_test.xml",
+  "log": "raw\\_openbots_plugin-browser_test.log"
+}

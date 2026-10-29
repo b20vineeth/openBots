@@ -120,7 +120,7 @@ export const Plugin = {
         messageID: context.messageID,
         id: context.id,
       }
-      const target = yield* access.resolve({ path: invocation.cwd, kind: "directory" })
+      const target = yield* access.resolve({ path: invocation.cwd, kind: "directory" }, context)
       invocation.cwd = target.absolute
       const timeout = invocation.timeout
       const portable =
@@ -128,10 +128,13 @@ export const Plugin = {
         (shellParserWasm.bash === "" || ctx.app.channel === "local" || ctx.app.channel === "dev")
       const parsed = yield* ShellParse.scan(invocation.command, invocation.shell, target.absolute, { portable })
       const directories = yield* Effect.forEach(parsed.directories, (directory) =>
-        access.resolve({
-          path: FileAccess.resolvePath(target.absolute, directory),
-          kind: "directory",
-        }),
+        access.resolve(
+          {
+            path: FileAccess.resolvePath(target.absolute, directory),
+            kind: "directory",
+          },
+          context,
+        ),
       )
       yield* access.authorizeExternal([target, ...directories], context)
       if (parsed.commands.length > 0)

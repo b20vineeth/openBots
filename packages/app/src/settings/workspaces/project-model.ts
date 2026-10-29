@@ -1,12 +1,13 @@
 import { getFilename } from "@openbots/util/path"
 import type { ProjectUpdateInput } from "@openbots/client/promise"
-import { createMemo } from "solid-js"
+import { createMemo, onMount } from "solid-js"
 import { createStore } from "solid-js/store"
 import { useGlobal } from "@/runtime/server/runtime"
 import { useLanguage } from "@/runtime/i18n/language"
 import type { LocalProject } from "@/shell/state/layout"
 import { ServerConnection } from "@/runtime/server/registry"
 import { showToast } from "@/shell/notifications/toast"
+import { createProjectFolders } from "./project-folders"
 
 type ProjectPatch = Pick<ProjectUpdateInput, "name" | "icon" | "commands">
 
@@ -18,7 +19,6 @@ export function createEditProjectModel(props: { project: LocalProject; server: S
   const defaultName = createMemo(() => props.project.name || folderName())
 
   const [store, setStore] = createStore({
-    name: defaultName(),
     color: props.project.icon?.color,
     iconOverride: props.project.icon?.override,
     startup: props.project.commands?.start ?? "",
@@ -28,7 +28,6 @@ export function createEditProjectModel(props: { project: LocalProject; server: S
   })
 
   const saved = {
-    name: props.project.name ?? "",
     startup: store.startup.trim(),
     color: store.color,
     iconOverride: store.iconOverride,
@@ -36,6 +35,34 @@ export function createEditProjectModel(props: { project: LocalProject; server: S
 
   let iconInput: HTMLInputElement | undefined
   let queue = Promise.resolve()
+
+  // The name and the source folders are one draft so Cancel can discard both; icon, colour and the
+  // startup script keep their existing per-field autosave.
+  const folders = createProjectFolders({
+    directory: props.project.worktree,
+    fallbackName: defaultName(),
+    deps: {
+      load: () => serverCtx().sdk.api.project.projectV2.list(),
+      save: (input) => serverCtx().sdk.api.project.projectV2.update(input),
+      mirror: async (name) => {
+        if (!props.project.id || props.project.id === "global") return
+        // The directory-based project record still supplies names to the settings list and dialogs.
+        const project = await serverCtx().sdk.api.project.update({
+          projectID: props.project.id,
+          name: name === folderName() ? "" : name,
+        })
+        serverCtx().sync.project.update(project)
+      },
+      warn: (message) =>
+        showToast({
+          variant: "error",
+          title: language.t("project.folders.error.save"),
+          description: message,
+        }),
+    },
+  })
+
+  onMount(() => void folders.load())
 
   const persist = (patch: ProjectPatch, complete: () => void) => {
     setStore("saving", (value) => value + 1)
@@ -59,16 +86,6 @@ export function createEditProjectModel(props: { project: LocalProject; server: S
         })
       })
       .finally(() => setStore("saving", (value) => value - 1))
-  }
-
-  const saveName = () => {
-    const value = store.name.trim() === folderName() ? "" : store.name.trim()
-
-    // A pending write can change the saved value, so reverting to it must still be queued.
-    if (!store.saving && value === saved.name) return
-    persist({ name: value }, () => {
-      saved.name = value
-    })
   }
 
   const saveStartup = () => {
@@ -106,10 +123,17 @@ export function createEditProjectModel(props: { project: LocalProject; server: S
   return {
     store,
     setStore,
+    folders,
     folderName,
     defaultName,
-    saveName,
     saveStartup,
+    /** A workspace with no V2 record cannot use the folder draft's Save, so its name keeps autosaving. */
+    saveName() {
+      if (folders.state.status !== "missing") return
+      const name = folders.state.name.trim()
+      if (name === (props.project.name ?? "")) return
+      persist({ name: name === folderName() ? "" : name }, () => {})
+    },
     setColor(value: string | undefined) {
       setStore("color", value)
       saveIcon(value, store.iconOverride)
@@ -118,7 +142,6 @@ export function createEditProjectModel(props: { project: LocalProject; server: S
       event.preventDefault()
       setStore("dragOver", false)
       const file = event.dataTransfer?.files[0]
-
       if (file) selectFile(file)
     },
     dragOver(event: DragEvent) {
@@ -130,7 +153,6 @@ export function createEditProjectModel(props: { project: LocalProject; server: S
     },
     inputChange(input: HTMLInputElement) {
       const file = input.files?.[0]
-
       if (file) selectFile(file)
     },
     iconClick() {

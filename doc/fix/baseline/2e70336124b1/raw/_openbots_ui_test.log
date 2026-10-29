@@ -1,0 +1,15 @@
+# @openbots/ui#test
+# script: bun run --cwd packages\openbots\ui test
+
+## stdout
+bun test v1.4.4 (38afee6c8)
+
+
+## stderr
+$ bun test src --only-failures "--reporter=junit" "--reporter-outfile=D:\\app\\proj\\opencode-dev\\doc\\fix\\baseline\\2e70336124b1\\raw\\_openbots_ui_test.xml"
+
+ 153 pass
+ 0 fail
+ 217 expect() calls
+Ran 153 tests across 8 files. [345.00ms]
+

@@ -1,0 +1,194 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="bun test" tests="153" assertions="217" failures="0" skipped="0" time="0.345322">
+  <testsuite name="src\components\scroll-view.test.ts" file="src\components\scroll-view.test.ts" tests="10" assertions="20" failures="0" skipped="0" time="0.0607615" hostname="">
+    <testsuite name="scrollKey" file="src\components\scroll-view.test.ts" line="4" tests="3" assertions="7" failures="0" skipped="0" time="0" hostname="">
+      <testcase name="maps plain navigation keys" classname="scrollKey" time="0.000051" file="src\components\scroll-view.test.ts" line="5" assertions="2" />
+      <testcase name="ignores modified keybinds" classname="scrollKey" time="0.000022" file="src\components\scroll-view.test.ts" line="12" assertions="3" />
+      <testcase name="maps space and shift-space directions" classname="scrollKey" time="0.000011" file="src\components\scroll-view.test.ts" line="20" assertions="2" />
+    </testsuite>
+    <testsuite name="canScrollKey" file="src\components\scroll-view.test.ts" line="26" tests="2" assertions="5" failures="0" skipped="0" time="0" hostname="">
+      <testcase name="owns upward keys only above the top boundary" classname="canScrollKey" time="0.000035" file="src\components\scroll-view.test.ts" line="30" assertions="2" />
+      <testcase name="owns downward keys only before the bottom boundary" classname="canScrollKey" time="0.000014" file="src\components\scroll-view.test.ts" line="35" assertions="3" />
+    </testsuite>
+    <testsuite name="scrollTopFromThumbPointer" file="src\components\scroll-view.test.ts" line="42" tests="3" assertions="4" failures="0" skipped="0" time="0" hostname="">
+      <testcase name="keeps downward thumb movement monotonic when content height changes" classname="scrollTopFromThumbPointer" time="0.000107" file="src\components\scroll-view.test.ts" line="43" assertions="1" />
+      <testcase name="clamps pointer positions to the scroll range" classname="scrollTopFromThumbPointer" time="0.000017" file="src\components\scroll-view.test.ts" line="65" assertions="2" />
+      <testcase name="uses scrollClientHeight when the thumb track differs from the viewport" classname="scrollTopFromThumbPointer" time="0.000015" file="src\components\scroll-view.test.ts" line="78" assertions="1" />
+    </testsuite>
+    <testsuite name="scrollOffsetFromThumbPointer" file="src\components\scroll-view.test.ts" line="95" tests="2" assertions="4" failures="0" skipped="0" time="0" hostname="">
+      <testcase name="maps horizontal pointer movement to scroll offset" classname="scrollOffsetFromThumbPointer" time="0.000013" file="src\components\scroll-view.test.ts" line="105" assertions="2" />
+      <testcase name="reverses horizontal pointer movement for RTL" classname="scrollOffsetFromThumbPointer" time="0.000011" file="src\components\scroll-view.test.ts" line="110" assertions="2" />
+    </testsuite>
+  </testsuite>
+  <testsuite name="src\context\i18n.test.ts" file="src\context\i18n.test.ts" tests="19" assertions="24" failures="0" skipped="0" time="0.005057" hostname="">
+    <testsuite name="pluralCategory" file="src\context\i18n.test.ts" line="14" tests="15" assertions="15" failures="0" skipped="0" time="0" hostname="">
+      <testcase name="selects en for 0 as other" classname="pluralCategory" time="0.00072" file="src\context\i18n.test.ts" line="31" assertions="1" />
+      <testcase name="selects en for 1 as one" classname="pluralCategory" time="0.000051" file="src\context\i18n.test.ts" line="31" assertions="1" />
+      <testcase name="selects fr for 0 as one" classname="pluralCategory" time="0.000341" file="src\context\i18n.test.ts" line="31" assertions="1" />
+      <testcase name="selects fr for 1000000 as many" classname="pluralCategory" time="0.000033" file="src\context\i18n.test.ts" line="31" assertions="1" />
+      <testcase name="selects ru for 1 as one" classname="pluralCategory" time="0.000349" file="src\context\i18n.test.ts" line="31" assertions="1" />
+      <testcase name="selects ru for 2 as few" classname="pluralCategory" time="0.000024" file="src\context\i18n.test.ts" line="31" assertions="1" />
+      <testcase name="selects ru for 5 as many" classname="pluralCategory" time="0.000028" file="src\context\i18n.test.ts" line="31" assertions="1" />
+      <testcase name="selects ru for 21 as one" classname="pluralCategory" time="0.000004" file="src\context\i18n.test.ts" line="31" assertions="1" />
+      <testcase name="selects ar for 0 as zero" classname="pluralCategory" time="0.000297" file="src\context\i18n.test.ts" line="31" assertions="1" />
+      <testcase name="selects ar for 1 as one" classname="pluralCategory" time="0.000026" file="src\context\i18n.test.ts" line="31" assertions="1" />
+      <testcase name="selects ar for 2 as two" classname="pluralCategory" time="0.000023" file="src\context\i18n.test.ts" line="31" assertions="1" />
+      <testcase name="selects ar for 3 as few" classname="pluralCategory" time="0.000003" file="src\context\i18n.test.ts" line="31" assertions="1" />
+      <testcase name="selects ar for 11 as many" classname="pluralCategory" time="0.000014" file="src\context\i18n.test.ts" line="31" assertions="1" />
+      <testcase name="selects ar for 100 as other" classname="pluralCategory" time="0.000003" file="src\context\i18n.test.ts" line="31" assertions="1" />
+      <testcase name="selects ja for 1 as other" classname="pluralCategory" time="0.000342" file="src\context\i18n.test.ts" line="31" assertions="1" />
+    </testsuite>
+    <testsuite name="dynamic source copy" file="src\context\i18n.test.ts" line="36" tests="2" assertions="2" failures="0" skipped="0" time="0" hostname="">
+      <testcase name="keeps runtime copy for English locale tags" classname="dynamic source copy" time="0.000386" file="src\context\i18n.test.ts" line="37" assertions="1" />
+      <testcase name="uses dictionary copy for non-English locales" classname="dynamic source copy" time="0.000056" file="src\context\i18n.test.ts" line="45" assertions="1" />
+    </testsuite>
+    <testsuite name="localizedListSeparator" file="src\context\i18n.test.ts" line="52" tests="2" assertions="7" failures="0" skipped="0" time="0" hostname="">
+      <testcase name="uses locale list punctuation and conjunctions" classname="localizedListSeparator" time="0.00061" file="src\context\i18n.test.ts" line="53" assertions="3" />
+      <testcase name="formats a complete localized list" classname="localizedListSeparator" time="0.000083" file="src\context\i18n.test.ts" line="59" assertions="4" />
+    </testsuite>
+  </testsuite>
+  <testsuite name="src\context\marked-base.test.ts" file="src\context\marked-base.test.ts" tests="53" assertions="57" failures="0" skipped="0" time="0.0192488" hostname="">
+    <testcase name="preserves the Markdown parser&apos;s meaning for &quot;Plain response.&quot;" classname="" time="0.00298" file="src\context\marked-base.test.ts" line="57" assertions="1" />
+    <testcase name="preserves the Markdown parser&apos;s meaning for &quot;The grade cost $0.5664, and the original run is preserved.&quot;" classname="" time="0.00009" file="src\context\marked-base.test.ts" line="57" assertions="1" />
+    <testcase name="preserves the Markdown parser&apos;s meaning for &quot;The issue is fixed: all 13 queries succeeded.&quot;" classname="" time="0.000038" file="src\context\marked-base.test.ts" line="57" assertions="1" />
+    <testcase name="preserves the Markdown parser&apos;s meaning for &quot;Completion is 100%…&quot;" classname="" time="0.001089" file="src\context\marked-base.test.ts" line="57" assertions="1" />
+    <testcase name="preserves the Markdown parser&apos;s meaning for &quot;https://example.com&quot;" classname="" time="0.000188" file="src\context\marked-base.test.ts" line="57" assertions="1" />
+    <testcase name="preserves the Markdown parser&apos;s meaning for &quot;Plain response.   &quot;" classname="" time="0.000028" file="src\context\marked-base.test.ts" line="57" assertions="1" />
+    <testcase name="preserves the Markdown parser&apos;s meaning for &quot;Plain response.\t&quot;" classname="" time="0.000017" file="src\context\marked-base.test.ts" line="57" assertions="1" />
+    <testcase name="preserves the Markdown parser&apos;s meaning for &quot;\nPlain response.\n&quot;" classname="" time="0.000058" file="src\context\marked-base.test.ts" line="57" assertions="1" />
+    <testcase name="preserves the Markdown parser&apos;s meaning for &quot; Plain response. &quot;" classname="" time="0.000028" file="src\context\marked-base.test.ts" line="57" assertions="1" />
+    <testcase name="preserves the Markdown parser&apos;s meaning for &quot;A paragraph\r---&quot;" classname="" time="0.000179" file="src\context\marked-base.test.ts" line="57" assertions="1" />
+    <testcase name="preserves the Markdown parser&apos;s meaning for &quot;A paragraph  \rwith a hard break.&quot;" classname="" time="0.000059" file="src\context\marked-base.test.ts" line="57" assertions="1" />
+    <testcase name="preserves the Markdown parser&apos;s meaning for &quot;We can—Code Mode would be useful.\n\nI’ll enable the read-only tools.&quot;" classname="" time="0.000042" file="src\context\marked-base.test.ts" line="57" assertions="1" />
+    <testcase name="preserves the Markdown parser&apos;s meaning for &quot;A paragraph\nwith a soft break.&quot;" classname="" time="0.000039" file="src\context\marked-base.test.ts" line="57" assertions="1" />
+    <testcase name="preserves the Markdown parser&apos;s meaning for &quot;A paragraph\r\n\r\nAnother paragraph.&quot;" classname="" time="0.000028" file="src\context\marked-base.test.ts" line="57" assertions="1" />
+    <testcase name="preserves the Markdown parser&apos;s meaning for &quot;A paragraph\n\n\nAnother paragraph.\n&quot;" classname="" time="0.000032" file="src\context\marked-base.test.ts" line="57" assertions="1" />
+    <testcase name="preserves the Markdown parser&apos;s meaning for &quot;Quotes: \&quot;yes\&quot; and &apos;no&apos;.&quot;" classname="" time="0.000067" file="src\context\marked-base.test.ts" line="57" assertions="1" />
+    <testcase name="preserves the Markdown parser&apos;s meaning for &quot;She said \&quot;yes\&quot; and &apos;no&apos;.&quot;" classname="" time="0.000019" file="src\context\marked-base.test.ts" line="57" assertions="1" />
+    <testcase name="preserves the Markdown parser&apos;s meaning for &quot;日本語の文章。&quot;" classname="" time="0.000067" file="src\context\marked-base.test.ts" line="57" assertions="1" />
+    <testcase name="preserves the Markdown parser&apos;s meaning for &quot;Простой текст.&quot;" classname="" time="0.000017" file="src\context\marked-base.test.ts" line="57" assertions="1" />
+    <testcase name="preserves the Markdown parser&apos;s meaning for &quot;١. العربية&quot;" classname="" time="0.000014" file="src\context\marked-base.test.ts" line="57" assertions="1" />
+    <testcase name="preserves the Markdown parser&apos;s meaning for &quot;Hello &amp; goodbye &lt;world&gt;.&quot;" classname="" time="0.00063" file="src\context\marked-base.test.ts" line="57" assertions="1" />
+    <testcase name="preserves the Markdown parser&apos;s meaning for &quot;A paragraph  \nwith a hard break.&quot;" classname="" time="0.000197" file="src\context\marked-base.test.ts" line="57" assertions="1" />
+    <testcase name="preserves the Markdown parser&apos;s meaning for &quot;Title\n---&quot;" classname="" time="0.00006" file="src\context\marked-base.test.ts" line="57" assertions="1" />
+    <testcase name="preserves the Markdown parser&apos;s meaning for &quot;- A list\n- Another item&quot;" classname="" time="0.00095" file="src\context\marked-base.test.ts" line="57" assertions="1" />
+    <testcase name="preserves the Markdown parser&apos;s meaning for &quot;1. A list\n2. Another item&quot;" classname="" time="0.000616" file="src\context\marked-base.test.ts" line="57" assertions="1" />
+    <testcase name="preserves the Markdown parser&apos;s meaning for &quot;www.example.com&quot;" classname="" time="0.000283" file="src\context\marked-base.test.ts" line="57" assertions="1" />
+    <testcase name="preserves the Markdown parser&apos;s meaning for &quot;Bold **text** and `code`.&quot;" classname="" time="0.000823" file="src\context\marked-base.test.ts" line="57" assertions="1" />
+    <testcase name="preserves the Markdown parser&apos;s meaning for &quot;**Done.** The judge made **13 evidence queries**.&quot;" classname="" time="0.000166" file="src\context\marked-base.test.ts" line="57" assertions="1" />
+    <testcase name="preserves the Markdown parser&apos;s meaning for &quot;The tool is `candidate_evidence`.\n\nIt can query messages.&quot;" classname="" time="0.000262" file="src\context\marked-base.test.ts" line="57" assertions="1" />
+    <testcase name="preserves the Markdown parser&apos;s meaning for &quot;***Strong emphasis*** and _emphasis_.&quot;" classname="" time="0.000657" file="src\context\marked-base.test.ts" line="57" assertions="1" />
+    <testcase name="preserves the Markdown parser&apos;s meaning for &quot;A [link](https://example.com) and ![image](./image.png).&quot;" classname="" time="0.000999" file="src\context\marked-base.test.ts" line="57" assertions="1" />
+    <testcase name="preserves the Markdown parser&apos;s meaning for &quot;A reference [link][id].\n\n[id]: https://example.com&quot;" classname="" time="0.000702" file="src\context\marked-base.test.ts" line="57" assertions="1" />
+    <testcase name="preserves the Markdown parser&apos;s meaning for &quot;A paragraph\n# Heading&quot;" classname="" time="0.000166" file="src\context\marked-base.test.ts" line="57" assertions="1" />
+    <testcase name="preserves the Markdown parser&apos;s meaning for &quot;### Heading&quot;" classname="" time="0.000046" file="src\context\marked-base.test.ts" line="57" assertions="1" />
+    <testcase name="preserves the Markdown parser&apos;s meaning for &quot;####### Paragraph&quot;" classname="" time="0.000031" file="src\context\marked-base.test.ts" line="57" assertions="1" />
+    <testcase name="preserves the Markdown parser&apos;s meaning for &quot;***&quot;" classname="" time="0.000059" file="src\context\marked-base.test.ts" line="57" assertions="1" />
+    <testcase name="preserves the Markdown parser&apos;s meaning for &quot;_ _ _&quot;" classname="" time="0.000012" file="src\context\marked-base.test.ts" line="57" assertions="1" />
+    <testcase name="preserves the Markdown parser&apos;s meaning for &quot;**&quot;" classname="" time="0.000052" file="src\context\marked-base.test.ts" line="57" assertions="1" />
+    <testcase name="preserves the Markdown parser&apos;s meaning for &quot;*&quot;" classname="" time="0.000159" file="src\context\marked-base.test.ts" line="57" assertions="1" />
+    <testcase name="preserves the Markdown parser&apos;s meaning for &quot;+ Item&quot;" classname="" time="0.000108" file="src\context\marked-base.test.ts" line="57" assertions="1" />
+    <testcase name="preserves the Markdown parser&apos;s meaning for &quot;&gt; Quote&quot;" classname="" time="0.000199" file="src\context\marked-base.test.ts" line="57" assertions="1" />
+    <testcase name="preserves the Markdown parser&apos;s meaning for &quot;A paragraph\n---&quot;" classname="" time="0.000048" file="src\context\marked-base.test.ts" line="57" assertions="1" />
+    <testcase name="preserves the Markdown parser&apos;s meaning for &quot;A paragraph\n===&quot;" classname="" time="0.000015" file="src\context\marked-base.test.ts" line="57" assertions="1" />
+    <testcase name="preserves the Markdown parser&apos;s meaning for &quot;a | b\n--- | ---\nc | d&quot;" classname="" time="0.000371" file="src\context\marked-base.test.ts" line="57" assertions="1" />
+    <testcase name="preserves the Markdown parser&apos;s meaning for &quot;&lt;div&gt;HTML&lt;/div&gt;&quot;" classname="" time="0.000078" file="src\context\marked-base.test.ts" line="57" assertions="1" />
+    <testcase name="preserves the Markdown parser&apos;s meaning for &quot;A paragraph\n    with indentation.&quot;" classname="" time="0.000032" file="src\context\marked-base.test.ts" line="57" assertions="1" />
+    <testcase name="preserves the Markdown parser&apos;s meaning for &quot;~~Struck~~ text and www.example.com.&quot;" classname="" time="0.000383" file="src\context\marked-base.test.ts" line="57" assertions="1" />
+    <testcase name="preserves the Markdown parser&apos;s meaning for &quot;A **bold\nsoft break**.&quot;" classname="" time="0.000055" file="src\context\marked-base.test.ts" line="57" assertions="1" />
+    <testcase name="preserves the Markdown parser&apos;s meaning for &quot;An escaped \\*asterisk\\*.&quot;" classname="" time="0.000092" file="src\context\marked-base.test.ts" line="57" assertions="1" />
+    <testcase name="preserves the Markdown parser&apos;s meaning for &quot;    indented code&quot;" classname="" time="0.000109" file="src\context\marked-base.test.ts" line="57" assertions="1" />
+    <testcase name="preserves the Markdown parser&apos;s meaning for &quot;\n    indented code&quot;" classname="" time="0.000031" file="src\context\marked-base.test.ts" line="57" assertions="1" />
+    <testcase name="preserves the Markdown parser&apos;s meaning for &quot;   &quot;" classname="" time="0.000011" file="src\context\marked-base.test.ts" line="57" assertions="1" />
+    <testcase name="keeps code blocks, math, and large messages on the worker path" classname="" time="0.000096" file="src\context\marked-base.test.ts" line="69" assertions="5" />
+  </testsuite>
+  <testsuite name="src\context\marked-parser.test.ts" file="src\context\marked-parser.test.ts" tests="56" assertions="81" failures="0" skipped="0" time="0.0832798" hostname="">
+    <testcase name="renders link label OpenCode with application attributes" classname="" time="0.000663" file="src\context\marked-parser.test.ts" line="13" assertions="2" />
+    <testcase name="renders link label **`#123`** with application attributes" classname="" time="0.000096" file="src\context\marked-parser.test.ts" line="13" assertions="2" />
+    <testcase name="renders link label *Review* ~~draft~~ with application attributes" classname="" time="0.000087" file="src\context\marked-parser.test.ts" line="13" assertions="2" />
+    <testcase name="renders link label `&lt;example&gt;` with application attributes" classname="" time="0.00008" file="src\context\marked-parser.test.ts" line="13" assertions="2" />
+    <testcase name="renders link label \*literal\* with application attributes" classname="" time="0.000098" file="src\context\marked-parser.test.ts" line="13" assertions="2" />
+    <testcase name="renders inline and block math" classname="" time="0.003363" file="src\context\marked-parser.test.ts" line="21" assertions="2" />
+    <testcase name="renders dollar inline math: Energy is $E = mc^2$." classname="" time="0.000957" file="src\context\marked-parser.test.ts" line="36" assertions="2" />
+    <testcase name="renders dollar inline math: 因此 $x^2$ 是正数" classname="" time="0.000343" file="src\context\marked-parser.test.ts" line="36" assertions="2" />
+    <testcase name="renders dollar inline math: 因此$x^2$是正数" classname="" time="0.000242" file="src\context\marked-parser.test.ts" line="36" assertions="2" />
+    <testcase name="renders dollar inline math: $a_1$ and $b_1$." classname="" time="0.000461" file="src\context\marked-parser.test.ts" line="36" assertions="2" />
+    <testcase name="renders dollar inline math: where (i.e. $x$) holds" classname="" time="0.00012" file="src\context\marked-parser.test.ts" line="36" assertions="2" />
+    <testcase name="renders dollar inline math: the $x$-axis" classname="" time="0.000117" file="src\context\marked-parser.test.ts" line="36" assertions="2" />
+    <testcase name="renders dollar inline math: is $x$; y" classname="" time="0.000115" file="src\context\marked-parser.test.ts" line="36" assertions="2" />
+    <testcase name="renders dollar inline math: $x$&apos;s value" classname="" time="0.000105" file="src\context\marked-parser.test.ts" line="36" assertions="2" />
+    <testcase name="renders dollar inline math: ack ($440\text{ ms}$ IPC p50)" classname="" time="0.000731" file="src\context\marked-parser.test.ts" line="36" assertions="2" />
+    <testcase name="renders every dollar span in a line" classname="" time="0.000752" file="src\context\marked-parser.test.ts" line="42" assertions="2" />
+    <testcase name="keeps an escaped dollar inside dollar math" classname="" time="0.000302" file="src\context\marked-parser.test.ts" line="48" assertions="2" />
+    <testcase name="renders dollar display math: $$E = mc^2$$" classname="" time="0.000316" file="src\context\marked-parser.test.ts" line="55" assertions="2" />
+    <testcase name="renders dollar display math: Inline $$x$$ display" classname="" time="0.000134" file="src\context\marked-parser.test.ts" line="55" assertions="2" />
+    <testcase name="renders dollar display math: ($$x$$)" classname="" time="0.000095" file="src\context\marked-parser.test.ts" line="55" assertions="2" />
+    <testcase name="renders dollar display math: $$&#10;a&#10;&#10;b&#10;$$&#10;" classname="" time="0.000095" file="src\context\marked-parser.test.ts" line="55" assertions="2" />
+    <testcase name="leaves prices, shell variables, and code as text: It costs $5 and $10." classname="" time="0.0001" file="src\context\marked-parser.test.ts" line="75" assertions="1" />
+    <testcase name="leaves prices, shell variables, and code as text: From $5-$10 a month" classname="" time="0.000022" file="src\context\marked-parser.test.ts" line="75" assertions="1" />
+    <testcase name="leaves prices, shell variables, and code as text: It costs $5, originally $10, ranging from $1,000 to $2,000." classname="" time="0.000034" file="src\context\marked-parser.test.ts" line="75" assertions="1" />
+    <testcase name="leaves prices, shell variables, and code as text: It costs $5 (or $6) now" classname="" time="0.000031" file="src\context\marked-parser.test.ts" line="75" assertions="1" />
+    <testcase name="leaves prices, shell variables, and code as text: between $5 and $6 dollars" classname="" time="0.000022" file="src\context\marked-parser.test.ts" line="75" assertions="1" />
+    <testcase name="leaves prices, shell variables, and code as text: paid $5/$6." classname="" time="0.000018" file="src\context\marked-parser.test.ts" line="75" assertions="1" />
+    <testcase name="leaves prices, shell variables, and code as text: Use $HOME and $PATH" classname="" time="0.000013" file="src\context\marked-parser.test.ts" line="75" assertions="1" />
+    <testcase name="leaves prices, shell variables, and code as text: Use $HOME/$USER or $PATH:$HOME" classname="" time="0.000021" file="src\context\marked-parser.test.ts" line="75" assertions="1" />
+    <testcase name="leaves prices, shell variables, and code as text: Use `$x$` as a placeholder" classname="" time="0.00003" file="src\context\marked-parser.test.ts" line="75" assertions="1" />
+    <testcase name="leaves prices, shell variables, and code as text: An escaped \$x$ dollar" classname="" time="0.000023" file="src\context\marked-parser.test.ts" line="75" assertions="1" />
+    <testcase name="leaves prices, shell variables, and code as text: $ x $ has space inside its delimiters" classname="" time="0.000013" file="src\context\marked-parser.test.ts" line="75" assertions="1" />
+    <testcase name="lexes dollar-heavy paragraphs in near-linear time" classname="" time="0.035537" file="src\context\marked-parser.test.ts" line="80" assertions="1" />
+    <testcase name="highlights fenced code with the app theme variables" classname="" time="0.002491" file="src\context\marked-parser.test.ts" line="87" assertions="3" />
+    <testcase name="keeps the fence language for code without a lexer" classname="" time="0.000261" file="src\context\marked-parser.test.ts" line="95" assertions="1" />
+    <testcase name="recognizes an empty ``` fence at EOF" classname="" time="0.000383" file="src\context\marked-parser.test.ts" line="101" assertions="2" />
+    <testcase name="recognizes an empty ~~~ fence at EOF" classname="" time="0.000278" file="src\context\marked-parser.test.ts" line="101" assertions="2" />
+    <testcase name="preserves emphasis when rejecting an outer reference link" classname="" time="0.000575" file="src\context\marked-parser.test.ts" line="106" assertions="1" />
+    <testcase name="small Markdown uses the same rendering rules: Plain text with **bold**, *emphasis*, ~~deleted~~, and `inline code`." classname="" time="0.000355" file="src\context\marked-parser.test.ts" line="121" assertions="1" />
+    <testcase name="small Markdown uses the same rendering rules: ## Heading&#10;&#10;&gt; Quote&#10;&#10;- [x] Done&#10;- Nested&#10;  - item" classname="" time="0.000838" file="src\context\marked-parser.test.ts" line="121" assertions="1" />
+    <testcase name="small Markdown uses the same rendering rules: | A | B |&#10;| --- | ---: |&#10;| one | two |" classname="" time="0.000217" file="src\context\marked-parser.test.ts" line="121" assertions="1" />
+    <testcase name="small Markdown uses the same rendering rules: [link](https://example.com &quot;Title&quot;) and &lt;https://example.com&gt;" classname="" time="0.000249" file="src\context\marked-parser.test.ts" line="121" assertions="1" />
+    <testcase name="small Markdown uses the same rendering rules: [reference][key]&#10;&#10;[key]: https://example.com" classname="" time="0.00017" file="src\context\marked-parser.test.ts" line="121" assertions="1" />
+    <testcase name="small Markdown uses the same rendering rules: [foo *bar [baz](/url) qux*][ref]&#10;&#10;[ref]: /uri" classname="" time="0.000322" file="src\context\marked-parser.test.ts" line="121" assertions="1" />
+    <testcase name="small Markdown uses the same rendering rules: &lt;img src=&quot;image.png&quot; onerror=&quot;alert(1)&quot;&gt;&lt;script&gt;alert(2)&lt;/script&gt;" classname="" time="0.000343" file="src\context\marked-parser.test.ts" line="121" assertions="1" />
+    <testcase name="small Markdown uses the same rendering rules: hello&#13;&#10;&#13;&#10;world" classname="" time="0.000112" file="src\context\marked-parser.test.ts" line="121" assertions="1" />
+    <testcase name="leaves code, math, and large Markdown to the worker: ```ts&#10;const answer = 42&#10;```" classname="" time="0.000059" file="src\context\marked-parser.test.ts" line="136" assertions="1" />
+    <testcase name="leaves code, math, and large Markdown to the worker: ~~~&#10;code&#10;~~~" classname="" time="0.000012" file="src\context\marked-parser.test.ts" line="136" assertions="1" />
+    <testcase name="leaves code, math, and large Markdown to the worker:     indented code" classname="" time="0.000017" file="src\context\marked-parser.test.ts" line="136" assertions="1" />
+    <testcase name="leaves code, math, and large Markdown to the worker: &gt; ```ts&#10;&gt; const nested = true&#10;&gt; ```" classname="" time="0.000034" file="src\context\marked-parser.test.ts" line="136" assertions="1" />
+    <testcase name="leaves code, math, and large Markdown to the worker: - item&#10;&#10;      nested code" classname="" time="0.000153" file="src\context\marked-parser.test.ts" line="136" assertions="1" />
+    <testcase name="leaves code, math, and large Markdown to the worker: foo&#10;```" classname="" time="0.000037" file="src\context\marked-parser.test.ts" line="136" assertions="1" />
+    <testcase name="leaves code, math, and large Markdown to the worker: \(x^2\)" classname="" time="0.000002" file="src\context\marked-parser.test.ts" line="136" assertions="1" />
+    <testcase name="leaves code, math, and large Markdown to the worker: $$&#10;x^2&#10;$$&#10;" classname="" time="0.000002" file="src\context\marked-parser.test.ts" line="136" assertions="1" />
+    <testcase name="leaves code, math, and large Markdown to the worker: Energy is $E = mc^2$." classname="" time="0.000003" file="src\context\marked-parser.test.ts" line="136" assertions="1" />
+    <testcase name="leaves code, math, and large Markdown to the worker: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" classname="" time="0.000001" file="src\context\marked-parser.test.ts" line="136" assertions="1" />
+  </testsuite>
+  <testsuite name="src\context\marked-regression.test.ts" file="src\context\marked-regression.test.ts" tests="1" assertions="3" failures="0" skipped="0" time="0.0013381" hostname="">
+    <testcase name="preserves code spans adjacent to tildes" classname="" time="0.000438" file="src\context\marked-regression.test.ts" line="4" assertions="3" />
+  </testsuite>
+  <testsuite name="src\feedback\toast\description.test.ts" file="src\feedback\toast\description.test.ts" tests="2" assertions="6" failures="0" skipped="0" time="0.0219309" hostname="">
+    <testsuite name="toast description bound" file="src\feedback\toast\description.test.ts" line="4" tests="2" assertions="6" failures="0" skipped="0" time="0.019" hostname="">
+      <testcase name="keeps ordinary descriptions and the options object" classname="toast description bound" time="0.000074" file="src\feedback\toast\description.test.ts" line="5" assertions="2" />
+      <testcase name="cuts a description that embeds a whole data URL" classname="toast description bound" time="0.019839" file="src\feedback\toast\description.test.ts" line="11" assertions="4" />
+    </testsuite>
+  </testsuite>
+  <testsuite name="src\navigation\segmented-control\segmented-control.test.ts" file="src\navigation\segmented-control\segmented-control.test.ts" tests="3" assertions="3" failures="0" skipped="0" time="0.1295996" hostname="">
+    <testsuite name="SegmentedControl" file="src\navigation\segmented-control\segmented-control.test.ts" line="4" tests="3" assertions="3" failures="0" skipped="0" time="0" hostname="">
+      <testcase name="uses snappier non-bouncy spring default" classname="SegmentedControl" time="0.000022" file="src\navigation\segmented-control\segmented-control.test.ts" line="5" assertions="1" />
+      <testcase name="measures button offset along offsetParent chain to root" classname="SegmentedControl" time="0.000058" file="src\navigation\segmented-control\segmented-control.test.ts" line="13" assertions="1" />
+      <testcase name="falls back to bounding client rect difference when offsetParent does not reach root" classname="SegmentedControl" time="0.000019" file="src\navigation\segmented-control\segmented-control.test.ts" line="38" assertions="1" />
+    </testsuite>
+  </testsuite>
+  <testsuite name="src\theme\v2\resolve.test.ts" file="src\theme\v2\resolve.test.ts" tests="9" assertions="23" failures="0" skipped="0" time="0.0127365" hostname="">
+    <testsuite name="icon emphasis" file="src\theme\v2\resolve.test.ts" line="8" tests="4" assertions="8" failures="0" skipped="0" time="0.002" hostname="">
+      <testcase name="OC-2 light icons increase in contrast from faint to base" classname="icon emphasis" time="0.002736" file="src\theme\v2\resolve.test.ts" line="9" assertions="2" />
+      <testcase name="OC-2 dark icons increase in contrast from faint to base" classname="icon emphasis" time="0.000703" file="src\theme\v2\resolve.test.ts" line="9" assertions="2" />
+      <testcase name="custom theme fallbacks preserve icon emphasis (dark: %s)" classname="icon emphasis" time="0.000401" file="src\theme\v2\resolve.test.ts" line="13" assertions="2" />
+      <testcase name="custom theme fallbacks preserve icon emphasis (dark: %s)" classname="icon emphasis" time="0.000312" file="src\theme\v2\resolve.test.ts" line="13" assertions="2" />
+    </testsuite>
+    <testsuite name="contrast icon-button tokens" file="src\theme\v2\resolve.test.ts" line="18" tests="5" assertions="15" failures="0" skipped="0" time="0.001" hostname="">
+      <testcase name="OC-2 dark mode uses a light background and an inverse icon matching the base surface" classname="contrast icon-button tokens" time="0.001224" file="src\theme\v2\resolve.test.ts" line="19" assertions="6" />
+      <testcase name="OC-2 light mode retains the existing contrast background and foreground" classname="contrast icon-button tokens" time="0.000776" file="src\theme\v2\resolve.test.ts" line="29" assertions="3" />
+      <testcase name="custom themes without the new token receive a fallback (dark: %s)" classname="contrast icon-button tokens" time="0.000422" file="src\theme\v2\resolve.test.ts" line="36" assertions="2" />
+      <testcase name="custom themes without the new token receive a fallback (dark: %s)" classname="contrast icon-button tokens" time="0.000315" file="src\theme\v2\resolve.test.ts" line="36" assertions="2" />
+      <testcase name="custom themes can override the icon-button background independently" classname="contrast icon-button tokens" time="0.000267" file="src\theme\v2\resolve.test.ts" line="46" assertions="2" />
+    </testsuite>
+  </testsuite>
+</testsuites>

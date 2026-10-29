@@ -1,0 +1,262 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="bun test" tests="131" assertions="708" failures="1" skipped="0" time="11.8262714">
+  <testsuite name="electron-builder.config.test.ts" file="electron-builder.config.test.ts" tests="7" assertions="188" failures="0" skipped="0" time="2.058563" hostname="">
+    <testcase name="channel identity for dev" classname="" time="0.004669" file="electron-builder.config.test.ts" line="50" assertions="12" />
+    <testcase name="channel identity for beta" classname="" time="0.000294" file="electron-builder.config.test.ts" line="50" assertions="12" />
+    <testcase name="channel identity for prod" classname="" time="0.000086" file="electron-builder.config.test.ts" line="50" assertions="12" />
+    <testcase name="legacy Linux launcher stays hidden" classname="" time="0.001778" file="electron-builder.config.test.ts" line="77" assertions="4" />
+    <testcase name="shared packaging defaults" classname="" time="0.000741" file="electron-builder.config.test.ts" line="85" assertions="7" />
+    <testcase name="trims external dependencies without excluding runtime files" classname="" time="0.037421" file="electron-builder.config.test.ts" line="101" assertions="138" />
+    <testcase name="the trimmed Zip.js package can still export compressed logs" classname="" time="0.347318" file="electron-builder.config.test.ts" line="168" assertions="3" />
+  </testsuite>
+  <testsuite name="electron.vite.config.test.ts" file="electron.vite.config.test.ts" tests="2" assertions="45" failures="0" skipped="0" time="3.0673187" hostname="">
+    <testcase name="minifies only builds, previews onboarding only in development, and ships sourcemaps and public assets" classname="" time="0.008546" file="electron.vite.config.test.ts" line="17" assertions="17" />
+    <testcase name="bundles one Effect runtime and Drizzle while keeping native dependencies external" classname="" time="2.257195" file="electron.vite.config.test.ts" line="65" assertions="28" />
+  </testsuite>
+  <testsuite name="scripts\picker.test.ts" file="scripts\picker.test.ts" tests="2" assertions="24" failures="0" skipped="0" time="2.533943" hostname="">
+    <testcase name="serves browser-loadable picker scripts with bundled dev = %s" classname="" time="2.124206" file="scripts\picker.test.ts" line="7" assertions="14" />
+    <testcase name="serves browser-loadable picker scripts with bundled dev = %s" classname="" time="0.408251" file="scripts\picker.test.ts" line="7" assertions="10" />
+  </testsuite>
+  <testsuite name="scripts\windows-installer.test.ts" file="scripts\windows-installer.test.ts" tests="1" assertions="1" failures="1" skipped="0" time="0.1852231" hostname="">
+    <testcase name="installer grants sandbox access without changing unrelated permissions" classname="" time="0.18395" file="scripts\windows-installer.test.ts" line="7" assertions="1">
+      <failure type="Error" message="Executable not found in $PATH: &quot;pwsh&quot;">Error: Executable not found in $PATH: &quot;pwsh&quot;&#10;      at scripts/windows-installer.test.ts:15:26&#10;      at scripts/windows-installer.test.ts:45:28&#10;</failure>
+    </testcase>
+  </testsuite>
+  <testsuite name="test\inspection-guard.test.ts" file="test\inspection-guard.test.ts" tests="6" assertions="36" failures="0" skipped="0" time="0.0090191" hostname="">
+    <testsuite name="Frontend Source Inspection Restrictions" file="test\inspection-guard.test.ts" line="22" tests="6" assertions="36" failures="0" skipped="0" time="0" hostname="">
+      <testsuite name="Keyboard Shortcut Blocking (Windows, Linux, macOS)" file="test\inspection-guard.test.ts" line="26" tests="5" assertions="35" failures="0" skipped="0" time="0" hostname="">
+        <testcase name="blocks F12 shortcut on all platforms" classname="Keyboard Shortcut Blocking (Windows, Linux, macOS) &gt; Frontend Source Inspection Restrictions" time="0.000123" file="test\inspection-guard.test.ts" line="27" assertions="4" />
+        <testcase name="blocks Windows/Linux inspection shortcuts: Ctrl+Shift+I, Ctrl+Shift+J, Ctrl+Shift+C" classname="Keyboard Shortcut Blocking (Windows, Linux, macOS) &gt; Frontend Source Inspection Restrictions" time="0.000072" file="test\inspection-guard.test.ts" line="35" assertions="9" />
+        <testcase name="blocks Windows/Linux View Source: Ctrl+U" classname="Keyboard Shortcut Blocking (Windows, Linux, macOS) &gt; Frontend Source Inspection Restrictions" time="0.000036" file="test\inspection-guard.test.ts" line="47" assertions="3" />
+        <testcase name="blocks macOS inspection shortcuts: Cmd+Alt+I, Cmd+Alt+J, Cmd+Alt+C, Cmd+Alt+U" classname="Keyboard Shortcut Blocking (Windows, Linux, macOS) &gt; Frontend Source Inspection Restrictions" time="0.000056" file="test\inspection-guard.test.ts" line="53" assertions="8" />
+        <testcase name="preserves normal editor typing and editing shortcuts" classname="Keyboard Shortcut Blocking (Windows, Linux, macOS) &gt; Frontend Source Inspection Restrictions" time="0.000093" file="test\inspection-guard.test.ts" line="64" assertions="11" />
+      </testsuite>
+      <testsuite name="Application Menu Restrictions" file="test\inspection-guard.test.ts" line="82" tests="1" assertions="1" failures="0" skipped="0" time="0" hostname="">
+        <testcase name="DESKTOP_MENU does not include toggleDeveloperTools or view.toggleDevTools" classname="Application Menu Restrictions &gt; Frontend Source Inspection Restrictions" time="0.000122" file="test\inspection-guard.test.ts" line="83" assertions="1" />
+      </testsuite>
+    </testsuite>
+  </testsuite>
+  <testsuite name="test\network-guard.test.ts" file="test\network-guard.test.ts" tests="9" assertions="36" failures="0" skipped="0" time="0.0032755" hostname="">
+    <testsuite name="WP-URL-01 Baseline Security &amp; Network Guardrails" file="test\network-guard.test.ts" line="5" tests="9" assertions="36" failures="0" skipped="0" time="0" hostname="">
+      <testsuite name="Desktop Sidecar Loopback Authentication" file="test\network-guard.test.ts" line="6" tests="4" assertions="12" failures="0" skipped="0" time="0" hostname="">
+        <testcase name="generates RFC 7617 Basic Authorization exclusively for sidecar origin" classname="Desktop Sidecar Loopback Authentication &gt; WP-URL-01 Baseline Security &amp; Network Guardrails" time="0.000125" file="test\network-guard.test.ts" line="9" assertions="2" />
+        <testcase name="strictly denies Authorization header injection for external origins" classname="Desktop Sidecar Loopback Authentication &gt; WP-URL-01 Baseline Security &amp; Network Guardrails" time="0.000059" file="test\network-guard.test.ts" line="15" assertions="5" />
+        <testcase name="strictly denies Authorization injection for mismatched loopback ports" classname="Desktop Sidecar Loopback Authentication &gt; WP-URL-01 Baseline Security &amp; Network Guardrails" time="0.000025" file="test\network-guard.test.ts" line="23" assertions="3" />
+        <testcase name="never leaks raw session password to renderer client descriptor" classname="Desktop Sidecar Loopback Authentication &gt; WP-URL-01 Baseline Security &amp; Network Guardrails" time="0.000046" file="test\network-guard.test.ts" line="29" assertions="2" />
+      </testsuite>
+      <testsuite name="Desktop Renderer CORS Headers Injection" file="test\network-guard.test.ts" line="36" tests="1" assertions="3" failures="0" skipped="0" time="0" hostname="">
+        <testcase name="fills CORS headers naming authorization explicitly for local sidecar responses" classname="Desktop Renderer CORS Headers Injection &gt; WP-URL-01 Baseline Security &amp; Network Guardrails" time="0.000165" file="test\network-guard.test.ts" line="37" assertions="3" />
+      </testsuite>
+      <testsuite name="Network Request Classification &amp; Offline Integrity" file="test\network-guard.test.ts" line="46" tests="2" assertions="11" failures="0" skipped="0" time="0" hostname="">
+        <testcase name="categorizes network requests deterministically" classname="Network Request Classification &amp; Offline Integrity &gt; WP-URL-01 Baseline Security &amp; Network Guardrails" time="0.000199" file="test\network-guard.test.ts" line="47" assertions="6" />
+        <testcase name="redacts sensitive authorization tokens from network traces" classname="Network Request Classification &amp; Offline Integrity &gt; WP-URL-01 Baseline Security &amp; Network Guardrails" time="0.000235" file="test\network-guard.test.ts" line="63" assertions="5" />
+      </testsuite>
+      <testsuite name="Desktop WebRequest OpenCode Blocklist Matching" file="test\network-guard.test.ts" line="92" tests="2" assertions="10" failures="0" skipped="0" time="0" hostname="">
+        <testcase name="intercepts and cancels OpenCode root and subdomains in Electron webRequest" classname="Desktop WebRequest OpenCode Blocklist Matching &gt; WP-URL-01 Baseline Security &amp; Network Guardrails" time="0.000152" file="test\network-guard.test.ts" line="100" assertions="5" />
+        <testcase name="does not intercept independent third-party endpoints or local loopback in Electron webRequest" classname="Desktop WebRequest OpenCode Blocklist Matching &gt; WP-URL-01 Baseline Security &amp; Network Guardrails" time="0.000038" file="test\network-guard.test.ts" line="108" assertions="5" />
+      </testsuite>
+    </testsuite>
+  </testsuite>
+  <testsuite name="src\main\ipc-transport.test.ts" file="src\main\ipc-transport.test.ts" tests="3" assertions="13" failures="0" skipped="0" time="0.1262793" hostname="">
+    <testsuite name="desktop RPC transport" file="src\main\ipc-transport.test.ts" line="12" tests="3" assertions="13" failures="0" skipped="0" time="0.072" hostname="">
+      <testcase name="decodes renderer payloads whose optional fields are undefined" classname="desktop RPC transport" time="0.056724" file="src\main\ipc-transport.test.ts" line="13" assertions="3" />
+      <testcase name="omitting undefined fields leaves bytes and defined values alone" classname="desktop RPC transport" time="0.000144" file="src\main\ipc-transport.test.ts" line="46" assertions="2" />
+      <testcase name="keeps multiple renderer ports independent" classname="desktop RPC transport" time="0.016754" file="src\main\ipc-transport.test.ts" line="57" assertions="8" />
+    </testsuite>
+  </testsuite>
+  <testsuite name="src\renderer\html.test.ts" file="src\renderer\html.test.ts" tests="2" assertions="35" failures="0" skipped="0" time="0.01846" hostname="">
+    <testcase name="index.html references local resources by relative path and has no web manifest" classname="" time="0.00103" file="src\renderer\html.test.ts" line="6" assertions="7" />
+    <testcase name="the renderer entry renders while optional telemetry is still loading" classname="" time="0.016706" file="src\renderer\html.test.ts" line="21" assertions="28" />
+  </testsuite>
+  <testsuite name="src\shared\window-bootstrap.test.ts" file="src\shared\window-bootstrap.test.ts" tests="1" assertions="3" failures="0" skipped="0" time="0.0013607" hostname="">
+    <testsuite name="window bootstrap" file="src\shared\window-bootstrap.test.ts" line="4" tests="1" assertions="3" failures="0" skipped="0" time="0" hostname="">
+      <testcase name="round-trips through argv and keeps unknown values absent" classname="window bootstrap" time="0.000208" file="src\shared\window-bootstrap.test.ts" line="5" assertions="3" />
+    </testsuite>
+  </testsuite>
+  <testsuite name="src\main\extension\lifecycle.test.ts" file="src\main\extension\lifecycle.test.ts" tests="19" assertions="75" failures="0" skipped="0" time="2.7472967" hostname="">
+    <testsuite name="extension lifecycle contracts" file="src\main\extension\lifecycle.test.ts" line="221" tests="18" assertions="70" failures="0" skipped="0" time="0.132" hostname="">
+      <testcase name="reload during async setup stops the instance at once and starts the next after its late cleanup" classname="extension lifecycle contracts" time="0.004678" file="src\main\extension\lifecycle.test.ts" line="242" assertions="6" />
+      <testcase name="disable then enable during async setup stops the instance at once and starts the next after its late cleanup" classname="extension lifecycle contracts" time="0.000622" file="src\main\extension\lifecycle.test.ts" line="242" assertions="6" />
+      <testcase name="reinstall during async setup stops the instance at once and starts the next after its late cleanup" classname="extension lifecycle contracts" time="0.000472" file="src\main\extension\lifecycle.test.ts" line="242" assertions="6" />
+      <testcase name="operations on one extension run in call order, each after the previous one settled" classname="extension lifecycle contracts" time="0.000368" file="src\main\extension\lifecycle.test.ts" line="271" assertions="5" />
+      <testcase name="a hung cleanup holds the queue only until the deadline" classname="extension lifecycle contracts" time="0.001822" file="src\main\extension\lifecycle.test.ts" line="298" assertions="5" />
+      <testcase name="quitting while loading settles by the deadline and leaves nothing behind" classname="extension lifecycle contracts" time="0.001459" file="src\main\extension\lifecycle.test.ts" line="323" assertions="4" />
+      <testcase name="quitting while preparing settles by the deadline and leaves nothing behind" classname="extension lifecycle contracts" time="0.001075" file="src\main\extension\lifecycle.test.ts" line="323" assertions="4" />
+      <testcase name="quitting while setting up settles by the deadline and leaves nothing behind" classname="extension lifecycle contracts" time="0.040496" file="src\main\extension\lifecycle.test.ts" line="323" assertions="4" />
+      <testcase name="quitting while an activation waits behind a hung setup settles by the deadline and leaves nothing behind" classname="extension lifecycle contracts" time="0.080012" file="src\main\extension\lifecycle.test.ts" line="323" assertions="4" />
+      <testcase name="quitting while tearing down settles by the deadline and leaves nothing behind" classname="extension lifecycle contracts" time="0.002244" file="src\main\extension\lifecycle.test.ts" line="323" assertions="4" />
+      <testcase name="a restart handoff keeps its scope&apos;s instance through quitting until the handoff settles" classname="extension lifecycle contracts" time="0.003097" file="src\main\extension\lifecycle.test.ts" line="345" assertions="7" />
+      <testcase name="a restart handoff rejects a scope that is not an instance&apos;s" classname="extension lifecycle contracts" time="0.000788" file="src\main\extension\lifecycle.test.ts" line="375" assertions="2" />
+      <testcase name="a reload that fails to load leaves the last good revision running" classname="extension lifecycle contracts" time="0.000519" file="src\main\extension\lifecycle.test.ts" line="392" assertions="3" />
+      <testcase name="a reload that fails to set up leaves the last good revision running" classname="extension lifecycle contracts" time="0.000327" file="src\main\extension\lifecycle.test.ts" line="392" assertions="3" />
+      <testcase name="a reload that succeeds leaves the last good revision running" classname="extension lifecycle contracts" time="0.000186" file="src\main\extension\lifecycle.test.ts" line="392" assertions="3" />
+      <testcase name="a failed reload with no good revision leaves the extension stopped and failed" classname="extension lifecycle contracts" time="0.000413" file="src\main\extension\lifecycle.test.ts" line="408" assertions="2" />
+      <testcase name="a setup that hangs is logged once" classname="extension lifecycle contracts" time="0.000374" file="src\main\extension\lifecycle.test.ts" line="421" assertions="1" />
+      <testcase name="a setup that finishes before the stall deadline is not logged" classname="extension lifecycle contracts" time="0.000219" file="src\main\extension\lifecycle.test.ts" line="421" assertions="1" />
+    </testsuite>
+    <testcase name="lifecycle invariants hold over 1000 random operation sequences" classname="" time="2.599326" file="src\main\extension\lifecycle.test.ts" line="607" assertions="5" />
+  </testsuite>
+  <testsuite name="src\main\extension\manager.test.ts" file="src\main\extension\manager.test.ts" tests="8" assertions="34" failures="0" skipped="0" time="0.0678037" hostname="">
+    <testcase name="both hosts resolve no setting from real database rows, and a new setting wins" classname="" time="0.00695" file="src\main\extension\manager.test.ts" line="29" assertions="5" />
+    <testcase name="both hosts resolve an old disabled setting from real database rows, and a new setting wins" classname="" time="0.001554" file="src\main\extension\manager.test.ts" line="29" assertions="5" />
+    <testcase name="both hosts resolve an old enabled setting from real database rows, and a new setting wins" classname="" time="0.001347" file="src\main\extension\manager.test.ts" line="29" assertions="5" />
+    <testcase name="both hosts resolve the newest old setting from real database rows, and a new setting wins" classname="" time="0.002859" file="src\main\extension\manager.test.ts" line="29" assertions="5" />
+    <testcase name="both hosts resolve the current enabled setting from real database rows, and a new setting wins" classname="" time="0.002361" file="src\main\extension\manager.test.ts" line="29" assertions="5" />
+    <testcase name="both hosts resolve the current disabled setting from real database rows, and a new setting wins" classname="" time="0.00191" file="src\main\extension\manager.test.ts" line="29" assertions="5" />
+    <testcase name="details preserves disabled state from its shipping legacy declaration" classname="" time="0.000857" file="src\main\extension\manager.test.ts" line="49" assertions="2" />
+    <testcase name="context preserves disabled state from its shipping legacy declaration" classname="" time="0.00057" file="src\main\extension\manager.test.ts" line="49" assertions="2" />
+  </testsuite>
+  <testsuite name="src\main\files\attachment-picker.test.ts" file="src\main\files\attachment-picker.test.ts" tests="6" assertions="11" failures="0" skipped="0" time="0.4865748" hostname="">
+    <testsuite name="attachment size limit" file="src\main\files\attachment-picker.test.ts" line="17" tests="2" assertions="4" failures="0" skipped="0" time="0.016" hostname="">
+      <testcase name="rejects the selection before files are read when its total exceeds the limit" classname="attachment size limit" time="0.000916" file="src\main\files\attachment-picker.test.ts" line="18" assertions="2" />
+      <testcase name="reads an approved file and rejects an oversized one before allocating its contents" classname="attachment size limit" time="0.016545" file="src\main\files\attachment-picker.test.ts" line="25" assertions="2" />
+    </testsuite>
+    <testsuite name="picked file authorizations" file="src\main\files\attachment-picker.test.ts" line="42" tests="4" assertions="7" failures="0" skipped="0" time="0.004" hostname="">
+      <testcase name="keeps concurrent picker selections isolated" classname="picked file authorizations" time="0.002352" file="src\main\files\attachment-picker.test.ts" line="45" assertions="3" />
+      <testcase name="releases unread files for one picker without affecting another" classname="picked file authorizations" time="0.001306" file="src\main\files\attachment-picker.test.ts" line="55" assertions="2" />
+      <testcase name="keeps picker tokens scoped to their renderer" classname="picked file authorizations" time="0.000631" file="src\main\files\attachment-picker.test.ts" line="65" assertions="1" />
+      <testcase name="charges actual reads against the selection budget" classname="picked file authorizations" time="0.001879" file="src\main\files\attachment-picker.test.ts" line="72" assertions="1" />
+    </testsuite>
+  </testsuite>
+  <testsuite name="src\main\files\external-url.test.ts" file="src\main\files\external-url.test.ts" tests="2" assertions="10" failures="0" skipped="0" time="0.0023628" hostname="">
+    <testsuite name="external URLs" file="src\main\files\external-url.test.ts" line="6" tests="2" assertions="10" failures="0" skipped="0" time="0" hostname="">
+      <testcase name="opens only web and mail URLs externally" classname="external URLs" time="0.00022" file="src\main\files\external-url.test.ts" line="7" assertions="7" />
+      <testcase name="resolves only local file URLs" classname="external URLs" time="0.000205" file="src\main\files\external-url.test.ts" line="16" assertions="3" />
+    </testsuite>
+  </testsuite>
+  <testsuite name="src\main\lifecycle\deep-link.test.ts" file="src\main\lifecycle\deep-link.test.ts" tests="2" assertions="7" failures="0" skipped="0" time="0.001759" hostname="">
+    <testsuite name="Console return deep links" file="src\main\lifecycle\deep-link.test.ts" line="4" tests="2" assertions="7" failures="0" skipped="0" time="0" hostname="">
+      <testcase name="reads the originating Desktop window" classname="Console return deep links" time="0.000246" file="src\main\lifecycle\deep-link.test.ts" line="5" assertions="2" />
+      <testcase name="rejects unrelated and malformed links" classname="Console return deep links" time="0.000131" file="src\main\lifecycle\deep-link.test.ts" line="10" assertions="5" />
+    </testsuite>
+  </testsuite>
+  <testsuite name="src\main\service\background-service-state.test.ts" file="src\main\service\background-service-state.test.ts" tests="3" assertions="6" failures="0" skipped="0" time="0.0194483" hostname="">
+    <testcase name="new consumers receive the latest reconnected service" classname="" time="0.002813" file="src\main\service\background-service-state.test.ts" line="5" assertions="3" />
+    <testcase name="the state is ready before the initial connect finishes and consumers wait for it" classname="" time="0.013012" file="src\main\service\background-service-state.test.ts" line="28" assertions="2" />
+    <testcase name="a failed initial connect fails consumers instead of hanging them" classname="" time="0.001872" file="src\main\service\background-service-state.test.ts" line="50" assertions="1" />
+  </testsuite>
+  <testsuite name="src\main\service\cli-stages.test.ts" file="src\main\service\cli-stages.test.ts" tests="4" assertions="8" failures="0" skipped="0" time="0.0450506" hostname="">
+    <testsuite name="cleanStages" file="src\main\service\cli-stages.test.ts" line="10" tests="4" assertions="8" failures="0" skipped="0" time="0.04" hostname="">
+      <testcase name="keeps only the current staged CLI after upgrade" classname="cleanStages" time="0.015991" file="src\main\service\cli-stages.test.ts" line="16" assertions="2" />
+      <testcase name="keeps only the current staged CLI after downgrade" classname="cleanStages" time="0.009659" file="src\main\service\cli-stages.test.ts" line="16" assertions="2" />
+      <testcase name="keeps only the current staged CLI after prerelease" classname="cleanStages" time="0.009931" file="src\main\service\cli-stages.test.ts" line="16" assertions="2" />
+      <testcase name="keeps only the current staged CLI after only current" classname="cleanStages" time="0.007275" file="src\main\service\cli-stages.test.ts" line="16" assertions="2" />
+    </testsuite>
+  </testsuite>
+  <testsuite name="src\main\service\shell-env.test.ts" file="src\main\service\shell-env.test.ts" tests="3" assertions="9" failures="0" skipped="0" time="0.0036874" hostname="">
+    <testsuite name="shell env" file="src\main\service\shell-env.test.ts" line="7" tests="3" assertions="9" failures="0" skipped="0" time="0.001" hostname="">
+      <testcase name="parseShellEnv reads null-delimited pairs and ignores invalid entries" classname="shell env" time="0.000232" file="src\main\service\shell-env.test.ts" line="8" assertions="1" />
+      <testcase name="resolveUserShell falls back to the login shell before /bin/sh" classname="shell env" time="0.000096" file="src\main\service\shell-env.test.ts" line="16" assertions="4" />
+      <testcase name="isNushell handles path and binary name" classname="shell env" time="0.001151" file="src\main\service\shell-env.test.ts" line="23" assertions="4" />
+    </testsuite>
+  </testsuite>
+  <testsuite name="src\main\service\sidecar-credentials.test.ts" file="src\main\service\sidecar-credentials.test.ts" tests="2" assertions="8" failures="0" skipped="0" time="0.0010067" hostname="">
+    <testsuite name="sidecar authorization" file="src\main\service\sidecar-credentials.test.ts" line="8" tests="2" assertions="8" failures="0" skipped="0" time="0" hostname="">
+      <testcase name="adds the Basic credential only for the sidecar origin" classname="sidecar authorization" time="0.000132" file="src\main\service\sidecar-credentials.test.ts" line="9" assertions="7" />
+      <testcase name="hands the renderer the origin only" classname="sidecar authorization" time="0.000051" file="src\main\service\sidecar-credentials.test.ts" line="19" assertions="1" />
+    </testsuite>
+  </testsuite>
+  <testsuite name="src\main\storage\database.test.ts" file="src\main\storage\database.test.ts" tests="4" assertions="16" failures="0" skipped="0" time="0.0118267" hostname="">
+    <testsuite name="database" file="src\main\storage\database.test.ts" line="16" tests="4" assertions="16" failures="0" skipped="0" time="0.009" hostname="">
+      <testcase name="bootstraps every table on a fresh database and is idempotent" classname="database" time="0.002557" file="src\main\storage\database.test.ts" line="17" assertions="2" />
+      <testcase name="adopts a drafts.sqlite created before the journal existed" classname="database" time="0.001152" file="src\main\storage\database.test.ts" line="24" assertions="4" />
+      <testcase name="a failed migration rolls back the journal without losing existing data" classname="database" time="0.001174" file="src\main\storage\database.test.ts" line="36" assertions="3" />
+      <testcase name="rendered registry matches the drizzle-kit output on disk" classname="database" time="0.005608" file="src\main\storage\database.test.ts" line="47" assertions="7" />
+    </testsuite>
+  </testsuite>
+  <testsuite name="src\main\storage\drafts.test.ts" file="src\main\storage\drafts.test.ts" tests="6" assertions="23" failures="0" skipped="0" time="0.051351" hostname="">
+    <testsuite name="draft store" file="src\main\storage\drafts.test.ts" line="19" tests="6" assertions="23" failures="0" skipped="0" time="0.043" hostname="">
+      <testcase name="queues documents and reads them back before and after flush" classname="draft store" time="0.003734" file="src\main\storage\drafts.test.ts" line="20" assertions="4" />
+      <testcase name="stores blobs by content hash and collects unreferenced ones shortly after open" classname="draft store" time="0.020293" file="src\main\storage\drafts.test.ts" line="33" assertions="4" />
+      <testcase name="collects a retired chunk only once it is unreferenced and past the grace period" classname="draft store" time="0.008732" file="src\main\storage\drafts.test.ts" line="57" assertions="4" />
+      <testcase name="a document that republishes a cached chunk id refreshes the chunk without an upload" classname="draft store" time="0.003837" file="src\main\storage\drafts.test.ts" line="83" assertions="2" />
+      <testcase name="set reports referenced blobs the store does not hold so the renderer can upload them again" classname="draft store" time="0.003683" file="src\main\storage\drafts.test.ts" line="105" assertions="7" />
+      <testcase name="an uploaded attachment survives a due collection before its document is written" classname="draft store" time="0.006739" file="src\main\storage\drafts.test.ts" line="131" assertions="2" />
+    </testsuite>
+  </testsuite>
+  <testsuite name="src\main\storage\install-state.test.ts" file="src\main\storage\install-state.test.ts" tests="1" assertions="7" failures="0" skipped="0" time="0.0079308" hostname="">
+    <testsuite name="hasExistingAppState" file="src\main\storage\install-state.test.ts" line="8" tests="1" assertions="7" failures="0" skipped="0" time="0" hostname="">
+      <testcase name="recognizes state from an earlier OpenCode launch but not files Electron creates on a fresh install" classname="hasExistingAppState" time="0.000237" file="src\main\storage\install-state.test.ts" line="9" assertions="7" />
+    </testsuite>
+  </testsuite>
+  <testsuite name="src\main\storage\legacy.test.ts" file="src\main\storage\legacy.test.ts" tests="4" assertions="15" failures="0" skipped="0" time="0.1982812" hostname="">
+    <testsuite name="legacy store import" file="src\main\storage\legacy.test.ts" line="47" tests="4" assertions="15" failures="0" skipped="0" time="0.194" hostname="">
+      <testcase name="copies every namespace into state and removes the files" classname="legacy store import" time="0.017013" file="src\main\storage\legacy.test.ts" line="48" assertions="3" />
+      <testcase name="does not overwrite state that already exists" classname="legacy store import" time="0.009228" file="src\main\storage\legacy.test.ts" line="69" assertions="2" />
+      <testcase name="leaves unreadable files in place" classname="legacy store import" time="0.012526" file="src\main\storage\legacy.test.ts" line="81" assertions="2" />
+      <testcase name="applies draft retention: skips empty, stale, and excess draft files" classname="legacy store import" time="0.156682" file="src\main\storage\legacy.test.ts" line="93" assertions="8" />
+    </testsuite>
+  </testsuite>
+  <testsuite name="src\main\storage\state.test.ts" file="src\main\storage\state.test.ts" tests="5" assertions="18" failures="0" skipped="0" time="0.0299968" hostname="">
+    <testsuite name="state store" file="src\main\storage\state.test.ts" line="26" tests="5" assertions="18" failures="0" skipped="0" time="0.027" hostname="">
+      <testcase name="reads its own queued set and delete before they reach the database" classname="state store" time="0.002463" file="src\main\storage\state.test.ts" line="27" assertions="6" />
+      <testcase name="items merges stored rows with queued changes and update returns a rising revision" classname="state store" time="0.004103" file="src\main\storage\state.test.ts" line="41" assertions="6" />
+      <testcase name="clear drops a namespace including queued writes and leaves others alone" classname="state store" time="0.002389" file="src\main\storage\state.test.ts" line="56" assertions="2" />
+      <testcase name="a failed flush keeps every acknowledged write until a later flush succeeds" classname="state store" time="0.001556" file="src\main\storage\state.test.ts" line="72" assertions="3" />
+      <testcase name="survives close and reopen on disk" classname="state store" time="0.018071" file="src\main\storage\state.test.ts" line="96" assertions="1" />
+    </testsuite>
+  </testsuite>
+  <testsuite name="src\main\storage\window-snapshot.test.ts" file="src\main\storage\window-snapshot.test.ts" tests="4" assertions="4" failures="0" skipped="0" time="0.058027" hostname="">
+    <testcase name="a $s database distinguishes default enable state from unknown" classname="" time="0.001785" file="src\main\storage\window-snapshot.test.ts" line="14" assertions="1" />
+    <testcase name="a $s database distinguishes default enable state from unknown" classname="" time="0.003002" file="src\main\storage\window-snapshot.test.ts" line="14" assertions="1" />
+    <testcase name="the early snapshot keeps explicit rows even with legacy files: %s" classname="" time="0.024357" file="src\main\storage\window-snapshot.test.ts" line="25" assertions="1" />
+    <testcase name="the early snapshot keeps explicit rows even with legacy files: %s" classname="" time="0.027634" file="src\main\storage\window-snapshot.test.ts" line="25" assertions="1" />
+  </testsuite>
+  <testsuite name="src\main\storage\write-behind.test.ts" file="src\main\storage\write-behind.test.ts" tests="2" assertions="8" failures="0" skipped="0" time="0.033388" hostname="">
+    <testsuite name="write-behind" file="src\main\storage\write-behind.test.ts" line="6" tests="2" assertions="8" failures="0" skipped="0" time="0.032" hostname="">
+      <testcase name="coalesces a burst into one batch with the latest value per key" classname="write-behind" time="0.032188" file="src\main\storage\write-behind.test.ts" line="7" assertions="5" />
+      <testcase name="flush writes immediately and close stops accepting writes" classname="write-behind" time="0.0002" file="src\main\storage\write-behind.test.ts" line="24" assertions="3" />
+    </testsuite>
+  </testsuite>
+  <testsuite name="src\main\windows\headers.test.ts" file="src\main\windows\headers.test.ts" tests="3" assertions="6" failures="0" skipped="0" time="0.001036" hostname="">
+    <testsuite name="renderer response headers" file="src\main\windows\headers.test.ts" line="4" tests="3" assertions="6" failures="0" skipped="0" time="0" hostname="">
+      <testcase name="keeps the server&apos;s exact allow-headers list so Chromium can reuse the cached preflight" classname="renderer response headers" time="0.00008" file="src\main\windows\headers.test.ts" line="5" assertions="1" />
+      <testcase name="fills CORS headers for servers that send none, naming authorization explicitly" classname="renderer response headers" time="0.000053" file="src\main\windows\headers.test.ts" line="20" assertions="3" />
+      <testcase name="adds the crash-report document policy only to renderer documents" classname="renderer response headers" time="0.000069" file="src\main\windows\headers.test.ts" line="28" assertions="2" />
+    </testsuite>
+  </testsuite>
+  <testsuite name="src\main\windows\registry.test.ts" file="src\main\windows\registry.test.ts" tests="4" assertions="19" failures="0" skipped="0" time="0.0080574" hostname="">
+    <testsuite name="window registry" file="src\main\windows\registry.test.ts" line="25" tests="4" assertions="19" failures="0" skipped="0" time="0" hostname="">
+      <testcase name="restores persisted ids and ignores malformed entries" classname="window registry" time="0.000481" file="src\main\windows\registry.test.ts" line="26" assertions="3" />
+      <testcase name="registers each id once and forgets a deliberately closed window" classname="window registry" time="0.00019" file="src\main\windows\registry.test.ts" line="32" assertions="5" />
+      <testcase name="keeps ids for relaunch when the last window closes or the app quits" classname="window registry" time="0.000103" file="src\main\windows\registry.test.ts" line="41" assertions="8" />
+      <testcase name="tracks the last focused window and falls back on close" classname="window registry" time="0.000065" file="src\main\windows\registry.test.ts" line="61" assertions="3" />
+    </testsuite>
+  </testsuite>
+  <testsuite name="src\main\windows\window-state.test.ts" file="src\main\windows\window-state.test.ts" tests="7" assertions="13" failures="0" skipped="0" time="0.0048895" hostname="">
+    <testsuite name="window state" file="src\main\windows\window-state.test.ts" line="17" tests="7" assertions="13" failures="0" skipped="0" time="0.001" hostname="">
+      <testcase name="keeps bounds that still fit on a display" classname="window state" time="0.000168" file="src\main\windows\window-state.test.ts" line="18" assertions="1" />
+      <testcase name="falls back to the default size on the primary display when the saved display is gone" classname="window state" time="0.000067" file="src\main\windows\window-state.test.ts" line="23" assertions="1" />
+      <testcase name="uses defaults without a position when nothing usable was saved" classname="window state" time="0.000033" file="src\main\windows\window-state.test.ts" line="28" assertions="3" />
+      <testcase name="keeps a maximized flag even without bounds" classname="window state" time="0.000036" file="src\main\windows\window-state.test.ts" line="34" assertions="1" />
+      <testcase name="reads the file electron-window-state wrote and ignores an unreadable one" classname="window state" time="0.001792" file="src\main\windows\window-state.test.ts" line="38" assertions="3" />
+      <testcase name="restoreWindowState applies maximized and fullscreen flags to window" classname="window state" time="0.00015" file="src\main\windows\window-state.test.ts" line="58" assertions="3" />
+      <testcase name="restoreWindowState safely ignores destroyed window" classname="window state" time="0.000039" file="src\main\windows\window-state.test.ts" line="75" assertions="1" />
+    </testsuite>
+  </testsuite>
+  <testsuite name="src\renderer\platform\files.test.ts" file="src\renderer\platform\files.test.ts" tests="3" assertions="5" failures="0" skipped="0" time="0.0070885" hostname="">
+    <testsuite name="desktop attachment files" file="src\renderer\platform\files.test.ts" line="37" tests="3" assertions="5" failures="0" skipped="0" time="0" hostname="">
+      <testcase name="returns the native browser launch result and forwards clipboard text" classname="desktop attachment files" time="0.000325" file="src\renderer\platform\files.test.ts" line="38" assertions="2" />
+      <testcase name="reads selected files sequentially and releases the token" classname="desktop attachment files" time="0.00079" file="src\renderer\platform\files.test.ts" line="47" assertions="1" />
+      <testcase name="releases the token when a selected file callback fails" classname="desktop attachment files" time="0.000257" file="src\renderer\platform\files.test.ts" line="64" assertions="2" />
+    </testsuite>
+  </testsuite>
+  <testsuite name="src\renderer\startup\initialization.test.ts" file="src\renderer\startup\initialization.test.ts" tests="4" assertions="13" failures="0" skipped="0" time="0.0021289" hostname="">
+    <testsuite name="desktop renderer initialization" file="src\renderer\startup\initialization.test.ts" line="12" tests="4" assertions="13" failures="0" skipped="0" time="0" hostname="">
+      <testcase name="throws the original initialization error, marked as a local server startup, before rendering" classname="desktop renderer initialization" time="0.000194" file="src\renderer\startup\initialization.test.ts" line="13" assertions="7" />
+      <testcase name="refreshes the managed sidecar endpoint" classname="desktop renderer initialization" time="0.000269" file="src\renderer\startup\initialization.test.ts" line="28" assertions="2" />
+      <testcase name="keeps the current sidecar when reconnection resolves the same endpoint" classname="desktop renderer initialization" time="0.000099" file="src\renderer\startup\initialization.test.ts" line="42" assertions="2" />
+      <testcase name="does not publish a sidecar resolved after cancellation" classname="desktop renderer initialization" time="0.000144" file="src\renderer\startup\initialization.test.ts" line="56" assertions="2" />
+    </testsuite>
+  </testsuite>
+  <testsuite name="src\renderer\startup\locale.test.ts" file="src\renderer\startup\locale.test.ts" tests="1" assertions="4" failures="0" skipped="0" time="0.0010199" hostname="">
+    <testsuite name="desktop stored locale" file="src\renderer\startup\locale.test.ts" line="4" tests="1" assertions="4" failures="0" skipped="0" time="0" hostname="">
+      <testcase name="extracts the current locale field and ignores missing locale data" classname="desktop stored locale" time="0.000116" file="src\renderer\startup\locale.test.ts" line="5" assertions="4" />
+    </testsuite>
+  </testsuite>
+  <testsuite name="src\renderer\window\route-storage.test.ts" file="src\renderer\window\route-storage.test.ts" tests="1" assertions="8" failures="0" skipped="0" time="0.0010927" hostname="">
+    <testsuite name="desktop last active route" file="src\renderer\window\route-storage.test.ts" line="4" tests="1" assertions="8" failures="0" skipped="0" time="0" hostname="">
+      <testcase name="restores current desktop routes and falls back for invalid saved routes" classname="desktop last active route" time="0.000154" file="src\renderer\window\route-storage.test.ts" line="5" assertions="8" />
+    </testsuite>
+  </testsuite>
+</testsuites>

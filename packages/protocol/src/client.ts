@@ -60,6 +60,7 @@ export const groupNames = {
   "server.pty": "pty",
   "server.experimental": "experimental",
   "server.shell": "shell",
+  "server.task": "task",
   "server.mcp": "mcp",
   "server.reference": "reference",
   "server.project": "project",

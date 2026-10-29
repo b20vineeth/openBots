@@ -12,8 +12,10 @@ import { useSettings } from "@/settings/model"
 import { ExtensionServerCover } from "@/runtime/extension/server-shell"
 import { ExtensionSlot } from "@/runtime/extension/render"
 import { ProjectFirstSidebar } from "@/project-first/sidebar"
+import { useTaskCenterCommand } from "@/task-center/command"
 
 export default function Layout(props: ParentProps) {
+  useTaskCenterCommand()
   const platform = usePlatform()
   const settings = useSettingsSurface()
   const preferences = useSettings()

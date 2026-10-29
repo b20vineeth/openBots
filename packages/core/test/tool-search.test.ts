@@ -10,6 +10,7 @@ import { FileSystem } from "@openbots/core/filesystem"
 import { Location } from "@openbots/core/location"
 import { FileAccess } from "@openbots/core/file-access"
 import { Permission } from "@openbots/core/permission"
+import { ProjectRoots } from "@openbots/core/project-roots"
 import { Ripgrep } from "@openbots/core/ripgrep"
 import { AbsolutePath } from "@openbots/core/schema"
 import { Session } from "@openbots/core/session"
@@ -25,13 +26,21 @@ import { executeTool, registerToolPlugin, toolIdentity } from "./lib/tool"
 const globToolNode = makeLocationNode({
   name: "test/glob-tool-plugin",
   layer: Layer.effectDiscard(registerToolPlugin(GlobTool.Plugin)),
-  deps: [Tool.node, Environment.node, Ripgrep.node, Location.node, FileAccess.node, Permission.node],
+  deps: [Tool.node, Environment.node, Ripgrep.node, Location.node, FileAccess.node, Permission.node, ProjectRoots.node],
 })
 const grepToolNode = makeLocationNode({
   name: "test/grep-tool-plugin",
   layer: Layer.effectDiscard(registerToolPlugin(GrepTool.Plugin)),
-  deps: [Tool.node, Environment.node, Ripgrep.node, Location.node, FileAccess.node, Permission.node],
+  deps: [Tool.node, Environment.node, Ripgrep.node, Location.node, FileAccess.node, Permission.node, ProjectRoots.node],
 })
+// This suite covers single-location search; the project folder set is empty, so the boundary is the
+// location alone, exactly as before multi-folder support.
+const noProjectRoots = ProjectRoots.node.replace(
+  Layer.succeed(
+    ProjectRoots.Service,
+    ProjectRoots.Service.of({ forSession: () => Effect.succeed({ projectID: undefined, folders: [] }) }),
+  ),
+)
 const sessionID = Session.ID.make("ses_search_tool_test")
 
 const withTools = <A, E, R>(
@@ -56,6 +65,7 @@ const withTools = <A, E, R>(
               }),
           }),
         ),
+        noProjectRoots,
       ]),
     ),
   )

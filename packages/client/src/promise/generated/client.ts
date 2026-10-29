@@ -262,6 +262,8 @@ import type {
   ShellOutputOutput,
   ShellRemoveInput,
   ShellRemoveOutput,
+  TaskListInput,
+  TaskListOutput,
   ReferenceListInput,
   ReferenceListOutput,
   WorktreeListInput,
@@ -289,6 +291,7 @@ import type {
   DebugLocationListOutput,
   DebugLocationEvictInput,
   DebugLocationEvictOutput,
+  DebugProcessTableOutput,
   MigrationV1StatusOutput,
   WebsearchProvidersInput,
   WebsearchProvidersOutput,
@@ -2238,6 +2241,20 @@ export function make(options: ClientOptions) {
           requestOptions,
         ),
     },
+    task: {
+      list: (input?: TaskListInput, requestOptions?: RequestOptions) =>
+        request<TaskListOutput>(
+          {
+            method: "GET",
+            path: `/api/task`,
+            query: { location: input?.["location"] },
+            successStatus: 200,
+            declaredStatuses: [400, 401, 404],
+            empty: false,
+          },
+          requestOptions,
+        ),
+    },
     reference: {
       list: (input?: ReferenceListInput, requestOptions?: RequestOptions) =>
         request<ReferenceListOutput>(
@@ -2422,6 +2439,17 @@ export function make(options: ClientOptions) {
             requestOptions,
           ),
       },
+      processTable: (requestOptions?: RequestOptions) =>
+        request<DebugProcessTableOutput>(
+          {
+            method: "GET",
+            path: `/api/debug/process-table`,
+            successStatus: 200,
+            declaredStatuses: [400, 401],
+            empty: false,
+          },
+          requestOptions,
+        ),
     },
     migration: {
       v1: {

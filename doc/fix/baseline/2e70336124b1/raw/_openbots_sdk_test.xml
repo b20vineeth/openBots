@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="bun test" tests="39" assertions="607" failures="0" skipped="0" time="18.6161437">
+  <testsuite name="test\contract-identity.test.ts" file="test\contract-identity.test.ts" tests="4" assertions="33" failures="0" skipped="0" time="2.4901775" hostname="">
+    <testcase name="re-exports canonical contracts directly from Schema" classname="" time="0.000155" file="test\contract-identity.test.ts" line="33" assertions="9" />
+    <testcase name="Core and Server reuse the authoritative Schema and Protocol values" classname="" time="0.000717" file="test\contract-identity.test.ts" line="76" assertions="20" />
+    <testcase name="client and Server contracts generate identically" classname="" time="1.052887" file="test\contract-identity.test.ts" line="99" assertions="1" />
+    <testcase name="re-exports workspace and environment driver contracts from @openbots/sdk/effect" classname="" time="0.000114" file="test\contract-identity.test.ts" line="106" assertions="3" />
+  </testsuite>
+  <testsuite name="test\embedded.test.ts" file="test\embedded.test.ts" tests="14" assertions="52" failures="0" skipped="0" time="6.0040033" hostname="">
+    <testcase name="generate.text uses configured providers with explicit model selection" classname="" time="1.389396" file="test\embedded.test.ts" line="41" assertions="3" />
+    <testcase name="generate.text uses configured providers with default model selection" classname="" time="0.418854" file="test\embedded.test.ts" line="41" assertions="3" />
+    <testcase name="seeds host plugins from CreateOptions and waits for delayed model plugins without self-deadlock" classname="" time="0.371808" file="test\embedded.test.ts" line="92" assertions="3" />
+    <testcase name="OpenCodeWorkerd seeds plugins before cold model resolution" classname="" time="0.329871" file="test\embedded.test.ts" line="155" assertions="1" />
+    <testcase name="embedded client uses the real router and handlers" classname="" time="0.650194" file="test\embedded.test.ts" line="199" assertions="17" />
+    <testcase name="embedded client exposes plugin-backed web search" classname="" time="0.359778" file="test\embedded.test.ts" line="306" assertions="1" />
+    <testcase name="Location-owned runner events reach the ready global client" classname="" time="0.497553" file="test\embedded.test.ts" line="339" assertions="1" />
+    <testcase name="independent embedded hosts do not share live notifications" classname="" time="0.481336" file="test\embedded.test.ts" line="373" assertions="1" />
+    <testcase name="embedded client is available as a Layer service" classname="" time="0.048263" file="test\embedded.test.ts" line="406" assertions="1" />
+    <testcase name="configures workspace providers through the SDK facade" classname="" time="0.06344" file="test\embedded.test.ts" line="417" assertions="11" />
+    <testcase name="starts model execution while eager workspace provisioning is blocked" classname="" time="0.400781" file="test\embedded.test.ts" line="550" assertions="4" />
+    <testcase name="starts model execution without provisioning a lazy workspace" classname="" time="0.346648" file="test\embedded.test.ts" line="556" assertions="1" />
+    <testcase name="blocks the model-selected first tool on lazy provisioning" classname="" time="0.488038" file="test\embedded.test.ts" line="562" assertions="4" />
+    <testcase name="preserves unknown workspace provider errors" classname="" time="0.025561" file="test\embedded.test.ts" line="649" assertions="1" />
+  </testsuite>
+  <testsuite name="test\import-boundaries.test.ts" file="test\import-boundaries.test.ts" tests="1" assertions="6" failures="0" skipped="0" time="1.4688337" hostname="">
+    <testcase name="bundles the Promise and Effect clients with the in-memory host" classname="" time="1.467524" file="test\import-boundaries.test.ts" line="10" assertions="6" />
+  </testsuite>
+  <testsuite name="test\instances-effect.test.ts" file="test\instances-effect.test.ts" tests="3" assertions="24" failures="0" skipped="0" time="2.7645377" hostname="">
+    <testcase name="reconstructs configured instances before automatic recovery executes tools" classname="" time="1.437326" file="test\instances-effect.test.ts" line="28" assertions="11" />
+    <testcase name="qualifies application keys by workspace and reselects a moved Session" classname="" time="1.024559" file="test\instances-effect.test.ts" line="147" assertions="7" />
+    <testcase name="configures instances from services provided to the SDK layer" classname="" time="0.296067" file="test\instances-effect.test.ts" line="243" assertions="6" />
+  </testsuite>
+  <testsuite name="test\instances-lifecycle.test.ts" file="test\instances-lifecycle.test.ts" tests="1" assertions="7" failures="0" skipped="0" time="0.4398844" hostname="">
+    <testcase name="a cancelled borrower cannot strand a later failed instance construction" classname="" time="0.432719" file="test\instances-lifecycle.test.ts" line="13" assertions="7" />
+  </testsuite>
+  <testsuite name="test\instances.test.ts" file="test\instances.test.ts" tests="5" assertions="116" failures="0" skipped="0" time="2.8434211" hostname="">
+    <testcase name="Promise instances are lazy, share by key and Location, and stay isolated between hosts" classname="" time="0.989933" file="test\instances.test.ts" line="16" assertions="53" />
+    <testcase name="Promise instance configuration failure admits nothing, preserves healthy instances, and can be retried" classname="" time="0.585615" file="test\instances.test.ts" line="146" assertions="16" />
+    <testcase name="Promise instance plugin setup failure admits nothing, preserves healthy instances, and can be retried" classname="" time="0.558524" file="test\instances.test.ts" line="146" assertions="16" />
+    <testcase name="Promise instances reconstruct callbacks for persisted Sessions only on a cold prompt" classname="" time="0.381325" file="test\instances.test.ts" line="223" assertions="18" />
+    <testcase name="Promise instance plugin ID collisions reject admission and reconstruct on retry" classname="" time="0.324476" file="test\instances.test.ts" line="297" assertions="13" />
+  </testsuite>
+  <testsuite name="test\logging.test.ts" file="test\logging.test.ts" tests="1" assertions="1" failures="0" skipped="0" time="0.0022047" hostname="">
+    <testcase name="maps Effect log levels to SDK log levels" classname="" time="0.001036" file="test\logging.test.ts" line="6" assertions="1" />
+  </testsuite>
+  <testsuite name="test\promise.test.ts" file="test\promise.test.ts" tests="3" assertions="8" failures="0" skipped="0" time="0.0864199" hostname="">
+    <testcase name="Promise host uses the embedded router" classname="" time="0.031516" file="test\promise.test.ts" line="7" assertions="4" />
+    <testcase name="Promise event streams support cancellation" classname="" time="0.019846" file="test\promise.test.ts" line="36" assertions="2" />
+    <testcase name="closing cancels active Promise event streams" classname="" time="0.033949" file="test\promise.test.ts" line="53" assertions="2" />
+  </testsuite>
+  <testsuite name="test\request-retention.test.ts" file="test\request-retention.test.ts" tests="4" assertions="332" failures="0" skipped="0" time="0.4462415" hostname="">
+    <testcase name="releases completed embedded requests while the host stays open" classname="" time="0.35413" file="test\request-retention.test.ts" line="11" assertions="201" />
+    <testcase name="releases failed embedded requests while the host and caller signal stay open" classname="" time="0.088665" file="test\request-retention.test.ts" line="35" assertions="122" />
+    <testcase name="keeps caller abort and host shutdown wired to active requests" classname="" time="0.000743" file="test\request-retention.test.ts" line="66" assertions="5" />
+    <testcase name="cancels an open response body on host shutdown before disposing the handler" classname="" time="0.000362" file="test\request-retention.test.ts" line="104" assertions="4" />
+  </testsuite>
+  <testsuite name="test\transport.test.ts" file="test\transport.test.ts" tests="2" assertions="20" failures="0" skipped="0" time="0.0614971" hostname="">
+    <testcase name="create keeps requests and streams on its own transport despite an ambient Fetch" classname="" time="0.033546" file="test\transport.test.ts" line="11" assertions="10" />
+    <testcase name="layer keeps requests and streams on its own transport despite an ambient Fetch" classname="" time="0.025947" file="test\transport.test.ts" line="11" assertions="10" />
+  </testsuite>
+  <testsuite name="test\worktree.test.ts" file="test\worktree.test.ts" tests="1" assertions="8" failures="0" skipped="0" time="1.9965294" hostname="">
+    <testcase name="embedded worktree APIs use project IDs and SDK-registered strategies" classname="" time="1.992422" file="test\worktree.test.ts" line="9" assertions="8" />
+  </testsuite>
+</testsuites>

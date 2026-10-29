@@ -1,0 +1,602 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="bun test" tests="347" assertions="1243" failures="31" skipped="10" time="202.5184645">
+  <testsuite name="src\ssh-askpass.test.ts" file="src\ssh-askpass.test.ts" tests="2" assertions="6" failures="0" skipped="0" time="5.2528588" hostname="">
+    <testcase name="the executable askpass branch returns only the response, without CLI output" classname="" time="2.286884" file="src\ssh-askpass.test.ts" line="5" assertions="4" />
+    <testcase name="a response split inside a multi-byte character is written intact" classname="" time="2.556143" file="src\ssh-askpass.test.ts" line="38" assertions="2" />
+  </testsuite>
+  <testsuite name="test\app-archive.test.ts" file="test\app-archive.test.ts" tests="3" assertions="6" failures="0" skipped="0" time="0.3106299" hostname="">
+    <testsuite name="app archive" file="test\app-archive.test.ts" line="4" tests="3" assertions="6" failures="0" skipped="0" time="0.01" hostname="">
+      <testcase name="reads back every asset&apos;s bytes by key" classname="app archive" time="0.010604" file="test\app-archive.test.ts" line="5" assertions="4" />
+      <testcase name="reads an archive that starts partway into its buffer" classname="app archive" time="0.000417" file="test\app-archive.test.ts" line="18" assertions="1" />
+      <testcase name="reads an empty archive as no assets" classname="app archive" time="0.000172" file="test\app-archive.test.ts" line="26" assertions="1" />
+    </testsuite>
+  </testsuite>
+  <testsuite name="test\auth-form.test.ts" file="test\auth-form.test.ts" tests="14" assertions="15" failures="0" skipped="0" time="0.089813" hostname="">
+    <testcase name="resolves hidden defaults without an interactive terminal" classname="" time="0.004326" file="test\auth-form.test.ts" line="6" assertions="2" />
+    <testcase name="parses typed answers and evaluates conditions in form order" classname="" time="0.00501" file="test\auth-form.test.ts" line="25" assertions="1" />
+    <testcase name="preserves empty strings and equals signs in supplied text" classname="" time="0.000906" file="test\auth-form.test.ts" line="48" assertions="1" />
+    <testcase name="rejects invalid form answers: Expected --answer key=value" classname="" time="0.001412" file="test\auth-form.test.ts" line="103" assertions="1" />
+    <testcase name="rejects invalid form answers: Expected --answer key=value" classname="" time="0.000517" file="test\auth-form.test.ts" line="103" assertions="1" />
+    <testcase name="rejects invalid form answers: Unknown form field: unknown" classname="" time="0.000275" file="test\auth-form.test.ts" line="103" assertions="1" />
+    <testcase name="rejects invalid form answers: Unknown form field: unknown" classname="" time="0.000703" file="test\auth-form.test.ts" line="103" assertions="1" />
+    <testcase name="rejects invalid form answers: Form field is not active: host" classname="" time="0.000308" file="test\auth-form.test.ts" line="103" assertions="1" />
+    <testcase name="rejects invalid form answers: Expected an integer" classname="" time="0.000798" file="test\auth-form.test.ts" line="103" assertions="1" />
+    <testcase name="rejects invalid form answers: Expected a JSON value" classname="" time="0.002494" file="test\auth-form.test.ts" line="103" assertions="1" />
+    <testcase name="rejects invalid form answers: Expected a URL" classname="" time="0.001015" file="test\auth-form.test.ts" line="103" assertions="1" />
+    <testcase name="rejects invalid form answers: Answer required" classname="" time="0.00034" file="test\auth-form.test.ts" line="103" assertions="1" />
+    <testcase name="rejects invalid form answers: Select only available options" classname="" time="0.000486" file="test\auth-form.test.ts" line="103" assertions="1" />
+    <testcase name="rejects invalid form answers: requires interactive confirmation" classname="" time="0.000945" file="test\auth-form.test.ts" line="103" assertions="1" />
+  </testsuite>
+  <testsuite name="test\auth-login-choices.test.ts" file="test\auth-login-choices.test.ts" tests="1" assertions="1" failures="0" skipped="0" time="0.3016971" hostname="">
+    <testcase name="groups the CLI choices like /connect while keeping stable login IDs" classname="" time="0.001172" file="test\auth-login-choices.test.ts" line="11" assertions="1" />
+  </testsuite>
+  <testsuite name="test\auth.test.ts" file="test\auth.test.ts" tests="13" assertions="79" failures="0" skipped="0" time="21.4800438" hostname="">
+    <testsuite name="auth command" file="test\auth.test.ts" line="10" tests="13" assertions="79" failures="0" skipped="0" time="21.463" hostname="">
+      <testcase name="registers authentication commands" classname="auth command" time="2.342633" file="test\auth.test.ts" line="11" assertions="20" />
+      <testcase name="lists stored and environment connections" classname="auth command" time="1.759054" file="test\auth.test.ts" line="41" assertions="3" />
+      <testcase name="lists OpenCode Go before Zen and preserves the remaining integration order" classname="auth command" time="1.410157" file="test\auth.test.ts" line="78" assertions="2" />
+      <testcase name="runs command authentication without interactive input" classname="auth command" time="1.646477" file="test\auth.test.ts" line="108" assertions="5" />
+      <testcase name="completes openai/browser OAuth with supplied answers []" classname="auth command" time="1.547059" file="test\auth.test.ts" line="170" assertions="7" />
+      <testcase name="completes opencode/device OAuth with supplied answers []" classname="auth command" time="1.445362" file="test\auth.test.ts" line="170" assertions="7" />
+      <testcase name="completes opencode/device OAuth with supplied answers [ &quot;--answer&quot;, &quot;server=https://staging.example.com/console&quot; ]" classname="auth command" time="1.279944" file="test\auth.test.ts" line="170" assertions="7" />
+      <testcase name="completes company/browser OAuth with supplied answers [ &quot;--answer&quot;, &quot;tenant=team=one&quot;, &quot;--answer&quot;, &quot;enabled=false&quot; ]" classname="auth command" time="1.902294" file="test\auth.test.ts" line="170" assertions="7" />
+      <testcase name="reports OAuth status polling failures and cancels the attempt" classname="auth command" time="1.502091" file="test\auth.test.ts" line="219" assertions="6" />
+      <testcase name="imports credentials exported before v2.1 with their form answers as metadata" classname="auth command" time="1.441513" file="test\auth.test.ts" line="264" assertions="2" />
+      <testcase name="removes a selected stored credential" classname="auth command" time="1.383046" file="test\auth.test.ts" line="300" assertions="3" />
+      <testcase name="requires a target outside an interactive terminal, including through acp --login" classname="auth command" time="2.455328" file="test\auth.test.ts" line="328" assertions="6" />
+      <testcase name="reports list connection failures without a stack trace" classname="auth command" time="1.352137" file="test\auth.test.ts" line="338" assertions="4" />
+    </testsuite>
+  </testsuite>
+  <testsuite name="test\config.test.ts" file="test\config.test.ts" tests="18" assertions="68" failures="0" skipped="0" time="3.9320614" hostname="">
+    <testcase name="generates reusable keybind schemas and preserves descriptions and numeric constraints" classname="" time="0.046308" file="test\config.test.ts" line="21" assertions="4" />
+    <testcase name="includes the published schema when creating cli.json" classname="" time="0.055031" file="test\config.test.ts" line="38" assertions="2" />
+    <testcase name="preserves the schema in an existing cli.json" classname="" time="0.020175" file="test\config.test.ts" line="55" assertions="2" />
+    <testcase name="merges inline CLI config content over the global config" classname="" time="0.037919" file="test\config.test.ts" line="74" assertions="5" />
+    <testcase name="reads the legacy tabs toggle without rewriting it" classname="" time="0.023531" file="test\config.test.ts" line="119" assertions="3" />
+    <testcase name="migrates tui and kv config into cli.json" classname="" time="0.041199" file="test\config.test.ts" line="139" assertions="8" />
+    <testcase name="migrates before the first update and does not remigrate afterward" classname="" time="0.027547" file="test\config.test.ts" line="226" assertions="2" />
+    <testcase name="preserves legacy cursor settings" classname="" time="0.01698" file="test\config.test.ts" line="259" assertions="2" />
+    <testcase name="migrates legacy keybind names in an existing cli.json" classname="" time="0.016427" file="test\config.test.ts" line="281" assertions="6" />
+    <testcase name="migrates copy_on_select in an existing cli.json" classname="" time="0.043755" file="test\config.test.ts" line="325" assertions="12" />
+    <testcase name="uses migrated keybinds when persistence fails" classname="" time="0.019193" file="test\config.test.ts" line="361" assertions="3" />
+    <testcase name="preserves the effective value when migrating duplicate legacy keybinds" classname="" time="0.014244" file="test\config.test.ts" line="390" assertions="2" />
+    <testcase name="migrates and updates the effective duplicate top-level keybinds" classname="" time="0.02904" file="test\config.test.ts" line="407" assertions="3" />
+    <testcase name="serializes migration and updates across processes" classname="" time="2.364731" file="test\config.test.ts" line="427" assertions="4" />
+    <testcase name="config reads remain interruptible while waiting for the file lock" classname="" time="0.062115" file="test\config.test.ts" line="466" assertions="1" />
+    <testcase name="updates effective duplicate canonical keybinds" classname="" time="0.023742" file="test\config.test.ts" line="487" assertions="3" />
+    <testcase name="removes orphaned keybinds without deleting trailing comments" classname="" time="0.014179" file="test\config.test.ts" line="513" assertions="4" />
+    <testcase name="updates a config draft while preserving JSONC comments" classname="" time="0.015697" file="test\config.test.ts" line="542" assertions="2" />
+  </testsuite>
+  <testsuite name="test\cors.test.ts" file="test\cors.test.ts" tests="7" assertions="47" failures="0" skipped="0" time="0.0764498" hostname="">
+    <testcase name="service CORS config persists multiple origins and preserves other settings on set and unset" classname="" time="0.035361" file="test\cors.test.ts" line="11" assertions="8" />
+    <testcase name="service CORS config rejects empty lists, invalid origins, and extra arguments without changing config" classname="" time="0.014158" file="test\cors.test.ts" line="44" assertions="34" />
+    <testcase name="serve parses CORS flags: []" classname="" time="0.007471" file="test\cors.test.ts" line="103" assertions="1" />
+    <testcase name="serve parses CORS flags: [ &quot;--cors&quot;, &quot;https://app.example.com&quot; ]" classname="" time="0.001903" file="test\cors.test.ts" line="103" assertions="1" />
+    <testcase name="serve parses CORS flags: [ &quot;--service&quot;, &quot;--cors&quot;, &quot;http://192.0.2.10:3001&quot;, &quot;--cors&quot;, &quot;https://app.example.com&quot; ]" classname="" time="0.001928" file="test\cors.test.ts" line="103" assertions="1" />
+    <testcase name="serve rejects a missing or empty CORS flag value: [ &quot;--cors&quot; ]" classname="" time="0.00395" file="test\cors.test.ts" line="113" assertions="1" />
+    <testcase name="serve rejects a missing or empty CORS flag value: [ &quot;--cors&quot;, &quot;&quot; ]" classname="" time="0.003191" file="test\cors.test.ts" line="113" assertions="1" />
+  </testsuite>
+  <testsuite name="test\cpu-profile.test.ts" file="test\cpu-profile.test.ts" tests="1" assertions="2" failures="0" skipped="0" time="0.0024812" hostname="">
+    <testcase name="subscribes and unsubscribes SIGPROF with the CLI scope" classname="" time="0.000541" file="test\cpu-profile.test.ts" line="7" assertions="2" />
+  </testsuite>
+  <testsuite name="test\debug-config.test.ts" file="test\debug-config.test.ts" tests="3" assertions="19" failures="0" skipped="0" time="3.9652159" hostname="">
+    <testsuite name="debug config command" file="test\debug-config.test.ts" line="8" tests="2" assertions="17" failures="0" skipped="0" time="3.961" hostname="">
+      <testcase name="is included in troubleshooting help" classname="debug config command" time="2.167293" file="test\debug-config.test.ts" line="9" assertions="7" />
+      <testcase name="prints config entries from the invoking directory without reordering permissions" classname="debug config command" time="1.794019" file="test\debug-config.test.ts" line="21" assertions="10" />
+    </testsuite>
+    <testcase name="redacts URL credentials and credential environment variables without mutating config" classname="" time="0.000449" file="test\debug-config.test.ts" line="99" assertions="2" />
+  </testsuite>
+  <testsuite name="test\debug-heap-dump.test.ts" file="test\debug-heap-dump.test.ts" tests="4" assertions="11" failures="0" skipped="0" time="7.8775705" hostname="">
+    <testcase name="prints the snapshot path from the registered server without replacing it" classname="" time="2.395761" file="test\debug-heap-dump.test.ts" line="12" assertions="3" />
+    <testcase name="sends --directory as an absolute path and warns only when the server ignores it" classname="" time="2.740956" file="test\debug-heap-dump.test.ts" line="38" assertions="3" />
+    <testcase name="fails without starting a server when none is registered" classname="" time="1.416678" file="test\debug-heap-dump.test.ts" line="65" assertions="3" />
+    <testcase name="explains when the server predates heap dumps" classname="" time="1.31611" file="test\debug-heap-dump.test.ts" line="75" assertions="2" />
+  </testsuite>
+  <testsuite name="test\debug-paths.test.ts" file="test\debug-paths.test.ts" tests="2" assertions="9" failures="0" skipped="0" time="4.7629601" hostname="">
+    <testsuite name="debug paths command" file="test\debug-paths.test.ts" line="6" tests="2" assertions="9" failures="0" skipped="0" time="4.76" hostname="">
+      <testcase name="is included in troubleshooting help" classname="debug paths command" time="1.838525" file="test\debug-paths.test.ts" line="7" assertions="5" />
+      <testcase name="prints resolved global paths without starting a server" classname="debug paths command" time="2.922805" file="test\debug-paths.test.ts" line="17" assertions="4" />
+    </testsuite>
+  </testsuite>
+  <testsuite name="test\env.test.ts" file="test\env.test.ts" tests="1" assertions="3" failures="0" skipped="0" time="0.002549" hostname="">
+    <testcase name="session environment omits server credentials" classname="" time="0.001519" file="test\env.test.ts" line="4" assertions="3" />
+  </testsuite>
+  <testsuite name="test\import-boundaries.test.ts" file="test\import-boundaries.test.ts" tests="5" assertions="25" failures="0" skipped="0" time="0.8238941" hostname="">
+    <testsuite name="CLI frontend import boundaries" file="test\import-boundaries.test.ts" line="7" tests="5" assertions="25" failures="0" skipped="0" time="0.817" hostname="">
+      <testcase name="does not import Core directly" classname="CLI frontend import boundaries" time="0.056817" file="test\import-boundaries.test.ts" line="8" assertions="1" />
+      <testcase name="keeps ACP and its tests off the promise client" classname="CLI frontend import boundaries" time="0.012922" file="test\import-boundaries.test.ts" line="18" assertions="1" />
+      <testcase name="exposes only the intentional package entrypoints" classname="CLI frontend import boundaries" time="0.202015" file="test\import-boundaries.test.ts" line="28" assertions="4" />
+      <testcase name="keeps run and Mini on separate evaluation graphs" classname="CLI frontend import boundaries" time="0.382262" file="test\import-boundaries.test.ts" line="45" assertions="16" />
+      <testcase name="keeps TUI Mini independent from Core, Server, and CLI" classname="CLI frontend import boundaries" time="0.165476" file="test\import-boundaries.test.ts" line="67" assertions="3" />
+    </testsuite>
+  </testsuite>
+  <testsuite name="test\import-export.test.ts" file="test\import-export.test.ts" tests="5" assertions="17" failures="0" skipped="0" time="7.9700189" hostname="">
+    <testcase name="export is raw by default and supports explicit sanitization" classname="" time="2.810852" file="test\import-export.test.ts" line="58" assertions="5" />
+    <testcase name="export requires a session outside an interactive terminal" classname="" time="1.243499" file="test\import-export.test.ts" line="97" assertions="3" />
+    <testcase name="export reports a missing session without a stack trace" classname="" time="0.981711" file="test\import-export.test.ts" line="125" assertions="3" />
+    <testcase name="import sends the file unchanged to the resolved location" classname="" time="1.467321" file="test\import-export.test.ts" line="153" assertions="3" />
+    <testcase name="import reports an existing session without a stack trace" classname="" time="1.462477" file="test\import-export.test.ts" line="202" assertions="3" />
+  </testsuite>
+  <testsuite name="test\mcp-auth-choices.test.ts" file="test\mcp-auth-choices.test.ts" tests="2" assertions="6" failures="0" skipped="0" time="2.6958761" hostname="">
+    <testcase name="offers only OAuth-capable MCP servers by their server identity" classname="" time="0.0005" file="test\mcp-auth-choices.test.ts" line="19" assertions="1" />
+    <testcase name="mcp auth accepts an optional server name and rejects no-name noninteractive calls before connecting" classname="" time="2.685593" file="test\mcp-auth-choices.test.ts" line="45" assertions="5" />
+  </testsuite>
+  <testsuite name="test\mini-config.test.ts" file="test\mini-config.test.ts" tests="1" assertions="2" failures="0" skipped="0" time="0.0613229" hostname="">
+    <testcase name="mini handler passes resolved CLI keybinds to the runtime" classname="" time="0.060474" file="test\mini-config.test.ts" line="12" assertions="2" />
+  </testsuite>
+  <testsuite name="test\mini-host.test.ts" file="test\mini-host.test.ts" tests="7" assertions="24" failures="0" skipped="0" time="0.0297293" hostname="">
+    <testsuite name="Mini CLI host" file="test\mini-host.test.ts" line="29" tests="7" assertions="24" failures="0" skipped="0" time="0.024" hostname="">
+      <testcase name="reuses tty stdin without taking ownership" classname="Mini CLI host" time="0.000271" file="test\mini-host.test.ts" line="30" assertions="3" />
+      <testcase name="opens and cleans the controlling terminal exactly once for piped stdin" classname="Mini CLI host" time="0.000197" file="test\mini-host.test.ts" line="48" assertions="2" />
+      <testcase name="uses the platform terminal and reports acquisition failures" classname="Mini CLI host" time="0.000102" file="test\mini-host.test.ts" line="72" assertions="2" />
+      <testcase name="cleans the controlling terminal when hosted frontend startup fails" classname="Mini CLI host" time="0.000199" file="test\mini-host.test.ts" line="94" assertions="3" />
+      <testcase name="subscribes and unsubscribes process signals through host capabilities" classname="Mini CLI host" time="0.00178" file="test\mini-host.test.ts" line="121" assertions="4" />
+      <testcase name="passes frontend host capabilities" classname="Mini CLI host" time="0.002374" file="test\mini-host.test.ts" line="144" assertions="7" />
+      <testcase name="delegates model variant preferences" classname="Mini CLI host" time="0.021077" file="test\mini-host.test.ts" line="159" assertions="3" />
+    </testsuite>
+  </testsuite>
+  <testsuite name="test\mini-timeout.test.ts" file="test\mini-timeout.test.ts" tests="1" assertions="4" failures="0" skipped="0" time="12.6144839" hostname="">
+    <testcase name="mini waits beyond the fetch idle timeout before and after reconnecting" classname="" time="12.613768" file="test\mini-timeout.test.ts" line="6" assertions="4" />
+  </testsuite>
+  <testsuite name="test\mini.test.ts" file="test\mini.test.ts" tests="12" assertions="48" failures="0" skipped="0" time="10.8186069" hostname="">
+    <testsuite name="mini command" file="test\mini.test.ts" line="23" tests="12" assertions="48" failures="0" skipped="0" time="10.806" hostname="">
+      <testcase name="uses piped stdin as the initial prompt" classname="mini command" time="0.000117" file="test\mini.test.ts" line="24" assertions="2" />
+      <testcase name="constructs a fresh authenticated client for a replacement endpoint" classname="mini command" time="0.007939" file="test\mini.test.ts" line="29" assertions="4" />
+      <testcase name="re-resolves a managed target when the endpoint moves before transport construction" classname="mini command" time="0.252212" file="test\mini.test.ts" line="82" assertions="5" />
+      <testcase name="merges non-interactive argument and stdin input" classname="mini command" time="0.000073" file="test\mini.test.ts" line="110" assertions="2" />
+      <testcase name="parses model variants from the model reference" classname="mini command" time="0.000731" file="test\mini.test.ts" line="115" assertions="2" />
+      <testcase name="is registered in the preview CLI" classname="mini command" time="1.355637" file="test\mini.test.ts" line="126" assertions="3" />
+      <testcase name="exposes run without legacy interactive, attach, or command modes" classname="mini command" time="1.502377" file="test\mini.test.ts" line="134" assertions="6" />
+      <testcase name="keeps option-like prompt text after the argument separator" classname="mini command" time="1.221396" file="test\mini.test.ts" line="145" assertions="2" />
+      <testcase name="passes explicit selections to session creation without catalog preflight" classname="mini command" time="1.383995" file="test\mini.test.ts" line="152" assertions="6" />
+      <testcase name="reports pre-admission errors as JSON" classname="mini command" time="1.23304" file="test\mini.test.ts" line="203" assertions="2" />
+      <testcase name="uses the shared V2 server option instead of an attach command" classname="mini command" time="0.929731" file="test\mini.test.ts" line="231" assertions="8" />
+      <testcase name="routes local and explicit-server invocations into mini" classname="mini command" time="2.924099" file="test\mini.test.ts" line="244" assertions="6" />
+    </testsuite>
+  </testsuite>
+  <testsuite name="test\node-assets.test.ts" file="test\node-assets.test.ts" tests="1" assertions="0" failures="1" skipped="0" time="0.0417345" hostname="">
+    <testcase name="collects each SEA asset key once" classname="" time="0.025731" file="test\node-assets.test.ts" line="6" assertions="0">
+      <failure type="Error" message="ENOENT: no such file or directory, stat &apos;D:\app\proj\opencode-dev\packages\ui\src\assets\audio\bip-bop-03.mp3&apos;">Error: ENOENT: no such file or directory, stat &apos;D:\app\proj\opencode-dev\packages\ui\src\assets\audio\bip-bop-03.mp3&apos;&#10;</failure>
+    </testcase>
+  </testsuite>
+  <testsuite name="test\pair-remote-consent.test.ts" file="test\pair-remote-consent.test.ts" tests="5" assertions="27" failures="0" skipped="0" time="1.3940193" hostname="">
+    <testcase name="first enable asks before remote access is enabled and remembers acceptance" classname="" time="0.023071" file="test\pair-remote-consent.test.ts" line="45" assertions="5" />
+    <testcase name="declining enables nothing and asks again next time" classname="" time="0.017776" file="test\pair-remote-consent.test.ts" line="56" assertions="5" />
+    <testcase name="already enabled or previously enabled remote access does not ask" classname="" time="0.031499" file="test\pair-remote-consent.test.ts" line="67" assertions="5" />
+    <testcase name="without a terminal, first enable fails unless --yes accepts" classname="" time="0.018951" file="test\pair-remote-consent.test.ts" line="81" assertions="7" />
+    <testcase name="pair --remote without a terminal fails before enabling anything, and help documents --yes" classname="" time="1.283862" file="test\pair-remote-consent.test.ts" line="93" assertions="5" />
+  </testsuite>
+  <testsuite name="test\prompt-open-url.test.ts" file="test\prompt-open-url.test.ts" tests="1" assertions="1" failures="0" skipped="0" time="0.0305853" hostname="">
+    <testcase name="suppresses browser open failures so the printed URL stays usable" classname="" time="0.029442" file="test\prompt-open-url.test.ts" line="5" assertions="1" />
+  </testsuite>
+  <testsuite name="test\retained-image.test.ts" file="test\retained-image.test.ts" tests="4" assertions="9" failures="0" skipped="0" time="0.0527937" hostname="">
+    <testcase name="retain hard-links the running image for the scope and sweeps only links of exited processes" classname="" time="0.027645" file="test\retained-image.test.ts" line="13" assertions="5" />
+    <testcase name="retain tolerates a directory it cannot link into" classname="" time="0.008748" file="test\retained-image.test.ts" line="38" assertions="1" />
+    <testcase name="relocate moves only retained links out of a directory" classname="" time="0.009774" file="test\retained-image.test.ts" line="48" assertions="2" />
+    <testcase name="installed accepts package-manager and curl binaries only" classname="" time="0.002056" file="test\retained-image.test.ts" line="63" assertions="1" />
+  </testsuite>
+  <testsuite name="test\server-connection.test.ts" file="test\server-connection.test.ts" tests="4" assertions="43" failures="0" skipped="0" time="1.4893749" hostname="">
+    <testcase name="resolution groups Effect-native lifecycle operations only for the managed service" classname="" time="0.030793" file="test\server-connection.test.ts" line="16" assertions="7" />
+    <testcase name="service options only require a matching version when requested" classname="" time="0.008198" file="test\server-connection.test.ts" line="63" assertions="2" />
+    <testcase name="global --server and --standalone flags parse in any position for server-connecting commands and reject on local-only commands" classname="" time="0.094254" file="test\server-connection.test.ts" line="77" assertions="30" />
+    <testcase name="local config commands do not start or require a server" classname="" time="1.352005" file="test\server-connection.test.ts" line="171" assertions="4" />
+  </testsuite>
+  <testsuite name="test\service-lifecycle.test.ts" file="test\service-lifecycle.test.ts" tests="7" assertions="0" failures="0" skipped="7" time="0.00488" hostname="">
+    <testcase name="concurrent CLI and client starts converge on one server" classname="" time="0" file="test\service-lifecycle.test.ts" line="20" assertions="0">
+      <skipped />
+    </testcase>
+    <testcase name="racing restarts during concurrent starts leave one new server" classname="" time="0" file="test\service-lifecycle.test.ts" line="37" assertions="0">
+      <skipped />
+    </testcase>
+    <testcase name="version-agnostic clients keep an older server until a client requires the new version" classname="" time="0" file="test\service-lifecycle.test.ts" line="60" assertions="0">
+      <skipped />
+    </testcase>
+    <testcase name="an old-protocol server survives version-agnostic clients and yields to a required version" classname="" time="0" file="test\service-lifecycle.test.ts" line="83" assertions="0">
+      <skipped />
+    </testcase>
+    <testcase name="an unrelated process on the port gets an actionable error, then the service starts" classname="" time="0" file="test\service-lifecycle.test.ts" line="110" assertions="0">
+      <skipped />
+    </testcase>
+    <testcase name="a damaged registration and then a crash each end with one replacement server" classname="" time="0" file="test\service-lifecycle.test.ts" line="133" assertions="0">
+      <skipped />
+    </testcase>
+    <testcase name="a server that fails to boot reports the failure without respawning" classname="" time="0" file="test\service-lifecycle.test.ts" line="157" assertions="0">
+      <skipped />
+    </testcase>
+  </testsuite>
+  <testsuite name="test\service.test.ts" file="test\service.test.ts" tests="25" assertions="120" failures="0" skipped="0" time="63.6945328" hostname="">
+    <testcase name="managed service ports are stable per installation channel" classname="" time="0.000464" file="test\service.test.ts" line="20" assertions="8" />
+    <testcase name="managed service ports on Windows stay below the ranges Windows and WSL reserve" classname="" time="0.003264" file="test\service.test.ts" line="31" assertions="6" />
+    <testcase name="service disabled accepts only booleans without changing configuration on invalid input" classname="" time="0.02726" file="test\service.test.ts" line="44" assertions="5" />
+    <testcase name="service remote accepts only booleans and persists across set and unset" classname="" time="0.032559" file="test\service.test.ts" line="63" assertions="6" />
+    <testcase name="remote access route is random, stable once created, hidden, and forgotten when remote is turned off" classname="" time="0.042348" file="test\service.test.ts" line="82" assertions="10" />
+    <testcase name="reading a config with remote access stored as a boolean repairs it in place and keeps other settings" classname="" time="0.020539" file="test\service.test.ts" line="109" assertions="8" />
+    <testcase name="local channel stores service config with the local service filename" classname="" time="0.008849" file="test\service.test.ts" line="139" assertions="2" />
+    <testcase name="service config manages environment variables" classname="" time="0.021637" file="test\service.test.ts" line="157" assertions="3" />
+    <testcase name="service filenames share release channels and identify preview channels" classname="" time="0.000299" file="test\service.test.ts" line="195" assertions="11" />
+    <testcase name="service config migrates from the hashed channel filename" classname="" time="0.009617" file="test\service.test.ts" line="209" assertions="2" />
+    <testcase name="preview registration migration never moves stable discovery" classname="" time="0.013925" file="test\service.test.ts" line="226" assertions="6" />
+    <testcase name="deleting a managed service registration stops its owner" classname="" time="0.077425" file="test\service.test.ts" line="270" assertions="1" />
+    <testcase name="corrupting a managed service registration stops its owner" classname="" time="0.075861" file="test\service.test.ts" line="280" assertions="1" />
+    <testcase name="replacing a managed service registration stops its owner and preserves the foreign owner" classname="" time="0.071597" file="test\service.test.ts" line="290" assertions="1" />
+    <testcase name="deleting a failed service registration stops its owner" classname="" time="9.35127" file="test\service.test.ts" line="302" assertions="1" />
+    <testcase name="clean managed service shutdown removes its registration" classname="" time="2.380386" file="test\service.test.ts" line="314" assertions="2" />
+    <testcase name="concurrent service processes elect one server" classname="" time="10.646313" file="test\service.test.ts" line="325" assertions="11" />
+    <testcase name="configured managed service port overrides the channel default" classname="" time="2.154747" file="test\service.test.ts" line="393" assertions="3" />
+    <testcase name="managed service applies CORS configuration with flag overrides: []" classname="" time="1.739206" file="test\service.test.ts" line="427" assertions="4" />
+    <testcase name="managed service applies CORS configuration with flag overrides: [ &quot;--cors&quot;, &quot;http://192.0.2.20:3001&quot;, &quot;--cors&quot;, &quot;https://override.example.com&quot; ]" classname="" time="1.869126" file="test\service.test.ts" line="427" assertions="6" />
+    <testcase name="the original managed service contender binds when the occupied port is released" classname="" time="2.06723" file="test\service.test.ts" line="462" assertions="8" />
+    <testcase name="unresponsive managed port occupancy reports a bounded conflict" classname="" time="18.958888" file="test\service.test.ts" line="533" assertions="4" />
+    <testcase name="port contender recognizes an incumbent registered during the bind race" classname="" time="10.09471" file="test\service.test.ts" line="581" assertions="3" />
+    <testcase name="service registration replaces a stale owner with the bound address" classname="" time="0.01048" file="test\service.test.ts" line="639" assertions="2" />
+    <testcase name="a failed service stays registered and owns the selected port until stopped" classname="" time="3.823701" file="test\service.test.ts" line="671" assertions="6" />
+  </testsuite>
+  <testsuite name="test\session-target.test.ts" file="test\session-target.test.ts" tests="8" assertions="14" failures="0" skipped="0" time="0.0106151" hostname="">
+    <testsuite name="session target resolver" file="test\session-target.test.ts" line="29" tests="8" assertions="14" failures="0" skipped="0" time="0.003" hostname="">
+      <testcase name="adopts an explicit Session location and model" classname="session target resolver" time="0.001301" file="test\session-target.test.ts" line="30" assertions="1" />
+      <testcase name="creates a missing explicit Session with its ID" classname="session target resolver" time="0.000848" file="test\session-target.test.ts" line="45" assertions="2" />
+      <testcase name="does not create a missing explicit Session to fork" classname="session target resolver" time="0.000358" file="test\session-target.test.ts" line="56" assertions="2" />
+      <testcase name="paginates to continue the exact directory" classname="session target resolver" time="0.001043" file="test\session-target.test.ts" line="67" assertions="2" />
+      <testcase name="attaches the terminal environment to the resolved local Session" classname="session target resolver" time="0.000335" file="test\session-target.test.ts" line="80" assertions="1" />
+      <testcase name="prepares a fresh Session at the server Location before creation" classname="session target resolver" time="0.001018" file="test\session-target.test.ts" line="100" assertions="4" />
+      <testcase name="uses the agent resolved by the server for a fresh Session" classname="session target resolver" time="0.00026" file="test\session-target.test.ts" line="123" assertions="1" />
+      <testcase name="does not retry an ambiguous Session creation" classname="session target resolver" time="0.000403" file="test\session-target.test.ts" line="132" assertions="1" />
+    </testsuite>
+  </testsuite>
+  <testsuite name="test\standalone.test.ts" file="test\standalone.test.ts" tests="1" assertions="5" failures="0" skipped="0" time="2.6572623" hostname="">
+    <testcase name="standalone server exits when its owner is killed" classname="" time="2.655004" file="test\standalone.test.ts" line="6" assertions="5" />
+  </testsuite>
+  <testsuite name="test\stats.test.ts" file="test\stats.test.ts" tests="12" assertions="35" failures="0" skipped="0" time="0.0431902" hostname="">
+    <testsuite name="stats rendering" file="test\stats.test.ts" line="37" tests="9" assertions="32" failures="0" skipped="0" time="0.025" hostname="">
+      <testcase name="keeps the default card shareable" classname="stats rendering" time="0.021106" file="test\stats.test.ts" line="38" assertions="9" />
+      <testcase name="renders shared intensity levels and partial month labels" classname="stats rendering" time="0.004015" file="test\stats.test.ts" line="51" assertions="3" />
+      <testcase name="renders only requested detail tables" classname="stats rendering" time="0.00082" file="test\stats.test.ts" line="65" assertions="8" />
+      <testcase name="shows when detail tables omit rows" classname="stats rendering" time="0.000452" file="test\stats.test.ts" line="77" assertions="2" />
+      <testcase name="uses the OpenCode palette in color mode" classname="stats rendering" time="0.000627" file="test\stats.test.ts" line="102" assertions="2" />
+      <testcase name="uses compact layouts in narrow terminals" classname="stats rendering" time="0.000341" file="test\stats.test.ts" line="108" assertions="3" />
+      <testcase name="renders a concise empty state" classname="stats rendering" time="0.000106" file="test\stats.test.ts" line="115" assertions="2" />
+      <testcase name="does not present uncollected tools as zero calls" classname="stats rendering" time="0.00036" file="test\stats.test.ts" line="124" assertions="2" />
+      <testcase name="labels activity when terminal width truncates the requested range" classname="stats rendering" time="0.000594" file="test\stats.test.ts" line="130" assertions="1" />
+    </testsuite>
+    <testsuite name="stats requests" file="test\stats.test.ts" line="139" tests="3" assertions="3" failures="0" skipped="0" time="0" hostname="">
+      <testcase name="maps transport failures to the server URL" classname="stats requests" time="0.000781" file="test\stats.test.ts" line="140" assertions="1" />
+      <testcase name="preserves declared API errors" classname="stats requests" time="0.000268" file="test\stats.test.ts" line="146" assertions="1" />
+      <testcase name="preserves unexpected response failures" classname="stats requests" time="0.000357" file="test\stats.test.ts" line="152" assertions="1" />
+    </testsuite>
+  </testsuite>
+  <testsuite name="test\updater-install.test.ts" file="test\updater-install.test.ts" tests="35" assertions="94" failures="29" skipped="2" time="2.0372219" hostname="">
+    <testcase name="npm installs the explicit V2 package version without a leading v" classname="" time="0.047406" file="test\updater-install.test.ts" line="151" assertions="0">
+      <failure type="UpgradeError" message="OpenCode update service is disconnected in OpenBots standalone mode.">UpgradeError: OpenCode update service is disconnected in OpenBots standalone mode.&#10;      at src/services/updater.ts:280:9&#10;      at ~effect/Effect/successCont (../../node_modules/.bun/effect@4.0.1/node_modules/effect/dist/internal/effect.js:973:28)&#10;      at runLoop (../../node_modules/.bun/effect@4.0.1/node_modules/effect/dist/internal/effect.js:448:86)&#10;      at evaluate (../../node_modules/.bun/effect@4.0.1/node_modules/effect/dist/internal/effect.js:398:23)&#10;      at runInAsyncScope (node:async_hooks:207:23)&#10;      at ../../node_modules/.bun/effect@4.0.1/node_modules/effect/dist/internal/effect.js:802:17&#10;      at ../../node_modules/.bun/effect@4.0.1/node_modules/effect/dist/Effect.js:8166:9&#10;      at guarded (internal:shared:112:26)&#10;      at guarded (internal:shared:112:26)&#10;</failure>
+    </testcase>
+    <testcase name="pnpm installs the explicit V2 package version without a leading v" classname="" time="0.028016" file="test\updater-install.test.ts" line="151" assertions="0">
+      <failure type="UpgradeError" message="OpenCode update service is disconnected in OpenBots standalone mode.">UpgradeError: OpenCode update service is disconnected in OpenBots standalone mode.&#10;      at src/services/updater.ts:280:9&#10;      at ~effect/Effect/successCont (../../node_modules/.bun/effect@4.0.1/node_modules/effect/dist/internal/effect.js:973:28)&#10;      at runLoop (../../node_modules/.bun/effect@4.0.1/node_modules/effect/dist/internal/effect.js:448:86)&#10;      at evaluate (../../node_modules/.bun/effect@4.0.1/node_modules/effect/dist/internal/effect.js:398:23)&#10;      at runInAsyncScope (node:async_hooks:207:23)&#10;      at ../../node_modules/.bun/effect@4.0.1/node_modules/effect/dist/internal/effect.js:802:17&#10;      at ../../node_modules/.bun/effect@4.0.1/node_modules/effect/dist/Effect.js:8166:9&#10;      at guarded (internal:shared:112:26)&#10;      at guarded (internal:shared:112:26)&#10;</failure>
+    </testcase>
+    <testcase name="yarn installs the explicit V2 package version without a leading v" classname="" time="0.058338" file="test\updater-install.test.ts" line="151" assertions="0">
+      <failure type="UpgradeError" message="OpenCode update service is disconnected in OpenBots standalone mode.">UpgradeError: OpenCode update service is disconnected in OpenBots standalone mode.&#10;      at src/services/updater.ts:280:9&#10;      at ~effect/Effect/successCont (../../node_modules/.bun/effect@4.0.1/node_modules/effect/dist/internal/effect.js:973:28)&#10;      at runLoop (../../node_modules/.bun/effect@4.0.1/node_modules/effect/dist/internal/effect.js:448:86)&#10;      at evaluate (../../node_modules/.bun/effect@4.0.1/node_modules/effect/dist/internal/effect.js:398:23)&#10;      at runInAsyncScope (node:async_hooks:207:23)&#10;      at ../../node_modules/.bun/effect@4.0.1/node_modules/effect/dist/internal/effect.js:802:17&#10;      at ../../node_modules/.bun/effect@4.0.1/node_modules/effect/dist/Effect.js:8166:9&#10;      at guarded (internal:shared:112:26)&#10;      at guarded (internal:shared:112:26)&#10;</failure>
+    </testcase>
+    <testcase name="vp installs the explicit V2 package version without a leading v" classname="" time="0.031598" file="test\updater-install.test.ts" line="151" assertions="0">
+      <failure type="UpgradeError" message="OpenCode update service is disconnected in OpenBots standalone mode.">UpgradeError: OpenCode update service is disconnected in OpenBots standalone mode.&#10;      at src/services/updater.ts:280:9&#10;      at ~effect/Effect/successCont (../../node_modules/.bun/effect@4.0.1/node_modules/effect/dist/internal/effect.js:973:28)&#10;      at runLoop (../../node_modules/.bun/effect@4.0.1/node_modules/effect/dist/internal/effect.js:448:86)&#10;      at evaluate (../../node_modules/.bun/effect@4.0.1/node_modules/effect/dist/internal/effect.js:398:23)&#10;      at runInAsyncScope (node:async_hooks:207:23)&#10;      at ../../node_modules/.bun/effect@4.0.1/node_modules/effect/dist/internal/effect.js:802:17&#10;      at ../../node_modules/.bun/effect@4.0.1/node_modules/effect/dist/Effect.js:8166:9&#10;      at guarded (internal:shared:112:26)&#10;      at guarded (internal:shared:112:26)&#10;</failure>
+    </testcase>
+    <testcase name="vp force-installs a renamed V2 package that replaces the existing binary owner" classname="" time="0.02522" file="test\updater-install.test.ts" line="160" assertions="0">
+      <failure type="UpgradeError" message="OpenCode update service is disconnected in OpenBots standalone mode.">UpgradeError: OpenCode update service is disconnected in OpenBots standalone mode.&#10;      at src/services/updater.ts:280:9&#10;      at ~effect/Effect/successCont (../../node_modules/.bun/effect@4.0.1/node_modules/effect/dist/internal/effect.js:973:28)&#10;      at runLoop (../../node_modules/.bun/effect@4.0.1/node_modules/effect/dist/internal/effect.js:448:86)&#10;      at evaluate (../../node_modules/.bun/effect@4.0.1/node_modules/effect/dist/internal/effect.js:398:23)&#10;      at runInAsyncScope (node:async_hooks:207:23)&#10;      at ../../node_modules/.bun/effect@4.0.1/node_modules/effect/dist/internal/effect.js:802:17&#10;      at ../../node_modules/.bun/effect@4.0.1/node_modules/effect/dist/Effect.js:8166:9&#10;      at guarded (internal:shared:112:26)&#10;      at guarded (internal:shared:112:26)&#10;</failure>
+    </testcase>
+    <testcase name="vp removes the package from its managed global store" classname="" time="0.030347" file="test\updater-install.test.ts" line="168" assertions="0">
+      <failure type="Error" message="Expected vp removal command">Expected vp removal command&#10;</failure>
+    </testcase>
+    <testcase name="bun isolates and removes its install cache after exit 0" classname="" time="0.022116" file="test\updater-install.test.ts" line="179" assertions="1">
+      <failure type="AssertionError" message="expect(received).toStartWith(expected)&#10;&#10;Expected to start with: &quot;C:\\Users\\Vineeth\\AppData\\Local\\Temp\\opencode-updater-dMXVZx\\cache\\update-&quot;&#10;Received: undefined&#10;">AssertionError: expect(received).toStartWith(expected)&#10;&#10;Expected to start with: &quot;C:\\Users\\Vineeth\\AppData\\Local\\Temp\\opencode-updater-dMXVZx\\cache\\update-&quot;&#10;Received: undefined&#10;&#10;      at toStartWith (native:1:1)&#10;      at test/updater-install.test.ts:188:21&#10;      at ~effect/Effect/successCont (../../node_modules/.bun/effect@4.0.1/node_modules/effect/dist/internal/effect.js:973:28)&#10;      at runLoop (../../node_modules/.bun/effect@4.0.1/node_modules/effect/dist/internal/effect.js:448:86)&#10;      at evaluate (../../node_modules/.bun/effect@4.0.1/node_modules/effect/dist/internal/effect.js:398:23)&#10;      at runInAsyncScope (node:async_hooks:207:23)&#10;      at ../../node_modules/.bun/effect@4.0.1/node_modules/effect/dist/internal/effect.js:802:17&#10;      at ../../node_modules/.bun/effect@4.0.1/node_modules/effect/dist/Effect.js:8166:9&#10;      at guarded (internal:shared:112:26)&#10;      at guarded (internal:shared:112:26)&#10;</failure>
+    </testcase>
+    <testcase name="bun isolates and removes its install cache after exit 1" classname="" time="0.01516" file="test\updater-install.test.ts" line="179" assertions="1">
+      <failure type="AssertionError" message="expect(received).toStartWith(expected)&#10;&#10;Expected to start with: &quot;C:\\Users\\Vineeth\\AppData\\Local\\Temp\\opencode-updater-Mt5ErN\\cache\\update-&quot;&#10;Received: undefined&#10;">AssertionError: expect(received).toStartWith(expected)&#10;&#10;Expected to start with: &quot;C:\\Users\\Vineeth\\AppData\\Local\\Temp\\opencode-updater-Mt5ErN\\cache\\update-&quot;&#10;Received: undefined&#10;&#10;      at toStartWith (native:1:1)&#10;      at test/updater-install.test.ts:188:21&#10;      at ~effect/Effect/successCont (../../node_modules/.bun/effect@4.0.1/node_modules/effect/dist/internal/effect.js:973:28)&#10;      at runLoop (../../node_modules/.bun/effect@4.0.1/node_modules/effect/dist/internal/effect.js:448:86)&#10;      at evaluate (../../node_modules/.bun/effect@4.0.1/node_modules/effect/dist/internal/effect.js:398:23)&#10;      at runInAsyncScope (node:async_hooks:207:23)&#10;      at ../../node_modules/.bun/effect@4.0.1/node_modules/effect/dist/internal/effect.js:802:17&#10;      at ../../node_modules/.bun/effect@4.0.1/node_modules/effect/dist/Effect.js:8166:9&#10;      at guarded (internal:shared:112:26)&#10;      at guarded (internal:shared:112:26)&#10;</failure>
+    </testcase>
+    <testcase name="bun ignores install cache cleanup failures" classname="" time="0.014468" file="test\updater-install.test.ts" line="199" assertions="0">
+      <failure type="UpgradeError" message="OpenCode update service is disconnected in OpenBots standalone mode.">UpgradeError: OpenCode update service is disconnected in OpenBots standalone mode.&#10;      at src/services/updater.ts:280:9&#10;      at ~effect/Effect/successCont (../../node_modules/.bun/effect@4.0.1/node_modules/effect/dist/internal/effect.js:973:28)&#10;      at runLoop (../../node_modules/.bun/effect@4.0.1/node_modules/effect/dist/internal/effect.js:448:86)&#10;      at evaluate (../../node_modules/.bun/effect@4.0.1/node_modules/effect/dist/internal/effect.js:398:23)&#10;      at runInAsyncScope (node:async_hooks:207:23)&#10;      at ../../node_modules/.bun/effect@4.0.1/node_modules/effect/dist/internal/effect.js:802:17&#10;      at ../../node_modules/.bun/effect@4.0.1/node_modules/effect/dist/Effect.js:8166:9&#10;      at guarded (internal:shared:112:26)&#10;      at guarded (internal:shared:112:26)&#10;</failure>
+    </testcase>
+    <testcase name="curl uses the V2 installer and cleans its directory: success" classname="" time="0.014081" file="test\updater-install.test.ts" line="207" assertions="1">
+      <failure type="AssertionError" message="expect(received).toStartWith(expected)&#10;&#10;Expected to start with: &quot;C:\\Users\\Vineeth\\AppData\\Local\\Temp\\opencode-updater-92MZN5\\cache\\update-&quot;&#10;Received: undefined&#10;">AssertionError: expect(received).toStartWith(expected)&#10;&#10;Expected to start with: &quot;C:\\Users\\Vineeth\\AppData\\Local\\Temp\\opencode-updater-92MZN5\\cache\\update-&quot;&#10;Received: undefined&#10;&#10;      at toStartWith (native:1:1)&#10;      at test/updater-install.test.ts:223:25&#10;      at ~effect/Effect/successCont (../../node_modules/.bun/effect@4.0.1/node_modules/effect/dist/internal/effect.js:973:28)&#10;      at runLoop (../../node_modules/.bun/effect@4.0.1/node_modules/effect/dist/internal/effect.js:448:86)&#10;      at evaluate (../../node_modules/.bun/effect@4.0.1/node_modules/effect/dist/internal/effect.js:398:23)&#10;      at runInAsyncScope (node:async_hooks:207:23)&#10;      at ../../node_modules/.bun/effect@4.0.1/node_modules/effect/dist/internal/effect.js:802:17&#10;      at ../../node_modules/.bun/effect@4.0.1/node_modules/effect/dist/Effect.js:8166:9&#10;      at guarded (internal:shared:112:26)&#10;      at guarded (internal:shared:112:26)&#10;</failure>
+    </testcase>
+    <testcase name="curl uses the V2 installer and cleans its directory: download" classname="" time="0.014158" file="test\updater-install.test.ts" line="207" assertions="1">
+      <failure type="AssertionError" message="expect(received).toStartWith(expected)&#10;&#10;Expected to start with: &quot;C:\\Users\\Vineeth\\AppData\\Local\\Temp\\opencode-updater-fWQEZM\\cache\\update-&quot;&#10;Received: undefined&#10;">AssertionError: expect(received).toStartWith(expected)&#10;&#10;Expected to start with: &quot;C:\\Users\\Vineeth\\AppData\\Local\\Temp\\opencode-updater-fWQEZM\\cache\\update-&quot;&#10;Received: undefined&#10;&#10;      at toStartWith (native:1:1)&#10;      at test/updater-install.test.ts:223:25&#10;      at ~effect/Effect/successCont (../../node_modules/.bun/effect@4.0.1/node_modules/effect/dist/internal/effect.js:973:28)&#10;      at runLoop (../../node_modules/.bun/effect@4.0.1/node_modules/effect/dist/internal/effect.js:448:86)&#10;      at evaluate (../../node_modules/.bun/effect@4.0.1/node_modules/effect/dist/internal/effect.js:398:23)&#10;      at runInAsyncScope (node:async_hooks:207:23)&#10;      at ../../node_modules/.bun/effect@4.0.1/node_modules/effect/dist/internal/effect.js:802:17&#10;      at ../../node_modules/.bun/effect@4.0.1/node_modules/effect/dist/Effect.js:8166:9&#10;      at guarded (internal:shared:112:26)&#10;      at guarded (internal:shared:112:26)&#10;</failure>
+    </testcase>
+    <testcase name="curl uses the V2 installer and cleans its directory: install" classname="" time="0.015867" file="test\updater-install.test.ts" line="207" assertions="1">
+      <failure type="AssertionError" message="expect(received).toStartWith(expected)&#10;&#10;Expected to start with: &quot;C:\\Users\\Vineeth\\AppData\\Local\\Temp\\opencode-updater-Lx4hnt\\cache\\update-&quot;&#10;Received: undefined&#10;">AssertionError: expect(received).toStartWith(expected)&#10;&#10;Expected to start with: &quot;C:\\Users\\Vineeth\\AppData\\Local\\Temp\\opencode-updater-Lx4hnt\\cache\\update-&quot;&#10;Received: undefined&#10;&#10;      at toStartWith (native:1:1)&#10;      at test/updater-install.test.ts:223:25&#10;      at ~effect/Effect/successCont (../../node_modules/.bun/effect@4.0.1/node_modules/effect/dist/internal/effect.js:973:28)&#10;      at runLoop (../../node_modules/.bun/effect@4.0.1/node_modules/effect/dist/internal/effect.js:448:86)&#10;      at evaluate (../../node_modules/.bun/effect@4.0.1/node_modules/effect/dist/internal/effect.js:398:23)&#10;      at runInAsyncScope (node:async_hooks:207:23)&#10;      at ../../node_modules/.bun/effect@4.0.1/node_modules/effect/dist/internal/effect.js:802:17&#10;      at ../../node_modules/.bun/effect@4.0.1/node_modules/effect/dist/Effect.js:8166:9&#10;      at guarded (internal:shared:112:26)&#10;      at guarded (internal:shared:112:26)&#10;</failure>
+    </testcase>
+    <testcase name="invalid version targets never execute a command or create a cache" classname="" time="0.022082" file="test\updater-install.test.ts" line="235" assertions="66" />
+    <testcase name="install failures expose stderr and process errors do not report success" classname="" time="0.034211" file="test\updater-install.test.ts" line="253" assertions="1">
+      <failure type="AssertionError" message="expect(received).toBe(expected)&#10;&#10;Expected: &quot;registry denied access&quot;&#10;Received: &quot;OpenCode update service is disconnected in OpenBots standalone mode.&quot;&#10;">AssertionError: expect(received).toBe(expected)&#10;&#10;Expected: &quot;registry denied access&quot;&#10;Received: &quot;OpenCode update service is disconnected in OpenBots standalone mode.&quot;&#10;&#10;      at toBe (native:1:1)&#10;      at test/updater-install.test.ts:257:27&#10;      at ~effect/Effect/successCont (../../node_modules/.bun/effect@4.0.1/node_modules/effect/dist/internal/effect.js:973:28)&#10;      at runLoop (../../node_modules/.bun/effect@4.0.1/node_modules/effect/dist/internal/effect.js:448:86)&#10;      at evaluate (../../node_modules/.bun/effect@4.0.1/node_modules/effect/dist/internal/effect.js:398:23)&#10;      at runInAsyncScope (node:async_hooks:207:23)&#10;      at ../../node_modules/.bun/effect@4.0.1/node_modules/effect/dist/internal/effect.js:802:17&#10;      at ../../node_modules/.bun/effect@4.0.1/node_modules/effect/dist/Effect.js:8166:9&#10;      at guarded (internal:shared:112:26)&#10;      at guarded (internal:shared:112:26)&#10;</failure>
+    </testcase>
+    <testcase name="method detection identifies npm using the V2 package" classname="" time="0.029827" file="test\updater-install.test.ts" line="266" assertions="1">
+      <failure type="AssertionError" message="expect(received).toBe(expected)&#10;&#10;Expected: &quot;npm&quot;&#10;Received: undefined&#10;">AssertionError: expect(received).toBe(expected)&#10;&#10;Expected: &quot;npm&quot;&#10;Received: undefined&#10;&#10;      at toBe (native:1:1)&#10;      at test/updater-install.test.ts:279:44&#10;      at ~effect/Effect/successCont (../../node_modules/.bun/effect@4.0.1/node_modules/effect/dist/internal/effect.js:973:28)&#10;      at runLoop (../../node_modules/.bun/effect@4.0.1/node_modules/effect/dist/internal/effect.js:448:86)&#10;      at evaluate (../../node_modules/.bun/effect@4.0.1/node_modules/effect/dist/internal/effect.js:398:23)&#10;      at runInAsyncScope (node:async_hooks:207:23)&#10;      at ../../node_modules/.bun/effect@4.0.1/node_modules/effect/dist/internal/effect.js:802:17&#10;      at ../../node_modules/.bun/effect@4.0.1/node_modules/effect/dist/Effect.js:8166:9&#10;      at guarded (internal:shared:112:26)&#10;      at guarded (internal:shared:112:26)&#10;</failure>
+    </testcase>
+    <testcase name="method detection identifies pnpm using the V2 package" classname="" time="0.026875" file="test\updater-install.test.ts" line="266" assertions="1">
+      <failure type="AssertionError" message="expect(received).toBe(expected)&#10;&#10;Expected: &quot;pnpm&quot;&#10;Received: undefined&#10;">AssertionError: expect(received).toBe(expected)&#10;&#10;Expected: &quot;pnpm&quot;&#10;Received: undefined&#10;&#10;      at toBe (native:1:1)&#10;      at test/updater-install.test.ts:279:44&#10;      at ~effect/Effect/successCont (../../node_modules/.bun/effect@4.0.1/node_modules/effect/dist/internal/effect.js:973:28)&#10;      at runLoop (../../node_modules/.bun/effect@4.0.1/node_modules/effect/dist/internal/effect.js:448:86)&#10;      at evaluate (../../node_modules/.bun/effect@4.0.1/node_modules/effect/dist/internal/effect.js:398:23)&#10;      at runInAsyncScope (node:async_hooks:207:23)&#10;      at ../../node_modules/.bun/effect@4.0.1/node_modules/effect/dist/internal/effect.js:802:17&#10;      at ../../node_modules/.bun/effect@4.0.1/node_modules/effect/dist/Effect.js:8166:9&#10;      at guarded (internal:shared:112:26)&#10;      at guarded (internal:shared:112:26)&#10;</failure>
+    </testcase>
+    <testcase name="method detection identifies bun using the V2 package" classname="" time="0.028698" file="test\updater-install.test.ts" line="266" assertions="1">
+      <failure type="AssertionError" message="expect(received).toBe(expected)&#10;&#10;Expected: &quot;bun&quot;&#10;Received: undefined&#10;">AssertionError: expect(received).toBe(expected)&#10;&#10;Expected: &quot;bun&quot;&#10;Received: undefined&#10;&#10;      at toBe (native:1:1)&#10;      at test/updater-install.test.ts:279:44&#10;      at ~effect/Effect/successCont (../../node_modules/.bun/effect@4.0.1/node_modules/effect/dist/internal/effect.js:973:28)&#10;      at runLoop (../../node_modules/.bun/effect@4.0.1/node_modules/effect/dist/internal/effect.js:448:86)&#10;      at evaluate (../../node_modules/.bun/effect@4.0.1/node_modules/effect/dist/internal/effect.js:398:23)&#10;      at runInAsyncScope (node:async_hooks:207:23)&#10;      at ../../node_modules/.bun/effect@4.0.1/node_modules/effect/dist/internal/effect.js:802:17&#10;      at ../../node_modules/.bun/effect@4.0.1/node_modules/effect/dist/Effect.js:8166:9&#10;      at guarded (internal:shared:112:26)&#10;      at guarded (internal:shared:112:26)&#10;</failure>
+    </testcase>
+    <testcase name="method detection identifies yarn using the V2 package" classname="" time="0.019744" file="test\updater-install.test.ts" line="266" assertions="1">
+      <failure type="AssertionError" message="expect(received).toBe(expected)&#10;&#10;Expected: &quot;yarn&quot;&#10;Received: undefined&#10;">AssertionError: expect(received).toBe(expected)&#10;&#10;Expected: &quot;yarn&quot;&#10;Received: undefined&#10;&#10;      at toBe (native:1:1)&#10;      at test/updater-install.test.ts:279:44&#10;      at ~effect/Effect/successCont (../../node_modules/.bun/effect@4.0.1/node_modules/effect/dist/internal/effect.js:973:28)&#10;      at runLoop (../../node_modules/.bun/effect@4.0.1/node_modules/effect/dist/internal/effect.js:448:86)&#10;      at evaluate (../../node_modules/.bun/effect@4.0.1/node_modules/effect/dist/internal/effect.js:398:23)&#10;      at runInAsyncScope (node:async_hooks:207:23)&#10;      at ../../node_modules/.bun/effect@4.0.1/node_modules/effect/dist/internal/effect.js:802:17&#10;      at ../../node_modules/.bun/effect@4.0.1/node_modules/effect/dist/Effect.js:8166:9&#10;      at guarded (internal:shared:112:26)&#10;      at guarded (internal:shared:112:26)&#10;</failure>
+    </testcase>
+    <testcase name="method detection identifies vp using the V2 package" classname="" time="0.016461" file="test\updater-install.test.ts" line="266" assertions="1">
+      <failure type="AssertionError" message="expect(received).toBe(expected)&#10;&#10;Expected: &quot;vp&quot;&#10;Received: undefined&#10;">AssertionError: expect(received).toBe(expected)&#10;&#10;Expected: &quot;vp&quot;&#10;Received: undefined&#10;&#10;      at toBe (native:1:1)&#10;      at test/updater-install.test.ts:279:44&#10;      at ~effect/Effect/successCont (../../node_modules/.bun/effect@4.0.1/node_modules/effect/dist/internal/effect.js:973:28)&#10;      at runLoop (../../node_modules/.bun/effect@4.0.1/node_modules/effect/dist/internal/effect.js:448:86)&#10;      at evaluate (../../node_modules/.bun/effect@4.0.1/node_modules/effect/dist/internal/effect.js:398:23)&#10;      at runInAsyncScope (node:async_hooks:207:23)&#10;      at ../../node_modules/.bun/effect@4.0.1/node_modules/effect/dist/internal/effect.js:802:17&#10;      at ../../node_modules/.bun/effect@4.0.1/node_modules/effect/dist/Effect.js:8166:9&#10;      at guarded (internal:shared:112:26)&#10;      at guarded (internal:shared:112:26)&#10;</failure>
+    </testcase>
+    <testcase name="method detection identifies an unknown installation using the V2 package" classname="" time="0.017364" file="test\updater-install.test.ts" line="266" assertions="2">
+      <failure type="AssertionError" message="expect(received).toEqual(expected)&#10;&#10;- [&#10;-   [&#10;-     &quot;npm&quot;,&#10;-     &quot;list&quot;,&#10;-     &quot;-g&quot;,&#10;-     &quot;--depth=0&quot;,&#10;-     &quot;@openbots/cli&quot;,&#10;-   ],&#10;-   [&#10;-     &quot;pnpm&quot;,&#10;-     &quot;list&quot;,&#10;-     &quot;-g&quot;,&#10;-     &quot;--depth=0&quot;,&#10;-     &quot;@openbots/cli&quot;,&#10;-   ],&#10;-   [&#10;-     &quot;bun&quot;,&#10;-     &quot;pm&quot;,&#10;-     &quot;ls&quot;,&#10;-     &quot;-g&quot;,&#10;-   ],&#10;-   [&#10;-     &quot;yarn&quot;,&#10;-     &quot;global&quot;,&#10;-     &quot;list&quot;,&#10;-   ],&#10;-   [&#10;-     &quot;vp&quot;,&#10;-     &quot;list&quot;,&#10;-     &quot;-g&quot;,&#10;-     &quot;--json&quot;,&#10;-     &quot;@openbots/cli&quot;,&#10;-   ],&#10;- ]&#10;+ []&#10;&#10;- Expected  - 34&#10;+ Received  + 1&#10;">AssertionError: expect(received).toEqual(expected)&#10;&#10;- [&#10;-   [&#10;-     &quot;npm&quot;,&#10;-     &quot;list&quot;,&#10;-     &quot;-g&quot;,&#10;-     &quot;--depth=0&quot;,&#10;-     &quot;@openbots/cli&quot;,&#10;-   ],&#10;-   [&#10;-     &quot;pnpm&quot;,&#10;-     &quot;list&quot;,&#10;-     &quot;-g&quot;,&#10;-     &quot;--depth=0&quot;,&#10;-     &quot;@openbots/cli&quot;,&#10;-   ],&#10;-   [&#10;-     &quot;bun&quot;,&#10;-     &quot;pm&quot;,&#10;-     &quot;ls&quot;,&#10;-     &quot;-g&quot;,&#10;-   ],&#10;-   [&#10;-     &quot;yarn&quot;,&#10;-     &quot;global&quot;,&#10;-     &quot;list&quot;,&#10;-   ],&#10;-   [&#10;-     &quot;vp&quot;,&#10;-     &quot;list&quot;,&#10;-     &quot;-g&quot;,&#10;-     &quot;--json&quot;,&#10;-     &quot;@openbots/cli&quot;,&#10;-   ],&#10;- ]&#10;+ []&#10;&#10;- Expected  - 34&#10;+ Received  + 1&#10;&#10;      at toEqual (native:1:1)&#10;      at test/updater-install.test.ts:280:29&#10;      at ~effect/Effect/successCont (../../node_modules/.bun/effect@4.0.1/node_modules/effect/dist/internal/effect.js:973:28)&#10;      at runLoop (../../node_modules/.bun/effect@4.0.1/node_modules/effect/dist/internal/effect.js:448:86)&#10;      at evaluate (../../node_modules/.bun/effect@4.0.1/node_modules/effect/dist/internal/effect.js:398:23)&#10;      at runInAsyncScope (node:async_hooks:207:23)&#10;      at ../../node_modules/.bun/effect@4.0.1/node_modules/effect/dist/internal/effect.js:802:17&#10;      at ../../node_modules/.bun/effect@4.0.1/node_modules/effect/dist/Effect.js:8166:9&#10;      at guarded (internal:shared:112:26)&#10;      at guarded (internal:shared:112:26)&#10;</failure>
+    </testcase>
+    <testcase name="method detection tolerates unavailable package managers" classname="" time="0.020994" file="test\updater-install.test.ts" line="291" assertions="1">
+      <failure type="AssertionError" message="expect(received).toBe(expected)&#10;&#10;Expected: &quot;yarn&quot;&#10;Received: undefined&#10;">AssertionError: expect(received).toBe(expected)&#10;&#10;Expected: &quot;yarn&quot;&#10;Received: undefined&#10;&#10;      at toBe (native:1:1)&#10;      at test/updater-install.test.ts:298:42&#10;      at ~effect/Effect/successCont (../../node_modules/.bun/effect@4.0.1/node_modules/effect/dist/internal/effect.js:973:28)&#10;      at runLoop (../../node_modules/.bun/effect@4.0.1/node_modules/effect/dist/internal/effect.js:448:86)&#10;      at evaluate (../../node_modules/.bun/effect@4.0.1/node_modules/effect/dist/internal/effect.js:398:23)&#10;      at runInAsyncScope (node:async_hooks:207:23)&#10;      at ../../node_modules/.bun/effect@4.0.1/node_modules/effect/dist/internal/effect.js:802:17&#10;      at ../../node_modules/.bun/effect@4.0.1/node_modules/effect/dist/Effect.js:8166:9&#10;      at guarded (internal:shared:112:26)&#10;      at guarded (internal:shared:112:26)&#10;</failure>
+    </testcase>
+    <testcase name="vp detection ignores no-match output that repeats the package name" classname="" time="0.015787" file="test\updater-install.test.ts" line="303" assertions="1" />
+    <testcase name="Homebrew Core installs check and upgrade the Core formula" classname="" time="0.033143" file="test\updater-install.test.ts" line="312" assertions="3">
+      <failure type="UpgradeError" message="OpenCode update service is disconnected in OpenBots standalone mode.">UpgradeError: OpenCode update service is disconnected in OpenBots standalone mode.&#10;      at src/services/updater.ts:280:9&#10;      at ~effect/Effect/successCont (../../node_modules/.bun/effect@4.0.1/node_modules/effect/dist/internal/effect.js:973:28)&#10;      at runLoop (../../node_modules/.bun/effect@4.0.1/node_modules/effect/dist/internal/effect.js:448:86)&#10;      at evaluate (../../node_modules/.bun/effect@4.0.1/node_modules/effect/dist/internal/effect.js:398:23)&#10;      at runInAsyncScope (node:async_hooks:207:23)&#10;      at ../../node_modules/.bun/effect@4.0.1/node_modules/effect/dist/internal/effect.js:802:17&#10;      at ../../node_modules/.bun/effect@4.0.1/node_modules/effect/dist/Effect.js:8168:9&#10;      at guarded (internal:shared:114:26)&#10;      at processTicksAndRejections (native:1:1)&#10;</failure>
+    </testcase>
+    <testcase name="Homebrew tap installs of opencode-v2 use the published tap formula" classname="" time="0.016599" file="test\updater-install.test.ts" line="328" assertions="1">
+      <failure type="UpgradeError" message="OpenCode update service is disconnected in OpenBots standalone mode.">UpgradeError: OpenCode update service is disconnected in OpenBots standalone mode.&#10;      at src/services/updater.ts:280:9&#10;      at ~effect/Effect/successCont (../../node_modules/.bun/effect@4.0.1/node_modules/effect/dist/internal/effect.js:973:28)&#10;      at runLoop (../../node_modules/.bun/effect@4.0.1/node_modules/effect/dist/internal/effect.js:448:86)&#10;      at evaluate (../../node_modules/.bun/effect@4.0.1/node_modules/effect/dist/internal/effect.js:398:23)&#10;      at runInAsyncScope (node:async_hooks:207:23)&#10;      at ../../node_modules/.bun/effect@4.0.1/node_modules/effect/dist/internal/effect.js:802:17&#10;      at ../../node_modules/.bun/effect@4.0.1/node_modules/effect/dist/Effect.js:8166:9&#10;      at guarded (internal:shared:112:26)&#10;      at guarded (internal:shared:112:26)&#10;</failure>
+    </testcase>
+    <testcase name="Homebrew tap installs of opencode-beta use the published tap formula" classname="" time="0.022005" file="test\updater-install.test.ts" line="328" assertions="1">
+      <failure type="UpgradeError" message="OpenCode update service is disconnected in OpenBots standalone mode.">UpgradeError: OpenCode update service is disconnected in OpenBots standalone mode.&#10;      at src/services/updater.ts:280:9&#10;      at ~effect/Effect/successCont (../../node_modules/.bun/effect@4.0.1/node_modules/effect/dist/internal/effect.js:973:28)&#10;      at runLoop (../../node_modules/.bun/effect@4.0.1/node_modules/effect/dist/internal/effect.js:448:86)&#10;      at evaluate (../../node_modules/.bun/effect@4.0.1/node_modules/effect/dist/internal/effect.js:398:23)&#10;      at runInAsyncScope (node:async_hooks:207:23)&#10;      at ../../node_modules/.bun/effect@4.0.1/node_modules/effect/dist/internal/effect.js:802:17&#10;      at ../../node_modules/.bun/effect@4.0.1/node_modules/effect/dist/Effect.js:8166:9&#10;      at guarded (internal:shared:112:26)&#10;      at guarded (internal:shared:112:26)&#10;</failure>
+    </testcase>
+    <testcase name="WinGet installs check, upgrade, and remove the version in the WinGet index" classname="" time="0.043552" file="test\updater-install.test.ts" line="374" assertions="4" />
+    <testcase name="WinGet update checks report a missing package instead of a version" classname="" time="0.018231" file="test\updater-install.test.ts" line="397" assertions="1" />
+    <testcase name="windows keeps a second link to the running binary in the cache while the installer runs" classname="" time="0.026132" file="test\updater-install.test.ts" line="414" assertions="0">
+      <failure type="UpgradeError" message="OpenCode update service is disconnected in OpenBots standalone mode.">UpgradeError: OpenCode update service is disconnected in OpenBots standalone mode.&#10;      at src/services/updater.ts:280:9&#10;      at ~effect/Effect/successCont (../../node_modules/.bun/effect@4.0.1/node_modules/effect/dist/internal/effect.js:973:28)&#10;      at runLoop (../../node_modules/.bun/effect@4.0.1/node_modules/effect/dist/internal/effect.js:448:86)&#10;      at evaluate (../../node_modules/.bun/effect@4.0.1/node_modules/effect/dist/internal/effect.js:398:23)&#10;      at runInAsyncScope (node:async_hooks:207:23)&#10;      at ../../node_modules/.bun/effect@4.0.1/node_modules/effect/dist/internal/effect.js:802:17&#10;      at ../../node_modules/.bun/@effect+platform-node-shared@4.0.1+ff18a43d1df18ff8/node_modules/@effect/platform-node-shared/dist/NodeFileSystem.js:424:9&#10;      at guarded (internal:shared:114:26)&#10;</failure>
+    </testcase>
+    <testcase name="windows releases the link when the installer fails" classname="" time="0.016573" file="test\updater-install.test.ts" line="438" assertions="1">
+      <failure type="AssertionError" message="expect(received).toBe(expected)&#10;&#10;Expected: &quot;registry denied access&quot;&#10;Received: &quot;OpenCode update service is disconnected in OpenBots standalone mode.&quot;&#10;">AssertionError: expect(received).toBe(expected)&#10;&#10;Expected: &quot;registry denied access&quot;&#10;Received: &quot;OpenCode update service is disconnected in OpenBots standalone mode.&quot;&#10;&#10;      at toBe (native:1:1)&#10;      at test/updater-install.test.ts:447:27&#10;      at ~effect/Effect/successCont (../../node_modules/.bun/effect@4.0.1/node_modules/effect/dist/internal/effect.js:973:28)&#10;      at runLoop (../../node_modules/.bun/effect@4.0.1/node_modules/effect/dist/internal/effect.js:448:86)&#10;      at evaluate (../../node_modules/.bun/effect@4.0.1/node_modules/effect/dist/internal/effect.js:398:23)&#10;      at runInAsyncScope (node:async_hooks:207:23)&#10;      at ../../node_modules/.bun/effect@4.0.1/node_modules/effect/dist/internal/effect.js:802:17&#10;      at ../../node_modules/.bun/effect@4.0.1/node_modules/effect/dist/Effect.js:8166:9&#10;      at guarded (internal:shared:112:26)&#10;      at guarded (internal:shared:112:26)&#10;</failure>
+    </testcase>
+    <testcase name="windows keeps the uninstall link in the temporary directory, not the removed cache" classname="" time="0.021067" file="test\updater-install.test.ts" line="453" assertions="0">
+      <failure type="Error" message="Expected bun removal command">Expected bun removal command&#10;</failure>
+    </testcase>
+    <testcase name="windows links the curl binary before the installer replaces it" classname="" time="0.013507" file="test\updater-install.test.ts" line="471" assertions="1">
+      <failure type="UpgradeError" message="OpenCode update service is disconnected in OpenBots standalone mode.">UpgradeError: OpenCode update service is disconnected in OpenBots standalone mode.&#10;      at src/services/updater.ts:280:9&#10;      at ~effect/Effect/successCont (../../node_modules/.bun/effect@4.0.1/node_modules/effect/dist/internal/effect.js:973:28)&#10;      at runLoop (../../node_modules/.bun/effect@4.0.1/node_modules/effect/dist/internal/effect.js:448:86)&#10;      at evaluate (../../node_modules/.bun/effect@4.0.1/node_modules/effect/dist/internal/effect.js:398:23)&#10;      at runInAsyncScope (node:async_hooks:207:23)&#10;      at ../../node_modules/.bun/effect@4.0.1/node_modules/effect/dist/internal/effect.js:802:17&#10;      at ../../node_modules/.bun/effect@4.0.1/node_modules/effect/dist/Effect.js:8168:9&#10;      at guarded (internal:shared:114:26)&#10;      at processTicksAndRejections (native:1:1)&#10;</failure>
+    </testcase>
+    <testcase name="curl method detection resolves symlinked home directories" classname="" time="0" file="test\updater-install.test.ts" line="501" assertions="0">
+      <skipped />
+    </testcase>
+    <testcase name="windows leaves a source checkout&apos;s runtime alone" classname="" time="0.017917" file="test\updater-install.test.ts" line="524" assertions="0">
+      <failure type="UpgradeError" message="OpenCode update service is disconnected in OpenBots standalone mode.">UpgradeError: OpenCode update service is disconnected in OpenBots standalone mode.&#10;      at src/services/updater.ts:280:9&#10;      at ~effect/Effect/successCont (../../node_modules/.bun/effect@4.0.1/node_modules/effect/dist/internal/effect.js:973:28)&#10;      at runLoop (../../node_modules/.bun/effect@4.0.1/node_modules/effect/dist/internal/effect.js:448:86)&#10;      at evaluate (../../node_modules/.bun/effect@4.0.1/node_modules/effect/dist/internal/effect.js:398:23)&#10;      at runInAsyncScope (node:async_hooks:207:23)&#10;      at ../../node_modules/.bun/effect@4.0.1/node_modules/effect/dist/internal/effect.js:802:17&#10;      at ../../node_modules/.bun/effect@4.0.1/node_modules/effect/dist/Effect.js:8166:9&#10;      at guarded (internal:shared:112:26)&#10;      at guarded (internal:shared:112:26)&#10;</failure>
+    </testcase>
+    <testcase name="other platforms never link the running binary" classname="" time="0" file="test\updater-install.test.ts" line="537" assertions="0">
+      <skipped />
+    </testcase>
+    <testcase name="Node distribution honors the compile-time CLI name" classname="" time="1.249684" file="test\updater-install.test.ts" line="550" assertions="1">
+      <failure type="Error" message="&#10;test\updater-install.test.ts:&#10;578 |         (command) =&gt; ({&#10;579 |           stdout: Buffer.from(command.command === &quot;npm&quot; ? &quot;@openbots/cli-node@2.3.4&quot; : &quot;&quot;),&#10;580 |         }),&#10;581 |         &quot;@openbots/cli-node&quot;,&#10;582 |       )&#10;583 |       expect(yield* test.updater.method()).toBe(&quot;npm&quot;)&#10;      ^&#10;error: expect(received).toBe(expected)&#10;&#10;Expected: &quot;npm&quot;&#10;Received: undefined&#10;&#10;      at toBe (unknown:1:1)&#10;      at D:\app\proj\opencode-dev\packages\cli\test\updater-install.test.ts:583:44&#10;      at ~effect/Effect/successCont (D:\app\proj\opencode-dev\node_modules\.bun\effect@4.0.1\node_modules\effect\dist\internal\effect.js:973:28)&#10;      at runLoop (D:\app\proj\opencode-dev\node_modules\.bun\effect@4.0.1\node_modules\effect\dist\internal\effect.js:448:86)&#10;      at evaluate (D:\app\proj\opencode-dev\node_modules\.bun\effect@4.0.1\node_modules\effect\dist\internal\effect.js:398:23)&#10;      at runInAsyncScope (node:async_hooks:207:23)&#10;      at D:\app\proj\opencode-dev\node_modules\.bun\effect@4.0.1\node_modules\effect\dist\internal\effect.js:802:17&#10;      at D:\app\proj\opencode-dev\node_modules\.bun\effect@4.0.1\node_modules\effect\dist\Effect.js:8166:9&#10;      at guarded (internal:shared:112:26)&#10;      at guarded (internal:shared:112:26)&#10;(fail) Node distribution resolves the published npm package [46.56ms]&#10;&#10; 0 pass&#10; 35 filtered out&#10; 1 fail&#10; 1 expect() calls&#10;Ran 1 test across 1 file. [1212.00ms]&#10;&#10;&#10;Expected: 0&#10;Received: 1&#10;">Error: &#10;test\updater-install.test.ts:&#10;578 |         (command) =&gt; ({&#10;579 |           stdout: Buffer.from(command.command === &quot;npm&quot; ? &quot;@openbots/cli-node@2.3.4&quot; : &quot;&quot;),&#10;580 |         }),&#10;581 |         &quot;@openbots/cli-node&quot;,&#10;582 |       )&#10;583 |       expect(yield* test.updater.method()).toBe(&quot;npm&quot;)&#10;      ^&#10;error: expect(received).toBe(expected)&#10;&#10;Expected: &quot;npm&quot;&#10;Received: undefined&#10;&#10;      at toBe (unknown:1:1)&#10;      at D:\app\proj\opencode-dev\packages\cli\test\updater-install.test.ts:583:44&#10;      at ~effect/Effect/successCont (D:\app\proj\opencode-dev\node_modules\.bun\effect@4.0.1\node_modules\effect\dist\internal\effect.js:973:28)&#10;      at runLoop (D:\app\proj\opencode-dev\node_modules\.bun\effect@4.0.1\node_modules\effect\dist\internal\effect.js:448:86)&#10;      at evaluate (D:\app\proj\opencode-dev\node_modules\.bun\effect@4.0.1\node_modules\effect\dist\internal\effect.js:398:23)&#10;      at runInAsyncScope (node:async_hooks:207:23)&#10;      at D:\app\proj\opencode-dev\node_modules\.bun\effect@4.0.1\node_modules\effect\dist\internal\effect.js:802:17&#10;      at D:\app\proj\opencode-dev\node_modules\.bun\effect@4.0.1\node_modules\effect\dist\Effect.js:8166:9&#10;      at guarded (internal:shared:112:26)&#10;      at guarded (internal:shared:112:26)&#10;(fail) Node distribution resolves the published npm package [46.56ms]&#10;&#10; 0 pass&#10; 35 filtered out&#10; 1 fail&#10; 1 expect() calls&#10;Ran 1 test across 1 file. [1212.00ms]&#10;&#10;&#10;Expected: 0&#10;Received: 1&#10;&#10;      at test/updater-install.test.ts:570:24&#10;</failure>
+    </testcase>
+  </testsuite>
+  <testsuite name="test\upgrade.test.ts" file="test\upgrade.test.ts" tests="11" assertions="45" failures="0" skipped="0" time="29.8971066" hostname="">
+    <testsuite name="upgrade command" file="test\upgrade.test.ts" line="6" tests="11" assertions="45" failures="0" skipped="0" time="29.875" hostname="">
+      <testcase name="is registered in root help and documents its options" classname="upgrade command" time="7.215515" file="test\upgrade.test.ts" line="7" assertions="8" />
+      <testcase name="detects the installation method and resolves the latest version" classname="upgrade command" time="2.076717" file="test\upgrade.test.ts" line="18" assertions="4" />
+      <testcase name="resolves the latest version for an explicit method without detection" classname="upgrade command" time="1.956765" file="test\upgrade.test.ts" line="25" assertions="3" />
+      <testcase name="accepts an explicit version and method without detection or a version lookup" classname="upgrade command" time="1.99019" file="test\upgrade.test.ts" line="31" assertions="4" />
+      <testcase name="accepts the short method flag and an explicit major upgrade" classname="upgrade command" time="2.581692" file="test\upgrade.test.ts" line="38" assertions="3" />
+      <testcase name="accepts vp as an explicit installation method" classname="upgrade command" time="3.112584" file="test\upgrade.test.ts" line="44" assertions="3" />
+      <testcase name="skips the already installed version" classname="upgrade command" time="2.375481" file="test\upgrade.test.ts" line="50" assertions="4" />
+      <testcase name="requires an explicit method when detection fails" classname="upgrade command" time="1.781411" file="test\upgrade.test.ts" line="57" assertions="4" />
+      <testcase name="rejects unsupported methods before attempting an upgrade" classname="upgrade command" time="2.340455" file="test\upgrade.test.ts" line="64" assertions="3" />
+      <testcase name="reports version lookup failures without installing" classname="upgrade command" time="2.684739" file="test\upgrade.test.ts" line="70" assertions="4" />
+      <testcase name="reports installation failures with a nonzero exit code" classname="upgrade command" time="1.765021" file="test\upgrade.test.ts" line="77" assertions="5" />
+    </testsuite>
+  </testsuite>
+  <testsuite name="test\vite-refresh.test.ts" file="test\vite-refresh.test.ts" tests="1" assertions="4" failures="0" skipped="0" time="0.0119039" hostname="">
+    <testcase name="re-evaluated dependencies retain their mounted context before any HMR accept callback" classname="" time="0.002249" file="test\vite-refresh.test.ts" line="6" assertions="4" />
+  </testsuite>
+  <testsuite name="test\vite-route.test.tsx" file="test\vite-route.test.tsx" tests="1" assertions="15" failures="0" skipped="0" time="0.2749461" hostname="">
+    <testcase name="the dev route wrapper restores the current route without replaying its prompt" classname="" time="0.125177" file="test\vite-route.test.tsx" line="8" assertions="15" />
+  </testsuite>
+  <testsuite name="test\web-ui.test.ts" file="test\web-ui.test.ts" tests="3" assertions="85" failures="0" skipped="0" time="2.4366005" hostname="">
+    <testsuite name="web UI" file="test\web-ui.test.ts" line="17" tests="3" assertions="85" failures="0" skipped="0" time="0.544" hostname="">
+      <testcase name="serves the web shell and assets before server authentication" classname="web UI" time="0.420185" file="test\web-ui.test.ts" line="18" assertions="46" />
+      <testcase name="sends embedded brotli bytes as they are to browsers that accept them" classname="web UI" time="0.088853" file="test\web-ui.test.ts" line="93" assertions="12" />
+      <testcase name="falls back from API routes to assets and the SPA index" classname="web UI" time="0.036418" file="test\web-ui.test.ts" line="137" assertions="27" />
+    </testsuite>
+  </testsuite>
+  <testsuite name="src\services\updater.test.ts" file="src\services\updater.test.ts" tests="12" assertions="43" failures="0" skipped="0" time="0.0026995" hostname="">
+    <testsuite name="updater" file="src\services\updater.test.ts" line="5" tests="12" assertions="43" failures="0" skipped="0" time="0" hostname="">
+      <testcase name="reads update policy from JSONC" classname="updater" time="0.000635" file="src\services\updater.test.ts" line="6" assertions="4" />
+      <testcase name="maps the v1 update policy" classname="updater" time="0.000191" file="src\services\updater.test.ts" line="13" assertions="3" />
+      <testcase name="reports every available release" classname="updater" time="0.000221" file="src\services\updater.test.ts" line="19" assertions="4" />
+      <testcase name="automatically installs every available release when enabled" classname="updater" time="0.000094" file="src\services\updater.test.ts" line="26" assertions="2" />
+      <testcase name="skips when updates are disabled" classname="updater" time="0.00003" file="src\services\updater.test.ts" line="31" assertions="1" />
+      <testcase name="reports up-to-date only when versions match" classname="updater" time="0.000025" file="src\services\updater.test.ts" line="35" assertions="1" />
+      <testcase name="reports when latest is lower (rollback)" classname="updater" time="0.000024" file="src\services\updater.test.ts" line="39" assertions="1" />
+      <testcase name="accepts strict release version variants" classname="updater" time="0.000181" file="src\services\updater.test.ts" line="43" assertions="6" />
+      <testcase name="preserves strict validity" classname="updater" time="0.000117" file="src\services\updater.test.ts" line="52" assertions="15" />
+      <testcase name="handles numeric limits without losing precision" classname="updater" time="0.00004" file="src\services\updater.test.ts" line="73" assertions="2" />
+      <testcase name="preserves equality for oversized numeric prerelease identifiers" classname="updater" time="0.000071" file="src\services\updater.test.ts" line="78" assertions="2" />
+      <testcase name="rejects versions longer than semver&apos;s limit before trimming" classname="updater" time="0.000057" file="src\services\updater.test.ts" line="83" assertions="2" />
+    </testsuite>
+  </testsuite>
+  <testsuite name="test\acp\additional-directories.subprocess.test.ts" file="test\acp\additional-directories.subprocess.test.ts" tests="1" assertions="2" failures="0" skipped="0" time="5.451105" hostname="">
+    <testsuite name="acp additional directories subprocess" file="test\acp\additional-directories.subprocess.test.ts" line="15" tests="1" assertions="2" failures="0" skipped="0" time="5.445" hostname="">
+      <testcase name="tools read files in an additional directory without an external directory ask" classname="acp additional directories subprocess" time="5.445306" file="test\acp\additional-directories.subprocess.test.ts" line="16" assertions="2" />
+    </testsuite>
+  </testsuite>
+  <testsuite name="test\acp\additional-directories.test.ts" file="test\acp\additional-directories.test.ts" tests="6" assertions="15" failures="1" skipped="0" time="0.6867016" hostname="">
+    <testsuite name="acp additional directories over the wire" file="test\acp\additional-directories.test.ts" line="28" tests="6" assertions="15" failures="1" skipped="0" time="0.462" hostname="">
+      <testcase name="rejects &quot;shared/lib&quot; before creating a session" classname="acp additional directories over the wire" time="0.088847" file="test\acp\additional-directories.test.ts" line="30" assertions="2" />
+      <testcase name="rejects &quot;&quot; before creating a session" classname="acp additional directories over the wire" time="0.031044" file="test\acp\additional-directories.test.ts" line="30" assertions="2" />
+      <testcase name="rejects &quot;/shared/*&quot; before creating a session" classname="acp additional directories over the wire" time="0.039744" file="test\acp\additional-directories.test.ts" line="30" assertions="2" />
+      <testcase name="rejects &quot;/shared/lib?&quot; before creating a session" classname="acp additional directories over the wire" time="0.041314" file="test\acp\additional-directories.test.ts" line="30" assertions="2" />
+      <testcase name="load and resume replace ACP grants and keep other session rules and metadata" classname="acp additional directories over the wire" time="0.177268" file="test\acp\additional-directories.test.ts" line="48" assertions="4">
+        <failure type="RequestError" message="Internal error: Internal service failure">RequestError: Internal error: Internal service failure&#10;      at handleResponse (../../node_modules/.bun/@agentclientprotocol+sdk@1.6.0+68a1e3a0c4588df3/node_modules/@agentclientprotocol/sdk/dist/jsonrpc.js:844:40)&#10;      at receiveMessage (../../node_modules/.bun/@agentclientprotocol+sdk@1.6.0+68a1e3a0c4588df3/node_modules/@agentclientprotocol/sdk/dist/jsonrpc.js:741:18)&#10;      at receiveWireMessage (../../node_modules/.bun/@agentclientprotocol+sdk@1.6.0+68a1e3a0c4588df3/node_modules/@agentclientprotocol/sdk/dist/jsonrpc.js:671:14)&#10;      at receive (../../node_modules/.bun/@agentclientprotocol+sdk@1.6.0+68a1e3a0c4588df3/node_modules/@agentclientprotocol/sdk/dist/jsonrpc.js:639:26)&#10;</failure>
+      </testcase>
+      <testcase name="forks replace inherited grants with the requested list" classname="acp additional directories over the wire" time="0.086899" file="test\acp\additional-directories.test.ts" line="83" assertions="3" />
+    </testsuite>
+  </testsuite>
+  <testsuite name="test\acp\catalog.test.ts" file="test\acp\catalog.test.ts" tests="2" assertions="13" failures="0" skipped="0" time="0.4389708" hostname="">
+    <testsuite name="acp catalog and config options over the wire" file="test\acp\catalog.test.ts" line="5" tests="2" assertions="13" failures="0" skipped="0" time="0.436" hostname="">
+      <testcase name="switches model, effort, and mode against the warm catalog" classname="acp catalog and config options over the wire" time="0.140457" file="test\acp\catalog.test.ts" line="6" assertions="11" />
+      <testcase name="answers the first session after a cold location activates its plugins (#52729, #52472)" classname="acp catalog and config options over the wire" time="0.296616" file="test\acp\catalog.test.ts" line="42" assertions="2" />
+    </testsuite>
+  </testsuite>
+  <testsuite name="test\acp\compaction.test.ts" file="test\acp\compaction.test.ts" tests="2" assertions="3" failures="0" skipped="0" time="0.1859237" hostname="">
+    <testsuite name="acp standard compaction updates over the wire" file="test\acp\compaction.test.ts" line="10" tests="2" assertions="3" failures="0" skipped="0" time="0.181" hostname="">
+      <testcase name="streams a /compact turn&apos;s summary and completes it with the full summary" classname="acp standard compaction updates over the wire" time="0.124983" file="test\acp\compaction.test.ts" line="11" assertions="2" />
+      <testcase name="treats a null compaction capability as unsupported" classname="acp standard compaction updates over the wire" time="0.057662" file="test\acp\compaction.test.ts" line="36" assertions="1" />
+    </testsuite>
+  </testsuite>
+  <testsuite name="test\acp\config-option.test.ts" file="test\acp\config-option.test.ts" tests="6" assertions="7" failures="0" skipped="0" time="0.00149" hostname="">
+    <testsuite name="acp config options" file="test\acp\config-option.test.ts" line="36" tests="6" assertions="7" failures="0" skipped="0" time="0" hostname="">
+      <testcase name="builds effort option from variants and falls back to default when current variant is invalid" classname="acp config options" time="0.000159" file="test\acp\config-option.test.ts" line="37" assertions="2" />
+      <testcase name="parses the model selection openai/gpt-5, preferring exact slash-containing model ids" classname="acp config options" time="0.000023" file="test\acp\config-option.test.ts" line="73" assertions="1" />
+      <testcase name="parses the model selection openai/gpt-5/low, preferring exact slash-containing model ids" classname="acp config options" time="0.000012" file="test\acp\config-option.test.ts" line="73" assertions="1" />
+      <testcase name="parses the model selection anthropic/claude/sonnet-4, preferring exact slash-containing model ids" classname="acp config options" time="0.000003" file="test\acp\config-option.test.ts" line="73" assertions="1" />
+      <testcase name="parses the model selection anthropic/claude/sonnet-4/high, preferring exact slash-containing model ids" classname="acp config options" time="0.000005" file="test\acp\config-option.test.ts" line="73" assertions="1" />
+      <testcase name="parses the model selection anthropic/claude/sonnet-4/missing, preferring exact slash-containing model ids" classname="acp config options" time="0.000007" file="test\acp\config-option.test.ts" line="73" assertions="1" />
+    </testsuite>
+  </testsuite>
+  <testsuite name="test\acp\elicitation.test.ts" file="test\acp\elicitation.test.ts" tests="3" assertions="16" failures="0" skipped="0" time="0.1605247" hostname="">
+    <testsuite name="acp elicitation mapping" file="test\acp\elicitation.test.ts" line="57" tests="1" assertions="5" failures="0" skipped="0" time="0.001" hostname="">
+      <testcase name="cancels forms from unsupported clients, unknown flows, and credential-looking fields" classname="acp elicitation mapping" time="0.001768" file="test\acp\elicitation.test.ts" line="58" assertions="5" />
+    </testsuite>
+    <testsuite name="acp elicitation over the wire" file="test\acp\elicitation.test.ts" line="77" tests="2" assertions="11" failures="0" skipped="0" time="0.152" hostname="">
+      <testcase name="answers a question form through elicitation and continues the turn" classname="acp elicitation over the wire" time="0.07673" file="test\acp\elicitation.test.ts" line="78" assertions="5" />
+      <testcase name="cancels the form when the client declines, cancels, fails, or sends a wrong value type" classname="acp elicitation over the wire" time="0.076101" file="test\acp\elicitation.test.ts" line="106" assertions="6" />
+    </testsuite>
+  </testsuite>
+  <testsuite name="test\acp\error.test.ts" file="test\acp\error.test.ts" tests="3" assertions="11" failures="0" skipped="0" time="0.1357393" hostname="">
+    <testsuite name="acp errors" file="test\acp\error.test.ts" line="5" tests="1" assertions="5" failures="0" skipped="0" time="0" hostname="">
+      <testcase name="wraps unknown defects without leaking raw details" classname="acp errors" time="0.000391" file="test\acp\error.test.ts" line="6" assertions="5" />
+    </testsuite>
+    <testsuite name="acp error boundary over the wire" file="test\acp\error.test.ts" line="20" tests="2" assertions="6" failures="0" skipped="0" time="0.133" hostname="">
+      <testcase name="reports an unavailable server when the event stream ends mid-turn and once the server stops" classname="acp error boundary over the wire" time="0.065213" file="test\acp\error.test.ts" line="29" assertions="3" />
+      <testcase name="reports an unavailable server when the event stream drops its connection mid-turn and once the server stops" classname="acp error boundary over the wire" time="0.068271" file="test\acp\error.test.ts" line="29" assertions="3" />
+    </testsuite>
+  </testsuite>
+  <testsuite name="test\acp\lifecycle.subprocess.test.ts" file="test\acp\lifecycle.subprocess.test.ts" tests="2" assertions="1" failures="0" skipped="1" time="2.6084519" hostname="">
+    <testsuite name="acp lifecycle subprocess" file="test\acp\lifecycle.subprocess.test.ts" line="4" tests="2" assertions="1" failures="0" skipped="1" time="2.607" hostname="">
+      <testcase name="stdin EOF exits cleanly" classname="acp lifecycle subprocess" time="2.607217" file="test\acp\lifecycle.subprocess.test.ts" line="5" assertions="1" />
+      <testcase name="exits when the private server process dies (https://github.com/anomalyco/opencode/issues/51716)" classname="acp lifecycle subprocess" time="0" file="test\acp\lifecycle.subprocess.test.ts" line="15" assertions="0">
+        <skipped />
+      </testcase>
+    </testsuite>
+  </testsuite>
+  <testsuite name="test\acp\permission.test.ts" file="test\acp\permission.test.ts" tests="5" assertions="25" failures="0" skipped="0" time="0.4573175" hostname="">
+    <testsuite name="acp permissions over the wire" file="test\acp\permission.test.ts" line="24" tests="4" assertions="19" failures="0" skipped="0" time="0.298" hostname="">
+      <testcase name="forwards allow-once and allow-always selections to the server" classname="acp permissions over the wire" time="0.076179" file="test\acp\permission.test.ts" line="25" assertions="4" />
+      <testcase name="cancelling the turn cancels its pending session/request_permission and settles queued asks without sending them" classname="acp permissions over the wire" time="0.069074" file="test\acp\permission.test.ts" line="103" assertions="5" />
+      <testcase name="cancelling the turn cancels its pending elicitation/create and settles queued asks without sending them" classname="acp permissions over the wire" time="0.078531" file="test\acp\permission.test.ts" line="103" assertions="5" />
+      <testcase name="withdraws permission requests settled elsewhere and still asks the remaining one" classname="acp permissions over the wire" time="0.075839" file="test\acp\permission.test.ts" line="147" assertions="5" />
+    </testsuite>
+    <testsuite name="acp edit previews over the wire" file="test\acp\permission.test.ts" line="183" tests="1" assertions="6" failures="0" skipped="0" time="0.15" hostname="">
+      <testcase name="previews added files as new and deleted files as empty" classname="acp edit previews over the wire" time="0.150052" file="test\acp\permission.test.ts" line="184" assertions="6" />
+    </testsuite>
+  </testsuite>
+  <testsuite name="test\acp\prompt-content.subprocess.test.ts" file="test\acp\prompt-content.subprocess.test.ts" tests="1" assertions="4" failures="0" skipped="0" time="3.4762855" hostname="">
+    <testsuite name="acp prompt content subprocess" file="test\acp\prompt-content.subprocess.test.ts" line="9" tests="1" assertions="4" failures="0" skipped="0" time="3.474" hostname="">
+      <testcase name="accepts embedded text resource, inline and remote image, and file resource link prompt content" classname="acp prompt content subprocess" time="3.474907" file="test\acp\prompt-content.subprocess.test.ts" line="10" assertions="4" />
+    </testsuite>
+  </testsuite>
+  <testsuite name="test\acp\prompt.test.ts" file="test\acp\prompt.test.ts" tests="13" assertions="57" failures="0" skipped="0" time="1.0206573" hostname="">
+    <testsuite name="acp prompt turns over the wire" file="test\acp\prompt.test.ts" line="58" tests="13" assertions="57" failures="0" skipped="0" time="1.005" hostname="">
+      <testcase name="streams an admitted turn and resolves with usage after its terminal event" classname="acp prompt turns over the wire" time="0.061462" file="test\acp\prompt.test.ts" line="59" assertions="9" />
+      <testcase name="reports full-file diffs for a completed edit and patch" classname="acp prompt turns over the wire" time="0.080091" file="test\acp\prompt.test.ts" line="163" assertions="3" />
+      <testcase name="routes slash commands and compact through their session endpoints" classname="acp prompt turns over the wire" time="0.054883" file="test\acp\prompt.test.ts" line="254" assertions="3" />
+      <testcase name="attaches readable file links and references unreadable ones in place" classname="acp prompt turns over the wire" time="0.086572" file="test\acp\prompt.test.ts" line="279" assertions="4" />
+      <testcase name="maps an execution auth failure to an ACP error" classname="acp prompt turns over the wire" time="0.05051" file="test\acp\prompt.test.ts" line="355" assertions="1" />
+      <testcase name="maps a step auth failure to an ACP error" classname="acp prompt turns over the wire" time="0.046726" file="test\acp\prompt.test.ts" line="355" assertions="1" />
+      <testcase name="maps another execution failure to an ACP error" classname="acp prompt turns over the wire" time="0.048158" file="test\acp\prompt.test.ts" line="355" assertions="1" />
+      <testcase name="session/cancel during prompt setup or before admission returns cancelled" classname="acp prompt turns over the wire" time="0.06643" file="test\acp\prompt.test.ts" line="368" assertions="4" />
+      <testcase name="session/cancel forwards the server&apos;s wind-down before resolving cancelled" classname="acp prompt turns over the wire" time="0.08292" file="test\acp\prompt.test.ts" line="404" assertions="6" />
+      <testcase name="stops waiting for a wind-down that never ends and fails the tools left running" classname="acp prompt turns over the wire" time="0.157711" file="test\acp\prompt.test.ts" line="459" assertions="4" />
+      <testcase name="$/cancel_request on the prompt request cancels the turn like session/cancel" classname="acp prompt turns over the wire" time="0.0712" file="test\acp\prompt.test.ts" line="495" assertions="3" />
+      <testcase name="session/close settles the active turn before responding and detaches only that session" classname="acp prompt turns over the wire" time="0.130995" file="test\acp\prompt.test.ts" line="509" assertions="9" />
+      <testcase name="session/delete settles the active turn before responding and detaches only that session" classname="acp prompt turns over the wire" time="0.074424" file="test\acp\prompt.test.ts" line="509" assertions="9" />
+    </testsuite>
+  </testsuite>
+  <testsuite name="test\acp\replay.test.ts" file="test\acp\replay.test.ts" tests="1" assertions="11" failures="0" skipped="0" time="0.0843035" hostname="">
+    <testsuite name="acp session replay over the wire" file="test\acp\replay.test.ts" line="7" tests="1" assertions="11" failures="0" skipped="0" time="0.072" hostname="">
+      <testcase name="replays user, text, reasoning, and tool messages in order on session/load" classname="acp session replay over the wire" time="0.072881" file="test\acp\replay.test.ts" line="8" assertions="11" />
+    </testsuite>
+  </testsuite>
+  <testsuite name="test\acp\session.test.ts" file="test\acp\session.test.ts" tests="5" assertions="39" failures="0" skipped="0" time="0.3141844" hostname="">
+    <testsuite name="acp session lifecycle over the wire" file="test\acp\session.test.ts" line="7" tests="5" assertions="39" failures="0" skipped="0" time="0.306" hostname="">
+      <testcase name="initialize advertises capabilities, negotiates the version, and offers terminal auth only when asked" classname="acp session lifecycle over the wire" time="0.030252" file="test\acp\session.test.ts" line="8" assertions="7" />
+      <testcase name="loads with paginated replay while resume and fork do not replay" classname="acp session lifecycle over the wire" time="0.09625" file="test\acp\session.test.ts" line="52" assertions="14" />
+      <testcase name="publishes a session&apos;s commands after the response that attaches it" classname="acp session lifecycle over the wire" time="0.066269" file="test\acp\session.test.ts" line="115" assertions="4" />
+      <testcase name="converts MCP configs and deduplicates registrations per session and config" classname="acp session lifecycle over the wire" time="0.07676" file="test\acp\session.test.ts" line="138" assertions="4" />
+      <testcase name="rejects relative cwds, MCP-over-ACP, and SSE servers before creating or loading a session" classname="acp session lifecycle over the wire" time="0.038223" file="test\acp\session.test.ts" line="186" assertions="10" />
+    </testsuite>
+  </testsuite>
+  <testsuite name="test\acp\translate.test.ts" file="test\acp\translate.test.ts" tests="47" assertions="47" failures="0" skipped="0" time="0.0530515" hostname="">
+    <testsuite name="acp turn translation" file="test\acp\translate.test.ts" line="598" tests="47" assertions="47" failures="0" skipped="0" time="0.012" hostname="">
+      <testcase name="ignores a session&apos;s events until its own input is delivered" classname="acp turn translation" time="0.001205" file="test\acp\translate.test.ts" line="599" assertions="1" />
+      <testcase name="ignores other sessions&apos; events" classname="acp turn translation" time="0.000441" file="test\acp\translate.test.ts" line="599" assertions="1" />
+      <testcase name="streams text and reasoning with one message ID per reasoning ordinal" classname="acp turn translation" time="0.000298" file="test\acp\translate.test.ts" line="599" assertions="1" />
+      <testcase name="ends a normal turn with end_turn" classname="acp turn translation" time="0.000358" file="test\acp\translate.test.ts" line="599" assertions="1" />
+      <testcase name="ends a length-limited step with max_tokens" classname="acp turn translation" time="0.000223" file="test\acp\translate.test.ts" line="599" assertions="1" />
+      <testcase name="ends a content-filtered step with refusal" classname="acp turn translation" time="0.000174" file="test\acp\translate.test.ts" line="599" assertions="1" />
+      <testcase name="ends a content-filter failure with refusal and no error" classname="acp turn translation" time="0.000206" file="test\acp\translate.test.ts" line="599" assertions="1" />
+      <testcase name="ends a server-side interruption with cancelled" classname="acp turn translation" time="0.000196" file="test\acp\translate.test.ts" line="599" assertions="1" />
+      <testcase name="ends an aborted execution with cancelled and no error" classname="acp turn translation" time="0.000265" file="test\acp\translate.test.ts" line="599" assertions="1" />
+      <testcase name="fails an execution auth failure as auth required" classname="acp turn translation" time="0.000692" file="test\acp\translate.test.ts" line="599" assertions="1" />
+      <testcase name="fails a step auth failure as auth required even when the execution succeeds" classname="acp turn translation" time="0.00053" file="test\acp\translate.test.ts" line="599" assertions="1" />
+      <testcase name="fails other execution failures as service failures" classname="acp turn translation" time="0.000316" file="test\acp\translate.test.ts" line="599" assertions="1" />
+      <testcase name="sums usage across steps and reports thought and cache tokens" classname="acp turn translation" time="0.000539" file="test\acp\translate.test.ts" line="599" assertions="1" />
+      <testcase name="counts a failed step&apos;s tokens and clears its error when the next step starts" classname="acp turn translation" time="0.000834" file="test\acp\translate.test.ts" line="599" assertions="1" />
+      <testcase name="excludes child session steps from the turn usage" classname="acp turn translation" time="0.002" file="test\acp\translate.test.ts" line="599" assertions="1" />
+      <testcase name="streams a tool call from pending through progress to completion" classname="acp turn translation" time="0.002051" file="test\acp\translate.test.ts" line="599" assertions="1" />
+      <testcase name="fails a tool call with its partial content and error" classname="acp turn translation" time="0.002014" file="test\acp\translate.test.ts" line="599" assertions="1" />
+      <testcase name="locates the file of an edit tool" classname="acp turn translation" time="0.000811" file="test\acp\translate.test.ts" line="599" assertions="1" />
+      <testcase name="locates the file of a write tool" classname="acp turn translation" time="0.000649" file="test\acp\translate.test.ts" line="599" assertions="1" />
+      <testcase name="locates the files of a patch tool" classname="acp turn translation" time="0.000874" file="test\acp\translate.test.ts" line="599" assertions="1" />
+      <testcase name="projects a child&apos;s tool call onto the parent with its ID and title prefixed" classname="acp turn translation" time="0.001068" file="test\acp\translate.test.ts" line="599" assertions="1" />
+      <testcase name="projects a nested child with its depth and its own parent, and ignores unrelated sessions" classname="acp turn translation" time="0.000816" file="test\acp\translate.test.ts" line="599" assertions="1" />
+      <testcase name="routes child work to the extension when the client supports it" classname="acp turn translation" time="0.001526" file="test\acp\translate.test.ts" line="599" assertions="1" />
+      <testcase name="fails the tools a cancelled turn left open, including a child&apos;s" classname="acp turn translation" time="0.000921" file="test\acp\translate.test.ts" line="599" assertions="1" />
+      <testcase name="cancels the compaction a cancelled turn left open" classname="acp turn translation" time="0.000361" file="test\acp\translate.test.ts" line="599" assertions="1" />
+      <testcase name="streams a compaction&apos;s summary and completes it with the full summary" classname="acp turn translation" time="0.000572" file="test\acp\translate.test.ts" line="599" assertions="1" />
+      <testcase name="clears the summary of a compaction that completes without a readable one" classname="acp turn translation" time="0.000377" file="test\acp\translate.test.ts" line="599" assertions="1" />
+      <testcase name="fails a compaction with its error and clears the partial summary" classname="acp turn translation" time="0.000556" file="test\acp\translate.test.ts" line="599" assertions="1" />
+      <testcase name="keeps core&apos;s own compaction failure messages" classname="acp turn translation" time="0.000318" file="test\acp\translate.test.ts" line="599" assertions="1" />
+      <testcase name="reports a compaction defect as a generic failure" classname="acp turn translation" time="0.000224" file="test\acp\translate.test.ts" line="599" assertions="1" />
+      <testcase name="reports an interrupted compaction as cancelled" classname="acp turn translation" time="0.000329" file="test\acp\translate.test.ts" line="599" assertions="1" />
+      <testcase name="reports an aborted compaction as cancelled" classname="acp turn translation" time="0.000202" file="test\acp\translate.test.ts" line="599" assertions="1" />
+      <testcase name="opens a compaction that fails before it starts before settling it" classname="acp turn translation" time="0.000434" file="test\acp\translate.test.ts" line="599" assertions="1" />
+      <testcase name="drops summary chunks outside an open compaction" classname="acp turn translation" time="0.000689" file="test\acp\translate.test.ts" line="599" assertions="1" />
+      <testcase name="drops a compaction end without a start" classname="acp turn translation" time="0.000272" file="test\acp\translate.test.ts" line="599" assertions="1" />
+      <testcase name="marks a compaction without forwarding its summary when the client lacks the capability" classname="acp turn translation" time="0.000533" file="test\acp\translate.test.ts" line="599" assertions="1" />
+      <testcase name="marks a failed compaction with the full error" classname="acp turn translation" time="0.000285" file="test\acp\translate.test.ts" line="599" assertions="1" />
+      <testcase name="marks a compaction that fails before it starts without opening it" classname="acp turn translation" time="0.000192" file="test\acp\translate.test.ts" line="599" assertions="1" />
+      <testcase name="keeps a child&apos;s compaction projected onto the parent as a marker" classname="acp turn translation" time="0.000394" file="test\acp\translate.test.ts" line="599" assertions="1" />
+      <testcase name="sends a child&apos;s compaction as standard updates through the extension" classname="acp turn translation" time="0.000367" file="test\acp\translate.test.ts" line="599" assertions="1" />
+      <testcase name="replays a completed compaction as one terminal update" classname="acp turn translation" time="0.002607" file="test\acp\translate.test.ts" line="599" assertions="1" />
+      <testcase name="replays a compaction without a summary as cleared" classname="acp turn translation" time="0.001086" file="test\acp\translate.test.ts" line="599" assertions="1" />
+      <testcase name="replays a failed compaction with its error" classname="acp turn translation" time="0.000452" file="test\acp\translate.test.ts" line="599" assertions="1" />
+      <testcase name="replays a cancelled compaction as cancelled" classname="acp turn translation" time="0.000423" file="test\acp\translate.test.ts" line="599" assertions="1" />
+      <testcase name="skips a running compaction on replay" classname="acp turn translation" time="0.000238" file="test\acp\translate.test.ts" line="599" assertions="1" />
+      <testcase name="replays a compaction as a marker when the client lacks the capability" classname="acp turn translation" time="0.000107" file="test\acp\translate.test.ts" line="599" assertions="1" />
+      <testcase name="replays reasoning with the same message IDs as live reasoning ordinals" classname="acp turn translation" time="0.0003" file="test\acp\translate.test.ts" line="599" assertions="1" />
+    </testsuite>
+  </testsuite>
+  <testsuite name="test\acp\turn.test.ts" file="test\acp\turn.test.ts" tests="3" assertions="17" failures="0" skipped="0" time="0.2165545" hostname="">
+    <testsuite name="acp turn events over the wire" file="test\acp\turn.test.ts" line="23" tests="3" assertions="17" failures="0" skipped="0" time="0.209" hostname="">
+      <testcase name="shows nested and background child work and routes its permissions (child capability: false)" classname="acp turn events over the wire" time="0.082896" file="test\acp\turn.test.ts" line="67" assertions="7" />
+      <testcase name="shows nested and background child work and routes its permissions (child capability: true)" classname="acp turn events over the wire" time="0.070014" file="test\acp\turn.test.ts" line="67" assertions="7" />
+      <testcase name="cancels unsupported session forms so execution can continue" classname="acp turn events over the wire" time="0.05768" file="test\acp\turn.test.ts" line="139" assertions="3" />
+    </testsuite>
+  </testsuite>
+  <testsuite name="test\run\noninteractive.test.ts" file="test\run\noninteractive.test.ts" tests="11" assertions="39" failures="0" skipped="0" time="0.0563765" hostname="">
+    <testsuite name="runNonInteractivePrompt" file="test\run\noninteractive.test.ts" line="315" tests="11" assertions="39" failures="0" skipped="0" time="0.043" hostname="">
+      <testcase name="keeps formatted tool output and compact tool metadata in JSON" classname="runNonInteractivePrompt" time="0.009367" file="test\run\noninteractive.test.ts" line="316" assertions="4" />
+      <testcase name="uses session.wait then reconciles projected output without a terminal event" classname="runNonInteractivePrompt" time="0.002535" file="test\run\noninteractive.test.ts" line="342" assertions="2" />
+      <testcase name="reports an observed execution failure before prompt promotion" classname="runNonInteractivePrompt" time="0.00275" file="test\run\noninteractive.test.ts" line="379" assertions="2" />
+      <testcase name="waits for a terminal failure when idle wins before projection" classname="runNonInteractivePrompt" time="0.02366" file="test\run\noninteractive.test.ts" line="400" assertions="4" />
+      <testcase name="cancels session and global form blockers and exits on pre-promotion interrupt" classname="runNonInteractivePrompt" time="0.002748" file="test\run\noninteractive.test.ts" line="419" assertions="5" />
+      <testcase name="attach mode cancels only session-owned forms" classname="runNonInteractivePrompt" time="0.002608" file="test\run\noninteractive.test.ts" line="440" assertions="5" />
+      <testcase name="V1 JSON output flushes step_start before an unrelated step failure" classname="runNonInteractivePrompt" time="0.001376" file="test\run\noninteractive.test.ts" line="456" assertions="4" />
+      <testcase name="V1 default output flushes step_start before an unrelated execution failure" classname="runNonInteractivePrompt" time="0.000667" file="test\run\noninteractive.test.ts" line="486" assertions="4" />
+      <testcase name="V1 preserves terminal-finish failure suppression before content" classname="runNonInteractivePrompt" time="0.000553" file="test\run\noninteractive.test.ts" line="498" assertions="1" />
+      <testcase name="renders a native terminal failure snapshot when live progress was missed" classname="runNonInteractivePrompt" time="0.002369" file="test\run\noninteractive.test.ts" line="513" assertions="2" />
+      <testcase name="keeps failed tool partial output out of the explicit V1 JSON bridge shape" classname="runNonInteractivePrompt" time="0.000851" file="test\run\noninteractive.test.ts" line="551" assertions="6" />
+    </testsuite>
+  </testsuite>
+  <testsuite name="src\commands\handlers\api.test.ts" file="src\commands\handlers\api.test.ts" tests="3" assertions="4" failures="0" skipped="0" time="0.0032088" hostname="">
+    <testsuite name="api request resolution" file="src\commands\handlers\api.test.ts" line="4" tests="3" assertions="4" failures="0" skipped="0" time="0.001" hostname="">
+      <testcase name="resolves an operation ID with path and query parameters" classname="api request resolution" time="0.00106" file="src\commands\handlers\api.test.ts" line="5" assertions="1" />
+      <testcase name="rejects a missing path parameter" classname="api request resolution" time="0.00014" file="src\commands\handlers\api.test.ts" line="21" assertions="1" />
+      <testcase name="resolves curl-like method and path input" classname="api request resolution" time="0.0001" file="src\commands\handlers\api.test.ts" line="31" assertions="2" />
+    </testsuite>
+  </testsuite>
+</testsuites>

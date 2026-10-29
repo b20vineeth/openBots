@@ -1,0 +1,91 @@
+{
+  "task": "WP-04 P2.03 integration verification",
+  "date": "2026-10-28",
+  "host": {
+    "os": "Microsoft Windows 11 Home build 26300",
+    "visibleMemoryGiB": 15.72,
+    "bun": "1.4.4",
+    "gitBranch": "main",
+    "gitHead": "2e70336"
+  },
+  "app": {
+    "launch": "packages/desktop: electron-vite dev with OPENCODE_DESKTOP_TEST_ROOT and OPENCODE_DESKTOP_REMOTE_DEBUGGING_PORT=9333",
+    "product": "OpenBotsEditorDev/2.1.4",
+    "electron": "44.9.1",
+    "chrome": "152.0.7977.167",
+    "cdpPort": 9333,
+    "mainPid": 9532
+  },
+  "defect": {
+    "id": "WP-04-D1",
+    "summary": "debug.memory reply fails its own output schema: rows[0].identity.startTime is not an integer",
+    "rendererError": "Could not measure memory: SchemaError(Expected an integer at [\"rows\"][0][\"identity\"][\"startTime\"])",
+    "contract": "Memory.Timestamp = Schema.Int.check(isGreaterThanOrEqualTo(0)) (packages/schema/src/memory.ts:12), used by ProcessIdentity.startTime",
+    "producer": "electronRows copies Electron's ProcessMetric.creationTime verbatim (packages/schema/src/memory-provider.ts electronRows)",
+    "electronProbe": {
+      "script": ".tmp/mem-probe/main.cjs (throwaway)",
+      "electron": "44.9.1",
+      "output": {
+        "pid": 2360,
+        "type": "Browser",
+        "creationTime": 1793173555535.249,
+        "kind": "number",
+        "isInteger": false,
+        "memory": { "workingSetSize": 122332, "peakWorkingSetSize": 122332, "privateBytes": 27664 }
+      }
+    },
+    "typings": "electron.d.ts: 'Creation time for this process. The time is represented as number of milliseconds since epoch' — declared number, not integer",
+    "testGap": "every fixture in packages/schema/test/memory-provider.test.ts passes integer creationTime values (rootStart/childStartedAt), so 19 P1.02 tests and 9 P2.01 tests cannot observe the fractional value a real Electron returns",
+    "mainProcessLog": "no error and no exception in .tmp/desktop-dev.log: collection succeeds, the contract decode is what fails"
+  },
+  "checks": {
+    "settingsMemoryOpens": { "result": "PASS", "note": "Settings → GENERAL → Memory renders title, description and page body; nav item shown by the host's own navigation" },
+    "refreshIssuesRequest": { "result": "FAIL", "note": "Refresh issues the request and returns in 29 ms, but the reply is rejected by the output schema" },
+    "refreshRoundTripMs": 29,
+    "mountRequests": { "requests": 1, "completedAtMs": 36, "note": "one request per mount; no second request within 1.2 s" },
+    "totalsReconcile": { "result": "NOT VERIFIED", "note": "no rows reach the renderer, so the panel has nothing to reconcile" },
+    "states": {
+      "loading": "PASS — button disabled and Measuring… shown while the request is in flight",
+      "error": "PASS — role=alert line shown, last reading kept, button re-enabled",
+      "empty": "NOT VERIFIED LIVE — covered by rendering tests only",
+      "partial": "NOT VERIFIED LIVE — covered by rendering tests only"
+    },
+    "themes": {
+      "light": "PASS — Settings → Appearance → Pure Light, data-color-scheme=light, bg rgb(247,248,252), screenshot memory-pure-light.png",
+      "systemLight": "PASS — screenshot memory-light.png",
+      "dark": "PASS — Dark Studio, data-color-scheme=dark, bg rgb(16,17,24), screenshot memory-dark.png"
+    },
+    "polling": { "samples": 115, "windowSeconds": 12, "buttonDisabledEver": false, "note": "no request while idle; no setInterval in the page, reader, view or contract" },
+    "navigateAwayCleanup": { "result": "PASS", "note": "Refresh then immediate navigation to General produced no unhandled rejection, no console error and no IPC violation" },
+    "rendererErrors": {
+      "unrelated": [
+        "console.warning: Electron Security Warning (Insecure Content-Security-Policy) — this is a dev-build warning",
+        "log: [network] Failed to load resource: 500 http://localhost:5173/__vite_opencode_picker?options=1"
+      ],
+      "memoryRelated": 0
+    }
+  },
+  "independentMeasurement": {
+    "method": "PowerShell Get-CimInstance Win32_Process + Get-Process WorkingSet64 over the descendant tree of the Electron main pid",
+    "processes": [
+      { "pid": 6796, "parent": 9532, "name": "bun.exe", "workingSetBytes": 300560384 },
+      { "pid": 15440, "parent": 9532, "name": "electron.exe", "workingSetBytes": 236072960 },
+      { "pid": 9532, "parent": 7792, "name": "electron.exe", "workingSetBytes": 158019584 },
+      { "pid": 15036, "parent": 9532, "name": "electron.exe", "workingSetBytes": 149270528 },
+      { "pid": 14436, "parent": 9532, "name": "electron.exe", "workingSetBytes": 82890752 },
+      { "pid": 2708, "parent": 9532, "name": "electron.exe", "workingSetBytes": 57577472 }
+    ],
+    "processCount": 6,
+    "totalWorkingSetBytes": 984420680,
+    "totalWorkingSetMiB": 938.8,
+    "comparable": "partial — the panel reports Electron residentSet/footprint and sidecar working set from the same platform, but the panel's own numbers could not be read, so no tolerance was computed"
+  },
+  "tests": {
+    "command": "cd packages/gui-extensions && bun test --conditions=browser src/debug/memory",
+    "pass": 40,
+    "fail": 0,
+    "assertions": 147,
+    "files": 5,
+    "typecheck": "cd packages/gui-extensions && bun run typecheck:tsc → tsc -b exit 0"
+  }
+}

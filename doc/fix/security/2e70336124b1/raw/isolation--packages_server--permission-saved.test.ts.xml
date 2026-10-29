@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="bun test" tests="1" assertions="9" failures="0" skipped="0" time="1.3786797">
+  <testsuite name="test\permission-saved.test.ts" file="test\permission-saved.test.ts" tests="1" assertions="9" failures="0" skipped="0" time="1.3698437" hostname="">
+    <testcase name="edits saved permissions through PATCH" classname="" time="0.61337" file="test\permission-saved.test.ts" line="13" assertions="9" />
+  </testsuite>
+</testsuites>

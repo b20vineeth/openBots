@@ -1,0 +1,15 @@
+# @openbots/protocol#test
+# script: bun run --cwd packages\protocol test
+
+## stdout
+bun test v1.4.4 (38afee6c8)
+
+
+## stderr
+$ bun test --only-failures "--reporter=junit" "--reporter-outfile=D:\\app\\proj\\opencode-dev\\doc\\fix\\baseline\\2e70336124b1\\raw\\_openbots_protocol_test.xml"
+
+ 9 pass
+ 0 fail
+ 15 expect() calls
+Ran 9 tests across 4 files. [448.00ms]
+

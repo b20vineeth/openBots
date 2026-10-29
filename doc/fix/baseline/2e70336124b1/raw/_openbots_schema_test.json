@@ -1,0 +1,19 @@
+{
+  "id": "@openbots/schema#test",
+  "name": "@openbots/schema",
+  "script": "test",
+  "shape": "bun",
+  "exitCode": 1,
+  "durationMs": 436,
+  "timedOut": false,
+  "reused": false,
+  "status": "fail",
+  "counts": {
+    "tests": 89,
+    "failures": 1,
+    "errors": 0,
+    "skipped": 0
+  },
+  "junit": "raw\\_openbots_schema_test.xml",
+  "log": "raw\\_openbots_schema_test.log"
+}

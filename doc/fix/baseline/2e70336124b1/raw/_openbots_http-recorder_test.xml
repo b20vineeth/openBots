@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="bun test" tests="53" assertions="88" failures="0" skipped="0" time="1.315692">
+  <testsuite name="test\cassette.test.ts" file="test\cassette.test.ts" tests="8" assertions="17" failures="0" skipped="0" time="0.724602" hostname="">
+    <testsuite name="cassette" file="test\cassette.test.ts" line="10" tests="8" assertions="17" failures="0" skipped="0" time="0.328" hostname="">
+      <testcase name="UnsafeCassetteError fails the request when a recording would write a known secret" classname="cassette" time="0.066819" file="test\cassette.test.ts" line="11" assertions="3" />
+      <testcase name="failed memory appends leave cassette state unchanged" classname="cassette" time="0.004849" file="test\cassette.test.ts" line="36" assertions="1" />
+      <testcase name="concurrent file appends preserve every interaction" classname="cassette" time="0.20449" file="test\cassette.test.ts" line="66" assertions="2" />
+      <testcase name="generated metadata cannot be overridden" classname="cassette" time="0.012306" file="test\cassette.test.ts" line="95" assertions="2" />
+      <testcase name="reports malformed cassettes as invalid" classname="cassette" time="0.008593" file="test\cassette.test.ts" line="118" assertions="1" />
+      <testcase name="rejects cassette paths outside the recordings directory" classname="cassette" time="0.002656" file="test\cassette.test.ts" line="133" assertions="2" />
+      <testcase name="public cassette lifecycle helpers check and remove a recording" classname="cassette" time="0.010762" file="test\cassette.test.ts" line="139" assertions="5" />
+      <testcase name="Cassette.list enumerates recorded cassette names" classname="cassette" time="0.022654" file="test\cassette.test.ts" line="159" assertions="1" />
+    </testsuite>
+  </testsuite>
+  <testsuite name="test\http.test.ts" file="test\http.test.ts" tests="18" assertions="34" failures="0" skipped="0" time="0.2650852" hostname="">
+    <testsuite name="HTTP" file="test\http.test.ts" line="18" tests="18" assertions="34" failures="0" skipped="0" time="0.079" hostname="">
+      <testcase name="decorates a provided HTTP client" classname="HTTP" time="0.014667" file="test\http.test.ts" line="19" assertions="0" />
+      <testcase name="replay returns recorded responses in order for identical requests" classname="HTTP" time="0.007057" file="test\http.test.ts" line="28" assertions="2" />
+      <testcase name="replay reports exhaustion when more requests are made than recorded" classname="HTTP" time="0.010365" file="test\http.test.ts" line="39" assertions="1" />
+      <testcase name="a mismatch does not consume an interaction" classname="HTTP" time="0.011066" file="test\http.test.ts" line="50" assertions="3" />
+      <testcase name="distinct requests replay in any order" classname="HTTP" time="0.005626" file="test\http.test.ts" line="62" assertions="2" />
+      <testcase name="concurrent distinct requests atomically claim their matching interactions" classname="HTTP" time="0.004268" file="test\http.test.ts" line="71" assertions="1" />
+      <testcase name="concurrent replay claims each interaction once" classname="HTTP" time="0.006655" file="test\http.test.ts" line="81" assertions="1" />
+      <testcase name="mismatch diagnostics show redacted request differences against the expected interaction" classname="HTTP" time="0.005484" file="test\http.test.ts" line="94" assertions="6" />
+      <testcase name="applies custom URL redaction to mismatch errors" classname="HTTP" time="0.004013" file="test\http.test.ts" line="114" assertions="2" />
+      <testcase name="fails when a non-empty replay cassette is completely unused" classname="HTTP" time="0.002731" file="test\http.test.ts" line="131" assertions="2" />
+      <testcase name="allows an unused replay layer when the cassette is missing" classname="HTTP" time="0.011827" file="test\http.test.ts" line="140" assertions="0" />
+      <testsuite name="auto mode" file="test\http.test.ts" line="152" tests="7" assertions="14" failures="0" skipped="0" time="0.173" hostname="">
+        <testcase name="replays when the cassette exists" classname="auto mode &gt; HTTP" time="0.014803" file="test\http.test.ts" line="153" assertions="1" />
+        <testcase name="forces replay when CI=true even if cassette is missing" classname="auto mode &gt; HTTP" time="0.00485" file="test\http.test.ts" line="180" assertions="2" />
+        <testcase name="records to disk when the cassette is missing" classname="auto mode &gt; HTTP" time="0.020526" file="test\http.test.ts" line="195" assertions="2" />
+        <testcase name="records concurrent requests in request-start order" classname="auto mode &gt; HTTP" time="0.040823" file="test\http.test.ts" line="212" assertions="3" />
+        <testcase name="returns the live response while persisting its redacted snapshot" classname="auto mode &gt; HTTP" time="0.019371" file="test\http.test.ts" line="253" assertions="2" />
+        <testcase name="reconstructs responses with null-body statuses" classname="auto mode &gt; HTTP" time="0.025422" file="test\http.test.ts" line="279" assertions="1" />
+        <testcase name="records and replays arbitrary binary responses without changing bytes" classname="auto mode &gt; HTTP" time="0.051319" file="test\http.test.ts" line="298" assertions="3" />
+      </testsuite>
+    </testsuite>
+  </testsuite>
+  <testsuite name="test\redaction.test.ts" file="test\redaction.test.ts" tests="10" assertions="10" failures="0" skipped="0" time="0.0096964" hostname="">
+    <testsuite name="redaction" file="test\redaction.test.ts" line="7" tests="10" assertions="10" failures="0" skipped="0" time="0" hostname="">
+      <testcase name="redacts sensitive URL query parameters" classname="redaction" time="0.000089" file="test\redaction.test.ts" line="8" assertions="1" />
+      <testcase name="redacts URL credentials" classname="redaction" time="0.000044" file="test\redaction.test.ts" line="18" assertions="1" />
+      <testcase name="applies custom URL redaction after built-in redaction" classname="redaction" time="0.000077" file="test\redaction.test.ts" line="24" assertions="1" />
+      <testcase name="redacts sensitive headers when allow-listed" classname="redaction" time="0.00019" file="test\redaction.test.ts" line="32" assertions="1" />
+      <testcase name="redacts error requests without retaining headers, params, or body" classname="redaction" time="0.000776" file="test\redaction.test.ts" line="54" assertions="1" />
+      <testcase name="detects secret-looking values without returning the secret" classname="redaction" time="0.000316" file="test\redaction.test.ts" line="68" assertions="1" />
+      <testcase name="detects secret-looking values inside metadata" classname="redaction" time="0.000453" file="test\redaction.test.ts" line="98" assertions="1" />
+      <testcase name="redacts configured and common sensitive JSON fields" classname="redaction" time="0.000482" file="test\redaction.test.ts" line="108" assertions="1" />
+      <testcase name="preserves JSON text when no fields are redacted" classname="redaction" time="0.000145" file="test\redaction.test.ts" line="130" assertions="1" />
+      <testcase name="extends default header redaction and allow lists" classname="redaction" time="0.000177" file="test\redaction.test.ts" line="143" assertions="1" />
+    </testsuite>
+  </testsuite>
+  <testsuite name="test\websocket.test.ts" file="test\websocket.test.ts" tests="17" assertions="27" failures="0" skipped="0" time="0.3008671" hostname="">
+    <testsuite name="WebSocket" file="test\websocket.test.ts" line="78" tests="17" assertions="27" failures="0" skipped="0" time="0.283" hostname="">
+      <testcase name="constructor recording is complete when the recorder layer closes" classname="WebSocket" time="0.02599" file="test\websocket.test.ts" line="79" assertions="1" />
+      <testcase name="constructor recording forwards handshake options" classname="WebSocket" time="0.016861" file="test\websocket.test.ts" line="118" assertions="1" />
+      <testcase name="constructor replay validates dynamic URLs and protocols without opening a live socket" classname="WebSocket" time="0.024373" file="test\websocket.test.ts" line="151" assertions="1" />
+      <testcase name="constructor replay rejects a different dynamic URL" classname="WebSocket" time="0.015845" file="test\websocket.test.ts" line="196" assertions="1" />
+      <testcase name="records WebSocket frames in observed client/server order" classname="WebSocket" time="0.029805" file="test\websocket.test.ts" line="230" assertions="1" />
+      <testcase name="records a connection whose reader scope ends with the socket close" classname="WebSocket" time="0.020261" file="test\websocket.test.ts" line="291" assertions="1" />
+      <testcase name="does not record an abnormal close or a consumer failure after a normal close" classname="WebSocket" time="0.007063" file="test\websocket.test.ts" line="345" assertions="4" />
+      <testcase name="does not record a reader defect caught inside its scope" classname="WebSocket" time="0.007121" file="test\websocket.test.ts" line="405" assertions="2" />
+      <testcase name="does not record a reader interruption caught inside its scope" classname="WebSocket" time="0.004112" file="test\websocket.test.ts" line="405" assertions="2" />
+      <testcase name="does not record a reader timeout caught inside its scope" classname="WebSocket" time="0.014845" file="test\websocket.test.ts" line="405" assertions="2" />
+      <testcase name="WebSocket replay preserves causal frame ordering" classname="WebSocket" time="0.021109" file="test\websocket.test.ts" line="448" assertions="1" />
+      <testcase name="the public socket decorator replays a causal provider conversation" classname="WebSocket" time="0.018911" file="test\websocket.test.ts" line="502" assertions="1" />
+      <testcase name="rejected concurrent replay does not consume the next interaction" classname="WebSocket" time="0.023136" file="test\websocket.test.ts" line="575" assertions="2" />
+      <testcase name="WebSocket replay rejects close with unconsumed events" classname="WebSocket" time="0.028405" file="test\websocket.test.ts" line="616" assertions="1" />
+      <testcase name="failed WebSocket runs do not write complete cassettes" classname="WebSocket" time="0.004043" file="test\websocket.test.ts" line="645" assertions="2" />
+      <testcase name="recording rejects a write after the client closes, as replay does" classname="WebSocket" time="0.005982" file="test\websocket.test.ts" line="673" assertions="3" />
+      <testcase name="WebSocket replay preserves binary frame kinds across reconnects" classname="WebSocket" time="0.023426" file="test\websocket.test.ts" line="711" assertions="1" />
+    </testsuite>
+  </testsuite>
+</testsuites>

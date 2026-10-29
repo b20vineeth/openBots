@@ -10,7 +10,8 @@ import { FSUtil } from "@openbots/util/fs-util"
 import { makeGlobalNode } from "@openbots/util/effect/app-node"
 import { ProjectV2Schema } from "./project-v2/schema.js"
 import { ProjectV2Table } from "./project-v2/sql.js"
-import { sameDirectory } from "@openbots/util/path"
+import { SessionTable } from "./session/sql.js"
+import { containsDirectory, sameDirectory } from "@openbots/util/path"
 
 export const ID = ProjectV2Schema.ID
 export type ID = ProjectV2Schema.ID
@@ -120,9 +121,14 @@ export const layer = Layer.effect(
         if (rootsInput) {
           for (const root of rootsInput) {
             const canonical = yield* resolveRoot(root)
-            if (!canonicalRoots.some((existing) => sameDirectory(existing, canonical))) {
-              canonicalRoots.push(canonical)
-            }
+            // Naming one folder twice is a client mistake worth reporting: a project's
+            // folder list is an association set, and silently dropping an entry hides it.
+            if (canonicalRoots.some((existing) => sameDirectory(existing, canonical)))
+              return yield* new ValidationError({
+                message: `Duplicate source folder: ${canonical}`,
+                field: "roots",
+              })
+            canonicalRoots.push(canonical)
           }
         }
 
@@ -240,6 +246,30 @@ export const layer = Layer.effect(
             }
             nextDefault = match
           }
+        }
+
+        // A removed root would leave its conversations in the project while their working
+        // directory is outside every configured root. Nothing rewrites a session directory,
+        // so refuse the edit instead of persisting an association we cannot honour.
+        const removed = existing.roots.filter((root) => !nextRoots.some((next) => sameDirectory(next, root)))
+        if (removed.length > 0) {
+          const directories = yield* db
+            .select({ directory: SessionTable.directory })
+            .from(SessionTable)
+            .where(eq(SessionTable.project_v2_id, input.projectID))
+            .all()
+            .pipe(Effect.orDie)
+          const blocked = removed
+            .map((root) => ({
+              root,
+              count: directories.filter((row) => containsDirectory(root, row.directory)).length,
+            }))
+            .find((item) => item.count > 0)
+          if (blocked)
+            return yield* new ValidationError({
+              message: `Cannot remove source folder '${blocked.root}': ${blocked.count} conversation(s) still use it`,
+              field: "roots",
+            })
         }
 
         const now = Date.now()

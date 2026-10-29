@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="bun test" tests="52" assertions="340" failures="0" skipped="0" time="20.6628026">
+  <testsuite name="src\r2-sql.test.ts" file="src\r2-sql.test.ts" tests="14" assertions="48" failures="0" skipped="0" time="20.5277683" hostname="">
+    <testcase name="includes the transport failure in the message used by sync logging" classname="" time="0.000154" file="src\r2-sql.test.ts" line="7" assertions="2" />
+    <testcase name="preserves an R2 response error and request details" classname="" time="0.000094" file="src\r2-sql.test.ts" line="15" assertions="3" />
+    <testcase name="reads all 0 aggregate rows without losing or repeating groups" classname="" time="0.010082" file="src\r2-sql.test.ts" line="26" assertions="5" />
+    <testcase name="reads all 9999 aggregate rows without losing or repeating groups" classname="" time="0.052955" file="src\r2-sql.test.ts" line="26" assertions="5" />
+    <testcase name="reads all 10000 aggregate rows without losing or repeating groups" classname="" time="0.038686" file="src\r2-sql.test.ts" line="26" assertions="5" />
+    <testcase name="reads all 10001 aggregate rows without losing or repeating groups" classname="" time="0.039833" file="src\r2-sql.test.ts" line="26" assertions="5" />
+    <testcase name="reads all 20005 aggregate rows without losing or repeating groups" classname="" time="0.076346" file="src\r2-sql.test.ts" line="26" assertions="5" />
+    <testcase name="still rejects capped results without an aggregate cursor" classname="" time="0.009686" file="src\r2-sql.test.ts" line="58" assertions="1" />
+    <testcase name="propagates a later page failure instead of returning partial aggregates" classname="" time="0.004477" file="src\r2-sql.test.ts" line="67" assertions="2" />
+    <testcase name="retries a transient timeout on the same page without repeating earlier rows" classname="" time="5.005838" file="src\r2-sql.test.ts" line="82" assertions="5" />
+    <testcase name="retries an intermittent 60104 response on the same page" classname="" time="0.006613" file="src\r2-sql.test.ts" line="114" assertions="3" />
+    <testcase name="retries a dropped connection on the same page" classname="" time="0.000927" file="src\r2-sql.test.ts" line="114" assertions="3" />
+    <testcase name="does not retry the request timeout" classname="" time="0.000378" file="src\r2-sql.test.ts" line="133" assertions="2" />
+    <testcase name="bounds transient retries and preserves the final error" classname="" time="15.003055" file="src\r2-sql.test.ts" line="149" assertions="2" />
+  </testsuite>
+  <testsuite name="src\sync-range.test.ts" file="src\sync-range.test.ts" tests="5" assertions="13" failures="0" skipped="0" time="0.0623019" hostname="">
+    <testsuite name="sync range" file="src\sync-range.test.ts" line="7" tests="5" assertions="13" failures="0" skipped="0" time="0.04" hostname="">
+      <testcase name="keeps hourly passes on the current ISO week and leaves older periods to the history pass" classname="sync range" time="0.00173" file="src\sync-range.test.ts" line="8" assertions="5" />
+      <testcase name="splits the display window without gaps or overlap: mid-week" classname="sync range" time="0.012054" file="src\sync-range.test.ts" line="48" assertions="2" />
+      <testcase name="splits the display window without gaps or overlap: late Sunday" classname="sync range" time="0.012252" file="src\sync-range.test.ts" line="48" assertions="2" />
+      <testcase name="splits the display window without gaps or overlap: Monday while hourly passes still finish the previous week" classname="sync range" time="0.006909" file="src\sync-range.test.ts" line="48" assertions="2" />
+      <testcase name="splits the display window without gaps or overlap: Monday after the previous week is final" classname="sync range" time="0.009283" file="src\sync-range.test.ts" line="48" assertions="2" />
+    </testsuite>
+  </testsuite>
+  <testsuite name="src\domain\catalog-identity.test.ts" file="src\domain\catalog-identity.test.ts" tests="4" assertions="9" failures="0" skipped="0" time="0.0019748" hostname="">
+    <testsuite name="stats catalog identity" file="src\domain\catalog-identity.test.ts" line="4" tests="4" assertions="9" failures="0" skipped="0" time="0" hostname="">
+      <testcase name="resolves OpenCode offerings to canonical labs" classname="stats catalog identity" time="0.000402" file="src\domain\catalog-identity.test.ts" line="5" assertions="3" />
+      <testcase name="does not guess a lab for a name shared by different canonical models" classname="stats catalog identity" time="0.000054" file="src\domain\catalog-identity.test.ts" line="21" assertions="3" />
+      <testcase name="accepts provider IDs that are already canonical catalog IDs" classname="stats catalog identity" time="0.000024" file="src\domain\catalog-identity.test.ts" line="35" assertions="2" />
+      <testcase name="rejects a catalog without published canonical identities" classname="stats catalog identity" time="0.000055" file="src\domain\catalog-identity.test.ts" line="45" assertions="1" />
+    </testsuite>
+  </testsuite>
+  <testsuite name="src\domain\home.test.ts" file="src\domain\home.test.ts" tests="5" assertions="9" failures="0" skipped="0" time="0.0411864" hostname="">
+    <testcase name="daily rankings use the latest day while weekly rankings retain seven days and their previous-period change" classname="" time="0.004757" file="src\domain\home.test.ts" line="10" assertions="3" />
+    <testsuite name="model usage attribution" file="src\domain\home.test.ts" line="49" tests="3" assertions="3" failures="0" skipped="0" time="0" hostname="">
+      <testcase name="shows historical LongCat usage under Meituan" classname="model usage attribution" time="0.000151" file="src\domain\home.test.ts" line="68" assertions="1" />
+      <testcase name="prefers recomputed rows over stale unknown dimensions" classname="model usage attribution" time="0.000048" file="src\domain\home.test.ts" line="72" assertions="1" />
+      <testcase name="keeps unknown usage when a different lab has the same model name" classname="model usage attribution" time="0.000029" file="src\domain\home.test.ts" line="78" assertions="1" />
+    </testsuite>
+    <testsuite name="retention aggregates" file="src\domain\home.test.ts" line="83" tests="1" assertions="3" failures="0" skipped="0" time="0" hostname="">
+      <testcase name="pools the latest seven weekly cohorts and ranks models above the sample floor" classname="retention aggregates" time="0.000217" file="src\domain\home.test.ts" line="84" assertions="3" />
+    </testsuite>
+  </testsuite>
+  <testsuite name="src\domain\inference.test.ts" file="src\domain\inference.test.ts" tests="20" assertions="253" failures="0" skipped="0" time="0.010986" hostname="">
+    <testsuite name="inference stat normalization" file="src\domain\inference.test.ts" line="19" tests="20" assertions="253" failures="0" skipped="0" time="0.002" hostname="">
+      <testcase name="normalizes model suffixes used by router/provider variants" classname="inference stat normalization" time="0.00006" file="src\domain\inference.test.ts" line="20" assertions="7" />
+      <testcase name="maps normalized model ids to public authors" classname="inference stat normalization" time="0.000281" file="src\domain\inference.test.ts" line="30" assertions="18" />
+      <testcase name="uses provider.model to resolve opencode route providers" classname="inference stat normalization" time="0.000146" file="src\domain\inference.test.ts" line="51" assertions="8" />
+      <testcase name="attributes hy4 preview traffic to Tencent instead of the unknown provider" classname="inference stat normalization" time="0.000404" file="src\domain\inference.test.ts" line="62" assertions="4" />
+      <testcase name="maps oversized model ids to unknown before aggregation" classname="inference stat normalization" time="0.000174" file="src\domain\inference.test.ts" line="73" assertions="5" />
+      <testcase name="keeps stealth model usage without exposing the route provider" classname="inference stat normalization" time="0.000346" file="src\domain\inference.test.ts" line="87" assertions="22" />
+      <testcase name="merges renamed models under their current name" classname="inference stat normalization" time="0.000182" file="src\domain\inference.test.ts" line="122" assertions="28" />
+      <testcase name="renames DeepSeek Flash to V4.1 without merging V4 or vision usage" classname="inference stat normalization" time="0.000213" file="src\domain\inference.test.ts" line="158" assertions="27" />
+      <testcase name="model aggregates prefer provider.model and use normalized model" classname="inference stat normalization" time="0.000051" file="src\domain\inference.test.ts" line="186" assertions="3" />
+      <testcase name="uses catalog labs in SQL and retains them in aggregate conversion" classname="inference stat normalization" time="0.000513" file="src\domain\inference.test.ts" line="208" assertions="7" />
+      <testcase name="provider aggregates never keep opencode as the provider" classname="inference stat normalization" time="0.000054" file="src\domain\inference.test.ts" line="247" assertions="3" />
+      <testcase name="geo aggregates never keep opencode or big-pickle dimensions" classname="inference stat normalization" time="0.000037" file="src\domain\inference.test.ts" line="257" assertions="1" />
+      <testcase name="model aggregates use ISO week period keys" classname="inference stat normalization" time="0.000023" file="src\domain\inference.test.ts" line="263" assertions="1" />
+      <testcase name="excludes hidden models from stats and retention queries" classname="inference stat normalization" time="0.000237" file="src\domain\inference.test.ts" line="273" assertions="6" />
+      <testcase name="builds bounded R2 SQL queries for each day and week" classname="inference stat normalization" time="0.0003" file="src\domain\inference.test.ts" line="286" assertions="63" />
+      <testcase name="aligns periods to UTC calendar boundaries" classname="inference stat normalization" time="0.000841" file="src\domain\inference.test.ts" line="327" assertions="8" />
+      <testcase name="uses an exclusive live and legacy source handoff" classname="inference stat normalization" time="0.000257" file="src\domain\inference.test.ts" line="344" assertions="2" />
+      <testcase name="builds complete week-over-week retention queries" classname="inference stat normalization" time="0.002373" file="src\domain\inference.test.ts" line="355" assertions="30" />
+      <testcase name="splits a full retention window without dropping or duplicating cohorts" classname="inference stat normalization" time="0.000517" file="src\domain\inference.test.ts" line="399" assertions="9" />
+      <testcase name="maps retention query results" classname="inference stat normalization" time="0.000072" file="src\domain\inference.test.ts" line="422" assertions="1" />
+    </testsuite>
+  </testsuite>
+  <testsuite name="src\domain\stat.test.ts" file="src\domain\stat.test.ts" tests="4" assertions="8" failures="0" skipped="0" time="0.0011585" hostname="">
+    <testsuite name="withUniqueUsersFallback" file="src\domain\stat.test.ts" line="4" tests="4" assertions="8" failures="0" skipped="0" time="0" hostname="">
+      <testcase name="writes with unique users first" classname="withUniqueUsersFallback" time="0.000143" file="src\domain\stat.test.ts" line="5" assertions="2" />
+      <testcase name="retries without unique users only for the missing column error" classname="withUniqueUsersFallback" time="0.000108" file="src\domain\stat.test.ts" line="17" assertions="2" />
+      <testcase name="rethrows unrelated errors without retrying" classname="withUniqueUsersFallback" time="0.000065" file="src\domain\stat.test.ts" line="30" assertions="2" />
+      <testcase name="rethrows an error from the fallback write" classname="withUniqueUsersFallback" time="0.00005" file="src\domain\stat.test.ts" line="43" assertions="2" />
+    </testsuite>
+  </testsuite>
+</testsuites>

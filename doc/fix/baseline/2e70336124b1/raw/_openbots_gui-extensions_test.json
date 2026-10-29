@@ -1,0 +1,19 @@
+{
+  "id": "@openbots/gui-extensions#test",
+  "name": "@openbots/gui-extensions",
+  "script": "test",
+  "shape": "bun",
+  "exitCode": 0,
+  "durationMs": 6550,
+  "timedOut": false,
+  "reused": false,
+  "status": "pass",
+  "counts": {
+    "tests": 180,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "junit": "raw\\_openbots_gui-extensions_test.xml",
+  "log": "raw\\_openbots_gui-extensions_test.log"
+}

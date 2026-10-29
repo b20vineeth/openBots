@@ -1,0 +1,109 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="bun test" tests="98" assertions="218" failures="0" skipped="0" time="1.4301118">
+  <testsuite name="test\generate.test.ts" file="test\generate.test.ts" tests="92" assertions="209" failures="0" skipped="0" time="1.3387437" hostname="">
+    <testsuite name="HttpApiCodegen.generate" file="test\generate.test.ts" line="45" tests="92" assertions="209" failures="0" skipped="0" time="0.778" hostname="">
+      <testcase name="compiles one contract for Promise and Effect emitters" classname="HttpApiCodegen.generate" time="0.021291" file="test\generate.test.ts" line="46" assertions="5" />
+      <testcase name="allows Promise outputs to use an authoritative imported wire type" classname="HttpApiCodegen.generate" time="0.004626" file="test\generate.test.ts" line="69" assertions="2" />
+      <testcase name="emits an Effect client against an imported authoritative API" classname="HttpApiCodegen.generate" time="0.003338" file="test\generate.test.ts" line="87" assertions="3" />
+      <testcase name="generates Effect API types from schemas instead of the imported API" classname="HttpApiCodegen.generate" time="0.005736" file="test\generate.test.ts" line="109" assertions="5" />
+      <testcase name="preserves named Effect references across optional schema occurrences" classname="HttpApiCodegen.generate" time="0.003359" file="test\generate.test.ts" line="139" assertions="2" />
+      <testcase name="does not reuse named Effect references for different suffixed shapes" classname="HttpApiCodegen.generate" time="0.006666" file="test\generate.test.ts" line="163" assertions="2" />
+      <testcase name="preserves referenced branded Effect types across optional, record, and re-annotated shapes" classname="HttpApiCodegen.generate" time="0.010056" file="test\generate.test.ts" line="185" assertions="9" />
+      <testcase name="allows composed Effect outputs to use an authoritative named type" classname="HttpApiCodegen.generate" time="0.001192" file="test\generate.test.ts" line="240" assertions="2" />
+      <testcase name="rejects authoritative Effect types colliding with generated aliases" classname="HttpApiCodegen.generate" time="0.001153" file="test\generate.test.ts" line="258" assertions="1" />
+      <testcase name="rejects qualified Effect imports colliding with generated interfaces" classname="HttpApiCodegen.generate" time="0.001346" file="test\generate.test.ts" line="271" assertions="1" />
+      <testcase name="rejects imported endpoints colliding with generated adapter values" classname="HttpApiCodegen.generate" time="0.00137" file="test\generate.test.ts" line="287" assertions="2" />
+      <testcase name="exposes an imported Effect client through its generated shape and rejects widened outputs" classname="HttpApiCodegen.generate" time="0.001533" file="test\generate.test.ts" line="304" assertions="3" />
+      <testcase name="projects imported endpoint constants into a generated API" classname="HttpApiCodegen.generate" time="0.001652" file="test\generate.test.ts" line="346" assertions="2" />
+      <testcase name="imports an authoritative group without reconstructing it" classname="HttpApiCodegen.generate" time="0.00144" file="test\generate.test.ts" line="364" assertions="3" />
+      <testcase name="separates hosted and consumer group names" classname="HttpApiCodegen.generate" time="0.000575" file="test\generate.test.ts" line="383" assertions="3" />
+      <testcase name="derives nested paths from OpenAPI operation IDs" classname="HttpApiCodegen.generate" time="0.005458" file="test\generate.test.ts" line="396" assertions="2" />
+      <testcase name="uses nested OpenAPI operation IDs across emitters" classname="HttpApiCodegen.generate" time="0.002769" file="test\generate.test.ts" line="410" assertions="14" />
+      <testcase name="executes nested Promise operation IDs" classname="HttpApiCodegen.generate" time="0.033661" file="test\generate.test.ts" line="477" assertions="4" />
+      <testcase name="rejects duplicate and leaf-namespace endpoint paths" classname="HttpApiCodegen.generate" time="0.00122" file="test\generate.test.ts" line="514" assertions="1" />
+      <testcase name="rejects nested root collisions across top-level groups" classname="HttpApiCodegen.generate" time="0.001019" file="test\generate.test.ts" line="532" assertions="1" />
+      <testcase name="rejects nested paths that collide after type-name normalization" classname="HttpApiCodegen.generate" time="0.000925" file="test\generate.test.ts" line="552" assertions="1" />
+      <testcase name="rejects ambiguous and prototype-mutating nested path segments" classname="HttpApiCodegen.generate" time="0.000592" file="test\generate.test.ts" line="570" assertions="1" />
+      <testcase name="rejects normalized group, operation-key, and group prototype collisions" classname="HttpApiCodegen.generate" time="0.003574" file="test\generate.test.ts" line="580" assertions="5" />
+      <testcase name="omits custom transport endpoints" classname="HttpApiCodegen.generate" time="0.000997" file="test\generate.test.ts" line="633" assertions="1" />
+      <testcase name="uses bracket access for input field names" classname="HttpApiCodegen.generate" time="0.003352" file="test\generate.test.ts" line="644" assertions="2" />
+      <testcase name="rejects consumer group name collisions" classname="HttpApiCodegen.generate" time="0.001211" file="test\generate.test.ts" line="662" assertions="1" />
+      <testcase name="uses the unqualified endpoint name for the public client" classname="HttpApiCodegen.generate" time="0.002247" file="test\generate.test.ts" line="672" assertions="4" />
+      <testcase name="preserves optional keys in Promise error types" classname="HttpApiCodegen.generate" time="0.004636" file="test\generate.test.ts" line="695" assertions="1" />
+      <testcase name="supports name-discriminated Promise errors" classname="HttpApiCodegen.generate" time="0.002669" file="test\generate.test.ts" line="710" assertions="2" />
+      <testcase name="preserves reflected default error statuses" classname="HttpApiCodegen.generate" time="0.002181" file="test\generate.test.ts" line="726" assertions="1" />
+      <testcase name="erases brands from Promise wire types" classname="HttpApiCodegen.generate" time="0.002159" file="test\generate.test.ts" line="737" assertions="2" />
+      <testcase name="preserves suggestions for open string unions in Promise wire types" classname="HttpApiCodegen.generate" time="0.004978" file="test\generate.test.ts" line="754" assertions="1" />
+      <testcase name="retains non-recursive references in Promise wire types" classname="HttpApiCodegen.generate" time="0.003492" file="test\generate.test.ts" line="767" assertions="3" />
+      <testcase name="inlines shared anonymous Promise wire types" classname="HttpApiCodegen.generate" time="0.001721" file="test\generate.test.ts" line="789" assertions="3" />
+      <testcase name="emits mutable Promise outputs without restricting inputs" classname="HttpApiCodegen.generate" time="0.003136" file="test\generate.test.ts" line="803" assertions="2" />
+      <testcase name="retains distinct Promise references at identifier boundaries" classname="HttpApiCodegen.generate" time="0.002329" file="test\generate.test.ts" line="823" assertions="3" />
+      <testcase name="disambiguates flattened Promise reference names" classname="HttpApiCodegen.generate" time="0.002504" file="test\generate.test.ts" line="844" assertions="2" />
+      <testcase name="keeps conflicting Promise reference identifiers distinct" classname="HttpApiCodegen.generate" time="0.003397" file="test\generate.test.ts" line="858" assertions="3" />
+      <testcase name="deduplicates equivalent Promise references with the same identifier" classname="HttpApiCodegen.generate" time="0.001655" file="test\generate.test.ts" line="874" assertions="3" />
+      <testcase name="emits Effect Json schemas as standalone Promise types" classname="HttpApiCodegen.generate" time="0.001182" file="test\generate.test.ts" line="889" assertions="3" />
+      <testcase name="emits an optional Promise input when every field is optional" classname="HttpApiCodegen.generate" time="0.002267" file="test\generate.test.ts" line="906" assertions="1" />
+      <testcase name="rejects Promise transports that are not implemented" classname="HttpApiCodegen.generate" time="0.003774" file="test\generate.test.ts" line="923" assertions="3" />
+      <testcase name="executes an emitted Promise GET through fetch" classname="HttpApiCodegen.generate" time="0.013607" file="test\generate.test.ts" line="953" assertions="3" />
+      <testcase name="maps an emitted no-content response to undefined" classname="HttpApiCodegen.generate" time="0.016609" file="test\generate.test.ts" line="979" assertions="1" />
+      <testcase name="executes an emitted binary wildcard GET through fetch" classname="HttpApiCodegen.generate" time="0.013858" file="test\generate.test.ts" line="999" assertions="4" />
+      <testcase name="serializes flattened query, header, and JSON payload inputs" classname="HttpApiCodegen.generate" time="0.01735" file="test\generate.test.ts" line="1027" assertions="4" />
+      <testcase name="serializes an opaque union payload as the direct JSON body" classname="HttpApiCodegen.generate" time="0.014932" file="test\generate.test.ts" line="1059" assertions="1" />
+      <testcase name="serializes explicit null query values" classname="HttpApiCodegen.generate" time="0.020523" file="test\generate.test.ts" line="1088" assertions="1" />
+      <testcase name="rejects with declared tagged errors and exports a type guard" classname="HttpApiCodegen.generate" time="0.015688" file="test\generate.test.ts" line="1114" assertions="3" />
+      <testcase name="iterates an emitted SSE stream lazily without reconnecting" classname="HttpApiCodegen.generate" time="0.017172" file="test\generate.test.ts" line="1138" assertions="4" />
+      <testcase name="preserves public group and endpoint identifiers exactly" classname="HttpApiCodegen.generate" time="0.001209" file="test\generate.test.ts" line="1182" assertions="1" />
+      <testcase name="emits one client module per HttpApi group" classname="HttpApiCodegen.generate" time="0.001244" file="test\generate.test.ts" line="1192" assertions="1" />
+      <testcase name="emits syntactically valid TypeScript modules" classname="HttpApiCodegen.generate" time="0.00204" file="test\generate.test.ts" line="1208" assertions="4" />
+      <testcase name="keeps the strict generated-consumer fixture current" classname="HttpApiCodegen.generate" time="0.467301" file="test\generate.test.ts" line="1222" assertions="7" />
+      <testcase name="flattens transport input channels into one domain input" classname="HttpApiCodegen.generate" time="0.00222" file="test\generate.test.ts" line="1242" assertions="2" />
+      <testcase name="uses one opaque field for non-struct payloads across emitters" classname="HttpApiCodegen.generate" time="0.003207" file="test\generate.test.ts" line="1266" assertions="6" />
+      <testcase name="routes arrays, primitives, and index-signature records through the opaque payload path" classname="HttpApiCodegen.generate" time="0.002283" file="test\generate.test.ts" line="1297" assertions="3" />
+      <testcase name="rejects an opaque payload field that collides with another input channel" classname="HttpApiCodegen.generate" time="0.001293" file="test\generate.test.ts" line="1306" assertions="1" />
+      <testcase name="preserves required empty struct payloads in imported Effect adapters" classname="HttpApiCodegen.generate" time="0.001198" file="test\generate.test.ts" line="1320" assertions="2" />
+      <testcase name="uses no argument when an operation has no input fields" classname="HttpApiCodegen.generate" time="0.000664" file="test\generate.test.ts" line="1336" assertions="1" />
+      <testcase name="uses an optional object when every input field is optional" classname="HttpApiCodegen.generate" time="0.001504" file="test\generate.test.ts" line="1342" assertions="2" />
+      <testcase name="regenerates standard HttpApi transport codecs from decoded schemas" classname="HttpApiCodegen.generate" time="0.001244" file="test\generate.test.ts" line="1356" assertions="1" />
+      <testcase name="uses a required object when any input field is required" classname="HttpApiCodegen.generate" time="0.000976" file="test\generate.test.ts" line="1369" assertions="1" />
+      <testcase name="rejects colliding input names across transport channels" classname="HttpApiCodegen.generate" time="0.001579" file="test\generate.test.ts" line="1383" assertions="1" />
+      <testcase name="rejects multiple payload alternatives until selection semantics are explicit" classname="HttpApiCodegen.generate" time="0.002065" file="test\generate.test.ts" line="1397" assertions="1" />
+      <testcase name="unwraps an exact data success envelope" classname="HttpApiCodegen.generate" time="0.00115" file="test\generate.test.ts" line="1410" assertions="2" />
+      <testcase name="maps no-content success to void" classname="HttpApiCodegen.generate" time="0.000582" file="test\generate.test.ts" line="1426" assertions="2" />
+      <testcase name="preserves non-default empty response statuses" classname="HttpApiCodegen.generate" time="0.000589" file="test\generate.test.ts" line="1435" assertions="1" />
+      <testcase name="returns a non-envelope success unchanged" classname="HttpApiCodegen.generate" time="0.000429" file="test\generate.test.ts" line="1441" assertions="1" />
+      <testcase name="rejects multiple success shapes until their public semantics are explicit" classname="HttpApiCodegen.generate" time="0.000374" file="test\generate.test.ts" line="1447" assertions="1" />
+      <testcase name="models an SSE success as a direct stream" classname="HttpApiCodegen.generate" time="0.001303" file="test\generate.test.ts" line="1459" assertions="1" />
+      <testcase name="emits opaque Promise SSE fields as any" classname="HttpApiCodegen.generate" time="0.001646" file="test\generate.test.ts" line="1471" assertions="2" />
+      <testcase name="preserves annotated stream response statuses" classname="HttpApiCodegen.generate" time="0.001146" file="test\generate.test.ts" line="1492" assertions="1" />
+      <testcase name="rejects schemas whose semantics cannot be emitted exactly" classname="HttpApiCodegen.generate" time="0.000753" file="test\generate.test.ts" line="1506" assertions="1" />
+      <testcase name="rejects custom transformations hidden beneath standard HttpApi codecs" classname="HttpApiCodegen.generate" time="0.00173" file="test\generate.test.ts" line="1514" assertions="1" />
+      <testcase name="rejects same-shape custom transformations" classname="HttpApiCodegen.generate" time="0.000797" file="test\generate.test.ts" line="1534" assertions="1" />
+      <testcase name="rejects custom validation checks without portable metadata" classname="HttpApiCodegen.generate" time="0.00053" file="test\generate.test.ts" line="1547" assertions="1" />
+      <testcase name="emits schema classes with native arbitrary constraints structurally" classname="HttpApiCodegen.generate" time="0.006069" file="test\generate.test.ts" line="1555" assertions="2" />
+      <testcase name="rejects spoofed and aborted validation checks" classname="HttpApiCodegen.generate" time="0.000583" file="test\generate.test.ts" line="1566" assertions="2" />
+      <testcase name="rejects altered wire-side schemas even when the codec transformation is canonical" classname="HttpApiCodegen.generate" time="0.000494" file="test\generate.test.ts" line="1580" assertions="1" />
+      <testcase name="rejects lexical generation and annotation values" classname="HttpApiCodegen.generate" time="0.000616" file="test\generate.test.ts" line="1599" assertions="2" />
+      <testcase name="preserves errors from server-only middleware" classname="HttpApiCodegen.generate" time="0.001136" file="test\generate.test.ts" line="1615" assertions="2" />
+      <testcase name="preserves tagged error response statuses" classname="HttpApiCodegen.generate" time="0.001206" file="test\generate.test.ts" line="1631" assertions="1" />
+      <testcase name="supports every HttpApi method through the generic constructor" classname="HttpApiCodegen.generate" time="0.000562" file="test\generate.test.ts" line="1647" assertions="1" />
+      <testcase name="uses safe identity-derived module paths without changing public group identifiers" classname="HttpApiCodegen.generate" time="0.000901" file="test\generate.test.ts" line="1653" assertions="2" />
+      <testcase name="prefixes group modules that collide with support or Windows-reserved names" classname="HttpApiCodegen.generate" time="0.000985" file="test\generate.test.ts" line="1664" assertions="1" />
+      <testcase name="rejects module names colliding after normalization" classname="HttpApiCodegen.generate" time="0.000553" file="test\generate.test.ts" line="1674" assertions="1" />
+      <testcase name="rejects collisions in the flattened client namespace" classname="HttpApiCodegen.generate" time="0.000534" file="test\generate.test.ts" line="1684" assertions="1" />
+      <testcase name="emits a usable raw type for top-level groups" classname="HttpApiCodegen.generate" time="0.000968" file="test\generate.test.ts" line="1698" assertions="1" />
+      <testcase name="reports compiler failures in the generate Effect" classname="HttpApiCodegen.generate" time="0.010128" file="test\generate.test.ts" line="1710" assertions="2" />
+      <testcase name="rejects required client middleware without an adapter" classname="HttpApiCodegen.generate" time="0.000564" file="test\generate.test.ts" line="1728" assertions="1" />
+      <testcase name="maps transport and decode failures to one stable client error" classname="HttpApiCodegen.generate" time="0.000903" file="test\generate.test.ts" line="1738" assertions="4" />
+    </testsuite>
+  </testsuite>
+  <testsuite name="test\write.test.ts" file="test\write.test.ts" tests="6" assertions="9" failures="0" skipped="0" time="0.0690112" hostname="">
+    <testsuite name="HttpApiCodegen.write" file="test\write.test.ts" line="7" tests="6" assertions="9" failures="0" skipped="0" time="0.055" hostname="">
+      <testcase name="writes compiled files beneath the output directory" classname="HttpApiCodegen.write" time="0.046816" file="test\write.test.ts" line="8" assertions="1" />
+      <testcase name="removes only stale files owned by the previous manifest" classname="HttpApiCodegen.write" time="0.006681" file="test\write.test.ts" line="37" assertions="1" />
+      <testcase name="rejects unsafe and duplicate output paths before writing" classname="HttpApiCodegen.write" time="0.001681" file="test\write.test.ts" line="63" assertions="2" />
+      <testcase name="rejects case-insensitive duplicate output paths" classname="HttpApiCodegen.write" time="0.001483" file="test\write.test.ts" line="93" assertions="3" />
+      <testcase name="reserves the private manifest path" classname="HttpApiCodegen.write" time="0.001243" file="test\write.test.ts" line="123" assertions="1" />
+      <testcase name="rejects existing symbolic-link output targets" classname="HttpApiCodegen.write" time="0.000956" file="test\write.test.ts" line="131" assertions="1" />
+    </testsuite>
+  </testsuite>
+</testsuites>

@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="bun test" tests="48" assertions="193" failures="0" skipped="0" time="3.4375008">
+  <testsuite name="test\actions.test.ts" file="test\actions.test.ts" tests="11" assertions="28" failures="0" skipped="0" time="0.9245972" hostname="">
+    <testcase name="matches literal screen text" classname="" time="0.000159" file="test\actions.test.ts" line="8" assertions="4" />
+    <testcase name="omits an absent focused renderable from state" classname="" time="0.000347" file="test\actions.test.ts" line="17" assertions="1" />
+    <testcase name="normalizes named keys for OpenTUI" classname="" time="0.01113" file="test\actions.test.ts" line="29" assertions="1" />
+    <testcase name="headless input mirrors the configured kitty keyboard protocol" classname="" time="0.089155" file="test\actions.test.ts" line="58" assertions="1" />
+    <testcase name="captures image pixels and their terminal placement" classname="" time="0.07087" file="test\actions.test.ts" line="77" assertions="1" />
+    <testcase name="clicks a target at relative coordinates through descendant text" classname="" time="0.082968" file="test\actions.test.ts" line="113" assertions="3" />
+    <testcase name="mouse input drives native hover, drag, buttons and scrolling at absolute coordinates" classname="" time="0.043239" file="test\actions.test.ts" line="142" assertions="9" />
+    <testcase name="rejects a semantic click when the live identity does not match" classname="" time="0.075626" file="test\actions.test.ts" line="183" assertions="3" />
+    <testcase name="snapshots lazy semantic hierarchy and interaction state" classname="" time="0.045101" file="test\actions.test.ts" line="235" assertions="3" />
+    <testcase name="rejects duplicate semantic identities" classname="" time="0.034871" file="test\actions.test.ts" line="313" assertions="1" />
+    <testcase name="validates lazy semantic definitions before returning them" classname="" time="0.038327" file="test\actions.test.ts" line="332" assertions="1" />
+  </testsuite>
+  <testsuite name="test\control-server.test.ts" file="test\control-server.test.ts" tests="3" assertions="5" failures="0" skipped="0" time="0.2514046" hostname="">
+    <testcase name="awaits accepted socket cleanup before the server scope closes" classname="" time="0.101029" file="test\control-server.test.ts" line="8" assertions="1" />
+    <testcase name="continues serving after a response targets a closed socket" classname="" time="0.100255" file="test\control-server.test.ts" line="38" assertions="1" />
+    <testcase name="disconnects and cleans up when an outbound message exceeds the queue bound" classname="" time="0.043821" file="test\control-server.test.ts" line="66" assertions="3" />
+  </testsuite>
+  <testsuite name="test\frontend-server.test.ts" file="test\frontend-server.test.ts" tests="1" assertions="5" failures="0" skipped="0" time="0.073042" hostname="">
+    <testcase name="scopes the frontend control server and reports malformed JSON" classname="" time="0.069822" file="test\frontend-server.test.ts" line="8" assertions="5" />
+  </testsuite>
+  <testsuite name="test\manifest.test.ts" file="test\manifest.test.ts" tests="2" assertions="3" failures="0" skipped="0" time="0.0204647" hostname="">
+    <testcase name="loads and validates a Drive manifest through Effect services" classname="" time="0.006269" file="test\manifest.test.ts" line="5" assertions="1" />
+    <testcase name="reports schema-invalid manifests as typed decode failures" classname="" time="0.003048" file="test\manifest.test.ts" line="44" assertions="2" />
+  </testsuite>
+  <testsuite name="test\network.test.ts" file="test\network.test.ts" tests="1" assertions="4" failures="0" skipped="0" time="0.0117608" hostname="">
+    <testcase name="keeps routes and request logs local to each network" classname="" time="0.006097" file="test\network.test.ts" line="7" assertions="4" />
+  </testsuite>
+  <testsuite name="test\openai.test.ts" file="test\openai.test.ts" tests="3" assertions="4" failures="0" skipped="0" time="0.0822272" hostname="">
+    <testcase name="encodes every simulated provider event as OpenAI SSE" classname="" time="0.005908" file="test\openai.test.ts" line="9" assertions="1" />
+    <testcase name="encodes provider-neutral partial tool input as OpenAI deltas" classname="" time="0.00242" file="test\openai.test.ts" line="36" assertions="1" />
+    <testcase name="rejects malformed intercepted OpenAI JSON as an HTTP client error" classname="" time="0.00056" file="test\openai.test.ts" line="65" assertions="2" />
+  </testsuite>
+  <testsuite name="test\protocol.test.ts" file="test\protocol.test.ts" tests="13" assertions="37" failures="0" skipped="0" time="0.0093238" hostname="">
+    <testcase name="normalizes an omitted finish reason" classname="" time="0.000912" file="test\protocol.test.ts" line="17" assertions="1" />
+    <testcase name="decodes typed backend notifications" classname="" time="0.000366" file="test\protocol.test.ts" line="23" assertions="2" />
+    <testcase name="requires exactly one JSON-RPC response outcome" classname="" time="0.000506" file="test\protocol.test.ts" line="44" assertions="4" />
+    <testcase name="decodes ui.matches text params" classname="" time="0.000193" file="test\protocol.test.ts" line="63" assertions="2" />
+    <testcase name="decodes semantic click identity" classname="" time="0.000109" file="test\protocol.test.ts" line="82" assertions="1" />
+    <testcase name="decodes semantic UI snapshots" classname="" time="0.000508" file="test\protocol.test.ts" line="111" assertions="7" />
+    <testcase name="decodes the simulated tool lifecycle" classname="" time="0.001884" file="test\protocol.test.ts" line="158" assertions="10" />
+    <testsuite name="simulation.handshake" file="test\protocol.test.ts" line="262" tests="6" assertions="10" failures="0" skipped="0" time="0" hostname="">
+      <testcase name="decodes through both endpoint request protocols" classname="simulation.handshake" time="0.000381" file="test\protocol.test.ts" line="263" assertions="2" />
+      <testcase name="rejects invalid version and capability declarations" classname="simulation.handshake" time="0.000377" file="test\protocol.test.ts" line="277" assertions="3" />
+      <testcase name="selects the protocol and advertises only installed capabilities" classname="simulation.handshake" time="0.000186" file="test\protocol.test.ts" line="304" assertions="1" />
+      <testcase name="rejects a role mismatch" classname="simulation.handshake" time="0.000356" file="test\protocol.test.ts" line="313" assertions="1" />
+      <testcase name="rejects unsupported protocol versions" classname="simulation.handshake" time="0.000292" file="test\protocol.test.ts" line="319" assertions="1" />
+      <testcase name="rejects a missing required capability but ignores missing optional capabilities" classname="simulation.handshake" time="0.000282" file="test\protocol.test.ts" line="327" assertions="2" />
+    </testsuite>
+  </testsuite>
+  <testsuite name="test\recording.test.ts" file="test\recording.test.ts" tests="7" assertions="37" failures="0" skipped="0" time="0.1422985" hostname="">
+    <testcase name="streams ANSI chunks into a versioned JSONL timeline" classname="" time="0.011165" file="test\recording.test.ts" line="13" assertions="7" />
+    <testcase name="finishes the pointer sidecar on the output clock without changing the v1 timeline" classname="" time="0.008167" file="test\recording.test.ts" line="42" assertions="6" />
+    <testcase name="joins both recording streams after an early pointer failure" classname="" time="0.007584" file="test\recording.test.ts" line="78" assertions="7" />
+    <testcase name="joins both recording streams after an early output failure" classname="" time="0.006082" file="test\recording.test.ts" line="78" assertions="7" />
+    <testcase name="records terminal restoration before finishing on destroy" classname="" time="0.037858" file="test\recording.test.ts" line="111" assertions="4" />
+    <testcase name="records terminal restoration before finishing on scope" classname="" time="0.035478" file="test\recording.test.ts" line="111" assertions="3" />
+    <testcase name="matches live screen text while recording" classname="" time="0.033399" file="test\recording.test.ts" line="143" assertions="3" />
+  </testsuite>
+  <testsuite name="test\simulated-provider.test.ts" file="test\simulated-provider.test.ts" tests="7" assertions="70" failures="0" skipped="0" time="1.9095987" hostname="">
+    <testcase name="streams a Drive-controlled provider response and removes the finished invocation" classname="" time="0.056159" file="test\simulated-provider.test.ts" line="25" assertions="9" />
+    <testcase name="replays an invocation to a controller that attaches after it opens" classname="" time="0.014442" file="test\simulated-provider.test.ts" line="101" assertions="3" />
+    <testcase name="replaces the previous attached controller" classname="" time="0.016697" file="test\simulated-provider.test.ts" line="123" assertions="5" />
+    <testcase name="removes an invocation when its response stream is interrupted" classname="" time="0.012981" file="test\simulated-provider.test.ts" line="150" assertions="2" />
+    <testcase name="releases a backpressured response when its consumer is interrupted" classname="" time="0.015864" file="test\simulated-provider.test.ts" line="165" assertions="3" />
+    <testcase name="fails the provider stream when Drive disconnects the invocation" classname="" time="0.016099" file="test\simulated-provider.test.ts" line="199" assertions="3" />
+    <testcase name="controls arbitrary tools through scoped SDK overlays" classname="" time="1.240291" file="test\simulated-provider.test.ts" line="215" assertions="45" />
+  </testsuite>
+</testsuites>

@@ -1,0 +1,19 @@
+{
+  "id": "@openbots/desktop#test",
+  "name": "@openbots/desktop",
+  "script": "test",
+  "shape": "bun",
+  "exitCode": 1,
+  "durationMs": 11979,
+  "timedOut": false,
+  "reused": false,
+  "status": "fail",
+  "counts": {
+    "tests": 131,
+    "failures": 1,
+    "errors": 0,
+    "skipped": 0
+  },
+  "junit": "raw\\_openbots_desktop_test.xml",
+  "log": "raw\\_openbots_desktop_test.log"
+}

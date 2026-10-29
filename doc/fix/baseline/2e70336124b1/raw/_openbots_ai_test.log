@@ -1,0 +1,16 @@
+# @openbots/ai#test
+# script: bun run --cwd packages\ai test
+
+## stdout
+bun test v1.4.4 (38afee6c8)
+
+
+## stderr
+$ bun test --timeout 30000 --only-failures "--reporter=junit" "--reporter-outfile=D:\\app\\proj\\opencode-dev\\doc\\fix\\baseline\\2e70336124b1\\raw\\_openbots_ai_test.xml"
+
+ 1862 pass
+ 28 skip
+ 0 fail
+ 8102 expect() calls
+Ran 1890 tests across 143 files. [16.82s]
+

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="bun test" tests="7" assertions="7" failures="0" skipped="0" time="0.018678">
+  <testsuite name="test\github.test.ts" file="test\github.test.ts" tests="7" assertions="7" failures="0" skipped="0" time="0.0060177" hostname="">
+    <testsuite name="parseRepositoryClaim" file="test\github.test.ts" line="4" tests="7" assertions="7" failures="0" skipped="0" time="0" hostname="">
+      <testcase name="reads repository identity with a legacy subject" classname="parseRepositoryClaim" time="0.000239" file="test\github.test.ts" line="5" assertions="1" />
+      <testcase name="reads repository identity with an immutable subject" classname="parseRepositoryClaim" time="0.000072" file="test\github.test.ts" line="14" assertions="1" />
+      <testcase name="does not depend on a repository path in a customized subject" classname="parseRepositoryClaim" time="0.000021" file="test\github.test.ts" line="23" assertions="1" />
+      <testcase name="reads the repository id claim" classname="parseRepositoryClaim" time="0.000097" file="test\github.test.ts" line="32" assertions="1" />
+      <testcase name="ignores a non-numeric repository id claim" classname="parseRepositoryClaim" time="0.000022" file="test\github.test.ts" line="41" assertions="1" />
+      <testcase name="rejects a missing repository claim" classname="parseRepositoryClaim" time="0.000086" file="test\github.test.ts" line="45" assertions="1" />
+      <testcase name="rejects an invalid repository claim" classname="parseRepositoryClaim" time="0.000034" file="test\github.test.ts" line="49" assertions="1" />
+    </testsuite>
+  </testsuite>
+</testsuites>

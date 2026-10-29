@@ -1,0 +1,19 @@
+{
+  "id": "@openbots/app#test:unit",
+  "name": "@openbots/app",
+  "script": "test:unit",
+  "shape": "bun",
+  "exitCode": 1,
+  "durationMs": 27190,
+  "timedOut": false,
+  "reused": false,
+  "status": "fail",
+  "counts": {
+    "tests": 797,
+    "failures": 2,
+    "errors": 0,
+    "skipped": 0
+  },
+  "junit": "raw\\_openbots_app_test_unit.xml",
+  "log": "raw\\_openbots_app_test_unit.log"
+}

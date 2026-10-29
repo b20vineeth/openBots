@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="bun test" tests="46" assertions="113" failures="0" skipped="0" time="0.8392226">
+  <testsuite name="script\salesforce-cli-response.test.ts" file="script\salesforce-cli-response.test.ts" tests="4" assertions="5" failures="0" skipped="0" time="0.0541214" hostname="">
+    <testcase name="unwraps a successful Salesforce Lead creation from the CLI HTTP envelope" classname="" time="0.00631" file="script\salesforce-cli-response.test.ts" line="4" assertions="1" />
+    <testcase name="rejects a Salesforce HTTP failure even if the CLI exits successfully" classname="" time="0.003185" file="script\salesforce-cli-response.test.ts" line="15" assertions="1" />
+    <testcase name="rejects CLI errors and responses missing the HTTP envelope" classname="" time="0.001273" file="script\salesforce-cli-response.test.ts" line="26" assertions="2" />
+    <testcase name="preserves the Salesforce rejection code when the CLI exits nonzero" classname="" time="0.000829" file="script\salesforce-cli-response.test.ts" line="31" assertions="1" />
+  </testsuite>
+  <testsuite name="test\consoleMarketing.test.ts" file="test\consoleMarketing.test.ts" tests="22" assertions="44" failures="0" skipped="0" time="0.3207203" hostname="">
+    <testsuite name="Console marketing navigation gate" file="test\consoleMarketing.test.ts" line="6" tests="22" assertions="44" failures="0" skipped="0" time="0.272" hostname="">
+      <testcase name="handles the missing flag" classname="Console marketing navigation gate" time="0.046138" file="test\consoleMarketing.test.ts" line="12" assertions="2" />
+      <testcase name="handles the false flag" classname="Console marketing navigation gate" time="0.038288" file="test\consoleMarketing.test.ts" line="12" assertions="2" />
+      <testcase name="handles the invalid flag" classname="Console marketing navigation gate" time="0.084284" file="test\consoleMarketing.test.ts" line="12" assertions="2" />
+      <testcase name="handles the true flag" classname="Console marketing navigation gate" time="0.104436" file="test\consoleMarketing.test.ts" line="12" assertions="2" />
+      <testcase name="provides navigation labels through the English fallback for en" classname="Console marketing navigation gate" time="0.000282" file="test\consoleMarketing.test.ts" line="30" assertions="2" />
+      <testcase name="provides navigation labels through the English fallback for zh" classname="Console marketing navigation gate" time="0.000234" file="test\consoleMarketing.test.ts" line="30" assertions="2" />
+      <testcase name="provides navigation labels through the English fallback for zht" classname="Console marketing navigation gate" time="0.000035" file="test\consoleMarketing.test.ts" line="30" assertions="2" />
+      <testcase name="provides navigation labels through the English fallback for ko" classname="Console marketing navigation gate" time="0.000021" file="test\consoleMarketing.test.ts" line="30" assertions="2" />
+      <testcase name="provides navigation labels through the English fallback for de" classname="Console marketing navigation gate" time="0.000026" file="test\consoleMarketing.test.ts" line="30" assertions="2" />
+      <testcase name="provides navigation labels through the English fallback for es" classname="Console marketing navigation gate" time="0.000019" file="test\consoleMarketing.test.ts" line="30" assertions="2" />
+      <testcase name="provides navigation labels through the English fallback for fr" classname="Console marketing navigation gate" time="0.000018" file="test\consoleMarketing.test.ts" line="30" assertions="2" />
+      <testcase name="provides navigation labels through the English fallback for it" classname="Console marketing navigation gate" time="0.000019" file="test\consoleMarketing.test.ts" line="30" assertions="2" />
+      <testcase name="provides navigation labels through the English fallback for da" classname="Console marketing navigation gate" time="0.000025" file="test\consoleMarketing.test.ts" line="30" assertions="2" />
+      <testcase name="provides navigation labels through the English fallback for ja" classname="Console marketing navigation gate" time="0.000018" file="test\consoleMarketing.test.ts" line="30" assertions="2" />
+      <testcase name="provides navigation labels through the English fallback for pl" classname="Console marketing navigation gate" time="0.000023" file="test\consoleMarketing.test.ts" line="30" assertions="2" />
+      <testcase name="provides navigation labels through the English fallback for ru" classname="Console marketing navigation gate" time="0.000112" file="test\consoleMarketing.test.ts" line="30" assertions="2" />
+      <testcase name="provides navigation labels through the English fallback for uk" classname="Console marketing navigation gate" time="0.000044" file="test\consoleMarketing.test.ts" line="30" assertions="2" />
+      <testcase name="provides navigation labels through the English fallback for ar" classname="Console marketing navigation gate" time="0.000046" file="test\consoleMarketing.test.ts" line="30" assertions="2" />
+      <testcase name="provides navigation labels through the English fallback for no" classname="Console marketing navigation gate" time="0.000052" file="test\consoleMarketing.test.ts" line="30" assertions="2" />
+      <testcase name="provides navigation labels through the English fallback for br" classname="Console marketing navigation gate" time="0.000033" file="test\consoleMarketing.test.ts" line="30" assertions="2" />
+      <testcase name="provides navigation labels through the English fallback for th" classname="Console marketing navigation gate" time="0.000049" file="test\consoleMarketing.test.ts" line="30" assertions="2" />
+      <testcase name="provides navigation labels through the English fallback for tr" classname="Console marketing navigation gate" time="0.000037" file="test\consoleMarketing.test.ts" line="30" assertions="2" />
+    </testsuite>
+  </testsuite>
+  <testsuite name="test\language.test.ts" file="test\language.test.ts" tests="4" assertions="7" failures="0" skipped="0" time="0.0062643" hostname="">
+    <testsuite name="language.route" file="test\language.test.ts" line="4" tests="2" assertions="3" failures="0" skipped="0" time="0" hostname="">
+      <testcase name="keeps the changelog unprefixed for every locale" classname="language.route" time="0.000154" file="test\language.test.ts" line="5" assertions="2" />
+      <testcase name="prefixes other marketing pages" classname="language.route" time="0.000016" file="test\language.test.ts" line="10" assertions="1" />
+    </testsuite>
+    <testsuite name="pageLocale" file="test\language.test.ts" line="15" tests="2" assertions="4" failures="0" skipped="0" time="0" hostname="">
+      <testcase name="ignores the browser language and cookie on unprefixed pages" classname="pageLocale" time="0.000286" file="test\language.test.ts" line="20" assertions="2" />
+      <testcase name="uses the locale in the URL" classname="pageLocale" time="0.000042" file="test\language.test.ts" line="25" assertions="2" />
+    </testsuite>
+  </testsuite>
+  <testsuite name="test\serverAction.test.ts" file="test\serverAction.test.ts" tests="3" assertions="3" failures="0" skipped="0" time="0.0019996" hostname="">
+    <testsuite name="server action referer" file="test\serverAction.test.ts" line="4" tests="3" assertions="3" failures="0" skipped="0" time="0" hostname="">
+      <testcase name="preserves same-origin return locations" classname="server action referer" time="0.000118" file="test\serverAction.test.ts" line="5" assertions="1" />
+      <testcase name="replaces unsafe return locations with the request origin" classname="server action referer" time="0.000107" file="test\serverAction.test.ts" line="13" assertions="1" />
+      <testcase name="does not change other routes" classname="server action referer" time="0.000022" file="test\serverAction.test.ts" line="27" assertions="1" />
+    </testsuite>
+  </testsuite>
+  <testsuite name="src\lib\enterprise-spam.test.ts" file="src\lib\enterprise-spam.test.ts" tests="4" assertions="24" failures="0" skipped="0" time="0.3571198" hostname="">
+    <testcase name="scores a submission through the System One gateway" classname="" time="0.001231" file="src\lib\enterprise-spam.test.ts" line="18" assertions="8" />
+    <testcase name="returns no score when the gateway fails, times out, or answers without a probability" classname="" time="0.021479" file="src\lib\enterprise-spam.test.ts" line="41" assertions="6" />
+    <testcase name="confident spam gets the normal success response, never reaches Salesforce, and is logged" classname="" time="0.003141" file="src\lib\enterprise-spam.test.ts" line="82" assertions="4" />
+    <testcase name="uncertain, missing, or failed scores still create the lead" classname="" time="0.002002" file="src\lib\enterprise-spam.test.ts" line="94" assertions="6" />
+  </testsuite>
+  <testsuite name="src\lib\enterprise.test.ts" file="src\lib\enterprise.test.ts" tests="2" assertions="9" failures="0" skipped="0" time="0.0027002" hostname="">
+    <testcase name="the sales inbox email escapes submitted HTML" classname="" time="0.0002" file="src\lib\enterprise.test.ts" line="12" assertions="5" />
+    <testcase name="the sales inbox plain-text email is not HTML-escaped" classname="" time="0.000151" file="src\lib\enterprise.test.ts" line="29" assertions="4" />
+  </testsuite>
+  <testsuite name="src\lib\hcaptcha.test.ts" file="src\lib\hcaptcha.test.ts" tests="5" assertions="15" failures="0" skipped="0" time="0.0256251" hostname="">
+    <testcase name="verifies a token with hCaptcha siteverify" classname="" time="0.000371" file="src\lib\hcaptcha.test.ts" line="7" assertions="5" />
+    <testcase name="rejects tokens hCaptcha says are invalid" classname="" time="0.000248" file="src\lib\hcaptcha.test.ts" line="26" assertions="1" />
+    <testcase name="returns undefined when hCaptcha is unreachable or misconfigured" classname="" time="0.020587" file="src\lib\hcaptcha.test.ts" line="35" assertions="4" />
+    <testcase name="the enterprise form rejects missing or invalid captcha tokens before creating a lead" classname="" time="0.000929" file="src\lib\hcaptcha.test.ts" line="80" assertions="3" />
+    <testcase name="the enterprise form accepts verified tokens and fails open when hCaptcha is down" classname="" time="0.000841" file="src\lib\hcaptcha.test.ts" line="94" assertions="2" />
+  </testsuite>
+  <testsuite name="src\lib\salesforce.test.ts" file="src\lib\salesforce.test.ts" tests="2" assertions="6" failures="0" skipped="0" time="0.0549259" hostname="">
+    <testcase name="a fake entry keeps the visitor message, spend range, and enterprise lead source in their own fields" classname="" time="0.017766" file="src\lib\salesforce.test.ts" line="41" assertions="3" />
+    <testcase name="the local Enterprise request handler applies the updated mapping to a form submission" classname="" time="0.002857" file="src\lib\salesforce.test.ts" line="66" assertions="3" />
+  </testsuite>
+</testsuites>

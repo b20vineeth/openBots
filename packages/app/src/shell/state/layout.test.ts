@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test"
 import { Schema } from "effect"
+import { base64Encode } from "@openbots/util/encode"
 import { ServerConnection } from "@/runtime/server/registry"
 import { Persistence } from "@/runtime/persistence/schema"
 import { currentRoute, initialLayout, layoutPersistence, layoutSchema } from "./layout"
@@ -10,12 +11,31 @@ test.each(["settings", "connect"] as const)("%s has its own layout route", (type
   expect(currentRoute(`/${type}`, "")).toEqual({ type })
 })
 
+// Server keys travel base64-encoded, so the fixtures encode them exactly as the route helpers do.
+const local = base64Encode(ServerConnection.Key.make("local"))
+
 test("project overview has its own layout route", () => {
-  expect(currentRoute("/server/local/project/project-1", "")).toEqual({
+  expect(currentRoute(`/server/${local}/project/project-1`, "")).toEqual({
     type: "project",
     projectID: "project-1",
     server: ServerConnection.Key.make("local"),
   })
+})
+
+test("task center has its own layout route", () => {
+  expect(currentRoute(`/server/${local}/tasks`, "")).toEqual({
+    type: "tasks",
+    server: ServerConnection.Key.make("local"),
+  })
+})
+
+test("task center route rejects extra segments, a missing server key and a malformed key", () => {
+  expect(() => currentRoute("/tasks", "")).toThrow("Unrecognised route!")
+  expect(() => currentRoute(`/server/${local}/tasks/extra`, "")).toThrow("Unrecognised route!")
+  expect(() => currentRoute("/server//tasks", "")).toThrow("Unrecognised route!")
+  // The server key keeps the same rule every server-keyed route uses.
+  expect(() => currentRoute("/server/not base64/tasks", "")).toThrow("Invalid server route")
+  expect(() => currentRoute("/server/local/tasks", "")).toThrow("Invalid server route")
 })
 
 describe("layout persistence", () => {

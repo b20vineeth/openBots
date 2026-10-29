@@ -1,0 +1,121 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="bun test" tests="62" assertions="110" failures="1" skipped="0" time="0.5956398">
+  <testsuite name="test\baseline-report.test.ts" file="test\baseline-report.test.ts" tests="26" assertions="62" failures="0" skipped="0" time="0.110005" hostname="">
+    <testsuite name="junit parsing" file="test\baseline-report.test.ts" line="10" tests="4" assertions="6" failures="0" skipped="0" time="0.004" hostname="">
+      <testcase name="reads case identity, location and duration" classname="junit parsing" time="0.001324" file="test\baseline-report.test.ts" line="11" assertions="1" />
+      <testcase name="ignores misleading suite attributes and counts cases only" classname="junit parsing" time="0.001536" file="test\baseline-report.test.ts" line="29" assertions="1" />
+      <testcase name="separates failures, errors and declared skips" classname="junit parsing" time="0.000576" file="test\baseline-report.test.ts" line="36" assertions="2" />
+      <testcase name="decodes entities in names and messages" classname="junit parsing" time="0.0026" file="test\baseline-report.test.ts" line="54" assertions="2" />
+    </testsuite>
+    <testsuite name="console cross-check" file="test\baseline-report.test.ts" line="63" tests="2" assertions="2" failures="0" skipped="0" time="0" hostname="">
+      <testcase name="reads the summary line Bun prints after a run" classname="console cross-check" time="0.0003" file="test\baseline-report.test.ts" line="64" assertions="1" />
+      <testcase name="returns undefined counts when the log has no summary" classname="console cross-check" time="0.000063" file="test\baseline-report.test.ts" line="74" assertions="1" />
+    </testsuite>
+    <testsuite name="successful suite reporting" file="test\baseline-report.test.ts" line="85" tests="1" assertions="4" failures="0" skipped="0" time="0.001" hostname="">
+      <testcase name="reports a clean suite as passing with all of its cases" classname="successful suite reporting" time="0.001203" file="test\baseline-report.test.ts" line="86" assertions="4" />
+    </testsuite>
+    <testsuite name="failed suite reporting" file="test\baseline-report.test.ts" line="98" tests="1" assertions="4" failures="0" skipped="0" time="0" hostname="">
+      <testcase name="keeps the failing case with its location and message, and counts it as new" classname="failed suite reporting" time="0.000274" file="test\baseline-report.test.ts" line="99" assertions="4" />
+    </testsuite>
+    <testsuite name="skipped tests" file="test\baseline-report.test.ts" line="130" tests="2" assertions="4" failures="0" skipped="0" time="0" hostname="">
+      <testcase name="counts a declared skip as skip rather than as a pass or a failure" classname="skipped tests" time="0.00027" file="test\baseline-report.test.ts" line="131" assertions="2" />
+      <testcase name="counts a suite skipped by policy as skip and lists it among the not-executed" classname="skipped tests" time="0.000142" file="test\baseline-report.test.ts" line="140" assertions="2" />
+    </testsuite>
+    <testsuite name="execution errors" file="test\baseline-report.test.ts" line="152" tests="3" assertions="8" failures="0" skipped="0" time="0.009" hostname="">
+      <testcase name="a non-zero exit with no junit is an execution error, never a pass" classname="execution errors" time="0.000089" file="test\baseline-report.test.ts" line="153" assertions="4" />
+      <testcase name="a suite that reports failures but exits 0 is inconsistent and reported as an execution error" classname="execution errors" time="0.000133" file="test\baseline-report.test.ts" line="164" assertions="2" />
+      <testcase name="a non-zero exit with no failing case is an execution error rather than a failure" classname="execution errors" time="0.009139" file="test\baseline-report.test.ts" line="173" assertions="2" />
+    </testsuite>
+    <testsuite name="missing or incomplete output" file="test\baseline-report.test.ts" line="183" tests="4" assertions="6" failures="0" skipped="0" time="0" hostname="">
+      <testcase name="a clean exit with no junit is not run, not a pass" classname="missing or incomplete output" time="0.000221" file="test\baseline-report.test.ts" line="184" assertions="2" />
+      <testcase name="a truncated junit file yields no cases instead of inventing results" classname="missing or incomplete output" time="0.000075" file="test\baseline-report.test.ts" line="193" assertions="2" />
+      <testcase name="a missing log does not crash and produces no consistency warning" classname="missing or incomplete output" time="0.000462" file="test\baseline-report.test.ts" line="202" assertions="1" />
+      <testcase name="warns when junit and the console disagree on the case count" classname="missing or incomplete output" time="0.000302" file="test\baseline-report.test.ts" line="210" assertions="1" />
+    </testsuite>
+    <testsuite name="summary totals" file="test\baseline-report.test.ts" line="219" tests="1" assertions="3" failures="0" skipped="0" time="0" hostname="">
+      <testcase name="agree across targets, cases and statuses" classname="summary totals" time="0.000419" file="test\baseline-report.test.ts" line="220" assertions="3" />
+    </testsuite>
+    <testsuite name="known failures" file="test\baseline-report.test.ts" line="241" tests="2" assertions="5" failures="0" skipped="0" time="0" hostname="">
+      <testcase name="a documented allowlist entry marks the case known and keeps it out of new failures" classname="known failures" time="0.000216" file="test\baseline-report.test.ts" line="242" assertions="4" />
+      <testcase name="an allowlist entry that matches nothing is reported as a warning" classname="known failures" time="0.000085" file="test\baseline-report.test.ts" line="259" assertions="1" />
+    </testsuite>
+    <testsuite name="markdown and JSON consistency" file="test\baseline-report.test.ts" line="274" tests="1" assertions="9" failures="0" skipped="0" time="0" hostname="">
+      <testcase name="the markdown states the same totals and identities as the JSON" classname="markdown and JSON consistency" time="0.000537" file="test\baseline-report.test.ts" line="275" assertions="9" />
+    </testsuite>
+    <testsuite name="determinism" file="test\baseline-report.test.ts" line="302" tests="1" assertions="3" failures="0" skipped="0" time="0" hostname="">
+      <testcase name="the same document produces an identical summary and markdown, independent of input order" classname="determinism" time="0.000457" file="test\baseline-report.test.ts" line="303" assertions="3" />
+    </testsuite>
+    <testsuite name="document boundary" file="test\baseline-report.test.ts" line="320" tests="2" assertions="3" failures="0" skipped="0" time="0.002" hostname="">
+      <testcase name="refuses a file that is not a baseline document" classname="document boundary" time="0.002525" file="test\baseline-report.test.ts" line="321" assertions="2" />
+      <testcase name="refuses an allowlist without documented evidence" classname="document boundary" time="0.00023" file="test\baseline-report.test.ts" line="326" assertions="1" />
+    </testsuite>
+    <testsuite name="report writing" file="test\baseline-report.test.ts" line="333" tests="2" assertions="5" failures="0" skipped="0" time="0.069" hostname="">
+      <testcase name="writes summary.json and summary.md from a run directory" classname="report writing" time="0.067632" file="test\baseline-report.test.ts" line="334" assertions="4" />
+      <testcase name="refuses a directory without a run" classname="report writing" time="0.002519" file="test\baseline-report.test.ts" line="358" assertions="1" />
+    </testsuite>
+  </testsuite>
+  <testsuite name="test\highlights.test.ts" file="test\highlights.test.ts" tests="5" assertions="8" failures="1" skipped="0" time="0.0096081" hostname="">
+    <testsuite name="highlights" file="test\highlights.test.ts" line="5" tests="5" assertions="8" failures="1" skipped="0" time="0.001" hostname="">
+      <testcase name="parses the v2.0.27 release notes" classname="highlights" time="0.000998" file="test\highlights.test.ts" line="6" assertions="0">
+        <failure type="Error" message="ENOENT: no such file or directory, open &apos;D:\app\proj\opencode-dev\CHANGELOG.md&apos;">Error: ENOENT: no such file or directory, open &apos;D:\app\proj\opencode-dev\CHANGELOG.md&apos;&#10;      at test/highlights.test.ts:7:94&#10;</failure>
+      </testcase>
+      <testcase name="joins wrapped lines and drops multiple trailing links" classname="highlights" time="0.001455" file="test\highlights.test.ts" line="30" assertions="1" />
+      <testcase name="returns nothing without a Highlights section" classname="highlights" time="0.000083" file="test\highlights.test.ts" line="57" assertions="1" />
+      <testcase name="reports malformed highlights instead of failing" classname="highlights" time="0.000093" file="test\highlights.test.ts" line="61" assertions="2" />
+      <testcase name="limits the number and length of highlights" classname="highlights" time="0.000424" file="test\highlights.test.ts" line="67" assertions="4" />
+    </testsuite>
+  </testsuite>
+  <testsuite name="test\report-baseline.test.ts" file="test\report-baseline.test.ts" tests="31" assertions="40" failures="0" skipped="0" time="0.4589333" hostname="">
+    <testsuite name="workspace patterns" file="test\report-baseline.test.ts" line="16" tests="3" assertions="4" failures="0" skipped="0" time="0" hostname="">
+      <testcase name="reads the package patterns from the root manifest" classname="workspace patterns" time="0.000368" file="test\report-baseline.test.ts" line="17" assertions="1" />
+      <testcase name="returns nothing for a manifest without workspaces" classname="workspace patterns" time="0.000087" file="test\report-baseline.test.ts" line="24" assertions="1" />
+      <testcase name="rejects a workspaces field that is not an object" classname="workspace patterns" time="0.000054" file="test\report-baseline.test.ts" line="28" assertions="2" />
+    </testsuite>
+    <testsuite name="leaf expansion" file="test\report-baseline.test.ts" line="34" tests="5" assertions="5" failures="0" skipped="0" time="0" hostname="">
+      <testcase name="expands a composite script into its named leaves" classname="leaf expansion" time="0.000505" file="test\report-baseline.test.ts" line="35" assertions="1" />
+      <testcase name="keeps a custom runner as one leaf because it forwards arguments itself" classname="leaf expansion" time="0.000086" file="test\report-baseline.test.ts" line="47" assertions="1" />
+      <testcase name="stops on a script that calls itself" classname="leaf expansion" time="0.000063" file="test\report-baseline.test.ts" line="53" assertions="1" />
+      <testcase name="returns nothing when the package has no test script" classname="leaf expansion" time="0.000048" file="test\report-baseline.test.ts" line="57" assertions="1" />
+      <testcase name="splits a chain of three scripts" classname="leaf expansion" time="0.000127" file="test\report-baseline.test.ts" line="61" assertions="1" />
+    </testsuite>
+    <testsuite name="shape classification" file="test\report-baseline.test.ts" line="67" tests="4" assertions="6" failures="0" skipped="0" time="0" hostname="">
+      <testcase name="recognises a bun suite" classname="shape classification" time="0.000192" file="test\report-baseline.test.ts" line="68" assertions="2" />
+      <testcase name="recognises a playwright suite" classname="shape classification" time="0.000101" file="test\report-baseline.test.ts" line="73" assertions="1" />
+      <testcase name="treats everything else as a custom runner" classname="shape classification" time="0.000047" file="test\report-baseline.test.ts" line="77" assertions="2" />
+      <testcase name="does not match a longer word that merely starts with test" classname="shape classification" time="0.000026" file="test\report-baseline.test.ts" line="82" assertions="1" />
+    </testsuite>
+    <testsuite name="target building" file="test\report-baseline.test.ts" line="87" tests="1" assertions="2" failures="0" skipped="0" time="0" hostname="">
+      <testcase name="builds one id per leaf, sorted, and skips packages without a test script" classname="target building" time="0.000489" file="test\report-baseline.test.ts" line="88" assertions="2" />
+    </testsuite>
+    <testsuite name="argument parsing" file="test\report-baseline.test.ts" line="111" tests="6" assertions="7" failures="0" skipped="0" time="0" hostname="">
+      <testcase name="defaults to discovery only, so nothing runs unless asked" classname="argument parsing" time="0.000266" file="test\report-baseline.test.ts" line="112" assertions="1" />
+      <testcase name="reads execution options" classname="argument parsing" time="0.00009" file="test\report-baseline.test.ts" line="116" assertions="1" />
+      <testcase name="converts the timeout from seconds to milliseconds" classname="argument parsing" time="0.000048" file="test\report-baseline.test.ts" line="128" assertions="1" />
+      <testcase name="refuses an unknown flag instead of ignoring it" classname="argument parsing" time="0.000087" file="test\report-baseline.test.ts" line="132" assertions="1" />
+      <testcase name="refuses a flag without its value" classname="argument parsing" time="0.000079" file="test\report-baseline.test.ts" line="136" assertions="1" />
+      <testcase name="refuses a timeout that is not a positive number" classname="argument parsing" time="0.000106" file="test\report-baseline.test.ts" line="140" assertions="2" />
+    </testsuite>
+    <testsuite name="result totals" file="test\report-baseline.test.ts" line="146" tests="2" assertions="2" failures="0" skipped="0" time="0" hostname="">
+      <testcase name="counts each status separately" classname="result totals" time="0.000226" file="test\report-baseline.test.ts" line="147" assertions="1" />
+      <testcase name="counts an empty run as empty rather than zero-filled garbage" classname="result totals" time="0.000048" file="test\report-baseline.test.ts" line="152" assertions="1" />
+    </testsuite>
+    <testsuite name="artifact names" file="test\report-baseline.test.ts" line="157" tests="1" assertions="1" failures="0" skipped="0" time="0" hostname="">
+      <testcase name="maps a target id to a portable file name" classname="artifact names" time="0.000092" file="test\report-baseline.test.ts" line="158" assertions="1" />
+    </testsuite>
+    <testsuite name="junit counts" file="test\report-baseline.test.ts" line="163" tests="3" assertions="3" failures="0" skipped="0" time="0" hostname="">
+      <testcase name="counts cases once when a describe suite is nested inside the file suite" classname="junit counts" time="0.00028" file="test\report-baseline.test.ts" line="164" assertions="1" />
+      <testcase name="separates skipped, errored and failed cases" classname="junit counts" time="0.000093" file="test\report-baseline.test.ts" line="175" assertions="1" />
+      <testcase name="counts nothing for an empty report" classname="junit counts" time="0.00007" file="test\report-baseline.test.ts" line="187" assertions="1" />
+    </testsuite>
+    <testsuite name="log capping" file="test\report-baseline.test.ts" line="192" tests="3" assertions="3" failures="0" skipped="0" time="0.001" hostname="">
+      <testcase name="keeps the head of the stream and reports truncation" classname="log capping" time="0.001015" file="test\report-baseline.test.ts" line="193" assertions="1" />
+      <testcase name="keeps a short stream whole" classname="log capping" time="0.00021" file="test\report-baseline.test.ts" line="198" assertions="1" />
+      <testcase name="treats a missing stream as empty output" classname="log capping" time="0.00012" file="test\report-baseline.test.ts" line="203" assertions="1" />
+    </testsuite>
+    <testsuite name="command execution" file="test\report-baseline.test.ts" line="208" tests="3" assertions="7" failures="0" skipped="0" time="0.448" hostname="">
+      <testcase name="records a clean exit" classname="command execution" time="0.068689" file="test\report-baseline.test.ts" line="209" assertions="2" />
+      <testcase name="keeps the exit code and stderr of a failing command" classname="command execution" time="0.042472" file="test\report-baseline.test.ts" line="220" assertions="3" />
+      <testcase name="kills a command that exceeds its timeout and reports it as timed out" classname="command execution" time="0.338307" file="test\report-baseline.test.ts" line="232" assertions="2" />
+    </testsuite>
+  </testsuite>
+</testsuites>

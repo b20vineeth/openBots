@@ -1,0 +1,92 @@
+{
+  "directory": "../../doc/fix/memory-captures/2e70336124b1/20261028-190159-2b674f",
+  "checks": 18,
+  "failed": 0,
+  "failures": [],
+  "capture": {
+    "id": "20261028-190159-2b674f",
+    "samples": 36,
+    "status": "complete",
+    "stopped": "duration",
+    "completeness": "complete",
+    "totalAccountedBytes": 883482624,
+    "totalMiB": 842.6,
+    "treeFootprintBytes": 883482624,
+    "overlapBytes": 0,
+    "treeConsistent": true,
+    "rows": [
+      {
+        "pid": 10452,
+        "startTime": 1793231705906,
+        "category": "server.bun",
+        "source": "server-tree",
+        "footprintMiB": 280.9,
+        "privateMiB": 496.4,
+        "status": "measured"
+      },
+      {
+        "pid": 13808,
+        "startTime": 1793231705008,
+        "category": "other",
+        "source": "server-tree",
+        "footprintMiB": 151,
+        "privateMiB": 107.6,
+        "status": "measured"
+      },
+      {
+        "pid": 15224,
+        "startTime": 1793231705467,
+        "category": "other",
+        "source": "server-tree",
+        "footprintMiB": 195.9,
+        "privateMiB": 138.5,
+        "status": "measured"
+      },
+      {
+        "pid": 19520,
+        "startTime": 1793231705362,
+        "category": "other",
+        "source": "server-tree",
+        "footprintMiB": 55.9,
+        "privateMiB": 14.2,
+        "status": "measured"
+      },
+      {
+        "pid": 30576,
+        "startTime": 1793231705363,
+        "category": "other",
+        "source": "server-tree",
+        "footprintMiB": 127.1,
+        "privateMiB": 100.2,
+        "status": "measured"
+      },
+      {
+        "pid": 31312,
+        "startTime": 1793231706099,
+        "category": "other",
+        "source": "server-tree",
+        "footprintMiB": 31.8,
+        "privateMiB": 9.1,
+        "status": "measured"
+      }
+    ],
+    "config": {
+      "staleAfterMs": 500
+    },
+    "environment": {
+      "os": "win32",
+      "arch": "x64",
+      "release": "10.0.26300",
+      "runtime": {
+        "bun": "1.4.4",
+        "node": "26.3.0"
+      },
+      "totalPhysicalBytes": 16876888064
+    },
+    "git": {
+      "commit": "2e70336124b1fd29b9b432cd156400d7595d2fb6",
+      "branch": "main",
+      "dirty": true
+    }
+  }
+}

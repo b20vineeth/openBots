@@ -1,0 +1,19 @@
+# @openbots/theme#test
+# script: bun run --cwd packages\theme test
+
+## stdout
+bun test v1.4.4 (38afee6c8)
+
+
+## stderr
+$ bun test --timeout 30000 "--reporter=junit" "--reporter-outfile=D:\\app\\proj\\opencode-dev\\doc\\fix\\baseline\\2e70336124b1\\raw\\_openbots_theme_test.xml"
+
+test\theme.test.ts:
+(pass) resolves light themes without status tokens [4.54ms]
+(pass) resolves dark themes without status tokens [1.65ms]
+
+ 2 pass
+ 0 fail
+ 6 expect() calls
+Ran 2 tests across 1 file. [210.00ms]
+

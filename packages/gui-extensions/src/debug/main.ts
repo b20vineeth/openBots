@@ -3,9 +3,12 @@ import { Schema } from "effect"
 import { mkdir, readFile, writeFile } from "node:fs/promises"
 import path from "node:path"
 import { getHeapSpaceStatistics, getHeapStatistics, writeHeapSnapshot } from "node:v8"
+import { OpenCode } from "@openbots/client/promise"
+import { MemoryProvider } from "@openbots/schema/memory-provider"
 import type { MainSetup } from "../sdk/main"
-import { HeapSnapshots } from "./contract"
+import { HeapSnapshots, MemorySnapshot } from "./contract"
 import type definition from "./index"
+import { liveMemory } from "./memory-live"
 import { summarize, traceConfig } from "./memory-infra"
 import { captureServer } from "./server-heap"
 
@@ -138,6 +141,57 @@ const setup: MainSetup<typeof definition> = (ctx) => {
 
     return { directory, complete }
   }
+
+  // Read-only memory snapshot for the debug panel (WP-04 P2.01). Measuring is the only operation: no pid input,
+  // no watcher, no control call, and the rows carry bytes and identity but no paths or command lines.
+  const memory = liveMemory({
+    providers: [
+      {
+        name: "electron.metrics",
+        read: () => MemoryProvider.electronRows({ at: Date.now(), metrics: app.getAppMetrics() }),
+      },
+      {
+        // Electron's main process runs on Node and cannot load the Bun FFI table, so the sidecar — which shares
+        // this machine and is a Bun process — reads it. The walk starts at this process, because the panel's rows
+        // cover the whole application, and one walk gives the descendants plus the tree total they are checked
+        // against. Electron's own rows come from `getAppMetrics`, so those pids stay in the total but are not
+        // emitted twice, whatever the two sources' millisecond rounding does.
+        name: "electron.processTree",
+        read: async () => {
+          const endpoint = ctx.serverEndpoints.get("sidecar")
+
+          if (endpoint === undefined)
+            return {
+              rows: [],
+              unmeasured: [{ subsystem: "electron.processTree", reason: "The desktop server is not running." }],
+              tree: null,
+            }
+
+          const table = await OpenCode.make({ baseUrl: endpoint.url, headers: endpoint.headers }).debug.processTable()
+          const metrics = app.getAppMetrics()
+          const self = metrics.find((metric) => metric.pid === process.pid)
+          const created = self?.creationTime ?? 0
+          const reported = new Set(metrics.map((metric) => metric.pid))
+
+          return MemoryProvider.walk({
+            at: Date.now(),
+            rootPid: process.pid,
+            startTime: created > 0 ? Math.floor(created) : undefined,
+            table: {
+              source: "electron-tree",
+              supported: table.supported,
+              unsupportedReason: table.reason,
+              read: () => table.entries,
+            },
+            ownerOf: (entry) => (MemoryProvider.defaultCategory(entry).startsWith("server.") ? "server" : "electron"),
+            omit: (entry) => reported.has(entry.pid),
+          })
+        },
+      },
+    ],
+  })
+
+  ctx.provide(MemorySnapshot, { read: () => memory.read() })
 
   ctx.provide(HeapSnapshots, {
     // A window that closes meanwhile does not cancel the capture.

@@ -1,0 +1,18 @@
+# @openbots/merman#test
+# script: bun run --cwd packages\merman test
+
+## stdout
+bun test v1.4.4 (38afee6c8)
+[layout-audit] 317 sources, 321 runs, 10535ms {"summary":{"total":{"runs":321,"sources":317,"violations":0,"area":{"p50":1170,"p95":4898,"max":11011},"bends":{"p95":18,"max":30},"crossings":{"total":62,"max":8},"routeLength":{"p95":386,"max":930},"sharedRouteCells":{"p95":122,"max":547},"overflow":{"p95":95,"max":145}},"flowchart":{"runs":156,"sources":152,"violations":0,"area":{"p50":1500,"p95":8245,"max":11011},"bends":{"p95":24,"max":30},"crossings":{"total":62,"max":8},"routeLength":{"p95":526,"max":930},"sharedRouteCells":{"p95":190,"max":547},"overflow":{"p95":117,"max":145}},"state":{"runs":165,"sources":165,"violations":0,"area":{"p50":990,"p95":3444,"max":3538},"bends":{"p95":6,"max":6},"crossings":{"total":0,"max":0},"routeLength":{"p95":222,"max":240},"sharedRouteCells":{"p95":32,"max":85},"overflow":{"p95":78,"max":95}}},"worst":{"area":[["flowchart/deployment-architecture/curated",120,11011],["flowchart/deployment-architecture/curated",60,8856],["flowchart/decision-loops/bt-long",80,8784]],"bends":[["flowchart/deployment-architecture/curated",60,30],["flowchart/deployment-architecture/curated",80,28],["flowchart/deployment-architecture/curated",120,26]],"crossings":[["flowchart/decision-loops/lr-unicode",120,8],["flowchart/decision-loops/tb-unicode",120,8],["flowchart/decision-loops/td-unicode",120,8]],"overflow":[["flowchart/nested-subgraph/tb-long",60,145],["flowchart/crossing/tb-long",60,139],["flowchart/subgraph/tb-long",60,127]]}}
+
+
+## stderr
+$ bun test --timeout 30000 --only-failures "--reporter=junit" "--reporter-outfile=D:\\app\\proj\\opencode-dev\\doc\\fix\\baseline\\2e70336124b1\\raw\\_openbots_merman_test.xml"
+
+src\layout-audit.test.ts:
+
+ 506 pass
+ 0 fail
+ 15 snapshots, 23965 expect() calls
+Ran 506 tests across 23 files. [26.60s]
+

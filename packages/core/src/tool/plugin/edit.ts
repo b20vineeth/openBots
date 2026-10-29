@@ -241,8 +241,9 @@ export const Plugin = {
                 })
               }
 
-              const target = yield* access.resolve({ path: input.path, kind: "file" })
-              yield* access.authorizeExternal([target], context)
+              const target = yield* access.resolve({ path: input.path, kind: "file" }, context)
+              // A folder association widens where a file may live, not whether it may be changed.
+              yield* access.authorizeMutation([target], context)
 
               const original = yield* FileMutation.readText(environment.files, target.absolute).pipe(
                 Effect.catchTag("Environment.NotFound", () =>

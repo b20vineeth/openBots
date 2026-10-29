@@ -1,0 +1,1267 @@
+# @openbots/cli#test
+# script: bun run --cwd packages\cli test
+
+## stdout
+bun test v1.4.4 (38afee6c8)
+[05:33:48.736] INFO (#31): migrated cli config {
+  from: [ "C:\\Users\\Vineeth\\AppData\\Local\\Temp\\opencode-cli-test-EH2aPI\\tui.json", "C:\\Users\\Vineeth\\AppData\\Local\\Temp\\opencode-cli-test-EH2aPI\\kv.json" ],
+  to: "C:\\Users\\Vineeth\\AppData\\Local\\Temp\\opencode-cli-test-EH2aPI\\cli.json",
+}
+[05:33:48.765] INFO (#32): migrated cli config {
+  from: [ "C:\\Users\\Vineeth\\AppData\\Local\\Temp\\opencode-cli-test-1uRVUa\\tui.json" ],
+  to: "C:\\Users\\Vineeth\\AppData\\Local\\Temp\\opencode-cli-test-1uRVUa\\cli.json",
+}
+[05:33:48.791] INFO (#33): migrated cli config {
+  from: [ "C:\\Users\\Vineeth\\AppData\\Local\\Temp\\opencode-cli-test-glY7Lh\\tui.json" ],
+  to: "C:\\Users\\Vineeth\\AppData\\Local\\Temp\\opencode-cli-test-glY7Lh\\cli.json",
+}
+[05:33:48.870] WARN (#39): failed to persist migrated cli config {
+  cause: {
+    _id: "Cause",
+    failures: [
+      [Object ...]
+    ],
+  },
+}
+DESCRIPTION
+  Start the v2 API and web server
+
+USAGE
+  serve [flags]
+
+FLAGS
+  --hostname string    
+  --port integer       
+  --cors string        Additional allowed CORS origin (repeat for multiple origins)
+  --service            
+  --stdio              
+
+GLOBAL FLAGS
+  --help, -h                                                          Show help information
+  --version, -v                                                       Show version information
+  --wizard                                                            Start wizard mode for a command
+  --completions <bash|zsh|fish|sh>                                    Print shell completion script (choices: bash, zsh, fish, sh)
+  --log-level <all|trace|debug|info|warn|warning|error|fatal|none>    Sets the minimum log level (choices: all, trace, debug, info, warn, warning, error, fatal, none)
+DESCRIPTION
+  Start the v2 API and web server
+
+USAGE
+  serve [flags]
+
+FLAGS
+  --hostname string    
+  --port integer       
+  --cors string        Additional allowed CORS origin (repeat for multiple origins)
+  --service            
+  --stdio              
+
+GLOBAL FLAGS
+  --help, -h                                                          Show help information
+  --version, -v                                                       Show version information
+  --wizard                                                            Start wizard mode for a command
+  --completions <bash|zsh|fish|sh>                                    Print shell completion script (choices: bash, zsh, fish, sh)
+  --log-level <all|trace|debug|info|warn|warning|error|fatal|none>    Sets the minimum log level (choices: all, trace, debug, info, warn, warning, error, fatal, none)
+[90m│[39m
+[33m▲[39m  This will expose your OpenCode server to the internet.
+[90m│[39m  Traffic is end-to-end encrypted, and access requires your server password.
+[90m│[39m  To pair locally instead, run `opencode pair` without the --remote flag.
+[90m│[39m
+[33m▲[39m  This will expose your OpenCode server to the internet.
+[90m│[39m  Traffic is end-to-end encrypted, and access requires your server password.
+[90m│[39m  To pair locally instead, run `opencode pair` without the --remote flag.
+[90m│[39m
+[34m●[39m  Remote access was not enabled. To pair locally, run `opencode pair`.
+[90m│[39m
+[33m▲[39m  This will expose your OpenCode server to the internet.
+[90m│[39m  Traffic is end-to-end encrypted, and access requires your server password.
+[90m│[39m  To pair locally instead, run `opencode pair` without the --remote flag.
+[90m│[39m
+[34m●[39m  Remote access was not enabled. To pair locally, run `opencode pair`.
+[90m│[39m
+[33m▲[39m  This will expose your OpenCode server to the internet.
+[90m│[39m  Traffic is end-to-end encrypted, and access requires your server password.
+[90m│[39m  To pair locally instead, run `opencode pair` without the --remote flag.
+[05:35:52.577] ERROR (#492): 275 |     // Homebrew Core builds its formula on its own schedule, so the tap release does not describe it.
+276 |     const core = method === "brew" && installedFormula === "opencode"
+277 |     if (!core) {
+278 |       // In OpenBots standalone mode, OpenCode update endpoints are disabled.
+279 |       return yield* Effect.fail(
+280 |         new UpgradeError({
+              ^
+UpgradeError: OpenCode update service is disconnected in OpenBots standalone mode.
+   title: "Update service disabled",
+  detail: "OpenCode update service is disconnected in OpenBots standalone mode.",
+ command: undefined,
+   retry: "Updates should be installed through the OpenBots desktop installer or package manager.",
+
+      at D:\app\proj\opencode-dev\packages\cli\src\services\updater.ts:280:9
+
+[05:35:52.605] ERROR (#508): 275 |     // Homebrew Core builds its formula on its own schedule, so the tap release does not describe it.
+276 |     const core = method === "brew" && installedFormula === "opencode"
+277 |     if (!core) {
+278 |       // In OpenBots standalone mode, OpenCode update endpoints are disabled.
+279 |       return yield* Effect.fail(
+280 |         new UpgradeError({
+              ^
+UpgradeError: OpenCode update service is disconnected in OpenBots standalone mode.
+   title: "Update service disabled",
+  detail: "OpenCode update service is disconnected in OpenBots standalone mode.",
+ command: undefined,
+   retry: "Updates should be installed through the OpenBots desktop installer or package manager.",
+
+      at D:\app\proj\opencode-dev\packages\cli\src\services\updater.ts:280:9
+
+[05:35:52.661] ERROR (#524): 275 |     // Homebrew Core builds its formula on its own schedule, so the tap release does not describe it.
+276 |     const core = method === "brew" && installedFormula === "opencode"
+277 |     if (!core) {
+278 |       // In OpenBots standalone mode, OpenCode update endpoints are disabled.
+279 |       return yield* Effect.fail(
+280 |         new UpgradeError({
+              ^
+UpgradeError: OpenCode update service is disconnected in OpenBots standalone mode.
+   title: "Update service disabled",
+  detail: "OpenCode update service is disconnected in OpenBots standalone mode.",
+ command: undefined,
+   retry: "Updates should be installed through the OpenBots desktop installer or package manager.",
+
+      at D:\app\proj\opencode-dev\packages\cli\src\services\updater.ts:280:9
+
+[05:35:52.695] ERROR (#540): 275 |     // Homebrew Core builds its formula on its own schedule, so the tap release does not describe it.
+276 |     const core = method === "brew" && installedFormula === "opencode"
+277 |     if (!core) {
+278 |       // In OpenBots standalone mode, OpenCode update endpoints are disabled.
+279 |       return yield* Effect.fail(
+280 |         new UpgradeError({
+              ^
+UpgradeError: OpenCode update service is disconnected in OpenBots standalone mode.
+   title: "Update service disabled",
+  detail: "OpenCode update service is disconnected in OpenBots standalone mode.",
+ command: undefined,
+   retry: "Updates should be installed through the OpenBots desktop installer or package manager.",
+
+      at D:\app\proj\opencode-dev\packages\cli\src\services\updater.ts:280:9
+
+[05:35:52.721] ERROR (#556): 275 |     // Homebrew Core builds its formula on its own schedule, so the tap release does not describe it.
+276 |     const core = method === "brew" && installedFormula === "opencode"
+277 |     if (!core) {
+278 |       // In OpenBots standalone mode, OpenCode update endpoints are disabled.
+279 |       return yield* Effect.fail(
+280 |         new UpgradeError({
+              ^
+UpgradeError: OpenCode update service is disconnected in OpenBots standalone mode.
+   title: "Update service disabled",
+  detail: "OpenCode update service is disconnected in OpenBots standalone mode.",
+ command: undefined,
+   retry: "Updates should be installed through the OpenBots desktop installer or package manager.",
+
+      at D:\app\proj\opencode-dev\packages\cli\src\services\updater.ts:280:9
+
+[05:35:52.751] ERROR (#572): 205 |         ;
+206 |         error[key] = original[key];
+207 |       }
+208 |     }
+209 |   } else {
+210 |     error = new globalThis.Error(!original ? `Unknown error: ${original}` : kind === "string" ? original : formatJson(original));
+                  ^
+error: Expected vp removal command
+      at causePrettyError (D:\app\proj\opencode-dev\node_modules\.bun\effect@4.0.1\node_modules\effect\dist\internal\effect.js:210:13)
+
+[05:35:52.773] ERROR (#588): 183 |         expect(existsSync(command.args[4])).toBe(true)
+184 |         return { exitCode, stderr: Buffer.from("bun install failed") }
+185 |       })
+186 |       const result = yield* test.updater.upgrade("bun", "v2.3.4-beta.1").pipe(Effect.flip, Effect.option)
+187 |       const cache = test.commands[0]?.[5]
+188 |       expect(cache).toStartWith(path.join(test.global.cache, "update-"))
+      ^
+error: expect(received).toStartWith(expected)
+
+Expected to start with: "C:\\Users\\Vineeth\\AppData\\Local\\Temp\\opencode-updater-dMXVZx\\cache\\update-"
+Received: undefined
+
+      at toStartWith (native:1:1)
+      at D:\app\proj\opencode-dev\packages\cli\test\updater-install.test.ts:188:21
+
+[05:35:52.789] ERROR (#604): 183 |         expect(existsSync(command.args[4])).toBe(true)
+184 |         return { exitCode, stderr: Buffer.from("bun install failed") }
+185 |       })
+186 |       const result = yield* test.updater.upgrade("bun", "v2.3.4-beta.1").pipe(Effect.flip, Effect.option)
+187 |       const cache = test.commands[0]?.[5]
+188 |       expect(cache).toStartWith(path.join(test.global.cache, "update-"))
+      ^
+error: expect(received).toStartWith(expected)
+
+Expected to start with: "C:\\Users\\Vineeth\\AppData\\Local\\Temp\\opencode-updater-Mt5ErN\\cache\\update-"
+Received: undefined
+
+      at toStartWith (native:1:1)
+      at D:\app\proj\opencode-dev\packages\cli\test\updater-install.test.ts:188:21
+
+[05:35:52.803] ERROR (#620): 275 |     // Homebrew Core builds its formula on its own schedule, so the tap release does not describe it.
+276 |     const core = method === "brew" && installedFormula === "opencode"
+277 |     if (!core) {
+278 |       // In OpenBots standalone mode, OpenCode update endpoints are disabled.
+279 |       return yield* Effect.fail(
+280 |         new UpgradeError({
+              ^
+UpgradeError: OpenCode update service is disconnected in OpenBots standalone mode.
+   title: "Update service disabled",
+  detail: "OpenCode update service is disconnected in OpenBots standalone mode.",
+ command: undefined,
+   retry: "Updates should be installed through the OpenBots desktop installer or package manager.",
+
+      at D:\app\proj\opencode-dev\packages\cli\src\services\updater.ts:280:9
+
+[05:35:52.817] ERROR (#636): 218 |           stderr: Buffer.from(`${failure} failed`),
+219 |         }
+220 |       })
+221 |       const result = yield* test.updater.upgrade("curl", "v2.3.4-beta.1").pipe(Effect.flip, Effect.option)
+222 |       const installer = test.commands[0]?.[3]
+223 |       expect(installer).toStartWith(path.join(test.global.cache, "update-"))
+      ^
+error: expect(received).toStartWith(expected)
+
+Expected to start with: "C:\\Users\\Vineeth\\AppData\\Local\\Temp\\opencode-updater-92MZN5\\cache\\update-"
+Received: undefined
+
+      at toStartWith (native:1:1)
+      at D:\app\proj\opencode-dev\packages\cli\test\updater-install.test.ts:223:25
+
+[05:35:52.832] ERROR (#652): 218 |           stderr: Buffer.from(`${failure} failed`),
+219 |         }
+220 |       })
+221 |       const result = yield* test.updater.upgrade("curl", "v2.3.4-beta.1").pipe(Effect.flip, Effect.option)
+222 |       const installer = test.commands[0]?.[3]
+223 |       expect(installer).toStartWith(path.join(test.global.cache, "update-"))
+      ^
+error: expect(received).toStartWith(expected)
+
+Expected to start with: "C:\\Users\\Vineeth\\AppData\\Local\\Temp\\opencode-updater-fWQEZM\\cache\\update-"
+Received: undefined
+
+      at toStartWith (native:1:1)
+      at D:\app\proj\opencode-dev\packages\cli\test\updater-install.test.ts:223:25
+
+[05:35:52.847] ERROR (#668): 218 |           stderr: Buffer.from(`${failure} failed`),
+219 |         }
+220 |       })
+221 |       const result = yield* test.updater.upgrade("curl", "v2.3.4-beta.1").pipe(Effect.flip, Effect.option)
+222 |       const installer = test.commands[0]?.[3]
+223 |       expect(installer).toStartWith(path.join(test.global.cache, "update-"))
+      ^
+error: expect(received).toStartWith(expected)
+
+Expected to start with: "C:\\Users\\Vineeth\\AppData\\Local\\Temp\\opencode-updater-Lx4hnt\\cache\\update-"
+Received: undefined
+
+      at toStartWith (native:1:1)
+      at D:\app\proj\opencode-dev\packages\cli\test\updater-install.test.ts:223:25
+
+[05:35:52.903] ERROR (#700): 252 | 
+253 | it.live("install failures expose stderr and process errors do not report success", () =>
+254 |   Effect.gen(function* () {
+255 |     const failed = yield* fixture(() => ({ exitCode: 1, stderr: Buffer.from("  registry denied access\n") }))
+256 |     const error = yield* failed.updater.upgrade("npm", "2.3.4").pipe(Effect.flip)
+257 |     expect(error.message).toBe("registry denied access")
+      ^
+error: expect(received).toBe(expected)
+
+Expected: "registry denied access"
+Received: "OpenCode update service is disconnected in OpenBots standalone mode."
+
+      at toBe (native:1:1)
+      at D:\app\proj\opencode-dev\packages\cli\test\updater-install.test.ts:257:27
+
+[05:35:52.934] ERROR (#716): 274 |             : command.command === "vp"
+275 |               ? "[]"
+276 |               : "opencode-ai@1.0.0",
+277 |         ),
+278 |       }))
+279 |       expect(yield* test.updater.method()).toBe(method)
+      ^
+error: expect(received).toBe(expected)
+
+Expected: "npm"
+Received: undefined
+
+      at toBe (native:1:1)
+      at D:\app\proj\opencode-dev\packages\cli\test\updater-install.test.ts:279:44
+
+[05:35:52.960] ERROR (#732): 274 |             : command.command === "vp"
+275 |               ? "[]"
+276 |               : "opencode-ai@1.0.0",
+277 |         ),
+278 |       }))
+279 |       expect(yield* test.updater.method()).toBe(method)
+      ^
+error: expect(received).toBe(expected)
+
+Expected: "pnpm"
+Received: undefined
+
+      at toBe (native:1:1)
+      at D:\app\proj\opencode-dev\packages\cli\test\updater-install.test.ts:279:44
+
+[05:35:52.989] ERROR (#748): 274 |             : command.command === "vp"
+275 |               ? "[]"
+276 |               : "opencode-ai@1.0.0",
+277 |         ),
+278 |       }))
+279 |       expect(yield* test.updater.method()).toBe(method)
+      ^
+error: expect(received).toBe(expected)
+
+Expected: "bun"
+Received: undefined
+
+      at toBe (native:1:1)
+      at D:\app\proj\opencode-dev\packages\cli\test\updater-install.test.ts:279:44
+
+[05:35:53.009] ERROR (#764): 274 |             : command.command === "vp"
+275 |               ? "[]"
+276 |               : "opencode-ai@1.0.0",
+277 |         ),
+278 |       }))
+279 |       expect(yield* test.updater.method()).toBe(method)
+      ^
+error: expect(received).toBe(expected)
+
+Expected: "yarn"
+Received: undefined
+
+      at toBe (native:1:1)
+      at D:\app\proj\opencode-dev\packages\cli\test\updater-install.test.ts:279:44
+
+[05:35:53.025] ERROR (#780): 274 |             : command.command === "vp"
+275 |               ? "[]"
+276 |               : "opencode-ai@1.0.0",
+277 |         ),
+278 |       }))
+279 |       expect(yield* test.updater.method()).toBe(method)
+      ^
+error: expect(received).toBe(expected)
+
+Expected: "vp"
+Received: undefined
+
+      at toBe (native:1:1)
+      at D:\app\proj\opencode-dev\packages\cli\test\updater-install.test.ts:279:44
+
+[05:35:53.043] ERROR (#796): 275 |               ? "[]"
+276 |               : "opencode-ai@1.0.0",
+277 |         ),
+278 |       }))
+279 |       expect(yield* test.updater.method()).toBe(method)
+280 |       expect(test.commands).toEqual([
+      ^
+error: expect(received).toEqual(expected)
+
+- [
+-   [
+-     "npm",
+-     "list",
+-     "-g",
+-     "--depth=0",
+-     "@openbots/cli",
+-   ],
+-   [
+-     "pnpm",
+-     "list",
+-     "-g",
+-     "--depth=0",
+-     "@openbots/cli",
+-   ],
+-   [
+-     "bun",
+-     "pm",
+-     "ls",
+-     "-g",
+-   ],
+-   [
+-     "yarn",
+-     "global",
+-     "list",
+-   ],
+-   [
+-     "vp",
+-     "list",
+-     "-g",
+-     "--json",
+-     "@openbots/cli",
+-   ],
+- ]
++ []
+
+- Expected  - 34
++ Received  + 1
+
+      at toEqual (native:1:1)
+      at D:\app\proj\opencode-dev\packages\cli\test\updater-install.test.ts:280:29
+
+[05:35:53.063] ERROR (#812): 293 |     const test = yield* fixture((command) =>
+294 |       command.command === "yarn"
+295 |         ? { stdout: Buffer.from("@openbots/cli@2.3.4") }
+296 |         : { error: new AppProcess.AppProcessError({ command: command.command }) },
+297 |     )
+298 |     expect(yield* test.updater.method()).toBe("yarn")
+      ^
+error: expect(received).toBe(expected)
+
+Expected: "yarn"
+Received: undefined
+
+      at toBe (native:1:1)
+      at D:\app\proj\opencode-dev\packages\cli\test\updater-install.test.ts:298:42
+
+[05:35:53.113] ERROR (#844): 275 |     // Homebrew Core builds its formula on its own schedule, so the tap release does not describe it.
+276 |     const core = method === "brew" && installedFormula === "opencode"
+277 |     if (!core) {
+278 |       // In OpenBots standalone mode, OpenCode update endpoints are disabled.
+279 |       return yield* Effect.fail(
+280 |         new UpgradeError({
+              ^
+UpgradeError: OpenCode update service is disconnected in OpenBots standalone mode.
+   title: "Update service disabled",
+  detail: "OpenCode update service is disconnected in OpenBots standalone mode.",
+ command: undefined,
+   retry: "Updates should be installed through the OpenBots desktop installer or package manager.",
+
+      at D:\app\proj\opencode-dev\packages\cli\src\services\updater.ts:280:9
+
+[05:35:53.129] ERROR (#865): 275 |     // Homebrew Core builds its formula on its own schedule, so the tap release does not describe it.
+276 |     const core = method === "brew" && installedFormula === "opencode"
+277 |     if (!core) {
+278 |       // In OpenBots standalone mode, OpenCode update endpoints are disabled.
+279 |       return yield* Effect.fail(
+280 |         new UpgradeError({
+              ^
+UpgradeError: OpenCode update service is disconnected in OpenBots standalone mode.
+   title: "Update service disabled",
+  detail: "OpenCode update service is disconnected in OpenBots standalone mode.",
+ command: undefined,
+   retry: "Updates should be installed through the OpenBots desktop installer or package manager.",
+
+      at D:\app\proj\opencode-dev\packages\cli\src\services\updater.ts:280:9
+
+[05:35:53.151] ERROR (#881): 275 |     // Homebrew Core builds its formula on its own schedule, so the tap release does not describe it.
+276 |     const core = method === "brew" && installedFormula === "opencode"
+277 |     if (!core) {
+278 |       // In OpenBots standalone mode, OpenCode update endpoints are disabled.
+279 |       return yield* Effect.fail(
+280 |         new UpgradeError({
+              ^
+UpgradeError: OpenCode update service is disconnected in OpenBots standalone mode.
+   title: "Update service disabled",
+  detail: "OpenCode update service is disconnected in OpenBots standalone mode.",
+ command: undefined,
+   retry: "Updates should be installed through the OpenBots desktop installer or package manager.",
+
+      at D:\app\proj\opencode-dev\packages\cli\src\services\updater.ts:280:9
+
+[05:35:53.239] ERROR (#934): 275 |     // Homebrew Core builds its formula on its own schedule, so the tap release does not describe it.
+276 |     const core = method === "brew" && installedFormula === "opencode"
+277 |     if (!core) {
+278 |       // In OpenBots standalone mode, OpenCode update endpoints are disabled.
+279 |       return yield* Effect.fail(
+280 |         new UpgradeError({
+              ^
+UpgradeError: OpenCode update service is disconnected in OpenBots standalone mode.
+   title: "Update service disabled",
+  detail: "OpenCode update service is disconnected in OpenBots standalone mode.",
+ command: undefined,
+   retry: "Updates should be installed through the OpenBots desktop installer or package manager.",
+
+      at D:\app\proj\opencode-dev\packages\cli\src\services\updater.ts:280:9
+
+[05:35:53.256] ERROR (#950): 442 |       expect(upgradeLinks(layout.cache)).toHaveLength(1)
+443 |       return { exitCode: 1, stderr: Buffer.from("registry denied access") }
+444 |     })
+445 |     layout.cache = test.global.cache
+446 |     const error = yield* test.updater.upgrade("npm", "2.3.4").pipe(Effect.flip)
+447 |     expect(error.message).toBe("registry denied access")
+      ^
+error: expect(received).toBe(expected)
+
+Expected: "registry denied access"
+Received: "OpenCode update service is disconnected in OpenBots standalone mode."
+
+      at toBe (native:1:1)
+      at D:\app\proj\opencode-dev\packages\cli\test\updater-install.test.ts:447:27
+
+[05:35:53.277] ERROR (#966): 205 |         ;
+206 |         error[key] = original[key];
+207 |       }
+208 |     }
+209 |   } else {
+210 |     error = new globalThis.Error(!original ? `Unknown error: ${original}` : kind === "string" ? original : formatJson(original));
+                  ^
+error: Expected bun removal command
+      at causePrettyError (D:\app\proj\opencode-dev\node_modules\.bun\effect@4.0.1\node_modules\effect\dist\internal\effect.js:210:13)
+
+[05:35:53.290] ERROR (#982): 275 |     // Homebrew Core builds its formula on its own schedule, so the tap release does not describe it.
+276 |     const core = method === "brew" && installedFormula === "opencode"
+277 |     if (!core) {
+278 |       // In OpenBots standalone mode, OpenCode update endpoints are disabled.
+279 |       return yield* Effect.fail(
+280 |         new UpgradeError({
+              ^
+UpgradeError: OpenCode update service is disconnected in OpenBots standalone mode.
+   title: "Update service disabled",
+  detail: "OpenCode update service is disconnected in OpenBots standalone mode.",
+ command: undefined,
+   retry: "Updates should be installed through the OpenBots desktop installer or package manager.",
+
+      at D:\app\proj\opencode-dev\packages\cli\src\services\updater.ts:280:9
+
+[05:35:53.308] ERROR (#998): 275 |     // Homebrew Core builds its formula on its own schedule, so the tap release does not describe it.
+276 |     const core = method === "brew" && installedFormula === "opencode"
+277 |     if (!core) {
+278 |       // In OpenBots standalone mode, OpenCode update endpoints are disabled.
+279 |       return yield* Effect.fail(
+280 |         new UpgradeError({
+              ^
+UpgradeError: OpenCode update service is disconnected in OpenBots standalone mode.
+   title: "Update service disabled",
+  detail: "OpenCode update service is disconnected in OpenBots standalone mode.",
+ command: undefined,
+   retry: "Updates should be installed through the OpenBots desktop installer or package manager.",
+
+      at D:\app\proj\opencode-dev\packages\cli\src\services\updater.ts:280:9
+
+
+
+## stderr
+$ bun test --timeout 30000 --only-failures "--reporter=junit" "--reporter-outfile=D:\\app\\proj\\opencode-dev\\doc\\fix\\baseline\\2e70336124b1\\raw\\_openbots_cli_test.xml"
+
+test\config.test.ts:
+
+test\cors.test.ts:
+
+test\node-assets.test.ts:
+ENOENT: no such file or directory, stat 'D:\app\proj\opencode-dev\packages\ui\src\assets\audio\bip-bop-03.mp3'
+    path: "D:\\app\\proj\\opencode-dev\\packages\\ui\\src\\assets\\audio\\bip-bop-03.mp3",
+ syscall: "stat",
+   errno: -4058,
+    code: "ENOENT"
+
+(fail) collects each SEA asset key once [25.73ms]
+This will expose your OpenCode server to the internet.
+Traffic is end-to-end encrypted, and access requires your server password.
+To pair locally instead, run `opencode pair` without the --remote flag.
+Run interactively or pass --yes to continue.
+
+test\updater-install.test.ts:
+275 |     // Homebrew Core builds its formula on its own schedule, so the tap release does not describe it.
+276 |     const core = method === "brew" && installedFormula === "opencode"
+277 |     if (!core) {
+278 |       // In OpenBots standalone mode, OpenCode update endpoints are disabled.
+279 |       return yield* Effect.fail(
+280 |         new UpgradeError({
+              ^
+UpgradeError: OpenCode update service is disconnected in OpenBots standalone mode.
+   title: "Update service disabled",
+  detail: "OpenCode update service is disconnected in OpenBots standalone mode.",
+ command: undefined,
+   retry: "Updates should be installed through the OpenBots desktop installer or package manager.",
+
+      at D:\app\proj\opencode-dev\packages\cli\src\services\updater.ts:280:9
+      at ~effect/Effect/successCont (D:\app\proj\opencode-dev\node_modules\.bun\effect@4.0.1\node_modules\effect\dist\internal\effect.js:973:28)
+      at runLoop (D:\app\proj\opencode-dev\node_modules\.bun\effect@4.0.1\node_modules\effect\dist\internal\effect.js:448:86)
+      at evaluate (D:\app\proj\opencode-dev\node_modules\.bun\effect@4.0.1\node_modules\effect\dist\internal\effect.js:398:23)
+      at runInAsyncScope (node:async_hooks:207:23)
+      at D:\app\proj\opencode-dev\node_modules\.bun\effect@4.0.1\node_modules\effect\dist\internal\effect.js:802:17
+      at D:\app\proj\opencode-dev\node_modules\.bun\effect@4.0.1\node_modules\effect\dist\Effect.js:8166:9
+      at guarded (internal:shared:112:26)
+      at guarded (internal:shared:112:26)
+(fail) npm installs the explicit V2 package version without a leading v [47.41ms]
+275 |     // Homebrew Core builds its formula on its own schedule, so the tap release does not describe it.
+276 |     const core = method === "brew" && installedFormula === "opencode"
+277 |     if (!core) {
+278 |       // In OpenBots standalone mode, OpenCode update endpoints are disabled.
+279 |       return yield* Effect.fail(
+280 |         new UpgradeError({
+              ^
+UpgradeError: OpenCode update service is disconnected in OpenBots standalone mode.
+   title: "Update service disabled",
+  detail: "OpenCode update service is disconnected in OpenBots standalone mode.",
+ command: undefined,
+   retry: "Updates should be installed through the OpenBots desktop installer or package manager.",
+
+      at D:\app\proj\opencode-dev\packages\cli\src\services\updater.ts:280:9
+      at ~effect/Effect/successCont (D:\app\proj\opencode-dev\node_modules\.bun\effect@4.0.1\node_modules\effect\dist\internal\effect.js:973:28)
+      at runLoop (D:\app\proj\opencode-dev\node_modules\.bun\effect@4.0.1\node_modules\effect\dist\internal\effect.js:448:86)
+      at evaluate (D:\app\proj\opencode-dev\node_modules\.bun\effect@4.0.1\node_modules\effect\dist\internal\effect.js:398:23)
+      at runInAsyncScope (node:async_hooks:207:23)
+      at D:\app\proj\opencode-dev\node_modules\.bun\effect@4.0.1\node_modules\effect\dist\internal\effect.js:802:17
+      at D:\app\proj\opencode-dev\node_modules\.bun\effect@4.0.1\node_modules\effect\dist\Effect.js:8166:9
+      at guarded (internal:shared:112:26)
+      at guarded (internal:shared:112:26)
+(fail) pnpm installs the explicit V2 package version without a leading v [28.02ms]
+275 |     // Homebrew Core builds its formula on its own schedule, so the tap release does not describe it.
+276 |     const core = method === "brew" && installedFormula === "opencode"
+277 |     if (!core) {
+278 |       // In OpenBots standalone mode, OpenCode update endpoints are disabled.
+279 |       return yield* Effect.fail(
+280 |         new UpgradeError({
+              ^
+UpgradeError: OpenCode update service is disconnected in OpenBots standalone mode.
+   title: "Update service disabled",
+  detail: "OpenCode update service is disconnected in OpenBots standalone mode.",
+ command: undefined,
+   retry: "Updates should be installed through the OpenBots desktop installer or package manager.",
+
+      at D:\app\proj\opencode-dev\packages\cli\src\services\updater.ts:280:9
+      at ~effect/Effect/successCont (D:\app\proj\opencode-dev\node_modules\.bun\effect@4.0.1\node_modules\effect\dist\internal\effect.js:973:28)
+      at runLoop (D:\app\proj\opencode-dev\node_modules\.bun\effect@4.0.1\node_modules\effect\dist\internal\effect.js:448:86)
+      at evaluate (D:\app\proj\opencode-dev\node_modules\.bun\effect@4.0.1\node_modules\effect\dist\internal\effect.js:398:23)
+      at runInAsyncScope (node:async_hooks:207:23)
+      at D:\app\proj\opencode-dev\node_modules\.bun\effect@4.0.1\node_modules\effect\dist\internal\effect.js:802:17
+      at D:\app\proj\opencode-dev\node_modules\.bun\effect@4.0.1\node_modules\effect\dist\Effect.js:8166:9
+      at guarded (internal:shared:112:26)
+      at guarded (internal:shared:112:26)
+(fail) yarn installs the explicit V2 package version without a leading v [58.34ms]
+275 |     // Homebrew Core builds its formula on its own schedule, so the tap release does not describe it.
+276 |     const core = method === "brew" && installedFormula === "opencode"
+277 |     if (!core) {
+278 |       // In OpenBots standalone mode, OpenCode update endpoints are disabled.
+279 |       return yield* Effect.fail(
+280 |         new UpgradeError({
+              ^
+UpgradeError: OpenCode update service is disconnected in OpenBots standalone mode.
+   title: "Update service disabled",
+  detail: "OpenCode update service is disconnected in OpenBots standalone mode.",
+ command: undefined,
+   retry: "Updates should be installed through the OpenBots desktop installer or package manager.",
+
+      at D:\app\proj\opencode-dev\packages\cli\src\services\updater.ts:280:9
+      at ~effect/Effect/successCont (D:\app\proj\opencode-dev\node_modules\.bun\effect@4.0.1\node_modules\effect\dist\internal\effect.js:973:28)
+      at runLoop (D:\app\proj\opencode-dev\node_modules\.bun\effect@4.0.1\node_modules\effect\dist\internal\effect.js:448:86)
+      at evaluate (D:\app\proj\opencode-dev\node_modules\.bun\effect@4.0.1\node_modules\effect\dist\internal\effect.js:398:23)
+      at runInAsyncScope (node:async_hooks:207:23)
+      at D:\app\proj\opencode-dev\node_modules\.bun\effect@4.0.1\node_modules\effect\dist\internal\effect.js:802:17
+      at D:\app\proj\opencode-dev\node_modules\.bun\effect@4.0.1\node_modules\effect\dist\Effect.js:8166:9
+      at guarded (internal:shared:112:26)
+      at guarded (internal:shared:112:26)
+(fail) vp installs the explicit V2 package version without a leading v [31.60ms]
+275 |     // Homebrew Core builds its formula on its own schedule, so the tap release does not describe it.
+276 |     const core = method === "brew" && installedFormula === "opencode"
+277 |     if (!core) {
+278 |       // In OpenBots standalone mode, OpenCode update endpoints are disabled.
+279 |       return yield* Effect.fail(
+280 |         new UpgradeError({
+              ^
+UpgradeError: OpenCode update service is disconnected in OpenBots standalone mode.
+   title: "Update service disabled",
+  detail: "OpenCode update service is disconnected in OpenBots standalone mode.",
+ command: undefined,
+   retry: "Updates should be installed through the OpenBots desktop installer or package manager.",
+
+      at D:\app\proj\opencode-dev\packages\cli\src\services\updater.ts:280:9
+      at ~effect/Effect/successCont (D:\app\proj\opencode-dev\node_modules\.bun\effect@4.0.1\node_modules\effect\dist\internal\effect.js:973:28)
+      at runLoop (D:\app\proj\opencode-dev\node_modules\.bun\effect@4.0.1\node_modules\effect\dist\internal\effect.js:448:86)
+      at evaluate (D:\app\proj\opencode-dev\node_modules\.bun\effect@4.0.1\node_modules\effect\dist\internal\effect.js:398:23)
+      at runInAsyncScope (node:async_hooks:207:23)
+      at D:\app\proj\opencode-dev\node_modules\.bun\effect@4.0.1\node_modules\effect\dist\internal\effect.js:802:17
+      at D:\app\proj\opencode-dev\node_modules\.bun\effect@4.0.1\node_modules\effect\dist\Effect.js:8166:9
+      at guarded (internal:shared:112:26)
+      at guarded (internal:shared:112:26)
+(fail) vp force-installs a renamed V2 package that replaces the existing binary owner [25.22ms]
+error: Expected vp removal command
+Expected vp removal command
+(fail) vp removes the package from its managed global store [30.35ms]
+183 |         expect(existsSync(command.args[4])).toBe(true)
+184 |         return { exitCode, stderr: Buffer.from("bun install failed") }
+185 |       })
+186 |       const result = yield* test.updater.upgrade("bun", "v2.3.4-beta.1").pipe(Effect.flip, Effect.option)
+187 |       const cache = test.commands[0]?.[5]
+188 |       expect(cache).toStartWith(path.join(test.global.cache, "update-"))
+      ^
+error: expect(received).toStartWith(expected)
+
+Expected to start with: "C:\\Users\\Vineeth\\AppData\\Local\\Temp\\opencode-updater-dMXVZx\\cache\\update-"
+Received: undefined
+
+      at toStartWith (native:1:1)
+      at D:\app\proj\opencode-dev\packages\cli\test\updater-install.test.ts:188:21
+      at ~effect/Effect/successCont (D:\app\proj\opencode-dev\node_modules\.bun\effect@4.0.1\node_modules\effect\dist\internal\effect.js:973:28)
+      at runLoop (D:\app\proj\opencode-dev\node_modules\.bun\effect@4.0.1\node_modules\effect\dist\internal\effect.js:448:86)
+      at evaluate (D:\app\proj\opencode-dev\node_modules\.bun\effect@4.0.1\node_modules\effect\dist\internal\effect.js:398:23)
+      at runInAsyncScope (node:async_hooks:207:23)
+      at D:\app\proj\opencode-dev\node_modules\.bun\effect@4.0.1\node_modules\effect\dist\internal\effect.js:802:17
+      at D:\app\proj\opencode-dev\node_modules\.bun\effect@4.0.1\node_modules\effect\dist\Effect.js:8166:9
+      at guarded (internal:shared:112:26)
+      at guarded (internal:shared:112:26)
+(fail) bun isolates and removes its install cache after exit 0 [22.12ms]
+183 |         expect(existsSync(command.args[4])).toBe(true)
+184 |         return { exitCode, stderr: Buffer.from("bun install failed") }
+185 |       })
+186 |       const result = yield* test.updater.upgrade("bun", "v2.3.4-beta.1").pipe(Effect.flip, Effect.option)
+187 |       const cache = test.commands[0]?.[5]
+188 |       expect(cache).toStartWith(path.join(test.global.cache, "update-"))
+      ^
+error: expect(received).toStartWith(expected)
+
+Expected to start with: "C:\\Users\\Vineeth\\AppData\\Local\\Temp\\opencode-updater-Mt5ErN\\cache\\update-"
+Received: undefined
+
+      at toStartWith (native:1:1)
+      at D:\app\proj\opencode-dev\packages\cli\test\updater-install.test.ts:188:21
+      at ~effect/Effect/successCont (D:\app\proj\opencode-dev\node_modules\.bun\effect@4.0.1\node_modules\effect\dist\internal\effect.js:973:28)
+      at runLoop (D:\app\proj\opencode-dev\node_modules\.bun\effect@4.0.1\node_modules\effect\dist\internal\effect.js:448:86)
+      at evaluate (D:\app\proj\opencode-dev\node_modules\.bun\effect@4.0.1\node_modules\effect\dist\internal\effect.js:398:23)
+      at runInAsyncScope (node:async_hooks:207:23)
+      at D:\app\proj\opencode-dev\node_modules\.bun\effect@4.0.1\node_modules\effect\dist\internal\effect.js:802:17
+      at D:\app\proj\opencode-dev\node_modules\.bun\effect@4.0.1\node_modules\effect\dist\Effect.js:8166:9
+      at guarded (internal:shared:112:26)
+      at guarded (internal:shared:112:26)
+(fail) bun isolates and removes its install cache after exit 1 [15.16ms]
+275 |     // Homebrew Core builds its formula on its own schedule, so the tap release does not describe it.
+276 |     const core = method === "brew" && installedFormula === "opencode"
+277 |     if (!core) {
+278 |       // In OpenBots standalone mode, OpenCode update endpoints are disabled.
+279 |       return yield* Effect.fail(
+280 |         new UpgradeError({
+              ^
+UpgradeError: OpenCode update service is disconnected in OpenBots standalone mode.
+   title: "Update service disabled",
+  detail: "OpenCode update service is disconnected in OpenBots standalone mode.",
+ command: undefined,
+   retry: "Updates should be installed through the OpenBots desktop installer or package manager.",
+
+      at D:\app\proj\opencode-dev\packages\cli\src\services\updater.ts:280:9
+      at ~effect/Effect/successCont (D:\app\proj\opencode-dev\node_modules\.bun\effect@4.0.1\node_modules\effect\dist\internal\effect.js:973:28)
+      at runLoop (D:\app\proj\opencode-dev\node_modules\.bun\effect@4.0.1\node_modules\effect\dist\internal\effect.js:448:86)
+      at evaluate (D:\app\proj\opencode-dev\node_modules\.bun\effect@4.0.1\node_modules\effect\dist\internal\effect.js:398:23)
+      at runInAsyncScope (node:async_hooks:207:23)
+      at D:\app\proj\opencode-dev\node_modules\.bun\effect@4.0.1\node_modules\effect\dist\internal\effect.js:802:17
+      at D:\app\proj\opencode-dev\node_modules\.bun\effect@4.0.1\node_modules\effect\dist\Effect.js:8166:9
+      at guarded (internal:shared:112:26)
+      at guarded (internal:shared:112:26)
+(fail) bun ignores install cache cleanup failures [14.47ms]
+218 |           stderr: Buffer.from(`${failure} failed`),
+219 |         }
+220 |       })
+221 |       const result = yield* test.updater.upgrade("curl", "v2.3.4-beta.1").pipe(Effect.flip, Effect.option)
+222 |       const installer = test.commands[0]?.[3]
+223 |       expect(installer).toStartWith(path.join(test.global.cache, "update-"))
+      ^
+error: expect(received).toStartWith(expected)
+
+Expected to start with: "C:\\Users\\Vineeth\\AppData\\Local\\Temp\\opencode-updater-92MZN5\\cache\\update-"
+Received: undefined
+
+      at toStartWith (native:1:1)
+      at D:\app\proj\opencode-dev\packages\cli\test\updater-install.test.ts:223:25
+      at ~effect/Effect/successCont (D:\app\proj\opencode-dev\node_modules\.bun\effect@4.0.1\node_modules\effect\dist\internal\effect.js:973:28)
+      at runLoop (D:\app\proj\opencode-dev\node_modules\.bun\effect@4.0.1\node_modules\effect\dist\internal\effect.js:448:86)
+      at evaluate (D:\app\proj\opencode-dev\node_modules\.bun\effect@4.0.1\node_modules\effect\dist\internal\effect.js:398:23)
+      at runInAsyncScope (node:async_hooks:207:23)
+      at D:\app\proj\opencode-dev\node_modules\.bun\effect@4.0.1\node_modules\effect\dist\internal\effect.js:802:17
+      at D:\app\proj\opencode-dev\node_modules\.bun\effect@4.0.1\node_modules\effect\dist\Effect.js:8166:9
+      at guarded (internal:shared:112:26)
+      at guarded (internal:shared:112:26)
+(fail) curl uses the V2 installer and cleans its directory: success [14.08ms]
+218 |           stderr: Buffer.from(`${failure} failed`),
+219 |         }
+220 |       })
+221 |       const result = yield* test.updater.upgrade("curl", "v2.3.4-beta.1").pipe(Effect.flip, Effect.option)
+222 |       const installer = test.commands[0]?.[3]
+223 |       expect(installer).toStartWith(path.join(test.global.cache, "update-"))
+      ^
+error: expect(received).toStartWith(expected)
+
+Expected to start with: "C:\\Users\\Vineeth\\AppData\\Local\\Temp\\opencode-updater-fWQEZM\\cache\\update-"
+Received: undefined
+
+      at toStartWith (native:1:1)
+      at D:\app\proj\opencode-dev\packages\cli\test\updater-install.test.ts:223:25
+      at ~effect/Effect/successCont (D:\app\proj\opencode-dev\node_modules\.bun\effect@4.0.1\node_modules\effect\dist\internal\effect.js:973:28)
+      at runLoop (D:\app\proj\opencode-dev\node_modules\.bun\effect@4.0.1\node_modules\effect\dist\internal\effect.js:448:86)
+      at evaluate (D:\app\proj\opencode-dev\node_modules\.bun\effect@4.0.1\node_modules\effect\dist\internal\effect.js:398:23)
+      at runInAsyncScope (node:async_hooks:207:23)
+      at D:\app\proj\opencode-dev\node_modules\.bun\effect@4.0.1\node_modules\effect\dist\internal\effect.js:802:17
+      at D:\app\proj\opencode-dev\node_modules\.bun\effect@4.0.1\node_modules\effect\dist\Effect.js:8166:9
+      at guarded (internal:shared:112:26)
+      at guarded (internal:shared:112:26)
+(fail) curl uses the V2 installer and cleans its directory: download [14.16ms]
+218 |           stderr: Buffer.from(`${failure} failed`),
+219 |         }
+220 |       })
+221 |       const result = yield* test.updater.upgrade("curl", "v2.3.4-beta.1").pipe(Effect.flip, Effect.option)
+222 |       const installer = test.commands[0]?.[3]
+223 |       expect(installer).toStartWith(path.join(test.global.cache, "update-"))
+      ^
+error: expect(received).toStartWith(expected)
+
+Expected to start with: "C:\\Users\\Vineeth\\AppData\\Local\\Temp\\opencode-updater-Lx4hnt\\cache\\update-"
+Received: undefined
+
+      at toStartWith (native:1:1)
+      at D:\app\proj\opencode-dev\packages\cli\test\updater-install.test.ts:223:25
+      at ~effect/Effect/successCont (D:\app\proj\opencode-dev\node_modules\.bun\effect@4.0.1\node_modules\effect\dist\internal\effect.js:973:28)
+      at runLoop (D:\app\proj\opencode-dev\node_modules\.bun\effect@4.0.1\node_modules\effect\dist\internal\effect.js:448:86)
+      at evaluate (D:\app\proj\opencode-dev\node_modules\.bun\effect@4.0.1\node_modules\effect\dist\internal\effect.js:398:23)
+      at runInAsyncScope (node:async_hooks:207:23)
+      at D:\app\proj\opencode-dev\node_modules\.bun\effect@4.0.1\node_modules\effect\dist\internal\effect.js:802:17
+      at D:\app\proj\opencode-dev\node_modules\.bun\effect@4.0.1\node_modules\effect\dist\Effect.js:8166:9
+      at guarded (internal:shared:112:26)
+      at guarded (internal:shared:112:26)
+(fail) curl uses the V2 installer and cleans its directory: install [15.87ms]
+252 | 
+253 | it.live("install failures expose stderr and process errors do not report success", () =>
+254 |   Effect.gen(function* () {
+255 |     const failed = yield* fixture(() => ({ exitCode: 1, stderr: Buffer.from("  registry denied access\n") }))
+256 |     const error = yield* failed.updater.upgrade("npm", "2.3.4").pipe(Effect.flip)
+257 |     expect(error.message).toBe("registry denied access")
+      ^
+error: expect(received).toBe(expected)
+
+Expected: "registry denied access"
+Received: "OpenCode update service is disconnected in OpenBots standalone mode."
+
+      at toBe (native:1:1)
+      at D:\app\proj\opencode-dev\packages\cli\test\updater-install.test.ts:257:27
+      at ~effect/Effect/successCont (D:\app\proj\opencode-dev\node_modules\.bun\effect@4.0.1\node_modules\effect\dist\internal\effect.js:973:28)
+      at runLoop (D:\app\proj\opencode-dev\node_modules\.bun\effect@4.0.1\node_modules\effect\dist\internal\effect.js:448:86)
+      at evaluate (D:\app\proj\opencode-dev\node_modules\.bun\effect@4.0.1\node_modules\effect\dist\internal\effect.js:398:23)
+      at runInAsyncScope (node:async_hooks:207:23)
+      at D:\app\proj\opencode-dev\node_modules\.bun\effect@4.0.1\node_modules\effect\dist\internal\effect.js:802:17
+      at D:\app\proj\opencode-dev\node_modules\.bun\effect@4.0.1\node_modules\effect\dist\Effect.js:8166:9
+      at guarded (internal:shared:112:26)
+      at guarded (internal:shared:112:26)
+(fail) install failures expose stderr and process errors do not report success [34.21ms]
+274 |             : command.command === "vp"
+275 |               ? "[]"
+276 |               : "opencode-ai@1.0.0",
+277 |         ),
+278 |       }))
+279 |       expect(yield* test.updater.method()).toBe(method)
+      ^
+error: expect(received).toBe(expected)
+
+Expected: "npm"
+Received: undefined
+
+      at toBe (native:1:1)
+      at D:\app\proj\opencode-dev\packages\cli\test\updater-install.test.ts:279:44
+      at ~effect/Effect/successCont (D:\app\proj\opencode-dev\node_modules\.bun\effect@4.0.1\node_modules\effect\dist\internal\effect.js:973:28)
+      at runLoop (D:\app\proj\opencode-dev\node_modules\.bun\effect@4.0.1\node_modules\effect\dist\internal\effect.js:448:86)
+      at evaluate (D:\app\proj\opencode-dev\node_modules\.bun\effect@4.0.1\node_modules\effect\dist\internal\effect.js:398:23)
+      at runInAsyncScope (node:async_hooks:207:23)
+      at D:\app\proj\opencode-dev\node_modules\.bun\effect@4.0.1\node_modules\effect\dist\internal\effect.js:802:17
+      at D:\app\proj\opencode-dev\node_modules\.bun\effect@4.0.1\node_modules\effect\dist\Effect.js:8166:9
+      at guarded (internal:shared:112:26)
+      at guarded (internal:shared:112:26)
+(fail) method detection identifies npm using the V2 package [29.83ms]
+274 |             : command.command === "vp"
+275 |               ? "[]"
+276 |               : "opencode-ai@1.0.0",
+277 |         ),
+278 |       }))
+279 |       expect(yield* test.updater.method()).toBe(method)
+      ^
+error: expect(received).toBe(expected)
+
+Expected: "pnpm"
+Received: undefined
+
+      at toBe (native:1:1)
+      at D:\app\proj\opencode-dev\packages\cli\test\updater-install.test.ts:279:44
+      at ~effect/Effect/successCont (D:\app\proj\opencode-dev\node_modules\.bun\effect@4.0.1\node_modules\effect\dist\internal\effect.js:973:28)
+      at runLoop (D:\app\proj\opencode-dev\node_modules\.bun\effect@4.0.1\node_modules\effect\dist\internal\effect.js:448:86)
+      at evaluate (D:\app\proj\opencode-dev\node_modules\.bun\effect@4.0.1\node_modules\effect\dist\internal\effect.js:398:23)
+      at runInAsyncScope (node:async_hooks:207:23)
+      at D:\app\proj\opencode-dev\node_modules\.bun\effect@4.0.1\node_modules\effect\dist\internal\effect.js:802:17
+      at D:\app\proj\opencode-dev\node_modules\.bun\effect@4.0.1\node_modules\effect\dist\Effect.js:8166:9
+      at guarded (internal:shared:112:26)
+      at guarded (internal:shared:112:26)
+(fail) method detection identifies pnpm using the V2 package [26.87ms]
+274 |             : command.command === "vp"
+275 |               ? "[]"
+276 |               : "opencode-ai@1.0.0",
+277 |         ),
+278 |       }))
+279 |       expect(yield* test.updater.method()).toBe(method)
+      ^
+error: expect(received).toBe(expected)
+
+Expected: "bun"
+Received: undefined
+
+      at toBe (native:1:1)
+      at D:\app\proj\opencode-dev\packages\cli\test\updater-install.test.ts:279:44
+      at ~effect/Effect/successCont (D:\app\proj\opencode-dev\node_modules\.bun\effect@4.0.1\node_modules\effect\dist\internal\effect.js:973:28)
+      at runLoop (D:\app\proj\opencode-dev\node_modules\.bun\effect@4.0.1\node_modules\effect\dist\internal\effect.js:448:86)
+      at evaluate (D:\app\proj\opencode-dev\node_modules\.bun\effect@4.0.1\node_modules\effect\dist\internal\effect.js:398:23)
+      at runInAsyncScope (node:async_hooks:207:23)
+      at D:\app\proj\opencode-dev\node_modules\.bun\effect@4.0.1\node_modules\effect\dist\internal\effect.js:802:17
+      at D:\app\proj\opencode-dev\node_modules\.bun\effect@4.0.1\node_modules\effect\dist\Effect.js:8166:9
+      at guarded (internal:shared:112:26)
+      at guarded (internal:shared:112:26)
+(fail) method detection identifies bun using the V2 package [28.70ms]
+274 |             : command.command === "vp"
+275 |               ? "[]"
+276 |               : "opencode-ai@1.0.0",
+277 |         ),
+278 |       }))
+279 |       expect(yield* test.updater.method()).toBe(method)
+      ^
+error: expect(received).toBe(expected)
+
+Expected: "yarn"
+Received: undefined
+
+      at toBe (native:1:1)
+      at D:\app\proj\opencode-dev\packages\cli\test\updater-install.test.ts:279:44
+      at ~effect/Effect/successCont (D:\app\proj\opencode-dev\node_modules\.bun\effect@4.0.1\node_modules\effect\dist\internal\effect.js:973:28)
+      at runLoop (D:\app\proj\opencode-dev\node_modules\.bun\effect@4.0.1\node_modules\effect\dist\internal\effect.js:448:86)
+      at evaluate (D:\app\proj\opencode-dev\node_modules\.bun\effect@4.0.1\node_modules\effect\dist\internal\effect.js:398:23)
+      at runInAsyncScope (node:async_hooks:207:23)
+      at D:\app\proj\opencode-dev\node_modules\.bun\effect@4.0.1\node_modules\effect\dist\internal\effect.js:802:17
+      at D:\app\proj\opencode-dev\node_modules\.bun\effect@4.0.1\node_modules\effect\dist\Effect.js:8166:9
+      at guarded (internal:shared:112:26)
+      at guarded (internal:shared:112:26)
+(fail) method detection identifies yarn using the V2 package [19.74ms]
+274 |             : command.command === "vp"
+275 |               ? "[]"
+276 |               : "opencode-ai@1.0.0",
+277 |         ),
+278 |       }))
+279 |       expect(yield* test.updater.method()).toBe(method)
+      ^
+error: expect(received).toBe(expected)
+
+Expected: "vp"
+Received: undefined
+
+      at toBe (native:1:1)
+      at D:\app\proj\opencode-dev\packages\cli\test\updater-install.test.ts:279:44
+      at ~effect/Effect/successCont (D:\app\proj\opencode-dev\node_modules\.bun\effect@4.0.1\node_modules\effect\dist\internal\effect.js:973:28)
+      at runLoop (D:\app\proj\opencode-dev\node_modules\.bun\effect@4.0.1\node_modules\effect\dist\internal\effect.js:448:86)
+      at evaluate (D:\app\proj\opencode-dev\node_modules\.bun\effect@4.0.1\node_modules\effect\dist\internal\effect.js:398:23)
+      at runInAsyncScope (node:async_hooks:207:23)
+      at D:\app\proj\opencode-dev\node_modules\.bun\effect@4.0.1\node_modules\effect\dist\internal\effect.js:802:17
+      at D:\app\proj\opencode-dev\node_modules\.bun\effect@4.0.1\node_modules\effect\dist\Effect.js:8166:9
+      at guarded (internal:shared:112:26)
+      at guarded (internal:shared:112:26)
+(fail) method detection identifies vp using the V2 package [16.46ms]
+275 |               ? "[]"
+276 |               : "opencode-ai@1.0.0",
+277 |         ),
+278 |       }))
+279 |       expect(yield* test.updater.method()).toBe(method)
+280 |       expect(test.commands).toEqual([
+      ^
+error: expect(received).toEqual(expected)
+
+- [
+-   [
+-     "npm",
+-     "list",
+-     "-g",
+-     "--depth=0",
+-     "@openbots/cli",
+-   ],
+-   [
+-     "pnpm",
+-     "list",
+-     "-g",
+-     "--depth=0",
+-     "@openbots/cli",
+-   ],
+-   [
+-     "bun",
+-     "pm",
+-     "ls",
+-     "-g",
+-   ],
+-   [
+-     "yarn",
+-     "global",
+-     "list",
+-   ],
+-   [
+-     "vp",
+-     "list",
+-     "-g",
+-     "--json",
+-     "@openbots/cli",
+-   ],
+- ]
++ []
+
+- Expected  - 34
++ Received  + 1
+
+      at toEqual (native:1:1)
+      at D:\app\proj\opencode-dev\packages\cli\test\updater-install.test.ts:280:29
+      at ~effect/Effect/successCont (D:\app\proj\opencode-dev\node_modules\.bun\effect@4.0.1\node_modules\effect\dist\internal\effect.js:973:28)
+      at runLoop (D:\app\proj\opencode-dev\node_modules\.bun\effect@4.0.1\node_modules\effect\dist\internal\effect.js:448:86)
+      at evaluate (D:\app\proj\opencode-dev\node_modules\.bun\effect@4.0.1\node_modules\effect\dist\internal\effect.js:398:23)
+      at runInAsyncScope (node:async_hooks:207:23)
+      at D:\app\proj\opencode-dev\node_modules\.bun\effect@4.0.1\node_modules\effect\dist\internal\effect.js:802:17
+      at D:\app\proj\opencode-dev\node_modules\.bun\effect@4.0.1\node_modules\effect\dist\Effect.js:8166:9
+      at guarded (internal:shared:112:26)
+      at guarded (internal:shared:112:26)
+(fail) method detection identifies an unknown installation using the V2 package [17.36ms]
+293 |     const test = yield* fixture((command) =>
+294 |       command.command === "yarn"
+295 |         ? { stdout: Buffer.from("@openbots/cli@2.3.4") }
+296 |         : { error: new AppProcess.AppProcessError({ command: command.command }) },
+297 |     )
+298 |     expect(yield* test.updater.method()).toBe("yarn")
+      ^
+error: expect(received).toBe(expected)
+
+Expected: "yarn"
+Received: undefined
+
+      at toBe (native:1:1)
+      at D:\app\proj\opencode-dev\packages\cli\test\updater-install.test.ts:298:42
+      at ~effect/Effect/successCont (D:\app\proj\opencode-dev\node_modules\.bun\effect@4.0.1\node_modules\effect\dist\internal\effect.js:973:28)
+      at runLoop (D:\app\proj\opencode-dev\node_modules\.bun\effect@4.0.1\node_modules\effect\dist\internal\effect.js:448:86)
+      at evaluate (D:\app\proj\opencode-dev\node_modules\.bun\effect@4.0.1\node_modules\effect\dist\internal\effect.js:398:23)
+      at runInAsyncScope (node:async_hooks:207:23)
+      at D:\app\proj\opencode-dev\node_modules\.bun\effect@4.0.1\node_modules\effect\dist\internal\effect.js:802:17
+      at D:\app\proj\opencode-dev\node_modules\.bun\effect@4.0.1\node_modules\effect\dist\Effect.js:8166:9
+      at guarded (internal:shared:112:26)
+      at guarded (internal:shared:112:26)
+(fail) method detection tolerates unavailable package managers [20.99ms]
+275 |     // Homebrew Core builds its formula on its own schedule, so the tap release does not describe it.
+276 |     const core = method === "brew" && installedFormula === "opencode"
+277 |     if (!core) {
+278 |       // In OpenBots standalone mode, OpenCode update endpoints are disabled.
+279 |       return yield* Effect.fail(
+280 |         new UpgradeError({
+              ^
+UpgradeError: OpenCode update service is disconnected in OpenBots standalone mode.
+   title: "Update service disabled",
+  detail: "OpenCode update service is disconnected in OpenBots standalone mode.",
+ command: undefined,
+   retry: "Updates should be installed through the OpenBots desktop installer or package manager.",
+
+      at D:\app\proj\opencode-dev\packages\cli\src\services\updater.ts:280:9
+      at ~effect/Effect/successCont (D:\app\proj\opencode-dev\node_modules\.bun\effect@4.0.1\node_modules\effect\dist\internal\effect.js:973:28)
+      at runLoop (D:\app\proj\opencode-dev\node_modules\.bun\effect@4.0.1\node_modules\effect\dist\internal\effect.js:448:86)
+      at evaluate (D:\app\proj\opencode-dev\node_modules\.bun\effect@4.0.1\node_modules\effect\dist\internal\effect.js:398:23)
+      at runInAsyncScope (node:async_hooks:207:23)
+      at D:\app\proj\opencode-dev\node_modules\.bun\effect@4.0.1\node_modules\effect\dist\internal\effect.js:802:17
+      at D:\app\proj\opencode-dev\node_modules\.bun\effect@4.0.1\node_modules\effect\dist\Effect.js:8168:9
+      at guarded (internal:shared:114:26)
+      at processTicksAndRejections (native:1:1)
+(fail) Homebrew Core installs check and upgrade the Core formula [33.14ms]
+275 |     // Homebrew Core builds its formula on its own schedule, so the tap release does not describe it.
+276 |     const core = method === "brew" && installedFormula === "opencode"
+277 |     if (!core) {
+278 |       // In OpenBots standalone mode, OpenCode update endpoints are disabled.
+279 |       return yield* Effect.fail(
+280 |         new UpgradeError({
+              ^
+UpgradeError: OpenCode update service is disconnected in OpenBots standalone mode.
+   title: "Update service disabled",
+  detail: "OpenCode update service is disconnected in OpenBots standalone mode.",
+ command: undefined,
+   retry: "Updates should be installed through the OpenBots desktop installer or package manager.",
+
+      at D:\app\proj\opencode-dev\packages\cli\src\services\updater.ts:280:9
+      at ~effect/Effect/successCont (D:\app\proj\opencode-dev\node_modules\.bun\effect@4.0.1\node_modules\effect\dist\internal\effect.js:973:28)
+      at runLoop (D:\app\proj\opencode-dev\node_modules\.bun\effect@4.0.1\node_modules\effect\dist\internal\effect.js:448:86)
+      at evaluate (D:\app\proj\opencode-dev\node_modules\.bun\effect@4.0.1\node_modules\effect\dist\internal\effect.js:398:23)
+      at runInAsyncScope (node:async_hooks:207:23)
+      at D:\app\proj\opencode-dev\node_modules\.bun\effect@4.0.1\node_modules\effect\dist\internal\effect.js:802:17
+      at D:\app\proj\opencode-dev\node_modules\.bun\effect@4.0.1\node_modules\effect\dist\Effect.js:8166:9
+      at guarded (internal:shared:112:26)
+      at guarded (internal:shared:112:26)
+(fail) Homebrew tap installs of opencode-v2 use the published tap formula [16.60ms]
+275 |     // Homebrew Core builds its formula on its own schedule, so the tap release does not describe it.
+276 |     const core = method === "brew" && installedFormula === "opencode"
+277 |     if (!core) {
+278 |       // In OpenBots standalone mode, OpenCode update endpoints are disabled.
+279 |       return yield* Effect.fail(
+280 |         new UpgradeError({
+              ^
+UpgradeError: OpenCode update service is disconnected in OpenBots standalone mode.
+   title: "Update service disabled",
+  detail: "OpenCode update service is disconnected in OpenBots standalone mode.",
+ command: undefined,
+   retry: "Updates should be installed through the OpenBots desktop installer or package manager.",
+
+      at D:\app\proj\opencode-dev\packages\cli\src\services\updater.ts:280:9
+      at ~effect/Effect/successCont (D:\app\proj\opencode-dev\node_modules\.bun\effect@4.0.1\node_modules\effect\dist\internal\effect.js:973:28)
+      at runLoop (D:\app\proj\opencode-dev\node_modules\.bun\effect@4.0.1\node_modules\effect\dist\internal\effect.js:448:86)
+      at evaluate (D:\app\proj\opencode-dev\node_modules\.bun\effect@4.0.1\node_modules\effect\dist\internal\effect.js:398:23)
+      at runInAsyncScope (node:async_hooks:207:23)
+      at D:\app\proj\opencode-dev\node_modules\.bun\effect@4.0.1\node_modules\effect\dist\internal\effect.js:802:17
+      at D:\app\proj\opencode-dev\node_modules\.bun\effect@4.0.1\node_modules\effect\dist\Effect.js:8166:9
+      at guarded (internal:shared:112:26)
+      at guarded (internal:shared:112:26)
+(fail) Homebrew tap installs of opencode-beta use the published tap formula [22.00ms]
+275 |     // Homebrew Core builds its formula on its own schedule, so the tap release does not describe it.
+276 |     const core = method === "brew" && installedFormula === "opencode"
+277 |     if (!core) {
+278 |       // In OpenBots standalone mode, OpenCode update endpoints are disabled.
+279 |       return yield* Effect.fail(
+280 |         new UpgradeError({
+              ^
+UpgradeError: OpenCode update service is disconnected in OpenBots standalone mode.
+   title: "Update service disabled",
+  detail: "OpenCode update service is disconnected in OpenBots standalone mode.",
+ command: undefined,
+   retry: "Updates should be installed through the OpenBots desktop installer or package manager.",
+
+      at D:\app\proj\opencode-dev\packages\cli\src\services\updater.ts:280:9
+      at ~effect/Effect/successCont (D:\app\proj\opencode-dev\node_modules\.bun\effect@4.0.1\node_modules\effect\dist\internal\effect.js:973:28)
+      at runLoop (D:\app\proj\opencode-dev\node_modules\.bun\effect@4.0.1\node_modules\effect\dist\internal\effect.js:448:86)
+      at evaluate (D:\app\proj\opencode-dev\node_modules\.bun\effect@4.0.1\node_modules\effect\dist\internal\effect.js:398:23)
+      at runInAsyncScope (node:async_hooks:207:23)
+      at D:\app\proj\opencode-dev\node_modules\.bun\effect@4.0.1\node_modules\effect\dist\internal\effect.js:802:17
+      at D:\app\proj\opencode-dev\node_modules\.bun\@effect+platform-node-shared@4.0.1+ff18a43d1df18ff8\node_modules\@effect\platform-node-shared\dist\NodeFileSystem.js:424:9
+      at guarded (internal:shared:114:26)
+(fail) windows keeps a second link to the running binary in the cache while the installer runs [26.13ms]
+442 |       expect(upgradeLinks(layout.cache)).toHaveLength(1)
+443 |       return { exitCode: 1, stderr: Buffer.from("registry denied access") }
+444 |     })
+445 |     layout.cache = test.global.cache
+446 |     const error = yield* test.updater.upgrade("npm", "2.3.4").pipe(Effect.flip)
+447 |     expect(error.message).toBe("registry denied access")
+      ^
+error: expect(received).toBe(expected)
+
+Expected: "registry denied access"
+Received: "OpenCode update service is disconnected in OpenBots standalone mode."
+
+      at toBe (native:1:1)
+      at D:\app\proj\opencode-dev\packages\cli\test\updater-install.test.ts:447:27
+      at ~effect/Effect/successCont (D:\app\proj\opencode-dev\node_modules\.bun\effect@4.0.1\node_modules\effect\dist\internal\effect.js:973:28)
+      at runLoop (D:\app\proj\opencode-dev\node_modules\.bun\effect@4.0.1\node_modules\effect\dist\internal\effect.js:448:86)
+      at evaluate (D:\app\proj\opencode-dev\node_modules\.bun\effect@4.0.1\node_modules\effect\dist\internal\effect.js:398:23)
+      at runInAsyncScope (node:async_hooks:207:23)
+      at D:\app\proj\opencode-dev\node_modules\.bun\effect@4.0.1\node_modules\effect\dist\internal\effect.js:802:17
+      at D:\app\proj\opencode-dev\node_modules\.bun\effect@4.0.1\node_modules\effect\dist\Effect.js:8166:9
+      at guarded (internal:shared:112:26)
+      at guarded (internal:shared:112:26)
+(fail) windows releases the link when the installer fails [16.57ms]
+error: Expected bun removal command
+Expected bun removal command
+(fail) windows keeps the uninstall link in the temporary directory, not the removed cache [21.07ms]
+275 |     // Homebrew Core builds its formula on its own schedule, so the tap release does not describe it.
+276 |     const core = method === "brew" && installedFormula === "opencode"
+277 |     if (!core) {
+278 |       // In OpenBots standalone mode, OpenCode update endpoints are disabled.
+279 |       return yield* Effect.fail(
+280 |         new UpgradeError({
+              ^
+UpgradeError: OpenCode update service is disconnected in OpenBots standalone mode.
+   title: "Update service disabled",
+  detail: "OpenCode update service is disconnected in OpenBots standalone mode.",
+ command: undefined,
+   retry: "Updates should be installed through the OpenBots desktop installer or package manager.",
+
+      at D:\app\proj\opencode-dev\packages\cli\src\services\updater.ts:280:9
+      at ~effect/Effect/successCont (D:\app\proj\opencode-dev\node_modules\.bun\effect@4.0.1\node_modules\effect\dist\internal\effect.js:973:28)
+      at runLoop (D:\app\proj\opencode-dev\node_modules\.bun\effect@4.0.1\node_modules\effect\dist\internal\effect.js:448:86)
+      at evaluate (D:\app\proj\opencode-dev\node_modules\.bun\effect@4.0.1\node_modules\effect\dist\internal\effect.js:398:23)
+      at runInAsyncScope (node:async_hooks:207:23)
+      at D:\app\proj\opencode-dev\node_modules\.bun\effect@4.0.1\node_modules\effect\dist\internal\effect.js:802:17
+      at D:\app\proj\opencode-dev\node_modules\.bun\effect@4.0.1\node_modules\effect\dist\Effect.js:8168:9
+      at guarded (internal:shared:114:26)
+      at processTicksAndRejections (native:1:1)
+(fail) windows links the curl binary before the installer replaces it [13.51ms]
+275 |     // Homebrew Core builds its formula on its own schedule, so the tap release does not describe it.
+276 |     const core = method === "brew" && installedFormula === "opencode"
+277 |     if (!core) {
+278 |       // In OpenBots standalone mode, OpenCode update endpoints are disabled.
+279 |       return yield* Effect.fail(
+280 |         new UpgradeError({
+              ^
+UpgradeError: OpenCode update service is disconnected in OpenBots standalone mode.
+   title: "Update service disabled",
+  detail: "OpenCode update service is disconnected in OpenBots standalone mode.",
+ command: undefined,
+   retry: "Updates should be installed through the OpenBots desktop installer or package manager.",
+
+      at D:\app\proj\opencode-dev\packages\cli\src\services\updater.ts:280:9
+      at ~effect/Effect/successCont (D:\app\proj\opencode-dev\node_modules\.bun\effect@4.0.1\node_modules\effect\dist\internal\effect.js:973:28)
+      at runLoop (D:\app\proj\opencode-dev\node_modules\.bun\effect@4.0.1\node_modules\effect\dist\internal\effect.js:448:86)
+      at evaluate (D:\app\proj\opencode-dev\node_modules\.bun\effect@4.0.1\node_modules\effect\dist\internal\effect.js:398:23)
+      at runInAsyncScope (node:async_hooks:207:23)
+      at D:\app\proj\opencode-dev\node_modules\.bun\effect@4.0.1\node_modules\effect\dist\internal\effect.js:802:17
+      at D:\app\proj\opencode-dev\node_modules\.bun\effect@4.0.1\node_modules\effect\dist\Effect.js:8166:9
+      at guarded (internal:shared:112:26)
+      at guarded (internal:shared:112:26)
+(fail) windows leaves a source checkout's runtime alone [17.92ms]
+565 |       // Bun 1.4 can reuse cached modules compiled with different --define values.
+566 |       env: { ...process.env, BUN_RUNTIME_TRANSPILER_CACHE_PATH: "0" },
+567 |     },
+568 |   )
+569 |   const [code, stderr] = await Promise.all([child.exited, new Response(child.stderr).text()])
+570 |   expect(code, stderr).toBe(0)
+                             ^
+error: 
+test\updater-install.test.ts:
+578 |         (command) => ({
+579 |           stdout: Buffer.from(command.command === "npm" ? "@openbots/cli-node@2.3.4" : ""),
+580 |         }),
+581 |         "@openbots/cli-node",
+582 |       )
+583 |       expect(yield* test.updater.method()).toBe("npm")
+      ^
+error: expect(received).toBe(expected)
+
+Expected: "npm"
+Received: undefined
+
+      at toBe (unknown:1:1)
+      at D:\app\proj\opencode-dev\packages\cli\test\updater-install.test.ts:583:44
+      at ~effect/Effect/successCont (D:\app\proj\opencode-dev\node_modules\.bun\effect@4.0.1\node_modules\effect\dist\internal\effect.js:973:28)
+      at runLoop (D:\app\proj\opencode-dev\node_modules\.bun\effect@4.0.1\node_modules\effect\dist\internal\effect.js:448:86)
+      at evaluate (D:\app\proj\opencode-dev\node_modules\.bun\effect@4.0.1\node_modules\effect\dist\internal\effect.js:398:23)
+      at runInAsyncScope (node:async_hooks:207:23)
+      at D:\app\proj\opencode-dev\node_modules\.bun\effect@4.0.1\node_modules\effect\dist\internal\effect.js:802:17
+      at D:\app\proj\opencode-dev\node_modules\.bun\effect@4.0.1\node_modules\effect\dist\Effect.js:8166:9
+      at guarded (internal:shared:112:26)
+      at guarded (internal:shared:112:26)
+(fail) Node distribution resolves the published npm package [46.56ms]
+
+ 0 pass
+ 35 filtered out
+ 1 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [1212.00ms]
+
+
+Expected: 0
+Received: 1
+
+      at <anonymous> (D:\app\proj\opencode-dev\packages\cli\test\updater-install.test.ts:570:24)
+(fail) Node distribution honors the compile-time CLI name [1249.68ms]
+
+test\vite-refresh.test.ts:
+To use solid-refresh, you need to use the dev build of SolidJS. Make sure your build system supports package.json conditional exports and has the 'development' condition turned on.
+
+test\acp\additional-directories.test.ts:
+839 |             else if ("result" in response) {
+840 |                 pendingResponse.resolve(response.result);
+841 |             }
+842 |             else {
+843 |                 const { code, message, data } = response.error;
+844 |                 pendingResponse.reject(new RequestError(code, message, data));
+                                             ^
+RequestError: Internal error: Internal service failure
+ code: -32603,
+ data: {
+  errorName: "ClientError",
+},
+
+      at handleResponse (D:\app\proj\opencode-dev\node_modules\.bun\@agentclientprotocol+sdk@1.6.0+68a1e3a0c4588df3\node_modules\@agentclientprotocol\sdk\dist\jsonrpc.js:844:40)
+      at receiveMessage (D:\app\proj\opencode-dev\node_modules\.bun\@agentclientprotocol+sdk@1.6.0+68a1e3a0c4588df3\node_modules\@agentclientprotocol\sdk\dist\jsonrpc.js:741:18)
+      at receiveWireMessage (D:\app\proj\opencode-dev\node_modules\.bun\@agentclientprotocol+sdk@1.6.0+68a1e3a0c4588df3\node_modules\@agentclientprotocol\sdk\dist\jsonrpc.js:671:14)
+      at receive (D:\app\proj\opencode-dev\node_modules\.bun\@agentclientprotocol+sdk@1.6.0+68a1e3a0c4588df3\node_modules\@agentclientprotocol\sdk\dist\jsonrpc.js:639:26)
+(fail) acp additional directories over the wire > load and resume replace ACP grants and keep other session rules and metadata [177.27ms]
+
+ 306 pass
+ 10 skip
+ 31 fail
+ 1243 expect() calls
+Ran 347 tests across 52 files. [202.52s]
+error: script "test" exited with code 1
+

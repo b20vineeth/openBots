@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="bun test" tests="44" assertions="142" failures="0" skipped="0" time="0.2768157">
+  <testsuite name="test\rpc.test.ts" file="test\rpc.test.ts" tests="38" assertions="112" failures="0" skipped="0" time="0.1848431" hostname="">
+    <testcase name="every page operation requires its own tab ID" classname="" time="0.002291" file="test\rpc.test.ts" line="7" assertions="45" />
+    <testcase name="browser input bounds and optional fields survive the wire" classname="" time="0.002385" file="test\rpc.test.ts" line="16" assertions="9" />
+    <testcase name="browser files are bounded bytes, not remote filesystem paths" classname="" time="0.026406" file="test\rpc.test.ts" line="31" assertions="2" />
+    <testcase name="network lifecycle and RPC version are explicit" classname="" time="0.00126" file="test\rpc.test.ts" line="47" assertions="6" />
+    <testcase name="browser.preview is found by searching show file to user" classname="" time="0.000161" file="test\rpc.test.ts" line="97" assertions="4" />
+    <testcase name="browser.preview is found by searching display file" classname="" time="0.000013" file="test\rpc.test.ts" line="97" assertions="2" />
+    <testcase name="browser.preview is found by searching open file for user" classname="" time="0.000006" file="test\rpc.test.ts" line="97" assertions="4" />
+    <testcase name="browser.preview is found by searching view result" classname="" time="0.000004" file="test\rpc.test.ts" line="97" assertions="2" />
+    <testcase name="browser.preview is found by searching present output" classname="" time="0.000003" file="test\rpc.test.ts" line="97" assertions="2" />
+    <testcase name="browser.preview is found by searching artifact" classname="" time="0.000002" file="test\rpc.test.ts" line="97" assertions="1" />
+    <testcase name="browser.preview is found by searching media" classname="" time="0.000017" file="test\rpc.test.ts" line="97" assertions="1" />
+    <testcase name="browser.preview is found by searching preview" classname="" time="0.000005" file="test\rpc.test.ts" line="97" assertions="1" />
+    <testcase name="browser.preview is found by searching image" classname="" time="0.000009" file="test\rpc.test.ts" line="97" assertions="1" />
+    <testcase name="browser.preview is found by searching images" classname="" time="0.000009" file="test\rpc.test.ts" line="97" assertions="1" />
+    <testcase name="browser.preview is found by searching screenshot" classname="" time="0.000004" file="test\rpc.test.ts" line="97" assertions="1" />
+    <testcase name="browser.preview is found by searching screenshots" classname="" time="0.000007" file="test\rpc.test.ts" line="97" assertions="1" />
+    <testcase name="browser.preview is found by searching png" classname="" time="0.000004" file="test\rpc.test.ts" line="97" assertions="1" />
+    <testcase name="browser.preview is found by searching jpeg" classname="" time="0.000002" file="test\rpc.test.ts" line="97" assertions="1" />
+    <testcase name="browser.preview is found by searching gif" classname="" time="0.000002" file="test\rpc.test.ts" line="97" assertions="1" />
+    <testcase name="browser.preview is found by searching chart" classname="" time="0.000004" file="test\rpc.test.ts" line="97" assertions="1" />
+    <testcase name="browser.preview is found by searching plot" classname="" time="0.000004" file="test\rpc.test.ts" line="97" assertions="1" />
+    <testcase name="browser.preview is found by searching photo" classname="" time="0.000002" file="test\rpc.test.ts" line="97" assertions="1" />
+    <testcase name="browser.preview is found by searching video" classname="" time="0.000004" file="test\rpc.test.ts" line="97" assertions="1" />
+    <testcase name="browser.preview is found by searching mp4" classname="" time="0.000005" file="test\rpc.test.ts" line="97" assertions="1" />
+    <testcase name="browser.preview is found by searching audio" classname="" time="0.000003" file="test\rpc.test.ts" line="97" assertions="1" />
+    <testcase name="browser.preview is found by searching pdf" classname="" time="0.000011" file="test\rpc.test.ts" line="97" assertions="1" />
+    <testcase name="browser.preview is found by searching document" classname="" time="0.000008" file="test\rpc.test.ts" line="97" assertions="1" />
+    <testcase name="browser.preview is found by searching html page" classname="" time="0.000008" file="test\rpc.test.ts" line="97" assertions="2" />
+    <testcase name="browser.preview is found by searching markdown" classname="" time="0.000004" file="test\rpc.test.ts" line="97" assertions="1" />
+    <testcase name="browser.preview is found by searching diagram" classname="" time="0.000003" file="test\rpc.test.ts" line="97" assertions="1" />
+    <testcase name="browser.preview is found by searching csv" classname="" time="0.000003" file="test\rpc.test.ts" line="97" assertions="1" />
+    <testcase name="browser.preview is found by searching table" classname="" time="0.000003" file="test\rpc.test.ts" line="97" assertions="1" />
+    <testcase name="browser.preview is found by searching font" classname="" time="0.000005" file="test\rpc.test.ts" line="97" assertions="1" />
+    <testcase name="browser.preview is found by searching svg" classname="" time="0.000009" file="test\rpc.test.ts" line="97" assertions="1" />
+    <testcase name="browser.preview is found by searching render" classname="" time="0.000007" file="test\rpc.test.ts" line="97" assertions="1" />
+    <testcase name="browser.preview is found by searching source code" classname="" time="0.000013" file="test\rpc.test.ts" line="97" assertions="2" />
+    <testcase name="network RPC is bounded bytes and does not add model tools" classname="" time="0.000608" file="test\rpc.test.ts" line="114" assertions="4" />
+    <testcase name="browser ID patterns survive JSON Schema export for model tool definitions" classname="" time="0.002097" file="test\rpc.test.ts" line="128" assertions="3" />
+  </testsuite>
+  <testsuite name="test\tools.test.ts" file="test\tools.test.ts" tests="3" assertions="15" failures="0" skipped="0" time="0.0145423" hostname="">
+    <testcase name="URL normalization rejects filesystem paths instead of treating them as hostnames" classname="" time="0.000423" file="test\tools.test.ts" line="12" assertions="9" />
+    <testcase name="URL normalization fails fast when percent-encoding exceeds the command bound" classname="" time="0.000167" file="test\tools.test.ts" line="24" assertions="3" />
+    <testcase name="saved capture names never escape their directory or name a Windows device" classname="" time="0.010437" file="test\tools.test.ts" line="31" assertions="3" />
+  </testsuite>
+  <testsuite name="test\tunnel.test.ts" file="test\tunnel.test.ts" tests="3" assertions="15" failures="0" skipped="0" time="0.0683061" hostname="">
+    <testcase name="TCP relay preserves bounded binary chunks and half-close" classname="" time="0.019954" file="test\tunnel.test.ts" line="10" assertions="6" />
+    <testcase name="cancelled reads release their listener and attachment disposal closes sockets" classname="" time="0.00396" file="test\tunnel.test.ts" line="39" assertions="4" />
+    <testcase name="HTTP proxy requires local credentials and resolves targets only through its transport" classname="" time="0.025495" file="test\tunnel.test.ts" line="63" assertions="5" />
+  </testsuite>
+</testsuites>

@@ -1,0 +1,256 @@
+# @openbots/desktop#test
+# script: bun run --cwd packages\desktop test
+
+## stdout
+bun test v1.4.4 (38afee6c8)
+[00:00:00.000] WARN (#106): legacy store is not readable, leaving it in place {
+  name: "opencode.global.dat",
+}
+
+
+## stderr
+$ bun test --timeout 30000 "--reporter=junit" "--reporter-outfile=D:\\app\\proj\\opencode-dev\\doc\\fix\\baseline\\2e70336124b1\\raw\\_openbots_desktop_test.xml"
+
+electron-builder.config.test.ts:
+(pass) channel identity for dev [4.67ms]
+(pass) channel identity for beta [0.29ms]
+(pass) channel identity for prod [0.09ms]
+(pass) legacy Linux launcher stays hidden [1.78ms]
+(pass) shared packaging defaults [0.74ms]
+(pass) trims external dependencies without excluding runtime files [37.42ms]
+(pass) the trimmed Zip.js package can still export compressed logs [347.32ms]
+
+electron.vite.config.test.ts:
+(pass) minifies only builds, previews onboarding only in development, and ships sourcemaps and public assets [8.55ms]
+(pass) bundles one Effect runtime and Drizzle while keeping native dependencies external [2257.19ms]
+
+scripts\picker.test.ts:
+(pass) serves browser-loadable picker scripts with bundled dev = %s [2124.21ms]
+(pass) serves browser-loadable picker scripts with bundled dev = %s [408.25ms]
+
+scripts\windows-installer.test.ts:
+10 |     const config = (await import("../electron-builder.config")).default
+11 |     const compiler = await getMakeNsisPath(config.toolsets?.nsis, config.nsis?.customNsisBinary)
+12 |     const dir = await mkdtemp(path.join(os.tmpdir(), "opencode-installer-"))
+13 | 
+14 |     const run = async (cmd: string[]) => {
+15 |       const result = Bun.spawn(cmd, {
+                              ^
+error: Executable not found in $PATH: "pwsh"
+  path: "pwsh",
+ errno: -4058,
+  code: "ENOENT"
+
+      at <anonymous> (D:\app\proj\opencode-dev\packages\desktop\scripts\windows-installer.test.ts:15:26)
+      at <anonymous> (D:\app\proj\opencode-dev\packages\desktop\scripts\windows-installer.test.ts:45:28)
+(fail) installer grants sandbox access without changing unrelated permissions [183.95ms]
+
+test\inspection-guard.test.ts:
+(pass) Frontend Source Inspection Restrictions > Keyboard Shortcut Blocking (Windows, Linux, macOS) > blocks F12 shortcut on all platforms [0.12ms]
+(pass) Frontend Source Inspection Restrictions > Keyboard Shortcut Blocking (Windows, Linux, macOS) > blocks Windows/Linux inspection shortcuts: Ctrl+Shift+I, Ctrl+Shift+J, Ctrl+Shift+C [0.07ms]
+(pass) Frontend Source Inspection Restrictions > Keyboard Shortcut Blocking (Windows, Linux, macOS) > blocks Windows/Linux View Source: Ctrl+U [0.04ms]
+(pass) Frontend Source Inspection Restrictions > Keyboard Shortcut Blocking (Windows, Linux, macOS) > blocks macOS inspection shortcuts: Cmd+Alt+I, Cmd+Alt+J, Cmd+Alt+C, Cmd+Alt+U [0.06ms]
+(pass) Frontend Source Inspection Restrictions > Keyboard Shortcut Blocking (Windows, Linux, macOS) > preserves normal editor typing and editing shortcuts [0.09ms]
+(pass) Frontend Source Inspection Restrictions > Application Menu Restrictions > DESKTOP_MENU does not include toggleDeveloperTools or view.toggleDevTools [0.12ms]
+
+test\network-guard.test.ts:
+(pass) WP-URL-01 Baseline Security & Network Guardrails > Desktop Sidecar Loopback Authentication > generates RFC 7617 Basic Authorization exclusively for sidecar origin [0.13ms]
+(pass) WP-URL-01 Baseline Security & Network Guardrails > Desktop Sidecar Loopback Authentication > strictly denies Authorization header injection for external origins [0.06ms]
+(pass) WP-URL-01 Baseline Security & Network Guardrails > Desktop Sidecar Loopback Authentication > strictly denies Authorization injection for mismatched loopback ports [0.02ms]
+(pass) WP-URL-01 Baseline Security & Network Guardrails > Desktop Sidecar Loopback Authentication > never leaks raw session password to renderer client descriptor [0.05ms]
+(pass) WP-URL-01 Baseline Security & Network Guardrails > Desktop Renderer CORS Headers Injection > fills CORS headers naming authorization explicitly for local sidecar responses [0.16ms]
+(pass) WP-URL-01 Baseline Security & Network Guardrails > Network Request Classification & Offline Integrity > categorizes network requests deterministically [0.20ms]
+(pass) WP-URL-01 Baseline Security & Network Guardrails > Network Request Classification & Offline Integrity > redacts sensitive authorization tokens from network traces [0.23ms]
+(pass) WP-URL-01 Baseline Security & Network Guardrails > Desktop WebRequest OpenCode Blocklist Matching > intercepts and cancels OpenCode root and subdomains in Electron webRequest [0.15ms]
+(pass) WP-URL-01 Baseline Security & Network Guardrails > Desktop WebRequest OpenCode Blocklist Matching > does not intercept independent third-party endpoints or local loopback in Electron webRequest [0.04ms]
+
+test\startup-splash.test.ts:
+
+# Unhandled error between tests
+-------------------------------
+SyntaxError: Missing 'default' export in module 'D:\app\proj\opencode-dev\node_modules\.bun\electron@44.9.1+759ce506b1ed1a42\node_modules\electron\index.js'.
+-------------------------------
+
+
+src\main\ipc-transport.test.ts:
+(pass) desktop RPC transport > decodes renderer payloads whose optional fields are undefined [56.72ms]
+(pass) desktop RPC transport > omitting undefined fields leaves bytes and defined values alone [0.14ms]
+(pass) desktop RPC transport > keeps multiple renderer ports independent [16.75ms]
+
+src\renderer\html.test.ts:
+(pass) index.html references local resources by relative path and has no web manifest [1.03ms]
+(pass) the renderer entry renders while optional telemetry is still loading [16.71ms]
+
+src\shared\window-bootstrap.test.ts:
+(pass) window bootstrap > round-trips through argv and keeps unknown values absent [0.21ms]
+
+src\main\extension\lifecycle.test.ts:
+(pass) extension lifecycle contracts > reload during async setup stops the instance at once and starts the next after its late cleanup [4.68ms]
+(pass) extension lifecycle contracts > disable then enable during async setup stops the instance at once and starts the next after its late cleanup [0.62ms]
+(pass) extension lifecycle contracts > reinstall during async setup stops the instance at once and starts the next after its late cleanup [0.47ms]
+(pass) extension lifecycle contracts > operations on one extension run in call order, each after the previous one settled [0.37ms]
+(pass) extension lifecycle contracts > a hung cleanup holds the queue only until the deadline [1.82ms]
+(pass) extension lifecycle contracts > quitting while loading settles by the deadline and leaves nothing behind [1.46ms]
+(pass) extension lifecycle contracts > quitting while preparing settles by the deadline and leaves nothing behind [1.08ms]
+(pass) extension lifecycle contracts > quitting while setting up settles by the deadline and leaves nothing behind [40.50ms]
+(pass) extension lifecycle contracts > quitting while an activation waits behind a hung setup settles by the deadline and leaves nothing behind [80.01ms]
+(pass) extension lifecycle contracts > quitting while tearing down settles by the deadline and leaves nothing behind [2.24ms]
+(pass) extension lifecycle contracts > a restart handoff keeps its scope's instance through quitting until the handoff settles [3.10ms]
+(pass) extension lifecycle contracts > a restart handoff rejects a scope that is not an instance's [0.79ms]
+(pass) extension lifecycle contracts > a reload that fails to load leaves the last good revision running [0.52ms]
+(pass) extension lifecycle contracts > a reload that fails to set up leaves the last good revision running [0.33ms]
+(pass) extension lifecycle contracts > a reload that succeeds leaves the last good revision running [0.19ms]
+(pass) extension lifecycle contracts > a failed reload with no good revision leaves the extension stopped and failed [0.41ms]
+(pass) extension lifecycle contracts > a setup that hangs is logged once [0.37ms]
+(pass) extension lifecycle contracts > a setup that finishes before the stall deadline is not logged [0.22ms]
+(pass) lifecycle invariants hold over 1000 random operation sequences [2599.33ms]
+
+src\main\extension\manager.test.ts:
+(pass) both hosts resolve no setting from real database rows, and a new setting wins [6.95ms]
+(pass) both hosts resolve an old disabled setting from real database rows, and a new setting wins [1.55ms]
+(pass) both hosts resolve an old enabled setting from real database rows, and a new setting wins [1.35ms]
+(pass) both hosts resolve the newest old setting from real database rows, and a new setting wins [2.86ms]
+(pass) both hosts resolve the current enabled setting from real database rows, and a new setting wins [2.36ms]
+(pass) both hosts resolve the current disabled setting from real database rows, and a new setting wins [1.91ms]
+(pass) details preserves disabled state from its shipping legacy declaration [0.86ms]
+(pass) context preserves disabled state from its shipping legacy declaration [0.57ms]
+
+src\main\extension\storage.test.ts:
+
+# Unhandled error between tests
+-------------------------------
+SyntaxError: Missing 'default' export in module 'D:\app\proj\opencode-dev\node_modules\.bun\electron@44.9.1+759ce506b1ed1a42\node_modules\electron\index.js'.
+-------------------------------
+
+
+src\main\files\attachment-picker.test.ts:
+(pass) attachment size limit > rejects the selection before files are read when its total exceeds the limit [0.92ms]
+(pass) attachment size limit > reads an approved file and rejects an oversized one before allocating its contents [16.54ms]
+(pass) picked file authorizations > keeps concurrent picker selections isolated [2.35ms]
+(pass) picked file authorizations > releases unread files for one picker without affecting another [1.31ms]
+(pass) picked file authorizations > keeps picker tokens scoped to their renderer [0.63ms]
+(pass) picked file authorizations > charges actual reads against the selection budget [1.88ms]
+
+src\main\files\external-url.test.ts:
+(pass) external URLs > opens only web and mail URLs externally [0.22ms]
+(pass) external URLs > resolves only local file URLs [0.20ms]
+
+src\main\lifecycle\deep-link.test.ts:
+(pass) Console return deep links > reads the originating Desktop window [0.25ms]
+(pass) Console return deep links > rejects unrelated and malformed links [0.13ms]
+
+src\main\service\background-service-state.test.ts:
+(pass) new consumers receive the latest reconnected service [2.81ms]
+(pass) the state is ready before the initial connect finishes and consumers wait for it [13.01ms]
+(pass) a failed initial connect fails consumers instead of hanging them [1.87ms]
+
+src\main\service\cli-stages.test.ts:
+(pass) cleanStages > keeps only the current staged CLI after upgrade [15.99ms]
+(pass) cleanStages > keeps only the current staged CLI after downgrade [9.66ms]
+(pass) cleanStages > keeps only the current staged CLI after prerelease [9.93ms]
+(pass) cleanStages > keeps only the current staged CLI after only current [7.27ms]
+
+src\main\service\shell-env.test.ts:
+(pass) shell env > parseShellEnv reads null-delimited pairs and ignores invalid entries [0.23ms]
+(pass) shell env > resolveUserShell falls back to the login shell before /bin/sh [0.10ms]
+(pass) shell env > isNushell handles path and binary name [1.15ms]
+
+src\main\service\sidecar-credentials.test.ts:
+(pass) sidecar authorization > adds the Basic credential only for the sidecar origin [0.13ms]
+(pass) sidecar authorization > hands the renderer the origin only [0.05ms]
+
+src\main\storage\database.test.ts:
+(pass) database > bootstraps every table on a fresh database and is idempotent [2.56ms]
+(pass) database > adopts a drafts.sqlite created before the journal existed [1.15ms]
+(pass) database > a failed migration rolls back the journal without losing existing data [1.17ms]
+(pass) database > rendered registry matches the drizzle-kit output on disk [5.61ms]
+
+src\main\storage\drafts.test.ts:
+(pass) draft store > queues documents and reads them back before and after flush [3.73ms]
+(pass) draft store > stores blobs by content hash and collects unreferenced ones shortly after open [20.29ms]
+(pass) draft store > collects a retired chunk only once it is unreferenced and past the grace period [8.73ms]
+(pass) draft store > a document that republishes a cached chunk id refreshes the chunk without an upload [3.84ms]
+(pass) draft store > set reports referenced blobs the store does not hold so the renderer can upload them again [3.68ms]
+(pass) draft store > an uploaded attachment survives a due collection before its document is written [6.74ms]
+
+src\main\storage\install-state.test.ts:
+(pass) hasExistingAppState > recognizes state from an earlier OpenCode launch but not files Electron creates on a fresh install [0.24ms]
+
+src\main\storage\legacy.test.ts:
+(pass) legacy store import > copies every namespace into state and removes the files [17.01ms]
+(pass) legacy store import > does not overwrite state that already exists [9.23ms]
+(pass) legacy store import > leaves unreadable files in place [12.53ms]
+(pass) legacy store import > applies draft retention: skips empty, stale, and excess draft files [156.68ms]
+
+src\main\storage\state.test.ts:
+(pass) state store > reads its own queued set and delete before they reach the database [2.46ms]
+(pass) state store > items merges stored rows with queued changes and update returns a rising revision [4.10ms]
+(pass) state store > clear drops a namespace including queued writes and leaves others alone [2.39ms]
+(pass) state store > a failed flush keeps every acknowledged write until a later flush succeeds [1.56ms]
+(pass) state store > survives close and reopen on disk [18.07ms]
+
+src\main\storage\store.test.ts:
+
+# Unhandled error between tests
+-------------------------------
+SyntaxError: Missing 'default' export in module 'D:\app\proj\opencode-dev\node_modules\.bun\electron@44.9.1+759ce506b1ed1a42\node_modules\electron\index.js'.
+-------------------------------
+
+
+src\main\storage\window-snapshot.test.ts:
+(pass) a $s database distinguishes default enable state from unknown [1.79ms]
+(pass) a $s database distinguishes default enable state from unknown [3.00ms]
+(pass) the early snapshot keeps explicit rows even with legacy files: %s [24.36ms]
+(pass) the early snapshot keeps explicit rows even with legacy files: %s [27.63ms]
+
+src\main\storage\write-behind.test.ts:
+(pass) write-behind > coalesces a burst into one batch with the latest value per key [32.19ms]
+(pass) write-behind > flush writes immediately and close stops accepting writes [0.20ms]
+
+src\main\windows\headers.test.ts:
+(pass) renderer response headers > keeps the server's exact allow-headers list so Chromium can reuse the cached preflight [0.08ms]
+(pass) renderer response headers > fills CORS headers for servers that send none, naming authorization explicitly [0.05ms]
+(pass) renderer response headers > adds the crash-report document policy only to renderer documents [0.07ms]
+
+src\main\windows\registry.test.ts:
+(pass) window registry > restores persisted ids and ignores malformed entries [0.48ms]
+(pass) window registry > registers each id once and forgets a deliberately closed window [0.19ms]
+(pass) window registry > keeps ids for relaunch when the last window closes or the app quits [0.10ms]
+(pass) window registry > tracks the last focused window and falls back on close [0.07ms]
+
+src\main\windows\window-state.test.ts:
+(pass) window state > keeps bounds that still fit on a display [0.17ms]
+(pass) window state > falls back to the default size on the primary display when the saved display is gone [0.07ms]
+(pass) window state > uses defaults without a position when nothing usable was saved [0.03ms]
+(pass) window state > keeps a maximized flag even without bounds [0.04ms]
+(pass) window state > reads the file electron-window-state wrote and ignores an unreadable one [1.79ms]
+(pass) window state > restoreWindowState applies maximized and fullscreen flags to window [0.15ms]
+(pass) window state > restoreWindowState safely ignores destroyed window [0.04ms]
+
+src\renderer\platform\files.test.ts:
+(pass) desktop attachment files > returns the native browser launch result and forwards clipboard text [0.33ms]
+(pass) desktop attachment files > reads selected files sequentially and releases the token [0.79ms]
+(pass) desktop attachment files > releases the token when a selected file callback fails [0.26ms]
+
+src\renderer\startup\initialization.test.ts:
+(pass) desktop renderer initialization > throws the original initialization error, marked as a local server startup, before rendering [0.19ms]
+(pass) desktop renderer initialization > refreshes the managed sidecar endpoint [0.27ms]
+(pass) desktop renderer initialization > keeps the current sidecar when reconnection resolves the same endpoint [0.10ms]
+(pass) desktop renderer initialization > does not publish a sidecar resolved after cancellation [0.14ms]
+
+src\renderer\startup\locale.test.ts:
+(pass) desktop stored locale > extracts the current locale field and ignores missing locale data [0.12ms]
+
+src\renderer\window\route-storage.test.ts:
+(pass) desktop last active route > restores current desktop routes and falls back for invalid saved routes [0.15ms]
+
+3 tests failed:
+(fail) installer grants sandbox access without changing unrelated permissions [183.95ms]
+
+ 130 pass
+ 3 fail
+ 3 errors
+ 708 expect() calls
+Ran 133 tests across 35 files. [11.83s]
+error: script "test" exited with code 1
+

@@ -1,0 +1,148 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="bun test" tests="123" assertions="498" failures="0" skipped="0" time="1.1528374">
+  <testsuite name="src\layout.test.ts" file="src\layout.test.ts" tests="14" assertions="27" failures="0" skipped="0" time="0.0395344" hostname="">
+    <testsuite name="structured math layout" file="src\layout.test.ts" line="7" tests="14" assertions="27" failures="0" skipped="0" time="0.014" hostname="">
+      <testcase name="empty scripts do not change geometry: \sqrt{x}" classname="structured math layout" time="0.007771" file="src\layout.test.ts" line="14" assertions="3" />
+      <testcase name="empty scripts do not change geometry: \begin{pmatrix}a&amp;b\\c&amp;d\end{pmatrix}" classname="structured math layout" time="0.005322" file="src\layout.test.ts" line="14" assertions="3" />
+      <testcase name="empty scripts do not change geometry: \underbrace{abcd}" classname="structured math layout" time="0.00206" file="src\layout.test.ts" line="14" assertions="3" />
+      <testcase name="empty scripts do not change geometry: \overbrace{abcd}" classname="structured math layout" time="0.000778" file="src\layout.test.ts" line="14" assertions="3" />
+      <testcase name="empty scripts do not change geometry: \sum" classname="structured math layout" time="0.000528" file="src\layout.test.ts" line="14" assertions="3" />
+      <testcase name="centers annotations over even-width brace junctions" classname="structured math layout" time="0.000488" file="src\layout.test.ts" line="20" assertions="2" />
+      <testcase name="raises powers above tall matrix delimiters" classname="structured math layout" time="0.000368" file="src\layout.test.ts" line="25" assertions="1" />
+      <testcase name="keeps piecewise values left-aligned" classname="structured math layout" time="0.000789" file="src\layout.test.ts" line="31" assertions="1" />
+      <testcase name="honors array column alignment and continuous separators" classname="structured math layout" time="0.000461" file="src\layout.test.ts" line="37" assertions="1" />
+      <testcase name="preserves edge rules and double array separators" classname="structured math layout" time="0.000307" file="src\layout.test.ts" line="51" assertions="1" />
+      <testcase name="aligns continued-fraction numerators to the left" classname="structured math layout" time="0.000243" file="src\layout.test.ts" line="65" assertions="1" />
+      <testcase name="aligns continued-fraction numerators to the right" classname="structured math layout" time="0.000052" file="src\layout.test.ts" line="65" assertions="1" />
+      <testcase name="stretches over braces and places annotations outside them" classname="structured math layout" time="0.000161" file="src\layout.test.ts" line="76" assertions="2" />
+      <testcase name="stretches under braces and places annotations outside them" classname="structured math layout" time="0.000061" file="src\layout.test.ts" line="76" assertions="2" />
+    </testsuite>
+  </testsuite>
+  <testsuite name="src\markdown.test.ts" file="src\markdown.test.ts" tests="31" assertions="108" failures="0" skipped="0" time="1.0696573" hostname="">
+    <testcase name="renders a latex fence" classname="" time="0.085339" file="src\markdown.test.ts" line="53" assertions="6" />
+    <testcase name="renders a math fence" classname="" time="0.04109" file="src\markdown.test.ts" line="53" assertions="6" />
+    <testcase name="renders a tex fence" classname="" time="0.042629" file="src\markdown.test.ts" line="53" assertions="6" />
+    <testcase name="renders a LATEX title=example fence" classname="" time="0.033731" file="src\markdown.test.ts" line="53" assertions="6" />
+    <testcase name="preserves invalid or unsupported math as source: \frac{1}{" classname="" time="0.014547" file="src\markdown.test.ts" line="75" assertions="2" />
+    <testcase name="preserves invalid or unsupported math as source: \unsupported{x}" classname="" time="0.010434" file="src\markdown.test.ts" line="75" assertions="2" />
+    <testcase name="preserves invalid or unsupported math as source: \cfrac[x]{1}{2}" classname="" time="0.011701" file="src\markdown.test.ts" line="75" assertions="2" />
+    <testcase name="preserves invalid or unsupported math as source: \left\unknown x\right)" classname="" time="0.012591" file="src\markdown.test.ts" line="75" assertions="2" />
+    <testcase name="preserves invalid or unsupported math as source: \begin{array}{p{2cm}}x\end{array}" classname="" time="0.015119" file="src\markdown.test.ts" line="75" assertions="2" />
+    <testcase name="preserves invalid or unsupported math as source: \documentclass{article}&#10;\begin{document}&#10;Hello&#10;\end{document}" classname="" time="0.009175" file="src\markdown.test.ts" line="75" assertions="2" />
+    <testcase name="renders structured math through the Markdown adapter: \sqrt[\frac{1}{2}]{x}" classname="" time="0.041198" file="src\markdown.test.ts" line="92" assertions="3" />
+    <testcase name="renders structured math through the Markdown adapter: \left\|v\right\|" classname="" time="0.0356" file="src\markdown.test.ts" line="92" assertions="3" />
+    <testcase name="renders structured math through the Markdown adapter: \left(A\rightarrow B\right)" classname="" time="0.03222" file="src\markdown.test.ts" line="92" assertions="3" />
+    <testcase name="renders structured math through the Markdown adapter: \begin{aligned}a&amp;=b+c\\&amp;=d\end{aligned}" classname="" time="0.016191" file="src\markdown.test.ts" line="92" assertions="3" />
+    <testcase name="renders structured math through the Markdown adapter: \displaylines{x=1\\y=2}" classname="" time="0.029514" file="src\markdown.test.ts" line="92" assertions="3" />
+    <testcase name="renders structured math through the Markdown adapter: \cfrac[l]{1}{12345}" classname="" time="0.01659" file="src\markdown.test.ts" line="92" assertions="3" />
+    <testcase name="renders structured math through the Markdown adapter: \underbrace{a+b+c}_{n}" classname="" time="0.032716" file="src\markdown.test.ts" line="92" assertions="3" />
+    <testcase name="renders structured math through the Markdown adapter: \begin{array}{l|r}a&amp;wide\\long&amp;b\end{array}" classname="" time="0.037597" file="src\markdown.test.ts" line="92" assertions="3" />
+    <testcase name="renders the next valid formula after an incomplete streaming prefix" classname="" time="0.033828" file="src\markdown.test.ts" line="99" assertions="4" />
+    <testcase name="renders the final formula when the last text update is applied before completion" classname="" time="0.032234" file="src\markdown.test.ts" line="114" assertions="2" />
+    <testcase name="retains the last valid Unicode formula while the next fraction is incomplete" classname="" time="0.043244" file="src\markdown.test.ts" line="123" assertions="4" />
+    <testcase name="discards an incomplete preview when the stream ends: close" classname="" time="0.027038" file="src\markdown.test.ts" line="137" assertions="2" />
+    <testcase name="discards an incomplete preview when the stream ends: stop" classname="" time="0.028123" file="src\markdown.test.ts" line="137" assertions="2" />
+    <testcase name="does not reuse another fence&apos;s preview or keep a removed fence&apos;s preview" classname="" time="0.031942" file="src\markdown.test.ts" line="149" assertions="2" />
+    <testcase name="does not leave a stale formula when a stream ends with invalid math" classname="" time="0.02821" file="src\markdown.test.ts" line="160" assertions="2" />
+    <testcase name="keeps a matrix and surrounding Markdown intact in a narrow terminal" classname="" time="0.044157" file="src\markdown.test.ts" line="170" assertions="5" />
+    <testcase name="leaves ordinary code fences alone" classname="" time="0.015691" file="src\markdown.test.ts" line="181" assertions="1" />
+    <testcase name="allows wide formulas to scroll horizontally without wrapping" classname="" time="0.048834" file="src\markdown.test.ts" line="186" assertions="7" />
+    <testcase name="subdues structure and emphasizes relations using the theme" classname="" time="0.026427" file="src\markdown.test.ts" line="208" assertions="13" />
+    <testcase name="preserves wide-character alignment: \text{中文}=x" classname="" time="0.014717" file="src\markdown.test.ts" line="235" assertions="2" />
+    <testcase name="preserves wide-character alignment: \frac{\text{中文}}{abcd}=x" classname="" time="0.013448" file="src\markdown.test.ts" line="235" assertions="2" />
+  </testsuite>
+  <testsuite name="src\parser-render.test.ts" file="src\parser-render.test.ts" tests="9" assertions="9" failures="0" skipped="0" time="0.0018279" hostname="">
+    <testsuite name="parser rendering regressions" file="src\parser-render.test.ts" line="4" tests="9" assertions="9" failures="0" skipped="0" time="0" hostname="">
+      <testcase name="renders supported syntax without leaking or losing tokens: \|v\|" classname="parser rendering regressions" time="0.000194" file="src\parser-render.test.ts" line="14" assertions="1" />
+      <testcase name="renders supported syntax without leaking or losing tokens: \left\|v\right\|" classname="parser rendering regressions" time="0.000087" file="src\parser-render.test.ts" line="14" assertions="1" />
+      <testcase name="renders supported syntax without leaking or losing tokens: \left|v\right|" classname="parser rendering regressions" time="0.000024" file="src\parser-render.test.ts" line="14" assertions="1" />
+      <testcase name="renders supported syntax without leaking or losing tokens: \left(A\rightarrow B\right)" classname="parser rendering regressions" time="0.000056" file="src\parser-render.test.ts" line="14" assertions="1" />
+      <testcase name="renders supported syntax without leaking or losing tokens: \left\lbrace x\right\rbrace" classname="parser rendering regressions" time="0.000033" file="src\parser-render.test.ts" line="14" assertions="1" />
+      <testcase name="renders supported syntax without leaking or losing tokens: \operatorname{arg\,max} x" classname="parser rendering regressions" time="0.000131" file="src\parser-render.test.ts" line="14" assertions="1" />
+      <testcase name="renders supported syntax without leaking or losing tokens: \textrm{if }x" classname="parser rendering regressions" time="0.000114" file="src\parser-render.test.ts" line="14" assertions="1" />
+      <testcase name="renders supported syntax without leaking or losing tokens: \displaylines{x=1\\y=2}" classname="parser rendering regressions" time="0.000105" file="src\parser-render.test.ts" line="14" assertions="1" />
+      <testcase name="renders empty aligned cells like explicitly empty groups" classname="parser rendering regressions" time="0.000214" file="src\parser-render.test.ts" line="18" assertions="1" />
+    </testsuite>
+  </testsuite>
+  <testsuite name="src\parser.test.ts" file="src\parser.test.ts" tests="33" assertions="61" failures="0" skipped="0" time="0.0114811" hostname="">
+    <testsuite name="parseLatex" file="src\parser.test.ts" line="5" tests="33" assertions="61" failures="0" skipped="0" time="0" hostname="">
+      <testcase name="parses fractions and scripts structurally" classname="parseLatex" time="0.000246" file="src\parser.test.ts" line="6" assertions="1" />
+      <testcase name="parses matrix environments into rows and cells" classname="parseLatex" time="0.000325" file="src\parser.test.ts" line="15" assertions="1" />
+      <testcase name="accepts array column specs and starred alignment environments" classname="parseLatex" time="0.000269" file="src\parser.test.ts" line="32" assertions="2" />
+      <testcase name="preserves double norm delimiters without changing single bars" classname="parseLatex" time="0.000301" file="src\parser.test.ts" line="48" assertions="3" />
+      <testcase name="matches the whole right command and keeps nested delimiters" classname="parseLatex" time="0.000796" file="src\parser.test.ts" line="65" assertions="4" />
+      <testcase name="accepts empty leading, interior, and trailing environment cells" classname="parseLatex" time="0.000396" file="src\parser.test.ts" line="82" assertions="4" />
+      <testcase name="parses displaylines as separate gathered rows" classname="parseLatex" time="0.000466" file="src\parser.test.ts" line="108" assertions="4" />
+      <testcase name="parses continued fraction alignment  before its arguments" classname="parseLatex" time="0.0002" file="src\parser.test.ts" line="130" assertions="1" />
+      <testcase name="parses continued fraction alignment [] before its arguments" classname="parseLatex" time="0.000061" file="src\parser.test.ts" line="130" assertions="1" />
+      <testcase name="parses continued fraction alignment [l] before its arguments" classname="parseLatex" time="0.00003" file="src\parser.test.ts" line="130" assertions="1" />
+      <testcase name="parses continued fraction alignment [r] before its arguments" classname="parseLatex" time="0.000016" file="src\parser.test.ts" line="130" assertions="1" />
+      <testcase name="rejects unsupported continued fraction alignment [c]" classname="parseLatex" time="0.000139" file="src\parser.test.ts" line="146" assertions="1" />
+      <testcase name="rejects unsupported continued fraction alignment [lr]" classname="parseLatex" time="0.000026" file="src\parser.test.ts" line="146" assertions="1" />
+      <testcase name="rejects unsupported continued fraction alignment [left]" classname="parseLatex" time="0.000023" file="src\parser.test.ts" line="146" assertions="1" />
+      <testcase name="rejects unsupported continued fraction alignment [l" classname="parseLatex" time="0.000017" file="src\parser.test.ts" line="146" assertions="1" />
+      <testcase name="retains normalized array columns including edge and double rules" classname="parseLatex" time="0.000133" file="src\parser.test.ts" line="150" assertions="1" />
+      <testcase name="rejects unsupported array columns " classname="parseLatex" time="0.00015" file="src\parser.test.ts" line="158" assertions="1" />
+      <testcase name="rejects unsupported array columns ||" classname="parseLatex" time="0.00005" file="src\parser.test.ts" line="158" assertions="1" />
+      <testcase name="rejects unsupported array columns p{2cm}" classname="parseLatex" time="0.000025" file="src\parser.test.ts" line="158" assertions="1" />
+      <testcase name="rejects unsupported array columns *{2}{c}" classname="parseLatex" time="0.000029" file="src\parser.test.ts" line="158" assertions="1" />
+      <testcase name="rejects unsupported array columns c@{}c" classname="parseLatex" time="0.000148" file="src\parser.test.ts" line="158" assertions="1" />
+      <testcase name="rejects unsupported array columns lXr" classname="parseLatex" time="0.000038" file="src\parser.test.ts" line="158" assertions="1" />
+      <testcase name="requires an array column specification" classname="parseLatex" time="0.000136" file="src\parser.test.ts" line="164" assertions="1" />
+      <testcase name="emits structural braces while keeping annotations as scripts" classname="parseLatex" time="0.000178" file="src\parser.test.ts" line="168" assertions="2" />
+      <testcase name="recognizes named braces and rejects unsupported delimiter commands in strict mode" classname="parseLatex" time="0.000715" file="src\parser.test.ts" line="181" assertions="6" />
+      <testcase name="expands user macros" classname="parseLatex" time="0.000408" file="src\parser.test.ts" line="201" assertions="1" />
+      <testcase name="reports useful strict-mode errors" classname="parseLatex" time="0.000182" file="src\parser.test.ts" line="207" assertions="1" />
+      <testcase name="keeps escaped braces inside raw text groups" classname="parseLatex" time="0.000143" file="src\parser.test.ts" line="211" assertions="2" />
+      <testcase name="supports starred named operators and limits modifiers" classname="parseLatex" time="0.000356" file="src\parser.test.ts" line="222" assertions="3" />
+      <testcase name="interprets operator spacing and preserves roman text whitespace" classname="parseLatex" time="0.000161" file="src\parser.test.ts" line="237" assertions="2" />
+      <testcase name="bounds source and recursive macro expansion" classname="parseLatex" time="0.000875" file="src\parser.test.ts" line="250" assertions="4" />
+      <testcase name="fails quickly when malformed environments cannot advance" classname="parseLatex" time="0.000497" file="src\parser.test.ts" line="262" assertions="3" />
+      <testcase name="bounds structural nesting with a parse error instead of overflowing the stack" classname="parseLatex" time="0.000497" file="src\parser.test.ts" line="268" assertions="2" />
+    </testsuite>
+  </testsuite>
+  <testsuite name="src\render.test.ts" file="src\render.test.ts" tests="22" assertions="32" failures="0" skipped="0" time="0.0059772" hostname="">
+    <testsuite name="renderLatexToString" file="src\render.test.ts" line="4" tests="22" assertions="32" failures="0" skipped="0" time="0" hostname="">
+      <testcase name="renders a fraction with a centered rule" classname="renderLatexToString" time="0.00033" file="src\render.test.ts" line="5" assertions="1" />
+      <testcase name="compacts scripts only when every script is supported: E = mc^2" classname="renderLatexToString" time="0.000183" file="src\render.test.ts" line="19" assertions="1" />
+      <testcase name="compacts scripts only when every script is supported: a_n" classname="renderLatexToString" time="0.000059" file="src\render.test.ts" line="19" assertions="1" />
+      <testcase name="compacts scripts only when every script is supported: x_i^2" classname="renderLatexToString" time="0.000052" file="src\render.test.ts" line="19" assertions="1" />
+      <testcase name="compacts scripts only when every script is supported: x^{}" classname="renderLatexToString" time="0.000029" file="src\render.test.ts" line="19" assertions="1" />
+      <testcase name="compacts scripts only when every script is supported: x_{}" classname="renderLatexToString" time="0.000042" file="src\render.test.ts" line="19" assertions="1" />
+      <testcase name="compacts scripts only when every script is supported: x^{}_{}" classname="renderLatexToString" time="0.000063" file="src\render.test.ts" line="19" assertions="1" />
+      <testcase name="compacts scripts only when every script is supported: x^m_1" classname="renderLatexToString" time="0.000078" file="src\render.test.ts" line="19" assertions="1" />
+      <testcase name="compacts scripts only when every script is supported: x^2_q" classname="renderLatexToString" time="0.000097" file="src\render.test.ts" line="19" assertions="1" />
+      <testcase name="compacts scripts only when every script is supported: x^{\frac{1}{2}}_1" classname="renderLatexToString" time="0.000067" file="src\render.test.ts" line="19" assertions="1" />
+      <testcase name="respects script and display mode options" classname="renderLatexToString" time="0.000505" file="src\render.test.ts" line="23" assertions="3" />
+      <testcase name="centers binomials around an empty math-axis row" classname="renderLatexToString" time="0.000217" file="src\render.test.ts" line="29" assertions="1" />
+      <testcase name="renders roots with a vinculum" classname="renderLatexToString" time="0.00021" file="src\render.test.ts" line="33" assertions="1" />
+      <testcase name="renders matrices with stretching delimiters" classname="renderLatexToString" time="0.000296" file="src\render.test.ts" line="37" assertions="1" />
+      <testcase name="places display operator limits above and below" classname="renderLatexToString" time="0.000241" file="src\render.test.ts" line="43" assertions="1" />
+      <testcase name="returns intrinsic geometry and baseline" classname="renderLatexToString" time="0.000159" file="src\render.test.ts" line="47" assertions="3" />
+      <testcase name="renders blackboard, calligraphic, and fraktur alphabets" classname="renderLatexToString" time="0.000484" file="src\render.test.ts" line="54" assertions="1" />
+      <testcase name="preserves inherited styles through nested variants and colors" classname="renderLatexToString" time="0.000267" file="src\render.test.ts" line="58" assertions="1" />
+      <testcase name="renders nested fractions without flattening their structure" classname="renderLatexToString" time="0.000197" file="src\render.test.ts" line="63" assertions="2" />
+      <testcase name="renders common textbook structures" classname="renderLatexToString" time="0.000316" file="src\render.test.ts" line="69" assertions="5" />
+      <testcase name="places fallback combining negation after the base symbol" classname="renderLatexToString" time="0.000213" file="src\render.test.ts" line="78" assertions="1" />
+      <testcase name="treats square brackets as ordinary interval delimiters" classname="renderLatexToString" time="0.000192" file="src\render.test.ts" line="83" assertions="2" />
+    </testsuite>
+  </testsuite>
+  <testsuite name="src\root.test.ts" file="src\root.test.ts" tests="14" assertions="261" failures="0" skipped="0" time="0.0055792" hostname="">
+    <testsuite name="root geometry" file="src\root.test.ts" line="4" tests="14" assertions="261" failures="0" skipped="0" time="0" hostname="">
+      <testcase name="preserves body x and index \frac{1}{2}" classname="root geometry" time="0.000779" file="src\root.test.ts" line="14" assertions="20" />
+      <testcase name="preserves body x and index \sqrt{n}" classname="root geometry" time="0.000186" file="src\root.test.ts" line="14" assertions="16" />
+      <testcase name="preserves body x and index 123456789" classname="root geometry" time="0.000595" file="src\root.test.ts" line="14" assertions="18" />
+      <testcase name="preserves body x and index \frac{123456789}{\frac{n}{m}}" classname="root geometry" time="0.000478" file="src\root.test.ts" line="14" assertions="68" />
+      <testcase name="preserves body \frac{a}{b} and index 3" classname="root geometry" time="0.000168" file="src\root.test.ts" line="14" assertions="20" />
+      <testcase name="preserves body \sqrt{\frac{a}{b}} and index \sqrt{\frac{n}{m}}" classname="root geometry" time="0.00034" file="src\root.test.ts" line="14" assertions="54" />
+      <testcase name="preserves body \text{\u754C} and index \text{\u6B21}" classname="root geometry" time="0.000181" file="src\root.test.ts" line="14" assertions="20" />
+      <testcase name="preserves body  and index \frac{1}{2}" classname="root geometry" time="0.000119" file="src\root.test.ts" line="14" assertions="19" />
+      <testcase name="connects each nested overbar to a full-height stem" classname="root geometry" time="0.000384" file="src\root.test.ts" line="40" assertions="13" />
+      <testcase name="extends a fraction root below the math axis without moving its baseline" classname="root geometry" time="0.000525" file="src\root.test.ts" line="51" assertions="9" />
+      <testcase name="uses the same connected construction for \sqrt{x}" classname="root geometry" time="0.000084" file="src\root.test.ts" line="66" assertions="1" />
+      <testcase name="uses the same connected construction for \sqrt[3]{x}" classname="root geometry" time="0.000096" file="src\root.test.ts" line="66" assertions="1" />
+      <testcase name="uses the same connected construction for \sqrt[\frac{1}{2}]{x}" classname="root geometry" time="0.000069" file="src\root.test.ts" line="66" assertions="1" />
+      <testcase name="uses the same connected construction for \sqrt[\sqrt{n}]{x}" classname="root geometry" time="0.000038" file="src\root.test.ts" line="66" assertions="1" />
+    </testsuite>
+  </testsuite>
+</testsuites>

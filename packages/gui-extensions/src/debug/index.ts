@@ -1,10 +1,10 @@
 import { Extension } from "../sdk"
-import { HeapSnapshots } from "./contract"
+import { HeapSnapshots, MemorySnapshot } from "./contract"
 import en from "./i18n/en"
 
 export default Extension.define({
   id: "debug",
-  provides: { heap: HeapSnapshots },
+  provides: { heap: HeapSnapshots, memory: MemorySnapshot },
   i18n: {
     en,
     am: () => import("./i18n/am"),

@@ -1,0 +1,19 @@
+{
+  "id": "@opencode/script#test",
+  "name": "@opencode/script",
+  "script": "test",
+  "shape": "bun",
+  "exitCode": 1,
+  "durationMs": 721,
+  "timedOut": false,
+  "reused": false,
+  "status": "fail",
+  "counts": {
+    "tests": 62,
+    "failures": 1,
+    "errors": 0,
+    "skipped": 0
+  },
+  "junit": "raw\\_opencode_script_test.xml",
+  "log": "raw\\_opencode_script_test.log"
+}

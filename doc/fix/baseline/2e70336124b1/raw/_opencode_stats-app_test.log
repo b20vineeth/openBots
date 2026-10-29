@@ -1,0 +1,15 @@
+# @opencode/stats-app#test
+# script: bun run --cwd packages\stats\app test
+
+## stdout
+bun test v1.4.4 (38afee6c8)
+
+
+## stderr
+$ bun test --only-failures "--reporter=junit" "--reporter-outfile=D:\\app\\proj\\opencode-dev\\doc\\fix\\baseline\\2e70336124b1\\raw\\_opencode_stats-app_test.xml"
+
+ 18 pass
+ 0 fail
+ 47 expect() calls
+Ran 18 tests across 4 files. [113.00ms]
+

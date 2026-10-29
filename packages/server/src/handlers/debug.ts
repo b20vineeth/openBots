@@ -2,6 +2,7 @@ import { LocationServiceMap } from "@openbots/core/location-service-map"
 import { InvalidRequestError, UnknownError } from "@openbots/protocol/errors"
 import { Global } from "@openbots/util/global"
 import { HeapSnapshot } from "@openbots/util/heap-snapshot"
+import { processTable } from "@openbots/util/process-table"
 import { Effect, Option, RcMap } from "effect"
 import { HttpApiBuilder } from "effect/http-api"
 import path from "node:path"
@@ -42,6 +43,32 @@ export const DebugHandler = HttpApiBuilder.group(Api, "server.debug", (handlers)
         Effect.fn(function* () {
           const locations = Option.getOrThrow(yield* Effect.serviceOption(LocationServiceMap.Service))
           return Array.from(yield* RcMap.keys(locations.rcMap))
+        }),
+      )
+      .handle(
+        "debug.processTable",
+        Effect.fn("server.debug.processTable")(function* () {
+          const table = processTable({ source: "server-tree" })
+
+          if (!table.supported)
+            return { supported: false, reason: table.unsupportedReason ?? "process table unavailable", entries: [] }
+
+          // Read-only and bounded by the caller's request deadline; nothing is cached, so a later request always
+          // observes the current process set.
+          const entries = yield* Effect.promise(() => Promise.resolve(table.read()))
+
+          return {
+            supported: true,
+            entries: entries.map((entry) => ({
+              pid: entry.pid,
+              parentPid: entry.parentPid,
+              name: entry.name,
+              startTime: entry.startTime,
+              workingSetBytes: entry.workingSetBytes,
+              privateBytes: entry.privateBytes,
+              detail: entry.detail,
+            })),
+          }
         }),
       )
       .handle(

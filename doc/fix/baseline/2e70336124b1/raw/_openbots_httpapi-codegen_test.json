@@ -1,0 +1,19 @@
+{
+  "id": "@openbots/httpapi-codegen#test",
+  "name": "@openbots/httpapi-codegen",
+  "script": "test",
+  "shape": "bun",
+  "exitCode": 0,
+  "durationMs": 1552,
+  "timedOut": false,
+  "reused": false,
+  "status": "pass",
+  "counts": {
+    "tests": 98,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "junit": "raw\\_openbots_httpapi-codegen_test.xml",
+  "log": "raw\\_openbots_httpapi-codegen_test.log"
+}

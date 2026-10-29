@@ -1,0 +1,343 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="bun test" tests="266" assertions="711" failures="0" skipped="0" time="1.2552993">
+  <testsuite name="src\import-boundaries.test.ts" file="src\import-boundaries.test.ts" tests="4" assertions="11" failures="0" skipped="0" time="0.1634705" hostname="">
+    <testsuite name="Session UI package boundaries" file="src\import-boundaries.test.ts" line="8" tests="4" assertions="11" failures="0" skipped="0" time="0.028" hostname="">
+      <testcase name="does not import server runtime packages" classname="Session UI package boundaries" time="0.021542" file="src\import-boundaries.test.ts" line="9" assertions="1" />
+      <testcase name="does not declare server runtime dependencies" classname="Session UI package boundaries" time="0.000576" file="src\import-boundaries.test.ts" line="13" assertions="3" />
+      <testcase name="does not contain old Session message boundaries" classname="Session UI package boundaries" time="0.007606" file="src\import-boundaries.test.ts" line="22" assertions="1" />
+      <testcase name="exports the current Session document surface" classname="Session UI package boundaries" time="0.000435" file="src\import-boundaries.test.ts" line="26" assertions="6" />
+    </testsuite>
+  </testsuite>
+  <testsuite name="src\components\apply-patch-file.test.ts" file="src\components\apply-patch-file.test.ts" tests="12" assertions="40" failures="0" skipped="0" time="0.2428894" hostname="">
+    <testsuite name="apply patch files" file="src\components\apply-patch-file.test.ts" line="6" tests="12" assertions="40" failures="0" skipped="0" time="0.004" hostname="">
+      <testcase name="parses current file diffs" classname="apply patch files" time="0.002256" file="src\components\apply-patch-file.test.ts" line="7" assertions="3" />
+      <testcase name="keeps only current file diff values" classname="apply patch files" time="0.000132" file="src\components\apply-patch-file.test.ts" line="21" assertions="1" />
+      <testcase name="removes files without diff changes" classname="apply patch files" time="0.000039" file="src\components\apply-patch-file.test.ts" line="34" assertions="1" />
+      <testcase name="composes sequential complete patches for the same file" classname="apply patch files" time="0.002447" file="src\components\apply-patch-file.test.ts" line="43" assertions="4" />
+      <testcase name="keeps sequential partial patches under one file" classname="apply patch files" time="0.000232" file="src\components\apply-patch-file.test.ts" line="77" assertions="2" />
+      <testcase name="preserves complete chained contents with &quot;\n&quot; line endings" classname="apply patch files" time="0.000521" file="src\components\apply-patch-file.test.ts" line="87" assertions="6" />
+      <testcase name="preserves complete chained contents with &quot;\r\n&quot; line endings" classname="apply patch files" time="0.000294" file="src\components\apply-patch-file.test.ts" line="87" assertions="6" />
+      <testcase name="uses net counts for complete patches instead of producer counts" classname="apply patch files" time="0.000479" file="src\components\apply-patch-file.test.ts" line="112" assertions="2" />
+      <testcase name="keeps disconnected complete patches separate and preserves file order" classname="apply patch files" time="0.000496" file="src\components\apply-patch-file.test.ts" line="127" assertions="3" />
+      <testcase name="preserves chain status and cancellation 0" classname="apply patch files" time="0.000261" file="src\components\apply-patch-file.test.ts" line="151" assertions="4" />
+      <testcase name="preserves chain status and cancellation 1" classname="apply patch files" time="0.000344" file="src\components\apply-patch-file.test.ts" line="151" assertions="4" />
+      <testcase name="preserves chain status and cancellation 2" classname="apply patch files" time="0.000481" file="src\components\apply-patch-file.test.ts" line="151" assertions="4" />
+    </testsuite>
+  </testsuite>
+  <testsuite name="src\components\markdown-code-state.test.ts" file="src\components\markdown-code-state.test.ts" tests="2" assertions="2" failures="0" skipped="0" time="0.001419" hostname="">
+    <testcase name="resets tokens for a non-prefix replacement with the same generation and token count" classname="" time="0.00011" file="src\components\markdown-code-state.test.ts" line="12" assertions="1" />
+    <testcase name="retains tokens for an append-only streaming update" classname="" time="0.000027" file="src\components\markdown-code-state.test.ts" line="23" assertions="1" />
+  </testsuite>
+  <testsuite name="src\components\markdown-image.test.ts" file="src\components\markdown-image.test.ts" tests="43" assertions="43" failures="0" skipped="0" time="0.0042405" hostname="">
+    <testcase name="recognizes local link ./out/report.html" classname="" time="0.000615" file="src\components\markdown-image.test.ts" line="16" assertions="1" />
+    <testcase name="recognizes local link docs/guide.md#usage" classname="" time="0.000033" file="src\components\markdown-image.test.ts" line="16" assertions="1" />
+    <testcase name="recognizes local link src/app.ts#L42" classname="" time="0.000012" file="src\components\markdown-image.test.ts" line="16" assertions="1" />
+    <testcase name="recognizes local link src/app.ts#L42-L58" classname="" time="0.000012" file="src\components\markdown-image.test.ts" line="16" assertions="1" />
+    <testcase name="recognizes local link file:///tmp/demo.mp4" classname="" time="0.000057" file="src\components\markdown-image.test.ts" line="16" assertions="1" />
+    <testcase name="recognizes local link file:///C:/tmp/demo%20clip.mp4" classname="" time="0.000024" file="src\components\markdown-image.test.ts" line="16" assertions="1" />
+    <testcase name="recognizes local link src/app.ts?plain=1" classname="" time="0.000007" file="src\components\markdown-image.test.ts" line="16" assertions="1" />
+    <testcase name="recognizes local link app.tsx:42" classname="" time="0.000095" file="src\components\markdown-image.test.ts" line="16" assertions="1" />
+    <testcase name="recognizes local link app.tsx:42-50" classname="" time="0.000032" file="src\components\markdown-image.test.ts" line="16" assertions="1" />
+    <testcase name="recognizes local link foo.ts:0" classname="" time="0.000009" file="src\components\markdown-image.test.ts" line="16" assertions="1" />
+    <testcase name="recognizes local link src\Makefile:10" classname="" time="0.000012" file="src\components\markdown-image.test.ts" line="16" assertions="1" />
+    <testcase name="keeps non-local link #section" classname="" time="0.000039" file="src\components\markdown-image.test.ts" line="21" assertions="1" />
+    <testcase name="keeps non-local link ?query" classname="" time="0.000004" file="src\components\markdown-image.test.ts" line="21" assertions="1" />
+    <testcase name="keeps non-local link https://example.com/report.html" classname="" time="0.000019" file="src\components\markdown-image.test.ts" line="21" assertions="1" />
+    <testcase name="keeps non-local link mailto:dev@example.com" classname="" time="0.000007" file="src\components\markdown-image.test.ts" line="21" assertions="1" />
+    <testcase name="keeps non-local link tel:5551234" classname="" time="0.000008" file="src\components\markdown-image.test.ts" line="21" assertions="1" />
+    <testcase name="keeps non-local link " classname="" time="0.000001" file="src\components\markdown-image.test.ts" line="21" assertions="1" />
+    <testcase name="keeps non-local link   " classname="" time="0.000001" file="src\components\markdown-image.test.ts" line="21" assertions="1" />
+    <testcase name="recognizes local image C:/tmp/chart.png" classname="" time="0.00005" file="src\components\markdown-image.test.ts" line="40" assertions="1" />
+    <testcase name="recognizes local image C:\tmp\chart.png" classname="" time="0.00001" file="src\components\markdown-image.test.ts" line="40" assertions="1" />
+    <testcase name="recognizes local image D:/charts/chart.png" classname="" time="0.000004" file="src\components\markdown-image.test.ts" line="40" assertions="1" />
+    <testcase name="recognizes local image Z:\charts\chart.png" classname="" time="0.000004" file="src\components\markdown-image.test.ts" line="40" assertions="1" />
+    <testcase name="recognizes local image file:///C:/tmp/chart%20one.png" classname="" time="0.000012" file="src\components\markdown-image.test.ts" line="40" assertions="1" />
+    <testcase name="recognizes local image file:///d:/charts/chart%20one.png" classname="" time="0.000007" file="src\components\markdown-image.test.ts" line="40" assertions="1" />
+    <testcase name="recognizes local image file:///tmp/chart.png" classname="" time="0.000006" file="src\components\markdown-image.test.ts" line="40" assertions="1" />
+    <testcase name="recognizes local image file://localhost/tmp/chart.png" classname="" time="0.000017" file="src\components\markdown-image.test.ts" line="40" assertions="1" />
+    <testcase name="recognizes local image /tmp/chart.png" classname="" time="0.000003" file="src\components\markdown-image.test.ts" line="40" assertions="1" />
+    <testcase name="recognizes local image ./images/chart%20one.svg" classname="" time="0.000003" file="src\components\markdown-image.test.ts" line="40" assertions="1" />
+    <testcase name="recognizes local image chart.png" classname="" time="0.000003" file="src\components\markdown-image.test.ts" line="40" assertions="1" />
+    <testcase name="recognizes local image ./chart%25.png" classname="" time="0.000003" file="src\components\markdown-image.test.ts" line="40" assertions="1" />
+    <testcase name="does not read non-local or invalid source https://example.com/chart.png" classname="" time="0.000026" file="src\components\markdown-image.test.ts" line="58" assertions="1" />
+    <testcase name="does not read non-local or invalid source http://example.com/chart.png" classname="" time="0.000004" file="src\components\markdown-image.test.ts" line="58" assertions="1" />
+    <testcase name="does not read non-local or invalid source //example.com/chart.png" classname="" time="0.000008" file="src\components\markdown-image.test.ts" line="58" assertions="1" />
+    <testcase name="does not read non-local or invalid source \\server\share\chart.png" classname="" time="0.000006" file="src\components\markdown-image.test.ts" line="58" assertions="1" />
+    <testcase name="does not read non-local or invalid source file://server/share/chart.png" classname="" time="0.000008" file="src\components\markdown-image.test.ts" line="58" assertions="1" />
+    <testcase name="does not read non-local or invalid source data:image/png;base64,AA==" classname="" time="0.000003" file="src\components\markdown-image.test.ts" line="58" assertions="1" />
+    <testcase name="does not read non-local or invalid source blob:https://example.com/image" classname="" time="0.000002" file="src\components\markdown-image.test.ts" line="58" assertions="1" />
+    <testcase name="does not read non-local or invalid source javascript:alert(1)" classname="" time="0.000036" file="src\components\markdown-image.test.ts" line="58" assertions="1" />
+    <testcase name="does not read non-local or invalid source custom:image.png" classname="" time="0.000003" file="src\components\markdown-image.test.ts" line="58" assertions="1" />
+    <testcase name="does not read non-local or invalid source C:chart.png" classname="" time="0.000002" file="src\components\markdown-image.test.ts" line="58" assertions="1" />
+    <testcase name="does not read non-local or invalid source chart%00.png" classname="" time="0.000004" file="src\components\markdown-image.test.ts" line="58" assertions="1" />
+    <testcase name="does not read non-local or invalid source chart%ZZ.png" classname="" time="0.000051" file="src\components\markdown-image.test.ts" line="58" assertions="1" />
+    <testcase name="does not read non-local or invalid source " classname="" time="0.000005" file="src\components\markdown-image.test.ts" line="58" assertions="1" />
+  </testsuite>
+  <testsuite name="src\components\markdown-inline-code-kind.test.ts" file="src\components\markdown-inline-code-kind.test.ts" tests="24" assertions="24" failures="0" skipped="0" time="0.0012053" hostname="">
+    <testsuite name="inlineCodeKind" file="src\components\markdown-inline-code-kind.test.ts" line="4" tests="24" assertions="24" failures="0" skipped="0" time="0" hostname="">
+      <testcase name="treats app.tsx as a possible path" classname="inlineCodeKind" time="0.000136" file="src\components\markdown-inline-code-kind.test.ts" line="16" assertions="1" />
+      <testcase name="treats app.tsx:42 as a possible path" classname="inlineCodeKind" time="0.000018" file="src\components\markdown-inline-code-kind.test.ts" line="16" assertions="1" />
+      <testcase name="treats app.tsx#L42-L55 as a possible path" classname="inlineCodeKind" time="0.000006" file="src\components\markdown-inline-code-kind.test.ts" line="16" assertions="1" />
+      <testcase name="treats src/file.ts as a possible path" classname="inlineCodeKind" time="0.000002" file="src\components\markdown-inline-code-kind.test.ts" line="16" assertions="1" />
+      <testcase name="treats C:\tmp\out.html as a possible path" classname="inlineCodeKind" time="0.000001" file="src\components\markdown-inline-code-kind.test.ts" line="16" assertions="1" />
+      <testcase name="treats /etc/hosts as a possible path" classname="inlineCodeKind" time="0.000001" file="src\components\markdown-inline-code-kind.test.ts" line="16" assertions="1" />
+      <testcase name="treats app/(auth)/[id]/page.tsx as a possible path" classname="inlineCodeKind" time="0.000002" file="src\components\markdown-inline-code-kind.test.ts" line="16" assertions="1" />
+      <testcase name="treats console.log as a possible path" classname="inlineCodeKind" time="0.000001" file="src\components\markdown-inline-code-kind.test.ts" line="16" assertions="1" />
+      <testcase name="treats Dockerfile as a possible path" classname="inlineCodeKind" time="0.000001" file="src\components\markdown-inline-code-kind.test.ts" line="16" assertions="1" />
+      <testcase name="treats Makefile:12 as a possible path" classname="inlineCodeKind" time="0.000002" file="src\components\markdown-inline-code-kind.test.ts" line="16" assertions="1" />
+      <testcase name="leaves value as code" classname="inlineCodeKind" time="0.000012" file="src\components\markdown-inline-code-kind.test.ts" line="34" assertions="1" />
+      <testcase name="leaves readme as code" classname="inlineCodeKind" time="0.000002" file="src\components\markdown-inline-code-kind.test.ts" line="34" assertions="1" />
+      <testcase name="leaves 1.2.3 as code" classname="inlineCodeKind" time="0.000001" file="src\components\markdown-inline-code-kind.test.ts" line="34" assertions="1" />
+      <testcase name="leaves 127.0.0.1:8080 as code" classname="inlineCodeKind" time="0.000003" file="src\components\markdown-inline-code-kind.test.ts" line="34" assertions="1" />
+      <testcase name="leaves foo(bar) as code" classname="inlineCodeKind" time="0.000001" file="src\components\markdown-inline-code-kind.test.ts" line="34" assertions="1" />
+      <testcase name="leaves a = b as code" classname="inlineCodeKind" time="0.000001" file="src\components\markdown-inline-code-kind.test.ts" line="34" assertions="1" />
+      <testcase name="leaves &lt;App /&gt; as code" classname="inlineCodeKind" time="0." file="src\components\markdown-inline-code-kind.test.ts" line="34" assertions="1" />
+      <testcase name="leaves src/**/*.ts as code" classname="inlineCodeKind" time="0.000001" file="src\components\markdown-inline-code-kind.test.ts" line="34" assertions="1" />
+      <testcase name="leaves { a: 1 } as code" classname="inlineCodeKind" time="0." file="src\components\markdown-inline-code-kind.test.ts" line="34" assertions="1" />
+      <testcase name="leaves ... as code" classname="inlineCodeKind" time="0.000001" file="src\components\markdown-inline-code-kind.test.ts" line="34" assertions="1" />
+      <testcase name="leaves ftp://x/y as code" classname="inlineCodeKind" time="0." file="src\components\markdown-inline-code-kind.test.ts" line="34" assertions="1" />
+      <testcase name="leaves \\host\share\x.ts as code" classname="inlineCodeKind" time="0.000001" file="src\components\markdown-inline-code-kind.test.ts" line="34" assertions="1" />
+      <testcase name="leaves //host/share/x.ts as code" classname="inlineCodeKind" time="0.000001" file="src\components\markdown-inline-code-kind.test.ts" line="34" assertions="1" />
+      <testcase name="detects http urls" classname="inlineCodeKind" time="0.000009" file="src\components\markdown-inline-code-kind.test.ts" line="38" assertions="1" />
+    </testsuite>
+  </testsuite>
+  <testsuite name="src\components\markdown-session-links.test.ts" file="src\components\markdown-session-links.test.ts" tests="4" assertions="11" failures="0" skipped="0" time="0.271234" hostname="">
+    <testcase name="links complete IDs in prose and inline code without changing fenced code or existing links" classname="" time="0.007909" file="src\components\markdown-session-links.test.ts" line="13" assertions="6" />
+    <testcase name="ignores incomplete IDs, identifiers, code snippets and IDs in URLs" classname="" time="0.000843" file="src\components\markdown-session-links.test.ts" line="27" assertions="1" />
+    <testcase name="does not link an unparsed fenced block while the markdown worker is pending" classname="" time="0.000399" file="src\components\markdown-session-links.test.ts" line="34" assertions="1" />
+    <testcase name="delegates keyboard-activated clicks to the latest rendered ID" classname="" time="0.002806" file="src\components\markdown-session-links.test.ts" line="41" assertions="3" />
+  </testsuite>
+  <testsuite name="src\components\markdown-solid.test.tsx" file="src\components\markdown-solid.test.tsx" tests="4" assertions="5" failures="0" skipped="0" time="0.0279765" hostname="">
+    <testcase name="assigns stable paths to elements and individual words" classname="" time="0.001648" file="src\components\markdown-solid.test.tsx" line="6" assertions="1" />
+    <testcase name="keeps completed block text compact" classname="" time="0.000363" file="src\components\markdown-solid.test.tsx" line="29" assertions="1" />
+    <testcase name="marks streamed inline code for animation" classname="" time="0.000541" file="src\components\markdown-solid.test.tsx" line="40" assertions="1" />
+    <testcase name="marks words for animation only when requested" classname="" time="0.000356" file="src\components\markdown-solid.test.tsx" line="65" assertions="2" />
+  </testsuite>
+  <testsuite name="src\components\markdown-stream.test.ts" file="src\components\markdown-stream.test.ts" tests="29" assertions="39" failures="0" skipped="0" time="0.0802615" hostname="">
+    <testsuite name="markdown stream" file="src\components\markdown-stream.test.ts" line="5" tests="29" assertions="39" failures="0" skipped="0" time="0.004" hostname="">
+      <testcase name="heals incomplete emphasis while streaming" classname="markdown stream" time="0.004744" file="src\components\markdown-stream.test.ts" line="6" assertions="2" />
+      <testcase name="preserves math and intraword emphasis in *foo*bar" classname="markdown stream" time="0.000335" file="src\components\markdown-stream.test.ts" line="17" assertions="1" />
+      <testcase name="preserves math and intraword emphasis in foo*bar" classname="markdown stream" time="0.000117" file="src\components\markdown-stream.test.ts" line="17" assertions="1" />
+      <testcase name="preserves math and intraword emphasis in *foo*bar*baz" classname="markdown stream" time="0.000102" file="src\components\markdown-stream.test.ts" line="17" assertions="1" />
+      <testcase name="preserves math and intraword emphasis in \(P(x_{t+1})\)" classname="markdown stream" time="0.000132" file="src\components\markdown-stream.test.ts" line="17" assertions="1" />
+      <testcase name="preserves math and intraword emphasis in \(w^{*}\) and *next" classname="markdown stream" time="0.000158" file="src\components\markdown-stream.test.ts" line="17" assertions="1" />
+      <testcase name="keeps a display math block with a blank line in one stable block" classname="markdown stream" time="0.000102" file="src\components\markdown-stream.test.ts" line="21" assertions="1" />
+      <testcase name="keeps incomplete links non-clickable until they finish" classname="markdown stream" time="0.000313" file="src\components\markdown-stream.test.ts" line="28" assertions="1" />
+      <testcase name="splits an unfinished trailing code fence from stable content" classname="markdown stream" time="0.00023" file="src\components\markdown-stream.test.ts" line="34" assertions="1" />
+      <testcase name="fully parses a code fence once it closes" classname="markdown stream" time="0.000083" file="src\components\markdown-stream.test.ts" line="41" assertions="1" />
+      <testcase name="keeps a completed code fence in worker-rendered code mode when prose follows" classname="markdown stream" time="0.000086" file="src\components\markdown-stream.test.ts" line="49" assertions="1" />
+      <testcase name="freezes completed top-level blocks and only keeps the tail live" classname="markdown stream" time="0.0004" file="src\components\markdown-stream.test.ts" line="56" assertions="1" />
+      <testcase name="keeps a growing table together until a later block freezes it" classname="markdown stream" time="0.000293" file="src\components\markdown-stream.test.ts" line="64" assertions="1" />
+      <testcase name="reprojects non-prefix replacements from current content" classname="markdown stream" time="0.000128" file="src\components\markdown-stream.test.ts" line="70" assertions="1" />
+      <testcase name="reprojects truncation without retaining removed blocks" classname="markdown stream" time="0.000074" file="src\components\markdown-stream.test.ts" line="77" assertions="1" />
+      <testcase name="shifts later blocks when an earlier block is inserted" classname="markdown stream" time="0.000137" file="src\components\markdown-stream.test.ts" line="83" assertions="1" />
+      <testcase name="keeps reference-style markdown as one block" classname="markdown stream" time="0.000168" file="src\components\markdown-stream.test.ts" line="91" assertions="1" />
+      <testcase name="keeps compact and indented reference definitions with their uses" classname="markdown stream" time="0.000043" file="src\components\markdown-stream.test.ts" line="101" assertions="1" />
+      <testcase name="keeps multiline reference definitions with their uses" classname="markdown stream" time="0.000067" file="src\components\markdown-stream.test.ts" line="111" assertions="1" />
+      <testcase name="uses only the language portion of fence metadata" classname="markdown stream" time="0.000047" file="src\components\markdown-stream.test.ts" line="121" assertions="1" />
+      <testcase name="preserves trailing newlines in open code fences" classname="markdown stream" time="0.000035" file="src\components\markdown-stream.test.ts" line="132" assertions="1" />
+      <testcase name="only reuses pending blocks with compatible identity and content" classname="markdown stream" time="0.000061" file="src\components\markdown-stream.test.ts" line="143" assertions="4" />
+      <testcase name="appends plain code deltas without reprojecting frozen blocks" classname="markdown stream" time="0.000651" file="src\components\markdown-stream.test.ts" line="156" assertions="2" />
+      <testcase name="finalizes only the live tail when streaming stops" classname="markdown stream" time="0.000837" file="src\components\markdown-stream.test.ts" line="169" assertions="3" />
+      <testcase name="catches up paced text before finalizing" classname="markdown stream" time="0.00074" file="src\components\markdown-stream.test.ts" line="178" assertions="3" />
+      <testcase name="completes an open code block when streaming stops" classname="markdown stream" time="0.000168" file="src\components\markdown-stream.test.ts" line="187" assertions="1" />
+      <testcase name="does not add a blank line before the first streamed code" classname="markdown stream" time="0.000134" file="src\components\markdown-stream.test.ts" line="202" assertions="1" />
+      <testcase name="closes code fences split across provider deltas" classname="markdown stream" time="0.000338" file="src\components\markdown-stream.test.ts" line="214" assertions="2" />
+      <testcase name="closes tilde fences split across provider deltas" classname="markdown stream" time="0.000293" file="src\components\markdown-stream.test.ts" line="234" assertions="1" />
+    </testsuite>
+  </testsuite>
+  <testsuite name="src\components\markdown-worker-protocol.test.ts" file="src\components\markdown-worker-protocol.test.ts" tests="5" assertions="11" failures="0" skipped="0" time="0.0023802" hostname="">
+    <testcase name="accumulates stable worker tokens and replaces the unstable tail" classname="" time="0.000573" file="src\components\markdown-worker-protocol.test.ts" line="20" assertions="3" />
+    <testcase name="increments generation only when the worker resets token identity" classname="" time="0.000117" file="src\components\markdown-worker-protocol.test.ts" line="46" assertions="1" />
+    <testcase name="ignores stale worker responses and resets replacement streams" classname="" time="0.000103" file="src\components\markdown-worker-protocol.test.ts" line="53" assertions="2" />
+    <testcase name="releases only the latest completed worker state" classname="" time="0.000053" file="src\components\markdown-worker-protocol.test.ts" line="80" assertions="3" />
+    <testcase name="prefixes pending and dispatched block keys with the component owner" classname="" time="0.000062" file="src\components\markdown-worker-protocol.test.ts" line="86" assertions="2" />
+  </testsuite>
+  <testsuite name="src\components\markdown-worker-queue.test.ts" file="src\components\markdown-worker-queue.test.ts" tests="2" assertions="4" failures="0" skipped="0" time="0.002184" hostname="">
+    <testcase name="keeps only the latest queued request for each key" classname="" time="0.000747" file="src\components\markdown-worker-queue.test.ts" line="4" assertions="3" />
+    <testcase name="serializes disposal before a later request for the same key" classname="" time="0.00016" file="src\components\markdown-worker-queue.test.ts" line="36" assertions="1" />
+  </testsuite>
+  <testsuite name="src\components\markdown-worker-transport.test.ts" file="src\components\markdown-worker-transport.test.ts" tests="3" assertions="10" failures="0" skipped="0" time="0.000978" hostname="">
+    <testcase name="posts one request and retains only the latest queued snapshot per key" classname="" time="0.000174" file="src\components\markdown-worker-transport.test.ts" line="4" assertions="5" />
+    <testcase name="ignores a disposed request response after the key is reused" classname="" time="0.000061" file="src\components\markdown-worker-transport.test.ts" line="25" assertions="3" />
+    <testcase name="drops queued snapshots when a key is disposed" classname="" time="0.000045" file="src\components\markdown-worker-transport.test.ts" line="45" assertions="2" />
+  </testsuite>
+  <testsuite name="src\components\message-file.test.ts" file="src\components\message-file.test.ts" tests="2" assertions="12" failures="0" skipped="0" time="0.0012547" hostname="">
+    <testsuite name="message-file" file="src\components\message-file.test.ts" line="17" tests="2" assertions="12" failures="0" skipped="0" time="0" hostname="">
+      <testcase name="only treats data-backed files without mentions as attachments" classname="message-file" time="0.000089" file="src\components\message-file.test.ts" line="18" assertions="5" />
+      <testcase name="labels attachment types from the basename extension" classname="message-file" time="0.000155" file="src\components\message-file.test.ts" line="26" assertions="7" />
+    </testsuite>
+  </testsuite>
+  <testsuite name="src\components\session-diff.test.ts" file="src\components\session-diff.test.ts" tests="30" assertions="68" failures="0" skipped="0" time="0.3608053" hostname="">
+    <testsuite name="session diff" file="src\components\session-diff.test.ts" line="7" tests="30" assertions="68" failures="0" skipped="0" time="0.349" hostname="">
+      <testcase name="parses adversarial patch headers containing a carriage return" classname="session diff" time="0.102692" file="src\components\session-diff.test.ts" line="13" assertions="2" />
+      <testcase name="parses adversarial patch headers containing a line separator" classname="session diff" time="0.129832" file="src\components\session-diff.test.ts" line="13" assertions="2" />
+      <testcase name="parses adversarial patch headers containing a paragraph separator" classname="session diff" time="0.111125" file="src\components\session-diff.test.ts" line="13" assertions="2" />
+      <testcase name="renders whole-file unified patches as complete diffs" classname="session diff" time="0.000365" file="src\components\session-diff.test.ts" line="47" assertions="4" />
+      <testcase name="keeps missing final newlines from unified patches" classname="session diff" time="0.00021" file="src\components\session-diff.test.ts" line="65" assertions="2" />
+      <testcase name="renders whole-file VCS patches as complete diffs" classname="session diff" time="0.000165" file="src\components\session-diff.test.ts" line="81" assertions="2" />
+      <testcase name="keeps the producer&apos;s line alignment for complete patches" classname="session diff" time="0.000395" file="src\components\session-diff.test.ts" line="92" assertions="3" />
+      <testcase name="splits complete patches with missing final newlines like a fresh file diff" classname="session diff" time="0.000309" file="src\components\session-diff.test.ts" line="113" assertions="1" />
+      <testcase name="splits complete patches with an added final newline like a fresh file diff" classname="session diff" time="0.001425" file="src\components\session-diff.test.ts" line="113" assertions="1" />
+      <testcase name="splits complete patches with CRLF lines like a fresh file diff" classname="session diff" time="0.000417" file="src\components\session-diff.test.ts" line="113" assertions="1" />
+      <testcase name="splits complete patches with a new file like a fresh file diff" classname="session diff" time="0.000197" file="src\components\session-diff.test.ts" line="113" assertions="1" />
+      <testcase name="splits complete patches with a deleted file like a fresh file diff" classname="session diff" time="0.000174" file="src\components\session-diff.test.ts" line="113" assertions="1" />
+      <testcase name="splits complete patches with a leading marker like a fresh file diff" classname="session diff" time="0.000127" file="src\components\session-diff.test.ts" line="113" assertions="1" />
+      <testcase name="splits complete patches with interleaved changes like a fresh file diff" classname="session diff" time="0.000215" file="src\components\session-diff.test.ts" line="113" assertions="1" />
+      <testcase name="keeps the exact file name &quot;a\tb.ts&quot; for complete patches" classname="session diff" time="0.000238" file="src\components\session-diff.test.ts" line="125" assertions="2" />
+      <testcase name="keeps the exact file name &quot;a\nb.ts&quot; for complete patches" classname="session diff" time="0.000067" file="src\components\session-diff.test.ts" line="125" assertions="2" />
+      <testcase name="keeps the exact file name &quot;\&quot;quoted\&quot;&quot; for complete patches" classname="session diff" time="0.000094" file="src\components\session-diff.test.ts" line="125" assertions="2" />
+      <testcase name="keeps the exact file name &quot; padded.ts &quot; for complete patches" classname="session diff" time="0.00009" file="src\components\session-diff.test.ts" line="125" assertions="2" />
+      <testcase name="collapses unchanged runs in complete patches into the hunks of a fresh file diff" classname="session diff" time="0.005676" file="src\components\session-diff.test.ts" line="130" assertions="2" />
+      <testcase name="keeps ordinary leading tool patches partial" classname="session diff" time="0.000401" file="src\components\session-diff.test.ts" line="146" assertions="2" />
+      <testcase name="keeps separated patch hunks partial without complete file contents" classname="session diff" time="0.00034" file="src\components\session-diff.test.ts" line="157" assertions="3" />
+      <testcase name="renders headerless persisted patches" classname="session diff" time="0.000231" file="src\components\session-diff.test.ts" line="169" assertions="4" />
+      <testcase name="does not share headerless patch metadata between files" classname="session diff" time="0.00014" file="src\components\session-diff.test.ts" line="184" assertions="2" />
+      <testcase name="reuses a highlight identity for the same cached patch: @@ -1 +1 @@&#10;-old&#10;+new&#10;" classname="session diff" time="0.000265" file="src\components\session-diff.test.ts" line="194" assertions="4" />
+      <testcase name="reuses a highlight identity for the same cached patch: --- a.ts&#9;&#10;+++ a.ts&#9;&#10;@@ -1 +1 @@&#10;-old&#10;+new&#10;" classname="session diff" time="0.000409" file="src\components\session-diff.test.ts" line="194" assertions="4" />
+      <testcase name="keys preloaded content diffs by file name and content" classname="session diff" time="0.000837" file="src\components\session-diff.test.ts" line="202" assertions="4" />
+      <testcase name="does not reuse an evicted highlight identity for different content" classname="session diff" time="0.001638" file="src\components\session-diff.test.ts" line="211" assertions="3" />
+      <testcase name="keeps capped header-only patches partial" classname="session diff" time="0.000267" file="src\components\session-diff.test.ts" line="225" assertions="3" />
+      <testcase name="keeps full preloaded content as a complete diff" classname="session diff" time="0.000342" file="src\components\session-diff.test.ts" line="237" assertions="3" />
+      <testcase name="ignores malformed persisted patches" classname="session diff" time="0.000319" file="src\components\session-diff.test.ts" line="254" assertions="2" />
+    </testsuite>
+  </testsuite>
+  <testsuite name="src\message\current-message.test.ts" file="src\message\current-message.test.ts" tests="4" assertions="11" failures="0" skipped="0" time="0.0044151" hostname="">
+    <testsuite name="current content default open" file="src\message\current-message.test.ts" line="20" tests="4" assertions="11" failures="0" skipped="0" time="0" hostname="">
+      <testcase name="uses the shell disclosure preference" classname="current content default open" time="0.000114" file="src\message\current-message.test.ts" line="21" assertions="2" />
+      <testcase name="uses the file-change disclosure preference" classname="current content default open" time="0.00004" file="src\message\current-message.test.ts" line="26" assertions="4" />
+      <testcase name="collapses errored tools regardless of disclosure preferences" classname="current content default open" time="0.000806" file="src\message\current-message.test.ts" line="33" assertions="4" />
+      <testcase name="opens deletion-only patches" classname="current content default open" time="0.000044" file="src\message\current-message.test.ts" line="53" assertions="1" />
+    </testsuite>
+  </testsuite>
+  <testsuite name="src\message\current-tool-state.test.ts" file="src\message\current-tool-state.test.ts" tests="5" assertions="10" failures="0" skipped="0" time="0.0062543" hostname="">
+    <testsuite name="current tool state" file="src\message\current-tool-state.test.ts" line="7" tests="5" assertions="10" failures="0" skipped="0" time="0.002" hostname="">
+      <testcase name="decodes complete streaming input" classname="current tool state" time="0.002465" file="src\message\current-tool-state.test.ts" line="8" assertions="2" />
+      <testcase name="uses an empty input until streaming JSON is complete" classname="current tool state" time="0.000576" file="src\message\current-tool-state.test.ts" line="21" assertions="1" />
+      <testcase name="preserves running input and metadata" classname="current tool state" time="0.000088" file="src\message\current-tool-state.test.ts" line="33" assertions="3" />
+      <testcase name="reads completed text without converting file content" classname="current tool state" time="0.000064" file="src\message\current-tool-state.test.ts" line="50" assertions="2" />
+      <testcase name="keeps structured errors at the current boundary" classname="current tool state" time="0.000037" file="src\message\current-tool-state.test.ts" line="72" assertions="2" />
+    </testsuite>
+  </testsuite>
+  <testsuite name="src\timeline\activity-projection.test.ts" file="src\timeline\activity-projection.test.ts" tests="14" assertions="41" failures="0" skipped="0" time="0.0067425" hostname="">
+    <testsuite name="Activity Projection &amp; Event Model" file="src\timeline\activity-projection.test.ts" line="25" tests="14" assertions="41" failures="0" skipped="0" time="0.001" hostname="">
+      <testcase name="A. Single tool execution projects correctly" classname="Activity Projection &amp; Event Model" time="0.001507" file="src\timeline\activity-projection.test.ts" line="26" assertions="8" />
+      <testcase name="B. Multiple sequential tool calls are ordered" classname="Activity Projection &amp; Event Model" time="0.000173" file="src\timeline\activity-projection.test.ts" line="53" assertions="4" />
+      <testcase name="C. Concurrent tool calls in the same turn are projected" classname="Activity Projection &amp; Event Model" time="0.00015" file="src\timeline\activity-projection.test.ts" line="79" assertions="2" />
+      <testcase name="D. Streaming tool updates without completion mark status as running" classname="Activity Projection &amp; Event Model" time="0.000104" file="src\timeline\activity-projection.test.ts" line="102" assertions="3" />
+      <testcase name="E. Deduplicates repeated tool IDs within turn" classname="Activity Projection &amp; Event Model" time="0.000086" file="src\timeline\activity-projection.test.ts" line="124" assertions="1" />
+      <testcase name="F. Missing completion event when session becomes idle is marked cancelled" classname="Activity Projection &amp; Event Model" time="0.000097" file="src\timeline\activity-projection.test.ts" line="138" assertions="2" />
+      <testcase name="G. Failed execution captures error details" classname="Activity Projection &amp; Event Model" time="0.00011" file="src\timeline\activity-projection.test.ts" line="158" assertions="5" />
+      <testcase name="H. Cancelled execution is marked when aborted" classname="Activity Projection &amp; Event Model" time="0.000069" file="src\timeline\activity-projection.test.ts" line="182" assertions="1" />
+      <testcase name="I. Grouped file edits summary rollups" classname="Activity Projection &amp; Event Model" time="0.000109" file="src\timeline\activity-projection.test.ts" line="197" assertions="2" />
+      <testcase name="J. Terminal-output truncation clamps to 64 KB" classname="Activity Projection &amp; Event Model" time="0.00013" file="src\timeline\activity-projection.test.ts" line="227" assertions="2" />
+      <testcase name="K. Sensitive-data redaction cleans credentials" classname="Activity Projection &amp; Event Model" time="0.000086" file="src\timeline\activity-projection.test.ts" line="234" assertions="3" />
+      <testcase name="L. No chain-of-thought leakage into activity items" classname="Activity Projection &amp; Event Model" time="0.000159" file="src\timeline\activity-projection.test.ts" line="242" assertions="3" />
+      <testcase name="M. Stable projection after conversation replay" classname="Activity Projection &amp; Event Model" time="0.000156" file="src\timeline\activity-projection.test.ts" line="268" assertions="1" />
+      <testcase name="N. Browser and MCP event compatibility" classname="Activity Projection &amp; Event Model" time="0.000131" file="src\timeline\activity-projection.test.ts" line="284" assertions="4" />
+    </testsuite>
+  </testsuite>
+  <testsuite name="src\timeline\projection.test.ts" file="src\timeline\projection.test.ts" tests="21" assertions="63" failures="0" skipped="0" time="0.0189872" hostname="">
+    <testsuite name="Timeline.resolveContent" file="src\timeline\projection.test.ts" line="55" tests="2" assertions="12" failures="0" skipped="0" time="0" hostname="">
+      <testcase name="resolves interleaved ordinals and current store references" classname="Timeline.resolveContent" time="0.000441" file="src\timeline\projection.test.ts" line="73" assertions="11" />
+      <testcase name="stops reading as soon as the part is found" classname="Timeline.resolveContent" time="0.000029" file="src\timeline\projection.test.ts" line="101" assertions="1" />
+    </testsuite>
+    <testsuite name="reuseTimelineRows" file="src\timeline\projection.test.ts" line="113" tests="13" assertions="28" failures="0" skipped="0" time="0.001" hostname="">
+      <testcase name="reuses an unchanged context group" classname="reuseTimelineRows" time="0.001576" file="src\timeline\projection.test.ts" line="212" assertions="3" />
+      <testcase name="preserves the group key when a member is appended" classname="reuseTimelineRows" time="0.000378" file="src\timeline\projection.test.ts" line="212" assertions="2" />
+      <testcase name="preserves a patch group key when a member is appended" classname="reuseTimelineRows" time="0.000163" file="src\timeline\projection.test.ts" line="212" assertions="2" />
+      <testcase name="preserves the group key when the first member is removed" classname="reuseTimelineRows" time="0.0003" file="src\timeline\projection.test.ts" line="212" assertions="2" />
+      <testcase name="lets only the natural owner retain an old key after a split" classname="reuseTimelineRows" time="0.000587" file="src\timeline\projection.test.ts" line="212" assertions="2" />
+      <testcase name="preserves the file group identity when its first member becomes standalone" classname="reuseTimelineRows" time="0.00021" file="src\timeline\projection.test.ts" line="212" assertions="2" />
+      <testcase name="preserves the file group identity before a later standalone member" classname="reuseTimelineRows" time="0.000221" file="src\timeline\projection.test.ts" line="212" assertions="2" />
+      <testcase name="chooses the earliest prior key when groups merge" classname="reuseTimelineRows" time="0.000151" file="src\timeline\projection.test.ts" line="212" assertions="2" />
+      <testcase name="reserves an old key for its natural owner when two new groups compete" classname="reuseTimelineRows" time="0.000129" file="src\timeline\projection.test.ts" line="212" assertions="2" />
+      <testcase name="reuses context identity when the same parts move to another user message" classname="reuseTimelineRows" time="0.00012" file="src\timeline\projection.test.ts" line="212" assertions="2" />
+      <testcase name="does not reuse context identity across assistant messages" classname="reuseTimelineRows" time="0.000047" file="src\timeline\projection.test.ts" line="212" assertions="2" />
+      <testcase name="reuses an unaffected ordinary row" classname="reuseTimelineRows" time="0.000267" file="src\timeline\projection.test.ts" line="212" assertions="3" />
+      <testcase name="does not create accidental key collisions" classname="reuseTimelineRows" time="0.000229" file="src\timeline\projection.test.ts" line="212" assertions="2" />
+    </testsuite>
+    <testsuite name="createTimelineProjection" file="src\timeline\projection.test.ts" line="221" tests="3" assertions="15" failures="0" skipped="0" time="0.004" hostname="">
+      <testcase name="builds current message, parent, context, and row indexes" classname="createTimelineProjection" time="0.004266" file="src\timeline\projection.test.ts" line="222" assertions="11" />
+      <testcase name="reuses a stable projected row array" classname="createTimelineProjection" time="0.00066" file="src\timeline\projection.test.ts" line="272" assertions="3" />
+      <testcase name="indexes a leading partial assistant turn under its projected turn ID" classname="createTimelineProjection" time="0.000158" file="src\timeline\projection.test.ts" line="303" assertions="1" />
+    </testsuite>
+    <testsuite name="reasoningHeading" file="src\timeline\projection.test.ts" line="336" tests="3" assertions="8" failures="0" skipped="0" time="0" hostname="">
+      <testcase name="returns the most recent thinking summary heading as sections stream in" classname="reasoningHeading" time="0.000517" file="src\timeline\projection.test.ts" line="337" assertions="3" />
+      <testcase name="keeps the previous heading while the next bold heading is still streaming" classname="reasoningHeading" time="0.000081" file="src\timeline\projection.test.ts" line="349" assertions="1" />
+      <testcase name="returns the latest heading across markdown heading styles and ignores inline bold spans" classname="reasoningHeading" time="0.000169" file="src\timeline\projection.test.ts" line="358" assertions="4" />
+    </testsuite>
+  </testsuite>
+  <testsuite name="src\timeline\rows-current.test.ts" file="src\timeline\rows-current.test.ts" tests="52" assertions="202" failures="0" skipped="0" time="0.0317656" hostname="">
+    <testsuite name="current session timeline rows" file="src\timeline\rows-current.test.ts" line="8" tests="52" assertions="202" failures="0" skipped="0" time="0.013" hostname="">
+      <testcase name="derives turns and tagged rows from chronological current messages" classname="current session timeline rows" time="0.000407" file="src\timeline\rows-current.test.ts" line="9" assertions="2" />
+      <testcase name="renders a current shell message as a standalone turn" classname="current session timeline rows" time="0.000346" file="src\timeline\rows-current.test.ts" line="43" assertions="2" />
+      <testcase name="keeps assistant content when no user root is available" classname="current session timeline rows" time="0.000135" file="src\timeline\rows-current.test.ts" line="70" assertions="2" />
+      <testcase name="keeps CLI notice messages between the assistant steps they surround" classname="current session timeline rows" time="0.000178" file="src\timeline\rows-current.test.ts" line="98" assertions="1" />
+      <testcase name="does not infer thinking from an optimistic busy turn" classname="current session timeline rows" time="0.00008" file="src\timeline\rows-current.test.ts" line="166" assertions="2" />
+      <testcase name="does not infer thinking above a queued user message" classname="current session timeline rows" time="0.000143" file="src\timeline\rows-current.test.ts" line="178" assertions="3" />
+      <testcase name="suppresses thinking while a subagent is delegating or running" classname="current session timeline rows" time="0.000326" file="src\timeline\rows-current.test.ts" line="196" assertions="2" />
+      <testcase name="renders retry state from the current assistant message" classname="current session timeline rows" time="0.000238" file="src\timeline\rows-current.test.ts" line="229" assertions="1" />
+      <testcase name="only shows active reasoning in hidden mode" classname="current session timeline rows" time="0.004846" file="src\timeline\rows-current.test.ts" line="248" assertions="21" />
+      <testcase name="only shows active reasoning in compact mode" classname="current session timeline rows" time="0.002015" file="src\timeline\rows-current.test.ts" line="248" assertions="21" />
+      <testcase name="only shows active reasoning in full mode" classname="current session timeline rows" time="0.000735" file="src\timeline\rows-current.test.ts" line="248" assertions="21" />
+      <testcase name="omits a grouped reasoning-only row while busy until other content or completion" classname="current session timeline rows" time="0.001837" file="src\timeline\rows-current.test.ts" line="280" assertions="8" />
+      <testcase name="stops thinking on idle, message completion, errors and retries" classname="current session timeline rows" time="0.000298" file="src\timeline\rows-current.test.ts" line="331" assertions="4" />
+      <testcase name="uses the latest reasoning part and groups earlier thoughts with tools" classname="current session timeline rows" time="0.000185" file="src\timeline\rows-current.test.ts" line="356" assertions="3" />
+      <testcase name="keeps actual thinking with the active prompt above an undelivered prompt" classname="current session timeline rows" time="0.000152" file="src\timeline\rows-current.test.ts" line="374" assertions="2" />
+      <testcase name="places live status, then a queued compaction, after the active turn and before undelivered prompts" classname="current session timeline rows" time="0.00014" file="src\timeline\rows-current.test.ts" line="394" assertions="2" />
+      <testcase name="places a queued compaction ahead of a pending notice, which the server delivers after it" classname="current session timeline rows" time="0.000089" file="src\timeline\rows-current.test.ts" line="420" assertions="1" />
+      <testcase name="keeps a grouped undelivered notice out of accepted work and spaced from it" classname="current session timeline rows" time="0.000165" file="src\timeline\rows-current.test.ts" line="452" assertions="2" />
+      <testcase name="keeps live thinking above a notice that arrives while it streams" classname="current session timeline rows" time="0.000077" file="src\timeline\rows-current.test.ts" line="481" assertions="1" />
+      <testcase name="does not hide active shell behind a preceding thought" classname="current session timeline rows" time="0.000082" file="src\timeline\rows-current.test.ts" line="506" assertions="1" />
+      <testcase name="does not hide active execute behind a preceding thought" classname="current session timeline rows" time="0.000035" file="src\timeline\rows-current.test.ts" line="506" assertions="1" />
+      <testcase name="does not hide active subagent behind a preceding thought" classname="current session timeline rows" time="0.000018" file="src\timeline\rows-current.test.ts" line="506" assertions="1" />
+      <testcase name="keeps divider notices outside grouped context rows" classname="current session timeline rows" time="0.000183" file="src\timeline\rows-current.test.ts" line="522" assertions="1" />
+      <testcase name="keeps assistant errors and retries before later notices" classname="current session timeline rows" time="0.000373" file="src\timeline\rows-current.test.ts" line="556" assertions="2" />
+      <testcase name="suppresses an earlier error when the turn recovers across a notice" classname="current session timeline rows" time="0.0001" file="src\timeline\rows-current.test.ts" line="609" assertions="1" />
+      <testcase name="does not render the retry error twice" classname="current session timeline rows" time="0.000054" file="src\timeline\rows-current.test.ts" line="644" assertions="1" />
+      <testcase name="removes a failed assistant error when the turn continues streaming" classname="current session timeline rows" time="0.000061" file="src\timeline\rows-current.test.ts" line="673" assertions="1" />
+      <testcase name="keeps content IDs and groups adjacent context tools" classname="current session timeline rows" time="0.000131" file="src\timeline\rows-current.test.ts" line="700" assertions="1" />
+      <testcase name="keeps reads that load files outside context groups" classname="current session timeline rows" time="0.000115" file="src\timeline\rows-current.test.ts" line="765" assertions="1" />
+      <testcase name="keeps context row keys unique when tool IDs repeat across assistant messages" classname="current session timeline rows" time="0.000117" file="src\timeline\rows-current.test.ts" line="817" assertions="1" />
+      <testcase name="groups adjacent successful patches and leaves failed patches separate" classname="current session timeline rows" time="0.0002" file="src\timeline\rows-current.test.ts" line="854" assertions="1" />
+      <testcase name="groups every consecutive collapsed tool in chronological order" classname="current session timeline rows" time="0.000182" file="src\timeline\rows-current.test.ts" line="962" assertions="3" />
+      <testcase name="keeps tools expanded by settings outside collapsed groups (false, false)" classname="current session timeline rows" time="0.0001" file="src\timeline\rows-current.test.ts" line="1025" assertions="1" />
+      <testcase name="keeps tools expanded by settings outside collapsed groups (true, false)" classname="current session timeline rows" time="0.000023" file="src\timeline\rows-current.test.ts" line="1025" assertions="1" />
+      <testcase name="keeps tools expanded by settings outside collapsed groups (false, true)" classname="current session timeline rows" time="0.000023" file="src\timeline\rows-current.test.ts" line="1025" assertions="1" />
+      <testcase name="keeps tools expanded by settings outside collapsed groups (true, true)" classname="current session timeline rows" time="0.000018" file="src\timeline\rows-current.test.ts" line="1025" assertions="1" />
+      <testcase name="merges adjacent separate reads into one read row split by other parts" classname="current session timeline rows" time="0.000357" file="src\timeline\rows-current.test.ts" line="1058" assertions="1" />
+      <testcase name="keeps shell in an existing group throughout execution" classname="current session timeline rows" time="0.001342" file="src\timeline\rows-current.test.ts" line="1104" assertions="19" />
+      <testcase name="keeps execute in an existing group throughout execution" classname="current session timeline rows" time="0.000709" file="src\timeline\rows-current.test.ts" line="1104" assertions="19" />
+      <testcase name="keeps subagent in an existing group throughout execution" classname="current session timeline rows" time="0.000537" file="src\timeline\rows-current.test.ts" line="1104" assertions="19" />
+      <testcase name="respects active tool grouping boundaries: {&quot;name&quot;:&quot;shell&quot;,&quot;expanded&quot;:true,&quot;types&quot;:[&quot;context&quot;,&quot;part&quot;]}" classname="current session timeline rows" time="0.000158" file="src\timeline\rows-current.test.ts" line="1158" assertions="1" />
+      <testcase name="respects active tool grouping boundaries: {&quot;name&quot;:&quot;execute&quot;,&quot;expanded&quot;:true,&quot;types&quot;:[&quot;context&quot;,&quot;part&quot;]}" classname="current session timeline rows" time="0.000022" file="src\timeline\rows-current.test.ts" line="1158" assertions="1" />
+      <testcase name="respects active tool grouping boundaries: {&quot;name&quot;:&quot;subagent&quot;,&quot;expanded&quot;:true,&quot;types&quot;:[&quot;context&quot;]}" classname="current session timeline rows" time="0.000014" file="src\timeline\rows-current.test.ts" line="1158" assertions="1" />
+      <testcase name="respects active tool grouping boundaries: {&quot;name&quot;:&quot;shell&quot;,&quot;separator&quot;:&quot;text&quot;,&quot;types&quot;:[&quot;context&quot;,&quot;part&quot;,&quot;part&quot;]}" classname="current session timeline rows" time="0.000026" file="src\timeline\rows-current.test.ts" line="1158" assertions="1" />
+      <testcase name="respects active tool grouping boundaries: {&quot;name&quot;:&quot;shell&quot;,&quot;separator&quot;:&quot;reasoning&quot;,&quot;showReasoning&quot;:true,&quot;types&quot;:[&quot;context&quot;]}" classname="current session timeline rows" time="0.00002" file="src\timeline\rows-current.test.ts" line="1158" assertions="1" />
+      <testcase name="respects active tool grouping boundaries: {&quot;name&quot;:&quot;shell&quot;,&quot;separator&quot;:&quot;reasoning&quot;,&quot;showReasoning&quot;:false,&quot;types&quot;:[&quot;context&quot;]}" classname="current session timeline rows" time="0.000011" file="src\timeline\rows-current.test.ts" line="1158" assertions="1" />
+      <testcase name="keeps active and background work standalone when no group precedes them" classname="current session timeline rows" time="0.000121" file="src\timeline\rows-current.test.ts" line="1178" assertions="1" />
+      <testcase name="keeps failed calls inside a collapsed mixed-tool stack" classname="current session timeline rows" time="0.000131" file="src\timeline\rows-current.test.ts" line="1230" assertions="2" />
+      <testcase name="places a divider after interrupted output unless the turn compacts" classname="current session timeline rows" time="0.000277" file="src\timeline\rows-current.test.ts" line="1302" assertions="2" />
+      <testcase name="surfaces failed idle errors when no assistant step owns the failure" classname="current session timeline rows" time="0.003885" file="src\timeline\rows-current.test.ts" line="1350" assertions="5" />
+      <testcase name="marks the free usage limit and its reset time, whichever message records the failure" classname="current session timeline rows" time="0.001333" file="src\timeline\rows-current.test.ts" line="1454" assertions="4" />
+      <testcase name="summarizes a turn&apos;s changed files after the idle marker that ends it" classname="current session timeline rows" time="0.001285" file="src\timeline\rows-current.test.ts" line="1511" assertions="3" />
+    </testsuite>
+  </testsuite>
+  <testsuite name="src\tools\shell-output.test.ts" file="src\tools\shell-output.test.ts" tests="3" assertions="15" failures="0" skipped="0" time="0.0119637" hostname="">
+    <testsuite name="followShellOutput" file="src\tools\shell-output.test.ts" line="32" tests="3" assertions="15" failures="0" skipped="0" time="0.001" hostname="">
+      <testcase name="stops polling a missing shell and never requests it again" classname="followShellOutput" time="0.001199" file="src\tools\shell-output.test.ts" line="33" assertions="3" />
+      <testcase name="polls a running shell once per second and resumes from the cached cursor after a remount" classname="followShellOutput" time="0.000844" file="src\tools\shell-output.test.ts" line="67" assertions="9" />
+      <testcase name="keeps only the most recent tail of a large output" classname="followShellOutput" time="0.000518" file="src\tools\shell-output.test.ts" line="121" assertions="3" />
+    </testsuite>
+  </testsuite>
+  <testsuite name="src\v2\components\session-progress-indicator-v2.test.ts" file="src\v2\components\session-progress-indicator-v2.test.ts" tests="1" assertions="86" failures="0" skipped="0" time="0.0037799" hostname="">
+    <testcase name="progress indicator PNG loops 36 frames at 30 fps in a 16x16 canvas" classname="" time="0.003105" file="src\v2\components\session-progress-indicator-v2.test.ts" line="3" assertions="86" />
+  </testsuite>
+  <testsuite name="src\v2\components\session-review-file-preview-v2-virtualize.test.ts" file="src\v2\components\session-review-file-preview-v2-virtualize.test.ts" tests="2" assertions="3" failures="0" skipped="0" time="0.0010421" hostname="">
+    <testsuite name="shouldVirtualizeReviewDiff" file="src\v2\components\session-review-file-preview-v2-virtualize.test.ts" line="4" tests="2" assertions="3" failures="0" skipped="0" time="0" hostname="">
+      <testcase name="renders small diffs directly" classname="shouldVirtualizeReviewDiff" time="0.000071" file="src\v2\components\session-review-file-preview-v2-virtualize.test.ts" line="5" assertions="1" />
+      <testcase name="virtualizes large diffs" classname="shouldVirtualizeReviewDiff" time="0.000059" file="src\v2\components\session-review-file-preview-v2-virtualize.test.ts" line="9" assertions="2" />
+    </testsuite>
+  </testsuite>
+</testsuites>

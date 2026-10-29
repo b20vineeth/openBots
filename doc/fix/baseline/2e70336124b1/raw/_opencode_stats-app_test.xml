@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="bun test" tests="18" assertions="47" failures="0" skipped="0" time="0.1135526">
+  <testsuite name="test\agent-formats.test.ts" file="test\agent-formats.test.ts" tests="7" assertions="16" failures="0" skipped="0" time="0.0165905" hostname="">
+    <testsuite name="markdown negotiation" file="test\agent-formats.test.ts" line="5" tests="2" assertions="7" failures="0" skipped="0" time="0" hostname="">
+      <testcase name="agents that list markdown first get markdown" classname="markdown negotiation" time="0.000463" file="test\agent-formats.test.ts" line="6" assertions="3" />
+      <testcase name="browsers and html-first clients get html" classname="markdown negotiation" time="0.000041" file="test\agent-formats.test.ts" line="12" assertions="4" />
+    </testsuite>
+    <testsuite name="agent format urls" file="test\agent-formats.test.ts" line="20" tests="2" assertions="4" failures="0" skipped="0" time="0" hostname="">
+      <testcase name="the home page maps to index files" classname="agent format urls" time="0.000138" file="test\agent-formats.test.ts" line="21" assertions="2" />
+      <testcase name="other pages append the extension" classname="agent format urls" time="0.000016" file="test\agent-formats.test.ts" line="26" assertions="2" />
+    </testsuite>
+    <testsuite name="iso days" file="test\agent-formats.test.ts" line="34" tests="3" assertions="5" failures="0" skipped="0" time="0" hostname="">
+      <testcase name="series labels resolve against the update time" classname="iso days" time="0.000186" file="test\agent-formats.test.ts" line="35" assertions="2" />
+      <testcase name="labels from December stay in the previous year after New Year" classname="iso days" time="0.000041" file="test\agent-formats.test.ts" line="40" assertions="2" />
+      <testcase name="unrecognized labels pass through" classname="iso days" time="0.000015" file="test\agent-formats.test.ts" line="45" assertions="1" />
+    </testsuite>
+  </testsuite>
+  <testsuite name="test\compare-radar.test.ts" file="test\compare-radar.test.ts" tests="5" assertions="13" failures="0" skipped="0" time="0.0604595" hostname="">
+    <testsuite name="radar capability fallbacks" file="test\compare-radar.test.ts" line="24" tests="5" assertions="13" failures="0" skipped="0" time="0.006" hostname="">
+      <testcase name="supported capabilities have visible baselines without benchmarks" classname="radar capability fallbacks" time="0.001828" file="test\compare-radar.test.ts" line="25" assertions="3" />
+      <testcase name="explicitly unsupported capabilities remain zero" classname="radar capability fallbacks" time="0.000798" file="test\compare-radar.test.ts" line="32" assertions="2" />
+      <testcase name="unknown capabilities and unmatched models use neutral placeholders" classname="radar capability fallbacks" time="0.000394" file="test\compare-radar.test.ts" line="38" assertions="3" />
+      <testcase name="measured benchmark percentiles override fallbacks, including zero" classname="radar capability fallbacks" time="0.005416" file="test\compare-radar.test.ts" line="45" assertions="4" />
+      <testcase name="a benchmark without comparison peers retains the capability baseline" classname="radar capability fallbacks" time="0.000163" file="test\compare-radar.test.ts" line="67" assertions="1" />
+    </testsuite>
+  </testsuite>
+  <testsuite name="test\model-catalog.test.ts" file="test\model-catalog.test.ts" tests="3" assertions="4" failures="0" skipped="0" time="0.0123755" hostname="">
+    <testsuite name="stealth model specs" file="test\model-catalog.test.ts" line="17" tests="3" assertions="4" failures="0" skipped="0" time="0.001" hostname="">
+      <testcase name="reads public specs for stealth models from OpenCode provider listings" classname="stealth model specs" time="0.001046" file="test\model-catalog.test.ts" line="18" assertions="1" />
+      <testcase name="prefers the opencode listing over opencode-go" classname="stealth model specs" time="0.00046" file="test\model-catalog.test.ts" line="37" assertions="1" />
+      <testcase name="leaves stealth models out of the lab catalog" classname="stealth model specs" time="0.000102" file="test\model-catalog.test.ts" line="46" assertions="2" />
+    </testsuite>
+  </testsuite>
+  <testsuite name="src\routes\model-catalog.test.ts" file="src\routes\model-catalog.test.ts" tests="3" assertions="14" failures="0" skipped="0" time="0.0060031" hostname="">
+    <testsuite name="model catalog pricing" file="src\routes\model-catalog.test.ts" line="7" tests="1" assertions="1" failures="0" skipped="0" time="0.001" hostname="">
+      <testcase name="prefers OpenCode Go pricing over a zero-cost coding plan with the same model id" classname="model catalog pricing" time="0.001206" file="src\routes\model-catalog.test.ts" line="8" assertions="1" />
+    </testsuite>
+    <testsuite name="known catalog labs" file="src\routes\model-catalog.test.ts" line="49" tests="1" assertions="3" failures="0" skipped="0" time="0" hostname="">
+      <testcase name="resolves stats author aliases to their catalog lab" classname="known catalog labs" time="0.000295" file="src\routes\model-catalog.test.ts" line="50" assertions="3" />
+    </testsuite>
+    <testsuite name="revealed model pages" file="src\routes\model-catalog.test.ts" line="57" tests="1" assertions="10" failures="0" skipped="0" time="0" hostname="">
+      <testcase name="resolves Beam usage names to the Beam 1.0 501B A23B catalog page" classname="revealed model pages" time="0.000658" file="src\routes\model-catalog.test.ts" line="58" assertions="10" />
+    </testsuite>
+  </testsuite>
+</testsuites>

@@ -1,0 +1,652 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-10-28T05:54:09.216Z",
+  "preflight": {
+    "head": "2e70336124b1fd29b9b432cd156400d7595d2fb6",
+    "branch": "main",
+    "dirty": [
+      "M doc/fix/planning/PLANNING-QUEUE.md",
+      " M packages/script/package.json",
+      "?? doc/fix/baseline/",
+      "?? doc/fix/evidence/WP-03-02.md",
+      "?? doc/fix/evidence/WP-03-03.md",
+      "?? doc/fix/planning/MASTER-IMPLEMENTATION-TIMELINE.md",
+      "?? doc/fix/planning/WP-03-PLAN.md",
+      "?? packages/script/src/baseline-report.ts",
+      "?? packages/script/src/report-baseline.ts",
+      "?? packages/script/test/baseline-report.test.ts",
+      "?? packages/script/test/report-baseline.test.ts",
+      "?? script/report-baseline.ts"
+    ],
+    "bun": "1.4.4",
+    "typescript": "6.0.2",
+    "platform": "win32",
+    "arch": "x64",
+    "totalMemoryMiB": 16095,
+    "flags": {
+      "ci": false,
+      "githubActions": false,
+      "disableFilewatcher": false
+    },
+    "capabilities": {
+      "browsers": false,
+      "network": "available"
+    }
+  },
+  "targets": [
+    {
+      "id": "@openbots/ai#test",
+      "name": "@openbots/ai",
+      "script": "test",
+      "shape": "bun",
+      "exitCode": 0,
+      "durationMs": 16973,
+      "timedOut": false,
+      "reused": false,
+      "status": "pass",
+      "counts": {
+        "tests": 1890,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 28
+      },
+      "junit": "raw\\_openbots_ai_test.xml",
+      "log": "raw\\_openbots_ai_test.log"
+    },
+    {
+      "id": "@openbots/app#test:browser",
+      "name": "@openbots/app",
+      "script": "test:browser",
+      "shape": "bun",
+      "exitCode": 0,
+      "durationMs": 20856,
+      "timedOut": false,
+      "reused": false,
+      "status": "pass",
+      "counts": {
+        "tests": 173,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "junit": "raw\\_openbots_app_test_browser.xml",
+      "log": "raw\\_openbots_app_test_browser.log"
+    },
+    {
+      "id": "@openbots/app#test:unit",
+      "name": "@openbots/app",
+      "script": "test:unit",
+      "shape": "bun",
+      "exitCode": 1,
+      "durationMs": 27190,
+      "timedOut": false,
+      "reused": false,
+      "status": "fail",
+      "counts": {
+        "tests": 797,
+        "failures": 2,
+        "errors": 0,
+        "skipped": 0
+      },
+      "junit": "raw\\_openbots_app_test_unit.xml",
+      "log": "raw\\_openbots_app_test_unit.log"
+    },
+    {
+      "id": "@openbots/cli#test",
+      "name": "@openbots/cli",
+      "script": "test",
+      "shape": "bun",
+      "exitCode": 1,
+      "durationMs": 202621,
+      "timedOut": false,
+      "reused": false,
+      "status": "fail",
+      "counts": {
+        "tests": 347,
+        "failures": 31,
+        "errors": 0,
+        "skipped": 10
+      },
+      "junit": "raw\\_openbots_cli_test.xml",
+      "log": "raw\\_openbots_cli_test.log"
+    },
+    {
+      "id": "@openbots/client#test",
+      "name": "@openbots/client",
+      "script": "test",
+      "shape": "bun",
+      "exitCode": 1,
+      "durationMs": 25323,
+      "timedOut": false,
+      "reused": false,
+      "status": "fail",
+      "counts": {
+        "tests": 233,
+        "failures": 2,
+        "errors": 0,
+        "skipped": 4
+      },
+      "junit": "raw\\_openbots_client_test.xml",
+      "log": "raw\\_openbots_client_test.log"
+    },
+    {
+      "id": "@openbots/codemode#test",
+      "name": "@openbots/codemode",
+      "script": "test",
+      "shape": "bun",
+      "exitCode": 0,
+      "durationMs": 10213,
+      "timedOut": false,
+      "reused": false,
+      "status": "pass",
+      "counts": {
+        "tests": 1415,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "junit": "raw\\_openbots_codemode_test.xml",
+      "log": "raw\\_openbots_codemode_test.log"
+    },
+    {
+      "id": "@openbots/core#test",
+      "name": "@openbots/core",
+      "script": "test",
+      "shape": "custom",
+      "exitCode": 1,
+      "durationMs": 696984,
+      "timedOut": false,
+      "reused": false,
+      "status": "fail",
+      "counts": {
+        "tests": 6906,
+        "failures": 55,
+        "errors": 0,
+        "skipped": 1123
+      },
+      "junit": "raw\\_openbots_core_test.xml",
+      "log": "raw\\_openbots_core_test.log"
+    },
+    {
+      "id": "@openbots/desktop#test",
+      "name": "@openbots/desktop",
+      "script": "test",
+      "shape": "bun",
+      "exitCode": 1,
+      "durationMs": 11979,
+      "timedOut": false,
+      "reused": false,
+      "status": "fail",
+      "counts": {
+        "tests": 131,
+        "failures": 1,
+        "errors": 0,
+        "skipped": 0
+      },
+      "junit": "raw\\_openbots_desktop_test.xml",
+      "log": "raw\\_openbots_desktop_test.log"
+    },
+    {
+      "id": "@openbots/function#test",
+      "name": "@openbots/function",
+      "script": "test",
+      "shape": "bun",
+      "exitCode": 0,
+      "durationMs": 88,
+      "timedOut": false,
+      "reused": false,
+      "status": "pass",
+      "counts": {
+        "tests": 7,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "junit": "raw\\_openbots_function_test.xml",
+      "log": "raw\\_openbots_function_test.log"
+    },
+    {
+      "id": "@openbots/gui-extensions#test",
+      "name": "@openbots/gui-extensions",
+      "script": "test",
+      "shape": "bun",
+      "exitCode": 0,
+      "durationMs": 6550,
+      "timedOut": false,
+      "reused": false,
+      "status": "pass",
+      "counts": {
+        "tests": 180,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "junit": "raw\\_openbots_gui-extensions_test.xml",
+      "log": "raw\\_openbots_gui-extensions_test.log"
+    },
+    {
+      "id": "@openbots/http-recorder#test",
+      "name": "@openbots/http-recorder",
+      "script": "test",
+      "shape": "bun",
+      "exitCode": 0,
+      "durationMs": 1408,
+      "timedOut": false,
+      "reused": false,
+      "status": "pass",
+      "counts": {
+        "tests": 53,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "junit": "raw\\_openbots_http-recorder_test.xml",
+      "log": "raw\\_openbots_http-recorder_test.log"
+    },
+    {
+      "id": "@openbots/httpapi-codegen#test",
+      "name": "@openbots/httpapi-codegen",
+      "script": "test",
+      "shape": "bun",
+      "exitCode": 0,
+      "durationMs": 1552,
+      "timedOut": false,
+      "reused": false,
+      "status": "pass",
+      "counts": {
+        "tests": 98,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "junit": "raw\\_openbots_httpapi-codegen_test.xml",
+      "log": "raw\\_openbots_httpapi-codegen_test.log"
+    },
+    {
+      "id": "@openbots/latex#test",
+      "name": "@openbots/latex",
+      "script": "test",
+      "shape": "bun",
+      "exitCode": 0,
+      "durationMs": 1268,
+      "timedOut": false,
+      "reused": false,
+      "status": "pass",
+      "counts": {
+        "tests": 123,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "junit": "raw\\_openbots_latex_test.xml",
+      "log": "raw\\_openbots_latex_test.log"
+    },
+    {
+      "id": "@openbots/merman#test",
+      "name": "@openbots/merman",
+      "script": "test",
+      "shape": "bun",
+      "exitCode": 0,
+      "durationMs": 26684,
+      "timedOut": false,
+      "reused": false,
+      "status": "pass",
+      "counts": {
+        "tests": 506,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "junit": "raw\\_openbots_merman_test.xml",
+      "log": "raw\\_openbots_merman_test.log"
+    },
+    {
+      "id": "@openbots/plugin-browser#test",
+      "name": "@openbots/plugin-browser",
+      "script": "test",
+      "shape": "bun",
+      "exitCode": 0,
+      "durationMs": 353,
+      "timedOut": false,
+      "reused": false,
+      "status": "pass",
+      "counts": {
+        "tests": 44,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "junit": "raw\\_openbots_plugin-browser_test.xml",
+      "log": "raw\\_openbots_plugin-browser_test.log"
+    },
+    {
+      "id": "@openbots/plugin#test",
+      "name": "@openbots/plugin",
+      "script": "test",
+      "shape": "bun",
+      "exitCode": 0,
+      "durationMs": 150,
+      "timedOut": false,
+      "reused": false,
+      "status": "pass",
+      "counts": {
+        "tests": 9,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "junit": "raw\\_openbots_plugin_test.xml",
+      "log": "raw\\_openbots_plugin_test.log"
+    },
+    {
+      "id": "@openbots/protocol#test",
+      "name": "@openbots/protocol",
+      "script": "test",
+      "shape": "bun",
+      "exitCode": 0,
+      "durationMs": 506,
+      "timedOut": false,
+      "reused": false,
+      "status": "pass",
+      "counts": {
+        "tests": 9,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "junit": "raw\\_openbots_protocol_test.xml",
+      "log": "raw\\_openbots_protocol_test.log"
+    },
+    {
+      "id": "@openbots/schema#test",
+      "name": "@openbots/schema",
+      "script": "test",
+      "shape": "bun",
+      "exitCode": 1,
+      "durationMs": 436,
+      "timedOut": false,
+      "reused": false,
+      "status": "fail",
+      "counts": {
+        "tests": 89,
+        "failures": 1,
+        "errors": 0,
+        "skipped": 0
+      },
+      "junit": "raw\\_openbots_schema_test.xml",
+      "log": "raw\\_openbots_schema_test.log"
+    },
+    {
+      "id": "@openbots/sdk#test",
+      "name": "@openbots/sdk",
+      "script": "test",
+      "shape": "bun",
+      "exitCode": 0,
+      "durationMs": 18722,
+      "timedOut": false,
+      "reused": false,
+      "status": "pass",
+      "counts": {
+        "tests": 39,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "junit": "raw\\_openbots_sdk_test.xml",
+      "log": "raw\\_openbots_sdk_test.log"
+    },
+    {
+      "id": "@openbots/server#test",
+      "name": "@openbots/server",
+      "script": "test",
+      "shape": "bun",
+      "exitCode": 0,
+      "durationMs": 52544,
+      "timedOut": false,
+      "reused": false,
+      "status": "pass",
+      "counts": {
+        "tests": 97,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 6
+      },
+      "junit": "raw\\_openbots_server_test.xml",
+      "log": "raw\\_openbots_server_test.log"
+    },
+    {
+      "id": "@openbots/session-ui#test",
+      "name": "@openbots/session-ui",
+      "script": "test",
+      "shape": "bun",
+      "exitCode": 0,
+      "durationMs": 1312,
+      "timedOut": false,
+      "reused": false,
+      "status": "pass",
+      "counts": {
+        "tests": 266,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "junit": "raw\\_openbots_session-ui_test.xml",
+      "log": "raw\\_openbots_session-ui_test.log"
+    },
+    {
+      "id": "@openbots/simulation#test",
+      "name": "@openbots/simulation",
+      "script": "test",
+      "shape": "bun",
+      "exitCode": 0,
+      "durationMs": 3532,
+      "timedOut": false,
+      "reused": false,
+      "status": "pass",
+      "counts": {
+        "tests": 48,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "junit": "raw\\_openbots_simulation_test.xml",
+      "log": "raw\\_openbots_simulation_test.log"
+    },
+    {
+      "id": "@openbots/theme#test",
+      "name": "@openbots/theme",
+      "script": "test",
+      "shape": "bun",
+      "exitCode": 0,
+      "durationMs": 306,
+      "timedOut": false,
+      "reused": false,
+      "status": "pass",
+      "counts": {
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "junit": "raw\\_openbots_theme_test.xml",
+      "log": "raw\\_openbots_theme_test.log"
+    },
+    {
+      "id": "@openbots/tui#test",
+      "name": "@openbots/tui",
+      "script": "test",
+      "shape": "bun",
+      "exitCode": 0,
+      "durationMs": 161566,
+      "timedOut": false,
+      "reused": false,
+      "status": "pass",
+      "counts": {
+        "tests": 1549,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 16
+      },
+      "junit": "raw\\_openbots_tui_test.xml",
+      "log": "raw\\_openbots_tui_test.log"
+    },
+    {
+      "id": "@openbots/ui#test",
+      "name": "@openbots/ui",
+      "script": "test",
+      "shape": "bun",
+      "exitCode": 0,
+      "durationMs": 401,
+      "timedOut": false,
+      "reused": false,
+      "status": "pass",
+      "counts": {
+        "tests": 153,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "junit": "raw\\_openbots_ui_test.xml",
+      "log": "raw\\_openbots_ui_test.log"
+    },
+    {
+      "id": "@openbots/util#test",
+      "name": "@openbots/util",
+      "script": "test",
+      "shape": "bun",
+      "exitCode": 0,
+      "durationMs": 1743,
+      "timedOut": false,
+      "reused": false,
+      "status": "pass",
+      "counts": {
+        "tests": 97,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "junit": "raw\\_openbots_util_test.xml",
+      "log": "raw\\_openbots_util_test.log"
+    },
+    {
+      "id": "@opencode/changelog#test",
+      "name": "@opencode/changelog",
+      "script": "test",
+      "shape": "bun",
+      "exitCode": 0,
+      "durationMs": 169,
+      "timedOut": false,
+      "reused": false,
+      "status": "pass",
+      "counts": {
+        "tests": 19,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "junit": "raw\\_opencode_changelog_test.xml",
+      "log": "raw\\_opencode_changelog_test.log"
+    },
+    {
+      "id": "@opencode/console-app#test",
+      "name": "@opencode/console-app",
+      "script": "test",
+      "shape": "bun",
+      "exitCode": 0,
+      "durationMs": 921,
+      "timedOut": false,
+      "reused": false,
+      "status": "pass",
+      "counts": {
+        "tests": 46,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "junit": "raw\\_opencode_console-app_test.xml",
+      "log": "raw\\_opencode_console-app_test.log"
+    },
+    {
+      "id": "@opencode/script#test",
+      "name": "@opencode/script",
+      "script": "test",
+      "shape": "bun",
+      "exitCode": 1,
+      "durationMs": 721,
+      "timedOut": false,
+      "reused": false,
+      "status": "fail",
+      "counts": {
+        "tests": 62,
+        "failures": 1,
+        "errors": 0,
+        "skipped": 0
+      },
+      "junit": "raw\\_opencode_script_test.xml",
+      "log": "raw\\_opencode_script_test.log"
+    },
+    {
+      "id": "@opencode/stats-app#test",
+      "name": "@opencode/stats-app",
+      "script": "test",
+      "shape": "bun",
+      "exitCode": 0,
+      "durationMs": 209,
+      "timedOut": false,
+      "reused": false,
+      "status": "pass",
+      "counts": {
+        "tests": 18,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "junit": "raw\\_opencode_stats-app_test.xml",
+      "log": "raw\\_opencode_stats-app_test.log"
+    },
+    {
+      "id": "@opencode/stats-core#test",
+      "name": "@opencode/stats-core",
+      "script": "test",
+      "shape": "bun",
+      "exitCode": 0,
+      "durationMs": 20750,
+      "timedOut": false,
+      "reused": false,
+      "status": "pass",
+      "counts": {
+        "tests": 52,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "junit": "raw\\_opencode_stats-core_test.xml",
+      "log": "raw\\_opencode_stats-core_test.log"
+    },
+    {
+      "id": "@opencode/update#test",
+      "name": "@opencode/update",
+      "script": "test",
+      "shape": "bun",
+      "exitCode": 0,
+      "durationMs": 171,
+      "timedOut": false,
+      "reused": false,
+      "status": "pass",
+      "counts": {
+        "tests": 12,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "junit": "raw\\_opencode_update_test.xml",
+      "log": "raw\\_opencode_update_test.log"
+    }
+  ],
+  "totals": {
+    "pass": 25,
+    "fail": 7,
+    "skip": 0,
+    "notRun": 0
+  }
+}

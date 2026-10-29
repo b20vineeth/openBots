@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="bun test" tests="19" assertions="52" failures="0" skipped="0" time="0.1036062">
+  <testsuite name="test\markdown.test.ts" file="test\markdown.test.ts" tests="10" assertions="23" failures="0" skipped="0" time="0.0521104" hostname="">
+    <testsuite name="parseChangelog" file="test\markdown.test.ts" line="40" tests="5" assertions="12" failures="0" skipped="0" time="0.004" hostname="">
+      <testcase name="splits entries on version headings and ignores the preamble" classname="parseChangelog" time="0.004955" file="test\markdown.test.ts" line="41" assertions="3" />
+      <testcase name="does not split on level-two headings that are not versions" classname="parseChangelog" time="0.000121" file="test\markdown.test.ts" line="48" assertions="2" />
+      <testcase name="extracts highlights with bold titles and continuation lines" classname="parseChangelog" time="0.000205" file="test\markdown.test.ts" line="54" assertions="1" />
+      <testcase name="keeps detailed sections with their subsections in order" classname="parseChangelog" time="0.000132" file="test\markdown.test.ts" line="69" assertions="5" />
+      <testcase name="returns no entries for a changelog without releases" classname="parseChangelog" time="0.000102" file="test\markdown.test.ts" line="78" assertions="1" />
+    </testsuite>
+    <testsuite name="renderMarkdown" file="test\markdown.test.ts" line="83" tests="5" assertions="11" failures="0" skipped="0" time="0.014" hostname="">
+      <testcase name="escapes raw HTML and drops unsafe links" classname="renderMarkdown" time="0.010318" file="test\markdown.test.ts" line="84" assertions="4" />
+      <testcase name="links issue references and opens GitHub in a new tab" classname="renderMarkdown" time="0.0006" file="test\markdown.test.ts" line="92" assertions="2" />
+      <testcase name="does not nest references inside existing links" classname="renderMarkdown" time="0.000276" file="test\markdown.test.ts" line="99" assertions="1" />
+      <testcase name="shortens bare pull request URLs" classname="renderMarkdown" time="0.00021" file="test\markdown.test.ts" line="105" assertions="1" />
+      <testcase name="renders an entry&apos;s highlights inline and sections as blocks" classname="renderMarkdown" time="0.004611" file="test\markdown.test.ts" line="111" assertions="3" />
+    </testsuite>
+  </testsuite>
+  <testsuite name="test\worker.test.ts" file="test\worker.test.ts" tests="9" assertions="29" failures="0" skipped="0" time="0.0382245" hostname="">
+    <testsuite name="handle" file="test\worker.test.ts" line="27" tests="6" assertions="21" failures="0" skipped="0" time="0.015" hostname="">
+      <testcase name="renders every release with anchors, highlights and cache headers" classname="handle" time="0.014981" file="test\worker.test.ts" line="28" assertions="9" />
+      <testcase name="answers HEAD without a body" classname="handle" time="0.001498" file="test\worker.test.ts" line="42" assertions="2" />
+      <testcase name="shows the empty state for a changelog without releases" classname="handle" time="0.000351" file="test\worker.test.ts" line="48" assertions="2" />
+      <testcase name="returns a friendly 503 when no copy can be loaded" classname="handle" time="0.000253" file="test\worker.test.ts" line="54" assertions="3" />
+      <testcase name="redirects the trailing slash and version paths" classname="handle" time="0.000401" file="test\worker.test.ts" line="61" assertions="3" />
+      <testcase name="returns 404 for other subpaths and 405 for writes" classname="handle" time="0.000138" file="test\worker.test.ts" line="69" assertions="2" />
+    </testsuite>
+    <testsuite name="loadSource" file="test\worker.test.ts" line="75" tests="3" assertions="8" failures="0" skipped="0" time="0" hostname="">
+      <testcase name="fetches dev&apos;s CHANGELOG.md and serves the cached copy while fresh" classname="loadSource" time="0.000941" file="test\worker.test.ts" line="101" assertions="4" />
+      <testcase name="serves a stale copy and keeps it when revalidation fails" classname="loadSource" time="0.000446" file="test\worker.test.ts" line="112" assertions="3" />
+      <testcase name="resolves undefined when GitHub fails and nothing is cached" classname="loadSource" time="0.000196" file="test\worker.test.ts" line="126" assertions="1" />
+    </testsuite>
+  </testsuite>
+</testsuites>

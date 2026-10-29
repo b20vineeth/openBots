@@ -1,0 +1,53 @@
+# @opencode/update#test
+# script: bun run --cwd services\update test
+
+## stdout
+bun test v1.4.4 (38afee6c8)
+
+
+## stderr
+$ bun test "--reporter=junit" "--reporter-outfile=D:\\app\\proj\\opencode-dev\\doc\\fix\\baseline\\2e70336124b1\\raw\\_opencode_update_test.xml"
+
+test\index.test.ts:
+Update lookup failed 52 |   const body = (await response.json()) as { version: string }
+53 |   return body.version
+54 | }
+55 | 
+56 | test("returns a retryable 503 when D1 rejects a lookup", async () => {
+57 |   const overloaded = new Error("D1_ERROR: D1 DB is overloaded. Requests queued for too long.")
+                              ^
+error: D1_ERROR: D1 DB is overloaded. Requests queued for too long.
+      at <anonymous> (D:\app\proj\opencode-dev\services\update\test\index.test.ts:57:26)
+
+(pass) returns a retryable 503 when D1 rejects a lookup [1.60ms]
+(pass) reuses D1 reads across lookups for 1 minute [3.73ms]
+(pass) evicts stale and cold entries without clearing hot reads [17.69ms]
+Update lookup failed 113 |   db.insert({ channel: "retry", version: "1.0.0", time: 1, active: true })
+114 |   const prepare = db.env.DB.prepare
+115 |   let fail = true
+116 |   db.env.DB.prepare = ((sql: string) =>
+117 |     fail
+118 |       ? { bind: () => ({ first: () => Promise.reject(new Error("overloaded")) }) }
+                                                               ^
+error: overloaded
+      at first (D:\app\proj\opencode-dev\services\update\test\index.test.ts:118:58)
+      at cachedRead (D:\app\proj\opencode-dev\services\update\src\index.ts:622:17)
+      at lookup (D:\app\proj\opencode-dev\services\update\src\index.ts:98:25)
+      at fetch (D:\app\proj\opencode-dev\services\update\src\index.ts:85:12)
+      at <anonymous> (D:\app\proj\opencode-dev\services\update\test\index.test.ts:121:17)
+
+(pass) retries D1 on the next lookup after a failed read [1.98ms]
+(pass) selects the minimum and active artifacts from the partial indexes [5.20ms]
+(pass) caches rollout fallback reads across caller IPs and overlapping releases [3.23ms]
+(pass) accepts publish tokens from refs/heads/dev [0.27ms]
+(pass) accepts publish tokens from refs/heads/beta [0.02ms]
+(pass) rejects publish tokens from refs/heads/v2 [0.02ms]
+(pass) rejects publish tokens from refs/heads/ci
+(pass) rejects publish tokens from refs/heads/fix/npm-native-binary-install
+(pass) rejects publish tokens from refs/heads/snapshot-otui
+
+ 12 pass
+ 0 fail
+ 1866 expect() calls
+Ran 12 tests across 1 file. [129.00ms]
+

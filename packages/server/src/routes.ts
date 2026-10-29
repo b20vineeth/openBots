@@ -18,10 +18,12 @@ import { Project } from "@openbots/core/project"
 import { ProjectV2 } from "@openbots/core/project-v2"
 import { Worktree } from "@openbots/core/worktree"
 import { Session } from "@openbots/core/session"
+import { SessionStore } from "@openbots/core/session/store"
 import { Instance } from "@openbots/core/instance/service"
 import { SessionTransfer } from "@openbots/core/session/transfer"
 import { ShellSelect } from "@openbots/core/shell/select"
 import { Job } from "@openbots/core/job"
+import { TaskProjection } from "@openbots/core/task"
 import { Mcp } from "@openbots/core/mcp/index"
 import { Global } from "@openbots/util/global"
 import { FSUtil } from "@openbots/util/fs-util"
@@ -59,11 +61,14 @@ const applicationServiceNodes = [
   EventLogger.node,
   httpClient,
   Job.node,
+  TaskProjection.node,
   Project.node,
   ProjectV2.node,
   Project.sweepNode,
   Worktree.node,
   Session.node,
+  // Exposed to handlers directly: the Task Center reads stored sessions and execution claims.
+  SessionStore.node,
   Instance.node,
   SessionTransfer.node,
   SdkPlugins.node,

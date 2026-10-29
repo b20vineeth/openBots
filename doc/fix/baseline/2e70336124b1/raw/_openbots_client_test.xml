@@ -1,0 +1,304 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="bun test" tests="233" assertions="886" failures="2" skipped="4" time="25.2580795">
+  <testsuite name="test\contract-identity.test.ts" file="test\contract-identity.test.ts" tests="3" assertions="13" failures="0" skipped="0" time="0.2328157" hostname="">
+    <testcase name="effect entrypoint exposes canonical Schema contracts" classname="" time="0.000045" file="test\contract-identity.test.ts" line="13" assertions="5" />
+    <testcase name="generated Effect API names canonical and composed outputs" classname="" time="0.002079" file="test\contract-identity.test.ts" line="21" assertions="3" />
+    <testcase name="shared DTO schemas construct and decode plain objects" classname="" time="0.001489" file="test\contract-identity.test.ts" line="29" assertions="5" />
+  </testsuite>
+  <testsuite name="test\effect.test.ts" file="test\effect.test.ts" tests="9" assertions="15" failures="1" skipped="0" time="0.1458693" hostname="">
+    <testcase name="server.info decodes the readiness response" classname="" time="0.026085" file="test\effect.test.ts" line="18" assertions="1" />
+    <testcase name="vcs.base decodes nullable review-base metadata" classname="" time="0.01656" file="test\effect.test.ts" line="45" assertions="4" />
+    <testcase name="session.get returns the decoded Effect projection" classname="" time="0.005489" file="test\effect.test.ts" line="65" assertions="1" />
+    <testcase name="session instructions methods use the public HTTP contract" classname="" time="0.01372" file="test\effect.test.ts" line="77" assertions="2" />
+    <testcase name="event.subscribe exposes and decodes the native Effect event stream" classname="" time="0.020197" file="test\effect.test.ts" line="128" assertions="3" />
+    <testcase name="shared event source runs with the Effect context captured by make" classname="" time="0.02056" file="test\effect.test.ts" line="153" assertions="2" />
+    <testcase name="event.subscribe terminates on Effect protocol decode failures" classname="" time="0.02473" file="test\effect.test.ts" line="175" assertions="1" />
+    <testcase name="session methods retain decoded Effect inputs and outputs" classname="" time="0.00986" file="test\effect.test.ts" line="194" assertions="0">
+      <failure type="Error" message="Missing key&#10;  at [&quot;total&quot;]">Error&#10;      at mapClientError (src/effect/generated/client.ts:311:7)&#10;      at ../../node_modules/.bun/effect@4.0.1/node_modules/effect/dist/internal/effect.js:742:53&#10;      at runLoop (../../node_modules/.bun/effect@4.0.1/node_modules/effect/dist/internal/effect.js:448:86)&#10;      at evaluate (../../node_modules/.bun/effect@4.0.1/node_modules/effect/dist/internal/effect.js:398:23)&#10;      at runInAsyncScope (node:async_hooks:207:23)&#10;      at ../../node_modules/.bun/effect@4.0.1/node_modules/effect/dist/internal/effect.js:802:17&#10;      at evaluate (../../node_modules/.bun/effect@4.0.1/node_modules/effect/dist/internal/effect.js:419:19)&#10;      at runInAsyncScope (node:async_hooks:207:23)&#10;      at ../../node_modules/.bun/effect@4.0.1/node_modules/effect/dist/internal/effect.js:802:17&#10;&#10;Error: Missing key&#10;  at [&quot;total&quot;]&#10;</failure>
+    </testcase>
+    <testcase name="session.log retains the typed SessionNotFoundError" classname="" time="0.006338" file="test\effect.test.ts" line="303" assertions="1" />
+  </testsuite>
+  <testsuite name="test\import-boundaries.test.ts" file="test\import-boundaries.test.ts" tests="1" assertions="19" failures="0" skipped="0" time="0.2926124" hostname="">
+    <testsuite name="public import boundaries" file="test\import-boundaries.test.ts" line="13" tests="1" assertions="19" failures="0" skipped="0" time="0.286" hostname="">
+      <testcase name="isolates each public entrypoint" classname="public import boundaries" time="0.28693" file="test\import-boundaries.test.ts" line="14" assertions="19" />
+    </testsuite>
+  </testsuite>
+  <testsuite name="test\mcp.test.ts" file="test\mcp.test.ts" tests="4" assertions="17" failures="0" skipped="0" time="0.6388619" hostname="">
+    <testsuite name="connectClientMcp" file="test\mcp.test.ts" line="19" tests="4" assertions="17" failures="0" skipped="0" time="0.576" hostname="">
+      <testcase name="serves registered tools to the opencode server" classname="connectClientMcp" time="0.043753" file="test\mcp.test.ts" line="20" assertions="11" />
+      <testcase name="reconnects after the server drops the socket" classname="connectClientMcp" time="0.520896" file="test\mcp.test.ts" line="84" assertions="2" />
+      <testcase name="close cancels a pending reconnect" classname="connectClientMcp" time="0.006382" file="test\mcp.test.ts" line="103" assertions="1" />
+      <testcase name="keeps backing off while the opencode server never initializes" classname="connectClientMcp" time="0.007689" file="test\mcp.test.ts" line="117" assertions="3" />
+    </testsuite>
+  </testsuite>
+  <testsuite name="test\promise-service.test.ts" file="test\promise-service.test.ts" tests="20" assertions="52" failures="0" skipped="2" time="7.5460436" hostname="">
+    <testcase name="discovers a registered service" classname="" time="0.078847" file="test\promise-service.test.ts" line="15" assertions="2" />
+    <testcase name="discovers a compatible registered service" classname="" time="0.074059" file="test\promise-service.test.ts" line="27" assertions="4" />
+    <testcase name="ensures a missing service with native promises" classname="" time="0.293373" file="test\promise-service.test.ts" line="43" assertions="2" />
+    <testcase name="adds configured environment variables with native promises" classname="" time="0.057602" file="test\promise-service.test.ts" line="61" assertions="2" />
+    <testcase name="passes the prepared handoff to the replacement server" classname="" time="0.137423" file="test\promise-service.test.ts" line="77" assertions="2" />
+    <testcase name="waits for a live contender when another native contender fails" classname="" time="0.583072" file="test\promise-service.test.ts" line="95" assertions="1" />
+    <testcase name="reports a failed registered service" classname="" time="0.056291" file="test\promise-service.test.ts" line="110" assertions="1" />
+    <testcase name="reports overlapping contender failures without recruiting replacements" classname="" time="0.761885" file="test\promise-service.test.ts" line="121" assertions="5" />
+    <testcase name="retains a contender failure until the deadline while its survivor stalls" classname="" time="3.012287" file="test\promise-service.test.ts" line="142" assertions="6" />
+    <testcase name="accepts a surviving contender after a failure without recruiting replacements" classname="" time="0.783026" file="test\promise-service.test.ts" line="161" assertions="3" />
+    <testcase name="recovers when an unresponsive contender is evicted after a prior failure" classname="" time="0.664973" file="test\promise-service.test.ts" line="175" assertions="2" />
+    <testcase name="reports a bounded contender stderr tail with native promises" classname="" time="0.032361" file="test\promise-service.test.ts" line="191" assertions="3" />
+    <testcase name="evicts an unresponsive registered service before starting its replacement" classname="" time="0.437326" file="test\promise-service.test.ts" line="206" assertions="4" />
+    <testcase name="recovers when the starting service it waits for is stopped" classname="" time="0.106805" file="test\promise-service.test.ts" line="227" assertions="3" />
+    <testcase name="replaces a crashed service whose registration names a dead process" classname="" time="0.324126" file="test\promise-service.test.ts" line="245" assertions="3" />
+    <testcase name="stops the registered service even when terminal handoff fails" classname="" time="0.050271" file="test\promise-service.test.ts" line="268" assertions="3" />
+    <testcase name="signals the registered service process" classname="" time="0.040775" file="test\promise-service.test.ts" line="281" assertions="2" />
+    <testcase name="stop escalates when the registration disappears before the process exits" classname="" time="0.041602" file="test\promise-service.test.ts" line="293" assertions="4" />
+    <testcase name="stop fails when the process survives SIGKILL" classname="" time="0" file="test\promise-service.test.ts" line="310" assertions="0">
+      <skipped />
+    </testcase>
+    <testcase name="stop waits for the original process while preserving a newly registered successor" classname="" time="0" file="test\promise-service.test.ts" line="326" assertions="0">
+      <skipped />
+    </testcase>
+  </testsuite>
+  <testsuite name="test\promise.test.ts" file="test\promise.test.ts" tests="40" assertions="121" failures="1" skipped="0" time="0.5304143" hostname="">
+    <testcase name="exposes every standard HTTP API group" classname="" time="0.000378" file="test\promise.test.ts" line="4" assertions="1">
+      <failure type="AssertionError" message="expect(received).toEqual(expected)&#10;&#10;  [&#10;    &quot;server&quot;,&#10;    &quot;location&quot;,&#10;    &quot;agent&quot;,&#10;    &quot;plugin&quot;,&#10;    &quot;session&quot;,&#10;    &quot;message&quot;,&#10;    &quot;model&quot;,&#10;    &quot;generate&quot;,&#10;    &quot;voice&quot;,&#10;    &quot;provider&quot;,&#10;    &quot;integration&quot;,&#10;    &quot;mcp&quot;,&#10;    &quot;credential&quot;,&#10;+   &quot;cli&quot;,&#10;    &quot;project&quot;,&#10;    &quot;form&quot;,&#10;    &quot;permission&quot;,&#10;    &quot;file&quot;,&#10;    &quot;command&quot;,&#10;    &quot;skill&quot;,&#10;    &quot;rpc&quot;,&#10;    &quot;event&quot;,&#10;    &quot;pty&quot;,&#10;    &quot;experimental&quot;,&#10;    &quot;shell&quot;,&#10;    &quot;reference&quot;,&#10;    &quot;worktree&quot;,&#10;    &quot;vcs&quot;,&#10;    &quot;debug&quot;,&#10;    &quot;migration&quot;,&#10;    &quot;websearch&quot;,&#10;    &quot;config&quot;,&#10;  ]&#10;&#10;- Expected  - 0&#10;+ Received  + 1&#10;">AssertionError: expect(received).toEqual(expected)&#10;&#10;  [&#10;    &quot;server&quot;,&#10;    &quot;location&quot;,&#10;    &quot;agent&quot;,&#10;    &quot;plugin&quot;,&#10;    &quot;session&quot;,&#10;    &quot;message&quot;,&#10;    &quot;model&quot;,&#10;    &quot;generate&quot;,&#10;    &quot;voice&quot;,&#10;    &quot;provider&quot;,&#10;    &quot;integration&quot;,&#10;    &quot;mcp&quot;,&#10;    &quot;credential&quot;,&#10;+   &quot;cli&quot;,&#10;    &quot;project&quot;,&#10;    &quot;form&quot;,&#10;    &quot;permission&quot;,&#10;    &quot;file&quot;,&#10;    &quot;command&quot;,&#10;    &quot;skill&quot;,&#10;    &quot;rpc&quot;,&#10;    &quot;event&quot;,&#10;    &quot;pty&quot;,&#10;    &quot;experimental&quot;,&#10;    &quot;shell&quot;,&#10;    &quot;reference&quot;,&#10;    &quot;worktree&quot;,&#10;    &quot;vcs&quot;,&#10;    &quot;debug&quot;,&#10;    &quot;migration&quot;,&#10;    &quot;websearch&quot;,&#10;    &quot;config&quot;,&#10;  ]&#10;&#10;- Expected  - 0&#10;+ Received  + 1&#10;&#10;      at test/promise.test.ts:7:31&#10;</failure>
+    </testcase>
+    <testcase name="config.get returns ordered config entries for a location" classname="" time="0.000413" file="test\promise.test.ts" line="61" assertions="3" />
+    <testcase name="requests keep a path prefix on baseUrl" classname="" time="0.000163" file="test\promise.test.ts" line="88" assertions="1" />
+    <testcase name="requests join against the base URL pathname" classname="" time="0.00011" file="test\promise.test.ts" line="102" assertions="1" />
+    <testcase name="vcs.base and committed diffs preserve location and explicit base on the wire" classname="" time="0.00028" file="test\promise.test.ts" line="116" assertions="7" />
+    <testcase name="vcs.diff exposes unavailable comparisons as errors, not empty diffs" classname="" time="0.000146" file="test\promise.test.ts" line="140" assertions="1" />
+    <testcase name="declared errors are thrown as Error instances that keep the body" classname="" time="0.0002" file="test\promise.test.ts" line="156" assertions="5" />
+    <testcase name="worktree errors retain the existing envelope with or without a tag" classname="" time="0.000252" file="test\promise.test.ts" line="179" assertions="8" />
+    <testcase name="client errors keep the reason and describe the failure in the message" classname="" time="0.000319" file="test\promise.test.ts" line="200" assertions="3" />
+    <testcase name="project.update uses the global project contract" classname="" time="0.000207" file="test\promise.test.ts" line="221" assertions="4" />
+    <testcase name="generate.text uses the locationless public contract" classname="" time="0.000197" file="test\promise.test.ts" line="244" assertions="3" />
+    <testcase name="websearch.query uses the public HTTP contract" classname="" time="0.000196" file="test\promise.test.ts" line="259" assertions="4" />
+    <testcase name="server.info uses the public HTTP contract" classname="" time="0.00013" file="test\promise.test.ts" line="290" assertions="3" />
+    <testcase name="experimental wellknown integration add uses the public HTTP contract" classname="" time="0.000149" file="test\promise.test.ts" line="315" assertions="3" />
+    <testcase name="credential.activate uses the public HTTP contract" classname="" time="0.000131" file="test\promise.test.ts" line="337" assertions="2" />
+    <testcase name="integration connections optionally submit a form answer" classname="" time="0.000267" file="test\promise.test.ts" line="353" assertions="4" />
+    <testcase name="MCP resource catalog uses the public HTTP contract" classname="" time="0.000166" file="test\promise.test.ts" line="396" assertions="3" />
+    <testcase name="file.read returns binary content from the public HTTP contract" classname="" time="0.000235" file="test\promise.test.ts" line="419" assertions="2" />
+    <testcase name="all worktree operations require a project ID" classname="" time="0.000381" file="test\promise.test.ts" line="440" assertions="6" />
+    <testcase name="worktree operations use the explicit project even with default location headers" classname="" time="0.0003" file="test\promise.test.ts" line="485" assertions="8" />
+    <testcase name="shell list and remove use the public HTTP contract" classname="" time="0.000249" file="test\promise.test.ts" line="519" assertions="2" />
+    <testcase name="session.get returns the wire projection" classname="" time="0.000138" file="test\promise.test.ts" line="554" assertions="2" />
+    <testcase name="session instructions methods use the public HTTP contract" classname="" time="0.000269" file="test\promise.test.ts" line="570" assertions="2" />
+    <testcase name="session.inbox.list uses the public HTTP contract" classname="" time="0.00015" file="test\promise.test.ts" line="615" assertions="2" />
+    <testcase name="session.inbox mutations use the public HTTP contract" classname="" time="0.000177" file="test\promise.test.ts" line="642" assertions="1" />
+    <testcase name="event.subscribe exposes the Promise event stream wire projection" classname="" time="0.000683" file="test\promise.test.ts" line="664" assertions="2" />
+    <testcase name="event.subscribe keeps one request open while delivering multiple events" classname="" time="0.000301" file="test\promise.test.ts" line="682" assertions="2" />
+    <testcase name="event.subscribe delivers every event from one stream chunk" classname="" time="0.000333" file="test\promise.test.ts" line="704" assertions="2" />
+    <testcase name="event.subscribe parses split JSON and a split multibyte code point" classname="" time="0.000448" file="test\promise.test.ts" line="725" assertions="1" />
+    <testcase name="event.subscribe ignores server heartbeat comments" classname="" time="0.000355" file="test\promise.test.ts" line="754" assertions="1" />
+    <testcase name="event.subscribe reports heartbeat comments as stream activity" classname="" time="0.000705" file="test\promise.test.ts" line="768" assertions="2" />
+    <testcase name="event transport passes through ordinary info requests" classname="" time="0.000513" file="test\promise.test.ts" line="794" assertions="3" />
+    <testcase name="event.subscribe terminates on malformed Promise SSE data" classname="" time="0.00033" file="test\promise.test.ts" line="825" assertions="1" />
+    <testcase name="native event signals cancel only their listener and close transport after the last listener" classname="" time="0.000572" file="test\promise.test.ts" line="837" assertions="5" />
+    <testcase name="native pre-aborted event signals do not open a transport" classname="" time="0.000167" file="test\promise.test.ts" line="869" assertions="2" />
+    <testcase name="event.subscribe accepts a fragmented SSE event below the size limit" classname="" time="0.451114" file="test\promise.test.ts" line="882" assertions="1" />
+    <testcase name="event.subscribe rejects an SSE event above the size limit" classname="" time="0.063573" file="test\promise.test.ts" line="904" assertions="1" />
+    <testcase name="session methods use the public HTTP contract" classname="" time="0.001691" file="test\promise.test.ts" line="919" assertions="15" />
+    <testcase name="middleware errors remain declared client errors" classname="" time="0.000227" file="test\promise.test.ts" line="1025" assertions="1" />
+    <testcase name="session.log decodes SessionNotFoundError" classname="" time="0.000215" file="test\promise.test.ts" line="1040" assertions="1" />
+  </testsuite>
+  <testsuite name="test\service-contender-pool.test.ts" file="test\service-contender-pool.test.ts" tests="6" assertions="21" failures="0" skipped="0" time="0.7218917" hostname="">
+    <testcase name="remembers the first startup failure and reports it once no attempt is left" classname="" time="0.088157" file="test\service-contender-pool.test.ts" line="18" assertions="4" />
+    <testcase name="evicting a replaced owner forgets its failure and restarts the spawn clock" classname="" time="0.028826" file="test\service-contender-pool.test.ts" line="35" assertions="6" />
+    <testcase name="an unanswered registration gets one spawn delay before an attempt competes" classname="" time="0.000189" file="test\service-contender-pool.test.ts" line="53" assertions="3" />
+    <testcase name="keeps at most two attempts alive" classname="" time="0.021606" file="test\service-contender-pool.test.ts" line="63" assertions="3" />
+    <testcase name="clean exits back off up to the maximum spawn delay" classname="" time="0.324095" file="test\service-contender-pool.test.ts" line="75" assertions="3" />
+    <testcase name="an answering service resets the backoff to the base spawn delay" classname="" time="0.255112" file="test\service-contender-pool.test.ts" line="92" assertions="2" />
+  </testsuite>
+  <testsuite name="test\service-decision.test.ts" file="test\service-decision.test.ts" tests="3" assertions="11" failures="0" skipped="0" time="0.0008274" hostname="">
+    <testcase name="a missing health endpoint fails unless the caller requires a different version" classname="" time="0.00014" file="test\service-decision.test.ts" line="15" assertions="5" />
+    <testcase name="a compatible service is reused when ready, awaited while starting, and fails when it failed" classname="" time="0.000044" file="test\service-decision.test.ts" line="30" assertions="3" />
+    <testcase name="a version mismatch replaces the service, handing off terminals only when it is ready" classname="" time="0.000031" file="test\service-decision.test.ts" line="41" assertions="3" />
+  </testsuite>
+  <testsuite name="test\service-reconnect.test.ts" file="test\service-reconnect.test.ts" tests="10" assertions="86" failures="0" skipped="0" time="0.8287724" hostname="">
+    <testcase name="Promise reconnect preserves a protocol-incompatible owner with no version requirement" classname="" time="0.049832" file="test\service-reconnect.test.ts" line="26" assertions="11" />
+    <testcase name="Promise reconnect preserves a protocol-incompatible owner with matching exact version" classname="" time="0.044391" file="test\service-reconnect.test.ts" line="26" assertions="11" />
+    <testcase name="Promise reconnect preserves a protocol-incompatible owner with accepting version predicate" classname="" time="0.046266" file="test\service-reconnect.test.ts" line="26" assertions="11" />
+    <testcase name="Promise can explicitly replace a protocol-incompatible owner with a nonmatching version" classname="" time="0.11852" file="test\service-reconnect.test.ts" line="59" assertions="7" />
+    <testcase name="Promise can explicitly stop a protocol-incompatible owner" classname="" time="0.041191" file="test\service-reconnect.test.ts" line="83" assertions="3" />
+    <testcase name="Effect reconnect preserves a protocol-incompatible owner with no version requirement" classname="" time="0.047093" file="test\service-reconnect.test.ts" line="26" assertions="11" />
+    <testcase name="Effect reconnect preserves a protocol-incompatible owner with matching exact version" classname="" time="0.046149" file="test\service-reconnect.test.ts" line="26" assertions="11" />
+    <testcase name="Effect reconnect preserves a protocol-incompatible owner with accepting version predicate" classname="" time="0.049709" file="test\service-reconnect.test.ts" line="26" assertions="11" />
+    <testcase name="Effect can explicitly replace a protocol-incompatible owner with a nonmatching version" classname="" time="0.138778" file="test\service-reconnect.test.ts" line="59" assertions="7" />
+    <testcase name="Effect can explicitly stop a protocol-incompatible owner" classname="" time="0.039633" file="test\service-reconnect.test.ts" line="83" assertions="3" />
+  </testsuite>
+  <testsuite name="test\service.test.ts" file="test\service.test.ts" tests="25" assertions="64" failures="0" skipped="2" time="9.0804895" hostname="">
+    <testcase name="a concurrent same-version start cannot invalidate a resolved endpoint" classname="" time="0.073977" file="test\service.test.ts" line="18" assertions="4" />
+    <testcase name="reuses a compatible registered service" classname="" time="0.041472" file="test\service.test.ts" line="47" assertions="3" />
+    <testcase name="adds configured environment variables when starting a service" classname="" time="0.054285" file="test\service.test.ts" line="68" assertions="2" />
+    <testcase name="replaces an incompatible registered service" classname="" time="0.124772" file="test\service.test.ts" line="86" assertions="4" />
+    <testcase name="waits for a registered service to finish starting" classname="" time="0.067194" file="test\service.test.ts" line="110" assertions="2" />
+    <testcase name="recovers when the starting service it waits for is stopped" classname="" time="0.121872" file="test\service.test.ts" line="123" assertions="3" />
+    <testcase name="replaces a crashed service whose registration names a dead process" classname="" time="0.332341" file="test\service.test.ts" line="141" assertions="3" />
+    <testcase name="reports a failed registered service without spawning" classname="" time="0.069505" file="test\service.test.ts" line="166" assertions="2" />
+    <testcase name="evicts an unresponsive registered service before starting its replacement" classname="" time="0.500023" file="test\service.test.ts" line="178" assertions="5" />
+    <testcase name="signals an unresponsive registered service process" classname="" time="0.0494" file="test\service.test.ts" line="202" assertions="2" />
+    <testcase name="stop escalates when the registration disappears before the process exits" classname="" time="0.044436" file="test\service.test.ts" line="214" assertions="4" />
+    <testcase name="stop fails when the process survives SIGKILL" classname="" time="0" file="test\service.test.ts" line="231" assertions="0">
+      <skipped />
+    </testcase>
+    <testcase name="stop waits for the original process while preserving a newly registered successor" classname="" time="0" file="test\service.test.ts" line="247" assertions="0">
+      <skipped />
+    </testcase>
+    <testcase name="signals an incompatible service before starting its replacement" classname="" time="0.155888" file="test\service.test.ts" line="280" assertions="2" />
+    <testcase name="waits for a slow winner while bounding lock probes" classname="" time="0.28305" file="test\service.test.ts" line="299" assertions="3" />
+    <testcase name="waits for a live contender when another contender fails" classname="" time="0.596291" file="test\service.test.ts" line="317" assertions="1" />
+    <testcase name="reports a contender that fails to start" classname="" time="0.090165" file="test\service.test.ts" line="333" assertions="1" />
+    <testcase name="reports overlapping contender failures without recruiting replacements" classname="" time="0.763678" file="test\service.test.ts" line="347" assertions="5" />
+    <testcase name="retains a contender failure until the deadline while its survivor stalls" classname="" time="3.030487" file="test\service.test.ts" line="368" assertions="6" />
+    <testcase name="accepts a surviving contender after a failure without recruiting replacements" classname="" time="0.790967" file="test\service.test.ts" line="387" assertions="3" />
+    <testcase name="recovers when an unresponsive contender is evicted after a prior failure" classname="" time="0.694187" file="test\service.test.ts" line="401" assertions="2" />
+    <testcase name="reports a bounded contender stderr tail" classname="" time="0.038911" file="test\service.test.ts" line="417" assertions="3" />
+    <testcase name="reports a contender terminated by a signal" classname="" time="0.034028" file="test\service.test.ts" line="434" assertions="1" />
+    <testcase name="reports a slow contender that eventually fails" classname="" time="0.555221" file="test\service.test.ts" line="448" assertions="1" />
+    <testcase name="replaces an incompatible owner that appears during startup" classname="" time="0.564858" file="test\service.test.ts" line="462" assertions="2" />
+  </testsuite>
+  <testsuite name="test\session-parent-create.test.ts" file="test\session-parent-create.test.ts" tests="1" assertions="2" failures="0" skipped="0" time="0.0010969" hostname="">
+    <testcase name="session.create forwards parentID from the Promise client" classname="" time="0.000391" file="test\session-parent-create.test.ts" line="4" assertions="2" />
+  </testsuite>
+  <testsuite name="test\shared-events.test.ts" file="test\shared-events.test.ts" tests="15" assertions="53" failures="0" skipped="0" time="0.030056" hostname="">
+    <testcase name="creation, subscription, and idle iterators are lazy" classname="" time="0.001526" file="test\shared-events.test.ts" line="66" assertions="6" />
+    <testcase name="pre-aborted subscribers do not open a source" classname="" time="0.000271" file="test\shared-events.test.ts" line="85" assertions="2" />
+    <testcase name="multiple consumers share one source and receive live native and RPC events" classname="" time="0.000907" file="test\shared-events.test.ts" line="94" assertions="6" />
+    <testcase name="a slow consumer does not stall other subscribers" classname="" time="0.000713" file="test\shared-events.test.ts" line="122" assertions="4" />
+    <testcase name="an idle consumer does not stall events for an active consumer" classname="" time="0.000944" file="test\shared-events.test.ts" line="144" assertions="2" />
+    <testcase name="an idle consumer fails instead of buffering events without bound" classname="" time="0.007743" file="test\shared-events.test.ts" line="169" assertions="1" />
+    <testcase name="source completion preserves events already buffered for an idle consumer" classname="" time="0.002239" file="test\shared-events.test.ts" line="181" assertions="3" />
+    <testcase name="late consumers receive the latest connection marker but no business event replay" classname="" time="0.000837" file="test\shared-events.test.ts" line="198" assertions="3" />
+    <testcase name="abort removes only its subscriber; last return closes the native source and resolves pending reads" classname="" time="0.000768" file="test\shared-events.test.ts" line="223" assertions="6" />
+    <testcase name="breaking a native for-await loop closes the last source" classname="" time="0.00069" file="test\shared-events.test.ts" line="246" assertions="2" />
+    <testcase name="rapid resubscription opens a replacement while old cleanup finishes" classname="" time="0.001105" file="test\shared-events.test.ts" line="261" assertions="3" />
+    <testcase name="source EOF finishes all consumers and permits a fresh subscription without retry" classname="" time="0.000845" file="test\shared-events.test.ts" line="296" assertions="5" />
+    <testcase name="source failures preserve error identity for every consumer and permit a new subscription" classname="" time="0.000823" file="test\shared-events.test.ts" line="325" assertions="4" />
+    <testcase name="synchronous source creation failures reject subscribers without automatic retry" classname="" time="0.000495" file="test\shared-events.test.ts" line="349" assertions="5" />
+    <testcase name="source activity fans out to every subscriber that asked for it" classname="" time="0.00057" file="test\shared-events.test.ts" line="363" assertions="1" />
+  </testsuite>
+  <testsuite name="test\solid-compaction.test.ts" file="test\solid-compaction.test.ts" tests="22" assertions="90" failures="0" skipped="0" time="0.0823684" hostname="">
+    <testcase name="admits compaction before model setup and serializes the following prompt" classname="" time="0.017" file="test\solid-compaction.test.ts" line="6" assertions="9" />
+    <testcase name="coalesces duplicate gestures until the admission request settles" classname="" time="0.007774" file="test\solid-compaction.test.ts" line="28" assertions="7" />
+    <testcase name="substitutes the canonical response ID and reconciles its later echo" classname="" time="0.003915" file="test\solid-compaction.test.ts" line="45" assertions="4" />
+    <testcase name="adopts the proposed echo before the response without duplicating it" classname="" time="0.00105" file="test\solid-compaction.test.ts" line="59" assertions="2" />
+    <testcase name="adopts the canonical echo before the response without duplicating it" classname="" time="0.000676" file="test\solid-compaction.test.ts" line="59" assertions="2" />
+    <testcase name="does not resurrect a canonical item already started before the response" classname="" time="0.001985" file="test\solid-compaction.test.ts" line="71" assertions="4" />
+    <testcase name="does not resurrect a canonical item already cancelled before the response" classname="" time="0.000738" file="test\solid-compaction.test.ts" line="71" assertions="2" />
+    <testcase name="does not resurrect a canonical item already failed before the response" classname="" time="0.000788" file="test\solid-compaction.test.ts" line="71" assertions="2" />
+    <testcase name="rolls back a rejected model RPC and releases the following prompt" classname="" time="0.001443" file="test\solid-compaction.test.ts" line="133" assertions="3" />
+    <testcase name="rolls back a rejected compact RPC and releases the following prompt" classname="" time="0.00085" file="test\solid-compaction.test.ts" line="133" assertions="3" />
+    <testcase name="preserves acknowledged proposed compaction after an HTTP error" classname="" time="0.000935" file="test\solid-compaction.test.ts" line="150" assertions="4" />
+    <testcase name="preserves acknowledged canonical compaction after an HTTP error" classname="" time="0.000492" file="test\solid-compaction.test.ts" line="150" assertions="4" />
+    <testcase name="preserves acknowledged existing compaction after an HTTP error" classname="" time="0.000386" file="test\solid-compaction.test.ts" line="150" assertions="4" />
+    <testcase name="uses a fresh control ID when the known pending compaction starts during model setup" classname="" time="0.007128" file="test\solid-compaction.test.ts" line="166" assertions="5" />
+    <testcase name="preserves a fetched durable compaction when SSE is delayed and HTTP fails" classname="" time="0.001403" file="test\solid-compaction.test.ts" line="195" assertions="3" />
+    <testcase name="preserves a fetched durable canonical compaction when SSE is delayed and HTTP fails" classname="" time="0.000635" file="test\solid-compaction.test.ts" line="195" assertions="3" />
+    <testcase name="preserves a fetched durable user when SSE is delayed and HTTP fails" classname="" time="0.000579" file="test\solid-compaction.test.ts" line="195" assertions="4" />
+    <testcase name="keeps one event listener and removes it when the data owner is disposed during a gate" classname="" time="0.000655" file="test\solid-compaction.test.ts" line="220" assertions="3" />
+    <testcase name="routes concurrent compaction observations by session through one listener" classname="" time="0.001014" file="test\solid-compaction.test.ts" line="234" assertions="6" />
+    <testcase name="a preceding prompt&apos;s failed gate does not block compaction or following model preparation" classname="" time="0.007489" file="test\solid-compaction.test.ts" line="259" assertions="5" />
+    <testcase name="a preceding prompt&apos;s failed prepare does not block compaction or following model preparation" classname="" time="0.012676" file="test\solid-compaction.test.ts" line="259" assertions="5" />
+    <testcase name="creation failure rejects gated prompt, compaction, and following preparation without sending their RPCs" classname="" time="0.002158" file="test\solid-compaction.test.ts" line="299" assertions="6" />
+  </testsuite>
+  <testsuite name="test\solid-connection.test.ts" file="test\solid-connection.test.ts" tests="6" assertions="14" failures="0" skipped="0" time="4.3850699" hostname="">
+    <testcase name="a stream that goes silent past the idle timeout is replaced" classname="" time="1.073172" file="test\solid-connection.test.ts" line="70" assertions="3" />
+    <testcase name="keepalive comments hold a quiet stream open" classname="" time="0.259189" file="test\solid-connection.test.ts" line="94" assertions="4" />
+    <testcase name="a forced resync replaces the stream immediately and only while connected" classname="" time="0.018739" file="test\solid-connection.test.ts" line="115" assertions="4" />
+    <testcase name="a stream the server closes reconnects and reports the disconnect" classname="" time="1.013321" file="test\solid-connection.test.ts" line="149" assertions="1" />
+    <testcase name="a stream the server fails reconnects and reports the disconnect" classname="" time="1.009104" file="test\solid-connection.test.ts" line="149" assertions="1" />
+    <testcase name="a reconnect does not ask the volatile event stream to replay" classname="" time="1.00833" file="test\solid-connection.test.ts" line="166" assertions="1" />
+  </testsuite>
+  <testsuite name="test\solid-data.test.ts" file="test\solid-data.test.ts" tests="30" assertions="164" failures="0" skipped="0" time="0.3723509" hostname="">
+    <testcase name="uses the configured initial window and retains normal cursor page sizes" classname="" time="0.002668" file="test\solid-data.test.ts" line="17" assertions="3" />
+    <testcase name="counts every subagent page in a root session&apos;s cost" classname="" time="0.005987" file="test\solid-data.test.ts" line="55" assertions="3" />
+    <testcase name="keeps the previous model in a live variant notice until the projected message arrives" classname="" time="0.01369" file="test\solid-data.test.ts" line="96" assertions="1" />
+    <testcase name="reconciles a stale running tool when execution settles" classname="" time="0.013814" file="test\solid-data.test.ts" line="161" assertions="2" />
+    <testcase name="revalidates after an event overtakes an active session read" classname="" time="0.0333" file="test\solid-data.test.ts" line="235" assertions="0" />
+    <testcase name="preserves a live session rename across concurrent session and family reads" classname="" time="0.016128" file="test\solid-data.test.ts" line="294" assertions="1" />
+    <testcase name="updates authoritative cached project metadata from live events" classname="" time="0.001401" file="test\solid-data.test.ts" line="351" assertions="9" />
+    <testcase name="adopts cached directory-project sessions when their repository is resolved" classname="" time="0.013854" file="test\solid-data.test.ts" line="433" assertions="11" />
+    <testcase name="refreshes global credential events across every loaded location" classname="" time="0.0192" file="test\solid-data.test.ts" line="533" assertions="7" />
+    <testcase name="refreshes provider values only at the location named by provider.updated" classname="" time="0.0135" file="test\solid-data.test.ts" line="623" assertions="5" />
+    <testcase name="refreshes model values only at the location named by model.updated" classname="" time="0.011861" file="test\solid-data.test.ts" line="623" assertions="5" />
+    <testcase name="revalidates model discovery when an update overtakes an in-flight model list" classname="" time="0.012489" file="test\solid-data.test.ts" line="698" assertions="1" />
+    <testcase name="refreshes references for the location an update names" classname="" time="0.002038" file="test\solid-data.test.ts" line="756" assertions="1" />
+    <testcase name="preserves sibling catalogs through location preload, branch, shell, and websearch updates" classname="" time="0.016134" file="test\solid-data.test.ts" line="814" assertions="17" />
+    <testcase name="reports optimistic sessions as creating until the request settles" classname="" time="0.001208" file="test\solid-data.test.ts" line="907" assertions="2" />
+    <testcase name="loads bounded message pages" classname="" time="0.000979" file="test\solid-data.test.ts" line="938" assertions="3" />
+    <testcase name="bulk history (success)" classname="" time="0.015402" file="test\solid-data.test.ts" line="971" assertions="13" />
+    <testcase name="bulk history (failure)" classname="" time="0.013562" file="test\solid-data.test.ts" line="971" assertions="12" />
+    <testcase name="bulk history (cancel)" classname="" time="0.012468" file="test\solid-data.test.ts" line="971" assertions="12" />
+    <testcase name="bulk history (cancel-retry)" classname="" time="0.013211" file="test\solid-data.test.ts" line="971" assertions="13" />
+    <testcase name="bulk history (cancel-page)" classname="" time="0.012187" file="test\solid-data.test.ts" line="971" assertions="13" />
+    <testcase name="bulk history (join-cancel)" classname="" time="0.012382" file="test\solid-data.test.ts" line="971" assertions="8" />
+    <testcase name="bulk history (join-failure)" classname="" time="0.011054" file="test\solid-data.test.ts" line="971" assertions="8" />
+    <testcase name="preserves session.execution.succeeded activity when an older snapshot arrives" classname="" time="0.012277" file="test\solid-data.test.ts" line="1090" assertions="2" />
+    <testcase name="preserves session.execution.failed activity when an older snapshot arrives" classname="" time="0.012056" file="test\solid-data.test.ts" line="1090" assertions="3" />
+    <testcase name="preserves session.execution.interrupted activity when an older snapshot arrives" classname="" time="0.01181" file="test\solid-data.test.ts" line="1090" assertions="2" />
+    <testcase name="preserves session.execution.started activity when an older snapshot arrives" classname="" time="0.01153" file="test\solid-data.test.ts" line="1090" assertions="2" />
+    <testcase name="preserves session.deleted activity when an older snapshot arrives" classname="" time="0.011842" file="test\solid-data.test.ts" line="1090" assertions="2" />
+    <testcase name="ignores activity snapshots from an older connection" classname="" time="0.033552" file="test\solid-data.test.ts" line="1140" assertions="2" />
+    <testcase name="projects background user shell metadata from durable shell data" classname="" time="0.000448" file="test\solid-data.test.ts" line="1165" assertions="1" />
+  </testsuite>
+  <testsuite name="test\solid-eviction.test.ts" file="test\solid-eviction.test.ts" tests="4" assertions="37" failures="0" skipped="0" time="0.0097674" hostname="">
+    <testcase name="evicts a whole family while preserving metadata and attention" classname="" time="0.003795" file="test\solid-eviction.test.ts" line="6" assertions="29" />
+    <testcase name="evicting an in-flight read leaves the next sync invalidated" classname="" time="0.000891" file="test\solid-eviction.test.ts" line="56" assertions="2" />
+    <testcase name="eviction preserves optimistic submissions until echo" classname="" time="0.00108" file="test\solid-eviction.test.ts" line="80" assertions="3" />
+    <testcase name="eviction preserves optimistic submissions until reject" classname="" time="0.000434" file="test\solid-eviction.test.ts" line="80" assertions="3" />
+  </testsuite>
+  <testsuite name="test\solid-inbox-race.test.ts" file="test\solid-inbox-race.test.ts" tests="6" assertions="11" failures="0" skipped="0" time="0.0082029" hostname="">
+    <testcase name="a delayed inbox snapshot cannot resurrect a delivered prompt" classname="" time="0.001658" file="test\solid-inbox-race.test.ts" line="51" assertions="3" />
+    <testcase name="a delayed inbox snapshot cannot resurrect a cancelled prompt" classname="" time="0.000442" file="test\solid-inbox-race.test.ts" line="51" assertions="3" />
+    <testcase name="inbox hydration retains a concurrent enqueue event" classname="" time="0.000716" file="test\solid-inbox-race.test.ts" line="79" assertions="1" />
+    <testcase name="inbox hydration retains a concurrent delivery event" classname="" time="0.000545" file="test\solid-inbox-race.test.ts" line="79" assertions="1" />
+    <testcase name="hydration preserves submission order across optimistic admissions" classname="" time="0.001112" file="test\solid-inbox-race.test.ts" line="104" assertions="1" />
+    <testcase name="hydration coalesces a concurrent optimistic compaction even if its POST fails" classname="" time="0.001046" file="test\solid-inbox-race.test.ts" line="136" assertions="2" />
+  </testsuite>
+  <testsuite name="test\solid-pending-status.test.ts" file="test\solid-pending-status.test.ts" tests="9" assertions="35" failures="0" skipped="0" time="0.007516" hostname="">
+    <testcase name="an idle send is starting from optimistic admission until delivery" classname="" time="0.001792" file="test\solid-pending-status.test.ts" line="64" assertions="6" />
+    <testcase name="a steer sent after the execution delivered input is steering, and follows delivery changes" classname="" time="0.000519" file="test\solid-pending-status.test.ts" line="85" assertions="4" />
+    <testcase name="rapid follow-ups join the starting execution until it delivers without them" classname="" time="0.000302" file="test\solid-pending-status.test.ts" line="104" assertions="3" />
+    <testcase name="an undelivered steer is stranded after execution failed" classname="" time="0.000591" file="test\solid-pending-status.test.ts" line="121" assertions="7" />
+    <testcase name="an undelivered steer is stranded after execution interrupted" classname="" time="0.000278" file="test\solid-pending-status.test.ts" line="121" assertions="7" />
+    <testcase name="a later execution starts fresh after an earlier turn delivered input" classname="" time="0.000354" file="test\solid-pending-status.test.ts" line="142" assertions="2" />
+    <testcase name="a remote idle prompt is starting" classname="" time="0.000229" file="test\solid-pending-status.test.ts" line="158" assertions="2" />
+    <testcase name="a queued prompt is queued regardless of execution state" classname="" time="0.000236" file="test\solid-pending-status.test.ts" line="170" assertions="2" />
+    <testcase name="optimistic prompt admission preserves inline data attachments before the server echo" classname="" time="0.000875" file="test\solid-pending-status.test.ts" line="182" assertions="2" />
+  </testsuite>
+  <testsuite name="test\solid-pty.test.ts" file="test\solid-pty.test.ts" tests="5" assertions="18" failures="0" skipped="0" time="0.0050146" hostname="">
+    <testsuite name="createPtyClient" file="test\solid-pty.test.ts" line="5" tests="3" assertions="10" failures="0" skipped="0" time="0" hostname="">
+      <testcase name="mints an authenticated ticket before opening the terminal socket" classname="createPtyClient" time="0.000988" file="test\solid-pty.test.ts" line="6" assertions="7" />
+      <testcase name="does not open a socket when ticket minting fails" classname="createPtyClient" time="0.000501" file="test\solid-pty.test.ts" line="51" assertions="2" />
+      <testcase name="keeps the server path prefix when opening the terminal socket" classname="createPtyClient" time="0.000376" file="test\solid-pty.test.ts" line="69" assertions="1" />
+    </testsuite>
+    <testsuite name="createPersistentPtyClient" file="test\solid-pty.test.ts" line="95" tests="2" assertions="8" failures="0" skipped="0" time="0" hostname="">
+      <testcase name="mints an authenticated ticket before opening the persistent terminal socket" classname="createPersistentPtyClient" time="0.000874" file="test\solid-pty.test.ts" line="96" assertions="7" />
+      <testcase name="keeps the server path prefix when opening the persistent terminal socket" classname="createPersistentPtyClient" time="0.00048" file="test\solid-pty.test.ts" line="127" assertions="1" />
+    </testsuite>
+  </testsuite>
+  <testsuite name="test\solid-refresh.test.ts" file="test\solid-refresh.test.ts" tests="6" assertions="23" failures="0" skipped="0" time="0.3255747" hostname="">
+    <testcase name="config reads and update refreshes are opt-in" classname="" time="0.014703" file="test\solid-refresh.test.ts" line="6" assertions="4" />
+    <testcase name="event refreshes report failures, remain retryable, and preserve explicit read errors" classname="" time="0.001586" file="test\solid-refresh.test.ts" line="56" assertions="7" />
+    <testcase name="background reads respect reconnecting owners" classname="" time="0.000539" file="test\solid-refresh.test.ts" line="121" assertions="1" />
+    <testcase name="background reads respect disposed owners" classname="" time="0.000332" file="test\solid-refresh.test.ts" line="121" assertions="3" />
+    <testcase name="a burst of mcp.status.changed events refetches the server list once it settles" classname="" time="0.302312" file="test\solid-refresh.test.ts" line="169" assertions="3" />
+    <testcase name="invalidations that land before a queued reload starts are absorbed by it" classname="" time="0.000712" file="test\solid-refresh.test.ts" line="210" assertions="5" />
+  </testsuite>
+  <testsuite name="test\solid-usage.test.ts" file="test\solid-usage.test.ts" tests="2" assertions="6" failures="0" skipped="0" time="0.0013607" hostname="">
+    <testsuite name="lastAssistantWithUsage" file="test\solid-usage.test.ts" line="15" tests="2" assertions="6" failures="0" skipped="0" time="0" hostname="">
+      <testcase name="tracks usage across undo and redo boundaries" classname="lastAssistantWithUsage" time="0.000374" file="test\solid-usage.test.ts" line="16" assertions="4" />
+      <testcase name="resets usage at completed compaction until the next assistant reports it" classname="lastAssistantWithUsage" time="0.000093" file="test\solid-usage.test.ts" line="25" assertions="2" />
+    </testsuite>
+  </testsuite>
+  <testsuite name="test\worktree.test.ts" file="test\worktree.test.ts" tests="6" assertions="14" failures="0" skipped="0" time="0.0019423" hostname="">
+    <testsuite name="Worktree.adopt" file="test\worktree.test.ts" line="5" tests="6" assertions="14" failures="0" skipped="0" time="0" hostname="">
+      <testcase name="adopts explicitly superseded directory projects" classname="Worktree.adopt" time="0.000123" file="test\worktree.test.ts" line="13" assertions="2" />
+      <testcase name="preserves existing previous-project and global adoption" classname="Worktree.adopt" time="0.000095" file="test\worktree.test.ts" line="24" assertions="2" />
+      <testcase name="leaves unrelated projects, sibling directories, and workspaces unchanged" classname="Worktree.adopt" time="0.00009" file="test\worktree.test.ts" line="35" assertions="4" />
+      <testcase name="normalizes Windows directory separators" classname="Worktree.adopt" time="0.000133" file="test\worktree.test.ts" line="44" assertions="2" />
+      <testcase name="normalizes aliases and rejects paths that leave the repository" classname="Worktree.adopt" time="0.000157" file="test\worktree.test.ts" line="59" assertions="3" />
+      <testcase name="decodes existing durable events without adopted project IDs" classname="Worktree.adopt" time="0.000259" file="test\worktree.test.ts" line="71" assertions="1" />
+    </testsuite>
+  </testsuite>
+</testsuites>

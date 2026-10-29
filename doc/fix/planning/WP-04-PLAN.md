@@ -2,7 +2,48 @@
 
 **Date:** 2026-10-27
 **Branch:** `main` · **HEAD:** `d158a4b02b49d0d9b9395e786af938fd24a40a1a`
-**Status:** **READY FOR REVIEW — planning only.** No memory limit, admission rule or production source change is authorised by this document. Implementation needs its own approval.
+**Status:** **P0 COMPLETE — plan accepted into implementation. P1.01–P1.05 COMPLETE; P2.01–P2.03 COMPLETE (P2.03 re-verified after the WP-04-D1 fix); P2.04 audit PARTIAL (1 met / 3 partial / 2 unmet in P1–P2); P2.05 pending; D1/D2 fixed and runtime-verified (the live panel measures the whole app tree) and D3 retains the first validated Electron capture; phases P1 and P2 not yet closed** — the accounting
+contract and reconciliation identity are implemented in [`packages/schema/src/memory.ts`](../../../packages/schema/src/memory.ts)
+with 19 focused tests ([WP-04-P1-01.md](../evidence/WP-04-P1-01.md)), the read-only measurement providers
+behind it in [`packages/schema/src/memory-provider.ts`](../../../packages/schema/src/memory-provider.ts) plus
+the Windows walk in [`packages/util/src/process-table.ts`](../../../packages/util/src/process-table.ts) with 19
+more ([WP-04-P1-02.md](../evidence/WP-04-P1-02.md)), and the versioned `memory.json` v2 artifact and capture
+manifest in [`packages/schema/src/memory-report.ts`](../../../packages/schema/src/memory-report.ts) and
+[`memory-manifest.ts`](../../../packages/schema/src/memory-manifest.ts) with 15 more
+([WP-04-P1-03.md](../evidence/WP-04-P1-03.md)), and the on-demand capture CLI in
+[`packages/core/src/memory/`](../../../packages/core/src/memory/capture.ts) writes all four artifacts with 12
+more ([WP-04-P1-04.md](../evidence/WP-04-P1-04.md)), and P1.05 verifies the identity over generated trees and a real
+tree at 0.00 % against an independent Windows measurement ([WP-04-P1-05.md](../evidence/WP-04-P1-05.md)).
+**P2.01 (live snapshot backend) is COMPLETE** ([WP-04-P2-01.md](../evidence/WP-04-P2-01.md)) and **P2.02 (the
+read-only panel, delivered as Settings → Memory) is COMPLETE** ([WP-04-P2-02.md](../evidence/WP-04-P2-02.md)).
+**P2.03 then ran the feature in the running app and blocked it**: the page loaded, both themes rendered, one request
+was made per mount (36 ms) and per Refresh (29 ms), nothing polled and unmount was clean, but every live snapshot
+was rejected by the Ipc's own output schema — `rows[0].identity.startTime` was not an integer, because Electron's
+`creationTime` is fractional (`1793173555535.249` on Electron 44.9.1) and `Memory.Timestamp` is `Schema.Int`
+([WP-04-P2-03.md](../evidence/WP-04-P2-03.md)). **That defect (WP-04-D1) is fixed and re-verified**: `electronRows`
+truncates the value into the identity, three regression tests pin it, and the re-run shows 4 processes at
+546.9 MiB, an 18 ms Refresh, rows summing to the total, an independent Windows read within −0.52 %, both themes
+and no polling ([WP-04-D1.md](../evidence/WP-04-D1.md)). **The same run exposed WP-04-D2:** the live snapshot's
+`server.processTree` provider could not load `bun:ffi` under Electron, so the panel measured Electron's own
+processes only and reported the server tree as unmeasured — accurate, but not the whole application. **D2 is fixed:**
+Electron main reads the table from the sidecar and walks it rooted at its own pid, one walk yields both the rows and
+the subtree aggregate, and the panel now reports 6 processes / 913.5 MiB / `Complete` while captures write
+`treeFootprintBytes == totalAccountedBytes` ([WP-04-D2.md](../evidence/WP-04-D2.md)). `overlapBytes` is a cross-check
+of the row sources, not a shared-page measurement: Windows exposes no tree-level aggregate.
+**P2.04 then audited the package against §14 below** and kept it PARTIAL: of the six criteria its implemented
+phases own, one is met, three are partial and two are unmet; §14's four P3 criteria are unimplemented by design
+(WP-07's boundary) and criterion 11 belongs to WP-05
+([WP-04-COMPLETION-AUDIT.md](../evidence/WP-04-COMPLETION-AUDIT.md)).
+Phase P1's acceptance items 2–3 stay partly met because a capture computes no tree total (`overlapBytes` is
+always `null`) and no Electron-scope capture was made; phase P2's items 5–6 stay unmet because the pressure
+state machine with hysteresis and the counters do not exist. All of that is recorded, not claimed; P3 remains
+gated on approval and is WP-07's boundary. **P2.05.01 then delivered the pressure design** as
+[WP-04-P2-05-PLAN.md](./WP-04-P2-05-PLAN.md): five states (`normal`/`elevated`/`high`/`critical`/`unknown`), §6's
+60/80/92 % entry with 55/75/85 % exits and 15/15/30 s dwell, immediate rising with recomputed descent, `unknown`
+for any non-classifiable measurement, a derived budget that reproduces §10's 2 696 MiB at 4 GB, and a bounded
+64-transition counter ring. Its thresholds are **proposals** and ten decisions (**AD-1…AD-10**) are open, so
+**P2.05 is BLOCKED pending approval** and no state is computed anywhere. Nothing here authorises a memory limit,
+admission rule or enforcement.
 **Canonical scope:** [PLANNING-QUEUE.md](./PLANNING-QUEUE.md) §2 `WP-04`; [OpenBots_Implementation_Plan.md](../OpenBots_Implementation_Plan.md) WP-04; issues OB-004, OB-005, OB-006 in [TRACEABILITY-MATRIX.md](./TRACEABILITY-MATRIX.md).
 **Evidence base:** [WP-02-R16.md](../evidence/WP-02-R16.md) and its raw data [WP-02-R16-raw.json](../evidence/WP-02-R16-raw.json).
 
@@ -391,7 +432,7 @@ Unknown is not zero, and it is not a reason to block work.
 | --- | --- | --- | --- |
 | **P0** | This plan | `WP-04-PLAN.md` | R16 |
 | **P1** | Accounting core + capture extension: row model, identity, providers, `memory.json` v2, capture script | Reconciling capture, property tests | P0 |
-| **P2** | Live snapshot IPC + **Processes** panel (read-only), state computation, counters | UI table whose total equals Σ rows; `Unknown` handling | P1 |
+| **P2** | Live snapshot IPC + read-only process panel (delivered as Settings → Memory, P2.02), state computation, counters | UI table whose total equals Σ rows; `Unknown` handling | P1 |
 | **P3** | Admission, reservations, eviction, output budgets, build cancellation — **policy wiring behind a flag, no defaults enabled** | Signals WP-07 consumes; feature-flagged | P2; approval |
 | **P4** | 4 GB validation | WP-05 report; thresholds signed off | P3; hardware |
 

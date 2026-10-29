@@ -115,11 +115,12 @@ export const Plugin = {
               const prepared: Prepared[] = []
               const updates = new Map<string, string>()
               const resolveTarget = Effect.fnUntraced(function* (value: string) {
-                const target = yield* access.resolve({ path: value, kind: "file" })
-                if (!target.externalDirectory) return target
-                yield* access.authorizeExternal([target], context, {
+                const target = yield* access.resolve({ path: value, kind: "file" }, context)
+                const approval = target.externalDirectory ?? target.writeApproval
+                if (!approval) return target
+                yield* access.authorizeMutation([target], context, {
                   filepath: target.absolute,
-                  parentDir: target.externalDirectory.directory,
+                  parentDir: approval.directory,
                 })
                 return target
               })

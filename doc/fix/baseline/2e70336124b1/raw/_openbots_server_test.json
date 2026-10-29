@@ -1,0 +1,19 @@
+{
+  "id": "@openbots/server#test",
+  "name": "@openbots/server",
+  "script": "test",
+  "shape": "bun",
+  "exitCode": 0,
+  "durationMs": 52544,
+  "timedOut": false,
+  "reused": false,
+  "status": "pass",
+  "counts": {
+    "tests": 97,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 6
+  },
+  "junit": "raw\\_openbots_server_test.xml",
+  "log": "raw\\_openbots_server_test.log"
+}

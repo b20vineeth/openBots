@@ -87,7 +87,9 @@ export const Plugin = {
               yield* Effect.gen(function* () {
                 if (result.target.externalDirectory !== undefined) return
                 const resolved = yield* fs.resolve(result.target.absolute)
-                const root = yield* fs.resolve(location.directory)
+                // An associated folder bounds discovery at that folder, so reading a file in another
+                // source folder never walks up into unrelated project instructions.
+                const root = yield* fs.resolve(result.target.root ?? location.directory)
                 // The Location and its ancestors are already supplied by initial instructions,
                 // even when an upward walk from elsewhere in the project cannot reach root.
                 const discovered = yield* fs.up({

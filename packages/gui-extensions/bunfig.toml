@@ -1,3 +1,4 @@
 [test]
 root = "./src"
-preload = ["./happydom.ts"]
+# The Solid component tests render the production components, so JSX compiles to Solid's hyperscript runtime.
+preload = ["./happydom.ts", "../openbots/ui/test/solid-jsx.ts"]

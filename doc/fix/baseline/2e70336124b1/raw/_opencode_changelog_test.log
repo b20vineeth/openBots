@@ -1,0 +1,38 @@
+# @opencode/changelog#test
+# script: bun run --cwd services\changelog test
+
+## stdout
+bun test v1.4.4 (38afee6c8)
+
+
+## stderr
+$ bun test "--reporter=junit" "--reporter-outfile=D:\\app\\proj\\opencode-dev\\doc\\fix\\baseline\\2e70336124b1\\raw\\_opencode_changelog_test.xml"
+
+test\markdown.test.ts:
+(pass) parseChangelog > splits entries on version headings and ignores the preamble [4.96ms]
+(pass) parseChangelog > does not split on level-two headings that are not versions [0.12ms]
+(pass) parseChangelog > extracts highlights with bold titles and continuation lines [0.21ms]
+(pass) parseChangelog > keeps detailed sections with their subsections in order [0.13ms]
+(pass) parseChangelog > returns no entries for a changelog without releases [0.10ms]
+(pass) renderMarkdown > escapes raw HTML and drops unsafe links [10.32ms]
+(pass) renderMarkdown > links issue references and opens GitHub in a new tab [0.60ms]
+(pass) renderMarkdown > does not nest references inside existing links [0.28ms]
+(pass) renderMarkdown > shortens bare pull request URLs [0.21ms]
+(pass) renderMarkdown > renders an entry's highlights inline and sections as blocks [4.61ms]
+
+test\worker.test.ts:
+(pass) handle > renders every release with anchors, highlights and cache headers [14.98ms]
+(pass) handle > answers HEAD without a body [1.50ms]
+(pass) handle > shows the empty state for a changelog without releases [0.35ms]
+(pass) handle > returns a friendly 503 when no copy can be loaded [0.25ms]
+(pass) handle > redirects the trailing slash and version paths [0.40ms]
+(pass) handle > returns 404 for other subpaths and 405 for writes [0.14ms]
+(pass) loadSource > fetches dev's CHANGELOG.md and serves the cached copy while fresh [0.94ms]
+(pass) loadSource > serves a stale copy and keeps it when revalidation fails [0.45ms]
+(pass) loadSource > resolves undefined when GitHub fails and nothing is cached [0.20ms]
+
+ 19 pass
+ 0 fail
+ 52 expect() calls
+Ran 19 tests across 2 files. [103.00ms]
+

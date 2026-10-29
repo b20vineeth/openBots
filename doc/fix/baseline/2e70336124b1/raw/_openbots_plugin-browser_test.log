@@ -1,0 +1,65 @@
+# @openbots/plugin-browser#test
+# script: bun run --cwd packages\plugin-browser test
+
+## stdout
+bun test v1.4.4 (38afee6c8)
+
+
+## stderr
+$ bun test "--reporter=junit" "--reporter-outfile=D:\\app\\proj\\opencode-dev\\doc\\fix\\baseline\\2e70336124b1\\raw\\_openbots_plugin-browser_test.xml"
+
+test\rpc.test.ts:
+(pass) every page operation requires its own tab ID [2.29ms]
+(pass) browser input bounds and optional fields survive the wire [2.38ms]
+(pass) browser files are bounded bytes, not remote filesystem paths [26.41ms]
+(pass) network lifecycle and RPC version are explicit [1.26ms]
+(pass) browser.preview is found by searching show file to user [0.16ms]
+(pass) browser.preview is found by searching display file [0.01ms]
+(pass) browser.preview is found by searching open file for user
+(pass) browser.preview is found by searching view result
+(pass) browser.preview is found by searching present output
+(pass) browser.preview is found by searching artifact
+(pass) browser.preview is found by searching media [0.02ms]
+(pass) browser.preview is found by searching preview
+(pass) browser.preview is found by searching image
+(pass) browser.preview is found by searching images
+(pass) browser.preview is found by searching screenshot
+(pass) browser.preview is found by searching screenshots
+(pass) browser.preview is found by searching png
+(pass) browser.preview is found by searching jpeg
+(pass) browser.preview is found by searching gif
+(pass) browser.preview is found by searching chart
+(pass) browser.preview is found by searching plot
+(pass) browser.preview is found by searching photo
+(pass) browser.preview is found by searching video
+(pass) browser.preview is found by searching mp4
+(pass) browser.preview is found by searching audio
+(pass) browser.preview is found by searching pdf [0.01ms]
+(pass) browser.preview is found by searching document
+(pass) browser.preview is found by searching html page
+(pass) browser.preview is found by searching markdown
+(pass) browser.preview is found by searching diagram
+(pass) browser.preview is found by searching csv
+(pass) browser.preview is found by searching table
+(pass) browser.preview is found by searching font
+(pass) browser.preview is found by searching svg
+(pass) browser.preview is found by searching render
+(pass) browser.preview is found by searching source code [0.01ms]
+(pass) network RPC is bounded bytes and does not add model tools [0.61ms]
+(pass) browser ID patterns survive JSON Schema export for model tool definitions [2.10ms]
+
+test\tools.test.ts:
+(pass) URL normalization rejects filesystem paths instead of treating them as hostnames [0.42ms]
+(pass) URL normalization fails fast when percent-encoding exceeds the command bound [0.17ms]
+(pass) saved capture names never escape their directory or name a Windows device [10.44ms]
+
+test\tunnel.test.ts:
+(pass) TCP relay preserves bounded binary chunks and half-close [19.95ms]
+(pass) cancelled reads release their listener and attachment disposal closes sockets [3.96ms]
+(pass) HTTP proxy requires local credentials and resolves targets only through its transport [25.50ms]
+
+ 44 pass
+ 0 fail
+ 142 expect() calls
+Ran 44 tests across 3 files. [276.00ms]
+

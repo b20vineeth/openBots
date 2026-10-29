@@ -20,7 +20,9 @@ import { ProjectFolderMissing } from "./project-folder-missing"
 import { ProjectOptions } from "./project-options"
 import { SettingsList } from "@/settings/list"
 import { SettingsRow } from "@/settings/row"
+import { useDirectoryPicker } from "@/workspaces/selection/picker"
 import { createEditProjectModel } from "./project-model"
+import { ProjectFoldersView } from "./project-folders-view"
 import "./project.css"
 
 export const SettingsProjectGeneral: Component<{
@@ -32,6 +34,31 @@ export const SettingsProjectGeneral: Component<{
   const language = useLanguage()
   const model = createEditProjectModel(props)
   const servers = useSettingsServers()
+  const pickDirectory = useDirectoryPicker()
+
+  const folderLabels = createMemo(() => ({
+    title: language.t("project.folders.title"),
+    description: language.t("project.folders.description"),
+    count: (count: number) => language.t("project.folders.count", { count }),
+    empty: language.t("project.folders.empty"),
+    loading: language.t("project.folders.loading"),
+    unavailable: language.t("project.folders.unavailable"),
+    primary: language.t("project.folders.primary"),
+    makePrimary: language.t("project.folders.makePrimary"),
+    remove: (name: string) => language.t("project.folders.remove", { name }),
+    add: language.t("project.folders.add"),
+    save: language.t("project.folders.save"),
+    saving: language.t("project.folders.saving"),
+    cancel: language.t("project.folders.cancel"),
+    error: {
+      duplicate: language.t("project.folders.error.duplicate"),
+      invalid: language.t("project.folders.error.invalid"),
+      primary: language.t("project.folders.error.primary"),
+      name: language.t("project.folders.error.name"),
+      load: language.t("project.folders.loadFailed"),
+      save: language.t("project.folders.error.save"),
+    },
+  }))
 
   return (
     <>
@@ -40,7 +67,7 @@ export const SettingsProjectGeneral: Component<{
           <div class="flex min-w-0 items-center gap-3">
             <ProjectIcon
               project={props.project}
-              fallback={model.store.name || model.defaultName()}
+              fallback={model.folders.state.name || model.defaultName()}
               icon={{
                 color: model.store.color,
                 url: props.project.icon?.url,
@@ -50,7 +77,7 @@ export const SettingsProjectGeneral: Component<{
             />
             <div class="flex min-w-0 flex-col gap-1">
               <h2 class="settings-tab-title truncate">
-                <bdi dir="auto">{model.store.name || displayName(props.project)}</bdi>
+                <bdi dir="auto">{model.folders.state.name || displayName(props.project)}</bdi>
               </h2>
               <Show when={servers().length > 1}>
                 <button type="button" class="project-settings-server-link" onClick={() => props.onOpenServer()}>
@@ -63,7 +90,10 @@ export const SettingsProjectGeneral: Component<{
         </div>
       </div>
 
-      <div class="settings-tab-body project-settings-general" aria-busy={model.store.saving > 0}>
+      <div
+        class="settings-tab-body project-settings-general"
+        aria-busy={model.store.saving > 0 || model.folders.state.saving}
+      >
         <ProjectFolderMissing />
         <SettingsList>
           <SettingsRow
@@ -75,14 +105,35 @@ export const SettingsProjectGeneral: Component<{
                 data-action="settings-project-name"
                 type="text"
                 appearance="base"
-                value={model.store.name}
+                value={model.folders.state.name}
                 placeholder={model.folderName()}
                 aria-label={language.t("project.settings.name.title")}
-                onInput={(event) => model.setStore("name", event.currentTarget.value)}
+                onInput={(event) => model.folders.setName(event.currentTarget.value)}
                 onBlur={model.saveName}
               />
             </div>
           </SettingsRow>
+
+          <ProjectFoldersView
+            status={model.folders.state.status}
+            rows={model.folders.rows()}
+            dirty={model.folders.dirty()}
+            saving={model.folders.state.saving}
+            error={model.folders.state.error}
+            labels={folderLabels()}
+            onAdd={() =>
+              pickDirectory({
+                server: props.server,
+                title: language.t("project.folders.add"),
+                onSelect: (result) =>
+                  model.folders.add(Array.isArray(result) ? result : result ? [result] : null),
+              })
+            }
+            onRemove={model.folders.remove}
+            onMakePrimary={model.folders.makePrimary}
+            onSave={() => void model.folders.save()}
+            onCancel={model.folders.reset}
+          />
 
           <SettingsRow
             title={language.t("dialog.project.edit.icon")}
@@ -103,7 +154,7 @@ export const SettingsProjectGeneral: Component<{
             >
               <ProjectIcon
                 project={props.project}
-                fallback={model.store.name || model.defaultName()}
+                fallback={model.folders.state.name || model.defaultName()}
                 icon={{
                   color: model.store.color,
                   url: props.project.icon?.url,

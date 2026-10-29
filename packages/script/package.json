@@ -15,6 +15,8 @@
   },
   "exports": {
     ".": "./src/index.ts",
-    "./highlights": "./src/highlights.ts"
+    "./highlights": "./src/highlights.ts",
+    "./report-baseline": "./src/report-baseline.ts",
+    "./security-suite": "./src/security-suite.ts"
   }
 }

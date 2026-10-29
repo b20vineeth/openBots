@@ -1,0 +1,185 @@
+# @openbots/simulation#test
+# script: bun run --cwd packages\simulation test
+
+## stdout
+bun test v1.4.4 (38afee6c8)
+[05:50:59.845] WARN (#15): control server test: request failed Error: Simulation control socket is not open
+    at <anonymous> (D:\app\proj\opencode-dev\packages\simulation\src\control-server.ts:117:46)
+    at new Promise (native:1:11)
+    at <anonymous> (D:\app\proj\opencode-dev\packages\simulation\src\control-server.ts:115:31)
+[05:50:59.935] WARN (#19): control server test: request failed Error: Simulation outbound queue exceeds 67108864 bytes
+    at try (D:\app\proj\opencode-dev\packages\simulation\src\control-server.ts:111:51)
+    at <anonymous> (D:\app\proj\opencode-dev\node_modules\.bun\effect@4.0.1\node_modules\effect\dist\internal\effect.js:779:7)
+[05:51:00.967] INFO (#90): database schema bootstrap started {
+  migrations: 52,
+}
+[05:51:00.981] INFO (#90): database schema bootstrap completed {
+  migrations: 52,
+  durationMs: 14,
+}
+[05:51:01.244] INFO (#102): location services booted {
+  directory: "C:\\Users\\Vineeth\\AppData\\Local\\Temp\\opencode-simulated-tools-eY3c7J",
+  workspaceID: undefined,
+  durationMs: 249,
+}
+[05:51:01.548] INFO (#531): location services booted {
+  directory: "C:\\Users\\Vineeth\\AppData\\Local\\Temp\\opencode-simulated-tools-eY3c7J\\second",
+  workspaceID: undefined,
+  durationMs: 303,
+}
+[05:51:01.549] INFO (#462): watcher subscribe {
+  path: "C:\\Users\\Vineeth\\.config\\opencode\\AGENTS.md",
+  type: "file",
+  ignores: 0,
+}
+[05:51:01.551] INFO (#1066): watcher started {
+  path: "C:\\Users\\Vineeth\\.config\\opencode\\AGENTS.md",
+  type: "file",
+  backend: "node",
+  ignores: 0,
+}
+[05:51:01.552] INFO (#462): watcher subscribe {
+  path: "C:\\Users\\Vineeth\\AppData\\Local\\Temp\\opencode-simulated-tools-eY3c7J\\AGENTS.md",
+  type: "file",
+  ignores: 0,
+}
+[05:51:01.552] INFO (#1068): watcher started {
+  path: "C:\\Users\\Vineeth\\AppData\\Local\\Temp\\opencode-simulated-tools-eY3c7J\\AGENTS.md",
+  type: "file",
+  backend: "node",
+  ignores: 0,
+}
+[05:51:01.553] INFO (#462): watcher subscribe {
+  path: "C:\\Users\\Vineeth\\AppData\\Local\\Temp\\AGENTS.md",
+  type: "file",
+  ignores: 0,
+}
+[05:51:01.553] INFO (#1070): watcher started {
+  path: "C:\\Users\\Vineeth\\AppData\\Local\\Temp\\AGENTS.md",
+  type: "file",
+  backend: "node",
+  ignores: 0,
+}
+[05:51:01.553] INFO (#462): watcher subscribe {
+  path: "C:\\Users\\Vineeth\\AppData\\Local\\AGENTS.md",
+  type: "file",
+  ignores: 0,
+}
+[05:51:01.555] INFO (#1072): watcher started {
+  path: "C:\\Users\\Vineeth\\AppData\\Local\\AGENTS.md",
+  type: "file",
+  backend: "node",
+  ignores: 0,
+}
+[05:51:01.555] INFO (#462): watcher subscribe {
+  path: "C:\\Users\\Vineeth\\AppData\\AGENTS.md",
+  type: "file",
+  ignores: 0,
+}
+[05:51:01.557] INFO (#1074): watcher started {
+  path: "C:\\Users\\Vineeth\\AppData\\AGENTS.md",
+  type: "file",
+  backend: "node",
+  ignores: 0,
+}
+[05:51:01.557] INFO (#462): watcher subscribe {
+  path: "C:\\Users\\Vineeth\\AGENTS.md",
+  type: "file",
+  ignores: 0,
+}
+[05:51:01.559] INFO (#1076): watcher started {
+  path: "C:\\Users\\Vineeth\\AGENTS.md",
+  type: "file",
+  backend: "node",
+  ignores: 0,
+}
+[05:51:01.784] INFO (#997): watcher subscribe {
+  path: "C:\\Users\\Vineeth\\.config\\opencode\\AGENTS.md",
+  type: "file",
+  ignores: 0,
+}
+[05:51:01.785] INFO (#997): watcher subscribe {
+  path: "C:\\Users\\Vineeth\\AppData\\Local\\Temp\\opencode-simulated-tools-eY3c7J\\second\\AGENTS.md",
+  type: "file",
+  ignores: 0,
+}
+[05:51:01.786] INFO (#1140): watcher started {
+  path: "C:\\Users\\Vineeth\\AppData\\Local\\Temp\\opencode-simulated-tools-eY3c7J\\second\\AGENTS.md",
+  type: "file",
+  backend: "node",
+  ignores: 0,
+}
+[05:51:01.786] INFO (#997): watcher subscribe {
+  path: "C:\\Users\\Vineeth\\AppData\\Local\\Temp\\opencode-simulated-tools-eY3c7J\\AGENTS.md",
+  type: "file",
+  ignores: 0,
+}
+[05:51:01.787] INFO (#997): watcher subscribe {
+  path: "C:\\Users\\Vineeth\\AppData\\Local\\Temp\\AGENTS.md",
+  type: "file",
+  ignores: 0,
+}
+[05:51:01.787] INFO (#997): watcher subscribe {
+  path: "C:\\Users\\Vineeth\\AppData\\Local\\AGENTS.md",
+  type: "file",
+  ignores: 0,
+}
+[05:51:01.787] INFO (#997): watcher subscribe {
+  path: "C:\\Users\\Vineeth\\AppData\\AGENTS.md",
+  type: "file",
+  ignores: 0,
+}
+[05:51:01.787] INFO (#997): watcher subscribe {
+  path: "C:\\Users\\Vineeth\\AGENTS.md",
+  type: "file",
+  ignores: 0,
+}
+[05:51:02.179] INFO (#1145): watcher stopped {
+  path: "C:\\Users\\Vineeth\\AGENTS.md",
+  type: "file",
+}
+[05:51:02.179] INFO (#1144): watcher stopped {
+  path: "C:\\Users\\Vineeth\\AppData\\AGENTS.md",
+  type: "file",
+}
+[05:51:02.179] INFO (#1143): watcher stopped {
+  path: "C:\\Users\\Vineeth\\AppData\\Local\\AGENTS.md",
+  type: "file",
+}
+[05:51:02.180] INFO (#1142): watcher stopped {
+  path: "C:\\Users\\Vineeth\\AppData\\Local\\Temp\\AGENTS.md",
+  type: "file",
+}
+[05:51:02.180] INFO (#1141): watcher stopped {
+  path: "C:\\Users\\Vineeth\\AppData\\Local\\Temp\\opencode-simulated-tools-eY3c7J\\AGENTS.md",
+  type: "file",
+}
+[05:51:02.180] INFO (#1139): watcher stopped {
+  path: "C:\\Users\\Vineeth\\AppData\\Local\\Temp\\opencode-simulated-tools-eY3c7J\\second\\AGENTS.md",
+  type: "file",
+}
+[05:51:02.180] INFO (#1138): watcher stopped {
+  path: "C:\\Users\\Vineeth\\.config\\opencode\\AGENTS.md",
+  type: "file",
+}
+
+
+## stderr
+$ bun test --timeout 30000 --only-failures "--reporter=junit" "--reporter-outfile=D:\\app\\proj\\opencode-dev\\doc\\fix\\baseline\\2e70336124b1\\raw\\_openbots_simulation_test.xml"
+
+test\control-server.test.ts:
+opencode drive backend websocket: ws://127.0.0.1:52994
+opencode drive backend websocket: ws://127.0.0.1:52996
+opencode drive backend websocket: ws://127.0.0.1:52998
+opencode drive backend websocket: ws://127.0.0.1:53001
+opencode drive backend websocket: ws://127.0.0.1:53003
+opencode drive backend websocket: ws://127.0.0.1:53005
+
+test\simulated-provider.test.ts:
+opencode drive backend websocket: ws://127.0.0.1:53007
+
+ 48 pass
+ 0 fail
+ 193 expect() calls
+Ran 48 tests across 9 files. [3.44s]
+

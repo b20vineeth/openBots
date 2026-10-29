@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="bun test" tests="8" assertions="31" failures="0" skipped="0" time="1.7214795">
+  <testsuite name="test\shell-authorization.test.ts" file="test\shell-authorization.test.ts" tests="8" assertions="31" failures="0" skipped="0" time="1.7089925" hostname="">
+    <testsuite name="shell authorization" file="test\shell-authorization.test.ts" line="191" tests="5" assertions="21" failures="0" skipped="0" time="0.962" hostname="">
+      <testcase name="a denied command never reaches the shell service" classname="shell authorization" time="0.376256" file="test\shell-authorization.test.ts" line="192" assertions="4" />
+      <testcase name="a command awaiting approval does not spawn until it is answered" classname="shell authorization" time="0.140963" file="test\shell-authorization.test.ts" line="205" assertions="5" />
+      <testcase name="a denied external working directory never reaches the shell service" classname="shell authorization" time="0.134584" file="test\shell-authorization.test.ts" line="233" assertions="4" />
+      <testcase name="a rejected external working directory never reaches the shell service" classname="shell authorization" time="0.173693" file="test\shell-authorization.test.ts" line="252" assertions="5" />
+      <testcase name="a missing working directory fails before any process starts" classname="shell authorization" time="0.139481" file="test\shell-authorization.test.ts" line="284" assertions="3" />
+    </testsuite>
+    <testsuite name="command resource granularity" file="test\shell-authorization.test.ts" line="301" tests="3" assertions="10" failures="0" skipped="0" time="0.02" hostname="">
+      <testcase name="legacy: a launcher payload is part of the approved resource" classname="command resource granularity" time="0.001425" file="test\shell-authorization.test.ts" line="306" assertions="4" />
+      <testcase name="native: a launcher payload is part of the approved resource" classname="command resource granularity" time="0.00759" file="test\shell-authorization.test.ts" line="306" assertions="4" />
+      <testcase name="records that an always approval is the launcher wildcard, not the payload" classname="command resource granularity" time="0.012292" file="test\shell-authorization.test.ts" line="323" assertions="2" />
+    </testsuite>
+  </testsuite>
+</testsuites>

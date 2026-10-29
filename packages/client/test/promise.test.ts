@@ -18,6 +18,7 @@ test("exposes every standard HTTP API group", () => {
     "integration",
     "mcp",
     "credential",
+    "cli",
     "project",
     "form",
     "permission",
@@ -37,7 +38,7 @@ test("exposes every standard HTTP API group", () => {
     "websearch",
     "config",
   ])
-  expect(Object.keys(client.debug)).toEqual(["heapDump", "location"])
+  expect(Object.keys(client.debug)).toEqual(["heapDump", "location", "processTable"])
   expect(Object.keys(client.debug.location)).toEqual(["list", "evict"])
   expect(Object.keys(client.message)).toEqual(["list"])
   expect(Object.keys(client.integration)).toEqual(["list", "get", "wellknown", "connect", "oauth", "command"])
@@ -54,7 +55,7 @@ test("exposes every standard HTTP API group", () => {
   expect(Object.keys(client.experimental)).toEqual(["persistentPty"])
   expect(client.experimental.persistentPty.read).toBeFunction()
   expect(Object.keys(client.shell)).toEqual(["list", "create", "get", "output", "remove"])
-  expect(Object.keys(client.project)).toEqual(["list", "update"])
+  expect(Object.keys(client.project)).toEqual(["list", "projectV2", "update"])
   expect(Object.keys(client.worktree)).toEqual(["list", "create", "remove", "refresh"])
 })
 

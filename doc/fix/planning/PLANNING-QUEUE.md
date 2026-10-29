@@ -6,6 +6,8 @@
 **Date:** 2026-10-27
 **Mode:** Planning only. This document authorises no implementation.
 
+**Master timeline:** [MASTER-IMPLEMENTATION-TIMELINE.md](./MASTER-IMPLEMENTATION-TIMELINE.md) — WP-01…WP-26 status, dependencies, blocked gates and the next eligible tasks, reviewed 2026-10-28 against the evidence set and the working tree. That document is the consolidated status view; this queue keeps the per-package planning detail, the sequencing rules and the approvals outstanding, unchanged.
+
 **Sources read to produce this queue**
 
 1. [01-REPOSITORY-INSPECTION.md](./01-REPOSITORY-INSPECTION.md) — subsystem inspection, capability matrix, verified file inventory.
@@ -44,7 +46,7 @@ To prevent ambiguity between scoping work and code changes, the planning queue e
 | WP-01 | Restore typecheck gate | P0 | 0.5–1 d | — | **COMPLETE** (evidence: `doc/fix/evidence/WP-01.md`) |
 | WP-02 | Offline ripgrep packaging and search reliability | P0 | 2–3 d (9–11.5 d for the revised remainder) | — | **IN PROGRESS** — core change **COMMITTED** as `ba76e99` (18 paths); packaged Windows x64 evidenced; the proven Windows defect is fixed (R02/R03); **3 of 16 tasks complete, 13 remaining (R04–R16)** plus hardware-blocked T7; next eligible implementation: **R04**; evidence in `doc/fix/evidence/` |
 | WP-03 | Test baseline | P0 | 1–2 d | WP-01 ✅; benefits from WP-02 landing | **READY FOR PLANNING** (implementation on hold — needs explicit authorization) |
-| WP-04 | Memory accounting | P0 | 2–3 d | WP-01 ✅; WP-02 R16 ✅ | **PLAN READY** (review) |
+| WP-04 | Memory accounting | P0 | 2–3 d | WP-01 ✅; WP-02 R16 ✅ | **IN PROGRESS** — P1.01–P1.05, P2.01–P2.03 and D1–D3 complete; P2.05.01 design delivered (thresholds unapproved); P2.05 implementation **blocked** on AD-1…AD-4 |
 | WP-05 | 4 GB Windows validation | P0 | 2–3 d run time | WP-04; real 4 GB hardware/VM | **BLOCKED** (Needs Hardware D-07) |
 | WP-06 | LSP | P0 → decision | decision now; 15–25 d if approved | product decision D-04 | NEEDS APPROVAL |
 | WP-07 | Resource governor | P0/P1 | 6–10 d | WP-04 signals; WP-05 tier data | QUEUED |
@@ -98,6 +100,7 @@ To prevent ambiguity between scoping work and code changes, the planning queue e
 *Prerequisites are cleared, but no code, test runner, or test modification may be executed until explicit implementation authorization is granted. WP-02 Task R04 remains the next prioritized technical implementation step.*
 **Required approval:** explicit authorization to proceed with test-runner execution and baseline report generation.
 **Expected planning document:** `doc/fix/planning/WP-03-PLAN.md`.
+**Plan (2026-10-28):** [`WP-03-PLAN.md`](./WP-03-PLAN.md) now exists — WP-03.01 (audit and plan) is complete, WP-03.02–03.05 are pending, and implementation plus execution remain unauthorised. Status above is unchanged as a planning statement; the current status view is [MASTER-IMPLEMENTATION-TIMELINE.md](./MASTER-IMPLEMENTATION-TIMELINE.md).
 **Notes from inspection:** the tree already contains modified test files (`packages/app/src/home/sessions/index.test.ts`, `packages/app/src/project-first/sidebar-state.test.ts`, `packages/app/src/session/list.test.ts`, `packages/cli/test/session-target.test.ts`, `packages/core/test/session-list.test.ts`) plus new untracked tests (`packages/core/test/cli.test.ts`, `packages/server/test/cli.test.ts`, `packages/core/test/ripgrep-binary.test.ts`) — the baseline must report these as in-flight rather than as regressions.
 **URL track:** none.
 
@@ -107,7 +110,7 @@ To prevent ambiguity between scoping work and code changes, the planning queue e
 **Dependencies:** WP-01 ✅. Feeds WP-05, WP-07, WP-18, and WP-02's T12 (search-index memory).
 **Priority:** P0.
 **Estimated complexity:** 2–3 days.
-**Planning status:** **planned — awaiting review.** Plan: [`WP-04-PLAN.md`](./WP-04-PLAN.md).
+**Planning status:** **plan accepted; implementation in progress.** P1.01–P1.05, P2.01–P2.03 and both defects are complete: D1 (the Electron identity mismatch) and D2 (the live tree walk, now performed through the sidecar's process table) are fixed and runtime-verified, and the panel reports the whole app tree. D3 retains the first validated Electron capture under `doc/fix/memory-captures/`. P2.05.01 (the pressure design) is delivered, but its thresholds are unapproved — `D-07` is `NOT APPROVED` and no `AD-*` decision is recorded — so P2.05 (pressure states and counters) is **blocked** on AD-1…AD-8 ([WP-04-P2-05-PLAN.md](./WP-04-P2-05-PLAN.md), [WP-04-P2-05-02.md](../evidence/WP-04-P2-05-02.md)). Plan: [`WP-04-PLAN.md`](./WP-04-PLAN.md); evidence [WP-04-D1.md](../evidence/WP-04-D1.md), [WP-04-D2.md](../evidence/WP-04-D2.md).
 **Required approval:** none for the plan; **implementation of enforcement (P3) requires approval**, and the numeric thresholds need D-07 sign-off before WP-05.
 **Planning document:** `doc/fix/planning/WP-04-PLAN.md` ✅.
 **Notes from inspection:** instrumentation exists and was verified — `packages/gui-extensions/src/debug/{metrics.ts,memory-infra.ts,server-heap.ts,bar.tsx}` with tests; the gap is method, aggregation, and a capture script, not a metrics source. **Correction:** `debug/metrics.ts` is provider telemetry (tokens/s, TTFT), not memory — it is not a memory source.
@@ -356,3 +359,5 @@ Two answers are needed, and they are separate:
 2. **WP-02 R04 — injectable ripgrep binding** is the next eligible *task inside* an in-flight work package. WP-02 is **PARTIAL / IN PROGRESS**: R01–R03 are complete, R04–R16 are not started, and T7 is hardware-blocked. R04 unblocks R05, R06 and R07 and needs its own authorization.
 
 WP-02 is therefore not a new planning item, but it is still open: it needs R04 onward, and its decisions Q1–Q4 remain unanswered (**not approved**), with Q6 already applied by R01.
+
+**Status reconciliation (2026-10-28):** [MASTER-IMPLEMENTATION-TIMELINE.md](./MASTER-IMPLEMENTATION-TIMELINE.md) §6–§7 records that R04 and R16 are now complete as well, so **no remaining WP-02 task is unblocked** — R07 waits on Q4, R10/R11 on Q2, R12 on Q3, R13/R14 on Q1, and R15 on R07. The same document lists the currently eligible tasks (WP-03, WP-04 P1.01, WP-09). Nothing above in this section is withdrawn; the two answers in §6 remain separate.

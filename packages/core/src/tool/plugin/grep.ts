@@ -11,6 +11,8 @@ import { FileAccess } from "../../file-access.js"
 import { Permission } from "../../permission.js"
 import { Ripgrep } from "../../ripgrep.js"
 import { RelativePath } from "../../schema.js"
+import { SearchTargets } from "../search-targets.js"
+import { ProjectRoots } from "../../project-roots.js"
 
 export const name = "grep"
 
@@ -22,6 +24,10 @@ export const Input = Schema.Struct({
     }),
   path: Schema.optionalKey(RelativePath).annotate({
     description: "File or directory to search. Defaults to the current working directory.",
+  }),
+  scope: Schema.optionalKey(Schema.Literals(SearchTargets.Scope)).annotate({
+    description:
+      'Which folders to search. "location" (default) searches the working directory; "project" searches every source folder of this project. Ignored when `path` is set.',
   }),
   include: FileSystem.GrepInput.fields.include.annotate({
     description: 'Glob pattern to filter files (for example, "*.js" or "*.{ts,tsx}")',
@@ -69,6 +75,7 @@ export const Plugin = {
     const location = yield* Location.Service
     const access = yield* FileAccess.Service
     const permission = yield* Permission.Service
+    const projectRoots = yield* ProjectRoots.Service
 
     yield* ctx.tool
       .transform((editor) =>
@@ -82,7 +89,8 @@ export const Plugin = {
           execute: (input, context) =>
             Effect.gen(function* () {
               const source = { type: "tool" as const, messageID: context.messageID, id: context.id }
-              const target = yield* access.resolve({ path: input.path ?? "." })
+              const scope = input.scope ?? "location"
+              const target = yield* access.resolve({ path: input.path ?? "." }, context)
               yield* access.authorizeExternal([target], context)
               yield* permission.assert({
                 action: name,
@@ -91,6 +99,7 @@ export const Plugin = {
                 metadata: {
                   root: ".",
                   path: input.path,
+                  scope,
                   include: input.include,
                   literal: input.literal,
                   caseSensitive: input.caseSensitive,
@@ -100,49 +109,82 @@ export const Plugin = {
                 agent: context.agent,
                 source,
               })
-              const root = target.absolute
-              const type = yield* Environment.typeFollowing(environment.files, root).pipe(
-                Effect.catchTag("Environment.NotFound", () =>
-                  Effect.fail(new ToolFailure({ message: `Search path does not exist: ${input.path ?? "."}` })),
-                ),
-              )
-              const cwd = type === "directory" ? root : path.dirname(root)
-              const limit = input.limit ?? FileSystem.DEFAULT_SEARCH_LIMIT
-              const matches = yield* ripgrep
-                .grep({
-                  cwd,
-                  pattern: input.pattern,
-                  file: type === "file" ? path.basename(root) : undefined,
-                  include: input.include,
-                  literal: input.literal,
-                  caseSensitive: input.caseSensitive,
-                  limit: limit + 1,
-                })
-                .pipe(
-                  Effect.timeoutOrElse({
-                    duration: FileSystem.DEFAULT_SEARCH_TIMEOUT_MS,
-                    orElse: () =>
-                      Effect.fail(
-                        new ToolFailure({
-                          message: `Search timed out after ${FileSystem.DEFAULT_SEARCH_TIMEOUT_MS / 1_000} seconds. Consider using a more specific path or pattern.`,
-                        }),
-                      ),
-                  }),
-                  Effect.map((result) =>
-                    result.map((match) =>
-                      FileSystem.Match.make({
-                        ...match,
-                        entry: FileSystem.Entry.make({
-                          ...match.entry,
-                          path: RelativePath.make(
-                            path.relative(location.directory, path.resolve(cwd, match.entry.path)),
-                          ),
-                        }),
-                      }),
-                    ),
+              if (input.path !== undefined || scope === "location") {
+                const type = yield* Environment.typeFollowing(environment.files, target.absolute).pipe(
+                  Effect.catchTag("Environment.NotFound", () =>
+                    Effect.fail(new ToolFailure({ message: `Search path does not exist: ${input.path ?? "."}` })),
                   ),
                 )
-              return { matches: matches.slice(0, limit), truncated: matches.length > limit }
+                if (type === undefined)
+                  return yield* Effect.fail(
+                    new ToolFailure({ message: `Search path does not exist: ${input.path ?? "."}` }),
+                  )
+              }
+              const roots = yield* SearchTargets.resolve({
+                requested: target,
+                explicit: input.path !== undefined,
+                scope,
+                context,
+                access,
+                roots: projectRoots,
+              })
+              const limit = input.limit ?? FileSystem.DEFAULT_SEARCH_LIMIT
+              const matches: Array<typeof FileSystem.Match.Type> = []
+              let truncated = false
+              for (const root of roots) {
+                const type = yield* Environment.typeFollowing(environment.files, root.absolute).pipe(
+                  Effect.catchTag("Environment.NotFound", () => Effect.succeed(undefined)),
+                )
+                // A folder removed from disk is reported only when it was the one target asked for.
+                if (type === undefined) continue
+                const remaining = limit + 1 - matches.length
+                if (remaining <= 0) {
+                  truncated = true
+                  break
+                }
+                const cwd = type === "directory" ? root.absolute : path.dirname(root.absolute)
+                const found = yield* ripgrep
+                  .grep({
+                    cwd,
+                    pattern: input.pattern,
+                    file: type === "file" ? path.basename(root.absolute) : undefined,
+                    include: input.include,
+                    literal: input.literal,
+                    caseSensitive: input.caseSensitive,
+                    limit: remaining,
+                  })
+                  .pipe(
+                    Effect.timeoutOrElse({
+                      duration: FileSystem.DEFAULT_SEARCH_TIMEOUT_MS,
+                      orElse: () =>
+                        Effect.fail(
+                          new ToolFailure({
+                            message: `Search timed out after ${FileSystem.DEFAULT_SEARCH_TIMEOUT_MS / 1_000} seconds. Consider using a more specific path or pattern.`,
+                          }),
+                        ),
+                    }),
+                    Effect.map((result) =>
+                      result.map((match) =>
+                        FileSystem.Match.make({
+                          ...match,
+                          entry: FileSystem.Entry.make({
+                            ...match.entry,
+                            // Location-relative, so a result from another source folder stays attributable.
+                            path: RelativePath.make(
+                              path.relative(location.directory, path.resolve(cwd, match.entry.path)),
+                            ),
+                          }),
+                        }),
+                      ),
+                    ),
+                  )
+                matches.push(...found)
+                if (found.length >= remaining) {
+                  truncated = true
+                  break
+                }
+              }
+              return { matches: matches.slice(0, limit), truncated }
             }).pipe(
               Effect.map((result) => ({
                 output: result.matches,

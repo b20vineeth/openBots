@@ -1,0 +1,77 @@
+{
+  "capture": "WP-04-D1 runtime re-verification of P2.03",
+  "date": "2026-10-28",
+  "host": { "os": "Windows 11 26300", "arch": "x64", "totalPhysicalBytes": 16880000000, "totalPhysicalNote": "15.72 GiB reported by earlier WP-04 runs" },
+  "app": {
+    "build": "dev, unpackaged",
+    "version": "2.1.4",
+    "electron": "44.9.1",
+    "chrome": "152.0.7977.167",
+    "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) OpenBotsEditorDev/2.1.4 Chrome/152.0.7977.167 Electron/44.9.1 Safari/537.36"
+  },
+  "launch": {
+    "command": "cd packages/desktop && OPENCODE_DESKTOP_REMOTE_DEBUGGING_PORT=9321 bun run dev",
+    "cdp": "http://127.0.0.1:9321",
+    "note": "REMOTE_DEBUGGING_PORT (electron-vite) must NOT be set: the app appends its own switch in configure.ts, and two switches make the second devtools bind fail with WSAEADDRINUSE."
+  },
+  "snapshots": [
+    {
+      "label": "mount",
+      "panelDurationMs": 8,
+      "totalMeasuredMiB": 555.9,
+      "processCount": 4,
+      "notCounted": 0,
+      "status": "partial",
+      "rows": [
+        { "category": "electron.renderer", "pid": 29572, "source": "electron-metrics", "mib": 206.2, "status": "measured" },
+        { "category": "electron.main", "pid": 3204, "source": "electron-metrics", "mib": 150.4, "status": "measured" },
+        { "category": "electron.gpu", "pid": 1904, "source": "electron-metrics", "mib": 143.6, "status": "measured" },
+        { "category": "electron.utility", "pid": 17112, "source": "electron-metrics", "mib": 55.8, "status": "measured" }
+      ]
+    },
+    {
+      "label": "refresh",
+      "wallMs": 18,
+      "panelDurationMs": 6,
+      "timestampChanged": true,
+      "totalMeasuredMiB": 546.9,
+      "processCount": 4,
+      "notCounted": 0,
+      "status": "partial",
+      "rows": [
+        { "category": "electron.renderer", "pid": 29572, "source": "electron-metrics", "mib": 207.4, "status": "measured" },
+        { "category": "electron.main", "pid": 3204, "source": "electron-metrics", "mib": 150.8, "status": "measured" },
+        { "category": "electron.gpu", "pid": 1904, "source": "electron-metrics", "mib": 132.9, "status": "measured" },
+        { "category": "electron.utility", "pid": 17112, "source": "electron-metrics", "mib": 55.8, "status": "measured" }
+      ]
+    }
+  ],
+  "reconciliation": {
+    "rowSumMiB": 546.9,
+    "panelTotalMiB": 546.9,
+    "rowSumMatchesTotal": true,
+    "independentWindowsWorkingSet": { "pids": [29572, 3204, 1904, 17112], "processes": 4, "bytes": 570474496, "mib": 544.0 },
+    "deltaPercent": -0.52,
+    "tolerancePercent": 2,
+    "verdict": "pass"
+  },
+  "warnings": [
+    "Unmeasured server.processTree — Only URLs with a scheme in: file, data, node, and electron are supported by the default ESM loader. Received protocol 'bun:'"
+  ],
+  "ipcErrors": [],
+  "idle": { "seconds": 9, "timestampUnchanged": true, "snapshotsDuringIdle": 0 },
+  "themes": [
+    { "name": "System (OS light)", "rendered": true, "dataVisible": true, "screenshot": "memory-data.png" },
+    { "name": "Dark Studio", "rendered": true, "dataVisible": true, "screenshot": "memory-data-dark.png" }
+  ],
+  "console": [
+    "Electron dev-only insecure-CSP warning (expected, unpackaged build)",
+    "one 500 from the dev server (pre-existing, unrelated to memory)"
+  ],
+  "notMeasured": [
+    "the Bun server tree and its children (provider fails under Electron — defect WP-04-D2)",
+    "any ripgrep/shell/MCP child row",
+    "a packaged build",
+    "any 4 GB hardware"
+  ]
+}

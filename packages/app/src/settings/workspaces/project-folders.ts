@@ -1,0 +1,238 @@
+import type { ProjectV2Info } from "@openbots/client/promise"
+import { getFilename, sameDirectory } from "@openbots/util/path"
+import { createStore } from "solid-js/store"
+
+export type FolderRow = {
+  readonly directory: string
+  readonly name: string
+  readonly primary: boolean
+}
+
+export type FolderError =
+  | { readonly code: "duplicate" }
+  | { readonly code: "invalid" }
+  | { readonly code: "primary" }
+  | { readonly code: "name" }
+  | { readonly code: "load"; readonly detail?: string }
+  | { readonly code: "save"; readonly detail?: string }
+
+export type FolderStatus = "loading" | "ready" | "missing" | "failed"
+
+type State = {
+  status: FolderStatus
+  projectID?: string
+  name: string
+  roots: string[]
+  defaultRoot: string | null
+  savedName: string
+  savedRoots: string[]
+  savedDefaultRoot: string | null
+  error?: FolderError
+  saving: boolean
+}
+
+export type FolderSaveInput = {
+  readonly projectID: string
+  readonly name: string
+  readonly roots: string[]
+  readonly defaultRoot: string | null
+}
+
+export type ProjectFoldersDeps = {
+  readonly load: () => Promise<readonly ProjectV2Info[]>
+  readonly save: (input: FolderSaveInput) => Promise<ProjectV2Info>
+  /** Mirrors the saved name onto the directory-based project record the rest of the app still reads. */
+  readonly mirror?: (name: string) => Promise<void> | void
+  /** Surfaces a non-fatal compatibility failure without failing the authoritative save. */
+  readonly warn?: (message: string) => void
+}
+
+export type ProjectFoldersOptions = {
+  /** Directory the settings surface was opened for; used to find the project record. */
+  readonly directory: string
+  readonly fallbackName: string
+  readonly deps: ProjectFoldersDeps
+}
+
+/** `child` is the same folder as `other`, allowing for separators, trailing slashes and Windows case. */
+export const sameFolder = (left: string, right: string) => sameDirectory(left, right)
+
+export function isAbsolutePath(value: string) {
+  return value.startsWith("/") || value.startsWith("\\\\") || /^[a-zA-Z]:[\\/]/u.test(value)
+}
+
+export function folderRows(roots: readonly string[], defaultRoot: string | null): FolderRow[] {
+  return roots.map((directory) => ({
+    directory,
+    name: getFilename(directory) || directory,
+    primary: defaultRoot !== null && sameFolder(defaultRoot, directory),
+  }))
+}
+
+function sameRoots(left: readonly string[], right: readonly string[]) {
+  return left.length === right.length && left.every((root, index) => sameFolder(root, right[index] ?? ""))
+}
+
+function messageOf(cause: unknown) {
+  return cause instanceof Error ? cause.message : String(cause)
+}
+
+export function createProjectFolders(options: ProjectFoldersOptions) {
+  const [state, setState] = createStore<State>({
+    status: "loading",
+    name: options.fallbackName,
+    roots: [],
+    defaultRoot: null,
+    savedName: options.fallbackName,
+    savedRoots: [],
+    savedDefaultRoot: null,
+    saving: false,
+  })
+
+  // Plain accessors rather than memos: the store fields they read are already reactive, and the
+  // derived values are cheap enough to recompute per read.
+  const rows = () => folderRows(state.roots, state.defaultRoot)
+  const dirty = () =>
+    state.name.trim() !== state.savedName.trim() ||
+    !sameRoots(state.roots, state.savedRoots) ||
+    (state.defaultRoot === null) !== (state.savedDefaultRoot === null) ||
+    (state.defaultRoot !== null &&
+      state.savedDefaultRoot !== null &&
+      !sameFolder(state.defaultRoot, state.savedDefaultRoot))
+  const editable = () => state.status === "ready"
+
+  const apply = (project: Pick<ProjectV2Info, "id" | "name" | "roots" | "defaultRoot">) =>
+    setState({
+      status: "ready",
+      projectID: project.id,
+      name: project.name,
+      roots: [...project.roots],
+      defaultRoot: project.defaultRoot ?? null,
+      savedName: project.name,
+      savedRoots: [...project.roots],
+      savedDefaultRoot: project.defaultRoot ?? null,
+      error: undefined,
+    })
+
+  const load = async () => {
+    setState({ status: "loading", error: undefined })
+    try {
+      const projects = await options.deps.load()
+      const match = projects.find(
+        (project) =>
+          sameFolder(project.defaultRoot ?? "", options.directory) ||
+          project.roots.some((root) => sameFolder(root, options.directory)),
+      )
+      if (!match) {
+        // No project record owns this directory, so show it as the single read-only folder instead
+        // of an empty list that would suggest the workspace has no source folder at all.
+        setState({
+          status: "missing",
+          name: options.fallbackName,
+          roots: [options.directory],
+          defaultRoot: options.directory,
+          savedName: options.fallbackName,
+          savedRoots: [options.directory],
+          savedDefaultRoot: options.directory,
+        })
+        return
+      }
+      apply(match)
+    } catch (cause) {
+      setState({ status: "failed", error: { code: "load", detail: messageOf(cause) } })
+    }
+  }
+
+  const setName = (name: string) => setState("name", name)
+
+  // A picker result is a local path choice, never proof of access: the server canonicalises and
+  // validates the association, and filesystem permissions still come from the file-access layer.
+  const add = (directories: string | string[] | null) => {
+    if (!editable() || state.saving || directories === null) return
+    const selected = (Array.isArray(directories) ? directories : [directories]).map((value) => value.trim())
+    const accepted: string[] = []
+    for (const directory of selected) {
+      if (!directory || !isAbsolutePath(directory)) {
+        setState("error", { code: "invalid" })
+        return
+      }
+      if ([...state.roots, ...accepted].some((root) => sameFolder(root, directory))) {
+        setState("error", { code: "duplicate" })
+        return
+      }
+      accepted.push(directory)
+    }
+    if (accepted.length === 0) return
+    setState({ roots: [...state.roots, ...accepted], error: undefined })
+  }
+
+  const remove = (directory: string) => {
+    if (!editable() || state.saving) return
+    const index = state.roots.findIndex((root) => sameFolder(root, directory))
+    const target = state.roots[index]
+    if (index === -1 || target === undefined) return
+    if (state.defaultRoot !== null && sameFolder(state.defaultRoot, target)) {
+      setState("error", { code: "primary" })
+      return
+    }
+    setState({ roots: state.roots.filter((_, position) => position !== index), error: undefined })
+  }
+
+  const makePrimary = (directory: string) => {
+    if (!editable() || state.saving) return
+    const target = state.roots.find((root) => sameFolder(root, directory))
+    if (target === undefined || (state.defaultRoot !== null && sameFolder(state.defaultRoot, target))) return
+    setState({ defaultRoot: target, error: undefined })
+  }
+
+  const reset = () => {
+    if (state.saving) return
+    setState({
+      name: state.savedName,
+      roots: [...state.savedRoots],
+      defaultRoot: state.savedDefaultRoot,
+      error: undefined,
+    })
+  }
+
+  const save = async () => {
+    if (state.saving) return false
+    // Without a loaded project record there is nothing to write, and a name-only "success" would
+    // claim a save the server never confirmed.
+    if (state.status !== "ready" || state.projectID === undefined) {
+      setState("error", { code: "load" })
+      return false
+    }
+    const name = state.name.trim()
+    if (!name) {
+      setState("error", { code: "name" })
+      return false
+    }
+    setState({ saving: true, error: undefined })
+    try {
+      apply(
+        await options.deps.save({
+          projectID: state.projectID,
+          name,
+          roots: [...state.roots],
+          defaultRoot: state.defaultRoot,
+        }),
+      )
+      try {
+        await options.deps.mirror?.(name)
+      } catch (cause) {
+        options.deps.warn?.(messageOf(cause))
+      }
+      return true
+    } catch (cause) {
+      setState("error", { code: "save", detail: messageOf(cause) })
+      return false
+    } finally {
+      setState("saving", false)
+    }
+  }
+
+  return { state, rows, dirty, editable, load, setName, add, remove, makePrimary, reset, save }
+}
+
+export type ProjectFolders = ReturnType<typeof createProjectFolders>

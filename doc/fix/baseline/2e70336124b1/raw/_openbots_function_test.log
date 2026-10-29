@@ -1,0 +1,24 @@
+# @openbots/function#test
+# script: bun run --cwd packages\function test
+
+## stdout
+bun test v1.4.4 (38afee6c8)
+
+
+## stderr
+$ bun test "--reporter=junit" "--reporter-outfile=D:\\app\\proj\\opencode-dev\\doc\\fix\\baseline\\2e70336124b1\\raw\\_openbots_function_test.xml"
+
+test\github.test.ts:
+(pass) parseRepositoryClaim > reads repository identity with a legacy subject [0.24ms]
+(pass) parseRepositoryClaim > reads repository identity with an immutable subject [0.07ms]
+(pass) parseRepositoryClaim > does not depend on a repository path in a customized subject [0.02ms]
+(pass) parseRepositoryClaim > reads the repository id claim [0.10ms]
+(pass) parseRepositoryClaim > ignores a non-numeric repository id claim [0.02ms]
+(pass) parseRepositoryClaim > rejects a missing repository claim [0.09ms]
+(pass) parseRepositoryClaim > rejects an invalid repository claim [0.03ms]
+
+ 7 pass
+ 0 fail
+ 7 expect() calls
+Ran 7 tests across 1 file. [18.00ms]
+

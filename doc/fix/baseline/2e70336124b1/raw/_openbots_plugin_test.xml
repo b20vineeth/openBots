@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="bun test" tests="9" assertions="0" failures="0" skipped="0" time="0.1086537">
+  <testsuite name="test\host.test.ts" file="test\host.test.ts" tests="9" assertions="0" failures="0" skipped="0" time="0.1018424" hostname="">
+    <testsuite name="Host.resolve" file="test\host.test.ts" line="29" tests="9" assertions="0" failures="0" skipped="0" time="0.07" hostname="">
+      <testcase name="resolves conventional entrypoints without package.json" classname="Host.resolve" time="0.00897" file="test\host.test.ts" line="30" assertions="0" />
+      <testcase name="resolves a TUI-only directory without an index or package.json" classname="Host.resolve" time="0.004627" file="test\host.test.ts" line="39" assertions="0" />
+      <testcase name="resolves packages without exports using the default index" classname="Host.resolve" time="0.009631" file="test\host.test.ts" line="49" assertions="0" />
+      <testcase name="resolves packages without exports using lib/backend.js" classname="Host.resolve" time="0.009735" file="test\host.test.ts" line="49" assertions="0" />
+      <testcase name="resolves local conventional entrypoints with package.json but no exports" classname="Host.resolve" time="0.00652" file="test\host.test.ts" line="67" assertions="0" />
+      <testcase name="honors exports and prefers the explicit server entrypoint over the root" classname="Host.resolve" time="0.011546" file="test\host.test.ts" line="81" assertions="0" />
+      <testcase name="falls back to the root export and uses import rather than require conditions" classname="Host.resolve" time="0.010862" file="test\host.test.ts" line="107" assertions="0" />
+      <testcase name="supports TUI-only exports without falling back to unexported files" classname="Host.resolve" time="0.008843" file="test\host.test.ts" line="131" assertions="0" />
+      <testcase name="does not return an exported entrypoint whose file is missing" classname="Host.resolve" time="0.005738" file="test\host.test.ts" line="149" assertions="0" />
+    </testsuite>
+  </testsuite>
+</testsuites>

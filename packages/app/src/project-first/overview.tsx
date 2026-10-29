@@ -3,7 +3,7 @@ import { useNavigate, useParams } from "@solidjs/router"
 import { createEffect, createSignal, For, Show } from "solid-js"
 import { useGlobal } from "@/runtime/server/runtime"
 import { ServerConnection, useServers } from "@/runtime/server/registry"
-import { requireServerKey } from "@/shell/routes/session"
+import { requireServerKey, tasksHref } from "@/shell/routes/session"
 
 export function ProjectOverview() {
   const params = useParams<{ serverKey: string; projectID: string }>()
@@ -52,7 +52,10 @@ export function ProjectOverview() {
                 <h1 class="mt-2 text-3xl font-semibold text-text-strong">{value().name}</h1>
                 <Show when={value().description}><p class="mt-2 max-w-2xl text-sm text-text-weak">{value().description}</p></Show>
               </div>
-              <button class="rounded-md bg-background-invert px-4 py-2 text-sm font-medium text-text-invert" onClick={() => void createConversation()}>New Conversation</button>
+              <div class="flex items-center gap-2">
+                <button class="rounded-md border border-border-weak-base px-4 py-2 text-sm font-medium text-text-base hover:border-border-base" onClick={() => navigate(tasksHref(requireServerKey(params.serverKey)))}>Tasks</button>
+                <button class="rounded-md bg-background-invert px-4 py-2 text-sm font-medium text-text-invert" onClick={() => void createConversation()}>New Conversation</button>
+              </div>
             </div>
             <section class="mt-10 rounded-xl border border-border-weak-base bg-background-strong p-5">
               <h2 class="text-sm font-semibold text-text-strong">Project instructions</h2>
