@@ -114,19 +114,32 @@ export async function promptFor(scenario: ScenarioManifest, depth = 0): Promise<
   const marker = `### ${scenario.prompt_source.section} —`
   const start = document.indexOf(marker)
   if (start < 0) throw new RunnerError("prompt_missing", `section ${scenario.prompt_source.section} is not in the catalog`)
-  const section = document.slice(start + marker.length)
-  const requestAt = section.indexOf("**User request (verbatim).**")
+  // The section ends at the next scenario heading; without this bound the
+  // blockquote scan would collect every later scenario's request too.
+  const body = document.slice(start + marker.length)
+  const nextHeading = body.indexOf("\n### ")
+  const section = nextHeading < 0 ? body : body.slice(0, nextHeading)
+  const label = "**User request (verbatim).**"
+  const requestAt = section.indexOf(label)
   if (requestAt < 0) throw new RunnerError("prompt_missing", `no verbatim request for ${scenario.scenario_id}`)
-  const quoted = section
-    .slice(requestAt)
-    .split("\n")
-    .filter((line) => line.startsWith(">"))
-    .map((line) => line.replace(/^>\s?/, ""))
-    .join("\n")
-    .trim()
-  if (!quoted) throw new RunnerError("prompt_missing", `empty request for ${scenario.scenario_id}`)
+  const after = section.slice(requestAt + label.length)
+  // A request is either quoted on the following lines or stated inline (S17).
+  const inline = after.split("\n")[0]?.trim() ?? ""
+  const quoted: string[] = []
+  if (inline === "") {
+    for (const line of after.split("\n")) {
+      if (line.startsWith(">")) {
+        quoted.push(line.replace(/^>\s?/, ""))
+        continue
+      }
+      // Only the first contiguous blockquote belongs to the request.
+      if (quoted.length > 0) break
+    }
+  }
+  const text = (inline || quoted.join("\n")).trim()
+  if (!text) throw new RunnerError("prompt_missing", `empty request for ${scenario.scenario_id}`)
 
-  const reference = /^Same as (S\d{2})\.?$/.exec(quoted)
+  const reference = /^Same as (S\d{2})\.?$/.exec(text)
   if (reference?.[1]) return promptFor(await loadScenario(reference[1]), depth + 1)
-  return quoted
+  return text
 }

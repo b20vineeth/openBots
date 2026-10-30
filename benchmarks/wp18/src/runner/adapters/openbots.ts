@@ -78,6 +78,9 @@ export function openbotsAdapter(config: OpenBotsConfig): AgentAdapter {
         cmd: ["bun", ...args],
         cwd: task.workspace,
         env: { ...agentEnvironment(config.envAllow), ...task.env },
+        // Without --model the CLI opens an interactive picker; an inherited
+        // stdin would block the run instead of failing it.
+        stdin: "ignore",
         stdout: "pipe",
         stderr: "pipe",
       })

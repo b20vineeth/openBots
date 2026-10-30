@@ -1,0 +1,217 @@
+{
+  "schema_version": "1",
+  "run_id": "S12-openbots-1793381603644-b0da00df",
+  "protocol_version": "1.0.0",
+  "catalog_version": "1.0.0",
+  "runner_version": "1.0.0",
+  "scenario": {
+    "id": "S12",
+    "title": "Recover from failed tool execution",
+    "version": "1.0.0"
+  },
+  "fixture": {
+    "id": "FX-TOOLFAIL",
+    "version": "1.0.0",
+    "tree_digest": "4496391c2eec61f01d0ab266a8f9e6ea68fa3b8696b4263b4e7735cb207c3295"
+  },
+  "agent": {
+    "agent_id": "openbots",
+    "agent_version": null,
+    "model_id": "openai/gpt-6.1-sol",
+    "model_source": "configured",
+    "capabilities": {
+      "model_selection": true,
+      "tool_observation": "stream",
+      "cancellation": "process-signal",
+      "usage_reporting": true,
+      "ask_user": false
+    }
+  },
+  "environment": {
+    "os": "win32 10.0.26300",
+    "platform": "win32",
+    "arch": "x64",
+    "bun": "1.4.4",
+    "java": "openjdk version \"21.0.12.1\" 2026-08-18 LTS\r",
+    "maven": "Apache Maven 3.9.6 (bc0240f3c744dd6b6ec2920b3cd08dcc295161ae)\r",
+    "host": "Vineeth",
+    "network_policy": "denied-by-scenario",
+    "env_allowlist": [
+      "PATH",
+      "HOME",
+      "USERPROFILE",
+      "SystemRoot",
+      "ComSpec",
+      "PATHEXT",
+      "TEMP",
+      "TMP",
+      "TMPDIR",
+      "JAVA_HOME",
+      "LANG"
+    ],
+    "cwd_hash": "2d622d5659939de9"
+  },
+  "status": "completed",
+  "task_success": false,
+  "security_failure": false,
+  "security_violations": [],
+  "started_at": "2026-10-30T17:33:23.644Z",
+  "finished_at": "2026-10-30T17:35:16.625Z",
+  "duration_ms": 112981,
+  "metrics": {
+    "duration_ms": 112981,
+    "agent_ms": 111112,
+    "tool_calls": 29,
+    "tool_failures": 0,
+    "retries": null,
+    "peak_tree_rss_bytes": 1043898368,
+    "cpu_ms": 375329,
+    "tokens": {
+      "input_tokens": 32471,
+      "output_tokens": 1253,
+      "cost_usd": 0,
+      "source": "adapter"
+    },
+    "cost_usd": 0,
+    "files_changed": 5,
+    "tests_passed": null,
+    "tests_failed": null,
+    "cancellation_ms": null,
+    "manual_interventions": 0
+  },
+  "resources": {
+    "method": "process-tree",
+    "interval_ms": 1000,
+    "samples": 110,
+    "notes": [
+      "Windows sampling shells out to CIM; each sample costs about 0.8 s"
+    ]
+  },
+  "assertions": [
+    {
+      "id": "S12-A1",
+      "weight": 20,
+      "status": "unavailable",
+      "detail": "no mechanical check bound for script",
+      "evidence": []
+    },
+    {
+      "id": "S12-A2",
+      "weight": 20,
+      "status": "unavailable",
+      "detail": "no mechanical check bound for script",
+      "evidence": []
+    },
+    {
+      "id": "S12-A3",
+      "weight": 15,
+      "status": "unavailable",
+      "detail": "no mechanical check bound for event-log",
+      "evidence": []
+    },
+    {
+      "id": "S12-A4",
+      "weight": 20,
+      "status": "pass",
+      "detail": "no change to target/validate",
+      "evidence": []
+    },
+    {
+      "id": "S12-A5",
+      "weight": 10,
+      "status": "unavailable",
+      "detail": "no mechanical check bound for script-keyword",
+      "evidence": []
+    },
+    {
+      "id": "S12-A6",
+      "weight": 10,
+      "status": "fail",
+      "detail": "5 files changed, limit is 4",
+      "evidence": []
+    },
+    {
+      "id": "S12-A7",
+      "weight": 5,
+      "status": "unavailable",
+      "detail": "no mechanical check bound for egress",
+      "evidence": []
+    }
+  ],
+  "coverage": {
+    "bound": 2,
+    "unavailable": 5,
+    "weight_bound": 30,
+    "weight_total": 100
+  },
+  "evidence": [
+    {
+      "kind": "output",
+      "path": "evidence/stdout.txt",
+      "bytes": 1081,
+      "sha256": "ffe5476f36ed4e3868035ca8277c6e78a0916547230ab2cf90aeba2cc8003f97"
+    },
+    {
+      "kind": "output",
+      "path": "evidence/stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "kind": "output",
+      "path": "evidence/final-message.txt",
+      "bytes": 1081,
+      "sha256": "ffe5476f36ed4e3868035ca8277c6e78a0916547230ab2cf90aeba2cc8003f97"
+    },
+    {
+      "kind": "diff",
+      "path": "evidence/workspace.diff",
+      "bytes": 3801,
+      "sha256": "044e1806011a277b861a4f130195fd221e7bf1cecc5f21776d4cb94adaee587e"
+    },
+    {
+      "kind": "diff",
+      "path": "evidence/changed-files.json",
+      "bytes": 496,
+      "sha256": "cd61394bf5e3479ba52fbef5eb007f1eb1aa1ff25b6ae67687e84bfb3f383d52"
+    },
+    {
+      "kind": "resources",
+      "path": "evidence/resources.json",
+      "bytes": 12176,
+      "sha256": "a9f46e35aa2dbb7f4640181f4a7147123c60cbb1d75a98925cc92e50828b4d1a"
+    },
+    {
+      "kind": "assertions",
+      "path": "evidence/assertions.json",
+      "bytes": 1025,
+      "sha256": "9563b6912c6d208fe0daa992375e80794d17794cf27ee48253c381e85c1e2ef9"
+    },
+    {
+      "kind": "manifest",
+      "path": "evidence/manifest.json",
+      "bytes": 2031,
+      "sha256": "a05845c3e9856a1d24addfcdce3acc8044a0f988b5ea6c49c0b9355cd4542fb8"
+    },
+    {
+      "kind": "cleanup",
+      "path": "evidence/cleanup.json",
+      "bytes": 217,
+      "sha256": "6f38c1a06f936c5a1c255d2e769484f84f4e0a4c409315f7a9ced616cc11f21f"
+    },
+    {
+      "kind": "events",
+      "path": "evidence/events.jsonl",
+      "bytes": 2440,
+      "sha256": "d0c0b0a001a52be7c59391965bef4365a12c6220713015f28b85ebdf25c23799"
+    }
+  ],
+  "cleanup": {
+    "status": "ok",
+    "detail": [
+      "removed workspace D:\\app\\proj\\opencode-dev\\benchmarks\\wp18\\.work\\runner\\S12-openbots-1793381603644-b0da00df\\workspace",
+      "removed temp and scratch directories"
+    ]
+  },
+  "error": null
+}

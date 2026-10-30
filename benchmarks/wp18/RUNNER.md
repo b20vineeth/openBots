@@ -36,11 +36,13 @@ bun script/benchmark.ts adapters              # probe every registered adapter
 bun script/benchmark.ts run --scenario S03 --agent scripted --script s03-fix
 bun script/benchmark.ts run --suite core --agent scripted --script noop
 bun script/benchmark.ts report --run <run-id> [--json]
+bun script/baseline-report.ts --model <provider/model> [--since <epoch-ms>]
 ```
 
 `run` options: `--agent scripted|openbots` (default `scripted`), `--script`,
-`--model`, `--timeout-ms`, `--keep-workspace`, `--json`, `--auto` (OpenBots
-only). Exit codes: `0` ran and decidable, `1` a run was `invalid`/`unavailable`
+`--model`, `--standalone` (own in-process server, never a managed service),
+`--repeat <n>` (independent attempts, each recorded), `--timeout-ms`,
+`--keep-workspace`, `--json`, `--auto` (OpenBots only). Exit codes: `0` ran and decidable, `1` a run was `invalid`/`unavailable`
 or integrity failed, `2` bad usage.
 
 Suites are deliberately conservative — they only contain scenarios the runner
@@ -127,6 +129,10 @@ Per run, in order — and cleanup runs even after failure or cancellation:
   keys and developer secrets are not inherited by a competitor binary.
 - Fixtures are mounted read-only-ish: the workspace copy is disposable, the
   oracle tree stays outside it and is never on the agent's path.
+- Each workspace gets a `tsconfig.json` shim hidden via `.git/info/exclude`: Bun
+  only reads a tsconfig from the working directory, and without it the CLI
+  compiles its Solid sources against the React JSX runtime and crashes. Being
+  excluded, it never appears in `git status`, diffs, or changed-file counts.
 
 ## Resource monitoring
 
@@ -165,6 +171,12 @@ leaked secret is still a critical violation after the evidence has been cleaned.
 `report --run <id>` re-hashes every evidence file and fails if anything changed.
 
 ## Result format
+
+`task_success` is tri-state: `false` as soon as one decidable assertion fails,
+`true` only when every assertion is decidable and passes, `null` when the run is
+failure-free but incomplete. `summary.json` from `baseline-report.ts` derives the
+same value uniformly and reports `stored_outcome_mismatch` rather than rewriting
+saved results.
 
 `RunResult` in `src/runner/types.ts` follows WP-18A §7: `schema_version`,
 `protocol_version`, `scenario`, `fixture` (with tree digest), `agent`

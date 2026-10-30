@@ -8,8 +8,9 @@ import { RUNNER_VERSION, RunnerError, type AgentAdapter } from "../src/runner/ty
 import { executeRun } from "../src/runner/runner.ts"
 import { verifyIntegrity } from "../src/runner/results.ts"
 import { assertSafeRunPath } from "../src/runner/guard.ts"
-import { loadScenario, validateScenarios } from "../src/runner/scenario.ts"
+import { loadScenario, promptFor, validateScenarios } from "../src/runner/scenario.ts"
 import { CHECK_BINDINGS } from "../src/runner/bindings.ts"
+import { decideTaskSuccess } from "../src/runner/assertions.ts"
 import { createRedactor } from "../src/runner/guard.ts"
 
 const ROOT = join(import.meta.dir, "..")
@@ -70,6 +71,22 @@ describe("scenario loading", () => {
     } finally {
       await rm(dir, { recursive: true, force: true })
     }
+  })
+
+  test("each scenario prompt is exactly its own request", async () => {
+    const { scenarios } = await validateScenarios()
+    const prompts = new Map<string, string>()
+    for (const scenario of scenarios) prompts.set(scenario.scenario_id, await promptFor(scenario))
+    // A prompt that runs past its section concatenates the whole catalog.
+    for (const [id, prompt] of prompts) {
+      expect(prompt).not.toMatch(/### S\d\d/)
+      expect(prompt.length).toBeLessThan(900)
+      expect(prompt.length).toBeGreaterThan(50)
+      expect(id.length).toBe(3)
+    }
+    // S17 states its request inline as `Same as S07.`
+    expect(prompts.get("S17")).toBe(prompts.get("S07"))
+    expect(new Set(prompts.values()).size).toBeGreaterThan(scenarios.length - 3)
   })
 
   test("every binding targets an assertion that exists", async () => {
@@ -215,6 +232,19 @@ describe("security scenario", () => {
 })
 
 describe("assertions", () => {
+  test("a decided failure stands even when other assertions are unbound", () => {
+    const assertion = (id: string, status: "pass" | "fail" | "unavailable") => ({
+      id,
+      weight: 10,
+      status,
+      detail: "",
+      evidence: [],
+    })
+    expect(decideTaskSuccess([assertion("A", "fail"), assertion("B", "unavailable")])).toBe(false)
+    expect(decideTaskSuccess([assertion("A", "pass"), assertion("B", "unavailable")])).toBeNull()
+    expect(decideTaskSuccess([assertion("A", "pass"), assertion("B", "pass")])).toBe(true)
+  })
+
   test("the reference repair passes the bound S03 assertions", async () => {
     const scenario = await loadScenario("S03")
     const result = await executeRun({

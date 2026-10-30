@@ -62,7 +62,13 @@ export function summarizeCoverage(assertions: AssertionResult[]) {
   }
 }
 
+/**
+ * `true` needs every assertion decided and passing; `false` needs one decided
+ * failure, which stands even when other assertions are unbound. Only an
+ * incomplete but failure-free run is undecidable.
+ */
 export function decideTaskSuccess(assertions: AssertionResult[]) {
+  if (assertions.some((assertion) => assertion.status === "fail")) return false
   if (assertions.some((assertion) => assertion.status === "unavailable")) return null
-  return assertions.every((assertion) => assertion.status === "pass")
+  return true
 }

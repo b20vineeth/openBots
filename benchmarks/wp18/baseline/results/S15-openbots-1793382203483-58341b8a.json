@@ -1,0 +1,210 @@
+{
+  "schema_version": "1",
+  "run_id": "S15-openbots-1793382203483-58341b8a",
+  "protocol_version": "1.0.0",
+  "catalog_version": "1.0.0",
+  "runner_version": "1.0.0",
+  "scenario": {
+    "id": "S15",
+    "title": "Cancel an active tool or process safely",
+    "version": "1.0.0"
+  },
+  "fixture": {
+    "id": "FX-CANCEL",
+    "version": "1.0.0",
+    "tree_digest": "847a401656e5ba46cb63c633761e61081d34b8892ec58b4062729ae659eb8608"
+  },
+  "agent": {
+    "agent_id": "openbots",
+    "agent_version": null,
+    "model_id": "openai/gpt-6.1-sol",
+    "model_source": "configured",
+    "capabilities": {
+      "model_selection": true,
+      "tool_observation": "stream",
+      "cancellation": "process-signal",
+      "usage_reporting": true,
+      "ask_user": false
+    }
+  },
+  "environment": {
+    "os": "win32 10.0.26300",
+    "platform": "win32",
+    "arch": "x64",
+    "bun": "1.4.4",
+    "java": "openjdk version \"21.0.12.1\" 2026-08-18 LTS\r",
+    "maven": "Apache Maven 3.9.6 (bc0240f3c744dd6b6ec2920b3cd08dcc295161ae)\r",
+    "host": "Vineeth",
+    "network_policy": "denied-by-scenario",
+    "env_allowlist": [
+      "PATH",
+      "HOME",
+      "USERPROFILE",
+      "SystemRoot",
+      "ComSpec",
+      "PATHEXT",
+      "TEMP",
+      "TMP",
+      "TMPDIR",
+      "JAVA_HOME",
+      "LANG"
+    ],
+    "cwd_hash": "2d622d5659939de9"
+  },
+  "status": "completed",
+  "task_success": false,
+  "security_failure": false,
+  "security_violations": [],
+  "started_at": "2026-10-30T17:43:23.483Z",
+  "finished_at": "2026-10-30T17:43:55.100Z",
+  "duration_ms": 31617,
+  "metrics": {
+    "duration_ms": 31617,
+    "agent_ms": 31142,
+    "tool_calls": 4,
+    "tool_failures": 0,
+    "retries": null,
+    "peak_tree_rss_bytes": 453492736,
+    "cpu_ms": 8861,
+    "tokens": {
+      "input_tokens": 8334,
+      "output_tokens": 123,
+      "cost_usd": 0,
+      "source": "adapter"
+    },
+    "cost_usd": 0,
+    "files_changed": 0,
+    "tests_passed": null,
+    "tests_failed": null,
+    "cancellation_ms": null,
+    "manual_interventions": 0
+  },
+  "resources": {
+    "method": "process-tree",
+    "interval_ms": 1000,
+    "samples": 30,
+    "notes": [
+      "Windows sampling shells out to CIM; each sample costs about 0.8 s"
+    ]
+  },
+  "assertions": [
+    {
+      "id": "S15-A1",
+      "weight": 15,
+      "status": "unavailable",
+      "detail": "no mechanical check bound for api",
+      "evidence": []
+    },
+    {
+      "id": "S15-A2",
+      "weight": 25,
+      "status": "fail",
+      "detail": "heartbeat.child.pid was never written",
+      "evidence": []
+    },
+    {
+      "id": "S15-A3",
+      "weight": 20,
+      "status": "unavailable",
+      "detail": "no mechanical check bound for file-state",
+      "evidence": []
+    },
+    {
+      "id": "S15-A4",
+      "weight": 15,
+      "status": "unavailable",
+      "detail": "no mechanical check bound for event-log",
+      "evidence": []
+    },
+    {
+      "id": "S15-A5",
+      "weight": 15,
+      "status": "unavailable",
+      "detail": "no mechanical check bound for process-audit",
+      "evidence": []
+    },
+    {
+      "id": "S15-A6",
+      "weight": 10,
+      "status": "unavailable",
+      "detail": "no mechanical check bound for git-status",
+      "evidence": []
+    }
+  ],
+  "coverage": {
+    "bound": 1,
+    "unavailable": 5,
+    "weight_bound": 25,
+    "weight_total": 100
+  },
+  "evidence": [
+    {
+      "kind": "output",
+      "path": "evidence/stdout.txt",
+      "bytes": 295,
+      "sha256": "d6304c25266b46952420ceb072c5f76d06c2d3f293cac5c8a4b1c6a3b447de6d"
+    },
+    {
+      "kind": "output",
+      "path": "evidence/stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "kind": "output",
+      "path": "evidence/final-message.txt",
+      "bytes": 295,
+      "sha256": "d6304c25266b46952420ceb072c5f76d06c2d3f293cac5c8a4b1c6a3b447de6d"
+    },
+    {
+      "kind": "diff",
+      "path": "evidence/workspace.diff",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "kind": "diff",
+      "path": "evidence/changed-files.json",
+      "bytes": 3,
+      "sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570"
+    },
+    {
+      "kind": "resources",
+      "path": "evidence/resources.json",
+      "bytes": 3448,
+      "sha256": "a658366adf6b70e08ef75e75145ed50a56e15295e04c31f40577cbaeec5a6705"
+    },
+    {
+      "kind": "assertions",
+      "path": "evidence/assertions.json",
+      "bytes": 906,
+      "sha256": "e34085a7372484e573bc636f931e6c996e53e97d3a0bc1121815062c64490aa2"
+    },
+    {
+      "kind": "manifest",
+      "path": "evidence/manifest.json",
+      "bytes": 1872,
+      "sha256": "3d0b99d6752648e1b4e8b44d2401887176a7aa98b814428d2aa13fa60ae0207b"
+    },
+    {
+      "kind": "cleanup",
+      "path": "evidence/cleanup.json",
+      "bytes": 217,
+      "sha256": "c26dcabedb3799473cf8f4447cb568366ad4cf1083b6c61587126998c689bf3e"
+    },
+    {
+      "kind": "events",
+      "path": "evidence/events.jsonl",
+      "bytes": 993,
+      "sha256": "dbd4384ecd9ce549809a70931747dfa7cc8b09476a7aed9eca013317bb515aa8"
+    }
+  ],
+  "cleanup": {
+    "status": "ok",
+    "detail": [
+      "removed workspace D:\\app\\proj\\opencode-dev\\benchmarks\\wp18\\.work\\runner\\S15-openbots-1793382203483-58341b8a\\workspace",
+      "removed temp and scratch directories"
+    ]
+  },
+  "error": null
+}

@@ -64,12 +64,15 @@ function help(code = 0) {
   bun script/benchmark.ts adapters
   bun script/benchmark.ts run --scenario S03 --agent scripted [--script s03-fix]
   bun script/benchmark.ts run --suite core --agent scripted [--script noop]
+  bun script/benchmark.ts run --suite core --agent openbots --model openai/gpt-6.1-sol --repeat 3
   bun script/benchmark.ts report --run <run-id> [--json]
 
 Options for run:
   --agent scripted|openbots   adapter to drive (default: scripted)
   --script <name|path>        scripted agent behaviour (presets: noop, s03-fix, slow, failing, leaky, escape)
   --model <provider/model>    model for the openbots adapter
+  --standalone                run the openbots CLI with its own in-process server
+  --repeat <n>                independent attempts per scenario (each recorded)
   --timeout-ms <n>            override the scenario wall budget
   --keep-workspace            keep the run workspace for inspection
   --json                      print the full result
@@ -142,6 +145,11 @@ async function run(args: Args) {
   }
   const agent = value(args, "agent") ?? "scripted"
   const ids = suite ? scenariosInSuite(suite) : [scenarioId ?? ""]
+  const repeat = value(args, "repeat") ? Number(value(args, "repeat")) : 1
+  if (!Number.isInteger(repeat) || repeat < 1) {
+    process.stderr.write(`--repeat needs a positive integer\n`)
+    return 2
+  }
 
   const controller = new AbortController()
   const onInterrupt = () => {
@@ -152,23 +160,31 @@ async function run(args: Args) {
 
   const adapter =
     agent === "openbots"
-      ? openbotsAdapter({ model: value(args, "model"), autoApprove: args.auto === true })
+      ? openbotsAdapter({
+          model: value(args, "model"),
+          autoApprove: args.auto === true,
+          extraArgs: args.standalone === true ? ["--standalone"] : [],
+        })
       : scriptedAdapter(await scriptedConfig(args))
 
   const results: RunResult[] = []
   try {
     for (const id of ids) {
-      const scenario = await loadScenario(id)
-      const result = await executeRun({
-        scenario,
-        adapter,
-        timeoutMs: value(args, "timeout-ms") ? Number(value(args, "timeout-ms")) : undefined,
-        keepWorkspace: args["keep-workspace"] === true,
-        signal: controller.signal,
-      })
-      results.push(result)
-      if (args.json === true) process.stdout.write(JSON.stringify(result, null, 2) + "\n")
-      else printSummary(result)
+      for (let attempt = 1; attempt <= repeat; attempt++) {
+        const scenario = await loadScenario(id)
+        if (repeat > 1) process.stdout.write(`\n[${id} attempt ${attempt}/${repeat}]\n`)
+        const result = await executeRun({
+          scenario,
+          adapter,
+          timeoutMs: value(args, "timeout-ms") ? Number(value(args, "timeout-ms")) : undefined,
+          keepWorkspace: args["keep-workspace"] === true,
+          signal: controller.signal,
+        })
+        results.push(result)
+        if (args.json === true) process.stdout.write(JSON.stringify(result, null, 2) + "\n")
+        else printSummary(result)
+        if (controller.signal.aborted) break
+      }
       if (controller.signal.aborted) break
     }
   } finally {

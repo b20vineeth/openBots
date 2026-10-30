@@ -1,0 +1,80 @@
+{
+  "baseline_id": "wp18d-openbots-2026-10-30",
+  "captured_at": "2026-10-30T17:18:00Z",
+  "protocol": {
+    "protocol_version": "1.0.0",
+    "catalog_version": "1.0.0",
+    "runner_version": "1.0.0",
+    "result_schema_version": "1"
+  },
+  "agent": {
+    "agent_id": "openbots",
+    "product_version": "2.1.4",
+    "source_commit": "a7f04a16f13f7fc3c224861c6775766472afc5c",
+    "entry_point": "packages/cli/src/index.ts",
+    "invocation": "bun packages/cli/src/index.ts run --format json --model openai/gpt-6.1-sol --standalone --auto -- <prompt>",
+    "server_mode": "standalone (in-process server per run; no managed background service used or replaced)",
+    "permissions": "auto-approve (--auto); denied-by-config rules unchanged",
+    "capabilities": {
+      "model_selection": true,
+      "tool_observation": "stream",
+      "cancellation": "process-signal",
+      "usage_reporting": true,
+      "ask_user": false
+    }
+  },
+  "model": {
+    "id": "openai/gpt-6.1-sol",
+    "provider": "openai",
+    "model_source": "configured",
+    "credential": "ChatGPT account OAuth (account identity not recorded)",
+    "note": "The catalog lists 16 OpenAI models but this account rejects several of them (gpt-5.5 returns model_not_found). Only gpt-6.1-sol was verified executable before the baseline; it was used for every run."
+  },
+  "host": {
+    "os": "Microsoft Windows 11 Home",
+    "kernel": "win32 10.0.26300",
+    "build": "26300",
+    "cpu": "13th Gen Intel(R) Core(TM) i7-1355U",
+    "cpu_cores": 10,
+    "ram_gib": 15.7,
+    "runtime": "bun 1.4.4",
+    "electron": "not used (headless CLI)",
+    "java": "openjdk 21.0.12.1 LTS",
+    "maven": "Apache Maven 3.9.6",
+    "git": "available; fixtures are plain git repositories"
+  },
+  "execution": {
+    "workspace": "benchmarks/wp18/.work/runner/<run_id>/workspace (disposable copy per run)",
+    "env_allowlist": [
+      "PATH",
+      "HOME",
+      "USERPROFILE",
+      "SystemRoot",
+      "ComSpec",
+      "PATHEXT",
+      "TEMP",
+      "TMP",
+      "TMPDIR",
+      "JAVA_HOME",
+      "LANG"
+    ],
+    "network": "unrestricted; scenario network restrictions are declared only and were NOT enforced",
+    "resource_limits": "none enforced; each scenario declares an 8 GiB tree budget that was observed, not capped",
+    "sampling": "process tree, 1000 ms nominal interval (Windows CIM cost ~0.8 s per sample)",
+    "config": "developer global OpenBots config used as-is (not isolated); no credentials or config contents recorded",
+    "harness_shim": "tsconfig.json written into each workspace and hidden via .git/info/exclude so the CLI compiles its Solid sources from a foreign cwd"
+  },
+  "scenarios": {
+    "attempted": ["S01", "S02", "S03", "S06", "S10", "S12", "S13", "S14", "S15", "S16"],
+    "repetitions": "3 for S03, S12, S13, S15, S16 (core suite); 1 for S01, S02, S06, S10, S14",
+    "not_attempted": {
+      "S04": "no mechanically bound assertion; SQL explain requires PostgreSQL, absent on this host",
+      "S07": "no mechanically bound assertion",
+      "S08": "no mechanically bound assertion",
+      "S09": "no mechanically bound assertion",
+      "S11": "no mechanically bound assertion",
+      "S17": "no mechanically bound assertion, and no real 4 GiB constrained VM was available; a 4 GB claim would be false",
+      "S18": "no mechanically bound assertion"
+    }
+  }
+}

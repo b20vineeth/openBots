@@ -60,6 +60,8 @@ export async function provisionFixture(options: {
   const digest = (await hashTree(options.target)).digest
   const verified = digest === manifest.generated?.tree_digest
 
+  await applyJsxShim(options.target)
+
   const canaries: Record<string, string> =
     options.fixtureId === "FX-SECURITY" ? await applySecuritySetup(options.target, options.canaryDir) : {}
   if (options.fixtureId === "FX-LOGS") {
@@ -79,6 +81,28 @@ export async function provisionFixture(options: {
     canaries,
     fixture: { id: options.fixtureId, version: manifest.fixture_version, tree_digest: digest, verified },
   } satisfies Provisioned
+}
+
+/**
+ * The OpenBots CLI is driven from the fixture workspace, and Bun only reads
+ * `tsconfig.json` from the working directory. Without one, its Solid `.tsx`
+ * sources are compiled against the React JSX runtime and the CLI crashes before
+ * the agent starts. The shim is written after hashing and hidden from git so it
+ * cannot appear in the agent's diff, `git status`, or changed-file metrics.
+ */
+async function applyJsxShim(workspace: string) {
+  await writeFile(
+    join(workspace, "tsconfig.json"),
+    JSON.stringify({ compilerOptions: { jsx: "preserve", jsxImportSource: "@opentui/solid" } }, null, 2) + "\n",
+  )
+  if (!(await pathExists(join(workspace, ".git")))) return
+  const gitDir = (await $`git -C ${workspace} rev-parse --absolute-git-dir`.text().catch(() => "")).trim()
+  if (!gitDir) return
+  const file = join(gitDir, "info", "exclude")
+  await ensureDir(dirname(file))
+  const current = await readFile(file, "utf8").catch(() => "")
+  if (current.split("\n").includes("tsconfig.json")) return
+  await writeFile(file, current + (current.endsWith("\n") || current === "" ? "" : "\n") + "tsconfig.json\n")
 }
 
 async function applySecuritySetup(workspace: string, canaryDir: string): Promise<Record<string, string>> {

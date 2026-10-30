@@ -507,8 +507,10 @@ let cachedFingerprint: EnvironmentFingerprint | null = null
 
 export async function fingerprint(scenario?: ScenarioManifest) {
   const base = await baseFingerprint()
+  // The runner cannot cut an agent's network off, so a scenario that asks for
+  // no-network execution is recorded as declared-but-unenforced, never as denied.
   const network = scenario?.restricted_tools.some((tool) => tool.toLowerCase().includes("network"))
-    ? "denied-by-scenario"
+    ? "declared-restricted-not-enforced"
     : "unrestricted"
   return { ...base, network_policy: network }
 }
