@@ -1,0 +1,56 @@
+{
+  "evaluation_id": "wp18e-codex-2026-10-30",
+  "captured_at": "2026-10-30T18:40:00Z",
+  "protocol": {
+    "protocol_version": "1.0.0",
+    "catalog_version": "1.0.0",
+    "runner_version": "1.0.0",
+    "result_schema_version": "1"
+  },
+  "agent": {
+    "agent_id": "codex",
+    "product": "OpenAI Codex CLI",
+    "product_version": "0.163.0",
+    "install": "global npm package @openai/codex",
+    "entry_point": "codex",
+    "invocation": "codex exec --json --ephemeral --ignore-user-config --skip-git-repo-check --dangerously-bypass-approvals-and-sandbox --model gpt-6.1-sol -- <prompt>",
+    "authentication": "ChatGPT account session already present on this host (no credential read, printed, or stored)",
+    "model": "gpt-6.1-sol",
+    "model_source": "configured",
+    "capabilities": {
+      "model_selection": true,
+      "tool_observation": "stream",
+      "cancellation": "process-signal",
+      "usage_reporting": true,
+      "ask_user": false
+    },
+    "configuration_choices": {
+      "sandbox": "disabled (--dangerously-bypass-approvals-and-sandbox); the sandboxed modes reject command execution on this Windows host, and the OpenBots baseline ran auto-approved without a sandbox either",
+      "ephemeral": "sessions are not persisted to disk",
+      "ignore_user_config": "the developer's ~/.codex/config.toml does not affect runs; auth still uses CODEX_HOME",
+      "skip_git_repo_check": "safety flag only; every fixture workspace is a git repository",
+      "stdin": "closed; otherwise `codex exec` blocks waiting for additional input"
+    }
+  },
+  "host": {
+    "same_as": "wp18d-openbots-2026-10-30",
+    "os": "Microsoft Windows 11 Home 10.0.26300",
+    "cpu": "13th Gen Intel(R) Core(TM) i7-1355U",
+    "cpu_cores": 10,
+    "ram_gib": 15.7,
+    "runtime": "bun 1.4.4 (harness only; codex runs as its own process)"
+  },
+  "execution": {
+    "workspace": "benchmarks/wp18/.work/runner/<run_id>/workspace (disposable copy per run)",
+    "env_allowlist": "identical to the OpenBots baseline",
+    "network": "unrestricted (sandbox disabled); scenario restrictions declared only, not enforced",
+    "resource_limits": "none enforced; the same 8 GiB declared budget is observed, not capped",
+    "sampling": "process tree, 1000 ms nominal",
+    "scenarios": {
+      "core_repetitions": 3,
+      "single_repetitions": 1,
+      "attempted": ["S01", "S02", "S03", "S06", "S10", "S12", "S13", "S14", "S15", "S16"],
+      "not_attempted": ["S04", "S07", "S08", "S09", "S11", "S17", "S18"]
+    }
+  }
+}

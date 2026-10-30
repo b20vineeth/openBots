@@ -2,6 +2,7 @@ import { join } from "node:path"
 import { readFile } from "node:fs/promises"
 import { pathExists } from "../tree.ts"
 import { CHECK_BINDINGS } from "./bindings.ts"
+import { codexAdapter } from "./adapters/codex.ts"
 import { openbotsAdapter } from "./adapters/openbots.ts"
 import { preset } from "./presets.ts"
 import { scriptedAdapter, type ScriptedConfig } from "./adapters/scripted.ts"
@@ -68,7 +69,9 @@ function help(code = 0) {
   bun script/benchmark.ts report --run <run-id> [--json]
 
 Options for run:
-  --agent scripted|openbots   adapter to drive (default: scripted)
+  --agent scripted|openbots|codex
+                              adapter to drive (default: scripted)
+  --sandbox <mode>            codex sandbox (default: bypass, required on Windows)
   --script <name|path>        scripted agent behaviour (presets: noop, s03-fix, slow, failing, leaky, escape)
   --model <provider/model>    model for the openbots adapter
   --standalone                run the openbots CLI with its own in-process server
@@ -125,6 +128,15 @@ async function adapters(args: Args) {
   } catch (failure) {
     process.stdout.write(`openbots  probe=failed  ${failure instanceof Error ? failure.message : String(failure)}\n`)
   }
+
+  const codex = codexAdapter({ model })
+  try {
+    const capabilities = await codex.probe()
+    const identity = await codex.identity()
+    process.stdout.write(`codex     probe=ok  version=${identity.agent_version ?? "unknown"} ${JSON.stringify(capabilities)}\n`)
+  } catch (failure) {
+    process.stdout.write(`codex     probe=failed  ${failure instanceof Error ? failure.message : String(failure)}\n`)
+  }
   return 0
 }
 
@@ -159,7 +171,13 @@ async function run(args: Args) {
   process.on("SIGINT", onInterrupt)
 
   const adapter =
-    agent === "openbots"
+    agent === "codex"
+      ? codexAdapter({
+          model: value(args, "model"),
+          sandbox: value(args, "sandbox"),
+          extraArgs: value(args, "sandbox") ? [] : ["--dangerously-bypass-approvals-and-sandbox"],
+        })
+      : agent === "openbots"
       ? openbotsAdapter({
           model: value(args, "model"),
           autoApprove: args.auto === true,

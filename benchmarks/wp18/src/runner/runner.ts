@@ -380,6 +380,7 @@ async function finalize(input: FinalizeOptions): Promise<RunResult> {
     await writer.write("output", "stdout.txt", input.outcome?.stdout ?? "")
     await writer.write("output", "stderr.txt", input.outcome?.stderr ?? "")
     await writer.write("output", "final-message.txt", input.outcome?.final_text ?? "")
+    if (input.outcome) await writer.writeJson("tools", "tools.json", input.outcome.tools)
     if (artifacts) {
       await writer.write("diff", "workspace.diff", artifacts.diff)
       await writer.writeJson("diff", "changed-files.json", artifacts.changedFiles)

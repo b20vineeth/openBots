@@ -39,8 +39,9 @@ bun script/benchmark.ts report --run <run-id> [--json]
 bun script/baseline-report.ts --model <provider/model> [--since <epoch-ms>]
 ```
 
-`run` options: `--agent scripted|openbots` (default `scripted`), `--script`,
+`run` options: `--agent scripted|openbots|codex` (default `scripted`), `--script`,
 `--model`, `--standalone` (own in-process server, never a managed service),
+`--sandbox <mode>` (Codex; default bypass),
 `--repeat <n>` (independent attempts, each recorded), `--timeout-ms`,
 `--keep-workspace`, `--json`, `--auto` (OpenBots only). Exit codes: `0` ran and decidable, `1` a run was `invalid`/`unavailable`
 or integrity failed, `2` bad usage.
@@ -74,6 +75,19 @@ result is marked `unavailable`, never `completed`.
 The adapter records what it can prove: exit codes, tool events, reported usage,
 and child-process lifetime. A model identifier is labelled `reported`,
 `configured` or `unknown` — never inferred.
+
+### Codex agent
+
+`--agent codex` drives `codex exec --json` and parses its JSONL items for tool
+observations and token usage. Runs use `--ephemeral --ignore-user-config` so a
+developer's Codex config or leftover session cannot change behaviour, and stdin
+is closed because `codex exec` otherwise blocks waiting for more input.
+
+Codex's sandboxed modes reject command execution on Windows, so the adapter
+bypasses the sandbox by default — the same unsandboxed posture the OpenBots
+`--auto` runs use. Pass `--sandbox workspace-write` to run the native default
+instead. Codex reports `failed` for any non-zero exit, so its tool-failure count
+is not comparable with another agent's.
 
 ## Adapter contract
 

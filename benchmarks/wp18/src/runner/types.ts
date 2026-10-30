@@ -28,6 +28,8 @@ export type ToolObservation = {
   status: "running" | "completed" | "error"
   started_ms: number | null
   duration_ms: number | null
+  /** Adapter-reported command or argument text, when the agent exposes it. */
+  detail?: string
 }
 
 export type UsageReport = {
