@@ -7,6 +7,7 @@ import { BrandLockup } from "@openbots/ui/brand"
 import { Icon } from "@openbots/ui/icon"
 import { IconButton } from "@openbots/ui/icon-button"
 import { Menu } from "@openbots/ui/menu"
+import { Spinner } from "@openbots/ui/spinner"
 import { Tooltip } from "@openbots/ui/tooltip"
 import { usePlatform } from "@/runtime/platform/platform"
 import { useLanguage } from "@/runtime/i18n/language"
@@ -87,6 +88,8 @@ export function ProjectFirstSidebar() {
   const [busy, setBusy] = createSignal(false)
   const [error, setError] = createSignal<string>()
   const [dialog, setDialog] = createSignal<ProjectDialog>()
+  /** The control that opened the dialog, when it outlives the dialog. */
+  let dialogReturnFocus: HTMLElement | undefined
   const [name, setName] = createSignal("")
   const [dialogRoots, setDialogRoots] = createSignal<string[]>([])
   const [dialogDefaultRoot, setDialogDefaultRoot] = createSignal<string | null>(null)
@@ -274,6 +277,9 @@ export function ProjectFirstSidebar() {
   }
 
   const closeDialog = () => {
+    const open = dialog()
+    const project = open && "project" in open ? open.project : undefined
+
     setDialog(undefined)
     setName("")
     setDialogRoots([])
@@ -281,7 +287,38 @@ export function ProjectFirstSidebar() {
     setDialogChecks([])
     setDialogLocation(undefined)
     setDialogError(undefined)
+
+    // A menu-opened dialog has no live opener, so fall back to the project row that started it.
+    if (dialogReturnFocus?.isConnected) dialogReturnFocus.focus()
+    else document.querySelector<HTMLElement>(`[data-project-row="${CSS.escape(project?.id ?? "")}"] button`)?.focus()
+    dialogReturnFocus = undefined
   }
+
+  // The menu hands focus back to its trigger after the dialog mounts, so claim it on the next frame.
+  createEffect(() => {
+    const open = dialog()
+
+    if (!open) return
+
+    requestAnimationFrame(() =>
+      document.getElementById(open.mode === "edit" ? "edit-project-name" : "project-name")?.focus(),
+    )
+  })
+
+  // Escape closes from anywhere, because focus often rests on the menu trigger that opened the dialog.
+  createEffect(() => {
+    if (!dialog()) return
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || busy()) return
+
+      event.preventDefault()
+      closeDialog()
+    }
+
+    document.addEventListener("keydown", onKeyDown)
+    onCleanup(() => document.removeEventListener("keydown", onKeyDown))
+  })
 
   const folderState = (directory: string) =>
     dialogChecks().find((check) => sameFolder(check.directory, directory))?.state
@@ -308,6 +345,7 @@ export function ProjectFirstSidebar() {
   }
 
   const openEditDialog = (project: ProjectV2Info) => {
+    dialogReturnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : undefined
     setName(project.name)
     setDialogRoots([...project.roots])
     setDialogDefaultRoot(project.defaultRoot ?? null)
@@ -718,6 +756,7 @@ export function ProjectFirstSidebar() {
     return (
       <div class="mb-1">
         <div
+          data-project-row={project.id}
           class={`group flex h-8 items-center gap-0.5 rounded-md pe-1 ps-1.5 transition-all duration-150 ${
             location.pathname.includes(project.id)
               ? "bg-accent-soft/70 dark:bg-accent-soft/20 border-l-2 border-accent text-text-strong font-semibold shadow-2xs"
@@ -814,6 +853,7 @@ export function ProjectFirstSidebar() {
 
   const createProject = () => {
     sidebarCollapse.set(false)
+    dialogReturnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : undefined
     setName("")
     setDialog({ mode: "create" })
   }
@@ -970,10 +1010,9 @@ export function ProjectFirstSidebar() {
                   role="dialog"
                   aria-modal="true"
                   aria-label={dialogTitle(current.mode)}
-                  onKeyDown={(event) => event.key === "Escape" && closeDialog()}
                 >
                   <div class="flex items-center justify-between gap-3">
-                    <div class="flex items-center gap-2.5">
+                    <div class="flex items-center gap-2">
                       <Show when={isEdit()}>
                         <div class="flex size-5 shrink-0 items-center justify-center">
                           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true" class="shrink-0">
@@ -1007,11 +1046,11 @@ export function ProjectFirstSidebar() {
                           </svg>
                         </div>
                       </Show>
-                      <h2 class="text-base font-semibold text-text-strong">{dialogTitle(current.mode)}</h2>
+                      <h2 class="text-base font-semibold leading-tight text-text-strong">{dialogTitle(current.mode)}</h2>
                     </div>
                     <button
                       type="button"
-                      class="flex size-8 items-center justify-center rounded-md text-text-muted hover:bg-background-base hover:text-text-strong focus-visible:outline-2 focus-visible:outline-border-focus transition-colors"
+                      class="flex size-8 shrink-0 items-center justify-center rounded-md text-text-base transition-colors hover:bg-surface-base hover:text-text-strong focus-visible:outline-2 focus-visible:outline-border-focus"
                       aria-label={language.t("common.close")}
                       onClick={closeDialog}
                     >
@@ -1049,9 +1088,9 @@ export function ProjectFirstSidebar() {
 
                   <Show when={current.mode === "edit" ? current : undefined}>
                     {(_) => (
-                      <div class="mt-4 flex flex-1 flex-col overflow-y-auto min-h-0 gap-5">
-                        <div>
-                          <label class="block text-[13px] font-medium text-text-weak mb-1.5" for="edit-project-name">
+                      <div class="mt-5 flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto">
+                        <div class="flex flex-col gap-2">
+                          <label class="text-xs font-medium text-text-base" for="edit-project-name">
                             {language.t("sidebar.project.nameLabel")}
                           </label>
                           <input
@@ -1059,18 +1098,18 @@ export function ProjectFirstSidebar() {
                             autofocus
                             value={name()}
                             onInput={(event) => setName(event.currentTarget.value)}
-                            class="h-10 w-full rounded-lg border border-border-base bg-background-base px-3 text-sm text-text-strong placeholder:text-text-weaker outline-none transition-colors focus:border-border-focus focus:ring-1 focus:ring-border-focus"
+                            class="h-10 w-full rounded-lg border border-border-base bg-surface-raised-stronger px-3 text-sm text-text-strong outline-none transition-colors placeholder:text-text-weaker focus:border-border-focus focus:ring-2 focus:ring-border-focus/30"
                           />
                         </div>
 
-                        <div class="flex flex-col gap-2">
-                          <div class="flex items-center justify-between">
-                            <span class="text-[13px] font-medium text-text-weak">
+                        <div class="flex flex-col gap-1.5">
+                          <div class="flex items-center justify-between gap-3">
+                            <span class="text-[13px] font-medium text-text-base">
                               {language.t("project.folders.title")}
                             </span>
                             <button
                               type="button"
-                              class="flex h-7 items-center gap-1.5 rounded-md px-2.5 text-xs font-medium text-text-base border border-border-base hover:bg-background-base hover:text-text-strong focus-visible:outline-2 focus-visible:outline-border-focus transition-colors"
+                              class="flex h-7 items-center gap-1.5 rounded-md border border-border-base px-2.5 text-xs font-medium text-text-base transition-colors hover:bg-surface-base hover:text-text-strong focus-visible:outline-2 focus-visible:outline-border-focus"
                               onClick={handleAddFolder}
                             >
                               <Icon name="plus" size="small" class="size-3" />
@@ -1078,7 +1117,7 @@ export function ProjectFirstSidebar() {
                             </button>
                           </div>
 
-                          <ul role="list" class="flex flex-col gap-1.5 max-h-48 overflow-y-auto">
+                          <ul role="list" class="flex max-h-48 flex-col overflow-y-auto">
                             <For each={dialogRoots()}>
                               {(directory) => {
                                 const isPrimary = () =>
@@ -1088,13 +1127,7 @@ export function ProjectFirstSidebar() {
                                 const revealText = () => (canReveal() ? revealLabel() : language.t("project.folders.revealUnsaved"))
 
                                 return (
-                                  <li
-                                    class={`flex items-center gap-2 rounded-lg border px-2.5 py-1.5 text-xs transition-colors ${
-                                      isPrimary()
-                                        ? "border-border-base bg-background-base"
-                                        : "border-border-base/70 bg-background-base/40"
-                                    }`}
-                                  >
+                                  <li class="flex items-center gap-2 rounded-lg px-1.5 py-1.5 text-xs transition-colors hover:bg-surface-base">
                                     <svg width="16" height="16" viewBox="0 0 20 20" fill="none" class="shrink-0 size-4" aria-hidden="true">
                                       <path
                                         d="M2.5 5C2.5 3.89543 3.39543 3 4.5 3H8.17157C8.70201 3 9.21071 3.21071 9.58579 3.58579L10.9142 4.91421C11.2893 5.28929 11.798 5.5 12.3284 5.5H15.5C16.6046 5.5 17.5 6.39543 17.5 7.5V14.5C17.5 15.6046 16.6046 16.5 15.5 16.5H4.5C3.39543 16.5 2.5 15.6046 2.5 14.5V5Z"
@@ -1102,8 +1135,8 @@ export function ProjectFirstSidebar() {
                                       />
                                     </svg>
                                     <div class="flex min-w-0 flex-1 flex-col">
-                                      <span class="truncate font-medium text-text-strong">{folderName()}</span>
-                                      <span class="truncate font-mono text-[11px] text-text-weaker" title={directory}>
+                                      <span class="truncate text-[13px] font-medium text-text-strong">{folderName()}</span>
+                                      <span class="truncate font-mono text-[11px] text-text-base" title={directory}>
                                         {directory}
                                       </span>
                                     </div>
@@ -1144,7 +1177,7 @@ export function ProjectFirstSidebar() {
                                         value={language.t("project.folders.remove", { name: folderName() })}
                                       >
                                         <IconButton
-                                          variant="ghost-muted"
+                                          variant="ghost"
                                           size="small"
                                           icon={<Icon name="close" />}
                                           aria-label={language.t("project.folders.remove", { name: folderName() })}
@@ -1157,9 +1190,14 @@ export function ProjectFirstSidebar() {
                               }}
                             </For>
                             <Show when={dialogRoots().length === 0}>
-                              <li class="flex items-center gap-2 py-2.5 px-1 text-xs text-text-muted">
-                                <Icon name="folder" size="small" class="size-4 shrink-0 text-text-muted" />
-                                <span>No source folders added</span>
+                              <li class="flex items-center gap-2 px-1.5 py-2.5 text-[13px] text-text-base">
+                                <svg width="16" height="16" viewBox="0 0 20 20" fill="none" class="size-4 shrink-0" aria-hidden="true">
+                                  <path
+                                    d="M2.5 5C2.5 3.89543 3.39543 3 4.5 3H8.17157C8.70201 3 9.21071 3.21071 9.58579 3.58579L10.9142 4.91421C11.2893 5.28929 11.798 5.5 12.3284 5.5H15.5C16.6046 5.5 17.5 6.39543 17.5 7.5V14.5C17.5 15.6046 16.6046 16.5 15.5 16.5H4.5C3.39543 16.5 2.5 15.6046 2.5 14.5V5Z"
+                                    fill="#F59E0B"
+                                  />
+                                </svg>
+                                <span>{language.t("project.folders.empty")}</span>
                               </li>
                             </Show>
                           </ul>
@@ -1176,10 +1214,10 @@ export function ProjectFirstSidebar() {
                     )}
                   </Show>
 
-                  <div class="mt-6 flex justify-end items-center gap-2.5">
+                  <div class="mt-5 flex items-center justify-end gap-2">
                     <button
                       type="button"
-                      class="h-10 rounded-lg px-4 text-sm font-medium text-text-weak hover:bg-background-base hover:text-text-strong focus-visible:outline-2 focus-visible:outline-border-focus transition-colors"
+                      class="h-10 rounded-lg px-4 text-sm font-medium text-text-base transition-colors hover:bg-surface-base hover:text-text-strong focus-visible:outline-2 focus-visible:outline-border-focus"
                       onClick={closeDialog}
                     >
                       {language.t("common.cancel")}
@@ -1187,12 +1225,15 @@ export function ProjectFirstSidebar() {
                     <button
                       type="submit"
                       disabled={busy() || (current.mode !== "remove" && !name().trim()) || isClean()}
-                      class={`h-10 rounded-lg px-4 text-sm font-medium transition-all focus-visible:outline-2 focus-visible:outline-border-focus disabled:opacity-40 disabled:cursor-not-allowed ${
+                      class={`flex h-10 items-center justify-center gap-2 rounded-lg px-4 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-border-focus disabled:pointer-events-none disabled:bg-surface-base disabled:text-text-base ${
                         current.mode === "remove"
-                          ? "bg-background-feedback-error text-text-feedback-error hover:opacity-90"
-                          : "bg-v2-background-bg-accent hover:opacity-90 text-white"
+                          ? "bg-background-feedback-error text-text-feedback-error enabled:hover:opacity-90"
+                          : "bg-v2-background-bg-accent text-[var(--ob-primary-text)] enabled:hover:bg-[var(--ob-primary-hover)]"
                       }`}
                     >
+                      <Show when={busy()}>
+                        <Spinner class="size-3.5" />
+                      </Show>
                       {dialogAction(current.mode)}
                     </button>
                   </div>
