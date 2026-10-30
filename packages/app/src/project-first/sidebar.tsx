@@ -2,6 +2,7 @@ import { OpenBotsDialog } from "@openbots/ui/openbots-dialog"
 import type { ProjectV2Info, SessionInfo } from "@openbots/client/promise"
 import { useLocation, useNavigate } from "@solidjs/router"
 import { createEffect, createMemo, createSignal, For, onCleanup, Show, type JSX } from "solid-js"
+import { Portal } from "solid-js/web"
 import { BrandLockup } from "@openbots/ui/brand"
 import { Icon } from "@openbots/ui/icon"
 import { IconButton } from "@openbots/ui/icon-button"
@@ -954,247 +955,249 @@ export function ProjectFirstSidebar() {
           }
 
           return (
-          <div
-            class="dialog-backdrop fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-xs"
-            role="presentation"
-            onMouseDown={(event) => event.currentTarget === event.target && closeDialog()}
-          >
-            <form
-              class={`rounded-[14px] border border-border-base bg-background-strong p-6 shadow-xl ${
-                isEdit() ? "w-[430px] max-w-[92vw] max-h-[85vh] flex flex-col" : "w-[420px]"
-              }`}
-              onSubmit={submitDialog}
-              role="dialog"
-              aria-modal="true"
-              aria-label={dialogTitle(current.mode)}
-              onKeyDown={(event) => event.key === "Escape" && closeDialog()}
-            >
-              <div class="flex items-center justify-between gap-3">
-                <div class="flex items-center gap-2.5">
-                  <Show when={isEdit()}>
-                    <div class="flex size-7 shrink-0 items-center justify-center">
-                      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true" class="shrink-0">
-                        <path
-                          d="M2.5 5.5C2.5 4.39543 3.39543 3.5 4.5 3.5H9.17157C9.70201 3.5 10.2107 3.71071 10.5858 4.08579L12.4142 5.91421C12.7893 6.28929 13.298 6.5 13.8284 6.5H19.5C20.6046 6.5 21.5 7.39543 21.5 8.5V11"
-                          stroke="#3B82F6"
-                          stroke-width="1.75"
-                          stroke-linecap="round"
-                          stroke-linejoin="round"
-                        />
-                        <path
-                          d="M2.5 9.5V18.5C2.5 19.6046 3.39543 20.5 4.5 20.5H11"
-                          stroke="#3B82F6"
-                          stroke-width="1.75"
-                          stroke-linecap="round"
-                          stroke-linejoin="round"
-                        />
-                        <path
-                          d="M13.5 20.5L21.5 12.5L18.5 9.5L10.5 17.5V20.5H13.5Z"
-                          fill="#8B5CF6"
-                          stroke="#7C3AED"
-                          stroke-width="1.5"
-                          stroke-linejoin="round"
-                        />
-                        <path
-                          d="M17 11L20 14"
-                          stroke="#DDD6FE"
-                          stroke-width="1.25"
-                          stroke-linecap="round"
-                        />
-                      </svg>
-                    </div>
-                  </Show>
-                  <h2 class="text-base font-semibold text-text-strong">{dialogTitle(current.mode)}</h2>
-                </div>
-                <button
-                  type="button"
-                  class="flex size-6 items-center justify-center rounded-md text-text-weaker hover:bg-background-base hover:text-text-base focus-visible:outline-2 focus-visible:outline-border-focus"
-                  aria-label={language.t("common.close")}
-                  onClick={closeDialog}
-                >
-                  <Icon name="close" size="small" />
-                </button>
-              </div>
-
-              <Show when={current.mode === "remove" ? current : undefined}>
-                {(removeAccessor) => (
-                  <p class="mt-2 text-sm text-text-weak">
-                    {language.t("sidebar.project.removeHint", { project: removeAccessor().project.name })}
-                  </p>
-                )}
-              </Show>
-
-              <Show when={current.mode === "create" || current.mode === "rename" ? current : undefined}>
-                {(editableAccessor) => (
-                  <>
-                    <Show when={editableAccessor().mode === "create"}>
-                      <p class="mt-1 text-sm text-text-weak">{language.t("sidebar.project.createHint")}</p>
-                    </Show>
-                    <label class="mt-4 block text-xs font-medium text-text-weak" for="project-name">
-                      {language.t("sidebar.project.nameLabel")}
-                    </label>
-                    <input
-                      id="project-name"
-                      autofocus
-                      value={name()}
-                      onInput={(event) => setName(event.currentTarget.value)}
-                      class="mt-1 w-full rounded-md border border-border-base bg-background-base px-3 py-2 text-sm outline-none focus:border-border-focus"
-                    />
-                  </>
-                )}
-              </Show>
-
-              <Show when={current.mode === "edit" ? current : undefined}>
-                {(_) => (
-                  <div class="mt-4 flex flex-1 flex-col overflow-y-auto min-h-0 gap-4">
-                    <div>
-                      <label class="block text-xs font-medium text-text-weak" for="edit-project-name">
-                        {language.t("sidebar.project.nameLabel")}
-                      </label>
-                      <input
-                        id="edit-project-name"
-                        autofocus
-                        value={name()}
-                        onInput={(event) => setName(event.currentTarget.value)}
-                        class="mt-1.5 w-full rounded-md border border-border-base bg-background-base px-3 py-2 text-sm outline-none focus:border-border-focus"
-                      />
-                    </div>
-
-                    <div class="flex flex-col gap-2">
-                      <div class="flex items-center justify-between">
-                        <span class="text-xs font-medium text-text-weak">
-                          {language.t("project.folders.title")}
-                        </span>
-                        <button
-                          type="button"
-                          class="flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium text-accent border border-accent/25 hover:bg-accent/10 focus-visible:outline-2 focus-visible:outline-border-focus"
-                          onClick={handleAddFolder}
-                        >
-                          <Icon name="plus" size="small" class="size-3" />
-                          <span>{language.t("project.folders.add")}</span>
-                        </button>
-                      </div>
-
-                      <ul role="list" class="flex flex-col gap-1.5 max-h-48 overflow-y-auto">
-                        <For each={dialogRoots()}>
-                          {(directory) => {
-                            const isPrimary = () =>
-                              dialogDefaultRoot() !== null && sameFolder(dialogDefaultRoot()!, directory)
-                            const folderName = () => getFilename(directory) || directory
-                            const canReveal = () => revealable(directory, savedDialogRoots())
-                            const revealText = () => (canReveal() ? revealLabel() : language.t("project.folders.revealUnsaved"))
-
-                            return (
-                              <li
-                                class={`flex items-center gap-2 rounded-lg border px-2.5 py-1.5 text-xs ${
-                                  isPrimary()
-                                    ? "border-border-base bg-background-base"
-                                    : "border-border-weak-base bg-background-strong"
-                                }`}
-                              >
-                                <svg width="15" height="15" viewBox="0 0 20 20" fill="none" class="shrink-0" aria-hidden="true">
-                                  <path
-                                    d="M2.5 5C2.5 3.89543 3.39543 3 4.5 3H8.17157C8.70201 3 9.21071 3.21071 9.58579 3.58579L10.9142 4.91421C11.2893 5.28929 11.798 5.5 12.3284 5.5H15.5C16.6046 5.5 17.5 6.39543 17.5 7.5V14.5C17.5 15.6046 16.6046 16.5 15.5 16.5H4.5C3.39543 16.5 2.5 15.6046 2.5 14.5V5Z"
-                                    fill="#F59E0B"
-                                  />
-                                </svg>
-                                <div class="flex min-w-0 flex-1 flex-col">
-                                  <span class="truncate font-medium text-text-strong">{folderName()}</span>
-                                  <span class="truncate font-mono text-[11px] text-text-weaker" title={directory}>
-                                    {directory}
-                                  </span>
-                                </div>
-                                <Show when={folderState(directory) === "missing" || folderState(directory) === "unavailable"}>
-                                  <span class="flex shrink-0 items-center gap-1 text-[11px] font-medium text-[var(--v2-state-fg-warning)]">
-                                    <Icon name="outline-hexagonal-warning" size="small" class="size-3" />
-                                    <span>{language.t("project.folders.folderUnavailable")}</span>
-                                  </span>
-                                  <Tooltip placement="bottom" value={language.t("project.folders.reconnect")}>
-                                    <IconButton
-                                      variant="ghost-muted"
-                                      size="small"
-                                      icon={<Icon name="refresh" />}
-                                      aria-label={language.t("project.folders.reconnect")}
-                                      onClick={() => handleReconnectFolder(directory)}
-                                    />
-                                  </Tooltip>
-                                </Show>
-                                <Show when={isPrimary()}>
-                                  <span class="flex items-center gap-1 rounded bg-background-selected px-1.5 py-0.5 text-[10px] font-semibold text-text-strong uppercase tracking-wider shrink-0">
-                                    <Icon name="lock" size="small" class="size-3" />
-                                    <span>{language.t("project.folders.primary")}</span>
-                                  </span>
-                                </Show>
-                                <Tooltip placement="bottom" value={revealText()}>
-                                  <IconButton
-                                    variant="ghost-muted"
-                                    size="small"
-                                    icon={<Icon name="open-file" />}
-                                    aria-label={revealText()}
-                                    disabled={!canReveal()}
-                                    onClick={() => handleRevealFolder(directory)}
-                                  />
-                                </Tooltip>
-                                <Show when={!isPrimary()}>
-                                  <Tooltip
-                                    placement="bottom"
-                                    value={language.t("project.folders.remove", { name: folderName() })}
-                                  >
-                                    <IconButton
-                                      variant="ghost-muted"
-                                      size="small"
-                                      icon={<Icon name="close" />}
-                                      aria-label={language.t("project.folders.remove", { name: folderName() })}
-                                      onClick={() => handleRemoveFolder(directory)}
-                                    />
-                                  </Tooltip>
-                                </Show>
-                              </li>
-                            )
-                          }}
-                        </For>
-                        <Show when={dialogRoots().length === 0}>
-                          <li class="flex items-center justify-center gap-2 rounded-lg border border-border-weak-base bg-background-base/50 py-3.5 text-center text-xs text-text-weaker">
-                            <Icon name="folder" size="small" class="text-text-weaker" />
-                            <span>{language.t("project.folders.empty")}</span>
-                          </li>
-                        </Show>
-                      </ul>
-                    </div>
-
-                    <Show when={dialogError()}>
-                      {(msg) => (
-                        <div role="alert" class="rounded-md bg-background-feedback-error px-2.5 py-1.5 text-xs text-text-feedback-error">
-                          {msg()}
-                        </div>
-                      )}
-                    </Show>
-                  </div>
-                )}
-              </Show>
-
-              <div class="mt-5 flex justify-end gap-2.5 border-t border-border-weak-base/70 pt-3.5">
-                <button
-                  type="button"
-                  class="rounded-md px-3.5 py-1.5 text-sm font-medium text-text-weak hover:bg-background-base hover:text-text-strong focus-visible:outline-2 focus-visible:outline-border-focus"
-                  onClick={closeDialog}
-                >
-                  {language.t("common.cancel")}
-                </button>
-                <button
-                  type="submit"
-                  disabled={busy() || (current.mode !== "remove" && !name().trim()) || isClean()}
-                  class={`rounded-md px-3.5 py-1.5 text-sm font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${
-                    current.mode === "remove"
-                      ? "bg-background-feedback-error text-text-feedback-error"
-                      : "bg-v2-background-bg-accent hover:opacity-90 text-white"
+            <Portal>
+              <div
+                class="dialog-backdrop fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-xs"
+                role="presentation"
+                onMouseDown={(event) => event.currentTarget === event.target && closeDialog()}
+              >
+                <form
+                  class={`rounded-xl border border-border-base bg-background-strong p-6 shadow-xl ${
+                    isEdit() ? "w-[430px] max-w-[calc(100vw-32px)] max-h-[85vh] flex flex-col" : "w-[420px]"
                   }`}
+                  onSubmit={submitDialog}
+                  role="dialog"
+                  aria-modal="true"
+                  aria-label={dialogTitle(current.mode)}
+                  onKeyDown={(event) => event.key === "Escape" && closeDialog()}
                 >
-                  {dialogAction(current.mode)}
-                </button>
+                  <div class="flex items-center justify-between gap-3">
+                    <div class="flex items-center gap-2.5">
+                      <Show when={isEdit()}>
+                        <div class="flex size-5 shrink-0 items-center justify-center">
+                          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true" class="shrink-0">
+                            <path
+                              d="M2.5 5.5C2.5 4.39543 3.39543 3.5 4.5 3.5H9.17157C9.70201 3.5 10.2107 3.71071 10.5858 4.08579L12.4142 5.91421C12.7893 6.28929 13.298 6.5 13.8284 6.5H19.5C20.6046 6.5 21.5 7.39543 21.5 8.5V11"
+                              stroke="#3B82F6"
+                              stroke-width="1.75"
+                              stroke-linecap="round"
+                              stroke-linejoin="round"
+                            />
+                            <path
+                              d="M2.5 9.5V18.5C2.5 19.6046 3.39543 20.5 4.5 20.5H11"
+                              stroke="#3B82F6"
+                              stroke-width="1.75"
+                              stroke-linecap="round"
+                              stroke-linejoin="round"
+                            />
+                            <path
+                              d="M13.5 20.5L21.5 12.5L18.5 9.5L10.5 17.5V20.5H13.5Z"
+                              fill="#8B5CF6"
+                              stroke="#7C3AED"
+                              stroke-width="1.5"
+                              stroke-linejoin="round"
+                            />
+                            <path
+                              d="M17 11L20 14"
+                              stroke="#DDD6FE"
+                              stroke-width="1.25"
+                              stroke-linecap="round"
+                            />
+                          </svg>
+                        </div>
+                      </Show>
+                      <h2 class="text-base font-semibold text-text-strong">{dialogTitle(current.mode)}</h2>
+                    </div>
+                    <button
+                      type="button"
+                      class="flex size-8 items-center justify-center rounded-md text-text-muted hover:bg-background-base hover:text-text-strong focus-visible:outline-2 focus-visible:outline-border-focus transition-colors"
+                      aria-label={language.t("common.close")}
+                      onClick={closeDialog}
+                    >
+                      <Icon name="close" size="small" class="size-4" />
+                    </button>
+                  </div>
+
+                  <Show when={current.mode === "remove" ? current : undefined}>
+                    {(removeAccessor) => (
+                      <p class="mt-2 text-sm text-text-weak">
+                        {language.t("sidebar.project.removeHint", { project: removeAccessor().project.name })}
+                      </p>
+                    )}
+                  </Show>
+
+                  <Show when={current.mode === "create" || current.mode === "rename" ? current : undefined}>
+                    {(editableAccessor) => (
+                      <>
+                        <Show when={editableAccessor().mode === "create"}>
+                          <p class="mt-1 text-sm text-text-weak">{language.t("sidebar.project.createHint")}</p>
+                        </Show>
+                        <label class="mt-4 block text-[13px] font-medium text-text-weak mb-1.5" for="project-name">
+                          {language.t("sidebar.project.nameLabel")}
+                        </label>
+                        <input
+                          id="project-name"
+                          autofocus
+                          value={name()}
+                          onInput={(event) => setName(event.currentTarget.value)}
+                          class="h-10 w-full rounded-lg border border-border-base bg-background-base px-3 text-sm text-text-strong placeholder:text-text-weaker outline-none transition-colors focus:border-border-focus focus:ring-1 focus:ring-border-focus"
+                        />
+                      </>
+                    )}
+                  </Show>
+
+                  <Show when={current.mode === "edit" ? current : undefined}>
+                    {(_) => (
+                      <div class="mt-4 flex flex-1 flex-col overflow-y-auto min-h-0 gap-5">
+                        <div>
+                          <label class="block text-[13px] font-medium text-text-weak mb-1.5" for="edit-project-name">
+                            {language.t("sidebar.project.nameLabel")}
+                          </label>
+                          <input
+                            id="edit-project-name"
+                            autofocus
+                            value={name()}
+                            onInput={(event) => setName(event.currentTarget.value)}
+                            class="h-10 w-full rounded-lg border border-border-base bg-background-base px-3 text-sm text-text-strong placeholder:text-text-weaker outline-none transition-colors focus:border-border-focus focus:ring-1 focus:ring-border-focus"
+                          />
+                        </div>
+
+                        <div class="flex flex-col gap-2">
+                          <div class="flex items-center justify-between">
+                            <span class="text-[13px] font-medium text-text-weak">
+                              {language.t("project.folders.title")}
+                            </span>
+                            <button
+                              type="button"
+                              class="flex h-7 items-center gap-1.5 rounded-md px-2.5 text-xs font-medium text-text-base border border-border-base hover:bg-background-base hover:text-text-strong focus-visible:outline-2 focus-visible:outline-border-focus transition-colors"
+                              onClick={handleAddFolder}
+                            >
+                              <Icon name="plus" size="small" class="size-3" />
+                              <span>{language.t("project.folders.add")}</span>
+                            </button>
+                          </div>
+
+                          <ul role="list" class="flex flex-col gap-1.5 max-h-48 overflow-y-auto">
+                            <For each={dialogRoots()}>
+                              {(directory) => {
+                                const isPrimary = () =>
+                                  dialogDefaultRoot() !== null && sameFolder(dialogDefaultRoot()!, directory)
+                                const folderName = () => getFilename(directory) || directory
+                                const canReveal = () => revealable(directory, savedDialogRoots())
+                                const revealText = () => (canReveal() ? revealLabel() : language.t("project.folders.revealUnsaved"))
+
+                                return (
+                                  <li
+                                    class={`flex items-center gap-2 rounded-lg border px-2.5 py-1.5 text-xs transition-colors ${
+                                      isPrimary()
+                                        ? "border-border-base bg-background-base"
+                                        : "border-border-base/70 bg-background-base/40"
+                                    }`}
+                                  >
+                                    <svg width="16" height="16" viewBox="0 0 20 20" fill="none" class="shrink-0 size-4" aria-hidden="true">
+                                      <path
+                                        d="M2.5 5C2.5 3.89543 3.39543 3 4.5 3H8.17157C8.70201 3 9.21071 3.21071 9.58579 3.58579L10.9142 4.91421C11.2893 5.28929 11.798 5.5 12.3284 5.5H15.5C16.6046 5.5 17.5 6.39543 17.5 7.5V14.5C17.5 15.6046 16.6046 16.5 15.5 16.5H4.5C3.39543 16.5 2.5 15.6046 2.5 14.5V5Z"
+                                        fill="#F59E0B"
+                                      />
+                                    </svg>
+                                    <div class="flex min-w-0 flex-1 flex-col">
+                                      <span class="truncate font-medium text-text-strong">{folderName()}</span>
+                                      <span class="truncate font-mono text-[11px] text-text-weaker" title={directory}>
+                                        {directory}
+                                      </span>
+                                    </div>
+                                    <Show when={folderState(directory) === "missing" || folderState(directory) === "unavailable"}>
+                                      <span class="flex shrink-0 items-center gap-1 text-[11px] font-medium text-[var(--v2-state-fg-warning)]">
+                                        <Icon name="outline-hexagonal-warning" size="small" class="size-3" />
+                                        <span>{language.t("project.folders.folderUnavailable")}</span>
+                                      </span>
+                                      <Tooltip placement="bottom" value={language.t("project.folders.reconnect")}>
+                                        <IconButton
+                                          variant="ghost-muted"
+                                          size="small"
+                                          icon={<Icon name="refresh" />}
+                                          aria-label={language.t("project.folders.reconnect")}
+                                          onClick={() => handleReconnectFolder(directory)}
+                                        />
+                                      </Tooltip>
+                                    </Show>
+                                    <Show when={isPrimary()}>
+                                      <span class="flex items-center gap-1 rounded bg-background-selected px-1.5 py-0.5 text-[10px] font-semibold text-text-strong uppercase tracking-wider shrink-0">
+                                        <Icon name="lock" size="small" class="size-3" />
+                                        <span>{language.t("project.folders.primary")}</span>
+                                      </span>
+                                    </Show>
+                                    <Tooltip placement="bottom" value={revealText()}>
+                                      <IconButton
+                                        variant="ghost-muted"
+                                        size="small"
+                                        icon={<Icon name="open-file" />}
+                                        aria-label={revealText()}
+                                        disabled={!canReveal()}
+                                        onClick={() => handleRevealFolder(directory)}
+                                      />
+                                    </Tooltip>
+                                    <Show when={!isPrimary()}>
+                                      <Tooltip
+                                        placement="bottom"
+                                        value={language.t("project.folders.remove", { name: folderName() })}
+                                      >
+                                        <IconButton
+                                          variant="ghost-muted"
+                                          size="small"
+                                          icon={<Icon name="close" />}
+                                          aria-label={language.t("project.folders.remove", { name: folderName() })}
+                                          onClick={() => handleRemoveFolder(directory)}
+                                        />
+                                      </Tooltip>
+                                    </Show>
+                                  </li>
+                                )
+                              }}
+                            </For>
+                            <Show when={dialogRoots().length === 0}>
+                              <li class="flex items-center gap-2 py-2.5 px-1 text-xs text-text-muted">
+                                <Icon name="folder" size="small" class="size-4 shrink-0 text-text-muted" />
+                                <span>No source folders added</span>
+                              </li>
+                            </Show>
+                          </ul>
+                        </div>
+
+                        <Show when={dialogError()}>
+                          {(msg) => (
+                            <div role="alert" class="rounded-md bg-background-feedback-error px-2.5 py-1.5 text-xs text-text-feedback-error">
+                              {msg()}
+                            </div>
+                          )}
+                        </Show>
+                      </div>
+                    )}
+                  </Show>
+
+                  <div class="mt-6 flex justify-end items-center gap-2.5">
+                    <button
+                      type="button"
+                      class="h-10 rounded-lg px-4 text-sm font-medium text-text-weak hover:bg-background-base hover:text-text-strong focus-visible:outline-2 focus-visible:outline-border-focus transition-colors"
+                      onClick={closeDialog}
+                    >
+                      {language.t("common.cancel")}
+                    </button>
+                    <button
+                      type="submit"
+                      disabled={busy() || (current.mode !== "remove" && !name().trim()) || isClean()}
+                      class={`h-10 rounded-lg px-4 text-sm font-medium transition-all focus-visible:outline-2 focus-visible:outline-border-focus disabled:opacity-40 disabled:cursor-not-allowed ${
+                        current.mode === "remove"
+                          ? "bg-background-feedback-error text-text-feedback-error hover:opacity-90"
+                          : "bg-v2-background-bg-accent hover:opacity-90 text-white"
+                      }`}
+                    >
+                      {dialogAction(current.mode)}
+                    </button>
+                  </div>
+                </form>
               </div>
-            </form>
-          </div>
+            </Portal>
           )
         }}
       </Show>
