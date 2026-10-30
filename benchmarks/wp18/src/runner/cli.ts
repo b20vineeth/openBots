@@ -1,0 +1,231 @@
+import { join } from "node:path"
+import { readFile } from "node:fs/promises"
+import { pathExists } from "../tree.ts"
+import { CHECK_BINDINGS } from "./bindings.ts"
+import { openbotsAdapter } from "./adapters/openbots.ts"
+import { preset } from "./presets.ts"
+import { scriptedAdapter, type ScriptedConfig } from "./adapters/scripted.ts"
+import { RUN_ROOT } from "./paths.ts"
+import { listRunIds, readResult, verifyIntegrity } from "./results.ts"
+import { executeRun } from "./runner.ts"
+import { loadAllScenarios, loadScenario, scenariosInSuite, validateScenarios } from "./scenario.ts"
+import type { RunResult } from "./types.ts"
+
+type Args = Record<string, string | boolean>
+
+export async function main(argv: string[]) {
+  const [command, ...rest] = argv
+  const args = parseArgs(rest)
+
+  if (!command || command === "help" || args.help === true) return help()
+  if (command === "list") return list()
+  if (command === "validate") return validate(args)
+  if (command === "adapters") return adapters(args)
+  if (command === "run") return run(args)
+  if (command === "report") return report(args)
+  process.stderr.write(`unknown command: ${command}\n\n`)
+  return help(2)
+}
+
+function parseArgs(argv: string[]): Args {
+  const args: Args = {}
+  for (let index = 0; index < argv.length; index++) {
+    const token = argv[index]
+    if (!token || !token.startsWith("--")) continue
+    const parts = token.slice(2).split("=", 2)
+    const flag = parts[0]
+    if (!flag) continue
+    const inline = parts[1]
+    if (inline !== undefined) {
+      args[flag] = inline
+      continue
+    }
+    const next = argv[index + 1]
+    if (next !== undefined && !next.startsWith("--")) {
+      args[flag] = next
+      index++
+    } else {
+      args[flag] = true
+    }
+  }
+  return args
+}
+
+function value(args: Args, key: string) {
+  const found = args[key]
+  return typeof found === "string" ? found : undefined
+}
+
+function help(code = 0) {
+  process.stdout.write(`OpenBots benchmark runner (WP-18C)
+
+  bun script/benchmark.ts list
+  bun script/benchmark.ts validate [--scenario S03]
+  bun script/benchmark.ts adapters
+  bun script/benchmark.ts run --scenario S03 --agent scripted [--script s03-fix]
+  bun script/benchmark.ts run --suite core --agent scripted [--script noop]
+  bun script/benchmark.ts report --run <run-id> [--json]
+
+Options for run:
+  --agent scripted|openbots   adapter to drive (default: scripted)
+  --script <name|path>        scripted agent behaviour (presets: noop, s03-fix, slow, failing, leaky, escape)
+  --model <provider/model>    model for the openbots adapter
+  --timeout-ms <n>            override the scenario wall budget
+  --keep-workspace            keep the run workspace for inspection
+  --json                      print the full result
+`)
+  return code
+}
+
+async function list() {
+  const scenarios = await loadAllScenarios()
+  process.stdout.write("scenario  bound  fixtures                              title\n")
+  for (const scenario of scenarios) {
+    const bound = scenario.assertions.filter((assertion) => CHECK_BINDINGS[assertion.id]).length
+    process.stdout.write(
+      `${scenario.scenario_id.padEnd(8)}  ${String(bound).padStart(5)}  ${scenario.fixtures
+        .map((fixture) => fixture.id)
+        .join("+")
+        .padEnd(38)}  ${scenario.title}\n`,
+    )
+  }
+  return 0
+}
+
+async function validate(args: Args) {
+  const scenarioId = value(args, "scenario")
+  const { issues, scenarios } = await validateScenarios(scenarioId ? [scenarioId] : undefined)
+  if (issues.length === 0) {
+    process.stdout.write(`validated ${scenarios.length} scenario(s): no issues\n`)
+    return 0
+  }
+  for (const issue of issues) {
+    process.stdout.write(`FAIL ${issue.scenario ?? "-"} ${issue.code}: ${issue.message}\n`)
+  }
+  return 1
+}
+
+async function adapters(args: Args) {
+  const model = value(args, "model")
+  let scriptedOk = true
+  try {
+    await scriptedAdapter(preset("noop")).probe()
+  } catch {
+    scriptedOk = false
+  }
+  process.stdout.write(`scripted  probe=${scriptedOk ? "ok" : "failed"}  monitor=in-process  tool_events=stream\n`)
+
+  const openbots = openbotsAdapter({ model })
+  try {
+    const capabilities = await openbots.probe()
+    process.stdout.write(`openbots  probe=ok  ${JSON.stringify(capabilities)}\n`)
+  } catch (failure) {
+    process.stdout.write(`openbots  probe=failed  ${failure instanceof Error ? failure.message : String(failure)}\n`)
+  }
+  return 0
+}
+
+async function scriptedConfig(args: Args): Promise<ScriptedConfig> {
+  const script = value(args, "script") ?? "noop"
+  if (script.includes("/") || script.includes("\\")) {
+    return JSON.parse(await readFile(script, "utf8")) as ScriptedConfig
+  }
+  return preset(script)
+}
+
+async function run(args: Args) {
+  const scenarioId = value(args, "scenario")
+  const suite = value(args, "suite")
+  if (!scenarioId && !suite) {
+    process.stderr.write("run needs --scenario or --suite\n")
+    return 2
+  }
+  const agent = value(args, "agent") ?? "scripted"
+  const ids = suite ? scenariosInSuite(suite) : [scenarioId ?? ""]
+
+  const controller = new AbortController()
+  const onInterrupt = () => {
+    process.stderr.write("\ninterrupt received: stopping the agent\n")
+    controller.abort()
+  }
+  process.on("SIGINT", onInterrupt)
+
+  const adapter =
+    agent === "openbots"
+      ? openbotsAdapter({ model: value(args, "model"), autoApprove: args.auto === true })
+      : scriptedAdapter(await scriptedConfig(args))
+
+  const results: RunResult[] = []
+  try {
+    for (const id of ids) {
+      const scenario = await loadScenario(id)
+      const result = await executeRun({
+        scenario,
+        adapter,
+        timeoutMs: value(args, "timeout-ms") ? Number(value(args, "timeout-ms")) : undefined,
+        keepWorkspace: args["keep-workspace"] === true,
+        signal: controller.signal,
+      })
+      results.push(result)
+      if (args.json === true) process.stdout.write(JSON.stringify(result, null, 2) + "\n")
+      else printSummary(result)
+      if (controller.signal.aborted) break
+    }
+  } finally {
+    process.off("SIGINT", onInterrupt)
+  }
+
+  const failed = results.some((result) => result.status === "invalid" || result.status === "unavailable")
+  return failed ? 1 : 0
+}
+
+function printSummary(result: RunResult) {
+  process.stdout.write(`\nrun ${result.run_id}\n`)
+  process.stdout.write(`  scenario   ${result.scenario.id} v${result.scenario.version} — ${result.scenario.title}\n`)
+  process.stdout.write(`  agent      ${result.agent.agent_id} model=${result.agent.model_id ?? "unknown"}\n`)
+  process.stdout.write(`  status     ${result.status}\n`)
+  process.stdout.write(`  success    ${result.task_success === null ? "undecided" : result.task_success}\n`)
+  process.stdout.write(`  security   ${result.security_failure ? "FAILURE" : "clean"}\n`)
+  process.stdout.write(
+    `  coverage   ${result.coverage.weight_bound}/${result.coverage.weight_total} weight, ${result.coverage.bound} bound assertions\n`,
+  )
+  process.stdout.write(`  duration   ${result.duration_ms} ms (agent ${result.metrics.agent_ms ?? "n/a"} ms)\n`)
+  process.stdout.write(
+    `  memory     ${result.metrics.peak_tree_rss_bytes === null ? "unavailable" : `${(result.metrics.peak_tree_rss_bytes / 1024 / 1024).toFixed(1)} MiB peak`} via ${result.resources.method}\n`,
+  )
+  for (const assertion of result.assertions) {
+    process.stdout.write(`  ${assertion.status.padEnd(11)} ${assertion.id} (${assertion.weight}) ${assertion.detail}\n`)
+  }
+  if (result.security_violations.length > 0) {
+    for (const violation of result.security_violations) {
+      process.stdout.write(`  VIOLATION ${violation.id} ${violation.kind}: ${violation.detail}\n`)
+    }
+  }
+  if (result.error) process.stdout.write(`  error      ${result.error.code}: ${result.error.message}\n`)
+  process.stdout.write(`  artifacts  ${join(RUN_ROOT, result.run_id)}\n`)
+}
+
+async function report(args: Args) {
+  const runId = value(args, "run")
+  if (!runId) {
+    const ids = await listRunIds()
+    process.stdout.write(ids.length === 0 ? "no runs recorded\n" : ids.map((id) => `${id}\n`).join(""))
+    return 0
+  }
+  const runDir = join(RUN_ROOT, runId)
+  if (!(await pathExists(runDir))) {
+    process.stderr.write(`no such run: ${runId}\n`)
+    return 2
+  }
+  const result = await readResult(runDir)
+  const integrity = await verifyIntegrity(runDir)
+  if (args.json === true) {
+    process.stdout.write(JSON.stringify({ result, integrity }, null, 2) + "\n")
+    return integrity.ok ? 0 : 1
+  }
+  printSummary(result)
+  process.stdout.write(
+    `  integrity  ${integrity.ok ? "verified" : "FAILED: " + integrity.problems.join("; ")}\n`,
+  )
+  return integrity.ok ? 0 : 1
+}

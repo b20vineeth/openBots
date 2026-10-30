@@ -6,8 +6,10 @@
   "scripts": {
     "generate": "bun script/generate.ts",
     "validate": "bun script/validate.ts",
+    "benchmark": "bun script/benchmark.ts",
     "materialize": "bun script/materialize.ts",
     "cleanup": "bun script/cleanup.ts",
+    "typecheck": "bun check",
     "test": "bun test test"
   }
 }
