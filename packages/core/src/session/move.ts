@@ -4,6 +4,7 @@ import type { Session } from "@openbots/schema/session"
 import { makeGlobalNode } from "@openbots/util/effect/app-node"
 import { FSUtil } from "@openbots/util/fs-util"
 import { Global } from "@openbots/util/global"
+import { containsDirectory } from "@openbots/util/path"
 import { Cause, Context, Effect, Layer, Schema } from "effect"
 import path from "path"
 import { Bus } from "../bus.js"
@@ -37,15 +38,32 @@ export class DestinationUnavailableError extends Schema.TaggedError<DestinationU
   { directory: AbsolutePath },
 ) {}
 
-export interface Interface {
+/**
+ * The destination is outside every folder this session's project authorizes. A move is refused rather
+ * than re-homed, so a session's location and its project ownership cannot drift apart.
+ */
+export class DestinationOutsideProjectError extends Schema.TaggedError<DestinationOutsideProjectError>()(
+  "Session.DestinationOutsideProjectError",
+  { directory: AbsolutePath },
+) {}export interface Interface {
   readonly move: (input: {
     sessionID: Session.ID
     directory: AbsolutePath
     workspaceID?: Location.Ref["workspaceID"]
     delivery?: SessionInbox.Delivery
+    /**
+     * Folders the caller may move into. Omitted for the install-wide owner, whose move is an explicit user
+     * action; a transport that verified a scoped caller passes that caller's folders instead, and the move
+     * is refused rather than letting the session escape the project the credential is limited to.
+     */
+    within?: readonly AbsolutePath[]
   }) => Effect.Effect<
     void,
-    NotFoundError | DestinationNotFoundError | DestinationNotDirectoryError | DestinationUnavailableError
+    | NotFoundError
+    | DestinationNotFoundError
+    | DestinationNotDirectoryError
+    | DestinationUnavailableError
+    | DestinationOutsideProjectError
   >
 }
 
@@ -78,7 +96,10 @@ const layer = Layer.effect(
       const value = input.directory.trim()
       const expanded =
         value === "~" ? global.home : value.startsWith("~/") ? path.join(global.home, value.slice(2)) : value
+      // Decided before the stat so a refused move cannot report whether a folder it may not reach exists.
       const directory = AbsolutePath.make(path.resolve(session.location.directory, expanded))
+      if (input.within !== undefined && !input.within.some((root) => containsDirectory(root, directory)))
+        return yield* new DestinationOutsideProjectError({ directory })
       const info = yield* fs.stat(directory).pipe(Effect.orElseSucceed(() => undefined))
       if (!info) return yield* new DestinationNotFoundError({ directory })
       if (info.type !== "Directory") return yield* new DestinationNotDirectoryError({ directory })

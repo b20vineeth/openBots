@@ -1,4 +1,5 @@
 import { Session } from "@openbots/core/session"
+import { ProjectRoots } from "@openbots/core/project-roots"
 import { SessionStats } from "@openbots/core/session/stats"
 import { SessionTitle } from "@openbots/core/session/title"
 import { SessionTransfer } from "@openbots/core/session/transfer"
@@ -36,6 +37,7 @@ function missingForm(id: Form.ID) {
 export const SessionHandler = HttpApiBuilder.group(Api, "server.session", (handlers) =>
   Effect.gen(function* () {
     const session = yield* Session.Service
+    const roots = yield* ProjectRoots.Service
     const transfer = yield* SessionTransfer.Service
     const requireOwnedForm = Effect.fnUntraced(function* (sessionID: Form.Info["sessionID"], formID: Form.ID) {
       const form = yield* Form.Service
@@ -312,11 +314,21 @@ export const SessionHandler = HttpApiBuilder.group(Api, "server.session", (handl
       .handle(
         "session.move",
         Effect.fn(function* (ctx) {
+          const authorization = yield* Effect.serviceOption(ServerAuth.RequestAuthorization)
+          const caller = Option.getOrUndefined(authorization)
+          // The owner's move is an explicit user action, and the transport already refused a scoped caller
+          // that does not own this session. A scoped caller is additionally held to its project's folders,
+          // so a move cannot relocate a session outside the scope the credential was issued for.
+          const within =
+            caller === undefined || caller.principal.kind === "local-owner"
+              ? undefined
+              : (yield* roots.forSession(ctx.params.sessionID)).folders.map((folder) => folder.directory)
           yield* session
             .move({
               sessionID: ctx.params.sessionID,
               directory: ctx.payload.directory,
               delivery: ctx.payload.delivery,
+              within,
             })
             .pipe(
               Effect.catchTag("Session.NotFoundError", missingSession),
@@ -328,6 +340,15 @@ export const SessionHandler = HttpApiBuilder.group(Api, "server.session", (handl
               ),
               Effect.catchTag("Session.DestinationUnavailableError", (error) =>
                 Effect.fail(new InvalidRequestError({ message: `Directory is unavailable: ${error.directory}` })),
+              ),
+              // Refuse-by-default: a session never leaves its project's folders, and is never re-homed.
+              Effect.catchTag("Session.DestinationOutsideProjectError", (error) =>
+                Effect.fail(
+                  new InvalidRequestError({
+                    message: `Destination is outside this session's project folders: ${error.directory}`,
+                    field: "directory",
+                  }),
+                ),
               ),
             )
           return HttpApiSchema.NoContent.make()

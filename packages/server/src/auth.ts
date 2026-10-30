@@ -76,6 +76,16 @@ export function readableProjects(
 }
 
 /**
+ * Whether this caller may act on the named project. The owner is one install-wide principal, so it may;
+ * a paired device may only act on the project its signed claim names, and on nothing when the resource
+ * belongs to no project at all — an unverifiable scope must not be treated as an unrestricted one.
+ */
+export function allowsProject(authorization: AuthorizationContext | undefined, projectID: string | undefined) {
+  const readable = readableProjects(authorization)
+  return readable === undefined || (projectID !== undefined && readable.has(projectID))
+}
+
+/**
  * Resolve a caller from Basic credentials. The server password is the owner secret, so it authenticates the owner;
  * every other secret must be a signed credential whose claim decides its scope.
  */

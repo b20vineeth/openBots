@@ -206,7 +206,9 @@ export const makeSessionGroup = <I extends HttpApiMiddleware.AnyId, S, FormI ext
         query: Schema.Struct({ sanitize: BooleanFromString.pipe(Schema.optional) }),
         success: Schema.Struct({ data: PublicSessionTransfer }),
         error: [SessionNotFoundError, UnknownError],
-      }).annotateMerge(
+      })
+        .middleware(sessionLocationMiddleware)
+        .annotateMerge(
         OpenApi.annotations({
           identifier: "experimental.session.export",
           summary: "Export session",
@@ -231,7 +233,9 @@ export const makeSessionGroup = <I extends HttpApiMiddleware.AnyId, S, FormI ext
         params: { sessionID: Session.ID },
         success: Schema.Struct({ data: PublicSessionInfo }),
         error: SessionNotFoundError,
-      }).annotateMerge(
+      })
+        .middleware(sessionLocationMiddleware)
+        .annotateMerge(
         OpenApi.annotations({
           identifier: "session.get",
           summary: "Get session",
@@ -244,7 +248,9 @@ export const makeSessionGroup = <I extends HttpApiMiddleware.AnyId, S, FormI ext
         params: { sessionID: Session.ID },
         success: HttpApiSchema.NoContent,
         error: SessionNotFoundError,
-      }).annotateMerge(
+      })
+        .middleware(sessionLocationMiddleware)
+        .annotateMerge(
         OpenApi.annotations({
           identifier: "session.remove",
           summary: "Delete session",
@@ -331,7 +337,9 @@ export const makeSessionGroup = <I extends HttpApiMiddleware.AnyId, S, FormI ext
         payload: Schema.Struct({ ...Location.PublicRef.fields, delivery: SessionInbox.Delivery.pipe(Schema.optional) }),
         success: HttpApiSchema.NoContent,
         error: [SessionNotFoundError, InvalidRequestError],
-      }).annotateMerge(
+      })
+        .middleware(sessionLocationMiddleware)
+        .annotateMerge(
         OpenApi.annotations({
           identifier: "session.move",
           summary: "Move session",
@@ -517,7 +525,9 @@ export const makeSessionGroup = <I extends HttpApiMiddleware.AnyId, S, FormI ext
         params: { sessionID: Session.ID },
         success: Schema.Struct({ data: Schema.Array(PublicSessionMessage) }),
         error: [SessionNotFoundError, UnknownError],
-      }).annotateMerge(
+      })
+        .middleware(sessionLocationMiddleware)
+        .annotateMerge(
         OpenApi.annotations({
           identifier: "session.context",
           summary: "Get session context",
@@ -541,7 +551,9 @@ export const makeSessionGroup = <I extends HttpApiMiddleware.AnyId, S, FormI ext
         }),
         success: Schema.Struct({ data: Schema.Array(FileDiff.Info) }),
         error: [InvalidRequestError, MessageNotFoundError, SessionNotFoundError, UnknownError, LocationNotFoundError],
-      }).annotateMerge(
+      })
+        .middleware(sessionLocationMiddleware)
+        .annotateMerge(
         OpenApi.annotations({
           identifier: "session.diff",
           summary: "Diff session turns",
@@ -555,7 +567,9 @@ export const makeSessionGroup = <I extends HttpApiMiddleware.AnyId, S, FormI ext
         params: { sessionID: Session.ID },
         success: Schema.Struct({ data: Schema.Array(PublicInboxInfo) }),
         error: SessionNotFoundError,
-      }).annotateMerge(
+      })
+        .middleware(sessionLocationMiddleware)
+        .annotateMerge(
         OpenApi.annotations({
           identifier: "session.inbox.list",
           summary: "List session inbox",
@@ -569,7 +583,9 @@ export const makeSessionGroup = <I extends HttpApiMiddleware.AnyId, S, FormI ext
         params: { sessionID: Session.ID, inboxID: SessionMessage.ID },
         success: HttpApiSchema.NoContent,
         error: SessionNotFoundError,
-      }).annotateMerge(
+      })
+        .middleware(sessionLocationMiddleware)
+        .annotateMerge(
         OpenApi.annotations({
           identifier: "session.inbox.cancel",
           summary: "Cancel inbox input",
@@ -680,7 +696,8 @@ export const makeSessionGroup = <I extends HttpApiMiddleware.AnyId, S, FormI ext
           data: Schema.Union([SessionEvent.Durable, EventLog.Synced]).annotate({ identifier: "SessionLogItem" }),
         }),
         error: SessionNotFoundError,
-      }).annotateMerge(
+      })
+        .annotateMerge(
         OpenApi.annotations({
           identifier: "session.log",
           summary: "Read the session log",
@@ -731,7 +748,9 @@ export const makeSessionGroup = <I extends HttpApiMiddleware.AnyId, S, FormI ext
         params: { sessionID: Session.ID, messageID: SessionMessage.ID },
         success: Schema.Struct({ data: PublicSessionMessage }),
         error: [SessionNotFoundError, MessageNotFoundError],
-      }).annotateMerge(
+      })
+        .middleware(sessionLocationMiddleware)
+        .annotateMerge(
         OpenApi.annotations({
           identifier: "session.message.get",
           summary: "Get session message",
@@ -837,7 +856,9 @@ export const makeSessionGroup = <I extends HttpApiMiddleware.AnyId, S, FormI ext
         payload: Schema.Struct({ idle: DateTimeUtcFromMillis }),
         success: HttpApiSchema.NoContent,
         error: SessionNotFoundError,
-      }).annotateMerge(
+      })
+        .middleware(sessionLocationMiddleware)
+        .annotateMerge(
         OpenApi.annotations({
           identifier: "session.view",
           summary: "View session",

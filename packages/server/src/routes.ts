@@ -15,6 +15,7 @@ import { PermissionSaved } from "@openbots/core/permission/saved"
 import { PtyTicket } from "@openbots/core/pty/ticket"
 import { PersistentPty } from "@openbots/core/persistent-pty"
 import { Project } from "@openbots/core/project"
+import { ProjectRoots } from "@openbots/core/project-roots"
 import { ProjectV2 } from "@openbots/core/project-v2"
 import { Worktree } from "@openbots/core/worktree"
 import { Session } from "@openbots/core/session"
@@ -64,6 +65,8 @@ const applicationServiceNodes = [
   TaskProjection.node,
   Project.node,
   ProjectV2.node,
+  // Exposed to handlers directly: the session move check reads the caller's authorized folder set.
+  ProjectRoots.node,
   Project.sweepNode,
   Worktree.node,
   Session.node,

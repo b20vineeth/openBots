@@ -580,4 +580,53 @@ describe("Session.move", () => {
       ),
     ),
   )
+
+  it.live("refuses a destination outside the folders the caller may use", () =>
+    Effect.gen(function* () {
+      const tmp = yield* tmpdirScoped()
+      const allowed = AbsolutePath.make(path.join(tmp.path, "allowed"))
+      const outside = AbsolutePath.make(path.join(tmp.path, "outside"))
+      const nested = AbsolutePath.make(path.join(tmp.path, "allowed", "nested"))
+      yield* Effect.promise(() => Promise.all([mkdir(allowed, { recursive: true }), mkdir(outside, { recursive: true })]))
+      yield* Effect.promise(() => mkdir(nested, { recursive: true }))
+      const context = yield* Layer.build(
+        AppNodeBuilder.build(LayerNode.group([SessionMove.node, SessionStore.node, Bus.node, Project.node]), [
+          Global.node.replace(tempGlobalLayer),
+          Project.node.replace(globalProjectNode),
+          SessionExecution.node.replace(SessionExecution.noopLayer),
+          offlineModels,
+        ]),
+      )
+      const moves = Context.get(context, SessionMove.Service)
+      const store = Context.get(context, SessionStore.Service)
+      const bus = Context.get(context, Bus.Service)
+      const projects = Context.get(context, Project.Service)
+      const sessionID = Session.ID.create()
+
+      yield* projects.resolve(allowed)
+      yield* bus.publish(SessionEvent.Created, {
+        sessionID,
+        slug: "move-within",
+        version: "test",
+        projectID: Project.ID.global,
+        location: Location.Ref.make({ directory: allowed }),
+      })
+
+      // A scoped caller's move stops at the folder it may use, before the destination is even inspected.
+      expect(yield* moves.move({ sessionID, directory: outside, within: [allowed] }).pipe(Effect.flip)).toEqual(
+        new SessionMove.DestinationOutsideProjectError({ directory: outside }),
+      )
+      expect(yield* store.get(sessionID)).toMatchObject({ location: { directory: allowed } })
+
+      // A folder inside the permitted set still moves, so the rule is a boundary rather than a block.
+      yield* moves.move({ sessionID, directory: nested, within: [allowed] })
+      // The admitted move is applied by the drain; publish it directly since execution is a no-op here.
+      yield* bus.publish(SessionEvent.Moved, {
+        sessionID,
+        location: Location.Ref.make({ directory: nested }),
+        projectID: Project.ID.global,
+      })
+      expect(yield* store.get(sessionID)).toMatchObject({ location: { directory: nested } })
+    }),
+  )
 })

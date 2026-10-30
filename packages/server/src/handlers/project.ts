@@ -1,8 +1,9 @@
 import { Project } from "@openbots/core/project"
 import { ProjectV2 } from "@openbots/core/project-v2"
-import { Effect } from "effect"
+import { Effect, Option } from "effect"
 import { HttpApiBuilder } from "effect/http-api"
 import { Api } from "../api"
+import { ServerAuth } from "../auth"
 import { ProjectNotFoundError, ProjectV2NotFoundError, ProjectV2ValidationError } from "@openbots/protocol/errors"
 
 export const ProjectHandler = HttpApiBuilder.group(Api, "server.project", (handlers) =>
@@ -13,37 +14,104 @@ export const ProjectHandler = HttpApiBuilder.group(Api, "server.project", (handl
     const invalidProjectV2 = (error: ProjectV2.ValidationError) =>
       new ProjectV2ValidationError({ message: error.message, field: error.field })
 
+    /** The verified caller of this request, read per request; absent only when no password is configured. */
+    const caller = Effect.serviceOption(ServerAuth.RequestAuthorization).pipe(
+      Effect.map((authorization) => Option.getOrUndefined(authorization)),
+    )
+
+    /** A scoped credential may only act on its own project, and refusal matches an unknown project. */
+    const requireProject = (projectID: string) =>
+      caller.pipe(
+        Effect.flatMap((authorization) =>
+          ServerAuth.allowsProject(authorization, projectID)
+            ? Effect.void
+            : Effect.fail(new ProjectV2NotFoundError({ projectID, message: `Project not found: ${projectID}` })),
+        ),
+      )
+
+    /**
+     * Source folders decide which directories a credential can reach, so a paired device may rename its
+     * project but not re-point it. Without this the project scope would be advisory: a scoped caller could
+     * attach any directory on the machine to its own project and then read it.
+     */
+    const requireOwnerForFolders = (payload: {
+      readonly roots?: readonly string[] | undefined
+      readonly defaultRoot?: string | null | undefined
+    }) =>
+      caller.pipe(
+        Effect.flatMap((authorization) =>
+          authorization === undefined ||
+          authorization.principal.kind === "local-owner" ||
+          (payload.roots === undefined && payload.defaultRoot === undefined)
+            ? Effect.void
+            : Effect.fail(
+                new ProjectV2ValidationError({
+                  message: "A paired device cannot change source folders",
+                  field: "roots",
+                }),
+              ),
+        ),
+      )
+
+    /** Projects a scoped credential is allowed to see; the owner sees every project. */
+    const visible = (authorization: ServerAuth.AuthorizationContext | undefined, projects: readonly ProjectV2.Info[]) => {
+      if (authorization === undefined || authorization.principal.kind === "local-owner") return [...projects]
+      const allowed = authorization.principal.allowedProjectIds
+      return projects.filter((project) => allowed.has(project.id))
+    }
+
     return handlers
-    .handle("project.list", (ctx) => Project.Service.use((project) => project.list(ctx.query)))
-    .handle("project.update", (ctx) =>
-      Project.Service.use((project) =>
-        project.update({ ...ctx.payload, projectID: ctx.params.projectID }).pipe(
-          Effect.mapError(
-            () =>
-              new ProjectNotFoundError({
-                projectID: ctx.params.projectID,
-                message: `Project not found: ${ctx.params.projectID}`,
-              }),
+      .handle("project.list", (ctx) => Project.Service.use((project) => project.list(ctx.query)))
+      .handle("project.update", (ctx) =>
+        Project.Service.use((project) =>
+          project.update({ ...ctx.payload, projectID: ctx.params.projectID }).pipe(
+            Effect.mapError(
+              () =>
+                new ProjectNotFoundError({
+                  projectID: ctx.params.projectID,
+                  message: `Project not found: ${ctx.params.projectID}`,
+                }),
+            ),
           ),
         ),
-      ),
-    )
-    .handle("projectV2.create", (ctx) => projectsV2.create(ctx.payload).pipe(Effect.mapError(invalidProjectV2)))
-    .handle("projectV2.list", (ctx) => projectsV2.list(ctx.query))
-    .handle("projectV2.get", (ctx) => projectsV2.get(ctx.params.projectID).pipe(Effect.mapError(missingProjectV2)))
-    .handle("projectV2.update", (ctx) =>
-      projectsV2
-        .update({ ...ctx.payload, projectID: ctx.params.projectID })
-        .pipe(
+      )
+      .handle("projectV2.create", (ctx) => projectsV2.create(ctx.payload).pipe(Effect.mapError(invalidProjectV2)))
+      .handle("projectV2.list", (ctx) =>
+        projectsV2.list(ctx.query).pipe(
+          Effect.flatMap((projects) => caller.pipe(Effect.map((authorization) => visible(authorization, projects)))),
+        ),
+      )
+      .handle("projectV2.get", (ctx) =>
+        requireProject(ctx.params.projectID).pipe(
+          Effect.andThen(projectsV2.get(ctx.params.projectID)),
+          Effect.mapError((error) =>
+            error instanceof ProjectV2NotFoundError ? error : missingProjectV2(error as ProjectV2.NotFoundError),
+          ),
+        ),
+      )
+      .handle("projectV2.update", (ctx) =>
+        requireProject(ctx.params.projectID).pipe(
+          Effect.andThen(requireOwnerForFolders(ctx.payload)),
+          Effect.andThen(projectsV2.update({ ...ctx.payload, projectID: ctx.params.projectID })),
           Effect.catchTag("ProjectV2.NotFoundError", missingProjectV2),
           Effect.catchTag("ProjectV2.ValidationError", invalidProjectV2),
         ),
-    )
-    .handle("projectV2.archive", (ctx) =>
-      projectsV2.archive(ctx.params.projectID).pipe(Effect.mapError(missingProjectV2)),
-    )
-    .handle("projectV2.restore", (ctx) =>
-      projectsV2.restore(ctx.params.projectID).pipe(Effect.mapError(missingProjectV2)),
-    )
+      )
+      .handle("projectV2.archive", (ctx) =>
+        requireProject(ctx.params.projectID).pipe(
+          Effect.andThen(projectsV2.archive(ctx.params.projectID)),
+          Effect.mapError((error) =>
+            error instanceof ProjectV2NotFoundError ? error : missingProjectV2(error as ProjectV2.NotFoundError),
+          ),
+        ),
+      )
+      .handle("projectV2.restore", (ctx) =>
+        requireProject(ctx.params.projectID).pipe(
+          Effect.andThen(projectsV2.restore(ctx.params.projectID)),
+          Effect.mapError((error) =>
+            error instanceof ProjectV2NotFoundError ? error : missingProjectV2(error as ProjectV2.NotFoundError),
+          ),
+        ),
+      )
   }),
 )
