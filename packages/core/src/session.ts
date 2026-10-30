@@ -123,8 +123,18 @@ export { DestinationNotFoundError, DestinationNotDirectoryError, DestinationUnav
 export { TurnRangeError }
 
 export interface Interface {
-  /** A cursor carries the filters of the request that produced it, so filters passed with a cursor are ignored. */
-  readonly list: (input?: ListFilter & { readonly limit?: number; readonly cursor?: ListCursor }) => Effect.Effect<
+  /**
+   * A cursor carries the filters of the request that produced it, so filters passed with a cursor are
+   * ignored. `authorizedProjectIDs` is not a filter: it is the verified caller's visibility, applied on
+   * every page and to the total, and it is never read from the cursor.
+   */
+  readonly list: (
+    input?: ListFilter & {
+      readonly limit?: number
+      readonly cursor?: ListCursor
+      readonly authorizedProjectIDs?: ReadonlyArray<string>
+    },
+  ) => Effect.Effect<
     {
       readonly data: SessionSchema.Info[]
       /** Total sessions matching the filters, across all pages. */
@@ -423,8 +433,10 @@ const layer = Layer.effect(
           input.cursor === undefined
             ? input
             : yield* ListCursor.parse(input.cursor).pipe(Effect.mapError(() => new InvalidListCursorError()))
-        const data = yield* store.list({ ...filter, limit: input.limit ?? DefaultListLimit })
-        const total = yield* store.count(filter)
+        const visible =
+          input.authorizedProjectIDs === undefined ? {} : { projectV2IDs: input.authorizedProjectIDs }
+        const data = yield* store.list({ ...filter, ...visible, limit: input.limit ?? DefaultListLimit })
+        const total = yield* store.count({ ...filter, ...visible })
         const first = data[0]
         const last = data.at(-1)
         return {

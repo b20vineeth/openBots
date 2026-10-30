@@ -1,6 +1,6 @@
 export * as SessionStore from "./store.js"
 
-import { and, asc, count, desc, eq, gt, isNotNull, isNull, like, lt, notInArray, or, sql, type SQL } from "drizzle-orm"
+import { and, asc, count, desc, eq, gt, inArray, isNotNull, isNull, like, lt, notInArray, or, sql, type SQL } from "drizzle-orm"
 import { Context, Effect, Layer, Schema } from "effect"
 import { Project } from "@openbots/schema/project"
 import { ProjectV2 } from "@openbots/schema/project-v2"
@@ -24,6 +24,12 @@ const ListInputBase = {
   archived: Schema.Boolean.pipe(Schema.optional),
   projectV2: Schema.NullOr(ProjectV2.ID).pipe(Schema.optional),
   anchor: Session.ListAnchor.pipe(Schema.optional),
+  /**
+   * Server-controlled visibility: the projects the verified caller may read. It is applied as a WHERE
+   * condition, so ordering, pagination and `count` only ever see rows the caller may read. Absent means
+   * unrestricted (the local owner or the open local server); an empty list matches nothing.
+   */
+  projectV2IDs: Schema.Array(Schema.String).pipe(Schema.optional),
 }
 
 const ListDirectoryInput = Schema.Struct({
@@ -101,6 +107,15 @@ const filterConditions = (input: ListInput): SQL[] => {
     conditions.push(input.projectV2 === null ? isNull(SessionTable.project_v2_id) : eq(SessionTable.project_v2_id, input.projectV2))
   if ("project" in input && input.subpath !== undefined) conditions.push(eq(SessionTable.path, input.subpath))
   if (input.search) conditions.push(like(SessionTable.title, `%${input.search}%`))
+  if (input.projectV2IDs !== undefined)
+    conditions.push(
+      input.projectV2IDs.length === 0
+        ? sql`0`
+        : inArray(
+            SessionTable.project_v2_id,
+            input.projectV2IDs.map((projectID) => ProjectV2.ID.make(projectID)),
+          ),
+    )
   if (input.parentID !== undefined)
     conditions.push(
       input.parentID === null ? isNull(SessionTable.parent_id) : eq(SessionTable.parent_id, input.parentID),

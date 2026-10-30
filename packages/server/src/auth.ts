@@ -60,6 +60,22 @@ export function required(config: Info) {
 }
 
 /**
+ * The projects this caller may read, or `undefined` when it may read every project. The owner is one
+ * install-wide principal and an absent context is the open local server this codebase already supports,
+ * so both stay unrestricted; a paired device is limited to the project its signed claim names.
+ *
+ * Enumeration surfaces filter on this, so "may read every project" has to stay distinguishable from
+ * "may read no project" — an empty set is a real, empty scope, never a wildcard.
+ */
+export function readableProjects(
+  authorization: AuthorizationContext | undefined,
+): ReadonlySet<string> | undefined {
+  if (authorization === undefined) return undefined
+  if (authorization.principal.kind === "local-owner") return undefined
+  return authorization.principal.allowedProjectIds
+}
+
+/**
  * Resolve a caller from Basic credentials. The server password is the owner secret, so it authenticates the owner;
  * every other secret must be a signed credential whose claim decides its scope.
  */

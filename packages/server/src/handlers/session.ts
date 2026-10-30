@@ -4,7 +4,7 @@ import { SessionTitle } from "@openbots/core/session/title"
 import { SessionTransfer } from "@openbots/core/session/transfer"
 import { InstructionEntry } from "@openbots/core/session/instruction-entry"
 import { Form } from "@openbots/core/form"
-import { DateTime, Effect, Stream } from "effect"
+import { DateTime, Effect, Option, Stream } from "effect"
 import { HttpApiBuilder, HttpApiSchema } from "effect/http-api"
 import { Api } from "../api"
 import {
@@ -19,11 +19,13 @@ import {
   MessageNotFoundError,
   ServiceUnavailableError,
   SessionBusyError,
+  SessionNotFoundError,
   SkillNotFoundError,
   ProjectV2NotFoundError,
   ProjectV2ValidationError,
 } from "@openbots/protocol/errors"
 import { AbsolutePath } from "@openbots/core/schema"
+import { ServerAuth } from "../auth"
 import { locationErrors } from "../location"
 import { failedMessageDecode, failedSnapshot, missingMessage, missingSession } from "./session-error"
 
@@ -60,8 +62,17 @@ export const SessionHandler = HttpApiBuilder.group(Api, "server.session", (handl
       .handle(
         "session.list",
         Effect.fn(function* (ctx) {
+          // Visibility is the verified caller's, resolved here and applied inside the store query, so
+          // neither the request filters nor the cursor can widen it and `total` counts only what the
+          // caller may read.
+          const readable = ServerAuth.readableProjects(
+            Option.getOrUndefined(yield* Effect.serviceOption(ServerAuth.RequestAuthorization)),
+          )
           return yield* session
-            .list(ctx.query)
+            .list({
+              ...ctx.query,
+              ...(readable === undefined ? {} : { authorizedProjectIDs: Array.from(readable) }),
+            })
             .pipe(
               Effect.catchTag(
                 "Session.InvalidListCursorError",
@@ -161,9 +172,29 @@ export const SessionHandler = HttpApiBuilder.group(Api, "server.session", (handl
       .handle(
         "session.active",
         Effect.fn(function* () {
+          const readable = ServerAuth.readableProjects(
+            Option.getOrUndefined(yield* Effect.serviceOption(ServerAuth.RequestAuthorization)),
+          )
           const active = yield* session.active
+          // Active members are this process's running drains, so the ownership lookups are bounded by
+          // concurrency, not by the store. A session without a readable project is dropped rather than
+          // reported, and an absent session row cannot prove ownership, so it is dropped too.
+          const visible =
+            readable === undefined
+              ? Array.from(active)
+              : yield* Effect.forEach(
+                  active,
+                  (sessionID) =>
+                    session.get(sessionID).pipe(
+                      Effect.map((info) =>
+                        info.projectV2ID !== undefined && readable.has(info.projectV2ID) ? sessionID : undefined,
+                      ),
+                      Effect.catchTag("Session.NotFoundError", () => Effect.succeed(undefined)),
+                    ),
+                  { concurrency: 8 },
+                ).pipe(Effect.map((ids) => ids.filter((id) => id !== undefined)))
           return {
-            data: Object.fromEntries(Array.from(active, (sessionID) => [sessionID, { type: "running" as const }])),
+            data: Object.fromEntries(Array.from(visible, (sessionID) => [sessionID, { type: "running" as const }])),
           }
         }),
       )
@@ -608,7 +639,21 @@ export const SessionHandler = HttpApiBuilder.group(Api, "server.session", (handl
       .handle(
         "session.log",
         Effect.fn(function* (ctx) {
-          yield* session.get(ctx.params.sessionID).pipe(Effect.catchTag("Session.NotFoundError", missingSession))
+          const info = yield* session
+            .get(ctx.params.sessionID)
+            .pipe(Effect.catchTag("Session.NotFoundError", missingSession))
+          // The log is one session's aggregate, so it needs the same comparison the session middleware
+          // makes. This endpoint carries no location middleware because its declaration is also served
+          // by the stream-encoding test, so the check lives here and refuses with the unknown-session
+          // answer rather than confirming that another project's session exists.
+          const readable = ServerAuth.readableProjects(
+            Option.getOrUndefined(yield* Effect.serviceOption(ServerAuth.RequestAuthorization)),
+          )
+          if (readable !== undefined && (info.projectV2ID === undefined || !readable.has(info.projectV2ID)))
+            return yield* new SessionNotFoundError({
+              sessionID: info.id,
+              message: `Session not found: ${info.id}`,
+            })
           return session
             .log({ sessionID: ctx.params.sessionID, after: ctx.query.after, follow: ctx.query.follow })
             .pipe(Stream.orDie)

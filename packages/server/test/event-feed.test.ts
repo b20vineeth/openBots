@@ -17,6 +17,13 @@ const event = (id: string): Event.Payload<typeof Agent.Event.Updated> => ({
   data: {},
 })
 
+const status = (sessionID: string): Event.Payload => ({
+  id: Event.ID.create(),
+  created: Date.now(),
+  type: "session.status",
+  data: { sessionID, status: { type: "busy" } },
+})
+
 const internal = (value: string): Event.Payload<typeof Internal> => ({
   id: Event.ID.create(),
   created: Date.now(),
@@ -54,8 +61,8 @@ describe("EventFeed", () => {
           return event.type
         },
       })
-      const first = yield* feed.subscribe
-      const second = yield* feed.subscribe
+      const first = yield* feed.subscribe()
+      const second = yield* feed.subscribe()
       const left = yield* first.pipe(Stream.take(1), Stream.runCollect, Effect.forkScoped)
       const right = yield* second.pipe(Stream.take(1), Stream.runCollect, Effect.forkScoped)
 
@@ -76,8 +83,8 @@ describe("EventFeed", () => {
         capacity: 1,
         encode: (event) => event.id,
       })
-      const slow = yield* feed.subscribe
-      const fast = yield* feed.subscribe
+      const slow = yield* feed.subscribe()
+      const fast = yield* feed.subscribe()
       const first = yield* Deferred.make<void>()
       const second = yield* Deferred.make<void>()
       const received = new Array<string>()
@@ -117,7 +124,7 @@ describe("EventFeed", () => {
     Effect.gen(function* () {
       const source = makeSource()
       const feed = yield* EventFeed.make(source.observe, { encode: (event) => event.type })
-      const stream = yield* feed.subscribe
+      const stream = yield* feed.subscribe()
       const received = yield* stream.pipe(Stream.take(1), Stream.runCollect, Effect.forkScoped)
 
       yield* source.publish({
@@ -138,13 +145,77 @@ describe("EventFeed", () => {
     Effect.gen(function* () {
       const source = makeSource()
       const feed = yield* EventFeed.make(source.observe, { capacity: 1, encode: (event) => event.type })
-      const stream = yield* feed.subscribe
+      const stream = yield* feed.subscribe()
 
       yield* source.publish(internal("one"))
       yield* source.publish(internal("two"))
       yield* source.publish(event("public"))
 
       expect(Array.from(yield* stream.pipe(Stream.take(1), Stream.runCollect))).toEqual([Agent.Event.Updated.type])
+    }),
+  )
+
+  it.effect("delivers an event only to the scoped subscriber whose project owns it", () =>
+    Effect.gen(function* () {
+      const source = makeSource()
+      const feed = yield* EventFeed.make(source.observe, {
+        encode: (event) => event.id,
+        projectOf: (event) =>
+          Effect.succeed((event.data as { sessionID: string }).sessionID === "ses_a" ? "prj_a" : "prj_b"),
+      })
+      const alpha = yield* feed.subscribe({ projects: new Set(["prj_a"]) })
+      const beta = yield* feed.subscribe({ projects: new Set(["prj_b"]) })
+      const owner = yield* feed.subscribe()
+      const alphaSeen = yield* alpha.pipe(Stream.take(1), Stream.runCollect, Effect.forkScoped)
+      const betaSeen = yield* beta.pipe(Stream.take(1), Stream.runCollect, Effect.forkScoped)
+      const ownerSeen = yield* owner.pipe(Stream.take(2), Stream.runCollect, Effect.forkScoped)
+
+      yield* source.publish(status("ses_a"))
+      yield* source.publish(status("ses_b"))
+
+      expect(Array.from(yield* Fiber.join(alphaSeen))).toHaveLength(1)
+      expect(Array.from(yield* Fiber.join(betaSeen))).toHaveLength(1)
+      // The owner keeps the unfiltered feed, in order.
+      expect(Array.from(yield* Fiber.join(ownerSeen))).toHaveLength(2)
+    }),
+  )
+
+  it.effect("withholds an event it cannot attribute from a scoped subscriber", () =>
+    Effect.gen(function* () {
+      const source = makeSource()
+      const feed = yield* EventFeed.make(source.observe, {
+        encode: (event) => event.type,
+        // A global or unclassified event names no session, so it has no project to compare against.
+        projectOf: () => Effect.succeed(undefined),
+      })
+      const scoped = yield* feed.subscribe({ projects: new Set(["prj_a"]) })
+      const owner = yield* feed.subscribe()
+      const ownerSeen = yield* owner.pipe(Stream.take(1), Stream.runCollect, Effect.forkScoped)
+
+      yield* source.publish(event("unattributed"))
+
+      expect(Array.from(yield* Fiber.join(ownerSeen))).toEqual([Agent.Event.Updated.type])
+      // Nothing is queued for the scoped subscriber, so its stream is still empty rather than failing.
+      expect(Array.from(yield* scoped.pipe(Stream.take(0), Stream.runCollect))).toEqual([])
+    }),
+  )
+
+  it.effect("ends a subscription whose scoped credential has expired", () =>
+    Effect.gen(function* () {
+      const source = makeSource()
+      const feed = yield* EventFeed.make(source.observe, {
+        encode: (event) => event.id,
+        projectOf: () => Effect.succeed("prj_a"),
+      })
+      const expired = yield* feed.subscribe({ projects: new Set(["prj_a"]), expiresAt: Date.now() - 1 })
+      const result = yield* expired.pipe(Stream.runCollect, Effect.exit, Effect.forkScoped)
+
+      yield* source.publish(status("ses_a"))
+
+      const exit = yield* Fiber.join(result)
+      expect(Exit.isFailure(exit)).toBeTrue()
+      if (Exit.isSuccess(exit)) return
+      expect(Option.getOrUndefined(Exit.findErrorOption(exit))).toBeInstanceOf(EventFeed.SubscriberExpiredError)
     }),
   )
 
@@ -157,13 +228,13 @@ describe("EventFeed", () => {
           return event.id
         },
       })
-      const current = yield* feed.subscribe
+      const current = yield* feed.subscribe()
       const failed = yield* current.pipe(Stream.runCollect, Effect.exit, Effect.forkScoped)
 
       yield* source.publish(event("bad"))
       const exit = yield* Fiber.join(failed)
 
-      const next = yield* feed.subscribe
+      const next = yield* feed.subscribe()
       const received = yield* next.pipe(Stream.take(1), Stream.runCollect, Effect.forkScoped)
       yield* source.publish(event("good"))
 
