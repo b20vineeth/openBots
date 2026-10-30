@@ -12,6 +12,7 @@ import { useSettings } from "@/settings/model"
 import { ExtensionServerCover } from "@/runtime/extension/server-shell"
 import { ExtensionSlot } from "@/runtime/extension/render"
 import { ProjectFirstSidebar } from "@/project-first/sidebar"
+import { SidebarCollapseProvider } from "@/project-first/collapse-context"
 import { useTaskCenterCommand } from "@/task-center/command"
 
 export default function Layout(props: ParentProps) {
@@ -30,9 +31,10 @@ export default function Layout(props: ParentProps) {
   const bottomTitlebar = () => mobile() && preferences.general.mobileTitlebarPosition() === "bottom"
 
   return (
-    <TitlebarRightProvider>
-      <div
-        class="relative bg-v2-background-bg-deep flex-1 min-h-0 min-w-0 flex flex-col select-none [&_input]:select-text [&_textarea]:select-text [&_[contenteditable]]:select-text"
+    <SidebarCollapseProvider>
+      <TitlebarRightProvider>
+        <div
+          class="relative bg-v2-background-bg-deep flex-1 min-h-0 min-w-0 flex flex-col select-none [&_input]:select-text [&_textarea]:select-text [&_[contenteditable]]:select-text"
         style={{
           // Mobile panels only need clearance for their outer border.
           "--shell-inline-inset": mobile() ? "1px" : "8px",
@@ -97,5 +99,6 @@ export default function Layout(props: ParentProps) {
         <UploadToastHost />
       </div>
     </TitlebarRightProvider>
+    </SidebarCollapseProvider>
   )
 }

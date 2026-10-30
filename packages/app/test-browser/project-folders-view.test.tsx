@@ -14,6 +14,8 @@ const labels: ProjectFoldersLabels = {
   makePrimary: "Make primary",
   reveal: "Reveal in file manager",
   revealUnsaved: "Save changes before revealing this folder.",
+  folderUnavailable: "Folder unavailable",
+  reconnect: "Reconnect",
   remove: (name) => `Remove ${name}`,
   add: "Add folder",
   save: "Save",
@@ -34,6 +36,7 @@ type Calls = {
   removed: string[]
   primary: string[]
   revealed: string[]
+  reconnected: string[]
   saved: number
   cancelled: number
 }
@@ -41,7 +44,7 @@ type Calls = {
 const mount = (props: Partial<ProjectFoldersViewProps> = {}) => {
   const root = document.createElement("div")
   document.body.append(root)
-  const calls: Calls = { added: 0, removed: [], primary: [], revealed: [], saved: 0, cancelled: 0 }
+  const calls: Calls = { added: 0, removed: [], primary: [], revealed: [], reconnected: [], saved: 0, cancelled: 0 }
   // Call the component directly: the test JSX runtime (`solid-js/h`) treats function props as
   // dynamic values, which would evaluate the callbacks instead of passing them through.
   const dispose = render(
@@ -70,6 +73,11 @@ const mount = (props: Partial<ProjectFoldersViewProps> = {}) => {
           props.onReveal?.(directory)
         },
         canReveal: props.canReveal,
+        folderState: props.folderState,
+        onReconnect: (directory) => {
+          calls.reconnected.push(directory)
+          props.onReconnect?.(directory)
+        },
         onSave: () => {
           calls.saved += 1
           props.onSave?.()
@@ -122,6 +130,25 @@ test("only additional folders can be removed or promoted", () => {
 
   expect(mounted.calls.primary).toEqual(["/w/shared"])
   expect(mounted.calls.removed).toEqual(["/w/shared"])
+  mounted.dispose()
+})
+
+test("an unreachable folder is labelled and offers reconnect, while a reachable one stays quiet", () => {
+  const mounted = mount({
+    rows: folderRows(["/w/app", "/w/gone"], "/w/app"),
+    folderState: (directory) => (directory === "/w/gone" ? "missing" : "available"),
+  })
+  const [reachable, unreachable] = rows(mounted.root)
+
+  expect(reachable?.dataset.availability).toBe("available")
+  expect(reachable?.textContent).not.toContain(labels.folderUnavailable)
+  expect(reachable?.querySelector('[data-action="project-folder-reconnect"]')).toBeNull()
+
+  expect(unreachable?.dataset.availability).toBe("missing")
+  expect(unreachable?.textContent).toContain(labels.folderUnavailable)
+
+  button(mounted.root, "project-folder-reconnect")?.click()
+  expect(mounted.calls.reconnected).toEqual(["/w/gone"])
   mounted.dispose()
 })
 

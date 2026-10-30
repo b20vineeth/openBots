@@ -1,7 +1,14 @@
 import { describe, expect, test } from "bun:test"
 import type { ProjectV2Info } from "@openbots/client/promise"
 import { createRoot } from "solid-js"
-import { createProjectFolders, folderRows, isAbsolutePath, revealable, type FolderSaveInput } from "./project-folders"
+import {
+  createProjectFolders,
+  folderRows,
+  isAbsolutePath,
+  revealable,
+  type FolderAvailability,
+  type FolderSaveInput,
+} from "./project-folders"
 
 const project = (overrides: Partial<ProjectV2Info> = {}): ProjectV2Info => ({
   id: "prj_app",
@@ -28,6 +35,7 @@ type MountOptions = {
   mirrorError?: Error
   canonical?: (input: FolderSaveInput) => ProjectV2Info
   directory?: string
+  probe?: (directory: string) => Promise<FolderAvailability>
 }
 
 const mount = (options: MountOptions = {}): Harness => {
@@ -50,6 +58,7 @@ const mount = (options: MountOptions = {}): Harness => {
           if (options.saveError) throw options.saveError
           return options.canonical?.(input) ?? project(input)
         },
+        probe: options.probe,
         mirror: (name) => {
           if (options.mirrorError) throw options.mirrorError
           mirrored.push(name)
@@ -327,6 +336,119 @@ describe("folder draft model", () => {
     expect(model.state.name).toBe("Custom Project")
     expect(model.state.projectID).toBe("prj_custom")
     expect(model.rows()).toEqual([{ directory: "/w/custom", name: "custom", primary: true }])
+    harness.dispose()
+  })
+})
+
+describe("folder availability", () => {
+  const states = (reported: Record<string, FolderAvailability>) => {
+    const asked: string[] = []
+    return {
+      asked,
+      probe: async (directory: string) => {
+        asked.push(directory)
+        return reported[directory] ?? ("unavailable" as const)
+      },
+    }
+  }
+
+  test("records what the server reports for every folder, and nothing for an unasked path", async () => {
+    const report = states({ "/w/app": "available", "/w/gone": "missing" })
+    const harness = mount({
+      stored: [project({ roots: ["/w/app", "/w/gone"], defaultRoot: "/w/app" })],
+      probe: report.probe,
+    })
+    const model = await loaded(harness)
+
+    await model.refreshChecks()
+
+    expect(model.checkOf("/w/app")).toBe("available")
+    expect(model.checkOf("/w/gone")).toBe("missing")
+    expect(model.checkOf("/w/other")).toBeUndefined()
+    expect(report.asked).toEqual(["/w/app", "/w/gone"])
+    harness.dispose()
+  })
+
+  test("drops results for a draft that changed while the probes were running", async () => {
+    let release = () => {}
+    const gate = new Promise<void>((resolve) => {
+      release = resolve
+    })
+    const harness = mount({
+      stored: [project({ roots: ["/w/app"], defaultRoot: "/w/app" })],
+      probe: async () => {
+        await gate
+        return "available" as const
+      },
+    })
+    const model = await loaded(harness)
+
+    const pending = model.refreshChecks()
+    model.add("/w/shared")
+    release()
+    await pending
+
+    // The answer described the old row set, so it is not allowed to describe the new one.
+    expect(model.checkOf("/w/app")).toBeUndefined()
+    harness.dispose()
+  })
+
+  test("reconnect replaces an unreachable folder in place and keeps it primary", async () => {
+    const report = states({ "/w/app": "available", "/w/restored": "available", "/w/gone": "missing" })
+    const harness = mount({
+      stored: [project({ roots: ["/w/app", "/w/gone"], defaultRoot: "/w/gone" })],
+      probe: report.probe,
+    })
+    const model = await loaded(harness)
+    await model.refreshChecks()
+    expect(model.checkOf("/w/gone")).toBe("missing")
+
+    expect(await model.reconnect("/w/gone", "/w/restored")).toBe(true)
+
+    expect(model.state.roots).toEqual(["/w/app", "/w/restored"])
+    expect(model.state.defaultRoot).toBe("/w/restored")
+    expect(model.checkOf("/w/gone")).toBeUndefined()
+    expect(model.checkOf("/w/restored")).toBe("available")
+    expect(model.dirty()).toBe(true)
+    harness.dispose()
+  })
+
+  test("reconnect refuses a folder that is already part of the project", async () => {
+    const harness = mount({
+      stored: [project({ roots: ["/w/app", "/w/gone"], defaultRoot: "/w/app" })],
+      probe: states({}).probe,
+    })
+    const model = await loaded(harness)
+
+    expect(await model.reconnect("/w/gone", "/w/app/")).toBe(false)
+
+    expect(model.state.error?.code).toBe("duplicate")
+    expect(model.state.roots).toEqual(["/w/app", "/w/gone"])
+    harness.dispose()
+  })
+
+  test("re-checks the folders the server stored after a save", async () => {
+    const report = states({ "/w/app": "available", "/w/shared": "missing" })
+    const harness = mount({
+      probe: report.probe,
+      canonical: (input) => project({ ...input, roots: ["/w/app", "/w/shared"] }),
+    })
+    const model = await loaded(harness)
+    model.add("/w/shared")
+
+    expect(await model.save()).toBe(true)
+
+    expect(model.checkOf("/w/shared")).toBe("missing")
+    harness.dispose()
+  })
+
+  test("a surface without a probe simply shows no indicator", async () => {
+    const harness = mount()
+    const model = await loaded(harness)
+
+    await model.refreshChecks()
+
+    expect(model.checkOf("/w/app")).toBeUndefined()
     harness.dispose()
   })
 })

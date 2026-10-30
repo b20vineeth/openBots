@@ -18,6 +18,18 @@ export type FolderError =
 
 export type FolderStatus = "loading" | "ready" | "missing" | "failed"
 
+/**
+ * What the server last reported about one folder. `unavailable` covers everything that is not proof
+ * of absence — a denied permission, an offline share, an unplugged drive — so the UI never claims a
+ * folder was deleted when it could not be read.
+ */
+export type FolderAvailability = "available" | "missing" | "unavailable"
+
+export type FolderCheck = {
+  readonly directory: string
+  readonly state: FolderAvailability
+}
+
 type State = {
   status: FolderStatus
   projectID?: string
@@ -27,6 +39,7 @@ type State = {
   savedName: string
   savedRoots: string[]
   savedDefaultRoot: string | null
+  checks: FolderCheck[]
   error?: FolderError
   saving: boolean
 }
@@ -41,6 +54,8 @@ export type FolderSaveInput = {
 export type ProjectFoldersDeps = {
   readonly load: () => Promise<readonly ProjectV2Info[]>
   readonly save: (input: FolderSaveInput) => Promise<ProjectV2Info>
+  /** Reports whether a folder can be reached. Omitted where no filesystem probe is available. */
+  readonly probe?: (directory: string) => Promise<FolderAvailability>
   /** Mirrors the saved name onto the directory-based project record the rest of the app still reads. */
   readonly mirror?: (name: string) => Promise<void> | void
   /** Surfaces a non-fatal compatibility failure without failing the authoritative save. */
@@ -95,12 +110,16 @@ export function createProjectFolders(options: ProjectFoldersOptions) {
     savedName: options.fallbackName,
     savedRoots: [],
     savedDefaultRoot: null,
+    checks: [],
     saving: false,
   })
 
   // Plain accessors rather than memos: the store fields they read are already reactive, and the
   // derived values are cheap enough to recompute per read.
   const rows = () => folderRows(state.roots, state.defaultRoot)
+  /** Undefined until a probe has answered, so a row shows no indicator rather than a guessed one. */
+  const checkOf = (directory: string) =>
+    state.checks.find((check) => sameFolder(check.directory, directory))?.state
   const dirty = () =>
     state.name.trim() !== state.savedName.trim() ||
     !sameRoots(state.roots, state.savedRoots) ||
@@ -120,8 +139,30 @@ export function createProjectFolders(options: ProjectFoldersOptions) {
       savedName: project.name,
       savedRoots: [...project.roots],
       savedDefaultRoot: project.defaultRoot ?? null,
+      checks: [],
       error: undefined,
     })
+
+  const probeAll = async (directories: readonly string[]) => {
+    const probe = options.deps.probe
+    if (probe === undefined) return []
+    return await Promise.all(
+      directories.map(async (directory): Promise<FolderCheck> => ({ directory, state: await probe(directory) })),
+    )
+  }
+
+  /**
+   * Availability is lazy: it is asked for when a surface opens, never at load or startup. Results are
+   * dropped when the draft changed while they were in flight, because they would then describe rows
+   * that no longer exist.
+   */
+  const refreshChecks = async () => {
+    if (state.status !== "ready") return
+    const snapshot = [...state.roots]
+    const checks = await probeAll(snapshot)
+    if (checks.length === 0 || !sameRoots(state.roots, snapshot)) return
+    setState("checks", checks)
+  }
 
   const load = async () => {
     setState({ status: "loading", error: undefined })
@@ -190,6 +231,39 @@ export function createProjectFolders(options: ProjectFoldersOptions) {
     setState({ roots: state.roots.filter((_, position) => position !== index), error: undefined })
   }
 
+  /**
+   * Points an existing row at a chosen replacement. The replacement keeps the row's position and
+   * primary status, and nothing about the old path is rewritten or deleted.
+   */
+  const reconnect = async (directory: string, chosen: string | null) => {
+    if (!editable() || state.saving || chosen === null) return false
+    const target = chosen.trim()
+    if (!isAbsolutePath(target)) {
+      setState("error", { code: "invalid" })
+      return false
+    }
+    const index = state.roots.findIndex((root) => sameFolder(root, directory))
+    if (index === -1) return false
+    if (state.roots.some((root, position) => position !== index && sameFolder(root, target))) {
+      setState("error", { code: "duplicate" })
+      return false
+    }
+    const roots = [...state.roots]
+    roots[index] = target
+    const defaultRoot =
+      state.defaultRoot !== null && sameFolder(state.defaultRoot, directory) ? target : state.defaultRoot
+    setState({
+      roots,
+      defaultRoot,
+      checks: state.checks.filter(
+        (check) => !sameFolder(check.directory, directory) && !sameFolder(check.directory, target),
+      ),
+      error: undefined,
+    })
+    setState("checks", [...state.checks, ...(await probeAll([target]))])
+    return true
+  }
+
   const makePrimary = (directory: string) => {
     if (!editable() || state.saving) return
     const target = state.roots.find((root) => sameFolder(root, directory))
@@ -230,6 +304,8 @@ export function createProjectFolders(options: ProjectFoldersOptions) {
           defaultRoot: state.defaultRoot,
         }),
       )
+      // The server may canonicalise a path on save, so availability is re-asked for what was stored.
+      await refreshChecks()
       try {
         await options.deps.mirror?.(name)
       } catch (cause) {
@@ -244,7 +320,22 @@ export function createProjectFolders(options: ProjectFoldersOptions) {
     }
   }
 
-  return { state, rows, dirty, editable, load, setName, add, remove, makePrimary, reset, save }
+  return {
+    state,
+    rows,
+    checkOf,
+    dirty,
+    editable,
+    load,
+    setName,
+    add,
+    remove,
+    reconnect,
+    makePrimary,
+    refreshChecks,
+    reset,
+    save,
+  }
 }
 
 export type ProjectFolders = ReturnType<typeof createProjectFolders>

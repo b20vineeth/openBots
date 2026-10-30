@@ -31,6 +31,8 @@ import { SessionProgressIndicatorV2 } from "@openbots/session-ui/v2/session-prog
 import { RecentlyClosedTabsMenu } from "./recently-closed-tabs-menu"
 import { useSettingsDialog } from "@/settings/command"
 import { rootSession } from "@/shell/routes/session"
+import { useSidebarCollapse } from "@/project-first/collapse-context"
+import { BrandLockup } from "@openbots/ui/brand"
 import { TitlebarItem } from "@openbots/gui-extensions/sdk"
 import { useExtensionHost } from "@/runtime/extension/host"
 import { TitlebarItems, useTitlebarItems } from "@/runtime/extension/titlebar-items"
@@ -55,6 +57,7 @@ const macTrafficLightsTopClearance = 28
 const mobileTopClearance = "max(8px, min(16px, env(safe-area-inset-top, 0px) * 1000))"
 
 export function Titlebar(props: { verticalTabs?: { mount?: HTMLElement } }) {
+  const sidebarCollapse = useSidebarCollapse()
   const platform = usePlatform()
   const command = useCommand()
   const language = useLanguage()
@@ -537,6 +540,23 @@ export function Titlebar(props: { verticalTabs?: { mount?: HTMLElement } }) {
               >
                 <Show when={!mobile() && (!props.verticalTabs || windows())}>
                   <ChannelIndicator horizontal />
+                </Show>
+                <Show when={!mobile()}>
+                  <div class="flex items-center gap-1.5 me-1.5 [app-region:no-drag]">
+                    <BrandLockup variant="compact" text="OpenBots" class="cursor-default select-none" />
+                    <Tooltip placement="bottom" value={language.t("sidebar.toggle")}>
+                      <IconButton
+                        type="button"
+                        variant="ghost-muted"
+                        size="small"
+                        class="size-6 text-text-weaker hover:text-text-base"
+                        icon={<Icon name={sidebarCollapse.collapsed() ? "sidebar" : "sidebar-active"} />}
+                        aria-label={language.t("sidebar.toggle")}
+                        aria-pressed={!sidebarCollapse.collapsed()}
+                        onClick={() => sidebarCollapse.toggle()}
+                      />
+                    </Tooltip>
+                  </div>
                 </Show>
                 <Show when={windows() || linux()}>
                   <WindowsAppMenu command={command} platform={platform} />

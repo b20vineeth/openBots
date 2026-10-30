@@ -37,8 +37,8 @@ export function SessionComposerRegion(props: {
     >
       <div
         classList={{
-          "w-full px-3 pointer-events-auto": true,
-          "md:max-w-session md:mx-auto": controller.centered(),
+          "w-full px-3 pointer-events-auto max-w-[920px]": true,
+          "md:mx-auto": controller.centered(),
         }}
       >
         <Show when={controller.state.websearch.request()}>

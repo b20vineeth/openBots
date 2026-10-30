@@ -7,6 +7,7 @@ import { useLanguage } from "@/runtime/i18n/language"
 import type { LocalProject } from "@/shell/state/layout"
 import { ServerConnection } from "@/runtime/server/registry"
 import { showToast } from "@/shell/notifications/toast"
+import { listingProbe } from "./folder-availability"
 import { createProjectFolders } from "./project-folders"
 
 type ProjectPatch = Pick<ProjectUpdateInput, "name" | "icon" | "commands">
@@ -44,6 +45,11 @@ export function createEditProjectModel(props: { project: LocalProject; server: S
     deps: {
       load: () => serverCtx().sdk.api.project.projectV2.list(),
       save: (input) => serverCtx().sdk.api.project.projectV2.update(input),
+      // The project's own directory stays the location, so a root on another drive is probed by
+      // absolute path instead of booting a second location for it.
+      probe: listingProbe((directory) =>
+        serverCtx().sdk.api.file.list({ location: { directory: props.project.worktree }, path: directory }),
+      ),
       mirror: async (name) => {
         if (!props.project.id || props.project.id === "global") return
         // The directory-based project record still supplies names to the settings list and dialogs.
@@ -62,7 +68,13 @@ export function createEditProjectModel(props: { project: LocalProject; server: S
     },
   })
 
-  onMount(() => void folders.load())
+  // A disconnected server cannot answer for any folder, and "unavailable" would be a wrong answer
+  // about the user's disk rather than about the connection.
+  onMount(() =>
+    void folders.load().then(() => {
+      if (serverCtx().sdk.connection.status() === "connected") return folders.refreshChecks()
+    }),
+  )
 
   const persist = (patch: ProjectPatch, complete: () => void) => {
     setStore("saving", (value) => value + 1)

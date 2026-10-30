@@ -28,6 +28,8 @@ import { useCommand } from "@/shell/commands/command"
 import { SessionAncestorTrail, SessionProjectMenu, SessionTitleHeader } from "../session-identity-header"
 import { SessionHeaderSpacer } from "@/session/header/session-header"
 import { SessionRunningMenu } from "@/session/header/session-running-menu"
+import { WelcomeScreen } from "./welcome-screen"
+import { useComposerState } from "@/composer/persistence"
 
 type BlockingTask = { type: "shell" | "subagent"; partID: string; id?: string; label?: string }
 
@@ -442,9 +444,17 @@ function MessageTimelineView(
     />
   )
 
+  const prompt = useComposerState()
+  const handleSelectStarterAction = (starterText: string) => {
+    prompt.set([{ type: "text", content: starterText, start: 0, end: starterText.length }])
+    const inputEl = document.querySelector<HTMLDivElement>('[data-component="composer-editor"]')
+    inputEl?.focus()
+  }
+
   return (
     <VirtualizedTimeline
       workspaceSession={workspaceSession}
+      empty={<WelcomeScreen onSelectAction={handleSelectStarterAction} />}
       bottomSpacer={<Show when={!activityRow()}>{activity()}</Show>}
       deferred={(row) => {
         if (!Predicate.isTagged(row, "AssistantPart") || row.group.type !== "part") return false
@@ -483,17 +493,28 @@ function MessageTimelineView(
                   </Show>
                   <Show when={parentID()}>{runningMenu(childTitle())}</Show>
                   <Show when={!parentID() && (childTitle() || title.editing)}>
+                    <span class="text-text-weaker text-[13px] select-none mx-0.5">/</span>
                     <Show
                       when={title.editing}
                       fallback={
-                        <h1
-                          data-slot="session-title-child"
-                          class="truncate text-[13px] font-[530] leading-4 tracking-[-0.04px] text-v2-text-text-base w-fit rounded-[6px] px-1 py-1 hover:bg-v2-overlay-simple-overlay-hover"
-                          classList={{ "max-w-[45%] shrink-0": !!parentID() }}
-                          onClick={openTitleEditor}
-                        >
-                          {childTitle()}
-                        </h1>
+                        <div class="flex items-center gap-1 group/rename max-w-[60%] min-w-0">
+                          <h1
+                            data-slot="session-title-child"
+                            class="truncate text-[13px] font-[530] leading-4 tracking-[-0.04px] text-v2-text-text-base w-fit rounded-[6px] px-1 py-1 hover:bg-v2-overlay-simple-overlay-hover cursor-pointer"
+                            onClick={openTitleEditor}
+                            title={childTitle()}
+                          >
+                            {childTitle()}
+                          </h1>
+                          <IconButton
+                            variant="ghost-muted"
+                            size="small"
+                            class="size-5 opacity-0 group-hover/rename:opacity-100 transition-opacity"
+                            icon={<Icon name="edit" size="small" class="size-3 text-text-weaker" />}
+                            aria-label={language.t("common.rename")}
+                            onClick={openTitleEditor}
+                          />
+                        </div>
                       }
                     >
                       <InlineInput

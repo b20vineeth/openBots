@@ -12,7 +12,7 @@ export function ProjectFolderMissing() {
     <Show when={location().missing}>
       {(missing) => (
         <div role="status" class="project-settings-folder-missing">
-          <Icon name="warning" class="project-settings-folder-missing-icon" />
+          <Icon name="outline-hexagonal-warning" class="project-settings-folder-missing-icon" />
           <div class="project-settings-folder-missing-copy">
             <span class="project-settings-folder-missing-title">
               {language.t("project.settings.folderMissing.title")}

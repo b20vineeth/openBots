@@ -50,6 +50,21 @@ export const SettingsProjectGeneral: Component<{
     void reveal(directory)
   }
 
+  // Reconnecting is an explicit pick that stays pending until Save, so a folder that comes back
+  // later is never replaced on the user's behalf.
+  const handleReconnect = (directory: string) => {
+    const server = props.server
+    pickDirectory({
+      server,
+      title: language.t("project.folders.reconnect"),
+      multiple: false,
+      onSelect: (result) => {
+        const chosen = Array.isArray(result) ? result[0] : result
+        if (chosen) void model.folders.reconnect(directory, chosen)
+      },
+    })
+  }
+
   const folderLabels = createMemo(() => ({
     title: language.t("project.folders.title"),
     description: language.t("project.folders.description"),
@@ -61,6 +76,8 @@ export const SettingsProjectGeneral: Component<{
     makePrimary: language.t("project.folders.makePrimary"),
     reveal: revealLabel(),
     revealUnsaved: language.t("project.folders.revealUnsaved"),
+    folderUnavailable: language.t("project.folders.folderUnavailable"),
+    reconnect: language.t("project.folders.reconnect"),
     remove: (name: string) => language.t("project.folders.remove", { name }),
     add: language.t("project.folders.add"),
     save: language.t("project.folders.save"),
@@ -147,6 +164,8 @@ export const SettingsProjectGeneral: Component<{
             }
             onRemove={model.folders.remove}
             onReveal={handleReveal}
+            folderState={model.folders.checkOf}
+            onReconnect={handleReconnect}
             canReveal={(directory) => revealable(directory, model.folders.state.savedRoots)}
             onMakePrimary={model.folders.makePrimary}
             onSave={() => void model.folders.save()}

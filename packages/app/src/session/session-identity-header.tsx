@@ -1,6 +1,5 @@
 import type { SessionInfo } from "@openbots/client/promise"
 import { Icon } from "@openbots/ui/icon"
-import { IconButton } from "@openbots/ui/icon-button"
 import { Menu } from "@openbots/ui/menu"
 import {
   displayName,
@@ -100,16 +99,15 @@ export function SessionProjectMenu(props: {
     >
       <Tooltip placement="bottom" value={<bdi>{projectName()}</bdi>} class="flex shrink-0">
         <Menu.Trigger
-          as={IconButton}
-          variant="ghost-muted"
+          class="flex items-center gap-1.5 h-7 px-2 rounded-md hover:bg-v2-background-bg-layer-02 transition-colors cursor-pointer text-text-strong font-medium text-[13px] border border-transparent hover:border-v2-border-border-muted/50"
           aria-label={projectName()}
           data-slot="session-project-trigger"
-          icon={
-            <span class="text-v2-icon-icon-muted">
-              <Icon name={props.workspace ? "outline-worktree" : "monitor"} />
-            </span>
-          }
-        />
+        >
+          <span class="text-accent shrink-0">
+            <Icon name={props.workspace ? "outline-worktree" : "monitor"} class="size-4" />
+          </span>
+          <span class="max-w-[200px] truncate">{projectName()}</span>
+        </Menu.Trigger>
       </Tooltip>
       <Menu.Portal>
         <Menu.Content class="w-max max-w-[min(320px,calc(100vw-16px))]" aria-label={projectName()}>

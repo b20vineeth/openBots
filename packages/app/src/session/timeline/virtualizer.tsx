@@ -84,6 +84,7 @@ type Input = {
 
 type ViewProps = {
   header: JSX.Element
+  empty?: JSX.Element
   bottomSpacer?: JSX.Element
   workspaceSession: Accessor<boolean>
   deferred: (row: TimelineRow.TimelineRow) => boolean
@@ -896,6 +897,9 @@ export function createTimelineVirtualizer(input: Input) {
         >
           <Show when={input.showHeader()} fallback={<div aria-hidden="true" class="h-4 md:hidden" />}>
             {props.header}
+          </Show>
+          <Show when={rows().length === 0 && props.empty}>
+            {props.empty}
           </Show>
           <div
             data-timeline-virtual-content

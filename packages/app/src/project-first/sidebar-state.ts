@@ -3,6 +3,21 @@ import type { ProjectV2Info, SessionInfo } from "@openbots/client/promise"
 export const PROJECT_EXPANDED_KEY = "project-first.expanded"
 export const UNASSIGNED_KEY = "project-first.unassigned"
 export const UNASSIGNED_SEE_ALL_KEY = "project-first.unassigned.seeAll"
+export const SIDEBAR_COLLAPSED_KEY = "openbots.sidebar.collapsed"
+
+export function readSidebarCollapsed(): boolean {
+  try {
+    return window.localStorage.getItem(SIDEBAR_COLLAPSED_KEY) === "true"
+  } catch {
+    return false
+  }
+}
+
+export function writeSidebarCollapsed(collapsed: boolean): void {
+  try {
+    window.localStorage.setItem(SIDEBAR_COLLAPSED_KEY, collapsed ? "true" : "false")
+  } catch {}
+}
 
 export type ExpandedMap = Record<string, boolean>
 
