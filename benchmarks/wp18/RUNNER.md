@@ -154,9 +154,29 @@ Per run, in order — and cleanup runs even after failure or cancellation:
 Sampled from the child process tree at 1000 ms on Windows and 250 ms elsewhere
 (`DEFAULT_INTERVAL` in `monitor.ts`):
 
-- Windows: `powershell` `Get-CimInstance Win32_Process` parent map (~0.8 s per
-  sample on the reference machine, so the effective interval is coarser there).
-- POSIX: `ps -A -o pid=,ppid=,rss=,%cpu=`.
+- Windows: one long-lived `powershell` helper answers a
+  `Get-CimInstance Win32_Process` parent map per sample. Spawning a fresh
+  `powershell` per sample cost ~0.87 s wall and ~0.73 s CPU on the reference
+  machine — a busy core for the whole run, competing with the agent it measures.
+  The warm helper costs ~57 ms CPU per sample after ~0.7 s of start-up. It is
+  started with the monitor and closed with it (stdin EOF, then a kill if it does
+  not exit), so no helper survives a run.
+- POSIX: `ps -eo pid=,ppid=,rss=,times=`.
+
+Sampling is sequential: a reply that takes longer than the interval delays the
+next sample instead of starting a second enumeration beside it. A helper that
+dies or stops answering is recorded in `notes` as `sampling stopped: …` and ends
+sampling — the run keeps going with the samples it already has.
+
+Measurement limits, all recorded in `notes` or left `null` rather than guessed:
+
+- Windows sums per-process `WorkingSetSize`, which counts shared pages once per
+  process; POSIX sums `ps` RSS. Neither is private memory, and the same workload
+  reads higher on Windows.
+- The interval is the requested cadence, not a guarantee: a slow query stretches
+  the gap between samples, so peak memory is only as dense as the samples taken.
+- A process tree that never existed (agent already exited) sums to zero and
+  reports `peak_tree_rss_bytes: null`, never a fabricated `0`.
 
 Recorded: wall clock, agent time, peak tree RSS, CPU ms where the platform
 reports it, sample count, effective interval, and explicit notes. In-process
