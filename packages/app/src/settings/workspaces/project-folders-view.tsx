@@ -14,6 +14,7 @@ export type ProjectFoldersLabels = {
   readonly unavailable: string
   readonly primary: string
   readonly makePrimary: string
+  readonly reveal: string
   readonly remove: (name: string) => string
   readonly add: string
   readonly save: string
@@ -30,6 +31,7 @@ export type ProjectFoldersViewProps = {
   readonly error?: FolderError
   readonly labels: ProjectFoldersLabels
   readonly onAdd: () => void
+  readonly onReveal?: (directory: string) => void
   readonly onRemove: (directory: string) => void
   readonly onMakePrimary: (directory: string) => void
   readonly onSave: () => void
@@ -76,6 +78,17 @@ export const ProjectFoldersView: Component<ProjectFoldersViewProps> = (props) =>
                     <bdi dir="ltr">{row.directory}</bdi>
                   </span>
                 </div>
+                <Show when={props.onReveal}>
+                  <IconButton
+                    size="small"
+                    variant="ghost-muted"
+                    data-action="project-folder-reveal"
+                    aria-label={props.labels.reveal}
+                    title={props.labels.reveal}
+                    icon={<Icon name="open-file" />}
+                    onClick={() => props.onReveal?.(row.directory)}
+                  />
+                </Show>
                 <Show when={row.primary}>
                   <span class="project-folders-primary">{props.labels.primary}</span>
                 </Show>

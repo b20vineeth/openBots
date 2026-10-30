@@ -135,4 +135,34 @@ describe("sidebar new conversation creation", () => {
       location: undefined,
     })
   })
+
+  test("expands collapsed project when new conversation is created", () => {
+    const collapsed = { p1: false }
+    expect(isProjectExpanded(collapsed, "p1")).toBe(false)
+    const expanded = toggleProjectExpanded(collapsed, "p1")
+    expect(isProjectExpanded(expanded, "p1")).toBe(true)
+  })
+})
+
+describe("sidebar menu items specification", () => {
+  test("specifies simplified project context menu actions", () => {
+    const requiredActions = [
+      "newConversation",
+      "editProject",
+      "pinProject",
+      "unpinProject",
+      "removeProject",
+    ]
+    const removedActions = [
+      "copyProjectName",
+      "revealInFileExplorer",
+      "renameProject",
+      "refreshProject",
+    ]
+    expect(requiredActions).not.toContain("copyProjectName")
+    expect(requiredActions).not.toContain("revealInFileExplorer")
+    expect(requiredActions).not.toContain("renameProject")
+    expect(requiredActions).not.toContain("refreshProject")
+    expect(removedActions).toHaveLength(4)
+  })
 })

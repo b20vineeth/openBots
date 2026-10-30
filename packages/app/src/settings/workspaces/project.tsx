@@ -16,6 +16,8 @@ import { useSettingsServers } from "@/settings/servers/inventory"
 import { useServerCtx } from "@/runtime/server/runtime"
 import { projectSettingsKey, useSettings } from "@/settings/model"
 import { ProjectIcon } from "@/shell/layout/project-icon"
+import { fileManagerApp } from "@/home/projects/file-manager"
+import { usePlatform } from "@/runtime/platform/platform"
 import { ProjectFolderMissing } from "./project-folder-missing"
 import { ProjectOptions } from "./project-options"
 import { SettingsList } from "@/settings/list"
@@ -32,9 +34,20 @@ export const SettingsProjectGeneral: Component<{
   onClose: () => void
 }> = (props) => {
   const language = useLanguage()
+  const platform = usePlatform()
   const model = createEditProjectModel(props)
   const servers = useSettingsServers()
   const pickDirectory = useDirectoryPicker()
+
+  const revealLabel = createMemo(() =>
+    language.t(fileManagerApp(platform.platform === "desktop" ? (platform.os ?? "unknown") : "unknown").actionLabel),
+  )
+
+  const handleReveal = (directory: string) => {
+    const reveal = platform.revealPath
+    if (!reveal) return
+    void reveal(directory)
+  }
 
   const folderLabels = createMemo(() => ({
     title: language.t("project.folders.title"),
@@ -45,6 +58,7 @@ export const SettingsProjectGeneral: Component<{
     unavailable: language.t("project.folders.unavailable"),
     primary: language.t("project.folders.primary"),
     makePrimary: language.t("project.folders.makePrimary"),
+    reveal: revealLabel(),
     remove: (name: string) => language.t("project.folders.remove", { name }),
     add: language.t("project.folders.add"),
     save: language.t("project.folders.save"),
@@ -130,6 +144,7 @@ export const SettingsProjectGeneral: Component<{
               })
             }
             onRemove={model.folders.remove}
+            onReveal={handleReveal}
             onMakePrimary={model.folders.makePrimary}
             onSave={() => void model.folders.save()}
             onCancel={model.folders.reset}

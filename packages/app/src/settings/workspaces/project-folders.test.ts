@@ -310,6 +310,25 @@ describe("folder draft model", () => {
     expect(harness.warns).toEqual(["legacy write failed"])
     harness.dispose()
   })
+
+  test("loads project directly by projectID when provided", async () => {
+    const p1 = project({ id: "prj_custom", name: "Custom Project", roots: ["/w/custom"], defaultRoot: "/w/custom" })
+    const harness = mount({ stored: [p1], directory: "/w/other" })
+    const model = createProjectFolders({
+      projectID: "prj_custom",
+      fallbackName: "fallback",
+      deps: {
+        load: async () => [p1],
+        save: async (input) => project({ ...input }),
+      },
+    })
+    await model.load()
+    expect(model.state.status).toBe("ready")
+    expect(model.state.name).toBe("Custom Project")
+    expect(model.state.projectID).toBe("prj_custom")
+    expect(model.rows()).toEqual([{ directory: "/w/custom", name: "custom", primary: true }])
+    harness.dispose()
+  })
 })
 
 describe("folder helpers", () => {

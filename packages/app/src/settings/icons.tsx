@@ -23,6 +23,11 @@ export type LucideIconName =
   | "book-open"
   | "history"
   | "refresh-cw"
+  | "message-square-plus"
+  | "folder-pen"
+  | "pin"
+  | "pin-off"
+  | "trash-2"
 
 export interface LucideIconProps extends ComponentProps<"svg"> {
   name: LucideIconName
@@ -225,6 +230,47 @@ export function LucideIcon(props: LucideIconProps) {
             <path d="M21 3v5h-5" />
             <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16" />
             <path d="M3 21v-5h5" />
+          </>
+        )
+      case "message-square-plus":
+        return (
+          <>
+            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+            <path d="M12 7v6" />
+            <path d="M9 10h6" />
+          </>
+        )
+      case "folder-pen":
+        return (
+          <>
+            <path d="M2 11.5V5a2 2 0 0 1 2-2h3.9c.7 0 1.3.3 1.7.9l.8 1.2c.4.6 1 .9 1.7.9H20a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-9.5" />
+            <path d="M11.378 13.626a1 1 0 1 0-3.004-3.004l-5.01 5.012a2 2 0 0 0-.506.854l-.837 2.87a.5.5 0 0 0 .62.62l2.87-.837a2 2 0 0 0 .854-.506z" />
+          </>
+        )
+      case "pin":
+        return (
+          <>
+            <line x1="12" x2="12" y1="17" y2="22" />
+            <path d="M5 17h14v-1.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V6h1a2 2 0 0 0 0-4H8a2 2 0 0 0 0 4h1v4.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24Z" />
+          </>
+        )
+      case "pin-off":
+        return (
+          <>
+            <line x1="2" x2="22" y1="2" y2="22" />
+            <line x1="12" x2="12" y1="17" y2="22" />
+            <path d="M9 9v1.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V17h12" />
+            <path d="M15 9.34V6h1a2 2 0 0 0 0-4H7.89" />
+          </>
+        )
+      case "trash-2":
+        return (
+          <>
+            <path d="M3 6h18" />
+            <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" />
+            <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" />
+            <line x1="10" x2="10" y1="11" y2="17" />
+            <line x1="14" x2="14" y1="11" y2="17" />
           </>
         )
       default:

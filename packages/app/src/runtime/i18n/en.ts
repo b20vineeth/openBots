@@ -696,6 +696,8 @@ export const dict = {
   "sidebar.project.copyName": "Copy Project Name",
   "sidebar.project.copyPath": "Copy Project Path",
   "sidebar.project.rename": "Rename Project",
+  "sidebar.project.edit": "Edit Project",
+  "sidebar.project.saveChanges": "Save Changes",
   "sidebar.project.pin": "Pin Project",
   "sidebar.project.unpin": "Unpin Project",
   "sidebar.project.refresh": "Refresh Project",

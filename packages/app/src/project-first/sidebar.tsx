@@ -7,14 +7,16 @@ import { IconButton } from "@openbots/ui/icon-button"
 import { Menu } from "@openbots/ui/menu"
 import { Tooltip } from "@openbots/ui/tooltip"
 import { usePlatform } from "@/runtime/platform/platform"
-import { useSettingsSurface } from "@/settings/surface"
 import { useLanguage } from "@/runtime/i18n/language"
 import { useGlobal } from "@/runtime/server/runtime"
 import { ServerConnection, useServers } from "@/runtime/server/registry"
 import { sessionHref } from "@/shell/routes/session"
 import { fileManagerApp } from "@/home/projects/file-manager"
 import { useDirectoryPicker } from "@/workspaces/selection/picker"
+import { LucideIcon } from "@/settings/icons"
 import { getRelativeTime } from "@/shell/time"
+import { sameFolder, isAbsolutePath } from "@/settings/workspaces/project-folders"
+import { getFilename } from "@openbots/util/path"
 import {
   PAGE_LIMIT,
   PREVIEW_LIMIT,
@@ -32,7 +34,11 @@ import {
 type Preview = { sessions: SessionInfo[]; total: number }
 type ProjectEntry = { project: ProjectV2Info; preview: Preview }
 
-type ProjectDialog = { mode: "create" } | { mode: "rename"; project: ProjectV2Info } | { mode: "remove"; project: ProjectV2Info }
+type ProjectDialog =
+  | { mode: "create" }
+  | { mode: "rename"; project: ProjectV2Info }
+  | { mode: "edit"; project: ProjectV2Info }
+  | { mode: "remove"; project: ProjectV2Info }
 
 const UNASSIGNED = "unassigned"
 const REFRESH_INTERVAL_MS = 10_000
@@ -52,7 +58,6 @@ export function ProjectFirstSidebar() {
   const navigate = useNavigate()
   const language = useLanguage()
   const platform = usePlatform()
-  const settingsSurface = useSettingsSurface()
   const pickDirectory = useDirectoryPicker()
 
   const [entries, setEntries] = createSignal<ProjectEntry[]>([])
@@ -67,6 +72,9 @@ export function ProjectFirstSidebar() {
   const [error, setError] = createSignal<string>()
   const [dialog, setDialog] = createSignal<ProjectDialog>()
   const [name, setName] = createSignal("")
+  const [dialogRoots, setDialogRoots] = createSignal<string[]>([])
+  const [dialogDefaultRoot, setDialogDefaultRoot] = createSignal<string | null>(null)
+  const [dialogError, setDialogError] = createSignal<string>()
   const [projectMenuKey, setProjectMenuKey] = createSignal<string>()
   const [conversationMenuKey, setConversationMenuKey] = createSignal<string>()
 
@@ -93,10 +101,24 @@ export function ProjectFirstSidebar() {
 
   const dialogTitle = (mode: ProjectDialog["mode"]) =>
     language.t(
-      mode === "rename" ? "sidebar.project.renameTitle" : mode === "remove" ? "sidebar.project.removeTitle" : "sidebar.project.createTitle",
+      mode === "rename"
+        ? "sidebar.project.renameTitle"
+        : mode === "edit"
+          ? "sidebar.project.edit"
+          : mode === "remove"
+            ? "sidebar.project.removeTitle"
+            : "sidebar.project.createTitle",
     )
   const dialogAction = (mode: ProjectDialog["mode"]) =>
-    language.t(mode === "rename" ? "common.save" : mode === "remove" ? "sidebar.project.remove" : "sidebar.project.create")
+    language.t(
+      mode === "rename"
+        ? "common.save"
+        : mode === "edit"
+          ? "sidebar.project.saveChanges"
+          : mode === "remove"
+            ? "sidebar.project.remove"
+            : "sidebar.project.create",
+    )
 
   // The preview request carries one extra row beyond the cutoff, so the "See all" decision is exact; trim it for display.
   const list = (key: string, preview: Preview) => full()[key] ?? preview.sessions.slice(0, PREVIEW_LIMIT)
@@ -138,13 +160,6 @@ export function ProjectFirstSidebar() {
     const preview = await loadPreview(null)
     const loaded = full()[UNASSIGNED]
     setUnassigned(loaded ? { sessions: loaded, total: preview.total } : preview)
-  }
-
-  const refreshProject = async (project: ProjectV2Info) => {
-    const preview = await loadPreview(project.id)
-    const loaded = full()[project.id]
-    const view: Preview = loaded ? { sessions: loaded, total: preview.total } : preview
-    setEntries((value) => value.map((item) => (item.project.id === project.id ? { project, preview: view } : item)))
   }
 
   const refresh = async () => {
@@ -192,6 +207,9 @@ export function ProjectFirstSidebar() {
     if (!ctx || busy()) return
     setBusy(true)
     setError(undefined)
+    if (!isExpanded(project.id)) {
+      toggle(project.id)
+    }
     try {
       const session = await ctx.sdk.api.session.create(buildNewConversationInput(project))
       await refresh()
@@ -234,6 +252,65 @@ export function ProjectFirstSidebar() {
   const closeDialog = () => {
     setDialog(undefined)
     setName("")
+    setDialogRoots([])
+    setDialogDefaultRoot(null)
+    setDialogError(undefined)
+  }
+
+  const openEditDialog = (project: ProjectV2Info) => {
+    setName(project.name)
+    setDialogRoots([...project.roots])
+    setDialogDefaultRoot(project.defaultRoot ?? null)
+    setDialogError(undefined)
+    setDialog({ mode: "edit", project })
+  }
+
+  const handleAddFolder = () => {
+    const current = servers.visible[0]
+    if (!current) return
+    setDialogError(undefined)
+    pickDirectory({
+      server: current,
+      title: language.t("project.folders.add"),
+      multiple: false,
+      onSelect: (result) => {
+        if (!result) return
+        const paths = (Array.isArray(result) ? result : [result]).map((v) => v.trim()).filter(Boolean)
+        for (const dir of paths) {
+          if (!isAbsolutePath(dir)) {
+            setDialogError(language.t("project.folders.error.invalid"))
+            return
+          }
+          if (dialogRoots().some((r) => sameFolder(r, dir))) {
+            setDialogError(language.t("project.folders.error.duplicate"))
+            return
+          }
+        }
+        if (paths.length > 0) {
+          setDialogRoots((prev) => [...prev, ...paths])
+        }
+      },
+    })
+  }
+
+  const handleRemoveFolder = (directory: string) => {
+    const target = dialogRoots().find((r) => sameFolder(r, directory))
+    if (!target) return
+    if (dialogDefaultRoot() !== null && sameFolder(dialogDefaultRoot()!, target)) {
+      setDialogError(language.t("project.folders.error.primary"))
+      return
+    }
+    setDialogError(undefined)
+    setDialogRoots((prev) => prev.filter((r) => !sameFolder(r, directory)))
+  }
+
+  const handleRevealFolder = (directory: string) => {
+    const reveal = platform.revealPath
+    if (!reveal) return
+    void reveal(directory).then((revealed) => {
+      if (revealed) return
+      setDialogError(language.t("sidebar.project.revealFailed"))
+    })
   }
 
   const submitDialog = async (event: SubmitEvent) => {
@@ -266,6 +343,20 @@ export function ProjectFirstSidebar() {
         const value = name().trim()
         if (value && value !== current.project.name)
           await ctx.sdk.api.project.projectV2.update({ projectID: current.project.id, name: value })
+      }
+      if (current.mode === "edit") {
+        const value = name().trim()
+        if (!value) {
+          setDialogError(language.t("project.folders.error.name"))
+          setBusy(false)
+          return
+        }
+        await ctx.sdk.api.project.projectV2.update({
+          projectID: current.project.id,
+          name: value,
+          roots: [...dialogRoots()],
+          defaultRoot: dialogDefaultRoot(),
+        })
       }
       if (current.mode === "remove") {
         // Archiving unregisters the project without touching its files on disk.
@@ -325,22 +416,6 @@ export function ProjectFirstSidebar() {
     } finally {
       setBusy(false)
     }
-  }
-
-  const revealProject = (project: ProjectV2Info) => {
-    const directory = project.defaultRoot
-    const reveal = platform.revealPath
-    if (!directory || !reveal) return
-    void reveal(directory).then((revealed) => {
-      if (revealed) return
-      setError(language.t("sidebar.project.revealFailed"))
-    })
-  }
-
-  const openProjectSettings = (project: ProjectV2Info) => {
-    const key = serverKey()
-    if (!key || !project.defaultRoot) return
-    settingsSurface.openProject({ server: key, project: project.defaultRoot })
   }
 
   const updateProject = (project: ProjectV2Info, input: { name?: string; isPinned?: boolean }) => {
@@ -478,35 +553,33 @@ export function ProjectFirstSidebar() {
             </Menu.Trigger>
             <Menu.Portal>
               <Menu.Content aria-label={project.name}>
-                <Menu.Item onSelect={() => void newConversation(project)}>{language.t("sidebar.project.newConversation")}</Menu.Item>
-                <Menu.Item onSelect={() => copyText(project.name)}>{language.t("sidebar.project.copyName")}</Menu.Item>
-                <Show when={project.defaultRoot}>
-                  {(directory) => (
-                    <Menu.Item onSelect={() => copyText(directory())}>{language.t("sidebar.project.copyPath")}</Menu.Item>
-                  )}
-                </Show>
-                <Show when={project.defaultRoot}>
-                  {(directory) => (
-                    <Menu.Item onSelect={() => openProjectSettings(project)}>{language.t("project.settings.title")}</Menu.Item>
-                  )}
-                </Show>
-                <Menu.Item onSelect={() => revealProject(project)}>{revealLabel()}</Menu.Item>
-                <Menu.Separator />
-                <Menu.Item onSelect={() => (setName(project.name), setDialog({ mode: "rename", project }))}>
-                  {language.t("sidebar.project.rename")}
+                <Menu.Item onSelect={() => void newConversation(project)}>
+                  <span class="flex items-center gap-2">
+                    <LucideIcon name="message-square-plus" size={14} class="shrink-0 text-text-weaker" />
+                    <span>{language.t("sidebar.project.newConversation")}</span>
+                  </span>
+                </Menu.Item>
+                <Menu.Item onSelect={() => openEditDialog(project)}>
+                  <span class="flex items-center gap-2">
+                    <LucideIcon name="folder-pen" size={14} class="shrink-0 text-text-weaker" />
+                    <span>{language.t("sidebar.project.edit")}</span>
+                  </span>
                 </Menu.Item>
                 <Menu.Item onSelect={() => updateProject(project, { isPinned: !project.isPinned })}>
-                  {project.isPinned ? language.t("sidebar.project.unpin") : language.t("sidebar.project.pin")}
-                </Menu.Item>
-                <Menu.Item onSelect={() => void refreshProject(project).catch((cause: unknown) => setError(cause instanceof Error ? cause.message : language.t("common.requestFailed")))}>
-                  {language.t("sidebar.project.refresh")}
+                  <span class="flex items-center gap-2">
+                    <LucideIcon name={project.isPinned ? "pin-off" : "pin"} size={14} class="shrink-0 text-text-weaker" />
+                    <span>{project.isPinned ? language.t("sidebar.project.unpin") : language.t("sidebar.project.pin")}</span>
+                  </span>
                 </Menu.Item>
                 <Menu.Separator />
                 <Menu.Item
                   onSelect={() => (setName(project.name), setDialog({ mode: "remove", project }))}
                   class="data-[highlighted]:bg-background-feedback-error data-[highlighted]:text-text-feedback-error"
                 >
-                  {language.t("sidebar.project.remove")}
+                  <span class="flex items-center gap-2">
+                    <LucideIcon name="trash-2" size={14} class="shrink-0" />
+                    <span>{language.t("sidebar.project.remove")}</span>
+                  </span>
                 </Menu.Item>
               </Menu.Content>
             </Menu.Portal>
@@ -606,6 +679,7 @@ export function ProjectFirstSidebar() {
       <Show when={dialog()}>
         {(currentAccessor) => {
           const current = currentAccessor()
+          const isEdit = () => current.mode === "edit"
           return (
           <div
             class="fixed inset-0 z-50 flex items-center justify-center bg-black/40"
@@ -613,21 +687,40 @@ export function ProjectFirstSidebar() {
             onMouseDown={(event) => event.currentTarget === event.target && closeDialog()}
           >
             <form
-              class="w-[420px] rounded-xl border border-border-base bg-background-strong p-5 shadow-xl"
+              class={`rounded-xl border border-border-base bg-background-strong p-5 shadow-xl ${
+                isEdit() ? "w-[540px] max-w-[95vw] max-h-[85vh] flex flex-col" : "w-[420px]"
+              }`}
               onSubmit={submitDialog}
               role="dialog"
               aria-modal="true"
               aria-label={dialogTitle(current.mode)}
               onKeyDown={(event) => event.key === "Escape" && closeDialog()}
             >
-              <h2 class="text-base font-semibold text-text-strong">{dialogTitle(current.mode)}</h2>
+              <div class="flex items-center justify-between gap-3">
+                <div class="flex items-center gap-2">
+                  <Show when={isEdit()}>
+                    <LucideIcon name="folder-pen" size={18} class="text-text-weaker shrink-0" />
+                  </Show>
+                  <h2 class="text-base font-semibold text-text-strong">{dialogTitle(current.mode)}</h2>
+                </div>
+                <button
+                  type="button"
+                  class="flex size-6 items-center justify-center rounded-md text-text-weaker hover:bg-background-base hover:text-text-base focus-visible:outline-2 focus-visible:outline-border-focus"
+                  aria-label={language.t("common.close")}
+                  onClick={closeDialog}
+                >
+                  <Icon name="close" size="small" />
+                </button>
+              </div>
+
               <Show when={current.mode === "remove" ? current : undefined}>
                 {(removeAccessor) => (
-                  <p class="mt-1 text-sm text-text-weak">
+                  <p class="mt-2 text-sm text-text-weak">
                     {language.t("sidebar.project.removeHint", { project: removeAccessor().project.name })}
                   </p>
                 )}
               </Show>
+
               <Show when={current.mode === "create" || current.mode === "rename" ? current : undefined}>
                 {(editableAccessor) => (
                   <>
@@ -647,7 +740,112 @@ export function ProjectFirstSidebar() {
                   </>
                 )}
               </Show>
-              <div class="mt-5 flex justify-end gap-2">
+
+              <Show when={current.mode === "edit" ? current : undefined}>
+                {(_) => (
+                  <div class="mt-4 flex flex-1 flex-col overflow-y-auto min-h-0 gap-4">
+                    <div>
+                      <label class="block text-xs font-medium text-text-weak" for="edit-project-name">
+                        {language.t("sidebar.project.nameLabel")}
+                      </label>
+                      <input
+                        id="edit-project-name"
+                        autofocus
+                        value={name()}
+                        onInput={(event) => setName(event.currentTarget.value)}
+                        class="mt-1 w-full rounded-md border border-border-base bg-background-base px-3 py-2 text-sm outline-none focus:border-border-focus"
+                      />
+                    </div>
+
+                    <div class="flex flex-col gap-2">
+                      <div class="flex items-center justify-between">
+                        <span class="text-xs font-semibold uppercase tracking-wider text-text-weaker">
+                          {language.t("project.folders.title")}
+                        </span>
+                        <button
+                          type="button"
+                          class="flex items-center gap-1.5 rounded-md px-2 py-1 text-xs font-medium text-text-base hover:bg-background-base border border-border-base focus-visible:outline-2 focus-visible:outline-border-focus"
+                          onClick={handleAddFolder}
+                        >
+                          <Icon name="plus" size="small" />
+                          <span>{language.t("project.folders.add")}</span>
+                        </button>
+                      </div>
+
+                      <ul role="list" class="flex flex-col gap-1.5 max-h-48 overflow-y-auto">
+                        <For each={dialogRoots()}>
+                          {(directory) => {
+                            const isPrimary = () =>
+                              dialogDefaultRoot() !== null && sameFolder(dialogDefaultRoot()!, directory)
+                            const folderName = () => getFilename(directory) || directory
+                            return (
+                              <li
+                                class={`flex items-center gap-2 rounded-md border px-2.5 py-1.5 text-xs ${
+                                  isPrimary()
+                                    ? "border-border-base bg-background-base"
+                                    : "border-border-weak-base bg-background-strong"
+                                }`}
+                              >
+                                <Icon name="folder" size="small" class="shrink-0 text-text-weaker" />
+                                <div class="flex min-w-0 flex-1 flex-col">
+                                  <span class="truncate font-medium text-text-strong">{folderName()}</span>
+                                  <span class="truncate font-mono text-[11px] text-text-weaker" title={directory}>
+                                    {directory}
+                                  </span>
+                                </div>
+                                <Show when={isPrimary()}>
+                                  <span class="flex items-center gap-1 rounded bg-background-selected px-1.5 py-0.5 text-[10px] font-semibold text-text-strong uppercase tracking-wider shrink-0">
+                                    <Icon name="lock" size="small" class="size-3" />
+                                    <span>{language.t("project.folders.primary")}</span>
+                                  </span>
+                                </Show>
+                                <Tooltip placement="bottom" value={revealLabel()}>
+                                  <IconButton
+                                    variant="ghost-muted"
+                                    size="small"
+                                    icon={<Icon name="open-file" />}
+                                    aria-label={revealLabel()}
+                                    onClick={() => handleRevealFolder(directory)}
+                                  />
+                                </Tooltip>
+                                <Show when={!isPrimary()}>
+                                  <Tooltip
+                                    placement="bottom"
+                                    value={language.t("project.folders.remove", { name: folderName() })}
+                                  >
+                                    <IconButton
+                                      variant="ghost-muted"
+                                      size="small"
+                                      icon={<Icon name="close" />}
+                                      aria-label={language.t("project.folders.remove", { name: folderName() })}
+                                      onClick={() => handleRemoveFolder(directory)}
+                                    />
+                                  </Tooltip>
+                                </Show>
+                              </li>
+                            )
+                          }}
+                        </For>
+                        <Show when={dialogRoots().length === 0}>
+                          <li class="rounded-md border border-dashed border-border-weak-base py-3 text-center text-xs text-text-weaker">
+                            {language.t("project.folders.empty")}
+                          </li>
+                        </Show>
+                      </ul>
+                    </div>
+
+                    <Show when={dialogError()}>
+                      {(msg) => (
+                        <div role="alert" class="rounded-md bg-background-feedback-error px-2.5 py-1.5 text-xs text-text-feedback-error">
+                          {msg()}
+                        </div>
+                      )}
+                    </Show>
+                  </div>
+                )}
+              </Show>
+
+              <div class="mt-5 flex justify-end gap-2 border-t border-border-weak-base pt-3">
                 <button
                   type="button"
                   class="rounded-md px-3 py-2 text-sm hover:bg-background-base focus-visible:outline-2 focus-visible:outline-border-focus"

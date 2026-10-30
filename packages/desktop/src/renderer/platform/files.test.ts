@@ -72,4 +72,19 @@ describe("desktop attachment files", () => {
     ).rejects.toThrow("attachment rejected")
     expect(events.at(-1)).toBe("release:selection")
   })
+
+  test("forwards revealPath to underlying Electron API", async () => {
+    const revealed: string[] = []
+    const api = {
+      ...fileApi([]),
+      revealPath: async (target: string) => {
+        revealed.push(target)
+        return true
+      },
+    }
+    const files = createDesktopFiles(api, "windows")
+    const result = await files.revealPath?.("D:\\app\\proj\\opencode-dev")
+    expect(result).toBe(true)
+    expect(revealed).toEqual(["D:\\app\\proj\\opencode-dev"])
+  })
 })

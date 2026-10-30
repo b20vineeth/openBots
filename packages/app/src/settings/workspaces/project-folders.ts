@@ -48,8 +48,10 @@ export type ProjectFoldersDeps = {
 }
 
 export type ProjectFoldersOptions = {
-  /** Directory the settings surface was opened for; used to find the project record. */
-  readonly directory: string
+  /** Project ID if known directly (e.g. from ProjectV2Info). */
+  readonly projectID?: string
+  /** Directory the settings surface was opened for; used to find the project record if projectID is not provided. */
+  readonly directory?: string
   readonly fallbackName: string
   readonly deps: ProjectFoldersDeps
 }
@@ -118,22 +120,25 @@ export function createProjectFolders(options: ProjectFoldersOptions) {
     setState({ status: "loading", error: undefined })
     try {
       const projects = await options.deps.load()
-      const match = projects.find(
-        (project) =>
-          sameFolder(project.defaultRoot ?? "", options.directory) ||
-          project.roots.some((root) => sameFolder(root, options.directory)),
-      )
+      const match = options.projectID
+        ? projects.find((project) => project.id === options.projectID)
+        : projects.find(
+            (project) =>
+              (options.directory && sameFolder(project.defaultRoot ?? "", options.directory)) ||
+              (options.directory && project.roots.some((root) => sameFolder(root, options.directory!))),
+          )
       if (!match) {
         // No project record owns this directory, so show it as the single read-only folder instead
         // of an empty list that would suggest the workspace has no source folder at all.
+        const dir = options.directory ?? ""
         setState({
           status: "missing",
           name: options.fallbackName,
-          roots: [options.directory],
-          defaultRoot: options.directory,
+          roots: dir ? [dir] : [],
+          defaultRoot: dir || null,
           savedName: options.fallbackName,
-          savedRoots: [options.directory],
-          savedDefaultRoot: options.directory,
+          savedRoots: dir ? [dir] : [],
+          savedDefaultRoot: dir || null,
         })
         return
       }
