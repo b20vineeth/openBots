@@ -140,7 +140,7 @@
   "dependencies": {
     "@aws-sdk/client-s3": "3.933.0",
     "@openbots/plugin": "workspace:*",
-    "@opencode/script": "workspace:*",
+    "@openbots/script": "workspace:*",
     "heap-snapshot-toolkit": "1.1.3",
     "typescript": "catalog:"
   },

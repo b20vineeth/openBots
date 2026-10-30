@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test"
 import type { ProjectV2Info } from "@openbots/client/promise"
 import { createRoot } from "solid-js"
-import { createProjectFolders, folderRows, isAbsolutePath, type FolderSaveInput } from "./project-folders"
+import { createProjectFolders, folderRows, isAbsolutePath, revealable, type FolderSaveInput } from "./project-folders"
 
 const project = (overrides: Partial<ProjectV2Info> = {}): ProjectV2Info => ({
   id: "prj_app",
@@ -342,5 +342,13 @@ describe("folder helpers", () => {
   test("recognises absolute paths without treating relative ones as absolute", () => {
     expect(["/w/app", "C:\\w", "\\\\server\\share", "c:/w"].every(isAbsolutePath)).toBe(true)
     expect(["w/app", "./app", ""].some(isAbsolutePath)).toBe(false)
+  })
+
+  test("only a saved folder is revealable, and path spelling does not matter", () => {
+    const saved = ["/w/app", "C:\\w\\shared"]
+    expect(["/w/app", "C:\\w\\shared", "C:/w/shared"].every((root) => revealable(root, saved))).toBe(true)
+    // A freshly picked folder is pending until it is saved, and an unrelated path was never part of the project.
+    expect(revealable("D:\\w\\other", saved)).toBe(false)
+    expect(revealable("/w/app", [])).toBe(false)
   })
 })

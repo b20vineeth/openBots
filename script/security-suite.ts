@@ -10,6 +10,6 @@
 //
 // Status: PASS (exit 0), FAIL (1), BLOCKED (2: missing suite, no verdict, credential guard), PARTIAL (3:
 // skipped cases beyond the documented budget, or an overridden guard).
-import { main } from "@opencode/script/security-suite"
+import { main } from "@openbots/script/security-suite"
 
 process.exit(await main(process.argv.slice(2), process.cwd()))

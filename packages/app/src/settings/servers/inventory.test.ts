@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test"
 import { ServerConnection } from "@/runtime/server/registry"
 import type { ExtensionServer } from "@/runtime/extension/servers"
-import { settingsProjects, settingsServers } from "./inventory"
+import { matchSettingsProject, settingsProjects, settingsServers } from "./inventory"
 
 const ssh: ExtensionServer = {
   key: "ssh:build",
@@ -69,5 +69,34 @@ describe("settings server inventory", () => {
       },
     ])
     expect(settingsServers([connection], [ssh])[0].connection).toBeUndefined()
+  })
+})
+
+describe("matchSettingsProject", () => {
+  const backend = String.raw`D:\app\proj\opencode-dev\.tmp\wp17a09\fixtures\backend`
+  const rows = [
+    { worktree: "C:/Users/Vineeth/OneDrive/Documents/Default Project", name: "Default Project" },
+    { worktree: "D:/app/proj/opencode-dev/.tmp/wp17a09/fixtures/backend", name: "backend" },
+  ]
+
+  test("matches an identical path", () => {
+    expect(matchSettingsProject(rows, rows[1].worktree)?.name).toBe("backend")
+  })
+
+  test("matches the Windows backslash form a project row hands to the route", () => {
+    expect(matchSettingsProject(rows, backend)?.name).toBe("backend")
+  })
+
+  test("matches a case variant with a trailing separator", () => {
+    expect(matchSettingsProject(rows, `${backend.toUpperCase()}\\`)?.name).toBe("backend")
+  })
+
+  test("does not match a sibling or a parent directory", () => {
+    expect(matchSettingsProject(rows, `${backend}-extra`)).toBeUndefined()
+    expect(matchSettingsProject(rows, String.raw`D:\app\proj\opencode-dev\.tmp\wp17a09\fixtures`)).toBeUndefined()
+  })
+
+  test("returns undefined for an empty list", () => {
+    expect(matchSettingsProject([], backend)).toBeUndefined()
   })
 })

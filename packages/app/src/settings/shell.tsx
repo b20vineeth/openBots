@@ -40,6 +40,7 @@ import { SettingsProjects } from "./workspaces/projects"
 import { SettingsExtensions } from "./providers/extensions"
 import { SettingsAbout } from "./about/about"
 import { SettingsServerDataScope } from "./server-scope"
+import { matchSettingsProject } from "./servers/inventory"
 import { SettingsNavigation, type SettingsNavGroup } from "./navigation"
 import { SettingsProjectGeneral } from "./workspaces/project"
 import { ProjectSettingsExtensions } from "./workspaces/project-extensions"
@@ -130,10 +131,11 @@ export function SettingsScreen() {
 
   const project = (server: ServerConnection.Any, directory: string) => {
     const context = global.ensureServerCtx(server)
-
+    // The route carries the directory from the project row (Windows backslashes), while stored rows use
+    // forward slashes; a strict comparison left the whole project screen empty.
     const value =
-      context.projects.list().find((item) => item.worktree === directory) ??
-      context.sync.data.project.find((item) => item.worktree === directory)
+      matchSettingsProject(context.projects.list(), directory) ??
+      matchSettingsProject(context.sync.data.project, directory)
 
     return value ? { expanded: false, ...value } : undefined
   }

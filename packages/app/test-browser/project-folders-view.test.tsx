@@ -12,6 +12,8 @@ const labels: ProjectFoldersLabels = {
   unavailable: "This workspace is not linked to a project record.",
   primary: "Primary",
   makePrimary: "Make primary",
+  reveal: "Reveal in file manager",
+  revealUnsaved: "Save changes before revealing this folder.",
   remove: (name) => `Remove ${name}`,
   add: "Add folder",
   save: "Save",
@@ -31,6 +33,7 @@ type Calls = {
   added: number
   removed: string[]
   primary: string[]
+  revealed: string[]
   saved: number
   cancelled: number
 }
@@ -38,7 +41,7 @@ type Calls = {
 const mount = (props: Partial<ProjectFoldersViewProps> = {}) => {
   const root = document.createElement("div")
   document.body.append(root)
-  const calls: Calls = { added: 0, removed: [], primary: [], saved: 0, cancelled: 0 }
+  const calls: Calls = { added: 0, removed: [], primary: [], revealed: [], saved: 0, cancelled: 0 }
   // Call the component directly: the test JSX runtime (`solid-js/h`) treats function props as
   // dynamic values, which would evaluate the callbacks instead of passing them through.
   const dispose = render(
@@ -62,6 +65,11 @@ const mount = (props: Partial<ProjectFoldersViewProps> = {}) => {
           calls.primary.push(directory)
           props.onMakePrimary?.(directory)
         },
+        onReveal: (directory) => {
+          calls.revealed.push(directory)
+          props.onReveal?.(directory)
+        },
+        canReveal: props.canReveal,
         onSave: () => {
           calls.saved += 1
           props.onSave?.()
@@ -182,5 +190,24 @@ test("shows the loading state until the folders resolve", () => {
   expect(text(mounted.root)).toContain(labels.loading)
   expect(rows(mounted.root)).toHaveLength(0)
   expect(button(mounted.root, "project-folder-add")).toBeNull()
+  mounted.dispose()
+})
+
+test("a folder that is not saved yet cannot be revealed", () => {
+  const mounted = mount({ canReveal: (directory) => directory === "/w/app" })
+  const [primary, pending] = rows(mounted.root)
+  const reveal = (row: HTMLElement | undefined) =>
+    row?.querySelector<HTMLButtonElement>('[data-action="project-folder-reveal"]')
+
+  expect(reveal(primary)?.disabled).toBe(false)
+  expect(reveal(pending)?.disabled).toBe(true)
+  expect(reveal(pending)?.dataset.revealPending).toBe("true")
+  expect(reveal(pending)?.getAttribute("aria-label")).toBe(labels.revealUnsaved)
+
+  reveal(pending)?.click()
+  reveal(primary)?.click()
+
+  // The disabled control must not reach the platform bridge, or revealing would act on an unsaved association.
+  expect(mounted.calls.revealed).toEqual(["/w/app"])
   mounted.dispose()
 })

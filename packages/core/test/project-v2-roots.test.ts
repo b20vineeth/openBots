@@ -1,6 +1,6 @@
 import { describe, expect } from "bun:test"
 import { Effect } from "effect"
-import { mkdir } from "node:fs/promises"
+import { mkdir, stat } from "node:fs/promises"
 import path from "path"
 import { eq } from "drizzle-orm"
 import { AppNodeBuilder } from "@openbots/core/effect/app-node-builder"
@@ -276,28 +276,52 @@ describe("ProjectV2 root persistence (WP-17A.02)", () => {
     }),
   )
 
-  it.live("12. Folder associations survive a database reopen", () =>
+  it.live("12. Folder associations survive a database reopen, and removal never touches the directory", () =>
     Effect.gen(function* () {
       yield* withTempDir((tmp) =>
         Effect.gen(function* () {
           const dbPath = path.join(tmp.path, "roots-reopen.sqlite")
-          const dbNode = Database.configured({ path: dbPath })
+          const layer = AppNodeBuilder.build(
+            LayerNode.group([ProjectV2.node, Database.configured({ path: dbPath }), Bus.node]),
+          )
           const main = AbsolutePath.make(path.join(tmp.path, "main"))
           const shared = AbsolutePath.make(path.join(tmp.path, "shared"))
+          const third = AbsolutePath.make(path.join(tmp.path, "third"))
+          yield* Effect.promise(() =>
+            Promise.all([
+              mkdir(main, { recursive: true }),
+              mkdir(shared, { recursive: true }),
+              mkdir(third, { recursive: true }),
+            ]),
+          )
 
           const createdID = yield* Effect.gen(function* () {
             const projects = yield* ProjectV2.Service
-            const created = yield* projects.create({ name: "Reopened", roots: [main, shared], defaultRoot: shared })
+            const created = yield* projects.create({
+              name: "Reopened",
+              roots: [main, shared, third],
+              defaultRoot: shared,
+            })
             return created.id
-          }).pipe(Effect.provide(AppNodeBuilder.build(LayerNode.group([ProjectV2.node, dbNode, Bus.node]))))
+          }).pipe(Effect.provide(layer))
 
           const loaded = yield* Effect.gen(function* () {
             const projects = yield* ProjectV2.Service
             return yield* projects.get(createdID)
-          }).pipe(Effect.provide(AppNodeBuilder.build(LayerNode.group([ProjectV2.node, dbNode, Bus.node]))))
+          }).pipe(Effect.provide(layer))
 
-          expect(loaded.roots).toEqual([main, shared])
+          expect(loaded.roots).toEqual([main, shared, third])
           expect(loaded.defaultRoot).toBe(shared)
+
+          // Removing an association is metadata only. No conversation lives under `third`, so the edit is allowed,
+          // and the directory on disk must be untouched afterwards.
+          const removed = yield* Effect.gen(function* () {
+            const projects = yield* ProjectV2.Service
+            return yield* projects.update({ projectID: createdID, roots: [main, shared] })
+          }).pipe(Effect.provide(layer))
+          expect(removed.roots).toEqual([main, shared])
+          expect(removed.defaultRoot).toBe(shared)
+          expect(yield* Effect.promise(() => stat(third).then(() => true, () => false))).toBe(true)
         }),
       )
     }),

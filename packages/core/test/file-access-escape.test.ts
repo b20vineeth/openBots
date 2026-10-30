@@ -238,55 +238,58 @@ describe("FileAccess containment", () => {
     ),
   )
 
-  // D-WP17-1 stays open: containment is lexical, so a link that points outside the workspace is
-  // treated as an internal path and receives no external_directory approval. This pins today's
-  // behaviour so a future canonicalisation change is deliberate.
-  posixTest("treats a symlinked file outside the workspace as internal (D-WP17-1)", () =>
+  // R-1: a link is classified by where it actually points, so it needs the same external_directory
+  // approval as naming the outside path directly. The lexical identity is kept for reporting.
+  posixTest("requires external approval for a symlinked file outside the workspace", () =>
     withTempDir(({ path: directory }) =>
       Effect.gen(function* () {
         const outside = yield* tmpdirScoped()
         yield* Effect.promise(() => Bun.write(path.join(outside.path, "secret.txt"), "outside"))
         yield* Effect.promise(() => fs.symlink(path.join(outside.path, "secret.txt"), path.join(directory, "escape.txt")))
+        const real = yield* Effect.promise(() => fs.realpath(outside.path))
         const state = fixture()
         yield* Effect.gen(function* () {
           const access = yield* FileAccess.Service
           const target = yield* access.authorizeRead("escape.txt", context)
           expect(target.resource).toBe("escape.txt")
-          expect(target.externalDirectory).toBeUndefined()
-          expect(state.assertions.map((item) => item.action)).toEqual(["read"])
+          expect(target.externalDirectory?.directory).toBe(AbsolutePath.make(real))
+          expect(state.assertions.map((item) => item.action)).toEqual(["external_directory", "read"])
         }).pipe(provide(directory, state))
       }),
     ),
   )
 
-  posixTest("treats a symlinked directory outside the workspace as internal (D-WP17-1)", () =>
+  posixTest("requires external approval for a symlinked directory outside the workspace", () =>
     withTempDir(({ path: directory }) =>
       Effect.gen(function* () {
         const outside = yield* tmpdirScoped()
         yield* Effect.promise(() => fs.symlink(outside.path, path.join(directory, "escape")))
+        const real = yield* Effect.promise(() => fs.realpath(outside.path))
         const state = fixture()
         yield* Effect.gen(function* () {
           const access = yield* FileAccess.Service
           const target = yield* access.resolve({ path: path.join("escape", "secret.txt") })
-          expect(target.resource).toBe("escape/secret.txt")
-          expect(target.externalDirectory).toBeUndefined()
+          // An external target keeps its absolute, slash-normalised identity.
+          expect(target.resource).toBe(path.join(directory, "escape", "secret.txt").replaceAll(path.sep, "/"))
+          expect(target.externalDirectory?.directory).toBe(AbsolutePath.make(real))
         }).pipe(provide(directory, state))
       }),
     ),
   )
 
-  windowsTest("treats a junction outside the workspace as internal (D-WP17-1)", () =>
+  windowsTest("requires external approval for an NTFS junction outside the workspace", () =>
     withTempDir(({ path: directory }) =>
       Effect.gen(function* () {
         const outside = yield* tmpdirScoped()
         yield* Effect.promise(() => Bun.write(path.join(outside.path, "secret.txt"), "outside"))
         yield* Effect.promise(() => fs.symlink(outside.path, path.join(directory, "junction"), "junction"))
+        const real = yield* Effect.promise(() => fs.realpath(outside.path))
         const state = fixture()
         yield* Effect.gen(function* () {
           const access = yield* FileAccess.Service
           const target = yield* access.resolve({ path: path.join("junction", "secret.txt") })
-          expect(target.resource).toBe("junction/secret.txt")
-          expect(target.externalDirectory).toBeUndefined()
+          expect(target.resource).toBe(path.join(directory, "junction", "secret.txt").replaceAll(path.sep, "/"))
+          expect(target.externalDirectory?.directory).toBe(AbsolutePath.make(real))
         }).pipe(provide(directory, state))
       }),
     ),

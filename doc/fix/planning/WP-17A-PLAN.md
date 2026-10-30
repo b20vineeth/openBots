@@ -6,16 +6,31 @@
 **Mode:** WP-17A.01 was a read-only audit plus planning; **WP-17A.02 implemented the data-model and persistence
 portion** ([WP-17A-02.md](../evidence/WP-17A-02.md)), **WP-17A.03 implemented the Edit-project folder UI**
 ([WP-17A-03.md](../evidence/WP-17A-03.md)) and **WP-17A.04 implemented multi-folder tool access for the supported
-paths, PARTIAL on the symlink-containment criterion** ([WP-17A-04.md](../evidence/WP-17A-04.md)).
-WP-17A.05–WP-17A.06 are authorised by this document and implement nothing yet. No phase changes the execution engine, the
-cancellation path, the authentication model or a security control.
+paths, PARTIAL on the symlink-containment criterion** ([WP-17A-04.md](../evidence/WP-17A-04.md));
+**WP-17A.05 ran the multi-folder security regression, finding containment still lexical (F5-1) and HTTP project
+ownership still absent (F5-2)** ([WP-17A-05.md](../evidence/WP-17A-05.md)); **WP-17A.06 ran the real Electron
+verification, PARTIAL because the Edit-project surface rendered empty in the isolated dev profile (F6-1)**
+([WP-17A-06.md](../evidence/WP-17A-06.md)); and **WP-17A.07 completed the independent release audit with a
+NOT READY decision** ([WP-17A-07-RELEASE-READINESS.md](../evidence/WP-17A-07-RELEASE-READINESS.md)); and
+**WP-17A.08 fixed F6-1 — the empty Edit-project surface — and verified the dialog end to end in the real app,
+while keeping the three security findings blocked** ([WP-17A-08-REMEDIATION.md](../evidence/WP-17A-08-REMEDIATION.md)).
+No phase changes the execution engine, the cancellation path, the authentication model or a security control.
 **Audit:** [WP-17A-01-AUDIT.md](../evidence/WP-17A-01-AUDIT.md)
 
 **Package status:** **WP-17A.01 COMPLETE** · **WP-17A.02 COMPLETE** · **WP-17A.03 COMPLETE (implementation; Electron
 runtime NOT VERIFIED)** · **WP-17A.04 PARTIAL (supported paths pass; symlink containment BLOCKED on R-1, runtime
-NOT VERIFIED)** · **WP-17A.05–WP-17A.06 PENDING** · **WP-17A overall: IN PROGRESS**
+NOT VERIFIED)** · **WP-17A.05 PARTIAL (17 of 20 boundary checks pass; symlink/junction containment FAIL on R-1,
+HTTP ownership BLOCKED on ISO-3, MCP folders closed by limitation)** · **WP-17A.06 PARTIAL (real Electron: project,
+conversations, restart persistence and shell themes verified; Edit-project surface empty in the isolated
+dev profile — F6-1 — agent tool path and 4 GB hardware NOT VERIFIED)** · **WP-17A.07 COMPLETE (audit;
+release decision **NOT READY**: F6-1, F5-1/R-1, F5-2/ISO-3 and F-2/G-4 block release)** · **WP-17A.08 PARTIAL
+(F6-1 FIXED and verified in Electron; F5-1/R-1, F5-2/ISO-3 and F-2/G-4 remain blocked; release still NOT
+READY)** · **WP-17A overall: IN PROGRESS**
 **Evidence:** [WP-17A-01-AUDIT.md](../evidence/WP-17A-01-AUDIT.md), [WP-17A-02.md](../evidence/WP-17A-02.md),
-[WP-17A-03.md](../evidence/WP-17A-03.md), [WP-17A-04.md](../evidence/WP-17A-04.md)
+[WP-17A-03.md](../evidence/WP-17A-03.md), [WP-17A-04.md](../evidence/WP-17A-04.md),
+[WP-17A-05.md](../evidence/WP-17A-05.md), [WP-17A-06.md](../evidence/WP-17A-06.md),
+[WP-17A-07-RELEASE-READINESS.md](../evidence/WP-17A-07-RELEASE-READINESS.md),
+[WP-17A-08-REMEDIATION.md](../evidence/WP-17A-08-REMEDIATION.md)
 
 This package is a **rider on WP-17**, inserted between WP-17 and WP-18. It renumbers nothing: WP-18 … WP-26
 keep their identifiers and their statuses, and WP-17.01–17.07 are untouched.
@@ -199,9 +214,23 @@ one directory) — follow-up **F4-2**. No git tool exists, so repository selecti
 
 ---
 
-### WP-17A.05 — Security regression
+### WP-17A.05 — Security regression — **PARTIAL (2026-10-29)**
 
-**Scope.** Pin the multi-folder boundaries as regression tests inside the existing WP-17 runner, with no new
+**Delivered** ([WP-17A-05.md](../evidence/WP-17A-05.md)): a 20-case security matrix over disposable two-project
+fixtures — session-scoped folder sets, cross-project and outside-root denial, traversal/dot-segment/separator
+variants, most-specific nested folder, prospective files, folder removal (files intact), stale-folder
+revalidation, project-wide and explicit-root search isolation, terminal working-directory gating, unknown-session
+fail-closed, symlink/junction behaviour and no implicit permission on association. **20 pass / 0 fail**, plus
+**105 pass / 0 fail** on the folder suite with write/edit/patch/FileAccess and **5 pass / 0 fail** on the server
+isolation baseline; `bun check` clean over 1,703 files, `tsc -b` exit 0, 0 lint errors.
+**Remediation H5-1:** `authorizeMutation` now re-resolves a folder target at approval time, so a folder removed
+between resolution and the write cannot be approved from the stale association. **Findings left open:** **F5-1**
+symlink/junction escape (High, **R-1 / D-WP17-1**), **F5-2** no HTTP caller-to-project identity (High, **ISO-3 /
+D-WP17-7**), **F5-3** MCP outside the boundary (Medium, limitation), **F5-4/F5-5** shell reach and command-keyed
+saved approvals (High/Medium, WP-17 **W-1/W-2**). **PARTIAL, not COMPLETE:** two mandatory boundaries fail or are
+blocked.
+
+**Scope (as originally written).** Pin the multi-folder boundaries as regression tests inside the existing WP-17 runner, with no new
 runner and no new dependency:
 
 1. Add a suite file set to `bun run test:security` (WP-17.06's registry) covering the new cases from 17A.02/17A.04.
@@ -227,7 +256,20 @@ runner and no new dependency:
 
 ---
 
-### WP-17A.06 — Electron runtime verification
+### WP-17A.06 — Electron runtime verification — **PARTIAL (2026-10-29)**
+
+**Delivered** ([WP-17A-06.md](../evidence/WP-17A-06.md)): the real app launched from this tree
+(`electron-vite build`, no `prebuild` — see L1) with `OPENCODE_DESKTOP_TEST_ROOT` and debug port 9333, leaving the
+user's own instance on 9222/3000 alone. **Verified in the product:** one project entry for three roots (roots written through the same
+`projectV2.create` the UI calls — not through the dialog), two
+conversations created through the project menu and preserved with the same session ids and working directory,
+identical project id/name/roots/`defaultRoot` after a full quit and relaunch, and legible light and dark
+shells. Measured: entry→ready 51 ms, window 120 ms, renderer served 188 ms, process tree 946 MB, project
+write round-trip 3–7 ms (exact table in the evidence). **Not verified:** the Edit-project surface renders an empty
+`.settings-screen` with no error (**F6-1**), so add/remove/save/cancel, the primary badge, the native folder
+dialog and dialog theming were not exercised at runtime; the agent `grep`/`read` path needs a provider this
+profile lacks; 4 GB hardware is unavailable. **PARTIAL:** final acceptance is blocked by F6-1 and by the open
+**F5-1**/**F5-2** boundaries.
 
 **Scope.** Verify the real behaviour in the real Windows app, with evidence and honest gaps:
 
@@ -239,7 +281,7 @@ runner and no new dependency:
 6. Check both themes, window resizing down to the supported minimum, keyboard-only operation, and that no horizontal tabs/search/right sidebar appeared.
 7. Record memory before/after opening the screen and the number of requests per mount (no polling).
 
-**Exact expected files.** None — evidence only: `doc/fix/evidence/WP-17A-06.md` plus screenshots under `doc/fix/evidence/wp-17a-06/`.
+**Exact expected files.** None — evidence only: `doc/fix/evidence/WP-17A-06.md` plus screenshots under `doc/fix/evidence/wp17a06/`.
 
 **Dependencies.** WP-17A.03, WP-17A.04, WP-17A.05; a working dev Electron host (this machine).
 
@@ -255,6 +297,74 @@ runner and no new dependency:
 
 ---
 
+### WP-17A.07 — Final consolidated audit and release gate — **COMPLETE (2026-10-29)**
+
+**Decision: NOT READY** ([WP-17A-07-RELEASE-READINESS.md](../evidence/WP-17A-07-RELEASE-READINESS.md)).
+The audit re-read every phase's evidence, mapped all 18 requirements to current source, and re-ran the focused
+suites: **114 passed / 0 failed / 0 skipped** (core 80, Edit-project model 20, view 9, server isolation 5), three
+package typechecks at **0 errors** (1,703 / 1,640 / 1,323 files) and root lint at **0 errors** (1,910 pre-existing
+warnings). Four items block release:
+
+- **F6-1 (High)** — Edit project renders an empty `.settings-screen` in the real app
+  (`settings/shell.tsx:204–205`, `settings/servers/inventory.ts:44`); the mandatory user-facing feature is
+  unreachable, so add/remove/save/cancel, the primary badge, the native picker and dialog themes are NOT VERIFIED.
+- **F5-2 / ISO-3 (High)** — `server/src/middleware/session-location.ts:25–26` still resolves a session by ID only;
+  a known foreign UUID is reachable. Not closed by any WP-17A test.
+- **F5-1 / R-1 (High)** — `core/src/file-access.ts:108–112` and `core/src/project-roots.ts:38–41` classify by
+  lexical string, so a junction inside an authorized folder is internal and readable (17A.05 test 18).
+- **F-2 / G-4 (High)** — `core/src/session/move.ts:74–90` moves a session without checking its project roots; the
+  new directory then becomes that session's internal boundary.
+
+Also NOT VERIFIED: agent `grep`/`read` in a live conversation, native-picker interaction, dialog themes, 4 GB
+hardware, and any git repository selection (no git tool exists). Backward compatibility passes: legacy projects,
+conversation ids/directories, project-first navigation and single-project rendering are unchanged.
+
+**Released nothing; implemented nothing.** WP-17A.07 closes the audit, not the package: WP-17A stays **IN
+PROGRESS** and WP-17 findings stay open.
+
+---
+
+### WP-17A.08 — Findings remediation — **PARTIAL (2026-10-29)**
+
+**Fixed F6-1** ([WP-17A-08-REMEDIATION.md](../evidence/WP-17A-08-REMEDIATION.md)). Root cause was not the
+settings inventory: `SettingsScreen.project()` compared the route directory with stored project rows using strict
+`===`, and the legacy row holds `D:/…/backend` while the project row hands the route `D:\…\backend`. The gate
+therefore returned `undefined` and the project branch rendered nothing. The fix routes both comparisons through a
+new `matchSettingsProject()` (`sameDirectory`: separators, trailing slash, Windows case) in
+`settings/servers/inventory.ts`. **5 new focused cases** appended to the existing `inventory.test.ts` (its 3
+pre-existing cases are unchanged, 8 pass in the file); app typecheck 0 errors; changed-file lint 0 errors.
+
+Verified in the rebuilt real application on the disposable profile: Edit project renders 3 rows with one
+`Primary` badge; **Save** persisted a rename; **Cancel** discarded a name edit; **Remove** took the draft 3 → 2
+and persisted `[backend, database]` with the primary unchanged while `fixtures\frontend\src\app.tsx` stayed on
+disk; dark theme renders; after quit and relaunch the id, name, two roots, primary and both conversations are
+unchanged. Settings suite **86 pass / 1 pre-existing theme failure**; view suite 9 pass.
+
+**Not fixed, kept blocked:** **F5-2 / ISO-3** (needs D-WP17-7 caller identity), **F5-1 / R-1** (needs
+D-WP17-1 canonical containment), **F-2 / G-4** (`Session.move` outside project roots — refusing it would break the
+documented missing-location recovery, so it needs a product decision first), and **N-4** MCP boundary. Native
+picker, agent runtime and 4 GB hardware remain NOT VERIFIED. The 17A.07 release decision stays **NOT READY** and
+WP-17A stays **IN PROGRESS**.
+
+---
+
+### WP-17A.09 — Final handover and timeline reconciliation — **COMPLETE (2026-10-29)**
+
+**Read-only.** No production file, schema, migration, test, dependency or decision changed; the only edits are
+the handover document and this plan/timeline bookkeeping
+([WP-17A-FINAL-HANDOVER.md](../evidence/WP-17A-FINAL-HANDOVER.md)). WP-17A.01–17A.08 evidence was re-read (all
+eight documents present) and reconciled against a fresh `git rev-parse`/`git status` (`main` @ `2c90427`, 49 dirty
+paths, none touched).
+
+Reconciled package status: **01 ✅, 02 ✅, 03 ✅ (implementation; runtime later verified in 08), 04 ⚠️ PARTIAL,
+05 ⚠️ PARTIAL, 06 ⚠️ PARTIAL, 07 ✅ audit / NOT READY, 08 ⚠️ PARTIAL, 09 ✅** — package **IN PROGRESS**, release
+**NOT READY**. The handover names **WP-15** (removal, approval and checkpoint safety regression suite) as the
+next eligible bounded package and lists the three release-blocking decisions that remain outside this package:
+**D-WP17-7** (caller-to-project identity), **D-WP17-1** (canonical containment) and the refuse-vs-re-home
+decision for `Session.move`.
+
+---
+
 ## 5. Ordering and gates
 
 ```
@@ -266,9 +376,15 @@ WP-17A.02 (model guard: duplicate rejection + in-use root removal) ← COMPLETE
 WP-17A.03 (Edit Project UI) ← COMPLETE   WP-17A.04 (agent/tool access) ← PARTIAL (F4-1, F4-2)
       └──────────────┬──────────────────────┘
                      ▼
-              WP-17A.05 (security regression)
+              WP-17A.05 (security regression) ← PARTIAL (F5-1, F5-2)
                      ▼
-              WP-17A.06 (Electron verification)
+              WP-17A.06 (Electron verification) ← PARTIAL (F6-1)
+                     ▼
+              WP-17A.07 (release audit) ← COMPLETE / NOT READY
+                     ▼
+              WP-17A.08 (remediation) ← PARTIAL (F6-1 fixed; security blockers remain)
+                     ▼
+              WP-17A.09 (handover) ← COMPLETE / release NOT READY
 ```
 
 WP-17A.03 and WP-17A.04 touch disjoint packages (`app` vs `core`) once 17A.02's contract exists; they may run

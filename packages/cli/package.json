@@ -53,7 +53,7 @@
     "ws": "8.21.0"
   },
   "devDependencies": {
-    "@opencode/script": "workspace:*",
+    "@openbots/script": "workspace:*",
     "@openbots/core": "workspace:*",
     "@openbots/protocol": "workspace:*",
     "@tsconfig/bun": "catalog:",

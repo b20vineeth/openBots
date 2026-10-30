@@ -855,6 +855,7 @@ export const dict = {
   "project.folders.unavailable": "This workspace is not linked to a project record, so its folders cannot be edited here.",
   "project.folders.primary": "Primary",
   "project.folders.makePrimary": "Make primary",
+  "project.folders.revealUnsaved": "Save changes before revealing this folder.",
   "project.folders.remove": "Remove {{name}}",
   "project.folders.add": "Add folder",
   "project.folders.save": "Save",

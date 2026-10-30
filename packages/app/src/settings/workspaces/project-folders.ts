@@ -63,6 +63,13 @@ export function isAbsolutePath(value: string) {
   return value.startsWith("/") || value.startsWith("\\\\") || /^[a-zA-Z]:[\\/]/u.test(value)
 }
 
+/**
+ * Only a folder the server has already accepted can be revealed. A pending pick is a local path choice, not a project
+ * association, so revealing it would act on a directory this project does not contain yet.
+ */
+export const revealable = (directory: string, savedRoots: readonly string[]) =>
+  savedRoots.some((root) => sameFolder(root, directory))
+
 export function folderRows(roots: readonly string[], defaultRoot: string | null): FolderRow[] {
   return roots.map((directory) => ({
     directory,

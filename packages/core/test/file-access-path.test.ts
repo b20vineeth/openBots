@@ -110,19 +110,21 @@ describe("FileAccess.resolve", () => {
     ),
   )
 
-  it.live("resolves a prospective target below an external symlink lexically", () =>
+  // R-1: a prospective file is classified by its deepest existing ancestor, so a link cannot be used to
+  // create a file outside the workspace without the external approval the direct path would need.
+  it.live("requires external approval for a prospective target below an external link", () =>
     withTempDir(({ path: directory }) =>
       Effect.gen(function* () {
-        if (process.platform === "win32") return
         const outside = yield* tmpdirScoped()
-        yield* Effect.promise(() => fs.symlink(outside.path, path.join(directory, "escape")))
+        yield* Effect.promise(() =>
+          fs.symlink(outside.path, path.join(directory, "escape"), process.platform === "win32" ? "junction" : "dir"),
+        )
+        const real = yield* Effect.promise(() => fs.realpath(outside.path))
         const access = yield* FileAccess.Service
         const target = yield* access.resolve({ path: path.join("escape", "new.txt") })
-        expect(target).toMatchObject({
-          absolute: path.join(directory, "escape", "new.txt"),
-          resource: "escape/new.txt",
-        })
-        expect(target.externalDirectory).toBeUndefined()
+        // The absolute target stays the path the caller named; only the approval follows the link.
+        expect(target.absolute).toBe(AbsolutePath.make(path.join(directory, "escape", "new.txt")))
+        expect(target.externalDirectory?.directory).toBe(AbsolutePath.make(real))
       }).pipe(provide(directory)),
     ),
   )

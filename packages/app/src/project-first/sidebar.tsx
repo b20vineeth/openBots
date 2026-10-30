@@ -15,7 +15,7 @@ import { fileManagerApp } from "@/home/projects/file-manager"
 import { useDirectoryPicker } from "@/workspaces/selection/picker"
 import { LucideIcon } from "@/settings/icons"
 import { getRelativeTime } from "@/shell/time"
-import { sameFolder, isAbsolutePath } from "@/settings/workspaces/project-folders"
+import { sameFolder, isAbsolutePath, revealable } from "@/settings/workspaces/project-folders"
 import { getFilename } from "@openbots/util/path"
 import {
   PAGE_LIMIT,
@@ -304,9 +304,23 @@ export function ProjectFirstSidebar() {
     setDialogRoots((prev) => prev.filter((r) => !sameFolder(r, directory)))
   }
 
+  const savedDialogRoots = () => {
+    const current = dialog()
+    return current?.mode === "edit" ? current.project.roots : []
+  }
+
   const handleRevealFolder = (directory: string) => {
     const reveal = platform.revealPath
+
     if (!reveal) return
+
+    // A pending folder is a local path choice, not a saved association, so there is nothing authoritative to reveal.
+    if (!revealable(directory, savedDialogRoots())) {
+      setDialogError(language.t("project.folders.revealUnsaved"))
+
+      return
+    }
+
     void reveal(directory).then((revealed) => {
       if (revealed) return
       setDialogError(language.t("sidebar.project.revealFailed"))
@@ -778,6 +792,9 @@ export function ProjectFirstSidebar() {
                             const isPrimary = () =>
                               dialogDefaultRoot() !== null && sameFolder(dialogDefaultRoot()!, directory)
                             const folderName = () => getFilename(directory) || directory
+                            const canReveal = () => revealable(directory, savedDialogRoots())
+                            const revealText = () => (canReveal() ? revealLabel() : language.t("project.folders.revealUnsaved"))
+
                             return (
                               <li
                                 class={`flex items-center gap-2 rounded-md border px-2.5 py-1.5 text-xs ${
@@ -799,12 +816,13 @@ export function ProjectFirstSidebar() {
                                     <span>{language.t("project.folders.primary")}</span>
                                   </span>
                                 </Show>
-                                <Tooltip placement="bottom" value={revealLabel()}>
+                                <Tooltip placement="bottom" value={revealText()}>
                                   <IconButton
                                     variant="ghost-muted"
                                     size="small"
                                     icon={<Icon name="open-file" />}
-                                    aria-label={revealLabel()}
+                                    aria-label={revealText()}
+                                    disabled={!canReveal()}
                                     onClick={() => handleRevealFolder(directory)}
                                   />
                                 </Tooltip>

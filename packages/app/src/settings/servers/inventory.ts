@@ -2,7 +2,13 @@ import { createMemo } from "solid-js"
 import { ServerConnection, serverName, useServers } from "@/runtime/server/registry"
 import { useExtensionServers, type ExtensionServer } from "@/runtime/extension/servers"
 import type { ServerCtx } from "@/runtime/server/runtime"
+import { sameDirectory } from "@openbots/util/path"
 import { pathKey } from "@/workspaces/path-key"
+
+// Settings routes carry a directory; the stored rows differ by separator, trailing slash and Windows case.
+export function matchSettingsProject<T extends { worktree: string }>(projects: readonly T[], directory: string) {
+  return projects.find((project) => sameDirectory(project.worktree, directory))
+}
 
 export function settingsProjects(context: {
   projects: Pick<ServerCtx["projects"], "list" | "closed">

@@ -501,7 +501,7 @@ describe("project folder context (WP-17A.04)", () => {
     }),
   )
 
-  it.live("15. lexical containment is what classifies a junction escape (R-1 open)", () =>
+  it.live("15. a junction escape is classified by its target, not by its path string (R-1)", () =>
     withTempDir(({ path: root }) => {
       const fixture = folders(root)
       const assertions: Permission.AssertInput[] = []
@@ -519,10 +519,12 @@ describe("project folder context (WP-17A.04)", () => {
           invocation(sessionID),
         )
 
-        // Recorded, not repaired: containment is lexical, so a link inside an authorized folder counts
-        // as inside it. R-1 / D-WP17-1 owns the canonical decision.
-        expect(target.root).toBe(fixture.backend)
-        expect(target.externalDirectory).toBeUndefined()
+        // Containment follows the resolved target, so a link inside an authorized folder that points
+        // outside it is external and needs the approval the outside path would need.
+        expect(target.root).toBeUndefined()
+        expect(target.externalDirectory?.directory).toBe(
+          AbsolutePath.make(yield* Effect.promise(() => fs.realpath(fixture.foreign))),
+        )
       }).pipe(Effect.provide(graph({ directory: fixture.app, assertions })))
     }),
   )

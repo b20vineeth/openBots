@@ -3,6 +3,7 @@ export * as FileAccess from "./file-access.js"
 import { makeLocationNode } from "@openbots/util/effect/app-node"
 import { FSUtil } from "@openbots/util/fs-util"
 import { Global } from "@openbots/util/global"
+import { containsDirectory, sameDirectory } from "@openbots/util/path"
 import { Array, Context, Effect, Layer, Schema } from "effect"
 import path from "path"
 import { Location } from "./location.js"
@@ -73,7 +74,7 @@ export interface Interface {
     targets: readonly Target[],
     context: Invocation,
     metadata?: Permission.AssertInput["metadata"],
-  ) => Effect.Effect<void, Permission.Error | SessionErrors.NotFoundError>
+  ) => Effect.Effect<void, Permission.Error | SessionErrors.NotFoundError | FSUtil.Error>
   /** Resolve a read target and obtain external-directory approval before read approval. */
   readonly authorizeRead: (
     file: string,
@@ -112,12 +113,45 @@ const layer = Layer.effect(
     const permission = yield* Permission.Service
     const roots = yield* ProjectRoots.Service
 
+    /**
+     * The path an operation would actually reach. Containment is decided on this, so a symlink or NTFS
+     * junction inside an authorized directory cannot hide where it points (R-1). A target that does not
+     * exist yet is resolved through its deepest existing ancestor, so a prospective write cannot step
+     * around the check either. Unreadable paths fall back to their lexical form, which keeps sandboxed
+     * filesystems working and never widens what is internal.
+     */
+    const canonical = Effect.fn("FileAccess.canonical")(function* (value: string) {
+      // A network path already names a location outside every local boundary; probing it would put a
+      // DNS/SMB round trip in front of every tool call that mentions one.
+      if (value.startsWith("//") || value.startsWith("\\\\")) return value
+      if (yield* fs.existsSafe(value)) return yield* fs.resolve(value)
+      const tail = [path.basename(value)]
+      let current = path.dirname(value)
+      while (true) {
+        if (yield* fs.existsSafe(current)) {
+          const resolved = yield* fs.resolve(current)
+          return path.join(resolved, ...tail)
+        }
+        const parent = path.dirname(current)
+        if (parent === current) return value
+        tail.unshift(path.basename(current))
+        current = parent
+      }
+    })
+
     const resolve = Effect.fn("FileAccess.resolve")(function* (input: ResolveInput, context?: Invocation) {
       const absolute = AbsolutePath.make(resolvePath(location.directory, input.path))
       const worktree = path.resolve(location.project.directory)
+      const target = yield* canonical(absolute)
+      // A path is internal only when the canonical target and the named path both stay inside the same
+      // boundary: following a link may revoke reach, it never grants it.
+      const inside = (boundary: string) =>
+        containsDirectory(boundary, absolute)
+          ? canonical(boundary).pipe(Effect.map((resolved) => containsDirectory(resolved, target)))
+          : Effect.succeed(false)
       const internal =
-        FSUtil.contains(location.directory, absolute) ||
-        (worktree !== path.parse(worktree).root && FSUtil.contains(worktree, absolute))
+        (yield* inside(location.directory)) ||
+        (worktree !== path.parse(worktree).root && (yield* inside(worktree)))
       if (internal) {
         return {
           absolute,
@@ -129,7 +163,7 @@ const layer = Layer.effect(
       const folder =
         context === undefined
           ? undefined
-          : ProjectRoots.folderOf((yield* roots.forSession(context.sessionID)).folders, absolute)
+          : ProjectRoots.folderOf((yield* roots.forSession(context.sessionID)).folders, target)
       if (folder !== undefined) {
         return {
           absolute,
@@ -150,7 +184,10 @@ const layer = Layer.effect(
             ? "File"
             : (yield* fs.stat(absolute).pipe(Effect.catchReason("PlatformError", "NotFound", () => Effect.undefined)))
                 ?.type
-      const directory = AbsolutePath.make(type === "Directory" ? absolute : path.dirname(absolute))
+      // When the target resolves somewhere else, the approval boundary is the directory it really
+      // reaches, so approving it can never widen the directory the caller named.
+      const boundary = sameDirectory(target, absolute) ? absolute : target
+      const directory = AbsolutePath.make(type === "Directory" ? boundary : path.dirname(boundary))
       return {
         absolute,
         resource: slash(absolute),
@@ -196,14 +233,19 @@ const layer = Layer.effect(
       context: Invocation,
       metadata?: Permission.AssertInput["metadata"],
     ) {
-      yield* approve(
-        targets.flatMap((target) => {
-          const approval = target.externalDirectory ?? target.writeApproval
-          return approval ? [approval] : []
-        }),
-        context,
-        metadata,
-      )
+      const approvals = yield* Effect.forEach(targets, (target) => {
+        if (target.externalDirectory !== undefined) return Effect.succeed([target.externalDirectory])
+        if (target.writeApproval === undefined) return Effect.succeed([])
+        // A folder can be removed between resolution and the write. Reclassify the target now so a
+        // captured folder list cannot authorize a mutation the current project no longer owns.
+        return resolve({ path: target.absolute, kind: "file" }, context).pipe(
+          Effect.map((fresh) => {
+            const approval = fresh.externalDirectory ?? fresh.writeApproval
+            return approval ? [approval] : []
+          }),
+        )
+      })
+      yield* approve(approvals.flat(), context, metadata)
     })
 
     const authorizeRead = Effect.fn("FileAccess.authorizeRead")(function* (

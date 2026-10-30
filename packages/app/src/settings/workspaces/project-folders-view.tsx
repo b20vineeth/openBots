@@ -15,6 +15,7 @@ export type ProjectFoldersLabels = {
   readonly primary: string
   readonly makePrimary: string
   readonly reveal: string
+  readonly revealUnsaved: string
   readonly remove: (name: string) => string
   readonly add: string
   readonly save: string
@@ -32,6 +33,8 @@ export type ProjectFoldersViewProps = {
   readonly labels: ProjectFoldersLabels
   readonly onAdd: () => void
   readonly onReveal?: (directory: string) => void
+  /** False for a folder that is still pending, because it is not yet part of the saved project. */
+  readonly canReveal?: (directory: string) => boolean
   readonly onRemove: (directory: string) => void
   readonly onMakePrimary: (directory: string) => void
   readonly onSave: () => void
@@ -46,6 +49,7 @@ const errorText = (error: FolderError, labels: ProjectFoldersLabels) => {
 export const ProjectFoldersView: Component<ProjectFoldersViewProps> = (props) => {
   const ready = () => props.status === "ready"
   const disabled = () => props.saving || !props.dirty
+  const revealable = (directory: string) => (props.canReveal ? props.canReveal(directory) : true)
 
   return (
     <section data-component="project-folders" aria-labelledby="project-folders-title" class="project-folders">
@@ -83,10 +87,12 @@ export const ProjectFoldersView: Component<ProjectFoldersViewProps> = (props) =>
                     size="small"
                     variant="ghost-muted"
                     data-action="project-folder-reveal"
-                    aria-label={props.labels.reveal}
-                    title={props.labels.reveal}
+                    data-reveal-pending={!revealable(row.directory)}
+                    disabled={props.saving || !revealable(row.directory)}
+                    aria-label={revealable(row.directory) ? props.labels.reveal : props.labels.revealUnsaved}
+                    title={revealable(row.directory) ? props.labels.reveal : props.labels.revealUnsaved}
                     icon={<Icon name="open-file" />}
-                    onClick={() => props.onReveal?.(row.directory)}
+                    onClick={() => revealable(row.directory) && props.onReveal?.(row.directory)}
                   />
                 </Show>
                 <Show when={row.primary}>

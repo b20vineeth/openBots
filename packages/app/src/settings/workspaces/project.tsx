@@ -24,6 +24,7 @@ import { SettingsList } from "@/settings/list"
 import { SettingsRow } from "@/settings/row"
 import { useDirectoryPicker } from "@/workspaces/selection/picker"
 import { createEditProjectModel } from "./project-model"
+import { revealable } from "./project-folders"
 import { ProjectFoldersView } from "./project-folders-view"
 import "./project.css"
 
@@ -59,6 +60,7 @@ export const SettingsProjectGeneral: Component<{
     primary: language.t("project.folders.primary"),
     makePrimary: language.t("project.folders.makePrimary"),
     reveal: revealLabel(),
+    revealUnsaved: language.t("project.folders.revealUnsaved"),
     remove: (name: string) => language.t("project.folders.remove", { name }),
     add: language.t("project.folders.add"),
     save: language.t("project.folders.save"),
@@ -145,6 +147,7 @@ export const SettingsProjectGeneral: Component<{
             }
             onRemove={model.folders.remove}
             onReveal={handleReveal}
+            canReveal={(directory) => revealable(directory, model.folders.state.savedRoots)}
             onMakePrimary={model.folders.makePrimary}
             onSave={() => void model.folders.save()}
             onCancel={model.folders.reset}

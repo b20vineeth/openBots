@@ -6,7 +6,7 @@ import { PTY_CONNECT_PATH, PTY_CONNECT_TICKET_QUERY } from "@openbots/protocol/g
 import { PERSISTENT_PTY_CONNECT_PATH } from "@openbots/protocol/groups/persistent-pty"
 import { MCP_CLIENT_PATH } from "@openbots/protocol/groups/mcp"
 import { PAIRING_CONNECT_PATH } from "@openbots/protocol/groups/server"
-import { Effect, Layer, Redacted } from "effect"
+import { Effect, Layer, Option, Redacted } from "effect"
 import { Base64 } from "effect/encoding"
 import { HttpEffect, HttpRouter, HttpServerRequest, HttpServerResponse } from "effect/http"
 
@@ -56,25 +56,42 @@ export function unauthorizedResponse(request: HttpServerRequest.HttpServerReques
   )
 }
 
-export function authorizedRequest(request: HttpServerRequest.HttpServerRequest, config: ServerAuth.Info) {
+/** The verified caller of this request, or none when the presented secret did not authenticate. */
+export function requestAuthorization(
+  request: HttpServerRequest.HttpServerRequest,
+  config: ServerAuth.Info,
+) {
   return credentialFromRequest(request).pipe(
-    Effect.map((credential) => ServerAuth.authorized(credential, config) || authorizedSessionCookie(request, config)),
+    Effect.map((credential) => {
+      const context = ServerAuth.authenticate(credential, config)
+      if (Option.isSome(context)) return context
+      return sessionCookieContext(request, config)
+    }),
   )
 }
 
-function authorizedSessionCookie(request: HttpServerRequest.HttpServerRequest, config: ServerAuth.Info) {
+export function authorizedRequest(request: HttpServerRequest.HttpServerRequest, config: ServerAuth.Info) {
+  return requestAuthorization(request, config).pipe(Effect.map(Option.isSome))
+}
+
+function sessionCookieContext(
+  request: HttpServerRequest.HttpServerRequest,
+  config: ServerAuth.Info,
+): Option.Option<ServerAuth.AuthorizationContext> {
   const token = request.cookies[ServerAuth.sessionCookieName(request.headers.host)]
-  if (!token) return false
+  if (!token) return Option.none()
   // Same-site pages on other ports still send this cookie, so only same-origin requests may use it.
   const origin = request.headers.origin
-  if (origin !== undefined && URL.parse(origin)?.host !== request.headers.host) return false
-  return ServerAuth.verifySession(token, config)
+  if (origin !== undefined && URL.parse(origin)?.host !== request.headers.host) return Option.none()
+  return ServerAuth.verify(token, config)
 }
 
 export const authorizationLayer = Layer.effect(
   Authorization,
   Effect.gen(function* () {
     const config = yield* ServerAuth.Config
+    // No password means the server has no credential to verify, so the gate stays a pass-through exactly as it is
+    // today and no principal is invented for it.
     if (!ServerAuth.required(config)) return Authorization.of((effect) => effect)
     return Authorization.of((effect) =>
       Effect.gen(function* () {
@@ -92,7 +109,9 @@ export const authorizationLayer = Layer.effect(
           route.route.path === PAIRING_CONNECT_PATH
         )
           return yield* effect
-        if (yield* authorizedRequest(request, config)) return yield* effect
+        const context = yield* requestAuthorization(request, config)
+        if (Option.isSome(context))
+          return yield* Effect.provideService(effect, ServerAuth.RequestAuthorization, context.value)
         if (challengeRequest(request))
           yield* HttpEffect.appendPreResponseHandler((_request, response) =>
             Effect.succeed(HttpServerResponse.setHeader(response, "www-authenticate", WWW_AUTHENTICATE)),

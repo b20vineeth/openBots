@@ -3,7 +3,7 @@
 import { $ } from "bun"
 import { OpenCode } from "@openbots/client"
 import { Service } from "@openbots/client/service"
-import { parse } from "@opencode/script/highlights"
+import { parse } from "@openbots/script/highlights"
 import { rm } from "fs/promises"
 import path from "path"
 import { parseArgs } from "util"
