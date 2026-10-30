@@ -27,10 +27,11 @@ export const useComposerCommands = (input: { model?: ModelSelection } = {}) => {
   const agentCommand = withCategory(language.t("command.category.agent"))
   const providerCommand = withCategory(language.t("command.category.provider"))
 
-  // Mirrors the TUI's `/connect`, which the Console's setup steps tell people to run.
+  // AI Provider Connectivity owns the entry point; the credential and CLI dialogs it links to own
+  // the sign-in flows themselves.
   const connectProvider = async () => {
-    const { DialogConnectProvider } = await import("@/providers/connect/dialog")
-    void dialog.show(() => <DialogConnectProvider directory={workspace().directory} />)
+    const { DialogProviderConnectivity } = await import("@/providers/connectivity/dialog")
+    void dialog.show(() => <DialogProviderConnectivity directory={workspace().directory} />)
   }
 
   const chooseModel = () => {

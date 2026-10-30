@@ -1,0 +1,141 @@
+/* Dialogs portal outside `.settings-screen`, so these rules use the global OpenBots tokens and
+   inherit light and dark themes without a second palette. */
+
+.connectivity-dialog {
+  width: min(560px, calc(100vw - 48px));
+}
+
+.connectivity-body {
+  display: flex;
+  min-height: 0;
+  flex-direction: column;
+  gap: 20px;
+  overflow-y: auto;
+  padding-bottom: 4px;
+}
+
+.connectivity-section {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.connectivity-section-title {
+  margin: 0 0 4px;
+  font-size: 12px;
+  font-weight: 560;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+  color: var(--ob-text-secondary);
+}
+
+.connectivity-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border-radius: 8px;
+  padding: 8px 10px;
+}
+
+.connectivity-row:hover {
+  background: var(--ob-surface-elevated);
+}
+
+.connectivity-row[aria-disabled="true"] {
+  opacity: 0.72;
+}
+
+.connectivity-row-lead {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 10px;
+}
+
+.connectivity-row-copy {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.connectivity-row-title {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 8px;
+}
+
+.connectivity-row-name {
+  font-size: 13px;
+  font-weight: 520;
+  color: var(--ob-text-primary);
+}
+
+.connectivity-row-detail {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 11px;
+  color: var(--ob-text-secondary);
+}
+
+.connectivity-row-actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+}
+
+.connectivity-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  color: var(--ob-text-secondary);
+}
+
+.connectivity-status[data-tone="success"] {
+  color: var(--ob-state-success);
+}
+
+.connectivity-status[data-tone="warning"] {
+  color: var(--ob-state-warning);
+}
+
+.connectivity-status[data-tone="danger"] {
+  color: var(--ob-state-error);
+}
+
+.connectivity-executable {
+  overflow: hidden;
+  max-width: 240px;
+  font-family: var(--ob-font-mono);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--ob-text-secondary);
+}
+
+.connectivity-warning {
+  color: var(--ob-state-warning);
+}
+
+.connectivity-muted {
+  margin: 0;
+  font-size: 12px;
+  color: var(--ob-text-secondary);
+}
+
+.connectivity-remote-icon {
+  display: inline-flex;
+  width: 20px;
+  height: 20px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+  border: 1px solid var(--ob-border-subtle);
+  color: var(--ob-text-secondary);
+}
