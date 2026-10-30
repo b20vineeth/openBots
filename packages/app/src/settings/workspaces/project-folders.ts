@@ -93,7 +93,7 @@ export function folderRows(roots: readonly string[], defaultRoot: string | null)
   }))
 }
 
-function sameRoots(left: readonly string[], right: readonly string[]) {
+export function sameRoots(left: readonly string[], right: readonly string[]) {
   return left.length === right.length && left.every((root, index) => sameFolder(root, right[index] ?? ""))
 }
 

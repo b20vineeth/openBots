@@ -18,7 +18,7 @@ import { useSidebarCollapse } from "./collapse-context"
 import { useSettingsDialog } from "@/settings/command"
 import { LucideIcon } from "@/settings/icons"
 import { getRelativeTime } from "@/shell/time"
-import { sameFolder, isAbsolutePath, revealable, type FolderCheck } from "@/settings/workspaces/project-folders"
+import { sameFolder, isAbsolutePath, revealable, sameRoots, type FolderCheck } from "@/settings/workspaces/project-folders"
 import { listingProbe } from "@/settings/workspaces/folder-availability"
 import { getFilename } from "@openbots/util/path"
 import {
@@ -940,15 +940,28 @@ export function ProjectFirstSidebar() {
         {(currentAccessor) => {
           const current = currentAccessor()
           const isEdit = () => current.mode === "edit"
+          const isClean = () => {
+            if (current.mode !== "edit") return false
+            const originalProject = current.project
+            return (
+              name().trim() === originalProject.name.trim() &&
+              sameRoots(dialogRoots(), originalProject.roots) &&
+              ((dialogDefaultRoot() === null && originalProject.defaultRoot === null) ||
+                (dialogDefaultRoot() !== null &&
+                  originalProject.defaultRoot !== null &&
+                  sameFolder(dialogDefaultRoot()!, originalProject.defaultRoot!)))
+            )
+          }
+
           return (
           <div
-            class="fixed inset-0 z-50 flex items-center justify-center bg-black/40"
+            class="dialog-backdrop fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-xs"
             role="presentation"
             onMouseDown={(event) => event.currentTarget === event.target && closeDialog()}
           >
             <form
-              class={`rounded-xl border border-border-base bg-background-strong p-5 shadow-xl ${
-                isEdit() ? "w-[540px] max-w-[95vw] max-h-[85vh] flex flex-col" : "w-[420px]"
+              class={`rounded-[14px] border border-border-base bg-background-strong p-6 shadow-xl ${
+                isEdit() ? "w-[430px] max-w-[92vw] max-h-[85vh] flex flex-col" : "w-[420px]"
               }`}
               onSubmit={submitDialog}
               role="dialog"
@@ -957,9 +970,39 @@ export function ProjectFirstSidebar() {
               onKeyDown={(event) => event.key === "Escape" && closeDialog()}
             >
               <div class="flex items-center justify-between gap-3">
-                <div class="flex items-center gap-2">
+                <div class="flex items-center gap-2.5">
                   <Show when={isEdit()}>
-                    <LucideIcon name="folder-pen" size={18} class="text-text-weaker shrink-0" />
+                    <div class="flex size-7 shrink-0 items-center justify-center">
+                      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true" class="shrink-0">
+                        <path
+                          d="M2.5 5.5C2.5 4.39543 3.39543 3.5 4.5 3.5H9.17157C9.70201 3.5 10.2107 3.71071 10.5858 4.08579L12.4142 5.91421C12.7893 6.28929 13.298 6.5 13.8284 6.5H19.5C20.6046 6.5 21.5 7.39543 21.5 8.5V11"
+                          stroke="#3B82F6"
+                          stroke-width="1.75"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                        />
+                        <path
+                          d="M2.5 9.5V18.5C2.5 19.6046 3.39543 20.5 4.5 20.5H11"
+                          stroke="#3B82F6"
+                          stroke-width="1.75"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                        />
+                        <path
+                          d="M13.5 20.5L21.5 12.5L18.5 9.5L10.5 17.5V20.5H13.5Z"
+                          fill="#8B5CF6"
+                          stroke="#7C3AED"
+                          stroke-width="1.5"
+                          stroke-linejoin="round"
+                        />
+                        <path
+                          d="M17 11L20 14"
+                          stroke="#DDD6FE"
+                          stroke-width="1.25"
+                          stroke-linecap="round"
+                        />
+                      </svg>
+                    </div>
                   </Show>
                   <h2 class="text-base font-semibold text-text-strong">{dialogTitle(current.mode)}</h2>
                 </div>
@@ -1013,21 +1056,21 @@ export function ProjectFirstSidebar() {
                         autofocus
                         value={name()}
                         onInput={(event) => setName(event.currentTarget.value)}
-                        class="mt-1 w-full rounded-md border border-border-base bg-background-base px-3 py-2 text-sm outline-none focus:border-border-focus"
+                        class="mt-1.5 w-full rounded-md border border-border-base bg-background-base px-3 py-2 text-sm outline-none focus:border-border-focus"
                       />
                     </div>
 
                     <div class="flex flex-col gap-2">
                       <div class="flex items-center justify-between">
-                        <span class="text-xs font-semibold uppercase tracking-wider text-text-weaker">
+                        <span class="text-xs font-medium text-text-weak">
                           {language.t("project.folders.title")}
                         </span>
                         <button
                           type="button"
-                          class="flex items-center gap-1.5 rounded-md px-2 py-1 text-xs font-medium text-text-base hover:bg-background-base border border-border-base focus-visible:outline-2 focus-visible:outline-border-focus"
+                          class="flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium text-accent border border-accent/25 hover:bg-accent/10 focus-visible:outline-2 focus-visible:outline-border-focus"
                           onClick={handleAddFolder}
                         >
-                          <Icon name="plus" size="small" />
+                          <Icon name="plus" size="small" class="size-3" />
                           <span>{language.t("project.folders.add")}</span>
                         </button>
                       </div>
@@ -1043,13 +1086,18 @@ export function ProjectFirstSidebar() {
 
                             return (
                               <li
-                                class={`flex items-center gap-2 rounded-md border px-2.5 py-1.5 text-xs ${
+                                class={`flex items-center gap-2 rounded-lg border px-2.5 py-1.5 text-xs ${
                                   isPrimary()
                                     ? "border-border-base bg-background-base"
                                     : "border-border-weak-base bg-background-strong"
                                 }`}
                               >
-                                <Icon name="folder" size="small" class="shrink-0 text-text-weaker" />
+                                <svg width="15" height="15" viewBox="0 0 20 20" fill="none" class="shrink-0" aria-hidden="true">
+                                  <path
+                                    d="M2.5 5C2.5 3.89543 3.39543 3 4.5 3H8.17157C8.70201 3 9.21071 3.21071 9.58579 3.58579L10.9142 4.91421C11.2893 5.28929 11.798 5.5 12.3284 5.5H15.5C16.6046 5.5 17.5 6.39543 17.5 7.5V14.5C17.5 15.6046 16.6046 16.5 15.5 16.5H4.5C3.39543 16.5 2.5 15.6046 2.5 14.5V5Z"
+                                    fill="#F59E0B"
+                                  />
+                                </svg>
                                 <div class="flex min-w-0 flex-1 flex-col">
                                   <span class="truncate font-medium text-text-strong">{folderName()}</span>
                                   <span class="truncate font-mono text-[11px] text-text-weaker" title={directory}>
@@ -1106,8 +1154,9 @@ export function ProjectFirstSidebar() {
                           }}
                         </For>
                         <Show when={dialogRoots().length === 0}>
-                          <li class="rounded-md border border-dashed border-border-weak-base py-3 text-center text-xs text-text-weaker">
-                            {language.t("project.folders.empty")}
+                          <li class="flex items-center justify-center gap-2 rounded-lg border border-border-weak-base bg-background-base/50 py-3.5 text-center text-xs text-text-weaker">
+                            <Icon name="folder" size="small" class="text-text-weaker" />
+                            <span>{language.t("project.folders.empty")}</span>
                           </li>
                         </Show>
                       </ul>
@@ -1124,21 +1173,21 @@ export function ProjectFirstSidebar() {
                 )}
               </Show>
 
-              <div class="mt-5 flex justify-end gap-2 border-t border-border-weak-base pt-3">
+              <div class="mt-5 flex justify-end gap-2.5 border-t border-border-weak-base/70 pt-3.5">
                 <button
                   type="button"
-                  class="rounded-md px-3 py-2 text-sm hover:bg-background-base focus-visible:outline-2 focus-visible:outline-border-focus"
+                  class="rounded-md px-3.5 py-1.5 text-sm font-medium text-text-weak hover:bg-background-base hover:text-text-strong focus-visible:outline-2 focus-visible:outline-border-focus"
                   onClick={closeDialog}
                 >
                   {language.t("common.cancel")}
                 </button>
                 <button
                   type="submit"
-                  disabled={busy() || (current.mode !== "remove" && !name().trim())}
-                  class={`rounded-md px-3 py-2 text-sm disabled:opacity-50 ${
+                  disabled={busy() || (current.mode !== "remove" && !name().trim()) || isClean()}
+                  class={`rounded-md px-3.5 py-1.5 text-sm font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${
                     current.mode === "remove"
                       ? "bg-background-feedback-error text-text-feedback-error"
-                      : "bg-background-invert text-text-invert"
+                      : "bg-v2-background-bg-accent hover:opacity-90 text-white"
                   }`}
                 >
                   {dialogAction(current.mode)}
