@@ -1,7 +1,6 @@
 import type { SessionInfo } from "@openbots/client/promise"
 import { useDialog } from "@openbots/ui/context/dialog"
-import { Button } from "@openbots/ui/button"
-import { DialogFooter, DialogHeader, DialogTitleGroup, Dialog } from "@openbots/ui/dialog"
+import { OpenBotsDialog } from "@openbots/ui/openbots-dialog"
 import { skipToken, useQuery, useQueryClient } from "@tanstack/solid-query"
 import { type Accessor, createEffect, createMemo, type JSX, startTransition, untrack } from "solid-js"
 import { notifySessionTabsRemoved } from "@/shell/titlebar/session-events"
@@ -279,22 +278,16 @@ export function createHomeSessionsController(home: HomeController) {
     }
 
     return (
-      <Dialog fit>
-        <DialogHeader hideClose>
-          <DialogTitleGroup
-            title={language.t("session.delete.title")}
-            description={language.t("session.delete.confirm", { name: name() })}
-          />
-        </DialogHeader>
-        <DialogFooter>
-          <Button variant="ghost" onClick={() => dialog.close()}>
-            {language.t("common.cancel")}
-          </Button>
-          <Button variant="danger" onClick={confirm}>
-            {language.t("session.delete.button")}
-          </Button>
-        </DialogFooter>
-      </Dialog>
+      <OpenBotsDialog
+        type="delete"
+        title={language.t("session.delete.title")}
+        description={language.t("session.delete.confirm", { name: name() })}
+        details="All messages, attachments, and related data will be permanently removed."
+        confirmLabel={language.t("session.delete.button")}
+        cancelLabel={language.t("common.cancel")}
+        onConfirm={confirm}
+        onCancel={() => dialog.close()}
+      />
     )
   }
 

@@ -1,0 +1,379 @@
+.openbots-dialog-modal {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 460px;
+  max-width: 90vw;
+  min-width: 300px;
+  padding: 32px 28px 24px;
+  border-radius: 20px;
+  background: var(--ob-modal-bg, #ffffff);
+  border: 1px solid var(--ob-modal-border, rgba(0, 0, 0, 0.08));
+  box-shadow: 0 20px 40px -12px rgba(0, 0, 0, 0.18), 0 0 0 1px rgba(0, 0, 0, 0.05);
+  overflow: hidden;
+  box-sizing: border-box;
+  animation: openbots-dialog-enter 180ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  pointer-events: auto;
+}
+
+[data-color-scheme="dark"] .openbots-dialog-modal,
+.dark .openbots-dialog-modal {
+  --ob-modal-bg: #1b1f2a;
+  --ob-modal-border: #343b4b;
+  box-shadow: 0 24px 48px -12px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.06);
+}
+
+@keyframes openbots-dialog-enter {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .openbots-dialog-modal {
+    animation: none;
+  }
+}
+
+/* Subtle top radial gradient according to tone */
+.openbots-dialog-bg-gradient {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 160px;
+  pointer-events: none;
+  opacity: 0.12;
+  border-top-left-radius: 20px;
+  border-top-right-radius: 20px;
+}
+
+[data-color-scheme="dark"] .openbots-dialog-bg-gradient,
+.dark .openbots-dialog-bg-gradient {
+  opacity: 0.18;
+}
+
+.openbots-dialog-modal[data-type="error"] .openbots-dialog-bg-gradient,
+.openbots-dialog-modal[data-type="delete"] .openbots-dialog-bg-gradient {
+  background: radial-gradient(circle at 50% 20%, #ef233c 0%, transparent 70%);
+}
+
+.openbots-dialog-modal[data-type="warning"] .openbots-dialog-bg-gradient {
+  background: radial-gradient(circle at 50% 20%, #f59e0b 0%, transparent 70%);
+}
+
+.openbots-dialog-modal[data-type="info"] .openbots-dialog-bg-gradient,
+.openbots-dialog-modal[data-type="confirm"] .openbots-dialog-bg-gradient {
+  background: radial-gradient(circle at 50% 20%, #2563eb 0%, transparent 70%);
+}
+
+.openbots-dialog-modal[data-type="success"] .openbots-dialog-bg-gradient {
+  background: radial-gradient(circle at 50% 20%, #16a34a 0%, transparent 70%);
+}
+
+/* Close icon */
+.openbots-dialog-close {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  border: none;
+  background: transparent;
+  color: #94a3b8;
+  cursor: pointer;
+  transition: background-color 150ms ease, color 150ms ease;
+  z-index: 2;
+}
+
+.openbots-dialog-close:hover {
+  background: rgba(0, 0, 0, 0.06);
+  color: #334155;
+}
+
+[data-color-scheme="dark"] .openbots-dialog-close:hover,
+.dark .openbots-dialog-close:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: #f8fafc;
+}
+
+/* Icon with decorative bubbles */
+.openbots-dialog-icon-wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 96px;
+  height: 96px;
+  margin-bottom: 12px;
+  flex-shrink: 0;
+}
+
+.openbots-dialog-particles {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.openbots-dialog-main-icon {
+  position: relative;
+  z-index: 1;
+  width: 56px;
+  height: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Header & Typography */
+.openbots-dialog-header {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  width: 100%;
+}
+
+.openbots-dialog-title {
+  margin: 0 0 8px;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 26px;
+  color: #111827;
+  letter-spacing: -0.015em;
+}
+
+[data-color-scheme="dark"] .openbots-dialog-title,
+.dark .openbots-dialog-title {
+  color: #f8fafc;
+}
+
+.openbots-dialog-description {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 20px;
+  color: #64748b;
+  max-width: 380px;
+}
+
+[data-color-scheme="dark"] .openbots-dialog-description,
+.dark .openbots-dialog-description {
+  color: #94a3b8;
+}
+
+/* Info Banner / Callout box */
+.openbots-dialog-banner {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  margin-top: 18px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  font-size: 12.5px;
+  line-height: 17px;
+  font-weight: 500;
+  box-sizing: border-box;
+}
+
+.openbots-dialog-banner-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.openbots-dialog-banner-content {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+}
+
+/* Error/Delete banner */
+.openbots-dialog-modal[data-type="error"] .openbots-dialog-banner,
+.openbots-dialog-modal[data-type="delete"] .openbots-dialog-banner {
+  background: #fff1f2;
+  color: #ef233c;
+  border: 1px solid rgba(239, 35, 60, 0.2);
+}
+
+[data-color-scheme="dark"] .openbots-dialog-modal[data-type="error"] .openbots-dialog-banner,
+[data-color-scheme="dark"] .openbots-dialog-modal[data-type="delete"] .openbots-dialog-banner,
+.dark .openbots-dialog-modal[data-type="error"] .openbots-dialog-banner,
+.dark .openbots-dialog-modal[data-type="delete"] .openbots-dialog-banner {
+  background: rgba(239, 35, 60, 0.12);
+  color: #ff6b7d;
+  border: 1px solid rgba(239, 35, 60, 0.25);
+}
+
+/* Warning banner */
+.openbots-dialog-modal[data-type="warning"] .openbots-dialog-banner {
+  background: #fffbeb;
+  color: #b45309;
+  border: 1px solid rgba(245, 158, 11, 0.25);
+}
+
+[data-color-scheme="dark"] .openbots-dialog-modal[data-type="warning"] .openbots-dialog-banner,
+.dark .openbots-dialog-modal[data-type="warning"] .openbots-dialog-banner {
+  background: rgba(245, 158, 11, 0.12);
+  color: #fbbf24;
+  border: 1px solid rgba(245, 158, 11, 0.25);
+}
+
+/* Info banner */
+.openbots-dialog-modal[data-type="info"] .openbots-dialog-banner,
+.openbots-dialog-modal[data-type="confirm"] .openbots-dialog-banner {
+  background: #eff6ff;
+  color: #1d4ed8;
+  border: 1px solid rgba(37, 99, 235, 0.25);
+}
+
+[data-color-scheme="dark"] .openbots-dialog-modal[data-type="info"] .openbots-dialog-banner,
+[data-color-scheme="dark"] .openbots-dialog-modal[data-type="confirm"] .openbots-dialog-banner,
+.dark .openbots-dialog-modal[data-type="info"] .openbots-dialog-banner,
+.dark .openbots-dialog-modal[data-type="confirm"] .openbots-dialog-banner {
+  background: rgba(37, 99, 235, 0.12);
+  color: #60a5fa;
+  border: 1px solid rgba(37, 99, 235, 0.25);
+}
+
+/* Success banner */
+.openbots-dialog-modal[data-type="success"] .openbots-dialog-banner {
+  background: #f0fdf4;
+  color: #15803d;
+  border: 1px solid rgba(22, 163, 74, 0.25);
+}
+
+[data-color-scheme="dark"] .openbots-dialog-modal[data-type="success"] .openbots-dialog-banner,
+.dark .openbots-dialog-modal[data-type="success"] .openbots-dialog-banner {
+  background: rgba(22, 163, 74, 0.12);
+  color: #4ade80;
+  border: 1px solid rgba(22, 163, 74, 0.25);
+}
+
+/* Actions Footer */
+.openbots-dialog-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  width: 100%;
+  margin-top: 24px;
+}
+
+.openbots-dialog-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 18px;
+  font-size: 13.5px;
+  font-weight: 600;
+  border-radius: 8px;
+  cursor: pointer;
+  outline: none;
+  border: none;
+  transition: all 140ms ease;
+  user-select: none;
+  flex: 1;
+  min-width: 100px;
+}
+
+.openbots-dialog-btn:focus-visible {
+  box-shadow: 0 0 0 2px var(--ob-modal-bg, #ffffff), 0 0 0 4px #2563eb;
+}
+
+.openbots-dialog-btn-cancel {
+  background: #ffffff;
+  color: #1e293b;
+  border: 1px solid #e2e8f0;
+}
+
+.openbots-dialog-btn-cancel:hover:not(:disabled) {
+  background: #f8fafc;
+  border-color: #cbd5e1;
+}
+
+[data-color-scheme="dark"] .openbots-dialog-btn-cancel,
+.dark .openbots-dialog-btn-cancel {
+  background: #242a38;
+  color: #f1f5f9;
+  border-color: #3b4455;
+}
+
+[data-color-scheme="dark"] .openbots-dialog-btn-cancel:hover:not(:disabled),
+.dark .openbots-dialog-btn-cancel:hover:not(:disabled) {
+  background: #2e3646;
+  border-color: #4b5568;
+}
+
+/* Primary actions by type */
+.openbots-dialog-btn-danger {
+  background: #ef233c;
+  color: #ffffff;
+}
+
+.openbots-dialog-btn-danger:hover:not(:disabled) {
+  background: #d90429;
+}
+
+.openbots-dialog-btn-warning {
+  background: #e67e00;
+  color: #ffffff;
+}
+
+.openbots-dialog-btn-warning:hover:not(:disabled) {
+  background: #cc6f00;
+}
+
+.openbots-dialog-btn-info {
+  background: #2563eb;
+  color: #ffffff;
+}
+
+.openbots-dialog-btn-info:hover:not(:disabled) {
+  background: #1d4ed8;
+}
+
+.openbots-dialog-btn-success {
+  background: #16a34a;
+  color: #ffffff;
+}
+
+.openbots-dialog-btn-success:hover:not(:disabled) {
+  background: #15803d;
+}
+
+.openbots-dialog-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* Spinner */
+.openbots-dialog-spinner {
+  width: 16px;
+  height: 16px;
+  border: 2px solid rgba(255, 255, 255, 0.35);
+  border-top-color: #ffffff;
+  border-radius: 50%;
+  animation: openbots-dialog-spin 0.6s linear infinite;
+}
+
+@keyframes openbots-dialog-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

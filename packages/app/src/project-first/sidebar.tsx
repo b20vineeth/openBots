@@ -1,3 +1,4 @@
+import { OpenBotsDialog } from "@openbots/ui/openbots-dialog"
 import type { ProjectV2Info, SessionInfo } from "@openbots/client/promise"
 import { useLocation, useNavigate } from "@solidjs/router"
 import { createEffect, createMemo, createSignal, For, onCleanup, Show, type JSX } from "solid-js"
@@ -1166,41 +1167,21 @@ export function ProjectFirstSidebar() {
       <Show when={deletingSession()} keyed>
         {(session) => (
           <div
-            class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-xs"
+            class="dialog-backdrop fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-xs"
             role="presentation"
             onMouseDown={(e) => e.currentTarget === e.target && setDeletingSession(undefined)}
           >
-            <div
-              class="w-[380px] max-w-[90vw] rounded-xl border border-border-base bg-background-strong p-5 shadow-2xl"
-              role="alertdialog"
-              aria-modal="true"
-              aria-label={language.t("sidebar.project.deleteConversation")}
-              onKeyDown={(e) => e.key === "Escape" && setDeletingSession(undefined)}
-            >
-              <h3 class="text-base font-semibold text-text-strong mb-1">
-                {language.t("sidebar.project.deleteConfirm", { title: conversationTitle(session) })}
-              </h3>
-              <p class="text-xs text-text-muted mb-4">
-                {language.t("sidebar.project.deleteWarning")}
-              </p>
-              <div class="flex justify-end gap-2">
-                <button
-                  type="button"
-                  class="rounded-md px-3 py-1.5 text-xs font-medium text-text-base hover:bg-background-base transition-colors"
-                  onClick={() => setDeletingSession(undefined)}
-                >
-                  {language.t("common.cancel")}
-                </button>
-                <button
-                  type="button"
-                  disabled={busy()}
-                  class="rounded-md bg-background-feedback-error px-3 py-1.5 text-xs font-medium text-text-feedback-error hover:opacity-90 disabled:opacity-50 transition-opacity"
-                  onClick={() => void deleteConversationConfirmed()}
-                >
-                  {language.t("sidebar.project.deleteConversation")}
-                </button>
-              </div>
-            </div>
+            <OpenBotsDialog
+              type="delete"
+              title={language.t("sidebar.project.deleteConfirm", { title: conversationTitle(session) })}
+              description="This will permanently delete this conversation and its entire history. This action cannot be undone."
+              details="All messages, attachments, and related data will be permanently removed."
+              confirmLabel={language.t("sidebar.project.deleteConversation")}
+              cancelLabel={language.t("common.cancel")}
+              isLoading={busy()}
+              onConfirm={() => void deleteConversationConfirmed()}
+              onCancel={() => setDeletingSession(undefined)}
+            />
           </div>
         )}
       </Show>

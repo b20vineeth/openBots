@@ -1,6 +1,5 @@
 import type { SessionMessageInfo } from "@openbots/client/promise"
-import { DialogFooter, DialogHeader, DialogTitleGroup, Dialog } from "@openbots/ui/dialog"
-import { Button } from "@openbots/ui/button"
+import { OpenBotsDialog } from "@openbots/ui/openbots-dialog"
 import { useNavigate } from "@solidjs/router"
 import { createEffect, createMemo, on } from "solid-js"
 import { createStore } from "solid-js/store"
@@ -288,22 +287,16 @@ export function createTimelineController(input: { session: TimelineSessionSource
     }
 
     return (
-      <Dialog fit>
-        <DialogHeader hideClose>
-          <DialogTitleGroup
-            title={language.t("session.delete.title")}
-            description={language.t("session.delete.confirm", { name: name() })}
-          />
-        </DialogHeader>
-        <DialogFooter>
-          <Button variant="ghost" onClick={() => dialog.close()}>
-            {language.t("common.cancel")}
-          </Button>
-          <Button variant="danger" onClick={confirm}>
-            {language.t("session.delete.button")}
-          </Button>
-        </DialogFooter>
-      </Dialog>
+      <OpenBotsDialog
+        type="delete"
+        title={language.t("session.delete.title")}
+        description={language.t("session.delete.confirm", { name: name() })}
+        details="All messages, attachments, and related data will be permanently removed."
+        confirmLabel={language.t("session.delete.button")}
+        cancelLabel={language.t("common.cancel")}
+        onConfirm={confirm}
+        onCancel={() => dialog.close()}
+      />
     )
   }
 
