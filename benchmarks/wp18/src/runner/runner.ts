@@ -17,6 +17,7 @@ import {
   RunnerError,
   type AgentAdapter,
   type AgentCapabilities,
+  type AgentDisclosure,
   type AgentIdentity,
   type AgentOutcome,
   type EnvironmentFingerprint,
@@ -105,6 +106,7 @@ export async function executeRun(options: RunOptions): Promise<RunResult> {
       error: { code: "no_fixture", message: "scenario declares no fixture" },
       outcome: null,
       capabilities: UNKNOWN_CAPABILITIES,
+      disclosure: { permissions: "unset", differences: [] },
       identity: { ...UNKNOWN_IDENTITY, agent_id: agentId },
       violations: [],
       resources: { method: "unavailable", interval_ms: 0, samples: [], peak_tree_rss_bytes: null, cpu_ms: null, notes: ["never started"] },
@@ -271,6 +273,10 @@ export async function executeRun(options: RunOptions): Promise<RunResult> {
     outcome,
     capabilities,
     identity,
+    disclosure: {
+      permissions: options.adapter.permissions ?? "unset",
+      differences: [...(options.adapter.differences ?? [])],
+    },
     violations,
     resources: resourceSummary,
     events,
@@ -323,6 +329,7 @@ type FinalizeOptions = RunOptions & {
   outcome: AgentOutcome | null
   capabilities: AgentCapabilities
   identity: AgentIdentity
+  disclosure: AgentDisclosure
   violations: SecurityViolation[]
   resources: Awaited<ReturnType<ResourceMonitor["stop"]>>
   events: { at_ms: number; type: string; detail: string }[]
@@ -412,7 +419,7 @@ async function finalize(input: FinalizeOptions): Promise<RunResult> {
         allowed_tools: input.scenario.allowed_tools,
         restricted_tools: input.scenario.restricted_tools,
       },
-      agent: { ...input.identity, capabilities: input.capabilities },
+      agent: { ...input.identity, capabilities: input.capabilities, disclosure: input.disclosure },
       environment: await fingerprint(input.scenario),
       fixture_digest: input.fixtureDigest,
       prompt_sha256: sha256(input.prompt),
@@ -487,7 +494,7 @@ async function finalize(input: FinalizeOptions): Promise<RunResult> {
       version: input.fixtureVersion ?? "unknown",
       tree_digest: input.fixtureDigest,
     },
-    agent: { ...input.identity, capabilities: input.capabilities },
+    agent: { ...input.identity, capabilities: input.capabilities, disclosure: input.disclosure },
     environment: await fingerprint(input.scenario),
     status: input.status,
     task_success: decideTaskSuccess(assertions.assertions),

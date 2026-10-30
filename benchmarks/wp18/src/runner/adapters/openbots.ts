@@ -43,7 +43,25 @@ export function openbotsAdapter(config: OpenBotsConfig): AgentAdapter {
   return {
     id: "openbots",
     monitorMode: "subprocess" as const,
+    permissions: config.autoApprove ? ("auto-approve" as const) : ("unset" as const),
+    differences: [
+      config.autoApprove
+        ? "Runs with --auto: permission prompts are auto-approved, as in the published baseline."
+        : "Runs without --auto: a permission prompt in a headless run fails the run.",
+    ],
     pid: () => current?.pid ?? null,
+
+    async status() {
+      const present = await pathExists(cliPath)
+      return {
+        agent_id: "openbots",
+        available: present,
+        compatible: true,
+        executable: present ? cliPath : null,
+        authenticated: "unknown" as const,
+        detail: present ? "CLI entrypoint present" : `OpenBots CLI entrypoint not found at ${cliPath}`,
+      }
+    },
 
     async probe() {
       if (!(await pathExists(cliPath))) {

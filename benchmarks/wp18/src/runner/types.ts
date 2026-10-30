@@ -102,12 +102,34 @@ export type AgentOutcome = {
   stderr: string
 }
 
+export type AgentStatus = {
+  agent_id: string
+  available: boolean
+  /** False when the CLI exists but cannot meet the benchmark contract. */
+  compatible: boolean
+  executable: string | null
+  authenticated: "yes" | "no" | "unknown"
+  detail: string
+}
+
+/** How tool permissions were answered, and what otherwise blocks a naive comparison. */
+export type AgentDisclosure = {
+  permissions: "bypass" | "auto-approve" | "default" | "unset"
+  differences: string[]
+}
+
 export type AgentAdapter = {
   readonly id: string
   /** `in-process` adapters are sampled from the runner process, not a child tree. */
   readonly monitorMode?: "in-process" | "subprocess"
+  /** How this adapter answers tool-permission prompts; recorded with every result. */
+  readonly permissions?: AgentDisclosure["permissions"]
+  /** Provider facts that make this run not directly comparable; recorded too. */
+  readonly differences?: readonly string[]
   /** Current child pid, or null when nothing is running (read by the sampler). */
   pid?(): number | null
+  /** Installation and credential status, without running the agent. */
+  status?(): Promise<AgentStatus>
   /** Throws `RunnerError` when the agent cannot run at all in this environment. */
   probe(): Promise<AgentCapabilities>
   identity(): Promise<AgentIdentity>
@@ -168,7 +190,7 @@ export type RunResult = {
   runner_version: string
   scenario: { id: string; title: string; version: string }
   fixture: { id: string; version: string; tree_digest: string | null }
-  agent: AgentIdentity & { capabilities: AgentCapabilities }
+  agent: AgentIdentity & { capabilities: AgentCapabilities; disclosure: AgentDisclosure }
   environment: EnvironmentFingerprint
   status: RunStatus
   /** `null` when the bound assertions cannot decide the task. */

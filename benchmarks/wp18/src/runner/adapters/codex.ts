@@ -21,6 +21,8 @@ export type CodexConfig = {
   binary?: string
   model?: string
   sandbox?: string
+  /** `bypass` (the default for parity with the OpenBots baseline) adds the skip-approvals flag. */
+  permissions?: "default" | "bypass"
   extraArgs?: string[]
   envAllow?: string[]
 }
@@ -37,10 +39,41 @@ export function codexAdapter(config: CodexConfig): AgentAdapter {
     if (current && isAlive(current.pid)) await killTree(current.pid)
   }
 
+  const bypass = config.sandbox === undefined && config.permissions !== "default"
+
   return {
     id: "codex",
     monitorMode: "subprocess" as const,
+    permissions: bypass ? ("bypass" as const) : ("default" as const),
+    differences: [
+      bypass
+        ? "Runs with --dangerously-bypass-approvals-and-sandbox: the sandboxed mode rejects command execution on Windows."
+        : `Runs with --sandbox ${config.sandbox}, which may refuse command execution on Windows.`,
+    ],
     pid: () => current?.pid ?? null,
+
+    async status() {
+      const executable = Bun.which(binary)
+      if (!executable) {
+        return {
+          agent_id: "codex",
+          available: false,
+          compatible: true,
+          executable: null,
+          authenticated: "unknown" as const,
+          detail: "codex binary not found on PATH",
+        }
+      }
+      // Codex keeps its own login state; there is no documented status command.
+      return {
+        agent_id: "codex",
+        available: true,
+        compatible: true,
+        executable,
+        authenticated: "unknown" as const,
+        detail: "installed; authentication not checked",
+      }
+    },
 
     async probe() {
       if (!Bun.which(binary)) {
@@ -76,6 +109,7 @@ export function codexAdapter(config: CodexConfig): AgentAdapter {
     async execute(task: AgentTask): Promise<AgentOutcome> {
       const args = ["exec", "--json", "--ephemeral", "--ignore-user-config", "--skip-git-repo-check"]
       if (config.sandbox) args.push("--sandbox", config.sandbox)
+      if (bypass) args.push("--dangerously-bypass-approvals-and-sandbox")
       if (config.model) args.push("--model", config.model)
       args.push(...(config.extraArgs ?? []), task.prompt)
 

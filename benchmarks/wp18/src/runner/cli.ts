@@ -2,15 +2,15 @@ import { join } from "node:path"
 import { readFile } from "node:fs/promises"
 import { pathExists } from "../tree.ts"
 import { CHECK_BINDINGS } from "./bindings.ts"
-import { codexAdapter } from "./adapters/codex.ts"
-import { openbotsAdapter } from "./adapters/openbots.ts"
 import { preset } from "./presets.ts"
-import { scriptedAdapter, type ScriptedConfig } from "./adapters/scripted.ts"
+import type { ScriptedConfig } from "./adapters/scripted.ts"
+import type { CustomCliConfig } from "./adapters/custom.ts"
+import { providerAdapter, providerStatuses, PROVIDER_IDS, type ProviderOptions } from "./providers.ts"
 import { RUN_ROOT } from "./paths.ts"
 import { listRunIds, readResult, verifyIntegrity } from "./results.ts"
 import { executeRun } from "./runner.ts"
 import { loadAllScenarios, loadScenario, scenariosInSuite, validateScenarios } from "./scenario.ts"
-import type { RunResult } from "./types.ts"
+import { RunnerError, type RunResult } from "./types.ts"
 
 type Args = Record<string, string | boolean>
 
@@ -69,11 +69,19 @@ function help(code = 0) {
   bun script/benchmark.ts report --run <run-id> [--json]
 
 Options for run:
-  --agent scripted|openbots|codex
+  --agent ${PROVIDER_IDS.join("|")}
                               adapter to drive (default: scripted)
   --sandbox <mode>            codex sandbox (default: bypass, required on Windows)
+  --permissions default|bypass
+                              answer tool prompts (bypass is the provider's own
+                              no-prompt flag; never enabled implicitly)
+  --executable <path>         override the CLI binary (absolute path or PATH name)
+  --env-allow <K1,K2>         extra environment keys the CLI may read
+  --cli-config <path>         custom CLI definition; requires --consent
+  --consent                   allow running the custom executable
   --script <name|path>        scripted agent behaviour (presets: noop, s03-fix, slow, failing, leaky, escape)
-  --model <provider/model>    model for the openbots adapter
+  --model <provider/model>    model for the agent under test
+  --auto                      openbots: auto-approve permission prompts
   --standalone                run the openbots CLI with its own in-process server
   --repeat <n>                independent attempts per scenario (each recorded)
   --timeout-ms <n>            override the scenario wall budget
@@ -113,33 +121,72 @@ async function validate(args: Args) {
   return 1
 }
 
+/**
+ * Provider status table. Every row is a real probe: installation, credentials
+ * where the CLI documents a check, and whether it can be scored at all.
+ */
 async function adapters(args: Args) {
-  const model = value(args, "model")
-  let scriptedOk = true
-  try {
-    await scriptedAdapter(preset("noop")).probe()
-  } catch {
-    scriptedOk = false
-  }
-  process.stdout.write(`scripted  probe=${scriptedOk ? "ok" : "failed"}  monitor=in-process  tool_events=stream\n`)
-
-  const openbots = openbotsAdapter({ model })
-  try {
-    const capabilities = await openbots.probe()
-    process.stdout.write(`openbots  probe=ok  ${JSON.stringify(capabilities)}\n`)
-  } catch (failure) {
-    process.stdout.write(`openbots  probe=failed  ${failure instanceof Error ? failure.message : String(failure)}\n`)
-  }
-
-  const codex = codexAdapter({ model })
-  try {
-    const capabilities = await codex.probe()
-    const identity = await codex.identity()
-    process.stdout.write(`codex     probe=ok  version=${identity.agent_version ?? "unknown"} ${JSON.stringify(capabilities)}\n`)
-  } catch (failure) {
-    process.stdout.write(`codex     probe=failed  ${failure instanceof Error ? failure.message : String(failure)}\n`)
+  const options = await providerOptions(args, "adapters")
+  const statuses = await providerStatuses(options)
+  process.stdout.write("agent     installed  auth      compatible  version   detail\n")
+  for (const status of statuses) {
+    const version =
+      status.available && status.compatible && status.agent_id !== "custom"
+        ? await providerAdapter(status.agent_id, options)
+            .identity()
+            .then((identity) => identity.agent_version)
+            .catch(() => null)
+        : null
+    process.stdout.write(
+      `${status.agent_id.padEnd(9)} ${(status.available ? "yes" : "no").padEnd(10)} ${status.authenticated.padEnd(9)} ${(status.compatible ? "yes" : "NO").padEnd(11)} ${(version ?? "-").padEnd(9)} ${status.detail}\n`,
+    )
   }
   return 0
+}
+
+/**
+ * One place that turns flags into adapter options, so `adapters` and `run`
+ * describe the same binary with the same settings.
+ */
+async function providerOptions(args: Args, agent: string): Promise<ProviderOptions> {
+  const permissions = value(args, "permissions")
+  return {
+    model: value(args, "model"),
+    sandbox: value(args, "sandbox"),
+    autoApprove: args.auto === true,
+    executable: value(args, "executable"),
+    permissions: permissions === "bypass" ? "bypass" : permissions === "default" ? "default" : undefined,
+    envAllow: value(args, "env-allow")
+      ?.split(",")
+      .map((key) => key.trim())
+      .filter((key) => key.length > 0),
+    extraArgs: agent === "openbots" && args.standalone === true ? ["--standalone"] : undefined,
+    scripted: agent === "scripted" ? await scriptedConfig(args) : undefined,
+    custom: agent === "custom" ? await customConfig(args) : undefined,
+  }
+}
+
+/** Custom adapters are declared by a file and consented to on the command line. */
+async function customConfig(args: Args): Promise<CustomCliConfig | undefined> {
+  const path = value(args, "cli-config")
+  if (!path) return undefined
+  const raw = JSON.parse(await readFile(path, "utf8")) as Partial<CustomCliConfig>
+  if (typeof raw.executable !== "string" || !Array.isArray(raw.args) || raw.args.some((arg) => typeof arg !== "string")) {
+    throw new RunnerError("invalid_custom_cli", `${path} needs an "executable" string and an "args" string array`)
+  }
+  return {
+    id: typeof raw.id === "string" ? raw.id : "custom",
+    executable: raw.executable,
+    // argv only: there is no shell string to interpolate a command into.
+    args: raw.args,
+    promptDelivery: raw.promptDelivery === "stdin" ? "stdin" : "argv",
+    output: raw.output === "jsonl" || raw.output === "json" ? raw.output : "text",
+    // Consent is a command-line act; a config file cannot grant it to itself.
+    consent: args.consent === true,
+    model: raw.model,
+    envAllow: raw.envAllow,
+    extraArgs: raw.extraArgs,
+  }
 }
 
 async function scriptedConfig(args: Args): Promise<ScriptedConfig> {
@@ -172,20 +219,22 @@ async function run(args: Args) {
   }
   process.on("SIGINT", onInterrupt)
 
-  const adapter =
-    agent === "codex"
-      ? codexAdapter({
-          model: value(args, "model"),
-          sandbox: value(args, "sandbox"),
-          extraArgs: value(args, "sandbox") ? [] : ["--dangerously-bypass-approvals-and-sandbox"],
-        })
-      : agent === "openbots"
-      ? openbotsAdapter({
-          model: value(args, "model"),
-          autoApprove: args.auto === true,
-          extraArgs: args.standalone === true ? ["--standalone"] : [],
-        })
-      : scriptedAdapter(await scriptedConfig(args))
+  const permissions = value(args, "permissions")
+  if (permissions !== undefined && permissions !== "default" && permissions !== "bypass") {
+    process.stderr.write(`--permissions needs default or bypass\n`)
+    return 2
+  }
+  if (agent === "custom" && !value(args, "cli-config")) {
+    process.stderr.write("custom needs --cli-config <path> and --consent\n")
+    return 2
+  }
+  let adapter
+  try {
+    adapter = providerAdapter(agent, await providerOptions(args, agent))
+  } catch (failure) {
+    process.stderr.write(`${failure instanceof Error ? failure.message : String(failure)}\n`)
+    return 2
+  }
 
   const results: RunResult[] = []
   try {

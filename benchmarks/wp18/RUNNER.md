@@ -40,8 +40,11 @@ bun script/coverage.ts                      # assertion coverage matrix (--json 
 bun script/baseline-report.ts --model <provider/model> [--since <epoch-ms>]
 ```
 
-`run` options: `--agent scripted|openbots|codex` (default `scripted`), `--script`,
-`--model`, `--standalone` (own in-process server, never a managed service),
+`run` options: `--agent <id>` (default `scripted`; see
+[Competitor CLIs](#competitor-clis) for the full list), `--script`, `--model`,
+`--executable` (override the binary), `--permissions default|bypass`,
+`--env-allow <K1,K2>`, `--cli-config <path>` + `--consent` (custom CLIs),
+`--standalone` (own in-process server, never a managed service),
 `--sandbox <mode>` (Codex; default bypass),
 `--repeat <n>` (independent attempts, each recorded), `--timeout-ms`,
 `--keep-workspace`, `--json`, `--auto` (OpenBots only). Exit codes: `0` ran and decidable, `1` a run was `invalid`/`unavailable`
@@ -90,6 +93,95 @@ bypasses the sandbox by default — the same unsandboxed posture the OpenBots
 instead. Codex reports `failed` for any non-zero exit, so its tool-failure count
 is not comparable with another agent's.
 
+### Competitor CLIs
+
+`src/runner/providers.ts` is the registry; `bun script/benchmark.ts adapters`
+probes every entry and prints installation, credential and compatibility state.
+All CLI providers share `adapters/cli.ts` (spawn, streaming, cancellation, usage
+accounting); a provider supplies only its flags and its parser.
+
+| Agent | Command | Tools | Usage | Approvals |
+| --- | --- | --- | --- | --- |
+| `claude` | `claude -p --output-format stream-json --verbose [--model M]` | stream | input/output tokens + cost | `--permission-mode bypassPermissions` with `--permissions bypass` |
+| `gemini` | `gemini --output-format json -p <prompt> [--model M]` | final-only aggregate | prompt/candidate tokens, no cost | `--approval-mode yolo` with `--permissions bypass` |
+| `copilot` | `copilot --output-format json -p <prompt> [--model M]` | none | none reported | `--allow-all-tools` with `--permissions bypass` |
+| `rovodev` | — declared only | — | — | — |
+| `custom` | user-declared argv | none | declared JSONL fields | whatever the user's CLI does |
+
+Flags come from the vendors' own references (Claude Code CLI reference and
+agent-SDK message types; Gemini CLI headless reference; GitHub Copilot CLI
+programmatic reference). Nothing is guessed: where a CLI publishes no schema or
+no status command, the adapter declares that limitation instead.
+
+Declared limits, recorded per run in `agent.disclosure.differences`:
+
+- **Claude**: usage is the CLI's estimate for the main loop; subagent tokens
+  appear in `total_cost_usd` but not in `usage`.
+- **Gemini**: JSON mode reports aggregate tool statistics, so call order is
+  unavailable; no cost is reported.
+- **Copilot**: the JSONL event schema is undocumented, so tool calls and tokens
+  stay `null` and only the final text is scored.
+- **Rovo Dev**: no `--output-format`/`--json`, no usage reporting, no model flag.
+  It is listed as `compatible: NO` and never run, because scoring its console
+  text would mean inventing the measurement.
+
+Missing, signed-out and incompatible providers are reported and skipped: the
+run is written as `unavailable` with the reason, and the rest of the suite still
+runs. Nothing about a provider that did not run is recorded as a measurement.
+
+### Fairness
+
+Every agent runs the same scenario, the same fixture, the same hidden oracle,
+the same wall budget, the same evidence writer and the same assertions; only the
+adapter differs. Model ids are recorded as `reported`, `configured` or
+`unknown`, never inferred, and the approval posture is recorded per run.
+
+What cannot be equalised is declared rather than hidden:
+
+- **Observation density**: a stream adapter reports every tool call, a
+  final-only adapter reports per-tool totals, and an adapter with no event
+  schema reports nothing. `tool_calls` is `null` when the CLI does not report it.
+- **Usage source**: vendor-reported tokens may count cache reads, subagents or
+  retries differently. `usage.source` is `adapter` only when the CLI said so.
+- **Cost**: only Claude reports a cost estimate, and it is the CLI's own. Every
+  other provider's `cost_usd` stays `null`. Comparisons of spend are not valid
+  across providers.
+- **Tool failure semantics**: each CLI decides when a tool call "failed".
+  Codex, for example, marks any non-zero exit as failed, including a search that
+  matched nothing.
+- **Approvals**: `--permissions bypass` is passed only when asked, and the run
+  records whether it was. A provider that refused tool use without approval is
+  scored on what it actually achieved.
+
+### Custom CLIs
+
+```bash
+bun script/benchmark.ts adapters --cli-config ./my-cli.json
+bun script/benchmark.ts run --scenario S03 --agent custom --cli-config ./my-cli.json --consent
+```
+
+```json
+{
+  "id": "my-cli",
+  "executable": "C:\\tools\\my-cli.cmd",
+  "args": ["--headless"],
+  "promptDelivery": "argv",
+  "output": "jsonl",
+  "envAllow": ["MY_CLI_TOKEN"]
+}
+```
+
+- `executable` plus a literal `args` array — there is no shell string, so no
+  quoting, pipe or redirection can appear by accident.
+- `--consent` is required to run a user-supplied binary, and only the command
+  line can grant it: a config file cannot consent to itself.
+- Windows `.cmd`/`.bat` shims are supported through `cmd.exe`, which constrains
+  argv: a prompt containing quotes or newlines is rejected with a clear error
+  rather than mangled. Use `promptDelivery: "stdin"` when that happens.
+- `output` is `text`, `json` or `jsonl`; `jsonl` reads `text`, `usage.input_tokens`,
+  `usage.output_tokens` and `usage.cost_usd` when present and leaves the rest
+  `null`.
+
 ## Adapter contract
 
 `src/runner/types.ts` is the whole surface a competitor must implement:
@@ -99,7 +191,10 @@ probe(): Promise<AgentCapabilities>        // throws when the agent cannot run h
 identity(): Promise<AgentIdentity>
 execute(task: AgentTask): Promise<AgentOutcome>
 stop(): Promise<void>                      // idempotent, safe after failure
+status?(): Promise<AgentStatus>            // installed / signed in / compatible
 monitorMode?: "in-process" | "subprocess"
+permissions?: "bypass" | "auto-approve" | "default" | "unset"
+differences?: readonly string[]
 pid?(): number | null
 ```
 
@@ -108,8 +203,12 @@ pid?(): number | null
 `none`), `usage_reporting`, `ask_user`. The runner never upgrades a capability:
 if an adapter cannot stream tool calls, `tool_calls` stays `null`.
 
-Adding a competitor is one file under `src/runner/adapters/` plus one line in
-`cli.ts`. No scenario, fixture, or assertion changes.
+Every result carries `agent.disclosure`: how permission prompts were answered
+and the provider facts that block a naive comparison. Approval bypass is never
+implicit — it is a flag the caller passes, and it is recorded whether it was.
+
+Adding a competitor is one file under `src/runner/adapters/` plus one entry in
+`providers.ts`. No scenario, fixture, or assertion changes.
 
 ## Execution lifecycle
 
