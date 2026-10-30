@@ -299,6 +299,8 @@ export const DESKTOP_NATIVE_ENGLISH = {
 
   "desktop.dialog.chooseFolder": "Choose a folder",
   "desktop.dialog.chooseFile": "Choose a file",
+  "desktop.dialog.chooseProgram": "Choose a program",
+  "desktop.dialog.programs": "Programs",
   "desktop.dialog.saveFile": "Save file",
   "desktop.dialog.files": "Files",
   "desktop.server.local": "Local Server",

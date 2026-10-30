@@ -7,6 +7,7 @@ type DesktopFileAPI = Pick<
   ElectronAPI,
   | "openDirectoryPicker"
   | "openFilePicker"
+  | "pickExecutable"
   | "readPickedFile"
   | "releasePickedFiles"
   | "getPathForFile"
@@ -58,6 +59,7 @@ export function createDesktopFiles(api: DesktopFileAPI, os: DesktopOS) {
     openDirectoryPickerDialog,
     openAttachmentPickerDialog,
     getPathForFile: (file: File) => attachmentPaths.get(file) ?? api.getPathForFile(file),
+    pickExecutable: (options?: { title?: string; defaultPath?: string }) => api.pickExecutable(options),
     saveFile: (options: { title?: string; defaultPath?: string }, content: string) =>
       api.saveFile({ title: options.title, defaultPath: options.defaultPath }, content),
     openExternal: (url: string) => api.openExternal(url),

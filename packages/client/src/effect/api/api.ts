@@ -1738,10 +1738,14 @@ export interface CredentialApi<E = never> {
 
 export type CliListInput = { readonly refresh?: "1" | undefined }
 export type CliListOutput = ReadonlyArray<{
-  readonly id: "codex" | "claude" | "gemini" | "copilot"
+  readonly id: string
   readonly name: string
   readonly providerID: string
   readonly executable: string
+  readonly executablePath?: string | undefined
+  readonly pathSource: "auto" | "manual"
+  readonly custom: boolean
+  readonly transport: "one-shot" | "jsonl" | "http" | "none"
   readonly documentation: string
   readonly status:
     | "not_installed"
@@ -1769,7 +1773,57 @@ export type CliListOutput = ReadonlyArray<{
 }>
 export type CliListOperation<E = never> = (input?: CliListInput) => Effect.Effect<CliListOutput, E>
 
-export type CliLoginStartInput = { readonly cliID: "codex" | "claude" | "gemini" | "copilot" }
+export type CliConfigureInput = {
+  readonly cliID: string
+  readonly name?: string | undefined
+  readonly executable?: string | undefined
+  readonly documentation?: string | undefined
+  readonly versionArgs?: ReadonlyArray<string> | undefined
+  readonly loginArgs?: ReadonlyArray<string> | undefined
+  readonly statusArgs?: ReadonlyArray<string> | undefined
+  readonly transport?: "one-shot" | "jsonl" | "http" | "none" | undefined
+}
+export type CliConfigureOutput = {
+  readonly id: string
+  readonly name: string
+  readonly providerID: string
+  readonly executable: string
+  readonly executablePath?: string | undefined
+  readonly pathSource: "auto" | "manual"
+  readonly custom: boolean
+  readonly transport: "one-shot" | "jsonl" | "http" | "none"
+  readonly documentation: string
+  readonly status:
+    | "not_installed"
+    | "not_authenticated"
+    | "connecting"
+    | "connected"
+    | "expired"
+    | "error"
+    | "unsupported_version"
+    | "unverified"
+  readonly installed: boolean
+  readonly version?: string | undefined
+  readonly auth: {
+    readonly status: "authenticated" | "unauthenticated" | "unknown"
+    readonly method?: string | undefined
+    readonly detail?: string | undefined
+  }
+  readonly login: {
+    readonly supported: boolean
+    readonly needsTerminal: boolean
+    readonly command?: string | undefined
+  }
+  readonly discovery: "official" | "catalog" | "none"
+  readonly message?: string | undefined
+}
+export type CliConfigureOperation<E = never> = (input: CliConfigureInput) => Effect.Effect<CliConfigureOutput, E>
+
+export type CliRemoveInput = { readonly cliID: string }
+export type CliRemoveOutput = void
+export type CliRemoveOperation<E = never> = (input: CliRemoveInput) => Effect.Effect<CliRemoveOutput, E>
+
+export type CliLoginStartInput = { readonly cliID: string }
 export type CliLoginStartOutput = {
   readonly attemptID: Cli.AttemptID
   readonly instructions: string
@@ -1778,21 +1832,15 @@ export type CliLoginStartOutput = {
 }
 export type CliLoginStartOperation<E = never> = (input: CliLoginStartInput) => Effect.Effect<CliLoginStartOutput, E>
 
-export type CliLoginStatusInput = {
-  readonly cliID: "codex" | "claude" | "gemini" | "copilot"
-  readonly attemptID: Cli.AttemptID
-}
+export type CliLoginStatusInput = { readonly cliID: string; readonly attemptID: Cli.AttemptID }
 export type CliLoginStatusOutput = Cli.AttemptStatus
 export type CliLoginStatusOperation<E = never> = (input: CliLoginStatusInput) => Effect.Effect<CliLoginStatusOutput, E>
 
-export type CliLoginCancelInput = {
-  readonly cliID: "codex" | "claude" | "gemini" | "copilot"
-  readonly attemptID: Cli.AttemptID
-}
+export type CliLoginCancelInput = { readonly cliID: string; readonly attemptID: Cli.AttemptID }
 export type CliLoginCancelOutput = void
 export type CliLoginCancelOperation<E = never> = (input: CliLoginCancelInput) => Effect.Effect<CliLoginCancelOutput, E>
 
-export type CliModelsInput = { readonly cliID: "codex" | "claude" | "gemini" | "copilot" }
+export type CliModelsInput = { readonly cliID: string }
 export type CliModelsOutput = {
   readonly catalogVersion?: string | undefined
   readonly models: ReadonlyArray<{
@@ -1800,7 +1848,7 @@ export type CliModelsOutput = {
     readonly name: string
     readonly providerID: string
     readonly connection: "cli"
-    readonly cliID: "codex" | "claude" | "gemini" | "copilot"
+    readonly cliID: string
     readonly availability: "verified" | "unverified"
     readonly contextWindow?: number | undefined
     readonly capabilities: ReadonlyArray<"text" | "reasoning" | "vision" | "tools" | "structured-output">
@@ -1814,6 +1862,8 @@ export type CliModelsOperation<E = never> = (input: CliModelsInput) => Effect.Ef
 
 export interface CliApi<E = never> {
   readonly list: CliListOperation<E>
+  readonly configure: CliConfigureOperation<E>
+  readonly remove: CliRemoveOperation<E>
   readonly login: {
     readonly start: CliLoginStartOperation<E>
     readonly status: CliLoginStatusOperation<E>

@@ -18,6 +18,7 @@ export const fileHandlers = FileRpcs.toLayer(
             options ? { ...options, extensions: options.extensions && [...options.extensions] } : undefined,
           )
           .pipe(Effect.orDie),
+      FilesPickExecutable: ({ options }) => files.pickExecutable(options).pipe(Effect.orDie),
       FilesReadPickedFile: ({ token, path }, context) =>
         files
           .readPickedFile(sender(handoff, context).id, token, path)

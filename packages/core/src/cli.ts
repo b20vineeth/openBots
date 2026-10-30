@@ -1,12 +1,29 @@
 export * as Cli from "./cli.js"
 
 import { makeGlobalNode } from "@openbots/util/effect/app-node"
+import { filesystem, path as nodePath } from "@openbots/util/effect/app-node-platform"
+import { Global } from "@openbots/util/global"
 import { AppProcess } from "@openbots/util/process"
-import { Cause, Clock, Context, Duration, Effect, Exit, Layer, Schedule, Schema, Scope, SynchronizedRef } from "effect"
+import {
+  Cause,
+  Clock,
+  Context,
+  Duration,
+  Effect,
+  Exit,
+  FileSystem,
+  Layer,
+  Path,
+  Schedule,
+  Schema,
+  Scope,
+  SynchronizedRef,
+} from "effect"
 import { ChildProcess } from "effect/process"
-import { existsSync, statSync } from "node:fs"
+import { accessSync, constants, existsSync, statSync } from "node:fs"
 import path from "node:path"
 import { Cli } from "@openbots/schema/cli"
+import { CliSettings } from "./cli-settings.js"
 
 export const ID = Cli.ID
 export type ID = Cli.ID
@@ -38,20 +55,27 @@ type AuthResult = {
   expired?: boolean
 }
 
+type Catalog = { version: string; sourceURL: string; models: CatalogModel[] }
+
+/**
+ * A built-in adapter. Everything the server runs for a known CLI is declared here; a configured
+ * path or command arguments may replace how it is launched, but never what it is.
+ */
 type Adapter = {
   id: ID
   name: string
   providerID: string
   executable: string
   documentation: string
-  version?: { args: string[] }
+  transport: Cli.Transport
+  versionArgs?: string[]
   auth?: { args: string[]; parse: (probe: Probe) => AuthResult }
   login?: { args: string[]; instructions: string; url?: string }
   /** Documented login exists but needs an interactive terminal this server cannot provide. */
   terminalLogin?: { command: string; instructions: string }
   /** Why no non-interactive authentication check is available. */
   authDetail?: string
-  catalog: { version: string; sourceURL: string; models: CatalogModel[] }
+  catalog: Catalog
 }
 
 // Only commands that the vendor documents are listed here. Codex and Copilot do not document a
@@ -64,9 +88,10 @@ const adapters: Adapter[] = [
     providerID: "openai",
     executable: "codex",
     documentation: "https://learn.chatgpt.com/docs/auth",
+    transport: "none",
     // The version flag is best-effort: Codex does not document it, so an unparseable answer is
     // reported as an unknown version rather than an unsupported one.
-    version: { args: ["--version"] },
+    versionArgs: ["--version"],
     auth: {
       args: ["login", "status"],
       parse: (probe) => {
@@ -102,7 +127,8 @@ const adapters: Adapter[] = [
     providerID: "anthropic",
     executable: "claude",
     documentation: "https://code.claude.com/docs/en/cli-reference",
-    version: { args: ["--version"] },
+    transport: "none",
+    versionArgs: ["--version"],
     auth: {
       args: ["auth", "status"],
       parse: (probe) => {
@@ -148,7 +174,8 @@ const adapters: Adapter[] = [
     providerID: "google",
     executable: "gemini",
     documentation: "https://geminicli.com/docs/get-started/authentication/",
-    version: { args: ["--version"] },
+    transport: "none",
+    versionArgs: ["--version"],
     terminalLogin: {
       command: "gemini",
       instructions:
@@ -167,8 +194,10 @@ const adapters: Adapter[] = [
     name: "GitHub Copilot CLI",
     providerID: "github-copilot",
     executable: "copilot",
-    documentation: "https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-command-reference",
-    version: { args: ["version"] },
+    documentation:
+      "https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-command-reference",
+    transport: "none",
+    versionArgs: ["version"],
     authDetail:
       "GitHub Copilot CLI does not document a non-interactive authentication-status command. OpenBots will not read its credential files.",
     login: {
@@ -178,14 +207,215 @@ const adapters: Adapter[] = [
     },
     catalog: {
       version: "2026-10-27",
-      sourceURL: "https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-command-reference",
+      sourceURL:
+        "https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-command-reference",
       // Copilot CLI documents model choice only through its interactive /model command.
+      models: [],
+    },
+  },
+  {
+    id: "acli",
+    name: "Atlassian Rovo Dev",
+    providerID: "atlassian",
+    executable: "acli",
+    documentation: "https://developer.atlassian.com/cloud/acli/",
+    transport: "none",
+    // Rovo Dev signs in through the shared acli command group. No non-interactive status
+    // subcommand is documented, so a finished login leaves the connection unverified.
+    login: {
+      args: ["rovodev", "auth", "login"],
+      instructions:
+        "Complete the Atlassian sign-in in the browser window acli opens. Leave this dialog open: acli does not document a status command, so the result cannot be verified automatically.",
+    },
+    authDetail:
+      "acli does not document a non-interactive authentication-status command. OpenBots will not read its credential files.",
+    catalog: {
+      version: "2026-10-27",
+      sourceURL: "https://developer.atlassian.com/cloud/acli/",
       models: [],
     },
   },
 ]
 
-const byID = new Map(adapters.map((adapter) => [adapter.id, adapter]))
+const byID = new Map<string, Adapter>(adapters.map((adapter) => [adapter.id, adapter]))
+
+/**
+ * A provider as the server will inspect it. Built-in adapters and user-defined providers are
+ * reduced to this one shape, so detection, authentication, and model listing have a single
+ * implementation.
+ */
+type Provider = {
+  id: Cli.ProviderID
+  name: string
+  providerID: string
+  command: string
+  /** True when the command came from settings rather than a built-in default. */
+  configured: boolean
+  custom: boolean
+  documentation: string
+  transport: Cli.Transport
+  versionArgs?: readonly string[]
+  auth?: { args: readonly string[]; parse: (probe: Probe) => AuthResult }
+  login?: { args: readonly string[]; instructions: string; url?: string }
+  terminalLogin?: { command: string; instructions: string }
+  authDetail?: string
+  catalog: Catalog
+}
+
+/** Builds the provider list from built-in adapters plus machine-local settings. Pure for tests. */
+export function providers(settings: Cli.Settings = {}): Provider[] {
+  const configured: Record<string, Cli.ProviderSettings> = { ...settings.providers }
+  const builtin = adapters
+    .filter((adapter) => !configured[adapter.id]?.disabled)
+    .map((adapter): Provider => {
+      const override = configured[adapter.id]
+      return {
+        id: adapter.id,
+        name: override?.name ?? adapter.name,
+        providerID: adapter.providerID,
+        command: override?.executable ?? adapter.executable,
+        configured: override?.executable !== undefined,
+        custom: false,
+        documentation: override?.documentation ?? adapter.documentation,
+        transport: override?.transport ?? adapter.transport,
+        versionArgs: override?.versionArgs ?? adapter.versionArgs,
+        ...(override?.statusArgs || adapter.auth
+          ? {
+              auth: {
+                args: override?.statusArgs ?? adapter.auth!.args,
+                parse: adapter.auth?.parse ?? genericAuthParse,
+              },
+            }
+          : {}),
+        ...(override?.loginArgs || adapter.login
+          ? {
+              login: {
+                args: override?.loginArgs ?? adapter.login!.args,
+                instructions: adapter.login?.instructions ?? customLoginInstructions(adapter.name),
+                url: adapter.login?.url,
+              },
+            }
+          : {}),
+        terminalLogin: adapter.terminalLogin,
+        authDetail: adapter.authDetail,
+        catalog: adapter.catalog,
+      }
+    })
+
+  const custom = Object.entries(configured)
+    .filter(([id, value]) => !byID.has(id) && !value.disabled)
+    .map(
+      ([id, value]): Provider => ({
+        id,
+        name: value.name ?? id,
+        providerID: id,
+        command: value.executable ?? "",
+        configured: value.executable !== undefined,
+        custom: true,
+        documentation: value.documentation ?? "",
+        transport: value.transport ?? "none",
+        versionArgs: value.versionArgs,
+        ...(value.statusArgs
+          ? { auth: { args: value.statusArgs, parse: genericAuthParse } }
+          : {}),
+        ...(value.loginArgs
+          ? {
+              login: {
+                args: value.loginArgs,
+                instructions: customLoginInstructions(value.name ?? id),
+              },
+            }
+          : {}),
+        authDetail: value.statusArgs
+          ? undefined
+          : "This provider has no configured status command, so its sign-in cannot be verified.",
+        catalog: { version: "custom", sourceURL: value.documentation ?? "", models: [] },
+      }),
+    )
+
+  return [...builtin, ...custom]
+}
+
+// A user-defined status command has no documented output grammar: a zero exit code is the only
+// signal it can offer.
+const genericAuthParse = (probe: Probe): AuthResult =>
+  probe.exitCode === 0
+    ? { status: "authenticated", detail: "The configured status command exited successfully." }
+    : { status: "unauthenticated", detail: redact(probe.stderr || probe.stdout).slice(0, 300) || undefined }
+
+const customLoginInstructions = (name: string) =>
+  `Complete the sign-in that ${name} opens. Leave this dialog open: the configured status command decides whether the connection is verified.`
+
+export type ExecutableResolution =
+  | { ok: true; path: string; source: Cli.PathSource }
+  | { ok: false; reason: string }
+
+/**
+ * Resolves the command to launch. A bare name is looked up on PATH; an absolute path is accepted
+ * only when it points at an existing file, so a configured path can never name a directory or a
+ * shell string. Relative paths and parent traversal are rejected outright.
+ */
+export function resolveCommand(input: {
+  command: string
+  configured?: boolean
+  env?: NodeJS.ProcessEnv
+}): ExecutableResolution {
+  const command = input.command.trim()
+  const source: Cli.PathSource = input.configured ? "manual" : "auto"
+  if (!command) return { ok: false, reason: "No executable is configured for this provider." }
+  if (command.includes("\0")) return { ok: false, reason: "The executable path contains an invalid character." }
+  if (command.split(/[\\/]/).includes("..")) {
+    return { ok: false, reason: "The executable path must not contain `..`." }
+  }
+
+  const env = input.env ?? process.env
+  const absolute = path.isAbsolute(command) || /^[a-zA-Z]:[\\/]/.test(command)
+  if (!absolute) {
+    if (command !== path.basename(command)) {
+      return { ok: false, reason: "Enter an absolute path or a bare command name." }
+    }
+    const found = resolveExecutable(command, env)
+    return found ? { ok: true, path: found, source } : { ok: false, reason: `\`${command}\` was not found on PATH.` }
+  }
+
+  if (!isFile(command)) return { ok: false, reason: `No file exists at ${command}.` }
+  if (process.platform !== "win32" && !isExecutable(command)) {
+    return { ok: false, reason: `${command} is not executable.` }
+  }
+  return { ok: true, path: command, source }
+}
+
+/** Resolves an allowlisted executable name against PATH without invoking a shell. */
+export function resolveExecutable(executable: string, env: NodeJS.ProcessEnv = process.env) {
+  // Adapters supply bare executable names. Reject paths so resolution can never escape PATH lookup.
+  if (executable !== path.basename(executable) || executable.includes("..")) return
+  const directories = (env.PATH ?? "").split(path.delimiter).filter(Boolean)
+  const extensions =
+    process.platform === "win32" ? (env.PATHEXT ?? ".COM;.EXE;.BAT;.CMD").split(";").filter(Boolean) : [""]
+  for (const directory of directories) {
+    for (const extension of extensions) {
+      const candidate = path.join(directory.replace(/^"(.*)"$/, "$1"), executable + extension.toLowerCase())
+      if (!isFile(candidate)) continue
+      return candidate
+    }
+  }
+}
+
+function isFile(file: string) {
+  if (!existsSync(file)) return false
+  return statSync(file).isFile()
+}
+
+function isExecutable(file: string) {
+  try {
+    accessSync(file, constants.X_OK)
+    return true
+  } catch {
+    return false
+  }
+}
+
+const byProviderID = (list: Provider[], id: string) => list.find((provider) => provider.id === id)
 
 export class NotFoundError extends Schema.TaggedError<NotFoundError>()("Cli.NotFound", {
   id: Schema.String,
@@ -204,7 +434,20 @@ export class AuthenticationError extends Schema.TaggedError<AuthenticationError>
   message: Schema.String,
 }) {}
 
-export type Error = NotFoundError | AttemptNotFoundError | UnsupportedError | AuthenticationError
+export class InvalidExecutableError extends Schema.TaggedError<InvalidExecutableError>()(
+  "Cli.InvalidExecutable",
+  {
+    id: Schema.String,
+    message: Schema.String,
+  },
+) {}
+
+export type Error =
+  | NotFoundError
+  | AttemptNotFoundError
+  | UnsupportedError
+  | AuthenticationError
+  | InvalidExecutableError
 
 /** First semantic version in CLI output. Unparseable output leaves the version unknown. */
 export function parseVersion(output: string) {
@@ -220,7 +463,9 @@ export function connectionStatus(input: {
   installed: boolean
   auth?: AuthResult
   probeFailed?: boolean
+  configurationInvalid?: boolean
 }): Cli.Status {
+  if (input.configurationInvalid) return "error"
   if (!input.installed) return "not_installed"
   if (input.probeFailed) return "error"
   if (input.auth?.unsupported) return "unsupported_version"
@@ -242,29 +487,6 @@ export function redact(input: string) {
     .replace(/\b(token|secret|password|api[_-]?key)=\S+/gi, "$1=[redacted]")
     .replace(/\s+/g, " ")
     .trim()
-}
-
-/** Resolves an allowlisted executable name against PATH without invoking a shell. */
-export function resolveExecutable(executable: string, env: NodeJS.ProcessEnv = process.env) {
-  // Adapters supply bare executable names. Reject paths so resolution can never escape PATH lookup.
-  if (executable !== path.basename(executable) || executable.includes("..")) return
-  const directories = (env.PATH ?? "").split(path.delimiter).filter(Boolean)
-  const extensions =
-    process.platform === "win32"
-      ? (env.PATHEXT ?? ".COM;.EXE;.BAT;.CMD").split(";").filter(Boolean)
-      : [""]
-  for (const directory of directories) {
-    for (const extension of extensions) {
-      const candidate = path.join(directory.replace(/^"(.*)"$/, "$1"), executable + extension.toLowerCase())
-      if (!isFile(candidate)) continue
-      return candidate
-    }
-  }
-}
-
-function isFile(file: string) {
-  if (!existsSync(file)) return false
-  return statSync(file).isFile()
 }
 
 function isUnknownSubcommand(probe: Probe) {
@@ -326,7 +548,7 @@ export function safeUrl(output: string) {
 
 type PendingAttempt = {
   status: "pending" | "complete" | "failed"
-  id: ID
+  id: Cli.ProviderID
   message?: string
   scope: Scope.Closeable
   time: { created: number; expires: number }
@@ -335,15 +557,20 @@ type PendingAttempt = {
 
 export interface Interface {
   readonly list: (options?: { readonly refresh?: boolean }) => Effect.Effect<Info[]>
-  readonly models: (id: ID) => Effect.Effect<Models, NotFoundError>
+  readonly models: (id: string) => Effect.Effect<Models, NotFoundError>
+  readonly configure: (input: {
+    readonly id: string
+    readonly config: Cli.ConfigureInput
+  }) => Effect.Effect<Info, NotFoundError | UnsupportedError | InvalidExecutableError>
+  readonly remove: (input: { readonly id: string }) => Effect.Effect<void, NotFoundError | UnsupportedError>
   readonly login: (input: {
-    readonly id: ID
+    readonly id: string
   }) => Effect.Effect<Attempt, NotFoundError | UnsupportedError | AuthenticationError>
   readonly status: (input: {
-    readonly id: ID
+    readonly id: string
     readonly attemptID: string
   }) => Effect.Effect<AttemptStatus, AttemptNotFoundError>
-  readonly cancel: (input: { readonly id: ID; readonly attemptID: string }) => Effect.Effect<void>
+  readonly cancel: (input: { readonly id: string; readonly attemptID: string }) => Effect.Effect<void>
 }
 
 export class Service extends Context.Service<Service, Interface>()("@opencode/Cli") {}
@@ -352,36 +579,53 @@ const layer = Layer.effect(
   Service,
   Effect.gen(function* () {
     const processes = yield* AppProcess.Service
+    const global = yield* Global.Service
+    const fs = yield* FileSystem.FileSystem
+    const paths = yield* Path.Path
     const scope = yield* Scope.Scope
     const attempts = SynchronizedRef.makeUnsafe(new Map<string, PendingAttempt>())
-    const cache = new Map<ID, { at: number; info: Info }>()
+    const cache = new Map<string, { at: number; info: Info }>()
+    const file = paths.join(global.data, CliSettings.filename)
 
-    const inspect = Effect.fn("Cli.inspect")(function* (adapter: Adapter) {
-      const executable = resolveExecutable(adapter.executable)
-      if (!executable) {
+    const settings = Effect.fn("Cli.settings")(function* () {
+      return yield* CliSettings.read(fs, file)
+    })
+
+    const inspect = Effect.fn("Cli.inspect")(function* (provider: Provider) {
+      const resolution = resolveCommand({ command: provider.command, configured: provider.configured })
+      if (!resolution.ok) {
+        const invalid = provider.configured
         return Info.make({
-          id: adapter.id,
-          name: adapter.name,
-          providerID: adapter.providerID,
-          executable: adapter.executable,
-          documentation: adapter.documentation,
-          status: "not_installed",
+          id: provider.id,
+          name: provider.name,
+          providerID: provider.providerID,
+          executable: provider.command,
+          pathSource: provider.configured ? "manual" : "auto",
+          custom: provider.custom,
+          transport: provider.transport,
+          documentation: provider.documentation,
+          status: invalid ? "error" : "not_installed",
           installed: false,
           auth: { status: "unknown" },
-          login: loginInfo(adapter),
-          discovery: adapter.catalog.models.length > 0 ? "catalog" : "none",
+          login: loginInfo(provider),
+          discovery: provider.catalog.models.length > 0 ? "catalog" : "none",
+          ...(invalid ? { message: resolution.reason } : {}),
         })
       }
 
       const [versionProbe, authProbe] = yield* Effect.all(
         [
-          adapter.version ? probe(processes, executable, adapter.version.args) : Effect.succeed(undefined),
-          adapter.auth ? probe(processes, executable, adapter.auth.args) : Effect.succeed(undefined),
+          provider.versionArgs
+            ? probe(processes, resolution.path, provider.versionArgs)
+            : Effect.succeed(undefined),
+          provider.auth ? probe(processes, resolution.path, provider.auth.args) : Effect.succeed(undefined),
         ],
         { concurrency: "unbounded" },
       )
-      const version = versionProbe && versionProbe.exitCode === 0 ? parseVersion(versionProbe.stdout) : undefined
-      const auth = authProbe && adapter.auth ? adapter.auth.parse(authProbe) : { status: "unknown" as const }
+      const version =
+        versionProbe && versionProbe.exitCode === 0 ? parseVersion(versionProbe.stdout) : undefined
+      const auth =
+        authProbe && provider.auth ? provider.auth.parse(authProbe) : { status: "unknown" as const }
       const status = connectionStatus({
         installed: true,
         auth,
@@ -389,21 +633,27 @@ const layer = Layer.effect(
         probeFailed: authProbe?.exitCode === -1,
       })
       return Info.make({
-        id: adapter.id,
-        name: adapter.name,
-        providerID: adapter.providerID,
-        executable: adapter.executable,
-        documentation: adapter.documentation,
+        id: provider.id,
+        name: provider.name,
+        providerID: provider.providerID,
+        executable: provider.command,
+        executablePath: resolution.path,
+        pathSource: resolution.source,
+        custom: provider.custom,
+        transport: provider.transport,
+        documentation: provider.documentation,
         status,
         installed: true,
         ...(version ? { version } : {}),
         auth: {
           status: auth.status,
           ...(auth.method ? { method: auth.method } : {}),
-          ...((auth.detail ?? adapter.authDetail) ? { detail: auth.detail ?? adapter.authDetail } : {}),
+          ...((auth.detail ?? provider.authDetail)
+            ? { detail: auth.detail ?? provider.authDetail }
+            : {}),
         },
-        login: loginInfo(adapter),
-        discovery: adapter.catalog.models.length > 0 ? "catalog" : "none",
+        login: loginInfo(provider),
+        discovery: provider.catalog.models.length > 0 ? "catalog" : "none",
         ...(auth.unsupported || auth.expired || status === "error"
           ? { message: auth.detail ?? "The CLI could not be inspected." }
           : {}),
@@ -412,34 +662,96 @@ const layer = Layer.effect(
 
     const list = Effect.fn("Cli.list")(function* (options?: { readonly refresh?: boolean }) {
       const now = yield* Clock.currentTimeMillis
+      const current = yield* settings()
+      const resolved = providers(current)
       const results = yield* Effect.forEach(
-        adapters,
-        (adapter) => {
-          const cached = cache.get(adapter.id)
+        resolved,
+        (provider) => {
+          const cached = cache.get(provider.id)
           if (!options?.refresh && cached && now - cached.at < discoveryCache) return Effect.succeed(cached.info)
-          return inspect(adapter).pipe(
-            Effect.tap((info) => Effect.sync(() => cache.set(adapter.id, { at: now, info }))),
+          return inspect(provider).pipe(
+            Effect.tap((info) => Effect.sync(() => cache.set(provider.id, { at: now, info }))),
           )
         },
-        { concurrency: "unbounded" },
+        // Bounded concurrency keeps detection off the startup path on a 4 GB machine.
+        { concurrency: 3 },
       )
+      // Forget entries removed while this instance was running.
+      for (const key of cache.keys()) if (!resolved.some((provider) => provider.id === key)) cache.delete(key)
       return results
     })
 
-    const login = Effect.fn("Cli.login")(function* (input: { readonly id: ID }) {
-      const adapter = byID.get(input.id)
-      if (!adapter) return yield* new NotFoundError({ id: input.id })
-      if (!adapter.login) {
+    const configure = Effect.fn("Cli.configure")(function* (input: {
+      readonly id: string
+      readonly config: Cli.ConfigureInput
+    }) {
+      const current = yield* settings()
+      const existing = providerSettings(current)[input.id]
+      const builtin = byID.get(input.id)
+      if (!builtin && !existing && !input.config.name) {
         return yield* new UnsupportedError({
-          message: adapter.terminalLogin?.instructions ?? "This CLI does not document a login command.",
+          message: "A custom provider needs a display name.",
         })
       }
-      const login = adapter.login
-      const auth = adapter.auth
-      const executable = resolveExecutable(adapter.executable)
-      if (!executable) {
-        return yield* new UnsupportedError({ message: `${adapter.name} is not installed.` })
+
+      const executable = input.config.executable
+      if (executable !== undefined && executable.trim()) {
+        const resolution = resolveCommand({ command: executable, configured: true })
+        if (!resolution.ok) return yield* new InvalidExecutableError({ id: input.id, message: resolution.reason })
       }
+
+      // Clearing the path returns the provider to PATH detection instead of pinning an empty value.
+      const kept = executable !== undefined && !executable.trim() ? withoutExecutable(existing) : { ...existing }
+
+      const next: Cli.ProviderSettings = {
+        ...kept,
+        ...(input.config.name?.trim() ? { name: input.config.name.trim() } : {}),
+        ...(input.config.documentation ? { documentation: input.config.documentation } : {}),
+        ...(input.config.versionArgs?.length ? { versionArgs: [...input.config.versionArgs] } : {}),
+        ...(input.config.loginArgs?.length ? { loginArgs: [...input.config.loginArgs] } : {}),
+        ...(input.config.statusArgs?.length ? { statusArgs: [...input.config.statusArgs] } : {}),
+        ...(input.config.transport ? { transport: input.config.transport } : {}),
+        ...(executable?.trim() ? { executable: executable.trim() } : {}),
+      }
+
+      yield* CliSettings.write(fs, paths, file, {
+        ...current,
+        providers: { ...providerSettings(current), [input.id]: next },
+      })
+      cache.delete(input.id)
+
+      // A built-in provider that no longer carries an override is reported by its adapter again.
+      const provider = byProviderID(providers(yield* settings()), input.id)
+      if (!provider) return yield* new NotFoundError({ id: input.id })
+      return yield* inspect(provider)
+    })
+
+    const remove = Effect.fn("Cli.remove")(function* (input: { readonly id: string }) {
+      const current = yield* settings()
+      if (byID.has(input.id) || !providerSettings(current)[input.id]) {
+        return yield* new NotFoundError({ id: input.id })
+      }
+      const remaining = Object.entries(providerSettings(current)).filter(([id]) => id !== input.id)
+      yield* CliSettings.write(fs, paths, file, { ...current, providers: Object.fromEntries(remaining) })
+      cache.delete(input.id)
+    })
+
+    const login = Effect.fn("Cli.login")(function* (input: { readonly id: string }) {
+      const current = yield* settings()
+      const provider = byProviderID(providers(current), input.id)
+      if (!provider) return yield* new NotFoundError({ id: input.id })
+      if (!provider.login) {
+        return yield* new UnsupportedError({
+          message: provider.terminalLogin?.instructions ?? "This CLI does not document a login command.",
+        })
+      }
+      const login = provider.login
+      const auth = provider.auth
+      const resolution = resolveCommand({ command: provider.command, configured: provider.configured })
+      if (!resolution.ok) {
+        return yield* new UnsupportedError({ message: `${provider.name} is not installed.` })
+      }
+      const executable = resolution.path
       const attemptScope = yield* Scope.fork(scope)
       const attemptID = Cli.AttemptID.create()
       const created = yield* Clock.currentTimeMillis
@@ -447,7 +759,7 @@ const layer = Layer.effect(
       yield* SynchronizedRef.update(attempts, (current) =>
         new Map(current).set(attemptID, {
           status: "pending",
-          id: adapter.id,
+          id: provider.id,
           scope: attemptScope,
           time,
         }),
@@ -516,7 +828,7 @@ const layer = Layer.effect(
       })
     })
 
-    const status = Effect.fn("Cli.status")(function* (input: { readonly id: ID; readonly attemptID: string }) {
+    const status = Effect.fn("Cli.status")(function* (input: { readonly id: string; readonly attemptID: string }) {
       const attempt = (yield* SynchronizedRef.get(attempts)).get(input.attemptID)
       if (!attempt || attempt.id !== input.id) return yield* new AttemptNotFoundError(input)
       if (attempt.status === "failed") {
@@ -526,7 +838,7 @@ const layer = Layer.effect(
       return { status: attempt.status, time: attempt.time }
     })
 
-    const cancel = Effect.fn("Cli.cancel")(function* (input: { readonly id: ID; readonly attemptID: string }) {
+    const cancel = Effect.fn("Cli.cancel")(function* (input: { readonly id: string; readonly attemptID: string }) {
       const attempt = yield* SynchronizedRef.modify(attempts, (current) => {
         const match = current.get(input.attemptID)
         if (!match || match.id !== input.id || match.status !== "pending") return [undefined, current]
@@ -548,7 +860,8 @@ const layer = Layer.effect(
             next.delete(key)
             continue
           }
-          if (attempt.status !== "pending" && attempt.removeAt !== undefined && attempt.removeAt <= now) next.delete(key)
+          if (attempt.status !== "pending" && attempt.removeAt !== undefined && attempt.removeAt <= now)
+            next.delete(key)
         }
         return [closing, next]
       })
@@ -558,30 +871,36 @@ const layer = Layer.effect(
 
     return Service.of({
       list,
-      models: Effect.fn("Cli.models")(function* (id: ID) {
-        const adapter = byID.get(id)
-        if (!adapter) return yield* new NotFoundError({ id })
+      configure,
+      remove,
+      models: Effect.fn("Cli.models")(function* (id: string) {
+        const provider = byProviderID(providers(yield* settings()), id)
+        if (!provider) return yield* new NotFoundError({ id })
         return Models.make({
-          catalogVersion: adapter.catalog.version,
-          models: adapter.catalog.models.map((model) =>
+          catalogVersion: provider.catalog.version,
+          models: provider.catalog.models.map((model) =>
             Cli.Model.make({
               id: model.id,
               name: model.name,
-              providerID: adapter.providerID,
+              providerID: provider.providerID,
               connection: "cli",
-              cliID: adapter.id,
+              cliID: provider.id,
               availability: "unverified",
               capabilities: model.capabilities ?? [],
               ...(model.contextWindow === undefined ? {} : { contextWindow: model.contextWindow }),
               default: false,
               source: "catalog",
-              sourceURL: adapter.catalog.sourceURL,
+              sourceURL: provider.catalog.sourceURL,
             }),
           ),
           note:
-            adapter.catalog.models.length === 0
-              ? "This CLI does not document a machine-readable model list or model identifiers."
-              : "These identifiers come from the vendor's documented CLI reference. The CLI does not report which of them the signed-in account can use.",
+            provider.custom
+              ? provider.catalog.models.length > 0
+                ? undefined
+                : "Custom providers do not report models. Configure a model discovery command before selecting models."
+              : provider.catalog.models.length === 0
+                ? "This CLI does not document a machine-readable model list or model identifiers."
+                : "These identifiers come from the vendor's documented CLI reference. The CLI does not report which of them the signed-in account can use.",
         })
       }),
       login,
@@ -591,16 +910,25 @@ const layer = Layer.effect(
   }),
 )
 
-function loginInfo(adapter: Adapter): Cli.Login {
-  if (adapter.login) return { supported: true, needsTerminal: false }
+/** Schema.Record reads as a fixed-key map here; provider ids are open-ended, so index it explicitly. */
+function providerSettings(settings: Cli.Settings): Record<string, Cli.ProviderSettings> {
+  return settings.providers ?? {}
+}
+
+function withoutExecutable(settings: Cli.ProviderSettings | undefined): Cli.ProviderSettings {
+  return Object.fromEntries(Object.entries(settings ?? {}).filter(([key]) => key !== "executable"))
+}
+
+function loginInfo(provider: Provider): Cli.Login {
+  if (provider.login) return { supported: true, needsTerminal: false }
   return {
     supported: false,
     needsTerminal: true,
-    ...(adapter.terminalLogin ? { command: adapter.terminalLogin.command } : {}),
+    ...(provider.terminalLogin ? { command: provider.terminalLogin.command } : {}),
   }
 }
 
-function probe(processes: AppProcess.Interface, executable: string, args: string[]) {
+function probe(processes: AppProcess.Interface, executable: string, args: readonly string[]) {
   return processes
     .run(ChildProcess.make(executable, args, { extendEnv: true, stdin: "ignore" }), {
       timeout: probeTimeout,
@@ -617,4 +945,8 @@ function probe(processes: AppProcess.Interface, executable: string, args: string
     )
 }
 
-export const node = makeGlobalNode({ service: Service, layer, deps: [AppProcess.node] })
+export const node = makeGlobalNode({
+  service: Service,
+  layer,
+  deps: [AppProcess.node, Global.node, filesystem, nodePath],
+})

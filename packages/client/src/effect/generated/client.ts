@@ -171,6 +171,10 @@ import type {
   CredentialRemoveOutput,
   CliListInput,
   CliListOutput,
+  CliConfigureInput,
+  CliConfigureOutput,
+  CliRemoveInput,
+  CliRemoveOutput,
   CliLoginStartInput,
   CliLoginStartOutput,
   CliLoginStatusInput,
@@ -1186,6 +1190,30 @@ const EndpointCliList = (raw: RawClient["server.cli"]) => (input?: CliListInput)
     ),
   )
 
+const EndpointCliConfigure = (raw: RawClient["server.cli"]) => (input: CliConfigureInput) =>
+  preserveEffect<CliConfigureOutput>()(
+    raw["cli.configure"]({
+      params: { cliID: input["cliID"] },
+      payload: {
+        name: input["name"],
+        executable: input["executable"],
+        documentation: input["documentation"],
+        versionArgs: input["versionArgs"],
+        loginArgs: input["loginArgs"],
+        statusArgs: input["statusArgs"],
+        transport: input["transport"],
+      },
+    }).pipe(
+      Effect.mapError(mapClientError),
+      Effect.map((value) => value.data),
+    ),
+  )
+
+const EndpointCliRemove = (raw: RawClient["server.cli"]) => (input: CliRemoveInput) =>
+  preserveEffect<CliRemoveOutput>()(
+    raw["cli.remove"]({ params: { cliID: input["cliID"] } }).pipe(Effect.mapError(mapClientError)),
+  )
+
 const EndpointCliLoginStart = (raw: RawClient["server.cli"]) => (input: CliLoginStartInput) =>
   preserveEffect<CliLoginStartOutput>()(
     raw["cli.login.start"]({ params: { cliID: input["cliID"] } }).pipe(
@@ -1219,6 +1247,8 @@ const EndpointCliModels = (raw: RawClient["server.cli"]) => (input: CliModelsInp
 
 const adaptGroupCli = (raw: RawClient["server.cli"]) => ({
   list: EndpointCliList(raw),
+  configure: EndpointCliConfigure(raw),
+  remove: EndpointCliRemove(raw),
   login: {
     start: EndpointCliLoginStart(raw),
     status: EndpointCliLoginStatus(raw),

@@ -70,6 +70,28 @@ function make(fs: FileSystem.FileSystem, path: Path.Path) {
     }),
     readPickedFile: pickedFiles.read,
     releasePickedFiles: pickedFiles.release,
+    pickExecutable: Effect.fn("DesktopFiles.pickExecutable")(function* (options?: SaveFilePickerOptions) {
+      const result = yield* Effect.promise(() =>
+        dialog.showOpenDialog({
+          properties: ["openFile"],
+          title: options?.title ?? nativeT("desktop.dialog.chooseProgram"),
+          defaultPath: options?.defaultPath,
+          // macOS application bundles are directories; command shims on Windows are .cmd/.bat.
+          ...(process.platform === "win32"
+            ? { filters: [{ name: nativeT("desktop.dialog.programs"), extensions: ["exe", "cmd", "bat", "com"] }] }
+            : {}),
+        }),
+      )
+
+      const selected = result.canceled ? undefined : result.filePaths[0]
+
+      if (!selected) return null
+
+      // A directory can be selected on macOS, so confirm the picker returned a launchable file.
+      const info = yield* fs.stat(selected)
+
+      return info.type === "File" ? selected : null
+    }),
     saveFile: Effect.fn("DesktopFiles.saveFile")(function* (options: SaveFilePickerOptions, content: string) {
       const result = yield* Effect.promise(() =>
         dialog.showSaveDialog({

@@ -1,0 +1,311 @@
+/* Shared model selection dialog. Dialogs portal outside `.settings-screen`, so every rule uses the
+   global OpenBots design tokens rather than Settings-scoped aliases. */
+
+[data-component="dialog-v2"][data-size="large"] > [data-slot="dialog-container"].model-dialog-container {
+  width: min(640px, calc(100vw - 32px));
+  height: min(78vh, 760px);
+  max-height: calc(100vh - 32px);
+  border-radius: 10px;
+}
+
+@media (max-width: 720px) {
+  [data-component="dialog-v2"][data-size="large"] > [data-slot="dialog-container"].model-dialog-container {
+    width: calc(100vw - 16px);
+    height: min(80vh, 760px);
+  }
+}
+
+@media (max-height: 560px) {
+  [data-component="dialog-v2"][data-size="large"] > [data-slot="dialog-container"].model-dialog-container {
+    height: calc(100vh - 24px);
+  }
+}
+
+.model-dialog [data-slot="dialog-header"] {
+  align-items: center;
+  padding: 18px 20px 14px;
+}
+
+.model-dialog-heading {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 12px;
+}
+
+.model-dialog-brand {
+  width: 40px;
+  height: 40px;
+}
+
+.model-dialog-body {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.model-dialog-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 0 20px;
+}
+
+.model-dialog-verification {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 480;
+  line-height: 18px;
+  color: var(--ob-text-secondary);
+}
+
+.model-dialog-verification svg,
+.model-dialog-availability svg,
+.model-dialog-notice svg,
+.model-dialog-error svg {
+  flex: none;
+}
+
+.model-dialog-verification[data-tone="success"],
+.model-dialog-availability[data-tone="success"] {
+  color: var(--ob-state-success-text, var(--ob-state-success));
+}
+
+.model-dialog-verification[data-tone="warning"],
+.model-dialog-availability[data-tone="warning"] {
+  color: var(--ob-state-warning-text, var(--ob-state-warning));
+}
+
+.model-dialog-verification[data-tone="muted"],
+.model-dialog-availability[data-tone="muted"] {
+  color: var(--ob-text-muted);
+}
+
+.model-dialog-count {
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--ob-text-muted);
+}
+
+.model-dialog-spacer {
+  flex: 1;
+}
+
+/* The browser and CLI dialogs previously stretched this field with a horizontal toolbar's
+   `flex: 1 1 220px`, which becomes a 220px tall basis inside the column dialog body. */
+.model-dialog-search {
+  flex: none;
+  padding-inline: 20px;
+}
+
+.model-dialog-search [data-component="text-input-v2"] {
+  width: 100%;
+  height: 32px;
+}
+
+.model-dialog-search [data-slot="text-input-v2-input"] {
+  font-size: 13px;
+}
+
+.model-dialog-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding-inline: 20px;
+}
+
+.model-dialog-error {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0 20px;
+  border-radius: 8px;
+  padding: 8px 12px;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--ob-state-error-text, var(--ob-state-error));
+  background: var(--ob-state-error-bg);
+}
+
+.model-dialog-error svg {
+  margin-top: 2px;
+}
+
+.model-dialog-results {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-inline: 20px;
+  scrollbar-width: thin;
+}
+
+.model-dialog-status {
+  display: flex;
+  min-height: 140px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border-radius: 8px;
+  padding: 24px 16px;
+  text-align: center;
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--ob-text-secondary);
+  background: var(--ob-surface-elevated);
+}
+
+.model-dialog-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0 0 8px;
+  list-style: none;
+}
+
+.model-dialog-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  border: 0;
+  border-radius: 8px;
+  padding: 10px 12px;
+  background: var(--ob-surface-card);
+  box-shadow: inset 0 0 0 1px var(--ob-border-subtle);
+  color: var(--ob-text-primary);
+  text-align: start;
+  cursor: pointer;
+}
+
+.model-dialog-row[data-active] {
+  background: var(--ob-surface-elevated);
+}
+
+@media (hover: hover) {
+  .model-dialog-row:hover {
+    background: var(--ob-surface-elevated);
+  }
+}
+
+.model-dialog-row[data-selected] {
+  box-shadow: inset 0 0 0 1px var(--ob-border-focus);
+}
+
+.model-dialog-row:focus-visible {
+  outline: 2px solid var(--ob-border-focus);
+  outline-offset: -2px;
+}
+
+.model-dialog-row-main {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.model-dialog-row-heading {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.model-dialog-row-name {
+  font-size: 13px;
+  font-weight: 530;
+  line-height: 18px;
+  overflow-wrap: anywhere;
+}
+
+.model-dialog-row-id {
+  font-family: var(--ob-font-mono);
+  font-size: 11px;
+  line-height: 16px;
+  color: var(--ob-text-muted);
+  overflow-wrap: anywhere;
+}
+
+.model-dialog-row-meta {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--ob-text-secondary);
+}
+
+.model-dialog-availability {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  line-height: 16px;
+  color: var(--ob-text-muted);
+}
+
+.model-dialog-row-end {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.model-dialog-row-action {
+  display: inline-flex;
+  min-width: 84px;
+  height: 28px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+  padding-inline: 10px;
+  box-shadow: inset 0 0 0 1px var(--ob-border-subtle);
+  font-size: 12px;
+  font-weight: 520;
+  line-height: 16px;
+  color: var(--ob-text-secondary);
+  white-space: nowrap;
+}
+
+.model-dialog-row[data-selected] .model-dialog-row-action {
+  box-shadow: inset 0 0 0 1px var(--ob-border-focus);
+  color: var(--ob-accent-primary);
+}
+
+.model-dialog-footer {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 20px 12px;
+  border-top: 1px solid var(--ob-border-subtle);
+}
+
+.model-dialog-note {
+  margin: 0;
+  font-size: 11px;
+  line-height: 16px;
+  color: var(--ob-text-muted);
+}
+
+.model-dialog-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 0;
+  font-size: 11px;
+  line-height: 16px;
+  color: var(--ob-state-warning-text, var(--ob-state-warning));
+}
+
+.model-dialog-notice svg {
+  margin-top: 2px;
+}

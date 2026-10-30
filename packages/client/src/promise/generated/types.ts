@@ -5554,10 +5554,14 @@ export type CliListInput = { readonly refresh?: { readonly refresh?: "1" | undef
 
 export type CliListOutput = {
   data: Array<{
-    id: "codex" | "claude" | "gemini" | "copilot"
+    id: string
     name: string
     providerID: string
     executable: string
+    executablePath?: string
+    pathSource: "auto" | "manual"
+    custom: boolean
+    transport: "one-shot" | "jsonl" | "http" | "none"
     documentation: string
     status:
       | "not_installed"
@@ -5577,9 +5581,107 @@ export type CliListOutput = {
   }>
 }["data"]
 
-export type CliLoginStartInput = {
-  readonly cliID: { readonly cliID: "codex" | "claude" | "gemini" | "copilot" }["cliID"]
+export type CliConfigureInput = {
+  readonly cliID: { readonly cliID: string }["cliID"]
+  readonly name?: {
+    readonly name?: string
+    readonly executable?: string
+    readonly documentation?: string
+    readonly versionArgs?: ReadonlyArray<string>
+    readonly loginArgs?: ReadonlyArray<string>
+    readonly statusArgs?: ReadonlyArray<string>
+    readonly transport?: "one-shot" | "jsonl" | "http" | "none"
+  }["name"]
+  readonly executable?: {
+    readonly name?: string
+    readonly executable?: string
+    readonly documentation?: string
+    readonly versionArgs?: ReadonlyArray<string>
+    readonly loginArgs?: ReadonlyArray<string>
+    readonly statusArgs?: ReadonlyArray<string>
+    readonly transport?: "one-shot" | "jsonl" | "http" | "none"
+  }["executable"]
+  readonly documentation?: {
+    readonly name?: string
+    readonly executable?: string
+    readonly documentation?: string
+    readonly versionArgs?: ReadonlyArray<string>
+    readonly loginArgs?: ReadonlyArray<string>
+    readonly statusArgs?: ReadonlyArray<string>
+    readonly transport?: "one-shot" | "jsonl" | "http" | "none"
+  }["documentation"]
+  readonly versionArgs?: {
+    readonly name?: string
+    readonly executable?: string
+    readonly documentation?: string
+    readonly versionArgs?: ReadonlyArray<string>
+    readonly loginArgs?: ReadonlyArray<string>
+    readonly statusArgs?: ReadonlyArray<string>
+    readonly transport?: "one-shot" | "jsonl" | "http" | "none"
+  }["versionArgs"]
+  readonly loginArgs?: {
+    readonly name?: string
+    readonly executable?: string
+    readonly documentation?: string
+    readonly versionArgs?: ReadonlyArray<string>
+    readonly loginArgs?: ReadonlyArray<string>
+    readonly statusArgs?: ReadonlyArray<string>
+    readonly transport?: "one-shot" | "jsonl" | "http" | "none"
+  }["loginArgs"]
+  readonly statusArgs?: {
+    readonly name?: string
+    readonly executable?: string
+    readonly documentation?: string
+    readonly versionArgs?: ReadonlyArray<string>
+    readonly loginArgs?: ReadonlyArray<string>
+    readonly statusArgs?: ReadonlyArray<string>
+    readonly transport?: "one-shot" | "jsonl" | "http" | "none"
+  }["statusArgs"]
+  readonly transport?: {
+    readonly name?: string
+    readonly executable?: string
+    readonly documentation?: string
+    readonly versionArgs?: ReadonlyArray<string>
+    readonly loginArgs?: ReadonlyArray<string>
+    readonly statusArgs?: ReadonlyArray<string>
+    readonly transport?: "one-shot" | "jsonl" | "http" | "none"
+  }["transport"]
 }
+
+export type CliConfigureOutput = {
+  data: {
+    id: string
+    name: string
+    providerID: string
+    executable: string
+    executablePath?: string
+    pathSource: "auto" | "manual"
+    custom: boolean
+    transport: "one-shot" | "jsonl" | "http" | "none"
+    documentation: string
+    status:
+      | "not_installed"
+      | "not_authenticated"
+      | "connecting"
+      | "connected"
+      | "expired"
+      | "error"
+      | "unsupported_version"
+      | "unverified"
+    installed: boolean
+    version?: string
+    auth: { status: "authenticated" | "unauthenticated" | "unknown"; method?: string; detail?: string }
+    login: { supported: boolean; needsTerminal: boolean; command?: string }
+    discovery: "official" | "catalog" | "none"
+    message?: string
+  }
+}["data"]
+
+export type CliRemoveInput = { readonly cliID: { readonly cliID: string }["cliID"] }
+
+export type CliRemoveOutput = void
+
+export type CliLoginStartInput = { readonly cliID: { readonly cliID: string }["cliID"] }
 
 export type CliLoginStartOutput = {
   data: {
@@ -5591,26 +5693,20 @@ export type CliLoginStartOutput = {
 }["data"]
 
 export type CliLoginStatusInput = {
-  readonly cliID: { readonly cliID: "codex" | "claude" | "gemini" | "copilot"; readonly attemptID: string }["cliID"]
-  readonly attemptID: {
-    readonly cliID: "codex" | "claude" | "gemini" | "copilot"
-    readonly attemptID: string
-  }["attemptID"]
+  readonly cliID: { readonly cliID: string; readonly attemptID: string }["cliID"]
+  readonly attemptID: { readonly cliID: string; readonly attemptID: string }["attemptID"]
 }
 
 export type CliLoginStatusOutput = { data: CliAttemptStatus }["data"]
 
 export type CliLoginCancelInput = {
-  readonly cliID: { readonly cliID: "codex" | "claude" | "gemini" | "copilot"; readonly attemptID: string }["cliID"]
-  readonly attemptID: {
-    readonly cliID: "codex" | "claude" | "gemini" | "copilot"
-    readonly attemptID: string
-  }["attemptID"]
+  readonly cliID: { readonly cliID: string; readonly attemptID: string }["cliID"]
+  readonly attemptID: { readonly cliID: string; readonly attemptID: string }["attemptID"]
 }
 
 export type CliLoginCancelOutput = void
 
-export type CliModelsInput = { readonly cliID: { readonly cliID: "codex" | "claude" | "gemini" | "copilot" }["cliID"] }
+export type CliModelsInput = { readonly cliID: { readonly cliID: string }["cliID"] }
 
 export type CliModelsOutput = {
   data: {
@@ -5620,7 +5716,7 @@ export type CliModelsOutput = {
       name: string
       providerID: string
       connection: "cli"
-      cliID: "codex" | "claude" | "gemini" | "copilot"
+      cliID: string
       availability: "verified" | "unverified"
       contextWindow?: number | "Infinity" | "-Infinity" | "NaN"
       capabilities: Array<"text" | "reasoning" | "vision" | "tools" | "structured-output">

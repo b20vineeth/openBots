@@ -11,6 +11,7 @@ export const CLI_PROVIDER_IDS: Readonly<Record<string, CliInfo["id"]>> = {
   anthropic: "claude",
   google: "gemini",
   "github-copilot": "copilot",
+  atlassian: "acli",
 }
 
 export const CLI_CAPABILITIES: readonly CliCapability[] = [

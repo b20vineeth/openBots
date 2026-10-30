@@ -62,6 +62,9 @@ type PlatformBase = {
     onFile: (file: File) => Promise<Value>,
   ): Promise<void>
 
+  /** Open a native executable picker and return the chosen path without reading the file (desktop only) */
+  pickExecutable?(options?: { title?: string; defaultPath?: string }): Promise<string | null>
+
   /** Resolve the native source path for a desktop File. */
   getPathForFile?(file: File): string
 

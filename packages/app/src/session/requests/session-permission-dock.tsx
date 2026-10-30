@@ -1,4 +1,5 @@
 import { For, Show } from "solid-js"
+import { Option, Schema } from "effect"
 import type { PermissionRequest } from "@openbots/client/promise"
 import { Button } from "@openbots/ui/button"
 import { DockPrompt } from "@openbots/session-ui/dock-prompt"
@@ -20,6 +21,13 @@ export function SessionPermissionDock(props: {
 
     return value
   }
+
+  // Actions that carry their own explanation (a protected path, an uncommitted
+  // file) ship the lines with the request instead of a per-action translation.
+  const summary = () =>
+    Schema.decodeUnknownOption(Schema.Array(Schema.String))(props.request.metadata?.summary).pipe(
+      Option.getOrElse((): ReadonlyArray<string> => []),
+    )
 
   return (
     <DockPrompt
@@ -58,6 +66,15 @@ export function SessionPermissionDock(props: {
         <div data-slot="permission-row">
           <span data-slot="permission-spacer" aria-hidden="true" />
           <div data-slot="permission-hint">{toolDescription()}</div>
+        </div>
+      </Show>
+
+      <Show when={summary().length > 0}>
+        <div data-slot="permission-row">
+          <span data-slot="permission-spacer" aria-hidden="true" />
+          <div data-slot="permission-hint">
+            <For each={summary()}>{(line) => <div>{line}</div>}</For>
+          </div>
         </div>
       </Show>
 

@@ -165,6 +165,10 @@ import type {
   CredentialRemoveOutput,
   CliListInput,
   CliListOutput,
+  CliConfigureInput,
+  CliConfigureOutput,
+  CliRemoveInput,
+  CliRemoveOutput,
   CliLoginStartInput,
   CliLoginStartOutput,
   CliLoginStatusInput,
@@ -1569,6 +1573,37 @@ export function make(options: ClientOptions) {
           },
           requestOptions,
         ).then((value) => value.data),
+      configure: (input: CliConfigureInput, requestOptions?: RequestOptions) =>
+        request<{ readonly data: CliConfigureOutput }>(
+          {
+            method: "PUT",
+            path: `/api/cli/${encodeURIComponent(input.cliID)}/config`,
+            body: {
+              name: input["name"],
+              executable: input["executable"],
+              documentation: input["documentation"],
+              versionArgs: input["versionArgs"],
+              loginArgs: input["loginArgs"],
+              statusArgs: input["statusArgs"],
+              transport: input["transport"],
+            },
+            successStatus: 200,
+            declaredStatuses: [400, 401],
+            empty: false,
+          },
+          requestOptions,
+        ).then((value) => value.data),
+      remove: (input: CliRemoveInput, requestOptions?: RequestOptions) =>
+        request<CliRemoveOutput>(
+          {
+            method: "DELETE",
+            path: `/api/cli/${encodeURIComponent(input.cliID)}`,
+            successStatus: 204,
+            declaredStatuses: [400, 401],
+            empty: true,
+          },
+          requestOptions,
+        ),
       login: {
         start: (input: CliLoginStartInput, requestOptions?: RequestOptions) =>
           request<{ readonly data: CliLoginStartOutput }>(

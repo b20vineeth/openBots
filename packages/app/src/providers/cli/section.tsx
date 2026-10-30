@@ -1,5 +1,6 @@
 import { Badge } from "@openbots/ui/badge"
 import { Button } from "@openbots/ui/button"
+import { useDialog } from "@openbots/ui/context/dialog"
 import { Icon } from "@openbots/ui/icon"
 import { IconButton } from "@openbots/ui/icon-button"
 import { Tooltip } from "@openbots/ui/tooltip"
@@ -21,10 +22,25 @@ export const CliProviderSection: Component<{
   onModels: (info: CliInfo) => void
 }> = (props) => {
   const language = useLanguage()
+  const dialog = useDialog()
 
   return (
     <div class="settings-section" data-component="cli-providers-section">
-      <h3 class="settings-section-title">{language.t("settings.providers.section.cli")}</h3>
+      <div class="settings-section-head">
+        <h3 class="settings-section-title">{language.t("settings.providers.section.cli")}</h3>
+        <Button
+          size="small"
+          variant="ghost"
+          icon="plus"
+          onClick={() =>
+            void import("./create").then((module) =>
+              dialog.show(() => <module.DialogCliCreate cli={props.cli} />),
+            )
+          }
+        >
+          {language.t("cli.custom.add")}
+        </Button>
+      </div>
       <Show when={props.cli.error()}>
         {(error) => (
           <p class="cli-alert" role="alert">

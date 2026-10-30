@@ -1,6 +1,6 @@
 {
   "analysis_id": "wp18f-openbots-vs-codex-2026-10-30",
-  "generated_at": "2026-10-30T19:18:12.066Z",
+  "generated_at": "2026-10-30T20:27:26.143Z",
   "sources": {
     "openbots": "benchmarks/wp18/baseline/results",
     "codex": "benchmarks/wp18/baseline/codex-results",

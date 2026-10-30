@@ -4,11 +4,12 @@ import { Dialog, DialogBody, DialogHeader, DialogTitleGroup } from "@openbots/ui
 import { Icon } from "@openbots/ui/icon"
 import { useLanguage } from "@/runtime/i18n/language"
 import { ExternalLink } from "@/runtime/platform/external-link"
+import { usePlatform } from "@/runtime/platform/platform"
 import { useServerSDK } from "@/runtime/server/client"
 import { formatServerError } from "@/runtime/server/errors"
 import { showToast } from "@/shell/notifications/toast"
 import { ProviderBrandIcon } from "@/settings/providers/brand-icon"
-import { type Component, onCleanup, Show } from "solid-js"
+import { type Component, createSignal, onCleanup, Show } from "solid-js"
 import { createStore } from "solid-js/store"
 import { statusIconName, statusLabelKey, statusTone, type CliInfo } from "./presentation"
 import type { CliProviders } from "./state"
@@ -35,6 +36,7 @@ export const DialogCliProvider: Component<{
   const dialog = useDialog()
   const sdk = useServerSDK()
   const [state, setState] = createStore<LoginState>({ phase: "idle" })
+  const [confirmingRemove, setConfirmingRemove] = createSignal(false)
 
   let generation = 0
   let timer: ReturnType<typeof setTimeout> | undefined
@@ -147,6 +149,25 @@ export const DialogCliProvider: Component<{
     await props.cli.refresh()
   }
 
+  const remove = async () => {
+    const current = info()
+    if (!current) return
+    setConfirmingRemove(false)
+    await props.cli
+      .remove(current.id)
+      .then(() => {
+        showToast({
+          variant: "success",
+          icon: "circle-check",
+          title: language.t("cli.custom.removed", { provider: current.name }),
+        })
+        dialog.close()
+      })
+      .catch((error: unknown) =>
+        setState("error", formatServerError(error, language.t, language.t("cli.custom.remove.failed"))),
+      )
+  }
+
   const viewModels = () => {
     const current = info()
     if (!current) return
@@ -216,7 +237,22 @@ export const DialogCliProvider: Component<{
                     </div>
                   )}
                 </Show>
+                <div class="cli-detail">
+                  <dt>{language.t("cli.dialog.chatIntegration")}</dt>
+                  {/* Signing in does not make a CLI a chat transport; say so instead of implying it works. */}
+                  <dd>{language.t("cli.dialog.chatIntegration.none")}</dd>
+                </div>
               </dl>
+
+              <CliExecutableEditor
+                info={current()}
+                onSave={async (executable) => {
+                  setState("error", undefined)
+                  await props.cli.configure(current().id, { executable }).catch((error: unknown) => {
+                    setState("error", formatServerError(error, language.t, language.t("cli.executable.failed")))
+                  })
+                }}
+              />
 
               <Show when={current().message ?? state.error}>
                 {(message) => (
@@ -287,6 +323,27 @@ export const DialogCliProvider: Component<{
                 <span>{language.t("cli.dialog.security")}</span>
               </p>
 
+              <Show when={current().custom}>
+                <div class="cli-actions" data-component="cli-custom-actions">
+                  <Show
+                    when={confirmingRemove()}
+                    fallback={
+                      <Button variant="danger" onClick={() => setConfirmingRemove(true)}>
+                        {language.t("cli.custom.remove")}
+                      </Button>
+                    }
+                  >
+                    <span class="cli-dialog-muted">{language.t("cli.custom.remove.confirm")}</span>
+                    <Button variant="ghost-muted" onClick={() => setConfirmingRemove(false)}>
+                      {language.t("common.cancel")}
+                    </Button>
+                    <Button variant="danger" onClick={() => void remove()}>
+                      {language.t("cli.custom.remove.action")}
+                    </Button>
+                  </Show>
+                </div>
+              </Show>
+
               <div class="cli-actions">
                 <Button
                   variant="ghost-muted"
@@ -325,6 +382,81 @@ export const DialogCliProvider: Component<{
         </Show>
       </DialogBody>
     </Dialog>
+  )
+}
+
+/**
+ * Editable executable path for one provider. Saving validates on the server, so a wrong path
+ * reports why there instead of silently falling back to a detected installation.
+ */
+const CliExecutableEditor: Component<{ info: CliInfo; onSave: (executable: string) => Promise<void> }> = (
+  props,
+) => {
+  const language = useLanguage()
+  const platform = usePlatform()
+  const [saving, setSaving] = createSignal(false)
+  let field: HTMLInputElement | undefined
+
+  const save = async (executable: string) => {
+    if (saving()) return
+    setSaving(true)
+    await props.onSave(executable)
+    setSaving(false)
+  }
+
+  return (
+    <div class="cli-executable" data-component="cli-executable-editor">
+      <label class="cli-field-label" for="cli-executable-path">
+        {language.t("cli.executable.label")}
+      </label>
+      <div class="cli-executable-row">
+        <input
+          ref={(element) => (field = element)}
+          id="cli-executable-path"
+          class="cli-input"
+          value={props.info.pathSource === "manual" ? (props.info.executablePath ?? props.info.executable) : ""}
+          placeholder={props.info.executablePath ?? props.info.executable}
+          spellcheck={false}
+          onKeyDown={(event) => {
+            if (event.key !== "Enter") return
+            event.preventDefault()
+            void save(event.currentTarget.value)
+          }}
+        />
+        <Show when={platform.pickExecutable}>
+          <Button
+            variant="outline"
+            icon="folder-open"
+            disabled={saving()}
+            onClick={() => {
+              const picker = platform.pickExecutable
+              if (!picker) return
+              // The picker only returns a path; saving still validates it on the server.
+              void picker({ title: language.t("cli.executable.browse") }).then((path) => {
+                if (!path) return
+                if (field) field.value = path
+                void save(path)
+              })
+            }}
+          >
+            {language.t("cli.executable.browse")}
+          </Button>
+        </Show>
+        <Button variant="outline" disabled={saving()} onClick={() => void save(field?.value ?? "")}>
+          {language.t("cli.executable.save")}
+        </Button>
+        <Show when={props.info.pathSource === "manual"}>
+          <Button variant="ghost-muted" disabled={saving()} onClick={() => void save("")}>
+            {language.t("cli.executable.reset")}
+          </Button>
+        </Show>
+      </div>
+      <span class="cli-field-hint">
+        {props.info.pathSource === "manual"
+          ? language.t("cli.executable.manual", { path: props.info.executable })
+          : language.t("cli.executable.detected", { path: props.info.executable })}
+      </span>
+    </div>
   )
 }
 

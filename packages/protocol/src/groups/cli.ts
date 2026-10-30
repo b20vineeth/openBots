@@ -20,8 +20,36 @@ export const CliGroup = HttpApiGroup.make("server.cli")
     ),
   )
   .add(
+    HttpApiEndpoint.put("cli.configure", "/api/cli/:cliID/config", {
+      params: { cliID: Cli.ProviderID },
+      payload: Cli.ConfigureInput,
+      success: Schema.Struct({ data: Cli.Info }),
+      error: InvalidRequestError,
+    }).annotateMerge(
+      OpenApi.annotations({
+        identifier: "cli.configure",
+        summary: "Configure a CLI provider",
+        description:
+          "Save an executable path, command arguments, or a custom provider definition. An empty executable clears the manual path so detection returns to PATH.",
+      }),
+    ),
+  )
+  .add(
+    HttpApiEndpoint.delete("cli.remove", "/api/cli/:cliID", {
+      params: { cliID: Cli.ProviderID },
+      success: HttpApiSchema.NoContent,
+      error: InvalidRequestError,
+    }).annotateMerge(
+      OpenApi.annotations({
+        identifier: "cli.remove",
+        summary: "Remove a custom CLI provider",
+        description: "Delete a user-defined provider. Built-in adapters cannot be removed.",
+      }),
+    ),
+  )
+  .add(
     HttpApiEndpoint.post("cli.login.start", "/api/cli/:cliID/login", {
-      params: { cliID: Cli.ID },
+      params: { cliID: Cli.ProviderID },
       success: Schema.Struct({ data: Cli.Attempt }),
       error: InvalidRequestError,
     }).annotateMerge(
@@ -34,7 +62,7 @@ export const CliGroup = HttpApiGroup.make("server.cli")
   )
   .add(
     HttpApiEndpoint.get("cli.login.status", "/api/cli/:cliID/login/:attemptID", {
-      params: { cliID: Cli.ID, attemptID: Cli.AttemptID },
+      params: { cliID: Cli.ProviderID, attemptID: Cli.AttemptID },
       success: Schema.Struct({ data: Cli.AttemptStatus }),
       error: InvalidRequestError,
     }).annotateMerge(
@@ -47,7 +75,7 @@ export const CliGroup = HttpApiGroup.make("server.cli")
   )
   .add(
     HttpApiEndpoint.delete("cli.login.cancel", "/api/cli/:cliID/login/:attemptID", {
-      params: { cliID: Cli.ID, attemptID: Cli.AttemptID },
+      params: { cliID: Cli.ProviderID, attemptID: Cli.AttemptID },
       success: HttpApiSchema.NoContent,
     }).annotateMerge(
       OpenApi.annotations({
@@ -59,7 +87,7 @@ export const CliGroup = HttpApiGroup.make("server.cli")
   )
   .add(
     HttpApiEndpoint.get("cli.models", "/api/cli/:cliID/models", {
-      params: { cliID: Cli.ID },
+      params: { cliID: Cli.ProviderID },
       success: Schema.Struct({ data: Cli.Models }),
       error: InvalidRequestError,
     }).annotateMerge(

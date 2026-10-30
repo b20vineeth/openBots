@@ -4,12 +4,28 @@ import { Schema } from "effect"
 import { optional, statics } from "./schema.js"
 
 /**
- * Local CLIs that OpenBots can detect and authenticate. The set is fixed: adapters map these
- * identities to allowlisted executables and documented commands, so a client can never ask the
- * server to run an arbitrary program.
+ * Local CLIs OpenBots ships an adapter for. Their executable names and documented commands are
+ * defined in code; a configured path only replaces how the adapter's own executable is found.
  */
-export const ID = Schema.Literals(["codex", "claude", "gemini", "copilot"])
+export const ID = Schema.Literals(["codex", "claude", "gemini", "copilot", "acli"])
 export type ID = typeof ID.Type
+
+/**
+ * A provider id as the API accepts it. Built-in ids come from `ID`; anything else is a custom
+ * provider the user defined in config, and its commands are data rather than code.
+ */
+export const ProviderID = Schema.String.check(Schema.isPattern(/^[a-z][a-z0-9-]{1,40}$/u)).annotate({
+  description: "Lowercase letters, digits, and dashes, starting with a letter",
+})
+export type ProviderID = typeof ProviderID.Type
+
+/** How a provider's executable was located. */
+export const PathSource = Schema.Literals(["auto", "manual"])
+export type PathSource = typeof PathSource.Type
+
+/** Communication channel a CLI offers for chat. `none` means authentication only. */
+export const Transport = Schema.Literals(["one-shot", "jsonl", "http", "none"])
+export type Transport = typeof Transport.Type
 
 /**
  * Distinct connection states. `unverified` is deliberately separate from `connected`: the CLI may
@@ -54,11 +70,18 @@ export const Discovery = Schema.Literals(["official", "catalog", "none"])
 export type Discovery = typeof Discovery.Type
 
 export const Info = Schema.Struct({
-  id: ID,
+  id: ProviderID,
   name: Schema.String,
   /** Provider catalog id this CLI signs in for. */
   providerID: Schema.String,
+  /** The command OpenBots resolves, or the configured path for a manual installation. */
   executable: Schema.String,
+  /** Resolved path when the executable was found; absent when it is not installed. */
+  executablePath: optional(Schema.String),
+  pathSource: PathSource,
+  /** True when this provider came from user config rather than a built-in adapter. */
+  custom: Schema.Boolean,
+  transport: Transport,
   documentation: Schema.String,
   status: Status,
   installed: Schema.Boolean,
@@ -80,7 +103,7 @@ export const Model = Schema.Struct({
   name: Schema.String,
   providerID: Schema.String,
   connection: Schema.Literal("cli"),
-  cliID: ID,
+  cliID: ProviderID,
   /** `verified` only when the CLI's own documented interface reported the model. */
   availability: Schema.Literals(["verified", "unverified"]),
   contextWindow: optional(Schema.Number),
@@ -100,6 +123,44 @@ export const Models = Schema.Struct({
   note: optional(Schema.String),
 })
 export type Models = typeof Models.Type
+
+/**
+ * A provider configuration edit. Fields are optional so a caller can change just the executable
+ * path; an empty `executable` clears the manual path and returns the provider to PATH detection.
+ */
+export const ConfigureInput = Schema.Struct({
+  name: optional(Schema.String),
+  executable: optional(Schema.String),
+  documentation: optional(Schema.String),
+  versionArgs: optional(Schema.String.pipe(Schema.Array)),
+  loginArgs: optional(Schema.String.pipe(Schema.Array)),
+  statusArgs: optional(Schema.String.pipe(Schema.Array)),
+  transport: optional(Transport),
+})
+export type ConfigureInput = typeof ConfigureInput.Type
+
+/**
+ * Machine-local settings for one provider. Paths live here rather than in project config because
+ * they describe this computer's installation, and the file is written by the server that runs the
+ * CLI. No credential value is ever stored.
+ */
+export const ProviderSettings = Schema.Struct({
+  name: optional(Schema.String),
+  executable: optional(Schema.String),
+  documentation: optional(Schema.String),
+  versionArgs: optional(Schema.String.pipe(Schema.Array)),
+  loginArgs: optional(Schema.String.pipe(Schema.Array)),
+  statusArgs: optional(Schema.String.pipe(Schema.Array)),
+  transport: optional(Transport),
+  disabled: optional(Schema.Boolean),
+})
+export type ProviderSettings = typeof ProviderSettings.Type
+
+export const Settings = Schema.Struct({
+  /** Keyed by provider id. An id with no built-in adapter is a custom provider. */
+  providers: Schema.Record(Schema.String, ProviderSettings).pipe(optional),
+})
+export type Settings = typeof Settings.Type
 
 export const AttemptID = Schema.String.pipe(
   Schema.brand("Cli.AttemptID"),

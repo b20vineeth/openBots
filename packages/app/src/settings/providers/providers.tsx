@@ -110,13 +110,19 @@ export const SettingsProviders: Component<{
     void dialog.show(() => <DialogCliProvider cli={cli} info={() => cli.find(info.id)} />)
 
   const openCliModels = (info: CliInfo) =>
-    void dialog.show(() => <DialogCliModels cliID={info.id} info={() => cli.find(info.id)} />)
+    void dialog.show(() => (
+      <DialogCliModels
+        cliID={info.id}
+        info={() => cli.find(info.id)}
+        providerName={providers.all().get(info.providerID)?.name}
+      />
+    ))
 
   const openModels = (item: ProviderItem) =>
     void dialog.show(() => (
       <DialogProviderModels
         provider={item}
-        connection={type(item)}
+        source={source(item) ?? "other"}
         defaultID={providers.default()[item.id]}
         directory={props.directory}
       />
@@ -125,9 +131,13 @@ export const SettingsProviders: Component<{
   // Detection can finish after the page renders, so a first click refreshes before opening.
   const connectCli = async (providerID: string) => {
     const current = cli.forProvider(providerID)
+
     if (current) return openCli(current)
+
     await cli.refresh()
+
     const found = cli.forProvider(providerID)
+
     if (found) openCli(found)
   }
 
@@ -360,6 +370,7 @@ export const SettingsProviders: Component<{
                   value={props.active?.id}
                   onChange={(credentialID) => {
                     const account = props.accounts.find((item) => item.id === credentialID)
+
                     if (account) void activate(props.provider, name(), account)
                   }}
                 >
@@ -383,6 +394,7 @@ export const SettingsProviders: Component<{
                 disabled={state.credentialID !== undefined}
                 onSelect={() => {
                   const account = props.active
+
                   if (account) void remove(props.provider, name(), account)
                 }}
               >

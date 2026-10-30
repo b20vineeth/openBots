@@ -9,6 +9,16 @@ import type { CliInfo } from "./presentation"
  * Single owner of the CLI list in the renderer. Dialogs receive the same store so detection is
  * never duplicated or re-derived from component-local flags.
  */
+export type CliConfigureInput = {
+  name?: string
+  executable?: string
+  documentation?: string
+  versionArgs?: string[]
+  loginArgs?: string[]
+  statusArgs?: string[]
+  transport?: "one-shot" | "jsonl" | "http" | "none"
+}
+
 export function useCliProviders() {
   const sdk = useServerSDK()
   const language = useLanguage()
@@ -45,12 +55,27 @@ export function useCliProviders() {
     ),
   )
 
+  /** Saves one provider and folds the returned status into the shared list. */
+  const configure = async (id: string, input: CliConfigureInput) => {
+    const info = await sdk.api.cli.configure({ cliID: id, ...input })
+    const index = state.items.findIndex((item) => item.id === id)
+    setState("items", index === -1 ? [...state.items, info] : state.items.map((item) => (item.id === id ? info : item)))
+    return info
+  }
+
+  const remove = async (id: string) => {
+    await sdk.api.cli.remove({ cliID: id })
+    setState("items", state.items.filter((item) => item.id !== id))
+  }
+
   return {
     ready: () => state.ready,
     loading: () => state.loading,
     error: () => state.error,
     items: () => state.items,
     refresh: () => load(true),
+    configure,
+    remove,
     find: (id: string) => state.items.find((item) => item.id === id),
     forProvider: (providerID: string) => state.items.find((item) => item.providerID === providerID),
   }

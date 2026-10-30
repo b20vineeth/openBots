@@ -1,0 +1,2011 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="color-scheme" content="light dark" />
+<title>OpenBots Desktop — Main Window</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;450;500;600;700&display=swap" rel="stylesheet" />
+<style>
+/* ==========================================================================
+   Design tokens
+   One token set per theme; every component below consumes these only.
+   ========================================================================== */
+:root {
+  --font-ui: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "IBM Plex Mono", "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+
+  --brand-red: #E11D2A;
+
+  /* Light theme */
+  color-scheme: light;
+  --window-bg: #F3F6FA;
+  --titlebar-bg: #F4F7FB;
+  --sidebar-bg: #FFFFFF;
+  --workspace-bg: #F8FAFC;
+  --surface: #FFFFFF;
+  --surface-2: #F7F9FC;
+  --surface-3: #EFF3F8;
+  --surface-hover: rgba(15, 23, 42, 0.045);
+
+  --border: #E6ECF3;
+  --border-strong: #D9E2EC;
+  --divider: #EDF1F6;
+
+  --text: #0F172A;
+  --text-2: #475569;
+  --text-3: #74839A;
+  --text-4: #98A5B8;
+
+  --accent: #0B63F6;
+  --accent-hover: #0A55D4;
+  --accent-soft: #EFF6FF;
+  --accent-soft-2: #E3EFFE;
+  --accent-border: #D6E7FF;
+  --accent-text: #0B63F6;
+  --accent-ring: rgba(11, 99, 246, 0.16);
+
+  --win-close-hover: #E81123;
+
+  --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.06);
+  --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.03), 0 14px 28px -18px rgba(15, 23, 42, 0.18);
+  --shadow-composer: 0 1px 2px rgba(15, 23, 42, 0.04), 0 20px 44px -22px rgba(15, 23, 42, 0.22);
+  --shadow-float: 0 22px 48px -16px rgba(15, 23, 42, 0.28);
+
+  /* Quick-action card palettes */
+  --qa-blue-bg: linear-gradient(180deg, #F4F9FF 0%, #EAF3FF 100%);
+  --qa-blue-border: #DEEBFB;
+  --qa-blue-icon: #1568E0;
+  --qa-purple-bg: linear-gradient(180deg, #FBF6FF 0%, #F3EBFD 100%);
+  --qa-purple-border: #EBDFF9;
+  --qa-purple-icon: #7A3FE4;
+  --qa-green-bg: linear-gradient(180deg, #F2FCF6 0%, #E7F8EE 100%);
+  --qa-green-border: #D6EFE0;
+  --qa-green-icon: #0B9668;
+  --qa-amber-bg: linear-gradient(180deg, #FFFAF0 0%, #FDF2DC 100%);
+  --qa-amber-border: #F7E7C6;
+  --qa-amber-icon: #D98200;
+
+  --sidebar-width: 308px;
+  --sidebar-rail-width: 68px;
+  --titlebar-height: 44px;
+  --header-height: 56px;
+  --radius-sm: 7px;
+  --radius-md: 10px;
+  --radius-xl: 18px;
+  --ease: cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --window-bg: #070D1A;
+  --titlebar-bg: #0B1322;
+  --sidebar-bg: #0F1726;
+  --workspace-bg: #0B1120;
+  --surface: #162033;
+  --surface-2: #131C2D;
+  --surface-3: #1B2639;
+  --surface-hover: rgba(255, 255, 255, 0.05);
+
+  --border: #1D2839;
+  --border-strong: #293649;
+  --divider: #192335;
+
+  --text: #E9EFF8;
+  --text-2: #A9B7CA;
+  --text-3: #7F8FA6;
+  --text-4: #66788F;
+
+  --accent: #2E7BFF;
+  --accent-hover: #4A8DFF;
+  --accent-soft: rgba(46, 123, 255, 0.13);
+  --accent-soft-2: rgba(46, 123, 255, 0.2);
+  --accent-border: rgba(46, 123, 255, 0.26);
+  --accent-text: #86B4FF;
+  --accent-ring: rgba(46, 123, 255, 0.22);
+
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.24), 0 18px 32px -20px rgba(0, 0, 0, 0.7);
+  --shadow-composer: 0 1px 2px rgba(0, 0, 0, 0.35), 0 26px 52px -24px rgba(0, 0, 0, 0.8);
+  --shadow-float: 0 26px 56px -18px rgba(0, 0, 0, 0.75);
+
+  --qa-blue-bg: linear-gradient(180deg, #0F1D31 0%, #0B1626 100%);
+  --qa-blue-border: #1C2C45;
+  --qa-blue-icon: #6BA6FF;
+  --qa-purple-bg: linear-gradient(180deg, #1B1330 0%, #141026 100%);
+  --qa-purple-border: #2B2047;
+  --qa-purple-icon: #B78CFF;
+  --qa-green-bg: linear-gradient(180deg, #0C2219 0%, #091A13 100%);
+  --qa-green-border: #173528;
+  --qa-green-icon: #45DBA2;
+  --qa-amber-bg: linear-gradient(180deg, #231B0D 0%, #1A1409 100%);
+  --qa-amber-border: #3A2C13;
+  --qa-amber-icon: #F0B04C;
+}
+
+/* ==========================================================================
+   Base
+   ========================================================================== */
+*, *::before, *::after { box-sizing: border-box; }
+
+html, body { height: 100%; margin: 0; }
+
+body {
+  font-family: var(--font-ui);
+  background: var(--window-bg);
+  color: var(--text);
+  overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  font-feature-settings: "cv05" 1, "ss01" 1;
+  text-rendering: optimizeLegibility;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+
+a { color: inherit; text-decoration: none; }
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+  border-radius: 6px;
+}
+
+::selection { background: var(--accent-soft-2); color: var(--text); }
+
+::-webkit-scrollbar { width: 7px; height: 7px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--text-4) 32%, transparent);
+  border-radius: 99px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+::-webkit-scrollbar-thumb:hover { background: color-mix(in srgb, var(--text-3) 55%, transparent); background-clip: content-box; }
+
+.sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
+
+.icon {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.mascot { display: block; fill: none; stroke: none; }
+
+/* ==========================================================================
+   App frame
+   ========================================================================== */
+.app {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  background: var(--window-bg);
+  overflow: hidden;
+}
+
+/* ==========================================================================
+   Title bar — 44px, minimal, no brand
+   ========================================================================== */
+.titlebar {
+  height: var(--titlebar-height);
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-left: 10px;
+  padding-right: 0;
+  background: var(--titlebar-bg);
+  border-bottom: 1px solid var(--border);
+  user-select: none;
+  position: relative;
+  z-index: 20;
+}
+
+.titlebar__drag {
+  flex: 1;
+  align-self: stretch;
+  -webkit-app-region: drag;
+}
+
+.titlebar__icon-btn {
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius-sm);
+  color: var(--text-3);
+  transition: background 140ms var(--ease), color 140ms var(--ease);
+}
+.titlebar__icon-btn:hover { background: var(--surface-hover); color: var(--text); }
+.titlebar__icon-btn .icon { width: 17px; height: 17px; }
+
+/* macOS traffic lights (shown only with data-os="mac") */
+.titlebar__mac {
+  display: none;
+  align-items: center;
+  gap: 8px;
+  padding: 0 8px 0 6px;
+}
+.titlebar__mac span {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  display: block;
+  box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.14);
+  cursor: default;
+}
+.titlebar__mac span:nth-child(1) { background: #FF5F57; }
+.titlebar__mac span:nth-child(2) { background: #FEBC2E; }
+.titlebar__mac span:nth-child(3) { background: #28C840; }
+
+[data-os="mac"] .titlebar { padding-left: 14px; }
+[data-os="mac"] .titlebar__mac { display: flex; }
+[data-os="mac"] .titlebar__win { display: none; }
+[data-os="mac"] .titlebar__drag { margin-left: 6px; }
+
+.titlebar__win {
+  display: flex;
+  align-items: stretch;
+  align-self: stretch;
+}
+
+.win-btn {
+  width: 46px;
+  display: grid;
+  place-items: center;
+  color: var(--text-2);
+  transition: background 120ms var(--ease), color 120ms var(--ease);
+}
+.win-btn .icon { width: 14px; height: 14px; stroke-width: 1.6; }
+.win-btn:hover { background: var(--surface-hover); color: var(--text); }
+.win-btn--close:hover { background: var(--win-close-hover); color: #FFFFFF; }
+
+/* ==========================================================================
+   Body layout
+   ========================================================================== */
+.app__body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  overflow: hidden;
+}
+
+/* ==========================================================================
+   Sidebar
+   ========================================================================== */
+.sidebar {
+  width: var(--sidebar-width);
+  flex: none;
+  background: var(--sidebar-bg);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: visible;
+  position: relative;
+  z-index: 10;
+  transition: width 200ms var(--ease);
+}
+[data-sidebar="collapsed"] .sidebar { width: var(--sidebar-rail-width); }
+
+.sidebar__panel {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+[data-sidebar="collapsed"] .sidebar__panel { display: none; }
+
+/* Branding */
+.brand {
+  height: 58px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 16px;
+  overflow: hidden;
+}
+.brand__mark {
+  width: 30px;
+  height: 30px;
+  flex: none;
+  transition: transform 200ms var(--ease);
+}
+.brand:hover .brand__mark { transform: translateY(-1px) scale(1.03); }
+.brand__name {
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  color: var(--text);
+  white-space: nowrap;
+}
+
+/* Section header */
+.section-head {
+  flex: none;
+  height: 30px;
+  padding: 0 10px 0 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.section-head__title {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: var(--text-2);
+}
+.section-head__action {
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  border-radius: 6px;
+  color: var(--text-3);
+  transition: background 140ms var(--ease), color 140ms var(--ease);
+}
+.section-head__action:hover { background: var(--surface-hover); color: var(--text); }
+.section-head__action .icon { width: 15px; height: 15px; }
+
+/* Project tree */
+.tree {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 2px 8px 8px;
+}
+
+.tree__group { margin-bottom: 1px; }
+
+.tree__project {
+  width: 100%;
+  height: 30px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 6px;
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  text-align: left;
+  transition: background 130ms var(--ease);
+}
+.tree__project:hover { background: var(--surface-hover); }
+
+.tree__chevron {
+  width: 13px;
+  height: 13px;
+  flex: none;
+  color: var(--text-4);
+  transition: transform 160ms var(--ease);
+}
+.tree__group.is-open > .tree__project .tree__chevron { transform: rotate(90deg); }
+
+.tree__folder { width: 15px; height: 15px; flex: none; color: var(--text-3); }
+.tree__group.is-open > .tree__project .tree__folder { color: var(--text-2); }
+
+.tree__project-label {
+  flex: 1;
+  min-width: 0;
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: -0.005em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tree__project-more {
+  width: 20px;
+  height: 20px;
+  display: grid;
+  place-items: center;
+  border-radius: 5px;
+  color: var(--text-4);
+  opacity: 0;
+  flex: none;
+  transition: opacity 130ms var(--ease), background 130ms var(--ease), color 130ms var(--ease);
+}
+.tree__project:hover .tree__project-more { opacity: 1; }
+.tree__project-more:hover { background: var(--surface-3); color: var(--text-2); }
+.tree__project-more .icon { width: 13px; height: 13px; }
+
+.tree__convs {
+  display: none;
+  padding: 1px 0 3px 18px;
+  margin-left: 6px;
+  border-left: 1px solid transparent;
+}
+.tree__group.is-open > .tree__convs { display: block; }
+
+.tree__conv {
+  position: relative;
+  height: 29px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 7px 0 8px;
+  margin: 1px 0;
+  border-radius: var(--radius-sm);
+  color: var(--text-2);
+  transition: background 130ms var(--ease), color 130ms var(--ease);
+}
+.tree__conv:hover { background: var(--surface-hover); color: var(--text); }
+
+.tree__conv-icon { width: 14px; height: 14px; flex: none; color: var(--text-4); transition: color 130ms var(--ease); }
+.tree__conv:hover .tree__conv-icon { color: var(--text-3); }
+
+.tree__conv-label {
+  flex: 1;
+  min-width: 0;
+  font-size: 12.5px;
+  font-weight: 450;
+  letter-spacing: -0.003em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tree__conv-time {
+  flex: none;
+  font-size: 10.5px;
+  font-weight: 450;
+  color: var(--text-4);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.005em;
+}
+
+/* Active conversation */
+.tree__conv.is-active {
+  background: var(--accent-soft);
+  color: var(--text);
+}
+.tree__conv.is-active:hover { background: var(--accent-soft); }
+.tree__conv.is-active::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 6px;
+  bottom: 6px;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: var(--accent);
+}
+.tree__conv.is-active .tree__conv-icon { color: var(--accent); }
+.tree__conv.is-active .tree__conv-label { font-weight: 600; color: var(--text); }
+.tree__conv.is-active .tree__conv-time { color: var(--accent-text); font-weight: 500; }
+
+.tree__more {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin: 3px 0 2px 8px;
+  padding: 2px 0;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--accent-text);
+  border-radius: 4px;
+}
+.tree__more:hover { text-decoration: underline; text-underline-offset: 2px; }
+.tree__more .icon { width: 11px; height: 11px; }
+
+.tree__label {
+  margin: 14px 0 3px;
+  padding: 0 7px;
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-4);
+}
+
+/* Sidebar footer */
+.sidebar__footer {
+  flex: none;
+  padding: 8px 8px 10px;
+  border-top: 1px solid var(--divider);
+}
+.settings-btn {
+  width: 100%;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 0 9px;
+  border-radius: var(--radius-sm);
+  color: var(--text-2);
+  transition: background 130ms var(--ease), color 130ms var(--ease);
+}
+.settings-btn:hover { background: var(--surface-hover); color: var(--text); }
+.settings-btn .icon { width: 16px; height: 16px; color: var(--text-3); }
+.settings-btn:hover .icon { color: var(--text-2); }
+.settings-btn span { font-size: 12.5px; font-weight: 500; }
+
+/* ==========================================================================
+   Sidebar rail (collapsed, 68px)
+   ========================================================================== */
+.rail { display: none; }
+[data-sidebar="collapsed"] .rail {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  flex: 1;
+  min-height: 0;
+  padding: 0 0 10px;
+  overflow: visible;
+}
+
+.rail__brand {
+  height: 58px;
+  flex: none;
+  display: grid;
+  place-items: center;
+}
+.rail__brand .brand__mark { width: 27px; height: 27px; }
+
+.rail__item {
+  position: relative;
+  width: 42px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+  color: var(--text-3);
+  transition: background 130ms var(--ease), color 130ms var(--ease);
+}
+.rail__item:hover { background: var(--surface-hover); color: var(--text); }
+.rail__item .icon { width: 16px; height: 16px; }
+.rail__item.is-active { background: var(--accent-soft); color: var(--accent); }
+
+.rail__add { margin-bottom: 6px; border: 1px dashed var(--border-strong); width: 38px; height: 30px; }
+.rail__add:hover { border-style: solid; border-color: var(--accent-border); color: var(--accent-text); background: var(--accent-soft); }
+
+.rail__group { display: flex; flex-direction: column; align-items: center; gap: 1px; }
+
+.rail__divider {
+  width: 22px;
+  height: 1px;
+  flex: none;
+  margin: 9px 0;
+  background: var(--divider);
+}
+
+.rail__spacer { flex: 1; }
+
+/* Tooltip on the rail */
+[data-tip]::after {
+  content: attr(data-tip);
+  position: absolute;
+  left: calc(100% + 10px);
+  top: 50%;
+  transform: translateY(-50%) translateX(-3px);
+  padding: 5px 8px;
+  border-radius: 6px;
+  background: var(--text);
+  color: var(--sidebar-bg);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  box-shadow: 0 6px 18px -6px rgba(0, 0, 0, 0.35);
+  transition: opacity 120ms var(--ease), transform 120ms var(--ease);
+  z-index: 90;
+}
+[data-tip]:hover::after,
+[data-tip]:focus-visible::after {
+  opacity: 1;
+  transform: translateY(-50%) translateX(0);
+  transition-delay: 240ms;
+}
+.rail [data-tip]:hover::after { transition-delay: 240ms; }
+
+/* ==========================================================================
+   Workspace
+   ========================================================================== */
+.workspace {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--workspace-bg);
+  container-type: inline-size;
+  container-name: workspace;
+}
+
+/* Workspace header / breadcrumb */
+.ws-header {
+  height: var(--header-height);
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 18px 0 22px;
+  border-bottom: 1px solid var(--border);
+  background: var(--workspace-bg);
+}
+
+.crumbs {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+.crumbs .icon { color: var(--accent); width: 16px; height: 16px; }
+.crumbs__project {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--text);
+  white-space: nowrap;
+}
+.crumbs__sep { font-size: 13px; color: var(--text-4); user-select: none; }
+.crumbs__conv {
+  font-size: 13px;
+  font-weight: 450;
+  color: var(--text-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.crumbs__edit {
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  border-radius: 6px;
+  color: var(--text-4);
+  flex: none;
+  transition: background 130ms var(--ease), color 130ms var(--ease);
+}
+.crumbs__edit:hover { background: var(--surface-hover); color: var(--text-2); }
+.crumbs__edit .icon { width: 13px; height: 13px; color: inherit; }
+
+.ws-header__actions { display: flex; align-items: center; gap: 8px; flex: none; }
+.icon-btn {
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+  color: var(--text-3);
+  transition: background 130ms var(--ease), color 130ms var(--ease);
+}
+.icon-btn:hover { background: var(--surface-hover); color: var(--text); }
+.icon-btn .icon { width: 16px; height: 16px; }
+
+.avatar {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--surface-3);
+  border: 1px solid var(--border);
+  color: var(--text-2);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  cursor: pointer;
+  transition: box-shadow 160ms var(--ease), border-color 160ms var(--ease);
+}
+.avatar:hover { border-color: var(--border-strong); box-shadow: 0 0 0 3px var(--surface-hover); }
+
+/* Theme icons: moon in light mode, sun in dark mode */
+.icon-sun { display: none; }
+:root[data-theme="dark"] .icon-sun { display: block; }
+:root[data-theme="dark"] .icon-moon { display: none; }
+
+/* ==========================================================================
+   Screens
+   ========================================================================== */
+.ws-body { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+
+.screen { display: none; flex: 1; min-height: 0; }
+[data-screen="welcome"] .screen--welcome { display: flex; }
+[data-screen="conversation"] .screen--conversation { display: flex; }
+
+/* Welcome */
+.screen--welcome {
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  overflow-y: auto;
+  padding: 20px 28px 8px;
+}
+
+.welcome {
+  width: 100%;
+  max-width: 1052px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 4px 0 2px;
+}
+
+.welcome__hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  margin-bottom: 30px;
+}
+.welcome__mascot {
+  width: 72px;
+  height: 72px;
+  margin-bottom: 18px;
+  filter: drop-shadow(0 8px 14px color-mix(in srgb, var(--brand-red) 18%, transparent));
+  transition: transform 260ms var(--ease);
+}
+.welcome__mascot:hover { transform: translateY(-2px) scale(1.02); }
+
+.welcome__title {
+  margin: 0 0 7px;
+  font-size: 33px;
+  line-height: 1.16;
+  font-weight: 700;
+  letter-spacing: -0.032em;
+  color: var(--text);
+}
+.welcome__subtitle {
+  margin: 0 0 5px;
+  font-size: 14px;
+  line-height: 1.5;
+  font-weight: 500;
+  color: var(--text-2);
+}
+.welcome__desc {
+  margin: 0;
+  max-width: 470px;
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: var(--text-3);
+}
+
+/* Quick actions */
+.qa-grid {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.qa-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  min-height: 172px;
+  padding: 17px 17px 14px;
+  border: 1px solid var(--qa-blue-border);
+  border-radius: var(--radius-xl);
+  background: var(--qa-blue-bg);
+  text-align: left;
+  cursor: pointer;
+  transition: transform 180ms var(--ease), box-shadow 180ms var(--ease), border-color 180ms var(--ease);
+}
+.qa-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-card);
+  border-color: color-mix(in srgb, var(--qa-blue-icon) 26%, var(--qa-blue-border));
+}
+.qa-card:active { transform: translateY(0); }
+
+.qa-card--purple { background: var(--qa-purple-bg); border-color: var(--qa-purple-border); }
+.qa-card--purple:hover { border-color: color-mix(in srgb, var(--qa-purple-icon) 26%, var(--qa-purple-border)); }
+.qa-card--green { background: var(--qa-green-bg); border-color: var(--qa-green-border); }
+.qa-card--green:hover { border-color: color-mix(in srgb, var(--qa-green-icon) 26%, var(--qa-green-border)); }
+.qa-card--amber { background: var(--qa-amber-bg); border-color: var(--qa-amber-border); }
+.qa-card--amber:hover { border-color: color-mix(in srgb, var(--qa-amber-icon) 26%, var(--qa-amber-border)); }
+
+.qa-card__icon {
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  color: var(--qa-blue-icon);
+  margin-bottom: 13px;
+}
+.qa-card__icon .icon { width: 27px; height: 27px; stroke-width: 1.75; }
+.qa-card--purple .qa-card__icon { color: var(--qa-purple-icon); }
+.qa-card--green .qa-card__icon { color: var(--qa-green-icon); }
+.qa-card--amber .qa-card__icon { color: var(--qa-amber-icon); }
+
+.qa-card__title {
+  display: block;
+  margin: 0 0 4px;
+  font-size: 14.5px;
+  line-height: 1.3;
+  font-weight: 600;
+  letter-spacing: -0.012em;
+  color: var(--text);
+}
+.qa-card__desc {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--text-3);
+  max-width: 24ch;
+}
+
+.qa-card__arrow {
+  width: 100%;
+  margin-top: auto;
+  padding-top: 14px;
+  display: flex;
+  justify-content: flex-end;
+}
+.qa-card__arrow span {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--qa-blue-icon);
+  box-shadow: var(--shadow-sm);
+  transition: transform 180ms var(--ease), border-color 180ms var(--ease);
+}
+.qa-card--purple .qa-card__arrow span { color: var(--qa-purple-icon); }
+.qa-card--green .qa-card__arrow span { color: var(--qa-green-icon); }
+.qa-card--amber .qa-card__arrow span { color: var(--qa-amber-icon); }
+.qa-card:hover .qa-card__arrow span { transform: translateX(2px); }
+.qa-card__arrow .icon { width: 13px; height: 13px; stroke-width: 2.2; }
+
+/* ==========================================================================
+   Conversation
+   ========================================================================== */
+.screen--conversation { flex-direction: column; overflow-y: auto; }
+
+.thread {
+  width: 100%;
+  max-width: 812px;
+  margin: 0 auto;
+  padding: 22px 30px 44px;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.thread__date {
+  text-align: center;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-4);
+  margin-bottom: 2px;
+}
+
+.msg { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+
+.msg__head {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: -0.005em;
+  color: var(--text);
+}
+.msg__time { font-size: 10.5px; font-weight: 450; color: var(--text-4); }
+
+.msg__avatar {
+  width: 26px;
+  height: 26px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+}
+.msg__avatar .mascot { width: 18px; height: 18px; }
+
+.msg__tag {
+  padding: 1px 6px;
+  border-radius: 4px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  font-size: 9.5px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  color: var(--text-3);
+}
+
+/* User message */
+.msg--user { align-items: flex-end; }
+.msg--user .msg__head { justify-content: flex-end; padding-right: 2px; }
+.msg--user .msg__body {
+  max-width: 82%;
+  padding: 10px 14px;
+  border-radius: 14px 14px 4px 14px;
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-border);
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--text);
+}
+.msg--user .msg__body p { margin: 0; }
+
+/* Assistant message */
+.msg--assistant .msg__body {
+  padding-left: 33px;
+  font-size: 13px;
+  line-height: 1.68;
+  color: var(--text-2);
+}
+.msg--assistant .msg__head { padding-left: 0; }
+.msg__text { margin: 0 0 12px; }
+.msg__text:last-child { margin-bottom: 0; }
+.msg__text strong { color: var(--text); font-weight: 600; }
+.msg__body code {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  color: var(--text);
+}
+
+.msg__list {
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.msg__list li {
+  position: relative;
+  padding-left: 15px;
+}
+.msg__list li::before {
+  content: "";
+  position: absolute;
+  left: 1px;
+  top: 8px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--accent);
+  opacity: 0.7;
+}
+
+/* Tool call card */
+.tool {
+  margin: 12px 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+  overflow: hidden;
+}
+.tool__head {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 10px;
+  font-size: 11.5px;
+  color: var(--text-3);
+}
+.tool__head > .icon { width: 13px; height: 13px; color: var(--text-3); }
+.tool__cmd {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 1px 6px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tool__state { margin-left: auto; display: flex; align-items: center; gap: 4px; font-size: 10.5px; color: var(--text-4); }
+.tool__state .icon { width: 11px; height: 11px; color: #12A150; }
+.tool__out {
+  margin: 0;
+  padding: 9px 11px;
+  border-top: 1px solid var(--border);
+  background: var(--surface-3);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 1.7;
+  color: var(--text-2);
+  overflow-x: auto;
+}
+.tool__out .hl { color: var(--accent-text); }
+.tool__out .cm { color: var(--text-4); }
+
+/* Code block */
+.code {
+  margin: 12px 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  background: var(--surface-2);
+}
+.code__head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--border);
+  font-size: 10.5px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  color: var(--text-3);
+}
+.code__head .icon { width: 12px; height: 12px; }
+.code pre {
+  margin: 0;
+  padding: 10px 12px;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  line-height: 1.75;
+  color: var(--text-2);
+  overflow-x: auto;
+}
+.code .kw { color: #A855F7; }
+.code .fn { color: var(--accent-text); }
+.code .cm { color: var(--text-4); }
+:root[data-theme="dark"] .code .kw { color: #C084FC; }
+
+/* Message actions */
+.msg__actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding-left: 33px;
+  opacity: 0;
+  transition: opacity 140ms var(--ease);
+}
+.msg--assistant:hover .msg__actions,
+.msg__actions:focus-within { opacity: 1; }
+.msg__actions button {
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  border-radius: 5px;
+  color: var(--text-4);
+  transition: background 130ms var(--ease), color 130ms var(--ease);
+}
+.msg__actions button:hover { background: var(--surface-hover); color: var(--text-2); }
+.msg__actions .icon { width: 13px; height: 13px; }
+
+/* ==========================================================================
+   Composer
+   ========================================================================== */
+.composer-dock {
+  flex: none;
+  padding: 4px 24px 18px;
+  display: flex;
+  justify-content: center;
+}
+.composer {
+  width: 100%;
+  max-width: 900px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-composer);
+  padding: 9px 10px 8px;
+  transition: border-color 160ms var(--ease), box-shadow 160ms var(--ease);
+}
+.composer:focus-within {
+  border-color: var(--accent-border);
+  box-shadow: var(--shadow-composer), 0 0 0 3px var(--accent-ring);
+}
+
+.composer__input {
+  display: block;
+  width: 100%;
+  min-height: 46px;
+  max-height: 176px;
+  padding: 5px 6px 6px;
+  border: 0;
+  outline: none;
+  resize: none;
+  background: transparent;
+  font-family: var(--font-ui);
+  font-size: 13px;
+  line-height: 1.62;
+  letter-spacing: -0.003em;
+  color: var(--text);
+  overflow-y: auto;
+}
+.composer__input::placeholder { color: var(--text-4); }
+
+.composer__bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+  padding-top: 7px;
+  border-top: 1px solid var(--divider);
+}
+
+.composer__left {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex: 1;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+
+.composer__sep {
+  width: 1px;
+  height: 16px;
+  flex: none;
+  margin: 0 2px;
+  background: var(--divider);
+}
+
+.tool-btn {
+  width: 27px;
+  height: 27px;
+  display: grid;
+  place-items: center;
+  border-radius: 7px;
+  color: var(--text-3);
+  flex: none;
+  transition: background 130ms var(--ease), color 130ms var(--ease);
+}
+.tool-btn:hover { background: var(--surface-hover); color: var(--text); }
+.tool-btn .icon { width: 15px; height: 15px; }
+
+.pill {
+  height: 26px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0 7px;
+  border-radius: 7px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text-2);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: -0.002em;
+  white-space: nowrap;
+  transition: background 130ms var(--ease), border-color 130ms var(--ease), color 130ms var(--ease);
+}
+.pill:hover { background: var(--surface-3); border-color: var(--border-strong); color: var(--text); }
+.pill .icon { width: 13px; height: 13px; color: var(--text-3); }
+.pill--model .icon { color: var(--accent-text); }
+.pill__chev { width: 11px !important; height: 11px !important; color: var(--text-4) !important; }
+
+.composer__right { display: flex; align-items: center; gap: 5px; flex: none; }
+
+.send-btn {
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  background: var(--accent);
+  color: #FFFFFF;
+  box-shadow: 0 2px 8px -2px rgba(11, 99, 246, 0.55);
+  transition: background 140ms var(--ease), transform 120ms var(--ease), opacity 140ms var(--ease);
+}
+.send-btn:hover { background: var(--accent-hover); }
+.send-btn:active { transform: scale(0.95); }
+.send-btn .icon { width: 15px; height: 15px; }
+.send-btn:disabled { opacity: 0.72; cursor: default; }
+.send-btn:disabled:hover { background: var(--accent); }
+
+/* ==========================================================================
+   Responsive — container queries on the workspace, height guards
+   ========================================================================== */
+@container workspace (max-width: 880px) {
+  .qa-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 640px; margin: 0 auto; }
+  .welcome { max-width: 640px; }
+  .qa-card { min-height: 158px; }
+  .welcome__title { font-size: 28px; }
+}
+
+@container workspace (max-width: 560px) {
+  .qa-grid { grid-template-columns: minmax(0, 1fr); max-width: 420px; }
+  .welcome__title { font-size: 24px; }
+  .ws-header { padding: 0 14px; }
+  .screen--welcome { padding: 16px 18px 6px; }
+  .composer-dock { padding: 4px 14px 14px; }
+}
+
+@media (max-height: 840px) {
+  .welcome__hero { margin-bottom: 20px; }
+  .welcome__mascot { width: 56px; height: 56px; margin-bottom: 12px; }
+  .welcome__title { font-size: 28px; margin-bottom: 5px; }
+  .welcome__subtitle { font-size: 13px; }
+  .qa-card { min-height: 142px; padding: 14px 14px 11px; }
+  .qa-card__icon { margin-bottom: 10px; }
+  .qa-card__icon .icon { width: 23px; height: 23px; }
+  .qa-card__title { font-size: 14px; }
+  .qa-card__desc { font-size: 12px; }
+  .qa-card__arrow { padding-top: 10px; }
+  .composer-dock { padding-bottom: 12px; }
+  .composer__input { min-height: 42px; }
+  .thread { padding-top: 16px; gap: 20px; }
+}
+
+@media (max-height: 720px) {
+  .welcome__mascot { width: 46px; height: 46px; margin-bottom: 9px; }
+  .welcome__hero { margin-bottom: 15px; }
+  .qa-card { min-height: 126px; }
+  .qa-card__desc { display: none; }
+  .qa-card__arrow { padding-top: 8px; }
+  .welcome__desc { display: none; }
+}
+
+@media (max-width: 1150px) {
+  :root { --sidebar-width: 300px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+}
+
+/* ==========================================================================
+   Design-review affordance (hidden with ?chrome=0)
+   ========================================================================== */
+[data-chrome="off"] .spec { display: none; }
+
+.spec {
+  position: fixed;
+  right: 14px;
+  bottom: 14px;
+  z-index: 200;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  font-family: var(--font-ui);
+}
+.spec__toggle {
+  height: 26px;
+  padding: 0 9px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: 7px;
+  border: 1px solid var(--border-strong);
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  backdrop-filter: blur(8px);
+  color: var(--text-3);
+  font-size: 10.5px;
+  font-weight: 500;
+  box-shadow: var(--shadow-sm);
+  opacity: 0.72;
+  transition: opacity 140ms var(--ease);
+}
+.spec__toggle:hover { opacity: 1; color: var(--text-2); }
+.spec__toggle .icon { width: 12px; height: 12px; }
+
+.spec__panel {
+  display: none;
+  width: 246px;
+  padding: 10px;
+  border-radius: 12px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  box-shadow: var(--shadow-float);
+}
+.spec.is-open .spec__panel { display: block; }
+.spec__title {
+  margin: 0 0 8px;
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--text-4);
+}
+.spec__list { display: flex; flex-direction: column; gap: 2px; }
+.spec__btn {
+  width: 100%;
+  padding: 6px 8px;
+  border-radius: 6px;
+  text-align: left;
+  font-size: 11.5px;
+  font-weight: 450;
+  color: var(--text-2);
+  transition: background 120ms var(--ease), color 120ms var(--ease);
+}
+.spec__btn:hover { background: var(--surface-hover); color: var(--text); }
+.spec__btn.is-active { background: var(--accent-soft); color: var(--accent-text); font-weight: 600; }
+.spec__hint {
+  margin: 8px 2px 0;
+  font-size: 10px;
+  line-height: 1.5;
+  color: var(--text-4);
+}
+</style>
+</head>
+<body data-chrome="on">
+
+<!-- ==========================================================================
+     Icon sprite
+     ========================================================================== -->
+<svg class="sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="i-panel-left" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18"/></symbol>
+  <symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+  <symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></symbol>
+  <symbol id="i-dots" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.6" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5Z"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 8 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></symbol>
+  <symbol id="i-inbox" viewBox="0 0 24 24"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></symbol>
+  <symbol id="i-pencil" viewBox="0 0 24 24"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></symbol>
+  <symbol id="i-clip" viewBox="0 0 24 24"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/></symbol>
+  <symbol id="i-mic" viewBox="0 0 24 24"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><path d="M12 19v3"/></symbol>
+  <symbol id="i-send" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M3.4 20.4l17.45-7.48a1 1 0 0 0 0-1.84L3.4 3.6a.993.993 0 0 0-1.39.91L2 9.12c0 .5.37.93.87.99L17 12 2.87 13.88c-.5.07-.87.49-.87 1l.01 4.61c0 .71.73 1.2 1.39.91z"/></symbol>
+  <symbol id="i-terminal" viewBox="0 0 24 24"><path d="m4 17 6-6-6-6"/><path d="M12 19h8"/></symbol>
+  <symbol id="i-code-file" viewBox="0 0 24 24"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><path d="m10 13-2 2 2 2"/><path d="m14 17 2-2-2-2"/></symbol>
+  <symbol id="i-sparkle" viewBox="0 0 24 24"><path d="M12 3.2 13.7 8.3 18.8 10 13.7 11.7 12 16.8 10.3 11.7 5.2 10 10.3 8.3Z"/><path d="M18.4 15.6l.8 1.9 1.9.8-1.9.8-.8 1.9-.8-1.9-1.9-.8 1.9-.8Z"/></symbol>
+  <symbol id="i-bars" viewBox="0 0 24 24"><path d="M18 20V10"/><path d="M12 20V4"/><path d="M6 20v-6"/></symbol>
+  <symbol id="i-monitor" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4"/><path d="M12 8h.01"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></symbol>
+  <symbol id="i-minimize" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+  <symbol id="i-maximize" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="1.5"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
+  <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 2 9 5-9 5-9-5 9-5Z"/><path d="m3 12 9 5 9-5"/><path d="m3 17 9 5 9-5"/></symbol>
+  <symbol id="mascot" viewBox="0 0 48 48">
+    <circle cx="12" cy="11" r="3" fill="#E11D2A"/>
+    <path d="M12 11L17 18" stroke="#E11D2A" stroke-width="3" stroke-linecap="round"/>
+    <circle cx="36" cy="11" r="3" fill="#E11D2A"/>
+    <path d="M36 11L31 18" stroke="#E11D2A" stroke-width="3" stroke-linecap="round"/>
+    <circle cx="24" cy="9" r="2.5" fill="#E11D2A"/>
+    <path d="M24 9V16" stroke="#E11D2A" stroke-width="2.5" stroke-linecap="round"/>
+    <rect x="7" y="16" width="34" height="25" rx="12" fill="#E11D2A"/>
+    <rect x="12" y="22" width="24" height="11" rx="5.5" fill="#0A0F1D"/>
+    <circle cx="18" cy="27.5" r="2.8" fill="#FFFFFF"/>
+    <circle cx="30" cy="27.5" r="2.8" fill="#FFFFFF"/>
+    <path d="M5 25.5C5 23.567 6.567 22 8.5 22V32C6.567 32 5 30.433 5 28.5V25.5Z" fill="#B91C1C"/>
+    <path d="M43 25.5C43 23.567 41.433 22 39.5 22V32C41.433 32 43 30.433 43 28.5V25.5Z" fill="#B91C1C"/>
+  </symbol>
+</svg>
+
+<div class="app" id="app" data-os="win" data-sidebar="expanded" data-screen="welcome">
+
+  <!-- ======================================================================
+       Title bar
+       ====================================================================== -->
+  <header class="titlebar">
+    <div class="titlebar__mac" aria-hidden="true"><span></span><span></span><span></span></div>
+
+    <button class="titlebar__icon-btn" id="sidebar-toggle" type="button" title="Hide sidebar" aria-label="Hide sidebar" aria-controls="sidebar" aria-expanded="true">
+      <svg class="icon"><use href="#i-panel-left"/></svg>
+    </button>
+
+    <div class="titlebar__drag"></div>
+
+    <div class="titlebar__win">
+      <button class="win-btn" type="button" aria-label="Minimize" title="Minimize">
+        <svg class="icon"><use href="#i-minimize"/></svg>
+      </button>
+      <button class="win-btn" type="button" aria-label="Maximize" title="Maximize">
+        <svg class="icon"><use href="#i-maximize"/></svg>
+      </button>
+      <button class="win-btn win-btn--close" type="button" aria-label="Close" title="Close">
+        <svg class="icon"><use href="#i-close"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <div class="app__body">
+
+    <!-- ====================================================================
+         Projects sidebar — expanded
+         ==================================================================== -->
+    <aside class="sidebar" id="sidebar" aria-label="Projects">
+      <div class="sidebar__panel">
+
+        <div class="brand">
+          <svg class="brand__mark mascot" viewBox="0 0 48 48" aria-hidden="true"><use href="#mascot"/></svg>
+          <span class="brand__name">OpenBots</span>
+        </div>
+
+        <div class="section-head">
+          <span class="section-head__title">Projects</span>
+          <button class="section-head__action" type="button" title="Create project" aria-label="Create project">
+            <svg class="icon"><use href="#i-plus"/></svg>
+          </button>
+        </div>
+
+        <nav class="tree" aria-label="Project conversations">
+
+          <!-- Project First QA -->
+          <div class="tree__group is-open" data-project>
+            <button class="tree__project" type="button" aria-expanded="true" data-project-toggle>
+              <svg class="icon tree__chevron"><use href="#i-chevron-right"/></svg>
+              <svg class="icon tree__folder"><use href="#i-folder"/></svg>
+              <span class="tree__project-label">Project First QA</span>
+              <span class="tree__project-more" aria-hidden="true">
+                <svg class="icon"><use href="#i-dots"/></svg>
+              </span>
+            </button>
+
+            <div class="tree__convs">
+              <a class="tree__conv is-active" href="#" data-conv="untitled">
+                <svg class="icon tree__conv-icon"><use href="#i-chat"/></svg>
+                <span class="tree__conv-label">Untitled conversation</span>
+                <span class="tree__conv-time">1m ago</span>
+              </a>
+              <a class="tree__conv" href="#" data-conv="ui-analysis">
+                <svg class="icon tree__conv-icon"><use href="#i-chat"/></svg>
+                <span class="tree__conv-label">UI Analysis</span>
+                <span class="tree__conv-time">14h ago</span>
+              </a>
+              <a class="tree__conv" href="#" data-conv="backend-review">
+                <svg class="icon tree__conv-icon"><use href="#i-chat"/></svg>
+                <span class="tree__conv-label">Backend Review</span>
+                <span class="tree__conv-time">15h ago</span>
+              </a>
+              <a class="tree__conv" href="#" data-conv="api-comparison">
+                <svg class="icon tree__conv-icon"><use href="#i-chat"/></svg>
+                <span class="tree__conv-label">API Comparison</span>
+                <span class="tree__conv-time">22h ago</span>
+              </a>
+              <a class="tree__conv" href="#" data-conv="greeting">
+                <svg class="icon tree__conv-icon"><use href="#i-chat"/></svg>
+                <span class="tree__conv-label">Greeting</span>
+                <span class="tree__conv-time">22h ago</span>
+              </a>
+              <a class="tree__conv" href="#" data-conv="issue-investigation">
+                <svg class="icon tree__conv-icon"><use href="#i-chat"/></svg>
+                <span class="tree__conv-label">Issue Investigation</span>
+                <span class="tree__conv-time">2d ago</span>
+              </a>
+              <a class="tree__more" href="#">
+                <span>See all (21)</span>
+                <svg class="icon"><use href="#i-chevron-right"/></svg>
+              </a>
+            </div>
+          </div>
+
+          <!-- Personal -->
+          <div class="tree__group" data-project>
+            <button class="tree__project" type="button" aria-expanded="false" data-project-toggle>
+              <svg class="icon tree__chevron"><use href="#i-chevron-right"/></svg>
+              <svg class="icon tree__folder"><use href="#i-folder"/></svg>
+              <span class="tree__project-label">Personal</span>
+              <span class="tree__project-more" aria-hidden="true">
+                <svg class="icon"><use href="#i-dots"/></svg>
+              </span>
+            </button>
+            <div class="tree__convs">
+              <a class="tree__conv" href="#">
+                <svg class="icon tree__conv-icon"><use href="#i-chat"/></svg>
+                <span class="tree__conv-label">Reading list notes</span>
+                <span class="tree__conv-time">1d ago</span>
+              </a>
+              <a class="tree__conv" href="#">
+                <svg class="icon tree__conv-icon"><use href="#i-chat"/></svg>
+                <span class="tree__conv-label">Home automation</span>
+                <span class="tree__conv-time">3d ago</span>
+              </a>
+            </div>
+          </div>
+
+          <!-- Work -->
+          <div class="tree__group" data-project>
+            <button class="tree__project" type="button" aria-expanded="false" data-project-toggle>
+              <svg class="icon tree__chevron"><use href="#i-chevron-right"/></svg>
+              <svg class="icon tree__folder"><use href="#i-folder"/></svg>
+              <span class="tree__project-label">Work</span>
+              <span class="tree__project-more" aria-hidden="true">
+                <svg class="icon"><use href="#i-dots"/></svg>
+              </span>
+            </button>
+            <div class="tree__convs">
+              <a class="tree__conv" href="#">
+                <svg class="icon tree__conv-icon"><use href="#i-chat"/></svg>
+                <span class="tree__conv-label">Sprint planning</span>
+                <span class="tree__conv-time">5h ago</span>
+              </a>
+            </div>
+          </div>
+
+          <p class="tree__label">Unassigned</p>
+
+          <a class="tree__conv" href="#">
+            <svg class="icon tree__conv-icon"><use href="#i-chat"/></svg>
+            <span class="tree__conv-label">Java definition</span>
+            <span class="tree__conv-time">3d ago</span>
+          </a>
+          <a class="tree__conv" href="#">
+            <svg class="icon tree__conv-icon"><use href="#i-chat"/></svg>
+            <span class="tree__conv-label">Untitled conversation</span>
+            <span class="tree__conv-time">5d ago</span>
+          </a>
+          <a class="tree__conv" href="#">
+            <svg class="icon tree__conv-icon"><use href="#i-chat"/></svg>
+            <span class="tree__conv-label">Greeting</span>
+            <span class="tree__conv-time">6d ago</span>
+          </a>
+
+        </nav>
+
+        <div class="sidebar__footer">
+          <button class="settings-btn" type="button" title="Settings">
+            <svg class="icon"><use href="#i-settings"/></svg>
+            <span>Settings</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- ==================================================================
+           Projects sidebar — collapsed rail
+           ================================================================== -->
+      <div class="rail" aria-label="Projects (collapsed)">
+        <div class="rail__brand">
+          <svg class="brand__mark mascot" viewBox="0 0 48 48" aria-hidden="true"><use href="#mascot"/></svg>
+        </div>
+
+        <button class="rail__item rail__add" type="button" data-tip="Create project" aria-label="Create project">
+          <svg class="icon"><use href="#i-plus"/></svg>
+        </button>
+
+        <div class="rail__group">
+          <button class="rail__item is-active" type="button" data-tip="Project First QA" aria-label="Project First QA">
+            <svg class="icon"><use href="#i-folder"/></svg>
+          </button>
+          <button class="rail__item" type="button" data-tip="Personal" aria-label="Personal">
+            <svg class="icon"><use href="#i-folder"/></svg>
+          </button>
+          <button class="rail__item" type="button" data-tip="Work" aria-label="Work">
+            <svg class="icon"><use href="#i-folder"/></svg>
+          </button>
+        </div>
+
+        <div class="rail__divider" role="separator"></div>
+
+        <div class="rail__group">
+          <button class="rail__item is-active" type="button" data-rail-conv="untitled" data-tip="Untitled conversation" aria-label="Untitled conversation">
+            <svg class="icon"><use href="#i-chat"/></svg>
+          </button>
+          <button class="rail__item" type="button" data-rail-conv="ui-analysis" data-tip="UI Analysis" aria-label="UI Analysis">
+            <svg class="icon"><use href="#i-chat"/></svg>
+          </button>
+          <button class="rail__item" type="button" data-tip="Unassigned (3)" aria-label="Unassigned conversations">
+            <svg class="icon"><use href="#i-inbox"/></svg>
+          </button>
+        </div>
+
+        <div class="rail__spacer"></div>
+
+        <button class="rail__item" type="button" data-tip="Settings" aria-label="Settings">
+          <svg class="icon"><use href="#i-settings"/></svg>
+        </button>
+      </div>
+    </aside>
+
+    <!-- ====================================================================
+         Workspace
+         ==================================================================== -->
+    <main class="workspace" id="workspace">
+
+      <header class="ws-header">
+        <div class="crumbs">
+          <svg class="icon"><use href="#i-folder"/></svg>
+          <span class="crumbs__project">Project First QA</span>
+          <span class="crumbs__sep">/</span>
+          <span class="crumbs__conv" id="crumb-conv">New Conversation</span>
+          <button class="crumbs__edit" type="button" title="Rename conversation" aria-label="Rename conversation">
+            <svg class="icon"><use href="#i-pencil"/></svg>
+          </button>
+        </div>
+
+        <div class="ws-header__actions">
+          <button class="icon-btn" id="theme-toggle" type="button" title="Switch to dark theme" aria-label="Switch to dark theme">
+            <svg class="icon icon-moon"><use href="#i-moon"/></svg>
+            <svg class="icon icon-sun"><use href="#i-sun"/></svg>
+          </button>
+          <button class="avatar" type="button" title="Account" aria-label="Account">OB</button>
+        </div>
+      </header>
+
+      <div class="ws-body">
+
+        <!-- Welcome screen -->
+        <section class="screen screen--welcome" aria-label="Welcome">
+          <div class="welcome">
+            <div class="welcome__hero">
+              <svg class="welcome__mascot mascot" viewBox="0 0 48 48" aria-hidden="true"><use href="#mascot"/></svg>
+              <h1 class="welcome__title">Welcome to OpenBots</h1>
+              <p class="welcome__subtitle">Your AI coding assistant for real projects.</p>
+              <p class="welcome__desc">Ask a question, analyze code, run commands, or work with your project files.</p>
+            </div>
+
+            <div class="qa-grid">
+              <button class="qa-card" type="button" data-example="Which parts of the deployment pipeline are most fragile?">
+                <span class="qa-card__icon">
+                  <svg class="icon"><use href="#i-chat"/></svg>
+                </span>
+                <span class="qa-card__title">Ask a Question</span>
+                <p class="qa-card__desc">Get help with code, architecture, or debugging.</p>
+                <span class="qa-card__arrow"><span><svg class="icon"><use href="#i-chevron-right"/></svg></span></span>
+              </button>
+
+              <button class="qa-card qa-card--purple" type="button" data-example="Review the sidebar component for layout and accessibility issues.">
+                <span class="qa-card__icon">
+                  <svg class="icon"><use href="#i-code-file"/></svg>
+                </span>
+                <span class="qa-card__title">Analyze Code</span>
+                <p class="qa-card__desc">Review, explain, or improve existing code.</p>
+                <span class="qa-card__arrow"><span><svg class="icon"><use href="#i-chevron-right"/></svg></span></span>
+              </button>
+
+              <button class="qa-card qa-card--green" type="button" data-example="Run the type check and summarize what fails.">
+                <span class="qa-card__icon">
+                  <svg class="icon"><use href="#i-terminal"/></svg>
+                </span>
+                <span class="qa-card__title">Run Commands</span>
+                <p class="qa-card__desc">Use approved terminal tools with project context.</p>
+                <span class="qa-card__arrow"><span><svg class="icon"><use href="#i-chevron-right"/></svg></span></span>
+              </button>
+
+              <button class="qa-card qa-card--amber" type="button" data-example="Find every place the project list is rendered.">
+                <span class="qa-card__icon">
+                  <svg class="icon"><use href="#i-folder"/></svg>
+                </span>
+                <span class="qa-card__title">Work with Files</span>
+                <p class="qa-card__desc">Search and analyze files across authorized project folders.</p>
+                <span class="qa-card__arrow"><span><svg class="icon"><use href="#i-chevron-right"/></svg></span></span>
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Active conversation -->
+        <section class="screen screen--conversation" aria-label="Conversation">
+          <div class="thread">
+
+            <p class="thread__date">Today</p>
+
+            <article class="msg msg--user">
+              <div class="msg__head">
+                <span>You</span>
+                <span class="msg__time">2m ago</span>
+              </div>
+              <div class="msg__body">
+                <p>The desktop shell opens on an empty workspace — no welcome screen, no composer, and every project starts collapsed. Can you check what is wired up?</p>
+              </div>
+            </article>
+
+            <article class="msg msg--assistant">
+              <div class="msg__head">
+                <span class="msg__avatar"><svg class="mascot" viewBox="0 0 48 48" aria-hidden="true"><use href="#mascot"/></svg></span>
+                <span>OpenBots</span>
+                <span class="msg__tag">GPT-6.1 Sol</span>
+                <span class="msg__time">Just now</span>
+              </div>
+
+              <div class="msg__body">
+                <p class="msg__text">The workspace route renders the shell but never mounts the empty state, so the center pane stays blank while the sidebar only lists project rows.</p>
+
+                <div class="tool">
+                  <div class="tool__head">
+                    <svg class="icon"><use href="#i-terminal"/></svg>
+                    <span>Ran</span>
+                    <code class="tool__cmd">rg -n "Welcome|Composer" src/routes</code>
+                    <span class="tool__state"><svg class="icon"><use href="#i-check"/></svg>12ms</span>
+                  </div>
+                  <pre class="tool__out">src/routes/workspace.tsx:8:<span class="hl">import</span> { Welcome } from "../screens/Welcome";
+src/routes/workspace.tsx:9:<span class="hl">import</span> { Composer } from "../components/Composer";
+src/routes/workspace.tsx:44:  <span class="hl">&lt;Composer /&gt;</span>  <span class="cm">// inside &lt;Thread /&gt;</span></pre>
+                </div>
+
+                <p class="msg__text">Both components exist — the empty-state branch is the only thing missing. Three changes fix the whole screen:</p>
+
+                <ul class="msg__list">
+                  <li>Render the welcome hero whenever <code>messages.length === 0</code>, above the quick actions.</li>
+                  <li>Open the most recent project by default so conversations are visible on launch.</li>
+                  <li>Keep the composer mounted in both states so it never jumps when the first message lands.</li>
+                </ul>
+
+                <div class="code">
+                  <div class="code__head">
+                    <svg class="icon"><use href="#i-code-file"/></svg>
+                    <span>src/routes/workspace.tsx</span>
+                  </div>
+                  <pre><span class="kw">return</span> (
+  <span class="fn">&lt;Workspace&gt;</span>
+    {messages.length === <span class="kw">0</span> ? <span class="fn">&lt;Welcome /&gt;</span> : <span class="fn">&lt;Thread /&gt;</span>}
+    <span class="fn">&lt;Composer /&gt;</span>
+  <span class="fn">&lt;/Workspace&gt;</span>
+);</pre>
+                </div>
+
+                <p class="msg__text">Do you want me to apply this and move the theme toggle into the workspace header?</p>
+              </div>
+
+              <div class="msg__actions">
+                <button type="button" title="Copy" aria-label="Copy response"><svg class="icon"><use href="#i-copy"/></svg></button>
+                <button type="button" title="Regenerate" aria-label="Regenerate response"><svg class="icon"><use href="#i-refresh"/></svg></button>
+              </div>
+            </article>
+
+          </div>
+        </section>
+
+      </div>
+
+      <!-- Composer -->
+      <div class="composer-dock">
+        <form class="composer" id="composer" autocomplete="off">
+          <textarea class="composer__input" id="prompt" rows="2" placeholder="Ask anything, / for commands, @ for context..." aria-label="Message OpenBots"></textarea>
+
+          <div class="composer__bar">
+            <div class="composer__left">
+              <button class="tool-btn" type="button" title="Attach file" aria-label="Attach file">
+                <svg class="icon"><use href="#i-clip"/></svg>
+              </button>
+              <button class="tool-btn" type="button" title="Add context" aria-label="Add context">
+                <svg class="icon"><use href="#i-plus"/></svg>
+              </button>
+
+              <span class="composer__sep" role="separator"></span>
+
+              <button class="pill" type="button" title="Build mode">
+                <svg class="icon"><use href="#i-monitor"/></svg>
+                <span>Build</span>
+                <svg class="icon pill__chev"><use href="#i-chevron-down"/></svg>
+              </button>
+              <button class="pill pill--model" type="button" title="AI model">
+                <svg class="icon"><use href="#i-sparkle"/></svg>
+                <span>GPT-6.1 Sol</span>
+                <svg class="icon pill__chev"><use href="#i-chevron-down"/></svg>
+              </button>
+              <button class="pill" type="button" title="Thinking effort">
+                <svg class="icon"><use href="#i-bars"/></svg>
+                <span>Low</span>
+                <svg class="icon pill__chev"><use href="#i-chevron-down"/></svg>
+              </button>
+              <button class="tool-btn" type="button" title="Context: no files attached · 8.2k of 200k tokens" aria-label="Context information">
+                <svg class="icon"><use href="#i-info"/></svg>
+              </button>
+            </div>
+
+            <div class="composer__right">
+              <button class="tool-btn" type="button" title="Voice input" aria-label="Voice input">
+                <svg class="icon"><use href="#i-mic"/></svg>
+              </button>
+              <button class="send-btn" id="send" type="submit" title="Send" aria-label="Send message" disabled>
+                <svg class="icon"><use href="#i-send"/></svg>
+              </button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </main>
+  </div>
+</div>
+
+<!-- Design review: six required states -->
+<div class="spec" id="spec">
+  <div class="spec__panel" id="spec-panel">
+    <p class="spec__title">Required designs</p>
+    <div class="spec__list">
+      <button class="spec__btn" type="button" data-preset="light">1 · Light — expanded sidebar</button>
+      <button class="spec__btn" type="button" data-preset="dark">2 · Dark — expanded sidebar</button>
+      <button class="spec__btn" type="button" data-preset="light-collapsed">3 · Light — collapsed sidebar</button>
+      <button class="spec__btn" type="button" data-preset="dark-collapsed">4 · Dark — collapsed sidebar</button>
+      <button class="spec__btn" type="button" data-preset="conversation">5 · Active conversation</button>
+      <button class="spec__btn" type="button" data-preset="compact">6 · Compact 1024 × 768</button>
+    </div>
+    <p class="spec__hint">Preset 6 matches this state; resize the window to 1024 × 768 to review the compact layout.</p>
+  </div>
+  <button class="spec__toggle" id="spec-toggle" type="button" aria-expanded="false" aria-controls="spec-panel">
+    <svg class="icon"><use href="#i-layers"/></svg>
+    <span>Design states</span>
+  </button>
+</div>
+
+<script>
+(() => {
+  const root = document.documentElement;
+  const app = document.getElementById("app");
+  const params = new URLSearchParams(location.search);
+  const prompt = document.getElementById("prompt");
+  const send = document.getElementById("send");
+  const composer = document.getElementById("composer");
+  const sidebarToggle = document.getElementById("sidebar-toggle");
+  const themeToggle = document.getElementById("theme-toggle");
+  const crumb = document.getElementById("crumb-conv");
+  const thread = document.querySelector(".thread");
+
+  if (params.get("chrome") === "0") document.body.dataset.chrome = "off";
+
+  const state = {
+    theme: params.get("theme") === "dark" ? "dark" : "light",
+    sidebar: params.get("sidebar") === "collapsed" ? "collapsed" : "expanded",
+    screen: params.get("screen") === "conversation" ? "conversation" : "welcome",
+    os: params.get("os") === "mac" ? "mac" : "win",
+    preset: null,
+  };
+
+  const presets = {
+    light: { theme: "light", sidebar: "expanded", screen: "welcome" },
+    dark: { theme: "dark", sidebar: "expanded", screen: "welcome" },
+    "light-collapsed": { theme: "light", sidebar: "collapsed", screen: "welcome" },
+    "dark-collapsed": { theme: "dark", sidebar: "collapsed", screen: "welcome" },
+    conversation: { theme: "light", sidebar: "expanded", screen: "conversation" },
+    compact: { theme: "light", sidebar: "expanded", screen: "welcome" },
+  };
+
+  const activeConv = () => (state.screen === "conversation" ? "ui-analysis" : "untitled");
+
+  function apply() {
+    root.dataset.theme = state.theme;
+    app.dataset.sidebar = state.sidebar;
+    app.dataset.screen = state.screen;
+    app.dataset.os = state.os;
+
+    const conv = activeConv();
+    document.querySelectorAll("[data-conv]").forEach((el) => {
+      el.classList.toggle("is-active", el.dataset.conv === conv);
+    });
+    document.querySelectorAll("[data-rail-conv]").forEach((el) => {
+      el.classList.toggle("is-active", el.dataset.railConv === conv);
+    });
+    crumb.textContent = state.screen === "conversation" ? "UI Analysis" : "New Conversation";
+
+    const expanded = state.sidebar === "expanded";
+    sidebarToggle.setAttribute("aria-expanded", String(expanded));
+    sidebarToggle.title = expanded ? "Hide sidebar" : "Show sidebar";
+    sidebarToggle.setAttribute("aria-label", sidebarToggle.title);
+
+    const label = state.theme === "dark" ? "Switch to light theme" : "Switch to dark theme";
+    themeToggle.title = label;
+    themeToggle.setAttribute("aria-label", label);
+
+    document.querySelectorAll("[data-preset]").forEach((btn) => {
+      const preset = presets[btn.dataset.preset];
+      const matches =
+        preset.theme === state.theme &&
+        preset.sidebar === state.sidebar &&
+        preset.screen === state.screen;
+      btn.classList.toggle("is-active", state.preset === btn.dataset.preset || (!state.preset && matches));
+    });
+  }
+
+  function setPreset(name) {
+    Object.assign(state, presets[name], { preset: name });
+    apply();
+    if (name === "compact") window.scrollTo(0, 0);
+  }
+
+  /* Title bar / sidebar */
+  sidebarToggle.addEventListener("click", () => {
+    state.sidebar = state.sidebar === "expanded" ? "collapsed" : "expanded";
+    state.preset = null;
+    apply();
+  });
+
+  themeToggle.addEventListener("click", () => {
+    state.theme = state.theme === "dark" ? "light" : "dark";
+    state.preset = null;
+    apply();
+  });
+
+  document.addEventListener("keydown", (event) => {
+    if ((event.metaKey || event.ctrlKey) && event.key === "\\") {
+      event.preventDefault();
+      sidebarToggle.click();
+    }
+    if (event.key === "Escape") document.getElementById("spec").classList.remove("is-open");
+  });
+
+  /* Project tree */
+  document.querySelectorAll("[data-project-toggle]").forEach((toggle) => {
+    toggle.addEventListener("click", () => {
+      const group = toggle.closest("[data-project]");
+      const open = group.classList.toggle("is-open");
+      toggle.setAttribute("aria-expanded", String(open));
+    });
+  });
+
+  /* Quick actions prefill the composer */
+  document.querySelectorAll("[data-example]").forEach((card) => {
+    card.addEventListener("click", () => {
+      prompt.value = card.dataset.example;
+      autosize();
+      prompt.focus();
+      prompt.setSelectionRange(prompt.value.length, prompt.value.length);
+    });
+  });
+
+  /* Composer */
+  function autosize() {
+    if (prompt.value.length === 0) {
+      prompt.style.height = "";
+    } else {
+      prompt.style.height = "auto";
+      prompt.style.height = Math.min(prompt.scrollHeight, 176) + "px";
+    }
+    send.disabled = prompt.value.trim().length === 0;
+  }
+
+  prompt.addEventListener("input", autosize);
+  prompt.addEventListener("keydown", (event) => {
+    if (event.key === "Enter" && !event.shiftKey) {
+      event.preventDefault();
+      composer.requestSubmit();
+    }
+  });
+
+  composer.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const text = prompt.value.trim();
+    if (!text) return;
+
+    const article = document.createElement("article");
+    article.className = "msg msg--user";
+    const head = document.createElement("div");
+    head.className = "msg__head";
+    head.innerHTML = '<span>You</span><span class="msg__time">Just now</span>';
+    const body = document.createElement("div");
+    body.className = "msg__body";
+    const paragraph = document.createElement("p");
+    paragraph.textContent = text;
+    body.append(paragraph);
+    article.append(head, body);
+    thread.append(article);
+
+    prompt.value = "";
+    autosize();
+    state.screen = "conversation";
+    state.preset = null;
+    apply();
+    thread.parentElement.scrollTop = thread.parentElement.scrollHeight;
+  });
+
+  /* Design review panel */
+  const spec = document.getElementById("spec");
+  const specToggle = document.getElementById("spec-toggle");
+  specToggle.addEventListener("click", () => {
+    const open = spec.classList.toggle("is-open");
+    specToggle.setAttribute("aria-expanded", String(open));
+  });
+  document.querySelectorAll("[data-preset]").forEach((btn) => {
+    btn.addEventListener("click", () => setPreset(btn.dataset.preset));
+  });
+
+  /* Populate query params from the active state so any review state is linkable */
+  apply();
+  autosize();
+  new ResizeObserver(autosize).observe(document.getElementById("workspace"));
+})();
+</script>
+</body>
+</html>

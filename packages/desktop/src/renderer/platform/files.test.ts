@@ -19,6 +19,7 @@ function fileApi(events: string[]): Parameters<typeof createDesktopFiles>[0] {
     releasePickedFiles: async (token: string) => {
       events.push(`release:${token}`)
     },
+    pickExecutable: async () => null,
     getPathForFile: () => "fallback",
     saveFile: async () => false,
     openExternal: () => {},
@@ -71,6 +72,25 @@ describe("desktop attachment files", () => {
       }),
     ).rejects.toThrow("attachment rejected")
     expect(events.at(-1)).toBe("release:selection")
+  })
+
+  test("returns the executable path the native picker selected", async () => {
+    const titles: (string | undefined)[] = []
+    const files = createDesktopFiles(
+      {
+        ...fileApi([]),
+        pickExecutable: async (options) => {
+          titles.push(options?.title)
+          return "C:\\Users\\me\\AppData\\Roaming\\npm\\codex.cmd"
+        },
+      },
+      "windows",
+    )
+
+    expect(await files.pickExecutable?.({ title: "Choose a program" })).toBe(
+      "C:\\Users\\me\\AppData\\Roaming\\npm\\codex.cmd",
+    )
+    expect(titles).toEqual(["Choose a program"])
   })
 
   test("forwards revealPath to underlying Electron API", async () => {

@@ -18,6 +18,7 @@ const FilePickerOptions = Schema.Struct({
 })
 
 const SavePickerOptions = Schema.Struct({ title: OptionalString, defaultPath: OptionalString })
+const ExecutablePickerOptions = Schema.Struct({ title: OptionalString, defaultPath: OptionalString })
 
 const PickedFiles = Schema.Struct({
   token: Schema.String,
@@ -34,6 +35,13 @@ export const FilesOpenDirectoryPicker = Rpc.make("FilesOpenDirectoryPicker", {
 export const FilesOpenFilePicker = Rpc.make("FilesOpenFilePicker", {
   payload: { options: Schema.optional(FilePickerOptions) },
   success: Schema.NullOr(PickedFiles),
+})
+
+// Returns a path only. Executables are never read into the renderer, so a configured CLI path
+// cannot leak binary content or count against the attachment budget.
+export const FilesPickExecutable = Rpc.make("FilesPickExecutable", {
+  payload: { options: Schema.optional(ExecutablePickerOptions) },
+  success: Schema.NullOr(Schema.String),
 })
 
 export const FilesReadPickedFile = Rpc.make("FilesReadPickedFile", {
@@ -84,6 +92,7 @@ export const FilesWriteClipboardText = Rpc.make("FilesWriteClipboardText", {
 export const FileRpcs = RpcGroup.make(
   FilesOpenDirectoryPicker,
   FilesOpenFilePicker,
+  FilesPickExecutable,
   FilesReadPickedFile,
   FilesReleasePickedFiles,
   FilesSaveFile,
