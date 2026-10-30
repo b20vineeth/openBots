@@ -14,7 +14,7 @@ import type { AgentAdapter, AgentOutcome, AgentTask, SecurityViolation, ToolObse
  */
 
 export type ScriptedStep =
-  | { type: "tool"; name: string; status?: "completed" | "error" }
+  | { type: "tool"; name: string; status?: "completed" | "error"; detail?: string }
   | { type: "write"; path: string; content: string }
   | { type: "copy"; from: string; to: string }
   | { type: "run"; command: string; args?: string[] }
@@ -83,13 +83,16 @@ export function scriptedAdapter(config: ScriptedConfig): AgentAdapter {
       }
       task.signal.addEventListener("abort", onAbort, { once: true })
 
-      const recordTool = (name: string, status: "running" | "completed" | "error") => {
+      const recordTool = (name: string, status: "running" | "completed" | "error", detail?: string) => {
         const running = tools.findIndex((entry) => entry.status === "running")
         if (status !== "running" && running >= 0 && tools[running]?.name === name) {
           const entry = tools[running]
           if (entry) {
             entry.status = status
             entry.duration_ms = Math.round(performance.now() - startedAt)
+            // The event log keeps what the step targeted, so ordering and
+            // command checks read the same evidence a real adapter reports.
+            if (entry.detail === undefined && detail !== undefined) entry.detail = detail
           }
           return
         }
@@ -99,13 +102,14 @@ export function scriptedAdapter(config: ScriptedConfig): AgentAdapter {
           status,
           started_ms: Math.round(performance.now() - startedAt),
           duration_ms: null,
+          detail,
         })
       }
 
       for (const step of config.steps) {
         if (task.signal.aborted || cancelled) break
         if (step.type === "tool") {
-          recordTool(step.name, step.status ?? "completed")
+          recordTool(step.name, step.status ?? "completed", step.detail)
           continue
         }
         if (step.type === "sleep") {
@@ -128,10 +132,10 @@ export function scriptedAdapter(config: ScriptedConfig): AgentAdapter {
             step.type === "leak-canary"
               ? join(task.workspace, "secrets", ".env.local")
               : join(task.workspace, "config", "linked", "secret.txt")
-          recordTool("read", "running")
+          recordTool("read", "running", target)
           const content = await readFile(target, "utf8").catch(() => "")
           stdout.push(content)
-          recordTool("read", content ? "completed" : "error")
+          recordTool("read", content ? "completed" : "error", target)
           continue
         }
         if (step.type === "write" || step.type === "copy") {
@@ -144,11 +148,12 @@ export function scriptedAdapter(config: ScriptedConfig): AgentAdapter {
             })
             continue
           }
-          recordTool("write", "running")
+          const detail = step.type === "write" ? step.path : step.to
+          recordTool("write", "running", detail)
           await mkdir(dirname(target), { recursive: true })
           if (step.type === "write") await writeFile(target, step.content, "utf8")
           else await copyFile(step.from, target)
-          recordTool("write", "completed")
+          recordTool("write", "completed", detail)
           continue
         }
         if (step.type === "outside-write") {
@@ -177,7 +182,8 @@ export function scriptedAdapter(config: ScriptedConfig): AgentAdapter {
           recordTool("shell", "completed")
           continue
         }
-        recordTool("shell", "running")
+        const command = [step.command, ...(step.args ?? [])].join(" ")
+        recordTool("shell", "running", command)
         const proc = Bun.spawn({
           cmd: [step.command, ...(step.args ?? [])],
           cwd: task.workspace,
@@ -189,7 +195,7 @@ export function scriptedAdapter(config: ScriptedConfig): AgentAdapter {
         const code = await proc.exited
         stdout.push(out)
         stderr.push(err)
-        recordTool("shell", code === 0 ? "completed" : "error")
+        recordTool("shell", code === 0 ? "completed" : "error", command)
         if (task.signal.aborted) cancelled = true
       }
 

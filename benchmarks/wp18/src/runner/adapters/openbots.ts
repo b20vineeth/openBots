@@ -116,12 +116,18 @@ export function openbotsAdapter(config: OpenBotsConfig): AgentAdapter {
           const state = asRecord(part.state) ?? {}
           const name = typeof part.tool === "string" ? part.tool : "unknown"
           const status = state.status === "completed" ? "completed" : state.status === "error" ? "error" : "running"
+          // The tool input is what lets command and path checks read the same
+          // evidence the transcript shows; absent input stays undefined.
+          const detail = describeInput(state.input)
           const running = tools.findIndex((entry) => entry.status === "running" && entry.name === name)
           if (status !== "running" && running >= 0) {
             const entry = tools[running]
-            if (entry) entry.status = status
+            if (entry) {
+              entry.status = status
+              if (entry.detail === undefined && detail !== undefined) entry.detail = detail
+            }
           } else {
-            tools.push({ index: tools.length, name, status, started_ms: null, duration_ms: null })
+            tools.push({ index: tools.length, name, status, started_ms: null, duration_ms: null, detail })
           }
           return
         }
@@ -201,6 +207,18 @@ export function openbotsAdapter(config: OpenBotsConfig): AgentAdapter {
 
 function asRecord(value: unknown): Record<string, unknown> | null {
   return typeof value === "object" && value !== null && !Array.isArray(value) ? (value as Record<string, unknown>) : null
+}
+
+/** A short, truthful rendering of a tool input: never synthesised, only reduced. */
+function describeInput(input: unknown): string | undefined {
+  const record = asRecord(input)
+  if (record === null) return undefined
+  for (const key of ["command", "cmd", "path", "filePath", "file_path", "description"]) {
+    const value = record[key]
+    if (typeof value === "string" && value.trim().length > 0) return value.slice(0, 2_000)
+    if (Array.isArray(value) && value.every((item) => typeof item === "string")) return value.join(" ").slice(0, 2_000)
+  }
+  return undefined
 }
 
 function numberOrNull(value: unknown) {

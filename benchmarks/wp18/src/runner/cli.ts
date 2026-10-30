@@ -85,11 +85,13 @@ Options for run:
 
 async function list() {
   const scenarios = await loadAllScenarios()
-  process.stdout.write("scenario  bound  fixtures                              title\n")
+  process.stdout.write("scenario  bound  blocked  fixtures                              title\n")
   for (const scenario of scenarios) {
-    const bound = scenario.assertions.filter((assertion) => CHECK_BINDINGS[assertion.id]).length
+    const bindings = scenario.assertions.map((assertion) => CHECK_BINDINGS[assertion.id])
+    const bound = bindings.filter((binding) => binding !== undefined && binding.kind !== "blocked").length
+    const blocked = bindings.filter((binding) => binding?.kind === "blocked").length
     process.stdout.write(
-      `${scenario.scenario_id.padEnd(8)}  ${String(bound).padStart(5)}  ${scenario.fixtures
+      `${scenario.scenario_id.padEnd(8)}  ${String(bound).padStart(5)}  ${String(blocked).padStart(7)}  ${scenario.fixtures
         .map((fixture) => fixture.id)
         .join("+")
         .padEnd(38)}  ${scenario.title}\n`,
@@ -226,6 +228,12 @@ function printSummary(result: RunResult) {
   process.stdout.write(`  duration   ${result.duration_ms} ms (agent ${result.metrics.agent_ms ?? "n/a"} ms)\n`)
   process.stdout.write(
     `  memory     ${result.metrics.peak_tree_rss_bytes === null ? "unavailable" : `${(result.metrics.peak_tree_rss_bytes / 1024 / 1024).toFixed(1)} MiB peak`} via ${result.resources.method}\n`,
+  )
+  process.stdout.write(
+    `  score      ${result.coverage.weight_passed}/${result.coverage.weight_bound} evaluated weight` +
+      `${result.coverage.evaluated_ratio === null ? " (n/a)" : ` (${(result.coverage.evaluated_ratio * 100).toFixed(1)}%)`}` +
+      `, coverage ${result.coverage.coverage_ratio === null ? "n/a" : `${(result.coverage.coverage_ratio * 100).toFixed(1)}%`}` +
+      `, blocked ${result.coverage.blocked} assertion(s)/${result.coverage.weight_blocked} weight\n`,
   )
   for (const assertion of result.assertions) {
     process.stdout.write(`  ${assertion.status.padEnd(11)} ${assertion.id} (${assertion.weight}) ${assertion.detail}\n`)

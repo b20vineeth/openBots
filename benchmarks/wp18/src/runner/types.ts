@@ -20,6 +20,14 @@ export type AssertionResult = {
   status: CheckStatus
   detail: string
   evidence: string[]
+  /** Additive (schema v1 stays readable): which trial decided it, and with what. */
+  scenario_id?: string
+  run_id?: string
+  evaluator?: string
+  /** No evaluator exists for the assertion; a blocker, never a pass. */
+  blocked?: boolean
+  /** Failure or blocker reason; null for a pass. */
+  reason?: string | null
 }
 
 export type ToolObservation = {
@@ -173,7 +181,20 @@ export type RunResult = {
   metrics: Metrics
   resources: ResourceMeasurement
   assertions: AssertionResult[]
-  coverage: { bound: number; unavailable: number; weight_bound: number; weight_total: number }
+  coverage: {
+    bound: number
+    unavailable: number
+    weight_bound: number
+    weight_total: number
+    /** Assertions whose catalog entry has no evaluator; they stay out of both scores. */
+    blocked: number
+    weight_blocked: number
+    weight_passed: number
+    /** Passed weight over evaluated (bound) weight; null when nothing is bound. */
+    evaluated_ratio: number | null
+    /** Bound weight over total possible weight; null for an empty scenario. */
+    coverage_ratio: number | null
+  }
   evidence: EvidenceEntry[]
   cleanup: { status: "ok" | "failed"; detail: string[] }
   error: { code: string; message: string } | null

@@ -2,6 +2,7 @@ import { readdir } from "node:fs/promises"
 import { join } from "node:path"
 import type { ScenarioManifest } from "../manifest.ts"
 import { pathExists, readJson } from "../tree.ts"
+import { bindingFor } from "./bindings.ts"
 import { FIXTURES, ORACLE, REPOSITORY_ROOT, SCENARIOS } from "./paths.ts"
 import { RunnerError } from "./types.ts"
 
@@ -56,6 +57,12 @@ export async function validateScenarios(ids?: string[]) {
     }
     if (scenario.assertions.length === 0) {
       issues.push({ scenario: id, code: "no_assertions", message: "scenario has no assertions" })
+    }
+    // Every catalog assertion needs an entry, even a blocked one: an assertion
+    // that quietly has no binding would look evaluated while nothing checked it.
+    for (const assertion of scenario.assertions) {
+      if (bindingFor(assertion.id) !== null) continue
+      issues.push({ scenario: id, code: "binding_missing", message: `${assertion.id} has no binding entry` })
     }
     for (const fixture of scenario.fixtures) {
       const manifestPath = join(FIXTURES, fixture.id, "fixture.json")

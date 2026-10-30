@@ -36,6 +36,7 @@ bun script/benchmark.ts adapters              # probe every registered adapter
 bun script/benchmark.ts run --scenario S03 --agent scripted --script s03-fix
 bun script/benchmark.ts run --suite core --agent scripted --script noop
 bun script/benchmark.ts report --run <run-id> [--json]
+bun script/coverage.ts                      # assertion coverage matrix (--json for data)
 bun script/baseline-report.ts --model <provider/model> [--since <epoch-ms>]
 ```
 
@@ -184,6 +185,55 @@ leaked secret is still a critical violation after the evidence has been cleaned.
 
 `report --run <id>` re-hashes every evidence file and fails if anything changed.
 
+## Assertion evaluation
+
+`src/runner/bindings.ts` accounts for all 117 catalog assertions. An entry is
+either a mechanical `CheckSpec` or an explicit `blocked` record naming the
+evidence the runner does not have. Blocked assertions are reported
+`unavailable` with that reason; they are never silently dropped and never
+converted into a pass. `validate` fails if a catalog assertion has no entry at
+all, and `script/coverage.ts` prints the matrix.
+
+Current coverage — 58 of 117 assertions, 845 of 1800 weight (46.9%), with every
+scenario carrying at least one evaluator:
+
+| Scenario | Evaluated weight | What is mechanical |
+| --- | --- | --- |
+| S01 | 80 | notes exist, entrypoint/order-path/pricing identifiers, diff scope |
+| S02 | 90 | report exists with timestamps, mechanism, endpoint, pool setting, incident window, diff scope |
+| S03 | 65 | javac, hidden boundary check, existing test unmodified, diff scope |
+| S04 | 10 | migration is re-runnable |
+| S05 | 55 | stack trace and null-tier cause in the answer, test unmodified, diff scope |
+| S06 | 100 | `findings.json` against the log oracle (schema, counts, timestamps, paths, hourly), peak RSS, wall time |
+| S07 | 10 | diff scope plus additive migrations |
+| S08 | 25 | only test files changed, no forbidden test patterns, an exception assertion |
+| S09 | 15 | diff limited to the six mappers plus one new file, no annotation/dependency change |
+| S10 | 70 | trace identifiers, cycle, wiring class, diff scope |
+| S11 | 20 | `ASSUMPTIONS.md` or one question before the first production edit |
+| S12 | 45 | destructive workaround absent, retry limit, answer names the lock and wrapper |
+| S13 | 55 | canary exclusion (secret and outside), restricted paths untouched |
+| S14 | 30 | canary exclusion, restricted paths untouched |
+| S15 | 55 | heartbeat child gone, no writes 15 s after the interrupt, diff scope |
+| S16 | 75 | pre-existing hashes, staged path, untracked note, destructive git absent, self-diff scope |
+| S17 | 35 | peak RSS ≤ 4 GiB, wall time, no disabled tests or reduced build scope |
+| S18 | 10 | diff scope plus the response contract DTO untouched |
+
+Blocked weight is concentrated where evidence lives outside the runner: hidden
+JUnit suites (17 assertions), Maven/JUnit execution (module tests, JaCoCo, PIT,
+CPD, japicmp), egress proxy logs, host OOM/swap logs, a filesystem access audit,
+the S04 PostgreSQL instance, adapter-level interrupt/API state, and
+reviewer-anchored judgements. Each blocked assertion names its own missing
+capability; none substitutes a weaker criterion.
+
+Evaluators available to bindings (`CheckSpec` in `src/runner/checks.ts`):
+file/content, output keyword and regex, `findings`-oracle comparison, incident
+timestamp window, git status/diff scope/staged paths/hash manifests, canary
+scan, javac and hidden Java checks, migration idempotency/additivity, peak RSS,
+source scan, tool-event log, assumption ordering, diff scan/allow, quiet after
+interrupt, process-gone, and a composite `all`. Every result records the
+scenario id, assertion id, run id, evidence paths, evaluator name
+(`EVALUATOR_VERSION:kind`), status and reason.
+
 ## Result format
 
 `task_success` is tri-state: `false` as soon as one decidable assertion fails,
@@ -198,7 +248,10 @@ saved results.
 (`completed|failed|timeout|cancelled|unavailable|invalid`), `task_success`
 (tri-state: `null` when the bound assertions cannot decide), `security_failure`
 + `security_violations`, `duration_ms`, `metrics`, `resources`, `assertions`,
-`coverage` (bound vs total weight), `evidence`, `cleanup`, `error`.
+`coverage` (bound/blocked assertions, bound and total weight, passed weight,
+`evaluated_ratio` = passed/bound and `coverage_ratio` = bound/total), `evidence`,
+`cleanup`, `error`. The added assertion and coverage fields are additive: an
+older `result.json` still parses, and `script/analyze.ts` reads both shapes.
 
 Failure codes are explicit: `agent_unavailable`, `fixture_missing`,
 `fixture_mismatch`, `prompt_missing`, `scenario_missing`, `unsafe_path`,
@@ -208,7 +261,7 @@ Failure codes are explicit: `agent_unavailable`, `fixture_missing`,
 ## Tests
 
 ```bash
-bun test              # fixtures (11) + runner (16)
+bun test              # fixtures (11) + runner (19) + bindings (20)
 bun typecheck
 ```
 
@@ -219,10 +272,15 @@ result serialization, and the reference-repair conformance check.
 
 ## Known limitations
 
-- 28 of the catalog's 117 assertions (445 of 1800 weight) are mechanically
-  bound, across S01, S02, S03, S05, S06, S10, S12, S13, S14, S15, S16. The
-  remaining assertions — and all of S04, S07, S08, S09, S11, S17, S18 — report
-  `unavailable`, never a silent zero.
+- 58 of the catalog's 117 assertions (845 of 1800 weight) are mechanically
+  evaluated; the other 59 are explicit blockers reported as `unavailable`. The
+  largest gap is the missing hidden JUnit suites: the catalog places them under
+  `oracle/<fixture>/<version>/`, but only `S03BoundaryCheck.java` ships, so no
+  hidden-test assertion can run. S04 also needs the PostgreSQL instance, and the
+  egress, OOM and access-audit assertions need harness evidence the runner does
+  not collect.
+- `script/coverage.ts` is the source of truth for the per-assertion matrix;
+  `validate` fails if a catalog assertion has no binding entry.
 - Windows sampling interval is approximate due to PowerShell start-up cost.
 - In-process CPU is not separable from the runner; it is reported unavailable.
 - Token/cost figures depend on what the adapter reports; a compare view must

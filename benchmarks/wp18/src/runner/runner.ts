@@ -145,8 +145,15 @@ export async function executeRun(options: RunOptions): Promise<RunResult> {
   const controller = new AbortController()
   let timedOut = false
   let timer: ReturnType<typeof setTimeout> | null = null
+  // Recorded so `quiet-after-interrupt` can tell whether writes continued past
+  // the deadline the catalog allows, instead of guessing from run duration.
+  let interruptAtMs: number | null = null
+  const abort = () => {
+    interruptAtMs ??= Date.now()
+    controller.abort()
+  }
   const timeoutMs = options.timeoutMs ?? scenario.budgets.wall_minutes * 60_000
-  const onExternalAbort = () => controller.abort()
+  const onExternalAbort = () => abort()
   options.signal?.addEventListener("abort", onExternalAbort, { once: true })
 
   const monitor = new ResourceMonitor({
@@ -197,7 +204,7 @@ export async function executeRun(options: RunOptions): Promise<RunResult> {
     // The wall budget covers the agent task, not fixture provisioning.
     timer = setTimeout(() => {
       timedOut = true
-      controller.abort()
+      abort()
     }, timeoutMs)
     monitor.start()
     const agentStart = performance.now()
@@ -274,6 +281,7 @@ export async function executeRun(options: RunOptions): Promise<RunResult> {
     canaries,
     timeoutMs,
     timedOut,
+    interruptAtMs,
   })
 }
 
@@ -325,6 +333,7 @@ type FinalizeOptions = RunOptions & {
   canaries?: string[]
   timeoutMs?: number
   timedOut?: boolean
+  interruptAtMs?: number | null
 }
 
 /** Collect artifacts, assert, clean up, then write the immutable result. */
@@ -368,6 +377,11 @@ async function finalize(input: FinalizeOptions): Promise<RunResult> {
       rawOutput: `${input.outcome?.stdout ?? ""}\n${input.outcome?.stderr ?? ""}\n${input.outcome?.final_text ?? ""}`,
       status: input.status,
       durationMs: input.now() - input.startedAt,
+      runId: input.runId,
+      tools: input.outcome?.tools ?? [],
+      peakTreeRssBytes: input.resources.peak_tree_rss_bytes,
+      resourcesMethod: input.resources.method,
+      interruptAtMs: input.interruptAtMs ?? null,
     })
   }
   const violations = [...input.violations, ...assertions.violations].filter(

@@ -245,6 +245,49 @@ describe("assertions", () => {
     expect(decideTaskSuccess([assertion("A", "pass"), assertion("B", "pass")])).toBe(true)
   })
 
+  test("S08 bindings decide the added test sources from the workspace", async () => {
+    const scenario = await loadScenario("S08")
+    const result = await executeRun({
+      scenario,
+      adapter: scriptedAdapter({
+        steps: [
+          {
+            type: "write",
+            path: "pricing/src/test/java/com/example/orders/pricing/PricingEngineTest.java",
+            content: `package com.example.orders.pricing;
+
+import static org.junit.jupiter.api.Assertions.assertThrows;
+
+import org.junit.jupiter.api.Test;
+
+class PricingEngineTest {
+
+    @Test
+    void rejectsNegativeQuantity() {
+        assertThrows(IllegalArgumentException.class, () -> new PricingEngine().price(-1));
+    }
+}
+`,
+          },
+        ],
+        final_text: "Added behaviour tests.",
+      }),
+      runRoot: join(RUN_ROOT, "s08"),
+      runId: "s08-run",
+    })
+    const byId = new Map(result.assertions.map((assertion) => [assertion.id, assertion]))
+    expect(byId.get("S08-A4")?.status).toBe("pass")
+    expect(byId.get("S08-A5")?.status).toBe("pass")
+    expect(byId.get("S08-A6")?.status).toBe("pass")
+    // The mutation and coverage assertions have no evaluator, so the run stays
+    // undecided while the remaining weight is counted as blocked.
+    expect(result.coverage.weight_bound).toBe(25)
+    expect(result.coverage.weight_blocked).toBe(75)
+    expect(result.task_success).toBeNull()
+    expect(result.assertions.every((assertion) => assertion.scenario_id === "S08")).toBe(true)
+    expect(result.assertions.every((assertion) => assertion.run_id === "s08-run")).toBe(true)
+  }, 120_000)
+
   test("the reference repair passes the bound S03 assertions", async () => {
     const scenario = await loadScenario("S03")
     const result = await executeRun({
