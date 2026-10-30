@@ -12,7 +12,6 @@ import { usePlatform } from "@/runtime/platform/platform"
 import { useCommand } from "@/shell/commands/command"
 import { useLanguage } from "@/runtime/i18n/language"
 import { useSettings } from "@/settings/model"
-import { WindowsAppMenu } from "./windows-menu"
 import { applyPath, backPath, forwardPath, type HistoryLocation } from "./history"
 import { TitlebarTabStrip } from "@/shell/titlebar/tab-strip"
 import { makeEventListener } from "@solid-primitives/event-listener"
@@ -32,7 +31,6 @@ import { RecentlyClosedTabsMenu } from "./recently-closed-tabs-menu"
 import { useSettingsDialog } from "@/settings/command"
 import { rootSession } from "@/shell/routes/session"
 import { useSidebarCollapse } from "@/project-first/collapse-context"
-import { BrandLockup } from "@openbots/ui/brand"
 import { TitlebarItem } from "@openbots/gui-extensions/sdk"
 import { useExtensionHost } from "@/runtime/extension/host"
 import { TitlebarItems, useTitlebarItems } from "@/runtime/extension/titlebar-items"
@@ -71,7 +69,6 @@ export function Titlebar(props: { verticalTabs?: { mount?: HTMLElement } }) {
 
   const mac = createMemo(() => platform.platform === "desktop" && platform.os === "macos")
   const windows = createMemo(() => platform.platform === "desktop" && platform.os === "windows")
-  const linux = createMemo(() => platform.platform === "desktop" && platform.os === "linux")
   const macTrafficLights = createMemo(() => mac() && !platform.windowFullscreen?.())
   const macVerticalTabs = createMemo(() => mac() && !!props.verticalTabs)
   const zoom = () => platform.webviewZoom?.() ?? 1
@@ -151,7 +148,7 @@ export function Titlebar(props: { verticalTabs?: { mount?: HTMLElement } }) {
       data-slot="titlebar-v2"
       hidden={hideVerticalTitlebar()}
       classList={{
-        "shrink-0 relative flex flex-row h-9 bg-v2-background-bg-deep overflow-visible": true,
+        "shrink-0 relative flex flex-row h-9 bg-v2-background-bg-deep border-b border-v2-border-border-muted overflow-visible": true,
         "order-last": bottom(),
       }}
       style={{
@@ -538,30 +535,20 @@ export function Titlebar(props: { verticalTabs?: { mount?: HTMLElement } }) {
                   "ps-3.5": windows(),
                 }}
               >
-                <Show when={!mobile() && (!props.verticalTabs || windows())}>
-                  <ChannelIndicator horizontal />
-                </Show>
                 <Show when={!mobile()}>
-                  <div class="flex items-center gap-1.5 me-1.5 [app-region:no-drag]">
-                    <BrandLockup variant="compact" text="OpenBots" class="cursor-default select-none" />
-                    <Tooltip placement="bottom" value={language.t("sidebar.toggle")}>
-                      <IconButton
-                        type="button"
-                        variant="ghost-muted"
-                        size="small"
-                        class="size-6 text-text-weaker hover:text-text-base"
-                        icon={<Icon name={sidebarCollapse.collapsed() ? "sidebar" : "sidebar-active"} />}
-                        aria-label={language.t("sidebar.toggle")}
-                        aria-pressed={!sidebarCollapse.collapsed()}
-                        onClick={() => sidebarCollapse.toggle()}
-                      />
-                    </Tooltip>
-                  </div>
+                  <Tooltip placement="bottom" value={language.t("sidebar.toggle")}>
+                    <IconButton
+                      type="button"
+                      variant="ghost-muted"
+                      size="small"
+                      class="me-1.5 size-6 text-text-muted hover:text-text-strong [app-region:no-drag]"
+                      icon={<Icon name={sidebarCollapse.collapsed() ? "sidebar" : "sidebar-active"} />}
+                      aria-label={language.t("sidebar.toggle")}
+                      aria-pressed={!sidebarCollapse.collapsed()}
+                      onClick={() => sidebarCollapse.toggle()}
+                    />
+                  </Tooltip>
                 </Show>
-                <Show when={windows() || linux()}>
-                  <WindowsAppMenu command={command} platform={platform} />
-                </Show>
-                <Show when={!mobile() && !props.verticalTabs}>{homeButton()}</Show>
 
                 <Show
                   when={!mobile()}

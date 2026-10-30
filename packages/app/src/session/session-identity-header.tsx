@@ -10,7 +10,7 @@ import {
 import { Tooltip } from "@openbots/ui/tooltip"
 import { createResizeObserver } from "@solid-primitives/resize-observer"
 import { useNavigate } from "@solidjs/router"
-import { createMemo, For, Show, type ParentProps } from "solid-js"
+import { createEffect, createMemo, createSignal, For, onCleanup, Show, type ParentProps } from "solid-js"
 import { createStore } from "solid-js/store"
 import { useServer } from "@/runtime/server/current"
 import { ServerConnection } from "@/runtime/server/registry"
@@ -46,6 +46,8 @@ export function SessionTitleHeader(props: ParentProps) {
 
 export function SessionProjectMenu(props: {
   project?: Omit<LocalProject, "expanded">
+  /** The project the conversation belongs to, preferred over the directory-derived name. */
+  name?: string
   directory?: string
   workspace: boolean
 }) {
@@ -63,7 +65,9 @@ export function SessionProjectMenu(props: {
     pathFocused: false,
   })
 
-  const projectName = createMemo(() => displayName(props.project ?? { worktree: props.directory ?? "" }))
+  const projectName = createMemo(() =>
+    props.name ?? (props.project ? displayName(props.project) : language.t("sidebar.project.unassigned")),
+  )
 
   const canOpenPath = () =>
     platform.platform === "desktop" && !!platform.openPath && server.isLocal && !!props.directory
@@ -104,7 +108,7 @@ export function SessionProjectMenu(props: {
           data-slot="session-project-trigger"
         >
           <span class="text-accent shrink-0">
-            <Icon name={props.workspace ? "outline-worktree" : "monitor"} class="size-4" />
+            <Icon name="folder" class="size-4" />
           </span>
           <span class="max-w-[200px] truncate">{projectName()}</span>
         </Menu.Trigger>
@@ -217,6 +221,8 @@ export function SessionAncestorTrail(props: {
   const language = useLanguage()
   const open = useOpenSessionRoute()
 
+  const genericTitle = () => language.t("session.tab.session")
+
   const ancestors = createMemo(() => {
     const path: { id: string; title: string; direct: boolean }[] = []
     const seen = new Set([props.sessionID])
@@ -225,13 +231,11 @@ export function SessionAncestorTrail(props: {
     while (id && !seen.has(id)) {
       seen.add(id)
       const info = server.ctx.data.session.get(id)
-      path.unshift({
-        id,
-        title:
-          sessionTitle(info?.title ?? (id === props.parentID ? props.parentTitle : undefined)) ??
-          language.t("session.tab.session"),
-        direct: id === props.parentID,
-      })
+      const title = sessionTitle(info?.title ?? (id === props.parentID ? props.parentTitle : undefined))
+      // An untitled parent only has the generic placeholder, so it adds no navigation context.
+      const resolved = title && title !== genericTitle() ? title : undefined
+
+      if (resolved) path.unshift({ id, title: resolved, direct: id === props.parentID })
       id = info?.parentID
     }
 
@@ -271,7 +275,7 @@ export function SessionAncestorTrail(props: {
           )}
         </For>
       </div>
-      <Show when={props.trailing}>
+      <Show when={props.trailing && ancestors().length > 0}>
         <span
           data-slot="session-title-separator"
           class="-translate-y-[0.5px] shrink-0 ps-2 pe-1 text-[11px] font-medium text-v2-text-text-faint"
@@ -359,6 +363,26 @@ export function SessionIdentityHeader(props: ParentProps<{ sessionID: string; se
       : sessionTitle(props.session?.title ?? (parentID() ? undefined : info()?.title)),
   )
 
+  // A conversation is grouped by project, which can differ from the directory it runs in. The project
+  // name is the header's identity, so resolve it from the grouping and fall back to the directory.
+  const [groupedProjectName, setGroupedProjectName] = createSignal<string>()
+
+  createEffect(() => {
+    const projectID = props.session?.projectV2ID
+
+    if (!projectID) {
+      setGroupedProjectName(undefined)
+      return
+    }
+
+    let current = true
+    onCleanup(() => (current = false))
+    void server.ctx.sdk.api.project.projectV2
+      .get({ projectID })
+      .then((value) => current && setGroupedProjectName(value.name))
+      .catch(() => current && setGroupedProjectName(undefined))
+  })
+
   const project = createMemo(() => {
     if (props.session) return server.ctx.projects.forSession(props.session)
     const projects = server.ctx.projects.list()
@@ -382,7 +406,12 @@ export function SessionIdentityHeader(props: ParentProps<{ sessionID: string; se
         <div class="flex h-12 w-full items-center justify-between gap-2">
           <div class="flex min-w-0 flex-1 items-center gap-1">
             <div class="flex min-w-0 w-full flex-1 items-center gap-0.5">
-              <SessionProjectMenu project={project()} directory={directory()} workspace={workspaceSession()} />
+              <SessionProjectMenu
+                project={project()}
+                name={groupedProjectName()}
+                directory={directory()}
+                workspace={workspaceSession()}
+              />
               <Show when={parentID()}>
                 {(id) => (
                   <SessionAncestorTrail
@@ -397,7 +426,13 @@ export function SessionIdentityHeader(props: ParentProps<{ sessionID: string; se
               <Show when={!parentID() || !props.children}>
                 <SessionWorkingIndicator sessionID={props.sessionID} />
               </Show>
-              <Show when={(!parentID() || !props.children) && title()}>
+              <Show
+                when={
+                  (!parentID() || !props.children) &&
+                  title() &&
+                  title() !== language.t("session.tab.session")
+                }
+              >
                 {(value) => (
                   <h1
                     data-slot={parentID() ? "session-title-child" : undefined}

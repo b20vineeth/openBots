@@ -1,7 +1,7 @@
 import type { ProjectV2Info, SessionInfo } from "@openbots/client/promise"
 import { useLocation, useNavigate } from "@solidjs/router"
 import { createEffect, createMemo, createSignal, For, onCleanup, Show, type JSX } from "solid-js"
-import { FileIcon } from "@openbots/ui/file-icon"
+import { BrandLockup } from "@openbots/ui/brand"
 import { Icon } from "@openbots/ui/icon"
 import { IconButton } from "@openbots/ui/icon-button"
 import { Menu } from "@openbots/ui/menu"
@@ -52,7 +52,7 @@ const ROW_FOCUS =
   "focus-visible:outline-2 focus-visible:outline-offset-[-1px] focus-visible:outline-border-focus"
 const HOVER_REVEAL =
   "opacity-0 [@media(hover:none)]:opacity-100 group-hover:opacity-100 focus-visible:opacity-100"
-const SEE_ALL_BUTTON = `h-8 rounded-md px-2 text-left text-sm text-text-weaker hover:bg-background-base hover:text-text-base ${ROW_FOCUS}`
+const SEE_ALL_BUTTON = `h-8 rounded-md px-2 text-left text-sm font-medium text-v2-text-text-accent hover:bg-v2-background-bg-accent/10 ${ROW_FOCUS}`
 
 export function ProjectFirstSidebar() {
   const global = useGlobal()
@@ -565,9 +565,15 @@ export function ProjectFirstSidebar() {
     return (
       <div
         class={`group relative flex h-7 items-center rounded-md pe-1 ps-2 transition-colors duration-150 ${
-          active ? "bg-background-selected text-text-strong font-medium shadow-2xs" : "text-text-base hover:bg-background-base"
+          active ? "bg-v2-background-bg-accent/10 text-text-strong font-medium" : "text-text-base hover:bg-background-base"
         }`}
       >
+        <Show when={active}>
+          <span
+            class="absolute inset-y-1 left-0 w-[3px] rounded-r bg-v2-background-bg-accent"
+            aria-hidden="true"
+          />
+        </Show>
         <Show
           when={isEditing()}
           fallback={
@@ -577,12 +583,13 @@ export function ProjectFirstSidebar() {
               title={conversationTitle(session)}
               onClick={() => openConversation(session)}
             >
-              <span
-                class={`size-2 shrink-0 rounded-full transition-colors ${
-                  active ? "bg-accent" : "bg-text-weaker/50 group-hover:bg-text-muted"
-                }`}
-                aria-hidden="true"
-              />
+              <span class="flex size-3.5 shrink-0 items-center justify-center">
+                <Icon
+                  name="speech-bubble"
+                  size="small"
+                  class={active ? "text-v2-text-text-accent" : "text-icon-weak-base group-hover:text-text-muted"}
+                />
+              </span>
               <span
                 class={`min-w-0 flex-1 truncate text-[13px] leading-tight ${
                   active ? "text-text-strong font-medium" : "text-text-base"
@@ -590,7 +597,13 @@ export function ProjectFirstSidebar() {
               >
                 {conversationTitle(session)}
               </span>
-              <span class="shrink-0 text-[11px] font-medium text-text-muted/80">{relativeTime(session)}</span>
+              <span
+                class={`shrink-0 text-[11px] font-medium ${
+                  active ? "text-v2-text-text-accent/80" : "text-text-muted/80"
+                }`}
+              >
+                {relativeTime(session)}
+              </span>
             </button>
           }
         >
@@ -732,12 +745,7 @@ export function ProjectFirstSidebar() {
               class={`shrink-0 text-text-muted transition-transform duration-150 ${isExpanded(project.id) ? "" : "-rotate-90"}`}
               aria-hidden="true"
             />
-            <FileIcon
-              node={{ path: project.name, type: "directory" }}
-              expanded={isExpanded(project.id)}
-              class="size-4 shrink-0 text-accent"
-              aria-hidden="true"
-            />
+            <Icon name="folder" size="small" class="shrink-0 text-accent" aria-hidden="true" />
             <span class="min-w-0 flex-1 truncate text-[13px] font-semibold text-text-strong tracking-tight">{project.name}</span>
           </button>
           <Menu gutter={6} modal={false} placement="bottom-end" open={menuOpen()} onOpenChange={(open) => setProjectMenuKey(open ? project.id : undefined)}>
@@ -801,51 +809,104 @@ export function ProjectFirstSidebar() {
     return [...values].sort((a, b) => Number(b.project.isPinned) - Number(a.project.isPinned))
   })
 
+  const createProject = () => {
+    sidebarCollapse.set(false)
+    setName("")
+    setDialog({ mode: "create" })
+  }
+
+  const rail = (
+    <div class="flex h-full min-h-0 flex-col items-center gap-1 px-2 py-2">
+      <Tooltip placement="right" value={language.t("sidebar.toggle")}>
+        <button
+          type="button"
+          class="flex size-9 shrink-0 items-center justify-center rounded-md hover:bg-background-base focus-visible:outline-2 focus-visible:outline-border-focus"
+          aria-label={language.t("sidebar.toggle")}
+          onClick={() => sidebarCollapse.set(false)}
+        >
+          <BrandLockup variant="icon" imageClass="size-7" label="" />
+        </button>
+      </Tooltip>
+
+      <Tooltip placement="right" value={language.t("sidebar.project.createTitle")}>
+        <IconButton
+          variant="ghost-muted"
+          size="small"
+          icon={<Icon name="plus" />}
+          aria-label={language.t("sidebar.project.createTitle")}
+          onClick={createProject}
+        />
+      </Tooltip>
+
+      <div class="my-1 h-px w-6 shrink-0 bg-border-weak-base" aria-hidden="true" />
+
+      <div class="flex w-full min-h-0 flex-1 flex-col items-center gap-0.5 overflow-y-auto">
+        <For each={pinnedFirst()}>
+          {(entry) => (
+            <Tooltip placement="right" value={entry.project.name}>
+              <button
+                type="button"
+                class="flex size-9 shrink-0 items-center justify-center rounded-md text-text-muted hover:bg-background-base hover:text-text-strong focus-visible:outline-2 focus-visible:outline-border-focus"
+                classList={{ "bg-accent-soft/70 text-accent": location.pathname.includes(entry.project.id) }}
+                aria-label={entry.project.name}
+                onClick={() => {
+                  sidebarCollapse.set(false)
+                  if (!isExpanded(entry.project.id)) toggle(entry.project.id)
+                }}
+              >
+                <Icon name="folder" class="size-4" />
+              </button>
+            </Tooltip>
+          )}
+        </For>
+      </div>
+
+      <div class="my-1 h-px w-6 shrink-0 bg-border-weak-base" aria-hidden="true" />
+
+      <Tooltip placement="right" value={language.t("sidebar.settings")}>
+        <IconButton
+          variant="ghost-muted"
+          size="small"
+          icon={<Icon name="settings-gear" />}
+          aria-label={language.t("sidebar.settings")}
+          onClick={() => openSettings()}
+        />
+      </Tooltip>
+    </div>
+  )
+
   return (
     <aside
       data-component="projects-sidebar"
       class={`flex h-full shrink-0 flex-col border-r border-border-weak-base bg-background-stronger transition-all duration-200 ease-in-out text-text-base ${
-        sidebarCollapse.collapsed() ? "w-0 overflow-hidden border-r-0 opacity-0 pointer-events-none p-0" : "w-[280px] px-2.5 pb-2 pt-1"
+        sidebarCollapse.collapsed() ? "w-[68px] p-0" : "w-[308px] px-2.5 pb-2 pt-1"
       }`}
     >
-      <div class="flex h-10 shrink-0 items-center justify-between gap-1 px-2 border-b border-border-weak-base/40 pb-1">
-        <span class="text-sm font-semibold tracking-tight text-text-strong">
+      <Show when={!sidebarCollapse.collapsed()} fallback={rail}>
+      <div class="flex h-12 shrink-0 items-center gap-2.5 px-2 select-none">
+        <BrandLockup variant="icon" imageClass="size-7" label="" />
+        <span class="text-base font-bold tracking-tight text-text-strong">OpenBots</span>
+      </div>
+      <div class="flex h-8 shrink-0 items-center justify-between gap-1 px-2">
+        <span class="text-[13px] font-semibold tracking-tight text-text-strong">
           {language.t("sidebar.project.title")}
         </span>
-        <div class="flex items-center gap-0.5">
-          <Menu gutter={6} modal={false} placement="bottom-end">
-            <Menu.Trigger
-              as={IconButton}
-              variant="ghost-muted"
-              size="small"
-              icon={<Icon name="plus" />}
-              aria-label={language.t("sidebar.project.createTitle")}
-            />
-            <Menu.Portal>
-              <Menu.Content aria-label={language.t("sidebar.project.createTitle")}>
-                <Menu.Item
-                  onSelect={() => {
-                    setName("")
-                    setDialog({ mode: "create" })
-                  }}
-                >
-                  {language.t("sidebar.project.newProject")}
-                </Menu.Item>
-                <Menu.Item onSelect={openFolder}>{language.t("sidebar.project.openFolder")}</Menu.Item>
-                <Menu.Item onSelect={() => navigate("/new-session")}>{language.t("command.session.new")}</Menu.Item>
-              </Menu.Content>
-            </Menu.Portal>
-          </Menu>
-          <Tooltip placement="bottom" value={language.t("sidebar.collapse")}>
-            <IconButton
-              variant="ghost-muted"
-              size="small"
-              icon={<Icon name="sidebar" />}
-              aria-label={language.t("sidebar.collapse")}
-              onClick={() => sidebarCollapse.toggle()}
-            />
-          </Tooltip>
-        </div>
+        <Menu gutter={6} modal={false} placement="bottom-end">
+          <Menu.Trigger
+            as={IconButton}
+            variant="ghost-muted"
+            size="small"
+            icon={<Icon name="plus" />}
+            aria-label={language.t("sidebar.project.createTitle")}
+          />
+          <Menu.Portal>
+            <Menu.Content aria-label={language.t("sidebar.project.createTitle")}>
+              <Menu.Item onSelect={createProject}>{language.t("sidebar.project.newProject")}</Menu.Item>
+              <Menu.Item onSelect={openFolder}>{language.t("sidebar.project.openFolder")}</Menu.Item>
+              <Menu.Item onSelect={() => navigate("/new-session")}>{language.t("command.session.new")}</Menu.Item>
+            </Menu.Content>
+          </Menu.Portal>
+        </Menu>
       </div>
       <Show when={filterOpen()}>
         <div class="px-1 pb-1">
@@ -1099,6 +1160,7 @@ export function ProjectFirstSidebar() {
           <span class="font-medium text-[13px]">{language.t("sidebar.settings")}</span>
         </button>
       </div>
+      </Show>
 
       {/* Delete Conversation Confirmation Dialog */}
       <Show when={deletingSession()} keyed>

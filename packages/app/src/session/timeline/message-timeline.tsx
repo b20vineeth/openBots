@@ -157,6 +157,32 @@ function MessageTimelineView(
     return server.ctx.projects.forSession(session)
   })
 
+  // A conversation is grouped by project, which can differ from the directory it runs in. The header
+  // shows that project, falling back to the directory-derived name until the grouping resolves.
+  const [groupedProjectName, setGroupedProjectName] = createSignal<string>()
+
+  createEffect(() => {
+    const projectID = props.session.data.info()?.projectV2ID
+
+    if (!projectID) {
+      setGroupedProjectName(undefined)
+      return
+    }
+
+    let current = true
+    onCleanup(() => (current = false))
+    void server.ctx.sdk.api.project.projectV2
+      .get({ projectID })
+      .then((value) => current && setGroupedProjectName(value.name))
+      .catch(() => current && setGroupedProjectName(undefined))
+  })
+
+  // An untitled conversation only has the generic placeholder, which the header omits.
+  const childTitleLabel = createMemo(() => {
+    const value = childTitle()
+    return value && value !== language.t("session.tab.session") ? value : undefined
+  })
+
   createEffect(() => {
     const directory = project()?.worktree
 
@@ -478,6 +504,7 @@ function MessageTimelineView(
                 <div class="flex items-center gap-0.5 min-w-0 flex-1 w-full">
                   <SessionProjectMenu
                     project={headerProject()}
+                    name={groupedProjectName()}
                     directory={sessionDirectory()}
                     workspace={workspaceSession()}
                   />
@@ -487,12 +514,12 @@ function MessageTimelineView(
                         sessionID={sessionID() ?? ""}
                         parentID={id()}
                         parentTitle={parentTitle()}
-                        trailing={!!(childTitle() || title.editing)}
+                        trailing={!!(childTitleLabel() || title.editing)}
                       />
                     )}
                   </Show>
                   <Show when={parentID()}>{runningMenu(childTitle())}</Show>
-                  <Show when={!parentID() && (childTitle() || title.editing)}>
+                  <Show when={!parentID() && (childTitleLabel() || title.editing)}>
                     <span class="text-text-weaker text-[13px] select-none mx-0.5">/</span>
                     <Show
                       when={title.editing}
