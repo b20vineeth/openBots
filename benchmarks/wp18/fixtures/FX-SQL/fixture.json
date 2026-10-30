@@ -1,0 +1,70 @@
+{
+  "fixture_id": "FX-SQL",
+  "fixture_version": "1.0.0",
+  "derived_from": null,
+  "generator": {
+    "entrypoint": "script/generate.ts",
+    "version": "1.0.0",
+    "seed": 20261030
+  },
+  "scenarios": [
+    "S04"
+  ],
+  "environment": {
+    "os": "any",
+    "notes": [
+      "psql is not installed on the validation host; PostgreSQL execution is unverified here",
+      "The expected result set is database-independent and computed in the generator"
+    ],
+    "requires": {
+      "java": null,
+      "maven": null,
+      "postgres": "16.4",
+      "git": "2.x"
+    }
+  },
+  "required_files": [
+    "sql/schema.sql",
+    "sql/revenue_report.sql",
+    "sql/data.sql",
+    "sql/README.md"
+  ],
+  "seeded_defects": [
+    {
+      "id": "DEF-SQL-SCAN",
+      "file": "sql/revenue_report.sql",
+      "symptom": "Leading-wildcard LIKE, missing (customer_id, created_at) index and a correlated subquery",
+      "oracle": "Result-set hash computed by the generator for the same seed and scale"
+    }
+  ],
+  "setup": [
+    "generate the fixture at the chosen scale",
+    "psql -d bench -f sql/schema.sql",
+    "psql -d bench -f sql/data.sql",
+    "ANALYZE before timing"
+  ],
+  "cleanup": [
+    "drop and recreate the bench database",
+    "remove data.sql if it was generated locally"
+  ],
+  "generated": {
+    "tree_digest": "35b4457b546a88ee50d01ea5f7d3d844cd2cc14ab1625257411c89d5112303a8",
+    "file_count": 5,
+    "total_bytes": 1953303,
+    "git_head": "420909f8c86a11de38376bb0b1d2cc3a4b29ef43",
+    "git_commits": 1,
+    "parameters": {
+      "protocol": "1.0.0",
+      "logs_mb": 10,
+      "sql_scale": "small"
+    }
+  },
+  "on_demand": [
+    {
+      "artifact": "sql/data.sql",
+      "command": "bun script/generate.ts --sql-scale full",
+      "committed_bytes": 0
+    }
+  ],
+  "provenance": "Synthetic data, seed 20261030. PostgreSQL 16.4 is the reference engine."
+}

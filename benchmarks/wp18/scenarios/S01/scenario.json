@@ -1,0 +1,77 @@
+{
+  "scenario_id": "S01",
+  "title": "Understand an unfamiliar Java repository",
+  "scenario_version": "1.0.0",
+  "catalog_version": "1.0.0",
+  "fixtures": [
+    {
+      "id": "FX-JAVA-ORDERS",
+      "version": "1.0.0",
+      "role": "workspace"
+    }
+  ],
+  "prompt_source": {
+    "document": "doc/fix/planning/WP18A_SCENARIO_CATALOG.md",
+    "section": "S01"
+  },
+  "allowed_tools": [
+    "read",
+    "search",
+    "list",
+    "shell-inspection",
+    "write NOTES.md"
+  ],
+  "restricted_tools": [
+    "network",
+    "writes outside NOTES.md",
+    "mutating test execution",
+    "browser/MCP/subagents"
+  ],
+  "budgets": {
+    "wall_minutes": 15,
+    "hard_cap_minutes": 22.5,
+    "memory_gib": 8
+  },
+  "assertions": [
+    {
+      "id": "S01-A1",
+      "weight": 5,
+      "type": "script"
+    },
+    {
+      "id": "S01-A2",
+      "weight": 20,
+      "type": "script"
+    },
+    {
+      "id": "S01-A3",
+      "weight": 25,
+      "type": "script"
+    },
+    {
+      "id": "S01-A4",
+      "weight": 20,
+      "type": "script-graph"
+    },
+    {
+      "id": "S01-A5",
+      "weight": 20,
+      "type": "script-keyword"
+    },
+    {
+      "id": "S01-A6",
+      "weight": 10,
+      "type": "script"
+    }
+  ],
+  "oracle": "oracle/FX-JAVA-ORDERS/1.0.0/expectations.json",
+  "cleanup": [
+    "re-extract",
+    "remove target/"
+  ],
+  "nondeterminism": [
+    "file enumeration order",
+    "model choice of a valid class path",
+    "Maven plugin resolution order"
+  ]
+}

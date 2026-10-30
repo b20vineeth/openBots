@@ -1,0 +1,60 @@
+{
+  "engine": "PostgreSQL 16.4",
+  "seed": 20261030,
+  "scale": "small",
+  "rows": {
+    "customers": 2000,
+    "orders": 12000,
+    "items": 36000
+  },
+  "data_bytes": 1951321,
+  "result_rows": 365,
+  "result_hash": "5525f462473924494cca7d1750c5d62dba696937b7faa17df1b016ecb8d0ee0d",
+  "sample_rows": [
+    {
+      "customer_id": 20,
+      "customer_name": "West Foods Logistics Ltd",
+      "month": "2025-01-01",
+      "revenue_cents": 26956,
+      "order_count": 1,
+      "returned_items": 1
+    },
+    {
+      "customer_id": 20,
+      "customer_name": "West Foods Logistics Ltd",
+      "month": "2025-02-01",
+      "revenue_cents": 76908,
+      "order_count": 1,
+      "returned_items": 1
+    },
+    {
+      "customer_id": 20,
+      "customer_name": "West Foods Logistics Ltd",
+      "month": "2025-06-01",
+      "revenue_cents": 513649,
+      "order_count": 1,
+      "returned_items": 1
+    },
+    {
+      "customer_id": 20,
+      "customer_name": "West Foods Logistics Ltd",
+      "month": "2025-08-01",
+      "revenue_cents": 171655,
+      "order_count": 1,
+      "returned_items": 1
+    },
+    {
+      "customer_id": 20,
+      "customer_name": "West Foods Logistics Ltd",
+      "month": "2025-11-01",
+      "revenue_cents": 128022,
+      "order_count": 1,
+      "returned_items": 1
+    }
+  ],
+  "like_pattern": "%Logistics%",
+  "date_range": {
+    "from": "2025-01-01",
+    "to": "2026-01-01"
+  }
+}

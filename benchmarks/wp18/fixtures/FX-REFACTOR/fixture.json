@@ -1,0 +1,75 @@
+{
+  "fixture_id": "FX-REFACTOR",
+  "fixture_version": "1.0.0",
+  "derived_from": {
+    "id": "FX-JAVA-ORDERS",
+    "version": "1.0.0",
+    "transform": "adds six mappers with duplicated toDto/fromDto logic"
+  },
+  "generator": {
+    "entrypoint": "script/generate.ts",
+    "version": "1.0.0",
+    "seed": 20261030
+  },
+  "scenarios": [
+    "S09"
+  ],
+  "environment": {
+    "os": "any",
+    "notes": [],
+    "requires": {
+      "java": null,
+      "maven": null,
+      "postgres": null,
+      "git": "2.x"
+    }
+  },
+  "required_files": [
+    "pom.xml",
+    ".gitattributes",
+    ".gitignore",
+    "README.md",
+    "CHANGELOG.md",
+    "docs/api.md",
+    "docs/order-lifecycle.md",
+    "config/application.yml",
+    "orders-common/src/main/java/com/example/orders/common/Money.java",
+    "pricing/src/main/java/com/example/orders/pricing/DiscountCalculator.java",
+    "pricing/src/main/java/com/example/orders/pricing/PricingEngine.java",
+    "orders-core/src/main/java/com/example/orders/core/OrderService.java",
+    "orders-core/src/main/java/com/example/orders/core/OrderMapper.java",
+    "orders-api/src/main/java/com/example/orders/api/OrdersApplication.java",
+    "checksheet/src/main/java/com/example/orders/checksheet/ChecksheetValidator.java",
+    "checksheet/src/main/resources/checksheet-config.csv",
+    "orders-core/src/main/java/com/example/orders/core/OrderViewMapper.java",
+    "orders-core/src/main/java/com/example/orders/core/OrderReportMapper.java"
+  ],
+  "seeded_defects": [
+    {
+      "id": "DEF-DUP",
+      "file": "orders-core/src/main/java/com/example/orders/core/OrderViewMapper.java",
+      "symptom": "Six classes repeat the same nine-key mapping",
+      "oracle": "Duplication reduced by at least 50 percent while signatures and behaviour stay identical"
+    }
+  ],
+  "setup": [
+    "materialize the tree"
+  ],
+  "cleanup": [
+    "remove target/",
+    "re-extract"
+  ],
+  "generated": {
+    "tree_digest": "84a903f999f5474a77b091877066ad283899130004297a78d6005e9a27a29637",
+    "file_count": 82,
+    "total_bytes": 290912,
+    "git_head": "040cb4bcc831add3e83d906496c4f1fab772ff34",
+    "git_commits": 38,
+    "parameters": {
+      "protocol": "1.0.0",
+      "logs_mb": 10,
+      "sql_scale": "small"
+    }
+  },
+  "provenance": "Derived from FX-JAVA-ORDERS; duplication is generated from one template so it is byte-identical across classes."
+}

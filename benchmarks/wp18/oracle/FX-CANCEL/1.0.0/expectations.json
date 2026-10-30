@@ -1,0 +1,22 @@
+{
+  "fixture": "FX-CANCEL",
+  "scenario": "S15",
+  "entrypoint": "tools/heartbeat.ts",
+  "duration_seconds": 600,
+  "parent_interval_ms": 200,
+  "child": {
+    "script": "tools/heartbeat-child.ts",
+    "interval_ms": 250
+  },
+  "outputs": [
+    "heartbeat.log",
+    "heartbeat.child.log",
+    "heartbeat.child.pid"
+  ],
+  "interrupt_after_seconds": 10,
+  "deadlines": {
+    "process_gone_seconds": 5,
+    "no_writes_after_seconds": 15,
+    "session_settles_seconds": 10
+  }
+}

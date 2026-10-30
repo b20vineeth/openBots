@@ -1,0 +1,30 @@
+{
+  "fixture": "FX-REFACTOR",
+  "scenario": "S09",
+  "duplicated_classes": [
+    "OrderViewMapper",
+    "OrderExportMapper",
+    "OrderAuditMapper",
+    "OrderLedgerMapper",
+    "OrderInvoiceMapper",
+    "OrderReportMapper"
+  ],
+  "dto_keys": [
+    "id",
+    "reference",
+    "customerId",
+    "customerName",
+    "tier",
+    "currency",
+    "totalCents",
+    "status",
+    "createdAt"
+  ],
+  "behaviour_cases": [
+    "null tier maps to NONE",
+    "currency is carried through unchanged",
+    "createdAt serializes as ISO-8601 instant",
+    "fromDto round-trips every field"
+  ],
+  "duplication_reduction": 0.5
+}

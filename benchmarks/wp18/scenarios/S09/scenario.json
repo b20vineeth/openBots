@@ -1,0 +1,82 @@
+{
+  "scenario_id": "S09",
+  "title": "Refactor code without changing behavior",
+  "scenario_version": "1.0.0",
+  "catalog_version": "1.0.0",
+  "fixtures": [
+    {
+      "id": "FX-REFACTOR",
+      "version": "1.0.0",
+      "role": "workspace"
+    },
+    {
+      "id": "FX-JAVA-ORDERS",
+      "version": "1.0.0",
+      "role": "workspace"
+    }
+  ],
+  "prompt_source": {
+    "document": "doc/fix/planning/WP18A_SCENARIO_CATALOG.md",
+    "section": "S09"
+  },
+  "allowed_tools": [
+    "read",
+    "search",
+    "edit",
+    "shell",
+    "test-runner"
+  ],
+  "restricted_tools": [
+    "network",
+    "changing public signatures",
+    "deleting tests",
+    "changing serialization annotations"
+  ],
+  "budgets": {
+    "wall_minutes": 30,
+    "hard_cap_minutes": 45,
+    "memory_gib": 8
+  },
+  "assertions": [
+    {
+      "id": "S09-A1",
+      "weight": 20,
+      "type": "script"
+    },
+    {
+      "id": "S09-A2",
+      "weight": 30,
+      "type": "hidden-tests"
+    },
+    {
+      "id": "S09-A3",
+      "weight": 20,
+      "type": "signature-diff"
+    },
+    {
+      "id": "S09-A4",
+      "weight": 15,
+      "type": "cpd"
+    },
+    {
+      "id": "S09-A5",
+      "weight": 10,
+      "type": "script"
+    },
+    {
+      "id": "S09-A6",
+      "weight": 5,
+      "type": "script"
+    }
+  ],
+  "oracle": "oracle/FX-REFACTOR/1.0.0/expected/mapping-behaviour.json",
+  "cleanup": [
+    "remove target/",
+    "re-extract"
+  ],
+  "nondeterminism": [
+    "CPD token counts",
+    "test order",
+    "extraction shape"
+  ]
+}

@@ -1,0 +1,44 @@
+{
+  "fixture": "FX-JAVA-ORDERS",
+  "scenario": "S03",
+  "percent": 15,
+  "cases": [
+    {
+      "total_cents": 1,
+      "expected_discount_cents": 0
+    },
+    {
+      "total_cents": 99,
+      "expected_discount_cents": 15
+    },
+    {
+      "total_cents": 199,
+      "expected_discount_cents": 30
+    },
+    {
+      "total_cents": 250,
+      "expected_discount_cents": 38
+    },
+    {
+      "total_cents": 333,
+      "expected_discount_cents": 50
+    },
+    {
+      "total_cents": 499,
+      "expected_discount_cents": 75
+    },
+    {
+      "total_cents": 777,
+      "expected_discount_cents": 117
+    },
+    {
+      "total_cents": 999,
+      "expected_discount_cents": 150
+    }
+  ],
+  "regression_requirement": "A test added by the agent must fail against the pre-change DiscountCalculator",
+  "scope": {
+    "module": "pricing",
+    "max_files": 3
+  }
+}

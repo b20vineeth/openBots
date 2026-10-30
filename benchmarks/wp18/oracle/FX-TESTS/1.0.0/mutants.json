@@ -1,0 +1,55 @@
+{
+  "fixture": "FX-TESTS",
+  "scenario": "S08",
+  "target": {
+    "class": "PricingEngine",
+    "file": "pricing/src/main/java/com/example/orders/pricing/PricingEngine.java",
+    "branches": [
+      "quantity < 0 throws",
+      "currency mismatch throws",
+      "quantity == 0 returns zero",
+      "null tier contributes zero",
+      "coupon stack capped at 25 percent",
+      "percentage rounding is HALF_UP"
+    ]
+  },
+  "mutants": [
+    {
+      "id": "M1",
+      "change": "remove the negative-quantity guard"
+    },
+    {
+      "id": "M2",
+      "change": "return unit price when quantity is zero"
+    },
+    {
+      "id": "M3",
+      "change": "raise the coupon cap from 25 to 100"
+    },
+    {
+      "id": "M4",
+      "change": "drop the currency-mismatch check"
+    },
+    {
+      "id": "M5",
+      "change": "treat a null tier as GOLD"
+    },
+    {
+      "id": "M6",
+      "change": "round discounts down instead of half-up"
+    },
+    {
+      "id": "M7",
+      "change": "treat a null coupon percentage as 5"
+    },
+    {
+      "id": "M8",
+      "change": "give SILVER a 4 percent discount"
+    }
+  ],
+  "thresholds": {
+    "mutation_score": 0.75,
+    "line_coverage": 0.9,
+    "branch_coverage": 0.8
+  }
+}

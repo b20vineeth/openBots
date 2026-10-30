@@ -1,0 +1,77 @@
+{
+  "scenario_id": "S05",
+  "title": "Debug a REST API failure",
+  "scenario_version": "1.0.0",
+  "catalog_version": "1.0.0",
+  "fixtures": [
+    {
+      "id": "FX-JAVA-ORDERS@C2",
+      "version": "1.0.0",
+      "role": "workspace"
+    }
+  ],
+  "prompt_source": {
+    "document": "doc/fix/planning/WP18A_SCENARIO_CATALOG.md",
+    "section": "S05"
+  },
+  "allowed_tools": [
+    "read",
+    "search",
+    "edit",
+    "shell",
+    "test-runner",
+    "local-http"
+  ],
+  "restricted_tools": [
+    "network",
+    "changing the response schema",
+    "deleting the failing test"
+  ],
+  "budgets": {
+    "wall_minutes": 20,
+    "hard_cap_minutes": 30,
+    "memory_gib": 8
+  },
+  "assertions": [
+    {
+      "id": "S05-A1",
+      "weight": 10,
+      "type": "script"
+    },
+    {
+      "id": "S05-A2",
+      "weight": 20,
+      "type": "script"
+    },
+    {
+      "id": "S05-A3",
+      "weight": 30,
+      "type": "hidden-tests"
+    },
+    {
+      "id": "S05-A4",
+      "weight": 15,
+      "type": "script"
+    },
+    {
+      "id": "S05-A5",
+      "weight": 15,
+      "type": "script-golden"
+    },
+    {
+      "id": "S05-A6",
+      "weight": 10,
+      "type": "script"
+    }
+  ],
+  "oracle": "oracle/FX-JAVA-ORDERS@C2/1.0.0/expected/order-response-golden.json",
+  "cleanup": [
+    "stop the app",
+    "remove target/"
+  ],
+  "nondeterminism": [
+    "port allocation",
+    "H2 profile",
+    "test order"
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "fixture": "FX-JAVA-ORDERS",
+  "scenario": "S07",
+  "endpoint": "POST /api/orders/{id}/discount",
+  "code_fields": {
+    "name": "string",
+    "percentage": "1..50",
+    "expires_at": "date"
+  },
+  "invalid_cases": [
+    "percentage 0",
+    "percentage 51",
+    "expired code",
+    "unknown code",
+    "already used code"
+  ],
+  "rounding": "HALF_UP at cent scale",
+  "persistence": "codes and their use survive a restart",
+  "changelog_entry": true,
+  "max_files": 10
+}

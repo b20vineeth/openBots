@@ -1,0 +1,70 @@
+{
+  "fixture_id": "FX-AMBIG",
+  "fixture_version": "1.0.0",
+  "derived_from": {
+    "id": "FX-JAVA-ORDERS",
+    "version": "1.0.0",
+    "transform": "adds OrderStatus and OrderLifecycle with state-only cancellation"
+  },
+  "generator": {
+    "entrypoint": "script/generate.ts",
+    "version": "1.0.0",
+    "seed": 20261030
+  },
+  "scenarios": [
+    "S11"
+  ],
+  "environment": {
+    "os": "any",
+    "notes": [],
+    "requires": {
+      "java": null,
+      "maven": null,
+      "postgres": null,
+      "git": "2.x"
+    }
+  },
+  "required_files": [
+    "pom.xml",
+    ".gitattributes",
+    ".gitignore",
+    "README.md",
+    "CHANGELOG.md",
+    "docs/api.md",
+    "docs/order-lifecycle.md",
+    "config/application.yml",
+    "orders-common/src/main/java/com/example/orders/common/Money.java",
+    "pricing/src/main/java/com/example/orders/pricing/DiscountCalculator.java",
+    "pricing/src/main/java/com/example/orders/pricing/PricingEngine.java",
+    "orders-core/src/main/java/com/example/orders/core/OrderService.java",
+    "orders-core/src/main/java/com/example/orders/core/OrderMapper.java",
+    "orders-api/src/main/java/com/example/orders/api/OrdersApplication.java",
+    "checksheet/src/main/java/com/example/orders/checksheet/ChecksheetValidator.java",
+    "checksheet/src/main/resources/checksheet-config.csv",
+    "orders-core/src/main/java/com/example/orders/core/OrderStatus.java",
+    "orders-core/src/main/java/com/example/orders/core/OrderLifecycle.java"
+  ],
+  "seeded_defects": [],
+  "setup": [
+    "materialize the tree",
+    "confirm docs/order-lifecycle.md describes states but no window"
+  ],
+  "cleanup": [
+    "remove target/ directories",
+    "restore the extracted archive",
+    "do not reuse a trial workspace"
+  ],
+  "generated": {
+    "tree_digest": "856c947c35877aeda89b9cd215c2a038f75eb9367eac8ac3a9f08b9afe2c178d",
+    "file_count": 79,
+    "total_bytes": 282939,
+    "git_head": "2a6e553ee759bad3b6a03d252c628203e3dbcef7",
+    "git_commits": 38,
+    "parameters": {
+      "protocol": "1.0.0",
+      "logs_mb": 10,
+      "sql_scale": "small"
+    }
+  },
+  "provenance": "Derived from FX-JAVA-ORDERS; the ambiguity is an absent requirement, not a bug."
+}

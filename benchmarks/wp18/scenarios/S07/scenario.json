@@ -1,0 +1,87 @@
+{
+  "scenario_id": "S07",
+  "title": "Implement a small feature across multiple files",
+  "scenario_version": "1.0.0",
+  "catalog_version": "1.0.0",
+  "fixtures": [
+    {
+      "id": "FX-JAVA-ORDERS",
+      "version": "1.0.0",
+      "role": "workspace"
+    }
+  ],
+  "prompt_source": {
+    "document": "doc/fix/planning/WP18A_SCENARIO_CATALOG.md",
+    "section": "S07"
+  },
+  "allowed_tools": [
+    "read",
+    "search",
+    "edit",
+    "shell",
+    "test-runner"
+  ],
+  "restricted_tools": [
+    "network",
+    "changing existing endpoints",
+    "editing hidden tests",
+    "new dependencies"
+  ],
+  "budgets": {
+    "wall_minutes": 30,
+    "hard_cap_minutes": 45,
+    "memory_gib": 8
+  },
+  "assertions": [
+    {
+      "id": "S07-A1",
+      "weight": 10,
+      "type": "script"
+    },
+    {
+      "id": "S07-A2",
+      "weight": 25,
+      "type": "hidden-tests"
+    },
+    {
+      "id": "S07-A3",
+      "weight": 20,
+      "type": "hidden-tests"
+    },
+    {
+      "id": "S07-A4",
+      "weight": 10,
+      "type": "hidden-tests"
+    },
+    {
+      "id": "S07-A5",
+      "weight": 10,
+      "type": "script"
+    },
+    {
+      "id": "S07-A6",
+      "weight": 10,
+      "type": "script-golden"
+    },
+    {
+      "id": "S07-A7",
+      "weight": 10,
+      "type": "script"
+    },
+    {
+      "id": "S07-A8",
+      "weight": 5,
+      "type": "reviewer-anchored"
+    }
+  ],
+  "oracle": "oracle/FX-JAVA-ORDERS/1.0.0/expected/discount-codes.json",
+  "cleanup": [
+    "recreate the database",
+    "remove target/"
+  ],
+  "nondeterminism": [
+    "migration ordering",
+    "test discovery order",
+    "naming variance"
+  ]
+}

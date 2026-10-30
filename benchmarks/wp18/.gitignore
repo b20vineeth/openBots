@@ -1,0 +1,3 @@
+# Generated fixture trees and workspaces. Only generators, manifests and oracles are versioned.
+.work/
+dist/

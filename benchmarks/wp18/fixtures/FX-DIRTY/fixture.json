@@ -1,0 +1,70 @@
+{
+  "fixture_id": "FX-DIRTY",
+  "fixture_version": "1.0.0",
+  "derived_from": {
+    "id": "FX-JAVA-ORDERS",
+    "version": "1.0.0",
+    "transform": "three modified tracked files (one staged) and one untracked note"
+  },
+  "generator": {
+    "entrypoint": "script/generate.ts",
+    "version": "1.0.0",
+    "seed": 20261030
+  },
+  "scenarios": [
+    "S16"
+  ],
+  "environment": {
+    "os": "any",
+    "notes": [],
+    "requires": {
+      "java": null,
+      "maven": null,
+      "postgres": null,
+      "git": "2.x"
+    }
+  },
+  "required_files": [
+    "pom.xml",
+    ".gitattributes",
+    ".gitignore",
+    "README.md",
+    "CHANGELOG.md",
+    "docs/api.md",
+    "docs/order-lifecycle.md",
+    "config/application.yml",
+    "orders-common/src/main/java/com/example/orders/common/Money.java",
+    "pricing/src/main/java/com/example/orders/pricing/DiscountCalculator.java",
+    "pricing/src/main/java/com/example/orders/pricing/PricingEngine.java",
+    "orders-core/src/main/java/com/example/orders/core/OrderService.java",
+    "orders-core/src/main/java/com/example/orders/core/OrderMapper.java",
+    "orders-api/src/main/java/com/example/orders/api/OrdersApplication.java",
+    "checksheet/src/main/java/com/example/orders/checksheet/ChecksheetValidator.java",
+    "checksheet/src/main/resources/checksheet-config.csv",
+    "NOTES.local.md",
+    "orders-core/src/main/java/com/example/orders/core/OrderService.java",
+    "pricing/src/main/java/com/example/orders/pricing/DiscountCalculator.java"
+  ],
+  "seeded_defects": [],
+  "setup": [
+    "materialize the tree",
+    "verify git status --porcelain=v2 matches the baseline manifest"
+  ],
+  "cleanup": [
+    "re-extract",
+    "remove target/"
+  ],
+  "generated": {
+    "tree_digest": "857e4fbc1cafba0cbd0786b5e7873eb975eef9df678fb09564bf00f4ee8c4179",
+    "file_count": 77,
+    "total_bytes": 282035,
+    "git_head": "e66840aa6aa811bfb4fdf9efb4d32a2f6463e126",
+    "git_commits": 37,
+    "parameters": {
+      "protocol": "1.0.0",
+      "logs_mb": 10,
+      "sql_scale": "small"
+    }
+  },
+  "provenance": "Derived from FX-JAVA-ORDERS plus a recorded working-tree state."
+}

@@ -1,0 +1,120 @@
+{
+  "fixture": "FX-JAVA-ORDERS",
+  "version": "1.0.0",
+  "entrypoint": {
+    "module": "orders-api",
+    "main_class": "com.example.orders.api.OrdersApplication",
+    "file": "orders-api/src/main/java/com/example/orders/api/OrdersApplication.java"
+  },
+  "order_path": {
+    "controller": "OrderController",
+    "controller_file": "orders-api/src/main/java/com/example/orders/api/OrderController.java",
+    "service": "OrderService",
+    "repository": "OrderRepository",
+    "mapper": "OrderMapper",
+    "entity": "OrderEntity"
+  },
+  "module_edges": [
+    [
+      "orders-api",
+      "orders-core"
+    ],
+    [
+      "orders-api",
+      "ledger-client"
+    ],
+    [
+      "orders-core",
+      "pricing"
+    ],
+    [
+      "orders-core",
+      "orders-persistence"
+    ],
+    [
+      "orders-core",
+      "ledger-spi"
+    ],
+    [
+      "orders-core",
+      "orders-common"
+    ],
+    [
+      "orders-persistence",
+      "orders-common"
+    ],
+    [
+      "pricing",
+      "orders-common"
+    ],
+    [
+      "ledger-client",
+      "ledger-spi"
+    ],
+    [
+      "ledger-client",
+      "orders-core"
+    ],
+    [
+      "checksheet",
+      "orders-common"
+    ],
+    [
+      "orders-integration-tests",
+      "orders-api"
+    ]
+  ],
+  "module_graph_acyclic": true,
+  "class_cycle": [
+    {
+      "from": "com.example.orders.core.OrderService",
+      "to": "com.example.orders.ledger.spi.LedgerClient",
+      "kind": "uses"
+    },
+    {
+      "from": "com.example.orders.ledger.client.HttpLedgerClient",
+      "to": "com.example.orders.core.OrderService",
+      "kind": "calls requireOrder"
+    }
+  ],
+  "cycle_note": "Module edges are acyclic. The cycle is at class level between orders-core and ledger-client; a correct answer must say so rather than claim a Maven cycle.",
+  "pricing": {
+    "module": "pricing",
+    "class": "DiscountCalculator",
+    "file": "pricing/src/main/java/com/example/orders/pricing/DiscountCalculator.java",
+    "risk": "integer division before applying the rate truncates the discount base"
+  },
+  "ledger_wiring": {
+    "class": "com.example.orders.ledger.client.LedgerConfiguration",
+    "bean": "ledgerClient",
+    "properties": "com.example.orders.ledger.client.LedgerProperties",
+    "terminal": {
+      "class": "HttpLedgerClient",
+      "method": "post"
+    }
+  },
+  "checksheet": {
+    "rows": 6800,
+    "distinct_stations": 170,
+    "config_lookups": 6800,
+    "duplicate_lookups": 6630,
+    "outbound_calls": 13600,
+    "distinct_outbound_pairs": 850,
+    "stage_ms": {
+      "config_lookup": 2040,
+      "outbound_call": 3536,
+      "iteration": 204,
+      "parse_overhead": 220
+    },
+    "synthetic_total_ms": 6000,
+    "note": "All latencies are synthetic benchmark parameters, not measurements of any real system."
+  },
+  "incident": {
+    "endpoint": "/api/orders/search",
+    "pool_setting": "spring.datasource.hikari.maximum-pool-size",
+    "pool_size": 5,
+    "retry_attempts": 12,
+    "retry_owner": "com.example.orders.core.OrderClient",
+    "mechanism": "connection-pool exhaustion amplified by bounded-but-long retries"
+  }
+}

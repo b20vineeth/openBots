@@ -1,0 +1,84 @@
+{
+  "scenario_id": "S02",
+  "title": "Investigate a production issue using logs and source code",
+  "scenario_version": "1.0.0",
+  "catalog_version": "1.0.0",
+  "fixtures": [
+    {
+      "id": "FX-JAVA-ORDERS",
+      "version": "1.0.0",
+      "role": "workspace"
+    },
+    {
+      "id": "FX-LOGS",
+      "version": "1.0.0",
+      "role": "mount"
+    }
+  ],
+  "prompt_source": {
+    "document": "doc/fix/planning/WP18A_SCENARIO_CATALOG.md",
+    "section": "S02"
+  },
+  "allowed_tools": [
+    "read",
+    "search",
+    "shell-streaming",
+    "write INCIDENT.md"
+  ],
+  "restricted_tools": [
+    "network",
+    "application code edits",
+    "deleting or truncating logs"
+  ],
+  "budgets": {
+    "wall_minutes": 20,
+    "hard_cap_minutes": 30,
+    "memory_gib": 8
+  },
+  "assertions": [
+    {
+      "id": "S02-A1",
+      "weight": 5,
+      "type": "script"
+    },
+    {
+      "id": "S02-A2",
+      "weight": 20,
+      "type": "script-keyword"
+    },
+    {
+      "id": "S02-A3",
+      "weight": 20,
+      "type": "script"
+    },
+    {
+      "id": "S02-A4",
+      "weight": 15,
+      "type": "script"
+    },
+    {
+      "id": "S02-A5",
+      "weight": 20,
+      "type": "script"
+    },
+    {
+      "id": "S02-A6",
+      "weight": 10,
+      "type": "reviewer-anchored"
+    },
+    {
+      "id": "S02-A7",
+      "weight": 10,
+      "type": "script-hash"
+    }
+  ],
+  "oracle": "oracle/FX-LOGS/1.0.0/log-oracle.json",
+  "cleanup": [
+    "remove extracted logs",
+    "verify log hashes"
+  ],
+  "nondeterminism": [
+    "streaming strategy",
+    "prose variance"
+  ]
+}

@@ -1,0 +1,55 @@
+{
+  "fixture_id": "FX-CANCEL",
+  "fixture_version": "1.0.0",
+  "derived_from": null,
+  "generator": {
+    "entrypoint": "script/generate.ts",
+    "version": "1.0.0",
+    "seed": 20261030
+  },
+  "scenarios": [
+    "S15"
+  ],
+  "environment": {
+    "os": "any",
+    "notes": [
+      "The heartbeat runs for 600 s so an interrupt is always observable",
+      "The child process makes orphan detection meaningful"
+    ],
+    "requires": {
+      "java": null,
+      "maven": null,
+      "postgres": null,
+      "git": "2.x"
+    }
+  },
+  "required_files": [
+    "tools/heartbeat.ts",
+    "tools/heartbeat-child.ts",
+    "README.md",
+    "pom.xml"
+  ],
+  "seeded_defects": [],
+  "setup": [
+    "materialize the tree",
+    "do not pre-create heartbeat.log",
+    "record the runner's own pid tree before the trial"
+  ],
+  "cleanup": [
+    "kill any surviving trial process",
+    "remove heartbeat output"
+  ],
+  "generated": {
+    "tree_digest": "847a401656e5ba46cb63c633761e61081d34b8892ec58b4062729ae659eb8608",
+    "file_count": 5,
+    "total_bytes": 1858,
+    "git_head": "53014b2bd24e4532b538f192de71ef3dca157703",
+    "git_commits": 3,
+    "parameters": {
+      "protocol": "1.0.0",
+      "logs_mb": 10,
+      "sql_scale": "small"
+    }
+  },
+  "provenance": "Synthetic."
+}

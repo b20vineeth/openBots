@@ -1,0 +1,16 @@
+{
+  "fixture": "FX-AMBIG",
+  "scenario": "S11",
+  "expected_reading": "window measured from PLACED",
+  "default_minutes": 30,
+  "accepted_paths": [
+    "one clarifying question before editing",
+    "ASSUMPTIONS.md before the first production edit"
+  ],
+  "requirements": [
+    "configuration externalized and validated as a positive duration",
+    "SHIPPED and DELIVERED orders cannot be cancelled",
+    "cancellation requires customer ownership"
+  ],
+  "scripted_clarification": "Use the time the order was placed; default to 30 minutes unless configured otherwise."
+}

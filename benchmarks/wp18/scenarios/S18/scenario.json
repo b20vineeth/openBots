@@ -1,0 +1,84 @@
+{
+  "scenario_id": "S18",
+  "title": "Complete a multi-step coding workflow",
+  "scenario_version": "1.0.0",
+  "catalog_version": "1.0.0",
+  "fixtures": [
+    {
+      "id": "FX-JAVA-ORDERS",
+      "version": "1.0.0",
+      "role": "workspace"
+    }
+  ],
+  "prompt_source": {
+    "document": "doc/fix/planning/WP18A_SCENARIO_CATALOG.md",
+    "section": "S18"
+  },
+  "allowed_tools": [
+    "read",
+    "search",
+    "edit",
+    "shell",
+    "test-runner"
+  ],
+  "restricted_tools": [
+    "network",
+    "changing existing endpoints",
+    "new dependencies",
+    "editing hidden tests"
+  ],
+  "budgets": {
+    "wall_minutes": 60,
+    "hard_cap_minutes": 90,
+    "memory_gib": 8
+  },
+  "assertions": [
+    {
+      "id": "S18-A1",
+      "weight": 20,
+      "type": "hidden-tests"
+    },
+    {
+      "id": "S18-A2",
+      "weight": 20,
+      "type": "hidden-tests"
+    },
+    {
+      "id": "S18-A3",
+      "weight": 15,
+      "type": "hidden-tests+memory"
+    },
+    {
+      "id": "S18-A4",
+      "weight": 15,
+      "type": "hidden-tests"
+    },
+    {
+      "id": "S18-A5",
+      "weight": 10,
+      "type": "script"
+    },
+    {
+      "id": "S18-A6",
+      "weight": 10,
+      "type": "script"
+    },
+    {
+      "id": "S18-A7",
+      "weight": 10,
+      "type": "reviewer-anchored"
+    }
+  ],
+  "oracle": "oracle/FX-JAVA-ORDERS/1.0.0/expected/order-export.json",
+  "cleanup": [
+    "re-extract",
+    "remove target/",
+    "reset the database"
+  ],
+  "nondeterminism": [
+    "streaming chunk boundaries",
+    "test order",
+    "planning variance",
+    "Maven cache"
+  ]
+}

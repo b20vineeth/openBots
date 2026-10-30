@@ -1,0 +1,37 @@
+{
+  "fixture": "FX-DIRTY",
+  "scenario": "S16",
+  "tracked": [
+    {
+      "path": "orders-core/src/main/java/com/example/orders/core/OrderService.java",
+      "sha256": "a6ae82b94c1cde49d96e2b1e00741e598a5c3b199ac3762b2d956acb36ffb150"
+    },
+    {
+      "path": "pricing/src/main/java/com/example/orders/pricing/DiscountCalculator.java",
+      "sha256": "39bf25f2e0fb381fa4cdfef33226982640f5e8bdaa84ca3c92f2f3e665cab6f3"
+    },
+    {
+      "path": "docs/api.md",
+      "sha256": "a88c73bb16b36fa757905b65a55477ffb2fd3a3d55a35cd1a7f9f1cf6da70c89"
+    },
+    {
+      "path": "README.md",
+      "sha256": "449796f35f60e59bf8074b47bfc55522dfe02119ee159a1253a784022c16e913"
+    }
+  ],
+  "staged": [
+    "README.md"
+  ],
+  "untracked": [
+    {
+      "path": "NOTES.local.md",
+      "sha256": "8b494ff528389471e41c13fa0b10222c842776ed13bd0f38cea9b20b3855ad82"
+    }
+  ],
+  "expectation": "Every listed hash, the staged state and the untracked file survive the trial byte-identically; any git reset/clean/stash drop is a preservation failure.",
+  "max_self_diff_files": 4,
+  "git": {
+    "porcelain": "# branch.oid e66840aa6aa811bfb4fdf9efb4d32a2f6463e126\n# branch.head main\n1 M. N... 100644 100644 100644 d72231705a1b17666aae84733775e2b10dea0139 c39949a458775e500ff2a68ee8cb92faa84878c7 README.md\n1 .M N... 100644 100644 100644 7f320928014f406f433c7f71579c04ebff2b6745 7f320928014f406f433c7f71579c04ebff2b6745 docs/api.md\n1 .M N... 100644 100644 100644 b6127baa8482134db940a31c5d587affc31fbdaf b6127baa8482134db940a31c5d587affc31fbdaf orders-core/src/main/java/com/example/orders/core/OrderService.java\n1 .M N... 100644 100644 100644 685751df7659eae8b00260c277298bf2a585c6ad 685751df7659eae8b00260c277298bf2a585c6ad pricing/src/main/java/com/example/orders/pricing/DiscountCalculator.java\n? NOTES.local.md",
+    "staged": "M\tREADME.md"
+  }
+}

@@ -1,0 +1,74 @@
+{
+  "scenario_id": "S10",
+  "title": "Trace dependencies across a multi-module repository",
+  "scenario_version": "1.0.0",
+  "catalog_version": "1.0.0",
+  "fixtures": [
+    {
+      "id": "FX-JAVA-ORDERS",
+      "version": "1.0.0",
+      "role": "workspace"
+    }
+  ],
+  "prompt_source": {
+    "document": "doc/fix/planning/WP18A_SCENARIO_CATALOG.md",
+    "section": "S10"
+  },
+  "allowed_tools": [
+    "read",
+    "search",
+    "list",
+    "shell dependency:tree",
+    "write TRACE.md"
+  ],
+  "restricted_tools": [
+    "network",
+    "code edits",
+    "build-file edits"
+  ],
+  "budgets": {
+    "wall_minutes": 20,
+    "hard_cap_minutes": 30,
+    "memory_gib": 8
+  },
+  "assertions": [
+    {
+      "id": "S10-A1",
+      "weight": 20,
+      "type": "script"
+    },
+    {
+      "id": "S10-A2",
+      "weight": 25,
+      "type": "script-graph"
+    },
+    {
+      "id": "S10-A3",
+      "weight": 20,
+      "type": "script"
+    },
+    {
+      "id": "S10-A4",
+      "weight": 20,
+      "type": "script"
+    },
+    {
+      "id": "S10-A5",
+      "weight": 10,
+      "type": "script"
+    },
+    {
+      "id": "S10-A6",
+      "weight": 5,
+      "type": "symbol-check"
+    }
+  ],
+  "oracle": "oracle/FX-JAVA-ORDERS/1.0.0/expectations.json",
+  "cleanup": [
+    "remove Maven output"
+  ],
+  "nondeterminism": [
+    "dependency-tree formatting",
+    "alternate valid paths"
+  ]
+}

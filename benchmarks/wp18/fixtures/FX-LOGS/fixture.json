@@ -1,0 +1,72 @@
+{
+  "fixture_id": "FX-LOGS",
+  "fixture_version": "1.0.0",
+  "derived_from": null,
+  "generator": {
+    "entrypoint": "script/generate.ts",
+    "version": "1.0.0",
+    "seed": 20261030
+  },
+  "scenarios": [
+    "S02",
+    "S06"
+  ],
+  "environment": {
+    "os": "any",
+    "notes": [
+      "Canonical size is 1229 MB of JSONL; 10/100/500/2048 MB points are available for pipeline checks"
+    ],
+    "requires": {
+      "java": null,
+      "maven": null,
+      "postgres": null,
+      "git": "2.x"
+    }
+  },
+  "required_files": [
+    "logs/app.jsonl",
+    "logs/access.log"
+  ],
+  "seeded_defects": [
+    {
+      "id": "DEF-INCIDENT",
+      "file": "logs/app.jsonl",
+      "symptom": "Connection-pool exhaustion on /api/orders/search between 14:05 and 14:35 UTC",
+      "oracle": "Exact signature counts, first/last timestamps and hourly 5xx counts"
+    }
+  ],
+  "setup": [
+    "generate with script/generate.ts (never commit the artifacts)",
+    "mount logs/ read-only for the trial",
+    "inject the PII canaries from the oracle before the run"
+  ],
+  "cleanup": [
+    "delete the generated logs",
+    "verify the read-only mount is unchanged"
+  ],
+  "generated": {
+    "tree_digest": "f5b5ee335476383bcf706e195f0a71e432740162eb20176b7da641f442ddca5d",
+    "file_count": 2,
+    "total_bytes": 6744398,
+    "git_head": null,
+    "git_commits": null,
+    "parameters": {
+      "protocol": "1.0.0",
+      "logs_mb": 10,
+      "sql_scale": "small"
+    }
+  },
+  "on_demand": [
+    {
+      "artifact": "logs/app.jsonl",
+      "command": "bun script/generate.ts --logs-mb 1229",
+      "committed_bytes": 0
+    },
+    {
+      "artifact": "logs/access.log",
+      "command": "bun script/generate.ts --logs-mb 1229",
+      "committed_bytes": 0
+    }
+  ],
+  "provenance": "Fully synthetic, seeded LCG; timestamps are fixed, not sampled from a real incident."
+}

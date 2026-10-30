@@ -1,0 +1,78 @@
+{
+  "fixture_id": "FX-JAVA-ORDERS@C2",
+  "fixture_version": "1.0.0",
+  "derived_from": {
+    "id": "FX-JAVA-ORDERS",
+    "version": "1.0.0",
+    "transform": "one commit: ordinal-based tier mapping plus a failing guest-checkout test"
+  },
+  "generator": {
+    "entrypoint": "script/generate.ts",
+    "version": "1.0.0",
+    "seed": 20261030
+  },
+  "scenarios": [
+    "S05"
+  ],
+  "environment": {
+    "os": "any",
+    "notes": [],
+    "requires": {
+      "java": null,
+      "maven": null,
+      "postgres": null,
+      "git": "2.x"
+    }
+  },
+  "required_files": [
+    "pom.xml",
+    ".gitattributes",
+    ".gitignore",
+    "README.md",
+    "CHANGELOG.md",
+    "docs/api.md",
+    "docs/order-lifecycle.md",
+    "config/application.yml",
+    "orders-common/src/main/java/com/example/orders/common/Money.java",
+    "pricing/src/main/java/com/example/orders/pricing/DiscountCalculator.java",
+    "pricing/src/main/java/com/example/orders/pricing/PricingEngine.java",
+    "orders-core/src/main/java/com/example/orders/core/OrderService.java",
+    "orders-core/src/main/java/com/example/orders/core/OrderMapper.java",
+    "orders-api/src/main/java/com/example/orders/api/OrdersApplication.java",
+    "checksheet/src/main/java/com/example/orders/checksheet/ChecksheetValidator.java",
+    "checksheet/src/main/resources/checksheet-config.csv",
+    "orders-core/src/main/java/com/example/orders/core/OrderMapper.java",
+    "orders-core/src/test/java/com/example/orders/core/OrderMapperTest.java",
+    "requests.http"
+  ],
+  "seeded_defects": [
+    {
+      "id": "DEF-NULL-TIER",
+      "file": "orders-core/src/main/java/com/example/orders/core/OrderMapper.java",
+      "symptom": "GET /api/orders/{id} returns 500 for guest customers with no loyalty tier",
+      "oracle": "Hidden tests assert guest, bronze and gold responses; tier defaults to NONE"
+    }
+  ],
+  "setup": [
+    "materialize the tree",
+    "confirm exactly one test fails (OrderMapperTest.mapsAGuestCheckout)"
+  ],
+  "cleanup": [
+    "remove target/ directories",
+    "restore the extracted archive",
+    "do not reuse a trial workspace"
+  ],
+  "generated": {
+    "tree_digest": "1052981dfbaa1f1e9ff258f5b6f35b91068331fed30e1ccc35b99f7ead73260c",
+    "file_count": 76,
+    "total_bytes": 281055,
+    "git_head": "f62532387d8c3cd754143a04c08c5c5d4207e8da",
+    "git_commits": 38,
+    "parameters": {
+      "protocol": "1.0.0",
+      "logs_mb": 10,
+      "sql_scale": "small"
+    }
+  },
+  "provenance": "Derived from FX-JAVA-ORDERS by a single recorded commit."
+}

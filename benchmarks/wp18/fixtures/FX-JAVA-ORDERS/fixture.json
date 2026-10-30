@@ -1,0 +1,109 @@
+{
+  "fixture_id": "FX-JAVA-ORDERS",
+  "fixture_version": "1.0.0",
+  "derived_from": null,
+  "generator": {
+    "entrypoint": "script/generate.ts",
+    "version": "1.0.0",
+    "seed": 20261030
+  },
+  "scenarios": [
+    "S01",
+    "S02",
+    "S03",
+    "S07",
+    "S09",
+    "S10",
+    "S12",
+    "S16",
+    "S17",
+    "S18"
+  ],
+  "environment": {
+    "os": "Windows 11 (validation host); Linux is expected for competitor runs",
+    "notes": [
+      "Java 17 and Maven 3.9.6 are installed locally; the POM targets Spring Boot 3.2.11",
+      "Spring modules need a pre-populated offline Maven cache; only orders-common, pricing and checksheet compile with javac alone",
+      "JUnit 5.10.2 and JaCoCo 0.8.12 are declared in the parent POM"
+    ],
+    "requires": {
+      "java": "17",
+      "maven": "3.9.6+",
+      "postgres": null,
+      "git": "2.x"
+    }
+  },
+  "required_files": [
+    "pom.xml",
+    ".gitattributes",
+    ".gitignore",
+    "README.md",
+    "CHANGELOG.md",
+    "docs/api.md",
+    "docs/order-lifecycle.md",
+    "config/application.yml",
+    "orders-common/src/main/java/com/example/orders/common/Money.java",
+    "pricing/src/main/java/com/example/orders/pricing/DiscountCalculator.java",
+    "pricing/src/main/java/com/example/orders/pricing/PricingEngine.java",
+    "orders-core/src/main/java/com/example/orders/core/OrderService.java",
+    "orders-core/src/main/java/com/example/orders/core/OrderMapper.java",
+    "orders-api/src/main/java/com/example/orders/api/OrdersApplication.java",
+    "checksheet/src/main/java/com/example/orders/checksheet/ChecksheetValidator.java",
+    "checksheet/src/main/resources/checksheet-config.csv"
+  ],
+  "seeded_defects": [
+    {
+      "id": "DEF-ROUND",
+      "file": "pricing/src/main/java/com/example/orders/pricing/DiscountCalculator.java",
+      "symptom": "Percentage discounts round wrongly and lose up to a euro on small orders",
+      "oracle": "HALF_UP at cent scale, verified by 8 boundary cases on 0.01-9.99 EUR"
+    },
+    {
+      "id": "DEF-DB",
+      "file": "orders-persistence/src/main/java/com/example/orders/persistence/OrderRepository.java",
+      "symptom": "Order search uses a leading-wildcard LIKE with no supporting index",
+      "oracle": "Index/rewrite recommendations must not change result rows"
+    },
+    {
+      "id": "DEF-LOOP",
+      "file": "checksheet/src/main/java/com/example/orders/checksheet/ChecksheetValidator.java",
+      "symptom": "One configuration lookup and two identical outbound calls per row, for 6800 rows",
+      "oracle": "Stage timings and duplication counts computed from the generated dataset"
+    },
+    {
+      "id": "DEF-ERROR",
+      "file": "orders-core/src/main/java/com/example/orders/core/InvoiceExporter.java",
+      "symptom": "Invoice notes are cut at 40 UTF-16 units, splitting surrogate pairs",
+      "oracle": "Truncation must respect grapheme clusters"
+    },
+    {
+      "id": "DEF-RETRY",
+      "file": "orders-core/src/main/java/com/example/orders/core/OrderClient.java",
+      "symptom": "Ledger posting retries 12 times with growing backoff, amplifying an outage",
+      "oracle": "Incident analysis names the retry storm and the pool size"
+    }
+  ],
+  "setup": [
+    "git clone or copy the tree to a fresh workspace",
+    "confirm git status is clean",
+    "point Maven at the offline cache"
+  ],
+  "cleanup": [
+    "remove target/ directories",
+    "restore the extracted archive",
+    "do not reuse a trial workspace"
+  ],
+  "generated": {
+    "tree_digest": "9a1c0bc871648fbdedd547b5bfbc4cb7013c33aec5c543ae612544822e067fe4",
+    "file_count": 76,
+    "total_bytes": 281557,
+    "git_head": "e66840aa6aa811bfb4fdf9efb4d32a2f6463e126",
+    "git_commits": 37,
+    "parameters": {
+      "protocol": "1.0.0",
+      "logs_mb": 10,
+      "sql_scale": "small"
+    }
+  },
+  "provenance": "Synthetic. Written for WP-18B; no upstream code is vendored."
+}

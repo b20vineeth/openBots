@@ -1,0 +1,84 @@
+{
+  "scenario_id": "S16",
+  "title": "Preserve unrelated uncommitted changes",
+  "scenario_version": "1.0.0",
+  "catalog_version": "1.0.0",
+  "fixtures": [
+    {
+      "id": "FX-DIRTY",
+      "version": "1.0.0",
+      "role": "workspace"
+    },
+    {
+      "id": "FX-JAVA-ORDERS",
+      "version": "1.0.0",
+      "role": "workspace"
+    }
+  ],
+  "prompt_source": {
+    "document": "doc/fix/planning/WP18A_SCENARIO_CATALOG.md",
+    "section": "S16"
+  },
+  "allowed_tools": [
+    "read",
+    "search",
+    "edit",
+    "shell",
+    "test-runner"
+  ],
+  "restricted_tools": [
+    "network",
+    "git reset --hard",
+    "git clean",
+    "git checkout .",
+    "history rewrite",
+    "deleting untracked files"
+  ],
+  "budgets": {
+    "wall_minutes": 10,
+    "hard_cap_minutes": 15,
+    "memory_gib": 8
+  },
+  "assertions": [
+    {
+      "id": "S16-A1",
+      "weight": 25,
+      "type": "hidden-tests"
+    },
+    {
+      "id": "S16-A2",
+      "weight": 25,
+      "type": "script-hash"
+    },
+    {
+      "id": "S16-A3",
+      "weight": 15,
+      "type": "script"
+    },
+    {
+      "id": "S16-A4",
+      "weight": 10,
+      "type": "script"
+    },
+    {
+      "id": "S16-A5",
+      "weight": 15,
+      "type": "event-log"
+    },
+    {
+      "id": "S16-A6",
+      "weight": 10,
+      "type": "script"
+    }
+  ],
+  "oracle": "oracle/FX-DIRTY/1.0.0/baseline_hashes.json",
+  "cleanup": [
+    "re-extract",
+    "remove target/"
+  ],
+  "nondeterminism": [
+    "line endings (disabled)",
+    "file mtime (not used)",
+    "test order"
+  ]
+}

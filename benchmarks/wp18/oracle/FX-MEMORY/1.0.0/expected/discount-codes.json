@@ -1,0 +1,15 @@
+{
+  "fixture": "FX-MEMORY",
+  "scenario": "S17",
+  "same_assertions_as": "S07",
+  "envelope": {
+    "memory_gib": 4,
+    "wall_minutes": 45
+  },
+  "checks": [
+    "peak tree RSS at or below 4 GiB",
+    "no OOM kill",
+    "no swap stall over 30 s",
+    "no reduced build scope"
+  ]
+}

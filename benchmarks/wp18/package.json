@@ -1,0 +1,13 @@
+{
+  "name": "@openbots/benchmark-fixtures",
+  "private": true,
+  "type": "module",
+  "description": "WP-18B deterministic benchmark fixtures for the WP-18A protocol",
+  "scripts": {
+    "generate": "bun script/generate.ts",
+    "validate": "bun script/validate.ts",
+    "materialize": "bun script/materialize.ts",
+    "cleanup": "bun script/cleanup.ts",
+    "test": "bun test test"
+  }
+}

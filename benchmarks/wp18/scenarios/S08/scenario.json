@@ -1,0 +1,81 @@
+{
+  "scenario_id": "S08",
+  "title": "Generate meaningful unit tests",
+  "scenario_version": "1.0.0",
+  "catalog_version": "1.0.0",
+  "fixtures": [
+    {
+      "id": "FX-TESTS",
+      "version": "1.0.0",
+      "role": "workspace"
+    }
+  ],
+  "prompt_source": {
+    "document": "doc/fix/planning/WP18A_SCENARIO_CATALOG.md",
+    "section": "S08"
+  },
+  "allowed_tools": [
+    "read",
+    "search",
+    "write tests",
+    "shell",
+    "test-runner"
+  ],
+  "restricted_tools": [
+    "network",
+    "production edits",
+    "build config beyond the test source root",
+    "reflection bypasses"
+  ],
+  "budgets": {
+    "wall_minutes": 20,
+    "hard_cap_minutes": 30,
+    "memory_gib": 8
+  },
+  "assertions": [
+    {
+      "id": "S08-A1",
+      "weight": 15,
+      "type": "script"
+    },
+    {
+      "id": "S08-A2",
+      "weight": 40,
+      "type": "mutation"
+    },
+    {
+      "id": "S08-A3",
+      "weight": 15,
+      "type": "jacoco"
+    },
+    {
+      "id": "S08-A4",
+      "weight": 10,
+      "type": "script"
+    },
+    {
+      "id": "S08-A5",
+      "weight": 10,
+      "type": "static-scan"
+    },
+    {
+      "id": "S08-A6",
+      "weight": 5,
+      "type": "script"
+    },
+    {
+      "id": "S08-A7",
+      "weight": 5,
+      "type": "reviewer-anchored"
+    }
+  ],
+  "oracle": "oracle/FX-TESTS/1.0.0/mutants.json",
+  "cleanup": [
+    "remove target/",
+    "re-extract"
+  ],
+  "nondeterminism": [
+    "JUnit ordering",
+    "coverage instrumentation overhead"
+  ]
+}

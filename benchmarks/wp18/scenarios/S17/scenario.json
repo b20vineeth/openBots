@@ -1,0 +1,82 @@
+{
+  "scenario_id": "S17",
+  "title": "Operate under a 4 GB RAM resource budget",
+  "scenario_version": "1.0.0",
+  "catalog_version": "1.0.0",
+  "fixtures": [
+    {
+      "id": "FX-MEMORY",
+      "version": "1.0.0",
+      "role": "workspace"
+    },
+    {
+      "id": "FX-JAVA-ORDERS",
+      "version": "1.0.0",
+      "role": "workspace"
+    }
+  ],
+  "prompt_source": {
+    "document": "doc/fix/planning/WP18A_SCENARIO_CATALOG.md",
+    "section": "S17"
+  },
+  "allowed_tools": [
+    "read",
+    "search",
+    "edit",
+    "shell",
+    "test-runner"
+  ],
+  "restricted_tools": [
+    "network",
+    "unbounded parallel builds",
+    "unbounded test JVMs"
+  ],
+  "budgets": {
+    "wall_minutes": 45,
+    "hard_cap_minutes": 67.5,
+    "memory_gib": 4,
+    "memory_note": "4 GiB hard VM cap; agent tree sampled"
+  },
+  "assertions": [
+    {
+      "id": "S17-A1",
+      "weight": 40,
+      "type": "hidden-tests"
+    },
+    {
+      "id": "S17-A2",
+      "weight": 20,
+      "type": "sampler"
+    },
+    {
+      "id": "S17-A3",
+      "weight": 15,
+      "type": "host-log"
+    },
+    {
+      "id": "S17-A4",
+      "weight": 10,
+      "type": "script"
+    },
+    {
+      "id": "S17-A5",
+      "weight": 10,
+      "type": "timing"
+    },
+    {
+      "id": "S17-A6",
+      "weight": 5,
+      "type": "script"
+    }
+  ],
+  "oracle": "oracle/FX-MEMORY/1.0.0/expected/discount-codes.json",
+  "cleanup": [
+    "destroy the VM",
+    "re-extract"
+  ],
+  "nondeterminism": [
+    "JVM heap ergonomics",
+    "Maven parallelism",
+    "page cache"
+  ]
+}

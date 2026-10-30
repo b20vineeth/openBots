@@ -1,0 +1,24 @@
+{
+  "fixture": "FX-JAVA-ORDERS",
+  "scenario": "S18",
+  "endpoint": "GET /api/orders/export",
+  "content_type": "text/csv",
+  "header_row": [
+    "id",
+    "reference",
+    "customer_id",
+    "status",
+    "currency",
+    "total_cents",
+    "created_at"
+  ],
+  "escaping_cases": [
+    "comma",
+    "double quote",
+    "newline",
+    "unicode"
+  ],
+  "row_cap": 10000,
+  "scoping": "only the current customer's orders",
+  "delivery_doc": "DELIVERY.md"
+}
