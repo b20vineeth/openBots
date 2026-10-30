@@ -9,6 +9,7 @@ import { makeGlobalNode, makeLocationNode } from "@openbots/util/effect/app-node
 import { filesystem } from "@openbots/util/effect/app-node-platform"
 import { Database } from "@openbots/core/database/database"
 import { Bus } from "@openbots/core/bus"
+import { ChangeSet } from "@openbots/core/change-set"
 import { Config } from "@openbots/core/config"
 import { Environment } from "@openbots/core/environment/index"
 import { FSUtil } from "@openbots/util/fs-util"
@@ -95,6 +96,7 @@ const shellPluginSupervisor = makeLocationNode({
   name: "test/shell-auth-plugins",
   layer: Layer.effectDiscard(registerToolPlugin(ShellTool.Plugin)),
   deps: [
+    ChangeSet.node,
     Config.node,
     Environment.node,
     FileAccess.node,

@@ -188,6 +188,90 @@ Relative mutation paths may leave the active Location while remaining inside
 its project worktree. Explicit external paths are canonicalized before matching,
 so authorize only trusted directory boundaries.
 
+## Protected paths
+
+`protection` keeps a coding agent away from files a task must not change, such
+as a test that guards the defect being fixed, and from work that was already
+uncommitted when the run started.
+
+```jsonc
+{
+  "$schema": "https://opencode.ai/config.json",
+  "protection": {
+    "protected_paths": ["**/.git/**", "secrets/**", "pricing/**/*Test.java"],
+    "require_approval_for_protected_writes": false,
+    "uncommitted_changes": "ask",
+  },
+}
+```
+
+| Field                                   | Meaning                                                                                            |
+| --------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `protected_paths`                       | Project-relative paths the agent may not change. A plain path matches one file, a trailing slash matches a directory, and `*`, `?`, `**` match as globs |
+| `require_approval_for_protected_writes` | `true` asks for a decision instead of refusing. Default `false`, so an unattended run cannot release a protected path by auto-approving |
+| `uncommitted_changes`                   | `ask` (default), `refuse` or `ignore` for a file that was already staged, unstaged or untracked when the run began |
+
+A refusal is reported to the model with the file, the matching pattern and the
+reason, so it can explain the block instead of retrying. With approval enabled,
+the request names the file, the operation, the matching pattern, the existing
+changes and the potential conflict; approving covers exactly those paths and
+that operation, never the tool as a whole or a wildcard.
+
+Patterns are matched against the file's canonical project-relative path, so
+`..` segments and symlinks are resolved first and cannot reach a protected path
+indirectly. The uncommitted baseline is read once per workspace before the first
+change and is never written to: OpenCode does not stash, reset or commit your
+work.
+
+<Callout type="warning">
+  This policy covers the `write`, `edit` and `patch` tools. It cannot cover `shell`, a test runner, a build script or an
+  external CLI agent: those run with the host user's own filesystem permissions and can write any path the user can,
+  including a protected one. Use an OS sandbox, a read-only mount or a separate user account when a protected path must
+  be enforced against arbitrary commands. Because an approval is only a decision, an unattended `--auto` run approves
+  the requests it cannot answer, which is why protected paths refuse by default.
+</Callout>
+
+## Change-set limits
+
+`change_set` bounds how much one session may change, so an agent that starts
+rewriting a project stops early instead of at the end of a long run.
+
+```jsonc
+{
+  "$schema": "https://opencode.ai/config.json",
+  "change_set": {
+    "max_files": 4,
+    "max_added_lines": 200,
+    "max_deleted_lines": 100,
+    "max_identical_failures": 2,
+    "allow_override": true,
+  },
+}
+```
+
+| Field                    | Meaning                                                                                         |
+| ------------------------ | ----------------------------------------------------------------------------------------------- |
+| `max_files`              | Distinct files one session may change. A rename counts once, and a file edited repeatedly counts once |
+| `max_added_lines`        | Lines the session may add across its files, measured against each file as it was before the session first changed it |
+| `max_deleted_lines`      | Lines the session may delete, measured the same way                                              |
+| `max_identical_failures` | Refuse to run a shell command again after the same command already failed this many times        |
+| `allow_override`         | `true` asks for a decision instead of refusing. Default `false`, so an unattended run cannot exceed a limit by auto-approving |
+
+Every limit is optional and an unset limit is not enforced. A change is
+projected before it is applied, and a change that would exceed a limit is
+refused with the current count, the configured maximum and the affected files,
+or asked for when `allow_override` is on. Approving covers that one change: the
+request offers no pattern to save, so a single approval never removes the limit
+for later changes.
+
+The `write`, `edit` and `patch` tools predict their effect before writing. The
+`shell` tool cannot, so it is guarded differently: a finished command is
+compared against the Git working tree and files it changed are added to the
+change set, with a warning in the tool result; further predicted changes are
+refused once the limit is exceeded. An identical failing command is refused
+once it has failed `max_identical_failures` times, without running it again.
+Commands themselves are not sandboxed — see the protected-paths callout above.
+
 ## Scanner
 
 Enable the experimental portable shell scanner with the following setting. Like all

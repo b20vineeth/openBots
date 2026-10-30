@@ -22,6 +22,8 @@ import { location } from "./fixture/location"
 import { tmpdir } from "./fixture/tmpdir"
 import { makeLocationNode } from "@openbots/util/effect/app-node"
 import { testEffect } from "./lib/effect"
+import { ChangeSet } from "@openbots/core/change-set"
+import { Protection } from "@openbots/core/protection"
 import { permissionLayer } from "./lib/permission"
 import { toolIdentity, executeTool, registerToolPlugin, toolDefinitions } from "./lib/tool"
 
@@ -47,6 +49,8 @@ const patchToolNode = makeLocationNode({
     Formatter.node,
     Location.node,
     Permission.node,
+    Protection.node,
+    ChangeSet.node,
   ],
 })
 
@@ -137,6 +141,8 @@ const withTool = <A, E, R>(
         Location.node.replace(activeLocation),
         Formatter.node.replace(formatter),
         Permission.node.replace(permission),
+        Protection.node.replace(Protection.noopLayer),
+        ChangeSet.node.replace(ChangeSet.noopLayer),
       ]),
     ),
   )

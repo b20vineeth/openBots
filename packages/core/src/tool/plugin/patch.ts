@@ -4,8 +4,9 @@ import type { Context } from "@openbots/plugin/effect/plugin"
 import type { SessionHooks } from "@openbots/plugin/effect/session"
 import { ToolFailure } from "@openbots/ai"
 import { FileDiff } from "@openbots/schema/file-diff"
-import { Effect, Result, Schema } from "effect"
+import { Effect, Exit, Result, Schema } from "effect"
 import { Bom } from "@openbots/util/bom"
+import { ChangeSet } from "../../change-set.js"
 import { Environment } from "../../environment/index.js"
 import { Formatter } from "../../formatter.js"
 import { FileMutation } from "../../file-mutation.js"
@@ -13,6 +14,7 @@ import { Location } from "../../location.js"
 import { FileAccess } from "../../file-access.js"
 import { Patch } from "@openbots/util/patch"
 import { Permission } from "../../permission.js"
+import { Protection } from "../../protection.js"
 import DESCRIPTION from "../patch.txt"
 import { fileDiff } from "./file-diff.js"
 
@@ -69,10 +71,12 @@ export const Plugin = {
   effect: Effect.fn("PatchTool.Plugin")(function* (ctx: Context) {
     const environment = yield* Environment.Service
     const access = yield* FileAccess.Service
+    const changeSet = yield* ChangeSet.Service
     const fileMutation = yield* FileMutation.Service
     const formatter = yield* Formatter.Service
     const location = yield* Location.Service
     const permission = yield* Permission.Service
+    const protection = yield* Protection.Service
 
     yield* ctx.tool
       .transform((editor) =>
@@ -194,19 +198,97 @@ export const Plugin = {
                 change.target,
                 ...(change.type === "update" && change.moveTarget ? [change.moveTarget] : []),
               ])
-              yield* permission.assert({
-                action: "edit",
-                resources: [...new Set(targets.map((target) => target.resource))],
-                save: ["*"],
-                metadata: {
-                  filepath: targets.map((target) => target.resource).join(", "),
-                  diff: patchFiles.map((file) => `${file.patch}\n`).join(""),
-                  files: patchFiles,
-                },
-                sessionID: context.sessionID,
-                agent: context.agent,
-                source,
+              const approved = yield* protection
+                .assert({
+                  mutations: prepared.flatMap((change) => [
+                    {
+                      target: change.target,
+                      operation: change.type === "add" ? "create" : change.type === "delete" ? "delete" : "edit",
+                    },
+                    ...(change.type === "update" && change.moveTarget
+                      ? [{ target: change.moveTarget, operation: "move" as const }]
+                      : []),
+                  ]),
+                  context,
+                })
+                .pipe(
+                  Effect.catchTag("Protection.RefusedError", (error) =>
+                    Effect.fail(new ToolFailure({ message: error.message, error })),
+                  ),
+                )
+              const mutations: ChangeSet.Mutation[] = prepared.flatMap((change): ChangeSet.Mutation[] => {
+                const base = { path: change.target.canonical, resource: change.target.resource }
+                if (change.type === "add")
+                  return [{ ...base, operation: "create", before: null, after: change.after }]
+                if (change.type === "delete")
+                  return [{ ...base, operation: "delete", before: change.before, after: null }]
+                if (change.moveTarget)
+                  return [
+                    {
+                      path: change.moveTarget.canonical,
+                      resource: change.moveTarget.resource,
+                      operation: "rename",
+                      before: change.before,
+                      after: change.after,
+                      fromPath: change.target.canonical,
+                    },
+                  ]
+                return [{ ...base, operation: "modify", before: change.before, after: change.after }]
               })
+              const reservation = yield* changeSet
+                .reserve({ sessionID: context.sessionID, context, mutations })
+                .pipe(
+                  Effect.catchTag("ChangeSet.RefusedError", (error) =>
+                    Effect.fail(new ToolFailure({ message: error.message, error })),
+                  ),
+                )
+              if (approved) {
+                // The contents this patch was derived from, first read per file: later hunks in the
+                // same file build on the earlier hunk's result rather than on what is on disk.
+                const expected = prepared
+                  .filter((change) => change.type !== "add")
+                  .reduce(
+                    (files, change) =>
+                      files.has(change.target.absolute)
+                        ? files
+                        : files.set(change.target.absolute, change.before),
+                    new Map<string, string>(),
+                  )
+                const stale = yield* Effect.forEach(
+                  [...expected],
+                  ([target, before]) =>
+                    FileMutation.readText(environment.files, target).pipe(
+                      Effect.map((current) => (current.text === before ? undefined : target)),
+                      Effect.catchTag("Environment.NotFound", () => Effect.succeed(target)),
+                    ),
+                  { discard: false },
+                )
+                const changed = stale.filter((item) => item !== undefined)
+                if (changed.length > 0) {
+                  yield* changeSet.release(reservation)
+                  return yield* new ToolFailure({
+                    message: `${changed.join(", ")} changed while the patch was awaiting approval. Read the files again and retry so the new content is not overwritten.`,
+                  })
+                }
+              }
+              yield* permission
+                .assert({
+                  action: "edit",
+                  resources: [...new Set(targets.map((target) => target.resource))],
+                  save: ["*"],
+                  metadata: {
+                    filepath: targets.map((target) => target.resource).join(", "),
+                    diff: patchFiles.map((file) => `${file.patch}\n`).join(""),
+                    files: patchFiles,
+                  },
+                  sessionID: context.sessionID,
+                  agent: context.agent,
+                  source,
+                })
+                .pipe(
+                  // Declines surface as defects, so release through the exit instead of a catch tag.
+                  Effect.onExit((exit) => (Exit.isSuccess(exit) ? Effect.void : changeSet.release(reservation))),
+                )
 
               yield* Effect.forEach(
                 prepared,

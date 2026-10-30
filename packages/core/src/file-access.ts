@@ -33,7 +33,13 @@ export interface ExternalDirectoryAuthorization {
 }
 
 export interface Target {
+  /** The lexical path the caller named, with `..` resolved but symlinks left intact. */
   readonly absolute: AbsolutePath
+  /**
+   * The path the operation actually reaches, with every symlink and junction resolved. Policy that
+   * decides on the file's identity rather than its name must match this, not `absolute`.
+   */
+  readonly canonical: AbsolutePath
   /** Location-relative for internal paths, absolute for external paths. */
   readonly resource: string
   readonly externalDirectory?: ExternalDirectoryAuthorization
@@ -155,6 +161,7 @@ const layer = Layer.effect(
       if (internal) {
         return {
           absolute,
+          canonical: AbsolutePath.make(target),
           resource: slash(path.relative(location.directory, absolute) || "."),
         } satisfies Target
       }
@@ -167,6 +174,7 @@ const layer = Layer.effect(
       if (folder !== undefined) {
         return {
           absolute,
+          canonical: AbsolutePath.make(target),
           resource: slash(path.relative(location.directory, absolute) || "."),
           root: folder.directory,
           writeApproval: {
@@ -190,6 +198,7 @@ const layer = Layer.effect(
       const directory = AbsolutePath.make(type === "Directory" ? boundary : path.dirname(boundary))
       return {
         absolute,
+        canonical: AbsolutePath.make(target),
         resource: slash(absolute),
         externalDirectory: {
           action: "external_directory",

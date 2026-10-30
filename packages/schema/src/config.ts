@@ -5,6 +5,7 @@ import { ephemeral, inventory } from "./event.js"
 import { Permission } from "./permission.js"
 import { AbsolutePath, optional } from "./schema.js"
 import { ConfigAgent } from "./config/agent.js"
+import { ConfigChangeSet } from "./config/change-set.js"
 import { ConfigMedia } from "./config/media.js"
 import { ConfigCompaction } from "./config/compaction.js"
 import { ConfigCommand } from "./config/command.js"
@@ -15,6 +16,7 @@ import { ConfigMCP } from "./config/mcp.js"
 import { ConfigModel } from "./config/model.js"
 import { ConfigPlugin } from "./config/plugin.js"
 import { ConfigPolicy } from "./config/policy.js"
+import { ConfigProtection } from "./config/protection.js"
 import { ConfigProvider } from "./config/provider.js"
 import { ConfigReference } from "./config/reference.js"
 import { ConfigWebSearch } from "./config/websearch.js"
@@ -57,6 +59,12 @@ export class Info extends Schema.Class<Info>("Config.Info")({
   }),
   policies: ConfigPolicy.Info.pipe(Schema.Array, optional).annotate({
     description: "Ordered policies controlling access to providers, tools, and integrations",
+  }),
+  protection: ConfigProtection.Info.pipe(optional).annotate({
+    description: "Paths a coding agent may not change, and how pre-existing working-tree changes are handled",
+  }),
+  change_set: ConfigChangeSet.Info.pipe(optional).annotate({
+    description: "Limits on how much one session may change, and on repeating a failing shell command",
   }),
   agents: Schema.Record(Schema.String, ConfigAgent.Info).pipe(optional).annotate({
     description: "Named built-in agent overrides and custom agent definitions",

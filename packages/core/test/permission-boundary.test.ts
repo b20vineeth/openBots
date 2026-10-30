@@ -13,6 +13,8 @@ import { FileMutation } from "@openbots/core/file-mutation"
 import { Formatter } from "@openbots/core/formatter"
 import { Location } from "@openbots/core/location"
 import { Permission } from "@openbots/core/permission"
+import { ChangeSet } from "@openbots/core/change-set"
+import { Protection } from "@openbots/core/protection"
 import { PermissionSaved } from "@openbots/core/permission/saved"
 import { Project } from "@openbots/core/project"
 import { ProjectTable } from "@openbots/core/project/sql"
@@ -35,7 +37,16 @@ const agentID = Agent.ID.make("build")
 const writeToolNode = makeLocationNode({
   name: "test/wp17-write-tool-plugin",
   layer: Layer.effectDiscard(registerToolPlugin(WriteTool.Plugin)),
-  deps: [Tool.node, FileAccess.node, FileMutation.node, Environment.node, Formatter.node, Permission.node],
+  deps: [
+    Tool.node,
+    FileAccess.node,
+    FileMutation.node,
+    Environment.node,
+    Formatter.node,
+    Permission.node,
+    Protection.node,
+    ChangeSet.node,
+  ],
 })
 
 /**
@@ -63,6 +74,8 @@ function withBoundary<A, E, R>(
             PermissionSaved.node,
             Agent.node,
             Permission.node,
+            Protection.node,
+            ChangeSet.node,
             Tool.node,
             FileAccess.node,
             FileMutation.node,
@@ -84,6 +97,8 @@ function withBoundary<A, E, R>(
               })),
             ),
             Formatter.node.replace(Layer.mock(Formatter.Service, { file: () => Effect.succeed(false) })),
+            Protection.node.replace(Protection.noopLayer),
+            ChangeSet.node.replace(ChangeSet.noopLayer),
             ...(options.bypassPermission
               ? [Permission.node.replace(Layer.mock(Permission.Service, { close: Effect.void, assert: () => Effect.void }))]
               : []),

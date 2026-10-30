@@ -11,6 +11,7 @@ import { makeGlobalNode, makeLocationNode } from "@openbots/util/effect/app-node
 import { filesystem } from "@openbots/util/effect/app-node-platform"
 import { Database } from "@openbots/core/database/database"
 import { Bus } from "@openbots/core/bus"
+import { ChangeSet } from "@openbots/core/change-set"
 import { Config } from "@openbots/core/config"
 import { Environment } from "@openbots/core/environment/index"
 import { FSUtil } from "@openbots/util/fs-util"
@@ -130,6 +131,7 @@ const shellPluginSupervisor = makeLocationNode({
   name: "test/shell-plugins",
   layer: Layer.effectDiscard(registerToolPlugin(ShellTool.Plugin)),
   deps: [
+    ChangeSet.node,
     Config.node,
     Environment.node,
     FileAccess.node,
@@ -1311,6 +1313,7 @@ describe("ShellTool", () => {
             }),
           ),
           deps: [
+            ChangeSet.node,
             Config.node,
             Environment.node,
             FileAccess.node,
@@ -1681,6 +1684,38 @@ describe("ShellTool", () => {
             ])
           }),
         )
+      },
+      (tmp) => Effect.promise(() => tmp[Symbol.asyncDispose]().then(() => undefined)),
+    ),
+  )
+
+  it.live("refuses an identical command after the configured failures and keeps other commands runnable", () =>
+    Effect.acquireUseRelease(
+      Effect.promise(() => tmpdir()),
+      (tmp) => {
+        reset()
+        return Effect.gen(function* () {
+          yield* Effect.promise(() =>
+            Bun.write(
+              path.join(tmp.path, "opencode.json"),
+              JSON.stringify({ change_set: { max_identical_failures: 1 } }),
+            ),
+          )
+          return yield* withSession(tmp.path, (registry) =>
+            Effect.gen(function* () {
+              expect((yield* executeTool(registry, call({ command: "exit 7" }, "call-retry-first"))).output).toMatchObject({
+                exit: 7,
+              })
+              const retried = yield* executeTool(registry, call({ command: "exit 7" }, "call-retry-second"))
+              expect(retried.status).toBe("error")
+              expect(retried.error?.message).toContain("already failed 1 time")
+              // A different command stays available, so the refusal teaches a new attempt instead of a dead end.
+              expect((yield* executeTool(registry, call({ command: "exit 0" }, "call-retry-other"))).output).toMatchObject({
+                exit: 0,
+              })
+            }),
+          )
+        })
       },
       (tmp) => Effect.promise(() => tmp[Symbol.asyncDispose]().then(() => undefined)),
     ),

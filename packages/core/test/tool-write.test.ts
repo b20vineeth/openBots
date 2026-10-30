@@ -17,6 +17,8 @@ import { WriteTool } from "@openbots/core/tool/plugin/write"
 import { transformEnvironmentFiles } from "./fixture/environment"
 import { location } from "./fixture/location"
 import { tmpdir, withTempDir } from "./fixture/tmpdir"
+import { ChangeSet } from "@openbots/core/change-set"
+import { Protection } from "@openbots/core/protection"
 import { makeLocationNode } from "@openbots/util/effect/app-node"
 import { testEffect } from "./lib/effect"
 import { permissionLayer } from "./lib/permission"
@@ -25,7 +27,16 @@ import { toolIdentity, executeTool, registerToolPlugin, toolDefinitions } from "
 const writeToolNode = makeLocationNode({
   name: "test/write-tool-plugin",
   layer: Layer.effectDiscard(registerToolPlugin(WriteTool.Plugin)),
-  deps: [Tool.node, FileAccess.node, FileMutation.node, Environment.node, Formatter.node, Permission.node],
+  deps: [
+    Tool.node,
+    FileAccess.node,
+    FileMutation.node,
+    Environment.node,
+    Formatter.node,
+    Permission.node,
+    Protection.node,
+    ChangeSet.node,
+  ],
 })
 
 const sessionID = Session.ID.make("ses_write_tool_test")
@@ -89,6 +100,8 @@ const withTool = <A, E, R>(
         Location.node.replace(activeLocation),
         Formatter.node.replace(fixture.formatter),
         Permission.node.replace(fixture.permission),
+        Protection.node.replace(Protection.noopLayer),
+        ChangeSet.node.replace(ChangeSet.noopLayer),
       ]),
     ),
   )

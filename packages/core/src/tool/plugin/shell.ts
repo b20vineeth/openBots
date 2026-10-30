@@ -6,6 +6,7 @@ import type { SessionHooks } from "@openbots/plugin/effect/session"
 import type { ShellCreateBefore } from "@openbots/plugin/effect/shell"
 import type { Tool } from "@openbots/schema/tool"
 import { Deferred, Effect, Schema, Scope } from "effect"
+import { ChangeSet } from "../../change-set.js"
 import { Config } from "../../config.js"
 import { Environment } from "../../environment/index.js"
 import { Job } from "../../job.js"
@@ -113,6 +114,7 @@ export const Plugin = {
     const compatibleShell = shellSelect.resolve({ priority: "compat" })
     const permission = yield* Permission.Service
     const config = yield* Config.Service
+    const changeSet = yield* ChangeSet.Service
 
     const prepare = Effect.fn("ShellTool.prepare")(function* (invocation: ShellCreateBefore, context: Tool.Context) {
       const source = {
@@ -201,6 +203,13 @@ export const Plugin = {
           output: Output,
           execute: (input, context) =>
             Effect.gen(function* () {
+              // A command that already failed unchanged is not retried: the failure needs a diagnosis,
+              // not another identical run.
+              yield* changeSet.checkCommand({ sessionID: context.sessionID, command: input.command }).pipe(
+                Effect.catchTag("ChangeSet.RefusedError", (error) =>
+                  Effect.fail(new ToolFailure({ message: error.message, error })),
+                ),
+              )
               const timeout = input.background === true ? (input.timeout ?? 0) : (input.timeout ?? DEFAULT_TIMEOUT_MS)
               let finalTimeout = timeout
               const info = yield* shell.create(
@@ -227,6 +236,11 @@ export const Plugin = {
                 const result = yield* shell.result(info)
                 if (!result.capture) return yield* new Shell.NotFoundError({ id: info.id })
                 const output = ShellResult.output(result)
+                yield* changeSet.recordCommand({
+                  sessionID: context.sessionID,
+                  command: info.command,
+                  failed: output.timeout === true || output.exit !== 0,
+                })
                 return {
                   ...output,
                   output: output.timeout
@@ -272,7 +286,23 @@ export const Plugin = {
                 return yield* Effect.fail(new Error(result.info.error ?? "Command failed"))
               if (result?.info.status === "cancelled") return yield* Effect.fail(new Error("Command cancelled"))
 
-              return yield* Deferred.await(settled)
+              const output = yield* Deferred.await(settled)
+              // The shell tool cannot forecast what a command writes, so a finished command is
+              // counted against the change set instead. The warning is part of the tool result the
+              // model sees, never a silent overrun.
+              const reconciled = yield* changeSet.reconcile(context.sessionID)
+              const warning =
+                reconciled === undefined || (reconciled.paths.length === 0 && !reconciled.exceeded)
+                  ? undefined
+                  : [
+                      reconciled.paths.length > 0
+                        ? `Change set: this command changed ${reconciled.paths.length} path(s) the session had not reserved: ${reconciled.paths.join(", ")}.`
+                        : undefined,
+                      `Files changed in this session: ${reconciled.files}${reconciled.maxFiles === undefined ? "" : ` of ${reconciled.maxFiles}`}.${reconciled.exceeded ? " Further file changes will be refused until the user raises change_set.max_files." : ""}`,
+                    ]
+                      .filter((line): line is string => line !== undefined)
+                      .join(" ")
+              return warning === undefined ? output : { ...output, output: `${output.output}\n\n${warning}` }
             }).pipe(
               Effect.map(toolResult),
               Effect.mapError(

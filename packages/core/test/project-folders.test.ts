@@ -14,6 +14,8 @@ import { FileMutation } from "@openbots/core/file-mutation"
 import { Formatter } from "@openbots/core/formatter"
 import { Location } from "@openbots/core/location"
 import { Permission } from "@openbots/core/permission"
+import { ChangeSet } from "@openbots/core/change-set"
+import { Protection } from "@openbots/core/protection"
 import { ProjectRoots } from "@openbots/core/project-roots"
 import { ProjectV2 } from "@openbots/core/project-v2"
 import { Project } from "@openbots/core/project"
@@ -81,6 +83,8 @@ const graph = (input: {
       FileMutation.node,
       Formatter.node,
       Permission.node,
+      Protection.node,
+      ChangeSet.node,
       ProjectRoots.node,
       globToolNode,
       grepToolNode,
@@ -94,6 +98,8 @@ const graph = (input: {
         ),
       ),
       Formatter.node.replace(Layer.mock(Formatter.Service, { file: () => Effect.succeed(false) })),
+      Protection.node.replace(Protection.noopLayer),
+      ChangeSet.node.replace(ChangeSet.noopLayer),
       Permission.node.replace(
         permissionLayer({
           assert: (assertion) =>
@@ -120,7 +126,17 @@ const grepToolNode = makeLocationNode({
 const writeToolNode = makeLocationNode({
   name: "test/project-folders-write",
   layer: Layer.effectDiscard(registerToolPlugin(WriteTool.Plugin)),
-  deps: [Tool.node, Environment.node, FileMutation.node, FileAccess.node, Formatter.node, Permission.node, ProjectRoots.node],
+  deps: [
+    Tool.node,
+    Environment.node,
+    FileMutation.node,
+    FileAccess.node,
+    Formatter.node,
+    Permission.node,
+    Protection.node,
+    ChangeSet.node,
+    ProjectRoots.node,
+  ],
 })
 
 /** One stored project, one stored session inside `app`, and a second project pointing at `foreign`. */

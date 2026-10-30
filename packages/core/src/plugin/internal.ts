@@ -35,6 +35,7 @@ import { ConfigWorktreePlugin } from "../config/plugin/worktree.js"
 import { Worktree } from "../worktree.js"
 import { WorktreeStrategies } from "../worktree/strategies.js"
 import { Bus } from "../bus.js"
+import { ChangeSet } from "../change-set.js"
 import { Environment } from "../environment/index.js"
 import { FileAccess } from "../file-access.js"
 import { FileMutation } from "../file-mutation.js"
@@ -56,6 +57,7 @@ import { Mcp } from "../mcp/index.js"
 import { Npm } from "@openbots/util/npm"
 import { Permission } from "../permission.js"
 import { ProjectRoots } from "../project-roots.js"
+import { Protection } from "../protection.js"
 import { Reference } from "../reference.js"
 import { WebSearch } from "../websearch.js"
 import { Ripgrep } from "../ripgrep.js"
@@ -137,6 +139,8 @@ const services = [
   Npm.Service,
   Permission.Service,
   ProjectRoots.Service,
+  Protection.Service,
+  ChangeSet.Service,
   Form.Service,
   ReadToolFileSystem.Service,
   Reference.Service,
@@ -192,6 +196,8 @@ export const requirements = LayerNode.group([
   Npm.node,
   Permission.node,
   ProjectRoots.node,
+  Protection.node,
+  ChangeSet.node,
   Form.node,
   ReadToolFileSystem.node,
   Reference.node,

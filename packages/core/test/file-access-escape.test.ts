@@ -211,6 +211,7 @@ describe("FileAccess containment", () => {
           const access = yield* FileAccess.Service
           expect(yield* access.resolve({ path: "does-not-exist/yet.txt" })).toEqual({
             absolute: AbsolutePath.make(path.join(directory, "does-not-exist", "yet.txt")),
+            canonical: AbsolutePath.make(path.join(directory, "does-not-exist", "yet.txt")),
             resource: "does-not-exist/yet.txt",
           })
           expect(state.assertions).toEqual([])

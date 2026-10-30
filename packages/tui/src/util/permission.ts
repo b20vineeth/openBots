@@ -128,6 +128,31 @@ export function permissionPresentation(
     }
   }
 
+  if (action === "protected_path") {
+    const title =
+      resources.length === 1
+        ? `Change ${formatPath(resources[0]!)}`
+        : `Change ${resources.length} protected or modified paths`
+    return {
+      icon: "⚑",
+      title,
+      lines: Array.isArray(metadata.summary)
+        ? metadata.summary.filter((item): item is string => typeof item === "string")
+        : resources.map((item) => `- ${formatPath(item)}`),
+    }
+  }
+
+  if (action === "change_set") {
+    return {
+      icon: "⚠",
+      title:
+        resources.length === 1 ? `Change ${formatPath(resources[0]!)}` : `Change ${resources.length} files`,
+      lines: Array.isArray(metadata.summary)
+        ? metadata.summary.filter((item): item is string => typeof item === "string")
+        : resources.map((item) => `- ${formatPath(item)}`),
+    }
+  }
+
   if (action === "doom_loop") {
     return {
       icon: "⟳",

@@ -8,13 +8,15 @@ export * as WriteTool from "./write.js"
 
 import type { Context } from "@openbots/plugin/effect/plugin"
 import { ToolFailure } from "@openbots/ai"
-import { Effect, Schema } from "effect"
+import { Effect, Exit, Schema } from "effect"
 import { Bom } from "@openbots/util/bom"
+import { ChangeSet } from "../../change-set.js"
 import { Environment } from "../../environment/index.js"
 import { FileMutation } from "../../file-mutation.js"
 import { Formatter } from "../../formatter.js"
 import { FileAccess } from "../../file-access.js"
 import { Permission } from "../../permission.js"
+import { Protection } from "../../protection.js"
 import { fileDiff } from "./file-diff.js"
 
 export const name = "write"
@@ -47,10 +49,12 @@ export const Plugin = {
   id: "opencode.tool.write",
   effect: Effect.fn("WriteTool.Plugin")(function* (ctx: Context) {
     const access = yield* FileAccess.Service
+    const changeSet = yield* ChangeSet.Service
     const fileMutation = yield* FileMutation.Service
     const environment = yield* Environment.Service
     const formatter = yield* Formatter.Service
     const permission = yield* Permission.Service
+    const protection = yield* Protection.Service
 
     yield* ctx.tool
       .transform((editor) =>
@@ -76,21 +80,57 @@ export const Plugin = {
               )
               const next = Bom.split(input.content)
               const preview = fileDiff(target.resource, current?.text ?? "", next.text, current ? "modified" : "added")
-              yield* permission.assert({
-                action: "edit",
-                resources: [target.resource],
-                save: ["*"],
-                metadata: { files: [preview] },
-                sessionID: context.sessionID,
-                agent: context.agent,
-                source,
-              })
-              const result = yield* fileMutation.writeTextPreservingBom({ target, content: input.content })
-              const bom = (yield* FileMutation.readText(environment.files, target.absolute)).bom
-              if (yield* formatter.file(target.absolute)) {
-                yield* FileMutation.syncTextBom(environment.files, target.absolute, bom)
-              }
-              return result
+              // Protected-path and uncommitted-work policy is decided before the tool's own edit
+              // approval, so a refusal reads as policy rather than as a user decline.
+              yield* protection
+                .assert({ mutations: [{ target, operation: current ? "write" : "create" }], context })
+                .pipe(
+                  Effect.catchTag("Protection.RefusedError", (error) =>
+                    Effect.fail(new ToolFailure({ message: error.message, error })),
+                  ),
+                )
+              const reservation = yield* changeSet
+                .reserve({
+                  sessionID: context.sessionID,
+                  context,
+                  mutations: [
+                    {
+                      path: target.canonical,
+                      resource: target.resource,
+                      operation: current ? "modify" : "create",
+                      before: current?.text ?? null,
+                      after: next.text,
+                    },
+                  ],
+                })
+                .pipe(
+                  Effect.catchTag("ChangeSet.RefusedError", (error) =>
+                    Effect.fail(new ToolFailure({ message: error.message, error })),
+                  ),
+                )
+              let landed = false
+              return yield* Effect.gen(function* () {
+                yield* permission.assert({
+                  action: "edit",
+                  resources: [target.resource],
+                  save: ["*"],
+                  metadata: { files: [preview] },
+                  sessionID: context.sessionID,
+                  agent: context.agent,
+                  source,
+                })
+                const result = yield* fileMutation.writeTextPreservingBom({ target, content: input.content })
+                landed = true
+                const bom = (yield* FileMutation.readText(environment.files, target.absolute)).bom
+                if (yield* formatter.file(target.absolute)) {
+                  yield* FileMutation.syncTextBom(environment.files, target.absolute, bom)
+                }
+                return result
+              }).pipe(
+                Effect.onExit((exit) =>
+                  landed || Exit.isSuccess(exit) ? Effect.void : changeSet.release(reservation),
+                ),
+              )
             }).pipe(
               Effect.map((output) => ({ output, content: toModelContent(output) })),
               Effect.mapError((error) => new ToolFailure({ message: `Unable to write ${input.path}`, error })),

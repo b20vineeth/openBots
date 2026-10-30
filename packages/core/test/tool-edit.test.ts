@@ -17,6 +17,8 @@ import { EditTool } from "@openbots/core/tool/plugin/edit"
 import { transformEnvironmentFiles } from "./fixture/environment"
 import { location } from "./fixture/location"
 import { tmpdir, withTempDir } from "./fixture/tmpdir"
+import { ChangeSet } from "@openbots/core/change-set"
+import { Protection } from "@openbots/core/protection"
 import { makeLocationNode } from "@openbots/util/effect/app-node"
 import { testEffect } from "./lib/effect"
 import { permissionLayer } from "./lib/permission"
@@ -33,6 +35,8 @@ const editToolNode = makeLocationNode({
     Formatter.node,
     Location.node,
     Permission.node,
+    Protection.node,
+    ChangeSet.node,
   ],
 })
 
@@ -107,6 +111,8 @@ const withTool = <A, E, R>(
         Location.node.replace(activeLocation),
         Formatter.node.replace(fixture.formatter),
         Permission.node.replace(fixture.permission),
+        Protection.node.replace(Protection.noopLayer),
+        ChangeSet.node.replace(ChangeSet.noopLayer),
       ]),
     ),
   )

@@ -50,6 +50,16 @@ const argumentBudget = process.platform === "win32" ? 24_000 : 128 * 1024
 const looseObjectLimit = 2048
 const packCountLimit = 16
 
+/** One path's working-tree state; a rename is reported as a deletion plus an addition. */
+export interface Change {
+  readonly path: RelativePath
+  /** Index status relative to HEAD: `A`, `M`, `D` or `T`. */
+  readonly staged?: string
+  /** Worktree status relative to the index: `A`, `M`, `D` or `T`. */
+  readonly unstaged?: string
+  readonly untracked: boolean
+}
+
 export interface CaptureInput {
   readonly repository: Repository
   readonly scopes: readonly RelativePath[]
@@ -141,6 +151,13 @@ export interface Interface {
       force: boolean
     }) => Effect.Effect<void, WorktreeError>
     readonly list: (repository: Repository) => Effect.Effect<readonly Worktree[], WorktreeError>
+  }
+  readonly changes: {
+    /**
+     * Working-tree state per path, with staged, unstaged and untracked changes kept apart. Unlike
+     * `index.refresh` it reads nothing but the repository, so it neither writes nor locks the index.
+     */
+    readonly status: (repository: Repository) => Effect.Effect<readonly Change[], OperationError>
   }
   readonly index: {
     /** Refresh only the requested project-relative scope, preserving all other entries. */
@@ -1290,12 +1307,59 @@ const layer = Layer.effect(
         )
     })
 
+    const parseStatus = (text: string) => {
+      const tokens = nuls(text)
+      // `--name-status -z` emits `<code>\0<path>\0`; a rename would add a second path, and
+      // `--no-renames` keeps every pair aligned on the same two tokens.
+      return tokens.flatMap((token, index) => {
+        if (index % 2 !== 0 || !/^[A-Z][0-9]*$/.test(token)) return []
+        const file = tokens[index + 1]
+        return file ? [{ path: RelativePath.make(file), status: token.slice(0, 1) }] : []
+      })
+    }
+
+    const changesStatus = Effect.fn("Git.changes.status")(function* (repository: Repository) {
+      const [staged, unstaged, untracked] = yield* Effect.all(
+        [
+          // Without a commit the index has no base to diff against, so every staged path is new.
+          repositoryOperation("diff", repository, ["diff", "--cached", "--name-status", "--no-renames", "-z"]).pipe(
+            Effect.catchTag("Git.OperationError", () =>
+              repositoryOperation("list_files", repository, ["ls-files", "--cached", "-z"]).pipe(
+                Effect.map((result) => ({
+                  text: nuls(result.text)
+                    .flatMap((file) => ["A", file])
+                    .join("\0")
+                    .concat("\0"),
+                })),
+              ),
+            ),
+          ),
+          repositoryOperation("diff", repository, ["diff", "--name-status", "--no-renames", "-z"]),
+          repositoryOperation("list_files", repository, ["ls-files", "--others", "--exclude-standard", "-z"]),
+        ],
+        { concurrency: 3 },
+      )
+      const merged = new Map<string, { path: RelativePath; staged?: string; unstaged?: string; untracked: boolean }>()
+      const merge = (file: RelativePath, key: "staged" | "unstaged", status: string) => {
+        const current = merged.get(file) ?? { path: file, untracked: false }
+        merged.set(file, { ...current, [key]: status })
+      }
+      parseStatus(staged.text).forEach((entry) => merge(entry.path, "staged", entry.status))
+      parseStatus(unstaged.text).forEach((entry) => merge(entry.path, "unstaged", entry.status))
+      nuls(untracked.text).forEach((file) => {
+        const target = RelativePath.make(file)
+        merged.set(target, { ...(merged.get(target) ?? { path: target, untracked: false }), untracked: true })
+      })
+      return [...merged.values()].toSorted((left, right) => left.path.localeCompare(right.path))
+    })
+
     return Service.of({
       repo: { discover, clone, create },
       remote: { get: remote },
       history: { head, branch, defaultRemoteBranch: remoteHead, rootCommits: roots },
       sync: { fetchRemotes: fetch, fetchBranch, checkoutRemoteBranch: checkout, resetHard: reset },
       worktree: { create: worktreeCreate, remove: worktreeRemove, list: worktreeList },
+      changes: { status: changesStatus },
       index: { refresh, ignored },
       tree: {
         capture: captureTree,
