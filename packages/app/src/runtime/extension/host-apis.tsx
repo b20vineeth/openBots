@@ -244,6 +244,7 @@ export function createHostApis() {
             launch: (path, app) => platform.openPath?.(path, app) ?? Promise.resolve(),
             reveal: (path) => platform.revealPath?.(path) ?? Promise.resolve(false),
             installed: (app) => platform.checkAppExists?.(app) ?? Promise.resolve(false),
+            discoverApps: (refresh) => platform.discoverInstalledApps?.(refresh) ?? Promise.resolve([]),
             forceFocus: (enabled) => platform.setForceFocus?.(enabled) ?? Promise.resolve(),
           }
         : undefined,

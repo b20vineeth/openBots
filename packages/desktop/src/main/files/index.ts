@@ -88,7 +88,7 @@ function make(fs: FileSystem.FileSystem, path: Path.Path) {
     openPath: Effect.fn("DesktopFiles.openPath")(function* (target: string, application?: string) {
       if (!application) return yield* Effect.promise(() => shell.openPath(target))
 
-      if (process.platform === "win32" && /^powershell(\.exe)?$/i.test(path.basename(application))) {
+      if (process.platform === "win32" && /^(powershell|pwsh)(\.exe)?$/i.test(path.basename(application))) {
         const info = yield* fs.stat(target)
         const cwd = info.type === "Directory" ? target : path.dirname(target)
 
@@ -103,6 +103,40 @@ function make(fs: FileSystem.FileSystem, path: Path.Path) {
             })
               .once("error", reject)
               .once("exit", (code) => (code === 0 ? resolve() : reject(new Error(`start exited with code ${code}`))))
+          }),
+        )
+      }
+
+      if (process.platform === "win32" && /^wt(\.exe)?$/i.test(path.basename(application))) {
+        const info = yield* fs.stat(target)
+        const cwd = info.type === "Directory" ? target : path.dirname(target)
+
+        return yield* Effect.tryPromise(() =>
+          new Promise<void>((resolve, reject) => {
+            spawn("cmd.exe", ["/d", "/c", "start", "", application, "-d", cwd], {
+              cwd,
+              stdio: "ignore",
+              windowsHide: true,
+            })
+              .once("error", reject)
+              .once("exit", (code) => (code === 0 ? resolve() : reject(new Error(`start exited with code ${code}`))))
+          }),
+        )
+      }
+
+      if (process.platform === "win32" && /^git-bash(\.exe)?$/i.test(path.basename(application))) {
+        const info = yield* fs.stat(target)
+        const cwd = info.type === "Directory" ? target : path.dirname(target)
+
+        return yield* Effect.tryPromise(() =>
+          new Promise<void>((resolve, reject) => {
+            spawn(application, ["--cd=" + cwd], {
+              cwd,
+              stdio: "ignore",
+              detached: true,
+            })
+              .once("error", reject)
+              .once("spawn", resolve)
           }),
         )
       }

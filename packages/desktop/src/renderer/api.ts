@@ -29,6 +29,7 @@ export const api: ElectronAPI = {
     invoke("AppFinishFirstLaunchOnboarding", { createDefaultProject }),
   checkAppExists: (appName) => invoke("AppCheckAppExists", { appName }),
   resolveAppPath: (appName) => invoke("AppResolveAppPath", { appName }),
+  discoverInstalledApps: (refresh) => invoke("AppDiscoverInstalledApps", { refresh }).then(mutable),
   // The first read of a namespace the preload already fetched is served from that snapshot; later
   // reads (a window re-opening a namespace) go to the main process as usual.
   storeItems: (name) =>

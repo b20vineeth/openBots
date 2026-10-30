@@ -25,6 +25,8 @@ const MAC_OPEN_APPS = [
   { id: "xcode", label: "open.app.xcode", icon: "xcode", openWith: "Xcode" },
   { id: "android-studio", label: "open.app.androidStudio", icon: "android-studio", openWith: "Android Studio" },
   { id: "sublime-text", label: "open.app.sublimeText", icon: "sublime-text", openWith: "Sublime Text" },
+  { id: "intellij-idea", label: "open.app.intellijIdea", icon: "xcode", openWith: "IntelliJ IDEA" },
+  { id: "powershell", label: "open.app.powershell", icon: "powershell", openWith: "pwsh" },
 ] as const
 
 const WINDOWS_OPEN_APPS = [
@@ -33,6 +35,10 @@ const WINDOWS_OPEN_APPS = [
   { id: "zed", label: "open.app.zed", icon: "zed", openWith: "zed" },
   { id: "powershell", label: "open.app.powershell", icon: "powershell", openWith: "powershell" },
   { id: "sublime-text", label: "open.app.sublimeText", icon: "sublime-text", openWith: "Sublime Text" },
+  { id: "intellij-idea", label: "open.app.intellijIdea", icon: "xcode", openWith: "idea64" },
+  { id: "notepad-plus-plus", label: "open.app.notepadPlusPlus", icon: "textmate", openWith: "notepad++" },
+  { id: "windows-terminal", label: "open.app.windowsTerminal", icon: "terminal", openWith: "wt" },
+  { id: "git-bash", label: "open.app.gitBash", icon: "terminal", openWith: "git-bash" },
 ] as const
 
 const LINUX_OPEN_APPS = [
@@ -91,13 +97,27 @@ export function useOpenInApp(input: { session: MountedSession; path: () => strin
     return request
   }
 
+  // Query dynamically discovered installed applications when desktop supports it,
+  // falling back to legacy single checkAppExists queries.
+  const discovered = createLatest(
+    () => desktop,
+    (d) => (d?.discoverApps ? d.discoverApps().catch(() => []) : Promise.resolve([])),
+  )
+
   // Which of the OS's apps are installed; none are listed until the check answers.
   const installed = createLatest(
     () => desktop && apps(),
-    (list) =>
-      Promise.all(list.map((app) => checkAppExists(app.openWith).then((ok) => [app.id, ok] as const))).then(
+    (list) => {
+      const disc = discovered.latest
+      if (disc && disc.length > 0) {
+        const set = new Set(disc.map((a: any) => a.id))
+        const entries = list.map((app) => [app.id, set.has(app.id)] as const)
+        return Promise.resolve(new Map<OpenApp, boolean>(entries))
+      }
+      return Promise.all(list.map((app) => checkAppExists(app.openWith).then((ok) => [app.id, ok] as const))).then(
         (entries) => new Map<OpenApp, boolean>(entries),
-      ),
+      )
+    },
   )
 
   const options = createMemo(() => {

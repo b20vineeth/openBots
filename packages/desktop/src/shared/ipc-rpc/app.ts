@@ -1,5 +1,6 @@
 import { Schema } from "effect"
 import { Rpc, RpcGroup } from "effect/rpc"
+import { DiscoveredApp } from "./discovered-app"
 
 const ServerReadyData = Schema.Struct({
   url: Schema.String,
@@ -30,6 +31,11 @@ export const AppCheckAppExists = Rpc.make("AppCheckAppExists", {
 export const AppResolveAppPath = Rpc.make("AppResolveAppPath", {
   payload: { appName: Schema.String },
   success: Schema.NullOr(Schema.String),
+})
+
+export const AppDiscoverInstalledApps = Rpc.make("AppDiscoverInstalledApps", {
+  payload: { refresh: Schema.optional(Schema.Boolean) },
+  success: Schema.Array(DiscoveredApp),
 })
 
 export const AppSetBackgroundColor = Rpc.make("AppSetBackgroundColor", {
@@ -68,6 +74,7 @@ export const AppRpcs = RpcGroup.make(
   AppFinishFirstLaunchOnboarding,
   AppCheckAppExists,
   AppResolveAppPath,
+  AppDiscoverInstalledApps,
   AppSetBackgroundColor,
   AppExportDebugLogs,
   AppSetForceFocus,

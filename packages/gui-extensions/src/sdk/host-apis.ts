@@ -938,6 +938,8 @@ export interface Desktop {
    * @param app - The app's name.
    */
   installed(app: string): Promise<boolean>
+  /** Discovers applications installed on the system. */
+  discoverApps?(refresh?: boolean): Promise<any[]>
 }
 
 /** The interface language and its writing direction. */

@@ -15,6 +15,10 @@ const OPEN_APPS = [
   "android-studio",
   "powershell",
   "sublime-text",
+  "intellij-idea",
+  "notepad-plus-plus",
+  "windows-terminal",
+  "git-bash",
 ] as const
 
 export type OpenApp = (typeof OPEN_APPS)[number]

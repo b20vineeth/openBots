@@ -12,6 +12,8 @@ import type {
   TitlebarTheme,
 } from "../shared/ipc-contract"
 
+import type { DiscoveredApp } from "../shared/ipc-rpc/discovered-app"
+
 export type ElectronAPI = {
   awaitInitialization(): Promise<ServerReadyData>
   reconnectService(): Promise<ServerReadyData>
@@ -20,6 +22,7 @@ export type ElectronAPI = {
   finishFirstLaunchOnboarding(createDefaultProject: boolean): Promise<string | null>
   checkAppExists(appName: string): Promise<boolean>
   resolveAppPath(appName: string): Promise<string | null>
+  discoverInstalledApps(refresh?: boolean): Promise<DiscoveredApp[]>
   storeItems(name: string): Promise<{ items: Record<string, string>; revision: number }>
   storeUpdate(name: string, insert: Record<string, string>, remove: string[]): Promise<number>
   storeClear(name: string): Promise<void>

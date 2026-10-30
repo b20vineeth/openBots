@@ -47,6 +47,9 @@ export function createDesktopPlatform(api: ElectronAPI, windowState: DesktopWind
     checkAppExists: async (appName) => {
       return api.checkAppExists(appName)
     },
+    discoverInstalledApps: async (refresh) => {
+      return api.discoverInstalledApps(refresh)
+    },
     extensions: createExtensionBridge(),
   }
 }

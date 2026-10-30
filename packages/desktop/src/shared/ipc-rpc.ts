@@ -8,6 +8,7 @@ import { StorageRpcs } from "./ipc-rpc/storage"
 import { WindowRpcs } from "./ipc-rpc/window"
 
 export { AppRpcs } from "./ipc-rpc/app"
+export { DiscoveredApp } from "./ipc-rpc/discovered-app"
 
 export { EventRpcs } from "./ipc-rpc/events"
 
