@@ -16,6 +16,8 @@ const OPEN_APPS = [
   "powershell",
   "sublime-text",
   "intellij-idea",
+  "notepad",
+  "textedit",
   "notepad-plus-plus",
   "windows-terminal",
   "git-bash",

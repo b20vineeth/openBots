@@ -9,6 +9,8 @@ type AppDefinition = {
   id: string
   name: string
   icon: string
+  /** Launch targets this app can take; text editors only accept files. */
+  targets?: Array<"directory" | "file">
   windows?: {
     regAppPaths?: string[]
     regUninstallNames?: (string | RegExp)[]
@@ -128,9 +130,40 @@ const SUPPORTED_APPS: AppDefinition[] = [
     },
   },
   {
+    id: "notepad",
+    name: "Notepad",
+    icon: "notepad",
+    targets: ["file"],
+    windows: {
+      regAppPaths: ["notepad.exe"],
+      whereCommands: ["notepad"],
+      envPaths: ["${SYSTEMROOT}\\System32\\notepad.exe", "${SYSTEMROOT}\\notepad.exe"],
+    },
+  },
+  {
+    id: "textedit",
+    name: "TextEdit",
+    icon: "textedit",
+    targets: ["file"],
+    macos: {
+      bundleIds: ["com.apple.TextEdit"],
+      appNames: ["TextEdit.app"],
+    },
+  },
+  {
+    id: "terminal",
+    name: "Terminal",
+    icon: "terminal",
+    macos: {
+      bundleIds: ["com.apple.Terminal"],
+      appNames: ["Terminal.app"],
+    },
+  },
+  {
     id: "notepad-plus-plus",
     name: "Notepad++",
     icon: "notepad-plus-plus",
+    targets: ["file"],
     windows: {
       regAppPaths: ["notepad++.exe"],
       regUninstallNames: [/^Notepad\+\+/i],
@@ -188,6 +221,31 @@ const SUPPORTED_APPS: AppDefinition[] = [
   },
 ]
 
+/**
+ * Menu order shown to the user, per platform. Detection order is an implementation
+ * detail, so results are sorted here; apps outside the list keep their discovery order.
+ */
+const MENU_ORDER: Record<DiscoveredAppPlatform, string[]> = {
+  windows: [
+    "explorer",
+    "vscode",
+    "intellij-idea",
+    "notepad",
+    "notepad-plus-plus",
+    "windows-terminal",
+    "powershell",
+    "git-bash",
+  ],
+  macos: ["finder", "vscode", "intellij-idea", "textedit", "terminal", "powershell"],
+  linux: ["vscode", "cursor", "zed", "sublime-text"],
+}
+
+function menuRank(platform: DiscoveredAppPlatform, id: string) {
+  const order = MENU_ORDER[platform]
+  const index = order.indexOf(id)
+  return index === -1 ? order.length : index
+}
+
 let cachedApps: DiscoveredApp[] | null = null
 
 export const discoverInstalledApps = Effect.fn("DesktopFiles.discoverInstalledApps")(function* (options?: { refresh?: boolean }) {
@@ -234,8 +292,14 @@ export const discoverInstalledApps = Effect.fn("DesktopFiles.discoverInstalledAp
     discovered.push(...macosApps)
   }
 
-  cachedApps = discovered
-  return discovered
+  // Stable sort keeps unknown apps in discovery order after the known ones.
+  const ordered = discovered
+    .map((app, index) => ({ app, index }))
+    .sort((a, b) => menuRank(platform, a.app.id) - menuRank(platform, b.app.id) || a.index - b.index)
+    .map((entry) => entry.app)
+
+  cachedApps = ordered
+  return ordered
 })
 
 export function clearDiscoveryCache() {
@@ -262,7 +326,7 @@ const discoverWindowsApps = Effect.fnUntraced(function* (fs: FileSystem.FileSyst
         platform: "windows",
         executablePath: foundPath,
         icon: def.icon,
-        supportedTargets: ["directory", "file"],
+        supportedTargets: def.targets ?? ["directory", "file"],
         status: "available",
       })
     }
@@ -285,7 +349,7 @@ const discoverMacosApps = Effect.fnUntraced(function* (fs: FileSystem.FileSystem
         platform: "macos",
         executablePath: foundPath,
         icon: def.icon,
-        supportedTargets: ["directory", "file"],
+        supportedTargets: def.targets ?? ["directory", "file"],
         status: "available",
       })
     }
@@ -506,7 +570,8 @@ const resolveMacosAppExecutable = Effect.fnUntraced(function* (
   // 2. /Applications and ~/Applications
   if (mac.appNames) {
     const home = process.env.HOME
-    const dirs = ["/Applications", "/System/Applications"]
+    // Utilities holds Terminal and other system tools.
+    const dirs = ["/Applications", "/System/Applications", "/System/Applications/Utilities"]
     if (home) dirs.push(`${home}/Applications`)
 
     for (const name of mac.appNames) {

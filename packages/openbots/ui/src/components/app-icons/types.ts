@@ -16,6 +16,12 @@ export const iconNames = [
   "textmate",
   "powershell",
   "sublime-text",
+  "intellij-idea",
+  "notepad",
+  "notepad-plus-plus",
+  "textedit",
+  "windows-terminal",
+  "git-bash",
 ] as const
 
 export type IconName = (typeof iconNames)[number]

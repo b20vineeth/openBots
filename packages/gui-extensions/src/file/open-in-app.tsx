@@ -7,63 +7,11 @@ import { Spinner } from "@openbots/ui/spinner"
 import { SplitButton, SplitButtonAction, SplitButtonMenuTrigger } from "@openbots/ui/split-button"
 import { showToast } from "@openbots/ui/toast"
 import { Tooltip } from "@openbots/ui/tooltip"
-import { createLatest, useExtension, type Context, type OS, type MountedSession, type SessionScreen } from "../sdk"
+import { createLatest, useExtension, type Context, type MountedSession, type SessionScreen } from "../sdk"
 import type { OpenApp } from "./apps"
 import { useShared, type OpenRequest } from "./context"
+import { acceptsTarget, fileManagerApp, openAppsForOS } from "./open-in-spec"
 import { openInAppParentPath } from "./path"
-
-const MAC_OPEN_APPS = [
-  { id: "vscode", label: "open.app.vscode", icon: "vscode", openWith: "Visual Studio Code" },
-  { id: "cursor", label: "open.app.cursor", icon: "cursor", openWith: "Cursor" },
-  { id: "zed", label: "open.app.zed", icon: "zed", openWith: "Zed" },
-  { id: "textmate", label: "open.app.textmate", icon: "textmate", openWith: "TextMate" },
-  { id: "antigravity", label: "open.app.antigravity", icon: "antigravity", openWith: "Antigravity" },
-  { id: "terminal", label: "open.app.terminal", icon: "terminal", openWith: "Terminal" },
-  { id: "iterm2", label: "open.app.iterm2", icon: "iterm2", openWith: "iTerm" },
-  { id: "ghostty", label: "open.app.ghostty", icon: "ghostty", openWith: "Ghostty" },
-  { id: "warp", label: "open.app.warp", icon: "warp", openWith: "Warp" },
-  { id: "xcode", label: "open.app.xcode", icon: "xcode", openWith: "Xcode" },
-  { id: "android-studio", label: "open.app.androidStudio", icon: "android-studio", openWith: "Android Studio" },
-  { id: "sublime-text", label: "open.app.sublimeText", icon: "sublime-text", openWith: "Sublime Text" },
-  { id: "intellij-idea", label: "open.app.intellijIdea", icon: "xcode", openWith: "IntelliJ IDEA" },
-  { id: "powershell", label: "open.app.powershell", icon: "powershell", openWith: "pwsh" },
-] as const
-
-const WINDOWS_OPEN_APPS = [
-  { id: "vscode", label: "open.app.vscode", icon: "vscode", openWith: "code" },
-  { id: "cursor", label: "open.app.cursor", icon: "cursor", openWith: "cursor" },
-  { id: "zed", label: "open.app.zed", icon: "zed", openWith: "zed" },
-  { id: "powershell", label: "open.app.powershell", icon: "powershell", openWith: "powershell" },
-  { id: "sublime-text", label: "open.app.sublimeText", icon: "sublime-text", openWith: "Sublime Text" },
-  { id: "intellij-idea", label: "open.app.intellijIdea", icon: "xcode", openWith: "idea64" },
-  { id: "notepad-plus-plus", label: "open.app.notepadPlusPlus", icon: "textmate", openWith: "notepad++" },
-  { id: "windows-terminal", label: "open.app.windowsTerminal", icon: "terminal", openWith: "wt" },
-  { id: "git-bash", label: "open.app.gitBash", icon: "terminal", openWith: "git-bash" },
-] as const
-
-const LINUX_OPEN_APPS = [
-  { id: "vscode", label: "open.app.vscode", icon: "vscode", openWith: "code" },
-  { id: "cursor", label: "open.app.cursor", icon: "cursor", openWith: "cursor" },
-  { id: "zed", label: "open.app.zed", icon: "zed", openWith: "zed" },
-  { id: "sublime-text", label: "open.app.sublimeText", icon: "sublime-text", openWith: "Sublime Text" },
-] as const
-
-function openAppsForOS(os: OS) {
-  if (os === "macos") return MAC_OPEN_APPS
-
-  if (os === "windows") return WINDOWS_OPEN_APPS
-
-  return LINUX_OPEN_APPS
-}
-
-// File manager names match the host's project menus.
-function fileManagerApp(os: OS) {
-  if (os === "macos") return { label: "open.finder", icon: "finder" } as const
-
-  if (os === "windows") return { label: "open.fileExplorer", icon: "file-explorer" } as const
-
-  return { label: "open.fileManager", icon: "finder" } as const
-}
 
 // A rejection's reason: usually an Error, else whatever the platform rejected with.
 const showRequestError = (ctx: Context, err: Error | string) => {
@@ -74,7 +22,13 @@ const showRequestError = (ctx: Context, err: Error | string) => {
   })
 }
 
-export function useOpenInApp(input: { session: MountedSession; path: () => string; request?: OpenRequest }) {
+export function useOpenInApp(input: {
+  session: MountedSession
+  path: () => string
+  request?: OpenRequest
+  /** Set to "directory" to hide apps that only accept a file, such as Notepad. */
+  target?: () => "file" | "directory"
+}) {
   const ctx = useExtension()
   const desktop = ctx.desktop
   const shared = useShared()
@@ -104,6 +58,14 @@ export function useOpenInApp(input: { session: MountedSession; path: () => strin
     (d) => (d?.discoverApps ? d.discoverApps().catch(() => []) : Promise.resolve([])),
   )
 
+  // Discovery also reports what each app can open, so a directory menu can drop
+  // file-only editors instead of launching them at a folder.
+  const discoveredById = createMemo(() => {
+    const entries = discovered.latest as { id?: string; supportedTargets?: string[] }[] | undefined
+
+    return new Map((entries ?? []).flatMap((entry) => (entry.id ? [[entry.id, entry] as const] : [])))
+  })
+
   // Which of the OS's apps are installed; none are listed until the check answers.
   const installed = createLatest(
     () => desktop && apps(),
@@ -121,10 +83,14 @@ export function useOpenInApp(input: { session: MountedSession; path: () => strin
   )
 
   const options = createMemo(() => {
+    const directory = input.target?.() === "directory"
+    const byId = discoveredById()
+
     return [
       { id: "finder", label: ctx.t(fileManager().label), icon: fileManager().icon },
       ...apps()
         .filter((app) => installed.latest?.get(app.id))
+        .filter((app) => acceptsTarget(byId.get(app.id)?.supportedTargets, directory ? "directory" : "file"))
         .map((app) => ({ ...app, label: ctx.t(app.label) })),
     ] as const
   })
@@ -209,7 +175,12 @@ type OpenInAppState = ReturnType<typeof useOpenInApp>
 export default function OpenInAppButton(props: { session: MountedSession; screen: SessionScreen }) {
   const ctx = useExtension()
   const directory = () => props.screen.file.root
-  const state = useOpenInApp({ session: props.session, path: directory, request: useShared().request })
+  const state = useOpenInApp({
+    session: props.session,
+    path: directory,
+    request: useShared().request,
+    target: () => "directory",
+  })
 
   return (
     <Show when={directory() && state.canOpen()}>

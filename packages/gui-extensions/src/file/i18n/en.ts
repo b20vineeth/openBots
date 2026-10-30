@@ -37,6 +37,8 @@ export default {
   "open.app.powershell": "PowerShell",
   "open.app.sublimeText": "Sublime Text",
   "open.app.intellijIdea": "IntelliJ IDEA",
+  "open.app.notepad": "Notepad",
+  "open.app.textedit": "TextEdit",
   "open.app.notepadPlusPlus": "Notepad++",
   "open.app.windowsTerminal": "Windows Terminal",
   "open.app.gitBash": "Git Bash",

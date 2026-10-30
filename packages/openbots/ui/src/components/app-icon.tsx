@@ -8,9 +8,15 @@ import cursor from "../assets/icons/app/cursor.svg"
 import fileExplorer from "../assets/icons/app/file-explorer.svg"
 import finder from "../assets/icons/app/finder.png"
 import ghostty from "../assets/icons/app/ghostty.svg"
+import gitBash from "../assets/icons/app/git-bash.svg"
+import intellijIdea from "../assets/icons/app/intellij-idea.svg"
 import iterm2 from "../assets/icons/app/iterm2.svg"
+import notepad from "../assets/icons/app/notepad.svg"
+import notepadPlusPlus from "../assets/icons/app/notepad-plus-plus.svg"
 import powershell from "../assets/icons/app/powershell.svg"
 import terminal from "../assets/icons/app/terminal.png"
+import textedit from "../assets/icons/app/textedit.svg"
+import windowsTerminal from "../assets/icons/app/windows-terminal.svg"
 import textmate from "../assets/icons/app/textmate.png"
 import vscode from "../assets/icons/app/vscode.svg"
 import warp from "../assets/icons/app/warp.png"
@@ -35,6 +41,12 @@ const icons = {
   textmate,
   powershell,
   "sublime-text": sublimetext,
+  "intellij-idea": intellijIdea,
+  notepad,
+  "notepad-plus-plus": notepadPlusPlus,
+  textedit,
+  "windows-terminal": windowsTerminal,
+  "git-bash": gitBash,
 } satisfies Record<IconName, string>
 
 const themed: Partial<Record<IconName, { light: string; dark: string }>> = {
