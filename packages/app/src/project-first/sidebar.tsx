@@ -46,6 +46,15 @@ type ProjectDialog =
   | { mode: "remove"; project: ProjectV2Info }
 
 const UNASSIGNED = "unassigned"
+
+// Checked in both themes: each accent keeps at least 3:1 contrast on the menu surface.
+const CONVERSATION_ICON = {
+  open: "#3b82f6",
+  rename: "#8b5cf6",
+  copy: "#0d9488",
+  delete: "#ef4444",
+} as const
+
 const REFRESH_INTERVAL_MS = 10_000
 
 const ACTION_BUTTON =
@@ -647,32 +656,24 @@ export function ProjectFirstSidebar() {
           <Menu.Portal>
             <Menu.Content aria-label={conversationTitle(session)}>
               <Menu.Item onSelect={() => openConversation(session)}>
-                <span class="flex items-center gap-2">
-                  <Icon name="speech-bubble" size="small" class="shrink-0 text-text-weaker" />
-                  <span>{language.t("sidebar.project.openConversation")}</span>
-                </span>
+                <LucideIcon name="message-circle" style={{ color: CONVERSATION_ICON.open }} />
+                <span>{language.t("sidebar.project.openConversation")}</span>
               </Menu.Item>
               <Menu.Item onSelect={() => startRenamingConversation(session)}>
-                <span class="flex items-center gap-2">
-                  <Icon name="edit" size="small" class="shrink-0 text-text-weaker" />
-                  <span>{language.t("sidebar.project.renameConversation")}</span>
-                </span>
+                <LucideIcon name="pencil" style={{ color: CONVERSATION_ICON.rename }} />
+                <span>{language.t("sidebar.project.renameConversation")}</span>
               </Menu.Item>
               <Menu.Item onSelect={() => copyText(conversationTitle(session))}>
-                <span class="flex items-center gap-2">
-                  <Icon name="copy" size="small" class="shrink-0 text-text-weaker" />
-                  <span>{language.t("sidebar.project.copyTitle")}</span>
-                </span>
+                <LucideIcon name="copy" style={{ color: CONVERSATION_ICON.copy }} />
+                <span>{language.t("sidebar.project.copyTitle")}</span>
               </Menu.Item>
               <Menu.Separator />
               <Menu.Item
                 onSelect={() => setDeletingSession(session)}
-                class="data-[highlighted]:bg-background-feedback-error data-[highlighted]:text-text-feedback-error"
+                class="text-text-feedback-error data-[highlighted]:bg-background-feedback-error"
               >
-                <span class="flex items-center gap-2">
-                  <LucideIcon name="trash-2" size={14} class="shrink-0" />
-                  <span>{language.t("sidebar.project.deleteConversation")}</span>
-                </span>
+                <LucideIcon name="trash-2" style={{ color: CONVERSATION_ICON.delete }} />
+                <span>{language.t("sidebar.project.deleteConversation")}</span>
               </Menu.Item>
             </Menu.Content>
           </Menu.Portal>
