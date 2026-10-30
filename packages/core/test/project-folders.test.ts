@@ -847,4 +847,56 @@ describe("project folder search scope (WP-17A.04)", () => {
       }).pipe(Effect.provide(graph({ directory: fixture.app, assertions })))
     }),
   )
+
+  it.live("29. two conversations in different projects never adopt each other's folder set", () =>
+    withTempDir(({ path: root }) => {
+      const fixture = folders(root)
+      const assertions: Permission.AssertInput[] = []
+      return Effect.gen(function* () {
+        yield* createFolders(fixture)
+        const { sessionID, project } = yield* seed(fixture, { app: fixture.app })
+        const projects = yield* ProjectV2.Service
+        const db = (yield* Database.Service).db
+        const foreign = (yield* projects.list()).find((entry) => entry.name === "Foreign")
+        if (foreign === undefined) throw new Error("expected the seeded foreign project")
+        yield* db
+          .insert(ProjectTable)
+          .values({ id: Project.ID.make("project_foreign"), worktree: fixture.foreign, sandboxes: [] })
+          .onConflictDoNothing()
+          .run()
+          .pipe(Effect.orDie)
+        const foreignSession = SessionID.create()
+        yield* db
+          .insert(SessionTable)
+          .values({
+            id: foreignSession,
+            project_id: Project.ID.make("project_foreign"),
+            project_v2_id: foreign.id,
+            directory: fixture.foreign,
+            slug: `slug-${foreignSession}`,
+            version: "test",
+          })
+          .run()
+          .pipe(Effect.orDie)
+        const roots = yield* ProjectRoots.Service
+
+        // Switching conversations resolves each one's own stored project, in either order. Nothing is cached
+        // between calls, so a second conversation can neither inherit nor contaminate the first one's folders.
+        const first = yield* roots.forSession(sessionID)
+        const second = yield* roots.forSession(foreignSession)
+        const again = yield* roots.forSession(sessionID)
+
+        expect(first.projectID).toBe(project?.id)
+        expect(first.folders.map((folder) => folder.directory)).toEqual([
+          fixture.app,
+          fixture.backend,
+          fixture.frontend,
+        ])
+        expect(second.projectID).toBe(foreign.id)
+        expect(second.folders.map((folder) => folder.directory)).toEqual([fixture.foreign])
+        expect(again.folders).toEqual(first.folders)
+        expect(second.folders.map((folder) => folder.directory)).not.toContain(fixture.backend)
+      }).pipe(Effect.provide(graph({ directory: fixture.app, assertions })))
+    }),
+  )
 })
