@@ -147,6 +147,61 @@ const gatedDesktop = (sessionID: Session.ID) =>
   })
 
 describe("browser plugin", () => {
+  // A provider sees one `execute` tool and writes Code Mode against the catalog, so this is the call a
+  // DeepSeek-compatible model actually makes. Nothing here is browser-specific on the provider side.
+  it.live("runs the browser work a model's Code Mode call names", () =>
+    Effect.gen(function* () {
+      const plugins = yield* Plugin.Service
+      const locations = yield* LocationServiceMap.Service
+      const location = yield* Location.Service
+      const ref = Location.Ref.make({ directory: location.directory })
+      const host = yield* PluginHost.make(plugins).pipe(Effect.provide(locations.get(ref)))
+      yield* BrowserPlugin.effect(host).pipe(Effect.provide(locations.get(ref)))
+      const sessions = yield* Session.Service
+      const session = yield* sessions.create({ location: ref })
+      const pane = yield* desktop(session.id, (command) =>
+        command.action.type === "snapshot"
+          ? { tab: page(), content: 'heading "Example Domain"', truncated: false }
+          : page({ url: command.action.type === "navigate" ? command.action.url : undefined }),
+      ).pipe(Effect.provide(locations.get(ref)))
+      const registry = yield* Tool.Service.pipe(Effect.provide(locations.get(ref)))
+      // What the agent runtime hands a model's tool call: the one `execute` definition, and an
+      // executor built from the session's current inventory.
+      const snapshot = yield* registry.snapshot()
+      expect(snapshot.definitions.map((definition) => definition.name)).toEqual(["execute"])
+      const ran = yield* snapshot
+        .execute({
+          sessionID: session.id,
+          agent: toolIdentity.agent,
+          messageID: toolIdentity.messageID,
+          call: {
+            type: "tool-call",
+            id: `call_${crypto.randomUUID()}`,
+            name: "execute",
+            input: {
+              code: [
+                'const page = await tools.browser.tabs.open({ url: "https://example.com" })',
+                "const seen = await tools.browser.snapshot({ tabID: page.id })",
+                'return `${page.id}|${seen.content}`',
+              ].join("\n"),
+            },
+          },
+        })
+        .pipe(Effect.exit)
+
+      expect(Exit.isSuccess(ran)).toBe(true)
+      if (!Exit.isSuccess(ran)) return
+      // The page's own tab and its observed content are what the model reads back.
+      expect(ran.value.output.output).toContain(tabID)
+      expect(ran.value.output.output).toContain("Example Domain")
+      expect(ran.value.metadata?.toolCalls).toEqual([
+        { tool: "browser.tabs.open", status: "completed", input: { url: "https://example.com" } },
+        { tool: "browser.snapshot", status: "completed", input: { tabID } },
+      ])
+      expect(pane.types()).toEqual(["tabs.open", "snapshot"])
+    }).pipe(Effect.provide(PluginTestLayer)),
+  )
+
   it.live("does not hand control over until the page has stopped", () =>
     Effect.gen(function* () {
       const plugins = yield* Plugin.Service
