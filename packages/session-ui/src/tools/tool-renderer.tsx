@@ -1752,6 +1752,10 @@ function useBrowserBridge() {
 
   return control
     ? {
+        embed: control.present,
+        release: control.release,
+        resolveEmbed: control.embedFor,
+        capture: control.capture,
         transitionOwnership: (sessionID: string, to: BrowserOwnership) =>
           control.transition(sessionID, to).then((ownership) => ownership === to),
       }

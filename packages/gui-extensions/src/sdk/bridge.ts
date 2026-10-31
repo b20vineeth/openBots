@@ -63,6 +63,11 @@ export interface BridgeLayout {
     /** Ring width in window pixels. */
     readonly width: number
   }
+  /**
+   * The surface presenting the page, such as the chat card that took the box from the extension pane.
+   * While it is set, layouts without it are ignored, so the pane cannot pull the view back mid-frame.
+   */
+  readonly presenter?: string
 }
 
 /** An extension as the extension manager lists it. */
@@ -195,6 +200,12 @@ export interface Bridge {
    * @param layout - Where it goes.
    */
   embed(id: string, layout?: BridgeLayout): void
+  /**
+   * Gives the box back to the extension pane that created the embed, restoring its last layout.
+   *
+   * @param id - The embed's id.
+   */
+  release(id: string): void
   /**
    * A JPEG still of an embed.
    *

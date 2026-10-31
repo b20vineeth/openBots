@@ -927,6 +927,7 @@ story("startup enable state does not wait for the manager, and live updates beat
         return () => void listeners.delete(listener)
       },
       embed() {},
+      release() {},
       capture: async () => undefined,
       runMenubarItem() {},
       configure() {},

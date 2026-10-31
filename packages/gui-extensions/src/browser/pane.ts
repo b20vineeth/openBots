@@ -9,6 +9,7 @@ import type { Embeds, Persisted, ServerEndpoints, Storage, Windows } from "../sd
 import { createBrowserPage, type BrowserPage, type Shared } from "./chromium"
 import { browserFailure } from "./errors"
 import { createBrowserNetwork, type BrowserNetwork } from "./network"
+import { resolveEmbed } from "./pane-embed"
 import { destinationOrigin, fileURLWithin, refusal } from "./policy"
 import { createRefs } from "./refs"
 import type { PaneEvent } from "./ipc"
@@ -347,6 +348,9 @@ export function createBrowserPane(input: {
 
       if (reason) throw new Error(reason)
       await execute(entry, { action: command, files: [] }, new AbortController().signal)
+    },
+    embed(window: number, session: string, tabID?: Browser.TabID) {
+      return { embed: resolveEmbed(entries.values(), window, session, tabID) }
     },
     async ownership(window: number, session: string, state: Browser.OwnershipState) {
       const entry = Array.from(entries.values()).find(

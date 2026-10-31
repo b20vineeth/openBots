@@ -47,6 +47,20 @@ export function SessionUIProvider(
           // SAFETY: the pane's `ownership` method answers with the control state it just enforced.
           return (reply as { ownership: BrowserOwnership }).ownership
         },
+        async embedFor(sessionID, tabID) {
+          const reply = await extensions.call({
+            ipc: "browser.pane",
+            method: "embed",
+            // An omitted tab means the pane's focused tab, which is where an opened page lands.
+            input: tabID ? { session: sessionID, tabID } : { session: sessionID },
+          })
+          // SAFETY: the pane resolves the tab against that session's own inventory before answering.
+          return (reply as { embed: string | null }).embed ?? undefined
+        },
+        // The chat card presents the page the pane already owns; releasing hands the box back.
+        present: (embedID, layout) => extensions.embed(embedID, { ...layout, presenter: "chat" }),
+        release: (embedID) => extensions.release(embedID),
+        capture: (embedID) => extensions.capture(embedID),
       }
     : undefined
 

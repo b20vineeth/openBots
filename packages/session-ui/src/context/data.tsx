@@ -50,8 +50,31 @@ export type TurnDiffSource = {
 /** Who may drive a session's browser. */
 export type BrowserOwnership = "AI_CONTROL" | "USER_CONTROL" | "STOPPED"
 
+/** Where a native page goes over the card's viewport, in window pixels. */
+export type BrowserEmbedLayout = {
+  visible: boolean
+  bounds?: { x: number; y: number; width: number; height: number }
+  viewport?: { width: number; height: number }
+  background?: readonly [number, number, number, number]
+  radius?: number
+  border?: { color: readonly [number, number, number, number]; width: number }
+}
+
 /** The host's channel to the browser ownership the backend enforces. */
 export type BrowserControl = {
+  /**
+   * The host embed of a tab this session owns, once the browser pane has created its page.
+   *
+   * @param sessionID - The session whose tab it is.
+   * @param tabID - A tab ID from that session's browser tools.
+   */
+  embedFor(sessionID: string, tabID?: string): Promise<string | undefined>
+  /** Presents the page over the card's viewport, taking the box from the extension pane. */
+  present(embedID: string, layout: BrowserEmbedLayout): void
+  /** Gives the box back to the extension pane, or hides the page when the pane shows none. */
+  release(embedID: string): void
+  /** A JPEG still of the page, undefined while it cannot be captured. */
+  capture(embedID: string): Promise<Uint8Array | undefined>
   /**
    * Hands a session's browser to the user or back to the AI.
    *

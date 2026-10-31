@@ -59,6 +59,7 @@ export function createExtensionBridge(): Bridge {
       }
     },
     embed: (id, layout) => send("ExtensionEmbed", { id, layout }),
+    release: (id) => send("ExtensionEmbedRelease", { id }),
     capture: (id) => invoke("ExtensionCapture", { id }).then((data) => data ?? undefined),
     runMenubarItem: (id) => send("ExtensionMenubarItem", { id }),
     configure: (servers) => send("ExtensionConfigure", { servers }),

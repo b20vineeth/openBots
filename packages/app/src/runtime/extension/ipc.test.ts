@@ -88,6 +88,7 @@ function fakeBridge() {
       }
     },
     embed: () => {},
+    release: () => {},
     capture: async () => undefined,
     runMenubarItem: () => {},
     configure: () => {},

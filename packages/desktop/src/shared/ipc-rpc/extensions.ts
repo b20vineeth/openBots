@@ -54,6 +54,9 @@ export const ExtensionLayout = Schema.Struct({
   border: Schema.optionalKey(
     Schema.Struct({ color: rgba, width: Schema.Finite.check(Schema.isBetween({ minimum: 0, maximum: 10 })) }),
   ),
+  // The surface presenting the page. A layout carrying one takes the box from the extension pane until
+  // that surface releases it, so two windows and a chat card cannot place the same view at once.
+  presenter: Schema.optionalKey(text(256)),
 })
 
 export const ExtensionEndpoint = Schema.Struct({
@@ -98,6 +101,7 @@ export const ExtensionRpcs = RpcGroup.make(
     success: Schema.Struct({ available: Schema.Boolean, state: Schema.optionalKey(ExtensionPayload) }),
   }),
   Rpc.make("ExtensionEmbed", { payload: { id, layout: Schema.optionalKey(ExtensionLayout) } }),
+  Rpc.make("ExtensionEmbedRelease", { payload: { id } }),
   Rpc.make("ExtensionCapture", { payload: { id }, success: Schema.NullOr(Transferable.Uint8Array) }),
   Rpc.make("ExtensionMenubarItem", { payload: { id } }),
   Rpc.make("ExtensionMenubarItems", { success: Schema.Array(ExtensionMenubarItem) }),

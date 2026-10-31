@@ -4,6 +4,7 @@ import type { BridgeLayout } from "@openbots/gui-extensions/sdk/bridge"
 import type { Embed } from "@openbots/gui-extensions/sdk/main"
 import { createCornerImages } from "../native/corners"
 import type { Instance } from "./lifecycle"
+import { createPresentation, present, release, type Presentation } from "./presentation"
 
 type Entry = {
   /** The extension instance that created the embed. */
@@ -14,6 +15,8 @@ type Entry = {
   readonly corners: readonly ImageView[]
   cornerKey: string
   layout?: BridgeLayout
+  /** Who holds the box, and the pane's layout the box returns to. */
+  presentation: Presentation<BridgeLayout>
   shown: boolean
   /** Whether the view was on screen after the last apply. */
   onscreen: boolean
@@ -102,7 +105,7 @@ export function createEmbeds() {
     entry.listeners.forEach((listener) => listener(visible))
   }
 
-  const release = (id: string) => {
+  const remove = (id: string) => {
     const entry = entries.get(id)
 
     if (!entry) return
@@ -148,6 +151,7 @@ export function createEmbeds() {
         view,
         corners,
         cornerKey: "",
+        presentation: createPresentation(),
         shown: false,
         onscreen: false,
         listeners: new Set(),
@@ -170,14 +174,26 @@ export function createEmbeds() {
           }
         },
         capture: () => capture(entry),
-        dispose: () => release(id),
+        dispose: () => remove(id),
       }
     },
     layout(windowID: number, id: string, layout?: BridgeLayout) {
       const entry = owned(windowID, id)
 
       if (!entry) return
-      entry.layout = layout
+
+      const next = present(entry.presentation, layout)
+
+      if (!next.apply) return
+      entry.layout = next.layout
+      apply(entry)
+    },
+    /** Hands the box back to the extension pane, or hides it when the pane laid nothing out. */
+    release(windowID: number, id: string) {
+      const entry = owned(windowID, id)
+
+      if (!entry) return
+      entry.layout = release(entry.presentation).layout
       apply(entry)
     },
     capture(windowID: number, id: string) {
@@ -195,13 +211,13 @@ export function createEmbeds() {
     },
     releaseWindow(windowID: number) {
       entries.forEach((entry, id) => {
-        if (entry.windowID === windowID) release(id)
+        if (entry.windowID === windowID) remove(id)
       })
     },
     /** Releases one extension instance's embeds; a replacement of the same extension keeps its own. */
     releaseOwner(owner: Instance) {
       entries.forEach((entry, id) => {
-        if (entry.owner === owner) release(id)
+        if (entry.owner === owner) remove(id)
       })
     },
   }

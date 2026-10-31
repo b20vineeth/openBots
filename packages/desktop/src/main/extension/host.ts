@@ -659,6 +659,7 @@ export function createHost(input: {
       })
     },
     embed: (window: number, id: string, layout?: BridgeLayout) => embeds.layout(window, id, layout),
+    release: (window: number, id: string) => embeds.release(window, id),
     capture: (window: number, id: string) =>
       embeds.capture(window, id).then((image) => (image ? new Uint8Array(image.toJPEG(90)) : undefined)),
     listMenubarItems,

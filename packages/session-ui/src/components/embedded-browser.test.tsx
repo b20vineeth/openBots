@@ -169,6 +169,100 @@ test("keeps the agent in control when the backend refuses a takeover", async () 
   container.remove()
 })
 
+test("presents the tab's host embed and gives the box back on unmount", async () => {
+  if (isServer) return
+  const container = document.createElement("div")
+  document.body.appendChild(container)
+
+  const presented: string[] = []
+  const released: string[] = []
+  const dispose = render(
+    () => (
+      <EmbeddedBrowser
+        url="https://example.com"
+        sessionID="ses_test123"
+        tabID="tab_test"
+        bridge={{
+          resolveEmbed: async () => "embed-1",
+          embed: (id: string) => presented.push(id),
+          release: (id: string) => released.push(id),
+        }}
+      />
+    ),
+    container,
+  )
+
+  await new Promise((resolve) => setTimeout(resolve, 0))
+
+  expect(presented).toContain("embed-1")
+
+  dispose()
+  expect(released).toEqual(["embed-1"])
+  container.remove()
+})
+
+test("resolves the pane's focused tab when the tool names none", async () => {
+  if (isServer) return
+  const container = document.createElement("div")
+  document.body.appendChild(container)
+
+  const asked: (string | undefined)[] = []
+  const presented: string[] = []
+  const dispose = render(
+    () => (
+      <EmbeddedBrowser
+        url="https://example.com"
+        sessionID="ses_test123"
+        bridge={{
+          resolveEmbed: async (_sessionID: string, tabID?: string) => {
+            asked.push(tabID)
+            return "embed-focus"
+          },
+          embed: (id: string) => presented.push(id),
+        }}
+      />
+    ),
+    container,
+  )
+
+  await new Promise((resolve) => setTimeout(resolve, 0))
+
+  expect(asked).toEqual([undefined])
+  expect(presented).toContain("embed-focus")
+
+  dispose()
+  container.remove()
+})
+
+test("presents nothing when the session does not own the tab", async () => {
+  if (isServer) return
+  const container = document.createElement("div")
+  document.body.appendChild(container)
+
+  const presented: string[] = []
+  const dispose = render(
+    () => (
+      <EmbeddedBrowser
+        url="https://example.com"
+        sessionID="ses_test123"
+        tabID="tab_other"
+        bridge={{
+          resolveEmbed: async () => Promise.reject(new Error("browser.pane.unavailable")),
+          embed: (id: string) => presented.push(id),
+        }}
+      />
+    ),
+    container,
+  )
+
+  await new Promise((resolve) => setTimeout(resolve, 0))
+
+  expect(presented).toEqual([])
+
+  dispose()
+  container.remove()
+})
+
 test("displays error state when error is passed", () => {
   if (isServer) return
   const container = document.createElement("div")

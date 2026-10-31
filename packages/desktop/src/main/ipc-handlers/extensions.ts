@@ -45,6 +45,8 @@ export const extensionHandlers = ExtensionRpcs.toLayer(
       ExtensionSubscribe: ({ ipc }, context) => Effect.sync(() => extensions.subscribe(ipc, caller(context))),
       ExtensionEmbed: ({ id, layout }, context) =>
         Effect.sync(() => extensions.loaded()?.embed(caller(context), id, layout)),
+      ExtensionEmbedRelease: ({ id }, context) =>
+        Effect.sync(() => extensions.loaded()?.release(caller(context), id)),
       ExtensionCapture: ({ id }, context) =>
         Effect.promise(async () => (await extensions.loaded()?.capture(caller(context), id)) ?? null),
       ExtensionMenubarItem: ({ id }, context) =>

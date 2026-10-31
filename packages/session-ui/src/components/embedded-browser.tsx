@@ -1,33 +1,23 @@
-import {
-  createEffect,
-  createMemo,
-  createSignal,
-  onCleanup,
-  Show,
-  type JSX,
-} from "solid-js"
+import { createEffect, createMemo, createSignal, on, onCleanup, Show, type JSX } from "solid-js"
 import { Icon } from "@openbots/ui/icon"
 import { IconButton } from "@openbots/ui/icon-button"
 import { TextShimmer } from "@openbots/ui/text-shimmer"
 import { useI18n } from "@openbots/ui/context/i18n"
 import { createResizeObserver } from "@solid-primitives/resize-observer"
 
-import type { BrowserOwnership } from "../context/data"
+import type { BrowserEmbedLayout, BrowserOwnership } from "../context/data"
 
 export type { BrowserOwnership }
 
-export interface BrowserBridgeLayout {
-  visible: boolean
-  bounds?: { x: number; y: number; width: number; height: number }
-  viewport?: { width: number; height: number }
-  background?: readonly [number, number, number, number]
-  radius?: number
-  border?: { color: readonly [number, number, number, number]; width: number }
-}
+export type BrowserBridgeLayout = BrowserEmbedLayout
 
 export interface BrowserBridge {
   /** Absent until the host can place a native page over the card's viewport. */
   embed?(id: string, layout?: BrowserBridgeLayout): void
+  /** Gives the box back to the extension pane when the card stops presenting. */
+  release?(id: string): void
+  /** The host embed of a tab this session owns; absent when the host has no browser. */
+  resolveEmbed?(sessionID: string, tabID?: string): Promise<string | undefined>
   capture?(id: string): Promise<Uint8Array | undefined>
   /** Resolves false when the backend keeps the owner it already had. */
   transitionOwnership?(sessionID: string, to: BrowserOwnership): Promise<boolean> | boolean
@@ -122,13 +112,63 @@ export function EmbeddedBrowser(props: EmbeddedBrowserProps) {
   // Native WebContentsView bounds positioning and synchronization
   let lastLayout: string | undefined
 
+  // The page stays in main across card unmounts, so the card asks for it by session and tab. The
+  // host returns an embed only for a tab that session owns.
+  const [embedID, setEmbedID] = createSignal<string | undefined>(props.embedID)
+  // What this card currently presents, so it gives back only a box it took.
+  let presented: string | undefined
+
+  createEffect(() => {
+    const provided = props.embedID
+    const resolve = props.bridge?.resolveEmbed
+    const sessionID = props.sessionID
+    const tabID = props.tabID
+
+    if (provided) return setEmbedID(provided)
+    // No tab means the pane's focused one, which is where an opened page lands.
+    if (!resolve || !sessionID) return setEmbedID(undefined)
+
+    let live = true
+    void resolve(sessionID, tabID)
+      .then((id) => {
+        if (live) setEmbedID(id ?? undefined)
+      })
+      .catch(() => {
+        if (live) setEmbedID(undefined)
+      })
+    onCleanup(() => {
+      live = false
+    })
+  })
+
+  const releasePresented = () => {
+    if (!presented) return
+    props.bridge?.release?.(presented)
+    presented = undefined
+  }
+
+  // Another tab in this card, or none left: the previous page goes back to the pane.
+  createEffect(
+    on(
+      embedID,
+      () => {
+        lastLayout = undefined
+        releasePresented()
+      },
+      { defer: true },
+    ),
+  )
+
   const hideNative = () => {
-    if (!props.bridge?.embed || !props.embedID) return
-    props.bridge.embed(props.embedID)
+    const id = embedID()
+    if (!props.bridge?.embed || !id) return
+    props.bridge.embed(id)
+    presented = id
   }
 
   const syncBounds = () => {
-    if (!props.bridge?.embed || !props.embedID) return
+    const id = embedID()
+    if (!props.bridge?.embed || !id) return
     const rect = viewportRef ? viewportRef.getBoundingClientRect() : { left: 0, top: 0, width: 600, height: 340 }
     const zoom = 1 // Standard DIP measurement; window zoom factor handled by Electron layer if desktop
     const left = Math.round(rect.left * zoom)
@@ -152,7 +192,7 @@ export function EmbeddedBrowser(props: EmbeddedBrowserProps) {
 
     const visible = width > 0 && height > 0 && !isOccluded && !props.error
 
-    const layoutKey = `${props.embedID}:${visible}:${left}:${top}:${width}:${height}`
+    const layoutKey = `${id}:${visible}:${left}:${top}:${width}:${height}`
     if (layoutKey === lastLayout) return
     lastLayout = layoutKey
 
@@ -166,13 +206,12 @@ export function EmbeddedBrowser(props: EmbeddedBrowserProps) {
       radius: 8,
     }
 
-    props.bridge.embed(props.embedID, layout)
+    props.bridge.embed(id, layout)
+    presented = id
   }
 
   createEffect(() => {
-    if (props.embedID) {
-      syncBounds()
-    }
+    if (embedID()) syncBounds()
   })
 
   // Synchronize native view bounds on DOM resize and window scroll/resize
@@ -185,6 +224,7 @@ export function EmbeddedBrowser(props: EmbeddedBrowserProps) {
       window.removeEventListener("resize", syncBounds)
       window.removeEventListener("scroll", syncBounds, true)
       hideNative()
+      releasePresented()
     })
   }
 
