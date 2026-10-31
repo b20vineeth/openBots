@@ -1,6 +1,6 @@
 # GUI extensions
 
-Every feature of the desktop and web app that is not the core shell is an extension: the terminal, review, files, the browser, SSH, WSL, the updater and more. Each one builds only on the SDK in [`src/sdk`](src/sdk). The SDK is typed so that the common bugs fail to compile or fail the lint, and every declaration has TSDoc, so editor hovers answer most questions. This guide shows how the parts fit, with code from the extensions that ship. [Build your first extension](#build-your-first-extension) walks through [`src/pairing`](src/pairing), a small built-in that uses both processes. `bun run lint` checks every code block marked with its source against that source.
+Every feature of the desktop and web app that is not the core shell is an extension: the terminal, review, files, the browser, SSH, WSL, the updater and more. Each one builds only on the SDK in [`src/sdk`](src/sdk). The SDK is typed so that the common bugs fail to compile or fail the lint, and every declaration has TSDoc, so editor hovers answer most questions. This guide shows how the parts fit, with code from the extensions that ship. [Build your first extension](#build-your-first-extension) walks through [`src/pairing`](src/pairing), a small built-in with a settings page. `bun run lint` checks every code block marked with its source against that source.
 
 - Window SDK: `@openbots/gui-extensions/sdk` ([`index.ts`](src/sdk/index.ts))
 - Main-process SDK: `@openbots/gui-extensions/sdk/main` ([`main.ts`](src/sdk/main.ts))
@@ -22,11 +22,11 @@ flowchart LR
 ## Anatomy
 
 ```text
-src/pairing/
+src/<id>/
 ├── index.ts          Extension.define: id, provides, uses, requires, stores, i18n
-├── contract.ts       tokens other code may import: Ipc, Contract, Registry
+├── contract.ts       optional tokens other code may import: Ipc, Contract, Registry
 ├── renderer.tsx      window entry, default export Setup<typeof definition>
-├── main.ts           main entry, default export MainSetup<typeof definition> (desktop only)
+├── main.ts           optional main entry, default export MainSetup<typeof definition> (desktop only)
 ├── page.tsx          heavy UI, loaded with lazy()
 └── i18n/en.ts        English copy; other locales load when picked
 ```
@@ -186,25 +186,6 @@ const Page = lazy(() => import("./page"))
 onCleanup(onIdle(() => void Page.preload()))
 ```
 
-Pairing's shipping page uses a query, not `createLatest`. It passes the query's abort signal directly to the no-input Ipc method; options are the only argument. The generation in the key asks again when main comes back:
-
-<!-- source: src/pairing/page.tsx#screenActive -->
-
-```tsx
-const screenActive = useQuery(() => ({
-  queryKey: [ctx.id, "screen-active", main()?.generation],
-  queryFn: (input) => {
-    const live = main()
-
-    if (!live) throw new Error("Pairing's main side is not active")
-
-    return live.value.screenActive({ signal: input.signal })
-  },
-  enabled: !!main(),
-  gcTime: 0,
-}))
-```
-
 ## Catalog
 
 Each line links to the file whose TSDoc covers every field.
@@ -276,7 +257,7 @@ sequenceDiagram
   M-->>W: emit("check", null, window): the app menu asks this window to check
 ```
 
-- Define it in `contract.ts`. Its id is your extension id, or `<id>.<name>`. A method without an input schema takes only optional call options: `pairing.screenActive({ signal })`, never an `undefined` placeholder.
+- Define it in `contract.ts`. Its id is your extension id, or `<id>.<name>`. A method without an input schema takes only optional call options: `wsl.probeRuntime({ signal })`, never an `undefined` placeholder.
 - Your own Ipc goes in `provides` only: the main entry provides it, and the window entry reads it as `ctx.uses.name`. Another extension's Ipc goes in `uses`.
 - On the web there is no main process: the Ipc is always `inactive`.
 - `IpcsProvided<typeof renderer, typeof main>` fails to compile when a window provides, uses or requires an Ipc that no main entry provides. [`src/builtins.typecheck.ts`](src/builtins.typecheck.ts) checks the built-ins.
@@ -328,16 +309,15 @@ const act = (name: "check" | "install") => {
 }
 ```
 
-The pairing settings page waits for its main side only where it needs it. Pairing codes come from the local server's `ServerRef`, so they never wait for main; remote access and the display setting render only while main is active, so the page never offers a switch that cannot answer:
+The SSH settings page reads its main side through a `Live` accessor and uses it only while it is active, so a missing or restarting main shows an unavailable state instead of offering an action that cannot answer:
 
-<!-- source: src/pairing/page.tsx#main -->
+<!-- source: src/ssh/renderer.tsx#client -->
 
 ```tsx
-// Remote access and the display setting need pairing's main side; codes come from the server, so they never wait.
-const main = () => {
-  const live = props.pairing()
+const client = () => {
+  const live = ipc()
 
-  return live.status === "active" ? live : undefined
+  return live.status === "active" ? live.value : undefined
 }
 ```
 
@@ -441,141 +421,23 @@ legacy: ["summary"],
 
 ## Build your first extension
 
-Pairing connects another device to this machine's server from anywhere, and keeps the display awake. It is small and uses both processes: a main entry that turns on remote access through the CLI and owns a power-save blocker, and a window entry that adds a settings page and a command. The window asks the local server for its remote address and pairing codes through `ctx.servers`: that server's `ServerRef` is already authenticated in the window, so its credentials never leave main. Each block below is its shipping source.
+Pairing is a small window-only built-in: a settings page and a command that opens it. It is a placeholder while pairing is developed, so the page renders static copy and starts no tunnel, code request, poll or transport. Each block below is its shipping source.
 
-1. **Define the contract.** `contract.ts` holds the tokens other code may import, here the Ipc between pairing's main and window entries. It carries only what needs the main process: remote access, a setting of the background service, and the display sleep blocker. The schemas type both sides and encode every value.
-
-<!-- source: src/pairing/contract.ts -->
-
-```ts
-import { Schema } from "effect"
-import { Ipc } from "../sdk"
-
-/**
- * Turns on remote access and keeps this machine's display awake while another device uses it. The window asks the
- * local server for its remote address and pairing codes through its own `ServerRef`; remote access, which changes
- * the background service's settings through the CLI, and the display sleep blocker need the main process.
- */
-export const Pairing = Ipc.define({
-  id: "pairing",
-  methods: {
-    /** Whether remote access is on: the background service serves an OpenTunnel address. */
-    remote: { output: Schema.Boolean },
-    /**
-     * Turns remote access on or off, then starts the background service again. Turning it on the first time creates
-     * the tunnel, which can take a minute.
-     */
-    setRemote: { input: Schema.Boolean },
-    /** Whether main holds the display sleep blocker. */
-    screenActive: { output: Schema.Boolean },
-    /** Holds or releases the display sleep blocker, and remembers the choice. */
-    setScreenActive: { input: Schema.Boolean },
-  },
-})
-```
-
-2. **Write the definition.** Pairing provides its Ipc, so its window entry reads it as `ctx.uses.pairing` with no second declaration. Whether main keeps the display awake is a main store, imported once from the key the desktop kept it under before.
+1. **Write the definition.** `index.ts` is the manifest: the id and the English copy. Pairing provides no Ipc, store or other token; its window entry adds all of its contributions.
 
 <!-- source: src/pairing/index.ts -->
 
 ```ts
-import { Schema } from "effect"
-import { Extension, Store } from "../sdk"
-import { Pairing } from "./contract"
+import { Extension } from "../sdk"
 import en from "./i18n/en"
 
 export default Extension.define({
   id: "pairing",
-  provides: { pairing: Pairing },
-  stores: {
-    // Whether main keeps the display awake; stored before in the desktop's own settings namespace.
-    keepScreenActive: Store.main(Schema.Boolean, false, { state: ["opencode.settings", "keepScreenActive"] }),
-  },
   i18n: { en },
 })
 ```
 
-3. **Provide it from main.** `MainSetup<typeof definition>` types `ctx.stores`, which main reads synchronously. Remote access runs `opencode service` through `ctx.cli`, with the caller's signal for a read and `ctx.scope.signal` for a change a closing window must not cancel. A finalizer releases the blocker when the instance goes away.
-
-<!-- source: src/pairing/main.ts -->
-
-```ts
-import { execFile } from "node:child_process"
-import { powerSaveBlocker } from "electron"
-import type { MainSetup } from "../sdk/main"
-import { Pairing } from "./contract"
-import type definition from "./index"
-
-/** The display sleep blocker this instance holds, if any. */
-type Blocker = { id?: number }
-
-/** The last `opencode service` command; the next one starts after it settles. */
-type Queue = { tail: Promise<unknown> }
-
-const setup: MainSetup<typeof definition> = (ctx) => {
-  const stored = ctx.stores.keepScreenActive
-  const cli = ctx.cli
-  const log = ctx.log
-  const blocker: Blocker = {}
-  const queue: Queue = { tail: Promise.resolve() }
-
-  const release = () => {
-    if (blocker.id === undefined) return
-    powerSaveBlocker.stop(blocker.id)
-    blocker.id = undefined
-  }
-
-  const keepScreenActive = (enabled: boolean) => {
-    if (enabled && blocker.id === undefined) blocker.id = powerSaveBlocker.start("prevent-display-sleep")
-
-    if (!enabled) release()
-    stored.set(enabled)
-  }
-
-  // Remote access is a setting of the background service, so it changes through the CLI the app runs, as with
-  // `opencode pair --remote`. A change restarts the service, so commands run one at a time.
-  const service = (args: readonly string[], signal: AbortSignal) => {
-    const run = queue.tail.then(
-      () =>
-        new Promise<string>((resolve, reject) => {
-          execFile(
-            cli.command[0] ?? "opencode",
-            [...cli.command.slice(1), "service", ...args],
-            { signal, windowsHide: true },
-            (error, stdout, stderr) => {
-              if (!error) return resolve(stdout.trim())
-              log.write("error", "pairing service command failed", { args, error: error.message, stderr })
-              reject(error)
-            },
-          )
-        }),
-    )
-
-    queue.tail = run.catch(() => undefined)
-
-    return run
-  }
-
-  if (stored.value) keepScreenActive(true)
-  ctx.scope.addFinalizer(release)
-
-  ctx.provide(Pairing, {
-    remote: async (_, caller) => (await service(["get", "remote"], caller.signal)) === "true",
-    // Changing the setting stops the service. Starting it here brings it back, with the tunnel when remote access is
-    // on. A window that closes meanwhile does not cancel the change.
-    setRemote: async (enabled) => {
-      await service(["set", "remote", String(enabled)], ctx.scope.signal)
-      await service(["start"], ctx.scope.signal)
-    },
-    screenActive: () => blocker.id !== undefined && powerSaveBlocker.isStarted(blocker.id),
-    setScreenActive: (enabled) => keepScreenActive(enabled),
-  })
-}
-
-export default setup
-```
-
-4. **Write the window entry.** Pairing exists only on desktop, so setup returns at once on the web. The settings page is heavy, so it loads behind `lazy()` and compiles while the app idles; its search entries are indexed without mounting it. The page receives the desktop's own server, found through `ctx.servers` by `builtin`, and `ctx.uses.pairing`. The search entries for remote access and the display setting, like the settings themselves, exist only while main answers (see `main` under [Live and failure handling](#live-and-failure-handling)).
+2. **Write the window entry.** Pairing exists only on desktop, so setup returns at once on the web. The settings page is heavy, so it loads behind `lazy()` and compiles while the app idles; its search entry is indexed without mounting it. The entry adds the settings page and the command that routes to it.
 
 <!-- source: src/pairing/renderer.tsx -->
 
@@ -587,18 +449,9 @@ import type definition from "./index"
 const setup: Setup<typeof definition> = (ctx) => {
   if (!ctx.desktop) return
   const layout = ctx.layout
-  const servers = ctx.servers
-  const pairing = ctx.uses.pairing
   const Page = lazy(() => import("./page"))
   // Settings rows are small; load them while idle so settings opens without a blank row.
   onCleanup(onIdle(() => void Page.preload()))
-
-  // The desktop's own server. Its ref is already authenticated in this window, so codes need no main process.
-  const local = () =>
-    servers
-      .list()
-      .map((id) => servers.get(id))
-      .find((server) => server?.builtin)
 
   ctx.add(SettingsPage, {
     id: "pairing",
@@ -608,30 +461,11 @@ const setup: Setup<typeof definition> = (ctx) => {
       return ctx.t("title")
     },
     get entries() {
-      const pairingEntry = { id: "pairing", title: ctx.t("title"), keywords: "pair device qr phone remote" }
-
-      // Remote access and the display setting exist only while pairing's main side answers.
-      if (pairing().status !== "active") return [pairingEntry]
-
-      return [
-        pairingEntry,
-        {
-          id: "settings-remote-access",
-          title: ctx.t("remote.title"),
-          description: ctx.t("remote.description"),
-          keywords: "internet tunnel opentunnel",
-        },
-        {
-          id: "settings-keep-screen-active",
-          title: ctx.t("screenActive.title"),
-          description: ctx.t("screenActive.description"),
-          keywords: "display sleep awake local",
-        },
-      ]
+      return [{ id: "pairing", title: ctx.t("title"), keywords: "pair device phone tablet" }]
     },
     render: () => (
       <Suspense>
-        <Page server={local} pairing={pairing} />
+        <Page />
       </Suspense>
     ),
   })
@@ -651,7 +485,42 @@ const setup: Setup<typeof definition> = (ctx) => {
 export default setup
 ```
 
-5. **Register it.** A built-in joins both lists, each composed with `Extension.compose`. The main list names every built-in, so their ids stay reserved, and adds pairing's main entry:
+3. **Write the page.** The page takes no props and reads its copy through `ctx.t`, so it is safe to mount wherever the extension context exists. It renders inside the host's settings shell and does no work beyond rendering.
+
+<!-- source: src/pairing/page.tsx -->
+
+```tsx
+import { useExtension } from "../sdk"
+import type definition from "./index"
+
+/**
+ * The pairing settings page. Pairing is being redeveloped, so the page is a placeholder: it reads static copy and
+ * starts no tunnel, code request, poll or transport.
+ */
+export default function PairingPage() {
+  const ctx = useExtension<typeof definition>()
+
+  return (
+    <>
+      <div class="settings-tab-header">
+        <div class="settings-tab-header-row">
+          <div class="flex flex-col gap-1">
+            <h2 class="settings-tab-title">{ctx.t("title")}</h2>
+          </div>
+        </div>
+      </div>
+
+      <div class="settings-tab-body settings-tab-body--sectioned">
+        <section class="settings-section" aria-label={ctx.t("title")}>
+          <p class="text-12-regular text-v2-text-text-muted">{ctx.t("development")}</p>
+        </section>
+      </div>
+    </>
+  )
+}
+```
+
+4. **Register it.** A built-in joins both lists, each composed with `Extension.compose`. The main list names every built-in, so their ids stay reserved, whether or not it has a main entry:
 
 <!-- source: src/main.ts#builtins -->
 
@@ -669,7 +538,7 @@ export const builtins = Extension.compose(
   review,
   details,
   { ...browser, main: () => import("./browser/main") },
-  { ...pairing, main: () => import("./pairing/main") },
+  pairing,
   { ...updater, main: () => import("./updater/main") },
   { ...ssh, main: () => import("./ssh/main") },
   { ...wsl, main: () => import("./wsl/main") },
@@ -703,7 +572,7 @@ export const builtins = Extension.compose(
 )
 ```
 
-`IpcsProvided` checks the two lists against each other. Drop pairing's `main` entry and this line fails to compile, naming `pairing`:
+`IpcsProvided` checks the two lists against each other. A window entry that uses or requires an Ipc no main entry provides fails to compile, naming that Ipc:
 
 <!-- source: src/builtins.typecheck.ts#ipcs -->
 

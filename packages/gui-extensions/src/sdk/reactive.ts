@@ -141,8 +141,8 @@ export function createKeyed<S extends KeyedSource>(
  *
  * @example
  * ```ts
- * const active = createLatest(ctx.uses.pairing, (pairing, signal) => pairing.screenActive({ signal }))
- * const awake = () => active.latest ?? false
+ * const snapshot = createLatest(ctx.uses.memory, (memory, signal) => memory.read({ signal }))
+ * const rows = () => snapshot.latest?.rows ?? []
  * ```
  */
 export function createLatest<S extends KeyedSource, T>(

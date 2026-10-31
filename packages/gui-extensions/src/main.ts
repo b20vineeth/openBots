@@ -26,7 +26,7 @@ export const builtins = Extension.compose(
   review,
   details,
   { ...browser, main: () => import("./browser/main") },
-  { ...pairing, main: () => import("./pairing/main") },
+  pairing,
   { ...updater, main: () => import("./updater/main") },
   { ...ssh, main: () => import("./ssh/main") },
   { ...wsl, main: () => import("./wsl/main") },

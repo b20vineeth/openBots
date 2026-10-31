@@ -223,9 +223,9 @@ export interface IpcSpec {
  *
  * @example
  * ```ts
- * export const Pairing = Ipc.define({
- *   id: "pairing",
- *   methods: { screenActive: { output: Schema.Boolean }, setScreenActive: { input: Schema.Boolean } },
+ * export const Updater = Ipc.define({
+ *   id: "updater",
+ *   methods: { check: { output: UpdaterState } },
  * })
  * ```
  */
@@ -956,7 +956,7 @@ type SpecOf<R> = R extends Ipc<infer S> ? S : never
  *
  * @example
  * ```ts
- * export const Pairing = Ipc.define({ id: "pairing", methods: { screenActive: { output: Schema.Boolean } } })
+ * export const Updater = Ipc.define({ id: "updater", methods: { check: { output: UpdaterState } } })
  * const Pane = Ipc.ref<typeof BrowserPane>("browser.pane")
  * ```
  */
