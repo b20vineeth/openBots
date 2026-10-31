@@ -26,14 +26,14 @@ import { bindDesktopMenu } from "./platform/menu"
 import { createSidecarResolver, initializationData, sidecarHttp } from "./startup/initialization"
 import { preloadStoredLocale } from "./startup/locale"
 import { LoadingSplash, type StartupFailure, type StartupStage } from "./startup/splash"
-import { getLastActiveUrl } from "./window/route-storage"
+import { getLastActiveWorkspaceUrl } from "./window/route-storage"
 import { DesktopMemoryRouter } from "./window/router"
 
 const MigrationStatus = lazy(() => import("./migration-status").then((module) => ({ default: module.MigrationStatus })))
 
 export function DesktopApp(props: { api: ElectronAPI; version: string }) {
   const windowState = { id: props.api.getWindowID(), version: props.version }
-  const initialUrl = getLastActiveUrl(windowState.id)
+  const initialUrl = getLastActiveWorkspaceUrl(windowState.id)
   const url = new URL(initialUrl, "http://localhost")
   const route = currentRoute(url.pathname, url.search)
 
