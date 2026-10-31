@@ -1,0 +1,125 @@
+import { render } from "solid-js/web"
+import { EmbeddedBrowser, type BrowserOwnership } from "../../../../../session-ui/src/components/embedded-browser"
+
+/**
+ * The real chat card, laid out in a scrollable chat like the timeline's. The bridge forwards to the
+ * harness main process, which owns the real embed manager and a real Chromium page.
+ */
+type Resolve = "page" | "none" | "pending"
+type Mount = { tabID: string; url?: string; label?: string; resolve?: Resolve }
+
+const cards = new Map<string, { element: HTMLDivElement; dispose: () => void }>()
+const ownership: BrowserOwnership[] = []
+
+function bridge(tabID: string, resolve: Resolve) {
+  return {
+    async resolveEmbed() {
+      if (resolve === "none") return undefined
+      if (resolve === "pending") return new Promise<string | undefined>(() => {})
+      return window.harness.open(tabID)
+    },
+    // The app's browser bridge marks the chat as the presenter; the harness mirrors it so the card
+    // takes the box from the pane exactly as it does in the app.
+    embed: (id: string, layout?: object) => void window.harness.embed(id, { ...layout, presenter: "chat" }),
+    release: (id: string) => void window.harness.release(id),
+    capture: (id: string) => window.harness.capture(id).then((data) => (data ? Uint8Array.from(atob(data), (c) => c.charCodeAt(0)) : undefined)),
+    transitionOwnership: async (_sessionID: string, state: BrowserOwnership) => {
+      ownership.push(state)
+
+      return true
+    },
+  }
+}
+
+declare global {
+  interface Window {
+    harness: {
+      fixtureURL(): Promise<string>
+      open(tabID: string): Promise<string>
+      embed(id: string, layout: unknown): Promise<void>
+      release(id: string): Promise<void>
+      state(id: string): Promise<
+        | { bounds: { x: number; y: number; width: number; height: number }; visible: boolean; url: string; title: string }
+        | undefined
+      >
+      capture(id: string): Promise<string | undefined>
+      windowShot(): Promise<string | undefined>
+      resize(width: number, height: number): Promise<void>
+      zoom(factor: number): Promise<void>
+      viewEval(id: string, script: string): Promise<unknown>
+      click(id: string, x: number, y: number): Promise<void>
+      type(id: string, text: string): Promise<void>
+      views(): Promise<string[]>
+      close(tabID: string): Promise<void>
+    }
+    harnessUI: {
+      mount(key: string, mount: Mount): void
+      unmount(key: string): void
+      scrollTo(y: number): void
+      scrollBy(y: number): void
+      scrollTop(): number
+      expand(key: string): void
+      cardTop(key: string): number | undefined
+      viewportRect(key: string): { x: number; y: number; width: number; height: number } | undefined
+      ownership(): BrowserOwnership[]
+    }
+  }
+}
+
+window.harnessUI = {
+  mount(key, mount) {
+    window.harnessUI.unmount(key)
+    const element = document.createElement("div")
+    element.dataset.card = key
+    document.getElementById("cards")!.append(element)
+    const dispose = render(
+      () => (
+        <EmbeddedBrowser
+          url={mount.url ?? "https://harness.test/fixture"}
+          sessionID="ses_harness"
+          tabID={mount.tabID}
+          label={mount.label}
+          bridge={bridge(mount.tabID, mount.resolve ?? "page")}
+        />
+      ),
+      element,
+    )
+    cards.set(key, { element, dispose })
+  },
+  unmount(key) {
+    const card = cards.get(key)
+    if (!card) return
+    card.dispose()
+    card.element.remove()
+    cards.delete(key)
+  },
+  scrollTo(y) {
+    document.getElementById("chat")!.scrollTop = y
+  },
+  scrollBy(y) {
+    document.getElementById("chat")!.scrollTop += y
+  },
+  scrollTop() {
+    return document.getElementById("chat")!.scrollTop
+  },
+  expand(key) {
+    const card = cards.get(key)?.element
+    const button = [...(card?.querySelectorAll("button") ?? [])].find((item) =>
+      (item.getAttribute("aria-label") ?? item.getAttribute("title") ?? "").includes("Expand"),
+    )
+    button?.click()
+  },
+  cardTop(key) {
+    const card = cards.get(key)
+    return card ? card.element.getBoundingClientRect().top : undefined
+  },
+  viewportRect(key) {
+    const viewport = cards.get(key)?.element.querySelector('[data-slot="embedded-browser-viewport"]')
+    if (!viewport) return undefined
+    const rect = viewport.getBoundingClientRect()
+    return { x: rect.left, y: rect.top, width: rect.width, height: rect.height }
+  },
+  ownership() {
+    return [...ownership]
+  },
+}

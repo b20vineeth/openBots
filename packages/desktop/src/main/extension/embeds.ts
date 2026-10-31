@@ -28,7 +28,8 @@ const WINDOW_GUTTER = 24
 
 /**
  * The web pages main extensions hand to the host. Each stays hidden until its window's renderer lays
- * it out and the extension shows it; the renderer's bounds already include the window zoom.
+ * it out and the extension shows it. Renderers measure in CSS px and native views take DIPs, so the
+ * placement scales by the window's zoom.
  */
 export function createEmbeds() {
   const entries = new Map<string, Entry>()
@@ -38,25 +39,36 @@ export function createEmbeds() {
     if (entry.window.isDestroyed()) return
     const layout = entry.layout?.bounds
     const viewport = entry.layout?.viewport
+    const zoom = entry.window.webContents.getZoomFactor()
+    const toDIP = (value: number) => value * zoom
+    const box = layout && {
+      x: toDIP(layout.x),
+      y: toDIP(layout.y),
+      width: toDIP(layout.width),
+      height: toDIP(layout.height),
+    }
+    const seen = viewport && { width: toDIP(viewport.width), height: toDIP(viewport.height) }
     // The renderer measures a frame or more behind a window resize. Edges beside the window
     // edge follow it now, so the view and its corner masks do not trail inside the panel.
     // This assumes the box takes the whole change, as the side panel beside the fixed-width chat does.
+    // A presented card plays a box it measured itself: stretching it to the window would cover
+    // whatever sits beside and below the card.
     const [width = 0, height = 0] = entry.window.getContentSize()
-    const zoom = entry.window.webContents.getZoomFactor()
+    const pane = !entry.layout?.presenter
 
     // The renderer's viewport is whole CSS px, so it can be off by one CSS px plus rounding; that is not a resize.
     const follow = (inset: number, change: number) =>
       inset <= WINDOW_GUTTER * zoom && Math.abs(change) >= zoom + 1 ? change : 0
 
-    const dx = layout && viewport ? follow(viewport.width - layout.x - layout.width, width - viewport.width) : 0
-    const dy = layout && viewport ? follow(viewport.height - layout.y - layout.height, height - viewport.height) : 0
+    const dx = pane && box && seen ? follow(seen.width - box.x - box.width, width - seen.width) : 0
+    const dy = pane && box && seen ? follow(seen.height - box.y - box.height, height - seen.height) : 0
 
     // Renderer measurements are fractional; native views take whole DIPs.
-    const bounds = layout && {
-      x: Math.round(layout.x),
-      y: Math.round(layout.y),
-      width: Math.round(layout.width + dx),
-      height: Math.round(layout.height + dy),
+    const bounds = box && {
+      x: Math.round(box.x),
+      y: Math.round(box.y),
+      width: Math.round(box.width + dx),
+      height: Math.round(box.height + dy),
     }
 
     const placed = !!entry.layout?.visible && !!bounds && bounds.width > 0 && bounds.height > 0
@@ -65,7 +77,7 @@ export function createEmbeds() {
       entry.view.setBounds(bounds)
 
       const size = Math.min(
-        Math.round(entry.layout?.radius ?? 0),
+        Math.round(toDIP(entry.layout?.radius ?? 0)),
         Math.floor(bounds.width / 2),
         Math.floor(bounds.height / 2),
       )

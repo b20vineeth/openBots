@@ -12,7 +12,7 @@
   "scripts": {
     "typecheck": "bun check --no-script -b",
     "typecheck:tsc": "tsc -b",
-    "test": "bun test --timeout 30000",
+    "test": "bun test src test scripts --timeout 30000",
     "dev": "bun ./scripts/dev.ts",
     "migration": "bun ./scripts/migration.ts",
     "prebuild": "bun ./scripts/prebuild.ts",
@@ -22,7 +22,8 @@
     "package:mac": "electron-builder --mac --config electron-builder.config.ts",
     "package:win": "electron-builder --win --config electron-builder.config.ts",
     "package:linux": "electron-builder --linux --config electron-builder.config.ts",
-    "bench:startup": "bun ./scripts/bench-startup.ts"
+    "bench:startup": "bun ./scripts/bench-startup.ts",
+    "test:e2e:browser": "bun run e2e/browser/build.ts && playwright test --config e2e/browser/playwright.config.ts"
   },
   "main": "./out/main/index.js",
   "dependencies": {
@@ -37,10 +38,11 @@
     "@effect/platform-node": "catalog:",
     "@lydell/node-pty": "catalog:",
     "@openbots/app": "workspace:*",
-    "@openbots/gui-extensions": "workspace:*",
     "@openbots/client": "workspace:*",
+    "@openbots/gui-extensions": "workspace:*",
     "@openbots/schema": "workspace:*",
     "@openbots/ui": "workspace:*",
+    "@playwright/test": "catalog:",
     "@sentry/solid": "catalog:",
     "@sentry/vite-plugin": "catalog:",
     "@solidjs/router": "catalog:",
@@ -57,7 +59,8 @@
     "magic-string": "0.30.21",
     "solid-js": "catalog:",
     "typescript": "catalog:",
-    "vite": "8.2.2"
+    "vite": "8.2.2",
+    "vite-plugin-solid": "catalog:"
   },
   "optionalDependencies": {
     "@lydell/node-pty-darwin-arm64": "1.2.0-beta.12",

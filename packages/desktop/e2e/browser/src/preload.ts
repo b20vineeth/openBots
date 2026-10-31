@@ -1,0 +1,30 @@
+import { contextBridge, ipcRenderer } from "electron"
+
+/** One page as main reports it: where its native view is, and what it shows. */
+type State = {
+  bounds: { x: number; y: number; width: number; height: number }
+  visible: boolean
+  url: string
+  title: string
+}
+
+// SAFETY: each channel's handler in ./main.ts resolves the value the caller names; this preload is
+// the harness's stand-in for the app's extension bridge, scoped to the card's needs.
+const invoke = <T>(channel: string, ...args: unknown[]) => ipcRenderer.invoke(channel, ...args) as Promise<T>
+
+contextBridge.exposeInMainWorld("harness", {
+  fixtureURL: () => invoke<string>("harness:fixture"),
+  open: (tabID: string) => invoke<string>("harness:open", tabID),
+  embed: (id: string, layout: unknown) => invoke<void>("harness:embed", id, layout),
+  release: (id: string) => invoke<void>("harness:release", id),
+  state: (id: string) => invoke<State | undefined>("harness:state", id),
+  capture: (id: string) => invoke<string | undefined>("harness:capture", id),
+  windowShot: () => invoke<string | undefined>("harness:window-shot"),
+  resize: (width: number, height: number) => invoke<void>("harness:resize", width, height),
+  zoom: (factor: number) => invoke<void>("harness:zoom", factor),
+  viewEval: (id: string, script: string) => invoke<unknown>("harness:view-eval", id, script),
+  click: (id: string, x: number, y: number) => invoke<void>("harness:click", id, x, y),
+  type: (id: string, text: string) => invoke<void>("harness:type", id, text),
+  views: () => invoke<string[]>("harness:views"),
+  close: (tabID: string) => invoke<void>("harness:close", tabID),
+})

@@ -211,12 +211,21 @@ export function EmbeddedBrowser(props: EmbeddedBrowserProps) {
   const syncBounds = () => {
     const id = embedID()
     if (!props.bridge?.embed || !id || !isPresenter()) return
-    const rect = viewportRef ? viewportRef.getBoundingClientRect() : { left: 0, top: 0, width: 600, height: 340 }
-    const zoom = 1 // Standard DIP measurement; window zoom factor handled by Electron layer if desktop
-    const left = Math.round(rect.left * zoom)
-    const top = Math.round(rect.top * zoom)
-    const width = Math.max(0, Math.round(rect.width * zoom))
-    const height = Math.max(0, Math.round(rect.height * zoom))
+    // Before the viewport exists, or while it fills no box, the page has nowhere to go. Hiding it,
+    // rather than guessing a box, keeps it off unrelated content until the card is measured.
+    const rect = viewportRef?.getBoundingClientRect()
+    if (!rect || rect.width === 0 || rect.height === 0) {
+      if (lastLayout === "hidden") return
+      lastLayout = "hidden"
+      props.bridge.embed(id)
+      presented = id
+      return
+    }
+    // CSS px, which main converts to native DIPs with the window's zoom.
+    const left = Math.round(rect.left)
+    const top = Math.round(rect.top)
+    const width = Math.max(0, Math.round(rect.width))
+    const height = Math.max(0, Math.round(rect.height))
 
     // Check if occluded by popper/dialog elements
     const isOccluded =
@@ -390,7 +399,11 @@ export function EmbeddedBrowser(props: EmbeddedBrowserProps) {
       {/* Viewport container for native WebContentsView positioning or placeholder */}
       <Show when={showsViewport()}>
         <div
-          ref={viewportRef}
+          ref={(element) => {
+            viewportRef = element
+            // Lay the page out once the viewport is in the document and has a size.
+            queueMicrotask(syncBounds)
+          }}
           data-slot="embedded-browser-viewport"
           style={{ height: isExpanded() ? "560px" : "340px" }}
           class="relative w-full bg-v2-background-bg-base transition-[height] duration-200 flex items-center justify-center overflow-hidden"

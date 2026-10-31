@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Embedded browser harness</title>
+  </head>
+  <body style="margin: 0; background: #0f1115; color: #e6e8ee; font: 13px system-ui">
+    <div id="root" style="height: 100vh; display: flex; flex-direction: column">
+      <div id="chrome" style="padding: 8px 12px; border-bottom: 1px solid #2a2f3a">OpenBots harness chat</div>
+      <div id="chat" style="flex: 1; overflow: auto; padding: 16px">
+        <div id="before" style="height: 320px; color: #7b8496">Earlier conversation…</div>
+        <div id="cards" style="display: flex; flex-direction: column; gap: 12px"></div>
+        <div id="after" style="height: 900px; color: #7b8496">Later conversation…</div>
+      </div>
+    </div>
+    <script type="module" src="./index.tsx"></script>
+  </body>
+</html>
