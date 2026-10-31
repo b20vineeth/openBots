@@ -124,10 +124,41 @@ export function EmbeddedBrowser(props: EmbeddedBrowserProps) {
   // One native page sits in one box: of the cards for this session, only the newest lays it out and
   // the others show what they did without a viewport.
   const presentationKey = () => props.sessionID ?? ""
-  const token = claimPresenter(presentationKey())
-  const isPresenter = createMemo(() => presenterToken(presentationKey()) === token)
+  const [token, setToken] = createSignal<number | undefined>()
+  const isPresenter = createMemo(() => {
+    const claim = token()
 
-  createEffect(on(presentationKey, (key) => movePresenter(token, key), { defer: true }))
+    return claim !== undefined && presenterToken(presentationKey()) === claim
+  })
+
+  // The chrome shows while this card holds the page, and also while no card holds one yet — the web
+  // build, or the moment before a lookup answers. A live page therefore never multiplies, and a
+  // host-less card still shows its placeholder instead of collapsing to a header.
+  const showsViewport = createMemo(() => isPresenter() || presenterToken(presentationKey()) === undefined)
+
+  const releaseClaim = () => {
+    const claim = token()
+
+    if (claim === undefined) return
+    releasePresenter(claim)
+    setToken(undefined)
+  }
+
+  // A card claims the box once it has a page to put there. Claiming earlier would take the box from
+  // the card still showing the page, and leave it drawn where nothing is laid out until this card's
+  // lookup answers — or for good, when it answers with no page.
+  createEffect(
+    on(
+      () => [embedID(), presentationKey()] as const,
+      ([embed, key]) => {
+        if (embed === undefined) return releaseClaim()
+        const claim = token()
+
+        if (claim === undefined) return setToken(claimPresenter(key))
+        movePresenter(claim, key)
+      },
+    ),
+  )
 
   createEffect(() => {
     const provided = props.embedID
@@ -245,7 +276,7 @@ export function EmbeddedBrowser(props: EmbeddedBrowserProps) {
     onCleanup(() => {
       window.removeEventListener("resize", syncBounds)
       window.removeEventListener("scroll", syncBounds, true)
-      releasePresenter(token)
+      releaseClaim()
       // Another card for this session still holds the page, so it keeps the box; this one was
       // already presenting nothing.
       if (presenterCount(presentationKey()) > 0) return
@@ -294,7 +325,7 @@ export function EmbeddedBrowser(props: EmbeddedBrowserProps) {
         </div>
 
         {/* Action Controls. A card that does not hold the page records what it did instead. */}
-        <Show when={isPresenter()}>
+        <Show when={showsViewport()}>
           <div data-slot="embedded-browser-controls" class="flex items-center gap-1.5 flex-shrink-0">
             {/* Ownership Toggle Action */}
             <button
@@ -357,7 +388,7 @@ export function EmbeddedBrowser(props: EmbeddedBrowserProps) {
       </Show>
 
       {/* Viewport container for native WebContentsView positioning or placeholder */}
-      <Show when={isPresenter()}>
+      <Show when={showsViewport()}>
         <div
           ref={viewportRef}
           data-slot="embedded-browser-viewport"
