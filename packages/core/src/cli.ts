@@ -45,6 +45,23 @@ const maxProbeOutput = 8_192
 
 type Probe = { exitCode: number; stdout: string; stderr: string }
 
+/**
+ * How OpenBots turns one chat request into a non-interactive CLI run. `args` put the CLI in print
+ * mode; the prompt is always the last argument, so a provider that takes its prompt behind a flag
+ * lists that flag last. `output` is the only stdout grammar the adapter parses.
+ */
+type Chat = {
+  readonly args: readonly string[]
+  readonly output: Cli.ChatOutput
+  /** Flag that selects a model, when the CLI documents one. */
+  readonly modelFlag?: string
+  /**
+   * Where the prompt goes. Stdin avoids the Windows command-line length limit that a `.cmd` shim
+   * (how npm installs these CLIs) imposes on an argv prompt.
+   */
+  readonly prompt: "argv" | "stdin"
+}
+
 type CatalogModel = Pick<Cli.Model, "id" | "name"> & Partial<Pick<Cli.Model, "capabilities" | "contextWindow">>
 
 type AuthResult = {
@@ -70,6 +87,7 @@ type Adapter = {
   documentation: string
   transport: Cli.Transport
   versionArgs?: string[]
+  chat?: Chat
   auth?: { args: string[]; parse: (probe: Probe) => AuthResult }
   login?: { args: string[]; instructions: string; url?: string }
   /** Documented login exists but needs an interactive terminal this server cannot provide. */
@@ -84,6 +102,11 @@ type Adapter = {
 // Only commands that the vendor documents are listed here. Codex and Copilot do not document a
 // non-interactive auth-status check, and Gemini documents none at all, so those adapters report
 // `unverified` instead of inferring authentication from an installed executable.
+//
+// `chat` lists only the vendor's documented non-interactive print mode. Copilot documents JSONL
+// output for `-p` but not its record shape, and its programmatic runs expect blanket tool approval
+// (`--allow-all-tools`), which OpenBots will not grant on the user's behalf, so it stays an
+// authentication-only adapter.
 const adapters: Adapter[] = [
   {
     id: "codex",
@@ -91,7 +114,17 @@ const adapters: Adapter[] = [
     providerID: "openai",
     executable: "codex",
     documentation: "https://learn.chatgpt.com/docs/auth",
-    transport: "none",
+    transport: "jsonl",
+    // `--ephemeral` keeps the CLI from accumulating sessions OpenBots never resumes: every request
+    // replays the conversation, so a persisted CLI thread would only duplicate it on disk. The
+    // prompt is passed as an argument and stdin stays closed, so an empty pipe cannot look like input.
+    // `-` tells Codex to read the instructions from stdin.
+    chat: {
+      args: ["exec", "--json", "--ephemeral", "--skip-git-repo-check", "-"],
+      output: "jsonl",
+      modelFlag: "-m",
+      prompt: "stdin",
+    },
     // The version flag is best-effort: Codex does not document it, so an unparseable answer is
     // reported as an unknown version rather than an unsupported one.
     versionArgs: ["--version"],
@@ -130,7 +163,16 @@ const adapters: Adapter[] = [
     providerID: "anthropic",
     executable: "claude",
     documentation: "https://code.claude.com/docs/en/cli-reference",
-    transport: "none",
+    transport: "jsonl",
+    // The documented streaming recipe: print mode, stream-json, verbose, with the prompt piped in.
+    // Partial deltas are left off because their event schema is the raw API's, not the CLI's message
+    // schema.
+    chat: {
+      args: ["-p", "--output-format", "stream-json", "--verbose"],
+      output: "jsonl",
+      modelFlag: "--model",
+      prompt: "stdin",
+    },
     versionArgs: ["--version"],
     auth: {
       args: ["auth", "status"],
@@ -177,7 +219,14 @@ const adapters: Adapter[] = [
     providerID: "google",
     executable: "gemini",
     documentation: "https://geminicli.com/docs/get-started/authentication/",
-    transport: "none",
+    transport: "one-shot",
+    // `-p` takes the prompt as its value, so it stays last and the prompt is appended after it.
+    chat: {
+      args: ["--output-format", "json", "-p"],
+      output: "json",
+      modelFlag: "-m",
+      prompt: "argv",
+    },
     versionArgs: ["--version"],
     terminalLogin: {
       command: "gemini",
@@ -257,6 +306,7 @@ type Provider = {
   custom: boolean
   documentation: string
   transport: Cli.Transport
+  chat?: Chat
   versionArgs?: readonly string[]
   auth?: { args: readonly string[]; parse: (probe: Probe) => AuthResult }
   login?: { args: readonly string[]; instructions: string; url?: string }
@@ -283,7 +333,10 @@ export function providers(settings: Cli.Settings = {}): Provider[] {
         configured: override?.executable !== undefined,
         custom: false,
         documentation: override?.documentation ?? adapter.documentation,
-        transport: override?.transport ?? adapter.transport,
+        // A configured argument list replaces the documented one and is read as plain text, because
+        // no vendor-specific parser can be assumed for a command the adapter did not write.
+        transport: override?.transport ?? (override?.chatArgs ? "one-shot" : adapter.transport),
+        chat: override?.chatArgs ? { args: override.chatArgs, output: "text", prompt: "argv" } : adapter.chat,
         versionArgs: override?.versionArgs ?? adapter.versionArgs,
         ...(override?.statusArgs || adapter.auth
           ? {
@@ -323,7 +376,8 @@ export function providers(settings: Cli.Settings = {}): Provider[] {
         configured: value.executable !== undefined,
         custom: true,
         documentation: value.documentation ?? "",
-        transport: value.transport ?? "none",
+        transport: value.transport ?? (value.chatArgs ? "one-shot" : "none"),
+        chat: value.chatArgs ? { args: value.chatArgs, output: "text", prompt: "argv" } : undefined,
         versionArgs: value.versionArgs,
         ...(value.statusArgs
           ? { auth: { args: value.statusArgs, parse: genericAuthParse } }
@@ -587,8 +641,33 @@ type PendingAttempt = {
   removeAt?: number
 }
 
+/**
+ * One resolved chat run. The executable and arguments are derived here, from machine-local settings
+ * and the adapter's own definition, so a project config that names a CLI provider can never inject a
+ * path or argument list of its own.
+ */
+export type Execution = {
+  readonly id: Cli.ProviderID
+  readonly name: string
+  readonly custom: boolean
+  /** True when a custom provider's exact executable and arguments were approved. */
+  readonly approved: boolean
+  readonly executable: string
+  readonly args: readonly string[]
+  /** Allowlisted child environment; only this provider's declared credentials are added. */
+  readonly env: Record<string, string>
+  readonly output: Cli.ChatOutput
+  /** Whether the prompt is appended as the last argument or written to stdin. */
+  readonly prompt: "argv" | "stdin"
+}
+
 export interface Interface {
   readonly list: (options?: { readonly refresh?: boolean }) => Effect.Effect<Info[]>
+  /** Resolves one non-interactive chat run, re-checking the execution policy at call time. */
+  readonly execution: (input: {
+    readonly id: string
+    readonly model?: string
+  }) => Effect.Effect<Execution, NotFoundError | UnsupportedError>
   readonly models: (id: string) => Effect.Effect<Models, NotFoundError>
   readonly configure: (input: {
     readonly id: string
@@ -1004,8 +1083,40 @@ const layer = Layer.effect(
     })
     yield* scrub.pipe(Effect.repeat(Schedule.spaced(Duration.seconds(30))), Effect.forkIn(scope))
 
+    const execution = Effect.fn("Cli.execution")(function* (input: {
+      readonly id: string
+      readonly model?: string
+    }) {
+      const provider = byProviderID(providers(yield* settings()), input.id)
+      if (!provider) return yield* new NotFoundError({ id: input.id })
+      if (!provider.chat) {
+        return yield* new UnsupportedError({
+          message: `${provider.name} does not document a non-interactive chat interface, so OpenBots cannot use it as a chat agent.`,
+        })
+      }
+      const policy = executionPolicy(provider)
+      if (!policy.allowed) return yield* new UnsupportedError({ message: policy.reason })
+      const resolution = resolveCommand({ command: provider.command, configured: provider.configured })
+      if (!resolution.ok) return yield* new UnsupportedError({ message: resolution.reason })
+      return {
+        id: provider.id,
+        name: provider.name,
+        custom: provider.custom,
+        approved: !provider.custom || provider.approved,
+        executable: resolution.path,
+        args: [
+          ...provider.chat.args,
+          ...(input.model !== undefined && provider.chat.modelFlag ? [provider.chat.modelFlag, input.model] : []),
+        ],
+        env: CliEnvironment.environment({ credentials: provider.environment }),
+        output: provider.chat.output,
+        prompt: provider.chat.prompt,
+      } satisfies Execution
+    })
+
     return Service.of({
       list,
+      execution,
       configure,
       remove,
       models: Effect.fn("Cli.models")(function* (id: string) {

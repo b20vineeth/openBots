@@ -28,6 +28,14 @@ export const Transport = Schema.Literals(["one-shot", "jsonl", "http", "none"])
 export type Transport = typeof Transport.Type
 
 /**
+ * How a provider CLI reports one chat answer on stdout: one JSON event per line (`jsonl`), a single
+ * JSON object (`json`), or plain text lines. Nothing else is parsed, so a CLI whose chat output is
+ * undocumented is not offered as a chat agent.
+ */
+export const ChatOutput = Schema.Literals(["jsonl", "json", "text"])
+export type ChatOutput = typeof ChatOutput.Type
+
+/**
  * Distinct connection states. `unverified` is deliberately separate from `connected`: the CLI may
  * have credentials, but its documented interface does not expose a non-interactive way to prove
  * that without reading its private credential files.

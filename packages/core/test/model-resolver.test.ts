@@ -12,6 +12,7 @@ import { Provider } from "@openbots/core/provider"
 import { Variant } from "@openbots/core/variant"
 import { ModelResolver } from "@openbots/core/model-resolver"
 import { AISDK } from "@openbots/core/aisdk"
+import { CliAgent } from "@openbots/core/cli-agent"
 import { Npm } from "@openbots/util/npm"
 import { it } from "./lib/effect"
 
@@ -401,7 +402,10 @@ describe("ModelResolver", () => {
       },
       model: () => Effect.die("unused"),
     })
-    const layer = ModelResolver.layer.pipe(Layer.provide(Layer.mergeAll(providers, models, integrations, npm, aisdk)))
+    const cliAgent = Layer.mock(CliAgent.Service, { model: () => Effect.die("unused") })
+    const layer = ModelResolver.layer.pipe(
+      Layer.provide(Layer.mergeAll(providers, models, integrations, npm, aisdk, cliAgent)),
+    )
 
     return withConfigEnv({}, () =>
       Effect.gen(function* () {

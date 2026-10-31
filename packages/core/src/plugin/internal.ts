@@ -36,6 +36,7 @@ import { Worktree } from "../worktree.js"
 import { WorktreeStrategies } from "../worktree/strategies.js"
 import { Bus } from "../bus.js"
 import { ChangeSet } from "../change-set.js"
+import { Cli } from "../cli.js"
 import { Environment } from "../environment/index.js"
 import { FileAccess } from "../file-access.js"
 import { FileMutation } from "../file-mutation.js"
@@ -141,6 +142,7 @@ const services = [
   ProjectRoots.Service,
   Protection.Service,
   ChangeSet.Service,
+  Cli.Service,
   Form.Service,
   ReadToolFileSystem.Service,
   Reference.Service,
@@ -198,6 +200,7 @@ export const requirements = LayerNode.group([
   ProjectRoots.node,
   Protection.node,
   ChangeSet.node,
+  Cli.node,
   Form.node,
   ReadToolFileSystem.node,
   Reference.node,

@@ -215,6 +215,38 @@ describe("providers", () => {
   })
 })
 
+describe("providers chat", () => {
+  test("offers a chat mode only where the vendor documents one", () => {
+    const resolved = providers()
+    const codex = resolved.find((provider) => provider.id === "codex")
+    const gemini = resolved.find((provider) => provider.id === "gemini")
+    const copilot = resolved.find((provider) => provider.id === "copilot")
+
+    expect(codex?.transport).toBe("jsonl")
+    // The prompt is appended last, so a provider whose flag takes it lists that flag last.
+    expect(gemini?.chat?.args.at(-1)).toBe("-p")
+    expect(gemini?.chat?.output).toBe("json")
+    // Copilot documents no record shape for its JSONL and expects blanket tool approval.
+    expect(copilot?.transport).toBe("none")
+    expect(copilot?.chat).toBeUndefined()
+  })
+
+  test("reads a configured argument list as plain text and keeps approval ahead of it", () => {
+    const builtin = providers({ providers: { codex: { chatArgs: ["chat", "--text"] } } }).find(
+      (provider) => provider.id === "codex",
+    )
+    const custom = providers({
+      providers: { "my-agent": { name: "My Agent", executable: "my-agent", chatArgs: ["--print"] } },
+    }).find((provider) => provider.id === "my-agent")
+
+    expect(builtin?.chat).toEqual({ args: ["chat", "--text"], output: "text", prompt: "argv" })
+    expect(builtin?.transport).toBe("one-shot")
+    expect(custom?.chat).toEqual({ args: ["--print"], output: "text", prompt: "argv" })
+    expect(custom?.approved).toBe(false)
+    expect(executionPolicy(custom!).allowed).toBe(false)
+  })
+})
+
 describe("safeUrl", () => {
   test("keeps a device sign-in URL but drops credential parameters", () => {
     const url = safeUrl(

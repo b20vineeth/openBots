@@ -5,6 +5,7 @@ import { HttpOptions, LanguageModel, mergeHttpOptions, ProviderConfigurationErro
 import { Auth } from "@openbots/ai/route"
 import { Context, Effect, Layer, Schema, Struct } from "effect"
 import { AISDK } from "./aisdk.js"
+import { CliAgent } from "./cli-agent.js"
 import { Credential } from "./credential.js"
 import { Integration } from "./integration.js"
 import { Capabilities, ID, Info, Model, Ref, VariantID } from "./model.js"
@@ -163,6 +164,12 @@ export const withVariant = (
 export interface Dependencies {
   readonly loadPackage?: (specifier: string) => Effect.Effect<Provider.ProviderPackage, Provider.LoadError>
   readonly loadAISDK?: (model: RuntimeInfo) => Effect.Effect<LanguageModel, AISDK.InitError>
+  /** Builds a model that runs through a local CLI instead of a provider package. */
+  readonly loadCliAgent?: (input: {
+    readonly cli: string
+    readonly providerID: string
+    readonly model: string
+  }) => Effect.Effect<LanguageModel, { readonly message: string }>
 }
 
 export const fromCatalogModel = (
@@ -212,6 +219,17 @@ const resolveCatalogModel = Effect.fn("ModelResolver.resolveCatalogModel")(funct
     )
     return yield* loadAISDK({ ...resolved, settings }).pipe(
       Effect.mapError((error) => initialization(resolved, "init", error.cause)),
+    )
+  }
+  // A CLI model is not loaded from a package: its route runs a validated local executable, so the
+  // only inputs the catalog may contribute are the CLI id and the model id.
+  if (Provider.packageName(resolved.package) === CliAgent.PACKAGE) {
+    const load = dependencies?.loadCliAgent
+    if (!load) return yield* unsupported(resolved)
+    const cli = Provider.mergeOverlay(resolved.settings, credential?.metadata)?.cli
+    if (typeof cli !== "string") return yield* unsupported(resolved)
+    return yield* load({ cli, providerID: resolved.providerID, model: resolved.modelID ?? resolved.id }).pipe(
+      Effect.mapError((error) => initialization(resolved, "init", error)),
     )
   }
   const specifier = Provider.packageName(resolved.package)
@@ -369,6 +387,7 @@ export const layer = Layer.effect(
     const integrations = yield* Integration.Service
     const npm = yield* Npm.Service
     const aisdk = yield* AISDK.Service
+    const cliAgent = yield* CliAgent.Service
     const load = Effect.fn("ModelResolver.resolveModel")(function* (selected: Info, variant?: VariantID) {
       const provider = yield* providers.get(selected.providerID)
       const connection = yield* integrations.connection.active(
@@ -383,6 +402,7 @@ export const layer = Layer.effect(
       const model = yield* fromCatalogModel(runtimeInfo, credential, {
         loadPackage: (specifier) => Provider.loadPackage(specifier, npm),
         loadAISDK: (model) => aisdk.model(model),
+        loadCliAgent: (input) => cliAgent.model(input),
       })
       const runtime =
         provider?.activation === "enabled" &&
@@ -478,5 +498,5 @@ function usesAPIKeyAuth(packageName: string | undefined) {
 export const node = makeLocationNode({
   service: Service,
   layer,
-  deps: [Provider.node, Model.node, Integration.node, Npm.node, AISDK.node],
+  deps: [Provider.node, Model.node, Integration.node, Npm.node, AISDK.node, CliAgent.node],
 })
