@@ -42,9 +42,10 @@ test("handles expand and collapse state toggling", () => {
   const card = container.querySelector('[data-component="embedded-browser-card"]')
   expect(card?.getAttribute("data-expanded")).toBeNull()
 
-  // Find expand button
-  const expandButton = container.querySelector('[data-slot="embedded-browser-header"] button')
-  expect(expandButton).not.toBeNull()
+  // Find expand button (second button: take control is 1st, expand is 2nd)
+  const buttons = container.querySelectorAll('[data-slot="embedded-browser-header"] button')
+  const expandButton = Array.from(buttons).find((b) => b.getAttribute("aria-label")?.includes("Expand") || b.getAttribute("title")?.includes("Expand"))
+  expect(expandButton).not.toBeUndefined()
   ;(expandButton as HTMLButtonElement).click()
 
   expect(expanded()).toBe(true)
@@ -69,10 +70,65 @@ test("calls onDismiss when close button clicked", () => {
   )
 
   const buttons = container.querySelectorAll('[data-slot="embedded-browser-header"] button')
-  expect(buttons.length).toBe(2) // expand and close
-  ;(buttons[1] as HTMLButtonElement).click()
+  const closeButton = Array.from(buttons).find((b) => b.getAttribute("aria-label")?.includes("Close") || b.getAttribute("title")?.includes("Close"))
+  expect(closeButton).not.toBeUndefined()
+  ;(closeButton as HTMLButtonElement).click()
 
   expect(closed).toBe(true)
+
+  dispose()
+  container.remove()
+})
+
+test("supports user takeover and return control transitions", async () => {
+  if (isServer) return
+  const container = document.createElement("div")
+  document.body.appendChild(container)
+
+  const transitions: string[] = []
+  const mockBridge = {
+    embed: () => {},
+    transitionOwnership: (sessionID: string, to: string) => {
+      transitions.push(`${sessionID}:${to}`)
+      return true
+    },
+  }
+
+  let ownership = "AI_CONTROL"
+  const dispose = render(
+    () => (
+      <EmbeddedBrowser
+        url="https://example.com"
+        sessionID="ses_test123"
+        bridge={mockBridge as any}
+        onOwnershipChange={(s) => {
+          ownership = s
+        }}
+      />
+    ),
+    container,
+  )
+
+  const buttons = () => container.querySelectorAll('[data-slot="embedded-browser-header"] button')
+  let takeControlButton = Array.from(buttons()).find((b) => b.textContent?.includes("Take Control"))
+  expect(takeControlButton).not.toBeNull()
+  if (!takeControlButton) return
+
+  ;(takeControlButton as HTMLButtonElement).click()
+  // Wait a microtask for Solid's reactive state to update
+  await Promise.resolve()
+
+  expect(ownership).toBe("USER_CONTROL")
+  expect(transitions).toEqual(["ses_test123:USER_CONTROL"])
+
+  let returnControlButton = Array.from(buttons()).find((b) => b.textContent?.includes("Return to AI"))
+  expect(returnControlButton).toBeDefined()
+  if (returnControlButton) {
+    ;(returnControlButton as HTMLButtonElement).click()
+    await Promise.resolve()
+    expect(ownership).toBe("AI_CONTROL")
+    expect(transitions).toEqual(["ses_test123:USER_CONTROL", "ses_test123:AI_CONTROL"])
+  }
 
   dispose()
   container.remove()

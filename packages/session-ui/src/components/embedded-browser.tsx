@@ -12,6 +12,8 @@ import { TextShimmer } from "@openbots/ui/text-shimmer"
 import { useI18n } from "@openbots/ui/context/i18n"
 import { createResizeObserver } from "@solid-primitives/resize-observer"
 
+export type BrowserOwnership = "AI_CONTROL" | "USER_CONTROL" | "STOPPED"
+
 export interface BrowserBridgeLayout {
   visible: boolean
   bounds?: { x: number; y: number; width: number; height: number }
@@ -24,6 +26,7 @@ export interface BrowserBridgeLayout {
 export interface BrowserBridge {
   embed(id: string, layout?: BrowserBridgeLayout): void
   capture?(id: string): Promise<Uint8Array | undefined>
+  transitionOwnership?(sessionID: string, to: BrowserOwnership): Promise<boolean> | boolean
 }
 
 export interface EmbeddedBrowserProps {
@@ -39,6 +42,8 @@ export interface EmbeddedBrowserProps {
   onDismiss?: () => void
   sessionID?: string
   tabID?: string
+  ownership?: BrowserOwnership
+  onOwnershipChange?: (state: BrowserOwnership) => void
   class?: string
   children?: JSX.Element
 }
@@ -54,6 +59,33 @@ export function EmbeddedBrowser(props: EmbeddedBrowserProps) {
 
   const [internalExpanded, setInternalExpanded] = createSignal(props.defaultExpanded ?? false)
   const isExpanded = () => props.expanded ?? internalExpanded()
+
+  const [ownership, setOwnership] = createSignal<BrowserOwnership>(props.ownership ?? "AI_CONTROL")
+  const isUserControl = () => ownership() === "USER_CONTROL"
+
+  createEffect(() => {
+    if (props.ownership && props.ownership !== ownership()) {
+      setOwnership(props.ownership)
+    }
+  })
+
+  const handleTakeControl = () => {
+    const sessionID = props.sessionID
+    if (sessionID && props.bridge?.transitionOwnership) {
+      void Promise.resolve(props.bridge.transitionOwnership(sessionID, "USER_CONTROL"))
+    }
+    setOwnership("USER_CONTROL")
+    props.onOwnershipChange?.("USER_CONTROL")
+  }
+
+  const handleReturnControl = () => {
+    const sessionID = props.sessionID
+    if (sessionID && props.bridge?.transitionOwnership) {
+      void Promise.resolve(props.bridge.transitionOwnership(sessionID, "AI_CONTROL"))
+    }
+    setOwnership("AI_CONTROL")
+    props.onOwnershipChange?.("AI_CONTROL")
+  }
 
   const toggleExpand = () => {
     const next = !isExpanded()
@@ -176,7 +208,29 @@ export function EmbeddedBrowser(props: EmbeddedBrowserProps) {
         </div>
 
         {/* Action Controls */}
-        <div class="flex items-center gap-1 flex-shrink-0">
+        <div class="flex items-center gap-1.5 flex-shrink-0">
+          {/* Ownership Toggle Action */}
+          <button
+            type="button"
+            data-slot="take-control-button"
+            style={{ display: isUserControl() ? "none" : "inline-flex" }}
+            class="items-center h-6 px-2 text-[11px] gap-1 font-medium text-v2-text-text-base rounded border border-v2-border-border-subtle hover:bg-v2-background-bg-layer-03 transition-colors select-none"
+            onClick={handleTakeControl}
+          >
+            <Icon name="cursor" size="small" />
+            <span>Take Control</span>
+          </button>
+          <button
+            type="button"
+            data-slot="return-control-button"
+            style={{ display: isUserControl() ? "inline-flex" : "none" }}
+            class="items-center h-6 px-2 text-[11px] gap-1 font-medium text-v2-text-text-inverted bg-v2-text-text-base rounded hover:opacity-90 transition-opacity select-none"
+            onClick={handleReturnControl}
+          >
+            <Icon name="sparkle" size="small" />
+            <span>Return to AI</span>
+          </button>
+
           {/* Expand / Collapse Button */}
           <IconButton
             size="small"

@@ -122,6 +122,7 @@ const toolInput = Schema.decodeUnknownSync(
     content: optional(Schema.String),
     id: optional(Schema.String),
     name: optional(Schema.String),
+    tabID: optional(Schema.String),
     questions: optional(Schema.Array(Schema.Unknown)),
   }),
 )
@@ -365,6 +366,7 @@ function toolTitle(tool: SessionMessageAssistantTool, i18n: UiI18n) {
     case "skill":
       return i18n.t("ui.tool.skill")
     default:
+      if (tool.name.startsWith("browser_")) return i18n.t("ui.tool.browser")
       return tool.name
   }
 }
@@ -1443,6 +1445,8 @@ function toolErrorSubtitle(props: ToolProps, i18n: UiI18n) {
 
   if (props.tool === "webfetch") return input.url || undefined
 
+  if (props.tool === "browser" || props.tool.startsWith("browser_")) return input.url || input.tabID || undefined
+
   if (props.tool === "websearch") return input.query || undefined
 
   if (props.tool === "skill") return skillToolName(input, metadata)
@@ -1755,9 +1759,83 @@ ToolRegistry.register({
         expanded={props.open}
         onExpandedChange={props.onOpenChange}
         sessionID={props.sessionID}
+        tabID={input().tabID}
       />
     )
   },
+})
+
+// Register all browser operation variants to route directly to EmbeddedBrowser
+const BROWSER_TOOL_OPERATIONS = [
+  "tabs_open",
+  "tabs_list",
+  "tabs_focus",
+  "tabs_close",
+  "preview",
+  "navigate",
+  "back",
+  "forward",
+  "reload",
+  "stop",
+  "frames",
+  "snapshot",
+  "find",
+  "evaluate",
+  "click",
+  "hover",
+  "drag",
+  "fill",
+  "fill_form",
+  "select",
+  "check",
+  "press",
+  "scroll",
+  "wait",
+  "screenshot",
+  "dialog",
+  "files_upload",
+  "files_drop",
+  "files_list",
+  "files_get",
+  "console",
+  "network_list",
+  "network_get",
+  "trace_start",
+  "trace_stop",
+  "trace_analyze",
+  "cpu_start",
+  "cpu_stop",
+  "cpu_analyze",
+  "heap_snapshot",
+  "heap_summary",
+  "heap_query",
+  "heap_object",
+  "heap_compare",
+  "lighthouse",
+]
+
+BROWSER_TOOL_OPERATIONS.forEach((op) => {
+  ToolRegistry.register({
+    name: `browser_${op}`,
+    render(props) {
+      const input = createMemo(() => toolInput(props.input))
+      const url = createMemo(() => input().url ?? "about:blank")
+      const loading = createMemo(() => props.status === "streaming" || props.status === "running")
+
+      return (
+        <EmbeddedBrowser
+          url={url()}
+          loading={loading()}
+          error={props.status === "error" ? props.output : undefined}
+          defaultExpanded={props.defaultOpen}
+          expanded={props.open}
+          onExpandedChange={props.onOpenChange}
+          sessionID={props.sessionID}
+          tabID={input().tabID}
+        />
+      )
+    },
+  })
 })
 
 ToolRegistry.register({
