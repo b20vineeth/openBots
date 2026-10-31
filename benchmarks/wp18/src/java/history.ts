@@ -1,6 +1,6 @@
-import { $ } from "bun"
 import { rm } from "node:fs/promises"
 import { join } from "node:path"
+import { git } from "../git.ts"
 import { writeText } from "../tree.ts"
 
 export type CommitPlan = { message: string; files: [path: string, content: string][]; remove?: string[] }[]
@@ -30,24 +30,24 @@ export function chunk<T>(items: T[], groups: number): T[][] {
 }
 
 export async function initHistory(root: string, plan: CommitPlan) {
-  const env = { ...process.env, GIT_AUTHOR_NAME: AUTHOR_NAME, GIT_AUTHOR_EMAIL: AUTHOR_EMAIL, GIT_COMMITTER_NAME: AUTHOR_NAME, GIT_COMMITTER_EMAIL: AUTHOR_EMAIL, GIT_CONFIG_NOSYSTEM: "1" }
-  await $`git init -b main`.cwd(root).env(env).quiet()
-  await $`git config core.autocrlf false`.cwd(root).env(env).quiet()
-  await $`git config core.filemode false`.cwd(root).env(env).quiet()
-  await $`git config user.name ${AUTHOR_NAME}`.cwd(root).env(env).quiet()
-  await $`git config user.email ${AUTHOR_EMAIL}`.cwd(root).env(env).quiet()
-  await $`git config commit.gpgsign false`.cwd(root).env(env).quiet()
-  await $`git config gc.auto 0`.cwd(root).env(env).quiet()
+  const env = { GIT_AUTHOR_NAME: AUTHOR_NAME, GIT_AUTHOR_EMAIL: AUTHOR_EMAIL, GIT_COMMITTER_NAME: AUTHOR_NAME, GIT_COMMITTER_EMAIL: AUTHOR_EMAIL, GIT_CONFIG_NOSYSTEM: "1" }
+  await git(root, ["init", "-b", "main"], env)
+  await git(root, ["config", "core.autocrlf", "false"], env)
+  await git(root, ["config", "core.filemode", "false"], env)
+  await git(root, ["config", "user.name", AUTHOR_NAME], env)
+  await git(root, ["config", "user.email", AUTHOR_EMAIL], env)
+  await git(root, ["config", "commit.gpgsign", "false"], env)
+  await git(root, ["config", "gc.auto", "0"], env)
 
   for (const [index, commit] of plan.entries()) {
     for (const [path, content] of commit.files) await writeText(root, path, content)
     for (const path of commit.remove ?? []) await rm(join(root, path), { force: true })
     const date = commitDate(index)
-    await $`git add -A`.cwd(root).env(env).quiet()
-    await $`git commit -m ${commit.message}`.cwd(root).env({ ...env, GIT_AUTHOR_DATE: date, GIT_COMMITTER_DATE: date }).quiet()
+    await git(root, ["add", "-A"], env)
+    await git(root, ["commit", "-m", commit.message], { ...env, GIT_AUTHOR_DATE: date, GIT_COMMITTER_DATE: date })
   }
 
-  const head = (await $`git rev-parse HEAD`.cwd(root).env(env).quiet().text()).trim()
-  const count = Number((await $`git rev-list --count HEAD`.cwd(root).env(env).quiet().text()).trim())
+  const head = (await git(root, ["rev-parse", "HEAD"], env)).stdout.trim()
+  const count = Number((await git(root, ["rev-list", "--count", "HEAD"], env)).stdout.trim())
   return { head, count }
 }

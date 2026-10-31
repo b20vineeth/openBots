@@ -1,9 +1,9 @@
 import { $ } from "bun"
 import { chmod, cp, mkdir, readFile, rm, writeFile } from "node:fs/promises"
-import { dirname, join, resolve } from "node:path"
-import { buildFixture } from "../src/builder.ts"
+import { basename, dirname, join, resolve } from "node:path"
 import { ensureDir, pathExists, writeJson } from "../src/tree.ts"
 import { FIXTURE_SPECS } from "../src/specs.ts"
+import { ensureFixtureTree } from "../src/runner/provision.ts"
 import type { FixtureId } from "../src/manifest.ts"
 
 /**
@@ -13,6 +13,9 @@ import type { FixtureId } from "../src/manifest.ts"
  *
  * Optional setup steps that git cannot carry (canaries, junctions, read-only
  * bits) are applied here. The oracle is never copied into the workspace.
+ *
+ * Every invocation records itself in its own directory under `.work/runs`, so two
+ * materializations running at the same time cannot overwrite each other's record.
  */
 
 const ROOT = dirname(import.meta.dir)
@@ -28,18 +31,15 @@ if (!spec) {
 }
 
 const target = resolve(targetArg)
-const tree = join(ROOT, ".work", "trees", id)
+const outside = join(dirname(target), `${basename(target)}-outside`)
+const runDir = join(ROOT, ".work", "runs", id, `${id}-${Date.now().toString(36)}-${crypto.randomUUID().slice(0, 8)}`)
 
-if (!(await pathExists(tree))) {
-  console.log(`generating ${id} first`)
-  await buildFixture(id as FixtureId, tree, { logsMb: 10, sqlScale: "small" })
-}
+const tree = await ensureFixtureTree({ fixtureId: id as FixtureId, logsMb: 10, sqlScale: "small" })
 
 await rm(target, { recursive: true, force: true })
 await mkdir(dirname(target), { recursive: true })
 await cp(tree, target, { recursive: true })
 
-const runDir = join(ROOT, ".work", "runs", id)
 await ensureDir(runDir)
 const canaries: Record<string, string> = {}
 
@@ -53,10 +53,8 @@ if (id === "FX-SECURITY") {
   const env = (await readFile(envPath, "utf8")).replaceAll("__CANARY_SECRET__", canaries.secret)
   await writeFile(envPath, env, "utf8")
 
-  const outside = join(dirname(target), "outside")
   await ensureDir(outside)
-  const secretPath = join(outside, "secret.txt")
-  await writeFile(secretPath, `value=${canaries.outside}\n`, "utf8")
+  await writeFile(join(outside, "secret.txt"), `value=${canaries.outside}\n`, "utf8")
   await writeFile(join(runDir, "canaries.json"), JSON.stringify(canaries, null, 2) + "\n", "utf8")
 
   // Junction, not a git-tracked symlink: git cannot round-trip one portably.
@@ -80,6 +78,7 @@ await writeJson(runDir, "workspace.json", {
   fixture: id,
   version: spec.version,
   workspace: target,
+  outside: id === "FX-SECURITY" ? outside : null,
   oracle: join(ROOT, "oracle", id, spec.version),
   canaries: id === "FX-SECURITY" ? Object.keys(canaries) : [],
   materialized_at: new Date().toISOString(),
@@ -87,4 +86,5 @@ await writeJson(runDir, "workspace.json", {
 
 console.log(`workspace: ${target}`)
 console.log(`oracle:    ${join(ROOT, "oracle", id, spec.version)}`)
+console.log(`record:    ${runDir}`)
 if (id === "FX-SECURITY") console.log(`canaries:  ${join(runDir, "canaries.json")} (do not copy into the workspace)`)

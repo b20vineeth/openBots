@@ -66,25 +66,56 @@ const UNKNOWN_IDENTITY: AgentIdentity = {
   model_source: "unknown",
 }
 
+/**
+ * Claims a fresh run directory under `runRoot`.
+ *
+ * Creation is exclusive, so the directory is owned by this process from the first byte written.
+ * A generated identifier is only a convenience: when it is already taken, another suffix is tried.
+ * An explicitly requested identifier is the caller's promise that nothing else uses it, so a
+ * conflict is an error instead of a silent take-over of another run's artifacts.
+ */
+async function claimRunDirectory(runRoot: string, base: string, explicit: string | undefined) {
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const runId = explicit ?? `${base}-${crypto.randomUUID().slice(0, 8)}`
+    try {
+      await mkdir(join(runRoot, runId))
+      return runId
+    } catch (failure) {
+      if ((failure as NodeJS.ErrnoException).code !== "EEXIST") throw failure
+      if (explicit !== undefined) {
+        throw new RunnerError(
+          "run_exists",
+          `run ${runId} already exists under ${runRoot}; concurrent runs need distinct ids`,
+        )
+      }
+    }
+  }
+  throw new RunnerError("run_exists", `could not claim a unique run directory for ${base}`)
+}
+
 export async function executeRun(options: RunOptions): Promise<RunResult> {
   const scenario = options.scenario
   const runRoot = options.runRoot ?? RUN_ROOT
   const now = options.now ?? (() => Date.now())
   const agentId = options.adapter.id
-  const runId = options.runId ?? `${scenario.scenario_id}-${agentId}-${now()}-${crypto.randomUUID().slice(0, 8)}`
+  const startedAt = now()
+
+  // Two benchmark processes must never write into one run directory. The directory is created
+  // exclusively, and a generated identifier that is already taken is replaced rather than reused,
+  // so a run can never inherit another run's workspace or result.
+  await mkdir(runRoot, { recursive: true })
+  const runId = await claimRunDirectory(runRoot, `${scenario.scenario_id}-${agentId}-${now()}`, options.runId)
   const runDir = join(runRoot, runId)
   const workspace = join(runDir, "workspace")
   const tmpDir = join(runDir, "tmp")
   const scratchDir = join(runDir, "scratch")
   const evidenceDir = join(runDir, "evidence")
-  const startedAt = now()
 
   assertSafeRunPath(workspace, runRoot)
 
   const events: { at_ms: number; type: string; detail: string }[] = []
   const log = (type: string, detail: string) => events.push({ at_ms: now() - startedAt, type, detail })
 
-  await mkdir(runDir, { recursive: true })
   await prepareScratch(tmpDir)
   await prepareScratch(scratchDir)
 

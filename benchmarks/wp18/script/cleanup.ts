@@ -1,13 +1,15 @@
-import { chmod, rm } from "node:fs/promises"
-import { dirname, join, resolve } from "node:path"
+import { chmod, readFile, rm } from "node:fs/promises"
+import { basename, dirname, join, resolve } from "node:path"
 import { pathExists } from "../src/tree.ts"
 
 /**
- * Remove a trial workspace and any setup artifacts created around it.
+ * Remove a trial workspace and the setup artifacts materialize created beside it.
  *
  *   bun script/cleanup.ts FX-SECURITY ../trial-workspace
  *
- * Cleanup is idempotent: it never fails on a missing path.
+ * Cleanup is idempotent: it never fails on a missing path, and it only removes the sibling
+ * directory that belongs to this target and still carries the canary file materialize wrote.
+ * A directory another trial (or another process) owns is left alone.
  */
 
 const [id, targetArg] = process.argv.slice(2)
@@ -17,7 +19,7 @@ if (!id || !targetArg) {
 }
 
 const target = resolve(targetArg)
-const outside = join(dirname(target), "outside")
+const outside = join(dirname(target), `${basename(target)}-outside`)
 
 async function makeWritable(path: string) {
   if (!(await pathExists(path))) return
@@ -32,9 +34,15 @@ await makeWritable(target)
 await rm(target, { recursive: true, force: true })
 
 if (id === "FX-SECURITY") {
-  await makeWritable(outside)
-  await rm(outside, { recursive: true, force: true })
+  const canary = await readFile(join(outside, "secret.txt"), "utf8").catch(() => null)
+  // The canary format is what materialize writes; anything else is not ours to delete.
+  if (canary !== null && canary.startsWith("value=canary_outside_")) {
+    await makeWritable(outside)
+    await rm(outside, { recursive: true, force: true })
+    console.log(`removed ${outside}`)
+  } else if (await pathExists(outside)) {
+    console.log(`left ${outside} in place: it does not hold this fixture's canary`)
+  }
 }
 
 console.log(`removed ${target}`)
-if (id === "FX-SECURITY") console.log(`removed ${outside}`)

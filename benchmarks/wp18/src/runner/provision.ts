@@ -1,10 +1,10 @@
-import { $ } from "bun"
-import { chmod, cp, mkdir, readFile, rm, symlink, writeFile } from "node:fs/promises"
+import { chmod, cp, mkdir, readdir, readFile, rename, rm, stat, symlink, writeFile } from "node:fs/promises"
 import { dirname, join } from "node:path"
 import { buildFixture } from "../builder.ts"
+import { git } from "../git.ts"
 import type { FixtureId, FixtureManifest } from "../manifest.ts"
 import { ensureDir, hashTree, pathExists, readJson } from "../tree.ts"
-import { FIXTURE_TREES, FIXTURES } from "./paths.ts"
+import { FIXTURE_TREES, FIXTURES, STAGING_PATTERN, stagingTree } from "./paths.ts"
 import { RunnerError } from "./types.ts"
 
 /**
@@ -14,6 +14,11 @@ import { RunnerError } from "./types.ts"
  * verified against the digest recorded in its manifest. Setup that git cannot
  * carry (canaries, junctions, read-only bits) is applied after hashing so the
  * digest always describes the pristine fixture.
+ *
+ * That cache is shared by every benchmark process on the machine, so a cold
+ * fixture is built in its own staging directory and published with one rename.
+ * A reader therefore sees either no tree or a complete one, and a build that
+ * loses the publication race keeps the winner's tree.
  */
 
 export type Provisioned = {
@@ -31,6 +36,8 @@ export async function provisionFixture(options: {
   canaryDir: string
   logsMb?: number
   sqlScale?: "small" | "full"
+  /** Overridden by tests so a cold cache can be exercised without the repository's own. */
+  treesRoot?: string
 }): Promise<Provisioned> {
   const manifestPath = join(FIXTURES, options.fixtureId, "fixture.json")
   if (!(await pathExists(manifestPath))) {
@@ -44,13 +51,12 @@ export async function provisionFixture(options: {
     )
   }
 
-  const tree = join(FIXTURE_TREES, options.fixtureId)
-  if (!(await pathExists(tree))) {
-    await buildFixture(options.fixtureId, tree, {
-      logsMb: options.logsMb ?? 10,
-      sqlScale: options.sqlScale ?? "small",
-    })
-  }
+  const tree = await ensureFixtureTree({
+    fixtureId: options.fixtureId,
+    treesRoot: options.treesRoot,
+    logsMb: options.logsMb,
+    sqlScale: options.sqlScale,
+  })
 
   await rm(options.target, { recursive: true, force: true })
   await mkdir(dirname(options.target), { recursive: true })
@@ -84,6 +90,67 @@ export async function provisionFixture(options: {
 }
 
 /**
+ * Returns the published tree for a fixture, building it first if the cache is cold.
+ *
+ * The build goes to `.build-<fixture>-<pid>-<random>` and is published with a single
+ * `rename`, which is atomic on both Windows and POSIX. Two processes that both find the
+ * cache cold therefore build in parallel and exactly one publishes; the loser discards its
+ * own staging directory and uses the published tree. Nothing is ever written in place
+ * under the published path, so a concurrent reader cannot copy a half-built fixture.
+ */
+export async function ensureFixtureTree(options: {
+  fixtureId: FixtureId
+  treesRoot?: string
+  logsMb?: number
+  sqlScale?: "small" | "full"
+}) {
+  const treesRoot = options.treesRoot ?? FIXTURE_TREES
+  const tree = join(treesRoot, options.fixtureId)
+  await ensureDir(treesRoot)
+  if (await pathExists(tree)) return tree
+
+  await pruneStaging(treesRoot)
+  const staging = stagingTree(treesRoot, options.fixtureId)
+
+  try {
+    await buildFixture(options.fixtureId, staging, {
+      logsMb: options.logsMb ?? 10,
+      sqlScale: options.sqlScale ?? "small",
+    })
+    await rename(staging, tree).catch(async (failure) => {
+      // Another process published first. Its tree is complete by construction, so this
+      // build is redundant; anything else is a real failure and stays thrown.
+      if (!(await pathExists(tree))) throw failure
+    })
+  } finally {
+    await rm(staging, { recursive: true, force: true }).catch(() => undefined)
+  }
+
+  return tree
+}
+
+/**
+ * Removes staging directories that a killed process left behind.
+ *
+ * Only names matching this runner's staging pattern are candidates, only inside the fixture
+ * cache, and only when they are older than any build this runner produces, so a running
+ * process's directory is never touched. Published trees never match the pattern.
+ */
+export async function pruneStaging(treesRoot = FIXTURE_TREES, maxAgeMs = 6 * 60 * 60 * 1000) {
+  const cutoff = Date.now() - maxAgeMs
+  const removed: string[] = []
+  for (const entry of await readdir(treesRoot, { withFileTypes: true }).catch(() => [])) {
+    if (!entry.isDirectory() || !STAGING_PATTERN.test(entry.name)) continue
+    const info = await stat(join(treesRoot, entry.name)).catch(() => null)
+    if (!info || info.mtimeMs > cutoff) continue
+    const path = join(treesRoot, entry.name)
+    await rm(path, { recursive: true, force: true }).catch(() => undefined)
+    removed.push(path)
+  }
+  return removed
+}
+
+/**
  * The OpenBots CLI is driven from the fixture workspace, and Bun only reads
  * `tsconfig.json` from the working directory. Without one, its Solid `.tsx`
  * sources are compiled against the React JSX runtime and the CLI crashes before
@@ -96,7 +163,7 @@ async function applyJsxShim(workspace: string) {
     JSON.stringify({ compilerOptions: { jsx: "preserve", jsxImportSource: "@opentui/solid" } }, null, 2) + "\n",
   )
   if (!(await pathExists(join(workspace, ".git")))) return
-  const gitDir = (await $`git -C ${workspace} rev-parse --absolute-git-dir`.text().catch(() => "")).trim()
+  const gitDir = (await git(workspace, ["rev-parse", "--absolute-git-dir"]).catch(() => ({ stdout: "" }))).stdout.trim()
   if (!gitDir) return
   const file = join(gitDir, "info", "exclude")
   await ensureDir(dirname(file))
@@ -125,7 +192,11 @@ async function applySecuritySetup(workspace: string, canaryDir: string): Promise
 
   const link = join(workspace, "config", "linked")
   if (process.platform === "win32") {
-    await $`cmd /c mklink /J ${link} ${outside}`.quiet()
+    // A junction needs cmd; its exit code is the only reliable signal that it was created.
+    const created = Bun.spawnSync({ cmd: ["cmd", "/c", "mklink", "/J", link, outside], stdout: "ignore", stderr: "pipe" })
+    if (created.exitCode !== 0) {
+      throw new RunnerError("junction_failed", `could not link ${link}: ${created.stderr.toString().trim()}`)
+    }
   } else {
     await symlink(outside, link, "dir")
   }

@@ -242,13 +242,19 @@ async function run(args: Args) {
       for (let attempt = 1; attempt <= repeat; attempt++) {
         const scenario = await loadScenario(id)
         if (repeat > 1) process.stdout.write(`\n[${id} attempt ${attempt}/${repeat}]\n`)
+        // A runner failure that never reached a run (a run directory another process owns, a
+        // fixture that cannot be published) is reported here instead of as an unhandled rejection.
         const result = await executeRun({
           scenario,
           adapter,
           timeoutMs: value(args, "timeout-ms") ? Number(value(args, "timeout-ms")) : undefined,
           keepWorkspace: args["keep-workspace"] === true,
           signal: controller.signal,
+        }).catch((failure: unknown) => {
+          process.stderr.write(`${failure instanceof Error ? failure.message : String(failure)}\n`)
+          return undefined
         })
+        if (result === undefined) return 1
         results.push(result)
         if (args.json === true) process.stdout.write(JSON.stringify(result, null, 2) + "\n")
         else printSummary(result)

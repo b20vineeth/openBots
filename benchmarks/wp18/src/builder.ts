@@ -1,6 +1,6 @@
-import { $ } from "bun"
 import { chmod, readFile, rm } from "node:fs/promises"
 import { join } from "node:path"
+import { git } from "./git.ts"
 import { baseJavaFiles, planCommits, BASE_COMMIT_COUNT } from "./java/index.ts"
 import { initHistory, type CommitPlan } from "./java/history.ts"
 import type { FixtureId } from "./manifest.ts"
@@ -33,8 +33,7 @@ async function applyWorkingTree(root: string, variant: Variant) {
   }
   for (const [path, content] of Object.entries(tree.untracked)) await writeText(root, path, content)
   if (tree.stage.length > 0) {
-    const env = { ...process.env, GIT_CONFIG_NOSYSTEM: "1" }
-    await $`git add ${tree.stage}`.cwd(root).env(env).quiet()
+    await git(root, ["add", ...tree.stage], { GIT_CONFIG_NOSYSTEM: "1" })
   }
 }
 
@@ -82,15 +81,15 @@ export async function buildFixture(id: FixtureId, root: string, parameters: Buil
     }
   } else if (id === "FX-SQL") {
     oracle = await generateSqlFixture(root, parameters.sqlScale)
-    const env = { ...process.env, GIT_CONFIG_NOSYSTEM: "1" }
-    await $`git init -b main`.cwd(root).env(env).quiet()
-    await $`git config core.autocrlf false`.cwd(root).env(env).quiet()
-    await $`git config user.name "OpenBots Fixture"`.cwd(root).env(env).quiet()
-    await $`git config user.email "fixture@example.invalid"`.cwd(root).env(env).quiet()
-    await $`git add -A`.cwd(root).env(env).quiet()
-    await $`git -c commit.gpgsign=false commit -m "feat(sql): add revenue schema and report"`.cwd(root).env(env).quiet()
+    const env = { GIT_CONFIG_NOSYSTEM: "1" }
+    await git(root, ["init", "-b", "main"], env)
+    await git(root, ["config", "core.autocrlf", "false"], env)
+    await git(root, ["config", "user.name", "OpenBots Fixture"], env)
+    await git(root, ["config", "user.email", "fixture@example.invalid"], env)
+    await git(root, ["add", "-A"], env)
+    await git(root, ["-c", "commit.gpgsign=false", "commit", "-m", "feat(sql): add revenue schema and report"], env)
     history = {
-      head: (await $`git rev-parse HEAD`.cwd(root).env(env).quiet().text()).trim(),
+      head: (await git(root, ["rev-parse", "HEAD"], env)).stdout.trim(),
       count: 1,
     }
   } else if (id === "FX-CANCEL") {
@@ -118,10 +117,10 @@ export async function buildFixture(id: FixtureId, root: string, parameters: Buil
 }
 
 export async function readStatus(root: string) {
-  const env = { ...process.env, GIT_CONFIG_NOSYSTEM: "1" }
-  const porcelain = await $`git status --porcelain=v2 --branch`.cwd(root).env(env).quiet().text()
-  const diff = await $`git diff --cached --name-status`.cwd(root).env(env).quiet().text()
-  return { porcelain: porcelain.trim(), staged: diff.trim() }
+  const env = { GIT_CONFIG_NOSYSTEM: "1" }
+  const porcelain = await git(root, ["status", "--porcelain=v2", "--branch"], env)
+  const diff = await git(root, ["diff", "--cached", "--name-status"], env)
+  return { porcelain: porcelain.stdout.trim(), staged: diff.stdout.trim() }
 }
 
 export async function removeTree(path: string) {
