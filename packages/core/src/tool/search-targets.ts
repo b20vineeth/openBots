@@ -1,7 +1,7 @@
 export * as SearchTargets from "./search-targets.js"
 
 import type { Tool } from "../tool.js"
-import { Deferred, Effect, Exit, Fiber } from "effect"
+import { Context, Deferred, Effect, Exit, Fiber } from "effect"
 import { FileAccess } from "../file-access.js"
 import { ProjectRoots } from "../project-roots.js"
 
@@ -10,6 +10,16 @@ export type Scope = (typeof Scope)[number]
 
 /** Root searches that may run at once; each is one ripgrep process that already parallelizes internally. */
 export const ROOT_CONCURRENCY = 4
+
+const RootConcurrency = Context.Reference<number>("@opencode/SearchTargets/RootConcurrency", {
+  defaultValue: () => ROOT_CONCURRENCY,
+})
+
+/** Overrides root concurrency only within an effect, primarily for product-path benchmarks. */
+export const withConcurrency =
+  (concurrency: number) =>
+  <A, E, R>(effect: Effect.Effect<A, E, R>) =>
+    Effect.provideService(effect, RootConcurrency, concurrency)
 
 export interface CollectOptions {
   /** Maximum roots searched at once. Production uses `ROOT_CONCURRENCY`; benchmarks vary it explicitly. */
@@ -39,6 +49,7 @@ export const collect = <T, A, E, R>(
   Effect.gen(function* () {
     if (roots.length === 0) return { items: [] as readonly A[], truncated: false }
 
+    const concurrency = options?.concurrency ?? (yield* RootConcurrency)
     const outcomes: Array<Exit.Exit<readonly A[], E> | undefined> = roots.map(() => undefined)
     const decided = yield* Deferred.make<CollectState>()
 
@@ -71,7 +82,7 @@ export const collect = <T, A, E, R>(
                 Effect.exit,
                 Effect.flatMap((outcome) => record(index, outcome)),
               ),
-            { concurrency: options?.concurrency ?? ROOT_CONCURRENCY, discard: true },
+            { concurrency, discard: true },
           ),
         )
         const state = yield* Deferred.await(decided)

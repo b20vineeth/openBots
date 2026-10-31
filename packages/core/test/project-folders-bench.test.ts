@@ -21,6 +21,7 @@ import { SessionTable } from "@openbots/core/session/sql"
 import { Tool } from "@openbots/core/tool"
 import { GlobTool } from "@openbots/core/tool/plugin/glob"
 import { GrepTool } from "@openbots/core/tool/plugin/grep"
+import { SearchTargets } from "@openbots/core/tool/search-targets"
 import { AbsolutePath } from "@openbots/core/schema"
 import { SessionID } from "@openbots/schema/session-id"
 import { location } from "./fixture/location"
@@ -35,9 +36,10 @@ import { executeTool, registerToolPlugin, toolIdentity } from "./lib/tool"
  */
 const enabled = process.env.OPENBOTS_SEARCH_BENCH === "1"
 const ROOTS = 4
-const DIRS = 40
-const FILES = 50
-const SAMPLES = 15
+const DIRS = [24, 12, 6, 3]
+const FILES = 20
+const SAMPLES = 30
+const CONCURRENCY = [1, 2, 4] as const
 
 const globToolNode = makeLocationNode({
   name: "test/bench-glob",
@@ -85,15 +87,17 @@ describe.skipIf(!enabled)("multi-folder search benchmark", () => {
         return Effect.gen(function* () {
           yield* Effect.promise(() =>
             Promise.all(
-              roots.flatMap((dir) =>
-                Array.from({ length: DIRS }, async (_, d) => {
+              roots.flatMap((dir, rootIndex) =>
+                Array.from({ length: DIRS[rootIndex] }, async (_, d) => {
                   const sub = path.join(dir, `dir${d}`)
                   await fs.mkdir(sub, { recursive: true })
                   await Promise.all(
                     Array.from({ length: FILES }, (_, f) =>
                       Bun.write(
                         path.join(sub, `file${f}.ts`),
-                        `export const value${f} = ${f}\n`.repeat(40) + (f === 7 && d === 3 ? "const rareNeedle = 1\n" : ""),
+                        `export const value${f} = ${f}\n`.repeat(20) +
+                          (rootIndex === 0 && f === 0 && d === 0 ? "const commonNeedle = 1\n".repeat(101) : "") +
+                          (rootIndex === ROOTS - 1 && f === 7 && d === 2 ? "const rareNeedle = 1\n" : ""),
                       ),
                     ),
                   )
@@ -126,29 +130,72 @@ describe.skipIf(!enabled)("multi-folder search benchmark", () => {
           const registry = yield* Tool.Service
           const workloads = [
             ["grep rare (full coverage)", "grep", { pattern: "rareNeedle", scope: "project" }],
-            ["grep common (truncates)", "grep", { pattern: "value1", scope: "project" }],
-            ["glob rare (full coverage)", "glob", { pattern: "**/file7.ts", scope: "project" }],
+            ["grep common (truncates)", "grep", { pattern: "commonNeedle", scope: "project" }],
+            ["grep absent (full coverage)", "grep", { pattern: "notPresentAnywhere", scope: "project" }],
+            ["glob full traversal", "glob", { pattern: "**/*.ts", scope: "project", limit: 10_000 }],
           ] as const
           for (const [label, name, input] of workloads) {
+            const samples = new Map(CONCURRENCY.map((concurrency) => [concurrency, [] as number[]]))
+            const outputs = new Map<number, string>()
+            for (let round = -2; round < SAMPLES; round++) {
+              const order = CONCURRENCY.map((_, index) => CONCURRENCY[(index + Math.max(round, 0)) % CONCURRENCY.length])
+              for (const concurrency of order) {
+                const start = performance.now()
+                const result = yield* executeTool(registry, {
+                  sessionID,
+                  ...toolIdentity,
+                  call: { type: "tool-call" as const, id: `call-${label}-${round}-${concurrency}`, name, input },
+                }).pipe(SearchTargets.withConcurrency(concurrency))
+                const elapsed = performance.now() - start
+                expect(result.status).toBe("completed")
+                const output = JSON.stringify({
+                  output: result.output.map(JSON.stringify).toSorted(),
+                  metadata: result.metadata,
+                })
+                const expected = outputs.get(concurrency)
+                if (expected === undefined) outputs.set(concurrency, output)
+                else expect(output).toBe(expected)
+                if (round >= 0) samples.get(concurrency)!.push(elapsed)
+              }
+            }
+            expect(new Set(outputs.values()).size).toBe(1)
+            for (const concurrency of CONCURRENCY) {
+              const sorted = samples.get(concurrency)!.toSorted((a, b) => a - b)
+              console.log(
+                `${label}: roots=${concurrency} n=${sorted.length} p50=${percentile(sorted, 0.5).toFixed(1)}ms p95=${percentile(sorted, 0.95).toFixed(1)}ms`,
+              )
+            }
+          }
+
+          for (const concurrency of CONCURRENCY) {
             const samples: number[] = []
-            for (let index = 0; index < SAMPLES + 2; index++) {
+            for (let round = -2; round < SAMPLES; round++) {
               const start = performance.now()
-              const result = yield* executeTool(registry, {
-                sessionID,
-                ...toolIdentity,
-                call: { type: "tool-call" as const, id: `call-${index}`, name, input },
-              })
-              const elapsed = performance.now() - start
-              expect(result.status).toBe("completed")
-              if (index >= 2) samples.push(elapsed)
+              const results = yield* Effect.all(
+                Array.from({ length: 3 }, (_, index) =>
+                  executeTool(registry, {
+                    sessionID,
+                    ...toolIdentity,
+                    call: {
+                      type: "tool-call" as const,
+                      id: `concurrent-${round}-${concurrency}-${index}`,
+                      name: "grep",
+                      input: { pattern: index === 0 ? "rareNeedle" : "notPresentAnywhere", scope: "project" },
+                    },
+                  }),
+                ),
+                { concurrency: "unbounded" },
+              ).pipe(SearchTargets.withConcurrency(concurrency))
+              expect(results.every((result) => result.status === "completed")).toBe(true)
+              if (round >= 0) samples.push(performance.now() - start)
             }
             const sorted = samples.toSorted((a, b) => a - b)
             console.log(
-              `${label}: n=${SAMPLES} p50=${percentile(sorted, 0.5).toFixed(1)}ms p95=${percentile(sorted, 0.95).toFixed(1)}ms`,
+              `three concurrent grep calls: roots=${concurrency} n=${sorted.length} p50=${percentile(sorted, 0.5).toFixed(1)}ms p95=${percentile(sorted, 0.95).toFixed(1)}ms`,
             )
           }
         }).pipe(Effect.provide(graph(roots[0])))
       }),
-    120_000,
+    300_000,
   )
 })

@@ -138,6 +138,37 @@ jobs:
         working-directory: packages/protocol
         run: bun run check:generated
 
+  search-platforms:
+    name: search (${{ matrix.settings.name }})
+    strategy:
+      fail-fast: false
+      matrix:
+        settings:
+          - name: windows-x64
+            host: blacksmith-4vcpu-windows-2025
+          - name: macos-x64
+            host: macos-26-intel
+          - name: macos-arm64
+            host: macos-26
+    runs-on: ${{ matrix.settings.host }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+
+      - name: Setup Bun
+        uses: ./.github/actions/setup-bun
+
+      - name: Test managed ripgrep and ordered search
+        working-directory: packages/core
+        run: bun test test/ripgrep-binary.test.ts test/ripgrep.test.ts test/search-targets.test.ts
+
+      - name: Test process cleanup policy
+        working-directory: packages/util
+        run: bun test test/cross-spawn-spawner.test.ts --timeout 15000
+
   build:
     name: build (${{ matrix.settings.name }})
     strategy:
