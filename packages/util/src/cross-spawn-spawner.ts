@@ -12,12 +12,22 @@ import {
   ProcessId,
   type ChildProcessHandle,
 } from "effect/process/ChildProcessSpawner"
-// ast-grep-ignore: no-star-import
 import * as NodeChildProcess from "node:child_process"
 import { PassThrough } from "node:stream"
 import launch from "cross-spawn"
 import { makeGlobalNode } from "./effect/app-node.js"
 import { filesystem, path } from "./effect/app-node-platform.js"
+
+declare module "effect/process/ChildProcess" {
+  interface CommandOptions {
+    /**
+     * How stopping this command terminates it. `"tree"` (the default) also terminates descendants;
+     * `"direct"` targets only the spawned process and is reserved for verified leaf commands such as
+     * ripgrep. Termination is independent of `detached`, which only controls process-group creation.
+     */
+    readonly termination?: "tree" | "direct" | undefined
+  }
+}
 
 const toError = (err: unknown): Error => (err instanceof globalThis.Error ? err : new globalThis.Error(String(err)))
 
@@ -346,18 +356,24 @@ const makeCrossSpawnSpawner = Effect.gen(function* () {
     proc: NodeChildProcess.ChildProcess,
     signal: NodeJS.Signals,
   ) => {
+    // Only verified leaf commands may opt out of tree cleanup. `detached` says how the process was
+    // grouped, never whether descendants may exist.
+    if (command.options.termination === "direct") return killOne(command, proc, signal)
+
     if (globalThis.process.platform === "win32") {
-      // An explicit `detached: false` declares a process without its own tree (as POSIX already treats it,
-      // where the group signal fails and falls back to the direct child). Skipping taskkill saves a
-      // process launch of roughly 200 ms per early stop, such as a search that reached its result limit.
-      if (command.options.detached === false) return killOne(command, proc, signal)
+      // `taskkill /T` walks the process tree by parent id, so it works whether or not the command owns
+      // a console process group.
       return Effect.callback<void, PlatformError.PlatformError>((resume) => {
-        NodeChildProcess.exec(`taskkill /pid ${proc.pid} /T /F`, { windowsHide: true }, (err) => {
+        NodeChildProcess.execFile("taskkill", ["/pid", String(proc.pid), "/T", "/F"], { windowsHide: true }, (err) => {
           if (err) return resume(Effect.fail(toPlatformError("kill", toError(err), command)))
           resume(Effect.void)
         })
       })
     }
+
+    // A POSIX process group exists only for a detached child, which is the platform default. When the
+    // caller explicitly disabled it there is no group to signal, so terminate the child directly.
+    if (command.options.detached === false) return killOne(command, proc, signal)
 
     return Effect.try({
       try: () => {
@@ -385,7 +401,7 @@ const makeCrossSpawnSpawner = Effect.gen(function* () {
     opts: ChildProcess.KillOptions | undefined,
   ) => {
     const terminate = (signal: NodeJS.Signals) =>
-      Effect.catch(killGroup(command, proc, signal), () => killOne(command, proc, signal)).pipe(
+      killGroup(command, proc, signal).pipe(
         Effect.andThen(
           signal === "SIGKILL"
             ? Effect.raceFirst(Deferred.await(closed), Deferred.await(stopOutput))

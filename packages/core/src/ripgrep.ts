@@ -122,13 +122,15 @@ const layer = Layer.effect(
       const program = Effect.scoped(
         Effect.gen(function* () {
           // Hosted environments will resolve rg through their driver image; the spawner is the execution seam.
-          // ripgrep starts no descendants, so `detached: false` lets an early stop kill it directly.
+          // ripgrep starts no descendants, so it is a verified leaf: direct termination avoids the process-tree
+          // walk while `detached: false` keeps it in the parent group for a cheap, direct stop.
           const handle = yield* environment.spawner.spawn(
             ChildProcess.make(yield* binary.filepath, input.args, {
               cwd: input.cwd,
               extendEnv: true,
               stdin: "ignore",
               detached: false,
+              termination: "direct",
             }),
           )
           const stderrFiber = yield* collectStream(handle.stderr, ERROR_BYTES).pipe(
@@ -149,7 +151,19 @@ const layer = Layer.effect(
             Stream.runCollect,
           )
           const truncated = rows.length > input.limit
-          if (truncated) return rows.slice(0, input.limit)
+          if (truncated) {
+            // Stop the child now instead of waiting for scope release, then drain the stderr already
+            // produced. The stop is intentional, so a signal exit is not a failure, but genuine path
+            // errors seen before the limit must still reach the caller.
+            yield* Effect.ignore(handle.kill({ forceKillAfter: "250 millis" }))
+            const stderr = yield* Fiber.join(stderrFiber).pipe(
+              Effect.timeout("1 second"),
+              Effect.orElseSucceed(() => ""),
+            )
+            const incomplete = stderr.trim()
+            if (incomplete.length > 0 && input.onIncomplete) yield* input.onIncomplete(incomplete)
+            return rows.slice(0, input.limit)
+          }
 
           const code = yield* handle.exitCode
           const stderr = yield* Fiber.join(stderrFiber)

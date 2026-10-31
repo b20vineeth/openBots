@@ -109,8 +109,9 @@ export const Plugin = {
                 roots: projectRoots,
               })
               const limit = input.limit ?? FileSystem.DEFAULT_SEARCH_LIMIT
-              const errors: string[] = []
-              const result = yield* SearchTargets.collect(roots, limit, (root, remaining) =>
+              // One slot per root, so the summary is assembled in root order instead of completion order.
+              const errors: Array<string | undefined> = roots.map(() => undefined)
+              const result = yield* SearchTargets.collect(roots, limit, (root, remaining, index) =>
                 Effect.gen(function* () {
                   const type = yield* Environment.typeFollowing(environment.files, root.absolute).pipe(
                     Effect.catchTag("Environment.NotFound", () => Effect.succeed(undefined)),
@@ -123,7 +124,7 @@ export const Plugin = {
                       pattern: input.pattern,
                       hidden: input.hidden,
                       limit: remaining,
-                      onIncomplete: (stderr) => Effect.sync(() => errors.push(stderr)),
+                      onIncomplete: (stderr) => Effect.sync(() => (errors[index] = stderr)),
                     })
                     .pipe(
                       Effect.timeoutOrElse({
@@ -149,7 +150,8 @@ export const Plugin = {
                     )
                 }),
               )
-              return { entries: result.items, truncated: result.truncated, errors }
+              const incomplete = errors.filter((error): error is string => error !== undefined)
+              return { entries: result.items, truncated: result.truncated, errors: incomplete }
             }).pipe(
               Effect.map((result) => ({
                 output: result.entries,
