@@ -1,0 +1,252 @@
+import {
+  createEffect,
+  createMemo,
+  createSignal,
+  onCleanup,
+  Show,
+  type JSX,
+} from "solid-js"
+import { Icon } from "@openbots/ui/icon"
+import { IconButton } from "@openbots/ui/icon-button"
+import { TextShimmer } from "@openbots/ui/text-shimmer"
+import { useI18n } from "@openbots/ui/context/i18n"
+import { createResizeObserver } from "@solid-primitives/resize-observer"
+
+export interface BrowserBridgeLayout {
+  visible: boolean
+  bounds?: { x: number; y: number; width: number; height: number }
+  viewport?: { width: number; height: number }
+  background?: readonly [number, number, number, number]
+  radius?: number
+  border?: { color: readonly [number, number, number, number]; width: number }
+}
+
+export interface BrowserBridge {
+  embed(id: string, layout?: BrowserBridgeLayout): void
+  capture?(id: string): Promise<Uint8Array | undefined>
+}
+
+export interface EmbeddedBrowserProps {
+  url?: string
+  loading?: boolean
+  error?: string
+  embedID?: string
+  bridge?: BrowserBridge
+  defaultExpanded?: boolean
+  expanded?: boolean
+  onExpandedChange?: (expanded: boolean) => void
+  onClose?: () => void
+  onDismiss?: () => void
+  sessionID?: string
+  tabID?: string
+  class?: string
+  children?: JSX.Element
+}
+
+/**
+ * Embedded Chromium Browser component directly rendered inside a chat message card.
+ * Provides a compact header with read-only URL, loading state indicator,
+ * expand/collapse toggle, close button, and a native Electron WebContentsView viewport
+ * with automatic bounds synchronization and clipping occlusion management.
+ */
+export function EmbeddedBrowser(props: EmbeddedBrowserProps) {
+  const i18n = useI18n()
+
+  const [internalExpanded, setInternalExpanded] = createSignal(props.defaultExpanded ?? false)
+  const isExpanded = () => props.expanded ?? internalExpanded()
+
+  const toggleExpand = () => {
+    const next = !isExpanded()
+    setInternalExpanded(next)
+    props.onExpandedChange?.(next)
+  }
+
+  const handleClose = () => {
+    hideNative()
+    props.onClose?.()
+    props.onDismiss?.()
+  }
+
+  const hasClose = () => typeof props.onClose === "function" || typeof props.onDismiss === "function"
+
+  const url = createMemo(() => {
+    const raw = props.url?.trim()
+    return raw && raw.length > 0 ? raw : "about:blank"
+  })
+
+  let containerRef: HTMLDivElement | undefined
+  let viewportRef: HTMLDivElement | undefined
+
+  // Native WebContentsView bounds positioning and synchronization
+  let lastLayout: string | undefined
+
+  const hideNative = () => {
+    if (!props.bridge || !props.embedID) return
+    props.bridge.embed(props.embedID)
+  }
+
+  const syncBounds = () => {
+    if (!props.bridge || !props.embedID) return
+    const rect = viewportRef ? viewportRef.getBoundingClientRect() : { left: 0, top: 0, width: 600, height: 340 }
+    const zoom = 1 // Standard DIP measurement; window zoom factor handled by Electron layer if desktop
+    const left = Math.round(rect.left * zoom)
+    const top = Math.round(rect.top * zoom)
+    const width = Math.max(0, Math.round(rect.width * zoom))
+    const height = Math.max(0, Math.round(rect.height * zoom))
+
+    // Check if occluded by popper/dialog elements
+    const isOccluded =
+      typeof document !== "undefined" &&
+      Array.from(document.querySelectorAll('[data-popper-positioner]:not(:has([role="tooltip"]))')).some((el) => {
+        const r = el.getBoundingClientRect()
+        return (
+          r.width > 0 &&
+          r.left < rect.left + rect.width &&
+          r.left + r.width > rect.left &&
+          r.top < rect.top + rect.height &&
+          r.top + r.height > rect.top
+        )
+      })
+
+    const visible = width > 0 && height > 0 && !isOccluded && !props.error
+
+    const layoutKey = `${props.embedID}:${visible}:${left}:${top}:${width}:${height}`
+    if (layoutKey === lastLayout) return
+    lastLayout = layoutKey
+
+    const layout: BrowserBridgeLayout = {
+      visible,
+      bounds: { x: left, y: top, width, height },
+      viewport: {
+        width: typeof window !== "undefined" ? window.innerWidth : 1000,
+        height: typeof window !== "undefined" ? window.innerHeight : 700,
+      },
+      radius: 8,
+    }
+
+    props.bridge.embed(props.embedID, layout)
+  }
+
+  createEffect(() => {
+    if (props.embedID) {
+      syncBounds()
+    }
+  })
+
+  // Synchronize native view bounds on DOM resize and window scroll/resize
+  createResizeObserver(() => viewportRef, syncBounds)
+
+  if (typeof window !== "undefined") {
+    window.addEventListener("resize", syncBounds)
+    window.addEventListener("scroll", syncBounds, true)
+    onCleanup(() => {
+      window.removeEventListener("resize", syncBounds)
+      window.removeEventListener("scroll", syncBounds, true)
+      hideNative()
+    })
+  }
+
+  return (
+    <div
+      ref={containerRef}
+      data-component="embedded-browser-card"
+      data-expanded={isExpanded() ? "" : undefined}
+      class={`flex flex-col w-full rounded-[10px] border border-v2-border-border-subtle bg-v2-background-bg-base overflow-hidden shadow-sm transition-all duration-200 ${
+        props.class ?? ""
+      }`}
+    >
+      {/* Compact browser header */}
+      <div
+        data-slot="embedded-browser-header"
+        class="flex items-center gap-2 px-3 py-1.5 bg-v2-background-bg-layer-02 border-b border-v2-border-border-subtle text-xs select-none min-h-[36px]"
+      >
+        {/* Globe / Lock Icon */}
+        <div class="flex items-center text-v2-icon-icon-muted flex-shrink-0" title={i18n.t("ui.tool.browser")}>
+          <Icon name="lock" size="small" />
+        </div>
+
+        {/* Read-only URL presentation */}
+        <div class="flex items-center flex-1 min-w-0 bg-v2-background-bg-base/70 px-2 py-0.5 rounded border border-v2-border-border-subtle/50 font-mono text-[11px] text-v2-text-text-muted truncate">
+          <Show
+            when={props.loading}
+            fallback={<span class="truncate select-all cursor-text text-v2-text-text-base">{url()}</span>}
+          >
+            <TextShimmer text={url()} active class="truncate" />
+          </Show>
+        </div>
+
+        {/* Action Controls */}
+        <div class="flex items-center gap-1 flex-shrink-0">
+          {/* Expand / Collapse Button */}
+          <IconButton
+            size="small"
+            variant="ghost"
+            icon={<Icon name={isExpanded() ? "collapse" : "expand"} size="small" />}
+            title={i18n.t(isExpanded() ? "ui.message.collapse" : "ui.message.expand")}
+            aria-label={i18n.t(isExpanded() ? "ui.message.collapse" : "ui.message.expand")}
+            onClick={toggleExpand}
+          />
+
+          {/* Close Button */}
+          <Show when={hasClose()}>
+            <IconButton
+              size="small"
+              variant="ghost"
+              icon={<Icon name="close" size="small" />}
+              title={i18n.t("ui.common.close")}
+              aria-label={i18n.t("ui.common.close")}
+              onClick={handleClose}
+            />
+          </Show>
+        </div>
+      </div>
+
+      {/* Navigation or browser error indicator */}
+      <Show when={props.error}>
+        {(err) => (
+          <div
+            data-slot="embedded-browser-error"
+            class="px-3 py-2 text-xs bg-v2-background-bg-feedback-error/10 text-v2-text-feedback-error border-b border-v2-border-border-subtle flex items-center gap-2"
+          >
+            <span class="font-medium">{i18n.t("ui.toolErrorCard.failed")}:</span>
+            <span class="truncate">{err()}</span>
+          </div>
+        )}
+      </Show>
+
+      {/* Viewport container for native WebContentsView positioning or placeholder */}
+      <div
+        ref={viewportRef}
+        data-slot="embedded-browser-viewport"
+        style={{ height: isExpanded() ? "560px" : "340px" }}
+        class="relative w-full bg-v2-background-bg-base transition-[height] duration-200 flex items-center justify-center overflow-hidden"
+      >
+        {/* Placeholder rendered behind native Electron view or in web/test environment */}
+        <div
+          data-slot="embedded-browser-placeholder"
+          class="size-full flex flex-col items-center justify-center text-center p-6 text-v2-text-text-muted"
+        >
+          <Show
+            when={!props.error}
+            fallback={
+              <div class="flex flex-col items-center gap-2">
+                <Icon name="globe" size="large" class="text-v2-icon-icon-muted opacity-50" />
+                <span class="text-xs text-v2-text-feedback-error">{props.error}</span>
+              </div>
+            }
+          >
+            <div class="flex flex-col items-center gap-2">
+              <Icon name="globe" size="large" class="text-v2-icon-icon-muted opacity-40 animate-pulse" />
+              <div class="text-xs font-medium text-v2-text-text-base">{url()}</div>
+              <Show when={props.loading}>
+                <TextShimmer text={i18n.t("ui.tool.browser")} active class="text-xs text-v2-text-text-muted" />
+              </Show>
+            </div>
+          </Show>
+        </div>
+
+        {props.children}
+      </div>
+    </div>
+  )
+}

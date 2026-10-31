@@ -26,6 +26,7 @@ import { type SessionSummary, useData } from "../context"
 import { useFileComponent } from "@openbots/ui/context/file"
 import { type UiI18n, useI18n } from "@openbots/ui/context/i18n"
 import { BasicTool, GenericTool } from "../components/basic-tool"
+import { EmbeddedBrowser } from "../components/embedded-browser"
 import { FileIcon } from "@openbots/ui/file-icon"
 import { Icon } from "@openbots/ui/icon"
 import { ToolErrorCard } from "../components/tool-error-card"
@@ -1734,6 +1735,27 @@ ToolRegistry.register({
       >
         <ExaOutput output={props.output} />
       </BasicTool>
+    )
+  },
+})
+
+ToolRegistry.register({
+  name: "browser",
+  render(props) {
+    const input = createMemo(() => toolInput(props.input))
+    const url = createMemo(() => input().url ?? "about:blank")
+    const loading = createMemo(() => props.status === "streaming" || props.status === "running")
+
+    return (
+      <EmbeddedBrowser
+        url={url()}
+        loading={loading()}
+        error={props.status === "error" ? props.output : undefined}
+        defaultExpanded={props.defaultOpen}
+        expanded={props.open}
+        onExpandedChange={props.onOpenChange}
+        sessionID={props.sessionID}
+      />
     )
   },
 })
