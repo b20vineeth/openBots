@@ -47,7 +47,7 @@ export const Output = Schema.Array(FileSystem.Match)
 type EncodedOutput = typeof Output.Encoded
 
 /** Format raw search matches into concise model content. */
-export const toModelContent = (matches: EncodedOutput, truncated = false) => {
+export const toModelContent = (matches: EncodedOutput, truncated = false, errors: readonly string[] = []) => {
   const lines = matches.length === 0 ? ["No matches found"] : [`Found ${matches.length} matches`]
   let current = ""
   for (const match of matches) {
@@ -63,6 +63,7 @@ export const toModelContent = (matches: EncodedOutput, truncated = false) => {
       "",
       `(Results are truncated: showing first ${matches.length} results. Consider using a more specific path or pattern.)`,
     )
+  if (errors.length > 0) lines.push("", SearchTargets.incompleteNote(errors))
   return lines.join("\n")
 }
 
@@ -129,62 +130,54 @@ export const Plugin = {
                 roots: projectRoots,
               })
               const limit = input.limit ?? FileSystem.DEFAULT_SEARCH_LIMIT
-              const matches: Array<typeof FileSystem.Match.Type> = []
-              let truncated = false
-              for (const root of roots) {
-                const type = yield* Environment.typeFollowing(environment.files, root.absolute).pipe(
-                  Effect.catchTag("Environment.NotFound", () => Effect.succeed(undefined)),
-                )
-                // A folder removed from disk is reported only when it was the one target asked for.
-                if (type === undefined) continue
-                const remaining = limit + 1 - matches.length
-                if (remaining <= 0) {
-                  truncated = true
-                  break
-                }
-                const cwd = type === "directory" ? root.absolute : path.dirname(root.absolute)
-                const found = yield* ripgrep
-                  .grep({
-                    cwd,
-                    pattern: input.pattern,
-                    file: type === "file" ? path.basename(root.absolute) : undefined,
-                    include: input.include,
-                    literal: input.literal,
-                    caseSensitive: input.caseSensitive,
-                    limit: remaining,
-                  })
-                  .pipe(
-                    Effect.timeoutOrElse({
-                      duration: FileSystem.DEFAULT_SEARCH_TIMEOUT_MS,
-                      orElse: () =>
-                        Effect.fail(
-                          new ToolFailure({
-                            message: `Search timed out after ${FileSystem.DEFAULT_SEARCH_TIMEOUT_MS / 1_000} seconds. Consider using a more specific path or pattern.`,
+              const errors: string[] = []
+              const result = yield* SearchTargets.collect(roots, limit, (root, remaining) =>
+                Effect.gen(function* () {
+                  const type = yield* Environment.typeFollowing(environment.files, root.absolute).pipe(
+                    Effect.catchTag("Environment.NotFound", () => Effect.succeed(undefined)),
+                  )
+                  // A folder removed from disk is reported only when it was the one target asked for.
+                  if (type === undefined) return []
+                  const cwd = type === "directory" ? root.absolute : path.dirname(root.absolute)
+                  return yield* ripgrep
+                    .grep({
+                      cwd,
+                      pattern: input.pattern,
+                      file: type === "file" ? path.basename(root.absolute) : undefined,
+                      include: input.include,
+                      literal: input.literal,
+                      caseSensitive: input.caseSensitive,
+                      limit: remaining,
+                      onIncomplete: (stderr) => Effect.sync(() => errors.push(stderr)),
+                    })
+                    .pipe(
+                      Effect.timeoutOrElse({
+                        duration: FileSystem.DEFAULT_SEARCH_TIMEOUT_MS,
+                        orElse: () =>
+                          Effect.fail(
+                            new ToolFailure({
+                              message: `Search timed out after ${FileSystem.DEFAULT_SEARCH_TIMEOUT_MS / 1_000} seconds. Consider using a more specific path or pattern.`,
+                            }),
+                          ),
+                      }),
+                      Effect.map((result) =>
+                        result.map((match) =>
+                          FileSystem.Match.make({
+                            ...match,
+                            entry: FileSystem.Entry.make({
+                              ...match.entry,
+                              // Location-relative, so a result from another source folder stays attributable.
+                              path: RelativePath.make(
+                                path.relative(location.directory, path.resolve(cwd, match.entry.path)),
+                              ),
+                            }),
                           }),
                         ),
-                    }),
-                    Effect.map((result) =>
-                      result.map((match) =>
-                        FileSystem.Match.make({
-                          ...match,
-                          entry: FileSystem.Entry.make({
-                            ...match.entry,
-                            // Location-relative, so a result from another source folder stays attributable.
-                            path: RelativePath.make(
-                              path.relative(location.directory, path.resolve(cwd, match.entry.path)),
-                            ),
-                          }),
-                        }),
                       ),
-                    ),
-                  )
-                matches.push(...found)
-                if (found.length >= remaining) {
-                  truncated = true
-                  break
-                }
-              }
-              return { matches: matches.slice(0, limit), truncated }
+                    )
+                }),
+              )
+              return { matches: result.items, truncated: result.truncated, errors }
             }).pipe(
               Effect.map((result) => ({
                 output: result.matches,
@@ -194,8 +187,13 @@ export const Plugin = {
                     entry: { ...match.entry, path: path.resolve(location.directory, match.entry.path) },
                   })),
                   result.truncated,
+                  result.errors,
                 ),
-                metadata: { matches: result.matches.length, truncated: result.truncated },
+                metadata: {
+                  matches: result.matches.length,
+                  truncated: result.truncated,
+                  ...(result.errors.length > 0 ? { incomplete: true } : {}),
+                },
               })),
               Effect.mapError((error) =>
                 error instanceof ToolFailure

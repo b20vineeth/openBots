@@ -37,13 +37,14 @@ export const Output = Schema.Array(FileSystem.Entry)
 type EncodedOutput = typeof Output.Encoded
 
 /** Format raw search results into the concise line-oriented output models expect. */
-export const toModelContent = (entries: EncodedOutput, truncated = false) => {
+export const toModelContent = (entries: EncodedOutput, truncated = false, errors: readonly string[] = []) => {
   const lines = entries.length === 0 ? ["No files found"] : entries.map((item) => item.path)
   if (truncated)
     lines.push(
       "",
       `(Results are truncated: showing first ${entries.length} results. Consider using a more specific path or pattern.)`,
     )
+  if (errors.length > 0) lines.push("", SearchTargets.incompleteNote(errors))
   return lines.join("\n")
 }
 
@@ -108,63 +109,60 @@ export const Plugin = {
                 roots: projectRoots,
               })
               const limit = input.limit ?? FileSystem.DEFAULT_SEARCH_LIMIT
-              const entries: Array<typeof FileSystem.Entry.Type> = []
-              let truncated = false
-              for (const root of roots) {
-                const type = yield* Environment.typeFollowing(environment.files, root.absolute).pipe(
-                  Effect.catchTag("Environment.NotFound", () => Effect.succeed(undefined)),
-                )
-                // A folder removed from disk is reported only when it was the one folder asked for.
-                if (type !== "directory") continue
-                const remaining = limit + 1 - entries.length
-                if (remaining <= 0) {
-                  truncated = true
-                  break
-                }
-                const found = yield* ripgrep
-                  .glob({
-                    cwd: root.absolute,
-                    pattern: input.pattern,
-                    hidden: input.hidden,
-                    limit: remaining,
-                  })
-                  .pipe(
-                    Effect.timeoutOrElse({
-                      duration: FileSystem.DEFAULT_SEARCH_TIMEOUT_MS,
-                      orElse: () =>
-                        Effect.fail(
-                          new ToolFailure({
-                            message: `Search timed out after ${FileSystem.DEFAULT_SEARCH_TIMEOUT_MS / 1_000} seconds. Consider using a more specific path or pattern.`,
+              const errors: string[] = []
+              const result = yield* SearchTargets.collect(roots, limit, (root, remaining) =>
+                Effect.gen(function* () {
+                  const type = yield* Environment.typeFollowing(environment.files, root.absolute).pipe(
+                    Effect.catchTag("Environment.NotFound", () => Effect.succeed(undefined)),
+                  )
+                  // A folder removed from disk is reported only when it was the one folder asked for.
+                  if (type !== "directory") return []
+                  return yield* ripgrep
+                    .glob({
+                      cwd: root.absolute,
+                      pattern: input.pattern,
+                      hidden: input.hidden,
+                      limit: remaining,
+                      onIncomplete: (stderr) => Effect.sync(() => errors.push(stderr)),
+                    })
+                    .pipe(
+                      Effect.timeoutOrElse({
+                        duration: FileSystem.DEFAULT_SEARCH_TIMEOUT_MS,
+                        orElse: () =>
+                          Effect.fail(
+                            new ToolFailure({
+                              message: `Search timed out after ${FileSystem.DEFAULT_SEARCH_TIMEOUT_MS / 1_000} seconds. Consider using a more specific path or pattern.`,
+                            }),
+                          ),
+                      }),
+                      Effect.map((result) =>
+                        result.map((entry) =>
+                          FileSystem.Entry.make({
+                            ...entry,
+                            // Location-relative, so a result from another source folder stays attributable.
+                            path: RelativePath.make(
+                              path.relative(location.directory, path.resolve(root.absolute, entry.path)),
+                            ),
                           }),
                         ),
-                    }),
-                    Effect.map((result) =>
-                      result.map((entry) =>
-                        FileSystem.Entry.make({
-                          ...entry,
-                          // Location-relative, so a result from another source folder stays attributable.
-                          path: RelativePath.make(
-                            path.relative(location.directory, path.resolve(root.absolute, entry.path)),
-                          ),
-                        }),
                       ),
-                    ),
-                  )
-                entries.push(...found)
-                if (found.length >= remaining) {
-                  truncated = true
-                  break
-                }
-              }
-              return { entries: entries.slice(0, limit), truncated }
+                    )
+                }),
+              )
+              return { entries: result.items, truncated: result.truncated, errors }
             }).pipe(
               Effect.map((result) => ({
                 output: result.entries,
                 content: toModelContent(
                   result.entries.map((entry) => ({ ...entry, path: path.resolve(location.directory, entry.path) })),
                   result.truncated,
+                  result.errors,
                 ),
-                metadata: { count: result.entries.length, truncated: result.truncated },
+                metadata: {
+                  count: result.entries.length,
+                  truncated: result.truncated,
+                  ...(result.errors.length > 0 ? { incomplete: true } : {}),
+                },
               })),
               Effect.mapError((error) =>
                 error instanceof ToolFailure

@@ -347,6 +347,10 @@ const makeCrossSpawnSpawner = Effect.gen(function* () {
     signal: NodeJS.Signals,
   ) => {
     if (globalThis.process.platform === "win32") {
+      // An explicit `detached: false` declares a process without its own tree (as POSIX already treats it,
+      // where the group signal fails and falls back to the direct child). Skipping taskkill saves a
+      // process launch of roughly 200 ms per early stop, such as a search that reached its result limit.
+      if (command.options.detached === false) return killOne(command, proc, signal)
       return Effect.callback<void, PlatformError.PlatformError>((resume) => {
         NodeChildProcess.exec(`taskkill /pid ${proc.pid} /T /F`, { windowsHide: true }, (err) => {
           if (err) return resume(Effect.fail(toPlatformError("kill", toError(err), command)))

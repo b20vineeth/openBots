@@ -67,6 +67,8 @@ export interface GlobInput {
   readonly hidden?: boolean
   readonly follow?: boolean
   readonly signal?: AbortSignal
+  /** Called with ripgrep's bounded stderr when some paths could not be searched (exit code 2). */
+  readonly onIncomplete?: (stderr: string) => Effect.Effect<void>
 }
 
 export interface GrepInput {
@@ -78,6 +80,8 @@ export interface GrepInput {
   readonly caseSensitive?: boolean
   readonly limit: number
   readonly signal?: AbortSignal
+  /** Called with ripgrep's bounded stderr when some paths could not be searched (exit code 2). */
+  readonly onIncomplete?: (stderr: string) => Effect.Effect<void>
 }
 
 export interface Interface {
@@ -113,12 +117,19 @@ const layer = Layer.effect(
       readonly parse: (line: string) => Effect.Effect<A | undefined, Error>
       readonly pattern?: string
       readonly onItem?: (item: A) => Effect.Effect<void>
+      readonly onIncomplete?: (stderr: string) => Effect.Effect<void>
     }) => {
       const program = Effect.scoped(
         Effect.gen(function* () {
           // Hosted environments will resolve rg through their driver image; the spawner is the execution seam.
+          // ripgrep starts no descendants, so `detached: false` lets an early stop kill it directly.
           const handle = yield* environment.spawner.spawn(
-            ChildProcess.make(yield* binary.filepath, input.args, { cwd: input.cwd, extendEnv: true, stdin: "ignore" }),
+            ChildProcess.make(yield* binary.filepath, input.args, {
+              cwd: input.cwd,
+              extendEnv: true,
+              stdin: "ignore",
+              detached: false,
+            }),
           )
           const stderrFiber = yield* collectStream(handle.stderr, ERROR_BYTES).pipe(
             Effect.map((output) => output.buffer.toString("utf8")),
@@ -148,6 +159,8 @@ const layer = Layer.effect(
           if (code !== 0 && code !== 1 && code !== 2) {
             return yield* failure(stderr.trim() || `ripgrep failed with code ${code}`)
           }
+          // Code 2 means some paths failed (unreadable files, broken links) while the rest were searched.
+          if (code === 2 && input.onIncomplete) yield* input.onIncomplete(stderr.trim())
           return code === 1 ? [] : rows
         }),
       )
@@ -171,6 +184,7 @@ const layer = Layer.effect(
           cwd: input.cwd,
           limit: input.limit,
           signal: input.signal,
+          onIncomplete: input.onIncomplete,
           args: [
             "--no-config",
             "--files",
@@ -227,7 +241,6 @@ const layer = Layer.effect(
             "--no-config",
             "--json",
             "--hidden",
-            "--no-messages",
             ...(input.literal ? ["--fixed-strings"] : []),
             ...(input.caseSensitive === false ? ["--ignore-case"] : []),
             ...(input.include ? [`--glob=${input.include}`] : []),
