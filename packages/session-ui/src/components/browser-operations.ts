@@ -1,3 +1,16 @@
+import { Option, Schema } from "effect"
+
+// One nested call of a Code Mode `execute` part, as the part streams it.
+const decodeExecuteCall = Schema.decodeUnknownOption(
+  Schema.Struct({
+    tool: Schema.String,
+    status: Schema.optional(Schema.String),
+    input: Schema.optional(
+      Schema.Struct({ url: Schema.optional(Schema.String), tabID: Schema.optional(Schema.String) }),
+    ),
+  }),
+)
+
 /**
  * Every operation the browser plugin registers, and whether the user watches it happen on the page.
  *
@@ -81,7 +94,54 @@ export function browserToolName(name: string) {
   return `browser_${name.replaceAll(".", "_")}`
 }
 
-/** The operation a tool name reports, or undefined for a tool that is not one operation. */
+/**
+ * The operation a tool name reports, or undefined for a tool that is not one operation.
+ *
+ * A tool part names the registered tool (`browser_tabs_open`), while the Code Mode row that runs it
+ * names the catalog path (`browser.tabs.open`). Both report the same operation.
+ */
 export function browserOperationLabel(tool: string) {
-  return browserOperations.find((operation) => browserToolName(operation.name) === tool)?.name
+  if (tool !== "browser" && !tool.startsWith("browser_") && !tool.startsWith("browser.")) return
+  const name = tool === "browser" ? "" : tool.slice("browser".length + 1)
+
+  return browserOperations.find(
+    (operation) => operation.name === name || operation.name.replaceAll(".", "_") === name,
+  )?.name
+}
+
+/**
+ * The page a Code Mode `execute` part put on screen, or undefined when it ran no page operation.
+ *
+ * Browser tools are registered in Code Mode, so an agent's page operations arrive as nested calls
+ * in one `execute` part rather than as tool parts of their own. The newest visible call is the page
+ * to present; observations and captures return data and only read as rows. The tab comes from the
+ * call's own input, and an opened page names none because it did not exist yet: the card then
+ * follows the tab the host resolves for it.
+ */
+export function browserExecutePage(metadata: Record<string, unknown>) {
+  const calls = (Array.isArray(metadata.toolCalls) ? metadata.toolCalls : []).flatMap((value) => {
+    const call = Option.getOrUndefined(decodeExecuteCall(value))
+
+    if (!call) return []
+
+    const operation = browserOperations.find((operation) => operation.name === browserOperationLabel(call.tool))
+
+    if (!operation?.viewport) return []
+
+    return [{ input: call.input ?? {}, operation: operation.name, status: call.status }]
+  })
+  const page = calls.at(-1)
+
+  if (!page) return
+
+  const url = calls.flatMap((call) => (call.input.url === undefined ? [] : [call.input.url])).at(-1)
+  const tabID = browserTabID(page.input.tabID)
+
+  return {
+    // A click or a scroll names no address, so the card keeps the one this batch opened or reached.
+    input: url === undefined ? page.input : { ...page.input, url },
+    metadata: tabID === undefined ? {} : { tabID },
+    operation: page.operation,
+    status: page.status,
+  }
 }

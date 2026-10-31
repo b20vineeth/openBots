@@ -29,6 +29,7 @@ import { BasicTool, GenericTool } from "../components/basic-tool"
 import { EmbeddedBrowser, type BrowserOwnership } from "../components/embedded-browser"
 import {
   browserCardTabID,
+  browserExecutePage,
   browserOperationLabel,
   browserOperations,
   browserToolName,
@@ -150,6 +151,8 @@ const toolMetadata = Schema.decodeUnknownSync(
     loaded: optional(Schema.Array(Schema.Unknown)),
     answers: optional(Schema.Array(Schema.Unknown)),
     diagnostics: optional(Schema.Record(Schema.String, Schema.Array(Schema.Unknown))),
+    // Code Mode streams the calls one part ran, including any browser page operation among them.
+    toolCalls: optional(Schema.Array(Schema.Unknown)),
   }),
 )
 
@@ -1775,6 +1778,11 @@ function useBrowserBridge() {
 
 // The card presents the session's live page, so a run of page operations shares one viewport.
 function BrowserViewportTool(props: ToolProps) {
+  return <BrowserPage {...props} />
+}
+
+// One page card, whether a page operation's own tool part or a Code Mode call inside `execute`.
+function BrowserPage(props: ToolProps) {
   const input = createMemo(() => toolInput(props.input))
   const url = createMemo(() => input().url ?? "about:blank")
   const loading = createMemo(() => props.status === "streaming" || props.status === "running")
@@ -2027,33 +2035,48 @@ ToolRegistry.register({
     const code = createMemo(() => toolInput(props.input).code ?? "")
     const output = () => stripAnsi(props.output ?? "").replace(/\r\n?/g, "\n")
     const sawPending = pending()
+    // Browser tools live in Code Mode, so their page operations are nested calls of this part.
+    const page = createMemo(() => browserExecutePage(toolMetadata(props.metadata)))
 
     return (
-      <BasicTool
-        {...props}
-        icon="console"
-        rail={false}
-        hasContent
-        compact
-        allowOpenWhilePending
-        trigger={(open) => (
-          <div data-slot="basic-tool-tool-info-structured">
-            <div data-slot="basic-tool-tool-info-main">
-              <span data-slot="basic-tool-tool-title">
-                <TextShimmer text={i18n.t("ui.tool.execute")} active={pending()} />
-              </span>
-              <Show when={!open() && code()}>
-                <ShellSubmessage text={code().split("\n", 1)[0]} animate={sawPending} />
-              </Show>
+      <>
+        <BasicTool
+          {...props}
+          icon="console"
+          rail={false}
+          hasContent
+          compact
+          allowOpenWhilePending
+          trigger={(open) => (
+            <div data-slot="basic-tool-tool-info-structured">
+              <div data-slot="basic-tool-tool-info-main">
+                <span data-slot="basic-tool-tool-title">
+                  <TextShimmer text={i18n.t("ui.tool.execute")} active={pending()} />
+                </span>
+                <Show when={!open() && code()}>
+                  <ShellSubmessage text={code().split("\n", 1)[0]} animate={sawPending} />
+                </Show>
+              </div>
             </div>
-          </div>
-        )}
-      >
-        <ConsoleOutput copy={code()} variant="shell">
-          <span data-slot="bash-command">{code()}</span>
-          <Show when={output()}>{(value) => <span data-slot="bash-result">{value()}</span>}</Show>
-        </ConsoleOutput>
-      </BasicTool>
+          )}
+        >
+          <ConsoleOutput copy={code()} variant="shell">
+            <span data-slot="bash-command">{code()}</span>
+            <Show when={output()}>{(value) => <span data-slot="bash-result">{value()}</span>}</Show>
+          </ConsoleOutput>
+        </BasicTool>
+        <Show when={page()}>
+          {(value) => (
+            <BrowserPage
+              sessionID={props.sessionID}
+              tool={browserToolName(value().operation)}
+              input={value().input}
+              metadata={value().metadata}
+              status={value().status}
+            />
+          )}
+        </Show>
+      </>
     )
   },
 })

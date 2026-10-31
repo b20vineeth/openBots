@@ -7,7 +7,11 @@ import { DataProvider } from "../context/data"
 import { browserOperations, browserToolName } from "../components/browser-operations"
 import { ToolRegistry, type ToolProps } from "./tool-renderer"
 
-beforeAll(() => GlobalRegistrator.register())
+beforeAll(() => {
+  GlobalRegistrator.register()
+  // happy-dom omits the legacy clipboard path the copy button falls back to.
+  Object.assign(document, { execCommand: () => true })
+})
 afterAll(() => GlobalRegistrator.unregister())
 
 function show(name: string, props: Pick<ToolProps, "input"> & Partial<ToolProps>) {
@@ -54,6 +58,36 @@ test("an observation keeps its result as a row instead of a second viewport", ()
 
   dispose()
   container.remove()
+})
+
+test("a code mode page call presents the card from the part the agent actually produced", () => {
+  if (isServer) return
+  const tabID = "tab_11111111-1111-4111-8111-111111111111"
+  const { container, dispose } = show("execute", {
+    input: { code: 'await tools.browser.tabs.open({ url: "https://example.com" })' },
+    metadata: {
+      toolCalls: [{ tool: "browser.tabs.open", status: "completed", input: { url: "https://example.com" } }],
+    },
+    status: "completed",
+  })
+
+  expect(container.querySelector('[data-component="embedded-browser-card"]')).not.toBeNull()
+
+  dispose()
+  container.remove()
+
+  // A run that only observed the page stays a row: it must not stack a second viewport.
+  const observed = show("execute", {
+    input: { code: 'await tools.browser.snapshot({ tabID: "' + tabID + '" })' },
+    metadata: { toolCalls: [{ tool: "browser.snapshot", status: "completed", input: { tabID } }] },
+    status: "completed",
+  })
+
+  expect(observed.container.querySelector('[data-component="embedded-browser-card"]')).toBeNull()
+  expect(observed.container.textContent).toContain("Execute")
+
+  observed.dispose()
+  observed.container.remove()
 })
 
 test("a file preview shows its file instead of a page", () => {
