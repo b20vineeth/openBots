@@ -15,6 +15,7 @@ import { RequestExecutor } from "@openbots/ai/route"
 import { OpenAIChat } from "@openbots/ai/protocols"
 import { TestLLM } from "@openbots/ai/testing"
 import { AISDK } from "@openbots/core/aisdk"
+import { CliAgent } from "@openbots/core/cli-agent"
 import { Generate } from "@openbots/core/generate"
 import { Integration } from "@openbots/core/integration"
 import { ModelResolver } from "@openbots/core/model-resolver"
@@ -74,9 +75,10 @@ const aisdk = Layer.mock(AISDK.Service, {
   },
   model: () => Effect.succeed(runtime),
 })
+const cliAgent = Layer.mock(CliAgent.Service, { model: () => Effect.die("unused") })
 const client = TestLLM.testLayer({ fallback: TestLLM.text("OK", "generate") })
 
-const resolver = ModelResolver.layer.pipe(Layer.provide(Layer.mergeAll(providers, models, integrations, npm, aisdk)))
+const resolver = ModelResolver.layer.pipe(Layer.provide(Layer.mergeAll(providers, models, integrations, npm, aisdk, cliAgent)))
 const it = testEffect(Generate.layer.pipe(Layer.provide(Layer.merge(resolver, client))))
 const resolverIt = testEffect(resolver)
 const retryIt = testEffect(Generate.layer.pipe(Layer.provideMerge(Layer.merge(resolver, TestLLM.testLayer()))))

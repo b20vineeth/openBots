@@ -35,7 +35,7 @@ const script = (name: string, body: string) => {
 /** One argument list a CLI would run, with the prompt appended by the transport. */
 const execution = (
   input: {
-    readonly id?: Cli.ID
+    readonly id?: Cli.Execution["id"]
     readonly output?: Cli.Execution["output"]
     readonly custom?: boolean
     readonly env?: Record<string, string>

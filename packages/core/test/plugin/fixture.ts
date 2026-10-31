@@ -1,5 +1,6 @@
 import { Agent } from "@openbots/core/agent"
 import { AISDK } from "@openbots/core/aisdk"
+import { CliAgent } from "@openbots/core/cli-agent"
 import { Command } from "@openbots/core/command"
 import { Config } from "@openbots/core/config"
 import { Credential } from "@openbots/core/credential"
@@ -56,6 +57,8 @@ const npmLayer = Layer.succeed(
 const generateLayer = Layer.succeed(Generate.Service, Generate.Service.of({ text: () => Effect.succeed("") }))
 
 const configLayer = Config.testLayer()
+
+const cliAgentLayer = Layer.mock(CliAgent.Service, { model: () => Effect.die("unused") })
 
 const permissionLayer = Layer.succeed(
   Permission.Service,
@@ -120,6 +123,6 @@ export const makePluginTestLayer = (permission = permissionLayer) =>
       Generate.node.replace(generateLayer),
       Permission.node.replace(permission),
     ],
-  ).pipe(Layer.provideMerge(configLayer))
+  ).pipe(Layer.provideMerge(configLayer), Layer.merge(cliAgentLayer))
 
 export const PluginTestLayer = makePluginTestLayer()
