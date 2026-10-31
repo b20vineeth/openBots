@@ -1,0 +1,26 @@
+/* The loader takes the space of the region it replaces and adds no surface of its own: no overlay,
+   no blur, no background. */
+[data-component="global-page-loader"] {
+  display: flex;
+  flex: 1 1 auto;
+  width: 100%;
+  min-height: 0;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  color: var(--v2-icon-icon-muted, var(--ob-text-secondary, currentColor));
+}
+
+[data-component="global-page-loader"] .global-page-loader-symbol {
+  display: inline-flex;
+  width: 18px;
+  height: 18px;
+  align-items: center;
+  justify-content: center;
+}
+
+/* A fixed box keeps the region from shifting when the content arrives. */
+[data-component="global-page-loader"] [data-component="spinner"] {
+  width: 18px;
+  height: 18px;
+}

@@ -11,6 +11,8 @@ import { DialogConnectProvider, useProviderConnectController } from "@/providers
 import { ProviderModelIcon } from "@/providers/models/provider-group"
 import { Schema } from "effect"
 import { Persistence } from "@/runtime/persistence/schema"
+import { GlobalPageLoader } from "@/shell/loading/page-loader"
+import { createDelayedLoading } from "@/shell/loading/page-loading"
 
 import "./models-dashboard.css"
 
@@ -155,6 +157,12 @@ export const SettingsModels: Component<{
     }
     return models.find(key) ?? filteredModels()[0]
   })
+
+  // Wait out the catalog fetch instead of rendering filters and counters against an empty list.
+  // The threshold keeps a warm page from flashing the indicator.
+  const pageLoading = createDelayedLoading(() => !models.ready() || !providers.ready())
+
+  if (pageLoading()) return <GlobalPageLoader />
 
   return (
     <div class="models-dashboard">

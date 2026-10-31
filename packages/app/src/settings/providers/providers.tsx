@@ -24,6 +24,8 @@ import { useProviderAccountActions } from "./account-actions"
 import { ProviderConnectMenu } from "./connect-menu"
 import { Tooltip } from "@openbots/ui/tooltip"
 import { CliProviderSection } from "@/providers/cli/section"
+import { GlobalPageLoader } from "@/shell/loading/page-loader"
+import { createDelayedLoading } from "@/shell/loading/page-loading"
 import { DialogCliProvider } from "@/providers/cli/dialog"
 import { DialogCliModels } from "@/providers/cli/models"
 import { useCliProviders } from "@/providers/cli/state"
@@ -416,6 +418,12 @@ export const SettingsProviders: Component<{
       </Menu>
     )
   }
+
+  // Wait out the provider and integration catalogs so the page never renders a half-known list;
+  // the threshold keeps a warm page from flashing the indicator.
+  const pageLoading = createDelayedLoading(() => !providers.ready() || !integrations.ready())
+
+  if (pageLoading()) return <GlobalPageLoader />
 
   return (
     <>

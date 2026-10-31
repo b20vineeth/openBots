@@ -1,3 +1,4 @@
+import { useIsRouting } from "@solidjs/router"
 import { Show, Suspense, type ParentProps } from "solid-js"
 import { createStore } from "solid-js/store"
 import { createMediaQuery } from "@solid-primitives/media"
@@ -14,6 +15,8 @@ import { ExtensionSlot } from "@/runtime/extension/render"
 import { ProjectFirstSidebar } from "@/project-first/sidebar"
 import { SidebarCollapseProvider } from "@/project-first/collapse-context"
 import { useTaskCenterCommand } from "@/task-center/command"
+import { DelayedPageLoader, GlobalPageLoader } from "@/shell/loading/page-loader"
+import { createDelayedLoading } from "@/shell/loading/page-loading"
 
 export default function Layout(props: ParentProps) {
   useTaskCenterCommand()
@@ -26,6 +29,8 @@ export default function Layout(props: ParentProps) {
     tabsWidth: 260,
     tabsMount: undefined,
   })
+
+  const delayedRouting = createDelayedLoading(useIsRouting())
 
   const verticalTabs = () => false
   const bottomTitlebar = () => mobile() && preferences.general.mobileTitlebarPosition() === "bottom"
@@ -90,7 +95,15 @@ export default function Layout(props: ParentProps) {
             }}
           >
             <ExtensionServerCover>
-              <Suspense>{props.children}</Suspense>
+              {/*
+                Route content only: the sidebar, titlebar and tabs stay mounted while a page loads.
+                A transition keeps the previous page on screen, so the indicator waits for the same
+                threshold before replacing it; the Suspense fallback covers an initial load that has
+                no previous page to hold.
+              */}
+              <Show when={!delayedRouting()} fallback={<GlobalPageLoader />}>
+                <Suspense fallback={<DelayedPageLoader />}>{props.children}</Suspense>
+              </Show>
             </ExtensionServerCover>
           </main>
         </div>

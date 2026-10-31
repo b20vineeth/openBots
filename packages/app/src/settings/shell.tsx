@@ -369,6 +369,7 @@ function RootSettings() {
       backLabel={language.t("settings.backToApp")}
       onBack={() => surface.close()}
       onChange={change}
+      loading={() => !loaded()}
       mobileAction={multiple() ? <AddServerMenu compact onAddServer={addServer} /> : undefined}
     >
       <Tabs.Content value="general" class="settings-panel">
@@ -454,6 +455,7 @@ function RootSettings() {
 function ServerSettings(props: { entry: SettingsServer }) {
   const language = useLanguage()
   const surface = useSettingsSurface()
+  const loaded = useSettingsServersLoaded()
   const activeDirectory = useSettingsDirectory(() => props.entry.connection)
   const prefetchWorkspaces = useWorkspacesPrefetch(() => props.entry.connection)
 
@@ -489,6 +491,7 @@ function ServerSettings(props: { entry: SettingsServer }) {
       backLabel={language.t("settings.backToSettings")}
       onBack={() => surface.back()}
       onChange={change}
+      loading={() => !loaded()}
     >
       <Tabs.Content value="general" class="settings-panel">
         <SettingsServerGeneral

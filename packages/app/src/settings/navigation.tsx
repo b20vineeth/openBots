@@ -2,13 +2,15 @@ import { Button } from "@openbots/ui/button"
 import { Icon } from "@openbots/ui/icon"
 import { Menu } from "@openbots/ui/menu"
 import { Tabs } from "@openbots/ui/tabs"
-import { createEffect, ErrorBoundary, For, on, Show, type ComponentProps, type JSX } from "solid-js"
+import { createEffect, ErrorBoundary, For, on, Show, type Accessor, type ComponentProps, type JSX } from "solid-js"
 import { useLanguage } from "@/runtime/i18n/language"
 import { usePlatform } from "@/runtime/platform/platform"
 import { useSettingsServers } from "./servers/inventory"
 import { LucideIcon, type LucideIconName, type IconColorTint } from "./icons"
 import { ErrorPage } from "@/shell/errors/error"
 import { useSettingsSurface } from "./surface"
+import { GlobalPageLoader } from "@/shell/loading/page-loader"
+import { createDelayedLoading } from "@/shell/loading/page-loading"
 
 export type SettingsNavItem = {
   value: string
@@ -65,6 +67,8 @@ export function SettingsNavigation(props: {
   backLabel: string
   onBack: () => void
   onChange: (value: string) => void
+  /** True while the settings catalogs this page depends on are still loading. */
+  loading?: Accessor<boolean>
   mobileAction?: JSX.Element
   children: JSX.Element
 }) {
@@ -73,6 +77,7 @@ export function SettingsNavigation(props: {
   const language = useLanguage()
   const platform = usePlatform()
   const servers = useSettingsServers()
+  const delayedLoading = createDelayedLoading(() => props.loading?.() ?? false)
 
   // Real connection status: at least one server connection is alive
   const isEngineConnected = () => {
@@ -214,16 +219,19 @@ export function SettingsNavigation(props: {
         </div>
       </aside>
       <div class="settings-content">
-        <ErrorBoundary
-          fallback={(error, reset) => {
-            // Keep a failed page inside the content area; choosing another page renders it again.
-            createEffect(on(() => props.value, reset, { defer: true }))
+        {/* The navigation stays interactive while the settings catalogs load. */}
+        <Show when={!delayedLoading()} fallback={<GlobalPageLoader />}>
+          <ErrorBoundary
+            fallback={(error, reset) => {
+              // Keep a failed page inside the content area; choosing another page renders it again.
+              createEffect(on(() => props.value, reset, { defer: true }))
 
-            return <ErrorPage error={error} />
-          }}
-        >
-          {props.children}
-        </ErrorBoundary>
+              return <ErrorPage error={error} />
+            }}
+          >
+            {props.children}
+          </ErrorBoundary>
+        </Show>
       </div>
     </Tabs>
   )
