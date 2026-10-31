@@ -938,7 +938,11 @@ export interface Desktop {
    * @param app - The app's name.
    */
   installed(app: string): Promise<boolean>
-  /** Discovers applications installed on the system. */
+  /**
+   * Discovers applications installed on the system.
+   *
+   * @param refresh - Scans again instead of returning the cached list.
+   */
   discoverApps?(refresh?: boolean): Promise<any[]>
 }
 
