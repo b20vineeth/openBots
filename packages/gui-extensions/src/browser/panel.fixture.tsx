@@ -339,7 +339,7 @@ export function mountBrowserPane(input: PaneHost) {
         report()
       },
       ownership: async (value) => ({ ownership: value.state, generation: store.generation + 1 }),
-      embed: async () => ({ embed: null }),
+      embed: async () => ({ tabID: "tab_00000000-0000-0000-0000-000000000000", embed: null }),
       close: async () => undefined,
       state: () => undefined,
       on: (_name, listener) => {
@@ -815,7 +815,7 @@ export function mountBrowserRegion(input: RegionHost) {
       site: async () => ({ cookies: 0 }),
       clearSite: async () => undefined,
       ownership: async (value) => ({ ownership: value.state, generation: 1 }),
-      embed: async () => ({ embed: null }),
+      embed: async () => ({ tabID: "tab_00000000-0000-0000-0000-000000000000", embed: null }),
       close: async () => undefined,
       state: () => undefined,
       on: (_name, listener) => {

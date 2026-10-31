@@ -9,17 +9,21 @@ import type { Instance } from "../../../src/main/extension/lifecycle"
 /**
  * The embedded browser's host side, driven without the app: the production embed manager places a
  * real Chromium page where the real chat card asks for it. Only the tool call that would normally
- * render the card is replaced.
+ * render the card is replaced. Tabs live in their own session's inventory, the way the browser pane
+ * keeps them, so a lookup authorizes the same session and tab the pane would.
  */
 const here = path.dirname(fileURLToPath(import.meta.url))
 const fixture = createServer((request, response) => {
-  if (request.url === "/fixture") {
+  const url = new URL(request.url ?? "/", "http://127.0.0.1")
+
+  if (url.pathname === "/fixture") {
+    const tab = url.searchParams.get("tab") ?? "unknown"
     response.writeHead(200, { "content-type": "text/html; charset=utf-8" })
     response.end(`<!doctype html>
       <html>
-        <head><title>Harness fixture</title></head>
+        <head><title>Harness fixture ${tab}</title></head>
         <body style="margin:0;font:16px system-ui;background:#1b3b6f;color:#f2f7ff;height:4000px">
-          <main style="padding:12px;font-size:28px">HARNESS FIXTURE PAGE</main>
+          <main id="heading" style="padding:12px;font-size:28px">HARNESS FIXTURE ${tab}</main>
           <div style="padding:0 12px">
             <button id="hit" style="font:16px system-ui;padding:8px 16px" onclick="document.getElementById('out').textContent = 'clicked ' + (Number(document.getElementById('out').dataset.count || 0) + 1)">Press me</button>
             <p id="out" data-count="0">idle</p>
@@ -42,18 +46,20 @@ const fixture = createServer((request, response) => {
 
 const embeds = createEmbeds()
 // SAFETY: the embed manager only stores the owner and compares it by identity in releaseOwner.
-const owner = { id: "harness", contribute: () => () => {} } as unknown as Instance
-const views = new Map<
-  string,
-  { id: string; view: WebContentsView; show: (visible: boolean) => void; dispose: () => void }
->()
+const harness = { id: "harness", contribute: () => () => {} } as unknown as Instance
+
+type Tab = { readonly embed: string; readonly view: WebContentsView; dispose: () => void }
+type Session = { readonly tabs: Map<string, Tab>; focused?: string }
+
+const sessions = new Map<string, Session>()
 
 let window: BrowserWindow | undefined
+let port = 0
 
 async function start() {
   await new Promise<void>((resolve) => fixture.listen(0, "127.0.0.1", resolve))
   const address = fixture.address()
-  const port = typeof address === "object" && address ? address.port : 0
+  port = typeof address === "object" && address ? address.port : 0
 
   window = new BrowserWindow({
     width: 1000,
@@ -70,25 +76,58 @@ async function start() {
   await window.loadFile(path.join(here, "../renderer/index.html"))
 
   ipcMain.handle("harness:fixture", () => `http://127.0.0.1:${port}/fixture`)
-  ipcMain.handle("harness:open", async (_event, tabID: string) => {
+  // A tab is created inside its session, like `browser.tabs.open` does in the pane.
+  ipcMain.handle("harness:open", async (_event, sessionID: string, tabID: string) => {
     if (!window) throw new Error("harness window is gone")
 
-    const existing = views.get(tabID)
-    if (existing) return existing.id
+    const pane = session(sessionID)
+    const existing = pane.tabs.get(tabID)
+    if (existing) return { tabID, embed: existing.embed }
 
     const view = new WebContentsView({
-      webPreferences: { partition: `harness-${tabID}`, contextIsolation: true, nodeIntegration: false, sandbox: true },
+      webPreferences: {
+        partition: `harness-${sessionID}-${tabID}`,
+        contextIsolation: true,
+        nodeIntegration: false,
+        sandbox: true,
+      },
     })
     // A hidden page keeps a desktop-sized viewport until the card lays it out.
     view.setBounds({ x: 0, y: 0, width: 1000, height: 700 })
-    await view.webContents.loadURL(`http://127.0.0.1:${port}/fixture`)
+    await view.webContents.loadURL(`http://127.0.0.1:${port}/fixture?tab=${encodeURIComponent(tabID)}`)
 
-    const embed = embeds.create(owner, view, window)
-    views.set(tabID, { id: embed.id, view, show: embed.show, dispose: () => embed.dispose() })
+    const embed = embeds.create(harness, view, window)
+    pane.tabs.set(tabID, { embed: embed.id, view, dispose: () => embed.dispose() })
+    pane.focused = tabID
     // The extension does this when the page has a document; the embed stays hidden until then.
     embed.show(true)
 
-    return embed.id
+    return { tabID, embed: embed.id }
+  })
+  // Mirrors the pane's authorization: only this session's own tabs answer, and no tab means the
+  // one it focused. Everything else fails the way `browser.pane.unavailable` does.
+  ipcMain.handle("harness:lookup", (_event, sessionID: string, tabID?: string) => {
+      const owner = sessions.get(sessionID)
+    const target = tabID ?? owner?.focused
+
+    if (!owner || !target || !owner.tabs.has(target)) throw new Error("browser.pane.unavailable")
+
+    return { tabID: target, embed: owner.tabs.get(target)!.embed }
+  })
+  ipcMain.handle("harness:focus", (_event, sessionID: string, tabID: string) => {
+    const owner = sessions.get(sessionID)
+    if (!owner?.tabs.has(tabID)) throw new Error("browser.pane.unavailable")
+    owner.focused = tabID
+  })
+  ipcMain.handle("harness:close", (_event, sessionID: string, tabID: string) => {
+    const owner = sessions.get(sessionID)
+    const tab = owner?.tabs.get(tabID)
+    if (!owner || !tab) return
+
+    owner.tabs.delete(tabID)
+    if (owner.focused === tabID) owner.focused = owner.tabs.keys().next().value
+    tab.dispose()
+    if (!tab.view.webContents.isDestroyed()) tab.view.webContents.close()
   })
   ipcMain.handle("harness:embed", (_event, id: string, layout: BridgeLayout) => {
     if (!window) return
@@ -99,25 +138,31 @@ async function start() {
     embeds.release(window.id, id)
   })
   ipcMain.handle("harness:state", (_event, id: string) => {
-    const entry = [...views.values()].find((item) => item.id === id)
-    if (!entry || entry.view.webContents.isDestroyed()) return undefined
+    const view = find(id)?.view
+    if (!view || view.webContents.isDestroyed()) return undefined
 
     return {
-      bounds: entry.view.getBounds(),
-      visible: entry.view.getVisible(),
-      url: entry.view.webContents.getURL(),
-      title: entry.view.webContents.getTitle(),
+      bounds: view.getBounds(),
+      visible: view.getVisible(),
+      url: view.webContents.getURL(),
+      title: view.webContents.getTitle(),
     }
   })
-  ipcMain.handle("harness:capture", async (_event, id: string) => {
-    const entry = [...views.values()].find((item) => item.id === id)
-    if (!entry) return undefined
+  ipcMain.handle("harness:text", async (_event, id: string) => {
+    const view = find(id)?.view
+    if (!view || view.webContents.isDestroyed()) return undefined
 
-    const image = await entry.view.webContents.capturePage()
+    return (await view.webContents.executeJavaScript("document.body.innerText")) as string
+  })
+  ipcMain.handle("harness:capture", async (_event, id: string) => {
+    const view = find(id)?.view
+    if (!view) return undefined
+
+    const image = await view.webContents.capturePage()
 
     return image.isEmpty() ? undefined : image.toPNG().toString("base64")
   })
-  // The window as the user sees it, with the native page composited over the card.
+  // The window as the user sees it, with the native pages composited over their cards.
   ipcMain.handle("harness:window-shot", async () => {
     if (!window) return undefined
     const [width = 0, height = 0] = window.getContentSize()
@@ -139,40 +184,48 @@ async function start() {
     window?.webContents.setZoomFactor(factor)
   })
   ipcMain.handle("harness:view-eval", async (_event, id: string, script: string) => {
-    const entry = [...views.values()].find((item) => item.id === id)
+    const view = find(id)?.view
 
-    return entry ? entry.view.webContents.executeJavaScript(script) : undefined
+    return view ? view.webContents.executeJavaScript(script) : undefined
   })
   // The same input path a user's mouse and keyboard take into the page.
   ipcMain.handle("harness:click", async (_event, id: string, x: number, y: number) => {
-    const entry = [...views.values()].find((item) => item.id === id)
-    if (!entry) return
-    const contents = entry.view.webContents
+    const view = find(id)?.view
+    if (!view) return
+    const contents = view.webContents
     const point = { x, y }
     contents.focus()
     contents.sendInputEvent({ type: "mouseDown", ...point, button: "left", clickCount: 1 })
     contents.sendInputEvent({ type: "mouseUp", ...point, button: "left", clickCount: 1 })
   })
   ipcMain.handle("harness:type", async (_event, id: string, text: string) => {
-    const entry = [...views.values()].find((item) => item.id === id)
-    if (!entry) return
-    for (const character of text) entry.view.webContents.sendInputEvent({ type: "char", keyCode: character })
+    const view = find(id)?.view
+    if (!view) return
+    for (const character of text) view.webContents.sendInputEvent({ type: "char", keyCode: character })
   })
-  ipcMain.handle("harness:views", () => [...views.values()].map((item) => item.id))
-  ipcMain.handle("harness:close", (_event, tabID: string) => {
-    const entry = views.get(tabID)
-    if (!entry) return
+  ipcMain.handle("harness:views", () => [...sessions.values()].flatMap((item) => [...item.tabs.values()].map((tab) => tab.embed)))
+}
 
-    views.delete(tabID)
-    entry.dispose()
-    if (!entry.view.webContents.isDestroyed()) entry.view.webContents.close()
-  })
+function session(sessionID: string) {
+  const existing = sessions.get(sessionID)
+  if (existing) return existing
+
+  const created: Session = { tabs: new Map() }
+  sessions.set(sessionID, created)
+
+  return created
+}
+
+function find(id: string) {
+  for (const item of sessions.values()) for (const tab of item.tabs.values()) if (tab.embed === id) return tab
+
+  return undefined
 }
 
 app.whenReady().then(start)
 
 app.on("window-all-closed", () => {
-  views.forEach((entry) => entry.dispose())
-  views.clear()
+  sessions.forEach((item) => item.tabs.forEach((tab) => tab.dispose()))
+  sessions.clear()
   app.quit()
 })

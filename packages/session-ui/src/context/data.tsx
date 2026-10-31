@@ -60,15 +60,23 @@ export type BrowserEmbedLayout = {
   border?: { color: readonly [number, number, number, number]; width: number }
 }
 
+/** A tab's page in the host, as the pane authorizes it for one chat. */
+export type BrowserPage = {
+  /** The tab the pane resolved, which is the page's tab even when the caller named none. */
+  tabID: string
+  /** Its host embed; absent until the pane creates the page. */
+  embed?: string
+}
+
 /** The host's channel to the browser ownership the backend enforces. */
 export type BrowserControl = {
   /**
-   * The host embed of a tab this session owns, once the browser pane has created its page.
+   * The page of a tab this session owns, once the browser pane has created it.
    *
    * @param sessionID - The session whose tab it is.
    * @param tabID - A tab ID from that session's browser tools.
    */
-  embedFor(sessionID: string, tabID?: string): Promise<string | undefined>
+  embedFor(sessionID: string, tabID?: string): Promise<BrowserPage>
   /** Presents the page over the card's viewport, taking the box from the extension pane. */
   present(embedID: string, layout: BrowserEmbedLayout): void
   /** Gives the box back to the extension pane, or hides the page when the pane shows none. */

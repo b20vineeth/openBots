@@ -92,14 +92,15 @@ export const BrowserPane = Ipc.define({
     clearSite: { input: Schema.Struct({ binding, tabID: Browser.TabID }) },
     close: { input: Schema.Struct({ binding }) },
     // The host embed of one of this session's tabs, so the chat card can present the page the pane already owns.
-    // Addressed by session for the same reason as `ownership`: the card has no binding of its own.
+    // Addressed by session for the same reason as `ownership`: the card has no binding of its own. The tab comes
+    // back with the embed so a card leases presentation for that tab, not for the whole chat.
     embed: {
       input: Schema.Struct({
         session: text(256).check(Schema.isStartingWith("ses")),
         // Omitted means the tab the pane has focused, such as the one `browser.tabs.open` just opened.
         tabID: Schema.optionalKey(Browser.TabID),
       }),
-      output: Schema.Struct({ embed: Schema.NullOr(text(128)) }),
+      output: Schema.Struct({ tabID: binding, embed: Schema.NullOr(text(128)) }),
     },
     // Hands a session's browser between the user and the AI. Addressed by session, not by binding: the chat card
     // that offers the handoff never registers a pane of its own.

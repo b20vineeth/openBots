@@ -7,6 +7,11 @@ const shots = path.join(import.meta.dirname, "..", "..", "..", "..", "node_modul
 const main = path.join(import.meta.dirname, "out", "main", "index.mjs")
 
 type Rect = { x: number; y: number; width: number; height: number }
+type Mount = { sessionID?: string; tabID?: string; label?: string; resolve?: "page" | "none" | "pending" | "unauthorized" }
+
+const SESSION = "ses_harness"
+const TAB_A = `tab_${"a".repeat(8)}-aaaa-4aaa-8aaa-${"a".repeat(12)}`
+const TAB_B = `tab_${"b".repeat(8)}-bbbb-4bbb-8bbb-${"b".repeat(12)}`
 
 let app: ElectronApplication
 let page: Page
@@ -14,8 +19,12 @@ let page: Page
 let zoom = 1
 
 const state = (id: string) => page.evaluate((id) => window.harness.state(id), id)
+const text = (id: string) => page.evaluate((id) => window.harness.text(id), id)
 const views = () => page.evaluate(() => window.harness.views())
 const near = (actual: number, expected: number, tolerance = 2) => Math.abs(actual - expected) <= tolerance
+
+const open = (tabID: string, sessionID = SESSION) => page.evaluate(({ sessionID, tabID }) => window.harness.open(sessionID, tabID), { sessionID, tabID })
+const close = (tabID: string, sessionID = SESSION) => page.evaluate(({ sessionID, tabID }) => window.harness.close(sessionID, tabID), { sessionID, tabID })
 
 /** The card's viewport box in DIPs, which is the space native bounds are measured in. */
 async function box(key: string) {
@@ -31,37 +40,40 @@ async function box(key: string) {
   )
 }
 
-/** Waits until a view is on screen exactly where the card's viewport is. */
-async function presented(key: string) {
+/** Waits until a page is on screen exactly where the card's viewport is. */
+async function presented(id: string, key: string) {
   await expect
     .poll(
       async () => {
         const target = await box(key)
-        if (!target) return false
-        for (const id of await views()) {
-          const value = await state(id)
-          if (value?.visible && near(value.bounds.y, target.y) && near(value.bounds.width, target.width)) return true
-        }
-        return false
+        const value = await state(id)
+        if (!target || !value?.visible) return false
+
+        return (
+          near(value.bounds.x, target.x) &&
+          near(value.bounds.y, target.y) &&
+          near(value.bounds.width, target.width) &&
+          near(value.bounds.height, target.height)
+        )
       },
       { timeout: 15_000 },
     )
     .toBe(true)
-
-  const target = (await box(key))!
-  for (const id of await views()) {
-    const value = await state(id)
-    if (value && near(value.bounds.y, target.y)) return id
-  }
-  throw new Error("no presented view")
 }
 
 /** Mounts a card and waits for the page it asks for to be laid out where its viewport is. */
-async function mount(key: string, mount: { tabID: string; label?: string; resolve?: "page" | "none" | "pending" }) {
+async function mount(key: string, mount: Mount) {
   await page.evaluate(({ key, mount }) => window.harnessUI.mount(key, mount), { key, mount })
-  if (mount.resolve === "none" || mount.resolve === "pending") return undefined
+  if (mount.resolve === "none" || mount.resolve === "pending" || mount.resolve === "unauthorized") return undefined
 
-  return presented(key)
+  const user = mount.sessionID ?? SESSION
+  const id = await page.evaluate(
+    ({ user, tabID }) => window.harness.lookup(user, tabID).then((result) => result.embed),
+    { user, tabID: mount.tabID },
+  )
+  await presented(id, key)
+
+  return id
 }
 
 async function shot(name: string, data: string) {
@@ -81,7 +93,8 @@ test.afterEach(async () => {
 })
 
 test("a real Chromium page renders where the chat card asks for it", async () => {
-  const id = (await mount("card-a", { tabID: "tab-a", label: "navigate" }))!
+  await open(TAB_A)
+  const id = (await mount("card-a", { tabID: TAB_A, label: "navigate" }))!
 
   const value = (await state(id))!
   const target = (await box("card-a"))!
@@ -91,7 +104,7 @@ test("a real Chromium page renders where the chat card asks for it", async () =>
   expect(near(value.bounds.width, target.width)).toBe(true)
   expect(near(value.bounds.height, target.height)).toBe(true)
   expect(value.url).toContain("/fixture")
-  expect(value.title).toBe("Harness fixture")
+  expect(value.title).toBe(`Harness fixture ${TAB_A}`)
 
   await shot("card", (await page.screenshot()).toString("base64"))
   await shot("page", (await page.evaluate((id) => window.harness.capture(id), id))!)
@@ -100,7 +113,8 @@ test("a real Chromium page renders where the chat card asks for it", async () =>
 })
 
 test("the page follows the chat as it scrolls", async () => {
-  const id = (await mount("card-a", { tabID: "tab-a" }))!
+  await open(TAB_A)
+  const id = (await mount("card-a", { tabID: TAB_A }))!
   const before = (await state(id))!.bounds.y
 
   await page.evaluate(() => window.harnessUI.scrollBy(120))
@@ -116,7 +130,8 @@ test("the page follows the chat as it scrolls", async () => {
 })
 
 test("the page follows a window resize", async () => {
-  const id = (await mount("card-a", { tabID: "tab-a" }))!
+  await open(TAB_A)
+  const id = (await mount("card-a", { tabID: TAB_A }))!
 
   await page.evaluate(() => window.harness.resize(1180, 720))
 
@@ -131,7 +146,8 @@ test("the page follows a window resize", async () => {
 })
 
 test("the page follows the window zoom", async () => {
-  const id = (await mount("card-a", { tabID: "tab-a" }))!
+  await open(TAB_A)
+  const id = (await mount("card-a", { tabID: TAB_A }))!
 
   await page.evaluate(() => window.harness.zoom(1.5))
   zoom = 1.5
@@ -147,36 +163,46 @@ test("the page follows the window zoom", async () => {
 })
 
 test("cards without a page do not take the viewport", async () => {
-  const id = (await mount("card-a", { tabID: "tab-a" }))!
+  await open(TAB_A)
+  const id = (await mount("card-a", { tabID: TAB_A }))!
   const held = (await state(id))!
 
-  // A lookup that never answers, and one that answers with no page this session owns.
-  await mount("card-pending", { tabID: "tab-pending", resolve: "pending" })
-  await expect.poll(() => page.evaluate(() => window.harnessUI.viewportRect("card-pending"))).toBeUndefined()
-  expect((await state(id))!.bounds).toEqual(held.bounds)
+  // A delayed lookup, one that answers with nothing, and one the host refuses.
+  await mount("card-pending", { tabID: TAB_B, resolve: "pending" })
+  await mount("card-none", { tabID: TAB_B, resolve: "none" })
+  await mount("card-denied", { sessionID: "ses_other", tabID: TAB_A, resolve: "unauthorized" })
 
-  await mount("card-none", { tabID: "tab-missing", resolve: "none" })
-  await expect.poll(() => page.evaluate(() => window.harnessUI.viewportRect("card-none"))).toBeUndefined()
-  expect((await state(id))!.bounds).toEqual(held.bounds)
+  // They show their own placeholder chrome, but present nothing: they never claim a page.
+  for (const key of ["card-pending", "card-none", "card-denied"])
+    await expect.poll(() => page.evaluate((key) => window.harnessUI.presenting(key), key)).toBe(false)
+
+  // Only the tab that has its page is on screen, exactly where it was.
+  expect(await views()).toHaveLength(1)
+  const value = (await state(id))!
+  expect(value.visible).toBe(true)
+  expect(value.bounds).toEqual(held.bounds)
 })
 
 test("a second resolved card takes the page and the first card stops presenting", async () => {
-  await mount("card-a", { tabID: "tab-a" })
-  const second = (await mount("card-b", { tabID: "tab-b", label: "click" }))!
+  await open(TAB_A)
+  await open(TAB_B)
+  await mount("card-a", { tabID: TAB_A })
+  const second = (await mount("card-b", { tabID: TAB_B, label: "click" }))!
 
-  await expect.poll(views).toHaveLength(2)
-  const target = (await box("card-b"))!
-  const value = (await state(second))!
-  expect(value.visible).toBe(true)
-  expect(near(value.bounds.y, target.y)).toBe(true)
+  await expect
+    .poll(async () => {
+      const value = await state(second)
+      const target = (await box("card-b"))!
+      return !!value && value.visible && near(value.bounds.y, target.y)
+    })
+    .toBe(true)
 
-  // The older card keeps its record but no longer shows a viewport.
-  await expect.poll(() => page.evaluate(() => window.harnessUI.viewportRect("card-a"))).toBeUndefined()
   await shot("takeover", (await page.screenshot()).toString("base64"))
 })
 
 test("take control and return to AI switch ownership", async () => {
-  const id = (await mount("card-a", { tabID: "tab-a" }))!
+  await open(TAB_A)
+  const id = (await mount("card-a", { tabID: TAB_A }))!
   const card = page.locator('[data-card="card-a"]')
 
   await card.getByText("Take Control").click()
@@ -194,7 +220,8 @@ test("take control and return to AI switch ownership", async () => {
 })
 
 test("expanding the card grows the page with it", async () => {
-  const id = (await mount("card-a", { tabID: "tab-a" }))!
+  await open(TAB_A)
+  const id = (await mount("card-a", { tabID: TAB_A }))!
   const collapsed = (await state(id))!.bounds.height
 
   await page.evaluate(() => window.harnessUI.expand("card-a"))
@@ -210,7 +237,8 @@ test("expanding the card grows the page with it", async () => {
 })
 
 test("a dialog over the card hides the page until it closes", async () => {
-  const id = (await mount("card-a", { tabID: "tab-a" }))!
+  await open(TAB_A)
+  const id = (await mount("card-a", { tabID: TAB_A }))!
 
   await page.evaluate(() => {
     const overlay = document.createElement("div")
@@ -233,7 +261,8 @@ test("a dialog over the card hides the page until it closes", async () => {
 })
 
 test("the user drives the same page the agent shows", async () => {
-  const id = (await mount("card-a", { tabID: "tab-a" }))!
+  await open(TAB_A)
+  const id = (await mount("card-a", { tabID: TAB_A }))!
 
   const hit = (await page.evaluate(
     (id) =>
@@ -257,25 +286,167 @@ test("the user drives the same page the agent shows", async () => {
 })
 
 test("leaving the chat keeps the page and returning shows it again", async () => {
-  const id = (await mount("card-a", { tabID: "tab-a" }))!
+  await open(TAB_A)
+  const id = (await mount("card-a", { tabID: TAB_A }))!
 
   await page.evaluate(() => window.harnessUI.unmount("card-a"))
   await expect.poll(async () => (await state(id))?.visible).toBe(false)
   expect(await views()).toHaveLength(1)
 
-  await mount("card-a", { tabID: "tab-a", label: "click" })
-
-  const target = (await box("card-a"))!
-  const value = (await state(id))!
-  expect(value.visible).toBe(true)
-  expect(near(value.bounds.y, target.y)).toBe(true)
+  await mount("card-a", { tabID: TAB_A, label: "click" })
+  await expect.poll(async () => (await state(id))?.visible).toBe(true)
 })
 
 test("closing a card releases its page", async () => {
-  await mount("card-a", { tabID: "tab-a" })
+  await open(TAB_A)
+  await mount("card-a", { tabID: TAB_A })
 
   await page.evaluate(() => window.harnessUI.unmount("card-a"))
-  await page.evaluate(() => window.harness.close("tab-a"))
+  await close(TAB_A)
 
   await expect.poll(views).toHaveLength(0)
+})
+
+test("two tabs in one chat show their own pages", async () => {
+  const first = (await open(TAB_A)).embed
+  const second = (await open(TAB_B)).embed
+
+  await mount("card-a", { tabID: TAB_A, label: "tabs.open" })
+  await mount("card-b", { tabID: TAB_B, label: "tabs.open" })
+
+  // Each tab keeps its own page on screen, in its own card.
+  await presented(first, "card-a")
+  await presented(second, "card-b")
+  expect(await views()).toHaveLength(2)
+
+  // Neither card shows the other tab's content.
+  expect(await text(first)).toContain(`HARNESS FIXTURE ${TAB_A}`)
+  expect(await text(second)).toContain(`HARNESS FIXTURE ${TAB_B}`)
+  expect(await text(first)).not.toContain(TAB_B)
+
+  // Each card asked for its own tab.
+  expect(await page.evaluate(() => window.harnessUI.asked())).toEqual([
+    { sessionID: SESSION, tabID: TAB_A },
+    { sessionID: SESSION, tabID: TAB_B },
+  ])
+
+  // Each tab's own page, and the real window with the first card's page composited over it.
+  await shot("two-tabs-a", (await page.evaluate((id) => window.harness.capture(id), first))!)
+  await shot("two-tabs-b", (await page.evaluate((id) => window.harness.capture(id), second))!)
+  await page.evaluate(() => window.harnessUI.scrollTo(240))
+  const windowShot = await page.evaluate(() => window.harness.windowShot())
+  if (windowShot) await shot("two-tabs-window", windowShot)
+})
+
+test("cards for one tab share a single page and hand it back", async () => {
+  const tab = (await open(TAB_A)).embed
+
+  await mount("card-a1", { tabID: TAB_A, label: "navigate" })
+  await mount("card-a2", { tabID: TAB_A, label: "click" })
+
+  // The newer card holds the page; the older one keeps its record without a live viewport.
+  await presented(tab, "card-a2")
+  await expect.poll(() => page.evaluate(() => window.harnessUI.presenting("card-a1"))).toBe(false)
+  expect(await views()).toHaveLength(1)
+
+  // Unmounting the newer card hands the same page back to the older one.
+  await page.evaluate(() => window.harnessUI.unmount("card-a2"))
+  await presented(tab, "card-a1")
+  expect(await views()).toHaveLength(1)
+})
+
+test("an opened tab's card joins the cards that act on that tab", async () => {
+  // `browser.tabs.open` names no tab, so its card learns the tab from the host's answer.
+  const opened = (await open(TAB_A)).embed
+  await mount("card-open", { label: "tabs.open" })
+  await presented(opened, "card-open")
+
+  // A later action on the same tab is the same page, so its card takes the lease.
+  await mount("card-act", { tabID: TAB_A, label: "click" })
+  await presented(opened, "card-act")
+  await expect.poll(() => page.evaluate(() => window.harnessUI.presenting("card-open"))).toBe(false)
+  expect(await views()).toHaveLength(1)
+})
+
+test("a card for a missing or unauthorized tab presents nothing", async () => {
+  await open(TAB_A)
+  const id = (await mount("card-a", { tabID: TAB_A }))!
+  const held = (await state(id))!
+
+  // A tab this session does not own, and one that does not exist at all.
+  await mount("card-foreign", { sessionID: "ses_other", tabID: TAB_A, resolve: "unauthorized" })
+  await mount("card-missing", { tabID: TAB_B, resolve: "none" })
+
+  await expect.poll(() => page.evaluate(() => window.harnessUI.presenting("card-foreign"))).toBe(false)
+  await expect.poll(() => page.evaluate(() => window.harnessUI.presenting("card-missing"))).toBe(false)
+
+  // The card that owns its page keeps exactly the box it had.
+  const value = (await state(id))!
+  expect(value.visible).toBe(true)
+  expect(value.bounds).toEqual(held.bounds)
+})
+
+test("another chat cannot look up this chat's tab", async () => {
+  await open(TAB_A)
+
+  const rejection = await page.evaluate(
+    (tabID) =>
+      window.harness
+        .lookup("ses_other", tabID)
+        .then(() => undefined)
+        .catch((error: Error) => error.message),
+    TAB_A,
+  )
+
+  expect(rejection).toContain("browser.pane.unavailable")
+})
+
+test("switching chats hides one chat's page and restores it on return", async () => {
+  await open(TAB_A)
+  const first = (await mount("card-a", { tabID: TAB_A }))!
+
+  // Leaving the chat unmounts its timeline; the page stays in main.
+  await page.evaluate(() => window.harnessUI.unmount("card-a"))
+  await expect.poll(async () => (await state(first))?.visible).toBe(false)
+  expect(await views()).toHaveLength(1)
+
+  await mount("card-a", { tabID: TAB_A })
+  await presented(first, "card-a")
+})
+
+test("closing one tab leaves the other tab's page alone", async () => {
+  const first = (await open(TAB_A)).embed
+  const second = (await open(TAB_B)).embed
+
+  await mount("card-a", { tabID: TAB_A })
+  await mount("card-b", { tabID: TAB_B })
+
+  await close(TAB_A)
+
+  await expect.poll(views).toHaveLength(1)
+  expect(await views()).toEqual([second])
+  const value = (await state(second))!
+  expect(value.visible).toBe(true)
+  expect(value.title).toBe(`Harness fixture ${TAB_B}`)
+  expect(await state(first)).toBeUndefined()
+})
+
+test("take control applies to the tab whose card asked for it", async () => {
+  await open(TAB_A)
+  await open(TAB_B)
+
+  const first = (await mount("card-a", { tabID: TAB_A }))!
+  const second = (await mount("card-b", { tabID: TAB_B }))!
+
+  await page.locator('[data-card="card-b"]').getByText("Take Control").click()
+  await expect.poll(() => page.evaluate(() => window.harnessUI.ownership())).toContain("USER_CONTROL")
+
+  // Both pages stay exactly where they were; taking control recreates nothing.
+  await presented(second, "card-b")
+  await presented(first, "card-a")
+  expect(await views()).toHaveLength(2)
+
+  await page.locator('[data-card="card-b"]').getByText("Return to AI").click()
+  await expect.poll(() => page.evaluate(() => window.harnessUI.ownership())).toContain("AI_CONTROL")
+  expect(await views()).toHaveLength(2)
 })

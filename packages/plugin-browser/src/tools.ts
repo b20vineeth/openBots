@@ -2,7 +2,7 @@ export * as BrowserTools from "./tools.js"
 
 import type { Context } from "@openbots/plugin/effect/plugin"
 import { Tool } from "@openbots/schema/tool"
-import { Effect, Result, Schema } from "effect"
+import { Effect, Option, Result, Schema } from "effect"
 import { Base64 } from "effect/encoding"
 import type { BrowserConnection } from "./connection.js"
 import { BrowserFiles } from "./files.js"
@@ -34,7 +34,12 @@ export const register = Effect.fn("BrowserTools.register")(function* (
         : []
     const response = yield* target.request(uploads)
     const output = yield* Effect.fromResult(decodeResult(operation, response))
-    return yield* exportResult(output, response.files)
+    const result = yield* exportResult(output, response.files)
+    // The chat card needs the tab the operation actually used, which only the result names: an opened
+    // page has no input tab, and a page tool's tab may differ from the pane's focused one.
+    const tabID = resultTabID(output)
+
+    return tabID ? { ...result, metadata: { tabID } } : result
   })
 
   yield* ctx.tool
@@ -98,6 +103,15 @@ function decodeResult(operation: Browser.Operation, result: Browser.Result) {
       ),
     )
   })
+}
+
+/** The tab a page operation returned, or undefined for an operation that names no single tab. */
+export function resultTabID(output: unknown) {
+  if (output === null || typeof output !== "object") return
+  const value = "tab" in output ? output.tab : output
+  if (value === null || typeof value !== "object" || !("id" in value)) return
+
+  return Option.getOrUndefined(Schema.decodeUnknownOption(Browser.TabID)(value.id))
 }
 
 function exportResult(output: Schema.Schema.Type<Browser.Operation["output"]>, files: readonly Browser.File[]) {

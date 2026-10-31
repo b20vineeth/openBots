@@ -58,6 +58,24 @@ export const browserOperations: readonly BrowserOperation[] = [
   { name: "lighthouse", viewport: false },
 ]
 
+/**
+ * A browser tab ID, as the browser tools report it in their input or result metadata, or undefined.
+ * A tab is what one native page belongs to, so a chat card leases presentation for a tab, not a chat;
+ * a value that is not a tab ID must never name one.
+ */
+export function browserTabID(value: unknown) {
+  return typeof value === "string" && /^tab_[a-f0-9-]{36}$/u.test(value) ? value : undefined
+}
+
+/**
+ * The tab a browser card leases, from the operation's own metadata and then its input. The metadata
+ * comes first because it is what the operation actually used: `tabs.open` names no tab at all, and a
+ * page tool's tab may differ from the one the caller guessed.
+ */
+export function browserCardTabID(metadata: { tabID?: unknown }, input: { tabID?: unknown }) {
+  return browserTabID(metadata.tabID) ?? browserTabID(input.tabID)
+}
+
 /** The registered tool name for an operation: `tabs.open` becomes `browser_tabs_open`. */
 export function browserToolName(name: string) {
   return `browser_${name.replaceAll(".", "_")}`

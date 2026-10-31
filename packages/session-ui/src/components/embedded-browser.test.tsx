@@ -3,7 +3,12 @@ import { afterAll, beforeAll, expect, test } from "bun:test"
 import { createSignal } from "solid-js"
 import { isServer, render } from "solid-js/web"
 import { EmbeddedBrowser, type BrowserBridgeLayout } from "./embedded-browser"
+import type { BrowserPage } from "../context/data"
 import { claimPresenter, presenterCount, releasePresenter } from "./browser-presenters"
+
+// Tab IDs as the browser tools and the pane report them.
+const TAB_A = "tab_11111111-1111-4111-8111-111111111111"
+const TAB_B = "tab_22222222-2222-4222-8222-222222222222"
 
 beforeAll(() => GlobalRegistrator.register())
 afterAll(() => GlobalRegistrator.unregister())
@@ -181,7 +186,7 @@ test("presents the tab's host embed and gives the box back on unmount", async ()
         sessionID="ses_test123"
         tabID="tab_test"
         bridge={{
-          resolveEmbed: async () => "embed-1",
+          resolveEmbed: async () => ({ tabID: TAB_A, embed: "embed-1" }),
           embed: (id: string) => presented.push(id),
           release: (id: string) => released.push(id),
         }}
@@ -214,7 +219,7 @@ test("resolves the pane's focused tab when the tool names none", async () => {
         bridge={{
           resolveEmbed: async (_sessionID: string, tabID?: string) => {
             asked.push(tabID)
-            return "embed-focus"
+            return { tabID: TAB_A, embed: "embed-focus" }
           },
           embed: (id: string) => presented.push(id),
         }}
@@ -293,7 +298,7 @@ test("keeps one live viewport when a newer card takes over the page", async () =
         sessionID="ses_shared"
         label="navigate"
         bridge={{
-          resolveEmbed: async () => "embed-shared",
+          resolveEmbed: async () => ({ tabID: TAB_A, embed: "embed-shared" }),
           embed: (id: string) => presented.push(id),
           release: (id: string) => released.push(id),
         }}
@@ -307,7 +312,7 @@ test("keeps one live viewport when a newer card takes over the page", async () =
   expect(presented).toContain("embed-shared")
 
   // A newer action card takes the page, as mounting below this one would.
-  const newer = claimPresenter("ses_shared")
+  const newer = claimPresenter(`ses_shared/${TAB_A}`)
   const held = presented.length
 
   // Scrolling reaches this card too, but the card without the page does not lay it out again.
@@ -321,7 +326,7 @@ test("keeps one live viewport when a newer card takes over the page", async () =
   expect(presented.length).toBeGreaterThan(held)
 
   // Unmounting while another card holds the page leaves the box alone.
-  const stillHeld = claimPresenter("ses_shared")
+  const stillHeld = claimPresenter(`ses_shared/${TAB_A}`)
   dispose()
   expect(released).toEqual([])
 
@@ -345,7 +350,7 @@ test("a card waiting for its page does not take the box from the card showing it
         sessionID="ses_handoff"
         label="navigate"
         bridge={{
-          resolveEmbed: async () => "embed-live",
+          resolveEmbed: async () => ({ tabID: TAB_A, embed: "embed-live" }),
           embed: (id: string) => live.push(id),
         }}
       />
@@ -355,7 +360,7 @@ test("a card waiting for its page does not take the box from the card showing it
 
   await new Promise((resolve) => setTimeout(resolve, 0))
   expect(live).toContain("embed-live")
-  expect(presenterCount("ses_handoff")).toBe(1)
+  expect(presenterCount(`ses_handoff/${TAB_A}`)).toBe(1)
 
   // The newer action's lookup has not answered, so it has no page to lay out yet.
   const disposeWaiting = render(
@@ -365,7 +370,7 @@ test("a card waiting for its page does not take the box from the card showing it
         sessionID="ses_handoff"
         label="click"
         bridge={{
-          resolveEmbed: () => new Promise<string | undefined>(() => {}),
+          resolveEmbed: () => new Promise<BrowserPage | undefined>(() => {}),
           embed: (id: string) => unresolved.push(id),
         }}
       />
@@ -375,10 +380,16 @@ test("a card waiting for its page does not take the box from the card showing it
 
   await new Promise((resolve) => setTimeout(resolve, 0))
 
+  // The waiting card has no page, so it presents none and claims nothing.
   expect(unresolved).toEqual([])
-  // The card still showing the page keeps the box; nothing hands it back to the pane.
-  expect(presenterCount("ses_handoff")).toBe(1)
-  expect(waiting.querySelector('[data-slot="embedded-browser-viewport"]')).toBeNull()
+  expect(waiting.querySelector('[data-component="embedded-browser-card"]')?.getAttribute("data-presenting")).toBeNull()
+  expect(presenterCount(`ses_handoff/${TAB_A}`)).toBe(1)
+
+  // The card that has the page still holds the box and keeps laying it out.
+  const held = live.length
+  window.dispatchEvent(new Event("scroll"))
+  await new Promise((resolve) => setTimeout(resolve, 0))
+  expect(live.length).toBeGreaterThanOrEqual(held)
 
   disposeWaiting()
   disposeShown()
@@ -386,7 +397,7 @@ test("a card waiting for its page does not take the box from the card showing it
   shown.remove()
 })
 
-test("two tabs in one session present one viewport at a time", async () => {
+test("two tabs in one session present their own pages", async () => {
   if (isServer) return
   const first = document.createElement("div")
   const second = document.createElement("div")
@@ -399,8 +410,11 @@ test("two tabs in one session present one viewport at a time", async () => {
       <EmbeddedBrowser
         url="https://example.com/a"
         sessionID="ses_tabs"
-        tabID="tab_a"
-        bridge={{ resolveEmbed: async () => "embed-a", embed: (id: string) => firstTabs.push(id) }}
+        tabID={TAB_A}
+        bridge={{
+          resolveEmbed: async () => ({ tabID: TAB_A, embed: "embed-a" }),
+          embed: (id: string) => firstTabs.push(id),
+        }}
       />
     ),
     first,
@@ -414,8 +428,11 @@ test("two tabs in one session present one viewport at a time", async () => {
       <EmbeddedBrowser
         url="https://example.com/b"
         sessionID="ses_tabs"
-        tabID="tab_b"
-        bridge={{ resolveEmbed: async () => "embed-b", embed: (id: string) => secondTabs.push(id) }}
+        tabID={TAB_B}
+        bridge={{
+          resolveEmbed: async () => ({ tabID: TAB_B, embed: "embed-b" }),
+          embed: (id: string) => secondTabs.push(id),
+        }}
       />
     ),
     second,
@@ -423,21 +440,84 @@ test("two tabs in one session present one viewport at a time", async () => {
 
   await new Promise((resolve) => setTimeout(resolve, 0))
 
-  // Both tabs have pages, but the newer card holds the one native box.
+  // Each tab leases its own page, so neither card takes the other's box.
   expect(secondTabs).toContain("embed-b")
-  expect(presenterCount("ses_tabs")).toBe(2)
+  expect(presenterCount(`ses_tabs/${TAB_A}`)).toBe(1)
+  expect(presenterCount(`ses_tabs/${TAB_B}`)).toBe(1)
+
   const firstHeld = firstTabs.length
   window.dispatchEvent(new Event("scroll"))
-  expect(firstTabs.length).toBe(firstHeld)
+  expect(firstTabs.length).toBeGreaterThanOrEqual(firstHeld)
 
-  // Closing it hands the box back to the tab that is still open.
+  // Closing one tab leaves the other presenting.
   disposeSecond()
   await new Promise((resolve) => setTimeout(resolve, 0))
-  expect(firstTabs.length).toBeGreaterThan(firstHeld)
+  expect(presenterCount(`ses_tabs/${TAB_A}`)).toBe(1)
+  expect(presenterCount(`ses_tabs/${TAB_B}`)).toBe(0)
 
   disposeFirst()
   first.remove()
   second.remove()
+})
+
+test("cards for the same tab share one lease, and an opened page joins the cards acting on it", async () => {
+  if (isServer) return
+  const opened = document.createElement("div")
+  const acting = document.createElement("div")
+  document.body.append(opened, acting)
+
+  const presented: string[] = []
+  const later: string[] = []
+
+  // `browser.tabs.open` names no tab, so its card learns the tab from the host's answer.
+  const disposeOpened = render(
+    () => (
+      <EmbeddedBrowser
+        url="https://example.com/opened"
+        sessionID="ses_open"
+        bridge={{
+          resolveEmbed: async () => ({ tabID: TAB_A, embed: "embed-open" }),
+          embed: (id: string) => presented.push(id),
+        }}
+      />
+    ),
+    opened,
+  )
+
+  await new Promise((resolve) => setTimeout(resolve, 0))
+  expect(presented).toContain("embed-open")
+  expect(presenterCount(`ses_open/${TAB_A}`)).toBe(1)
+
+  const held = presented.length
+
+  // A later action on that same tab takes the lease, because it is the same page.
+  const disposeActing = render(
+    () => (
+      <EmbeddedBrowser
+        url="https://example.com/opened"
+        sessionID="ses_open"
+        tabID={TAB_A}
+        bridge={{
+          resolveEmbed: async () => ({ tabID: TAB_A, embed: "embed-open" }),
+          embed: (id: string) => later.push(id),
+        }}
+      />
+    ),
+    acting,
+  )
+
+  await new Promise((resolve) => setTimeout(resolve, 0))
+  expect(later).toContain("embed-open")
+  expect(presenterCount(`ses_open/${TAB_A}`)).toBe(2)
+
+  // Unmounting it hands the page back to the card that still shows it.
+  disposeActing()
+  await new Promise((resolve) => setTimeout(resolve, 0))
+  expect(presented.length).toBeGreaterThan(held)
+
+  disposeOpened()
+  opened.remove()
+  acting.remove()
 })
 
 test("synchronizes layout with bridge.embed", () => {

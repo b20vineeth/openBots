@@ -18,10 +18,11 @@ function owner(input: {
 }
 
 describe("browser pane embed lookup", () => {
-  it("returns the page's own host embed", () => {
-    const pane = owner({ session: "ses_a", tabs: ["tab_1"], pages: { tab_1: "embed-1" } })
+  it("returns the page's own host embed with the tab it belongs to", () => {
+    const pane = owner({ session: "ses_a", tabs: ["tab_1", "tab_2"], pages: { tab_1: "embed-1", tab_2: "embed-2" } })
 
-    expect(resolveEmbed([pane], 1, "ses_a", "tab_1")).toBe("embed-1")
+    expect(resolveEmbed([pane], 1, "ses_a", "tab_1")).toEqual({ tabID: "tab_1", embed: "embed-1" })
+    expect(resolveEmbed([pane], 1, "ses_a", "tab_2")).toEqual({ tabID: "tab_2", embed: "embed-2" })
   })
 
   it("answers with the page it already has, so no second view is created", () => {
@@ -30,14 +31,14 @@ describe("browser pane embed lookup", () => {
     const first = resolveEmbed([pane], 1, "ses_a", "tab_1")
     const again = resolveEmbed([pane], 1, "ses_a", "tab_1")
 
-    expect(again).toBe(first)
+    expect(again).toEqual(first)
     expect(pane.pages.size).toBe(1)
   })
 
-  it("has no embed until the pane creates the tab's page", () => {
+  it("names the tab but no embed until the pane creates its page", () => {
     const pane = owner({ session: "ses_a", tabs: ["tab_1"] })
 
-    expect(resolveEmbed([pane], 1, "ses_a", "tab_1")).toBeNull()
+    expect(resolveEmbed([pane], 1, "ses_a", "tab_1")).toEqual({ tabID: "tab_1", embed: null })
   })
 
   it("rejects another chat's session", () => {
@@ -66,7 +67,13 @@ describe("browser pane embed lookup", () => {
       pages: { tab_1: "embed-1", tab_2: "embed-2" },
     })
 
-    expect(resolveEmbed([pane], 1, "ses_a")).toBe("embed-2")
+    expect(resolveEmbed([pane], 1, "ses_a")).toEqual({ tabID: "tab_2", embed: "embed-2" })
+  })
+
+  it("answers for a tab whose page the pane has not created yet", () => {
+    const pane = owner({ session: "ses_a", tabs: ["tab_1", "tab_2"], focused: "tab_2" })
+
+    expect(resolveEmbed([pane], 1, "ses_a")).toEqual({ tabID: "tab_2", embed: null })
   })
 
   it("rejects a session with no focused tab and no tab named", () => {

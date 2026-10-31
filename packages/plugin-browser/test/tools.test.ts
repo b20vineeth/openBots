@@ -28,6 +28,22 @@ test("URL normalization fails fast when percent-encoding exceeds the command bou
   expect(() => navigate(input)).toThrow()
 })
 
+test("a page operation reports the tab it used, and other operations report none", () => {
+  const tab = { id: tabID, url: "https://example.com", title: "Example", loading: false }
+
+  // `tabs.open`, `navigate`, `click` and the rest return the page they acted on.
+  expect(BrowserTools.resultTabID(tab)).toBe(tabID)
+  // `evaluate`, `snapshot` and `frames` nest it beside their own value.
+  expect(BrowserTools.resultTabID({ tab, value: 1 })).toBe(tabID)
+  // `tabs.list` and `tabs.close` name the inventory, and `preview` names a file.
+  expect(BrowserTools.resultTabID({ tabs: [tab], focusedTabID: tabID })).toBeUndefined()
+  expect(BrowserTools.resultTabID({ path: "dist/index.html" })).toBeUndefined()
+  // A result that is not a tab, or names none the schema accepts, must not reach a card as identity.
+  expect(BrowserTools.resultTabID(undefined)).toBeUndefined()
+  expect(BrowserTools.resultTabID({ id: "tab-not-a-uuid" })).toBeUndefined()
+  expect(BrowserTools.resultTabID({ tab: { url: "https://example.com" } })).toBeUndefined()
+})
+
 test("saved capture names never escape their directory or name a Windows device", async () => {
   const file = (name: string) => ({
     id: Browser.FileID.make(`file_${crypto.randomUUID()}`),

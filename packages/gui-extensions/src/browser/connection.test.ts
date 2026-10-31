@@ -77,7 +77,7 @@ function fixture(strip: string[] = []) {
     site: async () => ({ cookies: 0 }),
     clearSite: async () => undefined,
     ownership: async () => ({ ownership: "AI_CONTROL", generation: 1 }),
-    embed: async () => ({ embed: null }),
+    embed: async () => ({ tabID: "tab_00000000-0000-0000-0000-000000000000", embed: null }),
     close: async (input) => {
       closed.push(input.binding)
     },

@@ -3,26 +3,32 @@ import { EmbeddedBrowser, type BrowserOwnership } from "../../../../../session-u
 
 /**
  * The real chat card, laid out in a scrollable chat like the timeline's. The bridge forwards to the
- * harness main process, which owns the real embed manager and a real Chromium page.
+ * harness main process, which owns the real embed manager and a real Chromium page per tab.
  */
-type Resolve = "page" | "none" | "pending"
-type Mount = { tabID: string; url?: string; label?: string; resolve?: Resolve }
+type Resolve = "page" | "none" | "pending" | "unauthorized"
+type Mount = { sessionID?: string; tabID?: string; url?: string; label?: string; resolve?: Resolve }
 
 const cards = new Map<string, { element: HTMLDivElement; dispose: () => void }>()
 const ownership: BrowserOwnership[] = []
+const asked: { sessionID: string; tabID?: string }[] = []
 
-function bridge(tabID: string, resolve: Resolve) {
+function bridge(sessionID: string, resolve: Resolve) {
   return {
-    async resolveEmbed() {
+    async resolveEmbed(id: string, tabID?: string) {
+      asked.push({ sessionID: id, tabID })
+
       if (resolve === "none") return undefined
-      if (resolve === "pending") return new Promise<string | undefined>(() => {})
-      return window.harness.open(tabID)
+      if (resolve === "pending") return new Promise<undefined>(() => {})
+      if (resolve === "unauthorized") throw new Error("browser.pane.unavailable")
+
+      return window.harness.lookup(id, tabID)
     },
     // The app's browser bridge marks the chat as the presenter; the harness mirrors it so the card
     // takes the box from the pane exactly as it does in the app.
     embed: (id: string, layout?: object) => void window.harness.embed(id, { ...layout, presenter: "chat" }),
     release: (id: string) => void window.harness.release(id),
-    capture: (id: string) => window.harness.capture(id).then((data) => (data ? Uint8Array.from(atob(data), (c) => c.charCodeAt(0)) : undefined)),
+    capture: (id: string) =>
+      window.harness.capture(id).then((data) => (data ? Uint8Array.from(atob(data), (c) => c.charCodeAt(0)) : undefined)),
     transitionOwnership: async (_sessionID: string, state: BrowserOwnership) => {
       ownership.push(state)
 
@@ -35,13 +41,17 @@ declare global {
   interface Window {
     harness: {
       fixtureURL(): Promise<string>
-      open(tabID: string): Promise<string>
+      open(sessionID: string, tabID: string): Promise<{ tabID: string; embed: string }>
+      lookup(sessionID: string, tabID?: string): Promise<{ tabID: string; embed: string }>
+      focus(sessionID: string, tabID: string): Promise<void>
+      close(sessionID: string, tabID: string): Promise<void>
       embed(id: string, layout: unknown): Promise<void>
       release(id: string): Promise<void>
       state(id: string): Promise<
         | { bounds: { x: number; y: number; width: number; height: number }; visible: boolean; url: string; title: string }
         | undefined
       >
+      text(id: string): Promise<string | undefined>
       capture(id: string): Promise<string | undefined>
       windowShot(): Promise<string | undefined>
       resize(width: number, height: number): Promise<void>
@@ -50,7 +60,6 @@ declare global {
       click(id: string, x: number, y: number): Promise<void>
       type(id: string, text: string): Promise<void>
       views(): Promise<string[]>
-      close(tabID: string): Promise<void>
     }
     harnessUI: {
       mount(key: string, mount: Mount): void
@@ -61,7 +70,9 @@ declare global {
       expand(key: string): void
       cardTop(key: string): number | undefined
       viewportRect(key: string): { x: number; y: number; width: number; height: number } | undefined
+      presenting(key: string): boolean
       ownership(): BrowserOwnership[]
+      asked(): { sessionID: string; tabID?: string }[]
     }
   }
 }
@@ -72,14 +83,15 @@ window.harnessUI = {
     const element = document.createElement("div")
     element.dataset.card = key
     document.getElementById("cards")!.append(element)
+    const sessionID = mount.sessionID ?? "ses_harness"
     const dispose = render(
       () => (
         <EmbeddedBrowser
           url={mount.url ?? "https://harness.test/fixture"}
-          sessionID="ses_harness"
+          sessionID={sessionID}
           tabID={mount.tabID}
           label={mount.label}
-          bridge={bridge(mount.tabID, mount.resolve ?? "page")}
+          bridge={bridge(sessionID, mount.resolve ?? "page")}
         />
       ),
       element,
@@ -119,7 +131,14 @@ window.harnessUI = {
     const rect = viewport.getBoundingClientRect()
     return { x: rect.left, y: rect.top, width: rect.width, height: rect.height }
   },
+  presenting(key) {
+    const card = cards.get(key)?.element.querySelector('[data-component="embedded-browser-card"]')
+    return card?.hasAttribute("data-presenting") ?? false
+  },
   ownership() {
     return [...ownership]
+  },
+  asked() {
+    return [...asked]
   },
 }

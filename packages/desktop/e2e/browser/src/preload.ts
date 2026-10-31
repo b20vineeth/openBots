@@ -8,16 +8,23 @@ type State = {
   title: string
 }
 
+/** Whose page it is, and the host embed that presents it. */
+type Page = { tabID: string; embed: string }
+
 // SAFETY: each channel's handler in ./main.ts resolves the value the caller names; this preload is
 // the harness's stand-in for the app's extension bridge, scoped to the card's needs.
 const invoke = <T>(channel: string, ...args: unknown[]) => ipcRenderer.invoke(channel, ...args) as Promise<T>
 
 contextBridge.exposeInMainWorld("harness", {
   fixtureURL: () => invoke<string>("harness:fixture"),
-  open: (tabID: string) => invoke<string>("harness:open", tabID),
+  open: (sessionID: string, tabID: string) => invoke<Page>("harness:open", sessionID, tabID),
+  lookup: (sessionID: string, tabID?: string) => invoke<Page>("harness:lookup", sessionID, tabID),
+  focus: (sessionID: string, tabID: string) => invoke<void>("harness:focus", sessionID, tabID),
+  close: (sessionID: string, tabID: string) => invoke<void>("harness:close", sessionID, tabID),
   embed: (id: string, layout: unknown) => invoke<void>("harness:embed", id, layout),
   release: (id: string) => invoke<void>("harness:release", id),
   state: (id: string) => invoke<State | undefined>("harness:state", id),
+  text: (id: string) => invoke<string | undefined>("harness:text", id),
   capture: (id: string) => invoke<string | undefined>("harness:capture", id),
   windowShot: () => invoke<string | undefined>("harness:window-shot"),
   resize: (width: number, height: number) => invoke<void>("harness:resize", width, height),
@@ -26,5 +33,4 @@ contextBridge.exposeInMainWorld("harness", {
   click: (id: string, x: number, y: number) => invoke<void>("harness:click", id, x, y),
   type: (id: string, text: string) => invoke<void>("harness:type", id, text),
   views: () => invoke<string[]>("harness:views"),
-  close: (tabID: string) => invoke<void>("harness:close", tabID),
 })

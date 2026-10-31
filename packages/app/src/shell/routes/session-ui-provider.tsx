@@ -55,7 +55,9 @@ export function SessionUIProvider(
             input: tabID ? { session: sessionID, tabID } : { session: sessionID },
           })
           // SAFETY: the pane resolves the tab against that session's own inventory before answering.
-          return (reply as { embed: string | null }).embed ?? undefined
+          const page = reply as { tabID: string; embed: string | null }
+
+          return { tabID: page.tabID, embed: page.embed ?? undefined }
         },
         // The chat card presents the page the pane already owns; releasing hands the box back.
         present: (embedID, layout) => extensions.embed(embedID, { ...layout, presenter: "chat" }),

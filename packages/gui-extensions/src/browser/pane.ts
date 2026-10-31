@@ -350,7 +350,7 @@ export function createBrowserPane(input: {
       await execute(entry, { action: command, files: [] }, new AbortController().signal)
     },
     embed(window: number, session: string, tabID?: Browser.TabID) {
-      return { embed: resolveEmbed(entries.values(), window, session, tabID) }
+      return resolveEmbed(entries.values(), window, session, tabID)
     },
     async ownership(window: number, session: string, state: Browser.OwnershipState) {
       const entry = Array.from(entries.values()).find(

@@ -6,7 +6,8 @@ import { useI18n } from "@openbots/ui/context/i18n"
 import { createResizeObserver } from "@solid-primitives/resize-observer"
 
 import { claimPresenter, movePresenter, presenterCount, presenterToken, releasePresenter } from "./browser-presenters"
-import type { BrowserEmbedLayout, BrowserOwnership } from "../context/data"
+import { browserTabID } from "./browser-operations"
+import type { BrowserEmbedLayout, BrowserOwnership, BrowserPage } from "../context/data"
 
 export type { BrowserOwnership }
 
@@ -17,8 +18,8 @@ export interface BrowserBridge {
   embed?(id: string, layout?: BrowserBridgeLayout): void
   /** Gives the box back to the extension pane when the card stops presenting. */
   release?(id: string): void
-  /** The host embed of a tab this session owns; absent when the host has no browser. */
-  resolveEmbed?(sessionID: string, tabID?: string): Promise<string | undefined>
+  /** The page of a tab this session owns; rejects when the host does not authorize the lookup. */
+  resolveEmbed?(sessionID: string, tabID?: string): Promise<BrowserPage | undefined>
   capture?(id: string): Promise<Uint8Array | undefined>
   /** Resolves false when the backend keeps the owner it already had. */
   transitionOwnership?(sessionID: string, to: BrowserOwnership): Promise<boolean> | boolean
@@ -121,9 +122,15 @@ export function EmbeddedBrowser(props: EmbeddedBrowserProps) {
   // What this card currently presents, so it gives back only a box it took.
   let presented: string | undefined
 
-  // One native page sits in one box: of the cards for this session, only the newest lays it out and
-  // the others show what they did without a viewport.
-  const presentationKey = () => props.sessionID ?? ""
+  // The tab this card shows. A tool names it; the host names the one it resolved when the tool named
+  // none, which is what lets an opened page share a lease with the cards that later act on it.
+  const [resolvedTabID, setResolvedTabID] = createSignal<string | undefined>()
+  const namedTabID = createMemo(() => browserTabID(props.tabID))
+  const tabID = createMemo(() => namedTabID() ?? resolvedTabID())
+
+  // One native page sits in one box: of the cards for a tab, only the newest lays it out and the
+  // others show what they did without a viewport. A second tab is a second page and keeps its own.
+  const presentationKey = createMemo(() => `${props.sessionID ?? ""}/${tabID() ?? ""}`)
   const [token, setToken] = createSignal<number | undefined>()
   const isPresenter = createMemo(() => {
     const claim = token()
@@ -164,19 +171,23 @@ export function EmbeddedBrowser(props: EmbeddedBrowserProps) {
     const provided = props.embedID
     const resolve = props.bridge?.resolveEmbed
     const sessionID = props.sessionID
-    const tabID = props.tabID
+    const tab = namedTabID()
 
     if (provided) return setEmbedID(provided)
     // No tab means the pane's focused one, which is where an opened page lands.
     if (!resolve || !sessionID) return setEmbedID(undefined)
 
     let live = true
-    void resolve(sessionID, tabID)
-      .then((id) => {
-        if (live) setEmbedID(id ?? undefined)
+    void resolve(sessionID, tab)
+      .then((page) => {
+        if (!live) return
+        setResolvedTabID(page?.tabID)
+        setEmbedID(page?.embed)
       })
       .catch(() => {
-        if (live) setEmbedID(undefined)
+        if (!live) return
+        setResolvedTabID(undefined)
+        setEmbedID(undefined)
       })
     onCleanup(() => {
       live = false

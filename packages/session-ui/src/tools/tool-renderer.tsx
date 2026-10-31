@@ -27,7 +27,12 @@ import { useFileComponent } from "@openbots/ui/context/file"
 import { type UiI18n, useI18n } from "@openbots/ui/context/i18n"
 import { BasicTool, GenericTool } from "../components/basic-tool"
 import { EmbeddedBrowser, type BrowserOwnership } from "../components/embedded-browser"
-import { browserOperationLabel, browserOperations, browserToolName } from "../components/browser-operations"
+import {
+  browserCardTabID,
+  browserOperationLabel,
+  browserOperations,
+  browserToolName,
+} from "../components/browser-operations"
 import { FileIcon } from "@openbots/ui/file-icon"
 import { Icon } from "@openbots/ui/icon"
 import { ToolErrorCard } from "../components/tool-error-card"
@@ -136,6 +141,8 @@ const toolMetadata = Schema.decodeUnknownSync(
     command: optional(Schema.String),
     shellID: optional(Schema.String),
     status: optional(Schema.String),
+    // A browser tool reports the tab it acted on here, so its card leases that tab's page.
+    tabID: optional(Schema.String),
     background: optional(Schema.Boolean),
     count: optional(Schema.Finite),
     matches: optional(Schema.Finite),
@@ -1771,6 +1778,8 @@ function BrowserViewportTool(props: ToolProps) {
   const input = createMemo(() => toolInput(props.input))
   const url = createMemo(() => input().url ?? "about:blank")
   const loading = createMemo(() => props.status === "streaming" || props.status === "running")
+  // The tab the operation used: its result names it, and an opened page has no input tab at all.
+  const tabID = createMemo(() => browserCardTabID(toolMetadata(props.metadata), input()))
 
   return (
     <EmbeddedBrowser
@@ -1782,7 +1791,7 @@ function BrowserViewportTool(props: ToolProps) {
       onExpandedChange={props.onOpenChange}
       bridge={useBrowserBridge()}
       sessionID={props.sessionID}
-      tabID={input().tabID}
+      tabID={tabID()}
       label={browserOperationLabel(props.tool)}
     />
   )
