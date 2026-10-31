@@ -71,6 +71,46 @@ const ObservationOperations = new Set([
 ])
 
 /**
+ * Why a request that waited its turn may no longer run, or undefined when it still may.
+ *
+ * Authorization at the tool boundary only covers the moment a call starts. An action queued behind
+ * another one can move into that window after the user took control or after the tab closed, so the
+ * page checks again once it holds the tab: a queued click is dropped, never replayed under a new
+ * owner.
+ */
+export function blockedRequest(
+  instance: InstanceMetadata | undefined,
+  tabs: readonly Browser.Tab[],
+  action: Browser.Action,
+): Tool.Error | undefined {
+  if (!instance)
+    return new Tool.Error({
+      message:
+        "[browser.unavailable] The browser for this chat closed before the action ran, so it did not run. Call browser.tabs.list({}) and reopen the page if the user still wants it.",
+    })
+
+  if (instance.ownership === "USER_CONTROL")
+    return new Tool.Error({
+      message:
+        "[browser.user_control] The user took control while this action was queued, so it was dropped. Wait for the user to return control, then call browser.snapshot({ tabID }) before acting again.",
+    })
+
+  if (instance.ownership === "STOPPED")
+    return new Tool.Error({
+      message:
+        "[browser.stopped] Browser execution stopped while this action was queued, so it was dropped. Resume the browser before executing further actions.",
+    })
+
+  if ("tabID" in action && action.tabID && !tabs.some((tab) => tab.id === action.tabID))
+    return new Tool.Error({
+      message:
+        "[browser.tab_unavailable] This tab closed while the action waited, so it did not run. Call browser.tabs.list({}) before deciding what to do next.",
+    })
+
+  return undefined
+}
+
+/**
  * Security policy for verifying browser operations.
  */
 export interface OperationContext {

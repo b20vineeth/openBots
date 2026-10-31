@@ -6,11 +6,12 @@ import { Effect, Option, Result, Schema } from "effect"
 import { Base64 } from "effect/encoding"
 import type { BrowserConnection } from "./connection.js"
 import { BrowserFiles } from "./files.js"
+import { approveSensitive } from "./permissions.js"
 import { Browser } from "./rpc.js"
 import { defaultSecurityController } from "./security.js"
 
 export const register = Effect.fn("BrowserTools.register")(function* (
-  ctx: Pick<Context, "tool" | "location">,
+  ctx: Pick<Context, "tool" | "location" | "permission">,
   connection: BrowserConnection.Connection,
 ) {
   const execute = Effect.fn("BrowserTools.execute")(function* (
@@ -27,6 +28,9 @@ export const register = Effect.fn("BrowserTools.register")(function* (
       caller: "agent",
       operation: operation.name,
     })
+    // Ownership is settled first, so a takeover cannot be answered with a permission prompt for
+    // work the agent may no longer do. Data that leaves the page or this machine asks next.
+    yield* approveSensitive(ctx.permission.assert, action, tool)
     const target = yield* connection.target(tool.sessionID, action)
     const uploads =
       action.type === "files.upload" || action.type === "files.drop"

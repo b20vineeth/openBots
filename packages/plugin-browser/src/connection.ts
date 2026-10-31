@@ -5,8 +5,9 @@ import type { RpcRegistration } from "@openbots/plugin/effect/rpc"
 import type { Session } from "@openbots/schema/session"
 import { Tool } from "@openbots/schema/tool"
 import { Deferred, Effect, Schema, Stream } from "effect"
+import { createActionQueue } from "./queue.js"
 import { Browser } from "./rpc.js"
-import { defaultSecurityController } from "./security.js"
+import { blockedRequest, defaultSecurityController } from "./security.js"
 import { BrowserTunnel } from "./tunnel.js"
 
 type Attachment = {
@@ -24,6 +25,8 @@ export const make = Effect.fn("BrowserConnection.make")(function* (
   ctx: Pick<Context, "agent" | "rpc" | "session" | "location" | "event">,
 ) {
   const browsers = new Map<Session.ID, Attachment>()
+  // One page action at a time per tab, so a click cannot overtake the fill it depends on.
+  const actions = createActionQueue()
   // Appended after config, so every agent hides the browser until an attachment allows it.
   yield* ctx.agent.transform((editor) =>
     editor.list().forEach((agent) => agent.permissions.push({ action: "browser", resource: "*", effect: "deny" })),
@@ -210,11 +213,28 @@ export const make = Effect.fn("BrowserConnection.make")(function* (
             ),
           ),
         request: (files: readonly Browser.File[], target?: Browser.Target) =>
-          request(rpc, browser, action, tab, files, { target }),
+          actions.run(
+            queueKey(browser, action),
+            Effect.gen(function* () {
+              // The action may have waited while the user took control or the tab closed.
+              const blocked = blockedRequest(
+                defaultSecurityController.get(browser.sessionID),
+                browser.state.tabs,
+                action,
+              )
+              if (blocked) return yield* blocked
+
+              return yield* request(rpc, browser, action, tab, files, { target })
+            }),
+          ),
       }
     }),
   }
 })
+
+/** Actions on one tab share its order; tabs without one, such as opening or listing, share the session's. */
+const queueKey = (browser: Attachment, action: Browser.Action) =>
+  "tabID" in action && action.tabID ? `${browser.sessionID}/${action.tabID}` : browser.sessionID
 
 const request = Effect.fn("BrowserConnection.request")(function* (
   rpc: RpcRegistration<typeof Browser.Definition>,

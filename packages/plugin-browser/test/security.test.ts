@@ -2,7 +2,8 @@ import { describe, expect, it } from "bun:test"
 import { Effect } from "effect"
 import { SessionID } from "@openbots/schema/session-id"
 import { ProjectID } from "@openbots/schema/project-id"
-import { BrowserSecurityController, isValidTransition } from "../src/security.js"
+import { Browser } from "../src/rpc.js"
+import { blockedRequest, BrowserSecurityController, isValidTransition } from "../src/security.js"
 
 describe("BrowserSecurityController", () => {
   const sessionA = SessionID.make("ses_00000000000000000000000001")
@@ -272,5 +273,47 @@ describe("BrowserSecurityController", () => {
     // Dispose by project
     controller.disposeProject(projectA)
     expect(controller.get(sessionB)).toBeUndefined()
+  })
+})
+
+describe("blockedRequest", () => {
+  const session = SessionID.make("ses_00000000000000000000000003")
+  const project = ProjectID.make("proj_00000000000000000000000003")
+  const tabID = Browser.TabID.make(`tab_${crypto.randomUUID()}`)
+  const tab = {
+    id: tabID,
+    url: "https://example.com",
+    title: "Example",
+    loading: false,
+    canGoBack: false,
+    canGoForward: false,
+    generation: 0,
+  }
+  const click = { type: "click" as const, tabID, ref: "e1" as Browser.Ref }
+  const instance = (ownership: Browser.OwnershipState) => ({
+    ...new BrowserSecurityController().getOrCreate(session, project),
+    ownership,
+  })
+
+  // An action that waited its turn is re-checked once it holds the tab, not only when it started.
+  it("lets a queued action run while the agent still holds the page", () => {
+    expect(blockedRequest(instance("AI_CONTROL"), [tab], click)).toBeUndefined()
+    expect(blockedRequest(instance("AI_CONTROL"), [], { type: "tabs.open" })).toBeUndefined()
+  })
+
+  it("drops a queued action when the user took control", () => {
+    const error = blockedRequest(instance("USER_CONTROL"), [tab], click)
+
+    expect(error?.message).toContain("browser.user_control")
+    expect(error?.message).toContain("dropped")
+  })
+
+  it("drops a queued action when the browser is stopped", () => {
+    expect(blockedRequest(instance("STOPPED"), [tab], click)?.message).toContain("browser.stopped")
+  })
+
+  it("drops a queued action whose tab closed or whose browser is gone", () => {
+    expect(blockedRequest(instance("AI_CONTROL"), [], click)?.message).toContain("browser.tab_unavailable")
+    expect(blockedRequest(undefined, [tab], click)?.message).toContain("browser.unavailable")
   })
 })
