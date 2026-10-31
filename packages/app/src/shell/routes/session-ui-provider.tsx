@@ -38,11 +38,12 @@ export function SessionUIProvider(
   // goes through it rather than straight to the server.
   const browser: BrowserControl | undefined = extensions
     ? {
-        async transition(sessionID, state) {
+        async transition(sessionID, state, tabID) {
           const reply = await extensions.call({
             ipc: "browser.pane",
             method: "ownership",
-            input: { session: sessionID, state },
+            // Omitted tab means the session's own record, as for an embed lookup.
+            input: tabID ? { session: sessionID, state, tabID } : { session: sessionID, state },
           })
           // SAFETY: the pane's `ownership` method answers with the control state it just enforced.
           return (reply as { ownership: BrowserOwnership }).ownership

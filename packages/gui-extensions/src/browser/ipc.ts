@@ -121,11 +121,13 @@ export const BrowserPane = Ipc.define({
       }),
     },
     // Hands a session's browser between the user and the AI. Addressed by session, not by binding: the chat card
-    // that offers the handoff never registers a pane of its own.
+    // that offers the handoff never registers a pane of its own. A tab names the page being handed over, so taking
+    // control of one page does not hand over the others; omitted means the session's own record.
     ownership: {
       input: Schema.Struct({
         session: text(256).check(Schema.isStartingWith("ses")),
         state: Browser.OwnershipState,
+        tabID: Schema.optionalKey(Browser.TabID),
       }),
       output: Browser.ControlState,
     },

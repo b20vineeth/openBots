@@ -100,13 +100,14 @@ export type BrowserControl = {
     action: BrowserHistoryAction,
   ): Promise<{ tabID: string; canGoBack: boolean; canGoForward: boolean }>
   /**
-   * Hands a session's browser to the user or back to the AI.
+   * Hands one page of a session's browser, or the session's browser, to the user or back to the AI.
    *
    * @param sessionID - The session whose browser changes hands.
    * @param state - Who should own it now.
+   * @param tabID - The page being handed over; omitted means the session's own record.
    * @returns The owner the backend enforces after the call.
    */
-  transition(sessionID: string, state: BrowserOwnership): Promise<BrowserOwnership>
+  transition(sessionID: string, state: BrowserOwnership, tabID?: string): Promise<BrowserOwnership>
 }
 
 export type NavigateToSessionFn = (sessionID: string) => void

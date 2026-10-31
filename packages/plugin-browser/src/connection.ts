@@ -4,11 +4,14 @@ import type { Context } from "@openbots/plugin/effect/plugin"
 import type { RpcRegistration } from "@openbots/plugin/effect/rpc"
 import type { Session } from "@openbots/schema/session"
 import { Tool } from "@openbots/schema/tool"
-import { Deferred, Effect, Schema, Stream } from "effect"
+import { Deferred, Duration, Effect, Option, Schema, Stream } from "effect"
 import { createActionQueue } from "./queue.js"
 import { Browser } from "./rpc.js"
 import { blockedRequest, defaultSecurityController } from "./security.js"
 import { BrowserTunnel } from "./tunnel.js"
+
+/** A command the page was asked to run, and the moment it answers — or the attachment closes. */
+type Inflight = { readonly tabID?: Browser.TabID; readonly settled: Deferred.Deferred<void> }
 
 type Attachment = {
   readonly sessionID: Session.ID
@@ -16,7 +19,37 @@ type Attachment = {
   state: Browser.State
   closed: Deferred.Deferred<"closed" | "replaced">
   pending: Map<string, { command: Browser.Command; result: Deferred.Deferred<Browser.Result, Tool.Error> }>
+  /**
+   * Commands the page has not answered yet. A handoff waits on these, so the user is never told they
+   * own a page an agent command may still be changing.
+   */
+  inflight: Map<string, Inflight>
   tunnels: BrowserTunnel.Tunnels
+}
+
+/** Completes every command still owed an answer, so a handoff or a close never waits on a dead attachment. */
+const settleAll = (browser: Attachment) =>
+  Effect.forEach(Array.from(browser.inflight.values()), (inflight) => Deferred.succeed(inflight.settled, undefined), {
+    discard: true,
+  }).pipe(Effect.andThen(Effect.sync(() => browser.inflight.clear())))
+
+/**
+ * Waits until the page has answered every command a handoff stopped. False means the page did not
+ * settle in time, which is reported instead of an owner the backend cannot vouch for.
+ */
+export function settleInflight(
+  inflight: ReadonlyMap<string, Inflight>,
+  tabID: Browser.TabID | undefined,
+  duration: Duration.Input = "5 seconds",
+): Effect.Effect<boolean> {
+  // A session handoff stops everything; a tab's handoff stops only that tab's commands.
+  const waiting = Array.from(inflight.values()).filter((entry) => tabID === undefined || entry.tabID === tabID)
+  if (waiting.length === 0) return Effect.succeed(true)
+
+  return Effect.forEach(waiting, (entry) => Deferred.await(entry.settled), { discard: true }).pipe(
+    Effect.timeoutOption(duration),
+    Effect.map(Option.isSome),
+  )
 }
 
 export type Connection = Effect.Success<ReturnType<typeof make>>
@@ -64,6 +97,7 @@ export const make = Effect.fn("BrowserConnection.make")(function* (
       browsers.delete(sessionID)
       defaultSecurityController.dispose(sessionID)
       browser.tunnels.dispose()
+      yield* settleAll(browser)
       yield* Deferred.succeed(browser.closed, reason)
     })
   yield* Effect.addFinalizer(() => {
@@ -99,6 +133,7 @@ export const make = Effect.fn("BrowserConnection.make")(function* (
                 state: { tabs: [], focusedTabID: null },
                 closed: yield* Deferred.make<"closed" | "replaced">(),
                 pending: new Map(),
+                inflight: new Map(),
                 tunnels: BrowserTunnel.make(),
               }
               browsers.set(input.sessionID, browser)
@@ -118,6 +153,11 @@ export const make = Effect.fn("BrowserConnection.make")(function* (
           if (!browser || browser.connectionID !== input.connectionID)
             return yield* Effect.fail(call.error("unavailable", "Browser is unavailable.", {}))
           browser.state = input.state
+          // A tab this pane no longer reports cannot be controlled, and its refs die with it.
+          defaultSecurityController.pruneTabs(
+            input.sessionID,
+            input.state.tabs.map((tab) => tab.id),
+          )
         }),
       // Only the attached desktop may hand control over; it is the surface the user is looking at.
       ownership: (input, call) =>
@@ -125,10 +165,44 @@ export const make = Effect.fn("BrowserConnection.make")(function* (
           const browser = browsers.get(input.sessionID)
           if (!browser || browser.connectionID !== input.connectionID)
             return yield* Effect.fail(call.error("unavailable", "Browser is unavailable.", {}))
-          const instance = yield* defaultSecurityController
-            .transition(input.sessionID, input.state)
+          // The tab must be one this session's pane reports, so a renderer cannot name another chat's tab.
+          if (input.tabID && !browser.state.tabs.some((tab) => tab.id === input.tabID))
+            return yield* Effect.fail(
+              call.error("unavailable", "That tab does not belong to this session's browser.", {}),
+            )
+          const handoff = yield* defaultSecurityController
+            .beginTransition({ sessionID: input.sessionID, tabID: input.tabID, to: input.state })
             .pipe(Effect.mapError((error) => call.error("unavailable", error.message, {})))
-          return { ownership: instance.ownership, generation: instance.generation }
+          if (!handoff.changed)
+            return {
+              ownership: handoff.control.ownership,
+              generation: handoff.control.generation,
+              ...(input.tabID ? { tabID: input.tabID } : {}),
+            }
+          // The barrier is up: nothing new reaches this page, and what already did is told to stop.
+          yield* Effect.forEach(handoff.cancelled, (requestID) =>
+            rpc.events
+              .emit("control", { type: "cancel", connectionID: browser.connectionID, requestID })
+              .pipe(Effect.ignore),
+          )
+          if (!(yield* settleInflight(browser.inflight, input.tabID))) {
+            yield* defaultSecurityController.abortTransition(input.sessionID, input.tabID)
+            return yield* Effect.fail(
+              call.error(
+                "unavailable",
+                "The page did not stop for the handover, so control was not handed over and the agent still owns it. The action it was running was cancelled; try again.",
+                {},
+              ),
+            )
+          }
+          const control = yield* defaultSecurityController
+            .finishTransition(input.sessionID, input.tabID, input.state)
+            .pipe(Effect.mapError((error) => call.error("unavailable", error.message, {})))
+          return {
+            ownership: control.ownership,
+            generation: control.generation,
+            ...(input.tabID ? { tabID: input.tabID } : {}),
+          }
         }),
       command: (input, call) =>
         Effect.gen(function* () {
@@ -144,8 +218,16 @@ export const make = Effect.fn("BrowserConnection.make")(function* (
           const browser = browsers.get(input.sessionID)
           if (!browser || browser.connectionID !== input.connectionID)
             return yield* Effect.fail(call.error("unavailable", "Browser is unavailable.", {}))
+          // The page answered, so a handoff waiting on this command may settle even though the tool
+          // call that dispatched it already ended when it was cancelled.
+          const inflight = browser.inflight.get(input.requestID)
+          if (inflight) {
+            browser.inflight.delete(input.requestID)
+            yield* Deferred.succeed(inflight.settled, undefined)
+          }
           const pending = browser.pending.get(input.requestID)
           if (!pending) return
+          browser.pending.delete(input.requestID)
           if (input.outcome.type === "failure")
             return yield* Deferred.fail(
               pending.result,
@@ -182,7 +264,11 @@ export const make = Effect.fn("BrowserConnection.make")(function* (
   )
 
   return {
-    target: Effect.fn("BrowserConnection.target")(function* (sessionID: Session.ID, action: Browser.Action) {
+    target: Effect.fn("BrowserConnection.target")(function* (
+      sessionID: Session.ID,
+      action: Browser.Action,
+      generation?: number,
+    ) {
       const browser = browsers.get(sessionID)
       if (!browser)
         return yield* new Tool.Error({
@@ -221,6 +307,7 @@ export const make = Effect.fn("BrowserConnection.make")(function* (
                 defaultSecurityController.get(browser.sessionID),
                 browser.state.tabs,
                 action,
+                generation,
               )
               if (blocked) return yield* blocked
 
@@ -248,7 +335,12 @@ const request = Effect.fn("BrowserConnection.request")(function* (
   const pending = yield* Deferred.make<Browser.Result, Tool.Error>()
   // A takeover cancels this request, so a click queued under the AI cannot land in the user's session.
   const cancelled = new AbortController()
-  defaultSecurityController.registerPending(browser.sessionID, requestID, cancelled)
+  defaultSecurityController.registerPending(browser.sessionID, requestID, cancelled, tab?.id)
+  // Kept until the page answers, not until this call ends: a cancelled call may still be running.
+  browser.inflight.set(requestID, {
+    ...(tab ? { tabID: tab.id } : {}),
+    settled: yield* Deferred.make<void>(),
+  })
   const command =
     (action.type === "files.upload" || action.type === "files.drop") && !inspection.inspect
       ? { ...action, paths: files.map((file) => file.name) }
@@ -297,7 +389,8 @@ const request = Effect.fn("BrowserConnection.request")(function* (
           message: `[browser.timeout] browser.${action.type} did not finish within 60 seconds; its outcome is unknown. Check the desktop connection, call browser.tabs.list({}), and inspect the tab or browser.files.list({tabID}) for completed work. Do not blindly repeat a mutating action or start another recording.`,
         }),
     }),
-    Effect.ensuring(Effect.sync(() => browser.pending.delete(requestID))),
+    // The command stays addressable until the page answers: a takeover cancels this call, and the
+    // desktop still has to fetch the command it was told to stop so it can report that it did.
     Effect.ensuring(Effect.sync(() => defaultSecurityController.unregisterPending(browser.sessionID, requestID))),
     Effect.raceFirst(
       Effect.callback<never, Tool.Error>((resume) => {

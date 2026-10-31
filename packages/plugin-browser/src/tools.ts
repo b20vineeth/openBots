@@ -23,15 +23,18 @@ export const register = Effect.fn("BrowserTools.register")(function* (
       try: () => normalizeAction(input),
       catch: (error) => new Tool.Error({ message: invalidURL, error }),
     })
-    yield* defaultSecurityController.authorizeOperation({
+    // Ownership is settled first, so a takeover cannot be answered with a permission prompt for
+    // work the agent may no longer do. The token this authorization answers with travels with the
+    // action, so one queued before a handoff cannot run after it.
+    const authorized = yield* defaultSecurityController.authorizeOperation({
       sessionID: tool.sessionID,
       caller: "agent",
       operation: operation.name,
+      tabID: "tabID" in action ? action.tabID : undefined,
     })
-    // Ownership is settled first, so a takeover cannot be answered with a permission prompt for
-    // work the agent may no longer do. Data that leaves the page or this machine asks next.
-    yield* approveSensitive(ctx.permission.assert, action, tool)
-    const target = yield* connection.target(tool.sessionID, action)
+    const target = yield* connection.target(tool.sessionID, action, authorized.token)
+    // Data that leaves the page or this machine asks next, bound to the site it would leave from.
+    yield* approveSensitive(ctx.permission.assert, action, tool, target.tab?.url)
     const uploads =
       action.type === "files.upload" || action.type === "files.drop"
         ? yield* BrowserFiles.read(action.paths, ctx.location.directory)

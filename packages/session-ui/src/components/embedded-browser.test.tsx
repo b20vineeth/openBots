@@ -90,10 +90,11 @@ test("supports user takeover and return control transitions", async () => {
   document.body.appendChild(container)
 
   const transitions: string[] = []
+  const tab = "tab_00000000-0000-4000-8000-00000000000a"
   const mockBridge = {
     embed: () => {},
-    transitionOwnership: (sessionID: string, to: string) => {
-      transitions.push(`${sessionID}:${to}`)
+    transitionOwnership: (sessionID: string, to: string, tabID?: string) => {
+      transitions.push(`${sessionID}:${tabID ?? "session"}:${to}`)
       return true
     },
   }
@@ -104,6 +105,7 @@ test("supports user takeover and return control transitions", async () => {
       <EmbeddedBrowser
         url="https://example.com"
         sessionID="ses_test123"
+        tabID={tab}
         bridge={mockBridge as any}
         onOwnershipChange={(s) => {
           ownership = s
@@ -122,7 +124,8 @@ test("supports user takeover and return control transitions", async () => {
   await Promise.resolve()
 
   expect(ownership).toBe("USER_CONTROL")
-  expect(transitions).toEqual(["ses_test123:USER_CONTROL"])
+  // The page changes hands, not the chat's other pages: the handoff names this card's tab.
+  expect(transitions).toEqual([`ses_test123:${tab}:USER_CONTROL`])
 
   let returnControlButton = Array.from(buttons()).find((b) => b.textContent?.includes("Return to AI"))
   expect(returnControlButton).toBeDefined()
@@ -130,7 +133,7 @@ test("supports user takeover and return control transitions", async () => {
     ;(returnControlButton as HTMLButtonElement).click()
     await Promise.resolve()
     expect(ownership).toBe("AI_CONTROL")
-    expect(transitions).toEqual(["ses_test123:USER_CONTROL", "ses_test123:AI_CONTROL"])
+    expect(transitions).toEqual([`ses_test123:${tab}:USER_CONTROL`, `ses_test123:${tab}:AI_CONTROL`])
   }
 
   dispose()

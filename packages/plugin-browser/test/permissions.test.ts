@@ -35,6 +35,43 @@ test("ordinary page work does not ask for approval", () => {
     expect(sensitiveResource(action)).toBeUndefined()
 })
 
+test("an approval is bound to the site it would run on", () => {
+  const upload = { type: "files.upload", tabID, ref, paths: ["report.html"] } as Browser.Action
+  const evaluate = { type: "evaluate", tabID, script: "fetch('/api')" } as Browser.Action
+
+  expect(sensitiveResource(upload, "https://example.com/docs?q=1")).toBe("files.upload@https://example.com")
+  expect(sensitiveResource(evaluate, "https://example.com:8443/login")).toBe("evaluate@https://example.com:8443")
+  // A document that is not a website has no site to bind to, so it cannot be answered with "always".
+  expect(sensitiveResource(evaluate, "about:blank")).toBe("evaluate")
+  // One website's approval is not another's: navigating on asks again.
+  expect(sensitiveResource(evaluate, "https://a.example/page")).not.toBe(
+    sensitiveResource(evaluate, "https://b.example/page"),
+  )
+  // The site also separates operations on the same page.
+  expect(sensitiveResource(upload, "https://a.example/")).not.toBe(sensitiveResource(evaluate, "https://a.example/"))
+})
+
+test("the approval a page operation asks for names the site", () => {
+  const asked: Array<{ resources: readonly string[]; save?: readonly string[] }> = []
+
+  Effect.runSync(
+    approveSensitive(
+      permission((input) => Effect.sync(() => void asked.push(input as never))),
+      { type: "files.upload", tabID, ref, paths: ["report.html"] },
+      context,
+      "https://example.com/upload",
+    ),
+  )
+
+  expect(asked).toEqual([
+    expect.objectContaining({
+      resources: ["files.upload@https://example.com"],
+      save: ["files.upload@https://example.com"],
+      metadata: { operation: "files.upload", tabID },
+    }),
+  ])
+})
+
 test("operations that leave the page ask under their own action", () => {
   const sensitive: [Browser.Action, string][] = [
     [{ type: "files.upload", tabID, ref, paths: ["report.html"] }, "files.upload"],

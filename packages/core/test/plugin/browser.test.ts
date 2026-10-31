@@ -1,5 +1,5 @@
 import { describe, expect } from "bun:test"
-import { Effect, Deferred, Exit, Schema, Stream, Cause } from "effect"
+import { Effect, Deferred, Exit, Fiber, Schema, Stream, Cause } from "effect"
 import BrowserPlugin from "@openbots/plugin-browser"
 import { Browser } from "@openbots/plugin-browser/rpc"
 import { Location } from "@openbots/core/location"
@@ -87,7 +87,143 @@ const desktop = (sessionID: Session.ID, respond: (command: Browser.Command) => B
     }
   })
 
+/**
+ * A desktop whose page keeps a click running across a handoff, then reports that it ended. It is the
+ * race the takeover has to survive: the user asks for control while the agent's action is still
+ * inside Chromium, and the page will not stop on request.
+ */
+const gatedDesktop = (sessionID: Session.ID) =>
+  Effect.gen(function* () {
+    const rpc = yield* Rpc.Service
+    const client = rpc.client(Browser.Definition)
+    const attachment = { sessionID, connectionID: crypto.randomUUID() }
+    const attached = yield* Deferred.make<void>()
+    const running = yield* Deferred.make<void>()
+    const stop = yield* Deferred.make<void>()
+    let state: Browser.State = { tabs: [], focusedTabID: null }
+
+    yield* client.events.subscribe("control").pipe(
+      Stream.runForEach((event) => {
+        if (event.data.connectionID !== attachment.connectionID) return Effect.void
+        if (event.data.type === "attached") return Deferred.succeed(attached, undefined).pipe(Effect.asVoid)
+        // This page cannot be interrupted, which is the case a handoff has to wait out: the command
+        // ends when the test says so, as a slow CDP call would, and only then reports back.
+        if (event.data.type === "cancel") return Effect.void
+
+        const requestID = event.data.requestID
+        return client.command({ ...attachment, requestID }).pipe(
+          Effect.flatMap((command) =>
+            command.action.type === "tabs.open"
+              ? Effect.gen(function* () {
+                  const tab = page()
+                  state = { tabs: [tab], focusedTabID: tab.id }
+                  yield* client.state({ ...attachment, state })
+                  yield* client.result({
+                    ...attachment,
+                    requestID,
+                    outcome: { type: "success", result: { value: tab, files: [] } },
+                  })
+                })
+              : Effect.gen(function* () {
+                  yield* Deferred.succeed(running, undefined)
+                  yield* Deferred.await(stop)
+                  yield* client.result({
+                    ...attachment,
+                    requestID,
+                    outcome: { type: "failure", code: "cancelled", message: "Browser request was cancelled." },
+                  })
+                }),
+          ),
+          // Keep receiving while a command runs, as the pane does with one fiber per command.
+          Effect.forkScoped,
+        )
+      }),
+      Effect.forkScoped,
+    )
+    yield* Effect.forkScoped(client.attach({ ...attachment, version: 4 }))
+    yield* Deferred.await(attached)
+
+    return { attachment, client, running, stop }
+  })
+
 describe("browser plugin", () => {
+  it.live("does not hand control over until the page has stopped", () =>
+    Effect.gen(function* () {
+      const plugins = yield* Plugin.Service
+      const locations = yield* LocationServiceMap.Service
+      const location = yield* Location.Service
+      const ref = Location.Ref.make({ directory: location.directory })
+      const host = yield* PluginHost.make(plugins).pipe(Effect.provide(locations.get(ref)))
+      yield* BrowserPlugin.effect(host).pipe(Effect.provide(locations.get(ref)))
+      const sessions = yield* Session.Service
+      const session = yield* sessions.create({ location: ref })
+      const registry = yield* Tool.Service.pipe(Effect.provide(locations.get(ref)))
+      const tools = yield* registry.list()
+      const run = (name: string, input: Record<string, unknown>) => {
+        const tool = tools.find((candidate) => candidate.id === name)
+        if (!tool) throw new Error(`missing tool ${name}`)
+
+        return execute(tool, input, {
+          sessionID: session.id,
+          agent: toolIdentity.agent,
+          messageID: toolIdentity.messageID,
+          id: Tool.CallID.make(`call_${crypto.randomUUID()}`),
+          progress: () => Effect.void,
+        }).pipe(Effect.exit)
+      }
+
+      const pane = yield* gatedDesktop(session.id).pipe(Effect.provide(locations.get(ref)))
+      expect(Exit.isSuccess(yield* run("browser_tabs_open", { url: "https://example.com" }))).toBe(true)
+
+      // The agent's click reaches the page and stays there, as one waiting on Chromium does.
+      const click = yield* run("browser_click", { tabID, ref: "e1" }).pipe(Effect.forkScoped)
+      yield* Deferred.await(pane.running)
+
+      // The user asks for control while that click is still running.
+      const answered = yield* Deferred.make<Browser.ControlState>()
+      yield* pane.client
+        .ownership({ ...pane.attachment, state: "USER_CONTROL" })
+        .pipe(
+          Effect.flatMap((control) => Deferred.succeed(answered, control)),
+          Effect.forkScoped,
+        )
+
+      // New agent work stops at once, but ownership is not announced: the page has not answered yet.
+      yield* Effect.sleep("50 millis")
+      expect(yield* Deferred.isDone(answered)).toBe(false)
+      const during = yield* run("browser_snapshot", { tabID })
+      expect(Exit.isFailure(during) && Cause.squash(during.cause)).toMatchObject({
+        message: expect.stringContaining("browser.transitioning"),
+      })
+
+      // The page reports that the command ended; only now is the user the owner.
+      yield* Deferred.succeed(pane.stop, undefined)
+      expect(yield* Deferred.await(answered)).toEqual({ ownership: "USER_CONTROL", generation: 2 })
+      // The click was cancelled rather than left to land under the user's hand.
+      const cancelled = yield* Fiber.join(click)
+      expect(Exit.isFailure(cancelled) && Cause.squash(cancelled.cause)).toMatchObject({
+        message: expect.stringContaining("browser.user_control"),
+      })
+
+      // A renderer cannot hand over a page this session's browser never showed.
+      const foreign = yield* pane.client
+        .ownership({
+          ...pane.attachment,
+          state: "USER_CONTROL",
+          tabID: Browser.TabID.make(`tab_${crypto.randomUUID()}`),
+        })
+        .pipe(Effect.exit)
+      expect(Exit.isFailure(foreign)).toBe(true)
+
+      // Nor can another chat hand over this one's browser.
+      const other = yield* sessions.create({ location: ref })
+      const crossChat = yield* pane.client
+        .ownership({ sessionID: other.id, connectionID: pane.attachment.connectionID, state: "USER_CONTROL" })
+        .pipe(Effect.exit)
+      expect(Exit.isFailure(crossChat)).toBe(true)
+    }).pipe(Effect.provide(PluginTestLayer)),
+  )
+
   it.live("drives one attached desktop from the agent tool path", () =>
     Effect.gen(function* () {
       const plugins = yield* Plugin.Service

@@ -21,8 +21,8 @@ export interface BrowserBridge {
   /** The page of a tab this session owns; rejects when the host does not authorize the lookup. */
   resolveEmbed?(sessionID: string, tabID?: string): Promise<BrowserPage | undefined>
   capture?(id: string): Promise<Uint8Array | undefined>
-  /** Resolves false when the backend keeps the owner it already had. */
-  transitionOwnership?(sessionID: string, to: BrowserOwnership): Promise<boolean> | boolean
+  /** Resolves false when the backend keeps the owner it already had, or could not hand the page over. */
+  transitionOwnership?(sessionID: string, to: BrowserOwnership, tabID?: string): Promise<boolean> | boolean
   /** Moves the page through its history for the user; rejects when the host will not authorize it. */
   history?(
     sessionID: string,
@@ -94,7 +94,8 @@ export function EmbeddedBrowser(props: EmbeddedBrowserProps) {
     if (!sessionID || !acknowledge) return applyOwnership(state)
     if (handoff().state === "waiting") return
     setHandoff({ state: "waiting" })
-    void Promise.resolve(acknowledge(sessionID, state))
+    // This card's page changes hands, not the chat's other pages.
+    void Promise.resolve(acknowledge(sessionID, state, tabID()))
       .then((accepted) => {
         // The backend owns the answer: it can keep the owner it already had, or fail outright.
         if (!accepted) return setHandoff({ state: "idle", error: i18n.t("ui.tool.browser.handoffRefused") })

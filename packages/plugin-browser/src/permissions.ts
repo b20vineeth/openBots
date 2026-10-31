@@ -23,12 +23,29 @@ const Sensitive: Partial<Record<Browser.Action["type"], string>> = {
   evaluate: "evaluate",
 }
 
-/** The resource a sensitive action asks approval for, or undefined for ordinary page work. */
-export function sensitiveResource(action: Browser.Action) {
+/**
+ * The resource a sensitive action asks approval for, or undefined for ordinary page work.
+ *
+ * The resource carries the site the action would run on, so an approval the user saved for one
+ * website — or one operation — never covers another. A page that is not a website (about:blank) has
+ * no origin to bind to, and asks every time.
+ */
+export function sensitiveResource(action: Browser.Action, pageURL?: string) {
   // Accepting a page dialog runs the action it was asking about, so it needs the same approval.
-  if (action.type === "dialog" && action.action === "accept") return "dialog.accept"
+  const operation =
+    action.type === "dialog" && action.action === "accept" ? "dialog.accept" : Sensitive[action.type]
+  if (!operation) return undefined
 
-  return Sensitive[action.type]
+  const site = siteOrigin(pageURL)
+  return site ? `${operation}@${site}` : operation
+}
+
+/** The origin an approval is bound to: the site the page is on, or none for a document that is not one. */
+function siteOrigin(url?: string) {
+  if (!url || !URL.canParse(url)) return undefined
+  const parsed = new URL(url)
+
+  return parsed.protocol === "http:" || parsed.protocol === "https:" ? parsed.origin : undefined
 }
 
 /**
@@ -41,8 +58,9 @@ export function approveSensitive(
   approve: Context["permission"]["assert"],
   action: Browser.Action,
   tool: Tool.Context,
+  pageURL?: string,
 ): Effect.Effect<void, Tool.Error> {
-  const resource = sensitiveResource(action)
+  const resource = sensitiveResource(action, pageURL)
   if (!resource) return Effect.void
 
   return approve({

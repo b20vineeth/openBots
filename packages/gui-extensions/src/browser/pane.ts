@@ -21,8 +21,8 @@ type Entry = {
   binding: string
   window: number
   sessionID: string
-  /** Hands control to the user or back to the AI through the server's security controller. */
-  control?: (state: Browser.OwnershipState) => Promise<Browser.ControlState>
+  /** Hands control of one of this session's pages, or of the session itself, through the server's controller. */
+  control?: (state: Browser.OwnershipState, tabID?: Browser.TabID) => Promise<Browser.ControlState>
   win: BrowserWindow
   abort: AbortController
   registered: ReturnType<typeof Promise.withResolvers<void>>
@@ -168,7 +168,8 @@ export function createBrowserPane(input: {
 
             const attachment = { sessionID, connectionID: crypto.randomUUID() }
             const rpc = client.rpc(Browser.Definition)
-            entry.control = (state) => runtime.runPromise(rpc.ownership({ ...attachment, state }))
+            entry.control = (state, tabID) =>
+              runtime.runPromise(rpc.ownership({ ...attachment, state, ...(tabID ? { tabID } : {}) }))
             entry.network = yield* createBrowserNetwork({
               rpc,
               attachment,
@@ -384,14 +385,17 @@ export function createBrowserPane(input: {
 
       return { tabID, url: tab.url, canGoBack: tab.canGoBack, canGoForward: tab.canGoForward }
     },
-    async ownership(window: number, session: string, state: Browser.OwnershipState) {
+    async ownership(window: number, session: string, state: Browser.OwnershipState, tabID?: Browser.TabID) {
       const entry = Array.from(entries.values()).find(
         (entry) => entry.window === window && entry.sessionID === session,
       )
 
       if (!entry?.control) throw new Error("browser.pane.unavailable")
+      // The server authorizes the tab against this attachment's own inventory; this only rejects a tab
+      // this window never showed.
+      if (tabID && !entry.tabs.has(tabID)) throw new Error("browser.pane.tab.invalid")
 
-      return entry.control(state)
+      return entry.control(state, tabID)
     },
     async close(window: number, binding: string) {
       const entry = owned(window, binding)

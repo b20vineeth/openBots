@@ -65,16 +65,31 @@ export const State = Schema.Struct({ tabs: Schema.Array(Tab), focusedTabID: Sche
   identifier: "Browser.State",
 })
 /**
- * Who may drive a session's browser. `USER_CONTROL` and `STOPPED` block agent actions until the user hands control
- * back; every transition invalidates element refs observed under the previous owner.
+ * Who may drive a session's browser, or one tab of it. `USER_CONTROL` and `STOPPED` block agent actions until the user
+ * hands control back; every transition invalidates element refs observed under the previous owner.
  */
 export const OwnershipState = Schema.Literals(["AI_CONTROL", "USER_CONTROL", "STOPPED"]).annotate({
   identifier: "Browser.OwnershipState",
 })
 export type OwnershipState = typeof OwnershipState.Type
-export const ControlState = Schema.Struct({ ownership: OwnershipState, generation: count }).annotate({
-  identifier: "Browser.ControlState",
-})
+/**
+ * A control record's owner, including a handoff that has not settled: while a takeover waits for the page to stop, no
+ * agent action may start, and the settled owner is only reached once nothing from the previous owner is still running.
+ */
+export const ControlOwnership = Schema.Literals([
+  "AI_CONTROL",
+  "USER_CONTROL",
+  "STOPPED",
+  "TRANSITIONING_TO_USER",
+  "TRANSITIONING_TO_AI",
+]).annotate({ identifier: "Browser.ControlOwnership" })
+export type ControlOwnership = typeof ControlOwnership.Type
+export const ControlState = Schema.Struct({
+  ownership: ControlOwnership,
+  generation: count,
+  /** The tab whose owner this is; absent for the session's own record. */
+  tabID: optional(TabID),
+}).annotate({ identifier: "Browser.ControlState" })
 export interface ControlState extends Schema.Schema.Type<typeof ControlState> {}
 export interface FileInfo extends Schema.Schema.Type<typeof FileInfo> {}
 export const FileInfo = Schema.Struct({
@@ -566,8 +581,13 @@ export const Definition = Rpc.define({
       errors,
     },
     state: { input: Schema.Struct({ ...attachment, state: State }), output: Schema.Void, errors },
-    // The attached desktop is the user's only channel to hand control between the AI and themselves.
-    ownership: { input: Schema.Struct({ ...attachment, state: OwnershipState }), output: ControlState, errors },
+    // The attached desktop is the user's only channel to hand control between the AI and themselves. A tab names the
+    // page being handed over; omitted means the session's own record, which governs actions that name no single tab.
+    ownership: {
+      input: Schema.Struct({ ...attachment, state: OwnershipState, tabID: optional(TabID) }),
+      output: ControlState,
+      errors,
+    },
     command: { input: Schema.Struct(request), output: Command, errors },
     result: { input: Schema.Struct({ ...request, outcome: Outcome }), output: Schema.Void, errors },
     "tunnel.open": { input: Schema.Struct({ ...attachment, target: TunnelTarget }), output: short, errors },

@@ -42,6 +42,14 @@ const pageValue = (action: Browser.Action) => {
 // The desktop's attach creates this instance; the page itself is replaced below.
 const attached = () => defaultSecurityController.getOrCreate(sessionID, projectID)
 
+/** A handoff the way the desktop's ownership call makes one. */
+const handOver = (id: Browser.TabID, to: Browser.OwnershipState, session = sessionID) =>
+  Effect.runSync(
+    defaultSecurityController
+      .beginTransition({ sessionID: session, tabID: id, to })
+      .pipe(Effect.flatMap(() => defaultSecurityController.finishTransition(session, id, to))),
+  )
+
 afterEach(() => defaultSecurityController.dispose(sessionID))
 
 /**
@@ -61,15 +69,16 @@ async function register(
       expect(id).toBe(sessionID)
       if (options.target) return options.target()
 
-      return Effect.sync(() => {
-        dispatched.push(action)
+      // Authorizing and resolving a target reach no page; only the request itself does.
+      return Effect.sync(() => ({
+        tab,
+        inspect: () => Effect.die("unused inspect"),
+        request: () => {
+          dispatched.push(action)
 
-        return {
-          tab,
-          inspect: () => Effect.die("unused inspect"),
-          request: () => Effect.succeed({ value: pageValue(action), files: [] }) as Effect.Effect<Browser.Result>,
-        }
-      })
+          return Effect.succeed({ value: pageValue(action), files: [] }) as Effect.Effect<Browser.Result>
+        },
+      }))
     },
   }
 
@@ -139,7 +148,10 @@ test("an operation that leaves the page asks before the desktop sees it", async 
     const result = await run(tools.get("browser.files_upload")!, { tabID, ref, paths: [join(directory, "notes.txt")] })
 
     expect(Exit.isSuccess(result)).toBe(true)
-    expect(approvals).toEqual([{ action: "browser.sensitive", resources: ["files.upload"] }])
+    // An upload is approved for the site it would leave from, not for any page in the chat.
+    expect(approvals).toEqual([
+      { action: "browser.sensitive", resources: ["files.upload@https://example.com"] },
+    ])
     expect(dispatched[0]).toMatchObject({ type: "files.upload", tabID })
   } finally {
     await rm(directory, { recursive: true, force: true })
@@ -178,8 +190,7 @@ test("a refused action reports the desktop's reason and no tab", async () => {
 
 test("the agent cannot act while the user holds control", async () => {
   const { tools, dispatched, approvals } = await register()
-  const instance = attached()
-  instance.ownership = "USER_CONTROL"
+  handOver(tabID, "USER_CONTROL")
 
   const result = await run(tools.get("browser_click")!, { tabID, ref })
 
@@ -191,11 +202,8 @@ test("the agent cannot act while the user holds control", async () => {
 
 test("a resumed agent must observe before it may use an old ref", async () => {
   const { tools, dispatched } = await register()
-  const instance = attached()
-  instance.ownership = "USER_CONTROL"
-  instance.ownership = "AI_CONTROL"
-  instance.generation += 1
-  instance.requiresObservation = true
+  handOver(tabID, "USER_CONTROL")
+  handOver(tabID, "AI_CONTROL")
 
   const click = await run(tools.get("browser_click")!, { tabID, ref })
   expect(Exit.isFailure(click)).toBe(true)
@@ -211,7 +219,7 @@ test("a resumed agent must observe before it may use an old ref", async () => {
 test("an action for a tab this session does not have is refused", async () => {
   const { tools, dispatched } = await register()
   const other = Browser.TabID.make(`tab_${crypto.randomUUID()}`)
-  attached().ownership = "AI_CONTROL"
+  handOver(tabID, "AI_CONTROL")
 
   // The stand-in desktop owns the tab, so the missing one is refused by its own inventory lookup.
   const { tools: strict } = await register({
