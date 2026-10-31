@@ -450,3 +450,177 @@ test("take control applies to the tab whose card asked for it", async () => {
   await expect.poll(() => page.evaluate(() => window.harnessUI.ownership())).toContain("AI_CONTROL")
   expect(await views()).toHaveLength(2)
 })
+
+/** Real keyboard input into the page, with the platform's own shortcut key. */
+const command = process.platform === "darwin" ? "meta" : "control"
+
+test("the user's back, forward and reload drive the same page", async () => {
+  await open(TAB_A)
+  const id = (await mount("card-a", { tabID: TAB_A }))!
+  const card = page.locator('[data-card="card-a"]')
+
+  // Nothing has told the card where the page's history stands yet, so it offers the move.
+  await expect(card.locator('[data-slot="browser-back"]')).toBeEnabled()
+
+  // The page's own link, clicked the way a user clicks it.
+  const link = (await page.evaluate(
+    (id) =>
+      window.harness.viewEval(
+        id,
+        "(() => { const r = document.getElementById('next').getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 } })()",
+      ),
+    id,
+  )) as { x: number; y: number }
+  await page.evaluate(({ id, point }) => window.harness.click(id, point.x, point.y), { id, point: link })
+  await expect.poll(async () => (await state(id))?.url).toContain("/next")
+
+  await expect(card.locator('[data-slot="browser-back"]')).toBeEnabled()
+  await card.locator('[data-slot="browser-back"]').click()
+  await expect.poll(async () => (await state(id))?.url).toContain("/fixture")
+
+  await card.locator('[data-slot="browser-forward"]').click()
+  await expect.poll(async () => (await state(id))?.url).toContain("/next")
+
+  // Reload keeps the page and the tab, and moves no history.
+  await page.evaluate((id) => window.harness.viewEval(id, "document.title = 'before reload'"), id)
+  await card.locator('[data-slot="browser-reload"]').click()
+  await expect.poll(async () => (await state(id))?.title).toBe(`Second page ${TAB_A}`)
+  expect(await views()).toHaveLength(1)
+
+  await shot("history", (await page.screenshot()).toString("base64"))
+})
+
+test("the user scrolls the page in both directions", async () => {
+  await open(TAB_A)
+  const id = (await mount("card-a", { tabID: TAB_A }))!
+
+  // A wheel turned away from the reader, which Chromium reports as a negative delta.
+  await page.evaluate((id) => window.harness.wheel(id, 0, -400, 200, 200), id)
+  await expect.poll(() => page.evaluate((id) => window.harness.viewEval(id, "window.scrollY"), id)).toBeGreaterThan(0)
+
+  await page.evaluate((id) => window.harness.wheel(id, -300, 0, 200, 200), id)
+  await expect.poll(() => page.evaluate((id) => window.harness.viewEval(id, "window.scrollX"), id)).toBeGreaterThan(0)
+
+  // Scrolling inside the page moves no chrome: the page stays where the card put it.
+  await presented(id, "card-a")
+})
+
+test("the user types, submits a form, and moves focus with Tab", async () => {
+  await open(TAB_A)
+  const id = (await mount("card-a", { tabID: TAB_A }))!
+
+  await page.evaluate((id) => window.harness.viewEval(id, "document.getElementById('name').focus()"), id)
+  await page.evaluate((id) => window.harness.type(id, "Ada"), id)
+  await expect
+    .poll(() => page.evaluate((id) => window.harness.viewEval(id, "document.getElementById('name').value"), id))
+    .toBe("Ada")
+
+  await page.evaluate((id) => window.harness.key(id, "Enter"), id)
+
+  await expect
+    .poll(() => page.evaluate((id) => window.harness.viewEval(id, "document.getElementById('submitted').textContent"), id))
+    .toBe("submitted:Ada")
+
+  // Tab walks the page's own focus order.
+  await page.evaluate((id) => window.harness.key(id, "Tab"), id)
+  await expect
+    .poll(() => page.evaluate((id) => window.harness.viewEval(id, "document.activeElement.tagName"), id))
+    .not.toBe("BODY")
+})
+
+test("the user picks an option and selects text", async () => {
+  await open(TAB_A)
+  const id = (await mount("card-a", { tabID: TAB_A }))!
+
+  await page.evaluate((id) => window.harness.viewEval(id, "document.getElementById('choice').focus()"), id)
+  await page.evaluate((id) => window.harness.key(id, "Down"), id)
+  await expect
+    .poll(() => page.evaluate((id) => window.harness.viewEval(id, "document.getElementById('chosen').textContent"), id))
+    .toBe("chosen:beta")
+
+  // Select-all and copy through the page's own shortcuts, then read what the clipboard got.
+  await page.evaluate((id) => window.harness.viewEval(id, "document.body.focus()"), id)
+  await page.evaluate(({ id, command }) => window.harness.key(id, "A", [command]), { id, command })
+  await expect
+    .poll(() => page.evaluate((id) => window.harness.viewEval(id, "window.getSelection().toString()"), id))
+    .toContain("HARNESS FIXTURE")
+
+  await page.evaluate(({ id, command }) => window.harness.key(id, "C", [command]), { id, command })
+  await expect.poll(() => page.evaluate(() => window.harness.clipboard())).toContain("HARNESS FIXTURE")
+})
+
+test("a redirect lands in the same page and leaves one visit in its history", async () => {
+  await open(TAB_A)
+  const id = (await mount("card-a", { tabID: TAB_A }))!
+
+  const origin = new URL(await page.evaluate(() => window.harness.fixtureURL())).origin
+  await page.evaluate(({ id, url }) => window.harness.navigate(id, url), { id, url: `${origin}/redirect?tab=${TAB_A}` })
+
+  await expect.poll(async () => (await state(id))?.url).toContain("/next")
+
+  // Back reaches the document the redirect started from, not the redirect itself.
+  await page.locator('[data-card="card-a"] [data-slot="browser-back"]').click()
+  await expect.poll(async () => (await state(id))?.url).toContain("/fixture")
+})
+
+test("a page cannot leave the embedded browser through a new window", async () => {
+  const fixtureURL = await page.evaluate(() => window.harness.fixtureURL())
+  await open(TAB_A)
+  const id = (await mount("card-a", { tabID: TAB_A }))!
+
+  await page.evaluate(
+    ({ id, url }) => window.harness.navigate(id, url),
+    { id, url: `${new URL(fixtureURL).origin}/popup` },
+  )
+
+  // The window request was refused, so the page stays where it is.
+  await expect
+    .poll(() => page.evaluate((id) => window.harness.viewEval(id, "document.getElementById('result')?.textContent"), id))
+    .toBe("blocked")
+  expect(await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().length)).toBe(1)
+  expect((await state(id))?.url).toContain("/popup")
+})
+
+test("a handoff the backend has not answered is not the user's yet", async () => {
+  await open(TAB_A)
+  const id = (await mount("card-a", { tabID: TAB_A, handoff: "slow" }))!
+  const card = page.locator('[data-card="card-a"]')
+
+  await card.getByText("Take Control").click()
+
+  await expect(card.locator('[data-component="embedded-browser-card"]')).toHaveAttribute(
+    "data-control-state",
+    "TRANSITIONING",
+  )
+  await expect(card.getByRole("button", { name: /Take Control/ })).toBeDisabled()
+  await expect(card.getByText("Return to AI")).toBeHidden()
+  // The page is untouched while the answer is outstanding.
+  expect((await state(id))?.visible).toBe(true)
+})
+
+test("a refused handoff says why and leaves the agent in control", async () => {
+  await open(TAB_A)
+  await mount("card-a", { tabID: TAB_A, handoff: "refuse" })
+  const card = page.locator('[data-card="card-a"]')
+
+  await card.getByText("Take Control").click()
+
+  await expect(card.locator('[data-component="embedded-browser-card"]')).toHaveAttribute("data-control-state", "ERROR")
+  await expect(card.locator('[data-slot="embedded-browser-request-error"]')).toBeVisible()
+  await expect(card.getByText("Take Control")).toBeVisible()
+  expect(await page.evaluate(() => window.harnessUI.ownership())).toEqual([])
+  await shot("handoff-refused", (await page.screenshot()).toString("base64"))
+})
+
+test("a navigation the host refuses says so and keeps the page", async () => {
+  await open(TAB_A)
+  const id = (await mount("card-a", { tabID: TAB_A, history: "refuse" }))!
+  const card = page.locator('[data-card="card-a"]')
+  const before = (await state(id))!
+
+  await card.locator('[data-slot="browser-back"]').click()
+
+  await expect(card.locator('[data-slot="embedded-browser-request-error"]')).toBeVisible()
+  const after = (await state(id))!
+  expect(after.url).toBe(before.url)
+})

@@ -63,6 +63,16 @@ export function SessionUIProvider(
         present: (embedID, layout) => extensions.embed(embedID, { ...layout, presenter: "chat" }),
         release: (embedID) => extensions.release(embedID),
         capture: (embedID) => extensions.capture(embedID),
+        async history(sessionID, tabID, action) {
+          const reply = await extensions.call({
+            ipc: "browser.pane",
+            method: "history",
+            // An omitted tab means the pane's focused page, as for an embed lookup.
+            input: tabID ? { session: sessionID, tabID, action } : { session: sessionID, action },
+          })
+          // SAFETY: the pane resolves the page against that session's own inventory before moving it.
+          return reply as { tabID: string; canGoBack: boolean; canGoForward: boolean }
+        },
       }
     : undefined
 

@@ -352,6 +352,38 @@ export function createBrowserPane(input: {
     embed(window: number, session: string, tabID?: Browser.TabID) {
       return resolveEmbed(entries.values(), window, session, tabID)
     },
+    /**
+     * Moves through one of a session's pages, or reloads it, on the user's behalf.
+     *
+     * The session's own tab inventory authorizes the target exactly as an embed lookup does, so a
+     * card can drive only a page it is allowed to show. The page keeps its state: this is the same
+     * back/forward/reload path the agent's tools take, without the agent's ownership check, because
+     * the user is the one asking.
+     */
+    async history(
+      window: number,
+      input: { session: string; tabID?: Browser.TabID; action: "back" | "forward" | "reload" },
+    ) {
+      const page = resolveEmbed(entries.values(), window, input.session, input.tabID)
+
+      const entry = Array.from(entries.values()).find(
+        (candidate) => candidate.window === window && candidate.sessionID === input.session,
+      )
+      // The pane's own inventory authorized the tab, so the decoded ID names a page this session owns.
+      const tabID = Schema.decodeUnknownSync(Browser.TabID)(page.tabID)
+
+      const target = entry?.pages.get(tabID)
+
+      if (!target) throw new Error("browser.pane.unavailable")
+
+      await target.execute(
+        { action: { type: input.action, tabID }, files: [] },
+        new AbortController().signal,
+      )
+      const tab = target.state()
+
+      return { tabID, url: tab.url, canGoBack: tab.canGoBack, canGoForward: tab.canGoForward }
+    },
     async ownership(window: number, session: string, state: Browser.OwnershipState) {
       const entry = Array.from(entries.values()).find(
         (entry) => entry.window === window && entry.sessionID === session,

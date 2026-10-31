@@ -32,5 +32,17 @@ contextBridge.exposeInMainWorld("harness", {
   viewEval: (id: string, script: string) => invoke<unknown>("harness:view-eval", id, script),
   click: (id: string, x: number, y: number) => invoke<void>("harness:click", id, x, y),
   type: (id: string, text: string) => invoke<void>("harness:type", id, text),
+  key: (id: string, keyCode: string, modifiers?: string[]) => invoke<void>("harness:key", id, keyCode, modifiers),
+  wheel: (id: string, deltaX: number, deltaY: number, x: number, y: number) =>
+    invoke<void>("harness:wheel", id, deltaX, deltaY, x, y),
+  clipboard: () => invoke<string>("harness:clipboard"),
+  history: (sessionID: string, tabID: string | undefined, action: string) =>
+    invoke<{ tabID: string; canGoBack: boolean; canGoForward: boolean; url: string }>(
+      "harness:history",
+      sessionID,
+      tabID,
+      action,
+    ),
+  navigate: (id: string, url: string) => invoke<void>("harness:navigate", id, url),
   views: () => invoke<string[]>("harness:views"),
 })

@@ -7,7 +7,7 @@ import { createResizeObserver } from "@solid-primitives/resize-observer"
 
 import { claimPresenter, movePresenter, presenterCount, presenterToken, releasePresenter } from "./browser-presenters"
 import { browserTabID } from "./browser-operations"
-import type { BrowserEmbedLayout, BrowserOwnership, BrowserPage } from "../context/data"
+import type { BrowserEmbedLayout, BrowserHistoryAction, BrowserOwnership, BrowserPage } from "../context/data"
 
 export type { BrowserOwnership }
 
@@ -23,6 +23,12 @@ export interface BrowserBridge {
   capture?(id: string): Promise<Uint8Array | undefined>
   /** Resolves false when the backend keeps the owner it already had. */
   transitionOwnership?(sessionID: string, to: BrowserOwnership): Promise<boolean> | boolean
+  /** Moves the page through its history for the user; rejects when the host will not authorize it. */
+  history?(
+    sessionID: string,
+    tabID: string | undefined,
+    action: BrowserHistoryAction,
+  ): Promise<{ url?: string; canGoBack: boolean; canGoForward: boolean } | undefined>
 }
 
 export interface EmbeddedBrowserProps {
@@ -60,6 +66,13 @@ export function EmbeddedBrowser(props: EmbeddedBrowserProps) {
 
   const [ownership, setOwnership] = createSignal<BrowserOwnership>(props.ownership ?? "AI_CONTROL")
   const isUserControl = () => ownership() === "USER_CONTROL"
+  // A handoff is not the user's until the backend says so, and a refused one must say why.
+  const [handoff, setHandoff] = createSignal<{ state: "idle" | "waiting"; error?: string }>({ state: "idle" })
+  // Where the user's own navigation left the page; the tool's URL until then.
+  const [liveURL, setLiveURL] = createSignal<string | undefined>()
+  const [canGoBack, setCanGoBack] = createSignal<boolean | undefined>()
+  const [canGoForward, setCanGoForward] = createSignal<boolean | undefined>()
+  const [moving, setMoving] = createSignal(false)
 
   createEffect(() => {
     if (props.ownership && props.ownership !== ownership()) {
@@ -79,17 +92,49 @@ export function EmbeddedBrowser(props: EmbeddedBrowserProps) {
     const acknowledge = props.bridge?.transitionOwnership
 
     if (!sessionID || !acknowledge) return applyOwnership(state)
-
+    if (handoff().state === "waiting") return
+    setHandoff({ state: "waiting" })
     void Promise.resolve(acknowledge(sessionID, state))
       .then((accepted) => {
-        if (accepted) applyOwnership(state)
+        // The backend owns the answer: it can keep the owner it already had, or fail outright.
+        if (!accepted) return setHandoff({ state: "idle", error: i18n.t("ui.tool.browser.handoffRefused") })
+        setHandoff({ state: "idle" })
+        applyOwnership(state)
       })
-      .catch(() => undefined)
+      .catch(() =>
+        setHandoff({ state: "idle", error: i18n.t("ui.tool.browser.handoffFailed") }),
+      )
   }
+
+  // What the header reports: the backend's answer, the wait for one, or why the answer never came.
+  const controlState = createMemo(() => {
+    if (handoff().state === "waiting") return "TRANSITIONING"
+    if (handoff().error) return "ERROR"
+
+    return ownership()
+  })
 
   const handleTakeControl = () => transition("USER_CONTROL")
 
   const handleReturnControl = () => transition("AI_CONTROL")
+
+  // The user's own back/forward/reload, authorized by the host for the tab this card shows.
+  const move = (action: BrowserHistoryAction) => {
+    const sessionID = props.sessionID
+    const history = props.bridge?.history
+
+    if (!sessionID || !history || moving()) return
+    setMoving(true)
+    void history(sessionID, tabID(), action)
+      .then((page) => {
+        if (!page) return
+        setLiveURL(page.url)
+        setCanGoBack(page.canGoBack)
+        setCanGoForward(page.canGoForward)
+      })
+      .catch(() => setHandoff({ state: "idle", error: i18n.t("ui.tool.browser.navigationFailed") }))
+      .finally(() => setMoving(false))
+  }
 
   const toggleExpand = () => {
     const next = !isExpanded()
@@ -105,10 +150,24 @@ export function EmbeddedBrowser(props: EmbeddedBrowserProps) {
 
   const hasClose = () => typeof props.onClose === "function" || typeof props.onDismiss === "function"
 
+  // The user's own navigation moves the page; the tool's URL describes it until then.
   const url = createMemo(() => {
-    const raw = props.url?.trim()
+    const raw = (liveURL() ?? props.url)?.trim()
     return raw && raw.length > 0 ? raw : "about:blank"
   })
+
+  // A page the tool moved to has its own history, so what this card knew about the last one no longer holds.
+  createEffect(
+    on(
+      () => props.url,
+      () => {
+        setLiveURL(undefined)
+        setCanGoBack(undefined)
+        setCanGoForward(undefined)
+      },
+      { defer: true },
+    ),
+  )
 
   let containerRef: HTMLDivElement | undefined
   let viewportRef: HTMLDivElement | undefined
@@ -308,6 +367,7 @@ export function EmbeddedBrowser(props: EmbeddedBrowserProps) {
     <div
       ref={containerRef}
       data-component="embedded-browser-card"
+      data-control-state={controlState()}
       data-expanded={isExpanded() ? "" : undefined}
       data-presenting={isPresenter() ? "" : undefined}
       class={`flex flex-col w-full rounded-[10px] border border-v2-border-border-subtle bg-v2-background-bg-base overflow-hidden shadow-sm transition-all duration-200 ${
@@ -347,26 +407,62 @@ export function EmbeddedBrowser(props: EmbeddedBrowserProps) {
         {/* Action Controls. A card that does not hold the page records what it did instead. */}
         <Show when={showsViewport()}>
           <div data-slot="embedded-browser-controls" class="flex items-center gap-1.5 flex-shrink-0">
+            {/* The user's own navigation, authorized for the tab this card shows. */}
+            <IconButton
+              size="small"
+              variant="ghost"
+              data-slot="browser-back"
+              icon={<Icon name="arrow-left" size="small" />}
+              title={i18n.t("ui.tool.browser.back")}
+              aria-label={i18n.t("ui.tool.browser.back")}
+              disabled={moving() || canGoBack() === false}
+              onClick={() => move("back")}
+            />
+            <IconButton
+              size="small"
+              variant="ghost"
+              data-slot="browser-forward"
+              icon={<Icon name="arrow-right" size="small" />}
+              title={i18n.t("ui.tool.browser.forward")}
+              aria-label={i18n.t("ui.tool.browser.forward")}
+              disabled={moving() || canGoForward() === false}
+              onClick={() => move("forward")}
+            />
+            <IconButton
+              size="small"
+              variant="ghost"
+              data-slot="browser-reload"
+              icon={<Icon name="refresh-cw" size="small" />}
+              title={i18n.t("ui.tool.browser.reload")}
+              aria-label={i18n.t("ui.tool.browser.reload")}
+              disabled={moving()}
+              onClick={() => move("reload")}
+            />
+
             {/* Ownership Toggle Action */}
             <button
               type="button"
               data-slot="take-control-button"
               style={{ display: isUserControl() ? "none" : "inline-flex" }}
-              class="items-center h-6 px-2 text-[11px] gap-1 font-medium text-v2-text-text-base rounded border border-v2-border-border-subtle hover:bg-v2-background-bg-layer-03 transition-colors select-none"
+              class="items-center h-6 px-2 text-[11px] gap-1 font-medium text-v2-text-text-base rounded border border-v2-border-border-subtle hover:bg-v2-background-bg-layer-03 transition-colors select-none disabled:opacity-50"
+              disabled={handoff().state === "waiting"}
+              aria-busy={handoff().state === "waiting"}
               onClick={handleTakeControl}
             >
               <Icon name="cursor" size="small" />
-              <span>Take Control</span>
+              <span>{i18n.t("ui.tool.browser.takeControl")}</span>
             </button>
             <button
               type="button"
               data-slot="return-control-button"
               style={{ display: isUserControl() ? "inline-flex" : "none" }}
-              class="items-center h-6 px-2 text-[11px] gap-1 font-medium text-v2-text-text-inverted bg-v2-text-text-base rounded hover:opacity-90 transition-opacity select-none"
+              class="items-center h-6 px-2 text-[11px] gap-1 font-medium text-v2-text-text-inverted bg-v2-text-text-base rounded hover:opacity-90 transition-opacity select-none disabled:opacity-50"
+              disabled={handoff().state === "waiting"}
+              aria-busy={handoff().state === "waiting"}
               onClick={handleReturnControl}
             >
               <Icon name="sparkle" size="small" />
-              <span>Return to AI</span>
+              <span>{i18n.t("ui.tool.browser.returnToAI")}</span>
             </button>
 
             {/* Expand / Collapse Button */}
@@ -393,6 +489,19 @@ export function EmbeddedBrowser(props: EmbeddedBrowserProps) {
           </div>
         </Show>
       </div>
+
+      {/* A control change the backend refused or could not answer. */}
+      <Show when={handoff().error}>
+        {(message) => (
+          <div
+            data-slot="embedded-browser-request-error"
+            role="status"
+            class="px-3 py-1.5 text-[11px] bg-v2-background-bg-feedback-error/10 text-v2-text-feedback-error border-b border-v2-border-border-subtle truncate"
+          >
+            {message()}
+          </div>
+        )}
+      </Show>
 
       {/* Navigation or browser error indicator */}
       <Show when={props.error}>

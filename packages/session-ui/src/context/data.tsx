@@ -50,6 +50,9 @@ export type TurnDiffSource = {
 /** Who may drive a session's browser. */
 export type BrowserOwnership = "AI_CONTROL" | "USER_CONTROL" | "STOPPED"
 
+/** What the card's own controls can ask a page to do; the agent has the same actions as tools. */
+export type BrowserHistoryAction = "back" | "forward" | "reload"
+
 /** Where a native page goes over the card's viewport, in window pixels. */
 export type BrowserEmbedLayout = {
   visible: boolean
@@ -83,6 +86,19 @@ export type BrowserControl = {
   release(embedID: string): void
   /** A JPEG still of the page, undefined while it cannot be captured. */
   capture(embedID: string): Promise<Uint8Array | undefined>
+  /**
+   * Moves one of the session's pages through its history, or reloads it, on the user's behalf.
+   *
+   * @param sessionID - The session whose tab it is.
+   * @param tabID - A tab ID from that session's browser tools; omitted means the focused page.
+   * @param action - Which way to move, or to reload the current document.
+   * @returns The tab that moved, and where its history now stands.
+   */
+  history(
+    sessionID: string,
+    tabID: string | undefined,
+    action: BrowserHistoryAction,
+  ): Promise<{ tabID: string; canGoBack: boolean; canGoForward: boolean }>
   /**
    * Hands a session's browser to the user or back to the AI.
    *

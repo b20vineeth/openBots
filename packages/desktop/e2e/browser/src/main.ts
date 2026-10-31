@@ -1,4 +1,4 @@
-import { app, BrowserWindow, desktopCapturer, ipcMain, WebContentsView } from "electron"
+import { app, BrowserWindow, clipboard, desktopCapturer, ipcMain, WebContentsView } from "electron"
 import { createServer } from "node:http"
 import path from "node:path"
 import { fileURLToPath } from "node:url"
@@ -22,18 +22,73 @@ const fixture = createServer((request, response) => {
     response.end(`<!doctype html>
       <html>
         <head><title>Harness fixture ${tab}</title></head>
-        <body style="margin:0;font:16px system-ui;background:#1b3b6f;color:#f2f7ff;height:4000px">
+        <body style="margin:0;font:16px system-ui;background:#1b3b6f;color:#f2f7ff;height:4000px;width:3000px">
           <main id="heading" style="padding:12px;font-size:28px">HARNESS FIXTURE ${tab}</main>
           <div style="padding:0 12px">
             <button id="hit" style="font:16px system-ui;padding:8px 16px" onclick="document.getElementById('out').textContent = 'clicked ' + (Number(document.getElementById('out').dataset.count || 0) + 1)">Press me</button>
             <p id="out" data-count="0">idle</p>
             <input id="field" placeholder="type here" style="font:16px system-ui;padding:8px" />
             <p id="typed">untyped</p>
+            <form id="form" onsubmit="event.preventDefault(); document.getElementById('submitted').textContent = 'submitted:' + document.getElementById('name').value">
+              <input id="name" name="name" placeholder="your name" style="font:16px system-ui;padding:8px" />
+              <button id="send" type="submit" style="font:16px system-ui;padding:8px 16px">Send</button>
+            </form>
+            <p id="submitted">unsubmitted</p>
+            <select id="choice" style="font:16px system-ui;padding:8px" onchange="document.getElementById('chosen').textContent = 'chosen:' + this.value">
+              <option value="alpha">Alpha</option>
+              <option value="beta">Beta</option>
+              <option value="gamma">Gamma</option>
+            </select>
+            <p id="chosen">unchosen</p>
+            <p id="selectable" style="user-select:text">selectable harness text</p>
+            <a id="next" href="/next?tab=${encodeURIComponent(tab)}">Next page</a>
           </div>
           <script>
             document.getElementById("field").addEventListener("input", (event) => {
               document.getElementById("typed").textContent = "typed:" + event.target.value
             })
+          </script>
+        </body>
+      </html>`)
+
+    return
+  }
+
+  // A second document in the same tab's history, for back and forward.
+  if (url.pathname === "/next") {
+    const tab = url.searchParams.get("tab") ?? "unknown"
+    response.writeHead(200, { "content-type": "text/html; charset=utf-8" })
+    response.end(`<!doctype html>
+      <html>
+        <head><title>Second page ${tab}</title></head>
+        <body style="margin:0;font:16px system-ui;background:#123f2c;color:#eafff2;padding:12px">
+          <main id="heading" style="font-size:28px">SECOND PAGE ${tab}</main>
+          <a id="back" href="/fixture?tab=${encodeURIComponent(tab)}">Back to fixture</a>
+        </body>
+      </html>`)
+
+    return
+  }
+
+  // A server redirect, which the page's history must record as one visit.
+  if (url.pathname === "/redirect") {
+    response.writeHead(302, { location: `/next?tab=${encodeURIComponent(url.searchParams.get("tab") ?? "unknown")}` })
+    response.end()
+
+    return
+  }
+
+  // A page that tries to leave the embedded browser through a new window.
+  if (url.pathname === "/popup") {
+    response.writeHead(200, { "content-type": "text/html; charset=utf-8" })
+    response.end(`<!doctype html>
+      <html>
+        <head><title>Popup fixture</title></head>
+        <body style="margin:0;font:16px system-ui;padding:12px">
+          <p id="result">idle</p>
+          <script>
+            const opened = window.open("https://example.invalid/elsewhere")
+            document.getElementById("result").textContent = opened ? "opened" : "blocked"
           </script>
         </body>
       </html>`)
@@ -52,6 +107,8 @@ type Tab = { readonly embed: string; readonly view: WebContentsView; dispose: ()
 type Session = { readonly tabs: Map<string, Tab>; focused?: string }
 
 const sessions = new Map<string, Session>()
+/** Keys that move focus or the caret rather than producing text. */
+const navigationKeys = new Set(["Tab", "Escape", "Backspace", "Delete", "Up", "Down", "Left", "Right", "Home", "End"])
 
 let window: BrowserWindow | undefined
 let port = 0
@@ -92,6 +149,8 @@ async function start() {
         sandbox: true,
       },
     })
+    // The pane keeps a page's new-window requests inside the embedded browser, so the harness does too.
+    view.webContents.setWindowOpenHandler(() => ({ action: "deny" }))
     // A hidden page keeps a desktop-sized viewport until the card lays it out.
     view.setBounds({ x: 0, y: 0, width: 1000, height: 700 })
     await view.webContents.loadURL(`http://127.0.0.1:${port}/fixture?tab=${encodeURIComponent(tabID)}`)
@@ -202,6 +261,48 @@ async function start() {
     const view = find(id)?.view
     if (!view) return
     for (const character of text) view.webContents.sendInputEvent({ type: "char", keyCode: character })
+  })
+  // Named keys and chords, through the same input path a keyboard takes into the page.
+  ipcMain.handle("harness:key", async (_event, id: string, keyCode: string, modifiers: string[] = []) => {
+    const contents = find(id)?.view.webContents
+    if (!contents || contents.isDestroyed()) return
+    contents.sendInputEvent({ type: "keyDown", keyCode, modifiers })
+    // A keyboard sends the text its key produces, which is what submits a form on Enter.
+    if (modifiers.length === 0 && !navigationKeys.has(keyCode)) contents.sendInputEvent({ type: "char", keyCode })
+    contents.sendInputEvent({ type: "keyUp", keyCode, modifiers })
+  })
+  // Wheel input at a point in the page, the way a mouse or trackpad delivers it.
+  ipcMain.handle("harness:wheel", async (_event, id: string, deltaX: number, deltaY: number, x: number, y: number) => {
+    const contents = find(id)?.view.webContents
+    if (!contents || contents.isDestroyed()) return
+    contents.sendInputEvent({ type: "mouseWheel", x, y, deltaX, deltaY, canScroll: true })
+  })
+  ipcMain.handle("harness:clipboard", () => clipboard.readText())
+  // The card's own back/forward/reload, resolving the page the way the pane does for a session.
+  ipcMain.handle("harness:history", async (_event, sessionID: string, tabID: string | undefined, action: string) => {
+    const owner = sessions.get(sessionID)
+    const target = tabID ?? owner?.focused
+    const tab = target ? owner?.tabs.get(target) : undefined
+
+    if (!owner || !target || !tab) throw new Error("browser.pane.unavailable")
+    const contents = tab.view.webContents
+
+    if (action === "back" && contents.navigationHistory.canGoBack()) contents.navigationHistory.goBack()
+    if (action === "forward" && contents.navigationHistory.canGoForward()) contents.navigationHistory.goForward()
+    if (action === "reload") contents.reload()
+
+    return {
+      tabID: target,
+      canGoBack: contents.navigationHistory.canGoBack(),
+      canGoForward: contents.navigationHistory.canGoForward(),
+      url: contents.getURL(),
+    }
+  })
+  // A page navigation from the card, used for redirects and popup attempts.
+  ipcMain.handle("harness:navigate", async (_event, id: string, url: string) => {
+    const contents = find(id)?.view.webContents
+    if (!contents || contents.isDestroyed()) return
+    await contents.loadURL(url)
   })
   ipcMain.handle("harness:views", () => [...sessions.values()].flatMap((item) => [...item.tabs.values()].map((tab) => tab.embed)))
 }

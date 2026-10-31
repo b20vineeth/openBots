@@ -76,6 +76,12 @@ function fixture(strip: string[] = []) {
     zoom: async () => undefined,
     site: async () => ({ cookies: 0 }),
     clearSite: async () => undefined,
+    history: async () => ({
+      tabID: "tab_00000000-0000-0000-0000-000000000000",
+      url: "https://example.com/",
+      canGoBack: false,
+      canGoForward: false,
+    }),
     ownership: async () => ({ ownership: "AI_CONTROL", generation: 1 }),
     embed: async () => ({ tabID: "tab_00000000-0000-0000-0000-000000000000", embed: null }),
     close: async (input) => {

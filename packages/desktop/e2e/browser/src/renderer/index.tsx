@@ -6,13 +6,23 @@ import { EmbeddedBrowser, type BrowserOwnership } from "../../../../../session-u
  * harness main process, which owns the real embed manager and a real Chromium page per tab.
  */
 type Resolve = "page" | "none" | "pending" | "unauthorized"
-type Mount = { sessionID?: string; tabID?: string; url?: string; label?: string; resolve?: Resolve }
+/** How the host answers a handoff, and the user's own back/forward/reload. */
+type Answer = "accept" | "slow" | "refuse"
+type Mount = {
+  sessionID?: string
+  tabID?: string
+  url?: string
+  label?: string
+  resolve?: Resolve
+  handoff?: Answer
+  history?: Answer
+}
 
 const cards = new Map<string, { element: HTMLDivElement; dispose: () => void }>()
 const ownership: BrowserOwnership[] = []
 const asked: { sessionID: string; tabID?: string }[] = []
 
-function bridge(sessionID: string, resolve: Resolve) {
+function bridge(sessionID: string, resolve: Resolve, handoff: Answer, history: Answer) {
   return {
     async resolveEmbed(id: string, tabID?: string) {
       asked.push({ sessionID: id, tabID })
@@ -29,11 +39,19 @@ function bridge(sessionID: string, resolve: Resolve) {
     release: (id: string) => void window.harness.release(id),
     capture: (id: string) =>
       window.harness.capture(id).then((data) => (data ? Uint8Array.from(atob(data), (c) => c.charCodeAt(0)) : undefined)),
-    transitionOwnership: async (_sessionID: string, state: BrowserOwnership) => {
+    // A backend that has not answered yet, and one that keeps the owner it had, are both real answers.
+    transitionOwnership: (sessionID: string, state: BrowserOwnership) => {
+      if (handoff === "slow") return new Promise<boolean>(() => {})
+      if (handoff === "refuse") return false
       ownership.push(state)
 
       return true
     },
+    // The card's back/forward/reload move the real page main owns for this session's tab.
+    history: (sessionID: string, tabID: string | undefined, action: string) =>
+      history === "refuse"
+        ? Promise.reject(new Error("browser.pane.unavailable"))
+        : window.harness.history(sessionID, tabID, action),
   }
 }
 
@@ -59,6 +77,15 @@ declare global {
       viewEval(id: string, script: string): Promise<unknown>
       click(id: string, x: number, y: number): Promise<void>
       type(id: string, text: string): Promise<void>
+      key(id: string, keyCode: string, modifiers?: string[]): Promise<void>
+      wheel(id: string, deltaX: number, deltaY: number, x: number, y: number): Promise<void>
+      clipboard(): Promise<string>
+      history(
+        sessionID: string,
+        tabID: string | undefined,
+        action: string,
+      ): Promise<{ tabID: string; canGoBack: boolean; canGoForward: boolean; url: string }>
+      navigate(id: string, url: string): Promise<void>
       views(): Promise<string[]>
     }
     harnessUI: {
@@ -91,7 +118,7 @@ window.harnessUI = {
           sessionID={sessionID}
           tabID={mount.tabID}
           label={mount.label}
-          bridge={bridge(sessionID, mount.resolve ?? "page")}
+          bridge={bridge(sessionID, mount.resolve ?? "page", mount.handoff ?? "accept", mount.history ?? "accept")}
         />
       ),
       element,

@@ -102,6 +102,24 @@ export const BrowserPane = Ipc.define({
       }),
       output: Schema.Struct({ tabID: binding, embed: Schema.NullOr(text(128)) }),
     },
+    // Moves through the history of one of this session's pages, or reloads it, for the user. Addressed by session
+    // like `embed`: the chat card drives the page the user is looking at without holding a binding of its own.
+    history: {
+      input: Schema.Struct({
+        session: text(256).check(Schema.isStartingWith("ses")),
+        // Omitted means the tab the pane has focused, as for `embed`.
+        tabID: Schema.optionalKey(Browser.TabID),
+        action: Schema.Literals(["back", "forward", "reload"]),
+      }),
+      // The tab that moved, where it now is, and where its history stands, so the card can show the page the
+      // user moved to and enable exactly those controls.
+      output: Schema.Struct({
+        tabID: binding,
+        url: text(16_384),
+        canGoBack: Schema.Boolean,
+        canGoForward: Schema.Boolean,
+      }),
+    },
     // Hands a session's browser between the user and the AI. Addressed by session, not by binding: the chat card
     // that offers the handoff never registers a pane of its own.
     ownership: {
