@@ -99,6 +99,8 @@ export const BrowserPane = Ipc.define({
         session: text(256).check(Schema.isStartingWith("ses")),
         // Omitted means the tab the pane has focused, such as the one `browser.tabs.open` just opened.
         tabID: Schema.optionalKey(Browser.TabID),
+        // Creates the page of a tab the pane has not shown, as every restored tab is until a card shows it.
+        load: Schema.optionalKey(Schema.Boolean),
       }),
       output: Schema.Struct({ tabID: binding, embed: Schema.NullOr(text(128)) }),
     },

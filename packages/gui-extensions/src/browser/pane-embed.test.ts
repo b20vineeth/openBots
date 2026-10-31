@@ -81,4 +81,46 @@ describe("browser pane embed lookup", () => {
 
     expect(() => resolveEmbed([pane], 1, "ses_a")).toThrow("browser.pane.unavailable")
   })
+
+  // A restored tab has an inventory entry but no page, so a chat card cannot present it until the
+  // pane creates one. Only a caller that asks for that pays for the view.
+  it("creates the page of a restored tab only when the caller asks", () => {
+    const pane = owner({ session: "ses_a", tabs: ["tab_1"] })
+    const loaded: string[] = []
+    const load = (target: typeof pane, tabID: string) => {
+      loaded.push(tabID)
+      target.pages.set(tabID, { embed: `created-${tabID}` })
+
+      return { embed: `created-${tabID}` }
+    }
+
+    expect(resolveEmbed([pane], 1, "ses_a", "tab_1")).toEqual({ tabID: "tab_1", embed: null })
+    expect(loaded).toEqual([])
+    expect(resolveEmbed([pane], 1, "ses_a", "tab_1", load)).toEqual({ tabID: "tab_1", embed: "created-tab_1" })
+    expect(loaded).toEqual(["tab_1"])
+    // The page exists now, so a second lookup answers with it instead of creating another view.
+    expect(resolveEmbed([pane], 1, "ses_a", "tab_1", load)).toEqual({ tabID: "tab_1", embed: "created-tab_1" })
+    expect(loaded).toEqual(["tab_1"])
+  })
+
+  it("cannot be made to create a page for a tab the lookup refuses", () => {
+    const pane = owner({ session: "ses_a", tabs: ["tab_1"], pages: { tab_1: "embed-1" } })
+    const loaded: string[] = []
+    const load = (_target: typeof pane, tabID: string) => {
+      loaded.push(tabID)
+
+      return { embed: `created-${tabID}` }
+    }
+
+    expect(() => resolveEmbed([pane], 1, "ses_b", "tab_1", load)).toThrow("browser.pane.unavailable")
+    expect(() => resolveEmbed([pane], 2, "ses_a", "tab_1", load)).toThrow("browser.pane.unavailable")
+    expect(() => resolveEmbed([pane], 1, "ses_a", "tab_other", load)).toThrow("browser.pane.unavailable")
+    expect(loaded).toEqual([])
+  })
+
+  it("reports no page when the pane cannot create one", () => {
+    const pane = owner({ session: "ses_a", tabs: ["tab_1"] })
+
+    expect(resolveEmbed([pane], 1, "ses_a", "tab_1", () => undefined)).toEqual({ tabID: "tab_1", embed: null })
+  })
 })

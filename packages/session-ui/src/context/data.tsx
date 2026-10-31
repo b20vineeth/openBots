@@ -74,7 +74,8 @@ export type BrowserPage = {
 /** The host's channel to the browser ownership the backend enforces. */
 export type BrowserControl = {
   /**
-   * The page of a tab this session owns, once the browser pane has created it.
+   * The page of a tab this session owns, creating it when the tab is a restored one the pane has not
+   * shown yet, so a card in a reopened conversation presents the page that conversation names.
    *
    * @param sessionID - The session whose tab it is.
    * @param tabID - A tab ID from that session's browser tools.

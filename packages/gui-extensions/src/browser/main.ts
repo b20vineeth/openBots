@@ -39,7 +39,8 @@ const setup: MainSetup<typeof definition> = (ctx) => {
     clearSite: async (input, caller) => (await existing()).clearSite(caller.window, input.binding, input.tabID),
     ownership: async (input, caller) =>
       (await existing()).ownership(caller.window, input.session, input.state, input.tabID),
-    embed: async (input, caller) => (await existing()).embed(caller.window, input.session, input.tabID),
+    embed: async (input, caller) =>
+      (await existing()).embed(caller.window, input.session, input.tabID, input.load),
     history: async (input, caller) =>
       (await existing()).history(caller.window, {
         session: input.session,

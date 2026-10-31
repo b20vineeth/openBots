@@ -15,6 +15,16 @@ import { createRefs } from "./refs"
 import type { PaneEvent } from "./ipc"
 import { createBrowserRestoreStore } from "./restore"
 
+/**
+ * The most tabs one chat's browser keeps alive at once.
+ *
+ * Each tab is a live Chromium view with its own renderer and session, so an agent or a page that keeps
+ * opening windows can otherwise grow the app without limit; twelve stays well inside the app's 4 GB
+ * floor for the tabs a person actually uses, and a tab that is closed frees its view immediately.
+ * Restored tabs count against the same budget.
+ */
+const MAX_TABS = 12
+
 type Target = { readonly server: string; readonly session: string; readonly restore?: Browser.State }
 
 type Entry = {
@@ -89,6 +99,12 @@ export function createBrowserPane(input: {
         focusedTabID: saved.focusedTabID,
       }
 
+      // A restored session keeps the tabs it had, under the same budget as live ones.
+      const restored = previous.tabs.slice(0, MAX_TABS)
+      const focusedTabID = restored.some((tab) => tab.id === previous.focusedTabID)
+        ? previous.focusedTabID
+        : (restored[0]?.id ?? null)
+
       const entry: Entry = {
         binding,
         window,
@@ -99,7 +115,7 @@ export function createBrowserPane(input: {
         requests: new Map(),
         pages: new Map(),
         tabs: new Map(
-          previous.tabs.map((tab) => [
+          restored.map((tab) => [
             tab.id,
             {
               ...tab,
@@ -110,7 +126,7 @@ export function createBrowserPane(input: {
             },
           ]),
         ),
-        focusedTabID: previous.focusedTabID,
+        focusedTabID,
         partition: `opencode-browser-${crypto.randomUUID()}`,
         storageKey,
         fileRoots: [],
@@ -350,8 +366,16 @@ export function createBrowserPane(input: {
       if (reason) throw new Error(reason)
       await execute(entry, { action: command, files: [] }, new AbortController().signal)
     },
-    embed(window: number, session: string, tabID?: Browser.TabID) {
-      return resolveEmbed(entries.values(), window, session, tabID)
+    embed(window: number, session: string, tabID?: Browser.TabID, loadPage = false) {
+      return resolveEmbed(
+        entries.values(),
+        window,
+        session,
+        tabID,
+        // A chat card shows the tab its conversation names, including one restored after a restart that
+        // the browser panel has never opened, so asking about it is what creates its page.
+        loadPage ? (entry, id) => load(entry, Schema.decodeUnknownSync(Browser.TabID)(id)) : undefined,
+      )
     },
     /**
      * Moves through one of a session's pages, or reloads it, on the user's behalf.
@@ -542,6 +566,8 @@ export function createBrowserPane(input: {
       shared,
       embeds: input.embeds,
       fail,
+      // A page that keeps calling window.open cannot grow past the same budget the agent has.
+      allowWindow: () => entry.tabs.size < MAX_TABS,
       publish: (error) => {
         if (entry.pages.has(id)) publishState(entry, error)
       },
@@ -600,6 +626,10 @@ export function createBrowserPane(input: {
     }
 
     if (action.type === "tabs.open") {
+      if (entry.tabs.size >= MAX_TABS)
+        throw new Error(
+          `This chat's browser already has ${MAX_TABS} tabs open, so no new tab was created. Close one with browser.tabs.close({ tabID }) and open the page in it.`,
+        )
       const page = create(entry)
 
       if (action.focus !== false) focus(entry, page.state().id)

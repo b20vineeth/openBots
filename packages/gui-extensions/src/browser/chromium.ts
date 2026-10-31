@@ -139,6 +139,8 @@ export function createBrowserPage(
     fail: () => void
     /** Adopts a page the document opened; a background one leaves the current tab selected. */
     popup: (options: Electron.BrowserWindowConstructorOptions, background: boolean) => WebContents
+    /** Whether the page may still turn window.open into a tab; false when the session is at its budget. */
+    allowWindow?: () => boolean
     initialize?: boolean
     restore?: Browser.Tab
     popupOptions?: Electron.BrowserWindowConstructorOptions
@@ -397,7 +399,7 @@ export function createBrowserPage(
   contents.on("will-redirect", guard)
   // Links opened with Cmd or Ctrl arrive as background tabs, and stay behind the current one as in the system browser.
   contents.setWindowOpenHandler(({ url, disposition }) =>
-    url === "about:blank" || destinationOrigin(url)
+    (url === "about:blank" || destinationOrigin(url)) && options.allowWindow?.() !== false
       ? {
           action: "allow",
           outlivesOpener: true,

@@ -52,8 +52,9 @@ export function SessionUIProvider(
           const reply = await extensions.call({
             ipc: "browser.pane",
             method: "embed",
-            // An omitted tab means the pane's focused tab, which is where an opened page lands.
-            input: tabID ? { session: sessionID, tabID } : { session: sessionID },
+            // An omitted tab means the pane's focused tab, which is where an opened page lands. A card
+            // presents a tab its conversation names, so a restored tab gets its page here.
+            input: tabID ? { session: sessionID, tabID, load: true } : { session: sessionID, load: true },
           })
           // SAFETY: the pane resolves the tab against that session's own inventory before answering.
           const page = reply as { tabID: string; embed: string | null }
