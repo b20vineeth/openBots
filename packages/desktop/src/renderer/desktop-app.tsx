@@ -10,6 +10,8 @@ import {
   parseRestoreTarget,
   restoreStartupRoute,
   ServerConnection,
+  StartupRestoreNotice,
+  type RestoreOutcome,
   useCommand,
   useCurrentRoute,
   useLanguage,
@@ -142,13 +144,32 @@ export function DesktopApp(props: { api: ElectronAPI; version: string }) {
     // router mounts: a session that no longer exists is replaced by the newest conversation the
     // server still lists, and anything else falls back to the workspace home instead of an error
     // screen. The reads are bounded and never create a conversation.
-    const [restore] = createResource(
-      () => (!sidecar.loading && !firstLaunch.loading && extensions.ready() ? servers() : undefined),
-      (servers) =>
-        restoreStartupRoute({ url: savedUrl, servers }).catch(() => ({ url: "/", source: "home" }) as const),
-    )
+    //
+    // This runs once per window. A reconnect or a late server-list update must not re-run validation
+    // and navigate a second time, and a stale result must never be applied after the router has
+    // mounted: from then on the destination belongs to the user.
+    const [restored, setRestored] = createSignal<RestoreOutcome>()
+    let started = false
 
-    createEffect(() => setValidating(restore.loading))
+    createEffect(() => {
+      const waiting = sidecar.loading || firstLaunch.loading || !extensions.ready()
+
+      if (started || waiting) return
+      started = true
+      setValidating(true)
+
+      void restoreStartupRoute({ url: savedUrl, servers: servers() })
+        .catch((): RestoreOutcome => ({ url: "/", source: "home" }))
+        .then((outcome) => {
+          setRestored(outcome)
+          setValidating(false)
+        })
+    })
+
+    const destination = createMemo(() => restored()?.url ?? savedUrl)
+    // A stable router component: `AppInterface` recreates its router when this identity changes, so
+    // deriving it per render would remount the router and navigate again.
+    const router = createMemo(() => routerFor(destination()))
 
     const ready = createMemo(
       () =>
@@ -157,13 +178,13 @@ export function DesktopApp(props: { api: ElectronAPI; version: string }) {
         !sidecar.loading &&
         !locale.loading &&
         extensions.ready() &&
-        !restore.loading &&
-        restore() !== undefined,
+        !validating() &&
+        restored() !== undefined,
     )
 
     return (
       <Show when={ready()}>
-        <AppInterface servers={servers()} router={routerFor(restore()?.url ?? savedUrl)}>
+        <AppInterface servers={servers()} router={router()}>
           <DesktopStartupReady
             routeReady={!initialRoute.loading && startup.onboardingReady}
             onReady={() => setStartup("ready", true)}
@@ -173,11 +194,16 @@ export function DesktopApp(props: { api: ElectronAPI; version: string }) {
             api={props.api}
             // Onboarding decides whether a first launch needs its draft from where the window will
             // actually open, not from a saved destination validation may have rejected.
-            initialUrl={restore()?.url ?? savedUrl}
+            initialUrl={destination()}
             pending={firstLaunch() ?? false}
             onReady={() => setStartup("onboardingReady", true)}
           />
           <DesktopEffects api={props.api} />
+          <StartupRestoreNotice
+            outcome={restored()}
+            // The saved destination is still stored, so a reload validates it again.
+            onRetry={() => window.location.reload()}
+          />
           <Suspense fallback={null}>
             <Show when={initializationData(sidecar)} keyed>
               {(server) => <MigrationStatus server={server} />}

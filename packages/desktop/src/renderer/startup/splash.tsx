@@ -111,7 +111,9 @@ export function LoadingSplash(props: {
                 </h1>
                 <div class="mt-7 flex min-h-5 items-center justify-center gap-2.5" role="status" aria-live="polite">
                   <span data-component="startup-spinner" aria-hidden="true" />
-                  <span class="text-[13px] leading-5 text-v2-text-text-muted">
+                  {/* The spinner carries the wait visually; the stage stays available to screen
+                      readers instead of naming each internal step on screen. */}
+                  <span class="sr-only">
                     <StageLabel stage={props.stage} />
                   </span>
                 </div>

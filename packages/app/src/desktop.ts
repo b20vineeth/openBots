@@ -17,6 +17,8 @@ export { useTabs } from "./shell/tabs/tabs"
 export { parseRestoreTarget, restoreStartupRoute, RESTORE_TIMEOUT_MS } from "./shell/routes/restore"
 export type { RestoreOutcome, RestoreReason, RestoreTarget, SessionHistory, SessionLookup } from "./shell/routes/restore"
 
+export { StartupRestoreNotice } from "./shell/routes/restore-notice"
+
 export { createDraftStore } from "./runtime/persistence/drafts"
 
 export { createNamespaceStorage, type NamespaceStorage } from "./runtime/persistence/namespace"

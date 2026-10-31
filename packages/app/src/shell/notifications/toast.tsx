@@ -7,7 +7,14 @@ type AppToastOptions = Omit<ToastOptions, "icon"> & {
 }
 
 export function ToastRegion() {
-  return <Toast.Region />
+  // The marker lets a caller that can run before this region mounts (startup restoration) publish
+  // its toast once the region is subscribed; the region drops anything published earlier. `contents`
+  // keeps the wrapper out of layout.
+  return (
+    <div data-component="toast-region" style={{ display: "contents" }}>
+      <Toast.Region />
+    </div>
+  )
 }
 
 function showAppToast(options: AppToastOptions | string) {

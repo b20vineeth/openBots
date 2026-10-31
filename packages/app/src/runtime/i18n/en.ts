@@ -45,6 +45,8 @@ export const dict = {
   "startup.error.hideDetails": "Hide details",
   "startup.error.retry": "Retry",
   "startup.error.exportLogs": "Export logs",
+  "startup.restore.unavailable.title": "Couldn't restore your last conversation",
+  "startup.restore.unavailable.description": "Its server didn't respond. The conversation is still remembered, so retrying will open it again.",
 
   "command.project.open": "Open project",
   "command.project.copyID": "Copy Project ID",
