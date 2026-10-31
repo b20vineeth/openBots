@@ -1516,6 +1516,7 @@
   background: var(--v2-border-border-base);
 }
 
+/* A read-only row: the provider list has no per-provider page to drill into. */
 .settings-provider-console-item {
   display: flex;
   width: 100%;
@@ -1523,38 +1524,12 @@
   align-items: center;
   gap: 2px;
   padding-inline: 10px;
-  border: 0;
   border-radius: 4px;
   background: transparent;
   color: var(--v2-text-text-base);
   font-size: 13px;
   font-weight: 440;
   line-height: var(--line-height-compact);
-  text-align: start;
-  cursor: pointer;
-}
-
-.settings-provider-console-item-chevron {
-  color: var(--v2-icon-icon-base);
-  opacity: 0;
-}
-
-@media (hover: hover) {
-  .settings-provider-console-item:hover {
-    background: var(--v2-overlay-simple-overlay-hover);
-  }
-
-  .settings-provider-console-item:hover .settings-provider-console-item-chevron {
-    opacity: 1;
-  }
-}
-
-.settings-provider-console-item:focus-visible {
-  background: var(--v2-overlay-simple-overlay-hover);
-}
-
-.settings-provider-console-item:focus-visible .settings-provider-console-item-chevron {
-  opacity: 1;
 }
 
 @media (prefers-reduced-motion: reduce) {

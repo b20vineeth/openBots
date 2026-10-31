@@ -9,7 +9,7 @@ describe("settings route", () => {
 
   test("round trips root, server, and project pages", () => {
     const root: SettingsView = { type: "root", tab: "appearance" }
-    const server: SettingsView = { type: "server", server: "wsl:Debian", tab: "models" }
+    const server: SettingsView = { type: "server", server: "wsl:Debian", tab: "providers" }
 
     const project: SettingsView = {
       type: "project",
@@ -50,7 +50,7 @@ describe("settings route", () => {
   })
 
   test("keeps a restored server page until the server lists load", () => {
-    const view: SettingsView = { type: "server", server: "wsl:Debian", tab: "models" }
+    const view: SettingsView = { type: "server", server: "wsl:Debian", tab: "providers" }
     const local = { key: "local", connected: true, starting: false }
     const wsl = { key: "wsl:Debian", connected: false, starting: true }
 
@@ -97,11 +97,11 @@ describe("settings route", () => {
     ).toEqual({ type: "root", tab: "servers" })
     expect(
       settingsViewRedirect({
-        view: { type: "server", server: "local", tab: "models" },
+        view: { type: "server", server: "local", tab: "providers" },
         loaded: true,
         servers: [local],
       }),
-    ).toEqual({ type: "root", tab: "models" })
+    ).toEqual({ type: "root", tab: "providers" })
   })
 
   test("round trips root extensions subtabs for mcps, plugins, and skills", () => {
@@ -116,6 +116,13 @@ describe("settings route", () => {
     expect(parseSettingsView(new URL(settingsViewUrl(mcps), "http://localhost").search, false)).toEqual(mcps)
     expect(parseSettingsView(new URL(settingsViewUrl(plugins), "http://localhost").search, false)).toEqual(plugins)
     expect(parseSettingsView(new URL(settingsViewUrl(skills), "http://localhost").search, false)).toEqual(skills)
+  })
+
+  test("opens General for the removed Models tab", () => {
+    // Bookmarks and restored routes from before the page existed must still land somewhere real.
+    expect(parseSettingsView("?tab=models", false)).toEqual({ type: "root", tab: "general" })
+    expect(parseSettingsView("?server=local&tab=models", true)).toEqual({ type: "root", tab: "general" })
+    expect(parseSettingsView("?project=%2Fwork&server=local&tab=models", true)).toEqual({ type: "root", tab: "general" })
   })
 
   test("falls back for invalid scope and tab combinations", () => {

@@ -6,7 +6,6 @@ export type SettingsRootTab =
   | "projects"
   | "workspaces"
   | "providers"
-  | "models"
   | "extensions"
   | "servers"
   | "experimental"
@@ -18,7 +17,7 @@ declare const extensionTab: unique symbol
 /** A root page a GUI extension contributes; the value is its SettingsPage id. */
 export type SettingsExtensionTab = string & { readonly [extensionTab]: true }
 
-export type SettingsServerTab = "general" | "projects" | "workspaces" | "providers" | "models" | "extensions"
+export type SettingsServerTab = "general" | "projects" | "workspaces" | "providers" | "extensions"
 
 export type SettingsProjectTab = "general" | "workspaces" | "extensions"
 
@@ -54,7 +53,6 @@ const rootTabs: Record<SettingsRootTab, true> = {
   projects: true,
   workspaces: true,
   providers: true,
-  models: true,
   extensions: true,
   servers: true,
   experimental: true,
@@ -67,7 +65,6 @@ const serverTabs: Record<SettingsServerTab, true> = {
   projects: true,
   workspaces: true,
   providers: true,
-  models: true,
   extensions: true,
 }
 

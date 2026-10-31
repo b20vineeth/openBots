@@ -39,7 +39,6 @@ type ProviderItem = ReturnType<ReturnType<typeof useProviders>["connected"]>[num
 
 export const SettingsProviders: Component<{
   directory: string | undefined
-  onSelectProvider?: (providerID: string) => void
 }> = (props) => {
   const dialog = useDialog()
   const language = useLanguage()
@@ -551,18 +550,9 @@ export const SettingsProviders: Component<{
                               <div class="settings-provider-console-separator" aria-hidden="true" />
                               <For each={group().providers}>
                                 {(provider) => (
-                                  <button
-                                    type="button"
-                                    class="settings-provider-console-item"
-                                    onClick={() => props.onSelectProvider?.(provider.id)}
-                                  >
+                                  <div class="settings-provider-console-item">
                                     <span>{provider.name.slice(group().prefix.length)}</span>
-                                    <Icon
-                                      name="chevron-right"
-                                      size="small"
-                                      class="settings-provider-console-item-chevron"
-                                    />
-                                  </button>
+                                  </div>
                                 )}
                               </For>
                             </div>

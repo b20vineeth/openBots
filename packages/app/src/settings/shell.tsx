@@ -31,7 +31,6 @@ import { experimentalSettingsAvailable, SettingsExperimental } from "./experimen
 import { SettingsKeybinds } from "./keybinds/keybinds"
 import { SettingsNotifications } from "./notifications/notifications"
 import { SettingsProviders } from "./providers/providers"
-import { SettingsModels } from "./models/models"
 import { SettingsServerGeneral } from "./servers/servers"
 import { useSettingsServers, useSettingsServersLoaded, type SettingsServer } from "./servers/inventory"
 import { SettingsWorkspaces } from "./workspaces/workspaces"
@@ -68,7 +67,6 @@ const serverTabs = [
   { value: "projects", icon: pageIcons.projects, label: "settings.tab.projects" },
   { value: "workspaces", icon: pageIcons.workspaces, label: "settings.tab.workspaces" },
   { value: "providers", icon: pageIcons.providers, label: "settings.providers.title" },
-  { value: "models", icon: pageIcons.models, label: "settings.models.title" },
   { value: "extensions", icon: pageIcons.extensions, label: "settings.tab.extensions" },
 ] as const
 
@@ -226,9 +224,8 @@ function RootSettings() {
   const loaded = useSettingsServersLoaded()
   const platform = usePlatform()
 
-  const [state, setState] = createStore<{ worktreeFilterReset: number; modelProvider: string | undefined }>({
+  const [state, setState] = createStore<{ worktreeFilterReset: number }>({
     worktreeFilterReset: 0,
-    modelProvider: undefined,
   })
 
   const list = servers.collection.items
@@ -298,7 +295,6 @@ function RootSettings() {
       label: language.t("settings.group.ai"),
       items: [
         { value: "providers", icon: pageIcons.providers, label: language.t("settings.providers.title"), disabled: !single() },
-        { value: "models", icon: pageIcons.models, label: language.t("settings.models.title"), disabled: !single() },
       ],
     },
     {
@@ -331,7 +327,7 @@ function RootSettings() {
 
     if (view.type !== "root" || !loaded() || !multiple()) return
 
-    if (["projects", "workspaces", "providers", "models", "extensions", "servers"].includes(view.tab))
+    if (["projects", "workspaces", "providers", "extensions", "servers"].includes(view.tab))
       surface.open("general")
   })
 
@@ -420,20 +416,7 @@ function RootSettings() {
               />
             </Tabs.Content>
             <Tabs.Content value="providers" class="settings-panel">
-              <SettingsProviders
-                directory={undefined}
-                onSelectProvider={(providerID) => {
-                  setState("modelProvider", providerID)
-                  surface.select("models")
-                }}
-              />
-            </Tabs.Content>
-            <Tabs.Content value="models" class="settings-panel">
-              <SettingsModels
-                active={surface.view().tab === "models"}
-                provider={state.modelProvider}
-                onReveal={() => setState("modelProvider", undefined)}
-              />
+              <SettingsProviders directory={undefined} />
             </Tabs.Content>
             <Tabs.Content value="extensions" class="settings-panel">
               <SettingsExtensions subtab={surface.view().subtab} onSubtab={(value) => surface.subtab(value)} />
@@ -459,9 +442,8 @@ function ServerSettings(props: { entry: SettingsServer }) {
   const activeDirectory = useSettingsDirectory(() => props.entry.connection)
   const prefetchWorkspaces = useWorkspacesPrefetch(() => props.entry.connection)
 
-  const [state, setState] = createStore<{ worktreeFilterReset: number; modelProvider: string | undefined }>({
+  const [state, setState] = createStore<{ worktreeFilterReset: number }>({
     worktreeFilterReset: 0,
-    modelProvider: undefined,
   })
 
   const groups = createMemo<SettingsNavGroup[]>(() => [
@@ -522,20 +504,7 @@ function ServerSettings(props: { entry: SettingsServer }) {
               />
             </Tabs.Content>
             <Tabs.Content value="providers" class="settings-panel">
-              <SettingsProviders
-                directory={undefined}
-                onSelectProvider={(providerID) => {
-                  setState("modelProvider", providerID)
-                  surface.select("models")
-                }}
-              />
-            </Tabs.Content>
-            <Tabs.Content value="models" class="settings-panel">
-              <SettingsModels
-                active={surface.view().tab === "models"}
-                provider={state.modelProvider}
-                onReveal={() => setState("modelProvider", undefined)}
-              />
+              <SettingsProviders directory={undefined} />
             </Tabs.Content>
             <Tabs.Content value="extensions" class="settings-panel">
               <SettingsExtensions subtab={surface.view().subtab} onSubtab={(value) => surface.subtab(value)} />
