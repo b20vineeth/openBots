@@ -139,12 +139,13 @@ export function DesktopApp(props: { api: ElectronAPI; version: string }) {
     })
 
     // The persisted destination is verified against the servers this window actually has before the
-    // router mounts: a session that no longer exists, a server that is not connected, or a value
-    // that cannot be parsed falls back to the workspace home instead of an error screen. The read is
-    // bounded and never creates a conversation or navigates on its own.
+    // router mounts: a session that no longer exists is replaced by the newest conversation the
+    // server still lists, and anything else falls back to the workspace home instead of an error
+    // screen. The reads are bounded and never create a conversation.
     const [restore] = createResource(
       () => (!sidecar.loading && !firstLaunch.loading && extensions.ready() ? servers() : undefined),
-      (servers) => restoreStartupRoute({ url: savedUrl, servers }).catch(() => "/"),
+      (servers) =>
+        restoreStartupRoute({ url: savedUrl, servers }).catch(() => ({ url: "/", source: "home" }) as const),
     )
 
     createEffect(() => setValidating(restore.loading))
@@ -162,7 +163,7 @@ export function DesktopApp(props: { api: ElectronAPI; version: string }) {
 
     return (
       <Show when={ready()}>
-        <AppInterface servers={servers()} router={routerFor(restore() ?? savedUrl)}>
+        <AppInterface servers={servers()} router={routerFor(restore()?.url ?? savedUrl)}>
           <DesktopStartupReady
             routeReady={!initialRoute.loading && startup.onboardingReady}
             onReady={() => setStartup("ready", true)}
@@ -172,7 +173,7 @@ export function DesktopApp(props: { api: ElectronAPI; version: string }) {
             api={props.api}
             // Onboarding decides whether a first launch needs its draft from where the window will
             // actually open, not from a saved destination validation may have rejected.
-            initialUrl={restore() ?? savedUrl}
+            initialUrl={restore()?.url ?? savedUrl}
             pending={firstLaunch() ?? false}
             onReady={() => setStartup("onboardingReady", true)}
           />
