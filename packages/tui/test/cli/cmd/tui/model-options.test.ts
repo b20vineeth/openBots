@@ -37,28 +37,27 @@ describe("sortModelOptions", () => {
     expect(titles.slice(1)).toEqual(matches.map((item) => item.title).filter((title) => title !== "Claude Haiku Free"))
   })
 
-  test("orders OpenCode Go before Zen and other providers", () => {
+  test("orders provider groups by name without a hosted provider shortcut", () => {
     const sorted = sortModelOptions([
       { providerID: "openai", providerName: "OpenAI", title: "GPT 5" },
-      { providerID: "opencode", providerName: "OpenCode Zen", title: "Claude Sonnet 4" },
+      { providerID: "openrouter", providerName: "OpenRouter", title: "Qwen 3" },
       { providerID: "anthropic", providerName: "Anthropic", title: "Claude Opus 4" },
-      { providerID: "opencode-go", providerName: "OpenCode Go", title: "Kimi K3" },
     ])
 
-    expect(sorted.map((model) => model.title)).toEqual(["Kimi K3", "Claude Sonnet 4", "Claude Opus 4", "GPT 5"])
+    expect(sorted.map((model) => model.title)).toEqual(["Claude Opus 4", "GPT 5", "Qwen 3"])
   })
 
-  test("keeps ungrouped results free-first regardless of OpenCode provider", () => {
+  test("keeps ungrouped results free-first regardless of provider", () => {
     const sorted = sortModelOptions(
       [
-        { providerID: "opencode-go", title: "Go model" },
-        { providerID: "opencode", title: "Free Zen model", free: true },
+        { providerID: "openrouter", title: "Router model" },
+        { providerID: "local", title: "Free local model", free: true },
         { providerID: "anthropic", title: "Anthropic model" },
       ],
       false,
     )
 
-    expect(sorted.map((model) => model.title)).toEqual(["Free Zen model", "Go model", "Anthropic model"])
+    expect(sorted.map((model) => model.title)).toEqual(["Free local model", "Router model", "Anthropic model"])
   })
 
   test("orders provider groups by provider name and keeps the server's order within each", () => {
@@ -81,7 +80,7 @@ describe("sortModelOptions", () => {
     expect(sorted.map((model) => model.title)).toEqual(["Claude Sonnet 4", "Claude Opus 4"])
   })
 
-  test("preserves the server's order for free OpenCode models", () => {
+  test("preserves the server's order for free models from one provider", () => {
     // `Model.available()` puts the preferred free models first, then the rest newest-first.
     const serverOrder = [
       "Big Pickle",

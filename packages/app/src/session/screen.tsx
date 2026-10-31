@@ -225,10 +225,7 @@ function SessionScreenContent(props: {
   })
 
   props.bindBackground(composer.requests.background.tasks)
-  useUsageExceededDialogs({
-    selection: () => composer.active()?.composer.model.selection,
-    onDone: () => composer.active()?.composer.restoreFocus(),
-  })
+  useUsageExceededDialogs()
 
   const sessionErrorFallback = (cause: unknown, reset: () => void) => {
     createEffect(on(session.identity.sessionKey, reset, { defer: true }))

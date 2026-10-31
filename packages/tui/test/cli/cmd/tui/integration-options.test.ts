@@ -24,7 +24,18 @@ describe("integrationOptions", () => {
         integration({ id: "opencode", name: "OpenCode Zen" }),
         integration({ id: "opencode-go", name: "OpenCode Go" }),
       ]).map((item) => item.id),
-    ).toEqual(["opencode-go", "opencode", "openai", "anthropic", "mistral", "custom-z"])
+    ).toEqual(["openai", "anthropic", "mistral", "custom-z"])
+  })
+
+  test("leaves out the retired OpenCode-hosted sign-ins", () => {
+    expect(
+      integrationOptions([
+        integration({ id: "openai", name: "OpenAI" }),
+        integration({ id: "opencode", name: "OpenCode Console" }),
+        integration({ id: "opencode-go", name: "OpenCode Go" }),
+        integration({ id: "console-google", name: "Anomaly / Google" }),
+      ]).map((item) => item.id),
+    ).toEqual(["openai"])
   })
 
   test("keeps MCP integrations above popular integrations without relying on their IDs", () => {
@@ -36,7 +47,7 @@ describe("integrationOptions", () => {
         integration({ id: "opencode", name: "OpenCode Zen" }),
         integration({ id: "opencode-go", name: "OpenCode Go" }),
       ]).map((item) => item.id),
-    ).toEqual(["github", "linear", "opencode-go", "opencode", "openai"])
+    ).toEqual(["github", "linear", "openai"])
   })
 })
 

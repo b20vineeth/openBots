@@ -9,7 +9,6 @@ const DESCRIPTIONS = {
   vercel: "dialog.provider.vercel.note",
   abacus: "dialog.provider.abacus.note",
   "302ai": "dialog.provider.302ai.note",
-  opencode: "dialog.provider.opencode.note",
   _custom: "dialog.provider.custom.note",
 } as const
 

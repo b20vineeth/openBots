@@ -98,6 +98,7 @@ const Group = HttpApiGroup.make("mock")
   .add(HttpApiEndpoint.get("provider", "/api/provider", { success: Json }))
   .add(HttpApiEndpoint.get("model", "/api/model", { success: Json }))
   .add(HttpApiEndpoint.get("modelDefault", "/api/model/default", { success: Json }))
+  .add(HttpApiEndpoint.get("cliList", "/api/cli", { success: Json }))
   .add(HttpApiEndpoint.get("integrationList", "/api/integration", { success: Json }))
   .add(
     HttpApiEndpoint.get("integrationGet", "/api/integration/:integrationID", {

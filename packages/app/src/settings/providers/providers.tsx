@@ -3,17 +3,15 @@ import { useDialog } from "@openbots/ui/context/dialog"
 import { Icon } from "@openbots/ui/icon"
 import { IconButton } from "@openbots/ui/icon-button"
 import { Menu } from "@openbots/ui/menu"
-import { OpenCodeLogo } from "@/providers/opencode-logo"
 import { showToast } from "@/shell/notifications/toast"
 import { popularProviders, useProviders } from "@/providers/catalog/providers"
-import { consoleProviderGroup } from "@/providers/catalog/console"
+import { isRetiredHostedProvider } from "@/providers/catalog/hosted"
 import { useIntegrations } from "@/providers/catalog/integrations"
 import { createEffect, createMemo, type Component, For, Show } from "solid-js"
-import { createStore, reconcile } from "solid-js/store"
+import { createStore } from "solid-js/store"
 import { useLanguage } from "@/runtime/i18n/language"
 import { useServerSDK } from "@/runtime/server/client"
 import { formatServerError } from "@/runtime/server/errors"
-import { CONSOLE_INTEGRATION, CONSOLE_PROVIDERS } from "@/providers/connect/controller"
 import { DialogConnectProvider, useProviderConnectController } from "@/providers/connect/dialog"
 import { providerDescriptionKey } from "@/providers/catalog/descriptions"
 import { ProviderBrandIcon } from "./brand-icon"
@@ -51,13 +49,11 @@ export const SettingsProviders: Component<{
 
   const [state, setState] = createStore<{
     disconnecting: Record<string, "removing" | "removed" | "absent" | undefined>
-    consoleExpanded: boolean
     credentialID?: string
     renaming?: string
     held?: ProviderItem[]
   }>({
     disconnecting: {},
-    consoleExpanded: false,
   })
 
   const updateDisconnecting = (ids: string[], status: "removing" | "removed" | "absent" | undefined) =>
@@ -66,7 +62,7 @@ export const SettingsProviders: Component<{
       ...Object.fromEntries(ids.map((id) => [id, status])),
     }))
 
-  // Console-managed providers (`opencode-go`, `console-*`) connect through the `opencode`
+  // Console-managed providers (`opencode-go`, `console-*`) connected through the `opencode`
   // integration, so the lookup must follow `integrationID` rather than the provider id.
   const integration = (item: { id: string; integrationID?: string }) => {
     const id = item.integrationID ?? item.id
@@ -75,8 +71,8 @@ export const SettingsProviders: Component<{
   }
 
   const connect = (provider?: string, method?: "key" | "oauth") => {
-    // The list stays as it was while the dialog connects, so a new sign-in that briefly drops the
-    // Console workspace providers from the catalog can't flash rows behind the dialog.
+    // The list stays as it was while the dialog connects, so a new sign-in that briefly drops
+    // providers from the catalog can't flash rows behind the dialog.
     setState("held", available())
     providerConnect.select(provider, method)
     void dialog.show(
@@ -86,15 +82,7 @@ export const SettingsProviders: Component<{
           defaultLocation={props.directory === undefined}
           controller={providerConnect}
           preferredMethod={method}
-          onConnected={(providerID) => {
-            if (CONSOLE_PROVIDERS.has(providerID)) {
-              setState("disconnecting", reconcile({}))
-
-              return
-            }
-
-            setState("disconnecting", providerID, undefined)
-          }}
+          onConnected={(providerID) => setState("disconnecting", providerID, undefined)}
         />
       ),
       () => {
@@ -142,25 +130,15 @@ export const SettingsProviders: Component<{
     if (found) openCli(found)
   }
 
+  // OpenBots connects providers directly, so the OpenCode-hosted entries stay out of Settings even
+  // when the server still reports a stored Console credential for them.
   const available = createMemo(() => {
     if (state.held) return state.held
-    const connected = providers.connected()
-    const managedConsole = consoleProviderGroup(connected)
 
-    const consoleConnected = integrations
-      .list()
-      .find((item) => item.id === CONSOLE_INTEGRATION)
-      ?.connections.some((connection) => connection.type === "credential" || connection.type === "env")
-
-    return connected
-      .filter(
-        (provider) =>
-          provider.id !== "opencode" ||
-          managedConsole !== undefined ||
-          consoleConnected ||
-          Object.values(provider.models).some((model) => model.cost.input > 0),
-      )
-      .toSorted((a, b) => Number(b.id === "opencode-go") - Number(a.id === "opencode-go"))
+    return providers
+      .connected()
+      .filter((provider) => !isRetiredHostedProvider(provider.id))
+      .toSorted((a, b) => a.name.localeCompare(b.name))
   })
 
   createEffect(() => {
@@ -178,32 +156,14 @@ export const SettingsProviders: Component<{
 
   const connected = createMemo(() => available().filter((item) => !state.disconnecting[item.id]))
 
-  const consoleGroup = createMemo(() => consoleProviderGroup(available()))
-
-  const displayed = createMemo(() => {
-    const group = consoleGroup()
-
-    if (!group) return connected()
-    const grouped = new Set(group.providers.filter((item) => item.id !== group.root.id).map((item) => item.id))
-
-    return connected().filter((item) => !grouped.has(item.id))
-  })
+  const displayed = connected
 
   const popular = createMemo(() => {
     const connectedIDs = new Set(connected().map((p) => p.id))
-    // The Console account (integration `opencode`) shares its id with the Zen provider. A stored API
-    // key, including one imported from a v1 auth.json, makes Zen "connected" without any account, so
-    // the Popular list keeps the sign-in row until the active credential is an OAuth grant. Until the
-    // integration list arrives the row is still the models.dev Zen provider, so dedupe it as before.
-    const account = integrations.list().find((entry) => entry.id === CONSOLE_INTEGRATION)
 
     const items = providers
       .popular()
-      .filter((p) => {
-        if (p.id !== CONSOLE_INTEGRATION || !account) return !connectedIDs.has(p.id)
-
-        return account.connections.find((connection) => connection.type === "credential")?.method !== "oauth"
-      })
+      .filter((p) => !isRetiredHostedProvider(p.id) && !connectedIDs.has(p.id))
       .slice()
 
     items.sort((a, b) => popularProviders.indexOf(a.id) - popularProviders.indexOf(b.id))
@@ -261,8 +221,7 @@ export const SettingsProviders: Component<{
 
   const disconnect = async (item: ProviderItem, name: string) => {
     if (state.disconnecting[item.id]) return
-    const group = consoleGroup()
-    const ids = group?.root.id === item.id ? group.providers.map((provider) => provider.id) : [item.id]
+    const ids = [item.id]
     updateDisconnecting(ids, "removing")
     const location = props.directory ? { directory: props.directory } : undefined
     await serverSdk.api.integration
@@ -444,124 +403,45 @@ export const SettingsProviders: Component<{
               fallback={<div class="settings-provider-empty">{language.t("settings.providers.connected.empty")}</div>}
             >
               <For each={displayed()}>
-                {(item) => {
-                  const managedGroup = () => (consoleGroup()?.root.id === item.id ? consoleGroup() : undefined)
+                {(item) => (
+                  <div class="settings-provider-row group">
+                    <div class="settings-provider-lead">
+                      <ProviderBrandIcon provider={item} />
 
-                  return (
-                    <Show
-                      when={managedGroup()}
-                      fallback={
-                        <div class="settings-provider-row group">
-                          <div class="settings-provider-lead">
-                            <ProviderBrandIcon provider={item} />
-
-                            <div class="settings-provider-main">
-                              <span class="settings-provider-name truncate">
-                                {item.name}
-                              </span>
-                              <Badge>{type(item)}</Badge>
-                              <span class="settings-provider-status">
-                                <Icon name="check-circle-2" size="small" />
-                                {language.t("settings.providers.connected.status")}
-                              </span>
-                            </div>
-                          </div>
-                          <div class="settings-provider-actions">
-                            <Tooltip value={language.t("settings.providers.actions.viewModels")}>
-                              <IconButton
-                                variant="ghost-muted"
-                                size="normal"
-                                icon={<Icon name="layers" />}
-                                aria-label={language.t("settings.providers.actions.viewModels")}
-                                onClick={() => openModels(item)}
-                              />
-                            </Tooltip>
-                            <Show
-                              when={canManageAccounts(item) || canDisconnect(item)}
-                              fallback={
-                                <span class="settings-provider-env-hint">
-                                  {language.t("settings.providers.connected.environmentDescription")}
-                                </span>
-                              }
-                            >
-                              <AccountMenu provider={item} canDisconnect={canDisconnect(item)} />
-                            </Show>
-                          </div>
-                        </div>
-                      }
-                    >
-                      {(group) => (
-                        <div class="settings-provider-console group">
-                          <div class="settings-provider-console-header">
-                            <div class="settings-provider-lead">
-                              <OpenCodeLogo class="settings-provider-logo shrink-0" />
-                              <div class="settings-provider-console-summary">
-                                <div class="settings-provider-main">
-                                  <span class="settings-provider-name truncate">
-                                    {language.t("provider.connect.opencode.name")}
-                                  </span>
-                                  <Badge>{group().workspace}</Badge>
-                                </div>
-                                <Show when={group().providers.length > 1}>
-                                  <button
-                                    type="button"
-                                    class="settings-provider-console-toggle"
-                                    aria-expanded={state.consoleExpanded}
-                                    onClick={() => setState("consoleExpanded", (value) => !value)}
-                                  >
-                                    <span>
-                                      {language.plural(
-                                        "settings.providers.console.available",
-                                        group().providers.length,
-                                        { count: group().providers.length },
-                                      )}
-                                    </span>
-                                    <Icon
-                                      name="chevron-right"
-                                      size="small"
-                                      classList={{
-                                        "settings-provider-console-chevron": true,
-                                        open: state.consoleExpanded,
-                                      }}
-                                    />
-                                  </button>
-                                </Show>
-                              </div>
-                            </div>
-                            <div class="settings-provider-actions">
-                              <Tooltip value={language.t("settings.providers.actions.viewModels")}>
-                                <IconButton
-                                  variant="ghost-muted"
-                                  size="normal"
-                                  icon={<Icon name="layers" />}
-                                  aria-label={language.t("settings.providers.actions.viewModels")}
-                                  onClick={() => openModels(item)}
-                                />
-                              </Tooltip>
-                              <AccountMenu
-                                provider={item}
-                                name={language.t("provider.connect.opencode.name")}
-                                canDisconnect={canDisconnect(item)}
-                              />
-                            </div>
-                          </div>
-                          <Show when={state.consoleExpanded}>
-                            <div class="settings-provider-console-list">
-                              <div class="settings-provider-console-separator" aria-hidden="true" />
-                              <For each={group().providers}>
-                                {(provider) => (
-                                  <div class="settings-provider-console-item">
-                                    <span>{provider.name.slice(group().prefix.length)}</span>
-                                  </div>
-                                )}
-                              </For>
-                            </div>
-                          </Show>
-                        </div>
-                      )}
-                    </Show>
-                  )
-                }}
+                      <div class="settings-provider-main">
+                        <span class="settings-provider-name truncate">
+                          {item.name}
+                        </span>
+                        <Badge>{type(item)}</Badge>
+                        <span class="settings-provider-status">
+                          <Icon name="check-circle-2" size="small" />
+                          {language.t("settings.providers.connected.status")}
+                        </span>
+                      </div>
+                    </div>
+                    <div class="settings-provider-actions">
+                      <Tooltip value={language.t("settings.providers.actions.viewModels")}>
+                        <IconButton
+                          variant="ghost-muted"
+                          size="normal"
+                          icon={<Icon name="layers" />}
+                          aria-label={language.t("settings.providers.actions.viewModels")}
+                          onClick={() => openModels(item)}
+                        />
+                      </Tooltip>
+                      <Show
+                        when={canManageAccounts(item) || canDisconnect(item)}
+                        fallback={
+                          <span class="settings-provider-env-hint">
+                            {language.t("settings.providers.connected.environmentDescription")}
+                          </span>
+                        }
+                      >
+                        <AccountMenu provider={item} canDisconnect={canDisconnect(item)} />
+                      </Show>
+                    </div>
+                  </div>
+                )}
               </For>
             </Show>
           </SettingsList>

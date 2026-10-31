@@ -864,6 +864,7 @@ function mockHandlers(
               },
             ],
           }),
+        cliList: () => Effect.succeed({ data: [] }),
         provider: () =>
           Effect.succeed({ location: location(config), data: currentProviders(resolve(config.provider)) }),
         model: () => Effect.succeed({ location: location(config), data: currentModels(resolve(config.provider)) }),
