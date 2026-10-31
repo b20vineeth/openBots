@@ -71,6 +71,12 @@ export const make = Effect.gen(function* () {
   const toolOutput = yield* ToolOutput.Service
 
   const attempt = Effect.fn("SessionStep.attempt")(function* (input: Input) {
+    yield* Effect.annotateCurrentSpan({
+      "session.id": input.sessionID,
+      "session.step.id": input.assistantMessageID,
+      "model.provider": input.model.model.provider,
+      "model.id": input.model.model.id,
+    })
     // The start snapshot only has to exist before local tools run, which cannot happen before Step.Started,
     // so it is captured while the provider request is in flight instead of delaying it.
     const pendingStartSnapshot = yield* snapshots.capture().pipe(Effect.forkScoped)
@@ -104,9 +110,18 @@ export const make = Effect.gen(function* () {
     // A local execution starts only after its Tool.Called publication completes.
     let overflowFailure: ProviderErrorEvent | undefined
     // Read to the end, not just the finish event, so the next request can reuse this response.
+    const providerStarted = yield* Clock.currentTimeNanos
+    let providerFirstEvent = false
     const providerStream = llm.stream(input.prepared.request, input.prepared.options).pipe(
       Stream.runForEach((event) =>
         Effect.gen(function* () {
+          if (!providerFirstEvent) {
+            providerFirstEvent = true
+            yield* Effect.annotateCurrentSpan(
+              "provider.first_event_ms",
+              Number((yield* Clock.currentTimeNanos) - providerStarted) / 1_000_000,
+            )
+          }
           if (overflowFailure || publisher.hasProviderError()) return
           // Wait here, where cancellation still works, rather than inside the uninterruptible publish.
           if (!publisher.hasStarted()) yield* Fiber.join(pendingStartSnapshot)
@@ -123,9 +138,31 @@ export const make = Effect.gen(function* () {
           toolRuns.push({
             call: event,
             fiber: yield* Effect.uninterruptibleMask((restore) =>
-              restore(executeTool(event)).pipe(
-                Effect.flatMap(toolOutput.truncate),
-                Effect.flatMap((outcome) => publisher.toolExecution(event.id, event.name, outcome)),
+              restore(
+                executeTool(event).pipe(
+                  Effect.withSpan("SessionStep.tool.execute", {
+                    attributes: {
+                      "session.id": input.sessionID,
+                      "session.step.id": input.assistantMessageID,
+                      "tool.call.id": event.id,
+                      "tool.name": event.name,
+                    },
+                  }),
+                ),
+              ).pipe(
+                Effect.flatMap((result) =>
+                  toolOutput.truncate(result).pipe(
+                    Effect.flatMap((outcome) => publisher.toolExecution(event.id, event.name, outcome)),
+                    Effect.withSpan("SessionStep.tool.result", {
+                      attributes: {
+                        "session.id": input.sessionID,
+                        "session.step.id": input.assistantMessageID,
+                        "tool.call.id": event.id,
+                        "tool.name": event.name,
+                      },
+                    }),
+                  ),
+                ),
                 Effect.catchTag("Tool.Error", (error) =>
                   publisher.failTool(event.id, toSessionError(error), error.metadata).pipe(Effect.asVoid),
                 ),
@@ -135,6 +172,14 @@ export const make = Effect.gen(function* () {
         }),
       ),
       Effect.ensuring(publisher.flush()),
+      Effect.withSpan("SessionStep.provider", {
+        attributes: {
+          "session.id": input.sessionID,
+          "session.step.id": input.assistantMessageID,
+          "model.provider": input.model.model.provider,
+          "model.id": input.model.model.id,
+        },
+      }),
     )
 
     // Keep the final tool and Step events uninterruptible, even when the work itself is cancelled.

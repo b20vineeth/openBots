@@ -111,7 +111,10 @@ export const layer = Layer.effect(
           sessionID,
           bus.publish(SessionEvent.Execution.Started, { sessionID }, claimOnCommit(sessionID)),
         ),
-      drain: (sessionID, force, promotable) => drain(sessionID, force, undefined, promotable),
+      drain: (sessionID, force, promotable) =>
+        drain(sessionID, force, undefined, promotable).pipe(
+          Effect.withSpan("SessionExecution.drain", { attributes: { "session.id": sessionID } }),
+        ),
       // One terminal observation per busy period, covering every coalesced drain.
       settled: (sessionID, exit, reason) =>
         reportLifecycle(
@@ -165,7 +168,10 @@ export const layer = Layer.effect(
             yield* coordinator.wake(sessionID, "steer")
           return interrupted
         }),
-      resume: coordinator.run,
+      resume: (sessionID) =>
+        coordinator.run(sessionID).pipe(
+          Effect.withSpan("SessionExecution.resume", { attributes: { "session.id": sessionID } }),
+        ),
       wake: coordinator.wake,
       awaitIdle: coordinator.awaitIdle,
     })

@@ -221,6 +221,11 @@ const layer = Layer.effect(
 
     const assert = Effect.fn("Permission.assert")((input: AssertInput) =>
       Effect.gen(function* () {
+        yield* Effect.annotateCurrentSpan({
+          "session.id": input.sessionID,
+          "permission.request.id": input.id,
+          "permission.action": input.action,
+        })
         if (closed) return yield* Effect.die(new DeclinedError())
         const result = yield* evaluateInput(input)
         return yield* Effect.uninterruptibleMask((restore) =>
