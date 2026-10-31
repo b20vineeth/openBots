@@ -1745,6 +1745,7 @@ export type CliListOutput = ReadonlyArray<{
   readonly executablePath?: string | undefined
   readonly pathSource: "auto" | "manual"
   readonly custom: boolean
+  readonly approved: boolean
   readonly transport: "one-shot" | "jsonl" | "http" | "none"
   readonly documentation: string
   readonly status:
@@ -1781,7 +1782,9 @@ export type CliConfigureInput = {
   readonly versionArgs?: ReadonlyArray<string> | undefined
   readonly loginArgs?: ReadonlyArray<string> | undefined
   readonly statusArgs?: ReadonlyArray<string> | undefined
+  readonly environment?: ReadonlyArray<string> | undefined
   readonly transport?: "one-shot" | "jsonl" | "http" | "none" | undefined
+  readonly approve?: boolean | undefined
 }
 export type CliConfigureOutput = {
   readonly id: string
@@ -1791,6 +1794,7 @@ export type CliConfigureOutput = {
   readonly executablePath?: string | undefined
   readonly pathSource: "auto" | "manual"
   readonly custom: boolean
+  readonly approved: boolean
   readonly transport: "one-shot" | "jsonl" | "http" | "none"
   readonly documentation: string
   readonly status:

@@ -2,7 +2,16 @@ import { afterAll, describe, expect, test } from "bun:test"
 import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import path from "node:path"
-import { connectionStatus, parseVersion, providers, redact, resolveCommand, resolveExecutable, safeUrl } from "../src/cli"
+import {
+  connectionStatus,
+  executionPolicy,
+  parseVersion,
+  providers,
+  redact,
+  resolveCommand,
+  resolveExecutable,
+  safeUrl,
+} from "../src/cli"
 
 const scratch = mkdtempSync(path.join(tmpdir(), "openbots cli "))
 
@@ -69,6 +78,25 @@ describe("resolveExecutable", () => {
     expect(resolveExecutable("definitely-not-an-openbots-cli", { PATH: process.env.PATH })).toBeUndefined()
     expect(resolveExecutable("codex", { PATH: "" })).toBeUndefined()
   })
+
+  test("resolves a Windows .cmd wrapper through PATHEXT without becoming a shell string", () => {
+    const wrapper = path.join(scratch, "my-agent.cmd")
+    writeFileSync(wrapper, "@echo off\r\n")
+
+    expect(resolveExecutable("my-agent", { PATH: scratch, PATHEXT: ".COM;.EXE;.BAT;.CMD" }, "win32")).toBe(wrapper)
+    // A name carrying shell metacharacters is not a bare command, and is never resolved as one.
+    expect(resolveExecutable("my-agent.cmd && calc", { PATH: scratch, PATHEXT: ".CMD" }, "win32")).toBeUndefined()
+    expect(
+      resolveCommand({ command: "my-agent.cmd && calc", configured: true, env: { PATH: scratch } }).ok,
+    ).toBe(false)
+  })
+
+  test("does not append Windows extensions on POSIX", () => {
+    const wrapper = path.join(scratch, "posix-agent.cmd")
+    writeFileSync(wrapper, "#!/bin/sh\nexit 0\n")
+
+    expect(resolveExecutable("posix-agent", { PATH: scratch }, "linux")).toBeUndefined()
+  })
 })
 
 describe("resolveCommand", () => {
@@ -101,7 +129,43 @@ describe("resolveCommand", () => {
   })
 })
 
+describe("executionPolicy", () => {
+  test("always allows a built-in adapter, whose commands are code", () => {
+    expect(executionPolicy({ custom: false, approved: false })).toEqual({ allowed: true })
+  })
+
+  test("refuses a custom provider until its exact program is approved", () => {
+    const denied = executionPolicy({ custom: true, approved: false })
+
+    expect(denied.allowed).toBe(false)
+    expect(denied.allowed === false && denied.reason).toContain("not approved")
+    expect(executionPolicy({ custom: true, approved: true })).toEqual({ allowed: true })
+  })
+})
+
 describe("providers", () => {
+  test("an unapproved custom provider stays inert, including its credential list", () => {
+    const custom = providers({
+      providers: { "my-agent": { name: "My Agent", executable: "my-agent", environment: ["MY_AGENT_KEY"] } },
+    }).find((provider) => provider.id === "my-agent")
+
+    expect(custom?.approved).toBe(false)
+    expect(executionPolicy(custom!).allowed).toBe(false)
+    expect(custom?.environment).toEqual(["MY_AGENT_KEY"])
+    expect(
+      providers({ providers: { "my-agent": { name: "My Agent", approved: true } } }).find(
+        (provider) => provider.id === "my-agent",
+      )?.approved,
+    ).toBe(true)
+  })
+
+  test("a built-in adapter cannot be given credentials by settings", () => {
+    const [codex] = providers({ providers: { codex: { environment: ["OPENAI_API_KEY"], approved: false } } })
+
+    expect(codex.approved).toBe(true)
+    expect(codex.environment).toEqual([])
+  })
+
   test("keeps built-in adapters and applies only the configured executable", () => {
     const [codex] = providers({ providers: { codex: { executable: "/opt/tools/codex" } } })
 

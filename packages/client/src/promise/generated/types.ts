@@ -2283,6 +2283,18 @@ export type ConfigEntry =
           resource: string
           effect: "allow" | "deny"
         }>
+        protection?: {
+          protected_paths?: Array<string>
+          require_approval_for_protected_writes?: boolean
+          uncommitted_changes?: "ask" | "refuse" | "ignore"
+        }
+        change_set?: {
+          max_files?: number
+          max_added_lines?: number
+          max_deleted_lines?: number
+          max_identical_failures?: number
+          allow_override?: boolean
+        }
         agents?: {
           [x: string]: {
             model?: string | { providerID: string; model: string; variant?: string }
@@ -5561,6 +5573,7 @@ export type CliListOutput = {
     executablePath?: string
     pathSource: "auto" | "manual"
     custom: boolean
+    approved: boolean
     transport: "one-shot" | "jsonl" | "http" | "none"
     documentation: string
     status:
@@ -5590,7 +5603,9 @@ export type CliConfigureInput = {
     readonly versionArgs?: ReadonlyArray<string>
     readonly loginArgs?: ReadonlyArray<string>
     readonly statusArgs?: ReadonlyArray<string>
+    readonly environment?: ReadonlyArray<string>
     readonly transport?: "one-shot" | "jsonl" | "http" | "none"
+    readonly approve?: boolean
   }["name"]
   readonly executable?: {
     readonly name?: string
@@ -5599,7 +5614,9 @@ export type CliConfigureInput = {
     readonly versionArgs?: ReadonlyArray<string>
     readonly loginArgs?: ReadonlyArray<string>
     readonly statusArgs?: ReadonlyArray<string>
+    readonly environment?: ReadonlyArray<string>
     readonly transport?: "one-shot" | "jsonl" | "http" | "none"
+    readonly approve?: boolean
   }["executable"]
   readonly documentation?: {
     readonly name?: string
@@ -5608,7 +5625,9 @@ export type CliConfigureInput = {
     readonly versionArgs?: ReadonlyArray<string>
     readonly loginArgs?: ReadonlyArray<string>
     readonly statusArgs?: ReadonlyArray<string>
+    readonly environment?: ReadonlyArray<string>
     readonly transport?: "one-shot" | "jsonl" | "http" | "none"
+    readonly approve?: boolean
   }["documentation"]
   readonly versionArgs?: {
     readonly name?: string
@@ -5617,7 +5636,9 @@ export type CliConfigureInput = {
     readonly versionArgs?: ReadonlyArray<string>
     readonly loginArgs?: ReadonlyArray<string>
     readonly statusArgs?: ReadonlyArray<string>
+    readonly environment?: ReadonlyArray<string>
     readonly transport?: "one-shot" | "jsonl" | "http" | "none"
+    readonly approve?: boolean
   }["versionArgs"]
   readonly loginArgs?: {
     readonly name?: string
@@ -5626,7 +5647,9 @@ export type CliConfigureInput = {
     readonly versionArgs?: ReadonlyArray<string>
     readonly loginArgs?: ReadonlyArray<string>
     readonly statusArgs?: ReadonlyArray<string>
+    readonly environment?: ReadonlyArray<string>
     readonly transport?: "one-shot" | "jsonl" | "http" | "none"
+    readonly approve?: boolean
   }["loginArgs"]
   readonly statusArgs?: {
     readonly name?: string
@@ -5635,8 +5658,21 @@ export type CliConfigureInput = {
     readonly versionArgs?: ReadonlyArray<string>
     readonly loginArgs?: ReadonlyArray<string>
     readonly statusArgs?: ReadonlyArray<string>
+    readonly environment?: ReadonlyArray<string>
     readonly transport?: "one-shot" | "jsonl" | "http" | "none"
+    readonly approve?: boolean
   }["statusArgs"]
+  readonly environment?: {
+    readonly name?: string
+    readonly executable?: string
+    readonly documentation?: string
+    readonly versionArgs?: ReadonlyArray<string>
+    readonly loginArgs?: ReadonlyArray<string>
+    readonly statusArgs?: ReadonlyArray<string>
+    readonly environment?: ReadonlyArray<string>
+    readonly transport?: "one-shot" | "jsonl" | "http" | "none"
+    readonly approve?: boolean
+  }["environment"]
   readonly transport?: {
     readonly name?: string
     readonly executable?: string
@@ -5644,8 +5680,21 @@ export type CliConfigureInput = {
     readonly versionArgs?: ReadonlyArray<string>
     readonly loginArgs?: ReadonlyArray<string>
     readonly statusArgs?: ReadonlyArray<string>
+    readonly environment?: ReadonlyArray<string>
     readonly transport?: "one-shot" | "jsonl" | "http" | "none"
+    readonly approve?: boolean
   }["transport"]
+  readonly approve?: {
+    readonly name?: string
+    readonly executable?: string
+    readonly documentation?: string
+    readonly versionArgs?: ReadonlyArray<string>
+    readonly loginArgs?: ReadonlyArray<string>
+    readonly statusArgs?: ReadonlyArray<string>
+    readonly environment?: ReadonlyArray<string>
+    readonly transport?: "one-shot" | "jsonl" | "http" | "none"
+    readonly approve?: boolean
+  }["approve"]
 }
 
 export type CliConfigureOutput = {
@@ -5657,6 +5706,7 @@ export type CliConfigureOutput = {
     executablePath?: string
     pathSource: "auto" | "manual"
     custom: boolean
+    approved: boolean
     transport: "one-shot" | "jsonl" | "http" | "none"
     documentation: string
     status:

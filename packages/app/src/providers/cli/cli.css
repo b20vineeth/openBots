@@ -276,6 +276,17 @@
   color: var(--ob-text-secondary);
 }
 
+.cli-approval {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.cli-approval .cli-field-label {
+  color: var(--ob-text-primary);
+}
+
 .cli-input {
   min-width: 0;
   height: 32px;

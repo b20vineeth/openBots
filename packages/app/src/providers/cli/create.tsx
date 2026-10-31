@@ -30,6 +30,7 @@ export const DialogCliCreate: Component<{ cli: CliProviders }> = (props) => {
     executable: "",
     loginArgs: "",
     statusArgs: "",
+    approved: false,
     error: undefined as string | undefined,
     saving: false,
   })
@@ -40,6 +41,9 @@ export const DialogCliCreate: Component<{ cli: CliProviders }> = (props) => {
     if (!state.name.trim()) return setState("error", language.t("cli.custom.error.name"))
     if (!ID_PATTERN.test(id)) return setState("error", language.t("cli.custom.error.id"))
     if (props.cli.items().some((item) => item.id === id)) return setState("error", language.t("cli.custom.error.exists"))
+    // Approval is the only thing that lets the server run a custom provider, so a form submitted
+    // without it would create an inert provider.
+    if (!state.approved) return setState("error", language.t("cli.custom.approve.required"))
 
     setState({ saving: true, error: undefined })
     const result = await props.cli
@@ -48,6 +52,7 @@ export const DialogCliCreate: Component<{ cli: CliProviders }> = (props) => {
         executable: state.executable.trim(),
         loginArgs: args(state.loginArgs),
         statusArgs: args(state.statusArgs),
+        approve: true,
       })
       .then((info) => ({ ok: true as const, info }))
       .catch((error: unknown) => ({ ok: false as const, error }))
@@ -144,6 +149,16 @@ export const DialogCliCreate: Component<{ cli: CliProviders }> = (props) => {
           </label>
         </div>
 
+        <label class="cli-approval" data-component="cli-custom-approval">
+          <input
+            type="checkbox"
+            checked={state.approved}
+            onChange={(event) => setState("approved", event.currentTarget.checked)}
+          />
+          <span class="cli-field-label">{language.t("cli.custom.approve")}</span>
+        </label>
+        <span class="cli-field-hint">{language.t("cli.custom.approve.hint")}</span>
+
         <Show when={state.error}>
           {(error) => (
             <p class="cli-alert" role="alert">
@@ -157,7 +172,11 @@ export const DialogCliCreate: Component<{ cli: CliProviders }> = (props) => {
           <Button variant="ghost-muted" onClick={() => dialog.close()}>
             {language.t("common.cancel")}
           </Button>
-          <Button variant="contrast" disabled={state.saving} onClick={() => void save()}>
+          <Button
+            variant="contrast"
+            disabled={state.saving || !state.approved}
+            onClick={() => void save()}
+          >
             {language.t("cli.custom.create")}
           </Button>
         </div>

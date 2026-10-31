@@ -23,6 +23,7 @@ import { ChildProcess } from "effect/process"
 import { accessSync, constants, existsSync, statSync } from "node:fs"
 import path from "node:path"
 import { Cli } from "@openbots/schema/cli"
+import { CliEnvironment } from "./cli-environment.js"
 import { CliSettings } from "./cli-settings.js"
 
 export const ID = Cli.ID
@@ -75,6 +76,8 @@ type Adapter = {
   terminalLogin?: { command: string; instructions: string }
   /** Why no non-interactive authentication check is available. */
   authDetail?: string
+  /** Credential variable names the CLI needs from the host environment. Values are never stored. */
+  environment?: readonly string[]
   catalog: Catalog
 }
 
@@ -259,6 +262,9 @@ type Provider = {
   login?: { args: readonly string[]; instructions: string; url?: string }
   terminalLogin?: { command: string; instructions: string }
   authDetail?: string
+  environment: readonly string[]
+  /** False for a custom provider that has not been approved; it is never executed. */
+  approved: boolean
   catalog: Catalog
 }
 
@@ -298,6 +304,10 @@ export function providers(settings: Cli.Settings = {}): Provider[] {
           : {}),
         terminalLogin: adapter.terminalLogin,
         authDetail: adapter.authDetail,
+        // A built-in adapter's commands are code, so its environment needs no user approval. A
+        // configured path still cannot widen it.
+        environment: adapter.environment ?? [],
+        approved: true,
         catalog: adapter.catalog,
       }
     })
@@ -329,6 +339,8 @@ export function providers(settings: Cli.Settings = {}): Provider[] {
         authDetail: value.statusArgs
           ? undefined
           : "This provider has no configured status command, so its sign-in cannot be verified.",
+        environment: value.environment ?? [],
+        approved: value.approved === true,
         catalog: { version: "custom", sourceURL: value.documentation ?? "", models: [] },
       }),
     )
@@ -386,12 +398,18 @@ export function resolveCommand(input: {
 }
 
 /** Resolves an allowlisted executable name against PATH without invoking a shell. */
-export function resolveExecutable(executable: string, env: NodeJS.ProcessEnv = process.env) {
+export function resolveExecutable(
+  executable: string,
+  env: NodeJS.ProcessEnv = process.env,
+  platform: NodeJS.Platform = process.platform,
+) {
   // Adapters supply bare executable names. Reject paths so resolution can never escape PATH lookup.
   if (executable !== path.basename(executable) || executable.includes("..")) return
   const directories = (env.PATH ?? "").split(path.delimiter).filter(Boolean)
+  // Windows resolves through PATHEXT, so a `.cmd` shim is found the same way the shell would find
+  // it. The file is launched as a program with an argument array, never as a shell string.
   const extensions =
-    process.platform === "win32" ? (env.PATHEXT ?? ".COM;.EXE;.BAT;.CMD").split(";").filter(Boolean) : [""]
+    platform === "win32" ? (env.PATHEXT ?? ".COM;.EXE;.BAT;.CMD").split(";").filter(Boolean) : [""]
   for (const directory of directories) {
     for (const extension of extensions) {
       const candidate = path.join(directory.replace(/^"(.*)"$/, "$1"), executable + extension.toLowerCase())
@@ -412,6 +430,20 @@ function isExecutable(file: string) {
     return true
   } catch {
     return false
+  }
+}
+
+/**
+ * Whether this provider's executable may be spawned. A built-in adapter runs commands this
+ * repository defines. A custom provider runs data the user typed, so it stays inert until the user
+ * has explicitly approved that exact executable and argument set.
+ */
+export function executionPolicy(provider: { custom: boolean; approved: boolean }) {
+  if (!provider.custom || provider.approved) return { allowed: true as const }
+  return {
+    allowed: false as const,
+    reason:
+      "This custom provider is not approved. Approve the executable and its arguments in Settings → Providers before OpenBots runs it.",
   }
 }
 
@@ -586,12 +618,60 @@ const layer = Layer.effect(
     const attempts = SynchronizedRef.makeUnsafe(new Map<string, PendingAttempt>())
     const cache = new Map<string, { at: number; info: Info }>()
     const file = paths.join(global.data, CliSettings.filename)
+    // External CLIs run in a server-owned directory, never the project or the server's own cwd, so a
+    // relative path argument cannot resolve against whatever directory the server was started in.
+    const workdir = paths.join(global.data, "cli", "runtime")
+
+    // A working directory the server cannot create or validate is a server fault, not a provider
+    // state: nothing is spawned without it.
+    const prepareWorkdir = Effect.gen(function* () {
+      yield* fs.makeDirectory(workdir, { recursive: true, mode: 0o700 })
+      const info = yield* fs.stat(workdir)
+      if (info.type !== "Directory") {
+        return yield* Effect.fail(new Error(`CLI working directory is not a directory: ${workdir}`))
+      }
+      return workdir
+    }).pipe(Effect.orDie)
+
+    // The audit line names the credentials a child could see without writing their values.
+    const record = (
+      provider: Provider,
+      executable: string,
+      args: readonly string[],
+      cwd: string,
+      env: Record<string, string>,
+    ) =>
+      Effect.logInfo(
+        "cli.execute",
+        CliEnvironment.audit({
+          provider: provider.id,
+          executable,
+          args: args.map(redact),
+          cwd,
+          env,
+          custom: provider.custom,
+          approved: provider.custom ? provider.approved : true,
+        }),
+      )
+
+    // Every execution is audited with the arguments it actually ran, then probed under the same
+    // environment and working directory.
+    const execute = (
+      provider: Provider,
+      executable: string,
+      args: readonly string[],
+      cwd: string,
+      env: Record<string, string>,
+    ) =>
+      record(provider, executable, args, cwd, env).pipe(Effect.andThen(probe(processes, { executable, args, cwd, env })))
 
     const settings = Effect.fn("Cli.settings")(function* () {
       return yield* CliSettings.read(fs, file)
     })
 
     const inspect = Effect.fn("Cli.inspect")(function* (provider: Provider) {
+      const policy = executionPolicy(provider)
+      const approved = !provider.custom || provider.approved
       const resolution = resolveCommand({ command: provider.command, configured: provider.configured })
       if (!resolution.ok) {
         const invalid = provider.configured
@@ -602,6 +682,7 @@ const layer = Layer.effect(
           executable: provider.command,
           pathSource: provider.configured ? "manual" : "auto",
           custom: provider.custom,
+          approved,
           transport: provider.transport,
           documentation: provider.documentation,
           status: invalid ? "error" : "not_installed",
@@ -613,12 +694,38 @@ const layer = Layer.effect(
         })
       }
 
+      // An unapproved custom provider is never spawned, not even to read its version.
+      if (!policy.allowed) {
+        return Info.make({
+          id: provider.id,
+          name: provider.name,
+          providerID: provider.providerID,
+          executable: provider.command,
+          executablePath: resolution.path,
+          pathSource: resolution.source,
+          custom: provider.custom,
+          approved,
+          transport: provider.transport,
+          documentation: provider.documentation,
+          status: "error",
+          installed: true,
+          auth: { status: "unknown" },
+          login: loginInfo(provider),
+          discovery: provider.catalog.models.length > 0 ? "catalog" : "none",
+          message: policy.reason,
+        })
+      }
+
+      const env = CliEnvironment.environment({ credentials: provider.environment })
+      const cwd = yield* prepareWorkdir
       const [versionProbe, authProbe] = yield* Effect.all(
         [
           provider.versionArgs
-            ? probe(processes, resolution.path, provider.versionArgs)
+            ? execute(provider, resolution.path, provider.versionArgs, cwd, env)
             : Effect.succeed(undefined),
-          provider.auth ? probe(processes, resolution.path, provider.auth.args) : Effect.succeed(undefined),
+          provider.auth
+            ? execute(provider, resolution.path, provider.auth.args, cwd, env)
+            : Effect.succeed(undefined),
         ],
         { concurrency: "unbounded" },
       )
@@ -640,6 +747,7 @@ const layer = Layer.effect(
         executablePath: resolution.path,
         pathSource: resolution.source,
         custom: provider.custom,
+        approved,
         transport: provider.transport,
         documentation: provider.documentation,
         status,
@@ -703,16 +811,34 @@ const layer = Layer.effect(
       // Clearing the path returns the provider to PATH detection instead of pinning an empty value.
       const kept = executable !== undefined && !executable.trim() ? withoutExecutable(existing) : { ...existing }
 
-      const next: Cli.ProviderSettings = {
+      const edited: Cli.ProviderSettings = {
         ...kept,
         ...(input.config.name?.trim() ? { name: input.config.name.trim() } : {}),
         ...(input.config.documentation ? { documentation: input.config.documentation } : {}),
         ...(input.config.versionArgs?.length ? { versionArgs: [...input.config.versionArgs] } : {}),
         ...(input.config.loginArgs?.length ? { loginArgs: [...input.config.loginArgs] } : {}),
         ...(input.config.statusArgs?.length ? { statusArgs: [...input.config.statusArgs] } : {}),
+        ...(input.config.environment?.length ? { environment: [...input.config.environment] } : {}),
         ...(input.config.transport ? { transport: input.config.transport } : {}),
         ...(executable?.trim() ? { executable: executable.trim() } : {}),
       }
+
+      // Approval covers exactly what a custom provider runs. Changing the executable, its
+      // arguments, or the credentials it may see needs the user's consent for the new program, so it
+      // is withdrawn here unless the same request also approves it.
+      const changed =
+        edited.executable !== kept?.executable ||
+        JSON.stringify(edited.loginArgs ?? []) !== JSON.stringify(kept?.loginArgs ?? []) ||
+        JSON.stringify(edited.statusArgs ?? []) !== JSON.stringify(kept?.statusArgs ?? []) ||
+        JSON.stringify(edited.environment ?? []) !== JSON.stringify(kept?.environment ?? [])
+      const approved = builtin
+        ? undefined
+        : input.config.approve === true
+          ? true
+          : changed
+            ? false
+            : (kept?.approved ?? false)
+      const next: Cli.ProviderSettings = { ...edited, ...(approved === undefined ? {} : { approved }) }
 
       yield* CliSettings.write(fs, paths, file, {
         ...current,
@@ -740,6 +866,10 @@ const layer = Layer.effect(
       const current = yield* settings()
       const provider = byProviderID(providers(current), input.id)
       if (!provider) return yield* new NotFoundError({ id: input.id })
+      // Approval is decided before anything provider-specific, so an unapproved custom provider is
+      // refused for the reason that matters rather than for a missing command.
+      const policy = executionPolicy(provider)
+      if (!policy.allowed) return yield* new UnsupportedError({ message: policy.reason })
       if (!provider.login) {
         return yield* new UnsupportedError({
           message: provider.terminalLogin?.instructions ?? "This CLI does not document a login command.",
@@ -752,6 +882,9 @@ const layer = Layer.effect(
         return yield* new UnsupportedError({ message: `${provider.name} is not installed.` })
       }
       const executable = resolution.path
+      const env = CliEnvironment.environment({ credentials: provider.environment })
+      const cwd = yield* prepareWorkdir
+      yield* record(provider, executable, login.args, cwd, env)
       const attemptScope = yield* Scope.fork(scope)
       const attemptID = Cli.AttemptID.create()
       const created = yield* Clock.currentTimeMillis
@@ -789,7 +922,7 @@ const layer = Layer.effect(
 
       yield* Effect.gen(function* () {
         const result = yield* processes.run(
-          ChildProcess.make(executable, login.args, { extendEnv: true, stdin: "ignore" }),
+          ChildProcess.make(executable, login.args, { env, cwd, stdin: "ignore" }),
           { combineOutput: true, timeout: Duration.minutes(10), maxOutputBytes: maxProbeOutput },
         )
         const output = result.output?.toString("utf8") ?? ""
@@ -802,7 +935,7 @@ const layer = Layer.effect(
           })
         }
         if (auth) {
-          const verified = yield* probe(processes, executable, auth.args)
+          const verified = yield* execute(provider, executable, auth.args, cwd, env)
           const result = auth.parse(verified)
           return { authenticated: result.status === "authenticated", output }
         }
@@ -928,9 +1061,12 @@ function loginInfo(provider: Provider): Cli.Login {
   }
 }
 
-function probe(processes: AppProcess.Interface, executable: string, args: readonly string[]) {
+function probe(
+  processes: AppProcess.Interface,
+  input: { executable: string; args: readonly string[]; cwd: string; env: Record<string, string> },
+) {
   return processes
-    .run(ChildProcess.make(executable, args, { extendEnv: true, stdin: "ignore" }), {
+    .run(ChildProcess.make(input.executable, input.args, { cwd: input.cwd, env: input.env, stdin: "ignore" }), {
       timeout: probeTimeout,
       maxOutputBytes: maxProbeOutput,
       maxErrorBytes: maxProbeOutput,

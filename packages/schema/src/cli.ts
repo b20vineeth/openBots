@@ -81,6 +81,8 @@ export const Info = Schema.Struct({
   pathSource: PathSource,
   /** True when this provider came from user config rather than a built-in adapter. */
   custom: Schema.Boolean,
+  /** False for a custom provider the user has not approved; it is never executed in that state. */
+  approved: Schema.Boolean,
   transport: Transport,
   documentation: Schema.String,
   status: Status,
@@ -125,8 +127,20 @@ export const Models = Schema.Struct({
 export type Models = typeof Models.Type
 
 /**
+ * A variable name a provider may read. Only names are configured; values are taken from the server
+ * environment at spawn time and never stored.
+ */
+export const EnvironmentName = Schema.String.check(Schema.isPattern(/^[A-Za-z_][A-Za-z0-9_]{0,63}$/u)).annotate({
+  description: "An environment variable name, for example ANTHROPIC_API_KEY",
+})
+export type EnvironmentName = typeof EnvironmentName.Type
+
+/**
  * A provider configuration edit. Fields are optional so a caller can change just the executable
  * path; an empty `executable` clears the manual path and returns the provider to PATH detection.
+ *
+ * `approve` is the user's explicit consent to run a custom provider's executable and arguments.
+ * Changing what a custom provider runs requires it again.
  */
 export const ConfigureInput = Schema.Struct({
   name: optional(Schema.String),
@@ -135,7 +149,9 @@ export const ConfigureInput = Schema.Struct({
   versionArgs: optional(Schema.String.pipe(Schema.Array)),
   loginArgs: optional(Schema.String.pipe(Schema.Array)),
   statusArgs: optional(Schema.String.pipe(Schema.Array)),
+  environment: optional(EnvironmentName.pipe(Schema.Array)),
   transport: optional(Transport),
+  approve: optional(Schema.Boolean),
 })
 export type ConfigureInput = typeof ConfigureInput.Type
 
@@ -151,8 +167,12 @@ export const ProviderSettings = Schema.Struct({
   versionArgs: optional(Schema.String.pipe(Schema.Array)),
   loginArgs: optional(Schema.String.pipe(Schema.Array)),
   statusArgs: optional(Schema.String.pipe(Schema.Array)),
+  /** Credential variable names this provider needs; nothing else beyond the platform allowlist. */
+  environment: optional(EnvironmentName.pipe(Schema.Array)),
   transport: optional(Transport),
   disabled: optional(Schema.Boolean),
+  /** User consent to run this custom provider's executable and arguments. */
+  approved: optional(Schema.Boolean),
 })
 export type ProviderSettings = typeof ProviderSettings.Type
 

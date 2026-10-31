@@ -16,7 +16,10 @@ export type CliConfigureInput = {
   versionArgs?: string[]
   loginArgs?: string[]
   statusArgs?: string[]
+  environment?: string[]
   transport?: "one-shot" | "jsonl" | "http" | "none"
+  /** Consent to run this custom provider's executable and arguments. */
+  approve?: boolean
 }
 
 export function useCliProviders() {

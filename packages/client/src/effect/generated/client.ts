@@ -1201,7 +1201,9 @@ const EndpointCliConfigure = (raw: RawClient["server.cli"]) => (input: CliConfig
         versionArgs: input["versionArgs"],
         loginArgs: input["loginArgs"],
         statusArgs: input["statusArgs"],
+        environment: input["environment"],
         transport: input["transport"],
+        approve: input["approve"],
       },
     }).pipe(
       Effect.mapError(mapClientError),

@@ -168,6 +168,15 @@ export const DialogCliProvider: Component<{
       )
   }
 
+  const approve = async () => {
+    const current = info()
+    if (!current) return
+    setState("error", undefined)
+    await props.cli.configure(current.id, { approve: true }).catch((error: unknown) =>
+      setState("error", formatServerError(error, language.t, language.t("cli.dialog.approve.failed"))),
+    )
+  }
+
   const viewModels = () => {
     const current = info()
     if (!current) return
@@ -323,6 +332,15 @@ export const DialogCliProvider: Component<{
                 <span>{language.t("cli.dialog.security")}</span>
               </p>
 
+              <Show when={current().custom && !current().approved}>
+                <div class="cli-actions" data-component="cli-custom-approval">
+                  <span class="cli-dialog-muted">{language.t("cli.dialog.approval.required")}</span>
+                  <Button variant="contrast" onClick={() => void approve()}>
+                    {language.t("cli.dialog.approve")}
+                  </Button>
+                </div>
+              </Show>
+
               <Show when={current().custom}>
                 <div class="cli-actions" data-component="cli-custom-actions">
                   <Show
@@ -361,6 +379,7 @@ export const DialogCliProvider: Component<{
                 <Show
                   when={
                     current().installed &&
+                    current().approved &&
                     current().login.supported &&
                     current().status !== "connected" &&
                     state.phase !== "waiting" &&
