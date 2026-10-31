@@ -818,6 +818,7 @@ const layer = Layer.effect(
         ...(input.config.versionArgs?.length ? { versionArgs: [...input.config.versionArgs] } : {}),
         ...(input.config.loginArgs?.length ? { loginArgs: [...input.config.loginArgs] } : {}),
         ...(input.config.statusArgs?.length ? { statusArgs: [...input.config.statusArgs] } : {}),
+        ...(input.config.chatArgs?.length ? { chatArgs: [...input.config.chatArgs] } : {}),
         ...(input.config.environment?.length ? { environment: [...input.config.environment] } : {}),
         ...(input.config.transport ? { transport: input.config.transport } : {}),
         ...(executable?.trim() ? { executable: executable.trim() } : {}),
@@ -830,6 +831,7 @@ const layer = Layer.effect(
         edited.executable !== kept?.executable ||
         JSON.stringify(edited.loginArgs ?? []) !== JSON.stringify(kept?.loginArgs ?? []) ||
         JSON.stringify(edited.statusArgs ?? []) !== JSON.stringify(kept?.statusArgs ?? []) ||
+        JSON.stringify(edited.chatArgs ?? []) !== JSON.stringify(kept?.chatArgs ?? []) ||
         JSON.stringify(edited.environment ?? []) !== JSON.stringify(kept?.environment ?? [])
       const approved = builtin
         ? undefined

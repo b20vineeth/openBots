@@ -149,6 +149,8 @@ export const ConfigureInput = Schema.Struct({
   versionArgs: optional(Schema.String.pipe(Schema.Array)),
   loginArgs: optional(Schema.String.pipe(Schema.Array)),
   statusArgs: optional(Schema.String.pipe(Schema.Array)),
+  /** Fixed arguments that put the CLI in non-interactive print mode; the prompt is appended. */
+  chatArgs: optional(Schema.String.pipe(Schema.Array)),
   environment: optional(EnvironmentName.pipe(Schema.Array)),
   transport: optional(Transport),
   approve: optional(Schema.Boolean),
@@ -167,6 +169,8 @@ export const ProviderSettings = Schema.Struct({
   versionArgs: optional(Schema.String.pipe(Schema.Array)),
   loginArgs: optional(Schema.String.pipe(Schema.Array)),
   statusArgs: optional(Schema.String.pipe(Schema.Array)),
+  /** Fixed arguments for non-interactive chat. A custom provider prints its answer as plain text. */
+  chatArgs: optional(Schema.String.pipe(Schema.Array)),
   /** Credential variable names this provider needs; nothing else beyond the platform allowlist. */
   environment: optional(EnvironmentName.pipe(Schema.Array)),
   transport: optional(Transport),

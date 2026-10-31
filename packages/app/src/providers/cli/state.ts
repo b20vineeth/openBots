@@ -16,6 +16,8 @@ export type CliConfigureInput = {
   versionArgs?: string[]
   loginArgs?: string[]
   statusArgs?: string[]
+  /** Fixed arguments that put the CLI in non-interactive print mode; the prompt is appended. */
+  chatArgs?: string[]
   environment?: string[]
   transport?: "one-shot" | "jsonl" | "http" | "none"
   /** Consent to run this custom provider's executable and arguments. */

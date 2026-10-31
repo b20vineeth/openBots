@@ -324,3 +324,274 @@
 .cli-executable-row .cli-input {
   flex: 1 1 auto;
 }
+
+/* Add Custom CLI Provider: one scrolling form column between a fixed header and footer.
+   The dialog primitive's `settings` variant is named so these dimensions outrank its size presets. */
+[data-component="dialog-v2"][data-variant="settings"] [data-slot="dialog-container"].cli-create {
+  width: 680px;
+  max-width: calc(100vw - 32px);
+  height: auto;
+  max-height: min(720px, calc(100vh - 48px));
+  border: 1px solid var(--ob-border-subtle);
+  border-radius: 12px;
+  background: var(--ob-surface-card);
+}
+
+[data-component="dialog-v2"][data-variant="settings"] [data-slot="dialog-content"].cli-create-content {
+  overflow: hidden;
+  background: var(--ob-surface-card);
+}
+
+/* The primitive nests these slot rules four levels deep, so these selectors state the variant too. */
+[data-component="dialog-v2"][data-variant="settings"] [data-slot="dialog-container"].cli-create [data-slot="dialog-header"] {
+  align-items: center;
+  flex: none;
+  align-self: stretch;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--ob-border-subtle);
+}
+
+[data-component="dialog-v2"][data-variant="settings"] [data-slot="dialog-container"].cli-create [data-slot="dialog-footer"] {
+  flex: none;
+  align-self: stretch;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 20px;
+  border-top: 1px solid var(--ob-border-subtle);
+  background: var(--ob-surface-card);
+}
+
+.cli-create-heading {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 12px;
+}
+
+.cli-create-icon {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--ob-border-subtle);
+  border-radius: 9px;
+  color: var(--ob-text-primary);
+  background: var(--ob-surface-elevated);
+}
+
+[data-component="dialog-v2"][data-variant="settings"] [data-slot="dialog-container"].cli-create [data-slot="dialog-body"].cli-create-body {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* Chromium draws a full native scrollbar with stepper buttons; keep it thin and quiet instead. */
+.cli-create-body {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--ob-text-secondary) 35%, transparent) transparent;
+}
+
+.cli-create-body::-webkit-scrollbar {
+  width: 10px;
+}
+
+.cli-create-body::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.cli-create-body::-webkit-scrollbar-thumb {
+  border: 3px solid transparent;
+  border-radius: 999px;
+  background-clip: content-box;
+  background-color: color-mix(in srgb, var(--ob-text-secondary) 35%, transparent);
+}
+
+.cli-create-body::-webkit-scrollbar-thumb:hover {
+  background-color: color-mix(in srgb, var(--ob-text-secondary) 55%, transparent);
+}
+
+.cli-create-body::-webkit-scrollbar-button {
+  display: none;
+  height: 0;
+}
+
+.cli-create-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 18px 20px 20px;
+}
+
+.cli-create-field {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.cli-create-label {
+  font-size: 12.5px;
+  font-weight: 560;
+  line-height: 16px;
+  color: var(--ob-text-primary);
+}
+
+.cli-create-hint {
+  font-size: 11.5px;
+  line-height: 16px;
+  color: var(--ob-text-secondary);
+}
+
+.cli-create-error {
+  font-size: 11.5px;
+  line-height: 16px;
+  color: var(--ob-state-error-text, var(--ob-state-error));
+}
+
+.cli-create-input {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 36px;
+  padding: 8px 10px;
+  border: 1px solid var(--ob-input-border);
+  border-radius: 8px;
+  background: var(--ob-input-bg);
+  color: var(--ob-input-text);
+  font-family: inherit;
+  font-size: 13px;
+  line-height: 20px;
+}
+
+.cli-create-mono {
+  font-family: var(--ob-font-mono);
+  font-size: 12.5px;
+}
+
+.cli-create-input::placeholder {
+  color: var(--ob-input-placeholder);
+}
+
+.cli-create-input:hover {
+  border-color: var(--ob-input-border-hover);
+}
+
+.cli-create-input:focus-visible {
+  outline: none;
+  border-color: var(--ob-input-border-focus);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ob-input-border-focus) 24%, transparent);
+}
+
+.cli-create-input[aria-invalid="true"] {
+  border-color: var(--ob-state-error);
+}
+
+.cli-create-textarea {
+  min-height: 64px;
+  resize: vertical;
+}
+
+.cli-create-row {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.cli-create-row .cli-create-input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.cli-create-advanced-section {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.cli-create-advanced-toggle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: fit-content;
+  margin: 0;
+  padding: 2px 0;
+  border: none;
+  border-radius: 6px;
+  background: none;
+  color: var(--ob-text-primary);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 560;
+  line-height: 18px;
+  cursor: pointer;
+}
+
+.cli-create-advanced-toggle:hover {
+  color: var(--ob-accent-primary);
+}
+
+.cli-create-advanced-toggle:focus-visible {
+  outline: 2px solid var(--ob-accent-primary);
+  outline-offset: 2px;
+}
+
+.cli-create-chevron {
+  flex: none;
+  color: var(--ob-text-secondary);
+  transition: transform 140ms ease;
+}
+
+.cli-create-chevron[data-expanded="true"] {
+  transform: rotate(180deg);
+}
+
+.cli-create-advanced {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-top: 12px;
+  padding: 14px;
+  border: 1px solid var(--ob-border-subtle);
+  border-radius: 10px;
+  background: var(--ob-surface-elevated);
+}
+
+.cli-create-trust {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-top: 4px;
+  border-top: 1px solid var(--ob-border-subtle);
+}
+
+.cli-create-approval {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding-top: 12px;
+  font-size: 12.5px;
+  line-height: 18px;
+  color: var(--ob-text-primary);
+}
+
+.cli-create-approval input {
+  flex: none;
+  margin: 2px 0 0;
+  accent-color: var(--ob-accent-primary);
+}
+
+.cli-create-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 16px;
+  color: var(--ob-text-secondary);
+}
+
+.cli-create-note svg {
+  flex: none;
+  margin-top: 1px;
+}
