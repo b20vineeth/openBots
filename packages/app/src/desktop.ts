@@ -14,6 +14,9 @@ export { useGlobal } from "./runtime/server/runtime"
 
 export { useTabs } from "./shell/tabs/tabs"
 
+export { parseRestoreTarget, restoreStartupRoute, RESTORE_TIMEOUT_MS } from "./shell/routes/restore"
+export type { RestoreTarget, SessionLookup } from "./shell/routes/restore"
+
 export { createDraftStore } from "./runtime/persistence/drafts"
 
 export { createNamespaceStorage, type NamespaceStorage } from "./runtime/persistence/namespace"

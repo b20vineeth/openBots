@@ -7,6 +7,8 @@ import {
   currentRoute,
   PlatformProvider,
   preloadRoute,
+  parseRestoreTarget,
+  restoreStartupRoute,
   ServerConnection,
   useCommand,
   useCurrentRoute,
@@ -17,7 +19,7 @@ import {
 } from "@openbots/app/desktop"
 import { useTheme } from "@openbots/ui/theme/context"
 import type { BaseRouterProps } from "@solidjs/router"
-import { createEffect, createMemo, createResource, lazy, Show, Suspense } from "solid-js"
+import { createEffect, createMemo, createResource, createSignal, lazy, Show, Suspense } from "solid-js"
 import { createStore } from "solid-js/store"
 import type { ElectronAPI } from "./api-types"
 import { DesktopFirstLaunchOnboarding } from "./onboarding"
@@ -34,8 +36,12 @@ const MigrationStatus = lazy(() => import("./migration-status").then((module) =>
 export function DesktopApp(props: { api: ElectronAPI; version: string }) {
   const windowState = { id: props.api.getWindowID(), version: props.version }
   const initialUrl = getLastActiveWorkspaceUrl(windowState.id)
-  const url = new URL(initialUrl, "http://localhost")
+  // A saved value that cannot be parsed never reaches `currentRoute`, which throws on unknown shapes
+  // and would take the window down before a loading screen exists to explain it.
+  const savedUrl = parseRestoreTarget(initialUrl).type === "invalid" ? "/" : initialUrl
+  const url = new URL(savedUrl, "http://localhost")
   const route = currentRoute(url.pathname, url.search)
+  const [validating, setValidating] = createSignal(false)
 
   const [startup, setStartup] = createStore({
     ready: false,
@@ -66,16 +72,23 @@ export function DesktopApp(props: { api: ElectronAPI; version: string }) {
   const [locale] = createResource(() => preloadStoredLocale(platform))
 
   const [initialRoute] = createResource(
-    () => !firstLaunch.loading && (firstLaunch() && initialUrl === "/" ? "/new-session" : initialUrl),
+    () => !firstLaunch.loading && (firstLaunch() && savedUrl === "/" ? "/new-session" : savedUrl),
     preloadRoute,
   )
 
-  const router = (routerProps: BaseRouterProps) => <DesktopMemoryRouter {...routerProps} windowID={windowState.id} />
+  // The router is built only after validation resolves, so no navigation can commit ahead of it.
+  const routerFor = (validated: string) => (routerProps: BaseRouterProps) => (
+    <DesktopMemoryRouter
+      {...routerProps}
+      windowID={windowState.id}
+      initialUrl={firstLaunch() && validated === "/" ? "/new-session" : validated}
+    />
+  )
 
   // Only report stages the renderer is actually waiting on. A stage is never invented from a timer.
   const stage = createMemo<StartupStage>(() => {
     if (sidecar.loading || firstLaunch.loading) return "starting"
-    if (locale.loading) return "workspace"
+    if (locale.loading || validating()) return "workspace"
     return "editor"
   })
 
@@ -103,10 +116,6 @@ export function DesktopApp(props: { api: ElectronAPI; version: string }) {
     const extensions = useExtensionServers()
     const language = useLanguage()
 
-    const ready = createMemo(
-      () => !failure() && !firstLaunch.loading && !sidecar.loading && !locale.loading && extensions.ready(),
-    )
-
     const servers = createMemo(() => {
       // This memo is created eagerly and stays alive while the startup failure screen is shown. Do
       // not let initializationData throw before the loading overlay can present the recovery UI.
@@ -129,9 +138,31 @@ export function DesktopApp(props: { api: ElectronAPI; version: string }) {
       return list
     })
 
+    // The persisted destination is verified against the servers this window actually has before the
+    // router mounts: a session that no longer exists, a server that is not connected, or a value
+    // that cannot be parsed falls back to the workspace home instead of an error screen. The read is
+    // bounded and never creates a conversation or navigates on its own.
+    const [restore] = createResource(
+      () => (!sidecar.loading && !firstLaunch.loading && extensions.ready() ? servers() : undefined),
+      (servers) => restoreStartupRoute({ url: savedUrl, servers }).catch(() => "/"),
+    )
+
+    createEffect(() => setValidating(restore.loading))
+
+    const ready = createMemo(
+      () =>
+        !failure() &&
+        !firstLaunch.loading &&
+        !sidecar.loading &&
+        !locale.loading &&
+        extensions.ready() &&
+        !restore.loading &&
+        restore() !== undefined,
+    )
+
     return (
       <Show when={ready()}>
-        <AppInterface servers={servers()} router={router}>
+        <AppInterface servers={servers()} router={routerFor(restore() ?? savedUrl)}>
           <DesktopStartupReady
             routeReady={!initialRoute.loading && startup.onboardingReady}
             onReady={() => setStartup("ready", true)}
@@ -139,7 +170,9 @@ export function DesktopApp(props: { api: ElectronAPI; version: string }) {
           />
           <DesktopFirstLaunchOnboarding
             api={props.api}
-            initialUrl={initialUrl}
+            // Onboarding decides whether a first launch needs its draft from where the window will
+            // actually open, not from a saved destination validation may have rejected.
+            initialUrl={restore() ?? savedUrl}
             pending={firstLaunch() ?? false}
             onReady={() => setStartup("onboardingReady", true)}
           />
