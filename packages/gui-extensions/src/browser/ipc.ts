@@ -91,6 +91,15 @@ export const BrowserPane = Ipc.define({
     // Deletes the cookies the page's address can read and its origin's stored data, then reloads the page.
     clearSite: { input: Schema.Struct({ binding, tabID: Browser.TabID }) },
     close: { input: Schema.Struct({ binding }) },
+    // Hands a session's browser between the user and the AI. Addressed by session, not by binding: the chat card
+    // that offers the handoff never registers a pane of its own.
+    ownership: {
+      input: Schema.Struct({
+        session: text(256).check(Schema.isStartingWith("ses")),
+        state: Browser.OwnershipState,
+      }),
+      output: Browser.ControlState,
+    },
   },
   events: {
     event: Schema.Struct({ binding: Schema.String, event: PaneEvent }),

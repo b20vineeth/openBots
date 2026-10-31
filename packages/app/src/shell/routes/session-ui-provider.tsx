@@ -1,4 +1,8 @@
-import { DataProvider } from "@openbots/session-ui/context"
+import {
+  DataProvider,
+  type BrowserControl,
+  type BrowserOwnership,
+} from "@openbots/session-ui/context"
 import { MarkdownProvider, type ReadMarkdownImage } from "@openbots/session-ui/context/markdown"
 import { useNavigate, useParams } from "@solidjs/router"
 import { createMemo, type ParentProps } from "solid-js"
@@ -7,6 +11,7 @@ import { LocalProvider } from "@/providers/models/selection"
 import type { ServerConnection } from "@/runtime/server/registry"
 import { sessionHref } from "@/shell/routes/session"
 import { useData } from "@/runtime/server/current"
+import { usePlatform } from "@/runtime/platform/platform"
 import { useServerSDK } from "@/runtime/server/client"
 import { useTabs, type Tab } from "@/shell/tabs/tabs"
 import { readLocalImage } from "@/runtime/server/image"
@@ -27,6 +32,23 @@ export function SessionUIProvider(
   const tabs = useTabs()
   const language = useLanguage()
   const directory = () => props.directory
+  const extensions = usePlatform().extensions
+
+  // The browser pane owns this session's Chromium and knows which desktop shows it, so a handoff
+  // goes through it rather than straight to the server.
+  const browser: BrowserControl | undefined = extensions
+    ? {
+        async transition(sessionID, state) {
+          const reply = await extensions.call({
+            ipc: "browser.pane",
+            method: "ownership",
+            input: { session: sessionID, state },
+          })
+          // SAFETY: the pane's `ownership` method answers with the control state it just enforced.
+          return (reply as { ownership: BrowserOwnership }).ownership
+        },
+      }
+    : undefined
 
   const readImage = createMemo<ReadMarkdownImage>(() => {
     const dir = directory()
@@ -110,6 +132,7 @@ export function SessionUIProvider(
         get: (input) => turnDiffs()?.get(input),
         load: (input) => turnDiffs()?.load(input, () => serverSDK.api.session.diff(input)),
       }}
+      browser={browser}
       onNavigateToSession={navigateToSession}
       onSessionHref={href}
     >

@@ -12,7 +12,9 @@ import { TextShimmer } from "@openbots/ui/text-shimmer"
 import { useI18n } from "@openbots/ui/context/i18n"
 import { createResizeObserver } from "@solid-primitives/resize-observer"
 
-export type BrowserOwnership = "AI_CONTROL" | "USER_CONTROL" | "STOPPED"
+import type { BrowserOwnership } from "../context/data"
+
+export type { BrowserOwnership }
 
 export interface BrowserBridgeLayout {
   visible: boolean
@@ -24,8 +26,10 @@ export interface BrowserBridgeLayout {
 }
 
 export interface BrowserBridge {
-  embed(id: string, layout?: BrowserBridgeLayout): void
+  /** Absent until the host can place a native page over the card's viewport. */
+  embed?(id: string, layout?: BrowserBridgeLayout): void
   capture?(id: string): Promise<Uint8Array | undefined>
+  /** Resolves false when the backend keeps the owner it already had. */
   transitionOwnership?(sessionID: string, to: BrowserOwnership): Promise<boolean> | boolean
 }
 
@@ -69,23 +73,29 @@ export function EmbeddedBrowser(props: EmbeddedBrowserProps) {
     }
   })
 
-  const handleTakeControl = () => {
-    const sessionID = props.sessionID
-    if (sessionID && props.bridge?.transitionOwnership) {
-      void Promise.resolve(props.bridge.transitionOwnership(sessionID, "USER_CONTROL"))
-    }
-    setOwnership("USER_CONTROL")
-    props.onOwnershipChange?.("USER_CONTROL")
+  // The card must not claim an owner the backend refused: a takeover the browser does not
+  // acknowledge would leave the agent's tools rejected while the header says the user has control.
+  const applyOwnership = (state: BrowserOwnership) => {
+    setOwnership(state)
+    props.onOwnershipChange?.(state)
   }
 
-  const handleReturnControl = () => {
+  const transition = (state: BrowserOwnership) => {
     const sessionID = props.sessionID
-    if (sessionID && props.bridge?.transitionOwnership) {
-      void Promise.resolve(props.bridge.transitionOwnership(sessionID, "AI_CONTROL"))
-    }
-    setOwnership("AI_CONTROL")
-    props.onOwnershipChange?.("AI_CONTROL")
+    const acknowledge = props.bridge?.transitionOwnership
+
+    if (!sessionID || !acknowledge) return applyOwnership(state)
+
+    void Promise.resolve(acknowledge(sessionID, state))
+      .then((accepted) => {
+        if (accepted) applyOwnership(state)
+      })
+      .catch(() => undefined)
   }
+
+  const handleTakeControl = () => transition("USER_CONTROL")
+
+  const handleReturnControl = () => transition("AI_CONTROL")
 
   const toggleExpand = () => {
     const next = !isExpanded()
@@ -113,12 +123,12 @@ export function EmbeddedBrowser(props: EmbeddedBrowserProps) {
   let lastLayout: string | undefined
 
   const hideNative = () => {
-    if (!props.bridge || !props.embedID) return
+    if (!props.bridge?.embed || !props.embedID) return
     props.bridge.embed(props.embedID)
   }
 
   const syncBounds = () => {
-    if (!props.bridge || !props.embedID) return
+    if (!props.bridge?.embed || !props.embedID) return
     const rect = viewportRef ? viewportRef.getBoundingClientRect() : { left: 0, top: 0, width: 600, height: 340 }
     const zoom = 1 // Standard DIP measurement; window zoom factor handled by Electron layer if desktop
     const left = Math.round(rect.left * zoom)

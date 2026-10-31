@@ -19,6 +19,9 @@ type Target = { readonly server: string; readonly session: string; readonly rest
 type Entry = {
   binding: string
   window: number
+  sessionID: string
+  /** Hands control to the user or back to the AI through the server's security controller. */
+  control?: (state: Browser.OwnershipState) => Promise<Browser.ControlState>
   win: BrowserWindow
   abort: AbortController
   registered: ReturnType<typeof Promise.withResolvers<void>>
@@ -88,6 +91,7 @@ export function createBrowserPane(input: {
       const entry: Entry = {
         binding,
         window,
+        sessionID,
         win,
         abort: new AbortController(),
         registered: Promise.withResolvers(),
@@ -163,6 +167,7 @@ export function createBrowserPane(input: {
 
             const attachment = { sessionID, connectionID: crypto.randomUUID() }
             const rpc = client.rpc(Browser.Definition)
+            entry.control = (state) => runtime.runPromise(rpc.ownership({ ...attachment, state }))
             entry.network = yield* createBrowserNetwork({
               rpc,
               attachment,
@@ -342,6 +347,15 @@ export function createBrowserPane(input: {
 
       if (reason) throw new Error(reason)
       await execute(entry, { action: command, files: [] }, new AbortController().signal)
+    },
+    async ownership(window: number, session: string, state: Browser.OwnershipState) {
+      const entry = Array.from(entries.values()).find(
+        (entry) => entry.window === window && entry.sessionID === session,
+      )
+
+      if (!entry?.control) throw new Error("browser.pane.unavailable")
+
+      return entry.control(state)
     },
     async close(window: number, binding: string) {
       const entry = owned(window, binding)

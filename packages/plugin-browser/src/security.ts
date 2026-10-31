@@ -3,14 +3,14 @@ export * as BrowserSecurity from "./security.js"
 import type { Session } from "@openbots/schema/session"
 import type { Project } from "@openbots/schema/project"
 import { Tool } from "@openbots/schema/tool"
-import { Effect, Schema } from "effect"
+import { Effect } from "effect"
 import { Browser } from "./rpc.js"
 
 /**
  * Browser ownership states governing interactive takeover between user and AI.
  */
-export const OwnershipState = Schema.Literals(["AI_CONTROL", "USER_CONTROL", "STOPPED"])
-export type OwnershipState = typeof OwnershipState.Type
+export const OwnershipState = Browser.OwnershipState
+export type OwnershipState = Browser.OwnershipState
 
 /**
  * Controller state metadata for an isolated, chat-scoped browser instance.
@@ -25,6 +25,11 @@ export interface InstanceMetadata {
   ownership: OwnershipState
   activeOperation: string | null
   generation: number
+  /**
+   * Control came back to the AI after a takeover. Refs from the page before it are stale, so the
+   * agent must observe the page again before it may act on one.
+   */
+  requiresObservation: boolean
   disposed: boolean
 }
 
@@ -48,6 +53,22 @@ export function isValidTransition(from: OwnershipState, to: OwnershipState): boo
       return to === "USER_CONTROL" || to === "AI_CONTROL"
   }
 }
+
+/**
+ * Operations that observe the page as it is now, rather than acting on a ref from an earlier observation.
+ * Any of them settles a takeover's requirement for a fresh look at the page.
+ */
+const ObservationOperations = new Set([
+  "tabs.list",
+  "tabs.open",
+  "navigate",
+  "back",
+  "forward",
+  "reload",
+  "snapshot",
+  "frames",
+  "find",
+])
 
 /**
  * Security policy for verifying browser operations.
@@ -92,6 +113,7 @@ export class BrowserSecurityController {
       ownership: "AI_CONTROL",
       activeOperation: null,
       generation: 1,
+      requiresObservation: false,
       disposed: false,
     }
 
@@ -135,11 +157,13 @@ export class BrowserSecurityController {
 
     const from = instance.ownership
     instance.ownership = to
-    // Invalidate operation generation whenever control leaves AI or is stopped
-    if (to === "USER_CONTROL" || to === "STOPPED" || from === "USER_CONTROL") {
-      instance.generation += 1
-      this.cancelPending(sessionID, `Ownership transitioned to ${to}`)
-    }
+    if (from === to) return Effect.succeed(instance)
+
+    // Any handover invalidates refs and queued work from the previous owner. Returning control to
+    // the AI also requires a fresh observation, so a stale ref cannot drive the resumed agent.
+    instance.generation += 1
+    instance.requiresObservation = to === "AI_CONTROL"
+    this.cancelPending(sessionID, `Ownership transitioned to ${to}`)
 
     return Effect.succeed(instance)
   }
@@ -231,6 +255,19 @@ export class BrowserSecurityController {
             message: `[browser.stale_operation] Operation was queued in a previous control generation (${operationGeneration} vs current ${instance.generation}). Take a fresh observation and retry.`,
           }),
         )
+      }
+
+      // Resumed control needs a page observed under this ownership generation before refs may act.
+      if (instance.requiresObservation) {
+        if (!ObservationOperations.has(context.operation)) {
+          return Effect.fail(
+            new Tool.Error({
+              message: `[browser.stale_observation] Control returned to the AI, so refs from before the takeover are stale. Call browser.snapshot({ tabID }) and use refs from that snapshot before acting.`,
+            }),
+          )
+        }
+
+        instance.requiresObservation = false
       }
     }
 

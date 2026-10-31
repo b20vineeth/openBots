@@ -26,7 +26,7 @@ import { type SessionSummary, useData } from "../context"
 import { useFileComponent } from "@openbots/ui/context/file"
 import { type UiI18n, useI18n } from "@openbots/ui/context/i18n"
 import { BasicTool, GenericTool } from "../components/basic-tool"
-import { EmbeddedBrowser } from "../components/embedded-browser"
+import { EmbeddedBrowser, type BrowserOwnership } from "../components/embedded-browser"
 import { FileIcon } from "@openbots/ui/file-icon"
 import { Icon } from "@openbots/ui/icon"
 import { ToolErrorCard } from "../components/tool-error-card"
@@ -1743,6 +1743,21 @@ ToolRegistry.register({
   },
 })
 
+/**
+ * The chat's channel to browser ownership. Without a host that enforces it (web, tests), the card
+ * keeps its own view of who is in control.
+ */
+function useBrowserBridge() {
+  const control = useData().browser
+
+  return control
+    ? {
+        transitionOwnership: (sessionID: string, to: BrowserOwnership) =>
+          control.transition(sessionID, to).then((ownership) => ownership === to),
+      }
+    : undefined
+}
+
 ToolRegistry.register({
   name: "browser",
   render(props) {
@@ -1758,6 +1773,7 @@ ToolRegistry.register({
         defaultExpanded={props.defaultOpen}
         expanded={props.open}
         onExpandedChange={props.onOpenChange}
+        bridge={useBrowserBridge()}
         sessionID={props.sessionID}
         tabID={input().tabID}
       />
@@ -1830,6 +1846,7 @@ BROWSER_TOOL_OPERATIONS.forEach((op) => {
           defaultExpanded={props.defaultOpen}
           expanded={props.open}
           onExpandedChange={props.onOpenChange}
+          bridge={useBrowserBridge()}
           sessionID={props.sessionID}
           tabID={input().tabID}
         />

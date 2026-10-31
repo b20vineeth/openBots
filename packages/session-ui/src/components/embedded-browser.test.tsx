@@ -134,6 +134,41 @@ test("supports user takeover and return control transitions", async () => {
   container.remove()
 })
 
+test("keeps the agent in control when the backend refuses a takeover", async () => {
+  if (isServer) return
+  const container = document.createElement("div")
+  document.body.appendChild(container)
+
+  const changes: string[] = []
+  const dispose = render(
+    () => (
+      <EmbeddedBrowser
+        url="https://example.com"
+        sessionID="ses_test123"
+        bridge={{
+          transitionOwnership: () => Promise.resolve(false),
+        }}
+        onOwnershipChange={(state) => changes.push(state)}
+      />
+    ),
+    container,
+  )
+
+  const takeControl = Array.from(container.querySelectorAll("button")).find((button) =>
+    button.textContent?.includes("Take Control"),
+  )
+  expect(takeControl).toBeDefined()
+  ;(takeControl as HTMLButtonElement).click()
+  await Promise.resolve()
+  await Promise.resolve()
+
+  expect(changes).toEqual([])
+  expect((takeControl as HTMLButtonElement).style.display).not.toBe("none")
+
+  dispose()
+  container.remove()
+})
+
 test("displays error state when error is passed", () => {
   if (isServer) return
   const container = document.createElement("div")

@@ -64,6 +64,18 @@ export interface State extends Schema.Schema.Type<typeof State> {}
 export const State = Schema.Struct({ tabs: Schema.Array(Tab), focusedTabID: Schema.NullOr(TabID) }).annotate({
   identifier: "Browser.State",
 })
+/**
+ * Who may drive a session's browser. `USER_CONTROL` and `STOPPED` block agent actions until the user hands control
+ * back; every transition invalidates element refs observed under the previous owner.
+ */
+export const OwnershipState = Schema.Literals(["AI_CONTROL", "USER_CONTROL", "STOPPED"]).annotate({
+  identifier: "Browser.OwnershipState",
+})
+export type OwnershipState = typeof OwnershipState.Type
+export const ControlState = Schema.Struct({ ownership: OwnershipState, generation: count }).annotate({
+  identifier: "Browser.ControlState",
+})
+export interface ControlState extends Schema.Schema.Type<typeof ControlState> {}
 export interface FileInfo extends Schema.Schema.Type<typeof FileInfo> {}
 export const FileInfo = Schema.Struct({
   id: FileID,
@@ -554,6 +566,8 @@ export const Definition = Rpc.define({
       errors,
     },
     state: { input: Schema.Struct({ ...attachment, state: State }), output: Schema.Void, errors },
+    // The attached desktop is the user's only channel to hand control between the AI and themselves.
+    ownership: { input: Schema.Struct({ ...attachment, state: OwnershipState }), output: ControlState, errors },
     command: { input: Schema.Struct(request), output: Command, errors },
     result: { input: Schema.Struct({ ...request, outcome: Outcome }), output: Schema.Void, errors },
     "tunnel.open": { input: Schema.Struct({ ...attachment, target: TunnelTarget }), output: short, errors },

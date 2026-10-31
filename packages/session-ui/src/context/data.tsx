@@ -47,6 +47,21 @@ export type TurnDiffSource = {
   load: (input: TurnDiffInput) => void
 }
 
+/** Who may drive a session's browser. */
+export type BrowserOwnership = "AI_CONTROL" | "USER_CONTROL" | "STOPPED"
+
+/** The host's channel to the browser ownership the backend enforces. */
+export type BrowserControl = {
+  /**
+   * Hands a session's browser to the user or back to the AI.
+   *
+   * @param sessionID - The session whose browser changes hands.
+   * @param state - Who should own it now.
+   * @returns The owner the backend enforces after the call.
+   */
+  transition(sessionID: string, state: BrowserOwnership): Promise<BrowserOwnership>
+}
+
 export type NavigateToSessionFn = (sessionID: string) => void
 
 export type SessionHrefFn = (sessionID: string) => string
@@ -60,6 +75,8 @@ export const { use: useData, provider: DataProvider } = createSimpleContext({
     shellRunning?: (id: string) => boolean
     shellOutput?: (input: ShellOutputInput) => Promise<ShellOutputOutput>
     turnDiff?: TurnDiffSource
+    /** Absent on web, where no desktop browser exists to hand over. */
+    browser?: BrowserControl
     onNavigateToSession?: NavigateToSessionFn
     onSessionHref?: SessionHrefFn
   }) => {
@@ -78,6 +95,7 @@ export const { use: useData, provider: DataProvider } = createSimpleContext({
       shellRunning: props.shellRunning,
       shellOutput: props.shellOutput,
       turnDiff: props.turnDiff,
+      browser: props.browser,
     }
   },
 })

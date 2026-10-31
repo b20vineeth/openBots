@@ -10,6 +10,7 @@ import { defaultSecurityController } from "./security.js"
 import { BrowserTunnel } from "./tunnel.js"
 
 type Attachment = {
+  readonly sessionID: Session.ID
   connectionID: string
   state: Browser.State
   closed: Deferred.Deferred<"closed" | "replaced">
@@ -90,6 +91,7 @@ export const make = Effect.fn("BrowserConnection.make")(function* (
               yield* close(input.sessionID, "replaced")
               defaultSecurityController.getOrCreate(input.sessionID, session.projectID)
               const browser: Attachment = {
+                sessionID: input.sessionID,
                 connectionID: input.connectionID,
                 state: { tabs: [], focusedTabID: null },
                 closed: yield* Deferred.make<"closed" | "replaced">(),
@@ -113,6 +115,17 @@ export const make = Effect.fn("BrowserConnection.make")(function* (
           if (!browser || browser.connectionID !== input.connectionID)
             return yield* Effect.fail(call.error("unavailable", "Browser is unavailable.", {}))
           browser.state = input.state
+        }),
+      // Only the attached desktop may hand control over; it is the surface the user is looking at.
+      ownership: (input, call) =>
+        Effect.gen(function* () {
+          const browser = browsers.get(input.sessionID)
+          if (!browser || browser.connectionID !== input.connectionID)
+            return yield* Effect.fail(call.error("unavailable", "Browser is unavailable.", {}))
+          const instance = yield* defaultSecurityController
+            .transition(input.sessionID, input.state)
+            .pipe(Effect.mapError((error) => call.error("unavailable", error.message, {})))
+          return { ownership: instance.ownership, generation: instance.generation }
         }),
       command: (input, call) =>
         Effect.gen(function* () {
@@ -213,6 +226,9 @@ const request = Effect.fn("BrowserConnection.request")(function* (
 ) {
   const requestID = crypto.randomUUID()
   const pending = yield* Deferred.make<Browser.Result, Tool.Error>()
+  // A takeover cancels this request, so a click queued under the AI cannot land in the user's session.
+  const cancelled = new AbortController()
+  defaultSecurityController.registerPending(browser.sessionID, requestID, cancelled)
   const command =
     (action.type === "files.upload" || action.type === "files.drop") && !inspection.inspect
       ? { ...action, paths: files.map((file) => file.name) }
@@ -243,6 +259,17 @@ const request = Effect.fn("BrowserConnection.request")(function* (
     Effect.onInterrupt(() =>
       rpc.events.emit("control", { type: "cancel", connectionID: browser.connectionID, requestID }).pipe(Effect.ignore),
     ),
+    // Aborting the pane's work matters as much as failing here: the page keeps whatever the user did,
+    // and the abandoned command must not continue behind their back.
+    Effect.ensuring(
+      Effect.suspend(() =>
+        cancelled.signal.aborted
+          ? rpc.events
+              .emit("control", { type: "cancel", connectionID: browser.connectionID, requestID })
+              .pipe(Effect.ignore)
+          : Effect.void,
+      ),
+    ),
     Effect.timeoutOrElse({
       duration: "60 seconds",
       orElse: () =>
@@ -251,5 +278,24 @@ const request = Effect.fn("BrowserConnection.request")(function* (
         }),
     }),
     Effect.ensuring(Effect.sync(() => browser.pending.delete(requestID))),
+    Effect.ensuring(Effect.sync(() => defaultSecurityController.unregisterPending(browser.sessionID, requestID))),
+    Effect.raceFirst(
+      Effect.callback<never, Tool.Error>((resume) => {
+        const fail = () =>
+          resume(
+            Effect.fail(
+              new Tool.Error({
+                message:
+                  "[browser.user_control] The user took control of the browser, so this request was cancelled and may already have run. Wait for the user to return control, then call browser.snapshot({ tabID }) before acting again.",
+              }),
+            ),
+          )
+
+        if (cancelled.signal.aborted) return fail()
+        const listener = () => fail()
+        cancelled.signal.addEventListener("abort", listener, { once: true })
+        return Effect.sync(() => cancelled.signal.removeEventListener("abort", listener))
+      }),
+    ),
   )
 })

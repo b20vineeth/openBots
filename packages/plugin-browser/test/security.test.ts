@@ -147,7 +147,19 @@ describe("BrowserSecurityController", () => {
     )
     expect(staleResult._tag).toBe("Failure")
 
-    // Current token succeeds
+    // The current token succeeds, but only once the resumed agent has observed the page.
+    const freshObservation = Effect.runSyncExit(
+      controller.authorizeOperation(
+        {
+          sessionID: sessionA,
+          caller: "agent",
+          operation: "snapshot",
+        },
+        instance.generation,
+      ),
+    )
+    expect(freshObservation._tag).toBe("Success")
+
     const freshResult = Effect.runSyncExit(
       controller.authorizeOperation(
         {
@@ -159,6 +171,71 @@ describe("BrowserSecurityController", () => {
       ),
     )
     expect(freshResult._tag).toBe("Success")
+  })
+
+  it("requires a fresh observation before the AI may act after a takeover", () => {
+    const controller = new BrowserSecurityController()
+    const instance = controller.getOrCreate(sessionA, projectA)
+
+    Effect.runSync(controller.transition(sessionA, "USER_CONTROL"))
+    const held = instance.generation
+    Effect.runSync(controller.transition(sessionA, "AI_CONTROL"))
+
+    expect(instance.generation).toBe(held + 1)
+    expect(instance.requiresObservation).toBe(true)
+
+    // Refs from before the takeover are stale, so acting on one is refused.
+    const click = Effect.runSyncExit(
+      controller.authorizeOperation({ sessionID: sessionA, caller: "agent", operation: "click" }),
+    )
+    expect(click._tag).toBe("Failure")
+    if (click._tag === "Failure") expect(String(click.cause)).toContain("stale_observation")
+    expect(instance.requiresObservation).toBe(true)
+
+    // Observing the page under the new ownership settles it.
+    const snapshot = Effect.runSyncExit(
+      controller.authorizeOperation({ sessionID: sessionA, caller: "agent", operation: "snapshot" }),
+    )
+    expect(snapshot._tag).toBe("Success")
+    expect(instance.requiresObservation).toBe(false)
+
+    const resumed = Effect.runSyncExit(
+      controller.authorizeOperation({ sessionID: sessionA, caller: "agent", operation: "click" }),
+    )
+    expect(resumed._tag).toBe("Success")
+  })
+
+  it("does not invalidate observations on a transition to the same owner", () => {
+    const controller = new BrowserSecurityController()
+    const instance = controller.getOrCreate(sessionA, projectA)
+
+    Effect.runSync(controller.transition(sessionA, "AI_CONTROL"))
+
+    expect(instance.generation).toBe(1)
+    expect(instance.requiresObservation).toBe(false)
+  })
+
+  it("keeps the page and requires observation again after a stop", () => {
+    const controller = new BrowserSecurityController()
+    const instance = controller.getOrCreate(sessionA, projectA)
+
+    const abort = new AbortController()
+    controller.registerPending(sessionA, "req_stop", abort)
+    Effect.runSync(controller.transition(sessionA, "STOPPED"))
+
+    expect(abort.signal.aborted).toBe(true)
+    expect(instance.currentUrl).toBe("about:blank")
+
+    const blocked = Effect.runSyncExit(
+      controller.authorizeOperation({ sessionID: sessionA, caller: "agent", operation: "navigate" }),
+    )
+    expect(blocked._tag).toBe("Failure")
+
+    // Explicit recovery is still a handoff: the agent observes before it acts.
+    Effect.runSync(controller.transition(sessionA, "AI_CONTROL"))
+    expect(instance.requiresObservation).toBe(true)
+    Effect.runSync(controller.authorizeOperation({ sessionID: sessionA, caller: "agent", operation: "snapshot" }))
+    expect(instance.requiresObservation).toBe(false)
   })
 
   it("enforces navigation restrictions and security boundaries", () => {

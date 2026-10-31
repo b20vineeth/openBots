@@ -76,6 +76,7 @@ function fixture(strip: string[] = []) {
     zoom: async () => undefined,
     site: async () => ({ cookies: 0 }),
     clearSite: async () => undefined,
+    ownership: async () => ({ ownership: "AI_CONTROL", generation: 1 }),
     close: async (input) => {
       closed.push(input.binding)
     },

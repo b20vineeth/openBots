@@ -338,6 +338,7 @@ export function mountBrowserPane(input: PaneHost) {
         setStore({ cookies: 0, generation: store.generation + 1 })
         report()
       },
+      ownership: async (value) => ({ ownership: value.state, generation: store.generation + 1 }),
       close: async () => undefined,
       state: () => undefined,
       on: (_name, listener) => {
@@ -812,6 +813,7 @@ export function mountBrowserRegion(input: RegionHost) {
       zoom: async () => undefined,
       site: async () => ({ cookies: 0 }),
       clearSite: async () => undefined,
+      ownership: async (value) => ({ ownership: value.state, generation: 1 }),
       close: async () => undefined,
       state: () => undefined,
       on: (_name, listener) => {
