@@ -6,6 +6,7 @@ import type { Session } from "@openbots/schema/session"
 import { Tool } from "@openbots/schema/tool"
 import { Deferred, Effect, Schema, Stream } from "effect"
 import { Browser } from "./rpc.js"
+import { defaultSecurityController } from "./security.js"
 import { BrowserTunnel } from "./tunnel.js"
 
 type Attachment = {
@@ -57,6 +58,7 @@ export const make = Effect.fn("BrowserConnection.make")(function* (
       const browser = browsers.get(sessionID)
       if (!browser) return
       browsers.delete(sessionID)
+      defaultSecurityController.dispose(sessionID)
       browser.tunnels.dispose()
       yield* Deferred.succeed(browser.closed, reason)
     })
@@ -86,6 +88,7 @@ export const make = Effect.fn("BrowserConnection.make")(function* (
             Effect.gen(function* () {
               if (!active) return yield* Effect.fail(call.error("unavailable", "Browser is unavailable.", {}))
               yield* close(input.sessionID, "replaced")
+              defaultSecurityController.getOrCreate(input.sessionID, session.projectID)
               const browser: Attachment = {
                 connectionID: input.connectionID,
                 state: { tabs: [], focusedTabID: null },

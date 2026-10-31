@@ -7,6 +7,7 @@ import { Base64 } from "effect/encoding"
 import type { BrowserConnection } from "./connection.js"
 import { BrowserFiles } from "./files.js"
 import { Browser } from "./rpc.js"
+import { defaultSecurityController } from "./security.js"
 
 export const register = Effect.fn("BrowserTools.register")(function* (
   ctx: Pick<Context, "tool" | "location">,
@@ -20,6 +21,11 @@ export const register = Effect.fn("BrowserTools.register")(function* (
     const action = yield* Effect.try({
       try: () => normalizeAction(input),
       catch: (error) => new Tool.Error({ message: invalidURL, error }),
+    })
+    yield* defaultSecurityController.authorizeOperation({
+      sessionID: tool.sessionID,
+      caller: "agent",
+      operation: operation.name,
     })
     const target = yield* connection.target(tool.sessionID, action)
     const uploads =
