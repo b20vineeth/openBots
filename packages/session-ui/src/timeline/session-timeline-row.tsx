@@ -225,6 +225,7 @@ export function createSessionTimelineRowRenderer(input: {
         <div class="contents" data-notices-only={parts().every((part) => part.type === "notice") ? "" : undefined}>
           <SessionContextToolGroup
             parts={parts()}
+            sessionID={input.sessionID()}
             patchGroupKey={(tools) => {
               const parts = tools.map((tool) => patchPartKeys.get(tool)!)
 
@@ -369,6 +370,7 @@ export function createSessionTimelineRowRenderer(input: {
                 message={message()}
                 content={content()}
                 contentID={ref()!.partID}
+                sessionID={input.sessionID()}
                 showAssistantCopyPartID={copyContentID(row().userMessageID)}
                 turnDurationMs={duration(row().userMessageID)}
                 defaultOpen={defaultOpen()}

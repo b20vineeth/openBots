@@ -27,6 +27,7 @@ import { useFileComponent } from "@openbots/ui/context/file"
 import { type UiI18n, useI18n } from "@openbots/ui/context/i18n"
 import { BasicTool, GenericTool } from "../components/basic-tool"
 import { EmbeddedBrowser, type BrowserOwnership } from "../components/embedded-browser"
+import { browserOperationLabel, browserOperations, browserToolName } from "../components/browser-operations"
 import { FileIcon } from "@openbots/ui/file-icon"
 import { Icon } from "@openbots/ui/icon"
 import { ToolErrorCard } from "../components/tool-error-card"
@@ -466,6 +467,8 @@ export function CurrentContextToolGroup(props: {
   open: boolean
   onOpenChange: (open: boolean) => void
   onSizeChange?: () => void
+  /** The session whose tools these are; a browser card resolves its page through it. */
+  sessionID?: string
   reasoningDefaultOpen?: boolean
   reasoningOpen?: (id: string) => boolean | undefined
   onReasoningOpenChange?: (id: string, open: boolean) => void
@@ -739,6 +742,7 @@ export function CurrentContextToolGroup(props: {
                                         output={currentToolOutput(tool())}
                                         error={currentToolError(tool())}
                                         status={tool().state.status}
+                                        sessionID={props.sessionID}
                                         defaultOpen={props.toolDefaultOpen?.(tool()) ?? false}
                                         open={props.toolOpen?.(tool().id) ?? props.toolDefaultOpen?.(tool())}
                                         onOpenChange={(open) => props.onToolOpenChange?.(tool().id, open)}
@@ -1762,102 +1766,71 @@ function useBrowserBridge() {
     : undefined
 }
 
-ToolRegistry.register({
-  name: "browser",
-  render(props) {
-    const input = createMemo(() => toolInput(props.input))
-    const url = createMemo(() => input().url ?? "about:blank")
-    const loading = createMemo(() => props.status === "streaming" || props.status === "running")
+// The card presents the session's live page, so a run of page operations shares one viewport.
+function BrowserViewportTool(props: ToolProps) {
+  const input = createMemo(() => toolInput(props.input))
+  const url = createMemo(() => input().url ?? "about:blank")
+  const loading = createMemo(() => props.status === "streaming" || props.status === "running")
 
-    return (
-      <EmbeddedBrowser
-        url={url()}
-        loading={loading()}
-        error={props.status === "error" ? props.output : undefined}
-        defaultExpanded={props.defaultOpen}
-        expanded={props.open}
-        onExpandedChange={props.onOpenChange}
-        bridge={useBrowserBridge()}
-        sessionID={props.sessionID}
-        tabID={input().tabID}
-      />
-    )
-  },
-})
+  return (
+    <EmbeddedBrowser
+      url={url()}
+      loading={loading()}
+      error={props.status === "error" ? props.output : undefined}
+      defaultExpanded={props.defaultOpen}
+      expanded={props.open}
+      onExpandedChange={props.onOpenChange}
+      bridge={useBrowserBridge()}
+      sessionID={props.sessionID}
+      tabID={input().tabID}
+      label={browserOperationLabel(props.tool)}
+    />
+  )
+}
 
-// Register all browser operation variants to route directly to EmbeddedBrowser
-const BROWSER_TOOL_OPERATIONS = [
-  "tabs_open",
-  "tabs_list",
-  "tabs_focus",
-  "tabs_close",
-  "preview",
-  "navigate",
-  "back",
-  "forward",
-  "reload",
-  "stop",
-  "frames",
-  "snapshot",
-  "find",
-  "evaluate",
-  "click",
-  "hover",
-  "drag",
-  "fill",
-  "fill_form",
-  "select",
-  "check",
-  "press",
-  "scroll",
-  "wait",
-  "screenshot",
-  "dialog",
-  "files_upload",
-  "files_drop",
-  "files_list",
-  "files_get",
-  "console",
-  "network_list",
-  "network_get",
-  "trace_start",
-  "trace_stop",
-  "trace_analyze",
-  "cpu_start",
-  "cpu_stop",
-  "cpu_analyze",
-  "heap_snapshot",
-  "heap_summary",
-  "heap_query",
-  "heap_object",
-  "heap_compare",
-  "lighthouse",
-]
+// Observation and capture operations return data, so they read as a tool row with their result
+// instead of a second viewport over the page they observed.
+function BrowserResultTool(props: ToolProps) {
+  const i18n = useI18n()
+  const input = createMemo(() => toolInput(props.input))
+  const subtitle = createMemo(() => browserOperationLabel(props.tool) ?? "")
+  const args = createMemo(() => [input().url ?? input().tabID ?? input().path ?? ""].filter(Boolean))
 
-BROWSER_TOOL_OPERATIONS.forEach((op) => {
+  return (
+    <BasicTool
+      {...props}
+      icon="globe"
+      hasContent={!!props.output}
+      trigger={{
+        title: i18n.t("ui.tool.browser"),
+        subtitle: subtitle(),
+        args: args(),
+      }}
+    >
+      <Show when={props.output}>
+        {(output) => (
+          <div
+            data-component="tool-output"
+            data-scrollable
+            tabIndex={0}
+            role="region"
+            aria-label={i18n.t("ui.scrollView.ariaLabel")}
+          >
+            <Markdown text={output()} />
+          </div>
+        )}
+      </Show>
+    </BasicTool>
+  )
+}
+
+ToolRegistry.register({ name: "browser", render: BrowserViewportTool })
+
+for (const operation of browserOperations)
   ToolRegistry.register({
-    name: `browser_${op}`,
-    render(props) {
-      const input = createMemo(() => toolInput(props.input))
-      const url = createMemo(() => input().url ?? "about:blank")
-      const loading = createMemo(() => props.status === "streaming" || props.status === "running")
-
-      return (
-        <EmbeddedBrowser
-          url={url()}
-          loading={loading()}
-          error={props.status === "error" ? props.output : undefined}
-          defaultExpanded={props.defaultOpen}
-          expanded={props.open}
-          onExpandedChange={props.onOpenChange}
-          bridge={useBrowserBridge()}
-          sessionID={props.sessionID}
-          tabID={input().tabID}
-        />
-      )
-    },
+    name: browserToolName(operation.name),
+    render: operation.viewport ? BrowserViewportTool : BrowserResultTool,
   })
-})
 
 ToolRegistry.register({
   name: "subagent",

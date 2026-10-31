@@ -3,6 +3,7 @@ import { afterAll, beforeAll, expect, test } from "bun:test"
 import { createSignal } from "solid-js"
 import { isServer, render } from "solid-js/web"
 import { EmbeddedBrowser, type BrowserBridgeLayout } from "./embedded-browser"
+import { claimPresenter, releasePresenter } from "./browser-presenters"
 
 beforeAll(() => GlobalRegistrator.register())
 afterAll(() => GlobalRegistrator.unregister())
@@ -29,13 +30,7 @@ test("handles expand and collapse state toggling", () => {
 
   const [expanded, setExpanded] = createSignal(false)
   const dispose = render(
-    () => (
-      <EmbeddedBrowser
-        url="https://example.com"
-        expanded={expanded()}
-        onExpandedChange={setExpanded}
-      />
-    ),
+    () => <EmbeddedBrowser url="https://example.com" expanded={expanded()} onExpandedChange={setExpanded} />,
     container,
   )
 
@@ -44,7 +39,9 @@ test("handles expand and collapse state toggling", () => {
 
   // Find expand button (second button: take control is 1st, expand is 2nd)
   const buttons = container.querySelectorAll('[data-slot="embedded-browser-header"] button')
-  const expandButton = Array.from(buttons).find((b) => b.getAttribute("aria-label")?.includes("Expand") || b.getAttribute("title")?.includes("Expand"))
+  const expandButton = Array.from(buttons).find(
+    (b) => b.getAttribute("aria-label")?.includes("Expand") || b.getAttribute("title")?.includes("Expand"),
+  )
   expect(expandButton).not.toBeUndefined()
   ;(expandButton as HTMLButtonElement).click()
 
@@ -70,7 +67,9 @@ test("calls onDismiss when close button clicked", () => {
   )
 
   const buttons = container.querySelectorAll('[data-slot="embedded-browser-header"] button')
-  const closeButton = Array.from(buttons).find((b) => b.getAttribute("aria-label")?.includes("Close") || b.getAttribute("title")?.includes("Close"))
+  const closeButton = Array.from(buttons).find(
+    (b) => b.getAttribute("aria-label")?.includes("Close") || b.getAttribute("title")?.includes("Close"),
+  )
   expect(closeButton).not.toBeUndefined()
   ;(closeButton as HTMLButtonElement).click()
 
@@ -113,7 +112,6 @@ test("supports user takeover and return control transitions", async () => {
   let takeControlButton = Array.from(buttons()).find((b) => b.textContent?.includes("Take Control"))
   expect(takeControlButton).not.toBeNull()
   if (!takeControlButton) return
-
   ;(takeControlButton as HTMLButtonElement).click()
   // Wait a microtask for Solid's reactive state to update
   await Promise.resolve()
@@ -279,6 +277,56 @@ test("displays error state when error is passed", () => {
 
   dispose()
   container.remove()
+})
+
+test("keeps one live viewport when a newer card takes over the page", async () => {
+  if (isServer) return
+  const older = document.createElement("div")
+  document.body.append(older)
+
+  const presented: string[] = []
+  const released: string[] = []
+  const dispose = render(
+    () => (
+      <EmbeddedBrowser
+        url="https://example.com"
+        sessionID="ses_shared"
+        label="navigate"
+        bridge={{
+          resolveEmbed: async () => "embed-shared",
+          embed: (id: string) => presented.push(id),
+          release: (id: string) => released.push(id),
+        }}
+      />
+    ),
+    older,
+  )
+
+  await new Promise((resolve) => setTimeout(resolve, 0))
+
+  expect(presented).toContain("embed-shared")
+
+  // A newer action card takes the page, as mounting below this one would.
+  const newer = claimPresenter("ses_shared")
+  const held = presented.length
+
+  // Scrolling reaches this card too, but the card without the page does not lay it out again.
+  window.dispatchEvent(new Event("scroll"))
+  await new Promise((resolve) => setTimeout(resolve, 0))
+  expect(presented.length).toBe(held)
+
+  // Handing the page back lays it out from the card that still shows it.
+  releasePresenter(newer)
+  await new Promise((resolve) => setTimeout(resolve, 0))
+  expect(presented.length).toBeGreaterThan(held)
+
+  // Unmounting while another card holds the page leaves the box alone.
+  const stillHeld = claimPresenter("ses_shared")
+  dispose()
+  expect(released).toEqual([])
+
+  releasePresenter(stillHeld)
+  older.remove()
 })
 
 test("synchronizes layout with bridge.embed", () => {

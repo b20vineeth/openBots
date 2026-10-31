@@ -46,6 +46,7 @@ export function SessionAssistantContent(props: {
   message: SessionMessageAssistant
   content: SessionMessageAssistant["content"][number]
   contentID: string
+  sessionID?: string
   showAssistantCopyPartID?: string | null
   turnDurationMs?: number | null
   defaultOpen?: boolean
@@ -90,6 +91,7 @@ export function SessionAssistantContent(props: {
             output={currentToolOutput(tool())}
             status={tool().state.status}
             error={currentToolError(tool())}
+            sessionID={props.sessionID}
             defaultOpen={props.defaultOpen}
             open={props.toolOpen}
             onOpenChange={props.onToolOpenChange}

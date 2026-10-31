@@ -5,6 +5,7 @@ import { TextShimmer } from "@openbots/ui/text-shimmer"
 import { useI18n } from "@openbots/ui/context/i18n"
 import { createResizeObserver } from "@solid-primitives/resize-observer"
 
+import { claimPresenter, movePresenter, presenterCount, presenterToken, releasePresenter } from "./browser-presenters"
 import type { BrowserEmbedLayout, BrowserOwnership } from "../context/data"
 
 export type { BrowserOwnership }
@@ -36,6 +37,8 @@ export interface EmbeddedBrowserProps {
   onDismiss?: () => void
   sessionID?: string
   tabID?: string
+  /** The action this card performed, shown when a newer card holds the live page. */
+  label?: string
   ownership?: BrowserOwnership
   onOwnershipChange?: (state: BrowserOwnership) => void
   class?: string
@@ -118,6 +121,14 @@ export function EmbeddedBrowser(props: EmbeddedBrowserProps) {
   // What this card currently presents, so it gives back only a box it took.
   let presented: string | undefined
 
+  // One native page sits in one box: of the cards for this session, only the newest lays it out and
+  // the others show what they did without a viewport.
+  const presentationKey = () => props.sessionID ?? ""
+  const token = claimPresenter(presentationKey())
+  const isPresenter = createMemo(() => presenterToken(presentationKey()) === token)
+
+  createEffect(on(presentationKey, (key) => movePresenter(token, key), { defer: true }))
+
   createEffect(() => {
     const provided = props.embedID
     const resolve = props.bridge?.resolveEmbed
@@ -168,7 +179,7 @@ export function EmbeddedBrowser(props: EmbeddedBrowserProps) {
 
   const syncBounds = () => {
     const id = embedID()
-    if (!props.bridge?.embed || !id) return
+    if (!props.bridge?.embed || !id || !isPresenter()) return
     const rect = viewportRef ? viewportRef.getBoundingClientRect() : { left: 0, top: 0, width: 600, height: 340 }
     const zoom = 1 // Standard DIP measurement; window zoom factor handled by Electron layer if desktop
     const left = Math.round(rect.left * zoom)
@@ -211,8 +222,19 @@ export function EmbeddedBrowser(props: EmbeddedBrowserProps) {
   }
 
   createEffect(() => {
-    if (embedID()) syncBounds()
+    if (embedID() && isPresenter()) syncBounds()
   })
+
+  // A newer card took the box, so this card sends its bounds again only if it presents again.
+  createEffect(
+    on(
+      isPresenter,
+      (presenting) => {
+        if (!presenting) lastLayout = undefined
+      },
+      { defer: true },
+    ),
+  )
 
   // Synchronize native view bounds on DOM resize and window scroll/resize
   createResizeObserver(() => viewportRef, syncBounds)
@@ -223,7 +245,10 @@ export function EmbeddedBrowser(props: EmbeddedBrowserProps) {
     onCleanup(() => {
       window.removeEventListener("resize", syncBounds)
       window.removeEventListener("scroll", syncBounds, true)
-      hideNative()
+      releasePresenter(token)
+      // Another card for this session still holds the page, so it keeps the box; this one was
+      // already presenting nothing.
+      if (presenterCount(presentationKey()) > 0) return
       releasePresented()
     })
   }
@@ -233,6 +258,7 @@ export function EmbeddedBrowser(props: EmbeddedBrowserProps) {
       ref={containerRef}
       data-component="embedded-browser-card"
       data-expanded={isExpanded() ? "" : undefined}
+      data-presenting={isPresenter() ? "" : undefined}
       class={`flex flex-col w-full rounded-[10px] border border-v2-border-border-subtle bg-v2-background-bg-base overflow-hidden shadow-sm transition-all duration-200 ${
         props.class ?? ""
       }`}
@@ -247,6 +273,16 @@ export function EmbeddedBrowser(props: EmbeddedBrowserProps) {
           <Icon name="lock" size="small" />
         </div>
 
+        {/* Which action this card records, so an older card still reads on its own. */}
+        <Show when={props.label}>
+          <span
+            data-slot="embedded-browser-label"
+            class="flex-shrink-0 text-[11px] font-medium text-v2-text-text-muted"
+          >
+            {props.label}
+          </span>
+        </Show>
+
         {/* Read-only URL presentation */}
         <div class="flex items-center flex-1 min-w-0 bg-v2-background-bg-base/70 px-2 py-0.5 rounded border border-v2-border-border-subtle/50 font-mono text-[11px] text-v2-text-text-muted truncate">
           <Show
@@ -257,52 +293,54 @@ export function EmbeddedBrowser(props: EmbeddedBrowserProps) {
           </Show>
         </div>
 
-        {/* Action Controls */}
-        <div class="flex items-center gap-1.5 flex-shrink-0">
-          {/* Ownership Toggle Action */}
-          <button
-            type="button"
-            data-slot="take-control-button"
-            style={{ display: isUserControl() ? "none" : "inline-flex" }}
-            class="items-center h-6 px-2 text-[11px] gap-1 font-medium text-v2-text-text-base rounded border border-v2-border-border-subtle hover:bg-v2-background-bg-layer-03 transition-colors select-none"
-            onClick={handleTakeControl}
-          >
-            <Icon name="cursor" size="small" />
-            <span>Take Control</span>
-          </button>
-          <button
-            type="button"
-            data-slot="return-control-button"
-            style={{ display: isUserControl() ? "inline-flex" : "none" }}
-            class="items-center h-6 px-2 text-[11px] gap-1 font-medium text-v2-text-text-inverted bg-v2-text-text-base rounded hover:opacity-90 transition-opacity select-none"
-            onClick={handleReturnControl}
-          >
-            <Icon name="sparkle" size="small" />
-            <span>Return to AI</span>
-          </button>
+        {/* Action Controls. A card that does not hold the page records what it did instead. */}
+        <Show when={isPresenter()}>
+          <div data-slot="embedded-browser-controls" class="flex items-center gap-1.5 flex-shrink-0">
+            {/* Ownership Toggle Action */}
+            <button
+              type="button"
+              data-slot="take-control-button"
+              style={{ display: isUserControl() ? "none" : "inline-flex" }}
+              class="items-center h-6 px-2 text-[11px] gap-1 font-medium text-v2-text-text-base rounded border border-v2-border-border-subtle hover:bg-v2-background-bg-layer-03 transition-colors select-none"
+              onClick={handleTakeControl}
+            >
+              <Icon name="cursor" size="small" />
+              <span>Take Control</span>
+            </button>
+            <button
+              type="button"
+              data-slot="return-control-button"
+              style={{ display: isUserControl() ? "inline-flex" : "none" }}
+              class="items-center h-6 px-2 text-[11px] gap-1 font-medium text-v2-text-text-inverted bg-v2-text-text-base rounded hover:opacity-90 transition-opacity select-none"
+              onClick={handleReturnControl}
+            >
+              <Icon name="sparkle" size="small" />
+              <span>Return to AI</span>
+            </button>
 
-          {/* Expand / Collapse Button */}
-          <IconButton
-            size="small"
-            variant="ghost"
-            icon={<Icon name={isExpanded() ? "collapse" : "expand"} size="small" />}
-            title={i18n.t(isExpanded() ? "ui.message.collapse" : "ui.message.expand")}
-            aria-label={i18n.t(isExpanded() ? "ui.message.collapse" : "ui.message.expand")}
-            onClick={toggleExpand}
-          />
-
-          {/* Close Button */}
-          <Show when={hasClose()}>
+            {/* Expand / Collapse Button */}
             <IconButton
               size="small"
               variant="ghost"
-              icon={<Icon name="close" size="small" />}
-              title={i18n.t("ui.common.close")}
-              aria-label={i18n.t("ui.common.close")}
-              onClick={handleClose}
+              icon={<Icon name={isExpanded() ? "collapse" : "expand"} size="small" />}
+              title={i18n.t(isExpanded() ? "ui.message.collapse" : "ui.message.expand")}
+              aria-label={i18n.t(isExpanded() ? "ui.message.collapse" : "ui.message.expand")}
+              onClick={toggleExpand}
             />
-          </Show>
-        </div>
+
+            {/* Close Button */}
+            <Show when={hasClose()}>
+              <IconButton
+                size="small"
+                variant="ghost"
+                icon={<Icon name="close" size="small" />}
+                title={i18n.t("ui.common.close")}
+                aria-label={i18n.t("ui.common.close")}
+                onClick={handleClose}
+              />
+            </Show>
+          </div>
+        </Show>
       </div>
 
       {/* Navigation or browser error indicator */}
@@ -319,38 +357,40 @@ export function EmbeddedBrowser(props: EmbeddedBrowserProps) {
       </Show>
 
       {/* Viewport container for native WebContentsView positioning or placeholder */}
-      <div
-        ref={viewportRef}
-        data-slot="embedded-browser-viewport"
-        style={{ height: isExpanded() ? "560px" : "340px" }}
-        class="relative w-full bg-v2-background-bg-base transition-[height] duration-200 flex items-center justify-center overflow-hidden"
-      >
-        {/* Placeholder rendered behind native Electron view or in web/test environment */}
+      <Show when={isPresenter()}>
         <div
-          data-slot="embedded-browser-placeholder"
-          class="size-full flex flex-col items-center justify-center text-center p-6 text-v2-text-text-muted"
+          ref={viewportRef}
+          data-slot="embedded-browser-viewport"
+          style={{ height: isExpanded() ? "560px" : "340px" }}
+          class="relative w-full bg-v2-background-bg-base transition-[height] duration-200 flex items-center justify-center overflow-hidden"
         >
-          <Show
-            when={!props.error}
-            fallback={
-              <div class="flex flex-col items-center gap-2">
-                <Icon name="globe" size="large" class="text-v2-icon-icon-muted opacity-50" />
-                <span class="text-xs text-v2-text-feedback-error">{props.error}</span>
-              </div>
-            }
+          {/* Placeholder rendered behind native Electron view or in web/test environment */}
+          <div
+            data-slot="embedded-browser-placeholder"
+            class="size-full flex flex-col items-center justify-center text-center p-6 text-v2-text-text-muted"
           >
-            <div class="flex flex-col items-center gap-2">
-              <Icon name="globe" size="large" class="text-v2-icon-icon-muted opacity-40 animate-pulse" />
-              <div class="text-xs font-medium text-v2-text-text-base">{url()}</div>
-              <Show when={props.loading}>
-                <TextShimmer text={i18n.t("ui.tool.browser")} active class="text-xs text-v2-text-text-muted" />
-              </Show>
-            </div>
-          </Show>
-        </div>
+            <Show
+              when={!props.error}
+              fallback={
+                <div class="flex flex-col items-center gap-2">
+                  <Icon name="globe" size="large" class="text-v2-icon-icon-muted opacity-50" />
+                  <span class="text-xs text-v2-text-feedback-error">{props.error}</span>
+                </div>
+              }
+            >
+              <div class="flex flex-col items-center gap-2">
+                <Icon name="globe" size="large" class="text-v2-icon-icon-muted opacity-40 animate-pulse" />
+                <div class="text-xs font-medium text-v2-text-text-base">{url()}</div>
+                <Show when={props.loading}>
+                  <TextShimmer text={i18n.t("ui.tool.browser")} active class="text-xs text-v2-text-text-muted" />
+                </Show>
+              </div>
+            </Show>
+          </div>
 
-        {props.children}
-      </div>
+          {props.children}
+        </div>
+      </Show>
     </div>
   )
 }
