@@ -101,6 +101,7 @@ const it = testEffect(
     LayerNode.group([
       Database.node,
       Bus.node,
+      Agent.node,
       Job.node,
       Session.node,
       SessionExecution.node,
@@ -175,6 +176,67 @@ describe("TaskScheduler with child sessions", () => {
           expect(fix?.startedAt).toBeGreaterThanOrEqual(analyze?.completedAt ?? Number.POSITIVE_INFINITY)
           // Each task ran in its own child session rather than reusing one.
           expect(new Set(sessionsByTask.values()).size).toBe(plan.tasks.length)
+        }),
+      ),
+    ),
+  )
+
+  it.live("delivers a prerequisite's result to the dependent child session in the same project", () =>
+    Effect.acquireRelease(
+      Effect.promise(() => tmpdir()),
+      (dir) => Effect.promise(() => dir[Symbol.asyncDispose]()),
+    ).pipe(
+      Effect.flatMap((directory) =>
+        Effect.gen(function* () {
+          observed.active = 0
+          observed.peak = 0
+          const sessions = yield* Session.Service
+          const parent = yield* sessions.create({
+            location: Location.Ref.make({ directory: AbsolutePath.make(directory.path) }),
+            title: "Plan owner",
+          })
+
+          const plan: TaskPlan.Plan = {
+            id: TaskPlan.ID.make("plan-exchange"),
+            request: "Investigate auth, then fix it",
+            tasks: [task("analyze-auth"), task("fix-auth", ["analyze-auth"])],
+          }
+          const run = yield* TaskScheduler.start({
+            plan,
+            parentSessionID: parent.id,
+            spawn: TaskScheduler.spawnSession,
+          })
+          const result = yield* run.awaitAll({ timeout: 20_000 })
+
+          expect(result.state).toBe("completed")
+          const analyze = result.tasks[0]!
+          const fix = result.tasks[1]!
+          expect(analyze.result).toMatchObject({
+            planID: plan.id,
+            taskID: TaskPlan.TaskID.make("analyze-auth"),
+            status: "completed",
+            sessionID: analyze.sessionID!,
+            projectID: parent.projectID,
+            summary: "finished Task analyze-auth",
+          })
+          // The producing session is named as evidence instead of being copied.
+          expect(analyze.result?.evidence).toContainEqual(
+            expect.objectContaining({ kind: "session", reference: analyze.sessionID! }),
+          )
+
+          // The dependent child was admitted with exactly its prerequisite's result.
+          const inbox = yield* sessions.inbox(fix.sessionID!)
+          const prompt = inbox.flatMap((item) => (item.type === "user" ? [item.payload.text] : [])).join("\n")
+          expect(prompt).toContain(`### analyze-auth — completed (agent build, session ${analyze.sessionID})`)
+          expect(prompt).toContain("finished Task analyze-auth")
+          expect(prompt).not.toContain("### fix-auth")
+
+          // Both children live in the parent's project, so no result can cross a project boundary.
+          for (const state of result.tasks) {
+            const child = yield* sessions.get(state.sessionID!)
+            expect(child.projectID).toBe(parent.projectID)
+            expect(child.location.directory).toBe(parent.location.directory)
+          }
         }),
       ),
     ),

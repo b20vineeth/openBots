@@ -2,9 +2,13 @@ export * as TaskScheduler from "./task-scheduler.js"
 
 import { Cause, Clock, Data, Deferred, Effect, Exit, Fiber, Option, Queue, Ref, Scope } from "effect"
 import { TaskPlan } from "@openbots/schema/task-plan"
+import { TaskResult } from "@openbots/schema/task-result"
+import { Agent } from "../agent.js"
 import { Job } from "../job.js"
+import { Project } from "../project.js"
 import { Session } from "../session.js"
 import { SubagentJob } from "./subagent-job.js"
+import { TaskContext } from "./task-context.js"
 
 /**
  * Runs one task plan as a dependency graph.
@@ -20,21 +24,37 @@ import { SubagentJob } from "./subagent-job.js"
  * resumes individually; the graph itself is not restored.
  */
 
+/** Structured evidence a runner reports, on top of the outcome itself. */
+export interface Report {
+  readonly evidence?: readonly TaskResult.Evidence[]
+  readonly changedFiles?: readonly string[]
+  readonly warnings?: readonly string[]
+}
+
 /** What one task's runner reported. A task may end without a session, e.g. a local action. */
-export type Outcome =
-  | { readonly state: "completed"; readonly output?: string }
-  | { readonly state: "failed"; readonly error: string }
-  | { readonly state: "cancelled"; readonly error?: string }
+export type Outcome = Report &
+  (
+    | { readonly state: "completed"; readonly output?: string }
+    | { readonly state: "failed"; readonly error: string }
+    | { readonly state: "cancelled"; readonly error?: string }
+  )
 
 export interface SpawnInput {
   readonly plan: TaskPlan.Plan
   readonly task: TaskPlan.Task
   readonly parentSessionID: Session.ID
+  /**
+   * Results of the tasks this task depends on, in declared order. The runner decides what
+   * the task is told; the scheduler only passes results the graph already settled.
+   */
+  readonly dependencies: readonly TaskResult.Result[]
 }
 
 export interface Spawned {
   /** The child Session running the task, when the runner creates one. */
   readonly sessionID?: Session.ID
+  /** The project the task ran in, so its result can never be shared outside that project. */
+  readonly projectID?: Project.ID
   /** Resolves once the task's agent is done. Interruption means it was cancelled. */
   readonly outcome: Effect.Effect<Outcome>
   /**
@@ -54,6 +74,8 @@ export interface TaskState {
   readonly error?: string
   readonly startedAt?: number
   readonly completedAt?: number
+  /** The bounded, redacted envelope a dependent task receives. */
+  readonly result?: TaskResult.Result
 }
 
 export interface PlanState {
@@ -124,10 +146,15 @@ type Settlement = Extract<TaskPlan.Status, "completed" | "failed" | "cancelled" 
 
 type Detail = {
   readonly sessionID?: Session.ID
+  readonly projectID?: Project.ID
   readonly output?: string
   readonly error?: string
+  readonly evidence?: readonly TaskResult.Evidence[]
+  readonly changedFiles?: readonly string[]
+  readonly warnings?: readonly string[]
   readonly startedAt?: number
   readonly completedAt?: number
+  readonly result?: TaskResult.Result
 }
 
 type Entry = {
@@ -180,11 +207,15 @@ export const start = <R>(input: StartInput<R>): Effect.Effect<Run, InvalidPlan, 
     const settle = (task: TaskPlan.TaskID, status: Settlement, detail: Detail = {}) =>
       Effect.gen(function* () {
         const completedAt = yield* Clock.currentTimeMillis
-        const settled = yield* write(task, (entry) =>
-          TaskPlan.Terminal.has(entry.status)
-            ? undefined
-            : { ...entry, status, detail: { ...entry.detail, ...detail, completedAt } },
-        )
+        const settled = yield* write(task, (entry) => {
+          if (TaskPlan.Terminal.has(entry.status)) return undefined
+          const merged: Detail = { ...entry.detail, ...detail, completedAt }
+          return {
+            ...entry,
+            status,
+            detail: { ...merged, result: exchange(input.plan.id, entry.task, status, merged) },
+          }
+        })
         if (!settled) return false
         const entry = yield* read(task)
         if (entry !== undefined) Deferred.doneUnsafe(entry.settled, Effect.void)
@@ -220,12 +251,24 @@ export const start = <R>(input: StartInput<R>): Effect.Effect<Run, InvalidPlan, 
       Effect.gen(function* () {
         const entry = yield* read(task)
         if (entry === undefined || entry.status !== "ready") return
+        // A dependency is completed only after its result was recorded in the same update,
+        // so what is read here is exactly what that task reported.
+        const graph = yield* Ref.get(entries)
+        const dependencies = entry.task.dependencies.flatMap((dependency) => {
+          const result = graph.get(dependency)?.detail.result
+          return result === undefined ? [] : [result]
+        })
         // Creating a runner is interruptible, attaching its cancel handler is not: a teardown
         // that lands between the two must not leave work nobody owns.
         yield* Effect.uninterruptibleMask((restore) =>
           Effect.gen(function* () {
             const spawned = yield* restore(
-              input.spawn({ plan: input.plan, task: entry.task, parentSessionID: input.parentSessionID }),
+              input.spawn({
+                plan: input.plan,
+                task: entry.task,
+                parentSessionID: input.parentSessionID,
+                dependencies,
+              }),
             ).pipe(Effect.exit)
             if (Exit.isFailure(spawned)) {
               // An interrupted runner never produced work to report on; a failed one keeps its
@@ -234,7 +277,10 @@ export const start = <R>(input: StartInput<R>): Effect.Effect<Run, InvalidPlan, 
               yield* settle(task, stopped ? "cancelled" : "failed", { error: Cause.pretty(spawned.cause) })
               return
             }
-            yield* move(task, "waiting", { sessionID: spawned.value.sessionID })
+            yield* move(task, "waiting", {
+              sessionID: spawned.value.sessionID,
+              ...(spawned.value.projectID === undefined ? {} : { projectID: spawned.value.projectID }),
+            })
             const started = yield* Clock.currentTimeMillis
             yield* move(task, "running", { startedAt: started })
             const handle: Handle = { cancel: spawned.value.cancel }
@@ -438,10 +484,21 @@ export const start = <R>(input: StartInput<R>): Effect.Effect<Run, InvalidPlan, 
 
 /** Maps one runner outcome onto a task settlement, keeping its evidence. */
 function settlement(outcome: Outcome): { readonly status: Settlement; readonly detail: Detail } {
+  const report: Detail = {
+    ...(outcome.evidence === undefined ? {} : { evidence: outcome.evidence }),
+    ...(outcome.changedFiles === undefined ? {} : { changedFiles: outcome.changedFiles }),
+    ...(outcome.warnings === undefined ? {} : { warnings: outcome.warnings }),
+  }
   if (outcome.state === "completed")
-    return { status: "completed", detail: outcome.output === undefined ? {} : { output: outcome.output } }
-  if (outcome.state === "failed") return { status: "failed", detail: { error: outcome.error } }
-  return { status: "cancelled", detail: outcome.error === undefined ? {} : { error: outcome.error } }
+    return {
+      status: "completed",
+      detail: { ...report, ...(outcome.output === undefined ? {} : { output: outcome.output }) },
+    }
+  if (outcome.state === "failed") return { status: "failed", detail: { ...report, error: outcome.error } }
+  return {
+    status: "cancelled",
+    detail: { ...report, ...(outcome.error === undefined ? {} : { error: outcome.error }) },
+  }
 }
 
 function toState(entry: Entry): TaskState {
@@ -453,7 +510,33 @@ function toState(entry: Entry): TaskState {
     ...(entry.detail.error === undefined ? {} : { error: entry.detail.error }),
     ...(entry.detail.startedAt === undefined ? {} : { startedAt: entry.detail.startedAt }),
     ...(entry.detail.completedAt === undefined ? {} : { completedAt: entry.detail.completedAt }),
+    ...(entry.detail.result === undefined ? {} : { result: entry.detail.result }),
   }
+}
+
+/**
+ * The envelope a dependent task reads. Bounds and redaction happen here, so a result is
+ * safe to hand to another agent no matter what the runner reported.
+ */
+function exchange(planID: TaskPlan.ID, task: TaskPlan.Task, status: Settlement, detail: Detail): TaskResult.Result {
+  const evidence = detail.evidence ?? []
+  const session = detail.sessionID
+  return TaskResult.normalize({
+    planID,
+    taskID: task.id,
+    agent: task.agent,
+    status,
+    summary: detail.output ?? "",
+    evidence:
+      session === undefined || evidence.some((item) => item.kind === "session" && item.reference === session)
+        ? evidence
+        : [{ kind: "session", reference: session, note: "The task's child session." }, ...evidence],
+    changedFiles: detail.changedFiles ?? [],
+    warnings: detail.warnings ?? [],
+    ...(detail.error === undefined ? {} : { error: detail.error }),
+    ...(session === undefined ? {} : { sessionID: session }),
+    ...(detail.projectID === undefined ? {} : { projectID: detail.projectID }),
+  })
 }
 
 function maxCompletedAt(latest: number | undefined, task: TaskState) {
@@ -478,12 +561,17 @@ export const spawnSession = (input: SpawnInput) =>
     const sessions = yield* Session.Service
     const jobs = yield* Job.Service
     const subagents = yield* SubagentJob.Service
+    const agents = yield* Agent.Service
 
+    // The child inherits this Location, so the task can only read and write the workspace its
+    // own plan was created in; there is no parameter that would place it somewhere else.
+    const parent = yield* sessions.get(input.parentSessionID)
     const child = yield* sessions.create({
       parentID: input.parentSessionID,
       title: input.task.description,
       agent: input.task.agent,
     })
+    const receiver = yield* agents.resolve(input.task.agent)
     const recovery = {
       kind: "subagent" as const,
       parentSessionID: input.parentSessionID,
@@ -493,37 +581,46 @@ export const spawnSession = (input: SpawnInput) =>
     }
     // Admit the task's prompt without starting it; the job below owns execution, exactly like
     // the background subagent path, so nothing runs before the scheduler is waiting for it.
-    yield* sessions.prompt({ sessionID: child.id, text: prompt(input), resume: false })
+    yield* sessions.prompt({
+      sessionID: child.id,
+      text: TaskContext.render({
+        plan: input.plan,
+        task: input.task,
+        workspace: { projectID: child.projectID, directory: parent.location.directory },
+        dependencies: input.dependencies,
+        ...(receiver === undefined ? {} : { permissions: receiver.permissions }),
+      }),
+      resume: false,
+    })
     yield* subagents.start(recovery)
 
     return {
       sessionID: child.id,
-      outcome: jobs.wait({ id: child.id }).pipe(Effect.map(({ info }) => outcomeOf(child.id, info))),
+      projectID: child.projectID,
+      outcome: jobs.wait({ id: child.id }).pipe(
+        Effect.flatMap(({ info }) =>
+          sessions.messages({ sessionID: child.id, order: "desc", limit: 100 }).pipe(
+            Effect.map(TaskContext.changes),
+            // Reporting what a task changed is best effort; losing it must not fail the task.
+            Effect.orElseSucceed((): readonly string[] => []),
+            Effect.map((changedFiles) => ({ ...outcomeOf(child.id, info, changedFiles), projectID: child.projectID })),
+          ),
+        ),
+      ),
       cancel: Effect.all([sessions.interrupt(child.id), jobs.cancel(child.id)], { discard: true }).pipe(Effect.ignore),
     } satisfies Spawned
   })
 
-function prompt(input: SpawnInput) {
-  return [
-    "You are a subagent spawned by another session.",
-    `Plan task ${input.task.id} of plan ${input.plan.id}.`,
-    input.task.description,
-    "",
-    input.task.objective,
-    "",
-    `Expected output: ${input.task.expectedOutput}`,
-  ].join("\n")
-}
-
-function outcomeOf(sessionID: Session.ID, info: Job.Info | undefined): Outcome {
+function outcomeOf(sessionID: Session.ID, info: Job.Info | undefined, changedFiles: readonly string[]): Outcome {
+  const report: Report = changedFiles.length === 0 ? {} : { changedFiles }
   if (info === undefined) {
     return { state: "failed", error: `The job for task session ${sessionID} disappeared before it finished.` }
   }
   if (info.status === "completed") {
-    return { state: "completed", ...(info.output === undefined ? {} : { output: info.output }) }
+    return { ...report, state: "completed", ...(info.output === undefined ? {} : { output: info.output }) }
   }
   if (info.status === "cancelled") {
-    return { state: "cancelled", error: info.error ?? "The task was cancelled." }
+    return { ...report, state: "cancelled", error: info.error ?? "The task was cancelled." }
   }
-  return { state: "failed", error: info.error ?? `The task ended with status ${info.status}.` }
+  return { ...report, state: "failed", error: info.error ?? `The task ended with status ${info.status}.` }
 }

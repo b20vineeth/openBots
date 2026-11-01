@@ -1,0 +1,143 @@
+export * as TaskContext from "./task-context.js"
+
+import { Result } from "effect"
+import { Patch } from "@openbots/util/patch"
+import { TaskPlan } from "@openbots/schema/task-plan"
+import { TaskResult } from "@openbots/schema/task-result"
+import { Permission } from "../permission.js"
+import { SessionMessage } from "./message.js"
+
+/**
+ * What a scheduled task is told before it runs, and what it reports afterwards.
+ *
+ * A task gets its own objective, the user request the plan answers, its workspace, and the
+ * results of the tasks it declared as dependencies — not the parent conversation. Results
+ * cross as bounded summaries and references, filtered by the receiving agent's read
+ * permissions, so an agent learns what it needs without inheriting someone else's context.
+ */
+
+/** Caps for the parts of a prompt that repeat something another agent produced. */
+const REQUEST = 4_000
+const SHARED = 6_000
+
+export interface Workspace {
+  readonly projectID: string
+  readonly directory: string
+}
+
+export interface Input {
+  readonly plan: TaskPlan.Plan
+  readonly task: TaskPlan.Task
+  readonly workspace: Workspace
+  /** Results available to this task; only those for its declared dependencies are shared. */
+  readonly dependencies?: readonly TaskResult.Result[]
+  /** The receiving agent's rules. File references it may not read stay out of its prompt. */
+  readonly permissions?: Permission.Ruleset
+}
+
+export function render(input: Input): string {
+  return [
+    "You are a subagent spawned by another session.",
+    `Plan task ${input.task.id} of plan ${input.plan.id}: ${input.task.description}`,
+    "",
+    input.task.objective,
+    "",
+    "User request this task belongs to:",
+    TaskResult.truncate(input.plan.request, REQUEST),
+    "",
+    `Workspace: ${input.workspace.directory} (project ${input.workspace.projectID}). Work only inside it.`,
+    "",
+    ...(input.task.dependencies.length === 0
+      ? ["This task depends on no other task, so no earlier result was shared with it."]
+      : ["Results from the tasks this task depends on:", "", ...shared(input)]),
+    "",
+    `Expected output: ${input.task.expectedOutput}`,
+    "Report back with a short summary of what you did or found, the files you changed, and how to verify the result.",
+  ].join("\n")
+}
+
+/**
+ * Renders dependency results in the order the task declares them. A result that is missing,
+ * from another plan, or from another project is never rendered — the task is told it was
+ * not shared instead, so it can ask rather than assume.
+ */
+function shared(input: Input): readonly string[] {
+  const blocks: string[] = []
+  const withheld: string[] = []
+  let budget = SHARED
+
+  for (const dependency of input.task.dependencies) {
+    const result = input.dependencies?.find((candidate) => candidate.taskID === dependency)
+    if (result === undefined) {
+      withheld.push(`${dependency} (no result was recorded)`)
+      continue
+    }
+    const safe = TaskResult.normalize(result)
+    if (safe.planID !== input.plan.id) {
+      withheld.push(`${dependency} (belongs to another plan)`)
+      continue
+    }
+    if (safe.projectID !== undefined && safe.projectID !== input.workspace.projectID) {
+      withheld.push(`${dependency} (belongs to another project)`)
+      continue
+    }
+    const block = describe(safe, input.permissions)
+    if (block.length > budget) {
+      withheld.push(
+        `${dependency} (result omitted for length${result.sessionID === undefined ? "" : `; read session ${result.sessionID}`})`,
+      )
+      budget = 0
+      continue
+    }
+    blocks.push(block)
+    budget -= block.length
+  }
+
+  return [
+    ...(blocks.length === 0 ? [] : [blocks.join("\n\n"), ""]),
+    ...(withheld.length === 0 ? [] : [`Not shared: ${withheld.join("; ")}.`]),
+  ]
+}
+
+function describe(result: TaskResult.Result, permissions?: Permission.Ruleset): string {
+  const files = result.changedFiles.filter((file) => !denied(file, permissions))
+  const evidence = result.evidence.filter((item) => item.kind !== "file" || !denied(item.reference, permissions))
+  const hidden = result.changedFiles.length - files.length + result.evidence.length - evidence.length
+  const session = result.sessionID === undefined ? "" : `, session ${result.sessionID}`
+  return [
+    `### ${result.taskID} — ${result.status} (agent ${result.agent}${session})`,
+    result.summary.trim() || "The task did not write a summary.",
+    `Changed files: ${files.length === 0 ? "none reported" : files.join(", ")}`,
+    ...(evidence.length === 0 ? [] : [`Evidence: ${evidence.map(quote).join("; ")}`]),
+    ...(result.warnings.length === 0 ? [] : [`Warnings: ${result.warnings.join(" | ")}`]),
+    ...(result.error === undefined ? [] : [`Error: ${result.error}`]),
+    ...(hidden === 0 ? [] : [`${hidden} reference${hidden === 1 ? "" : "s"} withheld by your permissions.`]),
+  ].join("\n")
+}
+
+function quote(item: TaskResult.Evidence) {
+  const note = item.note === undefined ? "" : ` (${item.note})`
+  return `${item.kind} ${item.reference}${note}`
+}
+
+/** A read the agent may not perform is also a reference it may not receive. */
+function denied(path: string, permissions?: Permission.Ruleset): boolean {
+  if (permissions === undefined) return false
+  return Permission.evaluate("read", path, permissions).effect === "deny"
+}
+
+/** Workspace-relative files a task changed, from its own completed tool calls. */
+export function changes(messages: readonly SessionMessage.Info[]): readonly string[] {
+  const paths = messages.flatMap((message) => (message.type === "assistant" ? message.content.flatMap(changedBy) : []))
+  return [...new Set(paths)]
+}
+
+function changedBy(part: SessionMessage.AssistantContent): readonly string[] {
+  if (part.type !== "tool" || part.state.status !== "completed") return []
+  const input = part.state.input
+  if (part.name === "write" || part.name === "edit") return typeof input.path === "string" ? [input.path] : []
+  // A patch names every file it touches, so the same summary works for one call or many.
+  if (part.name !== "patch" || typeof input.patchText !== "string") return []
+  const parsed = Patch.parse(input.patchText)
+  return Result.isSuccess(parsed) ? parsed.success.map((hunk) => hunk.path) : []
+}
