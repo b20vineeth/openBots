@@ -96,6 +96,92 @@ const fixture = createServer((request, response) => {
     return
   }
 
+  // A small site for the acceptance scenarios: a home page with a search form, a results page whose
+  // three links are real documents, and documents long enough to scroll.
+  if (url.pathname === "/site") {
+    response.writeHead(200, { "content-type": "text/html; charset=utf-8" })
+    response.end(`<!doctype html>
+      <html>
+        <head><title>OpenBots Acceptance Site</title></head>
+        <body style="margin:0;font:16px system-ui;background:#0f172a;color:#e6edf7;padding:16px">
+          <h1 id="title" style="margin:0 0 16px;font-size:26px">OpenBots Acceptance Site</h1>
+          <form id="search" action="/site/search" method="get" style="display:flex;gap:8px">
+            <input id="q" name="q" placeholder="search the docs" style="font:16px system-ui;padding:8px;width:280px" />
+            <button id="go" type="submit" style="font:16px system-ui;padding:8px 16px">Search</button>
+          </form>
+          <p><a id="docs" href="/site/docs/spring-boot/intro">Spring Boot documentation</a></p>
+        </body>
+      </html>`)
+
+    return
+  }
+
+  if (url.pathname === "/site/search") {
+    const query = url.searchParams.get("q") ?? ""
+    response.writeHead(200, { "content-type": "text/html; charset=utf-8" })
+    response.end(`<!doctype html>
+      <html>
+        <head><title>Results for ${query}</title></head>
+        <body style="margin:0;font:16px system-ui;background:#0f172a;color:#e6edf7;padding:16px">
+          <h1 id="title" style="font-size:24px;margin:0 0 12px">Search results</h1>
+          <p id="query">query:${query}</p>
+          <ol id="results">
+            <li><a id="r1" href="/site/docs/spring-boot/intro">Spring Boot Reference Documentation</a></li>
+            <li><a id="r2" href="/site/docs/spring-boot/install">Installing Spring Boot</a></li>
+            <li><a id="r3" href="/site/docs/spring-boot/security">Spring Boot Security</a></li>
+          </ol>
+        </body>
+      </html>`)
+
+    return
+  }
+
+  const document = url.pathname.match(/^\/site\/docs\/spring-boot\/(intro|install|security)$/u)
+
+  if (document) {
+    const pages = {
+      intro: {
+        title: "Spring Boot Reference Documentation",
+        body: `<h1 id="title">Spring Boot Reference Documentation</h1>
+          <p id="lead">Spring Boot makes it easy to create stand-alone, production-grade Spring based applications.</p>
+          <p><a id="next" href="/site/docs/spring-boot/install">Next: Installing Spring Boot</a></p>`,
+      },
+      install: {
+        title: "Installing Spring Boot",
+        body: `<h1 id="title">Installing Spring Boot</h1>
+          <p id="lead">Install Spring Boot with the build tool you already use.</p>
+          <ol id="steps">
+            <li id="step-1">Install a Java Development Kit.</li>
+            <li id="step-2">Add the Spring Boot starter dependency.</li>
+            <li id="step-3">Run the application with the Maven or Gradle plugin.</li>
+          </ol>
+          <div style="height:2200px">long documentation body for scrolling</div>
+          <p id="bottom">End of the installation section.</p>`,
+      },
+      security: {
+        title: "Spring Boot Security",
+        body: `<h1 id="title">Spring Boot Security</h1>
+          <p id="lead">Spring Security integrates with Spring Boot through auto-configuration.</p>`,
+      },
+    } as const
+    const page = pages[document[1] as keyof typeof pages]
+    response.writeHead(200, { "content-type": "text/html; charset=utf-8" })
+    response.end(`<!doctype html>
+      <html>
+        <head><title>${page.title}</title></head>
+        <body style="margin:0;font:16px system-ui;background:#0f172a;color:#e6edf7;padding:16px">
+          <nav id="nav" style="display:flex;gap:12px;margin:0 0 16px">
+            <a id="nav-intro" href="/site/docs/spring-boot/intro">Reference</a>
+            <a id="nav-install" href="/site/docs/spring-boot/install">Installing</a>
+            <a id="nav-security" href="/site/docs/spring-boot/security">Security</a>
+          </nav>
+          ${page.body}
+        </body>
+      </html>`)
+
+    return
+  }
+
   response.writeHead(404).end()
 })
 
