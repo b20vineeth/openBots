@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="bun test" tests="18" assertions="56" failures="0" skipped="0" time="2.2343779">
+  <testsuite name="test\permission-regression.test.ts" file="test\permission-regression.test.ts" tests="18" assertions="56" failures="0" skipped="0" time="2.2125417" hostname="">
+    <testsuite name="permission decisions" file="test\permission-regression.test.ts" line="139" tests="9" assertions="27" failures="0" skipped="0" time="0.376" hostname="">
+      <testcase name="does not treat a read approval as authorization to edit" classname="permission decisions" time="0.133318" file="test\permission-regression.test.ts" line="140" assertions="3" />
+      <testcase name="keeps saved approvals out of projects they were not granted to" classname="permission decisions" time="0.035454" file="test\permission-regression.test.ts" line="153" assertions="2" />
+      <testcase name="does not leak session rules into another session" classname="permission decisions" time="0.035376" file="test\permission-regression.test.ts" line="175" assertions="3" />
+      <testcase name="fails closed for a session that does not exist" classname="permission decisions" time="0.031871" file="test\permission-regression.test.ts" line="198" assertions="2" />
+      <testcase name="declines and denies every request after shutdown" classname="permission decisions" time="0.023578" file="test\permission-regression.test.ts" line="209" assertions="3" />
+      <testcase name="dies instead of approving a duplicate pending request id" classname="permission decisions" time="0.025049" file="test\permission-regression.test.ts" line="221" assertions="4" />
+      <testcase name="does not carry a pending approval across a rule change" classname="permission decisions" time="0.034175" file="test\permission-regression.test.ts" line="236" assertions="3" />
+      <testcase name="does not reuse a saved approval for another spelling or prefix (R-2)" classname="permission decisions" time="0.042566" file="test\permission-regression.test.ts" line="254" assertions="5" />
+      <testcase name="allows an assertion that names no resources (recorded fail-open edge)" classname="permission decisions" time="0.018335" file="test\permission-regression.test.ts" line="280" assertions="2" />
+    </testsuite>
+    <testsuite name="subagent authorization" file="test\permission-regression.test.ts" line="293" tests="1" assertions="3" failures="0" skipped="0" time="0.026" hostname="">
+      <testcase name="blocks dispatch for an agent that forbids the subagent action" classname="subagent authorization" time="0.026728" file="test\permission-regression.test.ts" line="294" assertions="3" />
+    </testsuite>
+    <testsuite name="approval lifecycle" file="test\permission-regression.test.ts" line="330" tests="8" assertions="26" failures="0" skipped="0" time="0.253" hostname="">
+      <testcase name="resolves only the request named in the reply" classname="approval lifecycle" time="0.056936" file="test\permission-regression.test.ts" line="331" assertions="3" />
+      <testcase name="does not replay a once approval for a later call" classname="approval lifecycle" time="0.022203" file="test\permission-regression.test.ts" line="347" assertions="2" />
+      <testcase name="does not approve a new request by replaying a stale id (R-12)" classname="approval lifecycle" time="0.022013" file="test\permission-regression.test.ts" line="361" assertions="4" />
+      <testcase name="rejects a reply for an unknown request without granting anything" classname="approval lifecycle" time="0.020602" file="test\permission-regression.test.ts" line="379" assertions="4" />
+      <testcase name="saves exactly the approved resources and no other target" classname="approval lifecycle" time="0.057325" file="test\permission-regression.test.ts" line="394" assertions="3" />
+      <testcase name="keeps concurrent session requests isolated" classname="approval lifecycle" time="0.03152" file="test\permission-regression.test.ts" line="414" assertions="3" />
+      <testcase name="declines with feedback without saving an approval" classname="approval lifecycle" time="0.023562" file="test\permission-regression.test.ts" line="432" assertions="4" />
+      <testcase name="rejects every pending request in the session when one is rejected" classname="approval lifecycle" time="0.022649" file="test\permission-regression.test.ts" line="449" assertions="3" />
+    </testsuite>
+  </testsuite>
+</testsuites>
