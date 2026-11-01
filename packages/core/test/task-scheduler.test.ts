@@ -3,15 +3,17 @@ import { Concurrency } from "@openbots/core/concurrency"
 import { Project } from "@openbots/core/project"
 import { Session } from "@openbots/core/session"
 import { TaskScheduler } from "@openbots/core/session/task-scheduler"
+import { WorkspaceGate } from "@openbots/core/session/workspace-gate"
 import { TaskPlan } from "@openbots/schema/task-plan"
 import { Agent } from "@openbots/schema/agent"
-import { Deferred, Effect, Exit, Ref, Scope } from "effect"
+import { Deferred, Effect, Exit, Layer, Ref, Scope } from "effect"
 import { testEffect } from "./lib/effect"
 
-const it = testEffect(Concurrency.layer)
+const it = testEffect(Layer.mergeAll(Concurrency.layer, WorkspaceGate.layer))
 
 const parent = Session.ID.make("ses_task_scheduler")
 const project = "prj_task_scheduler"
+const workspace = "/work/scheduler"
 
 type Spec = { readonly id: string; readonly deps?: readonly string[]; readonly agent?: string }
 
@@ -94,7 +96,12 @@ describe("TaskScheduler", () => {
   it.effect("runs independent tasks concurrently and settles the plan once all of them finish", () =>
     Effect.gen(function* () {
       const tasks = yield* fixture(planOf([{ id: "task-a" }, { id: "task-b" }, { id: "task-c" }]))
-      const run = yield* TaskScheduler.start({ plan: tasks.plan, parentSessionID: parent, spawn: tasks.spawn })
+      const run = yield* TaskScheduler.start({
+        plan: tasks.plan,
+        parentSessionID: parent,
+        spawn: tasks.spawn,
+        workspace,
+      })
 
       yield* Effect.all([tasks.started("task-a"), tasks.started("task-b"), tasks.started("task-c")])
       // All three were admitted before any of them finished: this is real overlap, not a queue.
@@ -130,7 +137,12 @@ describe("TaskScheduler", () => {
           { id: "test-auth", deps: ["fix-auth"] },
         ]),
       )
-      const run = yield* TaskScheduler.start({ plan: tasks.plan, parentSessionID: parent, spawn: tasks.spawn })
+      const run = yield* TaskScheduler.start({
+        plan: tasks.plan,
+        parentSessionID: parent,
+        spawn: tasks.spawn,
+        workspace,
+      })
 
       yield* Effect.all([tasks.started("analyze-auth"), tasks.started("analyze-ui"), tasks.started("analyze-db")])
       expect(yield* Ref.get(tasks.peak)).toBe(3)
@@ -163,7 +175,12 @@ describe("TaskScheduler", () => {
   it.effect("waits for every prerequisite of a task with several dependencies", () =>
     Effect.gen(function* () {
       const tasks = yield* fixture(planOf([{ id: "a" }, { id: "b" }, { id: "join", deps: ["a", "b"] }]))
-      const run = yield* TaskScheduler.start({ plan: tasks.plan, parentSessionID: parent, spawn: tasks.spawn })
+      const run = yield* TaskScheduler.start({
+        plan: tasks.plan,
+        parentSessionID: parent,
+        spawn: tasks.spawn,
+        workspace,
+      })
       yield* Effect.all([tasks.started("a"), tasks.started("b")])
 
       yield* tasks.finish("a", { state: "completed" })
@@ -189,7 +206,12 @@ describe("TaskScheduler", () => {
           { id: "unrelated" },
         ]),
       )
-      const run = yield* TaskScheduler.start({ plan: tasks.plan, parentSessionID: parent, spawn: tasks.spawn })
+      const run = yield* TaskScheduler.start({
+        plan: tasks.plan,
+        parentSessionID: parent,
+        spawn: tasks.spawn,
+        workspace,
+      })
       yield* Effect.all([tasks.started("analyze"), tasks.started("unrelated")])
 
       yield* tasks.finish("analyze", { state: "failed", error: "provider refused the request" })
@@ -219,7 +241,12 @@ describe("TaskScheduler", () => {
   it.effect("keeps the cancelled status when the runner reports success afterwards", () =>
     Effect.gen(function* () {
       const tasks = yield* fixture(planOf([{ id: "a" }, { id: "after", deps: ["a"] }]))
-      const run = yield* TaskScheduler.start({ plan: tasks.plan, parentSessionID: parent, spawn: tasks.spawn })
+      const run = yield* TaskScheduler.start({
+        plan: tasks.plan,
+        parentSessionID: parent,
+        spawn: tasks.spawn,
+        workspace,
+      })
       yield* tasks.started("a")
 
       expect(yield* run.cancel(id("a"))).toBe(true)
@@ -243,7 +270,12 @@ describe("TaskScheduler", () => {
   it.effect("ignores a duplicated completion for the same task", () =>
     Effect.gen(function* () {
       const tasks = yield* fixture(planOf([{ id: "a" }, { id: "b", deps: ["a"] }]))
-      const run = yield* TaskScheduler.start({ plan: tasks.plan, parentSessionID: parent, spawn: tasks.spawn })
+      const run = yield* TaskScheduler.start({
+        plan: tasks.plan,
+        parentSessionID: parent,
+        spawn: tasks.spawn,
+        workspace,
+      })
       yield* tasks.started("a")
 
       yield* tasks.finish("a", { state: "completed", output: "first" })
@@ -263,7 +295,12 @@ describe("TaskScheduler", () => {
   it.effect("cancels a task that is still waiting for its dependency", () =>
     Effect.gen(function* () {
       const tasks = yield* fixture(planOf([{ id: "a" }, { id: "b", deps: ["a"] }, { id: "c" }]))
-      const run = yield* TaskScheduler.start({ plan: tasks.plan, parentSessionID: parent, spawn: tasks.spawn })
+      const run = yield* TaskScheduler.start({
+        plan: tasks.plan,
+        parentSessionID: parent,
+        spawn: tasks.spawn,
+        workspace,
+      })
       yield* Effect.all([tasks.started("a"), tasks.started("c")])
 
       expect(yield* run.cancel(id("b"))).toBe(true)
@@ -279,7 +316,12 @@ describe("TaskScheduler", () => {
       const tasks = yield* fixture(
         planOf([{ id: "a" }, { id: "b", deps: ["a"] }, { id: "c", deps: ["b"] }, { id: "other" }]),
       )
-      const run = yield* TaskScheduler.start({ plan: tasks.plan, parentSessionID: parent, spawn: tasks.spawn })
+      const run = yield* TaskScheduler.start({
+        plan: tasks.plan,
+        parentSessionID: parent,
+        spawn: tasks.spawn,
+        workspace,
+      })
       yield* Effect.all([tasks.started("a"), tasks.started("other")])
 
       expect(yield* run.awaitTask(id("missing")).pipe(Effect.flip)).toBeInstanceOf(TaskScheduler.UnknownTask)
@@ -310,7 +352,12 @@ describe("TaskScheduler", () => {
   it.live("fails a wait that runs past its deadline instead of hanging", () =>
     Effect.gen(function* () {
       const tasks = yield* fixture(planOf([{ id: "slow" }, { id: "later", deps: ["slow"] }]))
-      const run = yield* TaskScheduler.start({ plan: tasks.plan, parentSessionID: parent, spawn: tasks.spawn })
+      const run = yield* TaskScheduler.start({
+        plan: tasks.plan,
+        parentSessionID: parent,
+        spawn: tasks.spawn,
+        workspace,
+      })
       yield* tasks.started("slow")
 
       const timeout = yield* run.awaitAll({ timeout: 10 }).pipe(Effect.flip)
@@ -339,6 +386,7 @@ describe("TaskScheduler", () => {
         plan: tasks.plan,
         parentSessionID: parent,
         spawn: tasks.spawn,
+        workspace,
       }).pipe(Effect.flip)
       expect(invalid).toBeInstanceOf(TaskScheduler.InvalidPlan)
       if (invalid instanceof TaskScheduler.InvalidPlan) expect(invalid.issues[0]?.code).toBe("cyclic-dependency")
@@ -350,6 +398,7 @@ describe("TaskScheduler", () => {
           plan: wide.plan,
           parentSessionID: parent,
           spawn: wide.spawn,
+          workspace,
           maxTasks: 1,
         }).pipe(Effect.flip),
       ).toBeInstanceOf(TaskScheduler.InvalidPlan)
@@ -360,9 +409,12 @@ describe("TaskScheduler", () => {
     Effect.gen(function* () {
       const tasks = yield* fixture(planOf([{ id: "a" }, { id: "b", deps: ["a"] }]))
       const scope = yield* Scope.make()
-      const run = yield* TaskScheduler.start({ plan: tasks.plan, parentSessionID: parent, spawn: tasks.spawn }).pipe(
-        Scope.provide(scope),
-      )
+      const run = yield* TaskScheduler.start({
+        plan: tasks.plan,
+        parentSessionID: parent,
+        spawn: tasks.spawn,
+        workspace,
+      }).pipe(Scope.provide(scope))
       // The cancel handler exists once the task is attached, which is what teardown has to stop.
       yield* waitUntil(run.snapshot.pipe(Effect.map((snapshot) => snapshot.tasks[0]?.status === "running")))
 
@@ -411,7 +463,7 @@ describe("TaskScheduler", () => {
           }
         })
 
-      const run = yield* TaskScheduler.start({ plan, parentSessionID: parent, spawn })
+      const run = yield* TaskScheduler.start({ plan, parentSessionID: parent, spawn, workspace })
       // Each task completes as soon as it gets the single slot, so nothing can starve.
       for (const task of plan.tasks) {
         yield* tasks.started(String(task.id))

@@ -29,6 +29,14 @@ export const Evidence = Schema.Struct({
 }).annotate({ identifier: "TaskResult.Evidence" })
 export type Evidence = typeof Evidence.Type
 
+/** A file two tasks changed while both were running. */
+export const Conflict = Schema.Struct({
+  file: Schema.String,
+  /** The other task that changed the same file at the same time. */
+  task: TaskPlan.TaskID,
+}).annotate({ identifier: "TaskResult.Conflict" })
+export type Conflict = typeof Conflict.Type
+
 export const Result = Schema.Struct({
   planID: TaskPlan.ID,
   taskID: TaskPlan.TaskID,
@@ -40,6 +48,8 @@ export const Result = Schema.Struct({
   evidence: Schema.Array(Evidence),
   changedFiles: Schema.Array(Schema.String),
   warnings: Schema.Array(Schema.String),
+  /** Overlapping changes another task made to the same file at the same time. */
+  conflicts: Schema.Array(Conflict),
   error: optional(Schema.String),
   /** The child Session that produced the result, when the task ran in one. */
   sessionID: optional(Session.ID),
@@ -58,6 +68,7 @@ export const Bounds = {
   changedFiles: 20,
   warnings: 5,
   warning: 300,
+  conflicts: 20,
 } as const
 
 /**
@@ -121,6 +132,10 @@ export function normalize(result: Result): Result {
       0,
       Bounds.warnings,
     ),
+    conflicts: unique(
+      result.conflicts.map((conflict) => ({ ...conflict, file: truncate(conflict.file, Bounds.reference) })),
+      (conflict) => `${conflict.task}:${conflict.file}`,
+    ).slice(0, Bounds.conflicts),
     ...(result.error === undefined ? {} : { error: truncate(redact(result.error), Bounds.error) }),
   }
 }

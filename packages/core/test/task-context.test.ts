@@ -40,6 +40,7 @@ const result = (taskID: string, overrides: Partial<TaskResult.Result> = {}): Tas
   evidence: [],
   changedFiles: [],
   warnings: [],
+  conflicts: [],
   ...overrides,
 })
 

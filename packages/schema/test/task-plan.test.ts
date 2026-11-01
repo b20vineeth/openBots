@@ -71,6 +71,35 @@ describe("TaskPlan", () => {
     })
   })
 
+  test("classifies a task by what it does to the workspace", () => {
+    const shape = (overrides: Partial<TaskPlan.Task>): TaskPlan.Task => ({ ...task("task-1"), ...overrides })
+
+    expect(TaskPlan.mutation(shape({ type: "investigation", access: "read", capabilities: ["read", "grep"] }))).toBe(
+      "read",
+    )
+    expect(TaskPlan.mutation(shape({ type: "review", access: "none", capabilities: [] }))).toBe("read")
+    expect(TaskPlan.mutation(shape({ type: "implementation", access: "write", capabilities: ["read", "edit"] }))).toBe(
+      "write",
+    )
+    // A declared write needs the workspace even when the plan named no write tool.
+    expect(TaskPlan.mutation(shape({ type: "other", access: "write", capabilities: ["read"] }))).toBe("write")
+    // Verification runs commands such as tests, which produce build output.
+    expect(TaskPlan.mutation(shape({ type: "verification", access: "read", capabilities: ["read", "shell"] }))).toBe(
+      "build",
+    )
+    expect(TaskPlan.mutation(shape({ type: "other", access: "read", capabilities: ["shell"] }))).toBe("build")
+    expect(TaskPlan.mutation(shape({ type: "other", access: "read", capabilities: ["git"] }))).toBe("git")
+    expect(TaskPlan.mutation(shape({ type: "other", access: "read", capabilities: ["deploy"] }))).toBe("external")
+    // An unknown capability never escalates a task into mutating.
+    expect(TaskPlan.mutation(shape({ type: "other", access: "read", capabilities: ["telepathy"] }))).toBe("read")
+  })
+
+  test("gives the workspace to one mutating task but lets readers share it", () => {
+    expect(TaskPlan.exclusive({ ...task("task-1"), type: "investigation", access: "read" })).toBe(false)
+    expect(TaskPlan.exclusive({ ...task("task-2"), type: "implementation", access: "write" })).toBe(true)
+    expect(TaskPlan.exclusive({ ...task("task-3"), type: "verification", access: "read" })).toBe(true)
+  })
+
   test("offers only tasks whose dependencies are settled", () => {
     const value = plan(
       task("task-1"),

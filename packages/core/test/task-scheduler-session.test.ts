@@ -20,6 +20,7 @@ import { SessionMessage } from "@openbots/core/session/message"
 import { SessionStore } from "@openbots/core/session/store"
 import { SubagentJob } from "@openbots/core/session/subagent-job"
 import { TaskScheduler } from "@openbots/core/session/task-scheduler"
+import { WorkspaceGate } from "@openbots/core/session/workspace-gate"
 import { Money } from "@openbots/schema/money"
 import { TaskPlan } from "@openbots/schema/task-plan"
 import { tmpdir } from "./fixture/tmpdir"
@@ -103,6 +104,7 @@ const it = testEffect(
       Bus.node,
       Agent.node,
       Job.node,
+      WorkspaceGate.node,
       Session.node,
       SessionExecution.node,
       LocationServiceMap.node,
@@ -137,6 +139,10 @@ describe("TaskScheduler with child sessions", () => {
           observed.peak = 0
           const sessions = yield* Session.Service
           const jobs = yield* Job.Service
+          const gate = yield* WorkspaceGate.Service
+          // A change the user has not committed: the plan must leave it alone.
+          const local = `${directory.path}/user-notes.txt`
+          yield* Effect.promise(() => Bun.write(local, "uncommitted\n"))
           const parent = yield* sessions.create({
             location: Location.Ref.make({ directory: AbsolutePath.make(directory.path) }),
             title: "Plan owner",
@@ -151,6 +157,7 @@ describe("TaskScheduler with child sessions", () => {
             plan,
             parentSessionID: parent.id,
             spawn: TaskScheduler.spawnSession,
+            workspace: directory.path,
           })
           const result = yield* run.awaitAll({ timeout: 20_000 })
 
@@ -176,6 +183,12 @@ describe("TaskScheduler with child sessions", () => {
           expect(fix?.startedAt).toBeGreaterThanOrEqual(analyze?.completedAt ?? Number.POSITIVE_INFINITY)
           // Each task ran in its own child session rather than reusing one.
           expect(new Set(sessionsByTask.values()).size).toBe(plan.tasks.length)
+
+          // Every hold was handed back, so a later plan in this folder is not blocked.
+          expect(yield* gate.status(directory.path)).toMatchObject({ readers: [], queued: [] })
+          expect((yield* gate.status(directory.path)).exclusive).toBeUndefined()
+          // The user's own uncommitted file is untouched by the orchestration.
+          expect(yield* Effect.promise(() => Bun.file(local).text())).toBe("uncommitted\n")
         }),
       ),
     ),
@@ -205,6 +218,7 @@ describe("TaskScheduler with child sessions", () => {
             plan,
             parentSessionID: parent.id,
             spawn: TaskScheduler.spawnSession,
+            workspace: directory.path,
           })
           const result = yield* run.awaitAll({ timeout: 20_000 })
 

@@ -59,6 +59,43 @@ export type Status = typeof Status.Type
 export const Access = Schema.Literals(["none", "read", "write"]).annotate({ identifier: "TaskPlan.Access" })
 export type Access = typeof Access.Type
 
+/**
+ * What a task does to the workspace, derived from its declared access and capabilities.
+ *
+ * `read` may run beside anything; every other class changes the tree or reaches outside it,
+ * so tasks of those classes must not run beside each other in one workspace.
+ */
+export const Mutation = Schema.Literals(["read", "write", "git", "build", "external"]).annotate({
+  identifier: "TaskPlan.Mutation",
+})
+export type Mutation = typeof Mutation.Type
+
+/** Capability names that mean the task changes Git state. */
+const gitCapabilities: ReadonlySet<string> = new Set(["git", "git.commit", "git.push", "git.checkout"])
+/** Capability names that mean the task acts outside the workspace. */
+const externalCapabilities: ReadonlySet<string> = new Set(["deploy", "publish", "release", "external"])
+/** Capability names that mean the task writes files. */
+const writeCapabilities: ReadonlySet<string> = new Set(["write", "edit", "patch"])
+
+/**
+ * Classifies a task by what it touches. Unknown capability names never escalate: a task is
+ * only treated as mutating when its access or a capability this repository registers says so.
+ */
+export function mutation(task: Task): Mutation {
+  if (task.capabilities.some((capability) => gitCapabilities.has(capability))) return "git"
+  if (task.capabilities.some((capability) => externalCapabilities.has(capability))) return "external"
+  // A verification task runs commands such as tests, which write build output and lock files.
+  if (task.capabilities.includes("shell") || task.type === "verification") return "build"
+  if (task.access === "write" || task.capabilities.some((capability) => writeCapabilities.has(capability)))
+    return "write"
+  return "read"
+}
+
+/** Whether two tasks of this class may run at the same time in one workspace. */
+export function exclusive(task: Task): boolean {
+  return mutation(task) !== "read"
+}
+
 /** A rough, deterministic estimate so a caller can compare tasks before running them. */
 export const Cost = Schema.Struct({
   steps: PositiveInt,

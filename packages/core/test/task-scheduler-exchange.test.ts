@@ -1,17 +1,19 @@
 import { describe, expect } from "bun:test"
-import { Deferred, Effect, Layer, Ref } from "effect"
+import { Deferred, Effect, Ref } from "effect"
 import { Session } from "@openbots/core/session"
 import { TaskContext } from "@openbots/core/session/task-context"
 import { TaskScheduler } from "@openbots/core/session/task-scheduler"
+import { WorkspaceGate } from "@openbots/core/session/workspace-gate"
 import { Agent } from "@openbots/schema/agent"
 import { TaskPlan } from "@openbots/schema/task-plan"
 import { TaskResult } from "@openbots/schema/task-result"
 import { testEffect } from "./lib/effect"
 
-const it = testEffect(Layer.empty)
+const it = testEffect(WorkspaceGate.layer)
 
 const parent = Session.ID.make("ses_task_exchange")
-const workspace = { projectID: "prj_task_exchange", directory: "/work/exchange" }
+const context = { projectID: "prj_task_exchange", directory: "/work/exchange" }
+const workspace = "/work/exchange"
 const id = (value: string) => TaskPlan.TaskID.make(value)
 
 type Spec = { readonly id: string; readonly deps?: readonly string[] }
@@ -65,7 +67,12 @@ describe("TaskScheduler result exchange", () => {
   it.effect("hands a completed task's result to the task that depends on it", () =>
     Effect.gen(function* () {
       const tasks = yield* fixture([{ id: "analyze" }, { id: "fix", deps: ["analyze"] }])
-      const run = yield* TaskScheduler.start({ plan: tasks.plan, parentSessionID: parent, spawn: tasks.spawn })
+      const run = yield* TaskScheduler.start({
+        plan: tasks.plan,
+        parentSessionID: parent,
+        spawn: tasks.spawn,
+        workspace,
+      })
 
       yield* tasks.started("analyze")
       yield* tasks.finish("analyze", {
@@ -94,7 +101,7 @@ describe("TaskScheduler result exchange", () => {
       const prompt = TaskContext.render({
         plan: tasks.plan,
         task: tasks.plan.tasks[1]!,
-        workspace,
+        workspace: context,
         dependencies: shared,
       })
       expect(prompt).toContain("### analyze — completed (agent build)")
@@ -116,7 +123,12 @@ describe("TaskScheduler result exchange", () => {
         { id: "fix", deps: ["analyze"] },
         { id: "document", deps: ["analyze"] },
       ])
-      const run = yield* TaskScheduler.start({ plan: tasks.plan, parentSessionID: parent, spawn: tasks.spawn })
+      const run = yield* TaskScheduler.start({
+        plan: tasks.plan,
+        parentSessionID: parent,
+        spawn: tasks.spawn,
+        workspace,
+      })
 
       yield* tasks.started("analyze")
       yield* tasks.finish("analyze", { state: "completed", output: "Auth trusts the client cookie." })
@@ -135,7 +147,12 @@ describe("TaskScheduler result exchange", () => {
   it.effect("records a failed task's evidence and gives its dependents nothing to run on", () =>
     Effect.gen(function* () {
       const tasks = yield* fixture([{ id: "analyze" }, { id: "fix", deps: ["analyze"] }, { id: "unrelated" }])
-      const run = yield* TaskScheduler.start({ plan: tasks.plan, parentSessionID: parent, spawn: tasks.spawn })
+      const run = yield* TaskScheduler.start({
+        plan: tasks.plan,
+        parentSessionID: parent,
+        spawn: tasks.spawn,
+        workspace,
+      })
 
       yield* Effect.all([tasks.started("analyze"), tasks.started("unrelated")])
       yield* tasks.finish("analyze", { state: "failed", error: "provider refused the request" })
@@ -165,7 +182,12 @@ describe("TaskScheduler result exchange", () => {
   it.effect("keeps the first result when a task reports again", () =>
     Effect.gen(function* () {
       const tasks = yield* fixture([{ id: "analyze" }, { id: "fix", deps: ["analyze"] }])
-      const run = yield* TaskScheduler.start({ plan: tasks.plan, parentSessionID: parent, spawn: tasks.spawn })
+      const run = yield* TaskScheduler.start({
+        plan: tasks.plan,
+        parentSessionID: parent,
+        spawn: tasks.spawn,
+        workspace,
+      })
 
       yield* tasks.started("analyze")
       yield* tasks.finish("analyze", { state: "completed", output: "first" })
@@ -183,7 +205,12 @@ describe("TaskScheduler result exchange", () => {
   it.effect("bounds and redacts the result it hands on", () =>
     Effect.gen(function* () {
       const tasks = yield* fixture([{ id: "scan" }, { id: "report", deps: ["scan"] }])
-      const run = yield* TaskScheduler.start({ plan: tasks.plan, parentSessionID: parent, spawn: tasks.spawn })
+      const run = yield* TaskScheduler.start({
+        plan: tasks.plan,
+        parentSessionID: parent,
+        spawn: tasks.spawn,
+        workspace,
+      })
 
       yield* tasks.started("scan")
       yield* tasks.finish("scan", {
@@ -207,7 +234,12 @@ describe("TaskScheduler result exchange", () => {
   it.effect("records a cancelled task's result and skips its dependents", () =>
     Effect.gen(function* () {
       const tasks = yield* fixture([{ id: "analyze" }, { id: "fix", deps: ["analyze"] }])
-      const run = yield* TaskScheduler.start({ plan: tasks.plan, parentSessionID: parent, spawn: tasks.spawn })
+      const run = yield* TaskScheduler.start({
+        plan: tasks.plan,
+        parentSessionID: parent,
+        spawn: tasks.spawn,
+        workspace,
+      })
 
       yield* tasks.started("analyze")
       expect(yield* run.cancel(id("analyze"))).toBe(true)

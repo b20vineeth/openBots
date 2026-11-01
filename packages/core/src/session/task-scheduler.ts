@@ -9,6 +9,7 @@ import { Project } from "../project.js"
 import { Session } from "../session.js"
 import { SubagentJob } from "./subagent-job.js"
 import { TaskContext } from "./task-context.js"
+import { WorkspaceGate } from "./workspace-gate.js"
 
 /**
  * Runs one task plan as a dependency graph.
@@ -69,11 +70,15 @@ export interface Spawned {
 export interface TaskState {
   readonly task: TaskPlan.Task
   readonly status: TaskPlan.Status
+  /** What the task does to the workspace, which decides whether it ran beside other work. */
+  readonly mutation: TaskPlan.Mutation
   readonly sessionID?: Session.ID
   readonly output?: string
   readonly error?: string
   readonly startedAt?: number
   readonly completedAt?: number
+  /** Files another task changed while this one was running. */
+  readonly conflicts?: readonly TaskResult.Conflict[]
   /** The bounded, redacted envelope a dependent task receives. */
   readonly result?: TaskResult.Result
 }
@@ -83,6 +88,15 @@ export interface PlanState {
   readonly state: "pending" | "completed" | "failed" | "cancelled"
   readonly planID: TaskPlan.ID
   readonly tasks: readonly TaskState[]
+  /**
+   * Overlapping changes across the run. A `completed` plan with conflicts is not safe to
+   * integrate without checking the files named here.
+   */
+  readonly conflicts: readonly {
+    readonly task: TaskPlan.TaskID
+    readonly file: string
+    readonly other: TaskPlan.TaskID
+  }[]
   readonly startedAt: number
   readonly completedAt?: number
 }
@@ -137,6 +151,11 @@ export interface Run {
 export interface StartInput<R> {
   readonly plan: TaskPlan.Plan
   readonly parentSessionID: Session.ID
+  /**
+   * The workspace the plan's tasks read and change. Mutating tasks hold it exclusively for
+   * the duration of their run, so two of them never write the same tree at once.
+   */
+  readonly workspace: string
   readonly spawn: (input: SpawnInput) => Effect.Effect<Spawned, unknown, R>
   /** Rejects plans above this task count before anything is dispatched. */
   readonly maxTasks?: number
@@ -152,8 +171,12 @@ type Detail = {
   readonly evidence?: readonly TaskResult.Evidence[]
   readonly changedFiles?: readonly string[]
   readonly warnings?: readonly string[]
+  readonly conflicts?: readonly TaskResult.Conflict[]
   readonly startedAt?: number
   readonly completedAt?: number
+  /** Position in the run's total order, so overlap never depends on clock resolution. */
+  readonly startedOrder?: number
+  readonly completedOrder?: number
   readonly result?: TaskResult.Result
 }
 
@@ -174,11 +197,17 @@ type Handle = {
  * Starts a plan and returns a handle immediately. The run proceeds in the caller's scope:
  * closing it interrupts the scheduler and stops the tasks it started.
  */
-export const start = <R>(input: StartInput<R>): Effect.Effect<Run, InvalidPlan, Scope.Scope | R> =>
+export const start = <R>(
+  input: StartInput<R>,
+): Effect.Effect<Run, InvalidPlan, Scope.Scope | R | WorkspaceGate.Service> =>
   Effect.gen(function* () {
     const issues = TaskPlan.validate(input.plan, { maxTasks: input.maxTasks })
     if (issues.length > 0) return yield* new InvalidPlan({ planID: input.plan.id, issues })
 
+    const gate = yield* WorkspaceGate.Service
+    const holder = (task: TaskPlan.TaskID) => `${input.plan.id}:${task}`
+    const order = yield* Ref.make(0)
+    const nextOrder = Ref.updateAndGet(order, (value) => value + 1)
     const startedAt = yield* Clock.currentTimeMillis
     const entries = yield* Ref.make(
       new Map<TaskPlan.TaskID, Entry>(
@@ -194,11 +223,14 @@ export const start = <R>(input: StartInput<R>): Effect.Effect<Run, InvalidPlan, 
 
     const read = (task: TaskPlan.TaskID) => Ref.get(entries).pipe(Effect.map((current) => current.get(task)))
 
-    const write = (task: TaskPlan.TaskID, transition: (entry: Entry) => Entry | undefined) =>
+    const write = (
+      task: TaskPlan.TaskID,
+      transition: (entry: Entry, all: ReadonlyMap<TaskPlan.TaskID, Entry>) => Entry | undefined,
+    ) =>
       Ref.modify(entries, (current) => {
         const entry = current.get(task)
         if (entry === undefined) return [false, current]
-        const next = transition(entry)
+        const next = transition(entry, current)
         if (next === undefined) return [false, current]
         return [true, new Map(current).set(task, next)]
       })
@@ -207,16 +239,25 @@ export const start = <R>(input: StartInput<R>): Effect.Effect<Run, InvalidPlan, 
     const settle = (task: TaskPlan.TaskID, status: Settlement, detail: Detail = {}) =>
       Effect.gen(function* () {
         const completedAt = yield* Clock.currentTimeMillis
-        const settled = yield* write(task, (entry) => {
+        const completedOrder = yield* nextOrder
+        const settled = yield* write(task, (entry, all) => {
           if (TaskPlan.Terminal.has(entry.status)) return undefined
-          const merged: Detail = { ...entry.detail, ...detail, completedAt }
+          const merged: Detail = { ...entry.detail, ...detail, completedAt, completedOrder }
+          const conflicts = overlapping(task, merged, all)
           return {
             ...entry,
             status,
-            detail: { ...merged, result: exchange(input.plan.id, entry.task, status, merged) },
+            detail: {
+              ...merged,
+              conflicts,
+              result: exchange(input.plan.id, entry.task, status, { ...merged, conflicts }),
+            },
           }
         })
         if (!settled) return false
+        // Hand the workspace back before anything else can observe the settlement, so a task
+        // that becomes ready now is not held up by work that already finished.
+        yield* gate.release({ workspace: input.workspace, owner: holder(task) }).pipe(Effect.asVoid)
         const entry = yield* read(task)
         if (entry !== undefined) Deferred.doneUnsafe(entry.settled, Effect.void)
         yield* Queue.offer(ticks, undefined)
@@ -247,6 +288,14 @@ export const start = <R>(input: StartInput<R>): Effect.Effect<Run, InvalidPlan, 
       }),
     )
 
+    /** After waiting for the workspace, the task may have been cancelled; never start it then. */
+    const stillOpen = (task: TaskPlan.TaskID) =>
+      Effect.gen(function* () {
+        const latest = yield* read(task)
+        if (latest !== undefined && latest.status === "ready") return
+        yield* Effect.interrupt
+      })
+
     const dispatch = (task: TaskPlan.TaskID) =>
       Effect.gen(function* () {
         const entry = yield* read(task)
@@ -258,22 +307,40 @@ export const start = <R>(input: StartInput<R>): Effect.Effect<Run, InvalidPlan, 
           const result = graph.get(dependency)?.detail.result
           return result === undefined ? [] : [result]
         })
+        // Every task holds the workspace while it runs. A reader's hold never waits, so reads
+        // overlap freely. A writer's hold waits for the readers already inside and for the
+        // previous writer, so it always starts from the tree that was actually left behind.
+        const release = gate.release({ workspace: input.workspace, owner: holder(task) }).pipe(Effect.asVoid)
+        const hold = gate.acquire({
+          workspace: input.workspace,
+          owner: holder(task),
+          exclusive: TaskPlan.exclusive(entry.task),
+        })
         // Creating a runner is interruptible, attaching its cancel handler is not: a teardown
         // that lands between the two must not leave work nobody owns.
         yield* Effect.uninterruptibleMask((restore) =>
           Effect.gen(function* () {
             const spawned = yield* restore(
-              input.spawn({
-                plan: input.plan,
-                task: entry.task,
-                parentSessionID: input.parentSessionID,
-                dependencies,
-              }),
+              hold.pipe(
+                Effect.andThen(Effect.suspend(() => stillOpen(task))),
+                Effect.andThen(
+                  input.spawn({
+                    plan: input.plan,
+                    task: entry.task,
+                    parentSessionID: input.parentSessionID,
+                    dependencies,
+                  }),
+                ),
+                // Interrupted between taking the workspace and owning a runner: hand the
+                // workspace back instead of leaving it held by work that never started.
+                Effect.onInterrupt(() => release),
+              ),
             ).pipe(Effect.exit)
             if (Exit.isFailure(spawned)) {
               // An interrupted runner never produced work to report on; a failed one keeps its
               // error as evidence.
               const stopped = Cause.hasInterruptsOnly(spawned.cause)
+              yield* release
               yield* settle(task, stopped ? "cancelled" : "failed", { error: Cause.pretty(spawned.cause) })
               return
             }
@@ -282,15 +349,18 @@ export const start = <R>(input: StartInput<R>): Effect.Effect<Run, InvalidPlan, 
               ...(spawned.value.projectID === undefined ? {} : { projectID: spawned.value.projectID }),
             })
             const started = yield* Clock.currentTimeMillis
-            yield* move(task, "running", { startedAt: started })
+            yield* move(task, "running", { startedAt: started, startedOrder: yield* nextOrder })
             const handle: Handle = { cancel: spawned.value.cancel }
             yield* Ref.update(handles, (current) => new Map(current).set(task, handle))
             const current = yield* read(task)
             if (current === undefined || TaskPlan.Terminal.has(current.status)) {
               // Cancelled while its runner was being created: stop the work that just appeared.
               yield* spawned.value.cancel.pipe(Effect.ignore)
+              yield* release
               return
             }
+            // The workspace stays held until the task settles, which is where it is handed
+            // back, so the next writer starts from what this one actually left behind.
             handle.fiber = yield* spawned.value.outcome.pipe(
               Effect.flatMap((outcome) => {
                 const next = settlement(outcome)
@@ -368,6 +438,9 @@ export const start = <R>(input: StartInput<R>): Effect.Effect<Run, InvalidPlan, 
         state: done ? verdict(tasks) : ("pending" as const),
         planID: input.plan.id,
         tasks,
+        conflicts: tasks.flatMap((task) =>
+          (task.conflicts ?? []).map((conflict) => ({ task: task.task.id, file: conflict.file, other: conflict.task })),
+        ),
         startedAt,
         ...(completedAt === undefined ? {} : { completedAt }),
       }
@@ -505,6 +578,8 @@ function toState(entry: Entry): TaskState {
   return {
     task: entry.task,
     status: entry.status,
+    mutation: TaskPlan.mutation(entry.task),
+    ...(entry.detail.conflicts === undefined ? {} : { conflicts: entry.detail.conflicts }),
     ...(entry.detail.sessionID === undefined ? {} : { sessionID: entry.detail.sessionID }),
     ...(entry.detail.output === undefined ? {} : { output: entry.detail.output }),
     ...(entry.detail.error === undefined ? {} : { error: entry.detail.error }),
@@ -533,9 +608,37 @@ function exchange(planID: TaskPlan.ID, task: TaskPlan.Task, status: Settlement, 
         : [{ kind: "session", reference: session, note: "The task's child session." }, ...evidence],
     changedFiles: detail.changedFiles ?? [],
     warnings: detail.warnings ?? [],
+    conflicts: detail.conflicts ?? [],
     ...(detail.error === undefined ? {} : { error: detail.error }),
     ...(session === undefined ? {} : { sessionID: session }),
     ...(detail.projectID === undefined ? {} : { projectID: detail.projectID }),
+  })
+}
+
+/**
+ * Files another task changed while this one was running. Mutating tasks hold the workspace
+ * alone, so this only fires when a task changed files it did not declare: a read-only task
+ * that wrote, which is exactly the case the classification must not hide.
+ */
+function overlapping(
+  task: TaskPlan.TaskID,
+  detail: Detail,
+  all: ReadonlyMap<TaskPlan.TaskID, Entry>,
+): readonly TaskResult.Conflict[] {
+  const start = detail.startedOrder
+  const end = detail.completedOrder
+  const changed = new Set(detail.changedFiles ?? [])
+  if (start === undefined || end === undefined || changed.size === 0) return []
+  return [...all].flatMap(([other, entry]) => {
+    if (other === task) return []
+    const otherStart = entry.detail.startedOrder
+    if (otherStart === undefined) return []
+    // Overlap in run order: a task that settled before this one started cannot collide with it.
+    const otherEnd = entry.detail.completedOrder ?? Number.POSITIVE_INFINITY
+    if (!(start < otherEnd && otherStart < end)) return []
+    return [...new Set(entry.detail.changedFiles ?? [])].flatMap((file) =>
+      changed.has(file) ? [{ file, task: other }] : [],
+    )
   })
 }
 
