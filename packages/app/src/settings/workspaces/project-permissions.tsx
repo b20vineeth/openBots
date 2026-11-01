@@ -1,8 +1,9 @@
 import { Button } from "@openbots/ui/button"
 import { useDialog } from "@openbots/ui/context/dialog"
 import { Dialog, DialogBody, DialogFooter, DialogHeader, DialogTitleGroup } from "@openbots/ui/dialog"
+import { Icon } from "@openbots/ui/icon"
 import { RadioGroup, RadioItem } from "@openbots/ui/radio"
-import { Select } from "@openbots/ui/select"
+import { Tooltip } from "@openbots/ui/tooltip"
 import { Permission } from "@openbots/schema/permission"
 import { For, Show, createMemo, createSignal, onMount, type Component } from "solid-js"
 import { createStore } from "solid-js/store"
@@ -159,7 +160,18 @@ export const SettingsProjectPermissions: Component<{ project: LocalProject; serv
                 {(mode) => (
                   <RadioItem
                     value={mode}
-                    label={language.t(`project.settings.permissions.mode.${mode}.title`)}
+                    label={
+                      <span class="project-permissions-mode-label">
+                        {language.t(`project.settings.permissions.mode.${mode}.title`)}
+                        <Show when={mode === "allow"}>
+                          <Icon
+                            name="outline-hexagonal-warning"
+                            aria-hidden="true"
+                            class="project-permissions-mode-warning"
+                          />
+                        </Show>
+                      </span>
+                    }
                     description={language.t(`project.settings.permissions.mode.${mode}.description`)}
                   />
                 )}
@@ -167,28 +179,85 @@ export const SettingsProjectPermissions: Component<{ project: LocalProject; serv
             </RadioGroup>
           </SettingsRow>
 
-          <Show when={state.draft.mode === "custom"}>
-            <For each={[...Permission.CriticalCategories]}>
-              {(category) => (
-                <SettingsRow
-                  title={language.t(categoryKeys[category].title)}
-                  description={language.t(categoryKeys[category].description)}
-                >
-                  <Select
-                    data-action={`settings-project-permission-${category}`}
-                    options={[...categoryOptions]}
-                    current={state.draft.categories[category] ?? "ask"}
-                    value={(option) => option}
-                    label={(option) => language.t(`project.settings.permissions.answer.${option}`)}
-                    placement="bottom-end"
-                    gutter={6}
-                    onSelect={(option) => option && setCategory(category, option)}
-                  />
-                </SettingsRow>
-              )}
-            </For>
-          </Show>
         </SettingsList>
+
+        {/* The table only edits answers; the stored policy keeps them while another mode is selected. */}
+        <Show when={state.draft.mode === "custom"}>
+          <section class="project-permissions-categories" aria-labelledby="project-permissions-categories-title">
+            <div class="project-permissions-categories-copy">
+              <h3 id="project-permissions-categories-title" class="project-permissions-categories-title">
+                {language.t("project.settings.permissions.categories.title")}
+              </h3>
+              <p class="project-permissions-description">
+                {language.t("project.settings.permissions.categories.description")}
+              </p>
+            </div>
+            <div class="project-permissions-table-scroll">
+              <table class="project-permissions-table">
+                <thead>
+                  <tr>
+                    <th scope="col">{language.t("project.settings.permissions.categories.action")}</th>
+                    <For each={categoryOptions}>
+                      {(option) => (
+                        <th scope="col" class="project-permissions-table-answer">
+                          {language.t(`project.settings.permissions.answer.${option}`)}
+                        </th>
+                      )}
+                    </For>
+                  </tr>
+                </thead>
+                <tbody>
+                  <For each={[...Permission.CriticalCategories]}>
+                    {(category) => (
+                      <tr data-action={`settings-project-permission-${category}`}>
+                        <th scope="row">
+                          <div class="project-permissions-table-category">
+                            <span class="project-permissions-table-category-name">
+                              {language.t(categoryKeys[category].title)}
+                            </span>
+                            <Tooltip
+                              value={language.t(categoryKeys[category].description)}
+                              placement="top-start"
+                              contentClass="max-w-[calc(100vw-32px)]"
+                            >
+                              <button
+                                type="button"
+                                class="project-permissions-table-info"
+                                aria-label={language.t("project.settings.permissions.categories.info", {
+                                  category: language.t(categoryKeys[category].title),
+                                })}
+                              >
+                                <Icon name="info" aria-hidden="true" />
+                              </button>
+                            </Tooltip>
+                          </div>
+                        </th>
+                        <For each={categoryOptions}>
+                          {(option) => (
+                            <td class="project-permissions-table-answer">
+                              <RadioGroup
+                                class="project-permissions-table-choice"
+                                aria-label={language.t(categoryKeys[category].title)}
+                                value={state.draft.categories[category] ?? "ask"}
+                                onChange={(value) => setCategory(category, value as Permission.CategoryPermission)}
+                              >
+                                <RadioItem
+                                  value={option}
+                                  hideLabel
+                                  label={language.t(`project.settings.permissions.answer.${option}`)}
+                                />
+                              </RadioGroup>
+                            </td>
+                          )}
+                        </For>
+                      </tr>
+                    )}
+                  </For>
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </Show>
 
         <Show when={state.error}>{(error) => <p class="project-permissions-error">{error()}</p>}</Show>
 

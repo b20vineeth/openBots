@@ -261,8 +261,10 @@ test("project permissions show the stored policy and save the revision they read
   await expect(settings.getByRole("radio", { name: /Custom Permissions/ })).toBeChecked()
   await expect(settings.getByRole("radio", { name: /Ask Before Critical Actions/ })).not.toBeChecked()
   const fileDelete = settings.locator('[data-action="settings-project-permission-file_delete"]')
-  await expect(fileDelete).toContainText("Deny")
-  await expect(settings.locator('[data-action="settings-project-permission-destructive_git"]')).toContainText("Ask")
+  await expect(fileDelete.getByRole("radio", { name: "Deny", exact: true })).toBeChecked()
+  await expect(fileDelete.getByRole("radio", { name: "Ask", exact: true })).not.toBeChecked()
+  const git = settings.locator('[data-action="settings-project-permission-destructive_git"]')
+  await expect(git.getByRole("radio", { name: "Ask", exact: true })).toBeChecked()
 
   // Turning Allow on is a security decision, so the save waits for the warning to be confirmed. The
   // input itself is visually hidden, so the label is what a person clicks.
@@ -281,6 +283,34 @@ test("project permissions show the stored policy and save the revision they read
   await expect(page.getByText("Project permission settings saved", { exact: true })).toBeVisible()
   await expect(settings.getByRole("radio", { name: /Allow Critical Actions/ })).toBeChecked()
   expect(saves).toHaveLength(1)
+})
+
+test("project instructions load from and save to the project record", async ({ page }) => {
+  const { settings } = await open(page, {
+    projectV2s: [
+      {
+        id: "prj_settings_demo",
+        name: "Settings demo",
+        instructions: "Keep the existing module layout.",
+        roots: [directory],
+        defaultRoot: directory,
+        isPinned: false,
+        time: { created: 1735689600000, updated: 1735689600000, active: 1735689600000 },
+      },
+    ],
+  })
+  await openProject(page)
+
+  const instructions = settings.getByRole("textbox", { name: "Project instructions", exact: true })
+  await expect(instructions).toHaveValue("Keep the existing module layout.")
+
+  const saved = page.waitForRequest(
+    (request) =>
+      request.method() === "PATCH" && new URL(request.url()).pathname === "/api/project-v2/prj_settings_demo",
+  )
+  await instructions.fill("Run focused tests before committing.")
+  await instructions.blur()
+  expect((await saved).postDataJSON()).toEqual({ instructions: "Run focused tests before committing." })
 })
 
 test("project activity lists this project's decisions apart from their execution", async ({ page }) => {

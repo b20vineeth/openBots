@@ -941,6 +941,11 @@ export const dict = {
   "project.settings.permissions.answer.ask": "Ask",
   "project.settings.permissions.answer.allow": "Allow",
   "project.settings.permissions.answer.deny": "Deny",
+"project.settings.permissions.categories.title": "Custom permission categories",
+  "project.settings.permissions.categories.description":
+    "Each category keeps its own answer. Categories left on Ask keep requesting approval.",
+  "project.settings.permissions.categories.action": "Action category",
+  "project.settings.permissions.categories.info": "What {{category}} covers",
   "project.settings.permissions.save": "Save Changes",
   "project.settings.permissions.cancel": "Cancel",
   "project.settings.permissions.saved": "Project permission settings saved",
@@ -989,6 +994,12 @@ export const dict = {
   "project.settings.permissions.category.security_credential_change.title": "Security or credential changes",
   "project.settings.permissions.category.security_credential_change.description":
     "Changing credentials or security configuration",
+"project.settings.instructions.title": "Project instructions",
+  "project.settings.instructions.description":
+    "Optional guidance that every conversation in this project follows.",
+  "project.settings.instructions.placeholder":
+    "Follow existing TypeScript conventions and run focused tests before committing changes.",
+  "project.settings.instructions.saveFailed": "Could not save project instructions",
   "project.settings.activity.tab": "Activity",
   "project.settings.activity.title": "Permission activity",
   "project.settings.activity.description":

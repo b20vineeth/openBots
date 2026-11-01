@@ -109,14 +109,17 @@ export const SettingsProjectGeneral: Component<{
               class="!size-8 shrink-0 [&_[data-slot=project-avatar-surface]]:!rounded-[6px] [&_[data-slot=project-avatar-surface]]:!text-[16px]"
             />
             <div class="flex min-w-0 flex-col gap-1">
-              <h2 class="settings-tab-title truncate">
-                <bdi dir="auto">{model.folders.state.name || displayName(props.project)}</bdi>
-              </h2>
-              <Show when={servers().length > 1}>
-                <button type="button" class="project-settings-server-link" onClick={() => props.onOpenServer()}>
-                  <bdi dir="auto">{serverName(props.server) || ServerConnection.key(props.server)}</bdi>
-                </button>
-              </Show>
+              <h2 class="settings-tab-title truncate">{language.t("project.settings.title")}</h2>
+              <div class="project-settings-header-meta">
+                <span class="project-settings-header-name">
+                  <bdi dir="auto">{model.folders.state.name || displayName(props.project)}</bdi>
+                </span>
+                <Show when={servers().length > 1}>
+                  <button type="button" class="project-settings-server-link" onClick={() => props.onOpenServer()}>
+                    <bdi dir="auto">{serverName(props.server) || ServerConnection.key(props.server)}</bdi>
+                  </button>
+                </Show>
+              </div>
             </div>
           </div>
           <ProjectOptions server={props.server} project={props.project} size="large" onClose={props.onClose} />
@@ -171,6 +174,27 @@ export const SettingsProjectGeneral: Component<{
             onSave={() => void model.folders.save()}
             onCancel={model.folders.reset}
           />
+
+          <Show when={model.folders.state.projectID}>
+            <div class="project-settings-instructions">
+              <div class="project-settings-startup-copy">
+                <span class="project-settings-startup-title">{language.t("project.settings.instructions.title")}</span>
+                <span class="project-settings-startup-description">
+                  {language.t("project.settings.instructions.description")}
+                </span>
+              </div>
+              <Textarea
+                class="!w-full"
+                data-action="settings-project-instructions"
+                rows={4}
+                value={model.store.instructions}
+                placeholder={language.t("project.settings.instructions.placeholder")}
+                aria-label={language.t("project.settings.instructions.title")}
+                onInput={(event) => model.setStore("instructions", event.currentTarget.value)}
+                onBlur={model.saveInstructions}
+              />
+            </div>
+          </Show>
 
           <SettingsRow
             title={language.t("dialog.project.edit.icon")}

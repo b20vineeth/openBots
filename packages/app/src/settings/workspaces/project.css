@@ -17,13 +17,167 @@
   gap: 12px;
 }
 
+.project-permissions-mode-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.project-permissions-mode-warning {
+  flex-shrink: 0;
+  color: var(--v2-state-fg-warning);
+}
+
+.project-permissions-categories {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.project-permissions-categories-copy {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.project-permissions-categories-title {
+  margin: 0;
+  color: var(--v2-text-text-base);
+  font-size: 13px;
+  font-weight: 530;
+  line-height: var(--line-height-compact);
+}
+
+/* The page itself scrolls, so the table keeps its own scroll only when it cannot fit the window. */
+.project-permissions-table-scroll {
+  max-height: min(520px, 60vh);
+  overflow: auto;
+  border: 0.5px solid var(--v2-border-border-base);
+  border-radius: 10px;
+  background: var(--v2-background-bg-layer-01);
+}
+
+.project-permissions-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 13px;
+  font-weight: 440;
+  line-height: var(--line-height-compact);
+}
+
+.project-permissions-table th,
+.project-permissions-table td {
+  padding: 0 12px;
+  border-bottom: 0.5px solid var(--v2-border-border-base);
+  text-align: start;
+  vertical-align: middle;
+}
+
+.project-permissions-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  height: 34px;
+  background: var(--v2-background-bg-layer-02);
+  color: var(--v2-text-text-muted);
+  font-size: 11px;
+  font-weight: 530;
+  letter-spacing: 0.02em;
+}
+
+.project-permissions-table tbody th,
+.project-permissions-table tbody td {
+  height: 38px;
+}
+
+.project-permissions-table tbody tr:last-child th,
+.project-permissions-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.project-permissions-table tbody tr:hover {
+  background: var(--v2-overlay-simple-overlay-hover);
+}
+
+.project-permissions-table-category {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 6px;
+  color: var(--v2-text-text-base);
+  font-weight: 440;
+  white-space: normal;
+}
+
+.project-permissions-table-category-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.project-permissions-table-answer {
+  width: 76px;
+  text-align: center !important;
+}
+
+.project-permissions-table-info {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--v2-icon-icon-muted);
+  vertical-align: -3px;
+  margin-inline-start: 6px;
+}
+
+.project-permissions-table-info:hover,
+.project-permissions-table-info:focus-visible {
+  color: var(--v2-text-text-base);
+}
+
+.project-permissions-table-info:focus-visible {
+  border-radius: 3px;
+  outline: 2px solid var(--v2-border-border-focus);
+  outline-offset: 1px;
+}
+
+.project-permissions-table-choice {
+  align-items: center;
+  justify-content: center;
+}
+
+.project-permissions-table-choice [data-slot="radio-v2-items"] {
+  align-items: center;
+}
+
+/* The whole cell is the hit target, so a compact table is still comfortable to use. */
+.project-permissions-table-choice [data-slot="radio-v2-item"] {
+  width: 100%;
+  min-height: 38px;
+  align-items: center;
+  justify-content: center;
+  padding-block: 11px;
+  cursor: pointer;
+}
+
+.project-permissions-table-choice [data-slot="radio-v2-item-control-stack"] {
+  height: 16px;
+}
+
 .project-permissions-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
   display: flex;
   justify-content: flex-end;
   gap: 8px;
   padding: 16px 0;
-  border-top: 1px solid var(--border-weak);
+  border-top: 0.5px solid var(--v2-border-border-base);
   margin-top: 8px;
+  background: var(--settings-canvas-base);
 }
 
 .project-permissions-error {
@@ -417,11 +571,34 @@
   color: var(--v2-icon-icon-contrast);
 }
 
+.project-settings-instructions,
 .project-settings-startup {
   display: flex;
   flex-direction: column;
   gap: 12px;
   padding-block: 20px;
+}
+
+.project-settings-instructions {
+  border-bottom: 0.5px solid var(--v2-border-border-base);
+}
+
+.project-settings-header-meta {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 6px;
+  color: var(--v2-text-text-muted);
+  font-size: 13px;
+  font-weight: 440;
+  line-height: var(--line-height-compact);
+}
+
+.project-settings-header-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .project-settings-startup-copy {

@@ -173,6 +173,13 @@ const Group = HttpApiGroup.make("mock")
   .add(HttpApiEndpoint.get("projectList", "/api/project", { success: Json }))
   .add(HttpApiEndpoint.get("projectV2List", "/api/project-v2", { success: Json }))
   .add(
+    HttpApiEndpoint.get("projectV2Get", "/api/project-v2/:projectID", {
+      params: { projectID: Schema.String },
+      success: Json,
+      error: MockNotFound.pipe(HttpApiSchema.status(404)),
+    }),
+  )
+  .add(
     HttpApiEndpoint.post("projectV2Create", "/api/project-v2", {
       payload: JsonPayload,
       success: Json,

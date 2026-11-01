@@ -23,10 +23,15 @@ export function createEditProjectModel(props: { project: LocalProject; server: S
     color: props.project.icon?.color,
     iconOverride: props.project.icon?.override,
     startup: props.project.commands?.start ?? "",
+    instructions: "",
+    instructionsSaving: false,
     dragOver: false,
     iconHover: false,
     saving: 0,
   })
+
+  /** Undefined until the stored value is known, so an unread field is never saved as an empty one. */
+  let savedInstructions: string | undefined
 
   const saved = {
     startup: store.startup.trim(),
@@ -68,10 +73,42 @@ export function createEditProjectModel(props: { project: LocalProject; server: S
     },
   })
 
+  // Instructions belong to the project record rather than to the folder draft, so they load after the
+  // record is resolved and save on their own.
+  const loadInstructions = async () => {
+    const projectID = folders.state.projectID
+    if (!projectID) return
+    const info = await serverCtx().sdk.api.project.projectV2.get({ projectID }).catch(() => undefined)
+    if (!info) return
+    savedInstructions = info.instructions ?? ""
+    setStore("instructions", savedInstructions)
+  }
+
+  const saveInstructions = () => {
+    const projectID = folders.state.projectID
+    const value = store.instructions.trim()
+    if (!projectID || savedInstructions === undefined || store.instructionsSaving || value === savedInstructions) return
+    setStore("instructionsSaving", true)
+    void serverCtx()
+      .sdk.api.project.projectV2.update({ projectID, instructions: value || null })
+      .then(() => {
+        savedInstructions = value
+      })
+      .catch((cause: unknown) =>
+        showToast({
+          variant: "error",
+          title: language.t("project.settings.instructions.saveFailed"),
+          description: cause instanceof Error ? cause.message : language.t("common.requestFailed"),
+        }),
+      )
+      .finally(() => setStore("instructionsSaving", false))
+  }
+
   // A disconnected server cannot answer for any folder, and "unavailable" would be a wrong answer
   // about the user's disk rather than about the connection.
   onMount(() =>
     void folders.load().then(() => {
+      void loadInstructions()
       if (serverCtx().sdk.connection.status() === "connected") return folders.refreshChecks()
     }),
   )
@@ -139,6 +176,7 @@ export function createEditProjectModel(props: { project: LocalProject; server: S
     folderName,
     defaultName,
     saveStartup,
+    saveInstructions,
     /** A workspace with no V2 record cannot use the folder draft's Save, so its name keeps autosaving. */
     saveName() {
       if (folders.state.status !== "missing") return

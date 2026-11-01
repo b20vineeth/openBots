@@ -994,6 +994,16 @@ function mockHandlers(
               (project) => !(Predicate.isObject(project) && Predicate.isObject(project.time) && "archived" in project.time),
             ),
           ),
+        projectV2Get: (ctx) =>
+          Effect.suspend(() => {
+            const fixture = resolve(config.projectV2s ?? []).find(
+              (project) => Predicate.isObject(project) && project.id === ctx.params.projectID,
+            )
+
+            if (!Predicate.isObject(fixture)) return Effect.fail(new MockNotFound({ message: "Project not found" }))
+
+            return Effect.succeed(fixture)
+          }),
         projectV2Create: (ctx) =>
           Effect.sync(() => {
             if (!Array.isArray(config.projectV2s)) config.projectV2s = []
