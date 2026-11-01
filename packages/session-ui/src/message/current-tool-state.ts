@@ -1,5 +1,6 @@
 import type { SessionMessageAssistant, SessionMessageAssistantTool } from "@openbots/client/promise"
 import { Option, Schema } from "effect"
+import { browserExecutePage } from "../components/browser-operations"
 
 const decodeInput = Schema.decodeUnknownOption(Schema.fromJsonString(Schema.Record(Schema.String, Schema.Unknown)))
 
@@ -65,6 +66,13 @@ export function executeToolFailed(metadata: Record<string, unknown>) {
           call.status === "error",
       ))
   )
+}
+
+// A part that puts a browser page on screen owns a live card, so a summary must never absorb it.
+export function currentToolPresentsBrowserPage(content: SessionMessageAssistant["content"][number]) {
+  if (content.type !== "tool") return false
+
+  return browserExecutePage(currentToolMetadata(content)) !== undefined
 }
 
 export function currentToolHasLoadedFiles(tool: SessionMessageAssistantTool) {

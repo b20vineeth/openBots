@@ -14,6 +14,7 @@ import {
   currentToolFailed,
   currentToolGroupedRead,
   currentToolHasLoadedFiles,
+  currentToolPresentsBrowserPage,
 } from "../message/current-tool-state"
 import { TimelineRow, type PartGroup, type PartRef, type TimelineRowMap } from "./timeline-row"
 import { timelineCategory, timelineNoticeRequired, type TimelineDetail } from "./detail"
@@ -965,6 +966,10 @@ function toolGroupType(
   hasContextGroup: boolean,
   detail?: TimelineDetail,
 ) {
+  // Grouping hides content behind one summary row. A live page card is the point of its action, so
+  // the part that presents one always keeps its own row, collapsed or not.
+  if (currentToolPresentsBrowserPage(content)) return undefined
+
   if (detail) {
     if (content.name === "question" && !currentToolFailed(content)) return undefined
     const category = timelineCategory(content)!

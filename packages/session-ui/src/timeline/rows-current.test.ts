@@ -371,6 +371,37 @@ describe("current session timeline rows", () => {
     expect(result.rows[2]).toMatchObject({ ref: { partID: "msg_tool_projection_assistant:reasoning:1" } })
   })
 
+  test("keeps a part that presents a browser page out of the collapsed tool summary", () => {
+    const browser = (id: string, tool: string) =>
+      storyTool(
+        id,
+        "execute",
+        "completed",
+        { code: `await ${tool}` },
+        { metadata: { toolCalls: [{ tool, status: "completed", input: {} }] } },
+      )
+
+    // The compact preset groups shells, so the only difference here is the page operation.
+    const groupsFor = (part: SessionMessageAssistantTool) =>
+      Timeline.constructSessionMessageRows(
+        storyDocument([part]).messages,
+        true,
+        { type: "idle" },
+        undefined,
+        false,
+        false,
+        undefined,
+        timelinePresets[2]!.value,
+      ).rows.flatMap((row) => (Predicate.isTagged(row, "AssistantPart") ? [row.group] : []))
+
+    expect(groupsFor(browser("tool_snapshot", "browser.snapshot")).map((group) => group.type)).toContain("context")
+
+    // A group summary would hide the page its action exists to show, so the page keeps its own row.
+    const page = groupsFor(browser("tool_navigate", "browser.navigate"))
+    expect(page.map((group) => group.type)).toEqual(["part"])
+    expect(page[0]).toMatchObject({ ref: { partID: "tool_navigate" } })
+  })
+
   test("keeps actual thinking with the active prompt above an undelivered prompt", () => {
     const document = storyDocument([{ type: "reasoning", text: "Active thought" }], true)
 

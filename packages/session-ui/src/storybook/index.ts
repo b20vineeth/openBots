@@ -6,6 +6,8 @@ export {
   activeQuestionRequest,
   attachmentsAndCommentsDocument,
   attachmentsAndCommentsPresentation,
+  browserConversationDocument,
+  browserConversationPromptText,
   compactionCancelledDocument,
   compactionDocument,
   compactionFailedDocument,

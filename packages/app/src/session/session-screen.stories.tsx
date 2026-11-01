@@ -2,6 +2,7 @@ import {
   activePermissionRequest,
   activeQuestionRequest,
   attachmentsAndCommentsDocument,
+  browserConversationDocument,
   compactionDocument,
   editThenTestDocument,
   emptySessionDocument,
@@ -134,6 +135,26 @@ export const LongPromptLight = {
 export const LongPromptDark = {
   globals: { theme: "dark" },
   render: longPrompt,
+}
+
+const browserConversation = () => (
+  <SessionPreview
+    title="Search Wikipedia in the browser"
+    description={description}
+    document={browserConversationDocument}
+    draft="Continue from the Spring Boot article"
+    shellToolDefaultOpen={false}
+  />
+)
+
+export const BrowserConversationLight = {
+  globals: { theme: "light" },
+  render: browserConversation,
+}
+
+export const BrowserConversationDark = {
+  globals: { theme: "dark" },
+  render: browserConversation,
 }
 
 export const EditThenShellTest = {

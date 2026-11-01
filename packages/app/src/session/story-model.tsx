@@ -86,6 +86,8 @@ export type SessionPreviewProps = {
   reviewOpened?: boolean
   child?: { parentID: string }
   terminal?: { title: string; lines: string[] }
+  /** Shell and execute parts open by default; a story can show the compact collapsed row instead. */
+  shellToolDefaultOpen?: boolean
 }
 
 export function SessionPreview(props: SessionPreviewProps) {
@@ -267,7 +269,7 @@ function SessionSurfaceState(props: SessionPreviewProps & { onReset: () => void 
                     <SessionTimeline
                       document={props.document}
                       editToolDefaultOpen
-                      shellToolDefaultOpen
+                      shellToolDefaultOpen={props.shellToolDefaultOpen ?? true}
                       class="mx-auto w-full max-w-[840px]"
                     />
                   </div>

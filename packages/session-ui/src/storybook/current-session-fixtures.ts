@@ -234,6 +234,57 @@ export const longPromptDocument = document(
   { type: "idle" },
 )
 
+// The approved chat reference: a collapsed browser task, a compact action group, the live page card,
+// then the short exchange that must stay small.
+export const browserConversationPromptText = `Open Wikipedia and search for Spring Boot.\r\n\r\nURL: https://www.wikipedia.org\r\n\r\nNavigate to Wikipedia, find the search input, enter "Spring Boot", submit the search, and confirm the result list renders. Then open the first result, read the summary paragraph, capture the page title, and scroll the article back to the top. After that, check the console for errors, take a screenshot of the article lead, and report the tab ID you used. If the cookie notice blocks the search field, dismiss it before typing, then re-run the search and confirm the input still holds the query.\r\n\r\nFinally, summarize which selectors matched and whether any frame boundary stopped the interaction.`
+
+const browserConversationTab = "tab_1c9f0f34-4a5e-4a5e-9d4a-7f2b0f3a6c11"
+
+export const browserConversationDocument = document(
+  [
+    user("msg_user_browser_task", browserConversationPromptText, 30_000),
+    assistant({
+      id: "msg_assistant_browser_task",
+      offset: 31_000,
+      completed: 34_000,
+      content: [
+        completedTool({
+          id: "tool_browser_actions",
+          name: "execute",
+          offset: 31_100,
+          args: {
+            code: "await browser.tabs.open(); await browser.snapshot(); await browser.find('Spring Boot'); await browser.click('e12'); await browser.snapshot(); await browser.navigate('https://en.wikipedia.org/wiki/Spring_Boot')",
+          },
+          output: "Opened the Wikipedia search, typed the query, and reached the article.",
+          metadata: {
+            toolCalls: [
+              { tool: "browser.tabs.open", status: "completed", input: { url: "https://www.wikipedia.org" } },
+              { tool: "browser.snapshot", status: "completed", input: { tabID: browserConversationTab } },
+              { tool: "browser.find", status: "completed", input: { tabID: browserConversationTab } },
+              { tool: "browser.click", status: "completed", input: { tabID: browserConversationTab } },
+              { tool: "browser.console", status: "completed", input: { tabID: browserConversationTab } },
+              {
+                tool: "browser.navigate",
+                status: "completed",
+                input: { url: "https://en.wikipedia.org/wiki/Spring_Boot", tabID: browserConversationTab },
+              },
+            ],
+          },
+        }),
+        { type: "text", text: "The search opened the Spring Boot article." },
+      ],
+    }),
+    user("msg_user_short_hi", "hi", 35_000),
+    assistant({
+      id: "msg_assistant_short_hi",
+      offset: 35_500,
+      completed: 35_800,
+      content: [{ type: "text", text: "Hi!" }],
+    }),
+  ] satisfies SessionMessageInfo[],
+  { type: "idle" },
+)
+
 export const reviewDiffs = [
   {
     file: "packages/app/src/components/session-status.tsx",
