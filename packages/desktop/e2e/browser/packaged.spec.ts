@@ -140,6 +140,25 @@ test("the packaged application starts its backend and reaches its own interface"
   )
 })
 
+test("the window the packaged build shows keeps the hardened preferences", async () => {
+  await rendererWindow()
+
+  // The preferences the running window really has, not the ones its source asks for: a packaged
+  // build is the only place where a missing preload or a relaxed default would go unnoticed.
+  const preferences = await app.evaluate(({ BrowserWindow }) =>
+    BrowserWindow.getAllWindows()
+      .map((window) => ({ url: window.webContents.getURL(), ...window.webContents.getLastWebPreferences() }))
+      .find((entry) => entry.url.startsWith("oc://")),
+  )
+
+  expect(preferences).toBeDefined()
+  expect(preferences!.sandbox).toBe(true)
+  expect(preferences!.contextIsolation).toBe(true)
+  expect(preferences!.nodeIntegration).toBe(false)
+  // A renderer that could host <webview> could bypass the embedded browser's own navigation policy.
+  expect(preferences!.webviewTag).not.toBe(true)
+})
+
 test("the packaged build carries the embedded browser and its extensions host", () => {
   const asar = readFileSync(path.join(unpacked, "resources", "app.asar"))
 

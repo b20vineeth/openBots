@@ -102,7 +102,9 @@ export async function downloadCliToResources(version = CLI_VERSION, dest = windo
 
 export async function copyBuiltCliToResources(root: string, dest = windowsify("resources/opencode-cli")) {
   const cli = getCurrentCli()
-  const directory = cli.package.replace("@opencode/", "")
+  // The built package directory is the package name without its scope (`@openbots/cli-windows-x64-baseline`
+  // is written to `cli-windows-x64-baseline`), so strip any scope rather than one literal prefix.
+  const directory = cli.package.slice(cli.package.indexOf("/") + 1)
   await copyCliToResources(join(root, directory), dest)
 }
 
