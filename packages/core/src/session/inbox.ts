@@ -1,7 +1,7 @@
 export * as SessionInbox from "./inbox.js"
 
 import { and, asc, eq, or } from "drizzle-orm"
-import { Context, DateTime, Effect, Layer, Schema } from "effect"
+import { Clock, Context, DateTime, Effect, Layer, Schema } from "effect"
 import { makeGlobalNode } from "@openbots/util/effect/app-node"
 import {
   Compaction,
@@ -470,6 +470,10 @@ const publish = Effect.fn("SessionInbox.publish")(function* (
   sessionID: SessionSchema.ID,
   rows: ReadonlyArray<typeof SessionInboxTable.$inferSelect>,
 ) {
+  // How long a row waited is the one queue measurement a delivery can report without touching prompt
+  // content, and it reaches only the opt-in tracer.
+  const now = yield* Clock.currentTimeMillis
+
   yield* Effect.forEach(
     rows,
     (row) => {
@@ -481,6 +485,14 @@ const publish = Effect.fn("SessionInbox.publish")(function* (
           inboxID: row.id,
         })
         .pipe(
+          Effect.withSpan("SessionInbox.deliver", {
+            attributes: {
+              "session.id": sessionID,
+              "session.inbox.id": row.id,
+              "session.inbox.delivery": row.delivery,
+              "session.inbox.wait_ms": Math.max(0, now - row.time_created),
+            },
+          }),
           Effect.catchDefect((defect) =>
             defect instanceof LifecycleConflict
               ? promotedFromMessage(db, sessionID, row.id, row.delivery).pipe(
