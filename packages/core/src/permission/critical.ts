@@ -56,6 +56,10 @@ const DESTRUCTIVE = new Set([
   "icacls",
   "reg",
 ])
+/** Deterministic, and only ever the `if` half of a script that cannot be inspected. */
+const SCRIPT = /\.(?:sh|bash|zsh|ps1|bat|cmd|py|rb|js|mjs|cjs)$/i
+const DESTRUCTIVE_SCRIPT = /(?:^|[-_.])(?:clean|purge|wipe|delete|remove|rm|reset|nuke|destroy|drop|teardown)(?:[-_.]|$)/i
+
 const INTERPRETERS = new Set([
   "sh",
   "bash",
@@ -105,9 +109,24 @@ export function classify(input: Input): Classification | undefined {
   if (input.action === "browser.sensitive") return { categories: ["browser_action"], unknown: false }
   if (input.action === "external_cli" || input.action === "cli")
     return { categories: ["external_cli_operation"], unknown: true }
-  if (typeof metadata.server === "string" && typeof metadata.tool === "string")
-    return { categories: ["mcp_operation"], unknown: false }
+  if (typeof metadata.server === "string" && typeof metadata.tool === "string") return classifyMcp(metadata)
   return undefined
+}
+
+/**
+ * Whether this project's policy refuses to run an external CLI agent at all. OpenBots hands the
+ * whole turn to that process, so it cannot review the file, shell, or Git operations the agent
+ * performs on its own: only an explicit deny is enforceable, and everything else is an unmediated
+ * boundary rather than a protected one.
+ */
+export function externalCli(settings: Permission.ApprovalSettings): { blocked: false } | { blocked: true; message: string } {
+  const classification = classify({ action: "external_cli", resources: [] })
+  if (!classification || resolve(classification, settings) !== "deny") return { blocked: false }
+  return {
+    blocked: true,
+    message:
+      "This project's permission settings deny external CLI operations. OpenBots cannot review the file, shell, or Git actions an external agent performs on its own, so it will not start one here. Allow external CLI operations in Edit Project → Permissions to run it.",
+  }
 }
 
 /** The project answer for a classified action, independent of the agent's own authorization. */
@@ -204,6 +223,16 @@ function classifyWords(words: readonly string[], directory: string | undefined):
   const targets = args.filter((arg) => !arg.startsWith("-"))
   const joined = args.join(" ")
 
+  // A script runs code this classifier cannot read, so it is trusted only when its own name says
+  // what it does. `./gradlew build` stays ordinary; `./scripts/clean.sh` and `sh ./nuke.sh` ask.
+  const script =
+    SCRIPT.test(words[0]!) && !INTERPRETERS.has(name)
+      ? words[0]!
+      : INTERPRETERS.has(name)
+        ? args.find((arg) => !arg.startsWith("-") && SCRIPT.test(arg))
+        : undefined
+  if (script && DESTRUCTIVE_SCRIPT.test(path.basename(script)))
+    return { categories: ["destructive_shell", "file_delete"], unknown: true }
   if (INTERPRETERS.has(name) && inlineCode(name, args)) return { categories: ["destructive_shell"], unknown: true }
   if (["eval", "exec", "xargs", "iex", "invoke-expression"].includes(name))
     return { categories: ["destructive_shell"], unknown: true }
@@ -266,16 +295,37 @@ function classifyDatabase(name: string, args: readonly string[]): boolean {
 }
 
 function classifyGit(args: readonly string[], directory: string | undefined): Classification {
-  const [sub, ...rest] = args
+  // `git -C repo clean -fd` and `git --no-pager reset --hard` are the same operations as their
+  // unflagged spellings, so the subcommand is read past the global options that precede it.
+  const index = firstGitWord(args)
+  const sub = args[index]
+  const rest = args.slice(index + 1)
   const flags = rest.filter((arg) => arg.startsWith("-"))
   const targets = rest.filter((arg) => !arg.startsWith("-"))
   if (sub === "reset" && flags.some((flag) => flag === "--hard" || flag === "--merge"))
     return { categories: ["destructive_git"], unknown: false }
   if (sub === "clean" && flags.some((flag) => /^-[a-z]*f/i.test(flag)))
     return { categories: ["destructive_git", "file_delete"], unknown: false }
-  if (sub === "push" && flags.some((flag) => /^(--force|--force-with-lease|-f)/.test(flag)))
+  // `--delete` removes a remote ref, a leading `:` is the same deletion spelled as a refspec, and a
+  // leading `+` forces one the way `-f` does.
+  if (
+    sub === "push" &&
+    (flags.some((flag) => /^(--force|--force-with-lease|-f)/.test(flag)) ||
+      flags.includes("--delete") ||
+      targets.some((target) => target.startsWith(":") || target.startsWith("+")))
+  )
     return { categories: ["destructive_git"], unknown: false }
   if (sub === "branch" && flags.some((flag) => /^-(?:D|d|--delete)$/.test(flag)))
+    return { categories: ["destructive_git"], unknown: false }
+  if (sub === "tag" && flags.some((flag) => /^-(?:d|--delete)$/.test(flag)))
+    return { categories: ["destructive_git"], unknown: false }
+  // These discard tracked work even though they do not rewrite history. Unstaging from the index
+  // alone keeps the worktree's bytes, so it is not classified.
+  if (sub === "restore" && !(flags.includes("--staged") && !flags.includes("--worktree")))
+    return { categories: ["destructive_git"], unknown: false }
+  if (sub === "checkout" && (rest.includes("--") || targets.some((target) => target === "." || target.startsWith("./"))))
+    return { categories: ["destructive_git"], unknown: false }
+  if (sub === "stash" && targets.some((target) => target === "drop" || target === "clear"))
     return { categories: ["destructive_git"], unknown: false }
   if (sub === "worktree" && targets[0] === "remove") {
     const categories: Permission.CriticalCategory[] = ["destructive_git", "project_worktree_delete"]
@@ -285,6 +335,86 @@ function classifyGit(args: readonly string[], directory: string | undefined): Cl
   if (sub === "filter-branch") return { categories: ["destructive_git"], unknown: false }
   if (sub === "credential" && targets.length > 0) return { categories: ["security_credential_change"], unknown: false }
   return { categories: [], unknown: false }
+}
+
+/**
+ * The subcommand's position, skipping global options and the values they consume. A global option
+ * that is not recognized still moves past its `-X` spelling, so an unknown wrapper cannot hide the
+ * word that decides what runs.
+ */
+function firstGitWord(args: readonly string[]): number {
+  const takesValue = new Set(["-C", "-c", "--git-dir", "--work-tree", "--namespace", "--exec-path", "--config-env"])
+  let index = 0
+  while (index < args.length) {
+    const arg = args[index]!
+    if (arg === "--") return index + 1
+    if (takesValue.has(arg)) {
+      index += 2
+      continue
+    }
+    if (!arg.startsWith("-")) return index
+    index += 1
+  }
+  return index
+}
+
+function classifyMcp(metadata: Record<string, unknown>): Classification {
+  const tool = typeof metadata.tool === "string" ? metadata.tool : ""
+  const input = isRecord(metadata.input) ? metadata.input : {}
+  const name = tool.toLowerCase().replace(/[^a-z0-9]+/g, "_")
+  const paths = mcpPaths(input)
+  const categories = new Set<Permission.CriticalCategory>(["mcp_operation"])
+  let unknown = false
+
+  // A server runs whatever its own tool does internally, so the tool name and its arguments are the
+  // only trustworthy signal. A read-only-sounding name does not lower the risk on its own, and a
+  // description written by the server is never consulted.
+  if (/(?:^|_)(?:shell|bash|powershell|cmd|exec|spawn|terminal|command)(?:_|$)/.test(name) && /(?:run|exec|command|shell|spawn)/.test(name)) {
+    categories.add("destructive_shell")
+    unknown = true
+  }
+  const removes = /(?:^|_)(?:delete|remove|unlink|rm|rmdir|trash|erase|purge|wipe)(?:_|$)/.test(name)
+  const namesPath = /(?:file|files|path|paths|dir|directory|folder|tree|entry|entries|resource)/.test(name)
+  if (removes && (namesPath || paths.length > 0)) {
+    categories.add("file_delete")
+    if (/(?:dir|directory|folder|tree|recursive|all|batch|bulk)/.test(name)) categories.add("folder_delete")
+    if (paths.length > 1) categories.add("bulk_delete")
+  }
+  if (/(?:write|edit|update|create|save|patch|overwrite|append|upload|put)/.test(name)) {
+    for (const category of classifyPaths(paths)?.categories ?? []) categories.add(category)
+  }
+  if (/(?:sql|query|database|db)(?:_|$)/.test(name) && mcpStatements(input).some((statement) => DATABASE_SQL.test(statement)))
+    categories.add("database_change")
+  if (/(?:credential|credentials|secret|secrets|token|tokens|api_key|apikey|password|ssh_key)/.test(name) && !/^(?:get|read|list|search|find|fetch)/.test(name))
+    categories.add("security_credential_change")
+
+  return { categories: Array.from(categories), unknown }
+}
+
+const MCP_PATH_KEYS = /^(?:path|paths|file|files|filename|filenames|dir|dirs|directory|directories|folder|folders|target|targets|root|roots|source|destination)$/i
+
+/** Paths an MCP tool names explicitly, which is what its category is decided from. */
+function mcpPaths(input: Record<string, unknown>): string[] {
+  return Object.entries(input).flatMap(([name, value]) => {
+    if (isRecord(value)) return mcpPaths(value)
+    if (!MCP_PATH_KEYS.test(name)) return []
+    if (typeof value === "string") return [value]
+    if (Array.isArray(value)) return value.filter((item): item is string => typeof item === "string")
+    return []
+  })
+}
+
+/** Statement-shaped arguments, so a query tool is judged by the SQL it would run. */
+function mcpStatements(input: Record<string, unknown>): string[] {
+  return Object.values(input).flatMap((value) => {
+    if (typeof value === "string") return [value]
+    if (Array.isArray(value)) return value.filter((item): item is string => typeof item === "string")
+    return []
+  })
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value)
 }
 
 function inlineCode(name: string, args: readonly string[]): boolean {

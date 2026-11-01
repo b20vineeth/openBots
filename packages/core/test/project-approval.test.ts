@@ -148,6 +148,61 @@ describe("critical action classification", () => {
     }
   })
 
+  test("reads the Git subcommand past global options", () => {
+    // `git -C repo clean -fd` deletes exactly what `git clean -fd` deletes.
+    for (const value of [
+      "git -C repo clean -fd",
+      "git --no-pager reset --hard",
+      "git --git-dir=.git -c core.hooksPath=/dev/null clean -fdx",
+      "git --work-tree=. -C . reset --hard origin/main",
+    ])
+      expect(CriticalAction.classify({ action: "shell", resources: [], metadata: command(value) }), value).toMatchObject({
+        categories: expect.arrayContaining(["destructive_git"]),
+      })
+    for (const value of ["git -C repo status", "git --no-pager diff --stat", "git --git-dir=.git log --oneline"])
+      expect(CriticalAction.classify({ action: "shell", resources: [], metadata: command(value) }), value).toBeUndefined()
+  })
+
+  test("reads a destructive script by its name and nothing else", () => {
+    for (const value of ["./scripts/clean.sh", "scripts/delete-all.py", "tools/reset_db.ps1", "sh ./nuke.sh"])
+      expect(CriticalAction.classify({ action: "shell", resources: [], metadata: command(value) }), value).toMatchObject({
+        unknown: true,
+      })
+    // An ordinary build script keeps its plain classification instead of prompting on every run.
+    for (const value of ["./gradlew build", "scripts/test.sh", "node scripts/build.mjs"])
+      expect(CriticalAction.classify({ action: "shell", resources: [], metadata: command(value) }), value).toBeUndefined()
+  })
+
+  test("recognizes Git work loss that does not rewrite history", () => {
+    for (const value of [
+      "git restore .",
+      "git restore --source=HEAD~1 notes.txt",
+      "git checkout -- .",
+      "git checkout .",
+      "git stash drop",
+      "git stash clear",
+      "git tag -d v1.0.0",
+      "git push --delete origin release",
+      "git push origin :release",
+      "git push origin +main",
+      "git -C repo branch -D release",
+    ])
+      expect(CriticalAction.classify({ action: "shell", resources: [], metadata: command(value) }), value).toMatchObject({
+        categories: expect.arrayContaining(["destructive_git"]),
+      })
+    // Unstaging keeps the worktree's bytes, and a branch switch is ordinary work.
+    for (const value of [
+      "git restore --staged notes.txt",
+      "git checkout main",
+      "git switch feature",
+      "git push origin main",
+      "git push origin feature:feature",
+    ]) {
+      const result = CriticalAction.classify({ action: "shell", resources: [], metadata: command(value) })
+      expect(result?.categories ?? [], value).not.toContain("destructive_git")
+    }
+  })
+
   test("recognizes deletion of the project itself or an ancestor", () => {
     for (const value of ["rm -rf .", "rm -rf ..", "rm -rf .git"]) {
       const result = CriticalAction.classify({
@@ -185,6 +240,99 @@ describe("project approval resolution", () => {
     expect(
       CriticalAction.resolve(classification, { mode: "custom", categories: { destructive_shell: "allow" } }),
     ).toBe("ask")
+  })
+})
+
+const mcp = (tool: string, input: Record<string, unknown> = {}) =>
+  CriticalAction.classify({ action: `files_${tool}`, resources: ["*"], metadata: { server: "files", tool, input } })
+
+describe("MCP action classification", () => {
+  test("keeps the deletion categories its name and arguments show", () => {
+    expect(mcp("delete_file", { path: "notes.txt" })?.categories).toEqual(
+      expect.arrayContaining(["mcp_operation", "file_delete"]),
+    )
+    expect(mcp("remove_directory", { path: "build" })?.categories).toEqual(
+      expect.arrayContaining(["mcp_operation", "folder_delete"]),
+    )
+    expect(mcp("delete_paths", { paths: ["a", "b", "c"] })?.categories).toEqual(
+      expect.arrayContaining(["bulk_delete"]),
+    )
+    // A name alone is not enough: deleting a message is not a filesystem deletion.
+    expect(mcp("delete_message", { body: "hi" })?.categories).toEqual(["mcp_operation"])
+  })
+
+  test("treats a command runner as uninspectable shell work", () => {
+    const result = mcp("run_command", { command: "echo hi" })
+    expect(result?.categories).toEqual(expect.arrayContaining(["mcp_operation", "destructive_shell"]))
+    expect(result?.unknown).toBe(true)
+    // A project that allows everything still asks before handing arbitrary commands to a server.
+    expect(result && CriticalAction.resolve(result, { mode: "allow", categories: {} })).toBe("ask")
+  })
+
+  test("judges a database tool by the statements it would run", () => {
+    expect(mcp("execute_sql", { sql: "DROP TABLE users" })?.categories).toContain("database_change")
+    expect(mcp("execute_sql", { sql: "SELECT * FROM users" })?.categories).toEqual(["mcp_operation"])
+  })
+
+  test("recognizes a write to a credential file", () => {
+    expect(mcp("write_file", { path: ".env" })?.categories).toEqual(
+      expect.arrayContaining(["sensitive_overwrite", "security_credential_change"]),
+    )
+  })
+
+  test("leaves an ordinary read with its own category", () => {
+    expect(mcp("get_file_contents", { path: "src/index.ts" })).toEqual({
+      categories: ["mcp_operation"],
+      unknown: false,
+    })
+  })
+
+  test("a broad MCP allow cannot hide a denied category", () => {
+    const classification = mcp("remove_directory", { path: "build" })
+    expect(classification).toBeDefined()
+    if (!classification) return
+    // Deny overrides Ask, and Ask overrides Allow, so the narrower rule wins.
+    expect(CriticalAction.resolve(classification, { mode: "custom", categories: { mcp_operation: "allow" } })).toBe(
+      "ask",
+    )
+    expect(
+      CriticalAction.resolve(classification, {
+        mode: "custom",
+        categories: { mcp_operation: "allow", folder_delete: "deny" },
+      }),
+    ).toBe("deny")
+    // Deleting a directory also matches file deletion, which is unanswered above, so allowing the
+    // tool means allowing every category it matched.
+    expect(
+      CriticalAction.resolve(classification, {
+        mode: "custom",
+        categories: { mcp_operation: "allow", folder_delete: "allow" },
+      }),
+    ).toBe("ask")
+    expect(
+      CriticalAction.resolve(classification, {
+        mode: "custom",
+        categories: { mcp_operation: "allow", folder_delete: "allow", file_delete: "allow" },
+      }),
+    ).toBe("allow")
+  })
+})
+
+describe("external CLI boundary", () => {
+  test("only an explicit deny refuses to start one", () => {
+    expect(CriticalAction.externalCli({ mode: "ask", categories: {} })).toEqual({ blocked: false })
+    expect(CriticalAction.externalCli({ mode: "allow", categories: {} })).toEqual({ blocked: false })
+    expect(
+      CriticalAction.externalCli({ mode: "custom", categories: { external_cli_operation: "allow" } }),
+    ).toEqual({ blocked: false })
+  })
+
+  test("the refusal says what OpenBots cannot review", () => {
+    const denied = CriticalAction.externalCli({ mode: "custom", categories: { external_cli_operation: "deny" } })
+    expect(denied.blocked).toBe(true)
+    if (!denied.blocked) return
+    expect(denied.message).toContain("cannot review")
+    expect(denied.message).toContain("Edit Project")
   })
 })
 

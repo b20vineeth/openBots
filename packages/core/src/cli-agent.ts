@@ -17,6 +17,8 @@ import { Context, Effect, Fiber, Layer, Schema, Stream } from "effect"
 import { Cli, redact } from "./cli.js"
 import { CliEnvironment } from "./cli-environment.js"
 import { Location } from "./location.js"
+import { ProjectApproval } from "./permission/approval.js"
+import { CriticalAction } from "./permission/critical.js"
 
 /**
  * A local provider CLI used as a chat agent.
@@ -31,6 +33,10 @@ import { Location } from "./location.js"
  * launcher from `Cli.execution`: an allowlisted environment, a validated executable, and the
  * approval policy for custom providers. Nothing about the executable or its arguments comes from
  * project config — only the CLI id and model id do.
+ *
+ * Because the CLI acts on its own from then on, this is an unmediated boundary: the project's
+ * policy can refuse to start one (an explicit deny) but cannot review what it does afterwards, and
+ * the session records that limitation instead of presenting the run as approved per action.
  */
 
 /** Virtual provider package for catalog models that run through a local CLI. */
@@ -548,12 +554,24 @@ const layer = Layer.effect(
     const cli = yield* Cli.Service
     const processes = yield* AppProcess.Service
     const location = yield* Location.Service
+    const approvals = yield* ProjectApproval.Service
 
     const model = Effect.fn("CliAgent.model")(function* (input: {
       readonly cli: string
       readonly providerID: string
       readonly model: string
     }) {
+      // The owning project decides whether a process OpenBots cannot supervise may run here. A
+      // project that does not deny it still gets an audit line rather than a false claim of
+      // per-action approval.
+      const policy = CriticalAction.externalCli(yield* approvals.get(location.project.id))
+      if (policy.blocked)
+        return yield* new AIError({ reason: new ProviderInternalError({ message: policy.message }) })
+      yield* Effect.logDebug("external CLI actions are not mediated by project permissions", {
+        projectID: location.project.id,
+        cli: input.cli,
+        providerID: input.providerID,
+      })
       const execution = yield* cli.execution({ id: input.cli, model: input.model }).pipe(
         Effect.mapError(
           (error) => new AIError({ reason: new ProviderInternalError({ message: error.message }) }),
@@ -575,5 +593,5 @@ const layer = Layer.effect(
 export const node = makeLocationNode({
   service: Service,
   layer,
-  deps: [Cli.node, AppProcess.node, Location.node],
+  deps: [Cli.node, AppProcess.node, Location.node, ProjectApproval.node],
 })
