@@ -174,6 +174,10 @@ function classifyShell(input: Input, metadata: Record<string, unknown>): Classif
     const result = classifySegment(words, directory)
     result.categories.forEach((category) => categories.add(category))
     unknown = unknown || result.unknown
+    // `echo TOKEN=x > .env` writes the same file the edit tool would, so a redirection is judged by
+    // the path it writes; otherwise the category a credential file protects is bypassed by spelling
+    // the write as a shell command.
+    for (const category of classifyPaths(writeTargets(segment))?.categories ?? []) categories.add(category)
   }
 
   if (unknown && categories.size === 0) categories.add("destructive_shell")
@@ -258,7 +262,37 @@ function classifyWords(words: readonly string[], directory: string | undefined):
     return { categories: ["security_credential_change"], unknown: false }
   if (name === "npm" && args[0] === "config" && args[1] === "set")
     return { categories: ["security_credential_change"], unknown: false }
+  // A command that names the file it writes is judged by that file, exactly as the edit tool is.
+  const write = classifyPaths(writtenPaths(name, flags, targets))
+  if (write) return write
   return { categories: [], unknown: false }
+}
+
+const COPIERS = new Set(["cp", "mv", "install", "copy", "move"])
+const WRITERS = new Set(["tee", "truncate", "set-content", "add-content", "out-file", "clear-content", "new-item"])
+
+/** Files a command writes in place, which this classifier has to read from its arguments. */
+function writtenPaths(name: string, flags: readonly string[], targets: readonly string[]): string[] {
+  if (name === "tee") return [...targets]
+  // A copy writes its destination; the source it reads is not what the command changes.
+  if (COPIERS.has(name)) return targets.slice(-1)
+  if (WRITERS.has(name)) return [...targets]
+  // Only an in-place edit rewrites the file; a filtered read leaves every path untouched.
+  if (name === "sed" && flags.some((flag) => flag.startsWith("-i") || flag.startsWith("--in-place")))
+    return targets.slice(1)
+  return []
+}
+
+/**
+ * Files a segment writes through a redirection. The tokenizer reads `>` as its own word, so the target
+ * after it is a bare path the command classifier would otherwise never see. A file descriptor
+ * (`2>&1`) names no file and is skipped.
+ */
+function writeTargets(segment: string): string[] {
+  return Array.from(
+    segment.matchAll(/(?:^|[^>|&])>{1,2}\s*(?:"([^"]+)"|'([^']+)'|([^\s;&|)]+))/g),
+    (match) => match[1] ?? match[2] ?? match[3]!,
+  )
 }
 
 function classifyDelete(

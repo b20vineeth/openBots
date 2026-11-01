@@ -203,6 +203,27 @@ describe("critical action classification", () => {
     }
   })
 
+  test("recognizes a credential overwrite performed through the shell", () => {
+    // The edit tool is judged by the paths it names; a shell command writing the same file has to be
+    // judged the same way, or the category it protects is bypassed by running one command instead.
+    for (const value of [
+      "echo TOKEN=x > .env",
+      "cat config.json >> ~/.npmrc",
+      "printf secret | tee .env.local",
+      "cp production.json .env",
+      "sed -i 's/old/new/' .ssh/config",
+      "sed --in-place=.bak 's/old/new/' ~/.netrc",
+      "truncate -s 0 .env",
+      'Set-Content -Path ~/.netrc -Value "machine x"',
+    ])
+      expect(CriticalAction.classify({ action: "shell", resources: [], metadata: command(value) }), value).toMatchObject(
+        { categories: expect.arrayContaining(["security_credential_change"]) },
+      )
+    // Writing an ordinary project file stays ordinary work.
+    for (const value of ["printf ok > output", "git status > output", "echo hi >> build/log.txt", "ls > /dev/null"])
+      expect(CriticalAction.classify({ action: "shell", resources: [], metadata: command(value) }), value).toBeUndefined()
+  })
+
   test("recognizes deletion of the project itself or an ancestor", () => {
     for (const value of ["rm -rf .", "rm -rf ..", "rm -rf .git"]) {
       const result = CriticalAction.classify({
@@ -457,6 +478,36 @@ describe("permission enforcement", () => {
     }),
   )
 
+  it.effect("asks before a shell command that overwrites a credential file", () =>
+    Effect.gen(function* () {
+      yield* setup(allowShell)
+      const service = yield* Permission.Service
+      // `shell` is allowed outright, so only the file the command writes can raise the prompt.
+      const result = yield* service.ask(
+        request({ resources: ["echo TOKEN=x > .env"], metadata: command("echo TOKEN=x > .env") }),
+      )
+      expect(result.effect).toBe("ask")
+    }),
+  )
+
+  it.effect("a denied category blocks the shell write it protects", () =>
+    Effect.gen(function* () {
+      yield* setup(allowShell)
+      const approvals = yield* ProjectApproval.Service
+      yield* approvals.set({ projectID, settings: { mode: "custom", categories: { sensitive_overwrite: "deny" } } })
+      const service = yield* Permission.Service
+      // The same write through the edit tool is denied, so the shell spelling has to be denied too.
+      for (const value of ["echo TOKEN=x > .env", "cp production.json .env"]) {
+        const exit = yield* Effect.exit(
+          service.assert(request({ resources: [value], metadata: command(value) })),
+        )
+        expect(Exit.isFailure(exit), value).toBe(true)
+        if (Exit.isFailure(exit)) expect(exit.cause.toString(), value).toContain("BlockedError")
+      }
+      expect(yield* service.list()).toEqual([])
+    }),
+  )
+
   it.effect("does not prompt for read-only commands", () =>
     Effect.gen(function* () {
       yield* setup(allowShell)
@@ -484,18 +535,20 @@ describe("permission enforcement", () => {
 
   it.effect("asks again when command arguments change", () =>
     Effect.gen(function* () {
-      yield* setup(allowShell)
+      // No agent rule allows `shell` here, so the stored answer is the only thing that can allow it.
+      yield* setup()
       const service = yield* Permission.Service
       const first = yield* service.ask(
-        request({ resources: ["rm notes.txt"], save: ["rm notes.txt"], metadata: command("rm notes.txt") }),
+        request({ resources: ["npm run build"], save: ["npm run build"], metadata: command("npm run build") }),
       )
+      expect(first.effect).toBe("ask")
       yield* service.reply({ requestID: first.id, reply: "always" })
       const same = yield* service.ask(
-        request({ resources: ["rm notes.txt"], save: ["rm notes.txt"], metadata: command("rm notes.txt") }),
+        request({ resources: ["npm run build"], save: ["npm run build"], metadata: command("npm run build") }),
       )
       expect(same.effect).toBe("allow")
       const changed = yield* service.ask(
-        request({ resources: ["rm -rf notes.txt"], save: ["rm -rf notes.txt"], metadata: command("rm -rf notes.txt") }),
+        request({ resources: ["npm run deploy"], save: ["npm run deploy"], metadata: command("npm run deploy") }),
       )
       expect(changed.effect).toBe("ask")
     }),

@@ -9,6 +9,7 @@ import { Location } from "@openbots/core/location"
 import { Mcp } from "@openbots/core/mcp/index"
 import { Permission } from "@openbots/core/permission"
 import { PermissionSaved } from "@openbots/core/permission/saved"
+import { ProjectApproval } from "@openbots/core/permission/approval"
 import { Project } from "@openbots/core/project"
 import { ProjectTable } from "@openbots/core/project/sql"
 import { AbsolutePath } from "@openbots/core/schema"
@@ -100,6 +101,7 @@ const it = testEffect(
       Bus.node,
       SessionStore.node,
       PermissionSaved.node,
+      ProjectApproval.node,
       Agent.node,
       Permission.node,
       Tool.node,
@@ -150,6 +152,21 @@ function seed() {
     const registration = yield* McpTool.Service
     yield* registration.flush
     yield* setRules([])
+  })
+}
+
+/**
+ * A project that allows MCP operations outright, for the tests about the server call rather than the
+ * prompt. Every MCP call is a critical `mcp_operation`, so Ask mode asks before each one and these
+ * tests would otherwise block on a prompt nobody answers.
+ */
+function allowMcp() {
+  return Effect.gen(function* () {
+    const approvals = yield* ProjectApproval.Service
+    yield* approvals.set({
+      projectID: Project.ID.global,
+      settings: { mode: "custom", categories: { mcp_operation: "allow" } },
+    })
   })
 }
 
@@ -204,6 +221,7 @@ describe("MCP permission boundaries", () => {
   it.effect("a permission change between calls takes effect", () =>
     Effect.gen(function* () {
       yield* seed()
+      yield* allowMcp()
       yield* setRules([{ action: "demo_search", resource: "*", effect: "allow" }])
       const registry = yield* Tool.Service
       expect((yield* executeTool(registry, call("demo_search", { query: "one" }, "call_one"))).status).toBe("completed")
@@ -285,6 +303,7 @@ describe("MCP permission boundaries", () => {
   it.effect("valid arguments reach the server exactly as the model sent them", () =>
     Effect.gen(function* () {
       yield* seed()
+      yield* allowMcp()
       yield* setRules([{ action: "*", resource: "*", effect: "allow" }])
       const registry = yield* Tool.Service
       expect((yield* executeTool(registry, call("demo_search", { query: "x" }))).status).toBe("completed")
@@ -300,9 +319,12 @@ describe("MCP permission boundaries", () => {
       const first = yield* executeTool(registry, call("demo_search", { query: "first" }, "call_a")).pipe(Effect.forkChild)
       const second = yield* executeTool(registry, call("other_lookup", { query: "second" }, "call_b")).pipe(Effect.forkChild)
       const requests = yield* waitForRequests(permission, 2)
-      expect(requests.map((request) => [request.action, request.metadata]).sort()).toEqual([
-        ["demo_search", { input: { query: "first" } }],
-        ["other_lookup", { input: { query: "second" } }],
+      // Each call keeps its own request, and each one is marked with the category that made it critical.
+      expect(
+        requests.map((request) => [request.action, request.metadata?.input, request.metadata?.critical]).sort(),
+      ).toEqual([
+        ["demo_search", { query: "first" }, ["mcp_operation"]],
+        ["other_lookup", { query: "second" }, ["mcp_operation"]],
       ])
       yield* Effect.forEach(requests, (request) => permission.reply({ requestID: request.id, reply: "once" }))
       expect((yield* Fiber.await(first))._tag).toBe("Success")
@@ -341,6 +363,7 @@ describe("MCP untrusted content", () => {
   it.effect("malformed JSON text is returned as text instead of being decoded", () =>
     Effect.gen(function* () {
       yield* seed()
+      yield* allowMcp()
       yield* setRules([{ action: "*", resource: "*", effect: "allow" }])
       results.set("json", result("{not valid json"))
       const registry = yield* Tool.Service
@@ -353,6 +376,7 @@ describe("MCP untrusted content", () => {
   it.effect("a large text payload is returned unchanged", () =>
     Effect.gen(function* () {
       yield* seed()
+      yield* allowMcp()
       yield* setRules([{ action: "*", resource: "*", effect: "allow" }])
       const payload = "x".repeat(256 * 1024)
       results.set("big", result(payload))
@@ -367,6 +391,7 @@ describe("MCP untrusted content", () => {
   it.effect("server error text is passed through verbatim and nothing else is added", () =>
     Effect.gen(function* () {
       yield* seed()
+      yield* allowMcp()
       yield* setRules([{ action: "*", resource: "*", effect: "allow" }])
       results.set("fail", result("upstream failed for key sk-synthetic-fixture", { isError: true }))
       const registry = yield* Tool.Service
