@@ -1,5 +1,6 @@
 import { Show, type JSX } from "solid-js"
 import { useLanguage } from "@/runtime/i18n/language"
+import { MultiAgentPanel } from "@/session/multi-agent/multi-agent-panel"
 import { SessionElicitationDock } from "@/session/requests/session-elicitation-dock"
 import { SessionPermissionDock } from "@/session/requests/session-permission-dock"
 import { SessionQuestionDock } from "@/session/requests/session-question-dock"
@@ -12,14 +13,24 @@ type SessionComposerRegionState = Pick<
   | "elicitationRequest"
   | "websearch"
   | "permissionRequest"
+  | "permissionAgent"
   | "permissionResponding"
   | "decide"
   | "blocked"
+  | "agents"
 >
 
 export type SessionComposerRegionViewController = Pick<
   SessionComposerRegionController,
-  "centered" | "onResponseSubmit" | "openParent" | "setPromptRef" | "setDockRef" | "parentID" | "child" | "showComposer"
+  | "centered"
+  | "onResponseSubmit"
+  | "openParent"
+  | "setPromptRef"
+  | "setDockRef"
+  | "parentID"
+  | "child"
+  | "showComposer"
+  | "openAgent"
 > & { state: SessionComposerRegionState }
 
 export function SessionComposerRegion(props: {
@@ -41,6 +52,10 @@ export function SessionComposerRegion(props: {
           "md:mx-auto": controller.centered(),
         }}
       >
+        <Show when={!controller.child()}>
+          <MultiAgentPanel model={controller.state.agents} onOpenAgent={controller.openAgent} />
+        </Show>
+
         <Show when={controller.state.websearch.request()}>
           <SessionWebSearchDock model={controller.state.websearch} onSubmit={controller.onResponseSubmit} />
         </Show>
@@ -65,6 +80,7 @@ export function SessionComposerRegion(props: {
             <div>
               <SessionPermissionDock
                 request={request}
+                agent={controller.state.permissionAgent()}
                 responding={controller.state.permissionResponding()}
                 onDecide={(response) => {
                   controller.onResponseSubmit()

@@ -21,6 +21,7 @@ import { useWorkspaceLocation } from "@/workspaces/location"
 import { requireServerKey, sessionHref } from "@/shell/routes/session"
 import { useComposerCommands } from "@/composer/commands"
 import { useSessionCommands } from "../commands/use-session-commands"
+import { useOpenSessionRoute } from "../session-identity-header"
 import type { SessionModel } from "../model"
 import type { SessionScreenLayout } from "../screen-layout"
 import { syncPromptModel } from "../session-model-helpers"
@@ -291,8 +292,15 @@ export function createActiveSessionRegion(input: {
     },
   ])
 
+  const openRoute = useOpenSessionRoute()
+
   const dock = {
     state,
+    // A child agent opens in its own route, which keeps the conversation's tab as the way back.
+    openAgent: (agentSessionID: string) => {
+      const current = input.session.identity.sessionID()
+      if (current) openRoute(current, agentSessionID)
+    },
     parentID: input.session.data.parentID,
     centered: input.screen.centered,
     onResponseSubmit: input.timeline.actions.resume,

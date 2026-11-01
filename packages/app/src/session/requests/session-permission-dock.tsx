@@ -8,6 +8,8 @@ import { useLanguage } from "@/runtime/i18n/language"
 
 export function SessionPermissionDock(props: {
   request: PermissionRequest
+  /** The child agent that asked, when the request comes from a subagent of this conversation. */
+  agent?: { readonly agent?: string; readonly title?: string }
   responding: boolean
   onDecide: (response: "once" | "always" | "reject") => void
 }) {
@@ -62,6 +64,23 @@ export function SessionPermissionDock(props: {
         </>
       }
     >
+      <Show when={props.agent} keyed>
+        {(agent) => {
+          const name = agent.agent ?? language.t("ui.tool.agent.default")
+
+          return (
+            <div data-slot="permission-row">
+              <span data-slot="permission-spacer" aria-hidden="true" />
+              <div data-slot="permission-hint">
+                {agent.title
+                  ? language.t("session.permission.requester", { agent: name, task: agent.title })
+                  : language.t("session.permission.requesterOnly", { agent: name })}
+              </div>
+            </div>
+          )
+        }}
+      </Show>
+
       <Show when={toolDescription()}>
         <div data-slot="permission-row">
           <span data-slot="permission-spacer" aria-hidden="true" />

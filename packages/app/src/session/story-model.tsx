@@ -7,6 +7,9 @@ import {
   type SessionComposerRegionViewController,
 } from "@/session/composer/session-composer-region"
 import { SessionPanelFrame, SessionRouteFrame } from "@/session/session-frame"
+import { projectAgents } from "@/session/multi-agent/agents"
+import { AGENT_TIME } from "@/session/multi-agent/fixtures"
+import type { AgentEntry } from "@/session/multi-agent/multi-agent-card"
 import type { FormInfo, PermissionRequest, SessionStatus } from "@openbots/client/promise"
 import type { SessionDocument } from "@openbots/session-ui/document"
 import type { SessionUserActions } from "@openbots/session-ui/message"
@@ -89,6 +92,8 @@ export type SessionPreviewProps = {
   terminal?: { title: string; lines: string[] }
   /** Shell and execute parts open by default; a story can show the compact collapsed row instead. */
   shellToolDefaultOpen?: boolean
+  /** Child agents the conversation is running, so the agent card appears above the composer. */
+  agents?: readonly AgentEntry[]
 }
 
 export function SessionPreview(props: SessionPreviewProps) {
@@ -224,6 +229,38 @@ function SessionSurfaceState(props: SessionPreviewProps & { onReset: () => void 
         },
       } satisfies WebSearchRequestModel,
       permissionRequest: () => (state.request?.type === "permission" ? state.request.value : undefined),
+      permissionAgent: () => {
+        const request = state.request?.type === "permission" ? state.request.value : undefined
+        if (!request) return undefined
+        const child = props.agents?.find((entry) => entry.row.id === request.sessionID)
+        return child ? { agent: child.agent, title: child.row.title } : undefined
+      },
+      // A story has no server projection: the agents it shows come from the story's own fixture.
+      agents: {
+        agents: () =>
+          projectAgents({
+            rows: (props.agents ?? []).map((entry) => entry.row),
+            parentSessionID: props.document.sessionID,
+          }),
+        agentOf: (row) => props.agents?.find((entry) => entry.row.id === row.id)?.agent,
+        approvalOf: (row) => {
+          const approval = props.agents?.find((entry) => entry.row.id === row.id)?.approval
+
+          if (!approval) return undefined
+
+          return {
+            id: `per_${row.id}`,
+            sessionID: row.id,
+            action: approval.action,
+            resources: approval.target === undefined ? [] : [approval.target],
+          }
+        },
+        now: () => AGENT_TIME + 42_000,
+        stopping: () => undefined,
+        stoppingAll: () => false,
+        stop: async () => {},
+        stopAll: async () => {},
+      },
       permissionResponding: () => false,
       decide: (response) => {
         setState("request", undefined)
@@ -239,6 +276,7 @@ function SessionSurfaceState(props: SessionPreviewProps & { onReset: () => void 
     openParent: () => setState("activity", "Opened the parent Session locally"),
     setPromptRef() {},
     setDockRef() {},
+    openAgent: (agentSessionID) => setState("activity", `Opened agent ${agentSessionID} locally`),
     parentID: () => props.child?.parentID,
     child: () => !!props.child,
     showComposer: () => true,
@@ -276,7 +314,7 @@ function SessionSurfaceState(props: SessionPreviewProps & { onReset: () => void 
                     "hidden md:flex": state.reviewOpened,
                   }}
                 >
-                  <div class="min-h-0 flex-1 overflow-y-auto py-6">
+                  <div data-slot="story-transcript" class="min-h-0 flex-1 overflow-y-auto py-6">
                     <SessionTimeline
                       document={props.document}
                       actions={actions}

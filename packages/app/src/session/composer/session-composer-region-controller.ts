@@ -3,6 +3,7 @@ import type { SessionRequestModel } from "../requests/model"
 
 export function createSessionComposerRegionController(input: {
   state: SessionRequestModel
+  openAgent: (sessionID: string) => void
   parentID: Accessor<string | undefined>
   centered: Accessor<boolean>
   onResponseSubmit: () => void
@@ -12,6 +13,7 @@ export function createSessionComposerRegionController(input: {
 }) {
   return {
     state: input.state,
+    openAgent: input.openAgent,
     centered: input.centered,
     onResponseSubmit: input.onResponseSubmit,
     openParent: input.openParent,

@@ -17,6 +17,7 @@ import {
   terminalPassedDocument,
   todoPlanDocument,
 } from "@openbots/session-ui/storybook"
+import { approvalAgents, runningAgents } from "./multi-agent/fixtures"
 import { SessionPreview } from "./story-model"
 
 const description = "opencode · modular-session-ui"
@@ -180,6 +181,31 @@ export const TodoPlanDark = {
 
 export const EditThenShellTest = {
   render: implementAndVerify,
+}
+
+/** The agent card inside the real chat: it sits in the composer dock, not in the transcript. */
+export const AgentsWorking = {
+  render: () => (
+    <SessionPreview
+      title="Harden the authentication flow"
+      description={description}
+      document={largeCompletedDocument}
+      agents={runningAgents(largeCompletedDocument.sessionID)}
+      draft="Summarize what the agents found"
+    />
+  ),
+}
+
+export const AgentsWaitingForApproval = {
+  render: () => (
+    <SessionPreview
+      title="Run the suite before the release"
+      description={description}
+      document={largeCompletedDocument}
+      agents={approvalAgents(largeCompletedDocument.sessionID)}
+      request={{ type: "permission", value: { ...activePermissionRequest, sessionID: "ses_auth" } }}
+    />
+  ),
 }
 
 export const PermissionRequest = {

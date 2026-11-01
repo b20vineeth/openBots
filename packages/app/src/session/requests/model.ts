@@ -8,6 +8,7 @@ import { useLanguage } from "@/runtime/i18n/language"
 import { projectSettingsKey, useSettings } from "@/settings/model"
 import { useWorkspaceLocation } from "@/workspaces/location"
 import { sessionPermissionRequest, sessionFormRequest, sessionTreeIDs } from "@/session/requests/session-request-tree"
+import { createMultiAgentModel } from "@/session/multi-agent/model"
 import { createWebSearchRequest } from "./websearch"
 import { createSessionBackground } from "@/session/requests/background"
 import { permissionReply, type InlinePermissionDecision, type InlinePermissionEntry } from "./inline-permission-details"
@@ -154,6 +155,20 @@ export function createSessionRequestModel() {
     })
   })
 
+  // A subagent's approval names the agent that asked for it, so a conversation is never asked to
+  // approve an anonymous critical action while several agents are running.
+  const permissionAgent = createMemo(() => {
+    const request = permissionRequest()
+    const id = params.id
+
+    if (!request || !id) return undefined
+    const child = data.session.get(request.sessionID)
+
+    if (!child?.parentID || child.parentID !== id) return undefined
+
+    return { agent: child.agent, title: child.title }
+  })
+
   const blocked = createMemo(() => {
     const id = params.id
 
@@ -181,6 +196,13 @@ export function createSessionRequestModel() {
     if (!id) return
 
     return data.session.get(id)?.parentID ?? id
+  })
+
+  // The conversation's own agents stay with it: a card opened inside a subagent would list its
+  // siblings twice, once here and once in the header.
+  const agents = createMultiAgentModel({
+    sessionID: () => (primary() ? params.id : undefined),
+    active: () => serverSDK.connection.status() === "connected",
   })
 
   const running = createSessionBackground({
@@ -292,11 +314,13 @@ export function createSessionRequestModel() {
   }
 
   return {
+    agents,
     blocked,
     questionRequest,
     elicitationRequest,
     websearch,
     permissionRequest,
+    permissionAgent,
     permissionResponding,
     inline,
     deciding,
