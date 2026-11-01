@@ -87,24 +87,35 @@ export function createSessionQueue(input: {
       )
 
       const admission = { ...replacement, id: change.replacement, delivery: change.delivery }
+      // An original the server delivered meanwhile keeps the edit draft instead of sending a second
+      // copy of the prompt. Both deliveries check first: a queued edit whose original already ran
+      // would otherwise admit its replacement and leave it queued if the withdrawn order is rejected.
+      const pending = await server.api.session.inbox.list({ sessionID: input.sessionID })
+
+      if (!pending.some((item) => item.id === change.original && item.type === "user" && item.delivery === "queue"))
+        throw new Error("Queued prompt was delivered before the edit")
+
+      // Anything that fails after the admission withdraws the replacement: a lost response must not
+      // leave the edited prompt queued as well as the original. Withdrawing an admission the server
+      // never accepted answers a conflict, which is already the intended outcome.
+      const withdrawReplacement = () =>
+        server.api.session.inbox
+          .cancel({ sessionID: input.sessionID, inboxID: change.replacement })
+          .catch(() => undefined)
 
       if (change.delivery === "queue") {
         // Admit before withdrawing so a failed replacement never discards the original. The
         // replacement then takes the original's place in the stored order, and only once the
         // server has that order is the original withdrawn, so the queue never shows both twice.
-        await data.session.prompt({ ...admission, resume: false })
-
         try {
+          await data.session.prompt({ ...admission, resume: false })
           await server.api.session.inbox.reorder({
             sessionID: input.sessionID,
             ids: withReplacement(change.inboxIDs, change.original, change.replacement),
           })
           await server.api.session.inbox.cancel({ sessionID: input.sessionID, inboxID: change.original })
         } catch (error) {
-          // Leaving the replacement behind would queue the edited prompt as well as the original.
-          await server.api.session.inbox
-            .cancel({ sessionID: input.sessionID, inboxID: change.replacement })
-            .catch(() => undefined)
+          await withdrawReplacement()
           throw error
         }
         cancelEdit()
@@ -112,13 +123,13 @@ export function createSessionQueue(input: {
         return
       }
 
-      // Like a queued edit, an original the server delivered meanwhile keeps the edit draft instead of sending twice.
-      const pending = await server.api.session.inbox.list({ sessionID: input.sessionID })
-
-      if (!pending.some((item) => item.id === change.original && item.type === "user" && item.delivery === "queue"))
-        throw new Error("Queued prompt was delivered before the edit")
-      await data.session.prompt(admission)
-      await server.api.session.inbox.cancel({ sessionID: input.sessionID, inboxID: change.original })
+      try {
+        await data.session.prompt(admission)
+        await server.api.session.inbox.cancel({ sessionID: input.sessionID, inboxID: change.original })
+      } catch (error) {
+        await withdrawReplacement()
+        throw error
+      }
       cancelEdit()
     },
     onError: notify,

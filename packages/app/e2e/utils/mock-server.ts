@@ -9,6 +9,7 @@ import { SERVER } from "./app"
 import {
   MockApi,
   MockBadRequest,
+  MockConflict,
   MockInternal,
   MockNotFound,
   MockPtyNotFound,
@@ -138,6 +139,15 @@ export interface MockServerConfig {
   onCompact?: (input: { sessionID: string; body: Schema.JsonObject }) => void
   generate?: (input: { sessionID: string; prompt: string }) => { text: string } | Promise<{ text: string }>
   onInboxChange?: (input: { sessionID: string; inboxID: string; action: "cancel" | "steer" | "queue" }) => void
+  // Applies a new pending order. The hook owns the stored order, so a function `inbox` reflects it on the
+  // next read; the answer is the list after the hook ran. Throwing answers 500 like any failed request.
+  onInboxReorder?: (input: { sessionID: string; ids: readonly string[] }) => void
+  // The project's stored approval policy; missing means a project that has never chosen one.
+  approval?: Resolvable<unknown>
+  // Records a PUT of the approval policy; the mock itself stores it and bumps the revision.
+  onApprovalUpdate?: (input: { projectID: string; body: Schema.Json }) => void
+  // One project's permission activity, newest first; the mock pages it by `limit`.
+  audit?: Resolvable<unknown[]>
   // Serves `/api/pty*` and mock PTY WebSockets. Created IDs are the first unused `${prefix}<n>` (prefix must start with "pty").
   // `directory` is the owning workspace (Location); `cwd` is the reported working directory (default: `directory`).
   pty?: { prefix?: string; initial?: { id: string; title: string; directory?: string; cwd?: string }[] }
@@ -524,6 +534,7 @@ export function createMockServerHandler(config: MockServerConfig, emit: (events:
           cursors: new Map<string, string>(),
           nextCursor: 0,
           sessionCreates: 0,
+          inboxSequence: 0,
           pty,
           emit,
           mcp: new Map<string, MockMcpStatus>(),
@@ -707,6 +718,8 @@ function mockHandlers(
     cursors: Map<string, string>
     nextCursor: number
     sessionCreates: number
+    // Position in each session's durable log for the events a mutation publishes, such as a queue reorder.
+    inboxSequence: number
     pty: ReturnType<typeof createPty>
     emit: (events: OpenCodeEvent[]) => void
     // MCP status overrides by `<directory>\n<server>`, and OAuth attempt creation times by attempt ID.
@@ -715,6 +728,19 @@ function mockHandlers(
   },
 ) {
   const noContent = Effect.succeed(HttpApiSchema.NoContent.make())
+  // Each run starts from the scenario's policy and then stores what the settings page saves. A project
+  // with no stored policy reports the default `ask` mode at revision 1, like the server.
+  const approvals = new Map<string, unknown>()
+  const approvalPolicy = (projectID: string) => {
+    const stored = approvals.get(projectID) ?? resolve(config.approval ?? {})
+    const value = Predicate.isObject(stored) ? stored : {}
+
+    return {
+      mode: Predicate.isString(value.mode) ? value.mode : "ask",
+      categories: Predicate.isObject(value.categories) ? value.categories : {},
+      revision: Predicate.isNumber(value.revision) ? value.revision : 1,
+    }
+  }
   const delay = config.messageDelay === undefined ? Effect.void : Effect.sleep(Duration.millis(config.messageDelay))
   const configEntries = config.configEntries ?? []
 
@@ -1007,6 +1033,31 @@ function mockHandlers(
 
             return Effect.succeed(fixture)
           }),
+        projectApproval: (ctx) => Effect.succeed(approvalPolicy(ctx.params.projectID)),
+        projectApprovalUpdate: (ctx) =>
+          Effect.suspend(() => {
+            const body = Option.getOrElse(decodeJsonObject(ctx.payload), (): Schema.JsonObject => ({}))
+            const policy = approvalPolicy(ctx.params.projectID)
+            const expected = Predicate.isObject(body) ? body.expectedRevision : undefined
+
+            // Like the server, a save that names a revision the project has moved on from is refused.
+            if (Predicate.isNumber(expected) && expected !== policy.revision)
+              return Effect.fail(new MockConflict({ message: "The project policy changed before the save" }))
+
+            config.onApprovalUpdate?.({ projectID: ctx.params.projectID, body })
+            const stored = {
+              mode: Predicate.isString(body.mode) ? body.mode : policy.mode,
+              categories: Predicate.isObject(body.categories) ? body.categories : policy.categories,
+              revision: policy.revision + 1,
+            }
+            approvals.set(ctx.params.projectID, stored)
+
+            return Effect.succeed(stored)
+          }),
+        projectAudit: (ctx) =>
+          Effect.succeed(
+            resolve(config.audit ?? []).slice(0, ctx.query.limit ?? 20),
+          ),
         projectUpdate: (ctx) =>
           Effect.succeed({
             ...projectFields(config),
@@ -1039,6 +1090,9 @@ function mockHandlers(
         // Discovery against a static inventory changes nothing, and the app refreshes whenever worktree settings open.
         worktreeRefresh: () => noContent,
         location: (ctx) => Effect.sync(() => location(config, requestDirectory(config, ctx.request))),
+        // The Task Center reads a projection of work the scenarios already drive through sessions and PTYs, so the
+        // empty snapshot keeps its read-only fetch from failing every spec that opens the chat screen.
+        taskList: () => Effect.succeed({ location: location(config), data: { at: Date.now(), rows: [], truncated: false } }),
         permissionRequests: () =>
           Effect.suspend(() =>
             config.permissionListFailures?.()
@@ -1353,6 +1407,41 @@ function mockHandlers(
               action: ctx.payload.delivery,
             }),
           ).pipe(Effect.andThen(noContent)),
+        // Like the server, the IDs must name exactly the queued prompts still pending, and the stored
+        // order is the answer so a caller renders what will actually run.
+        sessionInboxReorder: (ctx) =>
+          Effect.suspend(() => {
+            const sessionID = ctx.params.sessionID
+            const inbox = () =>
+              resolve(config.inbox ?? []).filter((row) => Predicate.isObject(row) && row.sessionID === sessionID)
+            const queued = inbox().flatMap((row) =>
+              Predicate.isObject(row) && row.type === "user" && row.delivery === "queue" && Predicate.isString(row.id)
+                ? [row.id]
+                : [],
+            )
+            const ids = [...ctx.payload.ids]
+            const conflict = (message: string) => Effect.fail(new MockConflict({ message }))
+
+            if (new Set(ids).size !== ids.length) return conflict("Duplicate inbox IDs")
+            if (queued.length !== ids.length || !queued.every((id) => ids.includes(id)))
+              return conflict("The queued prompts changed before the reorder")
+
+            config.onInboxReorder?.({ sessionID, ids })
+            state.emit([
+              // SAFETY: the payload matches the manifest's `session.inbox.reordered` schema, which types
+              // `ids` read-only while the generated event type keeps the array mutable.
+              {
+                id: `evt_inbox_reordered_${sessionID}_${state.inboxSequence}`,
+                created: Date.now(),
+                type: "session.inbox.reordered",
+                location: { directory: requestDirectory(config, ctx.request) },
+                data: { sessionID, ids },
+                durable: { aggregateID: sessionID, seq: ++state.inboxSequence, version: 1 },
+              } as OpenCodeEvent,
+            ])
+
+            return Effect.succeed({ data: inbox() })
+          }),
         sessionSwitchAgent: () => noContent,
         sessionSwitchModel: () => noContent,
         // Only the session's own list; location requests (`permissions`) come from `/api/permission/request`.

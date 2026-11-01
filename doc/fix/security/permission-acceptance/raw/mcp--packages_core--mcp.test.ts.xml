@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="bun test" tests="72" assertions="337" failures="0" skipped="1" time="9.3032785">
+  <testsuite name="test\mcp.test.ts" file="test\mcp.test.ts" tests="72" assertions="337" failures="0" skipped="1" time="9.2894244" hostname="">
+    <testsuite name="MCP errors" file="test\mcp.test.ts" line="556" tests="1" assertions="4" failures="0" skipped="0" time="0" hostname="">
+      <testcase name="expose useful messages" classname="MCP errors" time="0.00019" file="test\mcp.test.ts" line="557" assertions="4" />
+    </testsuite>
+    <testcase name="MCP tool names match V1 sanitization" classname="" time="0.000061" file="test\mcp.test.ts" line="567" assertions="2" />
+    <testcase name="passes session IDs as MCP request metadata" classname="" time="0.060403" file="test\mcp.test.ts" line="572" assertions="2" />
+    <testcase name="preserves output schema validation across paginated tool discovery" classname="" time="0.01344" file="test\mcp.test.ts" line="609" assertions="4" />
+    <testcase name="retains output schemas across paginated MCP discovery" classname="" time="0.410685" file="test\mcp.test.ts" line="670" assertions="1" />
+    <testcase name="accepts legacy MCP tools whose output schema is not a root object" classname="" time="0.339787" file="test\mcp.test.ts" line="707" assertions="3" />
+    <testcase name="lists paginated prompts and invokes them through the MCP client" classname="" time="0.438296" file="test\mcp.test.ts" line="732" assertions="2" />
+    <testcase name="spawns local MCP servers through the location environment" classname="" time="0.451069" file="test\mcp.test.ts" line="763" assertions="5" />
+    <testcase name="reports a local MCP server as failed when the location has no execution plane" classname="" time="0.027814" file="test\mcp.test.ts" line="791" assertions="1" />
+    <testcase name="rejects sends before the stdio transport is started" classname="" time="0.002521" file="test\mcp.test.ts" line="811" assertions="1" />
+    <testcase name="joins concurrent stdio transport closes" classname="" time="0.001887" file="test\mcp.test.ts" line="834" assertions="1" />
+    <testcase name="terminates MCP descendants after the wrapper exits successfully" classname="" time="0" file="test\mcp.test.ts" line="856" assertions="0">
+      <skipped />
+    </testcase>
+    <testcase name="closes a stdio process that finishes spawning after close" classname="" time="2.003267" file="test\mcp.test.ts" line="894" assertions="1" />
+    <testcase name="applies the configured MCP catalog timeout" classname="" time="0.5342" file="test\mcp.test.ts" line="952" assertions="1" />
+    <testcase name="applies the configured MCP execution timeout" classname="" time="0.541827" file="test\mcp.test.ts" line="974" assertions="1" />
+    <testcase name="applies the configured MCP execution timeout to prompts" classname="" time="0.513715" file="test\mcp.test.ts" line="995" assertions="1" />
+    <testcase name="applies configured MCP timeouts to resource operations" classname="" time="1.064847" file="test\mcp.test.ts" line="1016" assertions="2" />
+    <testcase name="remote MCP code mode preference: direct tools" classname="" time="0.035168" file="test\mcp.test.ts" line="1061" assertions="5" />
+    <testcase name="remote MCP code mode preference: explicit remote code mode" classname="" time="0.026097" file="test\mcp.test.ts" line="1061" assertions="5" />
+    <testcase name="remote MCP code mode preference: explicit remote opt-out" classname="" time="0.023643" file="test\mcp.test.ts" line="1061" assertions="5" />
+    <testcase name="remote MCP code mode preference: portal opt-out" classname="" time="0.015965" file="test\mcp.test.ts" line="1061" assertions="5" />
+    <testcase name="does not retry MCP beyond the query fallback: 401" classname="" time="0.010665" file="test\mcp.test.ts" line="1094" assertions="3" />
+    <testcase name="does not retry MCP beyond the query fallback: 403" classname="" time="0.009241" file="test\mcp.test.ts" line="1094" assertions="3" />
+    <testcase name="does not retry MCP beyond the query fallback: 501" classname="" time="0.01241" file="test\mcp.test.ts" line="1094" assertions="3" />
+    <testcase name="does not retry MCP beyond the query fallback: user codemode=true" classname="" time="0.010083" file="test\mcp.test.ts" line="1094" assertions="4" />
+    <testcase name="does not retry MCP beyond the query fallback: user codemode=false" classname="" time="0.008432" file="test\mcp.test.ts" line="1094" assertions="4" />
+    <testcase name="does not retry MCP beyond the query fallback: empty user codemode" classname="" time="0.010382" file="test\mcp.test.ts" line="1094" assertions="4" />
+    <testcase name="does not retry MCP beyond the query fallback: direct tools" classname="" time="0.009055" file="test\mcp.test.ts" line="1094" assertions="4" />
+    <testcase name="does not retry MCP beyond the query fallback: 400 with user codemode=true" classname="" time="0.008628" file="test\mcp.test.ts" line="1094" assertions="4" />
+    <testcase name="does not retry MCP beyond the query fallback: 400 with user codemode=false" classname="" time="0.009818" file="test\mcp.test.ts" line="1094" assertions="4" />
+    <testcase name="does not retry MCP beyond the query fallback: 400 with empty user codemode" classname="" time="0.008111" file="test\mcp.test.ts" line="1094" assertions="4" />
+    <testcase name="does not retry MCP beyond the query fallback: 400 with direct tools" classname="" time="0.008415" file="test\mcp.test.ts" line="1094" assertions="4" />
+    <testcase name="reconnects and retries a tool call after the MCP session expires" classname="" time="0.037546" file="test\mcp.test.ts" line="1115" assertions="7" />
+    <testsuite name="MCP connection over the legacy protocol" file="test\mcp.test.ts" line="1146" tests="1" assertions="9" failures="0" skipped="0" time="0.039" hostname="">
+      <testcase name="exposes every connection operation" classname="MCP connection over the legacy protocol" time="0.039909" file="test\mcp.test.ts" line="1147" assertions="9" />
+    </testsuite>
+    <testsuite name="MCP connection over the modern protocol" file="test\mcp.test.ts" line="1146" tests="1" assertions="9" failures="0" skipped="0" time="0.092" hostname="">
+      <testcase name="exposes every connection operation" classname="MCP connection over the modern protocol" time="0.092624" file="test\mcp.test.ts" line="1147" assertions="9" />
+    </testsuite>
+    <testcase name="lists, reads, and reports MCP resource changes" classname="" time="0.027409" file="test\mcp.test.ts" line="1187" assertions="3" />
+    <testcase name="does not reconnect an SSE stream after a JSON-RPC error response" classname="" time="0.027509" file="test\mcp.test.ts" line="1236" assertions="1" />
+    <testcase name="skips MCP resource requests when the capability is absent" classname="" time="0.014668" file="test\mcp.test.ts" line="1272" assertions="4" />
+    <testcase name="accepts empty MCP elicitations without creating forms" classname="" time="0.037345" file="test\mcp.test.ts" line="1305" assertions="2" />
+    <testcase name="acknowledges completed MCP URL elicitations without returning internal content" classname="" time="0.036313" file="test\mcp.test.ts" line="1324" assertions="4" />
+    <testcase name="cancels MCP elicitation forms when the server gives up on them" classname="" time="0.238872" file="test\mcp.test.ts" line="1353" assertions="1" />
+    <testcase name="settles modern MCP URL elicitations when the user confirms" classname="" time="0.024927" file="test\mcp.test.ts" line="1377" assertions="3" />
+    <testcase name="loads and reads MCP resources" classname="" time="0.033377" file="test\mcp.test.ts" line="1408" assertions="4" />
+    <testcase name="discovers and reads MCP resources through Code Mode" classname="" time="0.148939" file="test\mcp.test.ts" line="1459" assertions="22" />
+    <testcase name="adds, disconnects, and reconnects MCP servers at runtime" classname="" time="0.035936" file="test\mcp.test.ts" line="1605" assertions="14" />
+    <testcase name="merges MCP defaults into the winning configured server without changing runtime overrides" classname="" time="0.005649" file="test\mcp.test.ts" line="1665" assertions="6" />
+    <testcase name="manages live MCP servers entirely through scoped transforms" classname="" time="0.047516" file="test\mcp.test.ts" line="1735" assertions="13" />
+    <testcase name="restores runtime MCP config when a transform is disposed" classname="" time="0.005069" file="test\mcp.test.ts" line="1787" assertions="3" />
+    <testcase name="isolates nested configured MCP mutations and reconciles them" classname="" time="0.002847" file="test\mcp.test.ts" line="1822" assertions="3" />
+    <testcase name="batches MCP transforms without connecting intermediate configurations" classname="" time="0.013056" file="test\mcp.test.ts" line="1849" assertions="5" />
+    <testcase name="reconciles only changed MCP server config" classname="" time="0.038999" file="test\mcp.test.ts" line="1884" assertions="6" />
+    <testcase name="keeps MCP config snapshots stable during an in-flight replacement" classname="" time="0.023057" file="test\mcp.test.ts" line="1974" assertions="4" />
+    <testcase name="discards in-flight and queued MCP notifications after its layer closes" classname="" time="0.111102" file="test\mcp.test.ts" line="2042" assertions="6" />
+    <testsuite name="connect during initial MCP startup" file="test\mcp.test.ts" line="2102" tests="1" assertions="2" failures="0" skipped="0" time="0.071" hostname="">
+      <testcase name="is not undone by the queued startup" classname="connect during initial MCP startup" time="0.07137" file="test\mcp.test.ts" line="2103" assertions="2" />
+    </testsuite>
+    <testsuite name="disconnect during initial MCP startup" file="test\mcp.test.ts" line="2102" tests="1" assertions="2" failures="0" skipped="0" time="0.058" hostname="">
+      <testcase name="is not undone by the queued startup" classname="disconnect during initial MCP startup" time="0.058422" file="test\mcp.test.ts" line="2103" assertions="2" />
+    </testsuite>
+    <testcase name="serializes concurrent MCP lifecycle operations" classname="" time="0.038134" file="test\mcp.test.ts" line="2149" assertions="6" />
+    <testcase name="preserves plugin transforms through MCP catalog updates" classname="" time="0.333569" file="test\mcp.test.ts" line="2197" assertions="15" />
+    <testcase name="coalesces queued MCP tool notifications after initial registration" classname="" time="0.025876" file="test\mcp.test.ts" line="2344" assertions="5" />
+    <testcase name="advertises MCP output schemas to Code Mode" classname="" time="0.005717" file="test\mcp.test.ts" line="2385" assertions="3" />
+    <testcase name="forwards the invoking session through direct and Code Mode MCP tools" classname="" time="0.008468" file="test\mcp.test.ts" line="2408" assertions="4" />
+    <testcase name="returns content-only MCP results through Code Mode" classname="" time="0.005953" file="test\mcp.test.ts" line="2458" assertions="2" />
+    <testcase name="parses JSON text results from MCP tools without an output schema" classname="" time="0.013463" file="test\mcp.test.ts" line="2487" assertions="4" />
+    <testcase name="advertises MCP tools directly when Code Mode is disabled for the server" classname="" time="0.003866" file="test\mcp.test.ts" line="2520" assertions="2" />
+    <testcase name="fails the call when MCP reports isError" classname="" time="0.004742" file="test\mcp.test.ts" line="2535" assertions="1" />
+    <testcase name="preserves MCP text and media content for the model" classname="" time="0.004972" file="test\mcp.test.ts" line="2554" assertions="2" />
+    <testcase name="decodes text blobs and saves other MCP blobs instead of attaching them" classname="" time="0.007669" file="test\mcp.test.ts" line="2576" assertions="3" />
+    <testcase name="waits for permission before calling an MCP tool" classname="" time="0.008633" file="test\mcp.test.ts" line="2601" assertions="4" />
+    <testcase name="does not call MCP when permission is blocked" classname="" time="0.004298" file="test\mcp.test.ts" line="2646" assertions="4" />
+    <testcase name="integration policy denies MCP startup (legacy)" classname="" time="0.020137" file="test\mcp.test.ts" line="2677" assertions="12" />
+    <testcase name="integration policy denies MCP startup (modern)" classname="" time="0.012461" file="test\mcp.test.ts" line="2677" assertions="12" />
+    <testcase name="revokes and restores a connected MCP through config policy" classname="" time="0.049112" file="test\mcp.test.ts" line="2714" assertions="16" />
+    <testcase name="revokes and restores a connected MCP through organization policy" classname="" time="0.046808" file="test\mcp.test.ts" line="2714" assertions="16" />
+  </testsuite>
+</testsuites>

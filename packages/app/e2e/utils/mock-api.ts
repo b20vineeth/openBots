@@ -55,6 +55,10 @@ export class MockBadRequest extends Schema.TaggedError<MockBadRequest>()("MockBa
   message: Schema.String,
 }) {}
 
+export class MockConflict extends Schema.TaggedError<MockConflict>()("MockConflict", {
+  message: Schema.String,
+}) {}
+
 export class MockInternal extends Schema.TaggedError<MockInternal>()("MockInternal", {
   message: Schema.String,
 }) {}
@@ -197,6 +201,31 @@ const Group = HttpApiGroup.make("mock")
       success: Json,
     }),
   )
+  .add(
+    HttpApiEndpoint.get("projectApproval", "/api/project/:projectID/approval", {
+      params: { projectID: Schema.String },
+      success: Json,
+    }),
+  )
+  .add(
+    HttpApiEndpoint.put("projectApprovalUpdate", "/api/project/:projectID/approval", {
+      params: { projectID: Schema.String },
+      payload: JsonPayload,
+      success: Json,
+      error: MockConflict.pipe(HttpApiSchema.status(409)),
+    }),
+  )
+  .add(
+    HttpApiEndpoint.get("projectAudit", "/api/project/:projectID/permission/audit", {
+      params: { projectID: Schema.String },
+      query: Schema.Struct({
+        limit: Schema.optional(Schema.NumberFromString),
+        before: Schema.optional(Schema.NumberFromString),
+        beforeID: Schema.optional(Schema.String),
+      }),
+      success: Json,
+    }),
+  )
   .add(HttpApiEndpoint.get("configShells", "/api/config/shell", { success: Json }))
   .add(
     HttpApiEndpoint.patch("configUpdate", "/api/experimental/config", {
@@ -232,6 +261,7 @@ const Group = HttpApiGroup.make("mock")
     }),
   )
   .add(HttpApiEndpoint.get("location", "/api/location", { success: Json }))
+  .add(HttpApiEndpoint.get("taskList", "/api/task", { success: Json }))
   .add(
     HttpApiEndpoint.get("permissionRequests", "/api/permission/request", {
       success: Json,
@@ -371,6 +401,14 @@ const Group = HttpApiGroup.make("mock")
     HttpApiEndpoint.get("sessionInbox", "/api/session/:sessionID/inbox", {
       params: SessionParams,
       success: Json,
+    }),
+  )
+  .add(
+    HttpApiEndpoint.put("sessionInboxReorder", "/api/session/:sessionID/inbox", {
+      params: SessionParams,
+      payload: Schema.Struct({ ids: Schema.Array(Schema.String) }),
+      success: Json,
+      error: MockConflict.pipe(HttpApiSchema.status(409)),
     }),
   )
   .add(

@@ -64,6 +64,7 @@ function createQueueMock(seed: string[], messages: SessionMessageInfo[] = []) {
   const prompts: (typeof PromptBody.Type)[] = []
   const compactions: SessionInboxInfo[] = []
   const changes: { inboxID: string; action: "cancel" | "steer" | "queue" }[] = []
+  const reorders: string[][] = []
   const log: string[] = []
   let sequence = 0
 
@@ -87,6 +88,7 @@ function createQueueMock(seed: string[], messages: SessionMessageInfo[] = []) {
     compactions,
     prompts,
     changes,
+    reorders,
     log,
     messages,
     emit,
@@ -152,6 +154,17 @@ function createQueueMock(seed: string[], messages: SessionMessageInfo[] = []) {
         delivery: input.action,
       })
     },
+    // The server stores the order among the queued prompts; control items keep their slots.
+    onInboxReorder: (input: { sessionID: string; ids: readonly string[] }) => {
+      reorders.push([...input.ids])
+      log.push(`reorder:${input.ids.join(",")}`)
+      const slots = rows.flatMap((row, index) => (row.delivery === "queue" ? [index] : []))
+      const ordered = input.ids.flatMap((id) => rows.filter((row) => row.id === id))
+
+      slots.forEach((slot, index) => {
+        rows[slot] = ordered[index]!
+      })
+    },
   }
 }
 
@@ -181,6 +194,7 @@ async function openQueue(
     onPrompt: mock.onPrompt,
     onCompact: mock.onCompact,
     onInboxChange: mock.onInboxChange,
+    onInboxReorder: mock.onInboxReorder,
     events: mock.events,
   }
 
@@ -314,17 +328,14 @@ test("dragging reorders queued prompts", async ({ page }) => {
     "third queued prompt",
     "first queued prompt",
   ])
-  expect(mock.prompts.map((prompt) => prompt.text)).toEqual([
+  // The order is stored, not rebuilt from re-admitted prompts, so nothing is sent and no row is withdrawn.
+  expect(mock.reorders).toEqual([["inb_seed_2", "inb_seed_3", "inb_seed_1"]])
+  expect(mock.prompts).toEqual([])
+  expect(mock.changes).toEqual([])
+  expect(mock.rows.map((row) => row.payload.text)).toEqual([
     "second queued prompt",
     "third queued prompt",
     "first queued prompt",
-  ])
-  // A re-admitted file keeps the URI it came from instead of becoming an inline snapshot.
-  expect(mock.prompts[2].files).toMatchObject([{ uri: "file:///repo/main.ts", name: "main.ts" }])
-  expect(mock.changes).toEqual([
-    { inboxID: "inb_seed_1", action: "cancel" },
-    { inboxID: "inb_seed_2", action: "cancel" },
-    { inboxID: "inb_seed_3", action: "cancel" },
   ])
 })
 
@@ -348,11 +359,8 @@ test("moves a queued prompt with its buttons", async ({ page }) => {
     "first queued prompt",
     "third queued prompt",
   ])
-  expect(mock.prompts.map((prompt) => prompt.text)).toEqual([
-    "second queued prompt",
-    "first queued prompt",
-    "third queued prompt",
-  ])
+  expect(mock.reorders).toEqual([["inb_seed_2", "inb_seed_1", "inb_seed_3"]])
+  expect(mock.prompts).toEqual([])
 })
 
 test("copies a queued prompt without withdrawing it", async ({ page }) => {
@@ -398,55 +406,65 @@ test("clears every pending prompt after confirmation and leaves the turn running
   expect(mock.changes.every((change) => change.action === "cancel")).toBe(true)
 })
 
-for (const change of ["reorder", "edit"] as const) {
-  test(`a ${change} that cannot re-admit a prompt leaves the queue unchanged`, async ({ page }) => {
-    const order = ["first queued prompt", "second queued prompt", "third queued prompt"]
-    const mock = createQueueMock(order)
-    const admit = mock.onPrompt
-    // The last prompt's re-admission fails after the server admitted it, so its response is lost.
-    mock.onPrompt = (input) => {
-      admit(input)
+test("a reorder the server rejects leaves the queue unchanged", async ({ page }) => {
+  const order = ["first queued prompt", "second queued prompt", "third queued prompt"]
+  const mock = createQueueMock(order)
+  // The server refuses an order built from a queue that has moved on, so the old order must stay.
+  mock.onInboxReorder = () => {
+    throw new Error("The queued prompts changed before the reorder")
+  }
 
-      if (input.body.text === order[2]) throw new Error("Connection lost after admission")
-    }
+  const view = await openQueue(page, mock)
+  await expect(view.rows).toHaveCount(3)
 
-    const view = await openQueue(page, mock)
-    await expect(view.rows).toHaveCount(3)
+  const first = view.rows.filter({ hasText: order[0] })
+  const second = view.rows.filter({ hasText: order[1] })
+  await first.getByRole("button", { name: "Reorder queued prompt" }).hover()
+  await page.mouse.down()
+  const target = await second.boundingBox()
 
-    if (change === "reorder") {
-      const first = view.rows.filter({ hasText: order[0] })
-      const second = view.rows.filter({ hasText: order[1] })
-      await first.getByRole("button", { name: "Reorder queued prompt" }).hover()
-      await page.mouse.down()
-      const target = await second.boundingBox()
+  if (!target) throw new Error("The target queue row is not visible")
+  await page.mouse.move(target.x + target.width / 2, target.y + target.height / 2, { steps: 10 })
+  await page.mouse.up()
 
-      if (!target) throw new Error("The target queue row is not visible")
-      await page.mouse.move(target.x + target.width / 2, target.y + target.height / 2, { steps: 10 })
-      await page.mouse.up()
-    }
+  await expect(page.getByText("Request failed")).toBeVisible()
+  await expect(view.rows.locator('[data-action="session-queue-edit"]')).toHaveText(order)
+  expect(mock.rows.map((row) => row.payload.text)).toEqual(order)
+  expect(mock.prompts).toEqual([])
+  expect(mock.changes).toEqual([])
+})
 
-    if (change === "edit") {
-      await view.rows.getByText(order[1], { exact: true }).click()
-      await expect(view.input).toHaveText(order[1])
-      await expect(view.input).toBeFocused()
-      await view.input.press("End")
-      await view.input.pressSequentially(", edited")
-      await view.input.press("Enter")
-    }
+test("an edit whose admission fails is withdrawn and leaves the queue unchanged", async ({ page }) => {
+  const order = ["first queued prompt", "second queued prompt", "third queued prompt"]
+  const mock = createQueueMock(order)
+  const admit = mock.onPrompt
+  // The replacement's admission fails after the server admitted it, so its response is lost.
+  mock.onPrompt = (input) => {
+    admit(input)
 
-    // The replacements admitted before the failure are withdrawn; the originals stay in place.
-    await expect.poll(() => mock.log.includes(`cancel:${mock.prompts.at(-1)?.id}`)).toBe(true)
-    await expect.poll(() => mock.changes.length).toBe(mock.prompts.length)
-    expect(mock.changes.every((entry) => entry.action === "cancel" && !entry.inboxID.startsWith("inb_seed_"))).toBe(
-      true,
-    )
-    await expect(view.rows.locator('[data-action="session-queue-edit"]')).toHaveText(order)
-    expect(mock.rows.map((row) => row.payload.text)).toEqual(order)
+    if (input.body.text === `${order[1]}, edited`) throw new Error("Connection lost after admission")
+  }
 
-    // A failed edit keeps its draft in the composer so nothing typed is lost.
-    if (change === "edit") await expect(view.input).toHaveText("second queued prompt, edited")
-  })
-}
+  const view = await openQueue(page, mock)
+  await view.rows.getByText(order[1], { exact: true }).click()
+  await expect(view.input).toHaveText(order[1])
+  await expect(view.input).toBeFocused()
+  await view.input.press("End")
+  await view.input.pressSequentially(", edited")
+  await view.input.press("Enter")
+
+  // The admitted replacement is withdrawn; the originals keep their places.
+  await expect.poll(() => mock.log.includes(`cancel:${mock.prompts.at(-1)?.id}`)).toBe(true)
+  await expect.poll(() => mock.changes.length).toBe(1)
+  expect(mock.changes.every((entry) => entry.action === "cancel" && !entry.inboxID.startsWith("inb_seed_"))).toBe(
+    true,
+  )
+  expect(mock.reorders).toEqual([])
+  await expect(view.rows.locator('[data-action="session-queue-edit"]')).toHaveText(order)
+  expect(mock.rows.map((row) => row.payload.text)).toEqual(order)
+  // A failed edit keeps its draft in the composer so nothing typed is lost.
+  await expect(view.input).toHaveText(`${order[1]}, edited`)
+})
 
 test("editing restores the existing draft and replaces only the original queue position", async ({ page }) => {
   const mock = createQueueMock(["first queued prompt", "tighten the error copy", "third queued prompt"])
@@ -476,16 +494,15 @@ test("editing restores the existing draft and replaces only the original queue p
     "third queued prompt",
   ])
   await expect(view.input).toHaveText("my in-progress draft")
-  // One rewrite from the edited position: the replacement, then the prompts after it.
-  expect(mock.prompts.map((prompt) => prompt.text)).toEqual([
-    "tighten the error copy and add a retry hint",
-    "third queued prompt",
-  ])
+  // One replacement is admitted, then named in the stored order at the original's position, and only
+  // the original is withdrawn, so the prompts after it are never re-sent.
+  expect(mock.prompts.map((prompt) => prompt.text)).toEqual(["tighten the error copy and add a retry hint"])
   expect(mock.prompts.every((prompt) => prompt.delivery === "queue" && prompt.resume === false)).toBe(true)
-  expect(mock.changes).toEqual([
-    { inboxID: "inb_seed_2", action: "cancel" },
-    { inboxID: "inb_seed_3", action: "cancel" },
+  // The order names the replacement at the original's position, and the original until it is withdrawn.
+  expect(mock.reorders).toEqual([
+    ["inb_seed_1", mock.prompts[0].id!, "inb_seed_2", "inb_seed_3"],
   ])
+  expect(mock.changes).toEqual([{ inboxID: "inb_seed_2", action: "cancel" }])
   expect(mock.log[0]).toBe("prompt:queue")
 })
 

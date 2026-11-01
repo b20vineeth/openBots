@@ -1,0 +1,250 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="bun test" tests="109" assertions="198" failures="0" skipped="63" time="26.2139327">
+  <testsuite name="test\tool-shell.test.ts" file="test\tool-shell.test.ts" tests="109" assertions="198" failures="0" skipped="63" time="26.2003411" hostname="">
+    <testsuite name="ShellTool scanner permissions" file="test\tool-shell.test.ts" line="295" tests="10" assertions="0" failures="0" skipped="10" time="0" hostname="">
+      <testcase name="legacy: declarations reuse approvals while substitutions retain reject/once/always behavior" classname="ShellTool scanner permissions" time="0" file="test\tool-shell.test.ts" line="300" assertions="0">
+        <skipped />
+      </testcase>
+      <testcase name="legacy: pipeline redirect preserves exact approval and denial despite broad saved approval" classname="ShellTool scanner permissions" time="0" file="test\tool-shell.test.ts" line="372" assertions="0">
+        <skipped />
+      </testcase>
+      <testcase name="legacy: external-directory rejection stops execution before a workspace marker is written" classname="ShellTool scanner permissions" time="0" file="test\tool-shell.test.ts" line="409" assertions="0">
+        <skipped />
+      </testcase>
+      <testcase name="legacy: a numeric symlink operand still reaches outside without an external-directory prompt" classname="ShellTool scanner permissions" time="0" file="test\tool-shell.test.ts" line="449" assertions="0">
+        <skipped />
+      </testcase>
+      <testcase name="legacy: a continued directory operand asks for the wrong path and misses the destination deny" classname="ShellTool scanner permissions" time="0" file="test\tool-shell.test.ts" line="482" assertions="0">
+        <skipped />
+      </testcase>
+      <testcase name="native: declarations reuse approvals while substitutions retain reject/once/always behavior" classname="ShellTool scanner permissions" time="0" file="test\tool-shell.test.ts" line="300" assertions="0">
+        <skipped />
+      </testcase>
+      <testcase name="native: pipeline redirect preserves exact approval and denial despite broad saved approval" classname="ShellTool scanner permissions" time="0" file="test\tool-shell.test.ts" line="372" assertions="0">
+        <skipped />
+      </testcase>
+      <testcase name="native: external-directory rejection stops execution before a workspace marker is written" classname="ShellTool scanner permissions" time="0" file="test\tool-shell.test.ts" line="409" assertions="0">
+        <skipped />
+      </testcase>
+      <testcase name="native: a numeric symlink operand still reaches outside without an external-directory prompt" classname="ShellTool scanner permissions" time="0" file="test\tool-shell.test.ts" line="449" assertions="0">
+        <skipped />
+      </testcase>
+      <testcase name="native: a continued directory operand asks for the wrong path and misses the destination deny" classname="ShellTool scanner permissions" time="0" file="test\tool-shell.test.ts" line="482" assertions="0">
+        <skipped />
+      </testcase>
+    </testsuite>
+    <testsuite name="ShellTool conditional process substitution" file="test\tool-shell.test.ts" line="532" tests="8" assertions="0" failures="0" skipped="8" time="0" hostname="">
+      <testcase name="legacy: a nested deny prevents the substitution from running" classname="ShellTool conditional process substitution" time="0" file="test\tool-shell.test.ts" line="535" assertions="0">
+        <skipped />
+      </testcase>
+      <testcase name="legacy: conditional substitutions respect reject" classname="ShellTool conditional process substitution" time="0" file="test\tool-shell.test.ts" line="566" assertions="0">
+        <skipped />
+      </testcase>
+      <testcase name="legacy: conditional substitutions respect once" classname="ShellTool conditional process substitution" time="0" file="test\tool-shell.test.ts" line="566" assertions="0">
+        <skipped />
+      </testcase>
+      <testcase name="legacy: conditional substitutions respect always" classname="ShellTool conditional process substitution" time="0" file="test\tool-shell.test.ts" line="566" assertions="0">
+        <skipped />
+      </testcase>
+      <testcase name="native: a nested deny prevents the substitution from running" classname="ShellTool conditional process substitution" time="0" file="test\tool-shell.test.ts" line="535" assertions="0">
+        <skipped />
+      </testcase>
+      <testcase name="native: conditional substitutions respect reject" classname="ShellTool conditional process substitution" time="0" file="test\tool-shell.test.ts" line="566" assertions="0">
+        <skipped />
+      </testcase>
+      <testcase name="native: conditional substitutions respect once" classname="ShellTool conditional process substitution" time="0" file="test\tool-shell.test.ts" line="566" assertions="0">
+        <skipped />
+      </testcase>
+      <testcase name="native: conditional substitutions respect always" classname="ShellTool conditional process substitution" time="0" file="test\tool-shell.test.ts" line="566" assertions="0">
+        <skipped />
+      </testcase>
+    </testsuite>
+    <testsuite name="ShellTool compound syntax approval compatibility" file="test\tool-shell.test.ts" line="606" tests="10" assertions="0" failures="0" skipped="10" time="0" hostname="">
+      <testcase name="zsh legacy equivalent: for value (a b) printf %s &quot;$value&quot;" classname="ShellTool compound syntax approval compatibility" time="0" file="test\tool-shell.test.ts" line="646" assertions="0">
+        <skipped />
+      </testcase>
+      <testcase name="zsh native: for value (a b) printf %s &quot;$value&quot;" classname="ShellTool compound syntax approval compatibility" time="0" file="test\tool-shell.test.ts" line="646" assertions="0">
+        <skipped />
+      </testcase>
+      <testcase name="zsh legacy equivalent: for value (a b) { printf %s &quot;$value&quot;; }" classname="ShellTool compound syntax approval compatibility" time="0" file="test\tool-shell.test.ts" line="646" assertions="0">
+        <skipped />
+      </testcase>
+      <testcase name="zsh native: for value (a b) { printf %s &quot;$value&quot;; }" classname="ShellTool compound syntax approval compatibility" time="0" file="test\tool-shell.test.ts" line="646" assertions="0">
+        <skipped />
+      </testcase>
+      <testcase name="zsh legacy equivalent: for value ($(printf a)) do printf %s &quot;$value&quot;; done" classname="ShellTool compound syntax approval compatibility" time="0" file="test\tool-shell.test.ts" line="646" assertions="0">
+        <skipped />
+      </testcase>
+      <testcase name="zsh native: for value ($(printf a)) do printf %s &quot;$value&quot;; done" classname="ShellTool compound syntax approval compatibility" time="0" file="test\tool-shell.test.ts" line="646" assertions="0">
+        <skipped />
+      </testcase>
+      <testcase name="bash legacy equivalent: probe() for value in a b; do printf %s &quot;$value&quot;; done; probe" classname="ShellTool compound syntax approval compatibility" time="0" file="test\tool-shell.test.ts" line="646" assertions="0">
+        <skipped />
+      </testcase>
+      <testcase name="bash native: probe() for value in a b; do printf %s &quot;$value&quot;; done; probe" classname="ShellTool compound syntax approval compatibility" time="0" file="test\tool-shell.test.ts" line="646" assertions="0">
+        <skipped />
+      </testcase>
+      <testcase name="bash legacy equivalent: printf %s &quot;$(probe() case value in value) printf hello;; esac; probe)&quot;" classname="ShellTool compound syntax approval compatibility" time="0" file="test\tool-shell.test.ts" line="646" assertions="0">
+        <skipped />
+      </testcase>
+      <testcase name="bash native: printf %s &quot;$(probe() case value in value) printf hello;; esac; probe)&quot;" classname="ShellTool compound syntax approval compatibility" time="0" file="test\tool-shell.test.ts" line="646" assertions="0">
+        <skipped />
+      </testcase>
+    </testsuite>
+    <testsuite name="ShellTool ordinary shell syntax" file="test\tool-shell.test.ts" line="676" tests="51" assertions="119" failures="0" skipped="32" time="10.432" hostname="">
+      <testcase name="bash legacy: quoted heredoc reuses existing approvals" classname="ShellTool ordinary shell syntax" time="0" file="test\tool-shell.test.ts" line="714" assertions="0">
+        <skipped />
+      </testcase>
+      <testcase name="bash legacy: heredoc substitution reuses existing approvals" classname="ShellTool ordinary shell syntax" time="0" file="test\tool-shell.test.ts" line="714" assertions="0">
+        <skipped />
+      </testcase>
+      <testcase name="bash legacy: loop with a conditional reuses existing approvals" classname="ShellTool ordinary shell syntax" time="0" file="test\tool-shell.test.ts" line="714" assertions="0">
+        <skipped />
+      </testcase>
+      <testcase name="bash legacy: function and case reuses existing approvals" classname="ShellTool ordinary shell syntax" time="0" file="test\tool-shell.test.ts" line="714" assertions="0">
+        <skipped />
+      </testcase>
+      <testcase name="bash legacy: parameter fallback reuses existing approvals" classname="ShellTool ordinary shell syntax" time="0" file="test\tool-shell.test.ts" line="714" assertions="0">
+        <skipped />
+      </testcase>
+      <testcase name="bash legacy: arithmetic statement reuses existing approvals" classname="ShellTool ordinary shell syntax" time="0" file="test\tool-shell.test.ts" line="714" assertions="0">
+        <skipped />
+      </testcase>
+      <testcase name="bash legacy: ANSI-C quoting reuses existing approvals" classname="ShellTool ordinary shell syntax" time="0" file="test\tool-shell.test.ts" line="714" assertions="0">
+        <skipped />
+      </testcase>
+      <testcase name="bash legacy: a loop body deny prevents execution" classname="ShellTool ordinary shell syntax" time="0" file="test\tool-shell.test.ts" line="742" assertions="0">
+        <skipped />
+      </testcase>
+      <testcase name="bash native: quoted heredoc reuses existing approvals" classname="ShellTool ordinary shell syntax" time="0" file="test\tool-shell.test.ts" line="714" assertions="0">
+        <skipped />
+      </testcase>
+      <testcase name="bash native: heredoc substitution reuses existing approvals" classname="ShellTool ordinary shell syntax" time="0" file="test\tool-shell.test.ts" line="714" assertions="0">
+        <skipped />
+      </testcase>
+      <testcase name="bash native: loop with a conditional reuses existing approvals" classname="ShellTool ordinary shell syntax" time="0" file="test\tool-shell.test.ts" line="714" assertions="0">
+        <skipped />
+      </testcase>
+      <testcase name="bash native: function and case reuses existing approvals" classname="ShellTool ordinary shell syntax" time="0" file="test\tool-shell.test.ts" line="714" assertions="0">
+        <skipped />
+      </testcase>
+      <testcase name="bash native: parameter fallback reuses existing approvals" classname="ShellTool ordinary shell syntax" time="0" file="test\tool-shell.test.ts" line="714" assertions="0">
+        <skipped />
+      </testcase>
+      <testcase name="bash native: arithmetic statement reuses existing approvals" classname="ShellTool ordinary shell syntax" time="0" file="test\tool-shell.test.ts" line="714" assertions="0">
+        <skipped />
+      </testcase>
+      <testcase name="bash native: ANSI-C quoting reuses existing approvals" classname="ShellTool ordinary shell syntax" time="0" file="test\tool-shell.test.ts" line="714" assertions="0">
+        <skipped />
+      </testcase>
+      <testcase name="bash native: a loop body deny prevents execution" classname="ShellTool ordinary shell syntax" time="0" file="test\tool-shell.test.ts" line="742" assertions="0">
+        <skipped />
+      </testcase>
+      <testcase name="zsh legacy: quoted heredoc reuses existing approvals" classname="ShellTool ordinary shell syntax" time="0" file="test\tool-shell.test.ts" line="714" assertions="0">
+        <skipped />
+      </testcase>
+      <testcase name="zsh legacy: heredoc substitution reuses existing approvals" classname="ShellTool ordinary shell syntax" time="0" file="test\tool-shell.test.ts" line="714" assertions="0">
+        <skipped />
+      </testcase>
+      <testcase name="zsh legacy: loop with a conditional reuses existing approvals" classname="ShellTool ordinary shell syntax" time="0" file="test\tool-shell.test.ts" line="714" assertions="0">
+        <skipped />
+      </testcase>
+      <testcase name="zsh legacy: function and case reuses existing approvals" classname="ShellTool ordinary shell syntax" time="0" file="test\tool-shell.test.ts" line="714" assertions="0">
+        <skipped />
+      </testcase>
+      <testcase name="zsh legacy: parameter fallback reuses existing approvals" classname="ShellTool ordinary shell syntax" time="0" file="test\tool-shell.test.ts" line="714" assertions="0">
+        <skipped />
+      </testcase>
+      <testcase name="zsh legacy: arithmetic statement reuses existing approvals" classname="ShellTool ordinary shell syntax" time="0" file="test\tool-shell.test.ts" line="714" assertions="0">
+        <skipped />
+      </testcase>
+      <testcase name="zsh legacy: ANSI-C quoting reuses existing approvals" classname="ShellTool ordinary shell syntax" time="0" file="test\tool-shell.test.ts" line="714" assertions="0">
+        <skipped />
+      </testcase>
+      <testcase name="zsh legacy: a loop body deny prevents execution" classname="ShellTool ordinary shell syntax" time="0" file="test\tool-shell.test.ts" line="742" assertions="0">
+        <skipped />
+      </testcase>
+      <testcase name="zsh native: quoted heredoc reuses existing approvals" classname="ShellTool ordinary shell syntax" time="0" file="test\tool-shell.test.ts" line="714" assertions="0">
+        <skipped />
+      </testcase>
+      <testcase name="zsh native: heredoc substitution reuses existing approvals" classname="ShellTool ordinary shell syntax" time="0" file="test\tool-shell.test.ts" line="714" assertions="0">
+        <skipped />
+      </testcase>
+      <testcase name="zsh native: loop with a conditional reuses existing approvals" classname="ShellTool ordinary shell syntax" time="0" file="test\tool-shell.test.ts" line="714" assertions="0">
+        <skipped />
+      </testcase>
+      <testcase name="zsh native: function and case reuses existing approvals" classname="ShellTool ordinary shell syntax" time="0" file="test\tool-shell.test.ts" line="714" assertions="0">
+        <skipped />
+      </testcase>
+      <testcase name="zsh native: parameter fallback reuses existing approvals" classname="ShellTool ordinary shell syntax" time="0" file="test\tool-shell.test.ts" line="714" assertions="0">
+        <skipped />
+      </testcase>
+      <testcase name="zsh native: arithmetic statement reuses existing approvals" classname="ShellTool ordinary shell syntax" time="0" file="test\tool-shell.test.ts" line="714" assertions="0">
+        <skipped />
+      </testcase>
+      <testcase name="zsh native: ANSI-C quoting reuses existing approvals" classname="ShellTool ordinary shell syntax" time="0" file="test\tool-shell.test.ts" line="714" assertions="0">
+        <skipped />
+      </testcase>
+      <testcase name="zsh native: a loop body deny prevents execution" classname="ShellTool ordinary shell syntax" time="0" file="test\tool-shell.test.ts" line="742" assertions="0">
+        <skipped />
+      </testcase>
+      <testcase name="PowerShell legacy: ordinary syntax reuses approvals: Write-Output &quot;$(Write-Output hello)&quot;" classname="ShellTool ordinary shell syntax" time="0.916801" file="test\tool-shell.test.ts" line="787" assertions="5" />
+      <testcase name="PowerShell legacy: ordinary syntax reuses approvals: $value = &quot;hello&quot;; Write-Output $value" classname="ShellTool ordinary shell syntax" time="0.680642" file="test\tool-shell.test.ts" line="787" assertions="5" />
+      <testcase name="PowerShell legacy: ordinary syntax reuses approvals: if ($true) { Write-Output hello } else { Write-Output other }" classname="ShellTool ordinary shell syntax" time="0.516762" file="test\tool-shell.test.ts" line="787" assertions="5" />
+      <testcase name="PowerShell legacy: ordinary syntax reuses approvals: foreach ($value in @(&apos;hello&apos;)) { Write-Output $value }" classname="ShellTool ordinary shell syntax" time="0.470817" file="test\tool-shell.test.ts" line="787" assertions="5" />
+      <testcase name="PowerShell legacy: ordinary syntax reuses approvals: ForEach-Object { Write-Output hello }" classname="ShellTool ordinary shell syntax" time="0.422532" file="test\tool-shell.test.ts" line="787" assertions="5" />
+      <testcase name="PowerShell legacy: ordinary syntax reuses approvals: function Show-Value { Write-Output hello }; Show-Value" classname="ShellTool ordinary shell syntax" time="0.450233" file="test\tool-shell.test.ts" line="787" assertions="5" />
+      <testcase name="PowerShell legacy: ordinary syntax reuses approvals: Write-Output `&#10;  hello" classname="ShellTool ordinary shell syntax" time="0.472591" file="test\tool-shell.test.ts" line="787" assertions="5" />
+      <testcase name="PowerShell legacy: ordinary syntax reuses approvals: Write-Output @&apos;&#10;hello&#10;&apos;@" classname="ShellTool ordinary shell syntax" time="0.4976" file="test\tool-shell.test.ts" line="787" assertions="5" />
+      <testcase name="PowerShell native: ordinary syntax reuses approvals: Write-Output &quot;$(Write-Output hello)&quot;" classname="ShellTool ordinary shell syntax" time="0.434103" file="test\tool-shell.test.ts" line="787" assertions="5" />
+      <testcase name="PowerShell native: ordinary syntax reuses approvals: $value = &quot;hello&quot;; Write-Output $value" classname="ShellTool ordinary shell syntax" time="0.433516" file="test\tool-shell.test.ts" line="787" assertions="5" />
+      <testcase name="PowerShell native: ordinary syntax reuses approvals: if ($true) { Write-Output hello } else { Write-Output other }" classname="ShellTool ordinary shell syntax" time="0.401782" file="test\tool-shell.test.ts" line="787" assertions="5" />
+      <testcase name="PowerShell native: ordinary syntax reuses approvals: foreach ($value in @(&apos;hello&apos;)) { Write-Output $value }" classname="ShellTool ordinary shell syntax" time="0.400605" file="test\tool-shell.test.ts" line="787" assertions="5" />
+      <testcase name="PowerShell native: ordinary syntax reuses approvals: ForEach-Object { Write-Output hello }" classname="ShellTool ordinary shell syntax" time="0.43929" file="test\tool-shell.test.ts" line="787" assertions="5" />
+      <testcase name="PowerShell native: ordinary syntax reuses approvals: function Show-Value { Write-Output hello }; Show-Value" classname="ShellTool ordinary shell syntax" time="0.487744" file="test\tool-shell.test.ts" line="787" assertions="5" />
+      <testcase name="PowerShell native: ordinary syntax reuses approvals: Write-Output `&#10;  hello" classname="ShellTool ordinary shell syntax" time="0.507649" file="test\tool-shell.test.ts" line="787" assertions="5" />
+      <testcase name="PowerShell native: ordinary syntax reuses approvals: Write-Output @&apos;&#10;hello&#10;&apos;@" classname="ShellTool ordinary shell syntax" time="0.476299" file="test\tool-shell.test.ts" line="787" assertions="5" />
+      <testcase name="PowerShell native: always allow covers repeat execution and preserves exact deny: Write-Output&#9;hello" classname="ShellTool ordinary shell syntax" time="0.7516" file="test\tool-shell.test.ts" line="818" assertions="13" />
+      <testcase name="PowerShell native: always allow covers repeat execution and preserves exact deny: &amp; &apos;Write-Output&apos; hello" classname="ShellTool ordinary shell syntax" time="0.76028" file="test\tool-shell.test.ts" line="818" assertions="13" />
+      <testcase name="PowerShell native: always allow covers repeat execution and preserves exact deny: Write-Output `&#10;  hello" classname="ShellTool ordinary shell syntax" time="0.921102" file="test\tool-shell.test.ts" line="818" assertions="13" />
+    </testsuite>
+    <testsuite name="ShellTool" file="test\tool-shell.test.ts" line="851" tests="30" assertions="79" failures="0" skipped="3" time="14.861" hostname="">
+      <testcase name="returns both parallel CodeMode shell results" classname="ShellTool" time="0.663658" file="test\tool-shell.test.ts" line="852" assertions="2" />
+      <testcase name="registers and returns real successful output from the active Location" classname="ShellTool" time="1.420861" file="test\tool-shell.test.ts" line="889" assertions="9" />
+      <testcase name="uses the session environment instead of the server environment" classname="ShellTool" time="0.85048" file="test\tool-shell.test.ts" line="932" assertions="2" />
+      <testcase name="identifies agent shell commands without inheriting a stale session ID" classname="ShellTool" time="0.833465" file="test\tool-shell.test.ts" line="962" assertions="2" />
+      <testcase name="preserves an outer AI_AGENT marker in agent shell commands" classname="ShellTool" time="0.812005" file="test\tool-shell.test.ts" line="991" assertions="2" />
+      <testcase name="resolves a relative workdir from the active Location" classname="ShellTool" time="0.589974" file="test\tool-shell.test.ts" line="1014" assertions="1" />
+      <testcase name="reports a missing workdir" classname="ShellTool" time="0.105454" file="test\tool-shell.test.ts" line="1036" assertions="1" />
+      <testcase name="permissions compound commands separately" classname="ShellTool" time="0.576757" file="test\tool-shell.test.ts" line="1062" assertions="2" />
+      <testcase name="captures stderr-only and mixed stdout/stderr output" classname="ShellTool" time="1.120051" file="test\tool-shell.test.ts" line="1088" assertions="5" />
+      <testcase name="rejects a workdir that stops being a directory during approval" classname="ShellTool" time="0.088583" file="test\tool-shell.test.ts" line="1113" assertions="2" />
+      <testcase name="approves an explicit external workdir before shell execution" classname="ShellTool" time="0.52074" file="test\tool-shell.test.ts" line="1146" assertions="2" />
+      <testcase name="deduplicates external directory approvals across workdir and directory-change commands" classname="ShellTool" time="0.72164" file="test\tool-shell.test.ts" line="1174" assertions="6" />
+      <testcase name="approves an expanded external home directory" classname="ShellTool" time="0.458187" file="test\tool-shell.test.ts" line="1207" assertions="2" />
+      <testcase name="does not execute after external-directory or shell denial" classname="ShellTool" time="0.184878" file="test\tool-shell.test.ts" line="1227" assertions="2" />
+      <testcase name="exposes malformed native syntax without fallback or partial execution" classname="ShellTool" time="0.017782" file="test\tool-shell.test.ts" line="1253" assertions="0" />
+      <testcase name="enables portable shell scanner by default on local and dev channels with config override" classname="ShellTool" time="0.017901" file="test\tool-shell.test.ts" line="1298" assertions="0" />
+      <testcase name="preserves arithmetic and directory permissions with scanner flag on and off in sh" classname="ShellTool" time="0" file="test\tool-shell.test.ts" line="1374" assertions="0">
+        <skipped />
+      </testcase>
+      <testcase name="preserves arithmetic and directory permissions with scanner flag on and off in zsh" classname="ShellTool" time="0" file="test\tool-shell.test.ts" line="1374" assertions="0">
+        <skipped />
+      </testcase>
+      <testcase name="keeps non-zero exits useful" classname="ShellTool" time="0.586345" file="test\tool-shell.test.ts" line="1427" assertions="4" />
+      <testcase name="truncates the model view and points at the saved output file when output overflows" classname="ShellTool" time="0.575481" file="test\tool-shell.test.ts" line="1450" assertions="4" />
+      <testcase name="uses configured line limits" classname="ShellTool" time="0.373058" file="test\tool-shell.test.ts" line="1477" assertions="4" />
+      <testcase name="reports the shell ID for a running command" classname="ShellTool" time="0.430893" file="test\tool-shell.test.ts" line="1506" assertions="1" />
+      <testcase name="reports shell ID progress once" classname="ShellTool" time="0.539669" file="test\tool-shell.test.ts" line="1537" assertions="2" />
+      <testcase name="returns the shell id for a background command" classname="ShellTool" time="0.47769" file="test\tool-shell.test.ts" line="1560" assertions="6" />
+      <testcase name="preserves a background command&apos;s non-zero exit" classname="ShellTool" time="0.56655" file="test\tool-shell.test.ts" line="1612" assertions="2" />
+      <testcase name="persists a silent command that finishes before backgrounding" classname="ShellTool" time="0.362927" file="test\tool-shell.test.ts" line="1650" assertions="1" />
+      <testcase name="refuses an identical command after the configured failures and keeps other commands runnable" classname="ShellTool" time="0.618994" file="test\tool-shell.test.ts" line="1692" assertions="4" />
+      <testcase name="updates and clears a running shell timeout" classname="ShellTool" time="0.834383" file="test\tool-shell.test.ts" line="1725" assertions="4" />
+      <testcase name="escalates a shell timeout when the ready process ignores SIGTERM" classname="ShellTool" time="0" file="test\tool-shell.test.ts" line="1767" assertions="0">
+        <skipped />
+      </testcase>
+      <testcase name="backgrounds a foreground command when the session is signaled" classname="ShellTool" time="0.528186" file="test\tool-shell.test.ts" line="1848" assertions="7" />
+    </testsuite>
+  </testsuite>
+</testsuites>

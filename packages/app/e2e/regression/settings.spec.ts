@@ -248,6 +248,80 @@ test("project settings open as a nested view that keeps its route", async ({ pag
   await expect(settings.getByRole("heading", { name: "Projects", exact: true })).toBeVisible()
 })
 
+test("project permissions show the stored policy and save the revision they read", async ({ page }) => {
+  const saves: { projectID: string; body: unknown }[] = []
+  const { settings } = await open(page, {
+    approval: { mode: "custom", categories: { file_delete: "deny", destructive_git: "ask" }, revision: 7 },
+    onApprovalUpdate: (input) => saves.push(input),
+  })
+  await openProject(page)
+  await settings.getByRole("tab", { name: "Permissions", exact: true }).click()
+
+  // The pane shows the stored policy, not a frontend default: custom mode with its category answers.
+  await expect(settings.getByRole("radio", { name: /Custom Permissions/ })).toBeChecked()
+  await expect(settings.getByRole("radio", { name: /Ask Before Critical Actions/ })).not.toBeChecked()
+  const fileDelete = settings.locator('[data-action="settings-project-permission-file_delete"]')
+  await expect(fileDelete).toContainText("Deny")
+  await expect(settings.locator('[data-action="settings-project-permission-destructive_git"]')).toContainText("Ask")
+
+  // Turning Allow on is a security decision, so the save waits for the warning to be confirmed. The
+  // input itself is visually hidden, so the label is what a person clicks.
+  await settings.getByText("Allow Critical Actions", { exact: true }).click()
+  const saved = page.waitForRequest(
+    (request) =>
+      request.method() === "PUT" && new URL(request.url()).pathname === `/api/project/${projectID}/approval`,
+  )
+  await settings.getByRole("button", { name: "Save Changes", exact: true }).click()
+  await expect(page.getByRole("heading", { name: "Allow critical actions?", exact: true })).toBeVisible()
+  expect(saves).toEqual([])
+  await page.getByRole("button", { name: "Allow critical actions", exact: true }).click()
+
+  // The save carries the revision the page read, so it cannot overwrite a policy it never saw.
+  expect((await saved).postDataJSON()).toMatchObject({ mode: "allow", expectedRevision: 7 })
+  await expect(page.getByText("Project permission settings saved", { exact: true })).toBeVisible()
+  await expect(settings.getByRole("radio", { name: /Allow Critical Actions/ })).toBeChecked()
+  expect(saves).toHaveLength(1)
+})
+
+test("project activity lists this project's decisions apart from their execution", async ({ page }) => {
+  const row = (id: string, overrides: Record<string, unknown>) => ({
+    id,
+    projectID,
+    sessionID: "ses_settings_1",
+    action: "shell",
+    mode: "custom",
+    policyRevision: 3,
+    execution: "not_started",
+    time: { created: 1735689600000, updated: 1735689600000 },
+    ...overrides,
+  })
+  const { settings } = await open(page, {
+    audit: [
+      row("pau_denied", { category: "file_delete", decision: "denied", reason: "policy_denied" }),
+      row("pau_ran", {
+        category: "destructive_git",
+        decision: "allowed",
+        reason: "policy_allowed",
+        execution: "completed",
+      }),
+    ],
+  })
+  await openProject(page)
+  await settings.getByRole("tab", { name: "Activity", exact: true }).click()
+  await expect(settings.getByRole("heading", { name: "Permission activity", exact: true })).toBeVisible()
+
+  const rows = settings.locator('[data-component="project-activity"] [data-decision]')
+  await expect(rows).toHaveCount(2)
+  // A denied operation never ran; an allowed one is shown with the outcome that followed it.
+  await expect(rows.first()).toHaveAttribute("data-decision", "denied")
+  await expect(rows.first()).toContainText("File deletion")
+  await expect(rows.first()).toContainText("Denied by this project's policy")
+  await expect(rows.first()).toContainText("Did not run")
+  await expect(rows.last()).toHaveAttribute("data-execution", "completed")
+  await expect(rows.last()).toContainText("Allowed by this project's policy")
+  await expect(rows.last()).toContainText("Execution completed")
+})
+
 // The desktop app reopens its last settings URL on launch, so a crash on this page would repeat on every restart.
 test("a project whose folder is gone opens its settings with a notice", async ({ page }) => {
   await mockWorkspace(page, {

@@ -31,6 +31,18 @@ describe("settings route", () => {
     expect(parseSettingsView(new URL(settingsViewUrl(project), "http://localhost").search, true)).toEqual(project)
   })
 
+  test("round trips every project page, including permission activity", () => {
+    // A page the nav offers but the route rejects falls back to General, so the tab is unreachable.
+    for (const tab of ["permissions", "activity", "workspaces"] as const) {
+      const view: SettingsView = { type: "project", server: "local", project: "/work", parent: "root", tab }
+      expect(settingsViewUrl(view)).toBe(`/settings?server=local&project=%2Fwork&tab=${tab}`)
+      expect(parseSettingsView(new URL(settingsViewUrl(view), "http://localhost").search, false)).toEqual({
+        ...view,
+        subtab: undefined,
+      })
+    }
+  })
+
   test("derives project ancestry and keeps search reveal state transient", () => {
     expect(
       parseSettingsView("?server=local&project=%2Fwork&tab=extensions&subtab=plugins", false, {

@@ -19,7 +19,7 @@ export type SettingsExtensionTab = string & { readonly [extensionTab]: true }
 
 export type SettingsServerTab = "general" | "projects" | "workspaces" | "providers" | "extensions"
 
-export type SettingsProjectTab = "general" | "permissions" | "workspaces" | "extensions"
+export type SettingsProjectTab = "general" | "permissions" | "activity" | "workspaces" | "extensions"
 
 type SettingsViewState = {
   target?: string
@@ -71,6 +71,7 @@ const serverTabs: Record<SettingsServerTab, true> = {
 const projectTabs: Record<SettingsProjectTab, true> = {
   general: true,
   permissions: true,
+  activity: true,
   workspaces: true,
   extensions: true,
 }
