@@ -284,6 +284,10 @@ export type ProjectTime = { created: number; updated: number; active: number; ar
 
 export type ProjectV2Time = { created: number; updated: number; active: number; archived?: number }
 
+export type PermissionApprovalMode = "ask" | "allow" | "custom"
+
+export type PermissionCategoryPermission = "ask" | "allow" | "deny"
+
 export type PermissionID = string
 
 export type PermissionSource = { type: "tool"; messageID: string; id: string }
@@ -295,6 +299,20 @@ export type CommandInfo = { name: string; description?: string }
 export type RpcOutput = { output?: any }
 
 export type PermissionReply = "once" | "always" | "reject"
+
+export type PermissionCriticalCategory =
+  | "file_delete"
+  | "folder_delete"
+  | "bulk_delete"
+  | "sensitive_overwrite"
+  | "destructive_git"
+  | "destructive_shell"
+  | "database_change"
+  | "project_worktree_delete"
+  | "mcp_operation"
+  | "external_cli_operation"
+  | "browser_action"
+  | "security_credential_change"
 
 export type PtyID = string
 
@@ -777,6 +795,21 @@ export type Project = {
   commands?: ProjectCommands
   time: ProjectTime
   sandboxes: Array<string>
+}
+
+export type PermissionApprovalCategories = {
+  file_delete?: PermissionCategoryPermission | undefined
+  folder_delete?: PermissionCategoryPermission | undefined
+  bulk_delete?: PermissionCategoryPermission | undefined
+  sensitive_overwrite?: PermissionCategoryPermission | undefined
+  destructive_git?: PermissionCategoryPermission | undefined
+  destructive_shell?: PermissionCategoryPermission | undefined
+  database_change?: PermissionCategoryPermission | undefined
+  project_worktree_delete?: PermissionCategoryPermission | undefined
+  mcp_operation?: PermissionCategoryPermission | undefined
+  external_cli_operation?: PermissionCategoryPermission | undefined
+  browser_action?: PermissionCategoryPermission | undefined
+  security_credential_change?: PermissionCategoryPermission | undefined
 }
 
 export type PermissionRequest = {
@@ -1714,6 +1747,21 @@ export type PermissionReplied = {
   data: { sessionID: SessionID; requestID: PermissionID; reply: PermissionReply }
 }
 
+export type PermissionDecided = {
+  id: EventID
+  created: number
+  metadata?: { [x: string]: any }
+  type: "permission.decided"
+  location?: LocationRef
+  data: {
+    sessionID: SessionID
+    action: string
+    categories: Array<PermissionCriticalCategory>
+    effect: PermissionCategoryPermission
+    mode: PermissionApprovalMode
+  }
+}
+
 export type PluginUpdated = {
   id: EventID
   created: number
@@ -2067,6 +2115,8 @@ export type VoiceSessionResponse = { data: { transport: VoiceTransport } }
 export type CredentialValue = CredentialOAuth | CredentialKey | CredentialExternal
 
 export type ConnectionInfo = ConnectionCredentialInfo | ConnectionEnvInfo
+
+export type PermissionApprovalSettings = { mode: PermissionApprovalMode; categories: PermissionApprovalCategories }
 
 export type PtyCreated = {
   id: EventID
@@ -2759,6 +2809,7 @@ export type V2Event =
   | ReferenceUpdated
   | PermissionAsked
   | PermissionReplied
+  | PermissionDecided
   | PluginUpdated
   | ProjectUpdated
   | WorktreeUpdated
@@ -5603,6 +5654,7 @@ export type CliConfigureInput = {
     readonly versionArgs?: ReadonlyArray<string>
     readonly loginArgs?: ReadonlyArray<string>
     readonly statusArgs?: ReadonlyArray<string>
+    readonly chatArgs?: ReadonlyArray<string>
     readonly environment?: ReadonlyArray<string>
     readonly transport?: "one-shot" | "jsonl" | "http" | "none"
     readonly approve?: boolean
@@ -5614,6 +5666,7 @@ export type CliConfigureInput = {
     readonly versionArgs?: ReadonlyArray<string>
     readonly loginArgs?: ReadonlyArray<string>
     readonly statusArgs?: ReadonlyArray<string>
+    readonly chatArgs?: ReadonlyArray<string>
     readonly environment?: ReadonlyArray<string>
     readonly transport?: "one-shot" | "jsonl" | "http" | "none"
     readonly approve?: boolean
@@ -5625,6 +5678,7 @@ export type CliConfigureInput = {
     readonly versionArgs?: ReadonlyArray<string>
     readonly loginArgs?: ReadonlyArray<string>
     readonly statusArgs?: ReadonlyArray<string>
+    readonly chatArgs?: ReadonlyArray<string>
     readonly environment?: ReadonlyArray<string>
     readonly transport?: "one-shot" | "jsonl" | "http" | "none"
     readonly approve?: boolean
@@ -5636,6 +5690,7 @@ export type CliConfigureInput = {
     readonly versionArgs?: ReadonlyArray<string>
     readonly loginArgs?: ReadonlyArray<string>
     readonly statusArgs?: ReadonlyArray<string>
+    readonly chatArgs?: ReadonlyArray<string>
     readonly environment?: ReadonlyArray<string>
     readonly transport?: "one-shot" | "jsonl" | "http" | "none"
     readonly approve?: boolean
@@ -5647,6 +5702,7 @@ export type CliConfigureInput = {
     readonly versionArgs?: ReadonlyArray<string>
     readonly loginArgs?: ReadonlyArray<string>
     readonly statusArgs?: ReadonlyArray<string>
+    readonly chatArgs?: ReadonlyArray<string>
     readonly environment?: ReadonlyArray<string>
     readonly transport?: "one-shot" | "jsonl" | "http" | "none"
     readonly approve?: boolean
@@ -5658,10 +5714,23 @@ export type CliConfigureInput = {
     readonly versionArgs?: ReadonlyArray<string>
     readonly loginArgs?: ReadonlyArray<string>
     readonly statusArgs?: ReadonlyArray<string>
+    readonly chatArgs?: ReadonlyArray<string>
     readonly environment?: ReadonlyArray<string>
     readonly transport?: "one-shot" | "jsonl" | "http" | "none"
     readonly approve?: boolean
   }["statusArgs"]
+  readonly chatArgs?: {
+    readonly name?: string
+    readonly executable?: string
+    readonly documentation?: string
+    readonly versionArgs?: ReadonlyArray<string>
+    readonly loginArgs?: ReadonlyArray<string>
+    readonly statusArgs?: ReadonlyArray<string>
+    readonly chatArgs?: ReadonlyArray<string>
+    readonly environment?: ReadonlyArray<string>
+    readonly transport?: "one-shot" | "jsonl" | "http" | "none"
+    readonly approve?: boolean
+  }["chatArgs"]
   readonly environment?: {
     readonly name?: string
     readonly executable?: string
@@ -5669,6 +5738,7 @@ export type CliConfigureInput = {
     readonly versionArgs?: ReadonlyArray<string>
     readonly loginArgs?: ReadonlyArray<string>
     readonly statusArgs?: ReadonlyArray<string>
+    readonly chatArgs?: ReadonlyArray<string>
     readonly environment?: ReadonlyArray<string>
     readonly transport?: "one-shot" | "jsonl" | "http" | "none"
     readonly approve?: boolean
@@ -5680,6 +5750,7 @@ export type CliConfigureInput = {
     readonly versionArgs?: ReadonlyArray<string>
     readonly loginArgs?: ReadonlyArray<string>
     readonly statusArgs?: ReadonlyArray<string>
+    readonly chatArgs?: ReadonlyArray<string>
     readonly environment?: ReadonlyArray<string>
     readonly transport?: "one-shot" | "jsonl" | "http" | "none"
     readonly approve?: boolean
@@ -5691,6 +5762,7 @@ export type CliConfigureInput = {
     readonly versionArgs?: ReadonlyArray<string>
     readonly loginArgs?: ReadonlyArray<string>
     readonly statusArgs?: ReadonlyArray<string>
+    readonly chatArgs?: ReadonlyArray<string>
     readonly environment?: ReadonlyArray<string>
     readonly transport?: "one-shot" | "jsonl" | "http" | "none"
     readonly approve?: boolean
@@ -6179,6 +6251,50 @@ export type ProjectProjectV2ArchiveOutput = ProjectV2Info
 export type ProjectProjectV2RestoreInput = { readonly projectID: { readonly projectID: string }["projectID"] }
 
 export type ProjectProjectV2RestoreOutput = ProjectV2Info
+
+export type ProjectApprovalGetInput = { readonly projectID: { readonly projectID: string }["projectID"] }
+
+export type ProjectApprovalGetOutput = PermissionApprovalSettings
+
+export type ProjectApprovalUpdateInput = {
+  readonly projectID: { readonly projectID: string }["projectID"]
+  readonly mode: {
+    readonly mode: "ask" | "allow" | "custom"
+    readonly categories: {
+      readonly file_delete?: ("ask" | "allow" | "deny") | undefined
+      readonly folder_delete?: ("ask" | "allow" | "deny") | undefined
+      readonly bulk_delete?: ("ask" | "allow" | "deny") | undefined
+      readonly sensitive_overwrite?: ("ask" | "allow" | "deny") | undefined
+      readonly destructive_git?: ("ask" | "allow" | "deny") | undefined
+      readonly destructive_shell?: ("ask" | "allow" | "deny") | undefined
+      readonly database_change?: ("ask" | "allow" | "deny") | undefined
+      readonly project_worktree_delete?: ("ask" | "allow" | "deny") | undefined
+      readonly mcp_operation?: ("ask" | "allow" | "deny") | undefined
+      readonly external_cli_operation?: ("ask" | "allow" | "deny") | undefined
+      readonly browser_action?: ("ask" | "allow" | "deny") | undefined
+      readonly security_credential_change?: ("ask" | "allow" | "deny") | undefined
+    }
+  }["mode"]
+  readonly categories: {
+    readonly mode: "ask" | "allow" | "custom"
+    readonly categories: {
+      readonly file_delete?: ("ask" | "allow" | "deny") | undefined
+      readonly folder_delete?: ("ask" | "allow" | "deny") | undefined
+      readonly bulk_delete?: ("ask" | "allow" | "deny") | undefined
+      readonly sensitive_overwrite?: ("ask" | "allow" | "deny") | undefined
+      readonly destructive_git?: ("ask" | "allow" | "deny") | undefined
+      readonly destructive_shell?: ("ask" | "allow" | "deny") | undefined
+      readonly database_change?: ("ask" | "allow" | "deny") | undefined
+      readonly project_worktree_delete?: ("ask" | "allow" | "deny") | undefined
+      readonly mcp_operation?: ("ask" | "allow" | "deny") | undefined
+      readonly external_cli_operation?: ("ask" | "allow" | "deny") | undefined
+      readonly browser_action?: ("ask" | "allow" | "deny") | undefined
+      readonly security_credential_change?: ("ask" | "allow" | "deny") | undefined
+    }
+  }["categories"]
+}
+
+export type ProjectApprovalUpdateOutput = PermissionApprovalSettings
 
 export type ProjectUpdateInput = {
   readonly projectID: { readonly projectID: string }["projectID"]

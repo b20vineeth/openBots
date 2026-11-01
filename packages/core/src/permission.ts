@@ -11,6 +11,8 @@ import { SessionSchema } from "./session/schema.js"
 import { SessionStore } from "./session/store.js"
 import { Wildcard } from "./util/wildcard.js"
 import { PermissionSaved } from "./permission/saved.js"
+import { ProjectApproval } from "./permission/approval.js"
+import { CriticalAction } from "./permission/critical.js"
 import { PluginHooks } from "./plugin/hooks.js"
 
 const PermissionEffect = Permission.Effect
@@ -113,6 +115,7 @@ const layer = Layer.effect(
     const agents = yield* Agent.Service
     const sessions = yield* SessionStore.Service
     const saved = yield* PermissionSaved.Service
+    const approvals = yield* ProjectApproval.Service
     const hooks = yield* PluginHooks.Service
     const pending = new Map<ID, Pending>()
     let closed = false
@@ -159,10 +162,16 @@ const layer = Layer.effect(
 
     const evaluateInput = Effect.fnUntraced(function* (input: AssertInput) {
       const rules = yield* configured(input.sessionID, input.agent)
-      if (denied(input, rules)) return { effect: "deny" as const, rules }
-      const all = [...rules, ...(yield* savedRules())]
+      if (denied(input, rules)) return { effect: "deny" as const, rules, critical: undefined }
+      const savedRuleset = yield* savedRules()
+      const all = [...rules, ...savedRuleset]
       const effects = input.resources.map((resource) => evaluate(input.action, resource, all).effect)
-      const effect: Permission.Effect = effects.includes("ask") ? "ask" : "allow"
+      const base: Permission.Effect = effects.includes("ask") ? "ask" : "allow"
+      // A previous "always" answer is a deliberate approval for these exact resources, so asking mode
+      // still honors it; without this every later identical command would prompt again.
+      const approved = input.resources.every(
+        (resource) => evaluate(input.action, resource, savedRuleset).effect === "allow",
+      )
       const event = yield* hooks.trigger("permission", "evaluate", {
         sessionID: input.sessionID,
         agent: input.agent,
@@ -170,12 +179,51 @@ const layer = Layer.effect(
         resources: input.resources,
         metadata: input.metadata,
         source: input.source,
-        effect,
+        effect: base,
       })
-      return { effect: event.effect, message: event.message, rules: all }
+      // A plugin may deny or require a prompt, but it can never widen what the project policy allows.
+      if (event.effect === "deny")
+        return { effect: "deny" as const, message: event.message, rules: all, critical: undefined }
+      const critical = CriticalAction.classify({ ...input, directory: location.directory })
+      if (!critical) return { effect: event.effect, message: event.message, rules: all, critical }
+      const settings = yield* approvals.get(location.project.id)
+      const policy = CriticalAction.resolve(critical, settings)
+      if (policy === "allow" || policy === "deny")
+        yield* bus.publish(Permission.Event.Decided, {
+          sessionID: input.sessionID,
+          action: input.action,
+          categories: [...critical.categories],
+          effect: policy,
+          mode: settings.mode,
+        })
+      if (policy === "ask")
+        return {
+          effect: approved ? ("allow" as const) : ("ask" as const),
+          message: event.message,
+          rules: all,
+          critical,
+        }
+      if (policy === "deny")
+        return {
+          effect: "deny" as const,
+          message: `Denied by this project's permission settings (${critical.categories.join(", ")}).`,
+          rules: all,
+          critical,
+        }
+      // A plugin that raised the base answer still gets its prompt: a project allow only skips the
+      // confirmation the ordinary rules would have asked for.
+      return {
+        effect: event.effect === base ? ("allow" as const) : event.effect,
+        message: event.message,
+        rules: all,
+        critical,
+      }
     })
 
-    function request(input: AssertInput, message?: string): Request {
+    function request(input: AssertInput, message?: string, critical?: CriticalAction.Classification): Request {
+      // The categories let a client show what the prompt protects, and a client-side auto-approver
+      // must refuse to answer them: only the user may approve a critical action.
+      const metadata = critical ? { ...input.metadata, critical: [...critical.categories] } : input.metadata
       return {
         id: input.id ?? ID.create(),
         sessionID: input.sessionID,
@@ -185,8 +233,7 @@ const layer = Layer.effect(
         // Tools copy optional inputs straight into metadata; undefined values are not JSON and would
         // fail the HttpApi response encoder when clients list pending requests.
         metadata:
-          input.metadata &&
-          Object.fromEntries(Object.entries(input.metadata).filter(([, value]) => value !== undefined)),
+          metadata && Object.fromEntries(Object.entries(metadata).filter(([, value]) => value !== undefined)),
         source: input.source,
         message,
       }
@@ -214,7 +261,7 @@ const layer = Layer.effect(
     const ask = Effect.fn("Permission.ask")(function* (input: AssertInput) {
       if (closed) return { id: input.id ?? ID.create(), effect: "deny" as const }
       const result = yield* evaluateInput(input)
-      const value = request(input, result.message)
+      const value = request(input, result.message, result.critical)
       if (result.effect === "ask") yield* create(value, input.agent)
       return { id: value.id, effect: result.effect }
     })
@@ -239,7 +286,7 @@ const layer = Layer.effect(
               })
             }
             if (result.effect === "allow") return
-            const item = yield* create(request(input, result.message), input.agent)
+            const item = yield* create(request(input, result.message, result.critical), input.agent)
             return yield* restore(Deferred.await(item.deferred)).pipe(
               // Deliberate defect tunnel: leaves wrap execution in blanket `mapError`, which
               // must not convert a user's decline into model-facing tool output. The decline
@@ -339,5 +386,5 @@ const layer = Layer.effect(
 export const node = makeLocationNode({
   service: Service,
   layer,
-  deps: [Bus.node, Location.node, Agent.node, SessionStore.node, PermissionSaved.node, PluginHooks.node],
+  deps: [Bus.node, Location.node, Agent.node, SessionStore.node, PermissionSaved.node, ProjectApproval.node, PluginHooks.node],
 })

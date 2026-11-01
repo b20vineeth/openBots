@@ -191,6 +191,10 @@ import type {
   ProjectProjectV2ArchiveOutput,
   ProjectProjectV2RestoreInput,
   ProjectProjectV2RestoreOutput,
+  ProjectApprovalGetInput,
+  ProjectApprovalGetOutput,
+  ProjectApprovalUpdateInput,
+  ProjectApprovalUpdateOutput,
   ProjectUpdateInput,
   ProjectUpdateOutput,
   FormListInput,
@@ -1585,6 +1589,7 @@ export function make(options: ClientOptions) {
               versionArgs: input["versionArgs"],
               loginArgs: input["loginArgs"],
               statusArgs: input["statusArgs"],
+              chatArgs: input["chatArgs"],
               environment: input["environment"],
               transport: input["transport"],
               approve: input["approve"],
@@ -1751,6 +1756,31 @@ export function make(options: ClientOptions) {
             {
               method: "POST",
               path: `/api/project-v2/${encodeURIComponent(input.projectID)}/restore`,
+              successStatus: 200,
+              declaredStatuses: [400, 401, 404],
+              empty: false,
+            },
+            requestOptions,
+          ),
+      },
+      approval: {
+        get: (input: ProjectApprovalGetInput, requestOptions?: RequestOptions) =>
+          request<ProjectApprovalGetOutput>(
+            {
+              method: "GET",
+              path: `/api/project/${encodeURIComponent(input.projectID)}/approval`,
+              successStatus: 200,
+              declaredStatuses: [400, 401, 404],
+              empty: false,
+            },
+            requestOptions,
+          ),
+        update: (input: ProjectApprovalUpdateInput, requestOptions?: RequestOptions) =>
+          request<ProjectApprovalUpdateOutput>(
+            {
+              method: "PUT",
+              path: `/api/project/${encodeURIComponent(input.projectID)}/approval`,
+              body: { mode: input["mode"], categories: input["categories"] },
               successStatus: 200,
               declaredStatuses: [400, 401, 404],
               empty: false,

@@ -3,9 +3,11 @@ import type { useLanguage } from "@/runtime/i18n/language"
 import type { LocalProject } from "@/shell/state/layout"
 import { displayName } from "@openbots/ui/project-avatar"
 import { clientSettings, projectSettings, serverSettings } from "./search-catalog"
-import { pageIcons, pageLabels } from "./pages"
+import { pageIcons, pageLabels, projectPageIcons, projectPageLabels } from "./pages"
 import type { SettingsSearchResult } from "./search-results"
-import type { SettingsExtensionTab, SettingsHostView, SettingsServerTab, SettingsView } from "./surface"
+import type { SettingsExtensionTab, SettingsHostView, SettingsRootTab, SettingsServerTab, SettingsView } from "./surface"
+
+type SearchEntry = (typeof clientSettings)[number] | (typeof projectSettings)[number]
 
 export type SettingsSearchServer = {
   key: string
@@ -27,8 +29,14 @@ export function settingsSearchIndex(input: {
 }) {
   const items: SettingsSearchResult[] = []
 
+  const pageLabel = (view: SettingsHostView) =>
+    view.type === "project" ? projectPageLabels[view.tab] : pageLabels[view.tab as SettingsRootTab]
+
+  const pageIcon = (view: SettingsHostView) =>
+    view.type === "project" ? projectPageIcons[view.tab] : pageIcons[view.tab as SettingsRootTab]
+
   const add = (
-    entry: (typeof clientSettings)[number],
+    entry: SearchEntry,
     view: SettingsHostView,
     owner: string,
     server?: string,
@@ -42,7 +50,7 @@ export function settingsSearchIndex(input: {
             entry.section ??
               (view.type !== "root" && view.tab === "general"
                 ? "settings.general.section.general"
-                : pageLabels[view.tab]),
+                : pageLabel(view)),
           )
 
     items.push({
@@ -56,7 +64,7 @@ export function settingsSearchIndex(input: {
       project,
       projectName,
       topLevel: !view.target && !view.subtab && !project,
-      icon: pageIcons[view.tab],
+      icon: pageIcon(view),
       view,
     })
   }

@@ -59,7 +59,9 @@ export const layer = Layer.effect(
                       action: name(tool.server, tool.name),
                       resources: ["*"],
                       save: ["*"],
-                      metadata: { input: input ?? {} },
+                      // The classifier keys on these fields; a tool name alone cannot tell a
+                      // read from a destructive server operation.
+                      metadata: { server: tool.server, tool: tool.name, input: input ?? {} },
                       sessionID: context.sessionID,
                       agent: context.agent,
                       source: {

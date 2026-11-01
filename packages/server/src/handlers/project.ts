@@ -1,5 +1,6 @@
 import { Project } from "@openbots/core/project"
 import { ProjectV2 } from "@openbots/core/project-v2"
+import { ProjectApproval } from "@openbots/core/permission/approval"
 import { Effect, Option } from "effect"
 import { HttpApiBuilder } from "effect/http-api"
 import { Api } from "../api"
@@ -60,8 +61,34 @@ export const ProjectHandler = HttpApiBuilder.group(Api, "server.project", (handl
       return projects.filter((project) => allowed.has(project.id))
     }
 
+    const approvals = yield* ProjectApproval.Service
+
+    /** Approval settings are per project, so an unknown or out-of-scope project is indistinguishable from missing. */
+    const requireProjectID = (projectID: Project.ID) =>
+      Effect.gen(function* () {
+        const visible = yield* Project.Service.use((project) => project.list({ archived: true }))
+        const authorization = yield* caller
+        const allowed =
+          visible.some((project) => project.id === projectID) &&
+          (authorization === undefined || ServerAuth.allowsProject(authorization, projectID))
+        if (!allowed)
+          return yield* new ProjectNotFoundError({
+            projectID,
+            message: `Project not found: ${projectID}`,
+          })
+      })
+
     return handlers
       .handle("project.list", (ctx) => Project.Service.use((project) => project.list(ctx.query)))
+      .handle("project.approval.get", (ctx) =>
+        requireProjectID(ctx.params.projectID).pipe(Effect.andThen(approvals.get(ctx.params.projectID))),
+      )
+      .handle("project.approval.update", (ctx) =>
+        requireProjectID(ctx.params.projectID).pipe(
+          Effect.andThen(approvals.set({ projectID: ctx.params.projectID, settings: ctx.payload })),
+          Effect.as(ctx.payload),
+        ),
+      )
       .handle("project.update", (ctx) =>
         Project.Service.use((project) =>
           project.update({ ...ctx.payload, projectID: ctx.params.projectID }).pipe(

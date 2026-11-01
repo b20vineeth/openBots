@@ -197,6 +197,10 @@ import type {
   ProjectProjectV2ArchiveOutput,
   ProjectProjectV2RestoreInput,
   ProjectProjectV2RestoreOutput,
+  ProjectApprovalGetInput,
+  ProjectApprovalGetOutput,
+  ProjectApprovalUpdateInput,
+  ProjectApprovalUpdateOutput,
   ProjectUpdateInput,
   ProjectUpdateOutput,
   FormListInput,
@@ -1201,6 +1205,7 @@ const EndpointCliConfigure = (raw: RawClient["server.cli"]) => (input: CliConfig
         versionArgs: input["versionArgs"],
         loginArgs: input["loginArgs"],
         statusArgs: input["statusArgs"],
+        chatArgs: input["chatArgs"],
         environment: input["environment"],
         transport: input["transport"],
         approve: input["approve"],
@@ -1320,6 +1325,19 @@ const EndpointProjectProjectV2Restore = (raw: RawClient["server.project"]) => (i
     raw["projectV2.restore"]({ params: { projectID: input["projectID"] } }).pipe(Effect.mapError(mapClientError)),
   )
 
+const EndpointProjectApprovalGet = (raw: RawClient["server.project"]) => (input: ProjectApprovalGetInput) =>
+  preserveEffect<ProjectApprovalGetOutput>()(
+    raw["project.approval.get"]({ params: { projectID: input["projectID"] } }).pipe(Effect.mapError(mapClientError)),
+  )
+
+const EndpointProjectApprovalUpdate = (raw: RawClient["server.project"]) => (input: ProjectApprovalUpdateInput) =>
+  preserveEffect<ProjectApprovalUpdateOutput>()(
+    raw["project.approval.update"]({
+      params: { projectID: input["projectID"] },
+      payload: { mode: input["mode"], categories: input["categories"] },
+    }).pipe(Effect.mapError(mapClientError)),
+  )
+
 const EndpointProjectUpdate = (raw: RawClient["server.project"]) => (input: ProjectUpdateInput) =>
   preserveEffect<ProjectUpdateOutput>()(
     raw["project.update"]({
@@ -1338,6 +1356,7 @@ const adaptGroupProject = (raw: RawClient["server.project"]) => ({
     archive: EndpointProjectProjectV2Archive(raw),
     restore: EndpointProjectProjectV2Restore(raw),
   },
+  approval: { get: EndpointProjectApprovalGet(raw), update: EndpointProjectApprovalUpdate(raw) },
   update: EndpointProjectUpdate(raw),
 })
 

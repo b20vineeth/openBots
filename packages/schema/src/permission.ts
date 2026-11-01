@@ -42,6 +42,63 @@ export interface Request extends Schema.Schema.Type<typeof Request> {}
 export const Reply = Schema.Literals(["once", "always", "reject"]).annotate({ identifier: "Permission.Reply" })
 export type Reply = typeof Reply.Type
 
+/** How a project answers critical actions that are not otherwise denied. */
+export const ApprovalMode = Schema.Literals(["ask", "allow", "custom"]).annotate({
+  identifier: "Permission.ApprovalMode",
+})
+export type ApprovalMode = typeof ApprovalMode.Type
+
+/** A project answer for one critical-action category. */
+export const CategoryPermission = Schema.Literals(["ask", "allow", "deny"]).annotate({
+  identifier: "Permission.CategoryPermission",
+})
+export type CategoryPermission = typeof CategoryPermission.Type
+
+export const CriticalCategories = [
+  "file_delete",
+  "folder_delete",
+  "bulk_delete",
+  "sensitive_overwrite",
+  "destructive_git",
+  "destructive_shell",
+  "database_change",
+  "project_worktree_delete",
+  "mcp_operation",
+  "external_cli_operation",
+  "browser_action",
+  "security_credential_change",
+] as const
+export const CriticalCategory = Schema.Literals(CriticalCategories).annotate({
+  identifier: "Permission.CriticalCategory",
+})
+export type CriticalCategory = typeof CriticalCategory.Type
+
+/** Per-category overrides. Absent categories use the mode's answer. */
+export const ApprovalCategories = Schema.Struct({
+  file_delete: Schema.optional(CategoryPermission),
+  folder_delete: Schema.optional(CategoryPermission),
+  bulk_delete: Schema.optional(CategoryPermission),
+  sensitive_overwrite: Schema.optional(CategoryPermission),
+  destructive_git: Schema.optional(CategoryPermission),
+  destructive_shell: Schema.optional(CategoryPermission),
+  database_change: Schema.optional(CategoryPermission),
+  project_worktree_delete: Schema.optional(CategoryPermission),
+  mcp_operation: Schema.optional(CategoryPermission),
+  external_cli_operation: Schema.optional(CategoryPermission),
+  browser_action: Schema.optional(CategoryPermission),
+  security_credential_change: Schema.optional(CategoryPermission),
+}).annotate({ identifier: "Permission.ApprovalCategories" })
+export type ApprovalCategories = typeof ApprovalCategories.Type
+
+export const ApprovalSettings = Schema.Struct({
+  mode: ApprovalMode,
+  categories: ApprovalCategories,
+}).annotate({ identifier: "Permission.ApprovalSettings" })
+export interface ApprovalSettings extends Schema.Schema.Type<typeof ApprovalSettings> {}
+
+/** Existing projects and invalid stored values resolve to asking before critical actions. */
+export const ApprovalDefault: ApprovalSettings = { mode: "ask", categories: {} }
+
 const Asked = ephemeral({ type: "permission.asked", schema: Request.fields })
 const Replied = ephemeral({
   type: "permission.replied",
@@ -51,7 +108,19 @@ const Replied = ephemeral({
     reply: Reply,
   },
 })
-export const Event = { Asked, Replied, Definitions: inventory(Asked, Replied) }
+// Records that a project's approval policy decided a critical action. It deliberately omits the
+// requested resources and tool arguments: the audit trail must not copy commands or file paths.
+const Decided = ephemeral({
+  type: "permission.decided",
+  schema: {
+    sessionID: SessionID,
+    action: Schema.String,
+    categories: Schema.Array(CriticalCategory),
+    effect: CategoryPermission,
+    mode: ApprovalMode,
+  },
+})
+export const Event = { Asked, Replied, Decided, Definitions: inventory(Asked, Replied, Decided) }
 
 export const Effect = Schema.Literals(["allow", "deny", "ask"]).annotate({ identifier: "Permission.Effect" })
 export type Effect = typeof Effect.Type

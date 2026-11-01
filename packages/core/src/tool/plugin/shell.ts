@@ -144,6 +144,9 @@ export const Plugin = {
           action: name,
           resources: parsed.commands.map((command) => command.resource),
           save: parsed.commands.map((command) => command.save),
+          // The project approval classifier inspects the exact command and directory this shell will
+          // run, rather than the per-command resources the prompt renders.
+          metadata: { command: invocation.command, workdir: target.absolute },
           sessionID: context.sessionID,
           agent: context.agent,
           source,

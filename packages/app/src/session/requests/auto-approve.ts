@@ -136,6 +136,13 @@ export function createPermissionAutoApprover(input: { sdk: ServerSDK; data: Data
       .catch(() => undefined)
   }
 
+  // The server tags requests for critical actions. Auto-approval is a convenience for ordinary
+  // prompts; it must never answer one, or this client would bypass the project's approval mode.
+  function critical(permission: PermissionRequest) {
+    const categories = permission.metadata?.critical
+    return Array.isArray(categories) && categories.length > 0
+  }
+
   function approve(
     permission: PermissionRequest,
     projectID = input.data.session.get(permission.sessionID)?.projectID,
@@ -143,7 +150,7 @@ export function createPermissionAutoApprover(input: { sdk: ServerSDK; data: Data
   ) {
     // covers() guards the retry timer path: the user may disable the setting
     // between a failed reply and its scheduled retry.
-    if (state.disposed || !covers(projectID) || state.responded.has(permission.id)) return
+    if (state.disposed || !covers(projectID) || critical(permission) || state.responded.has(permission.id)) return
     remember(permission.id)
     input.sdk.api.permission
       .reply({ sessionID: permission.sessionID, requestID: permission.id, decision: "once" })

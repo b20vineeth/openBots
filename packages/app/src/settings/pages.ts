@@ -1,6 +1,6 @@
 import type { IconProps } from "@openbots/ui/icon"
 import type { useLanguage } from "@/runtime/i18n/language"
-import type { SettingsRootTab } from "./surface"
+import type { SettingsProjectTab, SettingsRootTab } from "./surface"
 
 export const pageIcons = {
   general: "sliders",
@@ -16,6 +16,20 @@ export const pageIcons = {
   "gui-extensions": "extensions",
   about: "info",
 } as const satisfies Record<SettingsRootTab, IconProps["name"]>
+
+export const projectPageIcons = {
+  general: "folder",
+  permissions: "lock",
+  workspaces: "outline-worktree",
+  extensions: "extensions",
+} as const satisfies Record<SettingsProjectTab, IconProps["name"]>
+
+export const projectPageLabels = {
+  general: "settings.general.section.general",
+  permissions: "project.settings.permissions.tab",
+  workspaces: "settings.tab.workspaces",
+  extensions: "settings.tab.extensions",
+} as const satisfies Record<SettingsProjectTab, Parameters<ReturnType<typeof useLanguage>["t"]>[0]>
 
 export const pageLabels = {
   general: "settings.tab.preferences",

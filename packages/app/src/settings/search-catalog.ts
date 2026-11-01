@@ -171,6 +171,11 @@ export const serverSettings: Entry<SettingsServerTab>[] = [
 ]
 
 export const projectSettings: Entry<SettingsProjectTab>[] = [
+  {
+    tab: "permissions",
+    label: "project.settings.permissions.tab",
+    keywords: "permissions approval allow deny critical actions security",
+  },
   { tab: "general", label: "project.settings.name.title", target: "settings-project-name", keywords: "rename" },
   { tab: "general", label: "dialog.project.edit.icon", target: "settings-project-icon" },
   { tab: "general", label: "dialog.project.edit.color", target: "settings-project-color" },

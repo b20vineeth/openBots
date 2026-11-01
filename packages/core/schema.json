@@ -1,9 +1,13 @@
 {
   "version": "7",
   "dialect": "sqlite",
-  "id": "ae2bd94b-74b5-4935-af26-19ecebb5b160",
-  "prevIds": ["d6a88689-f073-4298-9605-1902f73564d7"],
+  "id": "6e2feb27-2ba3-4875-8133-b4a828dc813e",
+  "prevIds": ["ae2bd94b-74b5-4935-af26-19ecebb5b160"],
   "ddl": [
+    {
+      "name": "project_approval",
+      "entityType": "tables"
+    },
     {
       "name": "account_state",
       "entityType": "tables"
@@ -83,6 +87,56 @@
     {
       "name": "worktree",
       "entityType": "tables"
+    },
+    {
+      "type": "text",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "name": "project_id",
+      "entityType": "columns",
+      "table": "project_approval"
+    },
+    {
+      "type": "text",
+      "notNull": true,
+      "autoincrement": false,
+      "default": "'ask'",
+      "generated": null,
+      "name": "mode",
+      "entityType": "columns",
+      "table": "project_approval"
+    },
+    {
+      "type": "text",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "name": "categories",
+      "entityType": "columns",
+      "table": "project_approval"
+    },
+    {
+      "type": "integer",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "name": "time_created",
+      "entityType": "columns",
+      "table": "project_approval"
+    },
+    {
+      "type": "integer",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "name": "time_updated",
+      "entityType": "columns",
+      "table": "project_approval"
     },
     {
       "type": "integer",
@@ -1685,6 +1739,17 @@
       "table": "worktree"
     },
     {
+      "columns": ["project_id"],
+      "tableTo": "project",
+      "columnsTo": ["id"],
+      "onUpdate": "NO ACTION",
+      "onDelete": "CASCADE",
+      "nameExplicit": false,
+      "name": "fk_project_approval_project_id_project_id_fk",
+      "entityType": "fks",
+      "table": "project_approval"
+    },
+    {
       "columns": ["active_account_id"],
       "tableTo": "account",
       "columnsTo": ["id"],
@@ -1843,6 +1908,13 @@
       "name": "worktree_pk",
       "entityType": "pks",
       "table": "worktree"
+    },
+    {
+      "columns": ["project_id"],
+      "nameExplicit": false,
+      "name": "project_approval_pk",
+      "table": "project_approval",
+      "entityType": "pks"
     },
     {
       "columns": ["id"],

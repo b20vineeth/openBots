@@ -632,6 +632,8 @@ describe("shell scanner permission impact", () => {
                 action: "shell",
                 resources: parsed.commands.map((command) => command.resource),
                 save: parsed.commands.map((command) => command.save),
+                // The project approval classifier reads the command the way the shell tool supplies it.
+                metadata: { command: fixture.command, workdir: "/project" },
               }),
             )
             expect(result.effect, portable ? "native" : "legacy").toBe(scenario.expected[index])
@@ -742,6 +744,7 @@ describe("shell scanner permission impact", () => {
               action: "shell",
               resources: parsed.commands.map((command) => command.resource),
               save: parsed.commands.map((command) => command.save),
+              metadata: { command: fixture.command, workdir: "/project" },
             }),
           )
           expect(first.effect).toBe("ask")
@@ -760,6 +763,7 @@ describe("shell scanner permission impact", () => {
                   action: "shell",
                   resources: parsed.commands.map((command) => command.resource),
                   save: parsed.commands.map((command) => command.save),
+                  metadata: { command, workdir: "/project" },
                 }),
               )
               expect(result.effect, `${target ? "native" : "legacy"}: ${command}`).toBe(

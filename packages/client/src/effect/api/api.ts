@@ -1782,6 +1782,7 @@ export type CliConfigureInput = {
   readonly versionArgs?: ReadonlyArray<string> | undefined
   readonly loginArgs?: ReadonlyArray<string> | undefined
   readonly statusArgs?: ReadonlyArray<string> | undefined
+  readonly chatArgs?: ReadonlyArray<string> | undefined
   readonly environment?: ReadonlyArray<string> | undefined
   readonly transport?: "one-shot" | "jsonl" | "http" | "none" | undefined
   readonly approve?: boolean | undefined
@@ -1938,6 +1939,22 @@ export type ProjectProjectV2RestoreOperation<E = never> = (
   input: ProjectProjectV2RestoreInput,
 ) => Effect.Effect<ProjectProjectV2RestoreOutput, E>
 
+export type ProjectApprovalGetInput = { readonly projectID: Project.ID }
+export type ProjectApprovalGetOutput = Permission.ApprovalSettings
+export type ProjectApprovalGetOperation<E = never> = (
+  input: ProjectApprovalGetInput,
+) => Effect.Effect<ProjectApprovalGetOutput, E>
+
+export type ProjectApprovalUpdateInput = {
+  readonly projectID: Project.ID
+  readonly mode: Permission.ApprovalMode
+  readonly categories: Permission.ApprovalCategories
+}
+export type ProjectApprovalUpdateOutput = Permission.ApprovalSettings
+export type ProjectApprovalUpdateOperation<E = never> = (
+  input: ProjectApprovalUpdateInput,
+) => Effect.Effect<ProjectApprovalUpdateOutput, E>
+
 export type ProjectUpdateInput = {
   readonly projectID: Project.ID
   readonly canonical?: AbsolutePath | undefined
@@ -1957,6 +1974,10 @@ export interface ProjectApi<E = never> {
     readonly update: ProjectProjectV2UpdateOperation<E>
     readonly archive: ProjectProjectV2ArchiveOperation<E>
     readonly restore: ProjectProjectV2RestoreOperation<E>
+  }
+  readonly approval: {
+    readonly get: ProjectApprovalGetOperation<E>
+    readonly update: ProjectApprovalUpdateOperation<E>
   }
   readonly update: ProjectUpdateOperation<E>
 }

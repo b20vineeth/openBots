@@ -42,6 +42,7 @@ import { SettingsServerDataScope } from "./server-scope"
 import { matchSettingsProject } from "./servers/inventory"
 import { SettingsNavigation, type SettingsNavGroup } from "./navigation"
 import { SettingsProjectGeneral } from "./workspaces/project"
+import { SettingsProjectPermissions } from "./workspaces/project-permissions"
 import { ProjectSettingsExtensions } from "./workspaces/project-extensions"
 import { useSettingsSurface } from "./surface"
 import { settingsViewRedirect } from "./route"
@@ -77,6 +78,7 @@ const nestedServerTabs = [
 
 const nestedProjectTabs = [
   { value: "general", icon: pageIcons.projects, label: "settings.general.section.general" },
+  { value: "permissions", icon: "lock", label: "project.settings.permissions.tab" },
   { value: "workspaces", icon: pageIcons.workspaces, label: "settings.tab.workspaces" },
   { value: "extensions", icon: pageIcons.extensions, label: "settings.tab.extensions" },
 ] as const
@@ -553,6 +555,9 @@ function ProjectSettings(props: { server: ServerConnection.Any; project: LocalPr
               onOpenServer={() => surface.replaceServer(ServerConnection.key(props.server))}
               onClose={() => surface.back()}
             />
+          </Tabs.Content>
+          <Tabs.Content value="permissions" class="settings-panel">
+            <SettingsProjectPermissions server={props.server} project={props.project} />
           </Tabs.Content>
           <Tabs.Content value="workspaces" class="settings-panel">
             <SettingsWorkspaces projectID={props.project.id} activeDirectory={activeDirectory()} />
