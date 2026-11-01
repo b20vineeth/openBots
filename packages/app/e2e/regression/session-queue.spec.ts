@@ -764,6 +764,34 @@ test("reverting a delivered prompt leaves queued prompts alone, as in the TUI", 
   await expect(view.rows).toHaveCount(1)
 })
 
+test("editing a delivered prompt rewinds to it and sends the edited text", async ({ page }) => {
+  const mock = createQueueMock(
+    [],
+    [{ id: "msg_queue_edit", type: "user", text: "First prompt", time: { created: 1 } }],
+  )
+
+  const view = await openQueue(page, mock)
+  const row = userRow(page, "msg_queue_edit")
+
+  await row.hover()
+  await row.getByRole("button", { name: "Edit message", exact: true }).click()
+
+  const editor = row.locator('[data-slot="user-message-editor-input"]')
+  await expect(editor).toHaveValue("First prompt")
+  await editor.fill("Edited prompt")
+
+  const staged = page.waitForResponse(
+    (response) => new URL(response.url()).pathname === `/api/session/${sessionID}/revert/stage`,
+  )
+
+  await row.locator('[data-slot="user-message-editor-save"]').click()
+  expect((await staged).ok()).toBe(true)
+
+  // The rewind is committed by the replacement prompt, which the server receives as the edited text.
+  await expect.poll(() => mock.prompts.map((prompt) => prompt.text)).toEqual(["Edited prompt"])
+  await expect(view.input).toHaveText("")
+})
+
 test("a shell command cannot wait in the queue, as in the TUI", async ({ page }) => {
   const mock = createQueueMock([])
   const view = await openQueue(page, mock, "queue")

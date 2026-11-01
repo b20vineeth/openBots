@@ -9,6 +9,7 @@ import {
 import { SessionPanelFrame, SessionRouteFrame } from "@/session/session-frame"
 import type { FormInfo, PermissionRequest, SessionStatus } from "@openbots/client/promise"
 import type { SessionDocument } from "@openbots/session-ui/document"
+import type { SessionUserActions } from "@openbots/session-ui/message"
 import { CurrentSessionProviders, STORY_MODEL } from "@openbots/session-ui/storybook"
 import { SessionTimeline } from "@openbots/session-ui/timeline"
 import { createComposerEditor } from "@/composer/editor/interaction"
@@ -243,6 +244,16 @@ function SessionSurfaceState(props: SessionPreviewProps & { onReset: () => void 
     showComposer: () => true,
   } satisfies SessionComposerRegionViewController
 
+  // The story keeps submissions local: an edited prompt reports the text it would have sent.
+  const actions = {
+    revert: (input) => setState("activity", `Selected revert boundary ${input.messageID}`),
+    edit: (input) => {
+      setState("activity", `Edited ${input.messageID}: ${input.text.length} characters`)
+
+      return true
+    },
+  } satisfies SessionUserActions
+
   return (
     <div class="mx-auto h-screen min-h-[640px] w-full max-w-[1440px]">
       <SessionRouteFrame padded>
@@ -268,6 +279,7 @@ function SessionSurfaceState(props: SessionPreviewProps & { onReset: () => void 
                   <div class="min-h-0 flex-1 overflow-y-auto py-6">
                     <SessionTimeline
                       document={props.document}
+                      actions={actions}
                       editToolDefaultOpen
                       shellToolDefaultOpen={props.shellToolDefaultOpen ?? true}
                       class="mx-auto w-full max-w-[840px]"

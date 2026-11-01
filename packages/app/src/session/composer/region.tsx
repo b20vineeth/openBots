@@ -188,7 +188,26 @@ export function createActiveSessionRegion(input: {
     setActiveMessage: input.timeline.actions.setActiveMessage,
   })
 
-  const revertMessage: NonNullable<SessionUserActions["revert"]> = ({ messageID }) => revert.to(messageID)
+  const revertMessage: NonNullable<SessionUserActions["revert"]> = ({ messageID }) => void revert.to(messageID)
+
+  // Editing a sent prompt is the rewind the revert action already performs, then sending the new text
+  // through the composer: the one place that admits prompts, so attachments, mentions, the model, and
+  // the queue keep behaving exactly as they do for a typed prompt.
+  const editMessage: NonNullable<SessionUserActions["edit"]> = async ({ messageID, text }) => {
+    if (!(await revert.to(messageID))) return false
+
+    const target = prompt.capture()
+    const attachments = target.current().filter((part) => part.type !== "text")
+    target.set([{ type: "text", content: text, start: 0, end: text.length }, ...attachments], text.length)
+
+    const composer = active()?.composer
+
+    if (!composer) return false
+
+    composer.view.submit.onSubmit()
+
+    return true
+  }
 
   const recalled = new Set<string>()
 
@@ -311,6 +330,11 @@ export function createActiveSessionRegion(input: {
           if (input.session.data.isChild()) return
 
           return revertMessage
+        },
+        get edit() {
+          if (input.session.data.isChild()) return
+
+          return editMessage
         },
         get pending() {
           if (input.session.data.isChild()) return

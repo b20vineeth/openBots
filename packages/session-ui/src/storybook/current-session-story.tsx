@@ -91,6 +91,11 @@ export function CurrentSessionTimelineStory(props: {
     revert: (input) => {
       setActivity(`Selected revert boundary ${input.messageID}`)
     },
+    edit: (input) => {
+      setActivity(`Edited ${input.messageID}: ${input.text.length} characters`)
+
+      return true
+    },
   } satisfies SessionUserActions
 
   const reset = () => {

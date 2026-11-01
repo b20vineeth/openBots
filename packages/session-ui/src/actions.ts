@@ -29,6 +29,11 @@ export type SessionUserActions = {
   openAttachment?: (file: PromptFileAttachment) => void
   revert?: (input: { sessionID: string; messageID: string }) => Promise<void> | void
   /**
+   * Replaces a sent prompt with edited text and runs it again. The host rewinds to that prompt first,
+   * so the conversation is only replaced once the edit is accepted; a false result keeps the editor open.
+   */
+  edit?: (input: { sessionID: string; messageID: string; text: string }) => Promise<boolean> | boolean
+  /**
    * An input the server has not delivered yet. Like the TUI, a pending steer can move to the queue or be deleted;
    * it shows as waiting only while `steering` behind delivered work or `stranded` by an execution that ended.
    */

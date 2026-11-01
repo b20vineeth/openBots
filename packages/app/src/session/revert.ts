@@ -45,44 +45,48 @@ export function createSessionRevert(input: {
     target.context.replace([...context.comments, ...context.files])
   }
 
-  const stage = async (message: SessionMessageUser, previous: SessionMessageUser | undefined) => {
+  const stage = async (message: SessionMessageUser, previous: SessionMessageUser | undefined): Promise<boolean> => {
     const sessionID = input.session.identity.params.id
 
-    if (!sessionID) return
+    if (!sessionID) return false
     const owner = input.session.ownership.capture()
     const target = prompt.capture()
 
     // An undelivered prompt has no history to rewind. Withdraw it like the TUI
     // instead of interrupting the work it is waiting behind.
     if (data.session.input.has(sessionID, message.id)) {
-      if (!(await request(() => server.api.session.inbox.cancel({ sessionID, inboxID: message.id })))) return
+      if (!(await request(() => server.api.session.inbox.cancel({ sessionID, inboxID: message.id })))) return false
       restore(target, message)
       owner.run(() => input.setActiveMessage(previous))
 
-      return
+      return true
     }
 
     // Interrupt acknowledges before the execution settles, and staging a busy Session fails. The
     // local status can lag the server either way, so always settle first; both are idle no-ops.
     // Like the TUI, stop at the first failure instead of waiting on work that was never interrupted.
-    if (!(await request(() => server.api.session.interrupt({ sessionID })))) return
+    if (!(await request(() => server.api.session.interrupt({ sessionID })))) return false
 
-    if (!(await request(() => server.api.session.wait({ sessionID })))) return
+    if (!(await request(() => server.api.session.wait({ sessionID })))) return false
 
-    if (!(await request(() => server.api.session.revert.stage({ sessionID, messageID: message.id })))) return
+    if (!(await request(() => server.api.session.revert.stage({ sessionID, messageID: message.id })))) return false
     // Like the TUI, pending inputs are left alone: the revert hides them, committing it drops them,
     // and redo delivers them.
     restore(target, message)
     owner.run(() => input.setActiveMessage(previous))
+
+    return true
   }
 
+  /** Returns whether the prompt was restored, so an edit only continues once the rewind landed. */
   const to = async (messageID: string) => {
     const messages = input.session.history.userMessages()
     const index = messages.findIndex((message) => message.id === messageID)
     const message = messages[index]
 
-    if (!message) return
-    await stage(message, messages[index - 1])
+    if (!message) return false
+
+    return stage(message, messages[index - 1])
   }
 
   const undo = async () => {

@@ -88,7 +88,7 @@ function modelLabel(
 
 function MessageActionButton(
   props: Pick<ComponentProps<"button">, "disabled" | "onMouseDown" | "onClick" | "aria-label"> & {
-    icon: "check" | "copy" | "reset" | "arrow-down-to-line" | "outline-trash"
+    icon: "check" | "copy" | "edit" | "reset" | "arrow-down-to-line" | "outline-trash"
     label: JSX.Element
   },
 ) {
@@ -281,7 +281,14 @@ export function CurrentUserMessageDisplay(props: {
   const dialog = useDialog()
   const i18n = useI18n()
 
-  const [state, setState] = createStore({ copied: false, reverting: false, updating: false })
+  const [state, setState] = createStore({
+    copied: false,
+    reverting: false,
+    updating: false,
+    editing: false,
+    saving: false,
+    draft: "",
+  })
 
   const status = createMemo(() => props.actions?.pending?.status(props.message.id))
   const pending = createMemo(() => status() !== undefined && status() !== "queued")
@@ -342,6 +349,52 @@ export function CurrentUserMessageDisplay(props: {
     setState("copied", true)
     setTimeout(() => setState("copied", false), 2000)
   }
+
+  // A locale without these labels yet falls back to English instead of an unlabeled control.
+  const text = (key: "ui.message.editMessage" | "ui.message.saveEdit", source: string) =>
+    i18n.t(key) || source
+
+  let editorRef: HTMLTextAreaElement | undefined
+  let editTrigger: HTMLSpanElement | undefined
+  const editorRows = () => Math.min(14, Math.max(2, state.draft.split("\n").length))
+
+  const startEdit = () => {
+    // The editor always holds the whole prompt the model received, never a collapsed preview.
+    setState({ editing: true, draft: props.message.text })
+  }
+
+  const cancelEdit = () => {
+    if (state.saving) return
+    setState({ editing: false, draft: "" })
+    // The editor is gone, so keyboard focus returns to the control that opened it.
+    requestAnimationFrame(() => editTrigger?.querySelector("button")?.focus())
+  }
+
+  const saveEdit = async () => {
+    if (!props.actions?.edit || state.saving || !state.draft.trim()) return
+    setState("saving", true)
+
+    try {
+      const accepted = await props.actions.edit({
+        sessionID: props.sessionID,
+        messageID: props.message.id,
+        text: state.draft,
+      })
+
+      if (accepted) setState({ editing: false, draft: "" })
+    } finally {
+      setState("saving", false)
+    }
+  }
+
+  createEffect(() => {
+    if (!state.editing) return
+
+    requestAnimationFrame(() => {
+      editorRef?.focus()
+      editorRef?.setSelectionRange(editorRef.value.length, editorRef.value.length)
+    })
+  })
 
   const revert = async () => {
     if (!props.actions?.revert || state.reverting) return
@@ -437,36 +490,85 @@ export function CurrentUserMessageDisplay(props: {
               </Tooltip>
             </div>
           </Show>
-          <div
-            data-slot="user-message-text"
-            dir="auto"
-            data-comments={comments().length > 0 ? "true" : undefined}
+          <Show
+            when={state.editing}
+            fallback={
+              <>
+                <div
+                  data-slot="user-message-text"
+                  dir="auto"
+                  data-comments={comments().length > 0 ? "true" : undefined}
+                >
+                  <div
+                    ref={(element) => {
+                      textRef = element
+                    }}
+                    id={`${props.message.id}:text`}
+                    data-slot="user-message-clamp"
+                    data-collapsed={collapsed() ? "true" : undefined}
+                    style={{ "--user-message-clamp-height": `${clamp.height}px` }}
+                  >
+                    <CurrentHighlightedText text={props.text} files={inlineFiles()} agents={agents()} />
+                    <Show when={comments().length > 0}>
+                      <UserMessageComments comments={comments()} bounded />
+                    </Show>
+                  </div>
+                </div>
+                <Show when={collapsible() && clamp.overflowing}>
+                  <button
+                    type="button"
+                    data-slot="user-message-disclosure"
+                    aria-expanded={expanded()}
+                    aria-controls={`${props.message.id}:text`}
+                    onClick={() => setExpandedPrompts(props.message.id, !expanded())}
+                  >
+                    {i18n.t(expanded() ? "ui.common.showLess" : "ui.common.showMore")}
+                  </button>
+                </Show>
+              </>
+            }
           >
-            <div
-              ref={(element) => {
-                textRef = element
-              }}
-              id={`${props.message.id}:text`}
-              data-slot="user-message-clamp"
-              data-collapsed={collapsed() ? "true" : undefined}
-              style={{ "--user-message-clamp-height": `${clamp.height}px` }}
-            >
-              <CurrentHighlightedText text={props.text} files={inlineFiles()} agents={agents()} />
-              <Show when={comments().length > 0}>
-                <UserMessageComments comments={comments()} bounded />
-              </Show>
+            <div data-slot="user-message-editor">
+              <textarea
+                ref={(element) => {
+                  editorRef = element
+                }}
+                data-slot="user-message-editor-input"
+                dir="auto"
+                rows={editorRows()}
+                value={state.draft}
+                aria-label={text("ui.message.editMessage", "Edit message")}
+                onInput={(event) => setState("draft", event.currentTarget.value)}
+                onKeyDown={(event) => {
+                  if (event.key === "Escape") {
+                    event.preventDefault()
+                    event.stopPropagation()
+                    cancelEdit()
+
+                    return
+                  }
+
+                  if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
+                    event.preventDefault()
+                    event.stopPropagation()
+                    void saveEdit()
+                  }
+                }}
+              />
+              <div data-slot="user-message-editor-actions">
+                <button type="button" data-slot="user-message-editor-cancel" onClick={cancelEdit}>
+                  {i18n.t("ui.common.cancel")}
+                </button>
+                <button
+                  type="button"
+                  data-slot="user-message-editor-save"
+                  disabled={state.saving || !state.draft.trim()}
+                  onClick={() => void saveEdit()}
+                >
+                  {text("ui.message.saveEdit", "Save and send")}
+                </button>
+              </div>
             </div>
-          </div>
-          <Show when={collapsible() && clamp.overflowing}>
-            <button
-              type="button"
-              data-slot="user-message-disclosure"
-              aria-expanded={expanded()}
-              aria-controls={`${props.message.id}:text`}
-              onClick={() => setExpandedPrompts(props.message.id, !expanded())}
-            >
-              {i18n.t(expanded() ? "ui.common.showLess" : "ui.common.showMore")}
-            </button>
           </Show>
         </div>
       </Show>
@@ -572,6 +674,26 @@ export function CurrentUserMessageDisplay(props: {
                 </Menu.Context.Content>
               </Menu.Context.Portal>
             </Menu.Context>
+          </Show>
+          {/* Editing a delivered prompt rewinds to it, so an undelivered one keeps only queue and delete. */}
+          <Show when={props.actions?.edit && !pending() && !state.editing}>
+            <span
+              ref={(element) => {
+                editTrigger = element
+              }}
+              data-slot="user-message-edit-trigger"
+            >
+              <MessageActionButton
+                icon="edit"
+                label={text("ui.message.editMessage", "Edit message")}
+                onMouseDown={(event) => event.preventDefault()}
+                onClick={(event) => {
+                  event.stopPropagation()
+                  startEdit()
+                }}
+                aria-label={text("ui.message.editMessage", "Edit message")}
+              />
+            </span>
           </Show>
         </div>
       </Show>
