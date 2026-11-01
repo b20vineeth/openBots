@@ -1,0 +1,182 @@
+import { describe, expect } from "bun:test"
+import { Effect, Layer } from "effect"
+import { AppNodeBuilder } from "@openbots/core/effect/app-node-builder"
+import { LayerNode } from "@openbots/util/effect/layer-node"
+import { Global } from "@openbots/util/global"
+import { makeGlobalNode } from "@openbots/util/effect/app-node"
+import { Agent } from "@openbots/core/agent"
+import { Bus } from "@openbots/core/bus"
+import { Database } from "@openbots/core/database/database"
+import { Job } from "@openbots/core/job"
+import { Location } from "@openbots/core/location"
+import { Model } from "@openbots/core/model"
+import { Provider } from "@openbots/core/provider"
+import { LocationServiceMap } from "@openbots/core/location-service-map"
+import { AbsolutePath } from "@openbots/core/schema"
+import { Session } from "@openbots/core/session"
+import { SessionEvent } from "@openbots/core/session/event"
+import { SessionExecution } from "@openbots/core/session/execution"
+import { SessionMessage } from "@openbots/core/session/message"
+import { SessionStore } from "@openbots/core/session/store"
+import { SubagentJob } from "@openbots/core/session/subagent-job"
+import { TaskScheduler } from "@openbots/core/session/task-scheduler"
+import { Money } from "@openbots/schema/money"
+import { TaskPlan } from "@openbots/schema/task-plan"
+import { tmpdir } from "./fixture/tmpdir"
+import { tempGlobalLayer } from "./fixture/global"
+import { offlineModels } from "./fixture/models"
+import { testEffect } from "./lib/effect"
+
+const tokens = { input: 0, output: 0, reasoning: 0, cache: { read: 0, write: 0 } }
+
+/** Turn overlap observed by the scripted execution layer. */
+const observed = { active: 0, peak: 0 }
+
+/**
+ * A scripted execution layer: every child turn takes long enough to overlap with another one
+ * and then records a completed assistant message, so the scheduler sees real job results.
+ */
+const executionNode = makeGlobalNode({
+  service: SessionExecution.Service,
+  layer: Layer.effect(
+    SessionExecution.Service,
+    Effect.gen(function* () {
+      const bus = yield* Bus.Service
+      const store = yield* SessionStore.Service
+      const completed = new Set<Session.ID>()
+      const complete = Effect.fn("TaskSchedulerTest.complete")(function* (sessionID: Session.ID) {
+        if (completed.has(sessionID)) return
+        const session = yield* store.get(sessionID)
+        if (session === undefined) return
+        yield* Effect.sync(() => {
+          observed.active += 1
+          observed.peak = Math.max(observed.peak, observed.active)
+        })
+        const assistantMessageID = SessionMessage.ID.create()
+        yield* Effect.sleep("120 millis").pipe(
+          Effect.ensuring(
+            Effect.sync(() => {
+              observed.active -= 1
+            }),
+          ),
+        )
+        completed.add(sessionID)
+        yield* bus.publish(SessionEvent.Step.Started, {
+          sessionID,
+          assistantMessageID,
+          agent: Agent.ID.make("build"),
+          model: Model.Ref.make({ id: Model.ID.make("scheduler"), providerID: Provider.ID.make("test") }),
+          started: 0,
+        })
+        yield* bus.publish(SessionEvent.Text.Started, { sessionID, assistantMessageID, ordinal: 0 })
+        yield* bus.publish(SessionEvent.Text.Ended, {
+          sessionID,
+          assistantMessageID,
+          ordinal: 0,
+          text: `finished ${session.title ?? sessionID}`,
+        })
+        yield* bus.publish(SessionEvent.Step.Ended, {
+          sessionID,
+          assistantMessageID,
+          finish: "stop",
+          cost: Money.USD.zero,
+          tokens,
+        })
+      })
+      return SessionExecution.Service.of({
+        active: Effect.succeed(new Set()),
+        isActive: () => Effect.succeed(false),
+        resume: complete,
+        wake: () => Effect.void,
+        interrupt: () => Effect.succeed(false),
+        awaitIdle: (sessionID) => complete(sessionID).pipe(Effect.exit, Effect.asVoid),
+      })
+    }),
+  ),
+  deps: [Bus.node, SessionStore.node],
+})
+
+const it = testEffect(
+  AppNodeBuilder.build(
+    LayerNode.group([
+      Database.node,
+      Bus.node,
+      Job.node,
+      Session.node,
+      SessionExecution.node,
+      LocationServiceMap.node,
+      SubagentJob.node,
+    ]),
+    [SessionExecution.node.replace(executionNode), Global.node.replace(tempGlobalLayer), offlineModels],
+  ),
+)
+
+const task = (id: string, deps: readonly string[] = []) => ({
+  id: TaskPlan.TaskID.make(id),
+  description: `Task ${id}`,
+  objective: `Complete ${id}`,
+  type: "other" as const,
+  agent: Agent.ID.make("build"),
+  capabilities: [],
+  dependencies: deps.map((dependency) => TaskPlan.TaskID.make(dependency)),
+  expectedOutput: "A result",
+  status: "pending" as const,
+  access: "read" as const,
+})
+
+describe("TaskScheduler with child sessions", () => {
+  it.live("runs a plan through real child sessions and keeps dependencies ordered", () =>
+    Effect.acquireRelease(
+      Effect.promise(() => tmpdir()),
+      (dir) => Effect.promise(() => dir[Symbol.asyncDispose]()),
+    ).pipe(
+      Effect.flatMap((directory) =>
+        Effect.gen(function* () {
+          observed.active = 0
+          observed.peak = 0
+          const sessions = yield* Session.Service
+          const jobs = yield* Job.Service
+          const parent = yield* sessions.create({
+            location: Location.Ref.make({ directory: AbsolutePath.make(directory.path) }),
+            title: "Plan owner",
+          })
+
+          const plan: TaskPlan.Plan = {
+            id: TaskPlan.ID.make("plan-session"),
+            request: "Investigate auth, the UI, and the database, then fix auth",
+            tasks: [task("analyze-auth"), task("analyze-ui"), task("analyze-db"), task("fix-auth", ["analyze-auth"])],
+          }
+          const run = yield* TaskScheduler.start({
+            plan,
+            parentSessionID: parent.id,
+            spawn: TaskScheduler.spawnSession,
+          })
+          const result = yield* run.awaitAll({ timeout: 20_000 })
+
+          expect(result.state).toBe("completed")
+          // The three independent analyses really ran at the same time.
+          expect(observed.peak).toBe(3)
+
+          const sessionsByTask = new Map(result.tasks.map((state) => [state.task.id, state.sessionID]))
+          for (const state of result.tasks) {
+            expect(state.status).toBe("completed")
+            expect(state.sessionID).toBeDefined()
+            if (state.sessionID === undefined) continue
+            const child = yield* sessions.get(state.sessionID)
+            expect(child.parentID).toBe(parent.id)
+            expect(child.title).toBe(state.task.description)
+            expect(yield* jobs.get(state.sessionID)).toMatchObject({ status: "completed" })
+            expect(state.output).toBe(`finished ${state.task.description}`)
+          }
+
+          // The dependent task started only after its prerequisite produced a result.
+          const fix = result.tasks.find((state) => state.task.id === TaskPlan.TaskID.make("fix-auth"))
+          const analyze = result.tasks.find((state) => state.task.id === TaskPlan.TaskID.make("analyze-auth"))
+          expect(fix?.startedAt).toBeGreaterThanOrEqual(analyze?.completedAt ?? Number.POSITIVE_INFINITY)
+          // Each task ran in its own child session rather than reusing one.
+          expect(new Set(sessionsByTask.values()).size).toBe(plan.tasks.length)
+        }),
+      ),
+    ),
+  )
+})

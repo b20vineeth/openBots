@@ -1,0 +1,529 @@
+export * as TaskScheduler from "./task-scheduler.js"
+
+import { Cause, Clock, Data, Deferred, Effect, Exit, Fiber, Option, Queue, Ref, Scope } from "effect"
+import { TaskPlan } from "@openbots/schema/task-plan"
+import { Job } from "../job.js"
+import { Session } from "../session.js"
+import { SubagentJob } from "./subagent-job.js"
+
+/**
+ * Runs one task plan as a dependency graph.
+ *
+ * The scheduler owns only ordering and lifecycle: a task starts once every dependency
+ * completed, and a task whose dependency failed, was cancelled, or was skipped never runs.
+ * Each task's real work is injected through `spawn`, which is what keeps this reusable — the
+ * live adapter runs it as a child Session through the existing SubagentJob path, and the
+ * concurrency governor bounds how many of those children actually run at once.
+ *
+ * Plan state is in memory for the lifetime of the run. A process that dies mid-plan leaves
+ * the durable child Sessions and their jobs behind, which the existing restart recovery
+ * resumes individually; the graph itself is not restored.
+ */
+
+/** What one task's runner reported. A task may end without a session, e.g. a local action. */
+export type Outcome =
+  | { readonly state: "completed"; readonly output?: string }
+  | { readonly state: "failed"; readonly error: string }
+  | { readonly state: "cancelled"; readonly error?: string }
+
+export interface SpawnInput {
+  readonly plan: TaskPlan.Plan
+  readonly task: TaskPlan.Task
+  readonly parentSessionID: Session.ID
+}
+
+export interface Spawned {
+  /** The child Session running the task, when the runner creates one. */
+  readonly sessionID?: Session.ID
+  /** Resolves once the task's agent is done. Interruption means it was cancelled. */
+  readonly outcome: Effect.Effect<Outcome>
+  /**
+   * Stops the task. Best effort, idempotent, and safe to call after it settled.
+   *
+   * A spawn that is interrupted before it returns must clean up after itself: the scheduler
+   * cannot stop work it was never handed.
+   */
+  readonly cancel: Effect.Effect<void>
+}
+
+export interface TaskState {
+  readonly task: TaskPlan.Task
+  readonly status: TaskPlan.Status
+  readonly sessionID?: Session.ID
+  readonly output?: string
+  readonly error?: string
+  readonly startedAt?: number
+  readonly completedAt?: number
+}
+
+export interface PlanState {
+  /** `pending` while the run is still going. */
+  readonly state: "pending" | "completed" | "failed" | "cancelled"
+  readonly planID: TaskPlan.ID
+  readonly tasks: readonly TaskState[]
+  readonly startedAt: number
+  readonly completedAt?: number
+}
+
+export interface WaitOptions {
+  /** Milliseconds. A wait that exceeds it fails instead of hanging forever. */
+  readonly timeout?: number
+}
+
+export class InvalidPlan extends Data.TaggedError("TaskScheduler.InvalidPlan")<{
+  readonly planID: TaskPlan.ID
+  readonly issues: readonly TaskPlan.Issue[]
+}> {}
+
+export class UnknownTask extends Data.TaggedError("TaskScheduler.UnknownTask")<{
+  readonly planID: TaskPlan.ID
+  readonly task: TaskPlan.TaskID
+}> {}
+
+export class WaitTimeout extends Data.TaggedError("TaskScheduler.WaitTimeout")<{
+  readonly planID: TaskPlan.ID
+  /** Tasks that had not settled when the wait expired. */
+  readonly waiting: readonly TaskPlan.TaskID[]
+}> {}
+
+export interface Run {
+  readonly planID: TaskPlan.ID
+  /** Current graph state; never fails and never waits. */
+  readonly snapshot: Effect.Effect<PlanState>
+  /** Settles when one task reaches a terminal status. */
+  readonly awaitTask: (
+    task: TaskPlan.TaskID,
+    options?: WaitOptions,
+  ) => Effect.Effect<TaskState, UnknownTask | WaitTimeout>
+  /** Settles when every listed task is terminal. */
+  readonly awaitTasks: (
+    tasks: readonly TaskPlan.TaskID[],
+    options?: WaitOptions,
+  ) => Effect.Effect<readonly TaskState[], UnknownTask | WaitTimeout>
+  /** Settles when a task and every task it depends on, directly or transitively, are terminal. */
+  readonly awaitGroup: (
+    task: TaskPlan.TaskID,
+    options?: WaitOptions,
+  ) => Effect.Effect<readonly TaskState[], UnknownTask | WaitTimeout>
+  readonly awaitAll: (options?: WaitOptions) => Effect.Effect<PlanState, WaitTimeout>
+  /** Cancels a task that has not settled, and skips whatever depended on it. Returns whether it changed. */
+  readonly cancel: (task: TaskPlan.TaskID) => Effect.Effect<boolean, UnknownTask>
+  /** The final plan state, once every task has settled. Never fails. */
+  readonly result: Effect.Effect<PlanState>
+}
+
+export interface StartInput<R> {
+  readonly plan: TaskPlan.Plan
+  readonly parentSessionID: Session.ID
+  readonly spawn: (input: SpawnInput) => Effect.Effect<Spawned, unknown, R>
+  /** Rejects plans above this task count before anything is dispatched. */
+  readonly maxTasks?: number
+}
+
+type Settlement = Extract<TaskPlan.Status, "completed" | "failed" | "cancelled" | "skipped">
+
+type Detail = {
+  readonly sessionID?: Session.ID
+  readonly output?: string
+  readonly error?: string
+  readonly startedAt?: number
+  readonly completedAt?: number
+}
+
+type Entry = {
+  readonly task: TaskPlan.Task
+  readonly status: TaskPlan.Status
+  /** Completed when the task reaches a terminal status, so barriers never poll. */
+  readonly settled: Deferred.Deferred<void>
+  readonly detail: Detail
+}
+
+type Handle = {
+  cancel?: Effect.Effect<void>
+  fiber?: Fiber.Fiber<void>
+}
+
+/**
+ * Starts a plan and returns a handle immediately. The run proceeds in the caller's scope:
+ * closing it interrupts the scheduler and stops the tasks it started.
+ */
+export const start = <R>(input: StartInput<R>): Effect.Effect<Run, InvalidPlan, Scope.Scope | R> =>
+  Effect.gen(function* () {
+    const issues = TaskPlan.validate(input.plan, { maxTasks: input.maxTasks })
+    if (issues.length > 0) return yield* new InvalidPlan({ planID: input.plan.id, issues })
+
+    const startedAt = yield* Clock.currentTimeMillis
+    const entries = yield* Ref.make(
+      new Map<TaskPlan.TaskID, Entry>(
+        input.plan.tasks.map((task) => [
+          task.id,
+          { task, status: "pending" as const, settled: Deferred.makeUnsafe<void>(), detail: {} },
+        ]),
+      ),
+    )
+    const handles = yield* Ref.make(new Map<TaskPlan.TaskID, Handle>())
+    const ticks = yield* Queue.unbounded<void>()
+    const finished = yield* Deferred.make<void>()
+
+    const read = (task: TaskPlan.TaskID) => Ref.get(entries).pipe(Effect.map((current) => current.get(task)))
+
+    const write = (task: TaskPlan.TaskID, transition: (entry: Entry) => Entry | undefined) =>
+      Ref.modify(entries, (current) => {
+        const entry = current.get(task)
+        if (entry === undefined) return [false, current]
+        const next = transition(entry)
+        if (next === undefined) return [false, current]
+        return [true, new Map(current).set(task, next)]
+      })
+
+    /** A terminal status is final: a late or duplicated completion can never move a task again. */
+    const settle = (task: TaskPlan.TaskID, status: Settlement, detail: Detail = {}) =>
+      Effect.gen(function* () {
+        const completedAt = yield* Clock.currentTimeMillis
+        const settled = yield* write(task, (entry) =>
+          TaskPlan.Terminal.has(entry.status)
+            ? undefined
+            : { ...entry, status, detail: { ...entry.detail, ...detail, completedAt } },
+        )
+        if (!settled) return false
+        const entry = yield* read(task)
+        if (entry !== undefined) Deferred.doneUnsafe(entry.settled, Effect.void)
+        yield* Queue.offer(ticks, undefined)
+        return true
+      })
+
+    const move = (task: TaskPlan.TaskID, status: TaskPlan.Status, detail: Detail = {}) =>
+      write(task, (entry) =>
+        TaskPlan.Terminal.has(entry.status) ? undefined : { ...entry, status, detail: { ...entry.detail, ...detail } },
+      )
+
+    // Teardown stops the whole graph: the scope interrupts the running fibers, then every task
+    // that never reached a terminal status is cancelled so a barrier cannot wait on a run that
+    // nobody advances any more.
+    yield* Effect.addFinalizer(() =>
+      Effect.gen(function* () {
+        const current = yield* Ref.get(entries)
+        const open = [...current.values()].filter((entry) => !TaskPlan.Terminal.has(entry.status))
+        const registered = yield* Ref.get(handles)
+        yield* Effect.forEach(
+          open,
+          (entry) => registered.get(entry.task.id)?.cancel?.pipe(Effect.ignore) ?? Effect.void,
+          { discard: true },
+        )
+        yield* Effect.forEach(open, (entry) => settle(entry.task.id, "cancelled", { error: "The plan was stopped." }), {
+          discard: true,
+        })
+      }),
+    )
+
+    const dispatch = (task: TaskPlan.TaskID) =>
+      Effect.gen(function* () {
+        const entry = yield* read(task)
+        if (entry === undefined || entry.status !== "ready") return
+        // Creating a runner is interruptible, attaching its cancel handler is not: a teardown
+        // that lands between the two must not leave work nobody owns.
+        yield* Effect.uninterruptibleMask((restore) =>
+          Effect.gen(function* () {
+            const spawned = yield* restore(
+              input.spawn({ plan: input.plan, task: entry.task, parentSessionID: input.parentSessionID }),
+            ).pipe(Effect.exit)
+            if (Exit.isFailure(spawned)) {
+              // An interrupted runner never produced work to report on; a failed one keeps its
+              // error as evidence.
+              const stopped = Cause.hasInterruptsOnly(spawned.cause)
+              yield* settle(task, stopped ? "cancelled" : "failed", { error: Cause.pretty(spawned.cause) })
+              return
+            }
+            yield* move(task, "waiting", { sessionID: spawned.value.sessionID })
+            const started = yield* Clock.currentTimeMillis
+            yield* move(task, "running", { startedAt: started })
+            const handle: Handle = { cancel: spawned.value.cancel }
+            yield* Ref.update(handles, (current) => new Map(current).set(task, handle))
+            const current = yield* read(task)
+            if (current === undefined || TaskPlan.Terminal.has(current.status)) {
+              // Cancelled while its runner was being created: stop the work that just appeared.
+              yield* spawned.value.cancel.pipe(Effect.ignore)
+              return
+            }
+            handle.fiber = yield* spawned.value.outcome.pipe(
+              Effect.flatMap((outcome) => {
+                const next = settlement(outcome)
+                return settle(task, next.status, next.detail)
+              }),
+              Effect.catchCause((cause) => settle(task, "failed", { error: Cause.pretty(cause) })),
+              Effect.asVoid,
+              Effect.forkScoped,
+            )
+          }),
+        )
+      })
+
+    /** Skips pending tasks whose dependency can never complete, cascading through the graph. */
+    const skipBlocked = Effect.gen(function* () {
+      const current = yield* Ref.get(entries)
+      const blocked = [...current.values()].flatMap((entry) => {
+        if (entry.status !== "pending") return []
+        const unmet = entry.task.dependencies.find((dependency) => {
+          const status = current.get(dependency)?.status
+          return status !== undefined && TaskPlan.Terminal.has(status) && status !== "completed"
+        })
+        return unmet === undefined ? [] : [[entry.task.id, unmet] as const]
+      })
+      yield* Effect.forEach(
+        blocked,
+        ([task, dependency]) => settle(task, "skipped", { error: `Dependency ${dependency} did not complete.` }),
+        { discard: true },
+      )
+      return blocked.length
+    })
+
+    /** Claims every task whose dependencies completed, so one dispatch pass starts each at most once. */
+    const takeReady: Effect.Effect<readonly TaskPlan.TaskID[]> = Ref.modify(entries, (current) => {
+      const ready = input.plan.tasks.filter((task) => {
+        const entry = current.get(task.id)
+        if (entry === undefined || entry.status !== "pending") return false
+        return task.dependencies.every((dependency) => current.get(dependency)?.status === "completed")
+      })
+      if (ready.length === 0) return [[] as TaskPlan.TaskID[], current]
+      const next = new Map(current)
+      for (const task of ready) next.set(task.id, { ...next.get(task.id)!, status: "ready" })
+      return [ready.map((task): TaskPlan.TaskID => task.id), next]
+    })
+
+    const unsettled = Ref.get(entries).pipe(
+      Effect.map((current) => [...current.values()].filter((entry) => !TaskPlan.Terminal.has(entry.status)).length),
+    )
+    const inFlight = Ref.get(entries).pipe(
+      Effect.map(
+        (current) =>
+          [...current.values()].filter((entry) => entry.status === "ready" || entry.status === "running").length,
+      ),
+    )
+
+    const supervise = Effect.gen(function* () {
+      for (;;) {
+        while ((yield* skipBlocked) > 0) {}
+        const ready = yield* takeReady
+        yield* Effect.forEach(ready, dispatch, { discard: true })
+        if ((yield* unsettled) === 0) break
+        // Nothing runs and nothing can become ready: stop instead of waiting out a broken graph.
+        if (ready.length === 0 && (yield* inFlight) === 0) break
+        yield* Queue.take(ticks)
+      }
+      Deferred.doneUnsafe(finished, Effect.void)
+    })
+
+    const state = Effect.gen(function* () {
+      const current = yield* Ref.get(entries)
+      const tasks = input.plan.tasks.map((task) => toState(current.get(task.id)!))
+      const done = tasks.every((task) => TaskPlan.Terminal.has(task.status))
+      const completedAt = done ? tasks.reduce<number | undefined>(maxCompletedAt, undefined) : undefined
+      return {
+        state: done ? verdict(tasks) : ("pending" as const),
+        planID: input.plan.id,
+        tasks,
+        startedAt,
+        ...(completedAt === undefined ? {} : { completedAt }),
+      }
+    })
+
+    /** Waits for known tasks; a caller-supplied ID is validated by `waitKnown` first. */
+    const waitFor = (tasks: readonly TaskPlan.TaskID[], options?: WaitOptions) =>
+      Effect.gen(function* () {
+        const current = yield* Ref.get(entries)
+        const pending = tasks.filter((task) => {
+          const entry = current.get(task)
+          return entry !== undefined && !TaskPlan.Terminal.has(entry.status)
+        })
+        const wait = Effect.forEach(pending, (task) => Deferred.await(current.get(task)!.settled), { discard: true })
+        if (options?.timeout === undefined) {
+          yield* wait
+          return
+        }
+        const outcome = yield* wait.pipe(Effect.timeoutOption(options.timeout))
+        if (Option.isSome(outcome)) return
+        const overdue = yield* Ref.get(entries)
+        return yield* new WaitTimeout({
+          planID: input.plan.id,
+          waiting: pending.filter((task) => {
+            const entry = overdue.get(task)
+            return entry !== undefined && !TaskPlan.Terminal.has(entry.status)
+          }),
+        })
+      })
+
+    const waitKnown = (tasks: readonly TaskPlan.TaskID[], options?: WaitOptions) =>
+      Effect.gen(function* () {
+        const current = yield* Ref.get(entries)
+        const missing = tasks.filter((task) => !current.has(task))
+        if (missing.length > 0) return yield* new UnknownTask({ planID: input.plan.id, task: missing[0]! })
+        yield* waitFor(tasks, options)
+      })
+
+    const group = (task: TaskPlan.TaskID): readonly TaskPlan.TaskID[] => {
+      const members = new Set<TaskPlan.TaskID>([task])
+      const queue: TaskPlan.TaskID[] = [task]
+      while (queue.length > 0) {
+        const next = queue.pop()!
+        const entry = input.plan.tasks.find((candidate) => candidate.id === next)
+        for (const dependency of entry?.dependencies ?? []) {
+          if (members.has(dependency)) continue
+          members.add(dependency)
+          queue.push(dependency)
+        }
+      }
+      return input.plan.tasks.flatMap((candidate) => (members.has(candidate.id) ? [candidate.id] : []))
+    }
+
+    const cancel = (task: TaskPlan.TaskID) =>
+      Effect.gen(function* () {
+        if (!(yield* Ref.get(entries)).has(task)) return yield* new UnknownTask({ planID: input.plan.id, task })
+        // Settle first, so dependents are skipped even if stopping the task is slow.
+        if (!(yield* settle(task, "cancelled", { error: "Task cancelled." }))) return false
+        const handle = (yield* Ref.get(handles)).get(task)
+        if (handle?.cancel !== undefined) yield* handle.cancel.pipe(Effect.ignore)
+        if (handle?.fiber !== undefined) yield* Fiber.interrupt(handle.fiber).pipe(Effect.asVoid)
+        return true
+      })
+
+    yield* supervise.pipe(Effect.forkScoped)
+
+    return {
+      planID: input.plan.id,
+      snapshot: state,
+      awaitTask: (task, options) =>
+        waitKnown([task], options).pipe(
+          Effect.andThen(read(task)),
+          Effect.flatMap((entry) =>
+            entry === undefined
+              ? Effect.fail(new UnknownTask({ planID: input.plan.id, task }))
+              : Effect.succeed(toState(entry)),
+          ),
+        ),
+      awaitTasks: (tasks, options) =>
+        waitKnown(tasks, options).pipe(
+          Effect.andThen(
+            Effect.gen(function* () {
+              const current = yield* Ref.get(entries)
+              return tasks.flatMap((task) => {
+                const entry = current.get(task)
+                return entry === undefined ? [] : [toState(entry)]
+              })
+            }),
+          ),
+        ),
+      awaitGroup: (task, options) => {
+        const tasks = group(task)
+        return waitKnown(tasks, options).pipe(
+          Effect.andThen(
+            Effect.gen(function* () {
+              const current = yield* Ref.get(entries)
+              return tasks.flatMap((candidate) => {
+                const entry = current.get(candidate)
+                return entry === undefined ? [] : [toState(entry)]
+              })
+            }),
+          ),
+        )
+      },
+      awaitAll: (options) =>
+        waitFor(
+          input.plan.tasks.map((task) => task.id),
+          options,
+        ).pipe(Effect.andThen(state)),
+      cancel,
+      result: Deferred.await(finished).pipe(Effect.andThen(state)),
+    }
+  })
+
+/** Maps one runner outcome onto a task settlement, keeping its evidence. */
+function settlement(outcome: Outcome): { readonly status: Settlement; readonly detail: Detail } {
+  if (outcome.state === "completed")
+    return { status: "completed", detail: outcome.output === undefined ? {} : { output: outcome.output } }
+  if (outcome.state === "failed") return { status: "failed", detail: { error: outcome.error } }
+  return { status: "cancelled", detail: outcome.error === undefined ? {} : { error: outcome.error } }
+}
+
+function toState(entry: Entry): TaskState {
+  return {
+    task: entry.task,
+    status: entry.status,
+    ...(entry.detail.sessionID === undefined ? {} : { sessionID: entry.detail.sessionID }),
+    ...(entry.detail.output === undefined ? {} : { output: entry.detail.output }),
+    ...(entry.detail.error === undefined ? {} : { error: entry.detail.error }),
+    ...(entry.detail.startedAt === undefined ? {} : { startedAt: entry.detail.startedAt }),
+    ...(entry.detail.completedAt === undefined ? {} : { completedAt: entry.detail.completedAt }),
+  }
+}
+
+function maxCompletedAt(latest: number | undefined, task: TaskState) {
+  if (task.completedAt === undefined) return latest
+  return latest === undefined ? task.completedAt : Math.max(latest, task.completedAt)
+}
+
+/** A plan succeeded only when every task completed; anything else is a partial run. */
+function verdict(tasks: readonly TaskState[]): "completed" | "failed" | "cancelled" {
+  if (tasks.some((task) => task.status === "cancelled")) return "cancelled"
+  return tasks.every((task) => task.status === "completed") ? "completed" : "failed"
+}
+
+/**
+ * Runs a task as a child Session through the existing subagent path: the child is created
+ * under the parent Session, its prompt is admitted without starting it, and SubagentJob
+ * owns the durable job record that restart recovery understands. The governor in
+ * SessionExecution decides when the child actually gets a slot.
+ */
+export const spawnSession = (input: SpawnInput) =>
+  Effect.gen(function* () {
+    const sessions = yield* Session.Service
+    const jobs = yield* Job.Service
+    const subagents = yield* SubagentJob.Service
+
+    const child = yield* sessions.create({
+      parentID: input.parentSessionID,
+      title: input.task.description,
+      agent: input.task.agent,
+    })
+    const recovery = {
+      kind: "subagent" as const,
+      parentSessionID: input.parentSessionID,
+      childSessionID: child.id,
+      agent: input.task.agent,
+      description: input.task.description,
+    }
+    // Admit the task's prompt without starting it; the job below owns execution, exactly like
+    // the background subagent path, so nothing runs before the scheduler is waiting for it.
+    yield* sessions.prompt({ sessionID: child.id, text: prompt(input), resume: false })
+    yield* subagents.start(recovery)
+
+    return {
+      sessionID: child.id,
+      outcome: jobs.wait({ id: child.id }).pipe(Effect.map(({ info }) => outcomeOf(child.id, info))),
+      cancel: Effect.all([sessions.interrupt(child.id), jobs.cancel(child.id)], { discard: true }).pipe(Effect.ignore),
+    } satisfies Spawned
+  })
+
+function prompt(input: SpawnInput) {
+  return [
+    "You are a subagent spawned by another session.",
+    `Plan task ${input.task.id} of plan ${input.plan.id}.`,
+    input.task.description,
+    "",
+    input.task.objective,
+    "",
+    `Expected output: ${input.task.expectedOutput}`,
+  ].join("\n")
+}
+
+function outcomeOf(sessionID: Session.ID, info: Job.Info | undefined): Outcome {
+  if (info === undefined) {
+    return { state: "failed", error: `The job for task session ${sessionID} disappeared before it finished.` }
+  }
+  if (info.status === "completed") {
+    return { state: "completed", ...(info.output === undefined ? {} : { output: info.output }) }
+  }
+  if (info.status === "cancelled") {
+    return { state: "cancelled", error: info.error ?? "The task was cancelled." }
+  }
+  return { state: "failed", error: info.error ?? `The task ended with status ${info.status}.` }
+}

@@ -16,7 +16,10 @@ import { optional, PositiveInt } from "./schema.js"
 export const ID = Schema.String.pipe(Schema.brand("TaskPlan.ID"), Schema.annotate({ identifier: "TaskPlan.ID" }))
 export type ID = typeof ID.Type
 
-export const TaskID = Schema.String.pipe(Schema.brand("TaskPlan.TaskID"), Schema.annotate({ identifier: "TaskPlan.TaskID" }))
+export const TaskID = Schema.String.pipe(
+  Schema.brand("TaskPlan.TaskID"),
+  Schema.annotate({ identifier: "TaskPlan.TaskID" }),
+)
 export type TaskID = typeof TaskID.Type
 
 export const Type = Schema.Literals([
@@ -29,8 +32,25 @@ export const Type = Schema.Literals([
 ]).annotate({ identifier: "TaskPlan.Type" })
 export type Type = typeof Type.Type
 
-/** Execution status. A fresh plan only holds `pending` tasks; later updates move them. */
-export const Status = Schema.Literals(["pending", "running", "completed", "failed", "skipped"]).annotate({
+/**
+ * Execution status of one task.
+ *
+ * A fresh plan only holds `pending` tasks. A scheduler moves a task through `ready`
+ * (dependencies satisfied, admitted) and `waiting` (admitted, agent not started yet) to
+ * `running`, then settles it as `completed`, `failed`, or `cancelled`. `skipped` records a
+ * task that never ran because a dependency did not complete; it is terminal, not a failure
+ * of the task itself.
+ */
+export const Status = Schema.Literals([
+  "pending",
+  "ready",
+  "waiting",
+  "running",
+  "completed",
+  "failed",
+  "cancelled",
+  "skipped",
+]).annotate({
   identifier: "TaskPlan.Status",
 })
 export type Status = typeof Status.Type
@@ -91,7 +111,11 @@ export const Issue = Schema.Struct({
 }).annotate({ identifier: "TaskPlan.Issue" })
 export type Issue = typeof Issue.Type
 
-const done: ReadonlySet<Status> = new Set(["completed", "skipped"])
+/** Statuses a task never leaves. */
+export const Terminal: ReadonlySet<Status> = new Set(["completed", "failed", "cancelled", "skipped"])
+
+/** Statuses that satisfy a dependency. `skipped` and `cancelled` never do. */
+const satisfied: ReadonlySet<Status> = new Set(["completed"])
 
 /**
  * Orders tasks so every task follows the tasks it depends on. Task order breaks ties, so
@@ -126,14 +150,14 @@ export function order(plan: Plan): { readonly tasks: TaskID[]; readonly cycle: T
 }
 
 /**
- * Tasks that can start now: still pending, with every dependency already completed or
- * skipped. Tasks with no dependencies are always ready, so unrelated work is never
- * blocked by another task.
+ * Tasks that can start now: still pending, with every dependency completed. A dependency
+ * that failed, was cancelled, or was skipped never satisfies its dependents, so unrelated
+ * work is never blocked by another task while blocked work is never run early.
  */
 export function ready(tasks: readonly Task[]): readonly TaskID[] {
-  const settled = new Set(tasks.filter((task) => done.has(task.status)).map((task) => task.id))
+  const completed = new Set(tasks.filter((task) => satisfied.has(task.status)).map((task) => task.id))
   return tasks
-    .filter((task) => task.status === "pending" && task.dependencies.every((dependency) => settled.has(dependency)))
+    .filter((task) => task.status === "pending" && task.dependencies.every((dependency) => completed.has(dependency)))
     .map((task) => task.id)
 }
 
@@ -146,8 +170,7 @@ export interface ValidationOptions {
 /** Collects every reason a plan must not run. An empty result means the plan is usable. */
 export function validate(plan: Plan, options: ValidationOptions = {}): readonly Issue[] {
   const issues: Issue[] = []
-  if (plan.tasks.length === 0)
-    issues.push({ code: "empty-plan", message: "A plan needs at least one task." })
+  if (plan.tasks.length === 0) issues.push({ code: "empty-plan", message: "A plan needs at least one task." })
   if (options.maxTasks !== undefined && plan.tasks.length > options.maxTasks)
     issues.push({
       code: "too-many-tasks",
