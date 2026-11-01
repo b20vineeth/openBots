@@ -136,6 +136,18 @@ const fixture = createServer((request, response) => {
     return
   }
 
+  // A document that takes its time, so a tab can be closed while it is still loading.
+  if (url.pathname === "/site/slow") {
+    setTimeout(() => {
+      response.writeHead(200, { "content-type": "text/html; charset=utf-8" })
+      response.end(`<!doctype html>
+        <html><head><title>Slow page</title></head>
+        <body style="margin:0;font:16px system-ui;padding:16px"><h1 id="title">Slow page</h1></body></html>`)
+    }, 3_000)
+
+    return
+  }
+
   const document = url.pathname.match(/^\/site\/docs\/spring-boot\/(intro|install|security)$/u)
 
   if (document) {

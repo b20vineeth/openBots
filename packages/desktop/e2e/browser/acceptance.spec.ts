@@ -264,6 +264,36 @@ test("scenario 6: leaving the chat and coming back shows the same page where the
   expect(await views()).toEqual([id])
 })
 
+test("scenario 8b: a tab closed while its page is still loading leaves nothing behind", async () => {
+  const id = await mount("A")
+  await navigate(id, `${origin}/site`)
+  await title(id, "OpenBots Acceptance Site")
+
+  // Start a slow document, then close the tab before it arrives.
+  const pending = navigate(id, `${origin}/site/slow`)
+  await page.evaluate(({ sessionID, tabID }) => window.harness.close(sessionID, tabID), {
+    sessionID: SESSION,
+    tabID: TAB,
+  })
+  await pending
+
+  expect(await views()).toEqual([])
+  await expect
+    .poll(
+      () =>
+        page.evaluate(
+          ({ sessionID, tabID }) =>
+            window.harness.lookup(sessionID, tabID).then(
+              () => "answered",
+              () => "refused",
+            ),
+          { sessionID: SESSION, tabID: TAB },
+        ),
+      { timeout: 10_000 },
+    )
+    .toBe("refused")
+})
+
 test("scenario 8: a page that cannot load says so and the same card recovers", async () => {
   const id = await mount("A")
   await navigate(id, `${origin}/site`)
