@@ -91,6 +91,38 @@ describe("Planner.analyze", () => {
     expect(analysis.delegatable).toBe(true)
   })
 
+  test("reads one verb over a list of objects as independent work on each", () => {
+    const analysis = plan("Analyze authentication security, database performance, UI architecture, and unit test coverage.")
+
+    expect(analysis.plan.tasks.map((task) => task.description)).toEqual([
+      "Analyze authentication security",
+      "Analyze database performance",
+      "Analyze UI architecture",
+      "Analyze unit test coverage",
+    ])
+    expect(types(analysis)).toEqual(["investigation", "investigation", "investigation", "investigation"])
+    // Four separate subjects share no work, so nothing waits for anything else.
+    expect(dependencies(analysis)).toEqual([[], [], [], []])
+    expect(analysis.independent.map(String)).toEqual(["task-1", "task-2", "task-3", "task-4"])
+  })
+
+  test("keeps a comma that only continues the clause inside its task", () => {
+    const analysis = plan("Analyze the authentication flow, which the cookie code touches.")
+
+    expect(analysis.plan.tasks.map((task) => task.description)).toEqual([
+      "Analyze the authentication flow, which the cookie code touches",
+    ])
+  })
+
+  test("carries an unnamed subject forward as a dependency chain", () => {
+    const analysis = plan("Investigate an authentication defect, implement the fix, and run tests.")
+
+    expect(types(analysis)).toEqual(["investigation", "implementation", "verification"])
+    // The fix refers to the investigation, and the tests to the fix; neither names its subject.
+    expect(dependencies(analysis)).toEqual([[], ["task-1"], ["task-2"]])
+    expect(analysis.independent.map(String)).toEqual(["task-1"])
+  })
+
   test("orders work on one subject by investigation, implementation, then verification", () => {
     const analysis = plan(
       "Analyze authentication code. Implement the authentication fix. Run the authentication tests.",

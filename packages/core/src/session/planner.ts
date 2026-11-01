@@ -306,8 +306,69 @@ function split(request: string): readonly string[] {
     .join("\n")
     .split(/(?<=[.!?])\s+|\n+/)
     .flatMap((sentence) => sentence.split(clauses))
+    .flatMap(objects)
     .map(clean)
     .filter((clause) => clause.length > 0 && op(verbs, clause))
+}
+
+/**
+ * One verb can govern a list of objects: "Analyze the auth flow, the cache, and the tests"
+ * asks for the same work on each of them. The verb carries over so every task reads as a
+ * sentence on its own, and a segment that only continues the clause ("which crashes…",
+ * "for the retry path") keeps the list intact instead of inventing a task.
+ */
+function objects(clause: string): readonly string[] {
+  const verb = op(verbs, clause)
+  if (verb === undefined) return [clause]
+  const parts = clause.split(/\s*,\s*(?:and\s+)?/i).map((part) => part.trim())
+  if (parts.length < 2 || !parts.every((part, index) => index === 0 || isObject(part))) return [clause]
+  const head = strip(parts[0]!).split(/\s+/)[0]!
+  return parts.map((part, index) => (index === 0 ? part : `${head} ${part}`))
+}
+
+/** Words that start a continuation of the clause instead of naming another object. */
+const continues = new Set([
+  "and",
+  "or",
+  "plus",
+  "which",
+  "that",
+  "where",
+  "when",
+  "who",
+  "whose",
+  "because",
+  "since",
+  "while",
+  "but",
+  "so",
+  "then",
+  "to",
+  "for",
+  "with",
+  "without",
+  "including",
+  "using",
+  "from",
+  "in",
+  "on",
+  "at",
+  "by",
+  "as",
+  "after",
+  "before",
+  "during",
+  "into",
+  "per",
+  "versus",
+  "e.g",
+  "i.e",
+])
+
+function isObject(part: string) {
+  const first = strip(part).split(/\s+/)[0]?.toLowerCase().replace(/[^a-z.]/g, "") ?? ""
+  if (part.length === 0 || continues.has(first)) return false
+  return op(verbs, part) === undefined
 }
 
 /** The imperative verb a clause opens with, if the clause asks for work at all. */
@@ -368,16 +429,67 @@ function sharesSubject(left: readonly string[], right: readonly string[]): boole
 /**
  * A dependent task points at every earlier task that shares its subject and asks for a
  * different kind of work, so investigation precedes implementation precedes verification.
- * Edges only ever point forward, which keeps the graph acyclic, and tasks with unrelated
- * subjects stay independent.
+ * A task that names no subject of its own ("implement the fix", "run the tests") refers to
+ * the work an earlier task described, so it also waits for the nearest task its kind of
+ * work follows from. Edges only ever point forward, which keeps the graph acyclic, and
+ * tasks with unrelated subjects stay independent.
  */
 function dependencies(drafts: readonly Draft[], index: number): readonly TaskPlan.TaskID[] {
   const current = drafts[index]!
-  return drafts
-    .slice(0, index)
+  const earlier = drafts.slice(0, index)
+  const shared = earlier
     .filter((earlier) => rank[earlier.type] !== rank[current.type] && sharesSubject(earlier.subject, current.subject))
     .map((earlier) => earlier.id)
+  if (!elided(current.subject)) return shared
+  const source = earlier.findLast((earlier) => predecessor[current.type].includes(earlier.type))
+  return source === undefined || shared.includes(source.id) ? shared : [...shared, source.id]
 }
+
+/**
+ * No word of its own: everything the task names points at work an earlier task described.
+ * An empty subject counts too, because "implement the fix" names only a verb and a pointer.
+ */
+function elided(subject: readonly string[]) {
+  return subject.every((token) => reference.has(token))
+}
+
+/** Which kind of earlier work a task that names nothing new follows from. */
+const predecessor: Readonly<Record<TaskPlan.Type, readonly TaskPlan.Type[]>> = {
+  investigation: [],
+  review: [],
+  implementation: ["investigation", "review"],
+  documentation: ["implementation", "investigation"],
+  verification: ["implementation", "investigation"],
+  other: ["investigation"],
+}
+
+/** Words that point at earlier work instead of naming a subject: "the fix", "the tests". */
+const reference = new Set([
+  "fix",
+  "change",
+  "patch",
+  "edit",
+  "update",
+  "it",
+  "this",
+  "that",
+  "these",
+  "those",
+  "above",
+  "previous",
+  "prior",
+  "result",
+  "finding",
+  "issue",
+  "bug",
+  "defect",
+  "problem",
+  "test",
+  "suite",
+  "build",
+  "check",
+  "lint",
+])
 
 const rank: Readonly<Record<TaskPlan.Type, number>> = {
   investigation: 0,
