@@ -1,10 +1,11 @@
 export * as Permission from "./permission.js"
 
 import { makeLocationNode } from "@openbots/util/effect/app-node"
-import { Context, Deferred, Effect, Layer, Schema } from "effect"
+import { Context, Deferred, Effect, Layer, Schema, Scope } from "effect"
 import { Permission } from "@openbots/schema/permission"
 import { Bus } from "./bus.js"
 import { Location } from "./location.js"
+import { Project } from "./project.js"
 import { Agent } from "./agent.js"
 import { SessionErrors } from "./session/error.js"
 import { SessionSchema } from "./session/schema.js"
@@ -13,6 +14,7 @@ import { Wildcard } from "./util/wildcard.js"
 import { PermissionSaved } from "./permission/saved.js"
 import { ProjectApproval } from "./permission/approval.js"
 import { CriticalAction } from "./permission/critical.js"
+import { fingerprint } from "./permission/fingerprint.js"
 import { PluginHooks } from "./plugin/hooks.js"
 
 const PermissionEffect = Permission.Effect
@@ -41,7 +43,15 @@ export interface ReplyInput {
   readonly requestID: ID
   readonly reply: Reply
   readonly message?: string
+  /** The session answering, when the caller knows it. A reply cannot cross sessions. */
+  readonly sessionID?: SessionSchema.ID
 }
+
+/**
+ * Where one approval stands. Only `pending` can still be answered: every other state is final, and
+ * the request leaves the pending list at the same moment, so an approval is answered at most once.
+ */
+export type ApprovalState = "pending" | "approved" | "denied" | "cancelled" | "expired" | "consumed"
 
 export interface AskResult {
   readonly id: ID
@@ -105,7 +115,20 @@ interface Pending {
   readonly request: Request
   readonly agent?: Agent.ID
   readonly deferred: Deferred.Deferred<void, DeclinedError | CorrectedError>
+  /** The project whose policy asked, so an approval cannot answer another project's request. */
+  readonly projectID: Project.ID
+  /** The operation the user is answering; the execution has to still match it. */
+  readonly fingerprint: string
+  /** The critical categories this prompt protects, empty for an ordinary prompt. */
+  readonly categories: ReadonlyArray<Permission.CriticalCategory>
+  /** A critical action is answered on its own, never folded into another answer. */
+  readonly critical: boolean
+  readonly createdAt: number
+  state: ApprovalState
 }
+
+/** A pending approval is answered, or fails closed, within this window. */
+const approvalTimeout = "15 minutes"
 
 const layer = Layer.effect(
   Service,
@@ -117,19 +140,36 @@ const layer = Layer.effect(
     const saved = yield* PermissionSaved.Service
     const approvals = yield* ProjectApproval.Service
     const hooks = yield* PluginHooks.Service
+    const scope = yield* Scope.Scope
     const pending = new Map<ID, Pending>()
     let closed = false
+
+    // One line per lifecycle step, carrying identity and categories only: commands, paths and
+    // arguments stay out of the log, so the audit trail cannot leak what the user approved.
+    const record = (event: string, item: Pending, extra: Record<string, unknown> = {}) =>
+      Effect.logInfo(event, {
+        requestID: item.request.id,
+        sessionID: item.request.sessionID,
+        projectID: item.projectID,
+        action: item.request.action,
+        categories: item.categories,
+        ...extra,
+      })
 
     const close = Effect.gen(function* () {
       closed = true
       yield* Effect.forEach(Array.from(pending.values()), (item) =>
-        bus
-          .publish(Permission.Event.Replied, {
+        Effect.gen(function* () {
+          pending.delete(item.request.id)
+          item.state = "cancelled"
+          yield* record("permission approval cancelled by shutdown", item)
+          yield* bus.publish(Permission.Event.Replied, {
             sessionID: item.request.sessionID,
             requestID: item.request.id,
             reply: "reject",
           })
-          .pipe(Effect.ensuring(Deferred.fail(item.deferred, new DeclinedError()))),
+          yield* Deferred.fail(item.deferred, new DeclinedError())
+        }),
       )
       pending.clear()
     }).pipe(Effect.uninterruptible)
@@ -239,11 +279,48 @@ const layer = Layer.effect(
       }
     }
 
-    const create = (request: Request, agent?: Agent.ID) =>
+    const operationFingerprint = (input: AssertInput) =>
+      fingerprint({
+        action: input.action,
+        resources: input.resources,
+        metadata: input.metadata,
+        sessionID: input.sessionID,
+        projectID: location.project.id,
+      })
+
+    // A prompt that nobody answers would block its conversation forever, so it fails closed: the
+    // user sees the request disappear and the tool reports a decline.
+    const expire = Effect.fnUntraced(function* (id: ID) {
+      const item = pending.get(id)
+      if (!item) return
+      pending.delete(id)
+      item.state = "expired"
+      yield* record("permission approval expired", item, { timeout: approvalTimeout })
+      yield* bus.publish(Permission.Event.Replied, {
+        sessionID: item.request.sessionID,
+        requestID: item.request.id,
+        reply: "reject",
+      })
+      yield* Deferred.fail(item.deferred, new DeclinedError())
+    })
+
+    const create = (input: AssertInput, request: Request, critical?: CriticalAction.Classification) =>
       Effect.uninterruptible(
         Effect.gen(function* () {
           const deferred = yield* Deferred.make<void, DeclinedError | CorrectedError>()
-          const item = { request, agent, deferred }
+          // The approval is bound to this exact operation in this exact scope, not to the tool name
+          // or the prompt that happens to render it.
+          const item: Pending = {
+            request,
+            agent: input.agent,
+            deferred,
+            projectID: location.project.id,
+            fingerprint: operationFingerprint(input),
+            categories: critical ? [...critical.categories] : [],
+            critical: critical !== undefined,
+            createdAt: Date.now(),
+            state: "pending",
+          }
           if (closed) {
             yield* Deferred.fail(deferred, new DeclinedError())
             return item
@@ -251,9 +328,14 @@ const layer = Layer.effect(
           if (pending.has(request.id))
             return yield* Effect.die(new Error(`Duplicate pending permission ID: ${request.id}`))
           pending.set(request.id, item)
+          yield* record("permission approval requested", item, { timeout: approvalTimeout })
           yield* bus
             .publish(Permission.Event.Asked, request)
             .pipe(Effect.onError(() => Effect.sync(() => pending.delete(request.id))))
+          yield* Effect.sleep(approvalTimeout).pipe(
+            Effect.andThen(expire(request.id)),
+            Effect.forkIn(scope),
+          )
           return item
         }),
       )
@@ -262,7 +344,7 @@ const layer = Layer.effect(
       if (closed) return { id: input.id ?? ID.create(), effect: "deny" as const }
       const result = yield* evaluateInput(input)
       const value = request(input, result.message, result.critical)
-      if (result.effect === "ask") yield* create(value, input.agent)
+      if (result.effect === "ask") yield* create(input, value, result.critical)
       return { id: value.id, effect: result.effect }
     })
 
@@ -286,8 +368,8 @@ const layer = Layer.effect(
               })
             }
             if (result.effect === "allow") return
-            const item = yield* create(request(input, result.message, result.critical), input.agent)
-            return yield* restore(Deferred.await(item.deferred)).pipe(
+            const item = yield* create(input, request(input, result.message, result.critical), result.critical)
+            yield* restore(Deferred.await(item.deferred)).pipe(
               // Deliberate defect tunnel: leaves wrap execution in blanket `mapError`, which
               // must not convert a user's decline into model-facing tool output. The decline
               // resurfaces as a typed failure at SessionModelRequest.executeTool. A decline
@@ -300,6 +382,26 @@ const layer = Layer.effect(
                 }),
               ),
             )
+            // The answer covered one operation. Between the prompt and here the project policy may
+            // have changed, so the effective answer is re-resolved and the operation re-fingerprinted
+            // before the tool body runs.
+            const revalidated = yield* evaluateInput(input)
+            if (operationFingerprint(input) !== item.fingerprint)
+              return yield* new BlockedError({
+                rules: relevant(input, revalidated.rules),
+                permission: input.action,
+                resources: input.resources,
+                reason: "The approved operation changed before it ran, so it needs a new approval.",
+              })
+            if (revalidated.effect === "deny")
+              return yield* new BlockedError({
+                rules: relevant(input, revalidated.rules),
+                permission: input.action,
+                resources: input.resources,
+                reason: revalidated.message ?? "This project's permission settings no longer allow it.",
+              })
+            item.state = "consumed"
+            yield* record("permission approval consumed", item)
           }),
         )
       }),
@@ -309,21 +411,46 @@ const layer = Layer.effect(
       Effect.uninterruptible(
         Effect.gen(function* () {
           const existing = pending.get(input.requestID)
-          if (!existing) return yield* new NotFoundError({ requestID: input.requestID })
-          yield* bus.publish(Permission.Event.Replied, {
-            sessionID: existing.request.sessionID,
-            requestID: existing.request.id,
-            reply: input.reply,
-          })
+          if (!existing) {
+            // A second answer finds nothing to answer, so a duplicate reply cannot execute twice.
+            yield* Effect.logDebug("permission reply rejected", { requestID: input.requestID, reason: "not pending" })
+            return yield* new NotFoundError({ requestID: input.requestID })
+          }
+          // An approval answers the session and project it was asked in, and only those.
+          if (input.sessionID && input.sessionID !== existing.request.sessionID) {
+            yield* Effect.logWarning("permission reply rejected", {
+              requestID: input.requestID,
+              reason: "another session",
+            })
+            return yield* new NotFoundError({ requestID: input.requestID })
+          }
+          if (existing.projectID !== location.project.id) {
+            yield* Effect.logWarning("permission reply rejected", {
+              requestID: input.requestID,
+              reason: "another project",
+            })
+            return yield* new NotFoundError({ requestID: input.requestID })
+          }
+          // Claim the request before publishing or awaiting anything: any later reply misses it.
+          pending.delete(existing.request.id)
 
           if (input.reply === "reject") {
+            existing.state = "denied"
+            yield* record("permission approval denied", existing, { feedback: input.message !== undefined })
+            yield* bus.publish(Permission.Event.Replied, {
+              sessionID: existing.request.sessionID,
+              requestID: existing.request.id,
+              reply: input.reply,
+            })
             yield* Deferred.fail(
               existing.deferred,
               input.message ? new CorrectedError({ feedback: input.message }) : new DeclinedError(),
             )
-            pending.delete(input.requestID)
             for (const [id, item] of pending) {
               if (item.request.sessionID !== existing.request.sessionID) continue
+              pending.delete(id)
+              item.state = "denied"
+              yield* record("permission approval denied", item, { feedback: input.message !== undefined })
               yield* bus.publish(Permission.Event.Replied, {
                 sessionID: item.request.sessionID,
                 requestID: item.request.id,
@@ -334,11 +461,12 @@ const layer = Layer.effect(
                 item.deferred,
                 input.message ? new CorrectedError({ feedback: input.message }) : new DeclinedError(),
               )
-              pending.delete(id)
             }
             return
           }
 
+          existing.state = "approved"
+          yield* record("permission approval granted", existing, { reply: input.reply })
           if (input.reply === "always" && existing.request.save?.length) {
             yield* saved.add({
               projectID: location.project.id,
@@ -346,22 +474,33 @@ const layer = Layer.effect(
               resources: existing.request.save,
             })
           }
+          yield* bus.publish(Permission.Event.Replied, {
+            sessionID: existing.request.sessionID,
+            requestID: existing.request.id,
+            reply: input.reply,
+          })
           yield* Deferred.succeed(existing.deferred, undefined)
-          pending.delete(input.requestID)
           if (input.reply !== "always" || !existing.request.save?.length) return
 
           for (const [id, item] of pending) {
+            if (item.request.sessionID !== existing.request.sessionID) continue
+            // A critical action is only ever answered by the user answering that action: a saved
+            // rule may cover ordinary prompts, and a project policy may already allow one, but
+            // neither may stand in for the confirmation this prompt is asking for.
+            if (item.critical) continue
             const result = yield* evaluateInput({ ...item.request, agent: item.agent }).pipe(
               Effect.catchTag("Session.NotFoundError", () => Effect.undefined),
             )
             if (result?.effect !== "allow") continue
+            pending.delete(id)
+            item.state = "approved"
+            yield* record("permission approval granted", item, { reply: "always", saved: true })
             yield* bus.publish(Permission.Event.Replied, {
               sessionID: item.request.sessionID,
               requestID: item.request.id,
               reply: "always",
             })
             yield* Deferred.succeed(item.deferred, undefined)
-            pending.delete(id)
           }
         }),
       ),

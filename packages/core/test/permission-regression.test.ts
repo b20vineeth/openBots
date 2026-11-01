@@ -237,9 +237,12 @@ describe("permission decisions", () => {
     Effect.gen(function* () {
       yield* setup()
       const pending = yield* waitForRequest()
+      // The rules changed while the prompt was on screen, so the answer approves a decision the project
+      // no longer makes: the operation is re-evaluated after the reply and blocked, not executed.
       yield* setAgentRules([{ action: "read", resource: "src/*", effect: "deny" }])
       yield* pending.service.reply({ requestID: pending.request.id, reply: "once" })
-      yield* Fiber.join(pending.fiber)
+      const exit = yield* Fiber.await(pending.fiber)
+      expect(failsWith(exit, (error) => error instanceof Permission.BlockedError)).toBe(true)
       expect(yield* pending.service.ask(assertion({ id: Permission.ID.create("per_next") }))).toEqual({
         id: Permission.ID.create("per_next"),
         effect: "deny",

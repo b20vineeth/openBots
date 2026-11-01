@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test"
 import { sql } from "drizzle-orm"
-import { Effect, Exit, Layer } from "effect"
+import { Deferred, Effect, Exit, Fiber, Layer } from "effect"
+import { TestClock } from "effect/testing"
 import { Agent } from "@openbots/core/agent"
 import { Bus } from "@openbots/core/bus"
 import { Database } from "@openbots/core/database/database"
@@ -360,6 +361,136 @@ describe("permission enforcement", () => {
       const service = yield* Permission.Service
       const result = yield* service.ask(request({ resources: ["rm -rf src"], metadata: command("rm -rf src") }))
       expect(result.effect).toBe("allow")
+    }),
+  )
+
+  it.effect("records an automatic policy decision instead of a user approval", () =>
+    Effect.gen(function* () {
+      yield* setup(allowShell)
+      const approvals = yield* ProjectApproval.Service
+      yield* approvals.set({ projectID, settings: { mode: "allow", categories: {} } })
+      const bus = yield* Bus.Service
+      const decided: Array<Record<string, unknown>> = []
+      const unsubscribe = yield* bus.listen((event) =>
+        event.type === Permission.Event.Decided.type
+          ? Effect.sync(() => decided.push(event.data as Record<string, unknown>))
+          : Effect.void,
+      )
+      yield* Effect.addFinalizer(() => unsubscribe)
+      const service = yield* Permission.Service
+      yield* service.ask(request({ resources: ["rm -rf src"], metadata: command("rm -rf src") }))
+      // The audit line names the policy that allowed it; it must never read as a manual approval.
+      expect(decided).toMatchObject([{ effect: "allow", mode: "allow", sessionID: "ses_test", action: "shell" }])
+      expect(decided[0]?.categories).toContain("folder_delete")
+      expect(yield* service.list()).toEqual([])
+    }),
+  )
+})
+
+/** Forks an assertion so the test can answer the prompt while the tool waits for it. */
+function pending(input: Partial<Permission.AssertInput> = {}) {
+  return Effect.gen(function* () {
+    const value = request(input)
+    const service = yield* Permission.Service
+    const bus = yield* Bus.Service
+    const asked = yield* Deferred.make<Permission.Request>()
+    const unsubscribe = yield* bus.listen((event) =>
+      event.type === Permission.Event.Asked.type && (event.data as Permission.Request).id === value.id
+        ? Deferred.succeed(asked, event.data as Permission.Request).pipe(Effect.asVoid)
+        : Effect.void,
+    )
+    yield* Effect.addFinalizer(() => unsubscribe)
+    const fiber = yield* service.assert(value).pipe(Effect.forkScoped)
+    return { service, fiber, value, request: yield* Deferred.await(asked) }
+  })
+}
+
+/** Asserts an error reached the caller, whether typed (Fail) or deliberately tunnelled (Die). */
+const failsWith = (exit: Exit.Exit<unknown, unknown>, predicate: (error: unknown) => boolean) =>
+  exit._tag === "Failure" &&
+  exit.cause.reasons.some((reason) =>
+    reason._tag === "Die" ? predicate(reason.defect) : reason._tag === "Fail" ? predicate(reason.error) : false,
+  )
+
+describe("approval lifecycle", () => {
+  it.effect("expires an unanswered approval instead of executing it", () =>
+    Effect.gen(function* () {
+      yield* setup(allowShell)
+      const item = yield* pending({ resources: ["rm -rf src"], metadata: command("rm -rf src") })
+      expect(yield* item.service.list()).toHaveLength(1)
+      // A prompt nobody answers must fail closed, so the tool never runs and the queue empties.
+      yield* TestClock.adjust("16 minutes")
+      const exit = yield* Fiber.await(item.fiber)
+      expect(failsWith(exit, (error) => error instanceof Permission.DeclinedError)).toBe(true)
+      expect(yield* item.service.list()).toEqual([])
+    }),
+  )
+
+  it.effect("answers one request at most once", () =>
+    Effect.gen(function* () {
+      yield* setup(allowShell)
+      const item = yield* pending({ resources: ["rm -rf src"], metadata: command("rm -rf src") })
+      yield* item.service.reply({ requestID: item.request.id, reply: "once" })
+      yield* Fiber.join(item.fiber)
+      // A repeated decision has nothing left to answer, so it cannot run the operation a second time.
+      expect(
+        yield* item.service.reply({ requestID: item.request.id, reply: "once" }).pipe(Effect.flip),
+      ).toMatchObject({ _tag: "Permission.NotFoundError" })
+      expect(yield* item.service.list()).toEqual([])
+    }),
+  )
+
+  it.effect("refuses an approval that arrives from another session", () =>
+    Effect.gen(function* () {
+      yield* setup(allowShell)
+      const item = yield* pending({ resources: ["rm -rf src"], metadata: command("rm -rf src") })
+      expect(
+        yield* item.service
+          .reply({ requestID: item.request.id, reply: "once", sessionID: Session.ID.make("ses_other") })
+          .pipe(Effect.flip),
+      ).toMatchObject({ _tag: "Permission.NotFoundError" })
+      // The request still belongs to the session that asked, and stays unanswered.
+      expect(yield* item.service.forSession(sessionID)).toHaveLength(1)
+    }),
+  )
+
+  it.effect("blocks an approval when the operation changed after the prompt", () =>
+    Effect.gen(function* () {
+      yield* setup(allowShell)
+      const metadata = { command: "rm notes.txt", workdir: "/project" }
+      const item = yield* pending({ resources: ["rm notes.txt"], metadata })
+      // The tool rewrites its own arguments while the user is deciding: the approval covered the
+      // command that was shown, not whatever the tool decided to run instead.
+      metadata.command = "rm -rf ."
+      yield* item.service.reply({ requestID: item.request.id, reply: "once" })
+      const exit = yield* Fiber.await(item.fiber)
+      expect(failsWith(exit, (error) => error instanceof Permission.BlockedError)).toBe(true)
+    }),
+  )
+
+  it.effect("blocks an approval whose policy turned into a deny while pending", () =>
+    Effect.gen(function* () {
+      yield* setup(allowShell)
+      const item = yield* pending({ resources: ["rm -rf dist"], metadata: command("rm -rf dist") })
+      const approvals = yield* ProjectApproval.Service
+      yield* approvals.set({ projectID, settings: { mode: "custom", categories: { folder_delete: "deny" } } })
+      yield* item.service.reply({ requestID: item.request.id, reply: "once" })
+      const exit = yield* Fiber.await(item.fiber)
+      // An answer given under the old policy cannot carry an operation past the new one.
+      expect(failsWith(exit, (error) => error instanceof Permission.BlockedError)).toBe(true)
+    }),
+  )
+
+  it.effect("does not replay an approved operation after a restart", () =>
+    Effect.gen(function* () {
+      yield* setup(allowShell)
+      const item = yield* pending({ resources: ["rm -rf src"], metadata: command("rm -rf src") })
+      // Shutdown is what a restart looks like to a session: the prompt is cancelled and its tool refuses.
+      yield* item.service.close
+      const exit = yield* Fiber.await(item.fiber)
+      expect(failsWith(exit, (error) => error instanceof Permission.DeclinedError)).toBe(true)
+      expect(yield* item.service.reply({ requestID: item.request.id, reply: "once" }).pipe(Effect.flip))
+        .toMatchObject({ _tag: "Permission.NotFoundError" })
     }),
   )
 })
