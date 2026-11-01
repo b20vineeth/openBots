@@ -14,6 +14,7 @@
     --v2-background-bg-icon-button-contrast: var(--v2-background-bg-contrast);
     --v2-background-bg-button-neutral: var(--ob-surface);
     --v2-background-bg-accent: var(--ob-primary);
+    --v2-background-bg-user: var(--ob-surface-soft);
     --v2-background-bg-code-path: var(--v2-cyan-100);
 
     /* ── Text ── */
@@ -271,6 +272,7 @@
     --v2-background-bg-icon-button-contrast: var(--v2-background-bg-contrast);
     --v2-background-bg-button-neutral: var(--ob-surface);
     --v2-background-bg-accent: var(--ob-primary);
+    --v2-background-bg-user: var(--ob-surface-soft);
     --v2-background-bg-code-path: var(--v2-cyan-100);
 
     --v2-text-text-base: var(--ob-text-primary);
@@ -397,6 +399,7 @@
     --v2-background-bg-icon-button-contrast: var(--v2-grey-400);
     --v2-background-bg-button-neutral: var(--ob-surface);
     --v2-background-bg-accent: var(--ob-primary);
+    --v2-background-bg-user: var(--ob-surface-soft);
     --v2-background-bg-code-path: var(--v2-cyan-1200);
 
     --v2-text-text-base: var(--ob-text-primary);

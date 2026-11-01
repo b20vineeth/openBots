@@ -27,6 +27,8 @@ export {
   revertDocument,
   reviewDiffs,
   loadedResourcesDocument,
+  longPromptDocument,
+  longPromptText,
   standaloneShellCompletedDocument,
   standaloneShellRunningDocument,
   streamingDocument,

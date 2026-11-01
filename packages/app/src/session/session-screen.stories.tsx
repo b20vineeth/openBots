@@ -6,6 +6,7 @@ import {
   editThenTestDocument,
   emptySessionDocument,
   largeCompletedDocument,
+  longPromptDocument,
   permissionPendingDocument,
   questionPendingDocument,
   retryDocument,
@@ -114,6 +115,25 @@ export const StreamingSession = {
   render: () => (
     <SessionPreview title="Stream the Session response" description={description} document={streamingDocument} />
   ),
+}
+
+const longPrompt = () => (
+  <SessionPreview
+    title="Search Wikipedia in the browser"
+    description={description}
+    document={longPromptDocument}
+    draft="Verify the collapsed prompt keeps its full text"
+  />
+)
+
+export const LongPromptLight = {
+  globals: { theme: "light" },
+  render: longPrompt,
+}
+
+export const LongPromptDark = {
+  globals: { theme: "dark" },
+  render: longPrompt,
 }
 
 export const EditThenShellTest = {

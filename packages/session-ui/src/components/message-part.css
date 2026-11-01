@@ -128,7 +128,7 @@
 
   [data-slot="user-message-body"] {
     width: fit-content;
-    max-width: min(82%, 64ch);
+    max-width: 82%;
     margin-inline-start: auto;
     display: flex;
     flex-direction: column;
@@ -173,10 +173,10 @@
     word-break: break-word;
     overflow: hidden;
     unicode-bidi: plaintext;
-    background: var(--v2-background-bg-layer-02);
+    background: var(--v2-background-bg-user, var(--v2-background-bg-layer-02));
     border: none;
-    padding: 8px 12px;
-    border-radius: 10px;
+    padding: 10px 16px;
+    border-radius: 16px;
     transition:
       background-color 200ms ease,
       color 200ms ease;
@@ -203,6 +203,46 @@
     }
 
     max-width: 100%;
+  }
+
+  /* A long prompt keeps four rendered lines and offers its own disclosure. Only the presentation is
+     bounded: copying, reverting, and the model all still see the complete original text. This box
+     carries no padding, because overflow clips at the padding box and would show the next line. */
+  [data-slot="user-message-clamp"][data-collapsed="true"] {
+    max-height: var(--user-message-clamp-height);
+    overflow: hidden;
+  }
+
+  [data-slot="user-message-disclosure"] {
+    all: unset;
+    margin-top: 4px;
+    padding: 2px 6px;
+    border-radius: 6px;
+    font-family: var(--font-family-sans);
+    font-size: var(--font-size-small);
+    font-weight: var(--font-weight-medium);
+    line-height: var(--line-height-large);
+    color: var(--v2-text-text-muted);
+    cursor: pointer;
+    user-select: none;
+    transition:
+      color 0.15s ease,
+      background-color 0.15s ease;
+
+    @media (prefers-reduced-motion: reduce) {
+      transition: none;
+    }
+
+    &:hover {
+      color: var(--v2-text-text-base);
+      background: var(--v2-overlay-simple-overlay-hover);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--v2-border-border-focus);
+      outline-offset: 1px;
+      color: var(--v2-text-text-base);
+    }
   }
 
   [data-slot="user-message-copy-wrapper"] {
@@ -1275,41 +1315,14 @@
   }
 }
 
-:root[data-color-scheme="light"] body [data-component="user-message"] [data-slot="user-message-text"] {
-  background: var(--v2-background-bg-layer-02);
-}
+/* One bubble serves every Session: the muted accent surface reads as the same author turn whether
+   the conversation runs in a workspace or in a local directory. */
+:root body [data-component="user-message"]:not([data-pending]) [data-slot="user-message-text"] {
+  --user-message-mention-prefix-color: var(--v2-text-text-accent);
 
-:root
-  body
-  [data-workspace-session]
-  [data-component="user-message"]:not([data-pending])
-  [data-slot="user-message-text"] {
-  --user-message-mention-prefix-color: var(--v2-blue-300);
-
-  background: var(--v2-background-bg-accent);
-  color: var(--v2-text-text-contrast);
-}
-
-:root body [data-local-session] [data-component="user-message"] [data-slot="user-message-text"] {
-  border-radius: 8px;
-}
-
-:root[data-color-scheme="light"]
-  body
-  [data-local-session]
-  [data-component="user-message"]:not([data-pending])
-  [data-slot="user-message-text"] {
-  background: var(--v2-blue-100);
-  color: var(--v2-blue-700);
-}
-
-:root[data-color-scheme="dark"]
-  body
-  [data-local-session]
-  [data-component="user-message"]:not([data-pending])
-  [data-slot="user-message-text"] {
-  background: var(--v2-blue-1200);
-  color: var(--v2-blue-300);
+  /* A theme that predates the user surface keeps the neutral layer it used before. */
+  background: var(--v2-background-bg-user, var(--v2-background-bg-layer-02));
+  color: var(--v2-text-text-base);
 }
 
 /* Only delivery animates. A steer can render once before its admission marks it pending, and must not fade from the

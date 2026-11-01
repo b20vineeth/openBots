@@ -199,6 +199,9 @@ const source = {
   "ui.tool.browser.reload": "Reload",
   "ui.tool.browser.takeControl": "Take Control",
   "ui.tool.browser.returnToAI": "Return to AI",
+  "ui.tool.browser.aiControl": "AI Control",
+  "ui.tool.browser.userControl": "User Control",
+  "ui.tool.browser.transferringControl": "Transferring control…",
   "ui.tool.browser.handoffRefused": "The browser kept its current owner; nothing changed.",
   "ui.tool.browser.handoffFailed": "Could not change who controls this browser.",
   "ui.tool.browser.navigationFailed": "Could not move through this page's history.",
@@ -241,6 +244,7 @@ const source = {
   "ui.common.next": "Next",
   "ui.common.submit": "Submit",
   "ui.common.showMore": "Show more",
+  "ui.common.showLess": "Show less",
   "ui.common.moreCount.one": "+{{count}} more",
   "ui.common.moreCount.other": "+{{count}} more",
 

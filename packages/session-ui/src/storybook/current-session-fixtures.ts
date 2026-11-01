@@ -206,6 +206,34 @@ export const streamingDocument = document(
   { type: "busy" },
 )
 
+// A prompt long enough to need its disclosure, plus the short one that must never show one.
+export const longPromptText = `Test Wikipedia search using the embedded browser.
+
+URL: https://www.wikipedia.org
+
+Navigate to Wikipedia, find the search input, enter "Spring Boot", submit the search, and confirm the result list renders. Then open the first result, read the summary paragraph, capture the page title, and scroll the article back to the top. After that, check the console for errors, take a screenshot of the article lead, and report the tab ID you used. If the cookie notice blocks the search field, dismiss it before typing, then re-run the search and confirm the input still holds the query.
+
+Finally, summarize which selectors matched, which fallbacks ran, and whether any frame boundary stopped the interaction.`
+
+export const longPromptDocument = document(
+  [
+    user("msg_user_long_prompt", longPromptText, 20_000),
+    user("msg_user_short_prompt", "Check the logs.", 21_000),
+    assistant({
+      id: "msg_assistant_long_prompt",
+      offset: 22_000,
+      completed: 24_500,
+      content: [
+        {
+          type: "text",
+          text: "I ran the search and the results rendered. The prompt stays collapsed until you ask for it.",
+        },
+      ],
+    }),
+  ] satisfies SessionMessageInfo[],
+  { type: "idle" },
+)
+
 export const reviewDiffs = [
   {
     file: "packages/app/src/components/session-status.tsx",

@@ -1,6 +1,7 @@
 import { createEffect, createMemo, createSignal, on, onCleanup, Show, type JSX } from "solid-js"
 import { Icon } from "@openbots/ui/icon"
 import { IconButton } from "@openbots/ui/icon-button"
+import { Loader } from "@openbots/ui/loader"
 import { TextShimmer } from "@openbots/ui/text-shimmer"
 import { useI18n } from "@openbots/ui/context/i18n"
 import { createResizeObserver } from "@solid-primitives/resize-observer"
@@ -113,6 +114,13 @@ export function EmbeddedBrowser(props: EmbeddedBrowserProps) {
     if (handoff().error) return "ERROR"
 
     return ownership()
+  })
+
+  // The header states the confirmed owner, never the one this card is asking for.
+  const controlLabel = createMemo(() => {
+    if (handoff().state === "waiting") return i18n.t("ui.tool.browser.transferringControl")
+
+    return i18n.t(isUserControl() ? "ui.tool.browser.userControl" : "ui.tool.browser.aiControl")
   })
 
   const handleTakeControl = () => transition("USER_CONTROL")
@@ -408,6 +416,21 @@ export function EmbeddedBrowser(props: EmbeddedBrowserProps) {
         {/* Action Controls. A card that does not hold the page records what it did instead. */}
         <Show when={showsViewport()}>
           <div data-slot="embedded-browser-controls" class="flex items-center gap-1.5 flex-shrink-0">
+            {/* Who holds the page, as the backend last confirmed it. */}
+            <span
+              data-slot="embedded-browser-control-state"
+              data-state={controlState()}
+              role="status"
+              class="flex items-center gap-1.5 whitespace-nowrap text-[11px] font-medium text-v2-text-text-muted"
+            >
+              <Show
+                when={handoff().state === "waiting"}
+                fallback={<span class="size-1.5 rounded-full bg-v2-icon-icon-muted" aria-hidden="true" />}
+              >
+                <Loader width={10} height={10} class="text-v2-text-text-muted" />
+              </Show>
+              {controlLabel()}
+            </span>
             {/* The user's own navigation, authorized for the tab this card shows. */}
             <IconButton
               size="small"
@@ -457,7 +480,7 @@ export function EmbeddedBrowser(props: EmbeddedBrowserProps) {
               type="button"
               data-slot="return-control-button"
               style={{ display: isUserControl() ? "inline-flex" : "none" }}
-              class="items-center h-6 px-2 text-[11px] gap-1 font-medium text-v2-text-text-inverted bg-v2-text-text-base rounded hover:opacity-90 transition-opacity select-none disabled:opacity-50"
+              class="items-center h-6 px-2 text-[11px] gap-1 font-medium text-v2-text-text-inverse bg-v2-text-text-base rounded hover:opacity-90 transition-opacity select-none disabled:opacity-50"
               disabled={handoff().state === "waiting"}
               aria-busy={handoff().state === "waiting"}
               onClick={handleReturnControl}

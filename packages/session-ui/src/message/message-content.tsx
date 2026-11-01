@@ -4,6 +4,7 @@ import {
   createSignal,
   For,
   Index,
+  on,
   onCleanup,
   Show,
   type ComponentProps,
@@ -11,6 +12,7 @@ import {
 } from "solid-js"
 import { createStore } from "solid-js/store"
 import { createMediaQuery } from "@solid-primitives/media"
+import { createResizeObserver } from "@solid-primitives/resize-observer"
 import { useData } from "../context"
 import { useDialog } from "@openbots/ui/context/dialog"
 import { useI18n } from "@openbots/ui/context/i18n"
@@ -257,6 +259,13 @@ function UserMessageComments(props: { comments: SessionUserComment[]; bounded: b
   )
 }
 
+/** Lines a collapsed prompt keeps before offering its disclosure. */
+const COLLAPSED_LINES = 4
+
+// Which prompts the reader opened. Expansion is presentation, so it lives beside the message rather
+// than in it: the prompt itself is never shortened, rewritten, or sent to the model differently.
+const [expandedPrompts, setExpandedPrompts] = createStore<Record<string, boolean | undefined>>({})
+
 export function CurrentUserMessageDisplay(props: {
   sessionID: string
   message: SessionMessageUser
@@ -300,6 +309,33 @@ export function CurrentUserMessageDisplay(props: {
   })
 
   const stamp = createMemo(() => timefmt().format(props.message.time.created))
+
+  let textRef: HTMLDivElement | undefined
+  const [clamp, setClamp] = createStore({ overflowing: false, height: 0 })
+
+  const expanded = () => expandedPrompts[props.message.id] === true
+  // Comments render inside the bubble below the prompt, so a bounded bubble must stay open for them.
+  const collapsible = createMemo(() => comments().length === 0)
+  const collapsed = () => collapsible() && clamp.overflowing && !expanded()
+
+  // The rendered height decides the disclosure. A character count cannot know where the column
+  // wraps, and a short prompt must never grow a control it does not need.
+  const measure = () => {
+    if (!textRef) return
+    const lineHeight = Number.parseFloat(getComputedStyle(textRef).lineHeight)
+
+    if (!Number.isFinite(lineHeight) || lineHeight <= 0) return
+    const height = lineHeight * COLLAPSED_LINES
+
+    // The clamped element carries no padding, so overflow clips exactly on a line boundary and a
+    // max-height never shortens scrollHeight: this answer holds clamped and open alike.
+    setClamp({ height, overflowing: textRef.scrollHeight > height + 1 })
+  }
+
+  createResizeObserver(() => textRef, measure)
+
+  // Streaming and edited prompts arrive as new text for the same element, which does not resize it.
+  createEffect(on(() => props.text, measure, { defer: true }))
 
   const copy = async (text: string) => {
     if (!text || !(await writeClipboard(text))) return
@@ -401,12 +437,37 @@ export function CurrentUserMessageDisplay(props: {
               </Tooltip>
             </div>
           </Show>
-          <div data-slot="user-message-text" dir="auto" data-comments={comments().length > 0 ? "true" : undefined}>
-            <CurrentHighlightedText text={props.text} files={inlineFiles()} agents={agents()} />
-            <Show when={comments().length > 0}>
-              <UserMessageComments comments={comments()} bounded />
-            </Show>
+          <div
+            data-slot="user-message-text"
+            dir="auto"
+            data-comments={comments().length > 0 ? "true" : undefined}
+          >
+            <div
+              ref={(element) => {
+                textRef = element
+              }}
+              id={`${props.message.id}:text`}
+              data-slot="user-message-clamp"
+              data-collapsed={collapsed() ? "true" : undefined}
+              style={{ "--user-message-clamp-height": `${clamp.height}px` }}
+            >
+              <CurrentHighlightedText text={props.text} files={inlineFiles()} agents={agents()} />
+              <Show when={comments().length > 0}>
+                <UserMessageComments comments={comments()} bounded />
+              </Show>
+            </div>
           </div>
+          <Show when={collapsible() && clamp.overflowing}>
+            <button
+              type="button"
+              data-slot="user-message-disclosure"
+              aria-expanded={expanded()}
+              aria-controls={`${props.message.id}:text`}
+              onClick={() => setExpandedPrompts(props.message.id, !expanded())}
+            >
+              {i18n.t(expanded() ? "ui.common.showLess" : "ui.common.showMore")}
+            </button>
+          </Show>
         </div>
       </Show>
       {/* Like the TUI, a pending steer of only attachments still offers its actions. */}
