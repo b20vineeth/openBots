@@ -97,3 +97,9 @@ export class InboxConflictError extends Schema.TaggedError<InboxConflictError>()
 export class SkillNotFoundError extends Schema.TaggedError<SkillNotFoundError>()("Session.SkillNotFoundError", {
   skill: Skill.ID,
 }) {}
+
+/** The queued prompts changed between the caller's read and its reorder, so no order is applied. */
+export class QueueOrderConflictError extends Schema.TaggedError<QueueOrderConflictError>()(
+  "Session.QueueOrderConflictError",
+  { sessionID: SessionSchema.ID, message: Schema.String },
+) {}

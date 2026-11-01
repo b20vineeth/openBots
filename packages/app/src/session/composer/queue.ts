@@ -44,7 +44,7 @@ export function createSessionQueue(input: {
   const mutation = useMutation(() => ({
     mutationFn: async (
       change:
-        | { type: "reorder"; inboxIDs: string[] }
+        | { type: "reorder"; ids: string[] }
         | { type: "undo"; item: QueuedPrompt; prompt: Prompt; context: ContextItem[] }
         | {
             type: "edit"
@@ -57,7 +57,8 @@ export function createSessionQueue(input: {
             delivery: ComposerDelivery
           },
     ) => {
-      if (change.type === "reorder") return rewrite(change.inboxIDs)
+      if (change.type === "reorder")
+        return server.api.session.inbox.reorder({ sessionID: input.sessionID, ids: change.ids })
 
       if (change.type === "undo") {
         await server.api.session.inbox.cancel({ sessionID: input.sessionID, inboxID: change.item.id })
@@ -85,12 +86,27 @@ export function createSessionQueue(input: {
         change.text,
       )
 
-      // Admit before cancelling so a failed replacement never discards the original. A queued edit
-      // rebuilds its position in one rewrite, which leaves the queue unchanged if any admission fails.
       const admission = { ...replacement, id: change.replacement, delivery: change.delivery }
 
       if (change.delivery === "queue") {
-        await rewrite(change.inboxIDs, { original: change.original, admission: { ...admission, resume: false } })
+        // Admit before withdrawing so a failed replacement never discards the original. The
+        // replacement then takes the original's place in the stored order, and only once the
+        // server has that order is the original withdrawn, so the queue never shows both twice.
+        await data.session.prompt({ ...admission, resume: false })
+
+        try {
+          await server.api.session.inbox.reorder({
+            sessionID: input.sessionID,
+            ids: withReplacement(change.inboxIDs, change.original, change.replacement),
+          })
+          await server.api.session.inbox.cancel({ sessionID: input.sessionID, inboxID: change.original })
+        } catch (error) {
+          // Leaving the replacement behind would queue the edited prompt as well as the original.
+          await server.api.session.inbox
+            .cancel({ sessionID: input.sessionID, inboxID: change.replacement })
+            .catch(() => undefined)
+          throw error
+        }
         cancelEdit()
 
         return
@@ -131,69 +147,6 @@ export function createSessionQueue(input: {
     setState("editing", undefined)
   })
   onCleanup(() => cancelEdit())
-
-  // `replace` substitutes an edited prompt for the original at its position in the same rewrite.
-  const rewrite = async (
-    inboxIDs: string[],
-    replace?: { original: string; admission: Parameters<typeof data.session.prompt>[0] },
-  ) => {
-    const pending = await server.api.session.inbox.list({ sessionID: input.sessionID })
-
-    if (pending.some((item) => item.delivery === "queue" && item.type !== "user"))
-      throw new Error("Queued control items block reordering")
-    const current = pending.filter((item): item is QueuedPrompt => item.type === "user" && item.delivery === "queue")
-    const ordered = inboxIDs.flatMap((id) => current.filter((item) => item.id === id))
-
-    // An edited prompt delivered meanwhile is no longer queued; fail so the edit draft stays.
-    if (ordered.length !== current.length || (replace && !current.some((item) => item.id === replace.original)))
-      throw new Error("Queued prompts changed before reordering")
-    const changed = ordered.findIndex((item, index) => item.id !== current[index]?.id || item.id === replace?.original)
-
-    if (changed < 0) return
-
-    // Existing inbox APIs cannot reorder rows, so replace only the changed suffix. A replacement
-    // can fail (its file may be gone), so withdraw the ones already sent to keep the queue intact.
-    // Each ID is recorded before sending: the server can admit a prompt whose response then fails.
-    const replacements: string[] = []
-
-    for (const item of ordered.slice(changed)) {
-      const admission =
-        item.id === replace?.original
-          ? replace.admission
-          : {
-              id: SessionMessage.ID.create(),
-              sessionID: input.sessionID,
-              text: item.payload.text,
-              files: item.payload.files?.map((file) => ({
-                uri: storedFileUri(file),
-                name: file.name,
-                description: file.description,
-                mention: file.mention,
-              })),
-              agents: item.payload.agents,
-              skills: item.payload.skills,
-              metadata: item.payload.metadata,
-              delivery: "queue" as const,
-              resume: false,
-            }
-
-      const id = admission.id ?? SessionMessage.ID.create()
-
-      replacements.push(id)
-      await data.session.prompt({ ...admission, id }).catch(async (error) => {
-        await Promise.all(
-          replacements.map((inboxID) =>
-            server.api.session.inbox.cancel({ sessionID: input.sessionID, inboxID }).catch(() => undefined),
-          ),
-        )
-        throw error
-      })
-    }
-
-    for (const item of current.slice(changed)) {
-      await server.api.session.inbox.cancel({ sessionID: input.sessionID, inboxID: item.id })
-    }
-  }
 
   const steer = (id: string) => {
     if (state.editing?.id === id) cancelEdit()
@@ -260,10 +213,10 @@ export function createSessionQueue(input: {
     return true
   }
 
-  const reorder = (inboxIDs: string[]) => {
+  const reorder = (ids: string[]) => {
     if (mutation.isPending || refuseReverted()) return Promise.resolve()
 
-    return mutation.mutateAsync({ type: "reorder", inboxIDs }).catch(() => undefined)
+    return mutation.mutateAsync({ type: "reorder", ids }).catch(() => undefined)
   }
 
   const edit = (id: string) => {
@@ -400,6 +353,15 @@ export function queuedPromptRows(items: QueuedPrompt[], replacement?: { original
           },
         ],
   )
+}
+
+/**
+ * The order that puts an edited prompt where its original was. Both IDs are sent, because the server
+ * only accepts a complete order over the prompts still pending, and the original is withdrawn after
+ * the server has stored it.
+ */
+export function withReplacement(ids: string[], original: string, replacement: string) {
+  return ids.flatMap((id) => (id === original ? [replacement, original] : [id]))
 }
 
 const decodeDisplayText = Schema.decodeUnknownOption(Schema.Struct({ displayText: Schema.NonEmptyString }))

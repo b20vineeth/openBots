@@ -71,6 +71,8 @@ import type {
   SessionInboxCancelOutput,
   SessionInboxUpdateInput,
   SessionInboxUpdateOutput,
+  SessionInboxReorderInput,
+  SessionInboxReorderOutput,
   SessionInstructionsEntryListInput,
   SessionInstructionsEntryListOutput,
   SessionInstructionsEntryPutInput,
@@ -966,6 +968,18 @@ export function make(options: ClientOptions) {
             },
             requestOptions,
           ),
+        reorder: (input: SessionInboxReorderInput, requestOptions?: RequestOptions) =>
+          request<{ readonly data: SessionInboxReorderOutput }>(
+            {
+              method: "PUT",
+              path: `/api/session/${encodeURIComponent(input.sessionID)}/inbox`,
+              body: { ids: input["ids"] },
+              successStatus: 200,
+              declaredStatuses: [400, 401, 404, 409],
+              empty: false,
+            },
+            requestOptions,
+          ).then((value) => value.data),
       },
       instructions: {
         entry: {

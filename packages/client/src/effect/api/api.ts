@@ -403,6 +403,15 @@ export type SessionInboxUpdateOperation<E = never> = (
   input: SessionInboxUpdateInput,
 ) => Effect.Effect<SessionInboxUpdateOutput, E>
 
+export type SessionInboxReorderInput = {
+  readonly sessionID: Session.ID
+  readonly ids: ReadonlyArray<SessionMessage.ID>
+}
+export type SessionInboxReorderOutput = ReadonlyArray<SessionInbox.Info>
+export type SessionInboxReorderOperation<E = never> = (
+  input: SessionInboxReorderInput,
+) => Effect.Effect<SessionInboxReorderOutput, E>
+
 export type SessionInstructionsEntryListInput = { readonly sessionID: Session.ID }
 export type SessionInstructionsEntryListOutput = ReadonlyArray<InstructionEntry.Info>
 export type SessionInstructionsEntryListOperation<E = never> = (
@@ -665,6 +674,17 @@ export type SessionLogOutput =
             readonly inboxID: SessionMessage.ID
             readonly delivery: SessionInbox.Delivery
           }
+        }
+      | {
+          readonly id: Event.ID
+          readonly created: number
+          readonly metadata?: { readonly [x: string]: unknown } | undefined
+          readonly type: "session.inbox.reordered"
+          readonly durable: { readonly aggregateID: string; readonly seq: Event.Seq; readonly version: Event.Version }
+          readonly location?:
+            | { readonly directory: AbsolutePath; readonly workspaceID?: Workspace.ID | undefined }
+            | undefined
+          readonly data: { readonly sessionID: Session.ID; readonly ids: ReadonlyArray<SessionMessage.ID> }
         }
       | {
           readonly id: Event.ID
@@ -1363,6 +1383,7 @@ export interface SessionApi<E = never> {
     readonly list: SessionInboxListOperation<E>
     readonly cancel: SessionInboxCancelOperation<E>
     readonly update: SessionInboxUpdateOperation<E>
+    readonly reorder: SessionInboxReorderOperation<E>
   }
   readonly instructions: {
     readonly entry: {

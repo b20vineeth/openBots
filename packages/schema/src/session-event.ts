@@ -253,6 +253,17 @@ export const InboxDeliveryChanged = Event.durable({
 })
 export type InboxDeliveryChanged = typeof InboxDeliveryChanged.Type
 
+/**
+ * The user's order for the queued prompts that are still pending. The IDs are the whole order, not
+ * a move, so replaying the event reproduces the queue without knowing what it looked like before.
+ */
+export const InboxReordered = Event.durable({
+  type: "session.inbox.reordered",
+  ...options,
+  schema: { ...Base, ids: Schema.Array(SessionMessage.ID) },
+})
+export type InboxReordered = typeof InboxReordered.Type
+
 export namespace Execution {
   export const Started = Event.durable({ type: "session.execution.started", ...options, schema: Base })
   export type Started = typeof Started.Type
@@ -682,6 +693,7 @@ export const Definitions = Event.inventory(
   InboxEnqueued,
   InboxCancelled,
   InboxDeliveryChanged,
+  InboxReordered,
   Execution.Started,
   Execution.Succeeded,
   Execution.Failed,

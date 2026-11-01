@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test"
 import type { SessionInboxInfo } from "@openbots/client/promise"
-import { queuedPromptAttachments, queuedPromptRows } from "./queue"
+import { queuedPromptAttachments, queuedPromptRows, withReplacement } from "./queue"
 
 const queued = [
   {
@@ -40,6 +40,16 @@ describe("queuedPromptRows", () => {
     expect(queuedPromptRows(items, replacement)).toEqual(
       visible.map((item) => ({ id: item.id, text: item.payload.text, attachments: 0 })),
     )
+  })
+})
+
+describe("withReplacement", () => {
+  test("puts the edited prompt where its original was, keeping the original until it is withdrawn", () => {
+    expect(withReplacement(["a", "b", "c"], "b", "b2")).toEqual(["a", "b2", "b", "c"])
+  })
+
+  test("leaves the order alone when the original is not queued any more", () => {
+    expect(withReplacement(["a", "c"], "b", "b2")).toEqual(["a", "c"])
   })
 })
 

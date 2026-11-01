@@ -66,6 +66,15 @@ export class LifecycleConflict extends Schema.TaggedError<LifecycleConflict>()("
   id: SessionMessage.ID,
 }) {}
 
+/**
+ * A reorder the current queue cannot accept: the IDs no longer name the queued prompts, or one of
+ * them is a control item the user cannot see. The caller asked about a queue that has moved on.
+ */
+export class ReorderConflict extends Schema.TaggedError<ReorderConflict>()("SessionInbox.ReorderConflict", {
+  sessionID: SessionSchema.ID,
+  message: Schema.String,
+}) {}
+
 function matches<Type extends Item["type"]>(
   stored: Info,
   request: PendingRef & { readonly type: Type },
@@ -268,6 +277,33 @@ export const make = Effect.fn("SessionInbox.make")(function* () {
     ),
   )
 
+  /**
+   * Sets the order the queued prompts run in. The IDs must name exactly the queued prompts that are
+   * still pending, which is also the concurrency check: an admission, cancellation, or delivery
+   * between the caller's read and this call leaves an ID that no longer matches, so a stale order
+   * is refused instead of applied to a different queue.
+   */
+  const reorder = Effect.fn("SessionInbox.reorder")(
+    (input: { readonly sessionID: SessionSchema.ID; readonly ids: ReadonlyArray<SessionMessage.ID> }) =>
+      serialized(
+        input.sessionID,
+        Effect.gen(function* () {
+          const rows = yield* queuedRows(db, input.sessionID)
+          const current = rows.map((row) => row.id)
+          const conflict = (message: string) => new ReorderConflict({ sessionID: input.sessionID, message })
+          // A queued control is invisible to the user, so no order over the visible prompts can
+          // describe where it belongs; refusing keeps the queue from jumping a compaction or move.
+          if (rows.some((row) => row.type !== "user"))
+            return yield* conflict("A queued control item blocks reordering")
+          if (new Set(input.ids).size !== input.ids.length) return yield* conflict("Duplicate inbox IDs")
+          if (current.length !== input.ids.length || !current.every((id) => input.ids.includes(id)))
+            return yield* conflict("The queued prompts changed before the reorder")
+          if (current.every((id, index) => id === input.ids[index])) return
+          yield* bus.publish(SessionEvent.InboxReordered, { sessionID: input.sessionID, ids: [...input.ids] })
+        }),
+      ),
+  )
+
   return {
     list: (sessionID: SessionSchema.ID) => list(db, sessionID),
     reconcile,
@@ -276,6 +312,7 @@ export const make = Effect.fn("SessionInbox.make")(function* () {
     cancel,
     steer,
     queue,
+    reorder,
   }
 })
 
@@ -391,6 +428,56 @@ export const projectDeliveryChanged = Effect.fn("SessionInbox.projectDeliveryCha
       to: input.delivery,
     }),
 )
+
+/**
+ * Applies a reorder by renumbering every pending row densely from 1, steers keeping their relative
+ * order and the queued prompts taking the requested one. Dense ranks stay below the sequence any
+ * later admission receives, since each pending row already consumed at least one event, so a prompt
+ * admitted afterwards still lands at the end of the queue.
+ */
+export const projectReordered = Effect.fn("SessionInbox.projectReordered")(function* (
+  db: DatabaseService,
+  input: { readonly sessionID: SessionSchema.ID; readonly ids: ReadonlyArray<SessionMessage.ID> },
+) {
+  const rows = yield* db
+    .select()
+    .from(SessionInboxTable)
+    .where(eq(SessionInboxTable.session_id, input.sessionID))
+    .orderBy(asc(SessionInboxTable.enqueued_seq))
+    .all()
+    .pipe(Effect.orDie)
+  const moved = input.ids.map((id) => rows.find((entry) => entry.id === id))
+  const missing = moved.findIndex((row) => row === undefined)
+  if (missing >= 0) return yield* Effect.die(new LifecycleConflict({ id: input.ids[missing]! }))
+  // A prompt admitted while this event was in flight keeps its own sequence, which already sorts
+  // after the renumbered rows, so it stays at the end where it was enqueued.
+  const ordered = [...rows.filter((row) => row.delivery === "steer"), ...moved.filter((row) => row !== undefined)]
+  const rank = (row: (typeof ordered)[number], seq: number) =>
+    db
+      .update(SessionInboxTable)
+      .set({ enqueued_seq: seq })
+      .where(and(eq(SessionInboxTable.id, row.id), eq(SessionInboxTable.session_id, input.sessionID)))
+      .run()
+      .pipe(Effect.orDie)
+  // Sequences are unique per session, so the rows move out of the way first: a swap cannot assign a
+  // rank another moved row still holds.
+  yield* Effect.forEach(ordered, (row, index) => rank(row, -(index + 1)), { discard: true })
+  yield* Effect.forEach(ordered, (row, index) => rank(row, index + 1), { discard: true })
+})
+
+/** The queued prompts in the order they will run, which is what a reorder may permute. */
+const queuedRows = Effect.fn("SessionInbox.queuedRows")(function* (
+  db: DatabaseService,
+  sessionID: SessionSchema.ID,
+) {
+  return yield* db
+    .select()
+    .from(SessionInboxTable)
+    .where(and(eq(SessionInboxTable.session_id, sessionID), eq(SessionInboxTable.delivery, "queue")))
+    .orderBy(asc(SessionInboxTable.enqueued_seq))
+    .all()
+    .pipe(Effect.orDie)
+})
 
 export const list = Effect.fn("SessionInbox.list")(function* (db: DatabaseService, sessionID: SessionSchema.ID) {
   const rows = yield* db

@@ -17,6 +17,7 @@ import {
   InboxConflictError,
   NotFoundError,
   PromptConflictError,
+  QueueOrderConflictError,
   SyntheticConflictError,
 } from "./error.js"
 import { SessionEvent } from "./event.js"
@@ -152,6 +153,17 @@ export const make = Effect.fn("Session.make")(function* () {
     (sessionID: SessionSchema.ID, inboxID: SessionMessage.ID) => mutatePending(sessionID, inboxID, admission.queue),
     Effect.uninterruptible,
   )
+  const reorderInbox = Effect.fn("Session.reorderInbox")(function* (
+    sessionID: SessionSchema.ID,
+    ids: ReadonlyArray<SessionMessage.ID>,
+  ) {
+    yield* get(sessionID)
+    yield* admission.reorder({ sessionID, ids }).pipe(
+      Effect.catchTag("SessionInbox.ReorderConflict", (error) =>
+        Effect.fail(new QueueOrderConflictError({ sessionID, message: error.message })),
+      ),
+    )
+  }, Effect.uninterruptible)
   const prompt = Effect.fn("Session.prompt")((sessionID: SessionSchema.ID, input: PromptRequest) =>
     Effect.uninterruptibleMask((restore) =>
       Effect.gen(function* () {
@@ -376,6 +388,7 @@ export const make = Effect.fn("Session.make")(function* () {
     cancelInbox,
     steerInbox,
     queueInbox,
+    reorderInbox,
     revert,
   }
 
@@ -402,6 +415,7 @@ export const make = Effect.fn("Session.make")(function* () {
     const cancelInbox = operations.cancelInbox.bind(undefined, sessionID)
     const steerInbox = operations.steerInbox.bind(undefined, sessionID)
     const queueInbox = operations.queueInbox.bind(undefined, sessionID)
+    const reorderInbox = operations.reorderInbox.bind(undefined, sessionID)
     const stage = operations.revert.stage.bind(undefined, sessionID)
     const clear = operations.revert.clear.bind(undefined, sessionID)
     const commit = operations.revert.commit.bind(undefined, sessionID)
@@ -431,6 +445,7 @@ export const make = Effect.fn("Session.make")(function* () {
       cancelInbox,
       steerInbox,
       queueInbox,
+      reorderInbox,
       revert,
     }
   }

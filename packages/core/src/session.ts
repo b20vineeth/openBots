@@ -38,6 +38,7 @@ import {
   MessageNotFoundError,
   NotFoundError,
   PromptConflictError,
+  QueueOrderConflictError,
   SkillNotFoundError,
   SyntheticConflictError,
 } from "./session/error.js"
@@ -185,6 +186,14 @@ export interface Interface {
   readonly cancelInbox: (input: InboxItemRef) => Effect.Effect<void, NotFoundError | InboxConflictError>
   readonly steerInbox: (input: InboxItemRef) => Effect.Effect<void, NotFoundError | InboxConflictError>
   readonly queueInbox: (input: InboxItemRef) => Effect.Effect<void, NotFoundError | InboxConflictError>
+  /**
+   * Sets the order the queued prompts run in. The IDs must name exactly the queued prompts that are
+   * still pending, so an order built from a queue that has since changed is refused.
+   */
+  readonly reorderInbox: (input: {
+    readonly sessionID: SessionSchema.ID
+    readonly ids: ReadonlyArray<SessionMessage.ID>
+  }) => Effect.Effect<void, NotFoundError | QueueOrderConflictError>
   /**
    * Durable, ordered session log read. Replays durable session bus after
    * the exclusive `after` cursor, emits a `Synced` marker at the captured
@@ -482,6 +491,7 @@ const layer = Layer.effect(
       cancelInbox: (input) => sessions.forSession(input.sessionID).cancelInbox(input.inboxID),
       steerInbox: (input) => sessions.forSession(input.sessionID).steerInbox(input.inboxID),
       queueInbox: (input) => sessions.forSession(input.sessionID).queueInbox(input.inboxID),
+      reorderInbox: (input) => sessions.forSession(input.sessionID).reorderInbox(input.ids),
       log: (input) =>
         Stream.unwrap(
           result

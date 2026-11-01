@@ -609,6 +609,25 @@ export const SessionHandler = HttpApiBuilder.group(Api, "server.session", (handl
         }),
       )
       .handle(
+        "session.inbox.reorder",
+        Effect.fn(function* (ctx) {
+          yield* session.reorderInbox({ sessionID: ctx.params.sessionID, ids: ctx.payload.ids }).pipe(
+            Effect.catchTag("Session.NotFoundError", missingSession),
+            Effect.catchTag(
+              "Session.QueueOrderConflictError",
+              (error) => new ConflictError({ resource: ctx.params.sessionID, message: error.message }),
+            ),
+          )
+          // The stored order is the answer, so the caller renders what actually runs rather than
+          // what it asked for.
+          return {
+            data: yield* session
+              .inbox(ctx.params.sessionID)
+              .pipe(Effect.catchTag("Session.NotFoundError", missingSession)),
+          }
+        }),
+      )
+      .handle(
         "session.inbox.update",
         Effect.fn(function* (ctx) {
           return yield* pendingMutation(

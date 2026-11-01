@@ -816,6 +816,23 @@ export function createData(config: CreateDataInput) {
       case "session.inbox.delivery.changed":
         updatePending(event.data.sessionID, event.data.inboxID, event.data.delivery)
         return
+      case "session.inbox.reordered": {
+        const pending = store.session.pending[event.data.sessionID]
+        if (!pending) return
+        const rank = new Set(event.data.ids)
+        const ordered = event.data.ids.map((id) => pending.find((item) => item.id === id))
+        // A prompt that is gone was delivered or cancelled first; the next read reconciles the rest.
+        if (ordered.some((item) => item === undefined)) return
+        let next = 0
+        // Only the queued prompts move; a steer or control keeps the place it already had.
+        setStore(
+          "session",
+          "pending",
+          event.data.sessionID,
+          pending.map((item) => (rank.has(item.id) ? ordered[next++]! : item)),
+        )
+        return
+      }
       case "session.inbox.cancelled": {
         retractLocal(event.data.sessionID, event.data.inboxID)
         compacting.get(event.data.sessionID)?.observed.add(event.data.inboxID)

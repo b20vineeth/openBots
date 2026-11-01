@@ -1260,6 +1260,16 @@ export type SessionInboxDeliveryChanged = {
   data: { sessionID: SessionID; inboxID: SessionMessageID; delivery: SessionInboxDelivery }
 }
 
+export type SessionInboxReordered = {
+  id: EventID
+  created: number
+  metadata?: { [x: string]: any }
+  type: "session.inbox.reordered"
+  durable: { aggregateID: string; seq: EventSeq; version: 1 }
+  location?: LocationRef
+  data: { sessionID: SessionID; ids: Array<SessionMessageID> }
+}
+
 export type SessionExecutionStarted = {
   id: EventID
   created: number
@@ -2740,6 +2750,7 @@ export type SessionEventDurable =
   | SessionInboxEnqueued
   | SessionInboxCancelled
   | SessionInboxDeliveryChanged
+  | SessionInboxReordered
   | SessionExecutionStarted
   | SessionExecutionSucceeded
   | SessionExecutionFailed
@@ -2807,6 +2818,7 @@ export type V2Event =
   | SessionInboxEnqueued
   | SessionInboxCancelled
   | SessionInboxDeliveryChanged
+  | SessionInboxReordered
   | SessionExecutionStarted
   | SessionExecutionSucceeded
   | SessionExecutionFailed
@@ -4210,6 +4222,13 @@ export type SessionInboxUpdateInput = {
 }
 
 export type SessionInboxUpdateOutput = void
+
+export type SessionInboxReorderInput = {
+  readonly sessionID: { readonly sessionID: string }["sessionID"]
+  readonly ids: { readonly ids: ReadonlyArray<string> }["ids"]
+}
+
+export type SessionInboxReorderOutput = { data: Array<SessionInboxInfo> }["data"]
 
 export type SessionInstructionsEntryListInput = { readonly sessionID: { readonly sessionID: string }["sessionID"] }
 

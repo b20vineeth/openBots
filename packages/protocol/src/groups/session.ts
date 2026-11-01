@@ -608,6 +608,28 @@ export const makeSessionGroup = <I extends HttpApiMiddleware.AnyId, S, FormI ext
       ),
     )
     .add(
+      HttpApiEndpoint.put("session.inbox.reorder", "/api/session/:sessionID/inbox", {
+        params: { sessionID: Session.ID },
+        payload: Schema.Struct({
+          ids: Schema.Array(SessionMessage.ID).annotate({
+            description:
+              "The queued prompts in the order they should run. Must name exactly the prompts still pending.",
+          }),
+        }),
+        success: Schema.Struct({ data: Schema.Array(PublicInboxInfo) }),
+        error: [ConflictError, InvalidRequestError, SessionNotFoundError],
+      })
+        .middleware(sessionLocationMiddleware)
+        .annotateMerge(
+          OpenApi.annotations({
+            identifier: "session.inbox.reorder",
+            summary: "Reorder queued session input",
+            description:
+              "Set the order queued prompts run in. The IDs must name exactly the queued prompts that are still pending, so an order built from a queue that has since changed is rejected instead of applied. An order identical to the current one writes nothing.",
+          }),
+        ),
+    )
+    .add(
       HttpApiEndpoint.get(
         "session.instructions.entry.list",
         "/api/experimental/session/:sessionID/instructions/entries",
