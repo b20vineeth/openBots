@@ -2,9 +2,12 @@ export * as SessionExecution from "./execution.js"
 
 import { Cause, Context, Effect, Exit, Layer } from "effect"
 import { Bus } from "../bus.js"
+import { Concurrency } from "../concurrency.js"
+import { Config } from "../config.js"
 import { Database } from "../database/database.js"
 import { Job } from "../job.js"
 import { Instance } from "../instance/service.js"
+import { Shell } from "../shell.js"
 import { makeGlobalNode } from "@openbots/util/effect/app-node"
 import { SessionEvent } from "./event.js"
 import { SessionRunCoordinator } from "./run-coordinator.js"
@@ -12,7 +15,7 @@ import { SessionRunner } from "./runner/index.js"
 import { SessionSchema } from "./schema.js"
 import { SessionStore } from "./store.js"
 import { toSessionError } from "./to-session-error.js"
-import { SessionInbox } from "./inbox.js"
+import { SessionInbox, type Promotable } from "./inbox.js"
 
 export interface Interface {
   /** Snapshots active execution owned by this process. */
@@ -58,7 +61,45 @@ export const layer = Layer.effect(
     const instances = yield* Instance.Service
     const bus = yield* Bus.Service
     const jobs = yield* Job.Service
+    const concurrency = yield* Concurrency.Service
     const db = (yield* Database.Service).db
+    // Subagent child sessions are bounded: one slot is one running agent, whatever it
+    // does inside its turn. The session the user is talking to is never queued.
+    const governed = (session: SessionSchema.Info | undefined): session is SessionSchema.Info =>
+      session !== undefined && session.parentID !== undefined
+    // Capacity inputs are read from the project the session belongs to, and any failure
+    // falls back to the resource sample's own safe default.
+    const admission = Effect.fnUntraced(function* (session: SessionSchema.Info) {
+      const sampled = yield* concurrency.resources
+      const local = yield* Effect.gen(function* () {
+        const config = yield* Config.Service
+        const shell = yield* Shell.Service
+        return {
+          settings: Config.latest(yield* config.entries(), "concurrency"),
+          shells: (yield* shell.list()).length,
+        }
+      }).pipe(
+        instances.provide(session),
+        // A project that cannot be loaded (missing directory, incomplete location graph)
+        // contributes no settings; the machine sample alone still yields a safe limit.
+        Effect.catchCause(() => Effect.succeed(undefined)),
+      )
+      const machine = Concurrency.autoLimit(sampled, local?.shells ?? 0)
+      const settings = local?.settings
+      const lowMemory = settings?.low_memory ?? sampled.totalMemory <= Concurrency.LOW_MEMORY_TOTAL
+      const providerID = session.model?.providerID
+      return {
+        sessionID: session.id,
+        projectID: session.projectID,
+        ...(providerID === undefined ? {} : { providerID }),
+        ...(session.parentID === undefined ? {} : { parentID: session.parentID }),
+        machine,
+        limit: Concurrency.projectLimit({ configured: settings?.max_agents, lowMemory, machine }),
+        ...(providerID === undefined || settings?.providers?.[providerID] === undefined
+          ? {}
+          : { providerLimit: settings.providers[providerID] }),
+      } satisfies Concurrency.Admission
+    })
     const reportLifecycle = <A>(sessionID: SessionSchema.ID, effect: Effect.Effect<A>) =>
       effect.pipe(
         Effect.tapCause((cause) =>
@@ -143,17 +184,49 @@ export const layer = Layer.effect(
               },
               releaseOnCommit(sessionID),
             )
-          }),
+          }).pipe(
+            // The slot is freed whichever way the busy period ended, including a failure while
+            // publishing the terminal event, so capacity can never leak.
+            Effect.ensuring(concurrency.release(sessionID)),
+          ),
         ),
     })
 
+    /**
+     * Subagent children go through the governor; the primary Session keeps the old path so
+     * a plan never leaves the user waiting behind their own agents. The slot is released by
+     * the coordinator's `settled` hook, whichever way the busy period ends.
+     */
+    const wake = (sessionID: SessionSchema.ID, promotable: Promotable = "input") =>
+      Effect.gen(function* () {
+        const session = yield* store.get(sessionID)
+        const advisory = coordinator.wake(sessionID, promotable)
+        if (!governed(session)) return yield* advisory
+        yield* concurrency.enqueue(yield* admission(session), advisory)
+      })
+
     return Service.of({
-      active: coordinator.active,
-      isActive: coordinator.isActive,
+      // Queued agents count as busy: their project stays loaded and a move or an interrupt
+      // must treat them as work in flight rather than idle Sessions.
+      active: Effect.gen(function* () {
+        const running = yield* coordinator.active
+        const governor = yield* concurrency.status
+        const admitted = [...governor.active, ...governor.queued]
+        if (admitted.length === 0) return running
+        return new Set([...running, ...admitted.map((agent) => agent.sessionID)])
+      }),
+      isActive: (sessionID) =>
+        Effect.gen(function* () {
+          if (yield* coordinator.isActive(sessionID)) return true
+          return yield* concurrency.isActive(sessionID)
+        }),
       interrupt: (sessionID, options) =>
         Effect.gen(function* () {
+          // Work still waiting for a slot is cancelled before it can start; a slot it was
+          // granted in the same instant is freed by the coordinator's `settled` hook.
+          const abandoned = yield* concurrency.abandon(sessionID)
           const interrupted = yield* coordinator.interrupt(sessionID, "user")
-          if (!options?.resume) return interrupted
+          if (!options?.resume) return interrupted || abandoned
           // Resume steering input and between-turn control work from the interrupted
           // intent. Queued next-turn prompts stay parked: a steer-scoped drain never
           // promotes them, and a control item behind a queued prompt waits its turn.
@@ -163,16 +236,19 @@ export const layer = Layer.effect(
           // rows inside uninterruptible publications, so a steer row is either still
           // promotable here or was fully delivered and needs no resumption.
           const next = yield* SessionInbox.nextPromotable(db, sessionID, "input")
-          if (next === undefined) return interrupted
+          if (next === undefined) return interrupted || abandoned
           if (next.delivery === "steer" || next.type === "compaction" || next.type === "move")
-            yield* coordinator.wake(sessionID, "steer")
-          return interrupted
+            yield* wake(sessionID, "steer")
+          return interrupted || abandoned
         }),
       resume: (sessionID) =>
-        coordinator.run(sessionID).pipe(
-          Effect.withSpan("SessionExecution.resume", { attributes: { "session.id": sessionID } }),
-        ),
-      wake: coordinator.wake,
+        Effect.gen(function* () {
+          const session = yield* store.get(sessionID)
+          if (!governed(session)) return yield* coordinator.run(sessionID)
+          // Waits in the queue rather than joining: a resumed child holds no slot until it runs.
+          yield* concurrency.schedule(yield* admission(session), coordinator.run(sessionID))
+        }).pipe(Effect.withSpan("SessionExecution.resume", { attributes: { "session.id": sessionID } })),
+      wake,
       awaitIdle: coordinator.awaitIdle,
     })
   }),
@@ -181,7 +257,7 @@ export const layer = Layer.effect(
 export const node = makeGlobalNode({
   service: Service,
   layer,
-  deps: [SessionStore.node, Instance.node, Bus.node, Database.node, Job.node],
+  deps: [SessionStore.node, Instance.node, Bus.node, Database.node, Job.node, Concurrency.node],
 })
 
 /** Low-level compatibility layer for callers that only need durable Session recording. */

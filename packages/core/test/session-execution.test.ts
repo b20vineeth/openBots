@@ -5,6 +5,7 @@ import { Database } from "@openbots/core/database/database"
 import { AppNodeBuilder } from "@openbots/core/effect/app-node-builder"
 import { LayerNode } from "@openbots/util/effect/layer-node"
 import { Bus } from "@openbots/core/bus"
+import { Concurrency } from "@openbots/core/concurrency"
 import { Instance } from "@openbots/core/instance/service"
 import { Job } from "@openbots/core/job"
 import { KV } from "@openbots/core/kv"
@@ -1340,6 +1341,7 @@ function buildExecution(
   drain: (input: Parameters<SessionRunner.Interface["drain"]>[0]) => Effect.Effect<void, SessionRunner.RunError>,
   options?: SessionRestart.Options,
   overrideJobs?: Job.Interface,
+  overrideConcurrency?: Layer.Layer<Concurrency.Service>,
 ) {
   return Effect.gen(function* () {
     const database = yield* Database.Service
@@ -1379,6 +1381,8 @@ function buildExecution(
       SessionRestart.layer(options).pipe(
         Layer.provideMerge(sessionLayer),
         Layer.provideMerge(Layer.fresh(SessionExecution.layer)),
+        // One process-wide governor; tests that assert capacity pass their own.
+        Layer.provideMerge(overrideConcurrency ?? Layer.fresh(Concurrency.layer)),
         Layer.provide(Layer.succeed(Database.Service, database)),
         Layer.provide(Layer.succeed(Bus.Service, bus)),
         Layer.provide(Layer.succeed(SessionStore.Service, store)),
@@ -1392,3 +1396,220 @@ function buildExecution(
     )
   })
 }
+const GIB = 1024 ** 3
+const MIB = 1024 ** 2
+
+/** A pinned machine sample, so a test decides the limit instead of the host it runs on. */
+const machine = (input: { totalMemory: number; cpus: number }) =>
+  Layer.fresh(
+    Layer.effect(
+      Concurrency.Service,
+      Concurrency.make({
+        sample: () => ({
+          totalMemory: input.totalMemory,
+          availableMemory: input.totalMemory / 2,
+          processMemory: 300 * MIB,
+          cpus: input.cpus,
+          load: 0,
+        }),
+      }),
+    ),
+  )
+
+/** 4 GiB and two CPUs: the low-memory ceiling, then one slot once a CPU is left for the primary. */
+const oneAgent = machine({ totalMemory: 4 * GIB, cpus: 2 })
+
+const providerError = () =>
+  new AIError({ reason: new TransportError({ message: "Disconnected", transport: "http", operation: "request" }) })
+
+describe("SessionExecution concurrency governor", () => {
+  it.effect("runs subagents one slot at a time and starts the queued one when a slot frees", () =>
+    Effect.gen(function* () {
+      const database = yield* Database.Service
+      const parent = Session.ID.make("ses_gov_parent")
+      const first = Session.ID.make("ses_gov_first")
+      const second = Session.ID.make("ses_gov_second")
+      yield* seedSessions(database, [parent])
+      yield* seedSessions(database, [first, second], { parent_id: parent })
+
+      const firstRunning = yield* Deferred.make<void>()
+      const secondRunning = yield* Deferred.make<void>()
+      const release = yield* Deferred.make<void>()
+      const scope = yield* Scope.make()
+      yield* Effect.addFinalizer(() => Scope.close(scope, Exit.void))
+      const context = yield* buildExecution(
+        scope,
+        ({ sessionID }) =>
+          Effect.gen(function* () {
+            if (sessionID === first) {
+              yield* Deferred.succeed(firstRunning, undefined)
+              yield* Deferred.await(release)
+              return
+            }
+            yield* Deferred.succeed(secondRunning, undefined)
+          }),
+        undefined,
+        undefined,
+        oneAgent,
+      )
+      const execution = Context.get(context, SessionExecution.Service)
+      const concurrency = Context.get(context, Concurrency.Service)
+
+      yield* execution.wake(first)
+      yield* Deferred.await(firstRunning)
+      yield* execution.wake(second)
+
+      // The second agent waits in the queue instead of opening a second model stream.
+      expect((yield* concurrency.status).active.map((agent) => agent.sessionID)).toEqual([first])
+      expect((yield* concurrency.status).queued.map((agent) => agent.sessionID)).toEqual([second])
+      expect(yield* Deferred.isDone(secondRunning)).toBe(false)
+      // Queued work is still work in flight for the Session.
+      expect(yield* execution.isActive(second)).toBe(true)
+
+      yield* Deferred.succeed(release, undefined)
+      yield* Deferred.await(secondRunning)
+      yield* execution.awaitIdle(second)
+      expect((yield* concurrency.status).active).toEqual([])
+      expect((yield* concurrency.status).queued).toEqual([])
+    }),
+  )
+
+  it.effect("drains the primary Session while every subagent slot is busy", () =>
+    Effect.gen(function* () {
+      const database = yield* Database.Service
+      const parent = Session.ID.make("ses_gov_primary_parent")
+      const child = Session.ID.make("ses_gov_primary_child")
+      yield* seedSessions(database, [parent])
+      yield* seedSessions(database, [child], { parent_id: parent })
+
+      const childRunning = yield* Deferred.make<void>()
+      const parentRunning = yield* Deferred.make<void>()
+      const release = yield* Deferred.make<void>()
+      const scope = yield* Scope.make()
+      yield* Effect.addFinalizer(() => Scope.close(scope, Exit.void))
+      const context = yield* buildExecution(
+        scope,
+        ({ sessionID }) =>
+          Effect.gen(function* () {
+            if (sessionID === child) {
+              yield* Deferred.succeed(childRunning, undefined)
+              yield* Deferred.await(release)
+              return
+            }
+            yield* Deferred.succeed(parentRunning, undefined)
+          }),
+        undefined,
+        undefined,
+        oneAgent,
+      )
+      const execution = Context.get(context, SessionExecution.Service)
+      const concurrency = Context.get(context, Concurrency.Service)
+
+      yield* execution.wake(child)
+      yield* Deferred.await(childRunning)
+      expect((yield* concurrency.status).active).toHaveLength(1)
+
+      // The user's own Session is never queued behind its agents.
+      yield* execution.wake(parent)
+      yield* Deferred.await(parentRunning)
+      expect((yield* concurrency.status).queued).toEqual([])
+
+      yield* Deferred.succeed(release, undefined)
+      yield* execution.awaitIdle(child)
+    }),
+  )
+
+  it.effect("cancelling a queued subagent never starts it and leaves the running one alone", () =>
+    Effect.gen(function* () {
+      const database = yield* Database.Service
+      const parent = Session.ID.make("ses_gov_cancel_parent")
+      const running = Session.ID.make("ses_gov_cancel_running")
+      const queued = Session.ID.make("ses_gov_cancel_queued")
+      yield* seedSessions(database, [parent])
+      yield* seedSessions(database, [running, queued], { parent_id: parent })
+
+      const runningStarted = yield* Deferred.make<void>()
+      const queuedStarted = yield* Deferred.make<void>()
+      const release = yield* Deferred.make<void>()
+      const scope = yield* Scope.make()
+      yield* Effect.addFinalizer(() => Scope.close(scope, Exit.void))
+      const context = yield* buildExecution(
+        scope,
+        ({ sessionID }) =>
+          Effect.gen(function* () {
+            if (sessionID === running) {
+              yield* Deferred.succeed(runningStarted, undefined)
+              yield* Deferred.await(release)
+              return
+            }
+            yield* Deferred.succeed(queuedStarted, undefined)
+          }),
+        undefined,
+        undefined,
+        oneAgent,
+      )
+      const execution = Context.get(context, SessionExecution.Service)
+      const concurrency = Context.get(context, Concurrency.Service)
+
+      yield* execution.wake(running)
+      yield* Deferred.await(runningStarted)
+      yield* execution.wake(queued)
+      expect((yield* concurrency.status).queued.map((agent) => agent.sessionID)).toEqual([queued])
+
+      // The cancel is acknowledged for queued work too, which is dropped instead of admitted later.
+      expect(yield* execution.interrupt(queued)).toBeTrue()
+      expect((yield* concurrency.status).queued).toEqual([])
+      expect(yield* execution.isActive(queued)).toBe(false)
+      expect(yield* execution.isActive(running)).toBe(true)
+
+      yield* Deferred.succeed(release, undefined)
+      yield* execution.awaitIdle(running)
+      expect(yield* Deferred.isDone(queuedStarted)).toBe(false)
+      expect((yield* concurrency.status).active).toEqual([])
+    }),
+  )
+
+  it.effect("frees the slot when an agent fails during startup so the next one can start", () =>
+    Effect.gen(function* () {
+      const database = yield* Database.Service
+      const parent = Session.ID.make("ses_gov_fail_parent")
+      const failing = Session.ID.make("ses_gov_fail_child")
+      const queued = Session.ID.make("ses_gov_fail_next")
+      yield* seedSessions(database, [parent])
+      yield* seedSessions(database, [failing, queued], { parent_id: parent })
+
+      const fail = yield* Deferred.make<void>()
+      const queuedStarted = yield* Deferred.make<void>()
+      const scope = yield* Scope.make()
+      yield* Effect.addFinalizer(() => Scope.close(scope, Exit.void))
+      const context = yield* buildExecution(
+        scope,
+        ({ sessionID }) =>
+          Effect.gen(function* () {
+            if (sessionID === failing) {
+              yield* Deferred.await(fail)
+              return yield* Effect.fail(providerError())
+            }
+            yield* Deferred.succeed(queuedStarted, undefined)
+          }),
+        undefined,
+        undefined,
+        oneAgent,
+      )
+      const execution = Context.get(context, SessionExecution.Service)
+      const concurrency = Context.get(context, Concurrency.Service)
+
+      yield* execution.wake(failing)
+      yield* execution.wake(queued)
+      expect((yield* concurrency.status).queued.map((agent) => agent.sessionID)).toEqual([queued])
+
+      // A provider failure ends the busy period, which releases the slot for waiting work.
+      yield* Deferred.succeed(fail, undefined)
+      yield* Deferred.await(queuedStarted)
+      yield* execution.awaitIdle(queued)
+      expect((yield* concurrency.status).active).toEqual([])
+      expect(yield* execution.isActive(failing)).toBe(false)
+      expect((yield* claims(database))[queued]).toBe(false)
+    }),
+  )
+})

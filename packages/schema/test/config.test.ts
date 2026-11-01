@@ -63,6 +63,16 @@ describe("Config.Entry", () => {
     })
   })
 
+  test("round-trips concurrency limits and rejects impossible ones", () => {
+    const decode = Schema.decodeUnknownSync(Config.Info)
+    const input = { concurrency: { max_agents: 3, low_memory: true, providers: { anthropic: 1 } } }
+    expect(Schema.encodeSync(Config.Info)(decode(input))).toEqual(input)
+    expect(decode({ concurrency: { max_agents: "auto" } }).concurrency?.max_agents).toBe("auto")
+    expect(() => decode({ concurrency: { max_agents: 0 } })).toThrow()
+    expect(() => decode({ concurrency: { max_agents: true } })).toThrow()
+    expect(() => decode({ concurrency: { providers: { anthropic: 0 } } })).toThrow()
+  })
+
   test("accepts disabled, fixed, and random web search selection", () => {
     const decode = Schema.decodeUnknownSync(Config.Info)
 

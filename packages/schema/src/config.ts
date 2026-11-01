@@ -6,6 +6,7 @@ import { Permission } from "./permission.js"
 import { AbsolutePath, optional } from "./schema.js"
 import { ConfigAgent } from "./config/agent.js"
 import { ConfigChangeSet } from "./config/change-set.js"
+import { ConfigConcurrency } from "./config/concurrency.js"
 import { ConfigMedia } from "./config/media.js"
 import { ConfigCompaction } from "./config/compaction.js"
 import { ConfigCommand } from "./config/command.js"
@@ -63,6 +64,9 @@ export class Info extends Schema.Class<Info>("Config.Info")({
   }),
   planning: ConfigPlanning.Info.pipe(optional).annotate({
     description: "Task decomposition for requests that ask for several pieces of work",
+  }),
+  concurrency: ConfigConcurrency.Info.pipe(optional).annotate({
+    description: "How many subagents this project may run at once, and the resources they may share",
   }),
   protection: ConfigProtection.Info.pipe(optional).annotate({
     description: "Paths a coding agent may not change, and how pre-existing working-tree changes are handled",
