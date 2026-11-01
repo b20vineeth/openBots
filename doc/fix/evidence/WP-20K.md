@@ -261,8 +261,9 @@ here because it invokes `pwsh`, which is not installed (only Windows PowerShell 
 
 Mandatory gate failures and gaps:
 
-1. **Resource cleanup — FAIL.** A managed backend can outlive the application and cannot be stopped by
-   `service stop` (F1). Deterministic in the installer run, intermittent in the packaged run.
+1. **Resource cleanup — FIXED, not yet re-verified end to end.** F1's root cause and fix are recorded in
+   §11. The regression test that proves it is committed but its packaged run was interrupted, so this gate
+   stays unverified rather than passing.
 2. **macOS — NOT VERIFIED.** No build, no run, no artifacts.
 3. **Windows 10 — NOT VERIFIED.** Windows 11 only.
 4. **4 GB RAM — NOT VERIFIED.** Measured on a 15.7 GiB host only.
@@ -273,6 +274,53 @@ What is ready: the browser itself, its security boundary, manual interaction, AI
 and return, chat switching, installation, upgrade and uninstall on Windows 11 all pass with executed
 evidence, and the packaging pipeline now builds a coherent candidate from a single commit after the
 `copyBuiltCliToResources` fix.
+
+---
+
+## 11. After the gate: F1 root cause and fix
+
+F1 is fixed. The orphan was never a supervision bug in the browser or the service; the application and
+its backend disagreed about where the service registration file lives.
+
+**Root cause.** `preferApplicationEnvironment` (`packages/desktop/src/main/lifecycle/environment.ts`)
+adopts the login shell's environment so the application behaves like the user's terminal. On Windows
+there is no POSIX login shell to ask, so the code deleted `process.env.XDG_STATE_HOME` unconditionally.
+The bundled CLI honours that variable (`packages/util/src/global-roots.ts`), so the backend the
+application spawned registered its service under `~/.local/state/opencode/service.json` — the machine's
+real state root — while an isolated profile (and any user who sets `XDG_STATE_HOME`) looks under its own.
+`service stop` then read an absent or unrelated file and exited 0 without signalling anything, and
+because the backend is spawned detached it simply kept running. Reproduced deterministically with a
+throwaway profile: the registration appeared in `~/.local/state` (pid and port matching the profile's
+backend) and never in the profile's own state root.
+
+**Fix.** `resolveStateHome` (`packages/desktop/src/main/service/shell-env.ts`) keeps an inherited
+`XDG_STATE_HOME` unless a login shell actually answered for it: a shell that exports its own root
+replaces the inherited value, one that answers without it declared `~/.local/state` for itself, and no
+answer at all leaves the inherited value alone. The application, the backend it spawns and the user's
+own `service stop` now resolve one registration file. Deliberately unchanged: the backend still outlives
+the application, because that persistence is what makes a relaunch reuse it and what lets the CLI and
+TUI share one service; what changed is that it is now a service the profile's own commands can end, not
+an untraceable process.
+
+**Evidence added.** `packaged.spec.ts` gained a regression test that reads the profile's registration,
+confirms the recorded pid is alive, quits the application, asserts the registration survived, and then
+proves `service stop` terminates that exact pid while the machine's own `~/.local/state` registration is
+byte-identical afterwards. Unit coverage: `shell-env.test.ts` (`resolveStateHome`) and
+`profile-migration.test.ts`.
+
+**Application identity.** The runtime identity is now `ai.openbot.desktop.dev` / `ai.openbot.desktop.beta`
+with production unchanged at `com.openbots.editor`. `lifecycle/profile-migration.ts` carries an existing
+profile from the legacy `ai.opencode.desktop*` directory once: it copies only application state (settings,
+drafts, window state, legacy `.dat` stores), stages each entry beside its destination, writes a marker
+before copying so an interrupted run resumes instead of looking like a used destination, never overwrites
+data the new identity already wrote, and never modifies or deletes the legacy profile, so an older build
+still finds its own data.
+
+**Still open after this change.** The packaged E2E suites were not re-run to completion after the fix
+(the run was interrupted), so the new regression test is committed but not yet executed evidence. The
+NSIS installer step of `electron-builder --win` failed in this environment with `spawn UNKNOWN` while
+running the generated uninstaller, which also left the release-candidate installer absent; `dist/win-unpacked`
+builds and starts normally. macOS, Windows 10, 4 GB and live DeepSeek remain NOT VERIFIED.
 
 ## 11. Known limitations and risk notes
 

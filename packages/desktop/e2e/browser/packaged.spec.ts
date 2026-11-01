@@ -2,7 +2,7 @@ import { _electron as electron, expect, test, type ElectronApplication, type Pag
 import { execFileSync } from "node:child_process"
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync } from "node:fs"
 import { createServer } from "node:net"
-import { tmpdir } from "node:os"
+import { homedir, tmpdir } from "node:os"
 import path from "node:path"
 
 /**
@@ -33,6 +33,17 @@ const freePort = () =>
       probe.close(() => resolve(port))
     })
   })
+
+/** Whether the operating system still has a process with this identifier. */
+const alive = (pid: number) => {
+  try {
+    process.kill(pid, 0)
+
+    return true
+  } catch {
+    return false
+  }
+}
 
 /** How many running processes match an image name, as the OS reports them. */
 const running = (image: string) => {
@@ -200,4 +211,33 @@ test("closing the packaged application leaves no app process and relaunching reu
   expect(running("opencode-cli.exe")).toBeLessThanOrEqual(services)
   await app.close()
   await expect.poll(() => running(path.basename(exe)), { timeout: 30_000 }).toBe(0)
+})
+
+test("the backend the application starts stays in its own profile and can be stopped", async () => {
+  // Where this profile's own backend must register, and where the machine keeps its own. A shared
+  // state root used to send the application's backend to the machine's file, which left a backend
+  // running behind a profile whose `service stop` could not find it.
+  const registration = path.join(root, "state", "opencode", "service.json")
+  const machine = path.join(homedir(), ".local", "state", "opencode", "service.json")
+  const machineBefore = existsSync(machine) ? readFileSync(machine, "utf8") : undefined
+
+  page = await rendererWindow()
+  await expect(page.locator("body")).toContainText(/Projects|Welcome|Settings/, { timeout: 90_000 })
+  await expect.poll(() => existsSync(registration), { timeout: 90_000 }).toBe(true)
+
+  const started = JSON.parse(readFileSync(registration, "utf8")) as { pid: number }
+  expect(alive(started.pid)).toBe(true)
+
+  // A clean quit ends the application's own processes. The backend it started is not the
+  // application — it is a shared service the next launch reuses — so it stays, registered where the
+  // supported stop command finds it rather than detached from every way of ending it.
+  await app.close()
+  await expect.poll(() => running(path.basename(exe)), { timeout: 30_000 }).toBe(0)
+  expect(existsSync(registration), "the profile's backend registration survived the quit").toBe(true)
+
+  execFileSync(path.join(unpacked, "resources", "opencode-cli.exe"), ["service", "stop"], { env, stdio: "pipe" })
+  await expect.poll(() => alive(started.pid), { timeout: 60_000 }).toBe(false)
+
+  // Nothing about the machine's own service state was read, adopted or overwritten.
+  expect(existsSync(machine) ? readFileSync(machine, "utf8") : undefined).toBe(machineBefore)
 })

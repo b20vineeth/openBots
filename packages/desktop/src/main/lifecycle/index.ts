@@ -10,6 +10,7 @@ import { DesktopStorage } from "../storage"
 import { safeWebContentsURL } from "../windows/state"
 import { getLastFocusedWindow, getWindowByID, makeMainWindows, setAppQuitting, setRelaunchHandler } from "../windows"
 import { marks } from "./marks"
+import { profileMigration } from "./configure"
 import { initializeFirstLaunchOnboarding } from "./onboarding"
 import { Shutdown } from "./shutdown"
 import { consoleReturnWindow } from "./deep-link"
@@ -188,6 +189,11 @@ const platform = Layer.mergeAll(
 
 export const layer = Layer.unwrap(
   Effect.gen(function* () {
+    // The identity change carries an existing profile to its new directory before anything reads it;
+    // the outcome is recorded here because configure runs before the application's logging exists.
+    if (profileMigration)
+      yield* scoped("profile", Effect.logInfo("application profile resolved", { migration: profileMigration }))
+
     // Decide first-launch state before the storage layer creates drafts.sqlite, which would
     // otherwise read as evidence of an earlier launch on a fresh install.
     yield* initializeFirstLaunchOnboarding(app.getPath("userData"))

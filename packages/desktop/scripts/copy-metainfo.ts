@@ -4,7 +4,7 @@ const arg = process.argv[2]
 
 const channel = arg === "dev" || arg === "beta" || arg === "prod" ? arg : resolveChannel()
 
-const appId = channel === "prod" ? "ai.opencode.desktop" : `ai.opencode.desktop.${channel}`
+const appId = channel === "prod" ? "ai.openbot.desktop" : `ai.openbot.desktop.${channel}`
 
 const productName = channel === "prod" ? "OpenBots Editor" : `OpenBots Editor ${channel.charAt(0).toUpperCase() + channel.slice(1)}`
 

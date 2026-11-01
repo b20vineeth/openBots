@@ -3,7 +3,7 @@ import { getCACertificates, setDefaultCACertificates } from "node:tls"
 import { app } from "electron"
 import { Effect, Path } from "effect"
 import { DesktopPaths } from "../paths"
-import { getUserShell, loadShellEnv } from "../service/shell-env"
+import { getUserShell, loadShellEnv, resolveStateHome } from "../service/shell-env"
 import { registerRendererProtocol, setDockIcon, setProtocolReporter } from "../windows"
 import { scoped } from "../native/logging"
 
@@ -28,7 +28,9 @@ export const preferApplicationEnvironment = Effect.gen(function* () {
   const shell = process.platform === "win32" ? null : getUserShell()
   const shellEnv = shell ? yield* loadShellEnv(shell) : null
   yield* Effect.sync(() => {
-    if (!shellEnv?.XDG_STATE_HOME) delete process.env.XDG_STATE_HOME
+    // A state root the application inherits is kept unless a login shell answered for it, because the
+    // desktop and the bundled CLI must agree on one registration file with the user's own `service` commands.
+    if (resolveStateHome(process.env.XDG_STATE_HOME, shellEnv) === undefined) delete process.env.XDG_STATE_HOME
     Object.assign(process.env, {
       ...shellEnv,
       OPENCODE_EXPERIMENTAL_ICON_DISCOVERY: "true",

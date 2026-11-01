@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test"
 import { NodePath } from "@effect/platform-node"
 import { Effect } from "effect"
 
-import { isNushell, parseShellEnv, resolveUserShell } from "./shell-env"
+import { isNushell, parseShellEnv, resolveStateHome, resolveUserShell } from "./shell-env"
 
 describe("shell env", () => {
   test("parseShellEnv reads null-delimited pairs and ignores invalid entries", () => {
@@ -18,6 +18,18 @@ describe("shell env", () => {
     expect(resolveUserShell(undefined, "/bin/zsh")).toBe("/bin/zsh")
     expect(resolveUserShell(undefined, "unknown")).toBe("/bin/sh")
     expect(resolveUserShell(undefined, undefined)).toBe("/bin/sh")
+  })
+
+  test("resolveStateHome keeps an inherited state root when no shell answered", () => {
+    // Windows never consults a POSIX shell, so a profile or a user setting is the only value there is.
+    expect(resolveStateHome("/profile/state", null)).toBe("/profile/state")
+    expect(resolveStateHome(undefined, null)).toBeUndefined()
+  })
+
+  test("resolveStateHome follows a shell that answered", () => {
+    expect(resolveStateHome("/profile/state", { XDG_STATE_HOME: "/shell/state" })).toBe("/shell/state")
+    // A shell that answered without a state root declared `~/.local/state` for itself.
+    expect(resolveStateHome("/profile/state", { PATH: "/usr/bin" })).toBeUndefined()
   })
 
   test("isNushell handles path and binary name", () => {

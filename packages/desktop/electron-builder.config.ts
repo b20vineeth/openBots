@@ -71,8 +71,8 @@ function resolveChannel() {
 }
 
 const APP_IDS = {
-  dev: "ai.opencode.desktop.dev",
-  beta: "ai.opencode.desktop.beta",
+  dev: "ai.openbot.desktop.dev",
+  beta: "ai.openbot.desktop.beta",
   prod: "com.openbots.editor",
 } as const
 

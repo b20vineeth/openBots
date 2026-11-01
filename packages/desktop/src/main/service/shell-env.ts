@@ -20,6 +20,22 @@ export function getUserShell() {
   }
 }
 
+/**
+ * The `XDG_STATE_HOME` the application adopts once the login shell has been consulted.
+ *
+ * Only a shell that answered can decide: one that exports its own state root replaces the inherited
+ * value, and one that answered without it declared `~/.local/state` for itself. When no shell answered
+ * — Windows has no POSIX login shell, and a probe can time out — the inherited value is the only one
+ * there is, and discarding it pointed the bundled CLI's service registration somewhere the same user's
+ * `openbots service stop` never looks, which left the application's backend running with nothing
+ * left that could stop it.
+ */
+export function resolveStateHome(inherited: string | undefined, shellEnv: Record<string, string> | null) {
+  if (shellEnv === null) return inherited
+
+  return shellEnv.XDG_STATE_HOME
+}
+
 export function parseShellEnv(out: Buffer) {
   const env: Record<string, string> = {}
 

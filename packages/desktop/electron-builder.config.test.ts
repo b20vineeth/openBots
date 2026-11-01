@@ -13,8 +13,8 @@ import { CLI_BINARIES, nodePtyPackage } from "./scripts/utils"
 const { FileMatcher } = createRequire(import.meta.resolve("electron-builder"))("app-builder-lib/out/fileMatcher")
 
 const channels = [
-  { channel: "dev", appId: "ai.opencode.desktop.dev" },
-  { channel: "beta", appId: "ai.opencode.desktop.beta" },
+  { channel: "dev", appId: "ai.openbot.desktop.dev" },
+  { channel: "beta", appId: "ai.openbot.desktop.beta" },
   { channel: "prod", appId: "com.openbots.editor" },
 ] as const
 

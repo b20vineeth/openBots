@@ -5,8 +5,12 @@ import { homedir, tmpdir } from "node:os"
 import path from "node:path"
 import { app } from "electron"
 import { APP_ID, APP_NAME } from "../constants"
+import { ProfileMigration } from "./profile-migration"
 
 const testOnboarding = process.env.OPENCODE_TEST_ONBOARDING === "1"
+
+/** The profile migration's outcome, logged once the application's own logging is available. */
+export let profileMigration: ProfileMigration.Result | undefined
 
 const jsCallStackFeature = "DocumentPolicyIncludeJSCallStacksInCrashReports"
 
@@ -30,6 +34,9 @@ export function configureApplication() {
     app.commandLine.appendSwitch("remote-debugging-port", process.env.OPENCODE_DESKTOP_REMOTE_DEBUGGING_PORT ?? "9222")
 
   const testRoot = createTestRoot()
+  // A test root is a throwaway profile and must never inherit the machine's development data, so
+  // only the real one is carried across the identity change.
+  if (!testRoot) profileMigration = ProfileMigration.migrate(app.getPath("appData"), APP_ID)
   app.setPath("userData", testRoot ? path.join(testRoot, "desktop") : path.join(app.getPath("appData"), APP_ID))
 
   if (testRoot) {

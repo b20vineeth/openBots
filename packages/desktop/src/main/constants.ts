@@ -15,12 +15,12 @@ const appNames: Record<string, string> = {
 }
 
 const appIDs: Record<string, string> = {
-  dev: "ai.opencode.desktop.dev",
-  beta: "ai.opencode.desktop.beta",
+  dev: "ai.openbot.desktop.dev",
+  beta: "ai.openbot.desktop.beta",
   prod: "com.openbots.editor",
 }
 
 // Local renderer/server mode keeps the dev application identity.
 export const APP_NAME = app.isPackaged ? appNames[CHANNEL] : "OpenBots Editor Dev"
 
-export const APP_ID = app.isPackaged ? appIDs[CHANNEL] : "ai.opencode.desktop.dev"
+export const APP_ID = app.isPackaged ? appIDs[CHANNEL] : "ai.openbot.desktop.dev"
