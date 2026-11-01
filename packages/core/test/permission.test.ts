@@ -778,3 +778,56 @@ describe("shell scanner permission impact", () => {
     }
   }
 })
+
+describe("saved approval snapshots", () => {
+  it.effect("reuses one snapshot until a stored answer changes", () =>
+    Effect.gen(function* () {
+      yield* setup()
+      const saved = yield* PermissionSaved.Service
+      const first = yield* saved.list({ projectID: Project.ID.global })
+      const second = yield* saved.list({ projectID: Project.ID.global })
+      // Every evaluation reads these answers, so an unchanged project must not re-read the table.
+      expect(second).toBe(first)
+      expect(Object.isFrozen(second)).toBe(true)
+
+      yield* saved.add({ projectID: Project.ID.global, action: "read", resources: ["src/*"] })
+      const added = yield* saved.list({ projectID: Project.ID.global })
+      expect(added).not.toBe(first)
+      expect(added).toMatchObject([{ action: "read", resource: "src/*" }])
+
+      // An edit and a removal are writes too: neither may leave an older snapshot in use.
+      yield* saved.update({ id: added[0]!.id, resource: "src/allowed.ts" })
+      const updated = yield* saved.list({ projectID: Project.ID.global })
+      expect(updated).not.toBe(added)
+      expect(updated).toMatchObject([{ action: "read", resource: "src/allowed.ts" }])
+
+      yield* saved.remove(updated[0]!.id)
+      expect(yield* saved.list({ projectID: Project.ID.global })).toEqual([])
+    }),
+  )
+
+  it.effect("reads across projects without reusing one project's snapshot", () =>
+    Effect.gen(function* () {
+      yield* setup()
+      const { db } = yield* Database.Service
+      yield* db
+        .insert(ProjectTable)
+        .values({ id: Project.ID.make("prj_other"), worktree: AbsolutePath.make("/other"), sandboxes: [] })
+        .onConflictDoNothing()
+        .run()
+        .pipe(Effect.orDie)
+      const saved = yield* PermissionSaved.Service
+      yield* saved.add({ projectID: Project.ID.global, action: "read", resources: ["src/*"] })
+      yield* saved.add({ projectID: Project.ID.make("prj_other"), action: "edit", resources: ["notes.txt"] })
+
+      expect(yield* saved.list()).toMatchObject([
+        { projectID: Project.ID.global, action: "read" },
+        { projectID: Project.ID.make("prj_other"), action: "edit" },
+      ])
+      // The project-scoped read stays isolated from the cross-project one.
+      expect(yield* saved.list({ projectID: Project.ID.global })).toMatchObject([
+        { projectID: Project.ID.global, action: "read" },
+      ])
+    }),
+  )
+})

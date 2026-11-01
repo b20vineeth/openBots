@@ -51,23 +51,53 @@ export interface Interface {
 
 export class Service extends Context.Service<Service, Interface>()("@opencode/PermissionSaved") {}
 
+/**
+ * Stored answers are read on every permission evaluation, so the rows are kept per project until a
+ * write through this service invalidates them. Nothing else writes this table, so an invalidation
+ * cannot be missed; a second process editing the database directly is the documented limit of the
+ * whole stored-policy model.
+ */
+const cachedProjects = 64
+const cachedEntries = 2048
+
 const layer = Layer.effect(
   Service,
   Effect.gen(function* () {
     const db = (yield* Database.Service).db
+    const cache = new Map<Project.ID, ReadonlyArray<Info>>()
+
+    const read = (projectID?: Project.ID) =>
+      Effect.gen(function* () {
+        const rows = yield* db
+          .select()
+          .from(PermissionTable)
+          .where(projectID ? eq(PermissionTable.project_id, projectID) : undefined)
+          .all()
+          .pipe(Effect.orDie)
+        return rows.map(info)
+      })
 
     const list = Effect.fnUntraced(function* (input?: ListInput) {
-      const rows = yield* db
-        .select()
-        .from(PermissionTable)
-        .where(input?.projectID ? eq(PermissionTable.project_id, input.projectID) : undefined)
-        .all()
-        .pipe(Effect.orDie)
-      return rows.map(info)
+      const projectID = input?.projectID
+      // A listing across projects is not an evaluation input, so it is never cached.
+      if (!projectID) return yield* read()
+      const cached = cache.get(projectID)
+      if (cached) return cached
+      const items = yield* read(projectID)
+      // A project with an unusually large set keeps reading from the database rather than doubling it
+      // in memory, and the oldest project is evicted so a long session cannot grow this without bound.
+      if (items.length <= cachedEntries) {
+        if (cache.size >= cachedProjects) cache.delete(cache.keys().next().value!)
+        const snapshot = Object.freeze(items)
+        cache.set(projectID, snapshot)
+        return snapshot
+      }
+      return items
     })
 
     const add = Effect.fn("PermissionSaved.add")(function* (input: AddInput) {
       if (!input.resources.length) return
+      cache.delete(input.projectID)
       yield* db
         .insert(PermissionTable)
         .values(
@@ -91,6 +121,7 @@ const layer = Layer.effect(
         .get()
         .pipe(Effect.orDie)
       if (!current) return yield* new NotFoundError({ id: input.id })
+      cache.delete(current.project_id)
       const action = input.action ?? current.action
       const resource = input.resource ?? current.resource
       // The unique index rejects an edit that duplicates another saved permission in the project.
@@ -109,6 +140,13 @@ const layer = Layer.effect(
     })
 
     const remove = Effect.fn("PermissionSaved.remove")(function* (id: ID) {
+      const row = yield* db
+        .select({ projectID: PermissionTable.project_id })
+        .from(PermissionTable)
+        .where(eq(PermissionTable.id, id))
+        .get()
+        .pipe(Effect.orDie)
+      if (row) cache.delete(row.projectID)
       yield* db.delete(PermissionTable).where(eq(PermissionTable.id, id)).run().pipe(Effect.orDie)
     })
 

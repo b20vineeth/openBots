@@ -1,7 +1,7 @@
 export * as Permission from "./permission.js"
 
 import { makeLocationNode } from "@openbots/util/effect/app-node"
-import { Context, Deferred, Effect, Layer, Schema, Scope } from "effect"
+import { Context, Deferred, Effect, Fiber, Layer, Schema, Scope } from "effect"
 import { Permission } from "@openbots/schema/permission"
 import { Bus } from "./bus.js"
 import { Location } from "./location.js"
@@ -127,6 +127,8 @@ interface Pending {
   /** A critical action is answered on its own, never folded into another answer. */
   readonly critical: boolean
   readonly createdAt: number
+  /** Holds the request open until it expires, and is interrupted as soon as it settles. */
+  timer?: Fiber.Fiber<void>
   state: ApprovalState
 }
 
@@ -173,12 +175,19 @@ const layer = Layer.effect(
         ...extra,
       })
 
+    // A prompt that has been answered, denied, or cancelled has nothing left to expire, so its timer
+    // stops instead of keeping a fiber for the rest of the timeout window. Expiry itself runs inside
+    // that fiber and simply ends when it does.
+    const settle = (item: Pending) =>
+      item.timer === undefined ? Effect.void : Fiber.interrupt(item.timer).pipe(Effect.asVoid)
+
     const close = Effect.gen(function* () {
       closed = true
       yield* Effect.forEach(Array.from(pending.values()), (item) =>
         Effect.gen(function* () {
           pending.delete(item.request.id)
           item.state = "cancelled"
+          yield* settle(item)
           yield* record("permission approval cancelled by shutdown", item)
       yield* audit.resolve({
         projectID: item.projectID,
@@ -199,14 +208,24 @@ const layer = Layer.effect(
     }).pipe(Effect.uninterruptible)
     yield* Effect.addFinalizer(() => close)
 
+    // `PermissionSaved` hands back the same snapshot until something is stored or removed, so the
+    // projection into rules is memoized by that snapshot's identity instead of being rebuilt on
+    // every evaluation. A write produces a new snapshot, which is what invalidates this.
+    const projections = new WeakMap<ReadonlyArray<PermissionSaved.Info>, Permission.Ruleset>()
+
     const savedRules = Effect.fnUntraced(function* () {
-      return (yield* saved.list({ projectID: location.project.id })).map(
+      const stored = yield* saved.list({ projectID: location.project.id })
+      const projected = projections.get(stored)
+      if (projected) return projected
+      const rules = stored.map(
         (item): Permission.Rule => ({
           action: item.action,
           resource: item.resource,
           effect: "allow",
         }),
       )
+      projections.set(stored, rules)
+      return rules
     })
 
     const configured = Effect.fnUntraced(function* (sessionID: SessionSchema.ID, agentID?: Agent.ID) {
@@ -401,7 +420,7 @@ const layer = Layer.effect(
           yield* bus
             .publish(Permission.Event.Asked, request)
             .pipe(Effect.onError(() => Effect.sync(() => pending.delete(request.id))))
-          yield* Effect.sleep(approvalTimeout).pipe(
+          item.timer = yield* Effect.sleep(approvalTimeout).pipe(
             Effect.andThen(expire(request.id)),
             Effect.forkIn(scope),
           )
@@ -559,6 +578,7 @@ const layer = Layer.effect(
 
           if (input.reply === "reject") {
             existing.state = "denied"
+            yield* settle(existing)
             yield* record("permission approval denied", existing, { feedback: input.message !== undefined })
             yield* audit.resolve({
               projectID: existing.projectID,
@@ -580,6 +600,7 @@ const layer = Layer.effect(
               if (item.request.sessionID !== existing.request.sessionID) continue
               pending.delete(id)
               item.state = "denied"
+              yield* settle(item)
               yield* record("permission approval denied", item, { feedback: input.message !== undefined })
               yield* audit.resolve({
                 projectID: item.projectID,
@@ -603,6 +624,7 @@ const layer = Layer.effect(
           }
 
           existing.state = "approved"
+          yield* settle(existing)
           yield* record("permission approval granted", existing, { reply: input.reply })
           // The decision is recorded here; the execution stays not started until the tool call that
           // consumes this approval begins, so an approval is never reported as a success.
@@ -640,6 +662,7 @@ const layer = Layer.effect(
             if (result?.effect !== "allow") continue
             pending.delete(id)
             item.state = "approved"
+            yield* settle(item)
             yield* record("permission approval granted", item, { reply: "always", saved: true })
             yield* bus.publish(Permission.Event.Replied, {
               sessionID: item.request.sessionID,
