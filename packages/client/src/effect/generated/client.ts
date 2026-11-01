@@ -201,6 +201,8 @@ import type {
   ProjectApprovalGetOutput,
   ProjectApprovalUpdateInput,
   ProjectApprovalUpdateOutput,
+  ProjectAuditListInput,
+  ProjectAuditListOutput,
   ProjectUpdateInput,
   ProjectUpdateOutput,
   FormListInput,
@@ -1338,6 +1340,14 @@ const EndpointProjectApprovalUpdate = (raw: RawClient["server.project"]) => (inp
     }).pipe(Effect.mapError(mapClientError)),
   )
 
+const EndpointProjectAuditList = (raw: RawClient["server.project"]) => (input: ProjectAuditListInput) =>
+  preserveEffect<ProjectAuditListOutput>()(
+    raw["project.audit.list"]({
+      params: { projectID: input["projectID"] },
+      query: { limit: input["limit"], before: input["before"], beforeID: input["beforeID"] },
+    }).pipe(Effect.mapError(mapClientError)),
+  )
+
 const EndpointProjectUpdate = (raw: RawClient["server.project"]) => (input: ProjectUpdateInput) =>
   preserveEffect<ProjectUpdateOutput>()(
     raw["project.update"]({
@@ -1357,6 +1367,7 @@ const adaptGroupProject = (raw: RawClient["server.project"]) => ({
     restore: EndpointProjectProjectV2Restore(raw),
   },
   approval: { get: EndpointProjectApprovalGet(raw), update: EndpointProjectApprovalUpdate(raw) },
+  audit: { list: EndpointProjectAuditList(raw) },
   update: EndpointProjectUpdate(raw),
 })
 

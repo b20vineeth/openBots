@@ -19,6 +19,7 @@ import { Mcp } from "@openbots/schema/mcp"
 import { Model } from "@openbots/schema/model"
 import { Money } from "@openbots/schema/money"
 import { Permission } from "@openbots/schema/permission"
+import { PermissionAudit } from "@openbots/schema/permission-audit"
 import { PermissionSaved } from "@openbots/schema/permission-saved"
 import { Plugin } from "@openbots/schema/plugin"
 import { Project } from "@openbots/schema/project"
@@ -66,6 +67,7 @@ const effectTypeReferences = [
   ...namespaceTypes("Model", "@openbots/schema/model", Model),
   ...namespaceTypes("Money", "@openbots/schema/money", Money),
   ...namespaceTypes("Permission", "@openbots/schema/permission", Permission),
+  ...namespaceTypes("PermissionAudit", "@openbots/schema/permission-audit", PermissionAudit),
   ...namespaceTypes("PermissionSaved", "@openbots/schema/permission-saved", PermissionSaved),
   ...namespaceTypes("Plugin", "@openbots/schema/plugin", Plugin),
   ...namespaceTypes("Project", "@openbots/schema/project", Project),

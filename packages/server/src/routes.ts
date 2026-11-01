@@ -13,6 +13,7 @@ import { Cli } from "@openbots/core/cli"
 import { Config } from "@openbots/core/config"
 import { PermissionSaved } from "@openbots/core/permission/saved"
 import { ProjectApproval } from "@openbots/core/permission/approval"
+import { PermissionAudit } from "@openbots/core/permission/audit"
 import { PtyTicket } from "@openbots/core/pty/ticket"
 import { PersistentPty } from "@openbots/core/persistent-pty"
 import { Project } from "@openbots/core/project"
@@ -79,6 +80,7 @@ const applicationServiceNodes = [
   PluginUpdate.node,
   PermissionSaved.node,
   ProjectApproval.node,
+  PermissionAudit.node,
   PtyTicket.node,
   PersistentPty.node,
   Credential.node,

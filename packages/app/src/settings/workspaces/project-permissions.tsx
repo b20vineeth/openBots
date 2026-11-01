@@ -40,6 +40,11 @@ const categoryKeys = {
   security_credential_change: { title: "project.settings.permissions.category.security_credential_change.title", description: "project.settings.permissions.category.security_credential_change.description" },
 } as const satisfies Record<Permission.CriticalCategory, { title: string; description: string }>
 
+/** The localization key naming one category, shared with the activity list. */
+export function categoryTitleKey(category: Permission.CriticalCategory) {
+  return categoryKeys[category].title
+}
+
 /**
  * The project's own approval policy. The server stores it and enforces it for every conversation in
  * the project, including worktrees; this page only edits the value and never answers a pending

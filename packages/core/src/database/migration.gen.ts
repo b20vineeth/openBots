@@ -52,6 +52,7 @@ import m49 from "./migration/20261010180456_project_time_archived.js"
 import m50 from "./migration/20261027002354_create_project_v2.js"
 import m51 from "./migration/20261027021934_right_mach_iv.js"
 import m52 from "./migration/20261101132432_project_approval.js"
+import m53 from "./migration/20261101161313_gorgeous_mother_askani.js"
 
 export const migrations = [
   m00,
@@ -107,4 +108,5 @@ export const migrations = [
   m50,
   m51,
   m52,
+  m53,
 ] satisfies DatabaseMigration.Migration[]

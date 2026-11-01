@@ -15,6 +15,7 @@ import { PermissionSaved } from "./permission/saved.js"
 import { ProjectApproval } from "./permission/approval.js"
 import { CriticalAction } from "./permission/critical.js"
 import { fingerprint } from "./permission/fingerprint.js"
+import { PermissionAudit } from "./permission/audit.js"
 import { PluginHooks } from "./plugin/hooks.js"
 
 const PermissionEffect = Permission.Effect
@@ -127,6 +128,17 @@ interface Pending {
   state: ApprovalState
 }
 
+/** What one evaluation answered, and why, so the enforcement path can record it without re-deciding. */
+interface Evaluation {
+  readonly effect: Permission.Effect
+  readonly message?: string
+  readonly rules: Permission.Ruleset
+  readonly critical?: CriticalAction.Classification
+  /** The project policy that answered, when a critical action reached it. */
+  readonly mode?: Permission.ApprovalMode
+  readonly reason?: PermissionAudit.ReasonCode
+}
+
 /** A pending approval is answered, or fails closed, within this window. */
 const approvalTimeout = "15 minutes"
 
@@ -140,6 +152,7 @@ const layer = Layer.effect(
     const saved = yield* PermissionSaved.Service
     const approvals = yield* ProjectApproval.Service
     const hooks = yield* PluginHooks.Service
+    const audit = yield* PermissionAudit.Service
     const scope = yield* Scope.Scope
     const pending = new Map<ID, Pending>()
     let closed = false
@@ -163,6 +176,12 @@ const layer = Layer.effect(
           pending.delete(item.request.id)
           item.state = "cancelled"
           yield* record("permission approval cancelled by shutdown", item)
+          yield* audit.resolve({
+            projectID: item.projectID,
+            requestID: item.request.id,
+            decision: "cancelled",
+            reason: "approval_cancelled",
+          })
           yield* bus.publish(Permission.Event.Replied, {
             sessionID: item.request.sessionID,
             requestID: item.request.id,
@@ -200,9 +219,12 @@ const layer = Layer.effect(
       return rules.filter((rule) => Wildcard.match(input.action, rule.action))
     }
 
-    const evaluateInput = Effect.fnUntraced(function* (input: AssertInput) {
+    const evaluateInput: (
+      input: AssertInput,
+    ) => Effect.Effect<Evaluation, SessionErrors.NotFoundError> = Effect.fnUntraced(function* (input: AssertInput) {
       const rules = yield* configured(input.sessionID, input.agent)
-      if (denied(input, rules)) return { effect: "deny" as const, rules, critical: undefined }
+      if (denied(input, rules))
+        return { effect: "deny" as const, rules, critical: undefined, reason: "explicit_deny" as const }
       const savedRuleset = yield* savedRules()
       const all = [...rules, ...savedRuleset]
       const effects = input.resources.map((resource) => evaluate(input.action, resource, all).effect)
@@ -223,7 +245,13 @@ const layer = Layer.effect(
       })
       // A plugin may deny or require a prompt, but it can never widen what the project policy allows.
       if (event.effect === "deny")
-        return { effect: "deny" as const, message: event.message, rules: all, critical: undefined }
+        return {
+          effect: "deny" as const,
+          message: event.message,
+          rules: all,
+          critical: undefined,
+          reason: "explicit_deny" as const,
+        }
       const critical = CriticalAction.classify({ ...input, directory: location.directory })
       if (!critical) return { effect: event.effect, message: event.message, rules: all, critical }
       const settings = yield* approvals.get(location.project.id)
@@ -242,6 +270,8 @@ const layer = Layer.effect(
           message: event.message,
           rules: all,
           critical,
+          mode: settings.mode,
+          reason: approved ? ("saved_approval" as const) : ("approval_requested" as const),
         }
       if (policy === "deny")
         return {
@@ -249,6 +279,8 @@ const layer = Layer.effect(
           message: `Denied by this project's permission settings (${critical.categories.join(", ")}).`,
           rules: all,
           critical,
+          mode: settings.mode,
+          reason: "policy_denied" as const,
         }
       // A plugin that raised the base answer still gets its prompt: a project allow only skips the
       // confirmation the ordinary rules would have asked for.
@@ -257,6 +289,8 @@ const layer = Layer.effect(
         message: event.message,
         rules: all,
         critical,
+        mode: settings.mode,
+        reason: "policy_allowed" as const,
       }
     })
 
@@ -296,6 +330,12 @@ const layer = Layer.effect(
       pending.delete(id)
       item.state = "expired"
       yield* record("permission approval expired", item, { timeout: approvalTimeout })
+      yield* audit.resolve({
+        projectID: item.projectID,
+        requestID: item.request.id,
+        decision: "expired",
+        reason: "approval_expired",
+      })
       yield* bus.publish(Permission.Event.Replied, {
         sessionID: item.request.sessionID,
         requestID: item.request.id,
@@ -304,7 +344,12 @@ const layer = Layer.effect(
       yield* Deferred.fail(item.deferred, new DeclinedError())
     })
 
-    const create = (input: AssertInput, request: Request, critical?: CriticalAction.Classification) =>
+    const create = (
+      input: AssertInput,
+      request: Request,
+      critical?: CriticalAction.Classification,
+      mode?: Permission.ApprovalMode,
+    ) =>
       Effect.uninterruptible(
         Effect.gen(function* () {
           const deferred = yield* Deferred.make<void, DeclinedError | CorrectedError>()
@@ -329,6 +374,18 @@ const layer = Layer.effect(
             return yield* Effect.die(new Error(`Duplicate pending permission ID: ${request.id}`))
           pending.set(request.id, item)
           yield* record("permission approval requested", item, { timeout: approvalTimeout })
+          yield* audit.record({
+            projectID: item.projectID,
+            sessionID: request.sessionID,
+            requestID: request.id,
+            ...(request.source === undefined ? {} : { toolCallID: request.source.id }),
+            action: request.action,
+            ...(critical === undefined ? {} : { category: Permission.mostSevere(critical.categories) }),
+            ...(mode === undefined ? {} : { mode }),
+            decision: "approval_required",
+            execution: "not_started",
+            reason: "approval_requested",
+          })
           yield* bus
             .publish(Permission.Event.Asked, request)
             .pipe(Effect.onError(() => Effect.sync(() => pending.delete(request.id))))
@@ -344,7 +401,7 @@ const layer = Layer.effect(
       if (closed) return { id: input.id ?? ID.create(), effect: "deny" as const }
       const result = yield* evaluateInput(input)
       const value = request(input, result.message, result.critical)
-      if (result.effect === "ask") yield* create(input, value, result.critical)
+      if (result.effect === "ask") yield* create(input, value, result.critical, result.mode)
       return { id: value.id, effect: result.effect }
     })
 
@@ -357,9 +414,26 @@ const layer = Layer.effect(
         })
         if (closed) return yield* Effect.die(new DeclinedError())
         const result = yield* evaluateInput(input)
+        const toolCallID = input.source?.id
+        const recordDecision = (evaluation: Evaluation, decision: PermissionAudit.Decision, execution?: "running" | "unknown") =>
+          audit.record({
+            projectID: location.project.id,
+            sessionID: input.sessionID,
+            ...(toolCallID === undefined ? {} : { toolCallID }),
+            action: input.action,
+            ...(evaluation.critical === undefined
+              ? {}
+              : { category: Permission.mostSevere(evaluation.critical.categories) }),
+            ...(evaluation.mode === undefined ? {} : { mode: evaluation.mode }),
+            decision,
+            execution: execution ?? "not_started",
+            // Every refusal names its rule; the fallback exists because an allow need not name one.
+            reason: evaluation.reason ?? "explicit_deny",
+          })
         return yield* Effect.uninterruptibleMask((restore) =>
           Effect.gen(function* () {
             if (result.effect === "deny") {
+              yield* recordDecision(result, "blocked")
               return yield* new BlockedError({
                 rules: relevant(input, result.rules),
                 permission: input.action,
@@ -367,8 +441,18 @@ const layer = Layer.effect(
                 reason: result.message,
               })
             }
-            if (result.effect === "allow") return
-            const item = yield* create(input, request(input, result.message, result.critical), result.critical)
+            if (result.effect === "allow") {
+              // An ordinary tool call is not a permission decision; only a classified action that a
+              // project answer let through is worth recording.
+              if (result.critical) yield* recordDecision(result, "allowed", toolCallID ? "running" : "unknown")
+              return
+            }
+            const item = yield* create(
+              input,
+              request(input, result.message, result.critical),
+              result.critical,
+              result.mode,
+            )
             yield* restore(Deferred.await(item.deferred)).pipe(
               // Deliberate defect tunnel: leaves wrap execution in blanket `mapError`, which
               // must not convert a user's decline into model-facing tool output. The decline
@@ -386,22 +470,44 @@ const layer = Layer.effect(
             // have changed, so the effective answer is re-resolved and the operation re-fingerprinted
             // before the tool body runs.
             const revalidated = yield* evaluateInput(input)
-            if (operationFingerprint(input) !== item.fingerprint)
+            if (operationFingerprint(input) !== item.fingerprint) {
+              yield* audit.resolve({
+                projectID: item.projectID,
+                requestID: item.request.id,
+                decision: "blocked",
+                reason: "changed_after_approval",
+              })
               return yield* new BlockedError({
                 rules: relevant(input, revalidated.rules),
                 permission: input.action,
                 resources: input.resources,
                 reason: "The approved operation changed before it ran, so it needs a new approval.",
               })
-            if (revalidated.effect === "deny")
+            }
+            if (revalidated.effect === "deny") {
+              yield* audit.resolve({
+                projectID: item.projectID,
+                requestID: item.request.id,
+                decision: "blocked",
+                reason: "policy_changed",
+              })
               return yield* new BlockedError({
                 rules: relevant(input, revalidated.rules),
                 permission: input.action,
                 resources: input.resources,
                 reason: revalidated.message ?? "This project's permission settings no longer allow it.",
               })
+            }
             item.state = "consumed"
             yield* record("permission approval consumed", item)
+            yield* audit.resolve({
+              projectID: item.projectID,
+              requestID: item.request.id,
+              ...(toolCallID === undefined ? {} : { toolCallID }),
+              decision: "allowed",
+              execution: toolCallID ? "running" : "unknown",
+              reason: "user_approved",
+            })
           }),
         )
       }),
@@ -437,6 +543,12 @@ const layer = Layer.effect(
           if (input.reply === "reject") {
             existing.state = "denied"
             yield* record("permission approval denied", existing, { feedback: input.message !== undefined })
+            yield* audit.resolve({
+              projectID: existing.projectID,
+              requestID: existing.request.id,
+              decision: "denied",
+              reason: input.message ? "user_denied_with_feedback" : "user_denied",
+            })
             yield* bus.publish(Permission.Event.Replied, {
               sessionID: existing.request.sessionID,
               requestID: existing.request.id,
@@ -451,6 +563,12 @@ const layer = Layer.effect(
               pending.delete(id)
               item.state = "denied"
               yield* record("permission approval denied", item, { feedback: input.message !== undefined })
+              yield* audit.resolve({
+                projectID: item.projectID,
+                requestID: item.request.id,
+                decision: "denied",
+                reason: input.message ? "user_denied_with_feedback" : "user_denied",
+              })
               yield* bus.publish(Permission.Event.Replied, {
                 sessionID: item.request.sessionID,
                 requestID: item.request.id,
@@ -467,6 +585,14 @@ const layer = Layer.effect(
 
           existing.state = "approved"
           yield* record("permission approval granted", existing, { reply: input.reply })
+          // The decision is recorded here; the execution stays not started until the tool call that
+          // consumes this approval begins, so an approval is never reported as a success.
+          yield* audit.resolve({
+            projectID: existing.projectID,
+            requestID: existing.request.id,
+            decision: "allowed",
+            reason: "user_approved",
+          })
           if (input.reply === "always" && existing.request.save?.length) {
             yield* saved.add({
               projectID: location.project.id,
@@ -525,5 +651,14 @@ const layer = Layer.effect(
 export const node = makeLocationNode({
   service: Service,
   layer,
-  deps: [Bus.node, Location.node, Agent.node, SessionStore.node, PermissionSaved.node, ProjectApproval.node, PluginHooks.node],
+  deps: [
+    Bus.node,
+    Location.node,
+    Agent.node,
+    SessionStore.node,
+    PermissionSaved.node,
+    ProjectApproval.node,
+    PluginHooks.node,
+    PermissionAudit.node,
+  ],
 })

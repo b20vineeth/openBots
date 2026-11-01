@@ -32,6 +32,100 @@
   font-size: var(--font-size-small, 12px);
 }
 
+.project-activity {
+  gap: 12px;
+}
+
+.project-activity-empty {
+  margin: 0;
+  color: var(--settings-text-muted);
+  font-size: var(--font-size-small, 12px);
+}
+
+.project-activity-list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--settings-border-subtle);
+  border-radius: 8px;
+  background: var(--settings-surface-card);
+}
+
+.project-activity-row {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr) max-content;
+  align-items: start;
+  gap: 12px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--settings-border-subtle);
+}
+
+.project-activity-row:last-child {
+  border-bottom: none;
+}
+
+.project-activity-time {
+  color: var(--settings-text-muted);
+  font-family: var(--settings-font-mono);
+  font-size: 11px;
+  line-height: var(--line-height-compact);
+  white-space: nowrap;
+}
+
+.project-activity-body,
+.project-activity-status {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.project-activity-status {
+  align-items: flex-end;
+  text-align: right;
+}
+
+.project-activity-category {
+  overflow: hidden;
+  color: var(--settings-text-primary);
+  font-size: 13px;
+  font-weight: 530;
+  line-height: var(--line-height-compact);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.project-activity-reason,
+.project-activity-execution {
+  color: var(--settings-text-muted);
+  font-size: 11px;
+  line-height: var(--line-height-compact);
+}
+
+.project-activity-decision {
+  color: var(--settings-text-secondary);
+  font-size: 11px;
+  font-weight: 530;
+  line-height: var(--line-height-compact);
+  white-space: nowrap;
+}
+
+/* Only a decision that refused the operation is a state worth colouring; an approval or an
+   automatic allowance stays neutral. */
+.project-activity-row[data-decision="denied"] .project-activity-decision,
+.project-activity-row[data-decision="blocked"] .project-activity-decision,
+.project-activity-row[data-execution="failed"] .project-activity-execution {
+  color: var(--text-feedback-error);
+}
+
+.project-activity-actions {
+  display: flex;
+  justify-content: center;
+  padding-top: 4px;
+}
+
 .project-settings-extension-tabs {
   flex: 1;
   height: auto;

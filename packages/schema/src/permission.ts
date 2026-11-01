@@ -73,6 +73,31 @@ export const CriticalCategory = Schema.Literals(CriticalCategories).annotate({
 })
 export type CriticalCategory = typeof CriticalCategory.Type
 
+/**
+ * Ordered from the most consequential, so a prompt, a record, or a log line that can name only one
+ * category names the worst the operation does rather than whichever the classifier happened to find
+ * first.
+ */
+export const severity: readonly CriticalCategory[] = [
+  "project_worktree_delete",
+  "bulk_delete",
+  "folder_delete",
+  "file_delete",
+  "sensitive_overwrite",
+  "security_credential_change",
+  "destructive_git",
+  "database_change",
+  "destructive_shell",
+  "mcp_operation",
+  "external_cli_operation",
+  "browser_action",
+]
+
+/** The worst category in a classification, if it found any. */
+export function mostSevere(categories: ReadonlyArray<CriticalCategory>) {
+  return severity.find((category) => categories.includes(category))
+}
+
 /** Per-category overrides. Absent categories use the mode's answer. */
 export const ApprovalCategories = Schema.Struct({
   file_delete: Schema.optional(CategoryPermission),

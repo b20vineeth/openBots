@@ -1,6 +1,7 @@
 import { Project } from "@openbots/core/project"
 import { ProjectV2 } from "@openbots/core/project-v2"
 import { ProjectApproval } from "@openbots/core/permission/approval"
+import { PermissionAudit } from "@openbots/core/permission/audit"
 import { Effect, Option } from "effect"
 import { HttpApiBuilder } from "effect/http-api"
 import { Api } from "../api"
@@ -62,6 +63,7 @@ export const ProjectHandler = HttpApiBuilder.group(Api, "server.project", (handl
     }
 
     const approvals = yield* ProjectApproval.Service
+    const audit = yield* PermissionAudit.Service
 
     /** Approval settings are per project, so an unknown or out-of-scope project is indistinguishable from missing. */
     const requireProjectID = (projectID: Project.ID) =>
@@ -87,6 +89,22 @@ export const ProjectHandler = HttpApiBuilder.group(Api, "server.project", (handl
         requireProjectID(ctx.params.projectID).pipe(
           Effect.andThen(approvals.set({ projectID: ctx.params.projectID, settings: ctx.payload })),
           Effect.as(ctx.payload),
+        ),
+      )
+      .handle("project.audit.list", (ctx) =>
+        requireProjectID(ctx.params.projectID).pipe(
+          Effect.andThen(
+            audit.list({
+              projectID: ctx.params.projectID,
+              limit: ctx.query.limit,
+              // Paging resumes after the last row shown. A missing ID can only come from a malformed
+              // cursor, and an empty ID sorts before every real record, so it pages past that
+              // timestamp instead of repeating it.
+              ...(ctx.query.before === undefined
+                ? {}
+                : { cursor: { time: ctx.query.before, id: PermissionAudit.ID.make(ctx.query.beforeID ?? "") } }),
+            }),
+          ),
         ),
       )
       .handle("project.update", (ctx) =>

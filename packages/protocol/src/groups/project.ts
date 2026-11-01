@@ -1,6 +1,7 @@
 import { Project } from "@openbots/schema/project"
 import { ProjectV2 } from "@openbots/schema/project-v2"
 import { Permission } from "@openbots/schema/permission"
+import { PermissionAudit } from "@openbots/schema/permission-audit"
 import { Schema, SchemaGetter, Struct } from "effect"
 import { HttpApiEndpoint, HttpApiGroup, OpenApi } from "effect/http-api"
 import { ProjectNotFoundError, ProjectV2NotFoundError, ProjectV2ValidationError } from "../errors.js"
@@ -94,6 +95,26 @@ export const ProjectGroup = HttpApiGroup.make("server.project")
         identifier: "project.approval.update",
         summary: "Update project approval settings",
         description: "Choose whether AI agents ask, are allowed, or are denied critical actions in this project.",
+      }),
+    ),
+  )
+  .add(
+    HttpApiEndpoint.get("project.audit.list", `${root}/:projectID/permission/audit`, {
+      params: { projectID: Project.ID },
+      query: Schema.Struct({
+        limit: Schema.Number.pipe(Schema.optional),
+        /** The record to page past: its decision time and its ID, both from the last row shown. */
+        before: Schema.Number.pipe(Schema.optional),
+        beforeID: Schema.String.pipe(Schema.optional),
+      }),
+      success: Schema.Array(PermissionAudit.Info),
+      error: ProjectNotFoundError,
+    }).annotateMerge(
+      OpenApi.annotations({
+        identifier: "project.audit.list",
+        summary: "List project permission activity",
+        description:
+          "Read this project's recorded permission decisions and their execution outcomes, newest first.",
       }),
     ),
   )

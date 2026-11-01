@@ -288,17 +288,7 @@ export type PermissionApprovalMode = "ask" | "allow" | "custom"
 
 export type PermissionCategoryPermission = "ask" | "allow" | "deny"
 
-export type PermissionID = string
-
-export type PermissionSource = { type: "tool"; messageID: string; id: string }
-
-export type PermissionSavedID = string
-
-export type CommandInfo = { name: string; description?: string }
-
-export type RpcOutput = { output?: any }
-
-export type PermissionReply = "once" | "always" | "reject"
+export type PermissionAuditID = string
 
 export type PermissionCriticalCategory =
   | "file_delete"
@@ -313,6 +303,37 @@ export type PermissionCriticalCategory =
   | "external_cli_operation"
   | "browser_action"
   | "security_credential_change"
+
+export type PermissionAuditDecision = "approval_required" | "allowed" | "denied" | "cancelled" | "expired" | "blocked"
+
+export type PermissionAuditExecutionStatus = "not_started" | "running" | "completed" | "failed" | "unknown"
+
+export type PermissionAuditReasonCode =
+  | "approval_requested"
+  | "user_approved"
+  | "user_denied"
+  | "user_denied_with_feedback"
+  | "approval_expired"
+  | "approval_cancelled"
+  | "policy_allowed"
+  | "saved_approval"
+  | "policy_denied"
+  | "explicit_deny"
+  | "changed_after_approval"
+  | "policy_changed"
+  | "session_unavailable"
+
+export type PermissionID = string
+
+export type PermissionSource = { type: "tool"; messageID: string; id: string }
+
+export type PermissionSavedID = string
+
+export type CommandInfo = { name: string; description?: string }
+
+export type RpcOutput = { output?: any }
+
+export type PermissionReply = "once" | "always" | "reject"
 
 export type PtyID = string
 
@@ -810,6 +831,21 @@ export type PermissionApprovalCategories = {
   external_cli_operation?: PermissionCategoryPermission | undefined
   browser_action?: PermissionCategoryPermission | undefined
   security_credential_change?: PermissionCategoryPermission | undefined
+}
+
+export type PermissionAuditInfo = {
+  id: PermissionAuditID
+  projectID: ProjectID
+  sessionID: SessionID
+  requestID?: string | null
+  toolCallID?: string | null
+  action: string
+  category?: PermissionCriticalCategory | null
+  mode?: PermissionApprovalMode | null
+  decision: PermissionAuditDecision
+  execution: PermissionAuditExecutionStatus
+  reason: PermissionAuditReasonCode
+  time: { created: number; updated: number }
 }
 
 export type PermissionRequest = {
@@ -6295,6 +6331,27 @@ export type ProjectApprovalUpdateInput = {
 }
 
 export type ProjectApprovalUpdateOutput = PermissionApprovalSettings
+
+export type ProjectAuditListInput = {
+  readonly projectID: { readonly projectID: string }["projectID"]
+  readonly limit?: {
+    readonly limit?: number | undefined
+    readonly before?: number | undefined
+    readonly beforeID?: string | undefined
+  }["limit"]
+  readonly before?: {
+    readonly limit?: number | undefined
+    readonly before?: number | undefined
+    readonly beforeID?: string | undefined
+  }["before"]
+  readonly beforeID?: {
+    readonly limit?: number | undefined
+    readonly before?: number | undefined
+    readonly beforeID?: string | undefined
+  }["beforeID"]
+}
+
+export type ProjectAuditListOutput = Array<PermissionAuditInfo>
 
 export type ProjectUpdateInput = {
   readonly projectID: { readonly projectID: string }["projectID"]

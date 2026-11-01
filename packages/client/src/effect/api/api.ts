@@ -33,6 +33,7 @@ import type { Mcp } from "@openbots/schema/mcp"
 import type { PtyTicket } from "@openbots/schema/pty-ticket"
 import type { Credential } from "@openbots/schema/credential"
 import type { Cli } from "@openbots/schema/cli"
+import type { PermissionAudit } from "@openbots/schema/permission-audit"
 import type { PermissionSaved } from "@openbots/schema/permission-saved"
 import type { FileSystem } from "@openbots/schema/filesystem"
 import type { Command } from "@openbots/schema/command"
@@ -1955,6 +1956,17 @@ export type ProjectApprovalUpdateOperation<E = never> = (
   input: ProjectApprovalUpdateInput,
 ) => Effect.Effect<ProjectApprovalUpdateOutput, E>
 
+export type ProjectAuditListInput = {
+  readonly projectID: Project.ID
+  readonly limit?: number | undefined
+  readonly before?: number | undefined
+  readonly beforeID?: string | undefined
+}
+export type ProjectAuditListOutput = ReadonlyArray<PermissionAudit.Info>
+export type ProjectAuditListOperation<E = never> = (
+  input: ProjectAuditListInput,
+) => Effect.Effect<ProjectAuditListOutput, E>
+
 export type ProjectUpdateInput = {
   readonly projectID: Project.ID
   readonly canonical?: AbsolutePath | undefined
@@ -1979,6 +1991,7 @@ export interface ProjectApi<E = never> {
     readonly get: ProjectApprovalGetOperation<E>
     readonly update: ProjectApprovalUpdateOperation<E>
   }
+  readonly audit: { readonly list: ProjectAuditListOperation<E> }
   readonly update: ProjectUpdateOperation<E>
 }
 

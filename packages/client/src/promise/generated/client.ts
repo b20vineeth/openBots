@@ -195,6 +195,8 @@ import type {
   ProjectApprovalGetOutput,
   ProjectApprovalUpdateInput,
   ProjectApprovalUpdateOutput,
+  ProjectAuditListInput,
+  ProjectAuditListOutput,
   ProjectUpdateInput,
   ProjectUpdateOutput,
   FormListInput,
@@ -1781,6 +1783,20 @@ export function make(options: ClientOptions) {
               method: "PUT",
               path: `/api/project/${encodeURIComponent(input.projectID)}/approval`,
               body: { mode: input["mode"], categories: input["categories"] },
+              successStatus: 200,
+              declaredStatuses: [400, 401, 404],
+              empty: false,
+            },
+            requestOptions,
+          ),
+      },
+      audit: {
+        list: (input: ProjectAuditListInput, requestOptions?: RequestOptions) =>
+          request<ProjectAuditListOutput>(
+            {
+              method: "GET",
+              path: `/api/project/${encodeURIComponent(input.projectID)}/permission/audit`,
+              query: { limit: input["limit"], before: input["before"], beforeID: input["beforeID"] },
               successStatus: 200,
               declaredStatuses: [400, 401, 404],
               empty: false,
