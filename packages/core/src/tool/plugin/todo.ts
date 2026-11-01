@@ -12,8 +12,9 @@ export const name = "todowrite"
 
 export const Info = Schema.Struct({
   content: Schema.String.annotate({ description: "Brief description of the task" }),
-  status: Schema.Literals(["pending", "in_progress", "completed", "cancelled"]).annotate({
-    description: "Current status of the task: pending, in_progress, completed, cancelled",
+  status: Schema.Literals(["pending", "in_progress", "completed", "failed", "blocked", "cancelled"]).annotate({
+    description:
+      "Current status of the task: pending, in_progress, completed, failed, blocked, cancelled",
   }),
 })
 export type Info = typeof Info.Type
@@ -32,7 +33,7 @@ export const summarize = (todos: ReadonlyArray<Info>) => {
   const count = (status: Info["status"]) => todos.filter((todo) => todo.status === status).length
   const counts = [
     `${count("completed")}/${todos.length} completed`,
-    ...(["in_progress", "pending", "cancelled"] as const).flatMap((status) =>
+    ...(["in_progress", "failed", "blocked", "pending", "cancelled"] as const).flatMap((status) =>
       count(status) ? [`${count(status)} ${status.replace("_", " ")}`] : [],
     ),
   ].join(", ")
@@ -47,7 +48,8 @@ export const Plugin = {
     const permission = yield* Permission.Service
     // Internal plugins are not re-run on config changes, so reload the tool transform instead.
     const loaded = yield* ConfigEntryObserver.observe(config, ctx.event, ctx.tool.reload())
-    const enabled = () => Config.latest(loaded.entries, "experimental")?.todo === true
+    // Planning is part of normal work, so the tool is on unless the config turns it off.
+    const enabled = () => Config.latest(loaded.entries, "experimental")?.todo !== false
 
     yield* ctx.tool
       .transform((editor) => {

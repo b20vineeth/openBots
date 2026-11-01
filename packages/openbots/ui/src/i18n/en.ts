@@ -248,6 +248,16 @@ const source = {
   "ui.common.moreCount.one": "+{{count}} more",
   "ui.common.moreCount.other": "+{{count}} more",
 
+  "ui.sessionTodo.title": "To-Dos",
+  "ui.sessionTodo.progress": "{{completed}}/{{total}} completed",
+  "ui.sessionTodo.needsAttention": "Some tasks failed or are blocked",
+  "ui.sessionTodo.status.pending": "Pending",
+  "ui.sessionTodo.status.inProgress": "In progress",
+  "ui.sessionTodo.status.completed": "Completed",
+  "ui.sessionTodo.status.failed": "Failed",
+  "ui.sessionTodo.status.blocked": "Blocked",
+  "ui.sessionTodo.status.cancelled": "Cancelled",
+
   "ui.permission.deny": "Deny",
   "ui.permission.allowAlways": "Allow always",
   "ui.permission.allowOnce": "Allow once",

@@ -15,6 +15,7 @@ import {
   STORY_TIME,
   subagentDocument,
   terminalPassedDocument,
+  todoPlanDocument,
 } from "@openbots/session-ui/storybook"
 import { SessionPreview } from "./story-model"
 
@@ -155,6 +156,26 @@ export const BrowserConversationLight = {
 export const BrowserConversationDark = {
   globals: { theme: "dark" },
   render: browserConversation,
+}
+
+const todoPlan = () => (
+  <SessionPreview
+    title="Plan the timeline checklist"
+    description={description}
+    document={todoPlanDocument}
+    draft="Mark the restart check complete"
+    shellToolDefaultOpen={false}
+  />
+)
+
+export const TodoPlanLight = {
+  globals: { theme: "light" },
+  render: todoPlan,
+}
+
+export const TodoPlanDark = {
+  globals: { theme: "dark" },
+  render: todoPlan,
 }
 
 export const EditThenShellTest = {

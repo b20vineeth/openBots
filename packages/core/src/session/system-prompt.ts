@@ -24,5 +24,25 @@ export function render(prompt: string, tools: string[]) {
       "- Use the edit tool for targeted changes to existing text files. It replaces the exact text in `oldString` with `newString`, and the values must differ. By default, `oldString` must occur exactly once. If it occurs multiple times, include more surrounding context to make it unique or set `replaceAll` to true to replace every occurrence.",
     )
   }
-  return prompt.replace("${OPENCODE_TOOL_GUIDANCE}", instructions.join("\n"))
+  return renderPlanning(
+    prompt.replace("${OPENCODE_TOOL_GUIDANCE}", instructions.join("\n")),
+    tools.includes("todowrite"),
+  )
+}
+
+// The agent decides whether a request needs a plan; this section states the bar it should use.
+function renderPlanning(prompt: string, planning: boolean) {
+  // Without the tool the section and its line disappear, leaving the surrounding blank lines intact.
+  if (!planning) return prompt.replace("${OPENCODE_PLANNING_SECTION}\n", "")
+
+  return prompt.replace(
+    "${OPENCODE_PLANNING_SECTION}",
+    [
+      "# Planning",
+      "- Before the first change, judge whether the request needs a plan: several distinct requirements, work across several files, steps that depend on each other, or explicit testing and verification. If it does, write the plan with the `todowrite` tool and follow it.",
+      "- Keep the plan current while you work: mark an item in progress when you start it and completed only when its work is done.",
+      "- Skip the plan for greetings, single questions, explanations, and one-step changes.",
+      "",
+    ].join("\n"),
+  )
 }

@@ -14,6 +14,7 @@ import {
   currentToolFailed,
   currentToolGroupedRead,
   currentToolHasLoadedFiles,
+  currentToolPlan,
   currentToolPresentsBrowserPage,
 } from "../message/current-tool-state"
 import { TimelineRow, type PartGroup, type PartRef, type TimelineRowMap } from "./timeline-row"
@@ -357,6 +358,20 @@ export namespace Timeline {
       turns.findLast((turn) => !pendingInputIDs?.has(turn.id) || turn.entries.some((entry) => entry.type === "idle"))
         ?.id ?? turns.at(-1)?.id
 
+    // Every call replaces the whole list, so an earlier plan would only repeat the newest one as stale history.
+    const planPartID = messages.reduce<string | undefined>((latest, message) => {
+      if (message.type !== "assistant") return latest
+
+      return message.content.reduce<string | undefined>(
+        (part, content) => (content.type === "tool" && currentToolPlan(content) ? content.id : part),
+        latest,
+      )
+    }, undefined)
+
+    const isContentVisible = (content: Content, withReasoning: boolean, preset?: TimelineDetail) =>
+      !(content.type === "tool" && content.name === "todowrite" && content.id !== planPartID) &&
+      isRenderable(content, withReasoning, preset)
+
     const visibleNotice = (message: Notice) =>
       !detail || detail.notices.placement !== "hidden" || timelineNoticeRequired(message)
 
@@ -373,7 +388,7 @@ export namespace Timeline {
                 entry.type === "diff" ||
                 !!entry.message.error ||
                 !!entry.message.retry ||
-                entry.message.content.some((content) => isRenderable(content, showReasoning, detail)),
+                entry.message.content.some((content) => isContentVisible(content, showReasoning, detail)),
           )
         })
       : turns
@@ -408,7 +423,7 @@ export namespace Timeline {
           turn.id === activeMessageID,
           shellToolDefaultOpen,
           editToolDefaultOpen,
-          isRenderable,
+          isContentVisible,
           detail,
         )
       }),
@@ -871,7 +886,8 @@ function renderable(content: Content, showReasoning: boolean, detail?: TimelineD
 
   if (detail && currentToolFailed(content)) return true
 
-  if (content.name === "todowrite") return false
+  // A plan is the user's view of the work regardless of how much tool detail the timeline hides.
+  if (content.name === "todowrite") return currentToolPlan(content) !== undefined
 
   if (content.name === "question") return content.state.status !== "streaming" && content.state.status !== "running"
 
@@ -969,6 +985,9 @@ function toolGroupType(
   // Grouping hides content behind one summary row. A live page card is the point of its action, so
   // the part that presents one always keeps its own row, collapsed or not.
   if (currentToolPresentsBrowserPage(content)) return undefined
+
+  // The plan checklist is the point of its call too, so no summary absorbs it.
+  if (content.name === "todowrite") return undefined
 
   if (detail) {
     if (content.name === "question" && !currentToolFailed(content)) return undefined

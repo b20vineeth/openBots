@@ -39,6 +39,8 @@ export {
   terminalPassedDocument,
   terminalRunningDocument,
   thinkingDocument,
+  todoPlanDocument,
+  todoPlanPromptText,
   webResearchDocument,
   writeFileDocument,
 } from "./current-session-fixtures"

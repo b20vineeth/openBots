@@ -1,7 +1,11 @@
-Create and update a todo list for the current session. The user sees it as your working plan.
+Create and update the todo list for the current session. The user sees it as your working plan.
 
-Use it proactively when a task has 3 or more distinct steps, or when the user gives several tasks or asks for a todo list. Skip it for a single simple task or a purely conversational request. When in doubt, use it.
+Plan before you start when the request carries several distinct requirements, touches several files or components, has steps that depend on each other, or asks for testing and verification. Most implementation requests qualify. Do not plan greetings, single questions, explanations, or one-step changes; a long message that only asks one thing does not need a plan.
 
 - Send the full list on every call; it replaces the previous one.
-- Mark items `in_progress` when you start them and `completed` as soon as they're actually done.
+- One concrete step per item, ordered the way you intend to work. Fold the testing and verification the user asked for into the list.
+- Mark an item `in_progress` when you start it, and `completed` only once its work is actually done and verified.
+- Use `failed` when the work cannot be completed, and `blocked` when something outside your control prevents it.
+- Use `cancelled` for an item you drop, and say why in the reply so the user's request is never silently lost.
+- Add items you discover while investigating, and split an item that turns out to be several steps.
 - Only call it when the list changes.

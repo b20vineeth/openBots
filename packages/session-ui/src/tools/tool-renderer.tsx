@@ -26,6 +26,7 @@ import { type SessionSummary, useData } from "../context"
 import { useFileComponent } from "@openbots/ui/context/file"
 import { type UiI18n, useI18n } from "@openbots/ui/context/i18n"
 import { BasicTool, GenericTool } from "../components/basic-tool"
+import { SessionTodoCard } from "../components/session-todo"
 import { EmbeddedBrowser, type BrowserOwnership } from "../components/embedded-browser"
 import {
   browserCardTabID,
@@ -64,6 +65,7 @@ import {
   currentToolMetadata,
   currentToolOutput,
   executeToolFailed,
+  planTodos,
   readImagePath,
 } from "../message/current-tool-state"
 import { AssistantReasoningContent, writeClipboard } from "../message/message-content"
@@ -1366,7 +1368,17 @@ export function ToolDisplay(
   const data = useData()
   const i18n = useI18n()
 
-  if (props.tool === "todowrite") return null
+  // The plan is the conversation's own checklist, so it keeps a row of its own instead of a tool summary.
+  if (props.tool === "todowrite")
+    return (
+      <Show when={props.status === "completed" ? planTodos(props.metadata.todos) : undefined}>
+        {(todos) => (
+          <div data-component="tool-part-wrapper" data-timeline-part-id={props.id}>
+            <SessionTodoCard todos={todos()} />
+          </div>
+        )}
+      </Show>
+    )
   const hideQuestion = () => props.tool === "question" && (props.status === "streaming" || props.status === "running")
 
   const taskId = createMemo(() => {

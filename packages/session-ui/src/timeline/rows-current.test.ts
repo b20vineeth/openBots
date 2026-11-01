@@ -1,6 +1,11 @@
 import { describe, expect, test } from "bun:test"
 import { Predicate } from "effect"
-import type { SessionMessageAssistant, SessionMessageAssistantTool, SessionMessageInfo } from "@openbots/client/promise"
+import type {
+  SessionMessageAssistant,
+  SessionMessageAssistantTool,
+  SessionMessageInfo,
+  SessionMessageUser,
+} from "@openbots/client/promise"
 import { storyDocument, storyTool } from "../storybook/current-session-scenarios"
 import { timelinePresets } from "./detail"
 import { createTimelineProjection, Timeline, TimelineRow } from "./projection"
@@ -1537,6 +1542,68 @@ describe("current session timeline rows", () => {
     expect(Timeline.constructSessionMessageRows(quota, true, { type: "idle" }).rows.at(-1)).toEqual(
       new TimelineRow.Error({ userMessageID: "msg_user", text: "Go usage limit exceeded" }),
     )
+  })
+
+  test("shows the newest plan as a checklist row and drops superseded plans", () => {
+    const plan = (id: string, todos: { content: string; status: string }[]) =>
+      storyTool(id, "todowrite", "completed", { todos }, { metadata: { todos } })
+
+    const prompt = { id: "msg_user", type: "user", text: "plan this", time: { created: 1 } } satisfies SessionMessageUser
+    const answer = {
+      id: "msg_assistant",
+      type: "assistant",
+      agent: "build",
+      model: { id: "model", providerID: "provider" },
+      content: [
+        plan("tool_plan_old", [{ content: "Inspect", status: "in_progress" }]),
+        plan("tool_plan_new", [
+          { content: "Inspect", status: "completed" },
+          { content: "Render", status: "in_progress" },
+        ]),
+        { type: "text", text: "Working on it." },
+      ],
+      time: { created: 2, completed: 3 },
+    } satisfies SessionMessageAssistant
+
+    const source = [prompt, answer] satisfies SessionMessageInfo[]
+
+    const rows = (preset: string) =>
+      Timeline.constructSessionMessageRows(
+        source,
+        true,
+        { type: "busy" },
+        undefined,
+        false,
+        false,
+        undefined,
+        timelinePresets.find((item) => item.id === preset)!.value,
+      ).rows.map(TimelineRow.key)
+
+    // The replacement plan keeps a row of its own instead of joining a tool summary.
+    expect(rows("compact")).toEqual([
+      "user-message:msg_user",
+      "assistant-part:part:part:msg_assistant:tool_plan_new",
+      "assistant-part:part:part:msg_assistant:msg_assistant:text:0",
+    ])
+
+    // The plan is the user's view of the work, so hiding tool detail does not hide it.
+    expect(rows("text-only")).toEqual([
+      "user-message:msg_user",
+      "assistant-part:part:part:msg_assistant:tool_plan_new",
+      "assistant-part:part:part:msg_assistant:msg_assistant:text:0",
+    ])
+
+    // A call still streaming its arguments has no plan yet and draws nothing.
+    const streaming = Timeline.constructSessionMessageRows(
+      [
+        prompt,
+        { ...answer, content: [storyTool("tool_plan_streaming", "todowrite", "streaming", { todos: [] })] },
+      ] satisfies SessionMessageInfo[],
+      true,
+      { type: "busy" },
+    ).rows.map(TimelineRow.key)
+
+    expect(streaming).toEqual(["user-message:msg_user"])
   })
 
   test("summarizes a turn's changed files after the idle marker that ends it", () => {

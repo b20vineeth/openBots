@@ -75,6 +75,38 @@ export function currentToolPresentsBrowserPage(content: SessionMessageAssistant[
   return browserExecutePage(currentToolMetadata(content)) !== undefined
 }
 
+export const todoStatuses = ["pending", "in_progress", "completed", "failed", "blocked", "cancelled"] as const
+
+export type TodoStatus = (typeof todoStatuses)[number]
+
+export type TodoPlanItem = {
+  content: string
+  status: TodoStatus
+}
+
+const decodeTodos = Schema.decodeUnknownOption(
+  Schema.Array(Schema.Struct({ content: Schema.String, status: Schema.optionalKey(Schema.String) })),
+)
+
+// A status this build does not know still lists its item, so a newer plan never loses a task.
+const todoStatus = (status: string | undefined): TodoStatus =>
+  todoStatuses.find((value) => value === status) ?? "pending"
+
+export function planTodos(value: unknown): TodoPlanItem[] | undefined {
+  const items = Option.getOrUndefined(decodeTodos(value))
+
+  if (!items?.length) return undefined
+
+  return items.map((item) => ({ content: item.content, status: todoStatus(item.status) }))
+}
+
+// todowrite replaces the whole list on every call, so a finished call holds the current plan.
+export function currentToolPlan(tool: SessionMessageAssistantTool): TodoPlanItem[] | undefined {
+  if (tool.name !== "todowrite" || tool.state.status !== "completed") return undefined
+
+  return planTodos(currentToolMetadata(tool).todos)
+}
+
 export function currentToolHasLoadedFiles(tool: SessionMessageAssistantTool) {
   if (tool.name !== "read" || tool.state.status !== "completed") return false
   const loaded = tool.state.metadata?.loaded

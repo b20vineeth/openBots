@@ -1,0 +1,211 @@
+@keyframes session-todo-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+
+  50% {
+    opacity: 0.45;
+  }
+}
+
+[data-component="session-todo"] {
+  width: 100%;
+  max-width: 100%;
+  border: 1px solid var(--v2-border-border-muted);
+  border-radius: 10px;
+  background: var(--v2-background-bg-layer-01);
+  color: var(--v2-text-text-base);
+  overflow: hidden;
+
+  [data-slot="session-todo-header"] {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    margin: 0;
+    padding: 6px 10px;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+
+    &:focus-visible {
+      outline: 2px solid var(--v2-border-border-focus);
+      outline-offset: -2px;
+      border-radius: 9px;
+    }
+  }
+
+  [data-slot="session-todo-heading"] {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 6px;
+    min-width: 0;
+    flex: 0 1 auto;
+    overflow: hidden;
+  }
+
+  [data-slot="session-todo-title"] {
+    flex-shrink: 0;
+    font-family: var(--font-family-sans);
+    font-size: 13px;
+    font-weight: var(--font-weight-medium);
+    line-height: var(--line-height-compact);
+    white-space: nowrap;
+    color: var(--v2-text-text-base);
+  }
+
+  [data-slot="session-todo-separator"],
+  [data-slot="session-todo-progress-label"] {
+    min-width: 0;
+    overflow: hidden;
+    font-family: var(--font-family-sans);
+    font-variant-numeric: tabular-nums;
+    font-size: 13px;
+    font-weight: var(--font-weight-regular);
+    line-height: var(--line-height-compact);
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    color: var(--v2-text-text-muted);
+  }
+
+  [data-slot="session-todo-attention"] {
+    display: inline-flex;
+    align-self: center;
+    flex-shrink: 0;
+    color: var(--v2-state-fg-danger);
+  }
+
+  [data-slot="session-todo-bar"] {
+    flex: 0 1 64px;
+    min-width: 24px;
+    height: 3px;
+    margin-inline-start: auto;
+    border-radius: 999px;
+    background: var(--v2-border-border-muted);
+    overflow: hidden;
+  }
+
+  [data-slot="session-todo-bar-fill"] {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--v2-text-text-accent);
+    transition: width 220ms ease;
+  }
+
+  [data-slot="session-todo-chevron"] {
+    display: inline-flex;
+    align-items: center;
+    flex-shrink: 0;
+    margin-inline-start: auto;
+    color: var(--v2-icon-icon-faint);
+    transition: transform 160ms ease;
+  }
+
+  &[data-open="true"] [data-slot="session-todo-chevron"] {
+    transform: rotate(180deg);
+  }
+
+  [data-slot="session-todo-list"] {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin: 0;
+    padding: 2px 10px 8px;
+    list-style: none;
+  }
+
+  [data-slot="session-todo-item"] {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    font-family: var(--font-family-sans);
+    font-size: 13px;
+    line-height: 1.45;
+    color: var(--v2-text-text-base);
+  }
+
+  [data-slot="session-todo-marker"] {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 16px;
+    height: 19px;
+    flex-shrink: 0;
+    color: var(--v2-icon-icon-faint);
+  }
+
+  [data-slot="session-todo-dot"] {
+    width: 7px;
+    height: 7px;
+    border: 1.5px solid var(--v2-border-border-strong);
+    border-radius: 50%;
+  }
+
+  [data-slot="session-todo-text"] {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  [data-slot="session-todo-item"][data-status="pending"] [data-slot="session-todo-text"] {
+    color: var(--v2-text-text-muted);
+  }
+
+  [data-slot="session-todo-item"][data-status="in_progress"] {
+    [data-slot="session-todo-text"] {
+      font-weight: var(--font-weight-medium);
+      color: var(--v2-text-text-base);
+    }
+
+    [data-slot="session-todo-dot"] {
+      border-color: var(--v2-text-text-accent);
+      background: var(--v2-text-text-accent);
+      animation: session-todo-pulse 1.6s ease-in-out infinite;
+    }
+  }
+
+  [data-slot="session-todo-item"][data-status="completed"] {
+    [data-slot="session-todo-marker"] {
+      color: var(--v2-state-fg-success);
+    }
+
+    [data-slot="session-todo-text"] {
+      color: var(--v2-text-text-faint);
+      text-decoration: line-through;
+      text-decoration-color: var(--v2-border-border-strong);
+    }
+  }
+
+  [data-slot="session-todo-item"][data-status="failed"] [data-slot="session-todo-marker"] {
+    color: var(--v2-state-fg-danger);
+  }
+
+  [data-slot="session-todo-item"][data-status="blocked"] [data-slot="session-todo-marker"] {
+    color: var(--v2-state-fg-warning);
+  }
+
+  [data-slot="session-todo-item"][data-status="cancelled"] {
+    [data-slot="session-todo-marker"] {
+      color: var(--v2-icon-icon-faint);
+    }
+
+    [data-slot="session-todo-text"] {
+      color: var(--v2-text-text-faint);
+      text-decoration: line-through;
+      text-decoration-color: var(--v2-border-border-muted);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    [data-slot="session-todo-chevron"],
+    [data-slot="session-todo-bar-fill"],
+    [data-slot="session-todo-dot"] {
+      transition: none;
+      animation: none;
+    }
+  }
+}

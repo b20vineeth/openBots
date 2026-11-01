@@ -240,6 +240,13 @@ export const browserConversationPromptText = `Open Wikipedia and search for Spri
 
 const browserConversationTab = "tab_1c9f0f34-4a5e-4a5e-9d4a-7f2b0f3a6c11"
 
+const browserConversationPlan = [
+  { content: "Open Wikipedia in the embedded browser", status: "completed" },
+  { content: "Search for Spring Boot", status: "completed" },
+  { content: "Open the Spring Boot article", status: "in_progress" },
+  { content: "Report what the page shows", status: "pending" },
+]
+
 export const browserConversationDocument = document(
   [
     user("msg_user_browser_task", browserConversationPromptText, 30_000),
@@ -248,6 +255,14 @@ export const browserConversationDocument = document(
       offset: 31_000,
       completed: 34_000,
       content: [
+        completedTool({
+          id: "tool_browser_plan",
+          name: "todowrite",
+          offset: 30_500,
+          args: { todos: browserConversationPlan },
+          output: 'Todos updated: 2/4 completed. In progress: "Open the Spring Boot article"',
+          metadata: { todos: browserConversationPlan },
+        }),
         completedTool({
           id: "tool_browser_actions",
           name: "execute",
@@ -280,6 +295,44 @@ export const browserConversationDocument = document(
       offset: 35_500,
       completed: 35_800,
       content: [{ type: "text", text: "Hi!" }],
+    }),
+  ] satisfies SessionMessageInfo[],
+  { type: "idle" },
+)
+
+export const todoPlanPromptText = `Give the timeline a real plan instead of a wall of tool output. Extract the tasks you intend to do, show them as a checklist in the conversation, and update it as work moves so failed or blocked steps stay visible.`
+
+const todoPlanItems = [
+  { content: "Inspect the timeline projection", status: "completed" },
+  { content: "Render the checklist in the conversation", status: "completed" },
+  { content: "Wire progress to real tool results", status: "in_progress" },
+  { content: "Restore the plan after a session restart", status: "pending" },
+  { content: "Run the component tests", status: "failed" },
+  { content: "Verify native browser bounds", status: "blocked" },
+  { content: "Split the checklist into a separate page", status: "cancelled" },
+]
+
+export const todoPlanDocument = document(
+  [
+    user("msg_user_todo_plan", todoPlanPromptText, 40_000),
+    assistant({
+      id: "msg_assistant_todo_plan",
+      offset: 40_500,
+      completed: 43_000,
+      content: [
+        completedTool({
+          id: "tool_todo_plan",
+          name: "todowrite",
+          offset: 40_600,
+          args: { todos: todoPlanItems },
+          output: "Todos updated: 2/7 completed, 1 in progress, 1 failed, 1 blocked, 1 pending, 1 cancelled",
+          metadata: { todos: todoPlanItems },
+        }),
+        {
+          type: "text",
+          text: "The checklist follows the plan in the conversation. Failed and blocked steps keep their own markers, and the header carries the count.",
+        },
+      ],
     }),
   ] satisfies SessionMessageInfo[],
   { type: "idle" },

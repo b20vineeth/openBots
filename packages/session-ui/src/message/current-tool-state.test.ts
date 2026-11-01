@@ -1,6 +1,12 @@
 import { describe, expect, test } from "bun:test"
 import type { SessionMessageAssistantTool } from "@openbots/client/promise"
-import { currentToolError, currentToolInput, currentToolMetadata, currentToolOutput } from "./current-tool-state"
+import {
+  currentToolError,
+  currentToolInput,
+  currentToolMetadata,
+  currentToolOutput,
+  planTodos,
+} from "./current-tool-state"
 
 const time = { created: 1 }
 
@@ -84,5 +90,32 @@ describe("current tool state", () => {
 
     expect(currentToolError(tool)).toBe("Command failed")
     expect(currentToolOutput(tool)).toBeUndefined()
+  })
+})
+
+describe("todo plan", () => {
+  test("keeps every known status and lists an unknown one as pending", () => {
+    expect(
+      planTodos([
+        { content: "Inspect", status: "completed" },
+        { content: "Wire", status: "in_progress" },
+        { content: "Verify", status: "blocked" },
+        { content: "Ship", status: "queued" },
+        { content: "Note" },
+      ]),
+    ).toEqual([
+      { content: "Inspect", status: "completed" },
+      { content: "Wire", status: "in_progress" },
+      { content: "Verify", status: "blocked" },
+      { content: "Ship", status: "pending" },
+      { content: "Note", status: "pending" },
+    ])
+  })
+
+  test("reads no plan from an empty or malformed list", () => {
+    expect(planTodos(undefined)).toBeUndefined()
+    expect(planTodos("todos")).toBeUndefined()
+    expect(planTodos([])).toBeUndefined()
+    expect(planTodos([{ status: "pending" }])).toBeUndefined()
   })
 })
