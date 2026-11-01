@@ -2384,6 +2384,7 @@ export type ConfigEntry =
           resource: string
           effect: "allow" | "deny"
         }>
+        planning?: { enabled?: boolean; max_tasks?: number }
         protection?: {
           protected_paths?: Array<string>
           require_approval_for_protected_writes?: boolean

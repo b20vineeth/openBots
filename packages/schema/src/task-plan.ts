@@ -1,0 +1,189 @@
+export * as TaskPlan from "./task-plan.js"
+
+import { Schema } from "effect"
+import { Agent } from "./agent.js"
+import { optional, PositiveInt } from "./schema.js"
+
+/**
+ * A task plan is a proposal: it describes how one user request could be split into
+ * tasks with dependencies, and which agent could take each one. It starts no work.
+ *
+ * Plans are already validated by the planner that produced them; the helpers here exist
+ * so a plan can also be decoded from a model or a client, and rejected before anything
+ * runs. Every function is deterministic and pure.
+ */
+
+export const ID = Schema.String.pipe(Schema.brand("TaskPlan.ID"), Schema.annotate({ identifier: "TaskPlan.ID" }))
+export type ID = typeof ID.Type
+
+export const TaskID = Schema.String.pipe(Schema.brand("TaskPlan.TaskID"), Schema.annotate({ identifier: "TaskPlan.TaskID" }))
+export type TaskID = typeof TaskID.Type
+
+export const Type = Schema.Literals([
+  "investigation",
+  "review",
+  "implementation",
+  "documentation",
+  "verification",
+  "other",
+]).annotate({ identifier: "TaskPlan.Type" })
+export type Type = typeof Type.Type
+
+/** Execution status. A fresh plan only holds `pending` tasks; later updates move them. */
+export const Status = Schema.Literals(["pending", "running", "completed", "failed", "skipped"]).annotate({
+  identifier: "TaskPlan.Status",
+})
+export type Status = typeof Status.Type
+
+/** How much of the workspace a task has to read or change. */
+export const Access = Schema.Literals(["none", "read", "write"]).annotate({ identifier: "TaskPlan.Access" })
+export type Access = typeof Access.Type
+
+/** A rough, deterministic estimate so a caller can compare tasks before running them. */
+export const Cost = Schema.Struct({
+  steps: PositiveInt,
+  tokens: PositiveInt,
+}).annotate({ identifier: "TaskPlan.Cost" })
+export type Cost = typeof Cost.Type
+
+export const Task = Schema.Struct({
+  id: TaskID,
+  /** Short label for the task, shown as written without adding requirements. */
+  description: Schema.String.check(Schema.isMaxLength(200)),
+  /** What the task has to accomplish. */
+  objective: Schema.String.check(Schema.isMaxLength(2_000)),
+  type: Type,
+  /** The agent expected to take the task. */
+  agent: Agent.ID,
+  /** Tools the task needs; an agent that denies one cannot take it. */
+  capabilities: Schema.Array(Schema.String),
+  dependencies: Schema.Array(TaskID),
+  expectedOutput: Schema.String.check(Schema.isMaxLength(500)),
+  status: Status,
+  access: Access,
+  cost: optional(Cost),
+}).annotate({ identifier: "TaskPlan.Task" })
+export type Task = typeof Task.Type
+
+export const Plan = Schema.Struct({
+  id: ID,
+  /** The user request the plan answers, unchanged. */
+  request: Schema.String.check(Schema.isMaxLength(20_000)),
+  tasks: Schema.Array(Task),
+}).annotate({ identifier: "TaskPlan.Plan" })
+export type Plan = typeof Plan.Type
+
+export const IssueCode = Schema.Literals([
+  "empty-plan",
+  "too-many-tasks",
+  "duplicate-task",
+  "self-dependency",
+  "unknown-dependency",
+  "cyclic-dependency",
+  "unknown-agent",
+]).annotate({ identifier: "TaskPlan.IssueCode" })
+export type IssueCode = typeof IssueCode.Type
+
+export const Issue = Schema.Struct({
+  code: IssueCode,
+  task: optional(TaskID),
+  message: Schema.String,
+}).annotate({ identifier: "TaskPlan.Issue" })
+export type Issue = typeof Issue.Type
+
+const done: ReadonlySet<Status> = new Set(["completed", "skipped"])
+
+/**
+ * Orders tasks so every task follows the tasks it depends on. Task order breaks ties, so
+ * the same plan always produces the same order. Tasks left out form a cycle; they keep
+ * their plan order so the caller can report them.
+ */
+export function order(plan: Plan): { readonly tasks: TaskID[]; readonly cycle: TaskID[] } {
+  const known = new Set<string>(plan.tasks.map((task) => task.id))
+  // Unknown and self dependencies are reported on their own; they cannot deadlock ordering.
+  const edges = new Map(
+    plan.tasks.map((task) => [
+      task.id,
+      task.dependencies.filter((dependency) => dependency !== task.id && known.has(dependency)),
+    ]),
+  )
+  const remaining = new Map(plan.tasks.map((task) => [task.id, edges.get(task.id)!.length]))
+  const queue = plan.tasks.filter((task) => remaining.get(task.id) === 0).map((task) => task.id)
+  const ordered: TaskID[] = []
+  while (queue.length > 0) {
+    const next = queue.shift()!
+    ordered.push(next)
+    for (const task of plan.tasks) {
+      if (!edges.get(task.id)!.includes(next)) continue
+      const count = (remaining.get(task.id) ?? 0) - 1
+      remaining.set(task.id, count)
+      if (count === 0) queue.push(task.id)
+    }
+  }
+  if (ordered.length === plan.tasks.length) return { tasks: ordered, cycle: [] }
+  const settled = new Set(ordered)
+  return { tasks: ordered, cycle: plan.tasks.filter((task) => !settled.has(task.id)).map((task) => task.id) }
+}
+
+/**
+ * Tasks that can start now: still pending, with every dependency already completed or
+ * skipped. Tasks with no dependencies are always ready, so unrelated work is never
+ * blocked by another task.
+ */
+export function ready(tasks: readonly Task[]): readonly TaskID[] {
+  const settled = new Set(tasks.filter((task) => done.has(task.status)).map((task) => task.id))
+  return tasks
+    .filter((task) => task.status === "pending" && task.dependencies.every((dependency) => settled.has(dependency)))
+    .map((task) => task.id)
+}
+
+export interface ValidationOptions {
+  /** Agent IDs that may be assigned. Omitted skips the assignment check. */
+  readonly agents?: readonly string[]
+  readonly maxTasks?: number
+}
+
+/** Collects every reason a plan must not run. An empty result means the plan is usable. */
+export function validate(plan: Plan, options: ValidationOptions = {}): readonly Issue[] {
+  const issues: Issue[] = []
+  if (plan.tasks.length === 0)
+    issues.push({ code: "empty-plan", message: "A plan needs at least one task." })
+  if (options.maxTasks !== undefined && plan.tasks.length > options.maxTasks)
+    issues.push({
+      code: "too-many-tasks",
+      message: `The plan has ${plan.tasks.length} tasks, above the configured limit of ${options.maxTasks}.`,
+    })
+
+  const known = new Set<string>(plan.tasks.map((task) => task.id))
+  const seen = new Set<string>()
+  for (const task of plan.tasks) {
+    if (seen.has(task.id))
+      issues.push({ code: "duplicate-task", task: task.id, message: `Task ${task.id} appears more than once.` })
+    seen.add(task.id)
+    for (const dependency of task.dependencies) {
+      if (dependency === task.id)
+        issues.push({ code: "self-dependency", task: task.id, message: `Task ${task.id} depends on itself.` })
+      else if (!known.has(dependency))
+        issues.push({
+          code: "unknown-dependency",
+          task: task.id,
+          message: `Task ${task.id} depends on unknown task ${dependency}.`,
+        })
+    }
+    if (options.agents !== undefined && !options.agents.includes(task.agent))
+      issues.push({
+        code: "unknown-agent",
+        task: task.id,
+        message: `Task ${task.id} is assigned to unknown agent ${task.agent}.`,
+      })
+  }
+
+  const { cycle } = order(plan)
+  if (cycle.length > 0)
+    issues.push({
+      code: "cyclic-dependency",
+      task: cycle[0],
+      message: `Tasks form a dependency cycle: ${cycle.join(", ")}.`,
+    })
+  return issues
+}

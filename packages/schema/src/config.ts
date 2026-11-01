@@ -14,6 +14,7 @@ import { ConfigFormatter } from "./config/formatter.js"
 import { ConfigLSP } from "./config/lsp.js"
 import { ConfigMCP } from "./config/mcp.js"
 import { ConfigModel } from "./config/model.js"
+import { ConfigPlanning } from "./config/planning.js"
 import { ConfigPlugin } from "./config/plugin.js"
 import { ConfigPolicy } from "./config/policy.js"
 import { ConfigProtection } from "./config/protection.js"
@@ -59,6 +60,9 @@ export class Info extends Schema.Class<Info>("Config.Info")({
   }),
   policies: ConfigPolicy.Info.pipe(Schema.Array, optional).annotate({
     description: "Ordered policies controlling access to providers, tools, and integrations",
+  }),
+  planning: ConfigPlanning.Info.pipe(optional).annotate({
+    description: "Task decomposition for requests that ask for several pieces of work",
   }),
   protection: ConfigProtection.Info.pipe(optional).annotate({
     description: "Paths a coding agent may not change, and how pre-existing working-tree changes are handled",

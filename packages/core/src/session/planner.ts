@@ -1,0 +1,503 @@
+export * as Planner from "./planner.js"
+
+import { Agent } from "@openbots/schema/agent"
+import { Model } from "@openbots/schema/model"
+import { TaskPlan } from "@openbots/schema/task-plan"
+import { Data, Result } from "effect"
+import { Permission } from "../permission.js"
+
+/**
+ * Turns one user request into a proposed task plan.
+ *
+ * The analysis is deterministic and offline: it splits the request into the work it asks
+ * for, derives dependencies between tasks that share a subject, and matches tasks to
+ * registered agents by capability and project permission. It never selects a provider or
+ * a model by name, and it never runs anything. Executing a plan stays with the session
+ * runner and the subagent tool; this module only prepares the work.
+ */
+
+/** The parts of a registered agent the planner needs. */
+export interface Candidate {
+  readonly id: Agent.ID
+  readonly mode: "primary" | "subagent" | "all"
+  readonly hidden: boolean
+  readonly permissions: Permission.Ruleset
+  readonly model?: Model.Ref
+}
+
+/** An available model, from any configured provider. */
+export interface ModelRef {
+  readonly providerID: string
+  readonly id: string
+}
+
+export interface Input {
+  readonly request: string
+  readonly primary: Candidate
+  readonly agents: readonly Candidate[]
+  /** Names of the tools registered for this location. */
+  readonly tools: readonly string[]
+  /** Models the configured providers currently offer. */
+  readonly models: readonly ModelRef[]
+  readonly maxTasks: number
+  /** Whether the project allows a child session at all (`experimental.subagent_depth`). */
+  readonly delegation: boolean
+}
+
+export type Failure = Data.TaggedEnum<{
+  /** Nothing in the request asked for work. */
+  EmptyRequest: { readonly request: string }
+  /** The request needs more tasks than the configured limit allows. */
+  TooManyTasks: { readonly count: number; readonly limit: number }
+  /** No agent may take a task, so the request must stay with the single agent. */
+  Unassignable: { readonly task: TaskPlan.TaskID; readonly capabilities: readonly string[] }
+  /** The produced plan failed validation. Defensive: the planner rejects these earlier. */
+  InvalidPlan: { readonly issues: readonly TaskPlan.Issue[] }
+}>
+export const Failure = Data.taggedEnum<Failure>()
+
+export interface Analysis {
+  readonly plan: TaskPlan.Plan
+  /** Tasks that can start before any other task finishes. */
+  readonly independent: readonly TaskPlan.TaskID[]
+  /** Whether the plan was split across agents that a subagent tool could host. */
+  readonly delegatable: boolean
+}
+
+/** Analysis runs in request order, so the same input always produces the same plan. */
+export function analyze(input: Input): Result.Result<Analysis, Failure> {
+  const clauses = split(input.request)
+  if (clauses.length === 0) return Result.fail(Failure.EmptyRequest({ request: input.request }))
+  if (clauses.length > input.maxTasks)
+    return Result.fail(Failure.TooManyTasks({ count: clauses.length, limit: input.maxTasks }))
+
+  const drafts = clauses.map((clause, index) => draft(clause, index))
+  const tasks: TaskPlan.Task[] = []
+  for (const [index, item] of drafts.entries()) {
+    const agent = assign(item, input, drafts.length > 1)
+    if (Result.isFailure(agent)) return Result.fail(agent.failure)
+    const profile = profiles[item.type]
+    tasks.push({
+      id: item.id,
+      description: label(item.text),
+      objective: sentence(item.text),
+      type: item.type,
+      agent: agent.success,
+      capabilities: capabilities(item.type, input.tools),
+      dependencies: dependencies(drafts, index),
+      expectedOutput: profile.expectedOutput,
+      status: "pending",
+      access: profile.access,
+      cost: profile.cost,
+    })
+  }
+
+  const plan: TaskPlan.Plan = { id: planID(input), request: input.request, tasks }
+  const issues = TaskPlan.validate(plan, {
+    agents: [input.primary.id, ...input.agents.filter((agent) => agent.mode !== "primary").map((agent) => agent.id)],
+    maxTasks: input.maxTasks,
+  })
+  if (issues.length > 0) return Result.fail(Failure.InvalidPlan({ issues }))
+
+  return Result.succeed({
+    plan,
+    independent: TaskPlan.ready(plan.tasks),
+    // One subagent per task is enough to delegate: each task becomes its own child session.
+    delegatable: input.delegation && tasks.some((task) => task.agent !== input.primary.id),
+  })
+}
+
+/** The model-facing form of an analysis. It states the proposal and starts nothing. */
+export function render(analysis: Analysis): string {
+  const plan = analysis.plan
+  const rows = plan.tasks.flatMap((task, index) => [
+    ...(index === 0 ? [] : [""]),
+    `${task.id} [${task.type}] ${task.description}`,
+    `  agent: ${task.agent} · access: ${task.access} · est. ${task.cost?.steps ?? 1} steps`,
+    `  depends on: ${task.dependencies.length === 0 ? "none" : task.dependencies.join(", ")}`,
+    `  expected output: ${task.expectedOutput}`,
+  ])
+  return [
+    `<task-plan id="${plan.id}" tasks="${plan.tasks.length}">`,
+    "A proposed decomposition of the current request. It is analysis only: it does not authorize any action, permissions still decide what runs, and no task has started.",
+    "",
+    ...rows,
+    "",
+    analysis.delegatable
+      ? "Independent tasks can be delegated to subagents in child sessions; a task listed as a dependency waits for it."
+      : "One agent can take this work in order.",
+    ...(analysis.independent.length === plan.tasks.length
+      ? []
+      : [`Ready now: ${analysis.independent.join(", ")}`]),
+    "Keep the user's own instructions and scope; do not add work they did not ask for.",
+    "</task-plan>",
+  ].join("\n")
+}
+
+// ---------------------------------------------------------------------------------------------
+// Request decomposition
+
+const verbs: Readonly<Record<string, TaskPlan.Type>> = {
+  investigate: "investigation",
+  analyze: "investigation",
+  analyse: "investigation",
+  research: "investigation",
+  explore: "investigation",
+  inspect: "investigation",
+  profile: "investigation",
+  benchmark: "investigation",
+  audit: "review",
+  review: "review",
+  assess: "review",
+  evaluate: "review",
+  implement: "implementation",
+  fix: "implementation",
+  add: "implementation",
+  update: "implementation",
+  change: "implementation",
+  refactor: "implementation",
+  create: "implementation",
+  build: "implementation",
+  remove: "implementation",
+  delete: "implementation",
+  migrate: "implementation",
+  optimize: "implementation",
+  improve: "implementation",
+  repair: "implementation",
+  rewrite: "implementation",
+  document: "documentation",
+  describe: "documentation",
+  test: "verification",
+  verify: "verification",
+  run: "verification",
+  check: "verification",
+  validate: "verification",
+  lint: "verification",
+}
+
+const filler = [
+  "please",
+  "then",
+  "also",
+  "finally",
+  "next",
+  "first",
+  "and",
+  "or",
+  "so",
+  "now",
+  "can",
+  "could",
+  "would",
+  "will",
+  "you",
+  "we",
+  "i",
+  "lets",
+  "let",
+  "help",
+  "me",
+  "need",
+  "want",
+  "to",
+]
+
+const stopwords = new Set([
+  "the",
+  "and",
+  "for",
+  "with",
+  "from",
+  "into",
+  "about",
+  "across",
+  "after",
+  "before",
+  "during",
+  "over",
+  "under",
+  "between",
+  "this",
+  "that",
+  "these",
+  "those",
+  "there",
+  "their",
+  "them",
+  "they",
+  "it",
+  "its",
+  "all",
+  "any",
+  "some",
+  "both",
+  "each",
+  "every",
+  "new",
+  "existing",
+  "current",
+  "same",
+  "other",
+  "more",
+  "most",
+  "less",
+  "only",
+  "just",
+  "very",
+  "like",
+  "than",
+  "too",
+  "not",
+  "but",
+  "are",
+  "was",
+  "were",
+  "has",
+  "have",
+  "had",
+  "does",
+  "did",
+  "can",
+  "will",
+  "should",
+  "must",
+  "would",
+  "could",
+  "may",
+  "might",
+  "use",
+  "using",
+  "via",
+  "per",
+  "within",
+  "while",
+  "when",
+  "where",
+  "what",
+  "which",
+  "how",
+  "why",
+  "sure",
+  "make",
+  "ensure",
+  "properly",
+  "correctly",
+  "again",
+])
+
+const clauses = new RegExp(
+  [
+    `\\s+(?:and then|and also|then|also|and|plus)\\s+(?=(?:${filler.join("|")}\\s+)*(?:${Object.keys(verbs).join("|")})\\b)`,
+    `,\\s+(?=(?:${filler.join("|")}\\s+)*(?:${Object.keys(verbs).join("|")})\\b)`,
+  ].join("|"),
+  "i",
+)
+
+/**
+ * Splits a request into clauses that look like they ask for work. A clause must open with
+ * an imperative verb, so explanatory text, questions, and noun lists stay with the clause
+ * they belong to instead of becoming tasks.
+ */
+function split(request: string): readonly string[] {
+  return request
+    .split(/\r?\n/)
+    .map((line) => line.replace(/^\s*(?:[-*+]|\d+[.)])\s+/, ""))
+    .filter((line) => line.trim().length > 0)
+    .join("\n")
+    .split(/(?<=[.!?])\s+|\n+/)
+    .flatMap((sentence) => sentence.split(clauses))
+    .map(clean)
+    .filter((clause) => clause.length > 0 && op(verbs, clause))
+}
+
+/** The imperative verb a clause opens with, if the clause asks for work at all. */
+function op(verbs: Record<string, TaskPlan.Type>, clause: string): TaskPlan.Type | undefined {
+  const verb = strip(clause).split(/\s+/)[0]?.toLowerCase().replace(/[^a-z]/g, "") ?? ""
+  return verbs[verb]
+}
+
+function clean(clause: string): string {
+  return clause
+    .replace(/^[\s"'([]+/, "")
+    .replace(/[\s"')[\]]+$/, "")
+    .replace(/[.;,]+$/, "")
+    .trim()
+}
+
+/** Removes the polite or sequencing words before an imperative verb. */
+function strip(clause: string): string {
+  const words = clause.split(/\s+/)
+  let index = 0
+  while (index < words.length && filler.includes(words[index]!.toLowerCase().replace(/[.,:;]$/, ""))) index++
+  return words.slice(index).join(" ")
+}
+
+interface Draft {
+  readonly id: TaskPlan.TaskID
+  readonly text: string
+  readonly type: TaskPlan.Type
+  readonly subject: readonly string[]
+}
+
+function draft(clause: string, index: number): Draft {
+  const text = stripTrailingPunctuation(strip(clause))
+  return {
+    id: TaskPlan.TaskID.make(`task-${index + 1}`),
+    text,
+    type: op(verbs, clause) ?? "other",
+    subject: tokens(text),
+  }
+}
+
+function stripTrailingPunctuation(text: string) {
+  return text.replace(/[.;,:\s]+$/, "").trim()
+}
+
+/** The words that identify what a task is about, reduced so plurals match. */
+function tokens(text: string): readonly string[] {
+  const normalized = (text.toLowerCase().match(/[a-z0-9][a-z0-9_-]*/g) ?? [])
+    .filter((token) => token.length > 2 && !stopwords.has(token) && !(token in verbs))
+    .map((token) => (token.length > 3 && token.endsWith("s") && !token.endsWith("ss") ? token.slice(0, -1) : token))
+  return [...new Set(normalized)]
+}
+
+function sharesSubject(left: readonly string[], right: readonly string[]): boolean {
+  return left.some((token) => right.includes(token))
+}
+
+/**
+ * A dependent task points at every earlier task that shares its subject and asks for a
+ * different kind of work, so investigation precedes implementation precedes verification.
+ * Edges only ever point forward, which keeps the graph acyclic, and tasks with unrelated
+ * subjects stay independent.
+ */
+function dependencies(drafts: readonly Draft[], index: number): readonly TaskPlan.TaskID[] {
+  const current = drafts[index]!
+  return drafts
+    .slice(0, index)
+    .filter((earlier) => rank[earlier.type] !== rank[current.type] && sharesSubject(earlier.subject, current.subject))
+    .map((earlier) => earlier.id)
+}
+
+const rank: Readonly<Record<TaskPlan.Type, number>> = {
+  investigation: 0,
+  review: 0,
+  implementation: 1,
+  documentation: 2,
+  verification: 3,
+  other: 2,
+}
+
+// ---------------------------------------------------------------------------------------------
+// Task shape
+
+interface Profile {
+  readonly access: TaskPlan.Access
+  readonly cost: TaskPlan.Cost
+  readonly expectedOutput: string
+}
+
+const profiles: Readonly<Record<TaskPlan.Type, Profile>> = {
+  investigation: {
+    access: "read",
+    cost: { steps: 3, tokens: 20_000 },
+    expectedOutput: "Findings and the files or references they came from.",
+  },
+  review: {
+    access: "read",
+    cost: { steps: 3, tokens: 16_000 },
+    expectedOutput: "A review of the current state, with concrete issues and where they are.",
+  },
+  implementation: {
+    access: "write",
+    cost: { steps: 5, tokens: 36_000 },
+    expectedOutput: "The requested change applied, with the affected checks passing.",
+  },
+  documentation: {
+    access: "write",
+    cost: { steps: 2, tokens: 10_000 },
+    expectedOutput: "Documentation that describes the current behavior accurately.",
+  },
+  verification: {
+    access: "read",
+    cost: { steps: 3, tokens: 18_000 },
+    expectedOutput: "Check results, including failures and their causes.",
+  },
+  other: {
+    access: "read",
+    cost: { steps: 2, tokens: 12_000 },
+    expectedOutput: "A report of what was done and anything left unresolved.",
+  },
+}
+
+/**
+ * Tools a task type needs, narrowed to the tools this location registers, so a tool that
+ * is not present here never blocks planning.
+ */
+function capabilities(type: TaskPlan.Type, tools: readonly string[]): readonly string[] {
+  const available = (names: readonly string[]) => names.filter((name) => tools.includes(name))
+  const read = available(["read"])
+  switch (type) {
+    case "investigation":
+    case "review":
+      return [...read, ...available(["grep", "glob"])]
+    case "implementation":
+      return [...read, ...available(["edit", "patch", "write"]).slice(0, 1)]
+    case "documentation":
+      return [...read, ...available(["write", "edit"]).slice(0, 1)]
+    case "verification":
+      return [...read, ...available(["shell"]).slice(0, 1)]
+    case "other":
+      return read
+  }
+}
+
+function label(text: string) {
+  const collapsed = text.replace(/\s+/g, " ").trim()
+  const capitalized = collapsed.charAt(0).toUpperCase() + collapsed.slice(1)
+  return capitalized.length > 80 ? `${capitalized.slice(0, 79)}…` : capitalized
+}
+
+function sentence(text: string) {
+  const collapsed = text.replace(/\s+/g, " ").trim()
+  const capitalized = collapsed.charAt(0).toUpperCase() + collapsed.slice(1)
+  return /[.!?]$/.test(capitalized) ? capitalized : `${capitalized}.`
+}
+
+// ---------------------------------------------------------------------------------------------
+// Agent selection
+
+function assign(draft: Draft, input: Input, multi: boolean): Result.Result<Agent.ID, Failure> {
+  const needs = capabilities(draft.type, input.tools)
+  if (!multi) return Result.succeed(input.primary.id)
+  if (input.delegation) {
+    const eligible = input.agents
+      .filter((agent) => agent.mode !== "primary" && !agent.hidden && agent.id !== input.primary.id)
+      .filter((agent) => permitted(needs, agent.permissions))
+      // A project that denies this agent to the primary cannot be worked around by planning.
+      .filter((agent) => Permission.evaluate("subagent", agent.id, input.primary.permissions).effect !== "deny")
+      .filter((agent) => agent.model === undefined || input.models.some((model) => matches(agent.model!, model)))
+      .toSorted((left, right) => left.id.localeCompare(right.id))
+    if (eligible.length > 0) return Result.succeed(eligible[0]!.id)
+  }
+  if (permitted(needs, input.primary.permissions)) return Result.succeed(input.primary.id)
+  return Result.fail(Failure.Unassignable({ task: draft.id, capabilities: needs }))
+}
+
+function permitted(capabilities: readonly string[], rules: Permission.Ruleset): boolean {
+  return capabilities.every((capability) => Permission.evaluate(capability, "*", rules).effect !== "deny")
+}
+
+function matches(left: Model.Ref, right: ModelRef) {
+  return left.providerID === right.providerID && left.id === right.id
+}
+
+const hash = (value: string) =>
+  [...value]
+    .reduce((hash, character) => Math.imul(hash ^ character.charCodeAt(0), 0x01000193) >>> 0, 0x811c9dc5)
+    .toString(16)
+    .padStart(8, "0")
+
+function planID(input: Input): TaskPlan.ID {
+  return TaskPlan.ID.make(`plan_${hash(`${input.primary.id}\u0000${input.request}`)}`)
+}
