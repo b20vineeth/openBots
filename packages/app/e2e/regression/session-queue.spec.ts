@@ -328,6 +328,76 @@ test("dragging reorders queued prompts", async ({ page }) => {
   ])
 })
 
+test("moves a queued prompt with its buttons", async ({ page }) => {
+  const mock = createQueueMock(["first queued prompt", "second queued prompt", "third queued prompt"])
+  const view = await openQueue(page, mock)
+  await expect(view.rows).toHaveCount(3)
+  await expect(view.rows.locator('[data-slot="session-queue-position"]')).toHaveText(["1", "2", "3"])
+
+  const first = view.rows.filter({ hasText: "first queued prompt" })
+  // The outermost rows cannot move past the bounds of the queue.
+  await expect(first.getByRole("button", { name: "Move queued prompt up" })).toBeDisabled()
+  await expect(
+    view.rows.filter({ hasText: "third queued prompt" }).getByRole("button", { name: "Move queued prompt down" }),
+  ).toBeDisabled()
+
+  await first.getByRole("button", { name: "Move queued prompt down" }).click()
+
+  await expect(view.rows.locator('[data-action="session-queue-edit"]')).toHaveText([
+    "second queued prompt",
+    "first queued prompt",
+    "third queued prompt",
+  ])
+  expect(mock.prompts.map((prompt) => prompt.text)).toEqual([
+    "second queued prompt",
+    "first queued prompt",
+    "third queued prompt",
+  ])
+})
+
+test("copies a queued prompt without withdrawing it", async ({ page }) => {
+  await page.context().grantPermissions(["clipboard-read", "clipboard-write"])
+  const mock = createQueueMock(["first queued prompt", "second queued prompt"])
+  const view = await openQueue(page, mock)
+  const second = view.rows.filter({ hasText: "second queued prompt" })
+
+  await second.hover()
+  await second.getByRole("button", { name: "Copy queued prompt" }).click()
+
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe("second queued prompt")
+  await expect(view.rows).toHaveCount(2)
+  expect(mock.changes).toEqual([])
+})
+
+test("collapses the queue panel and keeps the waiting count", async ({ page }) => {
+  const mock = createQueueMock(["first queued prompt", "second queued prompt"])
+  const view = await openQueue(page, mock)
+  const collapse = page.getByRole("button", { name: "Collapse queue" })
+
+  await expect(collapse).toHaveAttribute("aria-expanded", "true")
+  await expect(view.rows).toHaveCount(2)
+  await collapse.click()
+
+  await expect(view.rows).toHaveCount(0)
+  await expect(page.locator('[data-slot="session-queue-count"]')).toHaveText("2 queued")
+
+  await page.getByRole("button", { name: "Expand queue" }).click()
+  await expect(view.rows).toHaveCount(2)
+})
+
+test("clears every pending prompt after confirmation and leaves the turn running", async ({ page }) => {
+  const mock = createQueueMock(["first queued prompt", "second queued prompt", "third queued prompt"])
+  const view = await openQueue(page, mock)
+
+  await page.getByRole("button", { name: "Clear queued prompts" }).click()
+  await expect(page.getByText("Clear the queue?", { exact: true })).toBeVisible()
+  await page.getByRole("button", { name: "Clear queue", exact: true }).click()
+
+  await expect(view.rows).toHaveCount(0)
+  await expect.poll(() => mock.changes.length).toBe(3)
+  expect(mock.changes.every((change) => change.action === "cancel")).toBe(true)
+})
+
 for (const change of ["reorder", "edit"] as const) {
   test(`a ${change} that cannot re-admit a prompt leaves the queue unchanged`, async ({ page }) => {
     const order = ["first queued prompt", "second queued prompt", "third queued prompt"]

@@ -1,4 +1,4 @@
-import { createMemo, For, Show } from "solid-js"
+import { createMemo, createSignal, For, Show } from "solid-js"
 import { DragDropProvider, PointerSensor } from "@dnd-kit/solid"
 import { isSortable, useSortable } from "@dnd-kit/solid/sortable"
 import { AutoScroller, Feedback, PointerActivationConstraints } from "@dnd-kit/dom"
@@ -6,10 +6,13 @@ import { RestrictToVerticalAxis } from "@dnd-kit/abstract/modifiers"
 import { RestrictToElement } from "@dnd-kit/dom/modifiers"
 import { arrayMove } from "@dnd-kit/helpers"
 import { Button } from "@openbots/ui/button"
+import { useDialog } from "@openbots/ui/context/dialog"
 import { Icon } from "@openbots/ui/icon"
 import { IconButton } from "@openbots/ui/icon-button"
+import { OpenBotsDialog } from "@openbots/ui/openbots-dialog"
 import { Tooltip } from "@openbots/ui/tooltip"
 import { useLanguage } from "@/runtime/i18n/language"
+import { showToast } from "@/shell/notifications/toast"
 import type { SessionQueueView } from "./queue"
 
 // Pullout above the composer listing the prompts queued behind the current
@@ -17,8 +20,50 @@ import type { SessionQueueView } from "./queue"
 // composer background) so the two read as one attached surface.
 export function SessionQueuePanel(props: { queue: SessionQueueView }) {
   const language = useLanguage()
+  const dialog = useDialog()
+  const [collapsed, setCollapsed] = createSignal(false)
   const count = () => props.queue.rows().length
+  const ids = () => props.queue.rows().map((row) => row.id)
   let listRef!: HTMLDivElement
+
+  const clear = () => {
+    const waiting = count()
+
+    if (!waiting) return
+    void dialog.show(() => (
+      <OpenBotsDialog
+        type="delete"
+        title={language.t("session.queue.clearTitle")}
+        description={language.plural("session.queue.clearBody", waiting)}
+        confirmLabel={language.t("session.queue.clearConfirm")}
+        cancelLabel={language.t("common.cancel")}
+        onConfirm={() => {
+          void props.queue.clear()
+          dialog.close()
+        }}
+        onCancel={() => dialog.close()}
+      />
+    ))
+  }
+
+  const copy = (text: string) => {
+    if (!text) return
+    void navigator.clipboard.writeText(text).then(
+      () => showToast({ title: language.t("session.queue.copied") }),
+      () => showToast({ title: language.t("common.requestFailed") }),
+    )
+  }
+
+  // A pointer drag and these buttons share one reorder path, so the queue order stays the single
+  // source of truth and keyboard users move prompts without a drag.
+  const move = (index: number, offset: -1 | 1) => {
+    const order = [...ids()]
+    const target = index + offset
+
+    if (target < 0 || target >= order.length) return
+    ;[order[index], order[target]] = [order[target], order[index]]
+    void props.queue.reorder(order)
+  }
 
   return (
     <Show when={count() > 0}>
@@ -26,66 +71,124 @@ export function SessionQueuePanel(props: { queue: SessionQueueView }) {
         data-component="session-queue-panel"
         class="relative z-0 -mb-3 rounded-xl bg-v2-background-bg-base px-1.5 pt-1.5 shadow-[inset_0_0_0_0.5px_var(--v2-border-border-base)]"
         // Match the composer overlap so the scroll crop meets the input edge.
-        classList={{ "pb-3": count() > 4, "pb-[18px]": count() <= 4 }}
+        classList={{ "pb-3": !collapsed() && count() > 4, "pb-[18px]": collapsed() || count() <= 4 }}
       >
-        <Show when={count() > 3}>
-          <div class="px-1.5 pt-1 pb-px text-[11px] font-[530] uppercase leading-[var(--line-height-tight)] tracking-[0.05px] text-v2-text-text-muted [font-variant-numeric:tabular-nums]">
-            {language.plural("session.queue.count", count())}
+        <div data-slot="session-queue-header" class="flex h-7 items-center justify-between gap-2 ps-1.5 pe-1">
+          <div class="flex min-w-0 items-baseline gap-1.5 text-[11px] font-[530] uppercase leading-[var(--line-height-tight)] tracking-[0.05px] text-v2-text-text-muted [font-variant-numeric:tabular-nums]">
+            <span class="truncate">{language.t("session.queue.title")}</span>
+            <span aria-hidden="true">·</span>
+            <span data-slot="session-queue-count">{language.plural("session.queue.count", count())}</span>
           </div>
-        </Show>
-        <DragDropProvider
-          sensors={(defaults) => [
-            ...defaults.filter((sensor) => sensor !== PointerSensor),
-            PointerSensor.configure({
-              activationConstraints: [new PointerActivationConstraints.Distance({ value: 4 })],
-            }),
-          ]}
-          modifiers={[RestrictToVerticalAxis, RestrictToElement.configure({ element: () => listRef })]}
-          plugins={(defaults) => [
-            ...defaults.filter((plugin) => plugin !== AutoScroller && plugin !== Feedback),
-            AutoScroller.configure({ acceleration: 8, threshold: { x: 0, y: 0.05 } }),
-            Feedback.configure({ dropAnimation: null }),
-          ]}
-          onDragEnd={(event) => {
-            const source = event.operation.source
+          <div class="flex shrink-0 items-center gap-1">
+            <Show when={count() > 1}>
+              <Tooltip placement="top" value={language.t("session.queue.clear")}>
+                <IconButton
+                  data-action="session-queue-clear"
+                  type="button"
+                  size="small"
+                  variant="ghost-muted"
+                  icon={<Icon name="outline-trash" />}
+                  disabled={props.queue.busy()}
+                  aria-label={language.t("session.queue.clear")}
+                  onClick={clear}
+                />
+              </Tooltip>
+            </Show>
+            <Tooltip
+              placement="top"
+              value={language.t(collapsed() ? "session.queue.expand" : "session.queue.collapse")}
+            >
+              <IconButton
+                data-action="session-queue-collapse"
+                type="button"
+                size="small"
+                variant="ghost-muted"
+                icon={
+                  <span class={collapsed() ? undefined : "rotate-180"}>
+                    <Icon name="outline-chevron-down" />
+                  </span>
+                }
+                aria-label={language.t(collapsed() ? "session.queue.expand" : "session.queue.collapse")}
+                aria-expanded={!collapsed()}
+                aria-controls="session-queue-list"
+                onClick={() => setCollapsed(!collapsed())}
+              />
+            </Tooltip>
+          </div>
+        </div>
+        {/* Collapsing unmounts the sortable list, so no drag can survive into a hidden panel. */}
+        <Show when={!collapsed()}>
+          <DragDropProvider
+            sensors={(defaults) => [
+              ...defaults.filter((sensor) => sensor !== PointerSensor),
+              PointerSensor.configure({
+                activationConstraints: [new PointerActivationConstraints.Distance({ value: 4 })],
+              }),
+            ]}
+            modifiers={[RestrictToVerticalAxis, RestrictToElement.configure({ element: () => listRef })]}
+            plugins={(defaults) => [
+              ...defaults.filter((plugin) => plugin !== AutoScroller && plugin !== Feedback),
+              AutoScroller.configure({ acceleration: 8, threshold: { x: 0, y: 0.05 } }),
+              Feedback.configure({ dropAnimation: null }),
+            ]}
+            onDragEnd={(event) => {
+              const source = event.operation.source
 
-            if (event.canceled || !isSortable(source)) return
+              if (event.canceled || !isSortable(source)) return
 
-            if (source.initialIndex === source.index) return
-            void props.queue.reorder(
-              arrayMove(
-                props.queue.rows().map((row) => row.id),
-                source.initialIndex,
-                source.index,
-              ),
-            )
-          }}
-        >
-          {/* Keyed on row IDs so store updates move row elements instead of
-              remounting them, which would kill an in-flight drag. */}
-          {/* Four 32px rows, four 1px gaps, and half a row hint at more queued prompts. */}
-          <div
-            ref={listRef}
-            class="flex flex-col gap-px"
-            classList={{ "max-h-[148px] overflow-y-auto": count() > 4 }}
-            style={{
-              "mask-image":
-                count() > 4
-                  ? "linear-gradient(to bottom, transparent, black 8px, black calc(100% - 12px), transparent)"
-                  : undefined,
+              if (source.initialIndex === source.index) return
+              void props.queue.reorder(
+                arrayMove(
+                  props.queue.rows().map((row) => row.id),
+                  source.initialIndex,
+                  source.index,
+                ),
+              )
             }}
           >
-            <For each={props.queue.rows().map((row) => row.id)}>
-              {(id, index) => <SessionQueueRow queue={props.queue} id={id} index={index()} />}
-            </For>
-          </div>
-        </DragDropProvider>
+            {/* Keyed on row IDs so store updates move row elements instead of
+                remounting them, which would kill an in-flight drag. */}
+            {/* Four 32px rows, four 1px gaps, and half a row hint at more queued prompts. */}
+            <div
+              ref={listRef}
+              id="session-queue-list"
+              class="flex flex-col gap-px"
+              classList={{ "max-h-[148px] overflow-y-auto": count() > 4 }}
+              style={{
+                "mask-image":
+                  count() > 4
+                    ? "linear-gradient(to bottom, transparent, black 8px, black calc(100% - 12px), transparent)"
+                    : undefined,
+              }}
+            >
+              <For each={props.queue.rows().map((row) => row.id)}>
+                {(id, index) => (
+                  <SessionQueueRow
+                    queue={props.queue}
+                    id={id}
+                    index={index()}
+                    count={count()}
+                    onCopy={copy}
+                    onMove={move}
+                  />
+                )}
+              </For>
+            </div>
+          </DragDropProvider>
+        </Show>
       </div>
     </Show>
   )
 }
 
-function SessionQueueRow(props: { queue: SessionQueueView; id: string; index: number }) {
+function SessionQueueRow(props: {
+  queue: SessionQueueView
+  id: string
+  index: number
+  count: number
+  onCopy: (text: string) => void
+  onMove: (index: number, offset: -1 | 1) => void
+}) {
   const language = useLanguage()
   const row = createMemo(() => props.queue.rows().find((entry) => entry.id === props.id))
   const editing = () => props.queue.editing() === props.id
@@ -119,15 +222,15 @@ function SessionQueueRow(props: { queue: SessionQueueView; id: string; index: nu
           }}
         >
           <div class="flex min-w-0 flex-1 items-center gap-2">
+            {/* The position doubles as the drag handle, so the order is readable without hovering. */}
             <button
               ref={sortable.handleRef}
               type="button"
-              class="grid shrink-0 cursor-grab touch-none grid-cols-2 gap-x-[2px] gap-y-[2.25px] p-1"
+              data-slot="session-queue-position"
+              class="grid size-5 shrink-0 cursor-grab touch-none place-items-center rounded-sm text-[11px] font-[530] tabular-nums leading-none text-v2-text-text-faint hover:text-v2-text-text-muted"
               aria-label={language.t("session.queue.reorder")}
             >
-              <For each={Array.from({ length: 6 })}>
-                {() => <span class="size-[2px] bg-v2-background-bg-layer-04" />}
-              </For>
+              {props.index + 1}
             </button>
             <div class="flex min-w-0 items-center gap-4">
               <button
@@ -161,6 +264,36 @@ function SessionQueueRow(props: { queue: SessionQueueView; id: string; index: nu
               "pointer-events-none": props.queue.busy(),
             }}
           >
+            <Show when={!editing() && props.count > 1}>
+              <Tooltip placement="top" value={language.t("session.queue.moveUp")}>
+                <IconButton
+                  data-action="session-queue-move-up"
+                  type="button"
+                  size="small"
+                  variant="ghost-muted"
+                  icon={
+                    <span class="rotate-180">
+                      <Icon name="outline-chevron-down" />
+                    </span>
+                  }
+                  disabled={props.queue.busy() || props.index === 0}
+                  aria-label={language.t("session.queue.moveUp")}
+                  onClick={() => props.onMove(props.index, -1)}
+                />
+              </Tooltip>
+              <Tooltip placement="top" value={language.t("session.queue.moveDown")}>
+                <IconButton
+                  data-action="session-queue-move-down"
+                  type="button"
+                  size="small"
+                  variant="ghost-muted"
+                  icon={<Icon name="outline-chevron-down" />}
+                  disabled={props.queue.busy() || props.index === props.count - 1}
+                  aria-label={language.t("session.queue.moveDown")}
+                  onClick={() => props.onMove(props.index, 1)}
+                />
+              </Tooltip>
+            </Show>
             <Show when={!editing()}>
               <Tooltip
                 placement="top"
@@ -180,6 +313,19 @@ function SessionQueueRow(props: { queue: SessionQueueView; id: string; index: nu
                   {props.queue.working() ? language.t("session.queue.steer") : language.t("session.queue.send")}
                 </Button>
               </Tooltip>
+              <Show when={entry.text}>
+                <Tooltip placement="top" value={language.t("session.queue.copy")}>
+                  <IconButton
+                    data-action="session-queue-copy"
+                    type="button"
+                    size="small"
+                    variant="ghost-muted"
+                    icon={<Icon name="outline-copy" />}
+                    aria-label={language.t("session.queue.copy")}
+                    onClick={() => props.onCopy(entry.text)}
+                  />
+                </Tooltip>
+              </Show>
               <Tooltip placement="top" value={language.t("session.queue.undo")}>
                 <IconButton
                   data-action="session-queue-undo"

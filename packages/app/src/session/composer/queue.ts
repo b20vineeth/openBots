@@ -209,6 +209,23 @@ export function createSessionQueue(input: {
     return server.api.session.inbox.cancel({ sessionID: input.sessionID, inboxID: id }).catch(() => notify())
   }
 
+  // Withdraw every queued prompt at once. The running turn is untouched: only pending rows go.
+  const clear = async () => {
+    const ids = queued().map((entry) => entry.id)
+
+    if (!ids.length || mutation.isPending) return
+
+    if (state.editing) cancelEdit()
+    // The server owns the rows, so a partial failure leaves whatever it did withdraw and the next
+    // pending sync reconciles the rest.
+    await Promise.all(
+      ids.map((id) =>
+        server.api.session.inbox.cancel({ sessionID: input.sessionID, inboxID: id }).catch(() => notify()),
+      ),
+    )
+    await data.session.pending.sync(input.sessionID).catch(() => undefined)
+  }
+
   const undo = (id: string) => {
     if (mutation.isPending || state.editing) return
     const item = queued().find((entry) => entry.id === id)
@@ -352,6 +369,7 @@ export function createSessionQueue(input: {
     working: input.working,
     steer,
     remove,
+    clear,
     undo,
     edit,
     reorder,
@@ -363,7 +381,7 @@ export type SessionQueue = ReturnType<typeof createSessionQueue>
 // The slice of the queue the panel renders and drives.
 export type SessionQueueView = Pick<
   SessionQueue,
-  "rows" | "editing" | "working" | "busy" | "steer" | "remove" | "undo" | "edit" | "reorder"
+  "rows" | "editing" | "working" | "busy" | "steer" | "remove" | "clear" | "undo" | "edit" | "reorder"
 >
 
 export function queuedPromptRows(items: QueuedPrompt[], replacement?: { original: string; replacement: string }) {
