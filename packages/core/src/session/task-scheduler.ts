@@ -2,11 +2,13 @@ export * as TaskScheduler from "./task-scheduler.js"
 
 import { Cause, Clock, Data, Deferred, Effect, Exit, Fiber, Option, Queue, Ref, Scope } from "effect"
 import { TaskPlan } from "@openbots/schema/task-plan"
+import { TaskReport } from "@openbots/schema/task-report"
 import { TaskResult } from "@openbots/schema/task-result"
 import { Agent } from "../agent.js"
 import { Job } from "../job.js"
 import { Project } from "../project.js"
 import { Session } from "../session.js"
+import { PlanSummary } from "./plan-summary.js"
 import { SubagentJob } from "./subagent-job.js"
 import { TaskContext } from "./task-context.js"
 import { WorkspaceGate } from "./workspace-gate.js"
@@ -146,6 +148,8 @@ export interface Run {
   readonly cancel: (task: TaskPlan.TaskID) => Effect.Effect<boolean, UnknownTask>
   /** The final plan state, once every task has settled. Never fails. */
   readonly result: Effect.Effect<PlanState>
+  /** Every settled task folded into one answer, for the main agent to repeat. */
+  readonly report: Effect.Effect<TaskReport.Report>
 }
 
 export interface StartInput<R> {
@@ -552,6 +556,10 @@ export const start = <R>(
         ).pipe(Effect.andThen(state)),
       cancel,
       result: Deferred.await(finished).pipe(Effect.andThen(state)),
+      report: Deferred.await(finished).pipe(
+        Effect.andThen(state),
+        Effect.map((planState) => PlanSummary.aggregate({ plan: input.plan, state: planState })),
+      ),
     }
   })
 

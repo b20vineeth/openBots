@@ -1,6 +1,7 @@
 import { describe, expect } from "bun:test"
 import { Deferred, Effect, Ref } from "effect"
 import { Session } from "@openbots/core/session"
+import { PlanSummary } from "@openbots/core/session/plan-summary"
 import { TaskContext } from "@openbots/core/session/task-context"
 import { TaskScheduler } from "@openbots/core/session/task-scheduler"
 import { WorkspaceGate } from "@openbots/core/session/workspace-gate"
@@ -228,6 +229,46 @@ describe("TaskScheduler result exchange", () => {
 
       yield* tasks.finish("report", { state: "completed" })
       expect((yield* run.awaitAll()).state).toBe("completed")
+    }),
+  )
+
+  it.effect("folds the settled plan into one report", () =>
+    Effect.gen(function* () {
+      const tasks = yield* fixture([{ id: "analyze" }, { id: "fix", deps: ["analyze"] }, { id: "review" }])
+      const run = yield* TaskScheduler.start({
+        plan: tasks.plan,
+        parentSessionID: parent,
+        spawn: tasks.spawn,
+        workspace,
+      })
+
+      yield* Effect.all([tasks.started("analyze"), tasks.started("review")])
+      yield* tasks.finish("analyze", {
+        state: "completed",
+        output: "Sessions trust an unverified cookie.",
+        changedFiles: ["src/auth/session.ts"],
+      })
+      yield* tasks.started("fix")
+      yield* tasks.finish("fix", { state: "failed", error: "the edit tool refused the change" })
+      yield* tasks.finish("review", { state: "completed", output: "No review issues found." })
+
+      const report = yield* run.report
+      expect(report.planID).toBe(tasks.plan.id)
+      expect(report.outcome).toBe("partial")
+      expect(report.entries.map((entry) => [entry.taskID, entry.status])).toEqual([
+        [id("analyze"), "completed"],
+        [id("fix"), "failed"],
+        [id("review"), "completed"],
+      ])
+      expect(report.findings.map((finding) => finding.text)).toEqual([
+        "Sessions trust an unverified cookie.",
+        "No review issues found.",
+      ])
+      expect(report.unresolved).toContainEqual(expect.stringContaining("the edit tool refused the change"))
+
+      const text = PlanSummary.render(report)
+      expect(text).toContain("## Result: partially completed (2 of 3 tasks)")
+      expect(text).toContain("fix: failed — the edit tool refused the change")
     }),
   )
 
