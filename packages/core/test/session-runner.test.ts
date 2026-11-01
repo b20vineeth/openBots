@@ -4194,6 +4194,54 @@ describe("SessionRunnerLLM", () => {
     expect(userTexts(s.requests[2])).toEqual(["Start working", "Wait until continuation ends"])
   })
 
+  scenario("runs rapidly queued prompts one at a time in admission order", function* (s) {
+    yield* s.admit("One")
+    yield* s.llm.push(TestLLM.stop(), TestLLM.stop(), TestLLM.stop(), TestLLM.stop(), TestLLM.stop())
+    const first = yield* s.resumePaused
+
+    for (const text of ["Two", "Three", "Four", "Five"])
+      yield* s.session.prompt({ sessionID, text, delivery: "queue" })
+
+    // The four waiting prompts stay in the inbox, so the running turn's request cannot contain them.
+    expect((yield* s.inbox).map((item) => item.type)).toEqual(["user", "user", "user", "user"])
+    expect(s.requests).toHaveLength(1)
+    expect(userTexts(s.requests[0]!)).toEqual(["One"])
+
+    yield* first.finish
+
+    // Admission order holds, and each prompt sees only the turns that finished before it began.
+    expect(s.requests.map(userTexts)).toEqual([
+      ["One"],
+      ["One", "Two"],
+      ["One", "Two", "Three"],
+      ["One", "Two", "Three", "Four"],
+      ["One", "Two", "Three", "Four", "Five"],
+    ])
+  })
+
+  scenario("keeps two conversation queues independent while both drain", function* (s) {
+    yield* insertSession(otherSessionID)
+
+    for (const text of ["A one", "A two"]) yield* s.session.prompt({ sessionID, text, delivery: "queue" })
+    for (const text of ["B one", "B two"])
+      yield* s.session.prompt({ sessionID: otherSessionID, text, delivery: "queue" })
+    yield* s.llm.push(TestLLM.stop(), TestLLM.stop(), TestLLM.stop(), TestLLM.stop())
+
+    yield* Effect.all([s.session.resume(sessionID), s.session.resume(otherSessionID)], { concurrency: 2 })
+
+    const requested = s.requests.map(userTexts)
+
+    expect(requested.filter((entry) => entry.some((text) => text.startsWith("A ")))).toEqual([
+      ["A one"],
+      ["A one", "A two"],
+    ])
+    expect(requested.filter((entry) => entry.some((text) => text.startsWith("B ")))).toEqual([
+      ["B one"],
+      ["B one", "B two"],
+    ])
+    expect(requested).toHaveLength(4)
+  })
+
   scenario("keeps queued input parked when a steer is cancelled during preparation", function* (s) {
     const runner = yield* SessionRunner.Service
     yield* s.admit("A")
