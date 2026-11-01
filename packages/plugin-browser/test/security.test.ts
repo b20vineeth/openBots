@@ -361,6 +361,25 @@ describe("blockedRequest", () => {
     expect(blockedRequest(undefined, [page(tabA)], click(tabA))?.message).toContain("browser.unavailable")
     expect(blockedRequest(instance, [page(tabA)], click(tabB))?.message).toContain("browser.stale_operation")
   })
+
+  // The page can navigate while a prompt is open, so the URL the agent authorized is part of the
+  // authorization rather than something only the earlier observation saw.
+  it("drops a queued action when the page navigated away", () => {
+    const instance = withOwner("AI_CONTROL")
+    const authorized = "https://example.com"
+
+    expect(blockedRequest(instance, [page(tabA)], click(tabA), undefined, authorized)).toBeUndefined()
+    const moved = { ...page(tabA), url: "https://example.com/checkout" }
+    const error = blockedRequest(instance, [moved], click(tabA), undefined, authorized)
+
+    expect(error?.message).toContain("browser.stale_navigation")
+    expect(error?.message).toContain("snapshot")
+    // Without a recorded URL there is nothing to compare, and ownership still had to be checked.
+    expect(blockedRequest(instance, [moved], click(tabA))).toBeUndefined()
+    expect(blockedRequest(withOwner("USER_CONTROL"), [moved], click(tabA), undefined, authorized)?.message).toContain(
+      "browser.user_control",
+    )
+  })
 })
 
 describe("settleInflight", () => {

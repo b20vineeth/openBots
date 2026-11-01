@@ -66,10 +66,26 @@ test("the approval a page operation asks for names the site", () => {
   expect(asked).toEqual([
     expect.objectContaining({
       resources: ["files.upload@https://example.com"],
-      save: ["files.upload@https://example.com"],
-      metadata: { operation: "files.upload", tabID },
+      metadata: { operation: "files.upload", tabID, origin: "https://example.com" },
     }),
   ])
+})
+
+// A standing rule would cover this operation on the same site in every other tab and after any
+// navigation, so the approval is deliberately not saveable; that preference belongs to the project.
+test("a page approval cannot be saved as a standing rule", () => {
+  const asked: Array<{ save?: readonly string[] }> = []
+
+  Effect.runSync(
+    approveSensitive(
+      permission((input) => Effect.sync(() => void asked.push(input as never))),
+      { type: "evaluate", tabID, script: "fetch('/publish', { method: 'POST' })" },
+      context,
+      "https://example.com/article",
+    ),
+  )
+
+  expect(asked[0]?.save).toBeUndefined()
 })
 
 test("operations that leave the page ask under their own action", () => {
@@ -98,7 +114,6 @@ test("operations that leave the page ask under their own action", () => {
         agent: "main",
         action: SensitiveAction,
         resources: [resource],
-        save: [resource],
         metadata: { operation: action.type, ...("tabID" in action ? { tabID } : {}) },
         source: { type: "tool", messageID: context.messageID, id: context.id },
       },

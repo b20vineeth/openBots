@@ -2217,6 +2217,37 @@ describe("SessionRunnerLLM", () => {
     expect(yield* s.inbox).toEqual([])
   })
 
+  scenario("holds the conversation while a tool waits for approval and resumes that same call", function* (s) {
+    yield* s.admit("Delete the obsolete files")
+    // A tool that has not returned is what a pending approval looks like to the runner: the step
+    // cannot settle until the decision arrives, so the next prompt must not start in its place.
+    const tools = yield* s.blockTools()
+    yield* s.llm.push(
+      TestLLM.tool("call-approval", "echo", { text: "approved" }),
+      TestLLM.text("Tests pass", "text-tests"),
+    )
+    const run = yield* s.resume.pipe(Effect.forkChild)
+    yield* tools.started
+
+    yield* s.admit("Run the regression tests")
+    yield* Effect.yieldNow
+    expect(s.requests).toHaveLength(1)
+
+    yield* tools.release
+    yield* Fiber.join(run)
+
+    // The blocked call resumed exactly once and the later prompt followed it.
+    expect(s.requests).toHaveLength(2)
+    expect(userTexts(s.requests[0]).join("\n")).not.toContain("Run the regression tests")
+    expect(userTexts(s.requests[1]).at(-1)).toBe("Run the regression tests")
+    expect(yield* s.inbox).toEqual([])
+    expect(
+      (yield* s.context).filter((message) => message.type === "assistant").flatMap((message) =>
+        message.content.filter((part) => part.type === "tool").map((part) => part.id),
+      ),
+    ).toEqual(["call-approval"])
+  })
+
   scenario("rechecks compaction admitted during boundary context preparation", function* (s) {
     yield* s.runPrompt("Earlier work")
     yield* s.admit("STEER_A")

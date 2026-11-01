@@ -302,12 +302,14 @@ export const make = Effect.fn("BrowserConnection.make")(function* (
           actions.run(
             queueKey(browser, action),
             Effect.gen(function* () {
-              // The action may have waited while the user took control or the tab closed.
+              // The action may have waited while the user took control, the tab closed, or the page
+              // navigated. The URL is the one the agent authorized, so a different document drops it.
               const blocked = blockedRequest(
                 defaultSecurityController.get(browser.sessionID),
                 browser.state.tabs,
                 action,
                 generation,
+                tab?.url,
               )
               if (blocked) return yield* blocked
 

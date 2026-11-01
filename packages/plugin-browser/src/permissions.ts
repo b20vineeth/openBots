@@ -53,6 +53,10 @@ function siteOrigin(url?: string) {
  *
  * Ordinary work never reaches the permission service: a chat that can drive a browser should not
  * prompt for every click, and a prompt on every action would train the user to approve blindly.
+ *
+ * An approval answers this one operation. It is deliberately not saveable: a standing rule would
+ * cover the same operation on that site in every other tab and after any navigation, which is the
+ * project-wide decision that belongs in the project's permission settings instead.
  */
 export function approveSensitive(
   approve: Context["permission"]["assert"],
@@ -62,16 +66,18 @@ export function approveSensitive(
 ): Effect.Effect<void, Tool.Error> {
   const resource = sensitiveResource(action, pageURL)
   if (!resource) return Effect.void
+  const origin = siteOrigin(pageURL)
 
   return approve({
     sessionID: tool.sessionID,
     agent: tool.agent,
     action: SensitiveAction,
     resources: [resource],
-    save: [resource],
+    // The tab is part of the operation, so an approval cannot answer another tab's request.
     metadata: {
       operation: action.type,
       ...("tabID" in action && action.tabID ? { tabID: action.tabID } : {}),
+      ...(origin ? { origin } : {}),
     },
     source: { type: "tool", messageID: tool.messageID, id: tool.id },
   })

@@ -122,6 +122,7 @@ export function blockedRequest(
   tabs: readonly Browser.Tab[],
   action: Browser.Action,
   expectedGeneration?: number,
+  expectedURL?: string,
 ): Tool.Error | undefined {
   if (!instance)
     return new Tool.Error({
@@ -166,6 +167,16 @@ export function blockedRequest(
       message:
         "[browser.tab_unavailable] This tab closed while the action waited, so it did not run. Call browser.tabs.list({}) before deciding what to do next.",
     })
+
+  // The page may have navigated while the action waited — behind a prompt or another action. Its
+  // refs describe the document the agent saw, not the one it would now act on.
+  if (expectedURL !== undefined && "tabID" in action && action.tabID) {
+    const current = tabs.find((tab) => tab.id === action.tabID)
+    if (current && current.url !== expectedURL)
+      return new Tool.Error({
+        message: `[browser.stale_navigation] The page navigated after this action was authorized, so it was dropped. Call browser.snapshot({ tabID: "${action.tabID}" }) and decide from the new page before acting.`,
+      })
+  }
 
   return undefined
 }

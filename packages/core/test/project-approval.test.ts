@@ -616,6 +616,23 @@ describe("approval lifecycle", () => {
     }),
   )
 
+  it.effect("binds a browser approval to the tab and operation that asked", () =>
+    Effect.gen(function* () {
+      yield* setup()
+      const metadata = { operation: "evaluate", tabID: "tab_a", origin: "https://example.com" }
+      const item = yield* pending({
+        action: "browser.sensitive",
+        resources: ["evaluate@https://example.com"],
+        metadata,
+      })
+      // The agent retargets the same approved operation at another tab while the user decides.
+      metadata.tabID = "tab_b"
+      yield* item.service.reply({ requestID: item.request.id, reply: "once" })
+      const exit = yield* Fiber.await(item.fiber)
+      expect(failsWith(exit, (error) => error instanceof Permission.BlockedError)).toBe(true)
+    }),
+  )
+
   it.effect("blocks an approval whose policy turned into a deny while pending", () =>
     Effect.gen(function* () {
       yield* setup(allowShell)
