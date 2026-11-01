@@ -244,8 +244,12 @@ function outcomeOf(
 ): TaskReport.Outcome {
   const completed = entries.filter((entry) => entry.status === "completed").length
   if (completed === entries.length && conflicts.length === 0) return "completed"
+  // A run that was stopped is not a run that failed; a shutdown and a cancel read the same.
   if (completed === 0)
-    return entries.length > 0 && entries.every((entry) => entry.status === "cancelled") ? "cancelled" : "failed"
+    return entries.length > 0 &&
+      entries.every((entry) => entry.status === "cancelled" || entry.status === "interrupted")
+      ? "cancelled"
+      : "failed"
   return "partial"
 }
 

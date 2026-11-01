@@ -33,6 +33,9 @@ const tokens = { input: 0, output: 0, reasoning: 0, cache: { read: 0, write: 0 }
 /** Turn overlap observed by the scripted execution layer. */
 const observed = { active: 0, peak: 0 }
 
+/** How long one scripted child turn takes, so a test can cancel work that is still running. */
+let turnMillis = 120
+
 /**
  * A scripted execution layer: every child turn takes long enough to overlap with another one
  * and then records a completed assistant message, so the scheduler sees real job results.
@@ -54,7 +57,7 @@ const executionNode = makeGlobalNode({
           observed.peak = Math.max(observed.peak, observed.active)
         })
         const assistantMessageID = SessionMessage.ID.create()
-        yield* Effect.sleep("120 millis").pipe(
+        yield* Effect.sleep(turnMillis).pipe(
           Effect.ensuring(
             Effect.sync(() => {
               observed.active -= 1
@@ -252,6 +255,73 @@ describe("TaskScheduler with child sessions", () => {
             expect(child.location.directory).toBe(parent.location.directory)
           }
         }),
+      ),
+    ),
+  )
+
+  it.live("cancels every child of a plan and leaves no job, slot or hold behind", () =>
+    Effect.acquireRelease(
+      Effect.promise(() => tmpdir()),
+      (dir) => Effect.promise(() => dir[Symbol.asyncDispose]()),
+    ).pipe(
+      Effect.flatMap((directory) =>
+        Effect.gen(function* () {
+          observed.active = 0
+          observed.peak = 0
+          // Children stay mid-turn, so cancelling the plan really interrupts running work.
+          turnMillis = 5_000
+          const sessions = yield* Session.Service
+          const jobs = yield* Job.Service
+          const gate = yield* WorkspaceGate.Service
+          const parent = yield* sessions.create({
+            location: Location.Ref.make({ directory: AbsolutePath.make(directory.path) }),
+            title: "Plan owner",
+          })
+
+          const plan: TaskPlan.Plan = {
+            id: TaskPlan.ID.make("plan-cancel"),
+            request: "Investigate auth, the UI, and the database",
+            tasks: [task("analyze-auth"), task("analyze-ui"), task("analyze-db")],
+          }
+          const run = yield* TaskScheduler.start({
+            plan,
+            parentSessionID: parent.id,
+            spawn: TaskScheduler.spawnSession,
+            workspace: directory.path,
+          })
+          // Wait until every task really has a child session, then stop the plan.
+          yield* Effect.gen(function* () {
+            for (let spin = 0; spin < 500; spin++) {
+              const snapshot = yield* run.snapshot
+              if (snapshot.tasks.every((state) => state.sessionID !== undefined)) return
+              yield* Effect.sleep("10 millis")
+            }
+            return yield* Effect.die(new Error("children were never created"))
+          })
+          expect(yield* run.cancelAll).toBe(true)
+
+          const result = yield* run.awaitAll({ timeout: 20_000 })
+          expect(result.state).toBe("cancelled")
+          expect(result.tasks.map((state) => state.status)).toEqual([
+            "cancelled",
+            "cancelled",
+            "cancelled",
+          ])
+
+          for (const state of result.tasks) {
+            expect(state.sessionID).toBeDefined()
+            // The durable job record reached a terminal state instead of staying running.
+            const info = yield* jobs.get(state.sessionID!)
+            expect(info?.status).toBeDefined()
+            expect(["cancelled", "completed"]).toContain(info!.status)
+            // The child session is no longer active work.
+            expect(yield* sessions.get(state.sessionID!)).toMatchObject({ parentID: parent.id })
+          }
+
+          // Nothing is left holding the workspace for the next plan.
+          expect(yield* gate.status(directory.path)).toMatchObject({ readers: [], queued: [] })
+          expect((yield* gate.status(directory.path)).exclusive).toBeUndefined()
+        }).pipe(Effect.ensuring(Effect.sync(() => (turnMillis = 120)))),
       ),
     ),
   )

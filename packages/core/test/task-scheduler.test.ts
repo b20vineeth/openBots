@@ -421,9 +421,10 @@ describe("TaskScheduler", () => {
       yield* Scope.close(scope, Exit.void)
       expect(yield* tasks.cancelledTasks).toEqual(["a"])
       const snapshot = yield* run.snapshot
-      // Nothing is left waiting on a run that will never advance again.
+      // Nobody asked these tasks to stop, so they are interrupted rather than cancelled: their
+      // work cannot be assumed finished after the process goes away.
       expect(snapshot.state).toBe("cancelled")
-      expect(snapshot.tasks.map((task) => task.status)).toEqual(["cancelled", "cancelled"])
+      expect(snapshot.tasks.map((task) => task.status)).toEqual(["interrupted", "interrupted"])
       expect(yield* run.awaitAll()).toEqual(snapshot)
     }),
   )

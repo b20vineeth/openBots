@@ -55,7 +55,12 @@ function stateOf(value: TaskPlan.Plan, taskID: string, settled: Settled): TaskSc
     planID: value.id,
     taskID: definition.id,
     agent: definition.agent,
-    status: settled.status === "completed" ? "completed" : settled.status === "cancelled" ? "cancelled" : "failed",
+    status:
+      settled.status === "completed"
+        ? "completed"
+        : settled.status === "cancelled" || settled.status === "interrupted"
+          ? settled.status
+          : "failed",
     summary: settled.output ?? "",
     evidence: settled.evidence ?? [],
     changedFiles: settled.changedFiles ?? [],
@@ -262,6 +267,23 @@ describe("PlanSummary", () => {
     })
     expect(onlyCancelled.outcome).toBe("cancelled")
     expect(PlanSummary.render(onlyCancelled)).toContain("## Result: cancelled")
+  })
+
+  test("reports work stopped by a shutdown as stopped, not as done", () => {
+    const value = plan([{ id: "a" }, { id: "b", deps: ["a"] }])
+    const report = PlanSummary.aggregate({
+      plan: value,
+      state: planState(value, [
+        stateOf(value, "a", { status: "interrupted", error: "The plan stopped before the task finished." }),
+        stateOf(value, "b", { status: "interrupted", error: "The plan stopped before the task finished." }),
+      ]),
+    })
+
+    expect(report.outcome).toBe("cancelled")
+    const text = PlanSummary.render(report)
+    expect(text).toContain("## Result: cancelled")
+    expect(text).toContain("a: interrupted — The plan stopped before the task finished.")
+    expect(text).not.toContain("### Completed")
   })
 
   test("refuses to call a plan complete when changes overlapped", () => {

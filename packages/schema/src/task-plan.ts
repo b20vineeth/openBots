@@ -39,7 +39,8 @@ export type Type = typeof Type.Type
  * (dependencies satisfied, admitted) and `waiting` (admitted, agent not started yet) to
  * `running`, then settles it as `completed`, `failed`, or `cancelled`. `skipped` records a
  * task that never ran because a dependency did not complete; it is terminal, not a failure
- * of the task itself.
+ * of the task itself. `interrupted` records a task the process stopped without being asked
+ * to, such as an application shutdown; it cannot be assumed to have finished its work.
  */
 export const Status = Schema.Literals([
   "pending",
@@ -50,6 +51,7 @@ export const Status = Schema.Literals([
   "failed",
   "cancelled",
   "skipped",
+  "interrupted",
 ]).annotate({
   identifier: "TaskPlan.Status",
 })
@@ -149,7 +151,16 @@ export const Issue = Schema.Struct({
 export type Issue = typeof Issue.Type
 
 /** Statuses a task never leaves. */
-export const Terminal: ReadonlySet<Status> = new Set(["completed", "failed", "cancelled", "skipped"])
+export const Terminal: ReadonlySet<Status> = new Set(["completed", "failed", "cancelled", "skipped", "interrupted"])
+
+/**
+ * Whether a failed task may simply be run again. Only a task that changes nothing is safe to
+ * repeat: a write, a build, a Git command, or an external call may already have had an
+ * effect that nobody has checked.
+ */
+export function retryable(task: Task): boolean {
+  return mutation(task) === "read"
+}
 
 /** Statuses that satisfy a dependency. `skipped` and `cancelled` never do. */
 const satisfied: ReadonlySet<Status> = new Set(["completed"])

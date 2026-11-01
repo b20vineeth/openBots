@@ -16,7 +16,7 @@ import { TaskPlan } from "./task-plan.js"
  * model may have copied into its summary.
  */
 
-export const Status = Schema.Literals(["completed", "failed", "cancelled", "skipped"]).annotate({
+export const Status = Schema.Literals(["completed", "failed", "cancelled", "skipped", "interrupted"]).annotate({
   identifier: "TaskResult.Status",
 })
 export type Status = typeof Status.Type

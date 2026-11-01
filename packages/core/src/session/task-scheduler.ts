@@ -79,6 +79,8 @@ export interface TaskState {
   readonly error?: string
   readonly startedAt?: number
   readonly completedAt?: number
+  /** Which attempt was running, or the last one that ran. */
+  readonly attempts?: number
   /** Files another task changed while this one was running. */
   readonly conflicts?: readonly TaskResult.Conflict[]
   /** The bounded, redacted envelope a dependent task receives. */
@@ -146,6 +148,10 @@ export interface Run {
   readonly awaitAll: (options?: WaitOptions) => Effect.Effect<PlanState, WaitTimeout>
   /** Cancels a task that has not settled, and skips whatever depended on it. Returns whether it changed. */
   readonly cancel: (task: TaskPlan.TaskID) => Effect.Effect<boolean, UnknownTask>
+  /** Cancels every running and queued task assigned to one agent. Returns how many it stopped. */
+  readonly cancelAgent: (agent: Agent.ID) => Effect.Effect<number>
+  /** Cancels the whole plan: every task that has not settled becomes cancelled. */
+  readonly cancelAll: Effect.Effect<boolean>
   /** The final plan state, once every task has settled. Never fails. */
   readonly result: Effect.Effect<PlanState>
   /** Every settled task folded into one answer, for the main agent to repeat. */
@@ -163,9 +169,30 @@ export interface StartInput<R> {
   readonly spawn: (input: SpawnInput) => Effect.Effect<Spawned, unknown, R>
   /** Rejects plans above this task count before anything is dispatched. */
   readonly maxTasks?: number
+  /**
+   * Limits for work that may legitimately be long, so nothing is cut short by a default.
+   *
+   * `task` is how long one attempt may run before it is stopped and settled as failed.
+   * `wait` is the default for barriers that collect results, so a caller that does not pass
+   * its own deadline still cannot wait forever. Omitted means no limit.
+   */
+  readonly timeout?: { readonly task?: number; readonly wait?: number }
+  /**
+   * What a previous process already knew about this plan, as returned by `snapshot` before it
+   * stopped. A task that finished is never run again; a task that had started is settled as
+   * `interrupted` rather than repeated, because nobody verified what it left behind. Only
+   * tasks that never started are dispatched, which is what makes a restart safe.
+   */
+  readonly resume?: readonly TaskState[]
+  /**
+   * Total attempts for a read-only task whose run failed, including the first. Tasks that
+   * write, build, run Git, or call outside the workspace are never retried: their first
+   * attempt may already have had an effect nobody verified.
+   */
+  readonly retry?: { readonly attempts?: number }
 }
 
-type Settlement = Extract<TaskPlan.Status, "completed" | "failed" | "cancelled" | "skipped">
+type Settlement = Extract<TaskPlan.Status, "completed" | "failed" | "cancelled" | "skipped" | "interrupted">
 
 type Detail = {
   readonly sessionID?: Session.ID
@@ -176,6 +203,7 @@ type Detail = {
   readonly changedFiles?: readonly string[]
   readonly warnings?: readonly string[]
   readonly conflicts?: readonly TaskResult.Conflict[]
+  readonly attempts?: number
   readonly startedAt?: number
   readonly completedAt?: number
   /** Position in the run's total order, so overlap never depends on clock resolution. */
@@ -227,6 +255,19 @@ export const start = <R>(
 
     const read = (task: TaskPlan.TaskID) => Ref.get(entries).pipe(Effect.map((current) => current.get(task)))
 
+    // Everything a previous process settled is seeded before the first dispatch, so a
+    // restarted run continues the graph instead of repeating work that already happened.
+    for (const previous of input.resume ?? []) {
+      const entry = (yield* Ref.get(entries)).get(previous.task.id)
+      if (entry === undefined) continue
+      const status = resumed(previous.status)
+      if (status === "pending") continue
+      const detail = carried(input.plan, previous, status)
+      yield* Ref.update(entries, (current) => new Map(current).set(previous.task.id, { ...entry, status, detail }))
+      // A seeded task is already terminal, so no barrier waits on work nobody will do.
+      Deferred.doneUnsafe(entry.settled, Effect.void)
+    }
+
     const write = (
       task: TaskPlan.TaskID,
       transition: (entry: Entry, all: ReadonlyMap<TaskPlan.TaskID, Entry>) => Entry | undefined,
@@ -274,8 +315,8 @@ export const start = <R>(
       )
 
     // Teardown stops the whole graph: the scope interrupts the running fibers, then every task
-    // that never reached a terminal status is cancelled so a barrier cannot wait on a run that
-    // nobody advances any more.
+    // that never reached a terminal status is marked interrupted, because nobody asked it to
+    // stop and its work may be half done. A barrier never waits on a run nobody advances.
     yield* Effect.addFinalizer(() =>
       Effect.gen(function* () {
         const current = yield* Ref.get(entries)
@@ -286,9 +327,11 @@ export const start = <R>(
           (entry) => registered.get(entry.task.id)?.cancel?.pipe(Effect.ignore) ?? Effect.void,
           { discard: true },
         )
-        yield* Effect.forEach(open, (entry) => settle(entry.task.id, "cancelled", { error: "The plan was stopped." }), {
-          discard: true,
-        })
+        yield* Effect.forEach(
+          open,
+          (entry) => settle(entry.task.id, "interrupted", { error: "The plan stopped before the task finished." }),
+          { discard: true },
+        )
       }),
     )
 
@@ -298,6 +341,64 @@ export const start = <R>(
         const latest = yield* read(task)
         if (latest !== undefined && latest.status === "ready") return
         yield* Effect.interrupt
+      })
+
+    /**
+     * Watches one attempt. A configured deadline stops the runner and fails the task; a failed
+     * read-only task may be repeated, because repeating it cannot have made anything worse.
+     */
+    const watch = (spawned: Spawned, attempt: number, attemptInput: SpawnInput): Effect.Effect<void, never, R> =>
+      Effect.gen(function* () {
+        const deadline = input.timeout?.task
+        const watched = yield* (deadline === undefined
+          ? spawned.outcome.pipe(Effect.map((value) => ({ value, timedOut: false })))
+          : spawned.outcome.pipe(
+              Effect.timeoutOption(deadline),
+              Effect.map((value) =>
+                Option.isSome(value)
+                  ? { value: value.value, timedOut: false }
+                  : {
+                      value: { state: "failed" as const, error: `The task timed out after ${deadline} ms.` },
+                      timedOut: true,
+                    },
+              ),
+            )
+        ).pipe(Effect.exit)
+        if (Exit.isFailure(watched)) {
+          yield* settle(attemptInput.task.id, "failed", { error: Cause.pretty(watched.cause), attempts: attempt })
+          return
+        }
+        const { value, timedOut } = watched.value
+        if (timedOut) {
+          // Stop what is still running before reporting, so no work outlives its deadline.
+          yield* spawned.cancel.pipe(Effect.ignore)
+          yield* settle(attemptInput.task.id, "failed", {
+            error: value.state === "failed" ? value.error : "The task timed out.",
+            attempts: attempt,
+          })
+          return
+        }
+        const total = TaskPlan.retryable(attemptInput.task) ? Math.max(1, input.retry?.attempts ?? 1) : 1
+        const current = yield* read(attemptInput.task.id)
+        if (value.state === "failed" && attempt < total && current?.status === "running") {
+          // The failed attempt's session is abandoned, not resumed: a retry starts clean.
+          const retried = yield* input.spawn(attemptInput).pipe(Effect.exit)
+          if (Exit.isFailure(retried)) {
+            yield* settle(attemptInput.task.id, "failed", { error: Cause.pretty(retried.cause), attempts: attempt })
+            return
+          }
+          yield* Ref.update(
+            handles,
+            (state) => new Map(state).set(attemptInput.task.id, { cancel: retried.value.cancel }),
+          )
+          yield* move(attemptInput.task.id, "running", {
+            attempts: attempt + 1,
+            ...(retried.value.sessionID === undefined ? {} : { sessionID: retried.value.sessionID }),
+          })
+          return yield* watch(retried.value, attempt + 1, attemptInput)
+        }
+        const next = settlement(value)
+        yield* settle(attemptInput.task.id, next.status, { ...next.detail, attempts: attempt })
       })
 
     const dispatch = (task: TaskPlan.TaskID) =>
@@ -353,7 +454,7 @@ export const start = <R>(
               ...(spawned.value.projectID === undefined ? {} : { projectID: spawned.value.projectID }),
             })
             const started = yield* Clock.currentTimeMillis
-            yield* move(task, "running", { startedAt: started, startedOrder: yield* nextOrder })
+            yield* move(task, "running", { startedAt: started, startedOrder: yield* nextOrder, attempts: 1 })
             const handle: Handle = { cancel: spawned.value.cancel }
             yield* Ref.update(handles, (current) => new Map(current).set(task, handle))
             const current = yield* read(task)
@@ -365,15 +466,12 @@ export const start = <R>(
             }
             // The workspace stays held until the task settles, which is where it is handed
             // back, so the next writer starts from what this one actually left behind.
-            handle.fiber = yield* spawned.value.outcome.pipe(
-              Effect.flatMap((outcome) => {
-                const next = settlement(outcome)
-                return settle(task, next.status, next.detail)
-              }),
-              Effect.catchCause((cause) => settle(task, "failed", { error: Cause.pretty(cause) })),
-              Effect.asVoid,
-              Effect.forkScoped,
-            )
+            handle.fiber = yield* watch(spawned.value, 1, {
+              plan: input.plan,
+              task: entry.task,
+              parentSessionID: input.parentSessionID,
+              dependencies,
+            }).pipe(Effect.forkScoped)
           }),
         )
       })
@@ -459,11 +557,12 @@ export const start = <R>(
           return entry !== undefined && !TaskPlan.Terminal.has(entry.status)
         })
         const wait = Effect.forEach(pending, (task) => Deferred.await(current.get(task)!.settled), { discard: true })
-        if (options?.timeout === undefined) {
+        const limit = options?.timeout ?? input.timeout?.wait
+        if (limit === undefined) {
           yield* wait
           return
         }
-        const outcome = yield* wait.pipe(Effect.timeoutOption(options.timeout))
+        const outcome = yield* wait.pipe(Effect.timeoutOption(limit))
         if (Option.isSome(outcome)) return
         const overdue = yield* Ref.get(entries)
         return yield* new WaitTimeout({
@@ -508,6 +607,39 @@ export const start = <R>(
         if (handle?.fiber !== undefined) yield* Fiber.interrupt(handle.fiber).pipe(Effect.asVoid)
         return true
       })
+
+    const cancelAgent = (agent: Agent.ID) =>
+      Effect.gen(function* () {
+        const current = yield* Ref.get(entries)
+        const targets = [...current.values()].filter(
+          (entry) => !TaskPlan.Terminal.has(entry.status) && entry.task.agent === agent,
+        )
+        const changed = yield* Effect.forEach(targets, (entry) => cancel(entry.task.id).pipe(Effect.orElseSucceed(() => false)), {
+          concurrency: 1,
+        })
+        return changed.filter(Boolean).length
+      })
+
+    /** Stops the whole plan: running work is cancelled, queued work is dropped, and every
+     * dependent is skipped by the usual rule that an unsettled dependency never completes. */
+    const cancelAll = Effect.gen(function* () {
+      const current = yield* Ref.get(entries)
+      const open = [...current.values()].filter((entry) => !TaskPlan.Terminal.has(entry.status))
+      // Settle before stopping anything, so a runner that exits on its own cannot claim the
+      // settlement first and leave the caller unsure whether the plan was actually stopped.
+      const settled = yield* Effect.forEach(
+        open,
+        (entry) => settle(entry.task.id, "cancelled", { error: "The plan was cancelled." }),
+        { concurrency: 1 },
+      )
+      const registered = yield* Ref.get(handles)
+      yield* Effect.forEach(
+        open,
+        (entry) => registered.get(entry.task.id)?.cancel?.pipe(Effect.ignore) ?? Effect.void,
+        { discard: true },
+      )
+      return settled.some(Boolean)
+    })
 
     yield* supervise.pipe(Effect.forkScoped)
 
@@ -555,6 +687,8 @@ export const start = <R>(
           options,
         ).pipe(Effect.andThen(state)),
       cancel,
+      cancelAgent,
+      cancelAll,
       result: Deferred.await(finished).pipe(Effect.andThen(state)),
       report: Deferred.await(finished).pipe(
         Effect.andThen(state),
@@ -562,6 +696,36 @@ export const start = <R>(
       ),
     }
   })
+
+/**
+ * What a restart may keep from a previous snapshot. Finished work stays finished; work that
+ * had started is never repeated, so it is reported as interrupted; a task that never started
+ * has no effects to preserve and is still safe to run.
+ */
+function resumed(status: TaskPlan.Status): Settlement | "pending" {
+  if (status === "pending") return "pending"
+  if (status === "completed" || status === "failed" || status === "cancelled" || status === "skipped")
+    return status
+  return "interrupted"
+}
+
+/** The evidence a carried-over task keeps, with its result rebuilt when it had none. */
+function carried(plan: TaskPlan.Plan, previous: TaskState, status: Settlement): Detail {
+  const error =
+    status === "interrupted"
+      ? "The process stopped before the task finished, so its work was not repeated."
+      : previous.error
+  const detail: Detail = {
+    ...(previous.sessionID === undefined ? {} : { sessionID: previous.sessionID }),
+    ...(previous.output === undefined ? {} : { output: previous.output }),
+    ...(error === undefined ? {} : { error }),
+    ...(previous.attempts === undefined ? {} : { attempts: previous.attempts }),
+    ...(previous.startedAt === undefined ? {} : { startedAt: previous.startedAt }),
+    ...(previous.completedAt === undefined ? {} : { completedAt: previous.completedAt }),
+    ...(previous.conflicts === undefined ? {} : { conflicts: previous.conflicts }),
+  }
+  return { ...detail, result: previous.result ?? exchange(plan.id, previous.task, status, detail) }
+}
 
 /** Maps one runner outcome onto a task settlement, keeping its evidence. */
 function settlement(outcome: Outcome): { readonly status: Settlement; readonly detail: Detail } {
@@ -592,6 +756,7 @@ function toState(entry: Entry): TaskState {
     ...(entry.detail.output === undefined ? {} : { output: entry.detail.output }),
     ...(entry.detail.error === undefined ? {} : { error: entry.detail.error }),
     ...(entry.detail.startedAt === undefined ? {} : { startedAt: entry.detail.startedAt }),
+    ...(entry.detail.attempts === undefined ? {} : { attempts: entry.detail.attempts }),
     ...(entry.detail.completedAt === undefined ? {} : { completedAt: entry.detail.completedAt }),
     ...(entry.detail.result === undefined ? {} : { result: entry.detail.result }),
   }
@@ -657,7 +822,7 @@ function maxCompletedAt(latest: number | undefined, task: TaskState) {
 
 /** A plan succeeded only when every task completed; anything else is a partial run. */
 function verdict(tasks: readonly TaskState[]): "completed" | "failed" | "cancelled" {
-  if (tasks.some((task) => task.status === "cancelled")) return "cancelled"
+  if (tasks.some((task) => task.status === "cancelled" || task.status === "interrupted")) return "cancelled"
   return tasks.every((task) => task.status === "completed") ? "completed" : "failed"
 }
 
