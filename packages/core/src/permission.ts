@@ -122,6 +122,8 @@ interface Pending {
   readonly fingerprint: string
   /** The critical categories this prompt protects, empty for an ordinary prompt. */
   readonly categories: ReadonlyArray<Permission.CriticalCategory>
+  /** The project policy revision the prompt was shown under. */
+  readonly revision?: number
   /** A critical action is answered on its own, never folded into another answer. */
   readonly critical: boolean
   readonly createdAt: number
@@ -136,6 +138,8 @@ interface Evaluation {
   readonly critical?: CriticalAction.Classification
   /** The project policy that answered, when a critical action reached it. */
   readonly mode?: Permission.ApprovalMode
+  /** The revision of that policy, so a later answer can be checked against the same settings. */
+  readonly revision?: number
   readonly reason?: PermissionAudit.ReasonCode
 }
 
@@ -176,12 +180,13 @@ const layer = Layer.effect(
           pending.delete(item.request.id)
           item.state = "cancelled"
           yield* record("permission approval cancelled by shutdown", item)
-          yield* audit.resolve({
-            projectID: item.projectID,
-            requestID: item.request.id,
-            decision: "cancelled",
-            reason: "approval_cancelled",
-          })
+      yield* audit.resolve({
+        projectID: item.projectID,
+        requestID: item.request.id,
+        decision: "cancelled",
+        reason: "approval_cancelled",
+        ...(item.revision === undefined ? {} : { policyRevision: item.revision }),
+      })
           yield* bus.publish(Permission.Event.Replied, {
             sessionID: item.request.sessionID,
             requestID: item.request.id,
@@ -271,6 +276,7 @@ const layer = Layer.effect(
           rules: all,
           critical,
           mode: settings.mode,
+          revision: settings.revision,
           reason: approved ? ("saved_approval" as const) : ("approval_requested" as const),
         }
       if (policy === "deny")
@@ -280,6 +286,7 @@ const layer = Layer.effect(
           rules: all,
           critical,
           mode: settings.mode,
+          revision: settings.revision,
           reason: "policy_denied" as const,
         }
       // A plugin that raised the base answer still gets its prompt: a project allow only skips the
@@ -290,6 +297,7 @@ const layer = Layer.effect(
         rules: all,
         critical,
         mode: settings.mode,
+        revision: settings.revision,
         reason: "policy_allowed" as const,
       }
     })
@@ -335,6 +343,7 @@ const layer = Layer.effect(
         requestID: item.request.id,
         decision: "expired",
         reason: "approval_expired",
+        ...(item.revision === undefined ? {} : { policyRevision: item.revision }),
       })
       yield* bus.publish(Permission.Event.Replied, {
         sessionID: item.request.sessionID,
@@ -349,6 +358,7 @@ const layer = Layer.effect(
       request: Request,
       critical?: CriticalAction.Classification,
       mode?: Permission.ApprovalMode,
+      revision?: number,
     ) =>
       Effect.uninterruptible(
         Effect.gen(function* () {
@@ -362,6 +372,7 @@ const layer = Layer.effect(
             projectID: location.project.id,
             fingerprint: operationFingerprint(input),
             categories: critical ? [...critical.categories] : [],
+            revision,
             critical: critical !== undefined,
             createdAt: Date.now(),
             state: "pending",
@@ -382,6 +393,7 @@ const layer = Layer.effect(
             action: request.action,
             ...(critical === undefined ? {} : { category: Permission.mostSevere(critical.categories) }),
             ...(mode === undefined ? {} : { mode }),
+            ...(revision === undefined ? {} : { policyRevision: revision }),
             decision: "approval_required",
             execution: "not_started",
             reason: "approval_requested",
@@ -401,7 +413,7 @@ const layer = Layer.effect(
       if (closed) return { id: input.id ?? ID.create(), effect: "deny" as const }
       const result = yield* evaluateInput(input)
       const value = request(input, result.message, result.critical)
-      if (result.effect === "ask") yield* create(input, value, result.critical, result.mode)
+      if (result.effect === "ask") yield* create(input, value, result.critical, result.mode, result.revision)
       return { id: value.id, effect: result.effect }
     })
 
@@ -425,6 +437,7 @@ const layer = Layer.effect(
               ? {}
               : { category: Permission.mostSevere(evaluation.critical.categories) }),
             ...(evaluation.mode === undefined ? {} : { mode: evaluation.mode }),
+            ...(evaluation.revision === undefined ? {} : { policyRevision: evaluation.revision }),
             decision,
             execution: execution ?? "not_started",
             // Every refusal names its rule; the fallback exists because an allow need not name one.
@@ -452,6 +465,7 @@ const layer = Layer.effect(
               request(input, result.message, result.critical),
               result.critical,
               result.mode,
+              result.revision,
             )
             yield* restore(Deferred.await(item.deferred)).pipe(
               // Deliberate defect tunnel: leaves wrap execution in blanket `mapError`, which
@@ -476,6 +490,7 @@ const layer = Layer.effect(
                 requestID: item.request.id,
                 decision: "blocked",
                 reason: "changed_after_approval",
+                ...(revalidated.revision === undefined ? {} : { policyRevision: revalidated.revision }),
               })
               return yield* new BlockedError({
                 rules: relevant(input, revalidated.rules),
@@ -490,6 +505,7 @@ const layer = Layer.effect(
                 requestID: item.request.id,
                 decision: "blocked",
                 reason: "policy_changed",
+                ...(revalidated.revision === undefined ? {} : { policyRevision: revalidated.revision }),
               })
               return yield* new BlockedError({
                 rules: relevant(input, revalidated.rules),
@@ -507,6 +523,7 @@ const layer = Layer.effect(
               decision: "allowed",
               execution: toolCallID ? "running" : "unknown",
               reason: "user_approved",
+              ...(revalidated.revision === undefined ? {} : { policyRevision: revalidated.revision }),
             })
           }),
         )
@@ -548,6 +565,7 @@ const layer = Layer.effect(
               requestID: existing.request.id,
               decision: "denied",
               reason: input.message ? "user_denied_with_feedback" : "user_denied",
+              ...(existing.revision === undefined ? {} : { policyRevision: existing.revision }),
             })
             yield* bus.publish(Permission.Event.Replied, {
               sessionID: existing.request.sessionID,
@@ -568,6 +586,7 @@ const layer = Layer.effect(
                 requestID: item.request.id,
                 decision: "denied",
                 reason: input.message ? "user_denied_with_feedback" : "user_denied",
+                ...(item.revision === undefined ? {} : { policyRevision: item.revision }),
               })
               yield* bus.publish(Permission.Event.Replied, {
                 sessionID: item.request.sessionID,
@@ -592,6 +611,7 @@ const layer = Layer.effect(
             requestID: existing.request.id,
             decision: "allowed",
             reason: "user_approved",
+            ...(existing.revision === undefined ? {} : { policyRevision: existing.revision }),
           })
           if (input.reply === "always" && existing.request.save?.length) {
             yield* saved.add({

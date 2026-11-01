@@ -121,8 +121,29 @@ export const ApprovalSettings = Schema.Struct({
 }).annotate({ identifier: "Permission.ApprovalSettings" })
 export interface ApprovalSettings extends Schema.Schema.Type<typeof ApprovalSettings> {}
 
+/**
+ * The stored policy together with the revision it was read at. Every stored change bumps the
+ * revision, so a writer can say which policy its edit was based on and be refused when the project
+ * has moved on. A project with no stored policy is revision 1.
+ */
+export const ApprovalPolicy = Schema.Struct({
+  ...ApprovalSettings.fields,
+  revision: Schema.Int,
+}).annotate({ identifier: "Permission.ApprovalPolicy" })
+export interface ApprovalPolicy extends Schema.Schema.Type<typeof ApprovalPolicy> {}
+
+/** What a settings page sends; `expectedRevision` makes the write conditional on what it read. */
+export const ApprovalUpdate = Schema.Struct({
+  ...ApprovalSettings.fields,
+  expectedRevision: Schema.Int.pipe(optional),
+}).annotate({ identifier: "Permission.ApprovalUpdate" })
+export type ApprovalUpdate = typeof ApprovalUpdate.Type
+
 /** Existing projects and invalid stored values resolve to asking before critical actions. */
 export const ApprovalDefault: ApprovalSettings = { mode: "ask", categories: {} }
+
+/** The revision of a project that has never stored a policy, and of invalid stored values. */
+export const ApprovalDefaultRevision = 1
 
 const Asked = ephemeral({ type: "permission.asked", schema: Request.fields })
 const Replied = ephemeral({

@@ -6,7 +6,12 @@ import { Effect, Option } from "effect"
 import { HttpApiBuilder } from "effect/http-api"
 import { Api } from "../api"
 import { ServerAuth } from "../auth"
-import { ProjectNotFoundError, ProjectV2NotFoundError, ProjectV2ValidationError } from "@openbots/protocol/errors"
+import {
+  ConflictError,
+  ProjectNotFoundError,
+  ProjectV2NotFoundError,
+  ProjectV2ValidationError,
+} from "@openbots/protocol/errors"
 
 export const ProjectHandler = HttpApiBuilder.group(Api, "server.project", (handlers) =>
   Effect.gen(function* () {
@@ -86,10 +91,53 @@ export const ProjectHandler = HttpApiBuilder.group(Api, "server.project", (handl
         requireProjectID(ctx.params.projectID).pipe(Effect.andThen(approvals.get(ctx.params.projectID))),
       )
       .handle("project.approval.update", (ctx) =>
-        requireProjectID(ctx.params.projectID).pipe(
-          Effect.andThen(approvals.set({ projectID: ctx.params.projectID, settings: ctx.payload })),
-          Effect.as(ctx.payload),
-        ),
+        Effect.gen(function* () {
+          yield* requireProjectID(ctx.params.projectID)
+          const authorization = yield* caller
+          // Approval policy is a security control, so changing it is an owner decision even when a
+          // paired device is scoped to this project. Refusal matches an unknown project so it does
+          // not confirm that the project exists.
+          if (authorization !== undefined && authorization.principal.kind !== "local-owner") {
+            yield* Effect.logWarning("project approval policy change refused", {
+              projectID: ctx.params.projectID,
+              caller: authorization.principal.kind,
+            })
+            return yield* new ProjectNotFoundError({
+              projectID: ctx.params.projectID,
+              message: `Project not found: ${ctx.params.projectID}`,
+            })
+          }
+          const policy = yield* approvals
+            .set({
+              projectID: ctx.params.projectID,
+              settings: { mode: ctx.payload.mode, categories: ctx.payload.categories },
+              ...(ctx.payload.expectedRevision === undefined
+                ? {}
+                : { expectedRevision: ctx.payload.expectedRevision }),
+            })
+            .pipe(
+              Effect.catchTag("ProjectApproval.ConflictError", (error) =>
+                Effect.gen(function* () {
+                  yield* Effect.logWarning("project approval policy changed before this save", {
+                    projectID: error.projectID,
+                    expected: error.expected,
+                    actual: error.actual,
+                  })
+                  return yield* new ConflictError({
+                    message: "Project permission settings changed before this save.",
+                    resource: error.projectID,
+                  })
+                }),
+              ),
+            )
+          yield* Effect.logInfo("project approval policy updated", {
+            projectID: ctx.params.projectID,
+            revision: policy.revision,
+            mode: policy.mode,
+            caller: authorization?.principal.kind ?? "local",
+          })
+          return policy
+        }),
       )
       .handle("project.audit.list", (ctx) =>
         requireProjectID(ctx.params.projectID).pipe(

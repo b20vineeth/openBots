@@ -1347,7 +1347,7 @@ const EndpointProjectApprovalUpdate = (raw: RawClient["server.project"]) => (inp
   preserveEffect<ProjectApprovalUpdateOutput>()(
     raw["project.approval.update"]({
       params: { projectID: input["projectID"] },
-      payload: { mode: input["mode"], categories: input["categories"] },
+      payload: { mode: input["mode"], categories: input["categories"], expectedRevision: input["expectedRevision"] },
     }).pipe(Effect.mapError(mapClientError)),
   )
 

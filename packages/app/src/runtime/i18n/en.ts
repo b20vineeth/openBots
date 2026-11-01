@@ -924,6 +924,8 @@ export const dict = {
   "project.settings.permissions.cancel": "Cancel",
   "project.settings.permissions.saved": "Project permission settings saved",
   "project.settings.permissions.saveFailed": "Could not save project permission settings",
+  "project.settings.permissions.conflict":
+    "These permission settings were changed in another window. The newer settings are now shown as saved; review your changes and save again to apply them.",
   "project.settings.permissions.loadFailed": "Could not load project permission settings",
   "project.settings.permissions.allowWarning.title": "Allow critical actions?",
   "project.settings.permissions.allowWarning.description":

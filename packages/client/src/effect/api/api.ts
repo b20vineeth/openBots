@@ -1962,7 +1962,7 @@ export type ProjectProjectV2RestoreOperation<E = never> = (
 ) => Effect.Effect<ProjectProjectV2RestoreOutput, E>
 
 export type ProjectApprovalGetInput = { readonly projectID: Project.ID }
-export type ProjectApprovalGetOutput = Permission.ApprovalSettings
+export type ProjectApprovalGetOutput = Permission.ApprovalPolicy
 export type ProjectApprovalGetOperation<E = never> = (
   input: ProjectApprovalGetInput,
 ) => Effect.Effect<ProjectApprovalGetOutput, E>
@@ -1971,8 +1971,9 @@ export type ProjectApprovalUpdateInput = {
   readonly projectID: Project.ID
   readonly mode: Permission.ApprovalMode
   readonly categories: Permission.ApprovalCategories
+  readonly expectedRevision?: number | undefined
 }
-export type ProjectApprovalUpdateOutput = Permission.ApprovalSettings
+export type ProjectApprovalUpdateOutput = Permission.ApprovalPolicy
 export type ProjectApprovalUpdateOperation<E = never> = (
   input: ProjectApprovalUpdateInput,
 ) => Effect.Effect<ProjectApprovalUpdateOutput, E>

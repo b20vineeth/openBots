@@ -1,12 +1,13 @@
 import { expect } from "bun:test"
 import { Permission } from "@openbots/schema/permission"
 import { Session } from "@openbots/schema/session"
-import { Effect, Schema } from "effect"
+import { Effect, Option, Schema } from "effect"
 import { it } from "../../core/test/lib/effect"
+import { ServerAuth } from "../src/auth"
 import { ServerFetch } from "../src/fetch"
 
 const SessionResponse = Schema.Struct({ data: Schema.toEncoded(Session.Info) })
-const ApprovalResponse = Schema.toEncoded(Permission.ApprovalSettings)
+const ApprovalResponse = Schema.toEncoded(Permission.ApprovalPolicy)
 const ErrorResponse = Schema.Struct({ message: Schema.optional(Schema.String) })
 
 it.live("reads and updates project approval settings over HTTP", () =>
@@ -34,10 +35,11 @@ it.live("reads and updates project approval settings over HTTP", () =>
     )
     const path = `/api/project/${session.data.projectID}/approval`
 
-    // A project without stored settings asks before critical actions.
+    // A project without stored settings asks before critical actions, at revision 1.
     expect(Schema.decodeUnknownSync(ApprovalResponse)((yield* request(path, "GET")).body)).toEqual({
       mode: "ask",
       categories: {},
+      revision: 1,
     })
 
     const updated = yield* request(path, "PUT", {
@@ -48,10 +50,29 @@ it.live("reads and updates project approval settings over HTTP", () =>
     expect(Schema.decodeUnknownSync(ApprovalResponse)(updated.body)).toEqual({
       mode: "custom",
       categories: { file_delete: "allow", destructive_git: "deny" },
+      revision: 2,
     })
     expect(Schema.decodeUnknownSync(ApprovalResponse)((yield* request(path, "GET")).body)).toEqual({
       mode: "custom",
       categories: { file_delete: "allow", destructive_git: "deny" },
+      revision: 2,
+    })
+
+    // A save that names an older revision is refused, and the stored policy is untouched.
+    const stale = yield* request(path, "PUT", { mode: "allow", categories: {}, expectedRevision: 1 })
+    expect(stale.status).toBe(409)
+    expect(Schema.decodeUnknownSync(ApprovalResponse)((yield* request(path, "GET")).body)).toEqual({
+      mode: "custom",
+      categories: { file_delete: "allow", destructive_git: "deny" },
+      revision: 2,
+    })
+
+    const current = yield* request(path, "PUT", { mode: "allow", categories: {}, expectedRevision: 2 })
+    expect(current.status).toBe(200)
+    expect(Schema.decodeUnknownSync(ApprovalResponse)(current.body)).toEqual({
+      mode: "allow",
+      categories: {},
+      revision: 3,
     })
 
     const missing = yield* request("/api/project/prj_missing/approval", "GET")
@@ -60,6 +81,8 @@ it.live("reads and updates project approval settings over HTTP", () =>
 
     const invalid = yield* request(path, "PUT", { mode: "sometimes", categories: {} })
     expect(invalid.status).toBe(400)
+    // A rejected payload is not a change: the stored policy keeps its revision.
+    expect((yield* request(path, "GET", undefined)).body).toMatchObject({ mode: "allow", revision: 3 })
   }),
 )
 
@@ -130,5 +153,61 @@ it.live("answers a critical action once and refuses stale or foreign replies", (
     })
     expect(forged.status).toBe(404)
     expect(Schema.decodeUnknownSync(ErrorResponse)(forged.body).message).toContain("per_unknown")
+  }),
+)
+
+const PASSWORD = "synthetic-approval-owner"
+const authConfig = { password: Option.some(PASSWORD), username: "opencode" }
+const basic = (secret: string) => `Basic ${Buffer.from(`opencode:${secret}`).toString("base64")}`
+
+it.live("lets the owner change a policy a paired device may only read", () =>
+  Effect.gen(function* () {
+    const handler = yield* ServerFetch.make({
+      app: { version: "test" },
+      database: { path: ":memory:" },
+      fs: { filewatcher: false },
+      models: { fetch: false },
+      password: PASSWORD,
+    })
+    const request = (path: string, method: string, body: unknown, authorization: string) =>
+      Effect.promise(async () => {
+        const response = await handler(
+          new Request(`http://opencode.local${path}`, {
+            method,
+            headers: { "content-type": "application/json", authorization },
+            body: JSON.stringify(body ?? {}),
+          }),
+        )
+        return { status: response.status, body: response.status === 204 ? undefined : await response.json() }
+      })
+
+    const owner = basic(PASSWORD)
+    const session = Schema.decodeUnknownSync(SessionResponse)(
+      (yield* request("/api/session", "POST", {}, owner)).body,
+    )
+    const projectID = session.data.projectID
+    const token = ServerAuth.issue(
+      { scope: { type: "project", projectID, credentialId: "cred_approval" } },
+      authConfig,
+    )
+    if (token === undefined) throw new Error("expected a scoped credential")
+    const credential = basic(token)
+    const path = `/api/project/${projectID}/approval`
+
+    // A paired device is scoped to this project, so it reads the policy that applies to it.
+    expect(Schema.decodeUnknownSync(ApprovalResponse)((yield* request(path, "GET", undefined, credential)).body)).toEqual({
+      mode: "ask",
+      categories: {},
+      revision: 1,
+    })
+
+    // Changing the policy is the owner's decision: a device cannot turn asking into allowing.
+    const refused = yield* request(path, "PUT", { mode: "allow", categories: {}, expectedRevision: 1 }, credential)
+    expect(refused.status).toBe(404)
+    expect((yield* request(path, "GET", undefined, credential)).body).toMatchObject({ mode: "ask", revision: 1 })
+
+    const accepted = yield* request(path, "PUT", { mode: "allow", categories: {}, expectedRevision: 1 }, owner)
+    expect(accepted.status).toBe(200)
+    expect(accepted.body).toMatchObject({ mode: "allow", revision: 2 })
   }),
 )

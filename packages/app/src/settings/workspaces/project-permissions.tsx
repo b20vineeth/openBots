@@ -45,6 +45,12 @@ export function categoryTitleKey(category: Permission.CriticalCategory) {
   return categoryKeys[category].title
 }
 
+/** The editable half of a stored policy; the revision travels beside it, never inside it. */
+const draftOf = (policy: Permission.ApprovalPolicy): Draft => ({
+  mode: policy.mode,
+  categories: policy.categories,
+})
+
 /**
  * The project's own approval policy. The server stores it and enforces it for every conversation in
  * the project, including worktrees; this page only edits the value and never answers a pending
@@ -59,6 +65,8 @@ export const SettingsProjectPermissions: Component<{ project: LocalProject; serv
   const [saved, setSaved] = createSignal<Draft>(blankPermissions())
   const [state, setState] = createStore({
     draft: blankPermissions(),
+    /** The revision this page read, sent back so a save cannot overwrite a newer policy. */
+    revision: Permission.ApprovalDefaultRevision,
     loading: true,
     saving: false,
     error: undefined as string | undefined,
@@ -74,13 +82,14 @@ export const SettingsProjectPermissions: Component<{ project: LocalProject; serv
       setState({ loading: false, error: language.t("project.settings.permissions.loadFailed") })
       return
     }
-    const settings = await context.sdk.api.project.approval.get({ projectID }).catch(() => undefined)
-    if (!settings) {
+    const policy = await context.sdk.api.project.approval.get({ projectID }).catch(() => undefined)
+    if (!policy) {
       setState({ loading: false, error: language.t("project.settings.permissions.loadFailed") })
       return
     }
-    setSaved(settings)
-    setState({ draft: structuredClone(settings), loading: false })
+    const stored = draftOf(policy)
+    setSaved(stored)
+    setState({ draft: structuredClone(stored), revision: policy.revision, loading: false })
   })
 
   const cancel = () => setState({ draft: structuredClone(saved()), error: undefined })
@@ -90,16 +99,27 @@ export const SettingsProjectPermissions: Component<{ project: LocalProject; serv
     const projectID = props.project.id
     if (!context || !projectID) return
     setState("saving", true)
+    const expected = state.revision
     const updated = await context.sdk.api.project.approval
-      .update({ projectID, ...state.draft })
+      .update({ projectID, ...state.draft, expectedRevision: expected })
       .catch(() => undefined)
     setState("saving", false)
     if (!updated) {
+      // A refused save is either a transport failure or a policy that moved on. The newer policy is
+      // adopted as the saved baseline and the draft is kept, so the user's edit is neither lost nor
+      // written over a change it never saw.
+      const current = await context.sdk.api.project.approval.get({ projectID }).catch(() => undefined)
+      if (current && current.revision !== expected) {
+        setSaved(draftOf(current))
+        setState({ revision: current.revision, error: language.t("project.settings.permissions.conflict") })
+        return
+      }
       setState("error", language.t("project.settings.permissions.saveFailed"))
       return
     }
-    setSaved(updated)
-    setState({ draft: structuredClone(updated), error: undefined })
+    const stored = draftOf(updated)
+    setSaved(stored)
+    setState({ draft: structuredClone(stored), revision: updated.revision, error: undefined })
     showToast({ variant: "success", title: language.t("project.settings.permissions.saved") })
   }
 

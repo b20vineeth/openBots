@@ -1,4 +1,4 @@
-import { index, sqliteTable, text } from "drizzle-orm/sqlite-core"
+import { index, integer, sqliteTable, text } from "drizzle-orm/sqlite-core"
 import type { PermissionAudit } from "@openbots/schema/permission-audit"
 import type { Project } from "@openbots/schema/project"
 import type { Session } from "@openbots/schema/session"
@@ -24,6 +24,7 @@ export const PermissionAuditTable = sqliteTable(
     action: text().notNull(),
     category: text().$type<PermissionAudit.Info["category"]>(),
     mode: text().$type<NonNullable<PermissionAudit.Info["mode"]>>(),
+    policy_revision: integer(),
     decision: text().$type<PermissionAudit.Info["decision"]>().notNull(),
     execution: text().$type<PermissionAudit.Info["execution"]>().notNull(),
     reason: text().$type<PermissionAudit.Info["reason"]>().notNull(),

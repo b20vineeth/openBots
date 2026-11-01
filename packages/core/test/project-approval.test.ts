@@ -362,14 +362,15 @@ describe("project approval settings", () => {
     Effect.gen(function* () {
       yield* setup()
       const approvals = yield* ProjectApproval.Service
-      expect(yield* approvals.get(projectID)).toEqual({ mode: "ask", categories: {} })
+      expect(yield* approvals.get(projectID)).toEqual({ mode: "ask", categories: {}, revision: 1 })
 
       const { db } = yield* Database.Service
       yield* db.run(
         sql`INSERT INTO project_approval (project_id, mode, categories, time_created, time_updated)
             VALUES (${projectID}, ${"allow"}, ${'{"file_delete":"sometimes"}'}, ${Date.now()}, ${Date.now()})`,
       )
-      expect(yield* approvals.get(projectID)).toEqual({ mode: "ask", categories: {} })
+      // The unreadable category is not allowed to half-apply the stored allow mode.
+      expect(yield* approvals.get(projectID)).toEqual({ mode: "ask", categories: {}, revision: 1 })
     }),
   )
 
@@ -383,15 +384,105 @@ describe("project approval settings", () => {
         .run()
         .pipe(Effect.orDie)
       const approvals = yield* ProjectApproval.Service
-      yield* approvals.set({
-        projectID,
-        settings: { mode: "custom", categories: { file_delete: "allow", destructive_git: "deny" } },
+      expect(
+        yield* approvals.set({
+          projectID,
+          settings: { mode: "custom", categories: { file_delete: "allow", destructive_git: "deny" } },
+        }),
+      ).toEqual({
+        mode: "custom",
+        categories: { file_delete: "allow", destructive_git: "deny" },
+        revision: 2,
       })
       expect(yield* approvals.get(projectID)).toEqual({
         mode: "custom",
         categories: { file_delete: "allow", destructive_git: "deny" },
+        revision: 2,
       })
-      expect(yield* approvals.get(Project.ID.make("prj_other"))).toEqual({ mode: "ask", categories: {} })
+      expect(yield* approvals.get(Project.ID.make("prj_other"))).toEqual({
+        mode: "ask",
+        categories: {},
+        revision: 1,
+      })
+    }),
+  )
+
+  it.effect("numbers each stored change and leaves an unchanged save alone", () =>
+    Effect.gen(function* () {
+      yield* setup()
+      const approvals = yield* ProjectApproval.Service
+      expect((yield* approvals.set({ projectID, settings: { mode: "allow", categories: {} } })).revision).toBe(2)
+      expect(
+        (yield* approvals.set({ projectID, settings: { mode: "custom", categories: { folder_delete: "deny" } } }))
+          .revision,
+      ).toBe(3)
+      // Saving the same answers again is not a policy change, so it cannot invalidate older decisions.
+      expect(
+        (yield* approvals.set({ projectID, settings: { mode: "custom", categories: { folder_delete: "deny" } } }))
+          .revision,
+      ).toBe(3)
+      expect((yield* approvals.get(projectID)).revision).toBe(3)
+    }),
+  )
+
+  it.effect("refuses a save based on a policy the project has moved past", () =>
+    Effect.gen(function* () {
+      yield* setup()
+      const approvals = yield* ProjectApproval.Service
+      yield* approvals.set({ projectID, settings: { mode: "allow", categories: {} }, expectedRevision: 1 })
+      // A second settings window still shows revision 1, so its edit is refused rather than applied
+      // over the newer policy.
+      const stale = yield* approvals
+        .set({
+          projectID,
+          settings: { mode: "custom", categories: { destructive_git: "deny" } },
+          expectedRevision: 1,
+        })
+        .pipe(Effect.flip)
+      expect(stale).toMatchObject({ _tag: "ProjectApproval.ConflictError", expected: 1, actual: 2 })
+      expect(yield* approvals.get(projectID)).toEqual({ mode: "allow", categories: {}, revision: 2 })
+
+      // A save that names the current revision is applied and becomes the next one.
+      expect(
+        (yield* approvals.set({
+          projectID,
+          settings: { mode: "custom", categories: { destructive_git: "deny" } },
+          expectedRevision: 2,
+        })).revision,
+      ).toBe(3)
+    }),
+  )
+
+  it.effect("applies one of two saves that raced on the same revision", () =>
+    Effect.gen(function* () {
+      yield* setup()
+      const approvals = yield* ProjectApproval.Service
+      const [first, second] = yield* Effect.all(
+        [
+          approvals
+            .set({ projectID, settings: { mode: "allow", categories: {} }, expectedRevision: 1 })
+            .pipe(Effect.exit),
+          approvals
+            .set({
+              projectID,
+              settings: { mode: "custom", categories: { file_delete: "deny" } },
+              expectedRevision: 1,
+            })
+            .pipe(Effect.exit),
+        ],
+        { concurrency: "unbounded" },
+      )
+      // Exactly one wins, and the loser is told the policy moved instead of overwriting it.
+      const results = [first, second]
+      expect(results.filter(Exit.isSuccess)).toHaveLength(1)
+      const loser = results.find(Exit.isFailure)
+      expect(loser !== undefined && failsWith(loser, (error) => error instanceof ProjectApproval.ConflictError)).toBe(
+        true,
+      )
+      const stored = yield* approvals.get(projectID)
+      const winner = results.find(Exit.isSuccess)
+      expect(winner).toMatchObject({ value: { revision: 2, mode: stored.mode } })
+      expect(stored.revision).toBe(2)
     }),
   )
 })

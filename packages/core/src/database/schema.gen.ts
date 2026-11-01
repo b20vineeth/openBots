@@ -9,6 +9,7 @@ const schema: Omit<DatabaseMigration.Migration, "id"> = {
           \`project_id\` text PRIMARY KEY,
           \`mode\` text DEFAULT 'ask' NOT NULL,
           \`categories\` text,
+          \`revision\` integer DEFAULT 1 NOT NULL,
           \`time_created\` integer NOT NULL,
           \`time_updated\` integer NOT NULL,
           CONSTRAINT \`fk_project_approval_project_id_project_id_fk\` FOREIGN KEY (\`project_id\`) REFERENCES \`project\`(\`id\`) ON DELETE CASCADE
@@ -24,6 +25,7 @@ const schema: Omit<DatabaseMigration.Migration, "id"> = {
           \`action\` text NOT NULL,
           \`category\` text,
           \`mode\` text,
+          \`policy_revision\` integer,
           \`decision\` text NOT NULL,
           \`execution\` text NOT NULL,
           \`reason\` text NOT NULL,

@@ -4,7 +4,7 @@ import { Permission } from "@openbots/schema/permission"
 import { PermissionAudit } from "@openbots/schema/permission-audit"
 import { Schema, SchemaGetter, Struct } from "effect"
 import { HttpApiEndpoint, HttpApiGroup, OpenApi } from "effect/http-api"
-import { ProjectNotFoundError, ProjectV2NotFoundError, ProjectV2ValidationError } from "../errors.js"
+import { ConflictError, ProjectNotFoundError, ProjectV2NotFoundError, ProjectV2ValidationError } from "../errors.js"
 
 const root = "/api/project"
 const UpdatePayload = Schema.Struct(Struct.omit(Project.UpdateInput.fields, ["projectID"]))
@@ -74,27 +74,29 @@ export const ProjectGroup = HttpApiGroup.make("server.project")
   .add(
     HttpApiEndpoint.get("project.approval.get", `${root}/:projectID/approval`, {
       params: { projectID: Project.ID },
-      success: Permission.ApprovalSettings,
+      success: Permission.ApprovalPolicy,
       error: ProjectNotFoundError,
     }).annotateMerge(
       OpenApi.annotations({
         identifier: "project.approval.get",
         summary: "Read project approval settings",
-        description: "Read how AI agents ask for critical actions in this project.",
+        description:
+          "Read how AI agents ask for critical actions in this project, with the revision of the stored policy.",
       }),
     ),
   )
   .add(
     HttpApiEndpoint.put("project.approval.update", `${root}/:projectID/approval`, {
       params: { projectID: Project.ID },
-      payload: Permission.ApprovalSettings,
-      success: Permission.ApprovalSettings,
-      error: ProjectNotFoundError,
+      payload: Permission.ApprovalUpdate,
+      success: Permission.ApprovalPolicy,
+      error: [ProjectNotFoundError, ConflictError],
     }).annotateMerge(
       OpenApi.annotations({
         identifier: "project.approval.update",
         summary: "Update project approval settings",
-        description: "Choose whether AI agents ask, are allowed, or are denied critical actions in this project.",
+        description:
+          "Choose whether AI agents ask, are allowed, or are denied critical actions in this project. Only the owner may change this policy, and a save that names a stale expectedRevision is refused with a conflict.",
       }),
     ),
   )

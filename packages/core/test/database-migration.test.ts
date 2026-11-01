@@ -21,6 +21,7 @@ import executionClaimsMigration from "@openbots/core/database/migration/20260811
 import sessionInboxMigration from "@openbots/core/database/migration/20260812181746_session_inbox"
 import sessionViewedStateMigration from "@openbots/core/database/migration/20260819222447_session_viewed_state"
 import azureCliCredentialMigration from "@openbots/core/database/migration/20261007190000_azure_cli_external_credential"
+import policyRevisionMigration from "@openbots/core/database/migration/20261101165202_project_policy_revision"
 import { Global } from "@openbots/util/global"
 
 const run = <A, E>(
@@ -559,6 +560,68 @@ describe("DatabaseMigration", () => {
           { id: "key", value: JSON.stringify({ type: "key", key: "secret" }) },
           { id: "other", value: JSON.stringify(oauth) },
         ])
+      }),
+    )
+  })
+
+  test("adds a policy revision without changing stored approval choices", async () => {
+    await run(
+      Effect.gen(function* () {
+        const db = yield* makeDb
+        yield* db.run(sql`CREATE TABLE project (id text PRIMARY KEY)`)
+        yield* db.run(sql`
+          CREATE TABLE project_approval (
+            project_id text PRIMARY KEY,
+            mode text DEFAULT 'ask' NOT NULL,
+            categories text,
+            time_created integer NOT NULL,
+            time_updated integer NOT NULL
+          )
+        `)
+        yield* db.run(sql`
+          CREATE TABLE permission_audit (
+            id text PRIMARY KEY,
+            project_id text NOT NULL,
+            session_id text NOT NULL,
+            request_id text,
+            tool_call_id text,
+            action text NOT NULL,
+            category text,
+            mode text,
+            decision text NOT NULL,
+            execution text NOT NULL,
+            reason text NOT NULL,
+            time_created integer NOT NULL,
+            time_updated integer NOT NULL
+          )
+        `)
+        yield* db.run(sql`INSERT INTO project VALUES ('prj_existing'), ('prj_allowed')`)
+        yield* db.run(sql`
+          INSERT INTO project_approval (project_id, mode, categories, time_created, time_updated)
+          VALUES ('prj_existing', 'custom', '{"file_delete":"deny"}', 1, 1),
+                 ('prj_allowed', 'allow', NULL, 1, 1)
+        `)
+        yield* db.run(sql`
+          INSERT INTO permission_audit (id, project_id, session_id, action, decision, execution, reason, time_created, time_updated)
+          VALUES ('pau_existing', 'prj_existing', 'ses_existing', 'shell', 'denied', 'not_started', 'user_denied', 1, 1)
+        `)
+
+        yield* DatabaseMigration.applyOnly(db, [policyRevisionMigration])
+        yield* DatabaseMigration.applyOnly(db, [policyRevisionMigration])
+
+        // An existing project keeps its chosen answers: the migration adds a revision, it does not
+        // reset or reinterpret the policy.
+        expect(yield* db.all(sql`SELECT project_id, mode, categories, revision FROM project_approval ORDER BY project_id`)).toEqual([
+          // An allow mode the user already chose stays allow: the migration adds a revision, it does
+          // not silently re-ask or silently widen anything.
+          { project_id: "prj_allowed", mode: "allow", categories: null, revision: 1 },
+          { project_id: "prj_existing", mode: "custom", categories: '{"file_delete":"deny"}', revision: 1 },
+        ])
+        expect(yield* db.get(sql`SELECT id, policy_revision FROM permission_audit`)).toEqual({
+          id: "pau_existing",
+          policy_revision: null,
+        })
+        expect(yield* db.get(sql`SELECT count(*) AS count FROM migration`)).toEqual({ count: 1 })
       }),
     )
   })

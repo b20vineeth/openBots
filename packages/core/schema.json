@@ -1,8 +1,8 @@
 {
   "version": "7",
   "dialect": "sqlite",
-  "id": "68d600d8-393d-4dc5-93a5-541c49f75c3e",
-  "prevIds": ["6e2feb27-2ba3-4875-8133-b4a828dc813e"],
+  "id": "783c304a-2321-4426-a634-b4732e740d77",
+  "prevIds": ["68d600d8-393d-4dc5-93a5-541c49f75c3e"],
   "ddl": [
     {
       "name": "project_approval",
@@ -126,6 +126,16 @@
       "type": "integer",
       "notNull": true,
       "autoincrement": false,
+      "default": "1",
+      "generated": null,
+      "name": "revision",
+      "entityType": "columns",
+      "table": "project_approval"
+    },
+    {
+      "type": "integer",
+      "notNull": true,
+      "autoincrement": false,
       "default": null,
       "generated": null,
       "name": "time_created",
@@ -219,6 +229,16 @@
       "default": null,
       "generated": null,
       "name": "mode",
+      "entityType": "columns",
+      "table": "permission_audit"
+    },
+    {
+      "type": "integer",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "name": "policy_revision",
       "entityType": "columns",
       "table": "permission_audit"
     },

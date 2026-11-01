@@ -842,6 +842,7 @@ export type PermissionAuditInfo = {
   action: string
   category?: PermissionCriticalCategory | null
   mode?: PermissionApprovalMode | null
+  policyRevision?: number | null
   decision: PermissionAuditDecision
   execution: PermissionAuditExecutionStatus
   reason: PermissionAuditReasonCode
@@ -2162,7 +2163,11 @@ export type CredentialValue = CredentialOAuth | CredentialKey | CredentialExtern
 
 export type ConnectionInfo = ConnectionCredentialInfo | ConnectionEnvInfo
 
-export type PermissionApprovalSettings = { mode: PermissionApprovalMode; categories: PermissionApprovalCategories }
+export type PermissionApprovalPolicy = {
+  mode: PermissionApprovalMode
+  categories: PermissionApprovalCategories
+  revision: number
+}
 
 export type PtyCreated = {
   id: EventID
@@ -6309,47 +6314,67 @@ export type ProjectProjectV2RestoreOutput = ProjectV2Info
 
 export type ProjectApprovalGetInput = { readonly projectID: { readonly projectID: string }["projectID"] }
 
-export type ProjectApprovalGetOutput = PermissionApprovalSettings
+export type ProjectApprovalGetOutput = PermissionApprovalPolicy
 
 export type ProjectApprovalUpdateInput = {
   readonly projectID: { readonly projectID: string }["projectID"]
   readonly mode: {
     readonly mode: "ask" | "allow" | "custom"
     readonly categories: {
-      readonly file_delete?: ("ask" | "allow" | "deny") | undefined
-      readonly folder_delete?: ("ask" | "allow" | "deny") | undefined
-      readonly bulk_delete?: ("ask" | "allow" | "deny") | undefined
-      readonly sensitive_overwrite?: ("ask" | "allow" | "deny") | undefined
-      readonly destructive_git?: ("ask" | "allow" | "deny") | undefined
-      readonly destructive_shell?: ("ask" | "allow" | "deny") | undefined
-      readonly database_change?: ("ask" | "allow" | "deny") | undefined
-      readonly project_worktree_delete?: ("ask" | "allow" | "deny") | undefined
-      readonly mcp_operation?: ("ask" | "allow" | "deny") | undefined
-      readonly external_cli_operation?: ("ask" | "allow" | "deny") | undefined
-      readonly browser_action?: ("ask" | "allow" | "deny") | undefined
-      readonly security_credential_change?: ("ask" | "allow" | "deny") | undefined
+      readonly file_delete?: ("ask" | "allow" | "deny") | null
+      readonly folder_delete?: ("ask" | "allow" | "deny") | null
+      readonly bulk_delete?: ("ask" | "allow" | "deny") | null
+      readonly sensitive_overwrite?: ("ask" | "allow" | "deny") | null
+      readonly destructive_git?: ("ask" | "allow" | "deny") | null
+      readonly destructive_shell?: ("ask" | "allow" | "deny") | null
+      readonly database_change?: ("ask" | "allow" | "deny") | null
+      readonly project_worktree_delete?: ("ask" | "allow" | "deny") | null
+      readonly mcp_operation?: ("ask" | "allow" | "deny") | null
+      readonly external_cli_operation?: ("ask" | "allow" | "deny") | null
+      readonly browser_action?: ("ask" | "allow" | "deny") | null
+      readonly security_credential_change?: ("ask" | "allow" | "deny") | null
     }
+    readonly expectedRevision?: number
   }["mode"]
   readonly categories: {
     readonly mode: "ask" | "allow" | "custom"
     readonly categories: {
-      readonly file_delete?: ("ask" | "allow" | "deny") | undefined
-      readonly folder_delete?: ("ask" | "allow" | "deny") | undefined
-      readonly bulk_delete?: ("ask" | "allow" | "deny") | undefined
-      readonly sensitive_overwrite?: ("ask" | "allow" | "deny") | undefined
-      readonly destructive_git?: ("ask" | "allow" | "deny") | undefined
-      readonly destructive_shell?: ("ask" | "allow" | "deny") | undefined
-      readonly database_change?: ("ask" | "allow" | "deny") | undefined
-      readonly project_worktree_delete?: ("ask" | "allow" | "deny") | undefined
-      readonly mcp_operation?: ("ask" | "allow" | "deny") | undefined
-      readonly external_cli_operation?: ("ask" | "allow" | "deny") | undefined
-      readonly browser_action?: ("ask" | "allow" | "deny") | undefined
-      readonly security_credential_change?: ("ask" | "allow" | "deny") | undefined
+      readonly file_delete?: ("ask" | "allow" | "deny") | null
+      readonly folder_delete?: ("ask" | "allow" | "deny") | null
+      readonly bulk_delete?: ("ask" | "allow" | "deny") | null
+      readonly sensitive_overwrite?: ("ask" | "allow" | "deny") | null
+      readonly destructive_git?: ("ask" | "allow" | "deny") | null
+      readonly destructive_shell?: ("ask" | "allow" | "deny") | null
+      readonly database_change?: ("ask" | "allow" | "deny") | null
+      readonly project_worktree_delete?: ("ask" | "allow" | "deny") | null
+      readonly mcp_operation?: ("ask" | "allow" | "deny") | null
+      readonly external_cli_operation?: ("ask" | "allow" | "deny") | null
+      readonly browser_action?: ("ask" | "allow" | "deny") | null
+      readonly security_credential_change?: ("ask" | "allow" | "deny") | null
     }
+    readonly expectedRevision?: number
   }["categories"]
+  readonly expectedRevision?: {
+    readonly mode: "ask" | "allow" | "custom"
+    readonly categories: {
+      readonly file_delete?: ("ask" | "allow" | "deny") | null
+      readonly folder_delete?: ("ask" | "allow" | "deny") | null
+      readonly bulk_delete?: ("ask" | "allow" | "deny") | null
+      readonly sensitive_overwrite?: ("ask" | "allow" | "deny") | null
+      readonly destructive_git?: ("ask" | "allow" | "deny") | null
+      readonly destructive_shell?: ("ask" | "allow" | "deny") | null
+      readonly database_change?: ("ask" | "allow" | "deny") | null
+      readonly project_worktree_delete?: ("ask" | "allow" | "deny") | null
+      readonly mcp_operation?: ("ask" | "allow" | "deny") | null
+      readonly external_cli_operation?: ("ask" | "allow" | "deny") | null
+      readonly browser_action?: ("ask" | "allow" | "deny") | null
+      readonly security_credential_change?: ("ask" | "allow" | "deny") | null
+    }
+    readonly expectedRevision?: number
+  }["expectedRevision"]
 }
 
-export type ProjectApprovalUpdateOutput = PermissionApprovalSettings
+export type ProjectApprovalUpdateOutput = PermissionApprovalPolicy
 
 export type ProjectAuditListInput = {
   readonly projectID: { readonly projectID: string }["projectID"]

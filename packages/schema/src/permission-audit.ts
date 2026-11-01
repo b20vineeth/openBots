@@ -88,6 +88,8 @@ export const Info = Schema.Struct({
   category: CriticalCategory.pipe(Schema.optional),
   /** The project policy that decided; absent when an explicit rule answered instead. */
   mode: ApprovalMode.pipe(Schema.optional),
+  /** The revision of that policy, so a decision can be read against the exact settings it saw. */
+  policyRevision: Schema.Int.pipe(Schema.optional),
   decision: Decision,
   execution: ExecutionStatus,
   reason: ReasonCode,

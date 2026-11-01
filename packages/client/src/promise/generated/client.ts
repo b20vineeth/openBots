@@ -1796,9 +1796,13 @@ export function make(options: ClientOptions) {
             {
               method: "PUT",
               path: `/api/project/${encodeURIComponent(input.projectID)}/approval`,
-              body: { mode: input["mode"], categories: input["categories"] },
+              body: {
+                mode: input["mode"],
+                categories: input["categories"],
+                expectedRevision: input["expectedRevision"],
+              },
               successStatus: 200,
-              declaredStatuses: [400, 401, 404],
+              declaredStatuses: [400, 401, 404, 409],
               empty: false,
             },
             requestOptions,

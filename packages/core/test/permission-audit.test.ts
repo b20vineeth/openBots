@@ -127,6 +127,8 @@ describe("audit of a critical action", () => {
           action: "shell",
           category: "folder_delete",
           mode: "ask",
+          // A project with no stored policy is revision 1, so the decision names the policy it saw.
+          policyRevision: 1,
           toolCallID: "call_1",
         },
       ])
@@ -140,7 +142,9 @@ describe("audit of a critical action", () => {
       const asked = yield* permission.ask(assertion({ metadata: command("rm -rf dist") }))
       yield* permission.reply({ requestID: asked.id, reply: "once" })
       // Answering the prompt is not a success: nothing has run yet.
-      expect(yield* history()).toMatchObject([{ decision: "allowed", execution: "not_started", reason: "user_approved" }])
+      expect(yield* history()).toMatchObject([
+        { decision: "allowed", execution: "not_started", reason: "user_approved", policyRevision: 1 },
+      ])
     }),
   )
 
@@ -201,6 +205,8 @@ describe("audit of a policy decision", () => {
           execution: "running",
           reason: "policy_allowed",
           mode: "allow",
+          // The first stored change moves the project from its implied revision 1 to 2.
+          policyRevision: 2,
           category: "folder_delete",
         },
       ])
@@ -217,7 +223,13 @@ describe("audit of a policy decision", () => {
         "Failure",
       )
       expect(yield* history()).toMatchObject([
-        { decision: "blocked", execution: "not_started", reason: "policy_denied", mode: "custom" },
+        {
+          decision: "blocked",
+          execution: "not_started",
+          reason: "policy_denied",
+          mode: "custom",
+          policyRevision: 2,
+        },
       ])
     }),
   )
@@ -243,7 +255,15 @@ describe("audit of a policy decision", () => {
       yield* approvals.set({ projectID, settings: { mode: "custom", categories: { folder_delete: "deny" } } })
       yield* pending.service.reply({ requestID: pending.request.id, reply: "once" })
       expect((yield* Fiber.await(pending.fiber))._tag).toBe("Failure")
-      expect(yield* history()).toMatchObject([{ decision: "blocked", reason: "policy_changed", execution: "not_started" }])
+      // The prompt was asked under revision 1 and refused by revision 2, and the record says so.
+      expect(yield* history()).toMatchObject([
+        {
+          decision: "blocked",
+          reason: "policy_changed",
+          execution: "not_started",
+          policyRevision: 2,
+        },
+      ])
     }),
   )
 })

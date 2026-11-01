@@ -30,6 +30,8 @@ export interface RecordInput {
   readonly category?: CriticalCategory
   /** The project policy that decided; absent when an explicit rule answered instead. */
   readonly mode?: ApprovalMode
+  /** The revision of that policy when it was evaluated. */
+  readonly policyRevision?: number
   readonly decision: Decision
   readonly execution: ExecutionStatus
   readonly reason: ReasonCode
@@ -41,6 +43,8 @@ export interface ResolveInput {
   readonly decision: Decision
   readonly execution?: ExecutionStatus
   readonly reason: ReasonCode
+  /** The policy revision the deciding evaluation used, when the decision came from one. */
+  readonly policyRevision?: number
   /** The call whose outcome will follow this decision, so the tool hook can match it. */
   readonly toolCallID?: string
 }
@@ -110,6 +114,7 @@ const layer = Layer.effect(
           action: input.action,
           category: input.category,
           mode: input.mode,
+          policy_revision: input.policyRevision,
           decision: input.decision,
           execution: input.execution,
           reason: input.reason,
@@ -127,6 +132,7 @@ const layer = Layer.effect(
           decision: input.decision,
           reason: input.reason,
           ...(input.execution === undefined ? {} : { execution: input.execution }),
+          ...(input.policyRevision === undefined ? {} : { policy_revision: input.policyRevision }),
           time_updated: Date.now(),
         })
         .where(
@@ -203,6 +209,7 @@ const layer = Layer.effect(
           action: row.action,
           ...(row.category === null ? {} : { category: row.category }),
           ...(row.mode === null ? {} : { mode: row.mode }),
+          ...(row.policy_revision === null ? {} : { policyRevision: row.policy_revision }),
           decision: row.decision,
           execution: row.execution,
           reason: row.reason,
