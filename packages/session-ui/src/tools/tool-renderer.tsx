@@ -23,6 +23,7 @@ import stripAnsi from "strip-ansi"
 import { createTwoFilesPatch, diffLines } from "diff"
 import { Dynamic } from "solid-js/web"
 import { type SessionSummary, useData } from "../context"
+import { useToolCardSlot } from "../context/tool-card"
 import { useFileComponent } from "@openbots/ui/context/file"
 import { type UiI18n, useI18n } from "@openbots/ui/context/i18n"
 import { BasicTool, GenericTool } from "../components/basic-tool"
@@ -1367,6 +1368,7 @@ export function ToolDisplay(
 ) {
   const data = useData()
   const i18n = useI18n()
+  const slot = useToolCardSlot()
 
   // The plan is the conversation's own checklist, so it keeps a row of its own instead of a tool summary.
   if (props.tool === "todowrite")
@@ -1449,6 +1451,9 @@ export function ToolDisplay(
             <Dynamic component={render()} {...props} />
           </Match>
         </Switch>
+        <Show when={slot?.({ callID: props.id, tool: props.tool, input: props.input, status: props.status, error: props.error })}>
+          {(content) => content()}
+        </Show>
       </div>
     </Show>
   )

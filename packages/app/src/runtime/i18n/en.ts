@@ -850,6 +850,59 @@ export const dict = {
   "project.settings.autoAccept.default.off": "Use default (Off)",
   "project.settings.autoAccept.on": "On",
   "project.settings.autoAccept.off": "Off",
+  "session.permission.inline.heading": "Permission Required",
+  "session.permission.inline.awaiting": "Awaiting Your Response",
+  "session.permission.inline.request": "{{provider}} is requesting to run a critical action in {{project}}.",
+  "session.permission.inline.provider.unknown": "This agent",
+  "session.permission.inline.target": "Target",
+  "session.permission.inline.command": "Command",
+  "session.permission.inline.allowOnce": "Allow Once",
+  "session.permission.inline.deny": "Deny",
+  "session.permission.inline.cancel": "Cancel",
+  "session.permission.inline.status.approved": "Approved",
+  "session.permission.inline.status.denied": "Denied",
+  "session.permission.inline.status.cancelled": "Cancelled",
+  "session.permission.inline.status.expired": "Approval Expired",
+  "session.permission.inline.status.executing": "Executing",
+  "session.permission.inline.status.completed": "Completed",
+  "session.permission.inline.status.failed": "Execution Failed",
+  "session.permission.inline.title.file_delete": "Delete File",
+  "session.permission.inline.title.folder_delete": "Delete Folder",
+  "session.permission.inline.title.bulk_delete": "Delete Multiple Items",
+  "session.permission.inline.title.sensitive_overwrite": "Overwrite Sensitive File",
+  "session.permission.inline.title.destructive_git": "Destructive Git Command",
+  "session.permission.inline.title.destructive_shell": "Destructive Shell Command",
+  "session.permission.inline.title.database_change": "Database Change",
+  "session.permission.inline.title.project_worktree_delete": "Delete Project Folder",
+  "session.permission.inline.title.mcp_operation": "MCP Tool Call",
+  "session.permission.inline.title.external_cli_operation": "External CLI Command",
+  "session.permission.inline.title.browser_action": "Browser Action",
+  "session.permission.inline.title.security_credential_change": "Security Credential Change",
+  "session.permission.inline.warning.file_delete":
+    "This permanently deletes the file and its contents. This action cannot be undone.",
+  "session.permission.inline.warning.folder_delete":
+    "This will permanently delete the folder and all of its contents. This action cannot be undone.",
+  "session.permission.inline.warning.bulk_delete":
+    "This deletes several paths at once. Deleted files cannot be recovered from this project.",
+  "session.permission.inline.warning.sensitive_overwrite":
+    "This replaces a file that holds credentials or security configuration. The previous value cannot be recovered here.",
+  "session.permission.inline.warning.destructive_git":
+    "This discards commits, branches, or uncommitted changes that may not be recoverable from this project.",
+  "session.permission.inline.warning.destructive_shell":
+    "This runs a command whose effects on files, processes, or the system OpenBots cannot fully predict.",
+  "session.permission.inline.warning.database_change":
+    "This changes database structure or data. Dropped data cannot be recovered from this project.",
+  "session.permission.inline.warning.project_worktree_delete":
+    "This deletes the project's own folder, including uncommitted work. This action cannot be undone.",
+  "session.permission.inline.warning.mcp_operation":
+    "OpenBots cannot see or undo what this MCP server does after the call.",
+  "session.permission.inline.warning.external_cli_operation":
+    "OpenBots cannot see or undo what this external program does after it starts.",
+  "session.permission.inline.warning.browser_action":
+    "This changes the page or leaves data behind that you cannot undo from OpenBots.",
+  "session.permission.inline.warning.security_credential_change":
+    "This changes credentials or security configuration for this machine or project.",
+
   "project.settings.permissions.tab": "Permissions",
   "project.settings.permissions.title": "AI Action Permissions",
   "project.settings.permissions.description": "Choose how AI agents handle critical actions.",
@@ -879,6 +932,10 @@ export const dict = {
     "Explicit deny rules, project boundaries, and existing authorization still apply. Operations the classifier cannot inspect still ask first.",
   "project.settings.permissions.allowWarning.confirm": "Allow critical actions",
   "project.settings.permissions.allowWarning.cancel": "Cancel",
+  "project.settings.permissions.categoryWarning.title": "Allow these critical actions?",
+  "project.settings.permissions.categoryWarning.description":
+    "AI agents in this project will skip approval for {{categories}}.",
+  "project.settings.permissions.categoryWarning.confirm": "Allow these categories",
   "project.settings.permissions.category.file_delete.title": "File deletion",
   "project.settings.permissions.category.file_delete.description": "Deleting individual files",
   "project.settings.permissions.category.folder_delete.title": "Folder deletion",

@@ -10,7 +10,13 @@ import { useWorkspaceLocation } from "@/workspaces/location"
 import { sessionPermissionRequest, sessionFormRequest, sessionTreeIDs } from "@/session/requests/session-request-tree"
 import { createWebSearchRequest } from "./websearch"
 import { createSessionBackground } from "@/session/requests/background"
+import { permissionReply, type InlinePermissionDecision, type InlinePermissionEntry } from "./inline-permission-details"
 import { useData } from "@/runtime/server/current"
+
+export type {
+  InlinePermissionDecision,
+  InlinePermissionEntry,
+} from "./inline-permission-details"
 
 export function createSessionRequestModel() {
   const params = useParams()
@@ -95,6 +101,41 @@ export function createSessionRequestModel() {
     return data.session.form.list("global", ref)?.find((item) => item.metadata?.kind === "mcp-elicitation")
   })
 
+  // Every assistant tool call in this session, with the provider that asked for it. A critical
+  // action request names its call, so the prompt can render under that call and name its provider.
+  const toolCalls = createMemo(() => {
+    const id = params.id
+    const calls = new Map<string, string>()
+
+    if (!id) return calls
+
+    for (const message of data.session.message.list(id) ?? []) {
+      if (message.type !== "assistant") continue
+
+      for (const part of message.content)
+        if (part.type === "tool") calls.set(part.id, message.model.providerID)
+    }
+
+    return calls
+  })
+
+  const inlineRequests = createMemo(() => {
+    const id = params.id
+    const calls = toolCalls()
+    const requests = new Map<string, PermissionRequest>()
+
+    if (!id) return requests
+
+    for (const request of data.session.permission.list(id) ?? []) {
+      const source = request.source
+
+      if (source?.type !== "tool" || !calls.has(source.id)) continue
+      requests.set(source.id, request)
+    }
+
+    return requests
+  })
+
   const permissionRequest = createMemo((): PermissionRequest | undefined => {
     const id = params.id
 
@@ -102,7 +143,15 @@ export function createSessionRequestModel() {
 
     if (settings.permissions.autoApproves(project)) return
 
-    return sessionPermissionRequest(data.session.list(), data.session.permission.list, id)
+    // A request that names a visible tool call renders under that call, so the dock only shows
+    // the ones the transcript cannot answer.
+    const inline = inlineRequests()
+
+    return sessionPermissionRequest(data.session.list(), data.session.permission.list, id, (item) => {
+      const source = item.source
+
+      return !(source?.type === "tool" && inline.has(source.id))
+    })
   })
 
   const blocked = createMemo(() => {
@@ -110,7 +159,13 @@ export function createSessionRequestModel() {
 
     if (!id) return false
 
-    return !!permissionRequest() || !!questionRequest() || !!elicitationRequest() || !!websearch.request()
+    return (
+      inlineRequests().size > 0 ||
+      !!permissionRequest() ||
+      !!questionRequest() ||
+      !!elicitationRequest() ||
+      !!websearch.request()
+    )
   })
 
   const primary = () => {
@@ -153,7 +208,34 @@ export function createSessionRequestModel() {
     })
   }
 
-  const [store, setStore] = createStore<{ responding: string | undefined }>({ responding: undefined })
+  const [store, setStore] = createStore<{
+    responding: string | undefined
+    inline: Record<string, { request: PermissionRequest; decision?: InlinePermissionDecision }>
+  }>({ responding: undefined, inline: {} })
+
+  // A request that leaves the pending list is remembered, so its card can report what happened
+  // instead of vanishing while its tool call stays in the transcript.
+  createEffect(() => {
+    for (const [callID, request] of inlineRequests())
+      if (store.inline[callID]?.request.id !== request.id) setStore("inline", callID, { request })
+  })
+
+  const inline = (callID: string): InlinePermissionEntry | undefined => {
+    const pending = inlineRequests().get(callID)
+    const record = store.inline[callID]
+    const request = pending ?? record?.request
+
+    if (!request) return undefined
+
+    return {
+      request,
+      pending: pending !== undefined,
+      decision: record?.decision,
+      providerID: toolCalls().get(callID),
+    }
+  }
+
+  const deciding = (requestID: string) => store.responding === requestID
 
   const permissionResponding = createMemo(() => {
     const perm = permissionRequest()
@@ -162,6 +244,31 @@ export function createSessionRequestModel() {
 
     return store.responding === perm.id
   })
+
+  /** Asks for a critical action inline. Cancelling refuses it, so no path here grants permission. */
+  const decideInline = (entry: InlinePermissionEntry, decision: InlinePermissionDecision) => {
+    const request = entry.request
+    const source = request.source
+
+    if (store.responding === request.id) return
+    const key = source?.type === "tool" ? source.id : request.id
+
+    setStore("responding", request.id)
+    setStore("inline", key, { request, decision })
+    serverSDK.api.permission
+      .reply({ sessionID: request.sessionID, requestID: request.id, decision: permissionReply(decision) })
+      .catch((error) => {
+        // A refused reply leaves the request pending, so the card returns to waiting for an answer.
+        setStore("inline", key, { request })
+        showToast({
+          title: language.t("common.requestFailed"),
+          description: error instanceof Error ? error.message : String(error),
+        })
+      })
+      .finally(() => {
+        setStore("responding", (id) => (id === request.id ? undefined : id))
+      })
+  }
 
   const decide = (response: "once" | "always" | "reject") => {
     const perm = permissionRequest()
@@ -191,6 +298,9 @@ export function createSessionRequestModel() {
     websearch,
     permissionRequest,
     permissionResponding,
+    inline,
+    deciding,
+    decideInline,
     background: {
       blocking,
       tasks,
