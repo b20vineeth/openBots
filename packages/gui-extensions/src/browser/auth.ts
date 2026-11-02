@@ -5,4 +5,3 @@ export function browserPartition(auth: BrowserAuth) {
 
   return auth.persistent ? `persist:${name}` : name
 }
-
