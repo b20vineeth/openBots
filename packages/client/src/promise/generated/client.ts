@@ -152,6 +152,12 @@ import type {
   McpConnectOutput,
   McpDisconnectInput,
   McpDisconnectOutput,
+  McpToolsInput,
+  McpToolsOutput,
+  McpSaveInput,
+  McpSaveOutput,
+  McpDeleteInput,
+  McpDeleteOutput,
   McpResourceCatalogInput,
   McpResourceCatalogOutput,
   McpClientTokenInput,
@@ -1485,6 +1491,43 @@ export function make(options: ClientOptions) {
             method: "POST",
             path: `/api/experimental/mcp/${encodeURIComponent(input.server)}/disconnect`,
             query: { location: input["location"] },
+            successStatus: 204,
+            declaredStatuses: [400, 401, 404],
+            empty: true,
+          },
+          requestOptions,
+        ),
+      tools: (input?: McpToolsInput, requestOptions?: RequestOptions) =>
+        request<McpToolsOutput>(
+          {
+            method: "GET",
+            path: `/api/mcp/tools`,
+            query: { location: input?.["location"] },
+            successStatus: 200,
+            declaredStatuses: [400, 401, 404],
+            empty: false,
+          },
+          requestOptions,
+        ),
+      save: (input: McpSaveInput, requestOptions?: RequestOptions) =>
+        request<McpSaveOutput>(
+          {
+            method: "PUT",
+            path: `/api/mcp/${encodeURIComponent(input.server)}`,
+            query: { location: input["location"] },
+            body: { config: input["config"], scope: input["scope"] },
+            successStatus: 204,
+            declaredStatuses: [400, 401, 404],
+            empty: true,
+          },
+          requestOptions,
+        ),
+      delete: (input: McpDeleteInput, requestOptions?: RequestOptions) =>
+        request<McpDeleteOutput>(
+          {
+            method: "DELETE",
+            path: `/api/mcp/${encodeURIComponent(input.server)}`,
+            query: { location: input["location"], scope: input["scope"] },
             successStatus: 204,
             declaredStatuses: [400, 401, 404],
             empty: true,

@@ -1,21 +1,15 @@
 import { Component, For, createEffect, createMemo, createResource } from "solid-js"
 import { Icon } from "@openbots/ui/icon"
-import { Switch } from "@openbots/ui/switch"
 import { Tabs } from "@openbots/ui/tabs"
 import { useLanguage } from "@/runtime/i18n/language"
 import { useData } from "@/runtime/server/current"
 import { useServerSDK } from "@/runtime/server/client"
-import { useMcpToggle } from "@/providers/connect/mcp"
 import { pluginLabels } from "@/providers/catalog/plugin"
+import { McpServersManager } from "@/settings/extensions/mcp-manager"
 import { ExternalLink } from "@/runtime/platform/external-link"
 import { SettingsList } from "@/settings/list"
 import type { SettingsView } from "@/settings/surface"
 import "@/settings/settings.css"
-
-interface McpRowItem {
-  name: string
-  enabled: boolean
-}
 
 interface PluginRowItem {
   name: string
@@ -30,30 +24,6 @@ export const SettingsExtensions: Component<{
   const data = useData()
 
   // Reading `.latest` rethrows a failed fetch, so these lists fall back to empty instead of crashing the page.
-  const [mcpList, { refetch: refetchMcp }] = createResource(
-    () => serverSdk.connection.status() === "connected",
-    () =>
-      serverSdk.api.mcp
-        .list()
-        .then((result) => result.data)
-        .catch(() => []),
-    { initialValue: [] },
-  )
-
-  const toggleMcp = useMcpToggle(() => undefined, refetchMcp)
-
-  const mcps = createMemo<McpRowItem[]>(() => {
-    return (mcpList.latest ?? []).map((server) => ({
-      name: server.name,
-      enabled: server.status.status === "connected",
-    }))
-  })
-
-  const handleMcpToggle = (item: McpRowItem, checked: boolean) => {
-    if (item.enabled === checked || toggleMcp.isPending) return
-    toggleMcp.mutate(item.name)
-  }
-
   const [pluginList] = createResource(
     () => serverSdk.connection.status() === "connected",
     () =>
@@ -99,33 +69,10 @@ export const SettingsExtensions: Component<{
           </Tabs.List>
 
           <Tabs.Content value="mcps">
-            <div class="settings-section">
-              <div class="flex items-center justify-between">
-                <span class="settings-extension-heading text-13-medium">
-                  {language.t("settings.extensions.availableAll")}
-                </span>
-                <span class="text-13-regular text-v2-text-text-muted">
-                  {language.t("settings.extensions.manageConfig")}
-                </span>
-              </div>
-              <SettingsList variant="catalog">
-                <For each={mcps()}>
-                  {(item) => (
-                    <div class="settings-extension-row">
-                      <div class="settings-extension-lead">
-                        <div class="settings-extension-icon-wrap">
-                          <Icon name="mcp" class="text-v2-icon-icon-base shrink-0" />
-                        </div>
-                        <span class="settings-extension-name truncate">{item.name}</span>
-                      </div>
-                      <Switch checked={item.enabled} onChange={(checked) => handleMcpToggle(item, checked)} hideLabel>
-                        {item.name}
-                      </Switch>
-                    </div>
-                  )}
-                </For>
-              </SettingsList>
-            </div>
+            <McpServersManager
+              defaultScope="global"
+              directory={() => data.location.default().directory || undefined}
+            />
           </Tabs.Content>
 
           <Tabs.Content value="plugins">

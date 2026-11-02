@@ -96,6 +96,37 @@ export const Server = Schema.Struct({
   integrationID: optional(IntegrationID),
 }).annotate({ identifier: "Mcp.Server" })
 
+/** The configuration document an MCP server definition is written to. */
+export type ConfigScope = typeof ConfigScope.Type
+export const ConfigScope = Schema.Literals(["global", "project"]).annotate({
+  identifier: "Mcp.ConfigScope",
+  description:
+    'Where a server definition is stored. "global" writes the highest-precedence global configuration document; "project" writes the nearest project configuration document for the requested location.',
+})
+
+/** One input property of a discovered tool, summarized for inspection. */
+export interface ToolParameter extends Schema.Schema.Type<typeof ToolParameter> {}
+export const ToolParameter = Schema.Struct({
+  name: Schema.String,
+  type: Schema.String,
+  required: Schema.Boolean,
+  description: optional(Schema.String),
+}).annotate({ identifier: "Mcp.ToolParameter" })
+
+/** Tool metadata reported by a connected MCP server. Never carries credentials or configuration. */
+export interface ToolInfo extends Schema.Schema.Type<typeof ToolInfo> {}
+export const ToolInfo = Schema.Struct({
+  name: Schema.String,
+  description: optional(Schema.String),
+  parameters: Schema.Array(ToolParameter),
+}).annotate({ identifier: "Mcp.ToolInfo" })
+
+export interface ServerTools extends Schema.Schema.Type<typeof ServerTools> {}
+export const ServerTools = Schema.Struct({
+  server: Schema.String,
+  tools: Schema.Array(ToolInfo),
+}).annotate({ identifier: "Mcp.ServerTools" })
+
 export interface Resource extends Schema.Schema.Type<typeof Resource> {}
 export const Resource = Schema.Struct({
   server: Schema.String,

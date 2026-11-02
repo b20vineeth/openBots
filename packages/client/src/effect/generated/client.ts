@@ -158,6 +158,12 @@ import type {
   McpConnectOutput,
   McpDisconnectInput,
   McpDisconnectOutput,
+  McpToolsInput,
+  McpToolsOutput,
+  McpSaveInput,
+  McpSaveOutput,
+  McpDeleteInput,
+  McpDeleteOutput,
   McpResourceCatalogInput,
   McpResourceCatalogOutput,
   McpClientTokenInput,
@@ -1124,6 +1130,28 @@ const EndpointMcpDisconnect = (raw: RawClient["server.mcp"]) => (input: McpDisco
     ),
   )
 
+const EndpointMcpTools = (raw: RawClient["server.mcp"]) => (input?: McpToolsInput) =>
+  preserveEffect<McpToolsOutput>()(
+    raw["mcp.tools"]({ query: { location: input?.["location"] } }).pipe(Effect.mapError(mapClientError)),
+  )
+
+const EndpointMcpSave = (raw: RawClient["server.mcp"]) => (input: McpSaveInput) =>
+  preserveEffect<McpSaveOutput>()(
+    raw["mcp.save"]({
+      params: { server: input["server"] },
+      query: { location: input["location"] },
+      payload: { config: input["config"], scope: input["scope"] },
+    }).pipe(Effect.mapError(mapClientError)),
+  )
+
+const EndpointMcpDelete = (raw: RawClient["server.mcp"]) => (input: McpDeleteInput) =>
+  preserveEffect<McpDeleteOutput>()(
+    raw["mcp.delete"]({
+      params: { server: input["server"] },
+      query: { location: input["location"], scope: input["scope"] },
+    }).pipe(Effect.mapError(mapClientError)),
+  )
+
 const EndpointMcpResourceCatalog = (raw: RawClient["server.mcp"]) => (input?: McpResourceCatalogInput) =>
   preserveEffect<McpResourceCatalogOutput>()(
     raw["mcp.resource.catalog"]({ query: { location: input?.["location"] } }).pipe(Effect.mapError(mapClientError)),
@@ -1143,6 +1171,9 @@ const adaptGroupMcp = (raw: RawClient["server.mcp"]) => ({
   remove: EndpointMcpRemove(raw),
   connect: EndpointMcpConnect(raw),
   disconnect: EndpointMcpDisconnect(raw),
+  tools: EndpointMcpTools(raw),
+  save: EndpointMcpSave(raw),
+  delete: EndpointMcpDelete(raw),
   resource: { catalog: EndpointMcpResourceCatalog(raw) },
   client: { token: EndpointMcpClientToken(raw) },
 })

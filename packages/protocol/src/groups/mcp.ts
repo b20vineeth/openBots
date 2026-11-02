@@ -18,6 +18,10 @@ const McpClientQuery = Schema.Struct({
   name: Schema.String.check(Schema.isPattern(/^[a-zA-Z0-9_-]+$/)),
 })
 
+const McpServerParam = Schema.String.check(Schema.isPattern(/^[a-zA-Z0-9_-]+$/)).annotate({
+  description: "MCP server name. Names identify the entry written to configuration, so they are limited to word characters and dashes.",
+})
+
 export const makeMcpGroup = <LocationId extends HttpApiMiddleware.AnyId, LocationService>(
   locationMiddleware: Context.Key<LocationId, LocationService>,
 ) =>
@@ -99,6 +103,54 @@ export const makeMcpGroup = <LocationId extends HttpApiMiddleware.AnyId, Locatio
             identifier: "experimental.mcp.disconnect",
             summary: "Disconnect MCP server",
             description: "Disconnect an MCP server at runtime, removing its tools until reconnected.",
+          }),
+        ),
+    )
+    .add(
+      HttpApiEndpoint.get("mcp.tools", "/api/mcp/tools", {
+        query: LocationQuery,
+        success: Location.response(Schema.Array(Mcp.ServerTools)),
+      })
+        .annotateMerge(locationQueryOpenApi)
+        .annotateMerge(
+          OpenApi.annotations({
+            identifier: "mcp.tools",
+            summary: "List MCP tools",
+            description:
+              "List the tools each connected MCP server currently reports. Disconnected, failed, and disabled servers report no tools.",
+          }),
+        ),
+    )
+    .add(
+      HttpApiEndpoint.put("mcp.save", "/api/mcp/:server", {
+        params: { server: McpServerParam },
+        query: LocationQuery,
+        payload: Schema.Struct({ config: Mcp.ServerConfig, scope: Mcp.ConfigScope }),
+        success: HttpApiSchema.NoContent,
+      })
+        .annotateMerge(locationQueryOpenApi)
+        .annotateMerge(
+          OpenApi.annotations({
+            identifier: "mcp.save",
+            summary: "Save MCP server configuration",
+            description:
+              "Write a server definition into the global or project configuration document and reload configuration. Saving does not start the server.",
+          }),
+        ),
+    )
+    .add(
+      HttpApiEndpoint.delete("mcp.delete", "/api/mcp/:server", {
+        params: { server: McpServerParam },
+        query: Schema.Struct({ ...LocationQuery.fields, scope: Mcp.ConfigScope }),
+        success: HttpApiSchema.NoContent,
+      })
+        .annotateMerge(locationQueryOpenApi)
+        .annotateMerge(
+          OpenApi.annotations({
+            identifier: "mcp.delete",
+            summary: "Delete MCP server configuration",
+            description:
+              "Remove a server definition from the global or project configuration document, disconnect it, and reload configuration. Other documents and unrelated servers are left untouched.",
           }),
         ),
     )

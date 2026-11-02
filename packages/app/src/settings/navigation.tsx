@@ -62,7 +62,10 @@ function NavItemIcon(props: { value: string; fallbackIcon: ComponentProps<typeof
 }
 
 export function SettingsNavigation(props: {
+  /** The rendered page. It must match a `Tabs.Content` value. */
   value: string
+  /** The sidebar item to highlight when it differs from the rendered page, such as `extensions:mcps`. */
+  selected?: string
   groups: readonly SettingsNavGroup[]
   backLabel: string
   onBack: () => void
@@ -93,7 +96,9 @@ export function SettingsNavigation(props: {
   const backLabel = () =>
     !searchable() && surface.search.state.selected ? language.t("settings.backToSettings") : props.backLabel
 
-  const current = () => props.groups.flatMap((group) => group.items).find((item) => item.value === props.value)
+  const selected = () => props.selected ?? props.value
+
+  const current = () => props.groups.flatMap((group) => group.items).find((item) => item.value === selected())
 
   const change = (value: string) => {
     surface.search.clear()
@@ -116,7 +121,7 @@ export function SettingsNavigation(props: {
             </Menu.Trigger>
             <Menu.Portal>
               <Menu.Content class="settings-mobile-menu" onEscapeKeyDown={(event) => event.stopPropagation()}>
-                <Menu.RadioGroup value={props.value} onChange={change}>
+                <Menu.RadioGroup value={selected()} onChange={change}>
                   <For each={props.groups}>
                     {(group, index) => (
                       <>
@@ -170,6 +175,10 @@ export function SettingsNavigation(props: {
                         <Tabs.Trigger
                           value={item.value}
                           disabled={item.disabled}
+                          // The parent page value cannot name every extension subtab item, so the highlight
+                          // follows `selected` instead of the collection's own selection state.
+                          data-selected={item.value === selected() ? "" : undefined}
+                          aria-selected={item.value === selected()}
                           onPointerEnter={(event: PointerEvent) => {
                             if (item.disabled || event.pointerType === "touch") return
                             item.onPrefetch?.()

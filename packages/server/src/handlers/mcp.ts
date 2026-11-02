@@ -1,3 +1,4 @@
+import { Config } from "@openbots/core/config"
 import { Location } from "@openbots/core/location"
 import { LocationServiceMap } from "@openbots/core/location-service-map"
 import { Mcp } from "@openbots/core/mcp/index"
@@ -15,6 +16,33 @@ import { type Outbound, runPtySocket } from "./pty-socket"
 
 const notFound = <A, R>(effect: Effect.Effect<A, Mcp.NotFoundError, R>) =>
   effect.pipe(Effect.mapError((error) => new McpServerNotFoundError({ server: error.server, message: error.message })))
+
+/**
+ * Summarizes a discovered tool. Tool schemas come from the MCP server, so they are read defensively rather than
+ * trusted: an unusual or missing schema still lists the tool, with no parameters.
+ */
+function toolInfo(tool: Mcp.Tool): Mcp.ToolInfo {
+  const schema = tool.inputSchema as { properties?: unknown; required?: unknown }
+  const properties = typeof schema?.properties === "object" && schema.properties ? schema.properties : undefined
+  const required = Array.isArray(schema?.required) ? schema.required : []
+
+  return {
+    name: tool.name,
+    description: tool.description,
+    parameters: properties
+      ? Object.entries(properties).map(([name, value]) => {
+          const property = (typeof value === "object" && value ? value : {}) as { type?: unknown; description?: unknown }
+
+          return {
+            name,
+            type: typeof property.type === "string" ? property.type : "unknown",
+            required: required.includes(name),
+            description: typeof property.description === "string" ? property.description : undefined,
+          }
+        })
+      : [],
+  }
+}
 
 export const McpHandler = HttpApiBuilder.group(Api, "server.mcp", (handlers) =>
   Effect.gen(function* () {
@@ -59,6 +87,49 @@ export const McpHandler = HttpApiBuilder.group(Api, "server.mcp", (handlers) =>
         Effect.fn(function* (ctx) {
           const service = yield* Mcp.Service
           yield* notFound(service.disconnect(ctx.params.server))
+          return HttpApiSchema.NoContent.make()
+        }),
+      )
+      .handle(
+        "mcp.tools",
+        Effect.fn(function* () {
+          const service = yield* Mcp.Service
+          const [servers, tools] = yield* Effect.all([service.servers(), service.tools()])
+          return yield* response(
+            Effect.succeed(
+              servers.map((server) => ({
+                server: server.name,
+                tools: tools.filter((tool) => tool.server === server.name).map(toolInfo),
+              })),
+            ),
+          )
+        }),
+      )
+      .handle(
+        "mcp.save",
+        Effect.fn(function* (ctx) {
+          const config = yield* Config.Service
+          const service = yield* Mcp.Service
+          if (!config.updateMcp) return yield* Effect.die(new Error("MCP configuration updates are unavailable"))
+          yield* config
+            .updateMcp({ scope: ctx.payload.scope, servers: { [ctx.params.server]: ctx.payload.config } })
+            .pipe(Effect.orDie)
+          // Writing config is asynchronous for other listeners; reload here so the response reflects the new set.
+          yield* service.reload()
+          return HttpApiSchema.NoContent.make()
+        }),
+      )
+      .handle(
+        "mcp.delete",
+        Effect.fn(function* (ctx) {
+          const config = yield* Config.Service
+          const service = yield* Mcp.Service
+          if (!config.updateMcp) return yield* Effect.die(new Error("MCP configuration updates are unavailable"))
+          yield* config
+            .updateMcp({ scope: ctx.query.scope, servers: { [ctx.params.server]: null } })
+            .pipe(Effect.orDie)
+          // Removing the definition also drops a runtime-only entry under the same name; nothing to remove is fine.
+          yield* service.remove(ctx.params.server).pipe(Effect.catchTag("MCP.NotFoundError", () => Effect.void))
           return HttpApiSchema.NoContent.make()
         }),
       )

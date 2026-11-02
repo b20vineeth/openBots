@@ -236,6 +236,8 @@ export type McpStatusFailed = { status: "failed"; error: string }
 
 export type McpStatusNeedsAuth = { status: "needs_auth"; error: string }
 
+export type McpToolParameter = { name: string; type: string; required: boolean; description?: string }
+
 export type McpResource = { server: string; name: string; uri: string; description?: string; mimeType?: string }
 
 export type McpResourceTemplate = {
@@ -804,6 +806,8 @@ export type McpServer = {
   status: McpStatusConnected | McpStatusPending | McpStatusDisabled | McpStatusFailed | McpStatusNeedsAuth
   integrationID?: IntegrationID
 }
+
+export type McpToolInfo = { name: string; description?: string; parameters: Array<McpToolParameter> }
 
 export type McpResourceCatalog = { resources: Array<McpResource>; templates: Array<McpResourceTemplate> }
 
@@ -2163,6 +2167,8 @@ export type CredentialValue = CredentialOAuth | CredentialKey | CredentialExtern
 
 export type ConnectionInfo = ConnectionCredentialInfo | ConnectionEnvInfo
 
+export type McpServerTools = { server: string; tools: Array<McpToolInfo> }
+
 export type PermissionApprovalPolicy = {
   mode: PermissionApprovalMode
   categories: PermissionApprovalCategories
@@ -2385,6 +2391,7 @@ export type ConfigEntry =
           effect: "allow" | "deny"
         }>
         planning?: { enabled?: boolean; max_tasks?: number }
+        concurrency?: { max_agents?: number | "auto"; low_memory?: boolean; providers?: { [x: string]: number } }
         protection?: {
           protected_paths?: Array<string>
           require_approval_for_protected_writes?: boolean
@@ -5526,6 +5533,99 @@ export type McpDisconnectInput = {
 }
 
 export type McpDisconnectOutput = void
+
+export type McpToolsInput = {
+  readonly location?: { readonly location?: { readonly directory?: string | undefined } | undefined }["location"]
+}
+
+export type McpToolsOutput = { location: LocationPublicRef; data: Array<McpServerTools> }
+
+export type McpSaveInput = {
+  readonly server: { readonly server: string }["server"]
+  readonly location?: { readonly location?: { readonly directory?: string | undefined } | undefined }["location"]
+  readonly config: {
+    readonly config:
+      | {
+          readonly type: "local"
+          readonly command: ReadonlyArray<string>
+          readonly cwd?: string
+          readonly environment?: { readonly [x: string]: string }
+          readonly disabled?: boolean
+          readonly codemode?: boolean
+          readonly timeout?: { readonly startup?: number; readonly catalog?: number; readonly execution?: number }
+          readonly protocol?: "legacy" | "auto" | "2026-07-28"
+        }
+      | {
+          readonly type: "remote"
+          readonly url: string
+          readonly headers?: { readonly [x: string]: string }
+          readonly oauth?:
+            | {
+                readonly client_id?: string
+                readonly client_secret?: string
+                readonly scope?: string
+                readonly callback_port?: number
+                readonly redirect_uri?: string
+                readonly auth_server_metadata_url?: string
+              }
+            | false
+          readonly disabled?: boolean
+          readonly codemode?: boolean
+          readonly timeout?: { readonly startup?: number; readonly catalog?: number; readonly execution?: number }
+          readonly protocol?: "legacy" | "auto" | "2026-07-28"
+        }
+    readonly scope: "global" | "project"
+  }["config"]
+  readonly scope: {
+    readonly config:
+      | {
+          readonly type: "local"
+          readonly command: ReadonlyArray<string>
+          readonly cwd?: string
+          readonly environment?: { readonly [x: string]: string }
+          readonly disabled?: boolean
+          readonly codemode?: boolean
+          readonly timeout?: { readonly startup?: number; readonly catalog?: number; readonly execution?: number }
+          readonly protocol?: "legacy" | "auto" | "2026-07-28"
+        }
+      | {
+          readonly type: "remote"
+          readonly url: string
+          readonly headers?: { readonly [x: string]: string }
+          readonly oauth?:
+            | {
+                readonly client_id?: string
+                readonly client_secret?: string
+                readonly scope?: string
+                readonly callback_port?: number
+                readonly redirect_uri?: string
+                readonly auth_server_metadata_url?: string
+              }
+            | false
+          readonly disabled?: boolean
+          readonly codemode?: boolean
+          readonly timeout?: { readonly startup?: number; readonly catalog?: number; readonly execution?: number }
+          readonly protocol?: "legacy" | "auto" | "2026-07-28"
+        }
+    readonly scope: "global" | "project"
+  }["scope"]
+}
+
+export type McpSaveOutput = void
+
+export type McpDeleteInput = {
+  readonly server: { readonly server: string }["server"]
+  readonly location?: {
+    readonly location?: { readonly directory?: string | undefined } | undefined
+    readonly scope: "global" | "project"
+  }["location"]
+  readonly scope: {
+    readonly location?: { readonly directory?: string | undefined } | undefined
+    readonly scope: "global" | "project"
+  }["scope"]
+}
+
+export type McpDeleteOutput = void
 
 export type McpResourceCatalogInput = {
   readonly location?: { readonly location?: { readonly directory?: string | undefined } | undefined }["location"]

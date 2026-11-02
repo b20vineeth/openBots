@@ -16,10 +16,22 @@ import { AbsolutePath } from "./schema.js"
 import { ConfigVariable } from "./config/variable.js"
 import { ConfigNormalize } from "./config/normalize.js"
 import { ConfigDiscovery } from "./config/discovery.js"
+import type { Mcp } from "@openbots/schema/mcp"
 import { ConfigWatch } from "./config/watch.js"
 import { WellKnown } from "./wellknown.js"
 import { AppProcess } from "@openbots/util/process"
 import { ChildProcess } from "effect/process"
+
+/**
+ * The project configuration document for a location: an existing JSON config in the location directory, so a
+ * project that already uses `opencode.json` keeps its file, otherwise a new `opencode.jsonc` there.
+ */
+function projectConfigFile(sources: ConfigDiscovery.Sources, directory: string) {
+  const existing = sources.direct.find(
+    (item) => path.dirname(item) === directory && ConfigDiscovery.names.includes(path.basename(item)),
+  )
+  return existing ?? path.join(directory, "opencode.jsonc")
+}
 
 export function latest<K extends keyof Info>(entries: readonly Entry[], key: K): Info[K] | undefined {
   return entries.findLast((entry): entry is Document => entry.type === "document" && entry.info[key] !== undefined)
@@ -42,6 +54,14 @@ export interface Interface {
   readonly changes: () => Stream.Stream<Watcher.Update>
   /** Updates supported global config fields while preserving unrelated JSONC content. */
   readonly update?: (patch: Patch) => Effect.Effect<void, FSUtil.Error>
+  /**
+   * Writes MCP server definitions into one configuration document. A null definition removes that server from
+   * the document; everything else in the file, including comments and unknown keys, is preserved.
+   */
+  readonly updateMcp?: (input: {
+    readonly scope: Mcp.ConfigScope
+    readonly servers: Readonly<Record<string, Mcp.ServerConfig | null>>
+  }) => Effect.Effect<void, FSUtil.Error>
 }
 
 export const Options = Schema.Struct({
@@ -379,25 +399,58 @@ export const layer = (options?: Options) =>
       )
       yield* reloadLock.withPermit(reconcile(initial))
 
+      const configFile = Effect.fnUntraced(function* (directory: string) {
+        const candidates = ConfigDiscovery.names.map((name) => path.join(directory, name))
+        return (yield* Effect.filter(candidates, fs.isFile)).at(-1) ?? path.join(directory, "opencode.jsonc")
+      })
+
+      const writeConfigFile = Effect.fnUntraced(function* (
+        filepath: string,
+        method: string,
+        edit: (text: string) => string,
+      ) {
+        const text = (yield* fs.readFileStringSafe(filepath)) ?? "{}\n"
+        const updated = yield* Effect.try({
+          try: () => edit(text),
+          catch: (cause) => new FSUtil.FileSystemError({ method, cause }),
+        })
+        yield* fs.writeWithDirs(filepath, updated.endsWith("\n") ? updated : `${updated}\n`)
+        yield* requestReload
+      })
+
       const update = Effect.fn("Config.update")(
         function* (patch: Patch) {
-          const directory = initial.global ?? AbsolutePath.make(globalService.config)
-          const candidates = ConfigDiscovery.names.map((name) => path.join(directory, name))
+          const filepath = yield* configFile(initial.global ?? globalService.config)
+          yield* writeConfigFile(filepath, "config.update", (text) =>
+            applyEdits(
+              text,
+              modify(text, ["shell"], patch.shell ?? undefined, {
+                formattingOptions: { tabSize: 2, insertSpaces: true },
+              }),
+            ),
+          )
+        },
+        (effect) => updateLock.withPermit(effect),
+      )
+
+      const updateMcp = Effect.fn("Config.updateMcp")(
+        function* (input: { readonly scope: Mcp.ConfigScope; readonly servers: Record<string, Mcp.ServerConfig | null> }) {
           const filepath =
-            (yield* Effect.filter(candidates, fs.isFile)).at(-1) ?? path.join(directory, "opencode.jsonc")
-          const text = (yield* fs.readFileStringSafe(filepath)) ?? "{}\n"
-          const updated = yield* Effect.try({
-            try: () =>
-              applyEdits(
-                text,
-                modify(text, ["shell"], patch.shell ?? undefined, {
-                  formattingOptions: { tabSize: 2, insertSpaces: true },
-                }),
-              ),
-            catch: (cause) => new FSUtil.FileSystemError({ method: "config.update", cause }),
-          })
-          yield* fs.writeWithDirs(filepath, updated.endsWith("\n") ? updated : `${updated}\n`)
-          yield* requestReload
+            input.scope === "global"
+              ? yield* configFile(initial.global ?? globalService.config)
+              : projectConfigFile(initial, location.directory)
+          yield* writeConfigFile(filepath, "config.updateMcp", (text) =>
+            Object.entries(input.servers).reduce(
+              (current, [name, config]) =>
+                applyEdits(
+                  current,
+                  modify(current, ["mcp", "servers", name], config ?? undefined, {
+                    formattingOptions: { tabSize: 2, insertSpaces: true },
+                  }),
+                ),
+              text,
+            ),
+          )
         },
         (effect) => updateLock.withPermit(effect),
       )
@@ -413,6 +466,7 @@ export const layer = (options?: Options) =>
           }),
         changes: () => Stream.fromPubSub(updates),
         update,
+        updateMcp,
       })
     }),
   )

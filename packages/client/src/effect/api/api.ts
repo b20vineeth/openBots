@@ -1693,6 +1693,27 @@ export type McpDisconnectInput = {
 export type McpDisconnectOutput = void
 export type McpDisconnectOperation<E = never> = (input: McpDisconnectInput) => Effect.Effect<McpDisconnectOutput, E>
 
+export type McpToolsInput = { readonly location?: { readonly directory?: string | undefined } | undefined }
+export type McpToolsOutput = { readonly location: Location.PublicRef; readonly data: ReadonlyArray<Mcp.ServerTools> }
+export type McpToolsOperation<E = never> = (input?: McpToolsInput) => Effect.Effect<McpToolsOutput, E>
+
+export type McpSaveInput = {
+  readonly server: string
+  readonly location?: { readonly directory?: string | undefined } | undefined
+  readonly config: Mcp.LocalConfig | Mcp.RemoteConfig
+  readonly scope: Mcp.ConfigScope
+}
+export type McpSaveOutput = void
+export type McpSaveOperation<E = never> = (input: McpSaveInput) => Effect.Effect<McpSaveOutput, E>
+
+export type McpDeleteInput = {
+  readonly server: string
+  readonly location?: { readonly directory?: string | undefined } | undefined
+  readonly scope: Mcp.ConfigScope
+}
+export type McpDeleteOutput = void
+export type McpDeleteOperation<E = never> = (input: McpDeleteInput) => Effect.Effect<McpDeleteOutput, E>
+
 export type McpResourceCatalogInput = { readonly location?: { readonly directory?: string | undefined } | undefined }
 export type McpResourceCatalogOutput = { readonly location: Location.PublicRef; readonly data: Mcp.ResourceCatalog }
 export type McpResourceCatalogOperation<E = never> = (
@@ -1713,6 +1734,9 @@ export interface McpApi<E = never> {
   readonly remove: McpRemoveOperation<E>
   readonly connect: McpConnectOperation<E>
   readonly disconnect: McpDisconnectOperation<E>
+  readonly tools: McpToolsOperation<E>
+  readonly save: McpSaveOperation<E>
+  readonly delete: McpDeleteOperation<E>
   readonly resource: { readonly catalog: McpResourceCatalogOperation<E> }
   readonly client: { readonly token: McpClientTokenOperation<E> }
 }

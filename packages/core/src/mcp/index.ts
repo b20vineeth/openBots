@@ -27,6 +27,11 @@ export const PromptsChanged = ephemeral({ type: "mcp.prompts.changed", schema: {
 export const Status = Mcp.Status
 export type Status = Mcp.Status
 export type ServerInfo = Mcp.Server
+export type ConfigScope = Mcp.ConfigScope
+export const ToolInfo = Mcp.ToolInfo
+export type ToolInfo = Mcp.ToolInfo
+export const ToolParameter = Mcp.ToolParameter
+export type ToolParameter = Mcp.ToolParameter
 
 export interface ServerInstructions {
   readonly server: ServerName

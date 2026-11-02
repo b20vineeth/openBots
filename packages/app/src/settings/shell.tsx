@@ -41,6 +41,7 @@ import { SettingsAbout } from "./about/about"
 import { SettingsServerDataScope } from "./server-scope"
 import { matchSettingsProject } from "./servers/inventory"
 import { SettingsNavigation, type SettingsNavGroup } from "./navigation"
+import { extensionNavSubtab, settingsNavigation } from "./nav"
 import { SettingsProjectGeneral } from "./workspaces/project"
 import { SettingsProjectPermissions } from "./workspaces/project-permissions"
 import { SettingsProjectActivity } from "./workspaces/project-activity"
@@ -343,9 +344,8 @@ function RootSettings() {
     }
 
     if (value.startsWith("extensions:")) {
-      const subtab = value.slice("extensions:".length) as "mcps" | "plugins" | "skills"
-      surface.select("extensions")
-      surface.subtab(subtab)
+      const subtab = extensionNavSubtab(value)
+      if (subtab) surface.select("extensions", subtab)
 
       return
     }
@@ -354,17 +354,12 @@ function RootSettings() {
     surface.select(value)
   }
 
-  const activeNavValue = () => {
-    const view = surface.view()
-    if (view.type === "root" && view.tab === "extensions") {
-      return `extensions:${view.subtab ?? "mcps"}`
-    }
-    return view.tab
-  }
+  const navigation = () => settingsNavigation(surface.view())
 
   return (
     <SettingsNavigation
-      value={activeNavValue()}
+      value={navigation().value}
+      selected={navigation().selected}
       groups={groups()}
       backLabel={language.t("settings.backToApp")}
       onBack={() => surface.close()}
