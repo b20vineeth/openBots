@@ -16,6 +16,24 @@ test("navigation failures explain the server network and never recommend disabli
   expect(aborted.message).toContain("browser.files.list({tabID})")
 })
 
+test("system proxy failures name the sanitized routing layer without exposing a URL", () => {
+  const action: Browser.Action = { type: "navigate", tabID, url: "https://sensitive.example/path?token=secret" }
+  const failure = browserFailure(action, new Error("net::ERR_TUNNEL_CONNECTION_FAILED"), "system")
+
+  expect(failure.message).toContain("HTTP CONNECT")
+  expect(failure.message).toContain("host operating system")
+  expect(failure.message).not.toContain("sensitive.example")
+  expect(failure.message).not.toContain("token=secret")
+})
+
+test("PAC failures keep mandatory proxy enforcement in the recovery guidance", () => {
+  const action: Browser.Action = { type: "navigate", tabID, url: "https://example.com" }
+  const failure = browserFailure(action, new Error("net::ERR_MANDATORY_PROXY_CONFIGURATION_FAILED"), "system")
+
+  expect(failure.message).toContain("PAC/WPAD")
+  expect(failure.message).toContain("without disabling mandatory proxy enforcement")
+})
+
 test("native protocol errors keep the cause and give a valid recovery operation", () => {
   expect(protocolError("DOM.resolveNode", new Error("Could not find node with given id")).message).toContain(
     "browser.snapshot({tabID})",

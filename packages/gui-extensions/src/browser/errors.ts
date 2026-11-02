@@ -1,4 +1,5 @@
 import type { Browser } from "@openbots/plugin-browser/rpc"
+import type { BrowserNetworkRoute } from "./network-route"
 
 export function protocolError(method: string, error: unknown) {
   const detail = message(error)
@@ -19,22 +20,42 @@ export function protocolError(method: string, error: unknown) {
   return new Error(`${recovery} Chromium command ${method} failed: ${detail}`, { cause: error })
 }
 
-export function browserFailure(action: Browser.Action, error: unknown): Extract<Browser.Outcome, { type: "failure" }> {
+export function browserFailure(
+  action: Browser.Action,
+  error: unknown,
+  route?: BrowserNetworkRoute,
+): Extract<Browser.Outcome, { type: "failure" }> {
   const detail = message(error, 1_700)
   const navigation = ["tabs.open", "navigate", "back", "forward", "reload"].includes(action.type)
   const network = navigation ? detail.match(/\bERR_[A-Z_]+\b/)?.[0] : undefined
+  const location =
+    route === "system"
+      ? "the host operating system's network route, including its proxy/PAC and VPN"
+      : "the connected server's network route"
 
   const hint =
-    network === "ERR_CONNECTION_REFUSED"
-      ? "The browser could not connect to the site. Check its hostname/port on the connected server. localhost means that server, not the desktop."
+    network === "ERR_PROXY_AUTH_UNSUPPORTED" || network === "ERR_PROXY_AUTH_REQUESTED"
+      ? `The proxy rejected or could not complete authentication through ${location}. Check the operating-system proxy sign-in policy; credentials and URLs were not logged.`
+      : network === "ERR_PROXY_CONNECTION_FAILED" || network === "ERR_TUNNEL_CONNECTION_FAILED"
+        ? `The configured proxy or its HTTP CONNECT tunnel failed through ${location}. Check the host proxy/VPN state and compare its sanitized route with the system browser.`
+        : network === "ERR_PAC_SCRIPT_FAILED" || network === "ERR_MANDATORY_PROXY_CONFIGURATION_FAILED"
+          ? `The host proxy auto-configuration could not produce a usable route through ${location}. Check the operating-system PAC/WPAD policy without disabling mandatory proxy enforcement.`
+          : network === "ERR_NO_SUPPORTED_PROXIES"
+            ? `The host supplied no proxy route Chromium can use through ${location}. Check the operating-system proxy scheme and authentication policy.`
+            : network === "ERR_CONNECTION_REFUSED"
+              ? route === "system"
+                ? "The browser could not connect through the host operating system's route. Check the destination and the host proxy/VPN state; localhost means this desktop and its local sidecar."
+                : "The browser could not connect to the site. Check its hostname/port on the connected server. localhost means that server, not the desktop."
       : network === "ERR_NAME_NOT_RESOLVED"
-        ? "The connected server could not resolve the hostname. Check the URL spelling and the server's DNS/network connection."
+        ? route === "system"
+          ? "The host operating system could not resolve the hostname through its current DNS/proxy/VPN route. Check the address and compare with the system browser."
+          : "The connected server could not resolve the hostname. Check the URL spelling and the server's DNS/network connection."
         : network?.startsWith("ERR_CERT_") || network?.startsWith("ERR_SSL_")
           ? "The desktop rejected the site's TLS connection. Ask the user to fix the certificate or trust configuration; do not bypass certificate checks."
           : network === "ERR_ABORTED"
             ? "Navigation was interrupted or became a download. Inspect browser.tabs.list({}) and browser.files.list({tabID}) before deciding to navigate again."
             : network
-              ? "The site failed to load through the connected server. Check its URL/network and the OC2 connection before retrying; inspect the current tab first."
+              ? `The site failed to load through ${location}. Check the route without disabling TLS, certificate validation, or enterprise access controls; inspect the current tab first.`
               : action.type === "screenshot" && /UnknownVizError|capture.*(?:failed|unavailable)/i.test(detail)
                 ? "Chromium could not capture a rendered frame. Call browser.tabs.focus({tabID}) and keep the desktop window visible. If it is already visible, report the capture failure instead of repeating it unchanged."
                 : undefined

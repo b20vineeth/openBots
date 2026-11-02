@@ -5,6 +5,7 @@ import { Browser } from "@openbots/plugin-browser/rpc"
 import { BrowserProxy } from "@openbots/plugin-browser/proxy"
 import { Effect } from "effect"
 import { Base64 } from "effect/encoding"
+import { browserNetworkRoute, browserProxyConfig } from "./network-route"
 
 export type BrowserNetwork = Effect.Success<ReturnType<typeof createBrowserNetwork>>
 
@@ -13,37 +14,43 @@ export const createBrowserNetwork = Effect.fn("BrowserNetwork.create")(function*
   attachment: { sessionID: Session.ID; connectionID: string }
   location: { directory: string; workspace?: string }
   partition: string
+  localServer: boolean
 }) {
   const options = { location: input.location }
+  const route = browserNetworkRoute(input.localServer)
 
-  const proxy = yield* Effect.acquireRelease(
-    Effect.tryPromise(() =>
-      BrowserProxy.make({
-        open: (target, signal) =>
-          Effect.runPromise(input.rpc["tunnel.open"]({ ...input.attachment, target }, options), { signal }),
-        read: (tunnelID, signal) =>
-          Effect.runPromise(input.rpc["tunnel.read"]({ ...input.attachment, tunnelID }, options), { signal }),
-        write: (tunnelID, data, end, signal) =>
-          Effect.runPromise(
-            input.rpc["tunnel.write"]({ ...input.attachment, tunnelID, data: Base64.encode(data), end }, options),
-            { signal },
+  const proxy =
+    route === "server"
+      ? yield* Effect.acquireRelease(
+          Effect.tryPromise(() =>
+            BrowserProxy.make({
+              open: (target, signal) =>
+                Effect.runPromise(input.rpc["tunnel.open"]({ ...input.attachment, target }, options), { signal }),
+              read: (tunnelID, signal) =>
+                Effect.runPromise(input.rpc["tunnel.read"]({ ...input.attachment, tunnelID }, options), { signal }),
+              write: (tunnelID, data, end, signal) =>
+                Effect.runPromise(
+                  input.rpc["tunnel.write"](
+                    { ...input.attachment, tunnelID, data: Base64.encode(data), end },
+                    options,
+                  ),
+                  { signal },
+                ),
+              close: (tunnelID) =>
+                Effect.runPromise(
+                  input.rpc["tunnel.close"]({ ...input.attachment, tunnelID }, options).pipe(Effect.timeout("5 seconds")),
+                ),
+            }),
           ),
-        close: (tunnelID) =>
-          Effect.runPromise(
-            input.rpc["tunnel.close"]({ ...input.attachment, tunnelID }, options).pipe(Effect.timeout("5 seconds")),
-          ),
-      }),
-    ),
-    (proxy) => Effect.promise(() => proxy.close()),
-  )
+          (proxy) => Effect.promise(() => proxy.close()),
+        )
+      : undefined
 
   const partition = session.fromPartition(input.partition)
   yield* Effect.addFinalizer(() => Effect.promise(() => partition.closeAllConnections()))
-  // This is the browser's private partition, not the app/API connection. Never
-  // bypass localhost: it must resolve on the machine running the OC2 server.
-  yield* Effect.tryPromise(() =>
-    partition.setProxy({ mode: "fixed_servers", proxyRules: proxy.url, proxyBypassRules: "<-loopback>" }),
-  )
+  // System mode preserves Chromium's OS proxy/PAC, integrated proxy authentication, DNS, and VPN routing. A remote
+  // attachment instead subtracts Chromium's implicit loopback bypass so localhost reaches the connected server.
+  yield* Effect.tryPromise(() => partition.setProxy(browserProxyConfig(route, proxy?.url)))
   yield* Effect.tryPromise(() => partition.closeAllConnections())
 
   return {
@@ -55,6 +62,7 @@ export const createBrowserNetwork = Effect.fn("BrowserNetwork.create")(function*
         callback: (username?: string, password?: string) => void,
       ) => {
         if (
+          !proxy ||
           !auth.isProxy ||
           auth.scheme !== "basic" ||
           auth.host !== proxy.host ||
@@ -66,10 +74,12 @@ export const createBrowserNetwork = Effect.fn("BrowserNetwork.create")(function*
         callback(proxy.credentials.username, proxy.credentials.password)
       }
 
-      contents.on("login", login)
+      if (proxy) contents.on("login", login)
       contents.setWebRTCIPHandlingPolicy("disable_non_proxied_udp")
 
-      return () => contents.off("login", login)
+      return () => {
+        if (proxy) contents.off("login", login)
+      }
     },
     /**
      * Fetches a page icon through the server's network, as the page loaded it. Resolves undefined for anything but a
@@ -91,11 +101,12 @@ export const createBrowserNetwork = Effect.fn("BrowserNetwork.create")(function*
         }
 
         const timeout = setTimeout(fail, 5_000)
-        request.on("login", (auth, callback) => {
-          if (auth.isProxy && auth.host === proxy.host && auth.port === proxy.port)
-            return callback(proxy.credentials.username, proxy.credentials.password)
-          callback()
-        })
+        if (proxy)
+          request.on("login", (auth, callback) => {
+            if (auth.isProxy && auth.host === proxy.host && auth.port === proxy.port)
+              return callback(proxy.credentials.username, proxy.credentials.password)
+            callback()
+          })
         request.on("response", (response) => {
           const header = response.headers["content-type"]
           const mime = (Array.isArray(header) ? header[0] : header)?.split(";")[0]?.trim().toLowerCase() ?? ""
@@ -112,6 +123,7 @@ export const createBrowserNetwork = Effect.fn("BrowserNetwork.create")(function*
         request.on("error", fail)
         request.end()
       }),
+    route,
   }
 })
 

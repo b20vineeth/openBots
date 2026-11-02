@@ -191,6 +191,7 @@ export function createBrowserPane(input: {
               attachment,
               location: options.location,
               partition: entry.partition,
+              localServer: server.local,
             })
             const connected = yield* Deferred.make<void>()
             const outbound = yield* Queue.unbounded<Effect.Effect<void>>()
@@ -270,7 +271,7 @@ export function createBrowserPane(input: {
                           message.requestID,
                           await execute(entry, command, abort.signal).then(
                             (result) => ({ type: "success" as const, result }),
-                            (cause: unknown) => browserFailure(command.action, cause),
+                            (cause: unknown) => browserFailure(command.action, cause, entry.network?.route),
                           ),
                         )
                       }),
