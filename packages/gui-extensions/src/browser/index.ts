@@ -5,6 +5,11 @@ import { History } from "./history"
 import en from "./i18n/en"
 import type { BrowserPane } from "./ipc"
 
+const Authentication = Schema.Struct({
+  persistent: Schema.Boolean,
+  profile: Schema.optionalKey(Schema.String.check(Schema.isUUID())),
+})
+
 // The pane's Ipc, which the main entry provides and the renderer's model reads as `ctx.uses.pane` once a session
 // opens. A reference, so its protocol schemas load with the model instead of at startup.
 const Pane = Ipc.ref<typeof BrowserPane>("browser.pane")
@@ -18,6 +23,9 @@ export default Extension.define({
     // Pages the browser showed, for the new tab page and the address field's suggestions. One list for every
     // session and server, kept on this device.
     history: Store.global(History, { visits: [] }),
+    // Authentication persistence is an explicit choice for one chat browser. The opaque profile ID selects an
+    // Electron partition without putting a project, URL, cookie, or token in extension storage.
+    authentication: Store.session(Authentication, { persistent: false }),
   },
   i18n: {
     en,

@@ -78,6 +78,35 @@ const fixture = createServer((request, response) => {
     return
   }
 
+  // A local OIDC-shaped flow: the authorization response sets an HttpOnly SameSite cookie and redirects to the app.
+  if (url.pathname === "/oidc/authorize") {
+    response.writeHead(302, {
+      location: "/oidc/callback",
+      "set-cookie": "openbots_test_session=authenticated; HttpOnly; SameSite=Lax; Path=/",
+    })
+    response.end()
+
+    return
+  }
+
+  if (url.pathname === "/oidc/callback") {
+    const authenticated = request.headers.cookie?.includes("openbots_test_session=authenticated") ?? false
+    response.writeHead(200, { "content-type": "text/html; charset=utf-8" })
+    response.end(`<!doctype html><title>${authenticated ? "OIDC authenticated" : "OIDC signed out"}</title>`)
+
+    return
+  }
+
+  if (url.pathname === "/oidc/logout") {
+    response.writeHead(302, {
+      location: "/oidc/callback",
+      "set-cookie": "openbots_test_session=; HttpOnly; SameSite=Lax; Max-Age=0; Path=/",
+    })
+    response.end()
+
+    return
+  }
+
   // A page that tries to leave the embedded browser through a new window.
   if (url.pathname === "/popup") {
     response.writeHead(200, { "content-type": "text/html; charset=utf-8" })

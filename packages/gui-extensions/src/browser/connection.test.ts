@@ -53,7 +53,11 @@ function fixture(strip: string[] = []) {
     focus: [],
   }
 
-  const target = { server: "browser-test", session: "ses_browser" }
+  const target = {
+    server: "browser-test",
+    session: "ses_browser",
+    authentication: { persistent: false, profile: "00000000-0000-4000-8000-000000000001" },
+  }
   // The Ipc is gone while the pane's main extension reloads or is disabled.
   // An endpoint main cannot resolve, e.g. an SSH server's while it reconnects, makes register reject.
   const ipc: IpcStub = { available: true }
@@ -76,6 +80,7 @@ function fixture(strip: string[] = []) {
     zoom: async () => undefined,
     site: async () => ({ cookies: 0 }),
     clearSite: async () => undefined,
+    clearAuthentication: async () => undefined,
     history: async () => ({
       tabID: "tab_00000000-0000-0000-0000-000000000000",
       url: "https://example.com/",
@@ -193,6 +198,7 @@ test("suspension retains tabs and reconnects once on demand using the current ta
       binding: expect.any(String),
       server: "browser-moved",
       session: "ses_browser",
+      authentication: app.target.authentication,
       restore: browser,
     })
     expect(app.states.at(-1)?.suspended).toBe(false)
@@ -222,6 +228,7 @@ test("a registration lost with the pane's Ipc registers again with its tabs once
       binding: expect.any(String),
       server: "browser-test",
       session: "ses_browser",
+      authentication: app.target.authentication,
       restore: browser,
     })
   } finally {
@@ -290,6 +297,7 @@ test("a rejected registration clears itself and retries with its tabs after the 
       binding: expect.any(String),
       server: "browser-test",
       session: "ses_browser",
+      authentication: app.target.authentication,
       restore: browser,
     })
     // Let the new registration settle: a replayed command would reach it now.

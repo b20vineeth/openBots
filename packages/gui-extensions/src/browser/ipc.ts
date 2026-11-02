@@ -68,6 +68,7 @@ export const BrowserPane = Ipc.define({
         binding,
         server: text(16_384),
         session: text(256).check(Schema.isStartingWith("ses")),
+        authentication: Schema.Struct({ persistent: Schema.Boolean, profile: Schema.String.check(Schema.isUUID()) }),
         restore: Schema.optionalKey(Browser.State),
       }),
     },
@@ -90,7 +91,9 @@ export const BrowserPane = Ipc.define({
     },
     // Deletes the cookies the page's address can read and its origin's stored data, then reloads the page.
     clearSite: { input: Schema.Struct({ binding, tabID: Browser.TabID }) },
-    close: { input: Schema.Struct({ binding }) },
+    // Deletes every storage class in this browser profile. Used when the user disables persistent authentication.
+    clearAuthentication: { input: Schema.Struct({ binding }) },
+    close: { input: Schema.Struct({ binding, preserveAuthentication: Schema.optionalKey(Schema.Boolean) }) },
     // The host embed of one of this session's tabs, so the chat card can present the page the pane already owns.
     // Addressed by session for the same reason as `ownership`: the card has no binding of its own. The tab comes
     // back with the embed so a card leases presentation for that tab, not for the whole chat.

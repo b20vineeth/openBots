@@ -338,6 +338,7 @@ export function mountBrowserPane(input: PaneHost) {
         setStore({ cookies: 0, generation: store.generation + 1 })
         report()
       },
+      clearAuthentication: async () => undefined,
       history: async () => ({
         tabID: "tab_00000000-0000-0000-0000-000000000000",
         url: "http://localhost:4173/",
@@ -820,6 +821,7 @@ export function mountBrowserRegion(input: RegionHost) {
       zoom: async () => undefined,
       site: async () => ({ cookies: 0 }),
       clearSite: async () => undefined,
+      clearAuthentication: async () => undefined,
       history: async () => ({
         tabID: "tab_00000000-0000-0000-0000-000000000000",
         url: "http://localhost:4173/",

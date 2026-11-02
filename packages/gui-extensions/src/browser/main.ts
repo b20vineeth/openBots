@@ -37,6 +37,8 @@ const setup: MainSetup<typeof definition> = (ctx) => {
     zoom: async (input, caller) => (await existing()).zoom(caller.window, input.binding, input.tabID, input.zoom),
     site: async (input, caller) => (await existing()).site(caller.window, input.binding, input.tabID),
     clearSite: async (input, caller) => (await existing()).clearSite(caller.window, input.binding, input.tabID),
+    clearAuthentication: async (input, caller) =>
+      (await existing()).clearAuthentication(caller.window, input.binding),
     ownership: async (input, caller) =>
       (await existing()).ownership(caller.window, input.session, input.state, input.tabID),
     embed: async (input, caller) =>
@@ -47,7 +49,8 @@ const setup: MainSetup<typeof definition> = (ctx) => {
         tabID: input.tabID,
         action: input.action,
       }),
-    close: async (input, caller) => (await existing()).close(caller.window, input.binding),
+    close: async (input, caller) =>
+      (await existing()).close(caller.window, input.binding, input.preserveAuthentication ?? false),
   })
 
   // The host withdraws the Ipc before this runs, so windows hear nothing; they suspend on the Ipc going away.

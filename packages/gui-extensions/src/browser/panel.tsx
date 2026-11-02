@@ -7,6 +7,7 @@ import { LineCommentEditor } from "@openbots/ui/line-comment"
 import { Loader } from "@openbots/ui/loader"
 import { Keybind } from "@openbots/ui/keybind"
 import { Menu } from "@openbots/ui/menu"
+import { Switch } from "@openbots/ui/switch"
 import { showToast } from "@openbots/ui/toast"
 import { Tooltip } from "@openbots/ui/tooltip"
 import { createEventListener } from "@solid-primitives/event-listener"
@@ -633,6 +634,8 @@ export default function SessionBrowserPane(props: {
 
                     return tab ? props.model.clearSite(props.session, tab.id) : undefined
                   }}
+                  persistent={props.model.authentication(props.session).persistent}
+                  setPersistent={(persistent) => props.model.setAuthentication(props.session, persistent)}
                 />
               </Show>
             </Show>
@@ -1115,13 +1118,22 @@ function SiteInformation(props: {
   /** The page's cookie count; undefined while the pane cannot answer. */
   site: () => Promise<{ cookies: number }> | undefined
   clear: () => Promise<void> | undefined
+  persistent: boolean
+  setPersistent: (persistent: boolean) => Promise<void>
 }) {
   const extension = useExtension()
 
   // `load` counts openings and clears, so a count for an earlier one never replaces a later one.
-  const [state, setState] = createStore<{ open: boolean; cookies?: number; clearing: boolean; load: number }>({
+  const [state, setState] = createStore<{
+    open: boolean
+    cookies?: number
+    clearing: boolean
+    switching: boolean
+    load: number
+  }>({
     open: false,
     clearing: false,
+    switching: false,
     load: 0,
   })
 
@@ -1234,6 +1246,29 @@ function SiteInformation(props: {
               title={extension.t("site.permissions")}
               detail={extension.t("site.permissions.description")}
             />
+            <SiteRow
+              icon="lock"
+              title={extension.t("site.authentication")}
+              detail={extension.t(
+                props.persistent ? "site.authentication.persistent" : "site.authentication.temporary",
+              )}
+            >
+              <Switch
+                aria-label={extension.t("site.authentication")}
+                checked={props.persistent}
+                disabled={state.switching}
+                hideLabel
+                onChange={(persistent) => {
+                  setState("switching", true)
+                  void props
+                    .setPersistent(persistent)
+                    .catch(() => showToast({ title: extension.t("common.requestFailed") }))
+                    .finally(() => setState("switching", false))
+                }}
+              >
+                {extension.t("site.authentication")}
+              </Switch>
+            </SiteRow>
           </Show>
           <SiteRow
             icon="select-element"

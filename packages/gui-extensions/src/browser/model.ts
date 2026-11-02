@@ -38,6 +38,7 @@ type Live = {
   /** The agent's previews waiting for the session's screen, which resolves their paths. */
   previews: string[]
   dispose: () => void
+  temporaryProfile: string
 }
 
 type ModelState = {
@@ -176,6 +177,7 @@ export function createModel(ctx: SetupContext<typeof definition>) {
       held: {},
       previews: [],
       dispose: () => undefined,
+      temporaryProfile: crypto.randomUUID(),
       connection: createConnection({
         client,
         listen(binding, listener) {
@@ -185,7 +187,18 @@ export function createModel(ctx: SetupContext<typeof definition>) {
             listeners.delete(binding)
           }
         },
-        target: () => ({ server: ref.server.id, session: ref.id }),
+        target: () => {
+          const authentication = ctx.stores.authentication(ref).value
+
+          return {
+            server: ref.server.id,
+            session: ref.id,
+            authentication: {
+              persistent: authentication?.persistent ?? false,
+              profile: authentication?.profile ?? entry.temporaryProfile,
+            },
+          }
+        },
         // Focus requests write to the owning session's panel even while another shell tab is routed,
         // so the side panel and browser tab are already selected when the user returns to it.
         focus: (tabID) => {
@@ -258,6 +271,15 @@ export function createModel(ctx: SetupContext<typeof definition>) {
 
     // The attachment's own root, not the route effect that happened to call attach(), so `entry.dispose` ends it.
     const unwatch = createRoot((dispose) => {
+      // A session store loads asynchronously on desktop. Do not register a temporary profile first and then replace it:
+      // the first native page must open in the user's saved authentication mode.
+      createKeyed(
+        () => ctx.stores.authentication(ref).value,
+        () => {
+          if (!ref.pending) entry.connection.restart()
+        },
+      )
+
       // A new session appears in the UI before its server-side creation finishes. The listeners follow the server's
       // live data: a re-authenticated server gets a new controller under the same ref.
       createKeyed(
@@ -299,7 +321,6 @@ export function createModel(ctx: SetupContext<typeof definition>) {
       return dispose
     }, owner)
 
-    if (!ref.pending) entry.connection.wake()
     entry.dispose = () => {
       unwatch()
       entry.connection.dispose()
@@ -451,6 +472,21 @@ export function createModel(ctx: SetupContext<typeof definition>) {
     site: (session: Session, tabID: Browser.TabID) => live.get(session.key)?.connection.site(tabID),
     /** Deletes the page's cookies and stored data, and reloads it. */
     clearSite: (session: Session, tabID: Browser.TabID) => live.get(session.key)?.connection.clearSite(tabID),
+    authentication(session: SessionRef) {
+      const value = ctx.stores.authentication(session).value
+
+      return { persistent: value?.persistent ?? false }
+    },
+    async setAuthentication(session: SessionRef, persistent: boolean) {
+      const entry = live.get(session.key)
+
+      if (!entry) return
+
+      if (!persistent) await entry.connection.clearAuthentication()
+      await ctx.stores.authentication(session).set(
+        persistent ? { persistent, profile: crypto.randomUUID() } : { persistent },
+      )
+    },
     /** Pages the browser showed, newest first. */
     visits: () => history.value.visits,
     clearHistory: () => {

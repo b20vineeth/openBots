@@ -21,7 +21,8 @@ export type Registration = {
   zoom(tabID: Browser.TabID, zoom: Zoom): void
   site(tabID: Browser.TabID): Promise<{ cookies: number }>
   clearSite(tabID: Browser.TabID): Promise<void>
-  close(): void
+  clearAuthentication(): Promise<void>
+  close(preserveAuthentication?: boolean): void
 }
 
 type ConnectionState = {
@@ -38,7 +39,11 @@ type ConnectionState = {
 export function createConnection(input: {
   client: () => Client | undefined
   listen: (binding: string, listener: (event: PaneEvent) => void) => () => void
-  target: () => { server: string; session: string }
+  target: () => {
+    server: string
+    session: string
+    authentication: { persistent: boolean; profile: string }
+  }
   /**
    * `mirror` applies the current tabs to the strip; call it right after storing the state, in the same batch, or
    * later once the strip can be written. A mirror that never runs leaves the strip's tabs as they are. `native` is true
@@ -107,7 +112,7 @@ export function createConnection(input: {
   const suspend = (registration: Registration) => {
     if (disposed || state.registration !== registration) return
     lost = true
-    registration.close()
+    registration.close(true)
     state.registration = undefined
     state.embeds = {}
     state.suspended = true
@@ -119,7 +124,7 @@ export function createConnection(input: {
   // Keep the tabs and register again with backoff; commands sent through it already failed and are not replayed.
   const reopen = (registration: Registration) => {
     if (disposed || state.registration !== registration) return
-    registration.close()
+    registration.close(true)
     state.registration = undefined
     state.embeds = {}
     state.suspended = false
@@ -252,10 +257,15 @@ export function createConnection(input: {
     /** The page's site data; undefined while no registration can answer. */
     site: (tabID: Browser.TabID) => state.registration?.site(tabID),
     clearSite: (tabID: Browser.TabID) => state.registration?.clearSite(tabID),
+    clearAuthentication: () => state.registration?.clearAuthentication(),
+    restart() {
+      if (state.registration) reopen(state.registration)
+      else register()
+    },
     dispose() {
       disposed = true
       clearTimeout(retry)
-      state.registration?.close()
+      state.registration?.close(false)
       state.registration = undefined
     },
   }
@@ -264,7 +274,12 @@ export function createConnection(input: {
 function open(
   client: Client,
   listen: (binding: string, listener: (event: PaneEvent) => void) => () => void,
-  target: { server: string; session: string; restore?: Browser.State },
+  target: {
+    server: string
+    session: string
+    authentication: { persistent: boolean; profile: string }
+    restore?: Browser.State
+  },
   listener: (event: PaneEvent) => void,
   failed: (cause: unknown) => void,
 ): Registration {
@@ -301,11 +316,12 @@ function open(
     },
     site: (tabID) => ready.then(() => client.site({ binding, tabID })),
     clearSite: (tabID) => ready.then(() => client.clearSite({ binding, tabID })),
-    close() {
+    clearAuthentication: () => ready.then(() => client.clearAuthentication({ binding })),
+    close(preserveAuthentication = false) {
       if (status.closed) return
       status.closed = true
       stop()
-      void ready.then(() => client.close({ binding })).catch(() => undefined)
+      void ready.then(() => client.close({ binding, preserveAuthentication })).catch(() => undefined)
     },
   }
 }

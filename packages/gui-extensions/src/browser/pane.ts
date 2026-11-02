@@ -14,6 +14,7 @@ import { destinationOrigin, fileURLWithin, refusal } from "./policy"
 import { createRefs } from "./refs"
 import type { PaneEvent } from "./ipc"
 import { createBrowserRestoreStore } from "./restore"
+import { browserPartition } from "./auth"
 
 /**
  * The most tabs one chat's browser keeps alive at once.
@@ -25,7 +26,12 @@ import { createBrowserRestoreStore } from "./restore"
  */
 const MAX_TABS = 12
 
-type Target = { readonly server: string; readonly session: string; readonly restore?: Browser.State }
+type Target = {
+  readonly server: string
+  readonly session: string
+  readonly authentication: { readonly persistent: boolean; readonly profile: string }
+  readonly restore?: Browser.State
+}
 
 type Entry = {
   binding: string
@@ -43,6 +49,7 @@ type Entry = {
   tabs: Map<Browser.TabID, Browser.Tab>
   focusedTabID: Browser.TabID | null
   partition: string
+  authentication: Target["authentication"]
   lastState?: string
   network?: BrowserNetwork
   storageKey: string
@@ -127,7 +134,8 @@ export function createBrowserPane(input: {
           ]),
         ),
         focusedTabID,
-        partition: `opencode-browser-${crypto.randomUUID()}`,
+        partition: browserPartition(target.authentication),
+        authentication: target.authentication,
         storageKey,
         fileRoots: [],
       }
@@ -422,10 +430,17 @@ export function createBrowserPane(input: {
 
       return entry.control(state, tabID)
     },
-    async close(window: number, binding: string) {
+    async close(window: number, binding: string, preserveAuthentication: boolean) {
       const entry = owned(window, binding)
       restore.remove(entry.storageKey)
-      close(entry)
+      close(entry, undefined, preserveAuthentication)
+    },
+    async clearAuthentication(window: number, binding: string) {
+      const entry = owned(window, binding)
+
+      await Promise.all(Array.from(entry.pages.values(), (page) => release(page).catch(() => undefined)))
+      entry.pages.clear()
+      await electron.session.fromPartition(entry.partition).clearStorageData()
     },
     /**
      * The extension is going away (reload, disable, or quit). Windows keep each pane's tabs as a
@@ -452,7 +467,11 @@ export function createBrowserPane(input: {
     input.emit(entry.window, { binding: entry.binding, event })
   }
 
-  function close(entry: Entry, reason = "browser.pane.registration.closed") {
+  function close(
+    entry: Entry,
+    reason = "browser.pane.registration.closed",
+    preserveAuthentication = true,
+  ) {
     if (entries.get(entry.binding) !== entry) return
     entry.report = undefined
     entry.requests.forEach((request) => request.abort.abort())
@@ -460,7 +479,7 @@ export function createBrowserPane(input: {
     const suspended = reason === "browser.pane.suspended"
 
     if (suspended) publishState(entry, reason)
-    entry.pages.forEach((page) => void release(page).catch(() => undefined))
+    const pages = Array.from(entry.pages.values(), (page) => release(page).catch(() => undefined))
     entry.pages.clear()
     entry.tabs.clear()
     entry.focusedTabID = null
@@ -470,6 +489,17 @@ export function createBrowserPane(input: {
     entry.registered.reject(new Error("browser.pane.registration.closed"))
     entry.cleanup?.()
     entry.abort.abort()
+
+    if (!preserveAuthentication || entry.authentication.persistent) {
+      const cleanup = Promise.all(pages).then(() => {
+        const partition = electron.session.fromPartition(entry.partition)
+
+        if (entry.authentication.persistent) return partition.flushStorageData()
+        return partition.clearStorageData()
+      })
+      releasing.add(cleanup)
+      void cleanup.finally(() => releasing.delete(cleanup))
+    }
   }
 
   async function closePage(entry: Entry, tabID: Browser.TabID, error?: string) {

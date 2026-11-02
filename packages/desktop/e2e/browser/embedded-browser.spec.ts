@@ -563,6 +563,24 @@ test("a redirect lands in the same page and leaves one visit in its history", as
   await expect.poll(async () => (await state(id))?.url).toContain("/fixture")
 })
 
+test("an OIDC redirect keeps its HttpOnly SameSite cookie through navigation, reload, and logout", async () => {
+  await open(TAB_A)
+  const id = (await mount("card-a", { tabID: TAB_A }))!
+  const origin = new URL(await page.evaluate(() => window.harness.fixtureURL())).origin
+
+  await page.evaluate(({ id, url }) => window.harness.navigate(id, url), {
+    id,
+    url: `${origin}/oidc/authorize`,
+  })
+  await expect.poll(async () => (await state(id))?.title).toBe("OIDC authenticated")
+
+  await page.locator('[data-card="card-a"] [data-slot="browser-reload"]').click()
+  await expect.poll(async () => (await state(id))?.title).toBe("OIDC authenticated")
+
+  await page.evaluate(({ id, url }) => window.harness.navigate(id, url), { id, url: `${origin}/oidc/logout` })
+  await expect.poll(async () => (await state(id))?.title).toBe("OIDC signed out")
+})
+
 test("a page cannot leave the embedded browser through a new window", async () => {
   const fixtureURL = await page.evaluate(() => window.harness.fixtureURL())
   await open(TAB_A)
