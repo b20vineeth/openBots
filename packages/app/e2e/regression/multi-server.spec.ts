@@ -92,14 +92,15 @@ async function enableAutoAccept(page: Page) {
 
 async function chooseProjectAutoAccept(page: Page, project: string, current: string, choice: "On" | "Off") {
   const settings = page.getByTestId("settings-screen")
-  await settings.getByRole("tab", { name: "Projects", exact: true }).click()
-  await settings.getByRole("button", { name: project, exact: true }).click()
+  // Global Settings no longer lists projects, so the project screen answers its own route.
+  await page.goto(`/settings?${new URLSearchParams({ server: SERVER, project: `/work/${project}` })}`)
   const autoAccept = settings.locator('[data-action="settings-project-auto-accept-permissions"]')
   await expect(autoAccept).toHaveText(current)
   await autoAccept.click()
   await page.getByRole("option", { name: choice, exact: true }).click()
   await expect(autoAccept).toHaveText(choice)
-  await settings.getByRole("button", { name: "Back to projects", exact: true }).click()
+  // Leave the project screen on global Settings, which is where the callers continue.
+  await page.goto("/settings")
 }
 
 const reply = (sessionID: string, permissionID: string) => ({
@@ -269,10 +270,6 @@ test("a project's auto-accept choice overrides the default in both directions", 
   expect(replies).toEqual(["permission-api"])
 
   // Back on the default, web follows it.
-  await page.keyboard.press("Control+,")
-  await settings.getByRole("tab", { name: "Projects", exact: true }).click()
-  await settings.getByRole("button", { name: "web", exact: true }).click()
-  await settings.locator('[data-action="settings-project-auto-accept-permissions"]').click()
-  await page.getByRole("option", { name: "Use default (On)" }).click()
+  await chooseProjectAutoAccept(page, "web", "Use default (On)", "On")
   await expect.poll(() => replies).toEqual(["permission-api", "permission-web"])
 })

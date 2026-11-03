@@ -42,11 +42,12 @@ function open(page: Page, input: Partial<WorkspaceInput> = {}) {
   })
 }
 
+// Global Settings no longer lists projects, so the project screen answers its own route.
 async function openProject(page: Page, name = "Settings demo") {
   const settings = page.getByTestId("settings-screen")
-  await settings.getByRole("tab", { name: "Projects", exact: true }).click()
-  await settings.getByRole("button", { name, exact: true }).click()
-  await expect(settings.getByRole("button", { name: "Back to projects", exact: true })).toBeVisible()
+  await page.goto(`/settings?${new URLSearchParams({ server: SERVER, project: directory })}`)
+  await expect(settings.getByRole("button", { name: "Back to chat", exact: true })).toBeVisible()
+  await expect(settings.getByRole("textbox", { name: "Project name", exact: true })).toHaveValue(name)
 }
 
 const patched = (page: Page) =>
@@ -116,7 +117,9 @@ test("single-server settings expose scoped pages without a server picker", async
   await expect(settings.getByRole("tab", { name: "Server", exact: true })).toBeVisible()
   await expect(settings.getByRole("tab", { name: "Servers", exact: true })).toHaveCount(0)
 
-  for (const name of ["Projects", "Worktrees", "Providers", "Models", "Extensions"]) {
+  await expect(settings.getByRole("tab", { name: "Projects", exact: true })).toHaveCount(0)
+
+  for (const name of ["Worktrees", "Providers", "Extensions"]) {
     await settings.getByRole("tab", { name, exact: true }).click()
     await expect(settings.getByRole("tab", { name, exact: true })).toHaveAttribute("aria-selected", "true")
     await expect(settings.locator('[data-action="settings-server-select"]')).toHaveCount(0)
@@ -134,100 +137,11 @@ test("single-server settings expose scoped pages without a server picker", async
   expect((await updated).postDataJSON()).toEqual({ shell: "bash" })
 })
 
-test("project list menus rename, close, edit, add, and stay inside the scrollport", async ({ page }) => {
-  const projects = ["rebase", "dinocms", "opencode", "Playground"].map((name, index) =>
-    project({ id: `project-${index}`, directory: `/projects/${name}`, name }),
-  )
-
-  const { settings } = await open(page, {
-    name: "rebase",
-    directory: "/projects/rebase",
-    project: { id: "project-0" },
-    projects,
-    sessions: [],
-    fileList: () => [],
-    seed: { projects: { local: projects.map((item) => ({ worktree: item.worktree, expanded: true })) } },
-  })
-
-  await settings.getByRole("tab", { name: "Projects", exact: true }).click()
-  const panel = settings.getByRole("tabpanel")
-  const list = panel.getByRole("list")
-  await expect(list.getByRole("listitem")).toHaveCount(4)
-  const card = list.getByRole("listitem").filter({ hasText: "rebase" })
-  const more = card.getByRole("button", { name: "More options", exact: true })
-  await more.click()
-  const menu = page.getByRole("menu")
-  await expect(menu.getByRole("menuitem")).toHaveText([
-    "Project Settings",
-    "Rename",
-    "Clear notifications",
-    "Close",
-  ])
-  await menu.getByRole("menuitem", { name: "Project Settings", exact: true }).click()
-  await expect(panel.getByRole("heading", { name: "Edit project", exact: true })).toBeVisible()
-  await expect(settings.getByRole("tab", { name: "General", exact: true })).toHaveAttribute(
-    "aria-selected",
-    "true",
-  )
-  await expect(panel.getByText("rebase", { exact: true }).first()).toBeVisible()
-  await settings.getByRole("button", { name: "Back to projects", exact: true }).click()
-
-  await page.setViewportSize({ width: 600, height: 720 })
-  // Each project card stays fully inside every horizontal clip ancestor.
-  await expect
-    .poll(() =>
-      card.evaluate((row) => {
-        const bounds = row.getBoundingClientRect()
-        const clips = []
-
-        for (let parent = row.parentElement; parent; parent = parent.parentElement) {
-          if (getComputedStyle(parent).overflowX === "visible") continue
-          const clip = parent.getBoundingClientRect()
-          clips.push(bounds.left - clip.left, clip.right - bounds.right)
-        }
-
-        return Math.min(...clips)
-      }),
-    )
-    .toBeGreaterThanOrEqual(4)
-  await expect(panel).toHaveJSProperty("scrollWidth", await panel.evaluate((element) => element.clientWidth))
-  await page.setViewportSize({ width: 1280, height: 720 })
-
-  await list
-    .getByRole("listitem")
-    .filter({ hasText: "dinocms" })
-    .getByRole("button", { name: "More options", exact: true })
-    .click()
-  await page.getByRole("menuitem", { name: "Close", exact: true }).click()
-  await expect(panel.getByRole("button", { name: "dinocms", exact: true })).toHaveCount(0)
-
-  await more.click()
-  await menu.getByRole("menuitem", { name: "Rename", exact: true }).click()
-  const rename = panel.getByRole("textbox", { name: "Rename", exact: true })
-  await expect(rename).toBeFocused()
-  await rename.fill("Renamed project")
-
-  const renamed = page.waitForRequest(
-    (request) => request.method() === "PATCH" && new URL(request.url()).pathname === "/api/project/project-0",
-  )
-
-  await rename.press("Enter")
-  expect((await renamed).postDataJSON()).toEqual({ name: "Renamed project" })
-  await expect(panel.getByRole("button", { name: "Renamed project", exact: true })).toBeVisible()
-
-  await panel.getByRole("button", { name: "Add project", exact: true }).click()
-  const picker = page.getByRole("dialog", { name: "Open project", exact: true })
-  await picker.getByRole("combobox").fill("/projects/added")
-  await picker.getByRole("combobox").press("Enter")
-  const select = picker.getByRole("button", { name: "Select folder", exact: true })
-  await expect(select).toBeEnabled()
-  await select.click()
-  await expect(picker).toBeHidden()
-  await expect(panel.getByRole("heading", { name: "added", exact: true })).toBeVisible()
-})
-
 test("project settings open as a nested view that keeps its route", async ({ page }) => {
   const { settings } = await open(page)
+  // Projects is not global Settings navigation any more, and Worktrees stays under the workspace group.
+  await expect(settings.getByRole("tab", { name: "Projects", exact: true })).toHaveCount(0)
+  await expect(settings.getByRole("tab", { name: "Worktrees", exact: true })).toBeVisible()
   await openProject(page)
   await expect(settings.getByRole("tab", { name: "General", exact: true })).toBeVisible()
   await expect(settings.getByRole("tab", { name: "Extensions", exact: true })).toBeVisible()
@@ -239,7 +153,7 @@ test("project settings open as a nested view that keeps its route", async ({ pag
   await expect.poll(() => menu.evaluate((element) => element.contains(document.activeElement))).toBe(true)
   await page.keyboard.press("Escape")
   await expect(menu).toBeHidden()
-  await expect(settings.getByRole("button", { name: "Back to projects", exact: true })).toBeVisible()
+  await expect(settings.getByRole("button", { name: "Back to chat", exact: true })).toBeVisible()
 
   await settings.getByRole("tab", { name: "Worktrees", exact: true }).click()
   await expect(settings.getByRole("heading", { name: "Worktrees", exact: true })).toBeVisible()
@@ -255,7 +169,8 @@ test("project settings open as a nested view that keeps its route", async ({ pag
   await expect(settings.getByRole("heading", { name: "Worktrees", exact: true })).toBeVisible()
   await expect(page).toHaveURL(route)
   await page.keyboard.press("Escape")
-  await expect(settings.getByRole("heading", { name: "Projects", exact: true })).toBeVisible()
+  await expect(settings).toBeHidden()
+  await expect(page).toHaveURL("/")
 })
 
 test("project permissions show the stored policy and save the revision they read", async ({ page }) => {
@@ -1171,7 +1086,6 @@ for (const viewport of [
       "Appearance",
       "Notifications",
       "Shortcuts",
-      "Projects",
       "Worktrees",
       "Providers",
       "Models",

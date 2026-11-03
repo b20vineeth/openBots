@@ -291,7 +291,6 @@ function RootSettings() {
     {
       label: language.t("settings.group.workspace"),
       items: [
-        { value: "projects", icon: pageIcons.projects, label: language.t("settings.tab.projects"), disabled: !single() },
         {
           value: "workspaces",
           icon: pageIcons.workspaces,
@@ -346,8 +345,15 @@ function RootSettings() {
 
     if (view.type !== "root" || !loaded() || !multiple()) return
 
-    if (["projects", "workspaces", "providers", "extensions", "servers"].includes(view.tab))
-      surface.open("general")
+    if (["workspaces", "providers", "extensions", "servers"].includes(view.tab)) surface.open("general")
+  })
+
+  createEffect(() => {
+    const view = surface.view()
+
+    // Projects is no longer a global Settings page: project settings open from the chat sidebar, so a
+    // restored or bookmarked Projects route goes to a page that exists instead of an empty one.
+    if (view.type === "root" && view.tab === "projects") surface.open("general")
   })
 
   const change = (value: string) => {
@@ -410,18 +416,6 @@ function RootSettings() {
       <Show when={single()} keyed>
         {(server) => (
           <SettingsServerDataScope server={server}>
-            <Tabs.Content value="projects" class="settings-panel">
-              <SettingsProjects
-                server={server}
-                active={surface.view().tab === "projects"}
-                onOpenProject={(project) =>
-                  surface.openProject({
-                    server: ServerConnection.key(server),
-                    project: project.worktree,
-                  })
-                }
-              />
-            </Tabs.Content>
             <Tabs.Content value="workspaces" class="settings-panel">
               <SettingsWorkspaces
                 activeDirectory={sourceServer() === server ? sourceDirectory() : undefined}
@@ -512,6 +506,7 @@ function ServerSettings(props: { entry: SettingsServer }) {
                   surface.openProject({
                     server: props.entry.key,
                     project: project.worktree,
+                    back: "projects",
                   })
                 }
               />
@@ -562,7 +557,7 @@ function ProjectSettings(props: { server: ServerConnection.Any; project: LocalPr
         <SettingsNavigation
           value={surface.view().tab}
           groups={groups}
-          backLabel={language.t("settings.backToProjects")}
+          backLabel={language.t(surface.projectBack() === "projects" ? "settings.backToProjects" : "settings.backToChat")}
           onBack={() => surface.back()}
           onChange={(value) => surface.select(value)}
         >

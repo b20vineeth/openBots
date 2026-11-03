@@ -68,6 +68,10 @@ export const { use: useSettingsSurface, provider: SettingsSurfaceProvider } = cr
       expanded: true,
     })
 
+    // The page a project screen returns to. The chat sidebar opens it directly, while a server's Projects
+    // page opens it from that list, so back must not always be the same destination.
+    const [navigation, setNavigation] = createStore<{ projectBack: "chat" | "projects" }>({ projectBack: "chat" })
+
     let focus: HTMLElement | undefined
 
     const show = (view: SettingsView) => {
@@ -91,6 +95,7 @@ export const { use: useSettingsSurface, provider: SettingsSurfaceProvider } = cr
         (value) => {
           if (value) return
           setSearch({ query: "", origin: undefined, selected: "", highlighted: "", scrollTop: 0, expanded: true })
+          setNavigation("projectBack", "chat")
 
           if (focus?.isConnected) focus.focus({ preventScroll: true })
           focus = undefined
@@ -147,14 +152,22 @@ export const { use: useSettingsSurface, provider: SettingsSurfaceProvider } = cr
       replaceServer(server: string, tab: SettingsServerTab = "general") {
         show({ type: "server", server, tab })
       },
-      openProject(input: { server: string; project: string; tab?: SettingsProjectTab }) {
+      openProject(input: {
+        server: string
+        project: string
+        tab?: SettingsProjectTab
+        back?: "chat" | "projects"
+      }) {
+        setNavigation("projectBack", input.back ?? "chat")
         show({
           type: "project",
-          ...input,
+          server: input.server,
+          project: input.project,
           parent: servers().length > 1 ? "server" : "root",
           tab: input.tab ?? "general",
         })
       },
+      projectBack: () => navigation.projectBack,
       select(tab: string, subtab?: SettingsView["subtab"]) {
         const current = view()
 
@@ -181,12 +194,25 @@ export const { use: useSettingsSurface, provider: SettingsSurfaceProvider } = cr
           return
         }
 
-        const parent: SettingsView =
-          current.type === "server" || current.parent === "root"
-            ? { type: "root", tab: current.type === "server" ? "general" : "projects" }
-            : { type: "server", server: current.server, tab: "projects" }
+        // A project screen returns to whatever opened it. Global Settings no longer lists projects, so the
+        // chat sidebar is the usual origin; a server's Projects page keeps returning to that list.
+        if (current.type === "project") {
+          if (navigation.projectBack === "projects") {
+            show(
+              current.parent === "server"
+                ? { type: "server", server: current.server, tab: "projects" }
+                : { type: "root", tab: "projects" },
+            )
 
-        show(parent)
+            return
+          }
+
+          command.trigger("common.goBack")
+
+          return
+        }
+
+        show({ type: "root", tab: "general" })
       },
       close() {
         if (open()) command.trigger("common.goBack")

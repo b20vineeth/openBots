@@ -573,10 +573,10 @@ export function ProjectFirstSidebar() {
     const current = servers.visible[0]
     if (!current) return
     const directory = project.defaultRoot ?? project.roots[0]
-    // A project with no folder has no project screen to address, so open the list its row lives in
-    // instead of swallowing the selection.
+    // A project with no folder has no project screen to address, so open the settings page its row's
+    // preferences live on instead of swallowing the selection.
     if (!directory) {
-      settingsSurface.open("projects")
+      settingsSurface.open("general")
       return
     }
     settingsSurface.openProject({

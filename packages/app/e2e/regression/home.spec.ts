@@ -293,8 +293,8 @@ for (const state of [
       await page.keyboard.press("ArrowDown")
       await page.keyboard.press("Enter")
       await expect(settings.getByRole("textbox", { name: "Project name", exact: true })).toHaveValue(name)
-      await settings.getByRole("button", { name: "Back to projects", exact: true }).click()
-      await settings.getByRole("button", { name: "Back to app", exact: true }).click()
+      // Edit project opened from the session, so back returns to that chat.
+      await settings.getByRole("button", { name: "Back to chat", exact: true }).click()
       await expect(settings).toBeHidden()
     }
 
