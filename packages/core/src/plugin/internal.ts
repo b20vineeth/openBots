@@ -58,11 +58,13 @@ import { Mcp } from "../mcp/index.js"
 import { Npm } from "@openbots/util/npm"
 import { Permission } from "../permission.js"
 import { ProjectRoots } from "../project-roots.js"
+import { ProjectV2 } from "../project-v2.js"
 import { Protection } from "../protection.js"
 import { Reference } from "../reference.js"
 import { WebSearch } from "../websearch.js"
 import { Ripgrep } from "../ripgrep.js"
 import { Session } from "../session.js"
+import { SessionStore } from "../session/store.js"
 import { SessionCompaction } from "../session/compaction.js"
 import { SessionInstructions } from "../session/instructions.js"
 import { SubagentJob } from "../session/subagent-job.js"
@@ -141,6 +143,7 @@ const services = [
   Npm.Service,
   Permission.Service,
   ProjectRoots.Service,
+  ProjectV2.Service,
   Protection.Service,
   ChangeSet.Service,
   Cli.Service,
@@ -150,6 +153,7 @@ const services = [
   WebSearch.Service,
   Ripgrep.Service,
   Session.Service,
+  SessionStore.Service,
   SessionCompaction.Service,
   SessionInstructions.Service,
   SubagentJob.Service,
@@ -199,6 +203,7 @@ export const requirements = LayerNode.group([
   Npm.node,
   Permission.node,
   ProjectRoots.node,
+  ProjectV2.node,
   Protection.node,
   ChangeSet.node,
   Cli.node,
@@ -208,6 +213,7 @@ export const requirements = LayerNode.group([
   WebSearch.node,
   Ripgrep.node,
   Session.node,
+  SessionStore.node,
   SessionCompaction.node,
   SessionInstructions.node,
   SubagentJob.node,

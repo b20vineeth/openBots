@@ -45,12 +45,12 @@ describe("settings navigation", () => {
     })
   })
 
-  test("project settings keep their own extensions trigger", () => {
+  test("project settings keep their own skills trigger", () => {
     // The project scope lists project tabs, not the extension items, so it keeps the plain page value.
-    const view = parseSettingsView("?server=local&project=%2Frepo&tab=extensions", true)
+    const view = parseSettingsView("?server=local&project=%2Frepo&tab=skills", true)
 
-    expect(view).toMatchObject({ type: "project", tab: "extensions" })
-    expect(settingsNavigation(view)).toEqual({ value: "extensions", selected: "extensions" })
+    expect(view).toMatchObject({ type: "project", tab: "skills" })
+    expect(settingsNavigation(view)).toEqual({ value: "skills", selected: "skills" })
   })
 
   test("server settings keep their own tabs", () => {
@@ -82,22 +82,22 @@ describe("settings navigation", () => {
     }
   })
 
-  test("project extension subtabs survive the settings URL round trip", () => {
+  test("project skills survive the settings URL round trip", () => {
     const url = settingsViewUrl({
       type: "project",
       server: "local",
       project: "/repo",
       parent: "root",
-      tab: "extensions",
-      subtab: "skills",
+      tab: "skills",
     })
 
+    expect(url).toBe("/settings?server=local&project=%2Frepo&tab=skills")
     expect(parseSettingsView(url.replace("/settings", ""), true)).toMatchObject({
       type: "project",
       server: "local",
       project: "/repo",
-      tab: "extensions",
-      subtab: "skills",
+      tab: "skills",
+      subtab: undefined,
     })
   })
 

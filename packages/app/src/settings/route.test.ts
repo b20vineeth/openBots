@@ -16,8 +16,8 @@ describe("settings route", () => {
       server: "local",
       project: "C:\\work folder",
       parent: "server",
-      tab: "extensions",
-      subtab: "skills",
+      tab: "skills",
+      subtab: undefined,
     }
 
     expect(parseSettingsView(new URL(settingsViewUrl(root), "http://localhost").search, false)).toEqual({
@@ -33,7 +33,7 @@ describe("settings route", () => {
 
   test("round trips every project page, including permission activity", () => {
     // A page the nav offers but the route rejects falls back to General, so the tab is unreachable.
-    for (const tab of ["permissions", "activity"] as const) {
+    for (const tab of ["permissions", "activity", "skills"] as const) {
       const view: SettingsView = { type: "project", server: "local", project: "/work", parent: "root", tab }
       expect(settingsViewUrl(view)).toBe(`/settings?server=local&project=%2Fwork&tab=${tab}`)
       expect(parseSettingsView(new URL(settingsViewUrl(view), "http://localhost").search, false)).toEqual({
@@ -43,31 +43,30 @@ describe("settings route", () => {
     }
   })
 
-  test("opens a project's General for its removed Worktrees page", () => {
-    // A saved project Worktrees route must keep its project; falling back to root General would lose the screen.
-    expect(parseSettingsView("?server=local&project=%2Fwork&tab=workspaces", false)).toEqual({
+  test("opens a project's General for its removed Worktrees and Extensions pages", () => {
+    // A saved project route must keep its project; falling back to root General would lose the screen.
+    const general: SettingsView = {
       type: "project",
       server: "local",
       project: "/work",
       parent: "root",
       tab: "general",
       subtab: undefined,
-    })
+    }
+
+    expect(parseSettingsView("?server=local&project=%2Fwork&tab=extensions", false)).toEqual(general)
+    expect(parseSettingsView("?server=local&project=%2Fwork&tab=workspaces", false)).toEqual(general)
     expect(parseSettingsView("?server=local&projectID=proj_1&tab=workspaces", false)).toEqual({
-      type: "project",
-      server: "local",
+      ...general,
       project: "",
       projectID: "proj_1",
-      parent: "root",
-      tab: "general",
-      subtab: undefined,
     })
   })
 
   test("derives project ancestry and keeps search reveal state transient", () => {
     expect(
-      parseSettingsView("?server=local&project=%2Fwork&tab=extensions&subtab=plugins", false, {
-        target: "settings-plugin",
+      parseSettingsView("?server=local&project=%2Fwork&tab=skills", false, {
+        target: "settings-project-skills",
         searchActivation: 2,
       }),
     ).toEqual({
@@ -75,9 +74,9 @@ describe("settings route", () => {
       server: "local",
       project: "/work",
       parent: "root",
-      tab: "extensions",
-      subtab: "plugins",
-      target: "settings-plugin",
+      tab: "skills",
+      subtab: undefined,
+      target: "settings-project-skills",
       searchActivation: 2,
     })
   })
@@ -171,10 +170,11 @@ describe("settings route", () => {
       tab: "extensions",
       subtab: "plugins",
     })
+    // The project Extensions page is gone, so its own deep link opens General and keeps the project.
     expect(parseSettingsView("?server=local&project=%2Fwork&tab=extensions:plugins", false)).toMatchObject({
       type: "project",
       project: "/work",
-      tab: "extensions",
+      tab: "general",
       subtab: "plugins",
     })
     // The canonical subtab wins when both forms are present.

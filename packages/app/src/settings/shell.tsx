@@ -46,7 +46,7 @@ import { extensionNavSubtab, settingsNavigation } from "./nav"
 import { SettingsProjectGeneral } from "./workspaces/project"
 import { SettingsProjectPermissions } from "./workspaces/project-permissions"
 import { SettingsProjectActivity } from "./workspaces/project-activity"
-import { ProjectSettingsExtensions } from "./workspaces/project-extensions"
+import { ProjectSkills } from "./workspaces/project-skills"
 import { useSettingsSurface } from "./surface"
 import { settingsViewRedirect } from "./route"
 import { pageIcons } from "./pages"
@@ -83,7 +83,7 @@ const nestedProjectTabs = [
   { value: "general", icon: pageIcons.projects, label: "settings.general.section.general" },
   { value: "permissions", icon: "lock", label: "project.settings.permissions.tab" },
   { value: "activity", icon: "bullet-list", label: "project.settings.activity.tab" },
-  { value: "extensions", icon: pageIcons.extensions, label: "settings.tab.extensions" },
+  { value: "skills", icon: "post-skill", label: "project.settings.skills.tab" },
 ] as const
 
 export function SettingsScreen() {
@@ -573,8 +573,8 @@ function ProjectSettings(props: { server: ServerConnection.Any; project: LocalPr
           <Tabs.Content value="activity" class="settings-panel">
             <SettingsProjectActivity server={props.server} project={props.project} />
           </Tabs.Content>
-          <Tabs.Content value="extensions" class="settings-panel">
-            <ProjectSettingsExtensions subtab={surface.view().subtab} onSubtab={(value) => surface.subtab(value)} />
+          <Tabs.Content value="skills" class="settings-panel">
+            <ProjectSkills server={props.server} project={props.project} />
           </Tabs.Content>
         </SettingsNavigation>
       </LocationProvider>

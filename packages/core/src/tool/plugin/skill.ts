@@ -6,6 +6,8 @@ import { Effect, Schema } from "effect"
 import { FSUtil } from "@openbots/util/fs-util"
 import { Skill } from "../../skill.js"
 import { Permission } from "../../permission.js"
+import { ProjectV2 } from "../../project-v2.js"
+import { SessionStore } from "../../session/store.js"
 
 export const name = "skill"
 
@@ -35,6 +37,8 @@ export const Plugin = {
     const fs = yield* FSUtil.Service
     const skills = yield* Skill.Service
     const permission = yield* Permission.Service
+    const projects = yield* ProjectV2.Service
+    const sessions = yield* SessionStore.Service
     yield* ctx.tool
       .transform((editor) =>
         editor.add({
@@ -47,6 +51,16 @@ export const Plugin = {
             Effect.gen(function* () {
               const skill = yield* skills.get(input.id)
               if (!skill) return yield* unableToLoad(input.id)
+              // The tool must enforce the project's assignment too: guidance hides unassigned skills, but an
+              // agent can still name one, and a disabled assignment must not load its instructions.
+              const session = yield* sessions.get(context.sessionID)
+              const assignments =
+                session?.projectV2ID === undefined
+                  ? undefined
+                  : (yield* projects.get(session.projectV2ID).pipe(Effect.orElseSucceed(() => undefined)))
+                      ?.preferences?.skills
+              if (assignments !== undefined && !assignments.some((item) => item.id === input.id && item.enabled))
+                return yield* unableToLoad(input.id)
               return yield* Effect.gen(function* () {
                 yield* permission.assert({
                   action: name,

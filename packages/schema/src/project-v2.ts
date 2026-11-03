@@ -6,6 +6,7 @@ import { AbsolutePath, NonNegativeInt, optional } from "./schema.js"
 import { ProjectV2ID } from "./project-v2-id.js"
 import { Model } from "./model.js"
 import { Permission } from "./permission.js"
+import { Skill } from "./skill.js"
 
 export const ID = ProjectV2ID
 export type ID = typeof ID.Type
@@ -16,10 +17,19 @@ export const Name = Schema.Trim.pipe(
 )
 export type Name = typeof Name.Type
 
+/** One skill assigned to a project, with its own enable switch so removal and disabling stay distinct. */
+export const SkillAssignment = Schema.Struct({
+  id: Skill.ID,
+  enabled: Schema.Boolean,
+}).annotate({ identifier: "ProjectV2.SkillAssignment" })
+export interface SkillAssignment extends Schema.Schema.Type<typeof SkillAssignment> {}
+
 export const Preferences = Schema.Struct({
   model: optional(Model.Ref),
   permissions: optional(Permission.Ruleset),
   timelineDetail: optional(Schema.Unknown),
+  /** Absent leaves the location's skills unrestricted; present narrows the project to its enabled entries. */
+  skills: optional(Schema.Array(SkillAssignment)),
 }).annotate({ identifier: "ProjectV2.Preferences" })
 export interface Preferences extends Schema.Schema.Type<typeof Preferences> {}
 

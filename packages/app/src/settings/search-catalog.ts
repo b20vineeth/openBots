@@ -185,14 +185,9 @@ export const projectSettings: Entry<SettingsProjectTab>[] = [
     target: "settings-project-auto-accept-permissions",
     keywords: "permissions approve allow auto accept",
   },
-  { tab: "extensions", label: "settings.tab.extensions" },
   {
-    tab: "extensions",
-    subtab: "mcps",
-    label: "settings.extensions.tab.mcps",
-    keywords: "model context protocol tools",
+    tab: "skills",
+    label: "project.settings.skills.tab",
+    keywords: "skills instructions capabilities assign enable disable",
   },
-  { tab: "extensions", subtab: "plugins", label: "settings.extensions.tab.plugins" },
-  { tab: "extensions", subtab: "skills", label: "settings.extensions.tab.skills" },
-  { tab: "extensions", subtab: "lsps", label: "project.settings.extensions.tab.lsps", keywords: "language servers" },
 ]

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test"
-import type { ConfigEntry, OpenCodeEvent, WorktreeDirectory } from "@openbots/client/promise"
+import type { OpenCodeEvent, WorktreeDirectory } from "@openbots/client/promise"
 import { NO_PROVIDER, REMOTE_SERVER, SERVER, holdRoute, project, session } from "../utils/app"
 import { mockMissingLocation, mockOpenCodeServer } from "../utils/mock-server"
 import { mockRemoteServer, mockWorkspace, openSettings, type WorkspaceInput } from "../utils/workspace"
@@ -144,7 +144,7 @@ test("project settings open as a nested view that keeps its route", async ({ pag
   await expect(settings.getByRole("tab", { name: "Worktrees", exact: true })).toBeVisible()
   await openProject(page)
   await expect(settings.getByRole("tab", { name: "General", exact: true })).toBeVisible()
-  await expect(settings.getByRole("tab", { name: "Extensions", exact: true })).toBeVisible()
+  await expect(settings.getByRole("tab", { name: "Skills", exact: true })).toBeVisible()
   await expect(settings.getByRole("tab", { name: "Scripts", exact: true })).toHaveCount(0)
   const menu = page.getByRole("menu")
   await settings.locator(".settings-tab-header").getByRole("button", { name: "More options", exact: true }).click()
@@ -284,24 +284,14 @@ test("a project whose folder is gone opens its settings with a notice", async ({
   })
   await mockMissingLocation(page, directory)
 
-  const plugins = page.waitForResponse((response) => {
-    const url = new URL(response.url())
-
-    return url.pathname === "/api/plugin" && url.searchParams.get("location[directory]") === directory
-  })
-
   await page.goto(
-    `/settings?server=${encodeURIComponent(SERVER)}&project=${encodeURIComponent(directory)}&tab=extensions`,
+    `/settings?server=${encodeURIComponent(SERVER)}&project=${encodeURIComponent(directory)}&tab=skills`,
   )
-  expect((await plugins).status()).toBe(404)
   const settings = page.getByTestId("settings-screen")
   const notice = settings.getByRole("status").filter({ hasText: "Project folder not found" })
   await expect(notice).toContainText(directory)
-  await settings.getByRole("tab", { name: "Plugins", exact: true }).click()
-
-  await expect(
-    settings.getByRole("tabpanel", { name: "Plugins", exact: true }).getByText("No plugins yet", { exact: true }),
-  ).toBeVisible()
+  await expect(settings.getByRole("heading", { name: "Skills", exact: true })).toBeVisible()
+  await expect(settings.getByText("No skills assigned", { exact: true })).toBeVisible()
 
   await settings.getByRole("tab", { name: "General", exact: true }).click()
   await expect(settings.getByRole("textbox", { name: "Project name", exact: true })).toBeVisible()
@@ -624,63 +614,6 @@ test.describe("worktrees prefetch", () => {
     expect(calls.refreshes).toEqual([])
   })
 })
-
-const lsp: ConfigEntry[] = [
-  {
-    type: "document",
-    path: "/config/opencode.json",
-    info: { lsp: { typescript: { command: ["typescript-language-server", "--stdio"], extensions: [".ts", ".tsx"] } } },
-  },
-  {
-    type: "document",
-    path: `${directory}/opencode.jsonc`,
-    info: { lsp: { typescript: { disabled: true }, rust: { command: ["rust-analyzer"], extensions: [".rs"] } } },
-  },
-]
-
-for (const row of ["configured", "disabled", "failure"] as const) {
-  test(`project LSPs: ${row}`, async ({ page }) => {
-    const { settings } = await open(page)
-    await openProject(page)
-    await settings.getByRole("tab", { name: "Extensions", exact: true }).click()
-    const state = { fail: row === "failure" }
-    const gate = Promise.withResolvers<void>()
-    await page.route(
-      (url) => url.pathname === "/api/config",
-      async (route) => {
-        await gate.promise
-
-        if (state.fail) return route.fulfill({ status: 404, json: {} })
-        await route.fulfill({ json: row === "disabled" ? [{ type: "document", info: { lsp: false } }] : lsp })
-      },
-    )
-    const requested = page.waitForRequest((request) => new URL(request.url()).pathname === "/api/config")
-    await settings.getByRole("tab", { name: "LSPs", exact: true }).click()
-    expect(new URL((await requested).url()).searchParams.get("location[directory]")).toBe(directory)
-    const panel = settings.getByRole("tabpanel", { name: "LSPs", exact: true })
-    await expect(panel.getByText("Loading", { exact: true })).toBeVisible()
-    gate.resolve()
-
-    if (row === "disabled") {
-      await expect(panel.getByText("Language servers disabled", { exact: true })).toBeVisible()
-      await expect(panel.locator(".project-settings-extension-row")).toHaveCount(0)
-
-      return
-    }
-
-    if (row === "failure") {
-      await expect(panel.getByText("Could not load language server configuration", { exact: true })).toBeVisible()
-      state.fail = false
-      await panel.getByRole("button", { name: "Retry", exact: true }).click()
-    }
-
-    const rows = panel.locator(".project-settings-extension-row")
-    await expect(rows.filter({ hasText: "typescript" })).toContainText("Disabled in config")
-    await expect(rows.filter({ hasText: "typescript" })).toContainText(".ts, .tsx")
-    await expect(rows.filter({ hasText: "rust" })).toContainText("Enabled in config")
-    await expect(panel.getByRole("switch")).toHaveCount(0)
-  })
-}
 
 // OpenBots connects providers directly. The OpenCode-hosted sign-ins (`opencode`, `opencode-go`)
 // are retired, so a server that still reports them cannot offer their Console sign-in anywhere.

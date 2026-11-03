@@ -8,6 +8,8 @@ import { Permission } from "@openbots/core/permission"
 import { AbsolutePath } from "@openbots/core/schema"
 import { Session } from "@openbots/core/session"
 import { Skill } from "@openbots/core/skill"
+import { SessionStore } from "@openbots/core/session/store"
+import { ProjectV2 } from "@openbots/core/project-v2"
 import { Config } from "@openbots/core/config"
 import { ManagedPolicy } from "@openbots/core/managed-policy"
 import { SkillTool } from "@openbots/core/tool/plugin/skill"
@@ -25,7 +27,7 @@ import { registerIntegrationPolicy } from "./fixture/policy"
 const skillToolNode = makeLocationNode({
   name: "test/skill-tool-plugin",
   layer: Layer.effectDiscard(registerToolPlugin(SkillTool.Plugin)),
-  deps: [Tool.node, FSUtil.node, Skill.node, Permission.node],
+  deps: [Tool.node, FSUtil.node, Skill.node, Permission.node, SessionStore.node, ProjectV2.node],
 })
 
 const sessionID = Session.ID.make("ses_skill_tool_test")

@@ -102,7 +102,11 @@ describe("settings search ranking", () => {
     const matches = rankSettings("openbots name", index(), root)
     expect(matches.map((item) => item.view.target)).toEqual(["settings-project-name", "settings-project-name"])
     expect(rankSettings("Build server openbots name", index(), root).map((item) => item.server)).toEqual(["remote"])
-    expect(rankSettings("openbots skills", index(), root).map((item) => item.view.subtab)).toEqual(["skills", "skills"])
+    expect(
+      rankSettings("skills", index(), root)
+        .filter((item) => item.view.type === "server")
+        .map((item) => item.view.subtab),
+    ).toEqual(["skills", "skills"])
   })
 
   test("project names alone find projects, including names that are setting labels", () => {

@@ -13,6 +13,7 @@ import { InstructionBuiltIns } from "../instructions/builtins.js"
 import { Location } from "../location.js"
 import { McpInstructions } from "../mcp/instructions.js"
 import { McpTool } from "../tool/mcp.js"
+import { ProjectV2 } from "../project-v2.js"
 import { ReferenceInstructions } from "../reference/instructions.js"
 import { SkillInstructions } from "../skill/instructions.js"
 import { Tool } from "../tool.js"
@@ -84,12 +85,26 @@ const layer = Layer.effect(
     const mcpTools = yield* McpTool.Service
     const models = yield* SessionRunnerModel.Service
     const request = yield* SessionModelRequest.Service
+    const projects = yield* ProjectV2.Service
     const referenceInstructions = yield* ReferenceInstructions.Service
     const skillInstructions = yield* SkillInstructions.Service
     const store = yield* SessionStore.Service
     const registry = yield* Tool.Service
 
     const resolveModel = (session: SessionSchema.Info) => models.resolve(session, model.available)
+
+    // A session outside a project keeps the location's full skill list; inside one, its assignments decide.
+    const projectSkills = (
+      session: SessionSchema.Info,
+    ): Effect.Effect<ReadonlyArray<SkillInstructions.Assignment> | undefined> =>
+      session.projectV2ID === undefined
+        ? Effect.succeed(undefined)
+        : projects
+            .get(session.projectV2ID)
+            .pipe(
+              Effect.map((project) => project.preferences?.skills),
+              Effect.orElseSucceed(() => undefined),
+            )
 
     const selectTitle = Effect.fn("SessionContext.selectTitle")(function* (session: SessionSchema.Info) {
       const agent = yield* agents.get(Agent.ID.make("title"))
@@ -139,7 +154,9 @@ const layer = Layer.effect(
           tools: registry.snapshot(permissions),
           builtins: builtins.load(),
           discovery: discovery.load(),
-          skills: skillInstructions.load(permissions),
+          skills: projectSkills(session).pipe(
+            Effect.flatMap((assignments) => skillInstructions.load(permissions, assignments)),
+          ),
           references: referenceInstructions.load(),
           mcp: mcpInstructions.load(permissions),
           entries: entries.load(sessionID),
@@ -214,6 +231,7 @@ export const node = makeLocationNode({
     InstructionEntry.node,
     Location.node,
     McpInstructions.node,
+    ProjectV2.node,
     McpTool.node,
     ReferenceInstructions.node,
     SessionRunnerModel.node,

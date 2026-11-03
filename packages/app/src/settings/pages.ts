@@ -21,14 +21,14 @@ export const projectPageIcons = {
   general: "folder",
   permissions: "lock",
   activity: "bullet-list",
-  extensions: "extensions",
+  skills: "post-skill",
 } as const satisfies Record<SettingsProjectTab, IconProps["name"]>
 
 export const projectPageLabels = {
   general: "settings.general.section.general",
   permissions: "project.settings.permissions.tab",
   activity: "project.settings.activity.tab",
-  extensions: "settings.tab.extensions",
+  skills: "project.settings.skills.tab",
 } as const satisfies Record<SettingsProjectTab, Parameters<ReturnType<typeof useLanguage>["t"]>[0]>
 
 export const pageLabels = {

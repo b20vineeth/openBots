@@ -63,9 +63,26 @@ const update = (previous: ReadonlyArray<Summary>, current: ReadonlyArray<Summary
   ].join("\n")
 }
 
+/** A project's assigned skills; an undefined list leaves the location's skills unrestricted. */
+export type Assignment = { readonly id: Skill.ID; readonly enabled: boolean }
+
+/** Applies project assignments: an explicit list admits only its enabled entries, disabling included. */
+export const visible = <A extends { readonly id: Skill.ID }>(
+  skills: ReadonlyArray<A>,
+  assignments?: ReadonlyArray<Assignment>,
+) => {
+  if (assignments === undefined) return [...skills]
+  const allowed = new Set(assignments.filter((item) => item.enabled).map((item) => item.id))
+  return skills.filter((skill) => allowed.has(skill.id))
+}
+
 export interface Interface {
-  /** Lists skills the given ruleset does not deny; callers pass the merged agent and Session permissions. */
-  readonly load: (permissions: Permission.Ruleset) => Effect.Effect<Instructions.List>
+  /**
+   * Lists skills the given ruleset does not deny; callers pass the merged agent and Session permissions.
+   * Project assignments narrow that list: an explicit list admits only its enabled entries, so a project
+   * can disable a skill without uninstalling it and nothing unassigned becomes available there.
+   */
+  readonly load: (permissions: Permission.Ruleset, assignments?: ReadonlyArray<Assignment>) => Effect.Effect<Instructions.List>
 }
 
 export class Service extends Context.Service<Service, Interface>()("@openbots/SkillInstructions") {}
@@ -76,8 +93,8 @@ const layer = Layer.effect(
     const skills = yield* Skill.Service
 
     return Service.of({
-      load: Effect.fn("SkillInstructions.load")(function* (permissions) {
-        const available = Skill.available(yield* skills.list(), permissions)
+      load: Effect.fn("SkillInstructions.load")(function* (permissions, assignments) {
+        const available = visible(Skill.available(yield* skills.list(), permissions), assignments)
           .flatMap((skill) =>
             skill.description === undefined || skill.autoinvoke === false
               ? []
