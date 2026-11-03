@@ -36,7 +36,7 @@ function show(name: string, props: Pick<ToolProps, "input"> & Partial<ToolProps>
   return { container, dispose }
 }
 
-test("page operations share the card and observations do not", () => {
+test("page operations share one row and observations do not", () => {
   for (const operation of browserOperations) expect(ToolRegistry.render(browserToolName(operation.name))).toBeDefined()
 
   expect(ToolRegistry.render("browser_navigate")).toBe(ToolRegistry.render("browser_click"))
@@ -60,10 +60,11 @@ test("an observation keeps its result as a row instead of a second viewport", ()
   container.remove()
 })
 
-test("a code mode page call presents the card from the part the agent actually produced", () => {
+test("a code mode page call records the page from the part the agent actually produced", () => {
   if (isServer) return
   const tabID = "tab_11111111-1111-4111-8111-111111111111"
   const { container, dispose } = show("execute", {
+    sessionID: "ses_test",
     input: { code: 'await tools.browser.tabs.open({ url: "https://example.com" })' },
     metadata: {
       toolCalls: [{ tool: "browser.tabs.open", status: "completed", input: { url: "https://example.com" } }],
@@ -71,7 +72,10 @@ test("a code mode page call presents the card from the part the agent actually p
     status: "completed",
   })
 
-  expect(container.querySelector('[data-component="embedded-browser-card"]')).not.toBeNull()
+  // The page stays in the side panel; the message keeps one compact row and the way in to it.
+  expect(container.querySelector('[data-component="embedded-browser-card"]')).toBeNull()
+  expect(container.querySelector('[data-slot="browser-open-panel"]')).not.toBeNull()
+  expect(container.textContent).toContain("tabs.open")
 
   dispose()
   container.remove()

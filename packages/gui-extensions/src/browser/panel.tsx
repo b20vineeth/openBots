@@ -12,7 +12,7 @@ import { showToast } from "@openbots/ui/toast"
 import { Tooltip } from "@openbots/ui/tooltip"
 import { createEventListener } from "@solid-primitives/event-listener"
 import { createResizeObserver } from "@solid-primitives/resize-observer"
-import { createMemo, For, on, onCleanup, Show, type Accessor, type JSX } from "solid-js"
+import { createMemo, createSignal, For, on, onCleanup, Show, type Accessor, type JSX } from "solid-js"
 import { createStore } from "solid-js/store"
 import type { Browser } from "@openbots/plugin-browser/rpc"
 import { createKeyed, useExtension, usePanel, type PanelTab, type MountedSession, type SessionScreen } from "../sdk"
@@ -83,6 +83,23 @@ export default function SessionBrowserPane(props: {
   const failed = () => !!state()?.loadError
   const suspended = () => props.model.suspended(props.session)
   const command = (action: Browser.Action) => props.model.command(props.session, action)
+
+  // Who drives the page, as this panel last heard from the backend that enforces it.
+  const [control, setControl] = createSignal<"AI_CONTROL" | "USER_CONTROL">("AI_CONTROL")
+  const [handing, setHanding] = createSignal(false)
+
+  const toggleControl = () => {
+    const tab = state()
+
+    if (!tab || handing()) return
+    const next = control() === "AI_CONTROL" ? "USER_CONTROL" : "AI_CONTROL"
+    setHanding(true)
+    void props.model
+      .control(props.session, next, tab.id)
+      .then((result) => setControl(result.ownership === "USER_CONTROL" ? "USER_CONTROL" : "AI_CONTROL"))
+      .catch(() => showToast({ title: extension.t("common.requestFailed") }))
+      .finally(() => setHanding(false))
+  }
 
   const page = () => {
     const tab = state()
@@ -782,6 +799,18 @@ export default function SessionBrowserPane(props: {
           </Popover.Portal>
         </Popover>
         <div class="flex shrink-0 items-center gap-1">
+          <Tooltip placement="top" value={extension.t(control() === "AI_CONTROL" ? "control.take" : "control.return")}>
+            <Button
+              variant="outline"
+              size="small"
+              data-action="browser-control"
+              aria-pressed={control() === "USER_CONTROL"}
+              disabled={!state() || handing()}
+              onClick={toggleControl}
+            >
+              {extension.t(control() === "AI_CONTROL" ? "control.take" : "control.return")}
+            </Button>
+          </Tooltip>
           <Tooltip
             placement="top"
             value={

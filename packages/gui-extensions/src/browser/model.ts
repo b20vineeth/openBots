@@ -468,6 +468,14 @@ export function createModel(ctx: SetupContext<typeof definition>) {
     zoom(session: Session, tabID: Browser.TabID, zoom: Zoom) {
       live.get(session.key)?.connection.zoom(tabID, zoom)
     },
+    /** Hands one of this session's pages between the user and the AI, as the backend enforces it. */
+    async control(session: SessionRef, state: Browser.OwnershipState, tabID?: Browser.TabID) {
+      const value = client()
+
+      if (!value) throw new Error("browser.pane.unavailable")
+
+      return value.ownership(tabID ? { session: session.id, state, tabID } : { session: session.id, state })
+    },
     /** The page's cookie count; undefined while the pane cannot answer. */
     site: (session: Session, tabID: Browser.TabID) => live.get(session.key)?.connection.site(tabID),
     /** Deletes the page's cookies and stored data, and reloads it. */

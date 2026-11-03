@@ -28,7 +28,6 @@ import { useFileComponent } from "@openbots/ui/context/file"
 import { type UiI18n, useI18n } from "@openbots/ui/context/i18n"
 import { BasicTool, GenericTool } from "../components/basic-tool"
 import { SessionTodoCard } from "../components/session-todo"
-import { EmbeddedBrowser, type BrowserOwnership } from "../components/embedded-browser"
 import {
   browserCardTabID,
   browserExecutePage,
@@ -1778,49 +1777,72 @@ ToolRegistry.register({
  * The chat's channel to browser ownership. Without a host that enforces it (web, tests), the card
  * keeps its own view of who is in control.
  */
-function useBrowserBridge() {
-  const control = useData().browser
-
-  return control
-    ? {
-        embed: control.present,
-        release: control.release,
-        resolveEmbed: control.embedFor,
-        capture: control.capture,
-        history: control.history,
-        zoom: control.zoom,
-        transitionOwnership: (sessionID: string, to: BrowserOwnership, tabID?: string) =>
-          control.transition(sessionID, to, tabID).then((ownership) => ownership === to),
-      }
-    : undefined
-}
-
-// The card presents the session's live page, so a run of page operations shares one viewport.
+// A page operation, so a run of them shares one compact row instead of a viewport in the message.
 function BrowserViewportTool(props: ToolProps) {
   return <BrowserPage {...props} />
 }
 
-// One page card, whether a page operation's own tool part or a Code Mode call inside `execute`.
+/**
+ * One compact row for a page operation, whether a tool part of its own or a Code Mode call inside
+ * `execute`. The live page is never presented here: it stays in the right-side browser panel, which
+ * opens only when the user asks for it through this row's expand control.
+ */
 function BrowserPage(props: ToolProps) {
+  const i18n = useI18n()
+  const control = useData().browser
   const input = createMemo(() => toolInput(props.input))
-  const url = createMemo(() => input().url ?? "about:blank")
-  const loading = createMemo(() => props.status === "streaming" || props.status === "running")
+  const url = createMemo(() => input().url ?? "")
   // The tab the operation used: its result names it, and an opened page has no input tab at all.
   const tabID = createMemo(() => browserCardTabID(toolMetadata(props.metadata), input()))
+  const subtitle = createMemo(() => browserOperationLabel(props.tool) ?? "")
+  const args = createMemo(() => (url() ? [url()] : []))
+
+  const open = () => {
+    const sessionID = props.sessionID
+
+    if (!sessionID || !control) return
+    // Opening is the user's own action; a host without a side panel leaves the row as it is.
+    void control.open(sessionID, tabID()).catch(() => undefined)
+  }
 
   return (
-    <EmbeddedBrowser
-      url={url()}
-      loading={loading()}
-      error={props.status === "error" ? props.output : undefined}
-      defaultExpanded={props.defaultOpen}
-      expanded={props.open}
-      onExpandedChange={props.onOpenChange}
-      bridge={useBrowserBridge()}
-      sessionID={props.sessionID}
-      tabID={tabID()}
-      label={browserOperationLabel(props.tool)}
-    />
+    <BasicTool
+      {...props}
+      icon="globe"
+      hasContent={!!props.output}
+      trigger={{
+        title: i18n.t("ui.tool.browser"),
+        subtitle: subtitle(),
+        args: args(),
+        action: (
+          <Show when={props.sessionID}>
+            <IconButton
+              size="small"
+              variant="ghost"
+              data-slot="browser-open-panel"
+              icon={<Icon name="expand" size="small" />}
+              title={i18n.t("ui.message.expand")}
+              aria-label={i18n.t("ui.message.expand")}
+              onClick={open}
+            />
+          </Show>
+        ),
+      }}
+    >
+      <Show when={props.output}>
+        {(output) => (
+          <div
+            data-component="tool-output"
+            data-scrollable
+            tabIndex={0}
+            role="region"
+            aria-label={i18n.t("ui.scrollView.ariaLabel")}
+          >
+            <Markdown text={output()} />
+          </div>
+        )}
+      </Show>
+    </BasicTool>
   )
 }
 

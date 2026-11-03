@@ -85,6 +85,16 @@ export type BrowserControl = {
    * @param tabID - A tab ID from that session's browser tools.
    */
   embedFor(sessionID: string, tabID?: string): Promise<BrowserPage>
+  /**
+   * Shows one of the session's pages to the user in the right-side browser panel.
+   *
+   * The panel is the only place the live page is presented, and only the user opens it: the agent's
+   * tools never do. Closing the panel hides it without touching the page's session.
+   *
+   * @param sessionID - The session whose page to show.
+   * @param tabID - A tab ID from that session's browser tools; omitted means the pane's focused page.
+   */
+  open(sessionID: string, tabID?: string): Promise<void>
   /** Presents the page over the card's viewport, taking the box from the extension pane. */
   present(embedID: string, layout: BrowserEmbedLayout): void
   /** Gives the box back to the extension pane, or hides the page when the pane shows none. */

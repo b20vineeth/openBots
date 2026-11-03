@@ -2,19 +2,15 @@ import { expect, story } from "../../storybook/playwright/story"
 
 const STORY = "app-current-session-surface--browser-conversation-dark"
 
-story("keeps the live page card visible in the compact conversation", async ({ mount, page }) => {
+story("keeps the live page out of the conversation", async ({ mount, page }) => {
   await page.setViewportSize({ width: 1280, height: 900 })
   const root = await mount(STORY)
-  const card = root.locator('[data-component="embedded-browser-card"]')
-  const header = card.locator('[data-slot="embedded-browser-header"]')
 
-  // A collapsed tool summary must not swallow the page its action opened.
-  await expect(card).toBeVisible()
-  await expect(header).toContainText("AI Control")
-  await expect(card.locator('[data-slot="take-control-button"]')).toBeVisible()
-  await expect(card.locator('[data-slot="embedded-browser-viewport"]')).toBeVisible()
+  // The page is presented only in the side panel, so the message never carries a viewport of it.
+  await expect(root.locator('[data-component="embedded-browser-card"]')).toHaveCount(0)
+  await expect(root.locator('[data-slot="embedded-browser-viewport"]')).toHaveCount(0)
 
-  // The action itself stays one compact row above the card.
+  // The action itself stays one compact row.
   await expect(root.locator('[data-component="context-tool-group-trigger"]')).toHaveCount(0)
 })
 
@@ -45,7 +41,7 @@ story("keeps the approved message shapes in both themes", async ({ mount, page }
 
   // The same layout holds in light mode.
   const light = await mount("app-current-session-surface--browser-conversation-light")
-  await expect(light.locator('[data-component="embedded-browser-card"]')).toBeVisible()
+  await expect(light.locator('[data-component="embedded-browser-card"]')).toHaveCount(0)
   await expect(light.locator('[data-component="user-message"]').first().locator('[data-slot="user-message-disclosure"]')).toHaveText(
     "Show more",
   )

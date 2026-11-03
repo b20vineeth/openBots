@@ -50,6 +50,8 @@ export default {
   "external.open": "Open in system browser",
   "external.unavailable": "This address only works on the server's machine.",
   options: "Browser options",
+  "control.take": "Take control",
+  "control.return": "Return to AI",
   "zoom.in": "Zoom in",
   "zoom.out": "Zoom out",
   "zoom.reset": "Reset zoom",

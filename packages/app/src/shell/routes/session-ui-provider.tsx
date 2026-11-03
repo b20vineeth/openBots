@@ -14,6 +14,8 @@ import { useData } from "@/runtime/server/current"
 import { usePlatform } from "@/runtime/platform/platform"
 import { useServerSDK } from "@/runtime/server/client"
 import { useTabs, type Tab } from "@/shell/tabs/tabs"
+import { panelKey } from "@/runtime/extension/panel-keys"
+import { useSessionLayout } from "@/session/session-layout"
 import { readLocalImage } from "@/runtime/server/image"
 import { useLanguage } from "@/runtime/i18n/language"
 import { showToast } from "@/shell/notifications/toast"
@@ -33,6 +35,7 @@ export function SessionUIProvider(
   const language = useLanguage()
   const directory = () => props.directory
   const extensions = usePlatform().extensions
+  const sessionLayout = useSessionLayout()
 
   // The browser pane owns this session's Chromium and knows which desktop shows it, so a handoff
   // goes through it rather than straight to the server.
@@ -61,7 +64,23 @@ export function SessionUIProvider(
 
           return { tabID: page.tabID, embed: page.embed ?? undefined }
         },
-        // The chat card presents the page the pane already owns; releasing hands the box back.
+        // Shows the page the pane already owns in the side panel; the panel is the only presentation.
+        async open(sessionID, tabID) {
+          const reply = await extensions.call({
+            ipc: "browser.pane",
+            method: "embed",
+            // An omitted tab means the pane's focused tab. The page is created here so a restored tab
+            // has something to show once the panel selects it.
+            input: tabID ? { session: sessionID, tabID, load: true } : { session: sessionID, load: true },
+          })
+          // SAFETY: the pane resolves the tab against that session's own inventory before answering.
+          const page = reply as { tabID: string }
+          const view = sessionLayout.view()
+
+          if (!view.side.opened()) view.side.toggle()
+          void sessionLayout.tabs().open(panelKey("browser", page.tabID))
+        },
+        // The legacy chat card hands the page's box back to the extension pane.
         present: (embedID, layout) => extensions.embed(embedID, { ...layout, presenter: "chat" }),
         release: (embedID) => extensions.release(embedID),
         capture: (embedID) => extensions.capture(embedID),
