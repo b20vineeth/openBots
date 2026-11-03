@@ -172,6 +172,32 @@ test("Project Settings opens the project screen on the General tab", async ({ pa
   await expect(page.getByRole("tab", { name: "General" })).toHaveAttribute("aria-selected", "true")
 })
 
+test("Project Settings opens the screen for a project that has no folder yet", async ({ page }) => {
+  // A project created before any source folder exists still opens its own screen, never global settings.
+  const sidebar = await bootSidebar(page, {
+    primary: "Alpha project",
+    projectV2s: [v2Project(ALPHA, "Alpha project")],
+    sessions: [],
+  })
+
+  const row = sidebar
+    .getByRole("button", { name: "Collapse project Alpha project", exact: true })
+    .locator("xpath=..")
+
+  await row.getByRole("button", { name: "More options", exact: true }).click()
+  await page.getByRole("menuitem", { name: "Project Settings", exact: true }).click()
+
+  const settings = page.getByTestId("settings-screen")
+  await expect(settings).toBeVisible()
+  await expect(page).toHaveURL(/projectID=/)
+  await expect(settings.getByRole("heading", { name: "Edit project" })).toBeVisible()
+  await expect(settings.getByRole("tab", { name: "General" })).toHaveAttribute("aria-selected", "true")
+  await expect(settings.getByRole("textbox", { name: "Project name", exact: true })).toHaveValue("Alpha project")
+  // The global settings page must not be what opens.
+  await expect(settings.getByRole("heading", { name: "General Settings", exact: true })).toHaveCount(0)
+  await expect(settings.getByRole("button", { name: "Back to chat", exact: true })).toBeVisible()
+})
+
 test("filter narrows every project's conversations and unassigned stays out of projects", async ({ page }) => {
   const sidebar = await bootSidebar(page, {
     primary: "Alpha project",

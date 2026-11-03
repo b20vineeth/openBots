@@ -155,6 +155,8 @@ export const { use: useSettingsSurface, provider: SettingsSurfaceProvider } = cr
       openProject(input: {
         server: string
         project: string
+        /** The project's stable ID, which also addresses a project that has no source folder. */
+        projectID?: string
         tab?: SettingsProjectTab
         back?: "chat" | "projects"
       }) {
@@ -163,6 +165,7 @@ export const { use: useSettingsSurface, provider: SettingsSurfaceProvider } = cr
           type: "project",
           server: input.server,
           project: input.project,
+          projectID: input.projectID,
           parent: servers().length > 1 ? "server" : "root",
           tab: input.tab ?? "general",
         })

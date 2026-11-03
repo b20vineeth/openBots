@@ -44,6 +44,10 @@ const context = createSimpleContext({
       })
       setState("missing", undefined)
 
+      // An empty directory is no location at all; a project screen opened before the project has a
+      // folder still renders, and it has nothing to sync.
+      if (!location.directory) return
+
       if (serverSDK.connection.status() !== "connected") return
       // Generic sync failures do not prove the directory is missing; only the server's typed
       // LocationNotFoundError does, and retrying it cannot succeed until the folder changes.

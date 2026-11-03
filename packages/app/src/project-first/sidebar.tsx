@@ -572,16 +572,12 @@ export function ProjectFirstSidebar() {
   const openProjectSettings = (project: ProjectV2Info) => {
     const current = servers.visible[0]
     if (!current) return
-    const directory = project.defaultRoot ?? project.roots[0]
-    // A project with no folder has no project screen to address, so open the settings page its row's
-    // preferences live on instead of swallowing the selection.
-    if (!directory) {
-      settingsSurface.open("general")
-      return
-    }
+    // The project's own ID addresses its screen, so a project that has no source folder yet opens the
+    // screen too instead of landing somewhere else.
     settingsSurface.openProject({
       server: ServerConnection.key(current),
-      project: directory,
+      project: project.defaultRoot ?? project.roots[0] ?? "",
+      projectID: project.id,
       tab: "general",
     })
   }

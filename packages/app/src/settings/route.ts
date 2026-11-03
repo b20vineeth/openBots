@@ -32,7 +32,9 @@ type SettingsNestedView =
   | {
       type: "project"
       server: string
+      /** The tracked directory, or empty when the project is addressed by ID because it has no folder. */
       project: string
+      projectID?: string
       tab: SettingsProjectTab
       parent: "root" | "server"
     }
@@ -96,16 +98,19 @@ export function parseSettingsView(
   const tab = composite !== undefined && isSubtab(composite) ? "extensions" : requested
   const server = params.get("server")
   const project = params.get("project")
+  const projectID = params.get("projectID")
   const subtab = params.get("subtab")
   // The canonical `subtab` wins when both forms are present; otherwise the composite value names it.
   const requestedSubtab = subtab ?? composite
   const nested = requestedSubtab && isSubtab(requestedSubtab) && tab === "extensions" ? requestedSubtab : undefined
 
-  if (project && server && isProjectTab(tab)) {
+  // A project with no source folder has no directory to carry, so its stable ID addresses the screen.
+  if ((project || projectID) && server && isProjectTab(tab)) {
     return {
       type: "project",
       server,
-      project,
+      project: project ?? "",
+      projectID: projectID ?? undefined,
       parent: multipleServers ? "server" : "root",
       tab,
       subtab: nested,
@@ -130,7 +135,9 @@ export function settingsViewUrl(view: SettingsView) {
 
   if (view.type !== "root") params.set("server", view.server)
 
-  if (view.type === "project") params.set("project", view.project)
+  if (view.type === "project" && view.project) params.set("project", view.project)
+
+  if (view.type === "project" && view.projectID) params.set("projectID", view.projectID)
 
   if (view.tab !== "general") params.set("tab", view.tab)
 

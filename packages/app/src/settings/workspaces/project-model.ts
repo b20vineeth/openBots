@@ -45,6 +45,8 @@ export function createEditProjectModel(props: { project: LocalProject; server: S
   // The name and the source folders are one draft so Cancel can discard both; icon, colour and the
   // startup script keep their existing per-field autosave.
   const folders = createProjectFolders({
+    // A project opened before it has a folder has no directory to match, so it is found by its stable ID.
+    projectID: props.project.worktree ? undefined : props.project.id,
     directory: props.project.worktree,
     fallbackName: defaultName(),
     deps: {
@@ -56,7 +58,7 @@ export function createEditProjectModel(props: { project: LocalProject; server: S
         serverCtx().sdk.api.file.list({ location: { directory: props.project.worktree }, path: directory }),
       ),
       mirror: async (name) => {
-        if (!props.project.id || props.project.id === "global") return
+        if (!props.project.worktree || !props.project.id || props.project.id === "global") return
         // The directory-based project record still supplies names to the settings list and dialogs.
         const project = await serverCtx().sdk.api.project.update({
           projectID: props.project.id,
@@ -82,6 +84,14 @@ export function createEditProjectModel(props: { project: LocalProject; server: S
     if (!info) return
     savedInstructions = info.instructions ?? ""
     setStore("instructions", savedInstructions)
+
+    // Only the V2 record describes a project with no folder, so its colour and icon come from there rather
+    // than from a directory project row.
+    if (!props.project.worktree) {
+      setStore({ color: info.color, iconOverride: info.icon })
+      saved.color = store.color
+      saved.iconOverride = store.iconOverride
+    }
   }
 
   const saveInstructions = () => {
@@ -117,6 +127,22 @@ export function createEditProjectModel(props: { project: LocalProject; server: S
     setStore("saving", (value) => value + 1)
     queue = queue
       .then(async () => {
+        if (!props.project.worktree) {
+          // With no folder there is no directory project row to patch: the V2 record stores the icon and
+          // colour itself, and a worktree startup script has no folder to belong to.
+          const projectID = props.project.id
+
+          if (patch.icon && projectID)
+            await serverCtx()
+              .sdk.api.project.projectV2.update({
+                projectID,
+                icon: patch.icon.override || null,
+                color: patch.icon.color || null,
+              })
+
+          return
+        }
+
         if (props.project.id && props.project.id !== "global") {
           const project = await serverCtx().sdk.api.project.update({ projectID: props.project.id, ...patch })
           serverCtx().sync.project.update(project)

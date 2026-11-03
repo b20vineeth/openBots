@@ -157,8 +157,14 @@ export function SettingsScreen() {
     const server = targetServer()
 
     if (view.type !== "project" || !server) return undefined
+    const tracked = server.connection ? project(server.connection, view.project) : undefined
 
-    return server.connection && project(server.connection, view.project)
+    if (tracked) return tracked
+    // A project with no source folder has no tracked directory. Its stable ID addresses the screen, which
+    // loads the rest of the record itself, so the menu opens the real screen instead of global settings.
+    if (!view.projectID) return undefined
+
+    return { id: view.projectID, worktree: view.project, expanded: false } satisfies LocalProject
   })
 
   createEffect(() => {
@@ -552,7 +558,7 @@ function ProjectSettings(props: { server: ServerConnection.Any; project: LocalPr
   ]
 
   return (
-    <SettingsServerDataScope server={props.server} directory={props.project.worktree}>
+    <SettingsServerDataScope server={props.server} directory={props.project.worktree || undefined}>
       <LocationProvider directory={props.project.worktree}>
         <SettingsNavigation
           value={surface.view().tab}
