@@ -137,6 +137,32 @@ describe("settings route", () => {
     expect(parseSettingsView("?project=%2Fwork&server=local&tab=models", true)).toEqual({ type: "root", tab: "general" })
   })
 
+  test("accepts a sidebar item's own value as a deep link", () => {
+    // Every sidebar trigger carries `extensions:<subtab>`, so that exact value must restore the same page.
+    expect(parseSettingsView("?tab=extensions:skills", false)).toMatchObject({
+      type: "root",
+      tab: "extensions",
+      subtab: "skills",
+    })
+    expect(parseSettingsView("?server=local&tab=extensions:plugins", true)).toMatchObject({
+      type: "server",
+      server: "local",
+      tab: "extensions",
+      subtab: "plugins",
+    })
+    expect(parseSettingsView("?server=local&project=%2Fwork&tab=extensions:plugins", false)).toMatchObject({
+      type: "project",
+      project: "/work",
+      tab: "extensions",
+      subtab: "plugins",
+    })
+    // The canonical subtab wins when both forms are present.
+    expect(parseSettingsView("?tab=extensions:skills&subtab=plugins", false)).toMatchObject({ subtab: "plugins" })
+    // Language servers remain project-only, and an unknown composite value still falls back to General.
+    expect(parseSettingsView("?tab=extensions:lsps", false)).toMatchObject({ tab: "extensions", subtab: undefined })
+    expect(parseSettingsView("?tab=extensions:nope", false)).toMatchObject({ tab: "general" })
+  })
+
   test("falls back for invalid scope and tab combinations", () => {
     expect(parseSettingsView("?tab=unknown", false)).toEqual({ type: "root", tab: "general" })
     expect(parseSettingsView("?project=%2Fwork&tab=extensions", false)).toEqual({ type: "root", tab: "general" })

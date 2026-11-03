@@ -11,7 +11,7 @@ describe("settings navigation", () => {
     }
   })
 
-  test("the value names a trigger and a panel, so the collection cannot reset", () => {
+  test("the root value names a trigger and a panel, so the collection cannot reset", () => {
     // Regression: a value of `extensions` matched no trigger, so Tabs reset to its first item and jumped to
     // General. A value of `extensions:skills` with no panel mounted nothing. Both must now agree.
     expect(settingsNavigation({ type: "root", tab: "extensions", subtab: "skills" })).toEqual({
@@ -22,9 +22,14 @@ describe("settings navigation", () => {
       value: "extensions:mcps",
       selected: "extensions:mcps",
     })
+  })
+
+  test("a server scope keeps the plain page value its single trigger carries", () => {
+    // The server sidebar offers one `extensions` item and the page owns its own subtabs, so a composite value
+    // would match no trigger and reset the collection to General.
     expect(settingsNavigation({ type: "server", server: "local", tab: "extensions", subtab: "plugins" })).toEqual({
-      value: "extensions:plugins",
-      selected: "extensions:plugins",
+      value: "extensions",
+      selected: "extensions",
     })
   })
 
@@ -96,12 +101,23 @@ describe("settings navigation", () => {
     })
   })
 
-  test("a composite navigation value is never stored as a tab", () => {
-    // The settings surface stores `extensions` plus its own subtab; a composite tab falls back to general.
-    expect(parseSettingsView("?tab=extensions:mcps", false)).toMatchObject({ type: "root", tab: "general" })
-    expect(parseSettingsView("?tab=extensions:mcps&subtab=skills", false)).toMatchObject({
+  test("a sidebar item's composite value is accepted as a deep link", () => {
+    // The sidebar item itself names the destination, so restoring or sharing that value must not land on General.
+    expect(parseSettingsView("?tab=extensions:mcps", false)).toMatchObject({
       type: "root",
-      tab: "general",
+      tab: "extensions",
+      subtab: "mcps",
+    })
+    expect(parseSettingsView("?tab=extensions:skills", false)).toMatchObject({
+      type: "root",
+      tab: "extensions",
+      subtab: "skills",
+    })
+    expect(parseSettingsView("?server=local&tab=extensions:plugins", true)).toMatchObject({
+      type: "server",
+      server: "local",
+      tab: "extensions",
+      subtab: "plugins",
     })
   })
 

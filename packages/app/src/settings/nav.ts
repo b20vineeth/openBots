@@ -8,8 +8,7 @@ const extensionSubtabs = ["mcps", "plugins", "skills"] as const
  * item and the subtab that page opens.
  */
 export function extensionNavSubtab(value: string): SettingsView["subtab"] | undefined {
-  if (!value.startsWith("extensions:")) return
-  return extensionSubtabs.find((subtab) => subtab === value.slice("extensions:".length))
+  return extensionSubtabs.find((subtab) => `extensions:${subtab}` === value)
 }
 
 /**
@@ -17,13 +16,14 @@ export function extensionNavSubtab(value: string): SettingsView["subtab"] | unde
  *
  * The extensions page is one page with three sidebar items. The collection must be given a value that a
  * `Tabs.Trigger` also carries: given only the parent page (`extensions`), no trigger matches, so the collection
- * resets to its first item and navigation jumps to General. Each subtab therefore owns both a trigger
+ * resets to its first item and navigation jumps to General. Each root subtab therefore owns both a trigger
  * (`extensions:skills`) and a panel of the same value, which renders the page at that subtab.
+ *
+ * A server or project scope has a single `extensions` trigger and renders the page once, letting it own its
+ * subtabs, so those scopes keep the plain page value.
  */
 export function settingsNavigation(view: SettingsView) {
-  // Only the scopes whose navigation lists the extension items can select one of them; a project keeps its own
-  // `extensions` trigger and the page it renders.
-  if (view.tab === "extensions" && view.type !== "project") {
+  if (view.tab === "extensions" && view.type === "root") {
     const value = `extensions:${view.subtab ?? "mcps"}`
 
     return { value, selected: value }

@@ -90,11 +90,16 @@ export function parseSettingsView(
   extensionTabs?: ReadonlySet<string>,
 ): SettingsView {
   const params = new URLSearchParams(search)
-  const tab = params.get("tab") ?? "general"
+  const requested = params.get("tab") ?? "general"
+  // A sidebar item's own value (`extensions:skills`) is a valid deep link, so accept it as the page plus subtab.
+  const composite = requested.startsWith("extensions:") ? requested.slice("extensions:".length) : undefined
+  const tab = composite !== undefined && isSubtab(composite) ? "extensions" : requested
   const server = params.get("server")
   const project = params.get("project")
   const subtab = params.get("subtab")
-  const nested = subtab && isSubtab(subtab) && tab === "extensions" ? subtab : undefined
+  // The canonical `subtab` wins when both forms are present; otherwise the composite value names it.
+  const requestedSubtab = subtab ?? composite
+  const nested = requestedSubtab && isSubtab(requestedSubtab) && tab === "extensions" ? requestedSubtab : undefined
 
   if (project && server && isProjectTab(tab)) {
     return {

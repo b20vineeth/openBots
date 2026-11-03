@@ -1,5 +1,4 @@
 import { test, expect } from "@playwright/test"
-import path from "path"
 
 test("verify search removal from all settings screens in light and dark", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
@@ -8,18 +7,14 @@ test("verify search removal from all settings screens in light and dark", async 
   await page.waitForSelector(".settings-screen", { timeout: 15000 })
   await page.waitForTimeout(1000)
 
-  const artifactDir = "C:\\Users\\Vineeth\\.gemini\\antigravity\\brain\\9a0728c0-f428-4329-8ca6-baddd31a393e"
-
   const routes = [
     "general",
     "appearance",
     "notifications",
     "shortcuts",
-    "pairing",
     "projects",
     "workspaces",
     "providers",
-    "models",
     "extensions:mcps",
     "extensions:plugins",
     "extensions:skills",
@@ -63,18 +58,12 @@ test("verify search removal from all settings screens in light and dark", async 
     // Go to Appearance
     await page.locator('.settings-nav [data-slot="tabs-v2-trigger"][data-value="appearance"]').click()
     await page.waitForTimeout(400)
-    await page.screenshot({
-      path: path.join(artifactDir, `settings-appearance-no-search-${theme}-1440.png`),
-      fullPage: false,
-    })
+    await page.screenshot({ path: test.info().outputPath(`settings-appearance-no-search-${theme}-1440.png`) })
 
     // Go to General
     await page.locator('.settings-nav [data-slot="tabs-v2-trigger"][data-value="general"]').click()
     await page.waitForTimeout(400)
-    await page.screenshot({
-      path: path.join(artifactDir, `settings-general-no-search-${theme}-1440.png`),
-      fullPage: false,
-    })
+    await page.screenshot({ path: test.info().outputPath(`settings-general-no-search-${theme}-1440.png`) })
   }
 
   // Reload page and re-enter settings to verify search does not reappear

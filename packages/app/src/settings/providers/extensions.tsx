@@ -1,4 +1,4 @@
-import { Component, For, createEffect, createMemo, createResource } from "solid-js"
+import { Component, For, Show, createEffect, createMemo, createResource } from "solid-js"
 import { Icon } from "@openbots/ui/icon"
 import { Tabs } from "@openbots/ui/tabs"
 import { useLanguage } from "@/runtime/i18n/language"
@@ -85,20 +85,30 @@ export const SettingsExtensions: Component<{
                   {language.t("settings.extensions.manageConfig")}
                 </span>
               </div>
-              <SettingsList variant="catalog">
-                <For each={plugins()}>
-                  {(plugin) => (
-                    <div class="settings-extension-row">
-                      <div class="settings-extension-lead">
-                        <div class="settings-extension-icon-wrap">
-                          <Icon name="cube" class="text-v2-icon-icon-base shrink-0" />
+              <Show
+                when={plugins().length > 0}
+                fallback={
+                  <ExtensionEmpty
+                    title={language.t("settings.extensions.empty.plugins.title")}
+                    description={language.t("settings.extensions.empty.plugins.description")}
+                  />
+                }
+              >
+                <SettingsList variant="catalog">
+                  <For each={plugins()}>
+                    {(plugin) => (
+                      <div class="settings-extension-row">
+                        <div class="settings-extension-lead">
+                          <div class="settings-extension-icon-wrap">
+                            <Icon name="cube" class="text-v2-icon-icon-base shrink-0" />
+                          </div>
+                          <span class="settings-extension-name truncate">{plugin.name}</span>
                         </div>
-                        <span class="settings-extension-name truncate">{plugin.name}</span>
                       </div>
-                    </div>
-                  )}
-                </For>
-              </SettingsList>
+                    )}
+                  </For>
+                </SettingsList>
+              </Show>
             </div>
           </Tabs.Content>
 
@@ -112,20 +122,30 @@ export const SettingsExtensions: Component<{
                   {language.t("settings.extensions.addSkills")}
                 </ExternalLink>
               </div>
-              <SettingsList variant="catalog">
-                <For each={skills()}>
-                  {(skill) => (
-                    <div class="settings-extension-row">
-                      <div class="settings-extension-lead">
-                        <div class="settings-extension-icon-wrap">
-                          <Icon name="post-skill" class="text-v2-icon-icon-base shrink-0" />
+              <Show
+                when={skills().length > 0}
+                fallback={
+                  <ExtensionEmpty
+                    title={language.t("settings.extensions.empty.skills.title")}
+                    description={language.t("settings.extensions.empty.skills.description")}
+                  />
+                }
+              >
+                <SettingsList variant="catalog">
+                  <For each={skills()}>
+                    {(skill) => (
+                      <div class="settings-extension-row">
+                        <div class="settings-extension-lead">
+                          <div class="settings-extension-icon-wrap">
+                            <Icon name="post-skill" class="text-v2-icon-icon-base shrink-0" />
+                          </div>
+                          <span class="settings-extension-name truncate">{skill.name}</span>
                         </div>
-                        <span class="settings-extension-name truncate">{skill.name}</span>
                       </div>
-                    </div>
-                  )}
-                </For>
-              </SettingsList>
+                    )}
+                  </For>
+                </SettingsList>
+              </Show>
             </div>
           </Tabs.Content>
         </Tabs>
@@ -133,3 +153,11 @@ export const SettingsExtensions: Component<{
     </>
   )
 }
+
+/** States the absence of an extension without adding a card the list would otherwise draw empty. */
+const ExtensionEmpty: Component<{ title: string; description: string }> = (props) => (
+  <div class="flex flex-col gap-1 py-3">
+    <span class="text-13-regular text-settings-text-secondary">{props.title}</span>
+    <span class="text-11-regular text-settings-text-muted">{props.description}</span>
+  </div>
+)

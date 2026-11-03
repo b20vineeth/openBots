@@ -307,6 +307,19 @@ function RootSettings() {
         { value: "providers", icon: pageIcons.providers, label: language.t("settings.providers.title"), disabled: !single() },
       ],
     },
+    // With several servers the extension pages are authorized per server, so the root lists them as a scope
+    // to open instead of leaving the three items disabled with no way to reach the server that serves them.
+    ...(multiple()
+      ? [
+          {
+            items: inventory().map((entry) => ({
+              value: `server:${entry.key}`,
+              icon: pageIcons.servers,
+              label: entry.name,
+            })),
+          },
+        ]
+      : []),
     {
       label: language.t("settings.group.extensions"),
       items: [
@@ -512,13 +525,10 @@ function ServerSettings(props: { entry: SettingsServer }) {
             <Tabs.Content value="providers" class="settings-panel">
               <SettingsProviders directory={undefined} />
             </Tabs.Content>
-            <For each={["mcps", "plugins", "skills"] as const}>
-              {(subtab) => (
-                <Tabs.Content value={`extensions:${subtab}`} class="settings-panel">
-                  <SettingsExtensions subtab={subtab} onSubtab={(value) => surface.subtab(value)} />
-                </Tabs.Content>
-              )}
-            </For>
+            {/* A server scope has one `extensions` trigger, so the page renders once and owns its own subtabs. */}
+            <Tabs.Content value="extensions" class="settings-panel">
+              <SettingsExtensions subtab={surface.view().subtab} onSubtab={(value) => surface.subtab(value)} />
+            </Tabs.Content>
           </SettingsServerDataScope>
         )}
       </Show>
