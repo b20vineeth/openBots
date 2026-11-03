@@ -27,7 +27,7 @@ const BLOCKED_OPENCODE_DOMAINS = [
  * Matches exact domain or *.domain (e.g., models.opencode.ai, dev.opncd.ai).
  * Does NOT block similar-looking unrelated domains such as opencode.ai.example.org or notopencode.ai.
  */
-export function isOpenCodeDomain(hostname: string): boolean {
+export function isopenbotsDomain(hostname: string): boolean {
   if (!hostname) return false
   const clean = hostname.toLowerCase().trim().replace(/^\.+/, "").replace(/\.+$/, "")
   // Handle IPv6 brackets if present
@@ -64,7 +64,7 @@ export function assertAllowedUrl(input: string | URL): URL {
     }
   }
 
-  if (isOpenCodeDomain(parsed.hostname)) {
+  if (isopenbotsDomain(parsed.hostname)) {
     throw new BlockedNetworkRequestError(parsed.href, parsed.hostname)
   }
 

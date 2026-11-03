@@ -63,6 +63,10 @@ const event = make(EventManifest.ServerDefinitions)
 export const EventGroup = event.group
 export const OpenCodeEvent = event.schema
 export type OpenCodeEvent = typeof OpenCodeEvent.Type
+// Backwards-compatible alias for the pre-migration name still used across the workspace.
+export const openbotsEvent = OpenCodeEvent
+export type openbotsEvent = OpenCodeEvent
 export type OpenCodeEventEncoded = typeof OpenCodeEvent.Encoded
+export type openbotsEventEncoded = OpenCodeEventEncoded
 export const isOpenCodeEvent = (event: { readonly type: string }): event is OpenCodeEvent =>
   event.type === "server.connected" || EventManifest.isServer(event) || event.type.startsWith("rpc.")

@@ -52,3 +52,7 @@ export { Prompt } from "@openbots/schema/prompt"
 export { PromptInput } from "@openbots/schema/prompt-input"
 export type { OpenCodeEvent } from "@openbots/protocol/groups/event"
 export type OpenCodeClient = Effect.Success<ReturnType<typeof OpenCode.make>>
+// Backwards-compatible aliases for the pre-migration names still used across the workspace.
+export { OpenCode as openbots } from "./client.js"
+export type { OpenCodeClient as openbotsClient }
+export type { OpenCodeEvent as openbotsEvent } from "@openbots/protocol/groups/event"

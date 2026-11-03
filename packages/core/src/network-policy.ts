@@ -1,6 +1,6 @@
 export {
   BlockedNetworkRequestError,
-  isOpenCodeDomain,
+  isopenbotsDomain,
   assertAllowedUrl,
   isAllowedUrl,
 } from "@openbots/util/network-policy"

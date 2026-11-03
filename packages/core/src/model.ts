@@ -222,7 +222,7 @@ const layer = Layer.effect(
           }),
         )
         if (disableFree)
-          for (const providerID of [Provider.ID.opencode, Provider.ID.make("opencode-go")])
+          for (const providerID of [Provider.ID.openbots, Provider.ID.make("opencode-go")])
             byProvider.get(providerID)?.forEach((model, id, models) => {
               if (!model.cost.some((cost) => cost.input > 0)) models.delete(id)
             })
@@ -304,7 +304,7 @@ const PREFERRED_FREE = [
 
 function preferFree(models: Info[]) {
   const freeOnly = models.every(
-    (model) => model.providerID === Provider.ID.opencode && !model.cost.some((cost) => cost.input > 0),
+    (model) => model.providerID === Provider.ID.openbots && !model.cost.some((cost) => cost.input > 0),
   )
   if (!freeOnly) return models
   const picks = PREFERRED_FREE.flatMap((id) => models.find((model) => model.id === id) ?? [])

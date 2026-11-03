@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises"
 import { createRequire } from "node:module"
 import path from "node:path"
 
-export type OpencodePtyAsset = {
+export type openbotsPtyAsset = {
   readonly source: string
   readonly version: string
   readonly sha256: string
@@ -16,9 +16,9 @@ type Target = {
 }
 
 const core = createRequire(path.resolve(import.meta.dirname, "../../core/package.json"))
-const pty = createRequire(core.resolve("@opencode-ai/pty/package.json"))
+const pty = createRequire(core.resolve("@openbots-ai/pty/package.json"))
 
-export async function resolveOpencodePty(target: Target): Promise<OpencodePtyAsset | undefined> {
+export async function resolveopenbotsPty(target: Target): Promise<openbotsPtyAsset | undefined> {
   if (target.platform !== "darwin" && target.platform !== "linux" && target.platform !== "win32") return undefined
   if (target.arch !== "arm64" && target.arch !== "x64") return undefined
 
@@ -26,13 +26,13 @@ export async function resolveOpencodePty(target: Target): Promise<OpencodePtyAss
     .filter(Boolean)
     .map((value) => (value === "glibc" ? "gnu" : value))
     .join("-")
-  const name = `@opencode-ai/pty-${suffix}`
-  const local = process.env.OPENCODE_PTY_BIN
+  const name = `@openbots-ai/pty-${suffix}`
+  const local = process.env.openbots_PTY_BIN
   if (local && (target.platform !== process.platform || target.arch !== process.arch))
-    throw new Error("OPENCODE_PTY_BIN can only be embedded in a build for the current platform and architecture")
+    throw new Error("openbots_PTY_BIN can only be embedded in a build for the current platform and architecture")
   const source = local
     ? path.resolve(local)
-    : pty.resolve(`${name}/bin/${target.platform === "win32" ? "opencode-pty.exe" : "opencode-pty"}`)
+    : pty.resolve(`${name}/bin/${target.platform === "win32" ? "openbots-pty.exe" : "openbots-pty"}`)
   const manifest: unknown = local
     ? { version: "local" }
     : JSON.parse(await readFile(pty.resolve(`${name}/package.json`), "utf8"))
