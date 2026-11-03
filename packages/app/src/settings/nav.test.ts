@@ -3,23 +3,28 @@ import { extensionNavSubtab, settingsNavigation } from "./nav"
 import { parseSettingsView, settingsViewUrl } from "./route"
 
 describe("settings navigation", () => {
-  test("MCP Servers, Plugins, and Skills highlight their own item on the shared extensions page", () => {
+  test("MCP Servers, Plugins, and Skills own the value that selects their panel", () => {
     for (const subtab of ["mcps", "plugins", "skills"] as const) {
       const view = parseSettingsView(`?tab=extensions&subtab=${subtab}`, false)
 
-      expect(settingsNavigation(view)).toEqual({ value: "extensions", selected: `extensions:${subtab}` })
+      expect(settingsNavigation(view)).toEqual({ value: `extensions:${subtab}`, selected: `extensions:${subtab}` })
     }
   })
 
-  test("the rendered value stays the parent page so its panel mounts", () => {
-    // Regression: handing `extensions:skills` to Tabs matched no Tabs.Content and rendered a blank panel.
+  test("the value names a trigger and a panel, so the collection cannot reset", () => {
+    // Regression: a value of `extensions` matched no trigger, so Tabs reset to its first item and jumped to
+    // General. A value of `extensions:skills` with no panel mounted nothing. Both must now agree.
     expect(settingsNavigation({ type: "root", tab: "extensions", subtab: "skills" })).toEqual({
-      value: "extensions",
+      value: "extensions:skills",
       selected: "extensions:skills",
     })
     expect(settingsNavigation({ type: "root", tab: "extensions" })).toEqual({
-      value: "extensions",
+      value: "extensions:mcps",
       selected: "extensions:mcps",
+    })
+    expect(settingsNavigation({ type: "server", server: "local", tab: "extensions", subtab: "plugins" })).toEqual({
+      value: "extensions:plugins",
+      selected: "extensions:plugins",
     })
   })
 
@@ -35,7 +40,8 @@ describe("settings navigation", () => {
     })
   })
 
-  test("project settings keep the parent extensions page without an extension item", () => {
+  test("project settings keep their own extensions trigger", () => {
+    // The project scope lists project tabs, not the extension items, so it keeps the plain page value.
     const view = parseSettingsView("?server=local&project=%2Frepo&tab=extensions", true)
 
     expect(view).toMatchObject({ type: "project", tab: "extensions" })

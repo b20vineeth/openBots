@@ -13,12 +13,21 @@ export function extensionNavSubtab(value: string): SettingsView["subtab"] | unde
 }
 
 /**
- * Splits the rendered page from the highlighted navigation item. `Tabs` mounts only the `Tabs.Content` whose
- * value matches, so `value` stays the parent page (`extensions`) and `selected` names the extension item.
- * Passing the extension item as the tab value is what left the panel blank.
+ * The tab collection's value and the navigation item it highlights.
+ *
+ * The extensions page is one page with three sidebar items. The collection must be given a value that a
+ * `Tabs.Trigger` also carries: given only the parent page (`extensions`), no trigger matches, so the collection
+ * resets to its first item and navigation jumps to General. Each subtab therefore owns both a trigger
+ * (`extensions:skills`) and a panel of the same value, which renders the page at that subtab.
  */
 export function settingsNavigation(view: SettingsView) {
-  const selected = view.type === "root" && view.tab === "extensions" ? `extensions:${view.subtab ?? "mcps"}` : view.tab
+  // Only the scopes whose navigation lists the extension items can select one of them; a project keeps its own
+  // `extensions` trigger and the page it renders.
+  if (view.tab === "extensions" && view.type !== "project") {
+    const value = `extensions:${view.subtab ?? "mcps"}`
 
-  return { value: view.tab, selected }
+    return { value, selected: value }
+  }
+
+  return { value: view.tab, selected: view.tab }
 }

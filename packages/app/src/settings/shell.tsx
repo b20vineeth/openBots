@@ -3,6 +3,7 @@ import { useDialog } from "@openbots/ui/context/dialog"
 import {
   createEffect,
   createMemo,
+  For,
   lazy,
   on,
   onCleanup,
@@ -264,6 +265,10 @@ function RootSettings() {
     if (view.tab === "experimental" && !experimentalSettingsAvailable) surface.open("general")
 
     if (view.tab === "gui-extensions" && !guiExtensions) surface.open("general")
+
+    // The extensions page reads one connected server. Without it there is no panel to render, so the page
+    // would sit empty; General is where the nav item is disabled from.
+    if (view.tab === "extensions" && !single()) surface.open("general")
   })
 
   const addServer = () =>
@@ -305,12 +310,8 @@ function RootSettings() {
     {
       label: language.t("settings.group.extensions"),
       items: [
-        {
-          value: "extensions:mcps",
-          icon: "mcp",
-          label: language.t("settings.extensions.nav.mcps"),
-          disabled: !single(),
-        },
+        // The extensions page reads the connected server, so these need one; they open the subtab named here.
+        { value: "extensions:mcps", icon: "mcp", label: language.t("settings.extensions.nav.mcps"), disabled: !single() },
         {
           value: "extensions:plugins",
           icon: "cube",
@@ -417,9 +418,15 @@ function RootSettings() {
             <Tabs.Content value="providers" class="settings-panel">
               <SettingsProviders directory={undefined} />
             </Tabs.Content>
-            <Tabs.Content value="extensions" class="settings-panel">
-              <SettingsExtensions subtab={surface.view().subtab} onSubtab={(value) => surface.subtab(value)} />
-            </Tabs.Content>
+            {/* One panel per sidebar item. The page reads the server context, so it lives inside this scope,
+                and each panel's value is its own trigger's, so the collection selection cannot reset. */}
+            <For each={["mcps", "plugins", "skills"] as const}>
+              {(subtab) => (
+                <Tabs.Content value={`extensions:${subtab}`} class="settings-panel">
+                  <SettingsExtensions subtab={subtab} onSubtab={(value) => surface.subtab(value)} />
+                </Tabs.Content>
+              )}
+            </For>
           </SettingsServerDataScope>
         )}
       </Show>
@@ -505,9 +512,13 @@ function ServerSettings(props: { entry: SettingsServer }) {
             <Tabs.Content value="providers" class="settings-panel">
               <SettingsProviders directory={undefined} />
             </Tabs.Content>
-            <Tabs.Content value="extensions" class="settings-panel">
-              <SettingsExtensions subtab={surface.view().subtab} onSubtab={(value) => surface.subtab(value)} />
-            </Tabs.Content>
+            <For each={["mcps", "plugins", "skills"] as const}>
+              {(subtab) => (
+                <Tabs.Content value={`extensions:${subtab}`} class="settings-panel">
+                  <SettingsExtensions subtab={subtab} onSubtab={(value) => surface.subtab(value)} />
+                </Tabs.Content>
+              )}
+            </For>
           </SettingsServerDataScope>
         )}
       </Show>
