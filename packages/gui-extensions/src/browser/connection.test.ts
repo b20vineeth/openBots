@@ -89,6 +89,7 @@ function fixture(strip: string[] = []) {
     }),
     ownership: async () => ({ ownership: "AI_CONTROL", generation: 1 }),
     embed: async () => ({ tabID: "tab_00000000-0000-0000-0000-000000000000", embed: null }),
+    zoomTab: async () => ({ tabID: "tab_00000000-0000-0000-0000-000000000000", zoom: 1, auto: true }),
     close: async (input) => {
       closed.push(input.binding)
     },

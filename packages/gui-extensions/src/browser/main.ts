@@ -35,6 +35,12 @@ const setup: MainSetup<typeof definition> = (ctx) => {
     highlight: async (input, caller) =>
       (await existing()).highlight(caller.window, input.binding, input.tabID, input.ref),
     zoom: async (input, caller) => (await existing()).zoom(caller.window, input.binding, input.tabID, input.zoom),
+    zoomTab: async (input, caller) =>
+      (await existing()).zoomTab(caller.window, {
+        session: input.session,
+        tabID: input.tabID,
+        action: input.action,
+      }),
     site: async (input, caller) => (await existing()).site(caller.window, input.binding, input.tabID),
     clearSite: async (input, caller) => (await existing()).clearSite(caller.window, input.binding, input.tabID),
     clearAuthentication: async (input, caller) =>

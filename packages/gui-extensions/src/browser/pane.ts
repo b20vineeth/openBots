@@ -14,6 +14,8 @@ import { destinationOrigin, fileURLWithin, refusal } from "./policy"
 import { createRefs } from "./refs"
 import type { PaneEvent } from "./ipc"
 import { createBrowserRestoreStore } from "./restore"
+import { createBrowserZoomStore } from "./zoom-store"
+import type { ZoomAction } from "./zoom"
 import { browserPartition } from "./auth"
 
 /**
@@ -73,6 +75,7 @@ export function createBrowserPane(input: {
 }) {
   const entries = new Map<string, Entry>()
   const restore = createBrowserRestoreStore(input.storage)
+  const zooms = createBrowserZoomStore(input.storage)
   const shared: Shared = { ref: createRefs(input.refs) }
   // Page disposals in flight. Finishing a trace or CPU profile can hold a page open, and the pane's own disposal waits
   // for them so a replacement never starts beside old pages still recording.
@@ -360,6 +363,27 @@ export function createBrowserPane(input: {
     zoom(window: number, binding: string, tabID: Browser.TabID, direction: "in" | "out" | "reset") {
       owned(window, binding).pages.get(tabID)?.zoom(direction)
     },
+    /**
+     * Zooms one of a session's pages for the chat card, or hands it back to the automatic fit.
+     *
+     * Addressed by session like `history`, because a chat card holds no binding of its own. The pane's
+     * own tab inventory authorizes the target, so a card can move only a page it may show.
+     */
+    async zoomTab(window: number, input: { session: string; tabID?: Browser.TabID; action: ZoomAction }) {
+      const page = resolveEmbed(entries.values(), window, input.session, input.tabID)
+      const entry = Array.from(entries.values()).find(
+        (candidate) => candidate.window === window && candidate.sessionID === input.session,
+      )
+      // The lookup authorized the tab, so the decoded ID names a page this session owns.
+      const tabID = Schema.decodeUnknownSync(Browser.TabID)(page.tabID)
+      const target = entry?.pages.get(tabID)
+
+      if (!target) throw new Error("browser.pane.unavailable")
+
+      const zoom = input.action === "auto" ? await target.autofit() : target.zoom(input.action)
+
+      return { tabID, zoom, auto: target.automatic() }
+    },
     async site(window: number, binding: string, tabID: Browser.TabID) {
       return (await owned(window, binding).pages.get(tabID)?.site()) ?? { cookies: 0 }
     },
@@ -611,6 +635,11 @@ export function createBrowserPane(input: {
         if (entry.pages.has(id)) report(entry, { type: "page", tabID: id, ...value })
       },
       zoomed: () => entry.pages.forEach((page) => page.detail()),
+      manualZoom: {
+        get: (site) => zooms.get(entry.partition, site),
+        set: (site, zoom) => zooms.set(entry.partition, site, zoom),
+        remove: (site) => zooms.remove(entry.partition, site),
+      },
       address: () => {
         if (!entry.pages.has(id) || entry.win.isDestroyed()) return
         // The page held keyboard focus; the app's address field needs it back.

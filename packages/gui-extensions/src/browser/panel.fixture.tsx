@@ -14,6 +14,7 @@ import {
 import { createStore, produce, reconcile } from "solid-js/store"
 import { Portal, render } from "solid-js/web"
 import type { Bridge, BridgeLayout } from "../sdk/bridge"
+import { stepZoom } from "./zoom"
 import {
   ExtensionContext,
   Live,
@@ -324,13 +325,19 @@ export function mountBrowserPane(input: PaneHost) {
         if (!key) throw new Error("Unknown highlight binding")
         setStore("highlights", (items) => [...items, { sessionKey: key, ref: value.ref }])
       },
-      // Main steps through Chromium's presets and reports the page's new zoom.
+      // Main steps through the zoom ladder and reports the page's new zoom.
       zoom: async (value) => {
-        const steps = [0.9, 1, 1.1, 1.25]
-        const index = steps.indexOf(store.zoom)
-        const next = value.zoom === "reset" ? 1 : (steps[index + (value.zoom === "in" ? 1 : -1)] ?? store.zoom)
+        const next = stepZoom(store.zoom, value.zoom)
         setStore("zoom", next)
         emit(store.session, { type: "page", tabID: value.tabID, zoom: next })
+      },
+      // The chat card's own controls drive the same zoom, and its automatic fit lands on 100% here.
+      zoomTab: async (value) => {
+        const next = stepZoom(store.zoom, value.action === "auto" ? "reset" : value.action)
+        setStore("zoom", next)
+        if (value.tabID) emit(store.session, { type: "page", tabID: value.tabID, zoom: next })
+
+        return { tabID: value.tabID ?? "tab_00000000-0000-0000-0000-000000000000", zoom: next, auto: value.action === "auto" }
       },
       site: async () => ({ cookies: store.cookies }),
       // Main deletes the site's data and reloads the page.
@@ -819,6 +826,11 @@ export function mountBrowserRegion(input: RegionHost) {
       inspect: async () => undefined,
       highlight: async () => undefined,
       zoom: async () => undefined,
+      zoomTab: async (value) => ({
+        tabID: value.tabID ?? "tab_00000000-0000-0000-0000-000000000000",
+        zoom: stepZoom(1, value.action === "auto" ? "reset" : value.action),
+        auto: value.action === "auto",
+      }),
       site: async () => ({ cookies: 0 }),
       clearSite: async () => undefined,
       clearAuthentication: async () => undefined,

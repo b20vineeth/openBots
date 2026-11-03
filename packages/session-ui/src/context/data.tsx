@@ -53,6 +53,9 @@ export type BrowserOwnership = "AI_CONTROL" | "USER_CONTROL" | "STOPPED"
 /** What the card's own controls can ask a page to do; the agent has the same actions as tools. */
 export type BrowserHistoryAction = "back" | "forward" | "reload"
 
+/** What a user's zoom control asks for: a step, 100%, or the automatic fit. */
+export type BrowserZoomAction = "in" | "out" | "reset" | "auto"
+
 /** Where a native page goes over the card's viewport, in window pixels. */
 export type BrowserEmbedLayout = {
   visible: boolean
@@ -100,6 +103,19 @@ export type BrowserControl = {
     tabID: string | undefined,
     action: BrowserHistoryAction,
   ): Promise<{ tabID: string; canGoBack: boolean; canGoForward: boolean }>
+  /**
+   * Zooms one of the session's pages, or hands it back to the automatic fit.
+   *
+   * @param sessionID - The session whose tab it is.
+   * @param tabID - A tab ID from that session's browser tools; omitted means the focused page.
+   * @param action - Which way to zoom, 100%, or the automatic fit.
+   * @returns The factor the page now uses, and whether the automatic fit owns it.
+   */
+  zoom(
+    sessionID: string,
+    tabID: string | undefined,
+    action: BrowserZoomAction,
+  ): Promise<{ tabID: string; zoom: number; auto: boolean }>
   /**
    * Hands one page of a session's browser, or the session's browser, to the user or back to the AI.
    *

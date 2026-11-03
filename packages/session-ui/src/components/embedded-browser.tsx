@@ -8,7 +8,7 @@ import { createResizeObserver } from "@solid-primitives/resize-observer"
 
 import { claimPresenter, movePresenter, presenterCount, presenterToken, releasePresenter } from "./browser-presenters"
 import { browserTabID } from "./browser-operations"
-import type { BrowserEmbedLayout, BrowserHistoryAction, BrowserOwnership, BrowserPage } from "../context/data"
+import type { BrowserEmbedLayout, BrowserHistoryAction, BrowserOwnership, BrowserPage, BrowserZoomAction } from "../context/data"
 
 export type { BrowserOwnership }
 
@@ -30,6 +30,12 @@ export interface BrowserBridge {
     tabID: string | undefined,
     action: BrowserHistoryAction,
   ): Promise<{ url?: string; canGoBack: boolean; canGoForward: boolean } | undefined>
+  /** Zooms the page for the user, or hands it back to the automatic fit. */
+  zoom?(
+    sessionID: string,
+    tabID: string | undefined,
+    action: BrowserZoomAction,
+  ): Promise<{ zoom: number; auto: boolean } | undefined>
 }
 
 export interface EmbeddedBrowserProps {
@@ -74,6 +80,7 @@ export function EmbeddedBrowser(props: EmbeddedBrowserProps) {
   const [canGoBack, setCanGoBack] = createSignal<boolean | undefined>()
   const [canGoForward, setCanGoForward] = createSignal<boolean | undefined>()
   const [moving, setMoving] = createSignal(false)
+  const [zoomFailed, setZoomFailed] = createSignal(false)
 
   createEffect(() => {
     if (props.ownership && props.ownership !== ownership()) {
@@ -143,6 +150,16 @@ export function EmbeddedBrowser(props: EmbeddedBrowserProps) {
       })
       .catch(() => setHandoff({ state: "idle", error: i18n.t("ui.tool.browser.navigationFailed") }))
       .finally(() => setMoving(false))
+  }
+
+  // The page's scale in the panel. The host authorizes the tab for this session before it moves it.
+  const zoomPage = (action: BrowserZoomAction) => {
+    const sessionID = props.sessionID
+    const zoom = props.bridge?.zoom
+
+    if (!sessionID || !zoom) return
+    setZoomFailed(false)
+    void zoom(sessionID, tabID(), action).catch(() => setZoomFailed(true))
   }
 
   const toggleExpand = () => {
@@ -462,6 +479,47 @@ export function EmbeddedBrowser(props: EmbeddedBrowserProps) {
               disabled={moving()}
               onClick={() => move("reload")}
             />
+            {/* The page's scale: a step either way, back to 100%, or back to fitting the panel. */}
+            <Show when={props.bridge?.zoom && props.sessionID}>
+              <div data-slot="embedded-browser-zoom" class="flex items-center gap-0.5 flex-shrink-0">
+                <IconButton
+                  size="small"
+                  variant="ghost"
+                  data-slot="browser-zoom-out"
+                  icon={<Icon name="minus" size="small" />}
+                  title={i18n.t("ui.tool.browser.zoomOut")}
+                  aria-label={i18n.t("ui.tool.browser.zoomOut")}
+                  onClick={() => zoomPage("out")}
+                />
+                <IconButton
+                  size="small"
+                  variant="ghost"
+                  data-slot="browser-zoom-in"
+                  icon={<Icon name="plus" size="small" />}
+                  title={i18n.t("ui.tool.browser.zoomIn")}
+                  aria-label={i18n.t("ui.tool.browser.zoomIn")}
+                  onClick={() => zoomPage("in")}
+                />
+                <IconButton
+                  size="small"
+                  variant="ghost"
+                  data-slot="browser-zoom-reset"
+                  icon={<Icon name="reset" size="small" />}
+                  title={i18n.t("ui.tool.browser.zoomReset")}
+                  aria-label={i18n.t("ui.tool.browser.zoomReset")}
+                  onClick={() => zoomPage("reset")}
+                />
+                <IconButton
+                  size="small"
+                  variant="ghost"
+                  data-slot="browser-zoom-fit"
+                  icon={<Icon name="fit-panel" size="small" />}
+                  title={i18n.t("ui.tool.browser.zoomFit")}
+                  aria-label={i18n.t("ui.tool.browser.zoomFit")}
+                  onClick={() => zoomPage("auto")}
+                />
+              </div>
+            </Show>
 
             {/* Ownership Toggle Action */}
             <button
@@ -515,7 +573,7 @@ export function EmbeddedBrowser(props: EmbeddedBrowserProps) {
       </div>
 
       {/* A control change the backend refused or could not answer. */}
-      <Show when={handoff().error}>
+      <Show when={handoff().error || (zoomFailed() ? i18n.t("ui.tool.browser.zoomFailed") : undefined)}>
         {(message) => (
           <div
             data-slot="embedded-browser-request-error"

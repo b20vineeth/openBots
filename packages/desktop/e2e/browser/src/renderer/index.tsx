@@ -66,7 +66,12 @@ declare global {
       embed(id: string, layout: unknown): Promise<void>
       release(id: string): Promise<void>
       state(id: string): Promise<
-        | { bounds: { x: number; y: number; width: number; height: number }; visible: boolean; url: string; title: string }
+        | {
+            bounds: { x: number; y: number; width: number; height: number }
+            visible: boolean
+            url: string
+            title: string
+          }
         | undefined
       >
       text(id: string): Promise<string | undefined>
@@ -87,6 +92,12 @@ declare global {
       ): Promise<{ tabID: string; canGoBack: boolean; canGoForward: boolean; url: string }>
       navigate(id: string, url: string): Promise<void>
       views(): Promise<string[]>
+      // A page the production browser page built, for its own zoom and automatic fit.
+      zoomPage(width: number, url?: string): Promise<string>
+      zoomAt(id: string, width: number): Promise<void>
+      zoomOf(id: string): Promise<{ zoom: number; url: string; auto: boolean } | undefined>
+      zoomDo(id: string, action: string): Promise<{ zoom: number; auto: boolean }>
+      zoomChoices(): Promise<Record<string, number>>
     }
     harnessUI: {
       mount(key: string, mount: Mount): void

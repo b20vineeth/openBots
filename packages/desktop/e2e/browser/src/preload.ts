@@ -45,4 +45,10 @@ contextBridge.exposeInMainWorld("harness", {
     ),
   navigate: (id: string, url: string) => invoke<void>("harness:navigate", id, url),
   views: () => invoke<string[]>("harness:views"),
+  // A page made by the production browser page, for its own zoom and automatic fit.
+  zoomPage: (width: number, url?: string) => invoke<string>("harness:zoom-page", width, url),
+  zoomAt: (id: string, width: number) => invoke<void>("harness:zoom-at", id, width),
+  zoomOf: (id: string) => invoke<{ zoom: number; url: string; auto: boolean } | undefined>("harness:zoom-of", id),
+  zoomDo: (id: string, action: string) => invoke<{ zoom: number; auto: boolean }>("harness:zoom-do", id, action),
+  zoomChoices: () => invoke<Record<string, number>>("harness:zoom-choices"),
 })

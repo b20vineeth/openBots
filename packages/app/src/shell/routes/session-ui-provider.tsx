@@ -75,6 +75,15 @@ export function SessionUIProvider(
           // SAFETY: the pane resolves the page against that session's own inventory before moving it.
           return reply as { tabID: string; canGoBack: boolean; canGoForward: boolean }
         },
+        async zoom(sessionID, tabID, action) {
+          const reply = await extensions.call({
+            ipc: "browser.pane",
+            method: "zoomTab",
+            input: tabID ? { session: sessionID, tabID, action } : { session: sessionID, action },
+          })
+          // SAFETY: the pane resolves the page against that session's own inventory before zooming it.
+          return reply as { tabID: string; zoom: number; auto: boolean }
+        },
       }
     : undefined
 

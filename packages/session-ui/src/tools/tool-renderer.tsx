@@ -1788,6 +1788,7 @@ function useBrowserBridge() {
         resolveEmbed: control.embedFor,
         capture: control.capture,
         history: control.history,
+        zoom: control.zoom,
         transitionOwnership: (sessionID: string, to: BrowserOwnership, tabID?: string) =>
           control.transition(sessionID, to, tabID).then((ownership) => ownership === to),
       }

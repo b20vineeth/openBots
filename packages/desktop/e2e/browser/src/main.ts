@@ -3,6 +3,9 @@ import { createServer } from "node:http"
 import path from "node:path"
 import { fileURLToPath } from "node:url"
 import type { BridgeLayout } from "@openbots/gui-extensions/sdk/bridge"
+import type { Embeds } from "@openbots/gui-extensions/sdk/main"
+import type { Browser } from "@openbots/plugin-browser/rpc"
+import { createBrowserPage } from "../../../../gui-extensions/src/browser/chromium"
 import { createEmbeds } from "../../../src/main/extension/embeds"
 import type { Instance } from "../../../src/main/extension/lifecycle"
 
@@ -223,17 +226,57 @@ const fixture = createServer((request, response) => {
     return
   }
 
+  // A fixed-width page, the kind the automatic fit exists for: it fits a wide panel and overflows a narrow one.
+  if (url.pathname === "/fixed") {
+    response.writeHead(200, { "content-type": "text/html; charset=utf-8" })
+    response.end(`<!doctype html>
+      <html>
+        <head><title>Fixed width fixture</title></head>
+        <body style="margin:0;font:16px system-ui;background:#221a33;color:#efe9ff">
+          <div id="column" style="width:900px;box-sizing:border-box;padding:12px">
+            <main id="heading" style="font-size:28px">FIXED WIDTH PAGE</main>
+            <p id="wide">A column that needs 900 CSS px.</p>
+            <a id="next" href="/fixed-next">Next fixed page</a>
+          </div>
+        </body>
+      </html>`)
+
+    return
+  }
+
+  if (url.pathname === "/fixed-next") {
+    response.writeHead(200, { "content-type": "text/html; charset=utf-8" })
+    response.end(`<!doctype html>
+      <html>
+        <head><title>Second fixed page</title></head>
+        <body style="margin:0;font:16px system-ui;background:#123f2c;color:#eafff2">
+          <div style="width:900px;padding:12px"><main id="heading">SECOND FIXED PAGE</main></div>
+        </body>
+      </html>`)
+
+    return
+  }
+
   response.writeHead(404).end()
 })
 
 const embeds = createEmbeds()
 // SAFETY: the embed manager only stores the owner and compares it by identity in releaseOwner.
 const harness = { id: "harness", contribute: () => () => {} } as unknown as Instance
+// SAFETY: a page asks the extension SDK only for `create`; the desktop manager takes its owner as the first argument.
+const pageEmbeds = {
+  create: (view: WebContentsView, win: BrowserWindow) => embeds.create(harness, view, win),
+} as Embeds
 
 type Tab = { readonly embed: string; readonly view: WebContentsView; dispose: () => void }
 type Session = { readonly tabs: Map<string, Tab>; focused?: string }
 
 const sessions = new Map<string, Session>()
+/** Pages made by the production browser page, for its zoom and automatic fit. */
+const zoomPages = new Map<string, ReturnType<typeof createBrowserPage>>()
+/** The zoom the user last chose per website, the way the pane's own store keeps it. */
+const zoomChoices = new Map<string, number>()
+let zoomRefs = 0
 /** Keys that move focus or the caret rather than producing text. */
 const navigationKeys = new Set(["Tab", "Escape", "Backspace", "Delete", "Up", "Down", "Left", "Right", "Home", "End"])
 
@@ -369,6 +412,68 @@ async function start() {
   ipcMain.handle("harness:zoom", (_event, factor: number) => {
     window?.webContents.setZoomFactor(factor)
   })
+  // A page built by the production browser page: its own zoom, its own fit, and the user's choices kept.
+  ipcMain.handle("harness:zoom-page", async (_event, width: number, url?: string) => {
+    if (!window) throw new Error("harness window is gone")
+    // SAFETY: the page only uses its tab ID as an identifier; the pane's schema owns its shape.
+    const id = `tab_${crypto.randomUUID()}` as Browser.TabID
+    const page = createBrowserPage(window, {
+      id,
+      partition: `harness-zoom-${crypto.randomUUID()}`,
+      network: null,
+      restore: {
+        id,
+        url: url ?? `http://127.0.0.1:${port}/fixed`,
+        title: "",
+        loading: false,
+        canGoBack: false,
+        canGoForward: false,
+        generation: 0,
+      },
+      publish: () => {},
+      fail: () => {},
+      popup: () => {
+        throw new Error("the zoom harness opens no windows")
+      },
+      shared: { ref: () => `ref-${++zoomRefs}` },
+      embeds: pageEmbeds,
+      manualZoom: {
+        get: (site) => zoomChoices.get(site),
+        set: (site, zoom) => void zoomChoices.set(site, zoom),
+        remove: (site) => void zoomChoices.delete(site),
+      },
+    })
+
+    zoomPages.set(page.embed, page)
+    embeds.layout(window.id, page.embed, {
+      visible: true,
+      bounds: { x: 0, y: 0, width, height: 600 },
+      presenter: "harness",
+    })
+    await page.ready
+
+    return page.embed
+  })
+  ipcMain.handle("harness:zoom-at", (_event, id: string, width: number) => {
+    if (!window) return
+    embeds.layout(window.id, id, { visible: true, bounds: { x: 0, y: 0, width, height: 600 }, presenter: "harness" })
+  })
+  ipcMain.handle("harness:zoom-of", (_event, id: string) => {
+    const page = zoomPages.get(id)
+
+    if (!page) return undefined
+
+    return { zoom: page.contents.getZoomFactor(), url: page.contents.getURL(), auto: page.automatic() }
+  })
+  ipcMain.handle("harness:zoom-do", async (_event, id: string, action: string) => {
+    const page = zoomPages.get(id)
+
+    if (!page) throw new Error("no zoom page named")
+    if (action === "auto") return { zoom: await page.autofit(), auto: page.automatic() }
+
+    return { zoom: page.zoom(action as "in" | "out" | "reset"), auto: page.automatic() }
+  })
+  ipcMain.handle("harness:zoom-choices", () => Object.fromEntries(zoomChoices))
   ipcMain.handle("harness:view-eval", async (_event, id: string, script: string) => {
     const view = find(id)?.view
 
@@ -446,8 +551,10 @@ function session(sessionID: string) {
 
 function find(id: string) {
   for (const item of sessions.values()) for (const tab of item.tabs.values()) if (tab.embed === id) return tab
+  // A page the production browser page built is not in a session's inventory; it is found by its embed.
+  const zoomed = zoomPages.get(id)
 
-  return undefined
+  return zoomed ? { embed: id, view: zoomed.view, dispose: () => undefined } : undefined
 }
 
 app.whenReady().then(start)

@@ -523,6 +523,55 @@ test("cards for the same tab share one lease, and an opened page joins the cards
   acting.remove()
 })
 
+test("offers the page's zoom against the tab this card shows", () => {
+  if (isServer) return
+  const container = document.createElement("div")
+  document.body.appendChild(container)
+
+  const asked: { sessionID: string; tabID: string | undefined; action: string }[] = []
+  const dispose = render(
+    () => (
+      <EmbeddedBrowser
+        url="https://example.com"
+        sessionID="ses_zoom"
+        tabID={TAB_A}
+        bridge={{
+          resolveEmbed: async () => ({ tabID: TAB_A, embed: "embed-zoom" }),
+          zoom: (sessionID, tabID, action) => {
+            asked.push({ sessionID, tabID, action })
+
+            return Promise.resolve({ zoom: 1, auto: action === "auto" })
+          },
+        }}
+      />
+    ),
+    container,
+  )
+
+  const control = (slot: string) => container.querySelector<HTMLButtonElement>(`[data-slot="${slot}"]`)
+
+  expect(control("browser-zoom-out")).not.toBeNull()
+  expect(control("browser-zoom-in")).not.toBeNull()
+  expect(control("browser-zoom-reset")).not.toBeNull()
+  expect(control("browser-zoom-fit")).not.toBeNull()
+
+  control("browser-zoom-out")!.click()
+  control("browser-zoom-in")!.click()
+  control("browser-zoom-reset")!.click()
+  control("browser-zoom-fit")!.click()
+
+  // Each control acts on the page this card shows, addressed by the session that owns it.
+  expect(asked).toEqual([
+    { sessionID: "ses_zoom", tabID: TAB_A, action: "out" },
+    { sessionID: "ses_zoom", tabID: TAB_A, action: "in" },
+    { sessionID: "ses_zoom", tabID: TAB_A, action: "reset" },
+    { sessionID: "ses_zoom", tabID: TAB_A, action: "auto" },
+  ])
+
+  dispose()
+  container.remove()
+})
+
 test("synchronizes layout with bridge.embed", () => {
   if (isServer) return
   const container = document.createElement("div")

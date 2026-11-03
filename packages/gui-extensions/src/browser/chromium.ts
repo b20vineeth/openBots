@@ -19,6 +19,7 @@ import {
   type Policy,
 } from "./policy"
 import type { PaneElement } from "./ipc"
+import { fitZoom, stepZoom, zoomLevel } from "./zoom"
 
 type Element = { backendID: number; frameID: string; sessionID?: string }
 
@@ -84,9 +85,6 @@ const pickedHighlight = { ...inspectHighlight, showInfo: false, showStyles: fals
 // next hideHighlight would put its hover tool back.
 const inspectOff = { mode: "none", highlightConfig: inspectHighlight }
 
-// Chromium's zoom presets, so a step lands where it would in the system browser.
-const zoomSteps = [0.25, 0.33, 0.5, 0.67, 0.75, 0.8, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2, 2.5, 3, 4, 5]
-
 /** A page's icon as a data URL, and its zoom factor, 1 at 100%. */
 export type PageDetail = { icon?: string; zoom: number }
 
@@ -110,14 +108,8 @@ function cookieURL(cookie: Electron.Cookie) {
   return `${cookie.secure ? "https" : "http"}://${host}${cookie.path ?? "/"}`
 }
 
-/** The next preset in the direction, or 100%; the current factor at either end. */
-function zoomStep(current: number, direction: "in" | "out" | "reset") {
-  if (direction === "reset") return 1
-
-  if (direction === "in") return zoomSteps.find((step) => step > current + 0.001) ?? current
-
-  return zoomSteps.findLast((step) => step < current - 0.001) ?? current
-}
+/** How long the panel's size settles before the page is measured again, in milliseconds. */
+const FIT_DELAY = 150
 
 export type BrowserPage = ReturnType<typeof createBrowserPage>
 
@@ -134,6 +126,15 @@ export function createBrowserPage(
     detail?: (detail: PageDetail) => void
     /** The page's zoom changed, which Chromium applies to every page of the same origin in the partition. */
     zoomed?: () => void
+    /**
+     * The zoom the user chose for a website, by origin, so their choice survives navigation and reload.
+     * Only a zoom they picked themselves is stored; the automatic fit is never saved.
+     */
+    manualZoom?: {
+      get(site: string): number | undefined
+      set(site: string, zoom: number): void
+      remove(site: string): void
+    }
     /** The user pressed the address shortcut while the page had focus. */
     address?: () => void
     fail: () => void
@@ -218,14 +219,83 @@ export function createBrowserPage(
   // Ctrl or Cmd with the mouse wheel; Electron leaves applying it to the app.
   contents.on("zoom-changed", (_event, direction) => zoom(direction))
 
+  // Whether the automatic fit still owns this page's zoom. A zoom the user asks for takes it over, and
+  // asking for the automatic fit gives it back.
+  let automatic = true
+  // The panel width the page was last fitted to, so a scroll or a one-pixel resize does not re-measure.
+  let fitted = 0
+  let fitting = false
+  let fitTimer: ReturnType<typeof setTimeout> | undefined
+
+  /** A zoom the user asked for: theirs from now on, and remembered for this website. */
   const zoom = (direction: "in" | "out" | "reset") => {
     const current = contents.getZoomFactor()
-    const next = zoomStep(current, direction)
+    const next = stepZoom(current, direction)
 
-    if (next === current) return
+    if (Math.abs(next - current) < 0.001) return current
+    automatic = false
+    fitted = 0
     contents.setZoomFactor(next)
+    const site = destinationOrigin(contents.getURL())
+
+    if (site) options.manualZoom?.set(site, zoomLevel(next))
     options.zoomed?.()
+
+    return next
   }
+
+  /**
+   * Zooms the page out until its layout fits the box the panel gives it.
+   *
+   * The layout is measured at 100%: a page that fits there keeps 100%, and one that does not reports
+   * the width its layout needs, which decides the step. Measuring where 100% means one CSS px per DIP
+   * keeps a responsive site from reporting its own panel width and so never shrinking.
+   */
+  async function fit(force = false) {
+    if (closed || !automatic || fitting) return undefined
+    const width = view.getBounds().width
+
+    if (!width || !destinationOrigin(contents.getURL())) return undefined
+    if (!force && Math.abs(width - fitted) < 1) return undefined
+    fitting = true
+
+    try {
+      if (Math.abs(contents.getZoomFactor() - 1) > 0.001) {
+        contents.setZoomFactor(1)
+        // Chromium applies the reflow on its next frame; measuring now would read the old layout and
+        // report the widened viewport as the page's own width.
+        await contents
+          .executeJavaScript("new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))")
+          .catch(() => undefined)
+      }
+
+      const measured = await contents
+        .executeJavaScript(
+          "(() => { const doc = document.documentElement; return doc ? Math.max(doc.scrollWidth, doc.clientWidth) : 0 })()",
+        )
+        .catch(() => 0)
+      // A document that has not laid out yet says nothing about its width; the next load fits it.
+      if (closed || !automatic || typeof measured !== "number" || measured <= 0) return undefined
+      fitted = width
+      const next = fitZoom(width, measured)
+
+      if (Math.abs(contents.getZoomFactor() - next) < 0.001) return next
+      contents.setZoomFactor(next)
+      options.zoomed?.()
+
+      return next
+    } finally {
+      fitting = false
+    }
+  }
+
+  const scheduleFit = () => {
+    clearTimeout(fitTimer)
+    fitTimer = setTimeout(() => void fit(), FIT_DELAY)
+  }
+
+  // A panel the user widens or narrows gets the page that fits it, once the drag stops.
+  view.on("bounds-changed", scheduleFit)
 
   let icon: string | undefined
   // Bumped by every icon change, so a slow fetch for an earlier icon cannot replace a later one.
@@ -355,6 +425,22 @@ export function createBrowserPage(
     publish()
     // After the state that names the new URL. Chromium keeps a zoom per origin, so a new site may have its own.
     detail()
+    // The new document is fitted on its own, even where the panel width has not changed.
+    fitted = 0
+    const site = destinationOrigin(url)
+    const saved = site ? options.manualZoom?.get(site) : undefined
+
+    if (saved === undefined) {
+      // No choice of the user's for this website: the automatic fit decides once its document is ready.
+      automatic = true
+
+      return
+    }
+
+    automatic = false
+    if (Math.abs(contents.getZoomFactor() - saved) < 0.001) return
+    contents.setZoomFactor(zoomLevel(saved))
+    options.zoomed?.()
   })
   contents.on("did-fail-load", (_event, code, description, url, isMainFrame) => {
     // Cancelled navigation and failed subframes do not replace the current page.
@@ -363,7 +449,10 @@ export function createBrowserPage(
     settle()
     publish()
   })
-  contents.on("dom-ready", settle)
+  contents.on("dom-ready", () => {
+    settle()
+    scheduleFit()
+  })
   contents.on("did-stop-loading", () => {
     settle()
     publish()
@@ -564,9 +653,29 @@ export function createBrowserPage(
       if (closed) return
       await highlightPicked(ref).catch(() => undefined)
     },
+    /** Zooms the page for the user, and reports the factor it moved to. */
     zoom(direction: "in" | "out" | "reset") {
-      if (!closed) zoom(direction)
+      if (closed) return contents.getZoomFactor()
+
+      return zoom(direction)
     },
+    /**
+     * Gives the page back to the automatic fit: the user's choice for this website is forgotten and
+     * the page is zoomed to fit the panel it is in now.
+     */
+    async autofit() {
+      if (closed) return contents.getZoomFactor()
+      const site = destinationOrigin(contents.getURL())
+
+      if (site) options.manualZoom?.remove(site)
+      automatic = true
+      fitted = 0
+      await fit(true)
+
+      return contents.getZoomFactor()
+    },
+    /** Whether the automatic fit owns this page's zoom, rather than a choice of the user's. */
+    automatic: () => automatic,
     async site() {
       const url = contents.getURL()
 
@@ -673,6 +782,7 @@ export function createBrowserPage(
       if (closed) return
       closed = true
       clearTimeout(flash)
+      clearTimeout(fitTimer)
       detachNetwork?.()
       contents.session.off("will-download", download)
       await profiling.dispose()

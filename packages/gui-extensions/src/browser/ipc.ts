@@ -83,6 +83,23 @@ export const BrowserPane = Ipc.define({
     zoom: {
       input: Schema.Struct({ binding, tabID: Browser.TabID, zoom: Schema.Literals(["in", "out", "reset"]) }),
     },
+    // Zooms one of a session's pages for the chat card, or hands it back to the automatic fit. Addressed
+    // by session like `history`: the card presents a page the pane already owns and holds no binding.
+    zoomTab: {
+      input: Schema.Struct({
+        session: text(256).check(Schema.isStartingWith("ses")),
+        // Omitted means the tab the pane has focused, as for `embed`.
+        tabID: Schema.optionalKey(Browser.TabID),
+        action: Schema.Literals(["in", "out", "reset", "auto"]),
+      }),
+      output: Schema.Struct({
+        tabID: binding,
+        /** The factor the page now uses, 1 at 100%. */
+        zoom: Schema.Finite.check(Schema.isBetween({ minimum: 0.5, maximum: 1.5 })),
+        /** Whether the automatic fit owns the page, rather than a zoom the user chose. */
+        auto: Schema.Boolean,
+      }),
+    },
     // The site data the page's address can read in this desktop's browser: its cookie count. Zero for a page that is
     // not a web page.
     site: {
