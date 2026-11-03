@@ -66,6 +66,7 @@ export async function inspectRepository(input: string, options: Options = {}): P
       git,
       url: source.cloneUrl,
       directory,
+      expectedHost: source.host,
       ...(source.reference ? { reference: source.reference } : {}),
       ...(options.timeoutMs === undefined ? {} : { timeoutMs: options.timeoutMs }),
       ...(options.signal ? { signal: options.signal } : {}),

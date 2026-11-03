@@ -3,7 +3,9 @@ export * as ExtensionInstall from "./install.js"
 import { mkdir, rename, rm, stat, copyFile } from "node:fs/promises"
 import { randomUUID } from "node:crypto"
 import path from "node:path"
+import { Permission } from "@openbots/schema/permission"
 import type { ExtensionRepository } from "@openbots/schema/extension-repository"
+import { assertSafeCommand, decide, planFor, type Audit, type Operation } from "./security.js"
 
 /**
  * Installation is the only stage that writes or registers anything, and it runs only after a person
@@ -40,6 +42,10 @@ export type Input = {
   readonly preview: ExtensionRepository.Preview
   readonly destination: string
   readonly approval: ExtensionRepository.Approval
+  /** The project's existing approval policy. Absent means ask before every installation. */
+  readonly policy?: Permission.ApprovalSettings
+  readonly operation?: Operation
+  readonly audit?: Audit
   readonly adapters?: Adapters
   readonly signal?: AbortSignal
   readonly onProgress?: (progress: ExtensionRepository.Progress) => void
@@ -55,6 +61,46 @@ export async function install(input: Input): Promise<ExtensionRepository.Install
     if (candidate.compatibility === "unsupported") {
       throw new InstallFailure("INSTALLATION_FAILED", `${candidate.name} is not compatible with this application.`, candidate.compatibilityDetail)
     }
+    const plan = planFor(candidate, input.preview, input.operation ?? "install")
+    const approved = input.approval.approvedBy.trim().length > 0 && input.approval.candidates.includes(candidate.id)
+    const decision = decide({ policy: input.policy ?? Permission.ApprovalDefault, plan, approved })
+    const base = {
+      operation: plan.operation,
+      id: plan.id,
+      candidate: candidate.name,
+      kind: candidate.kind,
+      source: plan.source,
+      commit: plan.commit,
+      permissions: decision.categories,
+    }
+    input.audit?.record({ event: "installation.requested", ...base })
+    input.audit?.record({ event: "component.selected", ...base })
+    if (decision.effect === "deny") {
+      input.audit?.record({ event: "approval.denied", ...base, decision: decision.reason, result: "denied" })
+      throw new InstallFailure(
+        "PERMISSION_DENIED",
+        `This project's permission settings deny ${candidate.name} (${decision.categories.join(", ")}).`,
+      )
+    }
+    if (decision.effect === "ask" && !approved) {
+      input.audit?.record({ event: "approval.denied", ...base, decision: decision.reason, result: "not_approved" })
+      throw new InstallFailure("INSTALLATION_DISABLED", `${candidate.name} requires explicit approval before it is installed.`)
+    }
+    input.audit?.record({ event: "approval.granted", ...base, decision: decision.reason })
+    if (plan.dependencies.length && !input.approval.allowDependencies) {
+      throw new InstallFailure(
+        "INSTALLATION_DISABLED",
+        `${candidate.name} requires dependencies. Approve dependency installation explicitly, or it is not installed.`,
+        plan.dependencies.join(", "),
+      )
+    }
+    if (plan.environment.length && !input.approval.allowCredentials) {
+      throw new InstallFailure(
+        "INSTALLATION_DISABLED",
+        `${candidate.name} needs credentials. Approve sharing them explicitly, or it is not installed.`,
+        plan.environment.join(", "),
+      )
+    }
     if (candidate.scripts.length && !input.approval.allowScripts) {
       throw new InstallFailure(
         "INSTALLATION_DISABLED",
@@ -62,8 +108,20 @@ export async function install(input: Input): Promise<ExtensionRepository.Install
         candidate.scripts.map((script) => script.name).join(", "),
       )
     }
+    input.audit?.record({ event: "installation.started", ...base })
     input.onProgress?.({ phase: "installing", detail: candidate.name })
-    installed.push(await exclusive(`${input.destination}:${candidate.kind}:${candidate.name}`, () => apply(input, candidate)))
+    try {
+      const result = await exclusive(`${input.destination}:${candidate.kind}:${candidate.name}`, () => apply(input, candidate))
+      input.audit?.record({ event: "installation.completed", ...base, result: "installed" })
+      installed.push(result)
+    } catch (error) {
+      input.audit?.record({
+        event: (error as InstallFailure)?.code === "CANCELLED" ? "installation.cancelled" : "installation.failed",
+        ...base,
+        result: (error as InstallFailure)?.code ?? "unknown",
+      })
+      throw error
+    }
   }
   input.onProgress?.({ phase: "completed" })
   return installed
@@ -137,7 +195,13 @@ async function installPlugin(
 export function mcpConfig(candidate: ExtensionRepository.Candidate): McpConfig {
   if (!candidate.entrypoint) throw new InstallFailure("INSTALLATION_FAILED", `${candidate.name} has no command or URL.`)
   if (candidate.transport === "stdio") {
-    return { type: "local", command: [candidate.entrypoint, ...(candidate.args ?? [])] }
+    // A downloaded server is started as a program with arguments, never through a shell, and a value
+    // that could be read as shell syntax is refused instead of escaped.
+    try {
+      return { type: "local", command: assertSafeCommand(candidate.entrypoint, candidate.args ?? []) }
+    } catch (error) {
+      throw new InstallFailure("PERMISSION_DENIED", String((error as Error).message ?? error))
+    }
   }
   return { type: "remote", url: candidate.entrypoint }
 }
@@ -148,9 +212,6 @@ export function pluginSpec(preview: ExtensionRepository.Preview) {
 }
 
 function selectedCandidates(input: Input) {
-  if (!input.approval.approvedBy.trim()) {
-    throw new InstallFailure("INSTALLATION_DISABLED", "Installation requires an approval that names the user who granted it.")
-  }
   if (!input.approval.candidates.length) {
     throw new InstallFailure("INSTALLATION_DISABLED", "Installation requires at least one approved candidate.")
   }

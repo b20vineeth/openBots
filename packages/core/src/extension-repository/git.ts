@@ -2,7 +2,7 @@ export * as ExtensionGit from "./git.js"
 
 import { spawn } from "node:child_process"
 import { existsSync } from "node:fs"
-import { lstat, readdir, realpath } from "node:fs/promises"
+import { lstat, readFile, readdir, realpath, writeFile } from "node:fs/promises"
 import path from "node:path"
 import type { ExtensionRepository } from "@openbots/schema/extension-repository"
 
@@ -24,6 +24,21 @@ export class GitError extends Error {
 
 const defaultTimeout = 120_000
 const defaultOutput = 256 * 1024
+
+/**
+ * Configuration every Git command carries. Hooks are disabled rather than trusted, fsmonitor cannot
+ * launch a program, an init template cannot inject one, and a redirect may only be the initial one.
+ */
+const safeConfig = [
+  "-c",
+  "core.hooksPath=",
+  "-c",
+  "core.fsmonitor=false",
+  "-c",
+  "init.templateDir=",
+  "-c",
+  "http.followRedirects=initial",
+] as const
 
 /**
  * Finds a Git executable without borrowing another application's copy: the caller's explicit path, then
@@ -117,6 +132,8 @@ export async function clone(input: {
   readonly git: Git
   readonly url: string
   readonly directory: string
+  /** The host the URL was validated for; a redirect elsewhere is refused. */
+  readonly expectedHost?: string
   readonly reference?: ExtensionRepository.GitReference
   readonly timeoutMs?: number
   readonly signal?: AbortSignal
@@ -124,6 +141,7 @@ export async function clone(input: {
 }): Promise<{ readonly commit: string }> {
   const pinned = input.reference?.type === "commit"
   const args = [
+    ...safeConfig,
     "-c",
     "protocol.ext.allow=never",
     "-c",
@@ -131,6 +149,9 @@ export async function clone(input: {
     "-c",
     "advice.detachedHead=false",
     "clone",
+    // Nothing is written to the working tree until the repository's own configuration has been
+    // replaced, so a filter or hook named by the checkout cannot run first.
+    "--no-checkout",
     ...(pinned ? [] : ["--depth", "1", "--single-branch", "--no-tags", "--no-recurse-submodules"]),
     ...(input.reference && !pinned ? ["--branch", input.reference.value] : []),
     "--",
@@ -140,13 +161,19 @@ export async function clone(input: {
   const cloned = await runGit({ ...input, executable: input.git.executable, args })
   if (cloned.exitCode !== 0) throw classify(cloned.stderr, cloned.stdout)
 
+  // A local fixture has no host to redirect to; every network clone is checked against the host the
+  // URL was validated for.
+  if (input.expectedHost && input.expectedHost !== "file") await assertOrigin(input.git, input.directory, input.expectedHost)
+  const hardened = await neutralizeConfig(input.directory)
+
   if (pinned) {
     // A commit can live on any branch, so this clone keeps history and detaches at the requested value.
     const checked = await runGit({
       ...input,
       executable: input.git.executable,
       cwd: input.directory,
-      args: ["checkout", "--detach", input.reference!.value],
+      env: hardened,
+      args: [...safeConfig, "checkout", "--detach", input.reference!.value],
     })
     if (checked.exitCode !== 0) {
       throw new GitError(
@@ -157,12 +184,75 @@ export async function clone(input: {
     }
   }
 
-  const head = await runGit({ ...input, executable: input.git.executable, cwd: input.directory, args: ["rev-parse", "HEAD"] })
+  if (!pinned) {
+    const checked = await runGit({
+      ...input,
+      executable: input.git.executable,
+      cwd: input.directory,
+      env: hardened,
+      args: [...safeConfig, "checkout", "--force", "HEAD"],
+    })
+    if (checked.exitCode !== 0) {
+      throw new GitError("CLONE_FAILED", "The checked-out revision could not be written.", redact(checked.stderr).trim() || undefined)
+    }
+  }
+
+  const head = await runGit({
+    ...input,
+    executable: input.git.executable,
+    cwd: input.directory,
+    env: hardened,
+    args: [...safeConfig, "rev-parse", "HEAD"],
+  })
   const commit = head.stdout.trim()
   if (head.exitCode !== 0 || !/^[0-9a-f]{40}$/.test(commit)) {
     throw new GitError("CLONE_FAILED", "The cloned repository did not report a commit.")
   }
   return { commit }
+}
+
+/**
+ * Replaces the repository's local configuration with the minimum Git needs to read the checkout.
+ * A cloned repository cannot ship this file, but a hostile global configuration or a crafted remote
+ * can influence it, and the file is the place where hooks, filters, credential helpers, includes,
+ * fsmonitor programs, and URL rewrites would be declared.
+ */
+export async function neutralizeConfig(directory: string) {
+  const file = path.join(directory, ".git", "config")
+  const original = await readFile(file, "utf8").catch(() => "")
+  const format = original.match(/repositoryformatversion\s*=\s*(\d+)/i)?.[1] ?? "0"
+  const objectFormat = original.match(/objectformat\s*=\s*(sha1|sha256)/i)?.[1]
+  const config = [
+    "[core]",
+    `\trepositoryformatversion = ${format}`,
+    "\tfilemode = false",
+    "\tsymlinks = false",
+    "\tbare = false",
+    "\thooksPath =",
+    "\tfsmonitor = false",
+    ...(objectFormat ? ["[extensions]", `\tobjectFormat = ${objectFormat.toLowerCase()}`] : []),
+    "",
+  ].join("\n")
+  await writeFile(file, config)
+  // Post-clone commands read no user or system configuration either, so an unrelated credential
+  // helper, filter, or hook definition cannot run while the checkout is written.
+  const empty = path.join(directory, ".git", "openbots-empty-config")
+  await writeFile(empty, "")
+  return { GIT_CONFIG_GLOBAL: empty, GIT_CONFIG_NOSYSTEM: "1" } as const
+}
+
+/** A clone that ends up on another host than the validated one is refused before it is read. */
+export async function assertOrigin(git: Git, directory: string, expectedHost: string) {
+  const result = await runGit({
+    executable: git.executable,
+    cwd: directory,
+    args: [...safeConfig, "remote", "get-url", "origin"],
+  })
+  const remote = result.stdout.trim()
+  const host = remote.includes("://") ? URL.parse(remote)?.hostname : remote.match(/^(?:[^@/]+@)?([^:/]+):/)?.[1]
+  if (!host || host.toLowerCase() !== expectedHost.toLowerCase()) {
+    throw new GitError("CLONE_FAILED", "The repository redirected to a different host than the one that was validated.", remote)
+  }
 }
 
 /**

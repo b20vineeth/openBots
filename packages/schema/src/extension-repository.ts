@@ -128,8 +128,38 @@ export const Approval = Schema.Struct({
   candidates: Schema.Array(Schema.String),
   /** Whether the user authorized dependency installation and lifecycle scripts. */
   allowScripts: Schema.Boolean,
+  /** Whether the user authorized installing a component's dependencies. */
+  allowDependencies: optional(Schema.Boolean),
+  /** Whether the user authorized exposing a component's required credentials to it. */
+  allowCredentials: optional(Schema.Boolean),
 }).annotate({ identifier: "ExtensionRepository.Approval" })
 export type Approval = typeof Approval.Type
+
+/** Everything a person needs in order to decide about one candidate. No secret values are included. */
+export const ApprovalRequest = Schema.Struct({
+  candidate: Schema.String,
+  kind: Kind,
+  name: Schema.String,
+  /** The repository or marketplace the component comes from. Credentials are never part of it. */
+  source: Schema.String,
+  commit: Schema.String,
+  publisher: optional(Schema.String),
+  scope: Schema.Literal("project"),
+  compatibility: Compatibility,
+  /** The categories the project policy was asked about. */
+  permissions: Schema.Array(Schema.String),
+  /** Repository-relative files that would be copied or executed. */
+  files: Schema.Array(Schema.String),
+  commands: Schema.Array(Schema.String),
+  scripts: Schema.Array(Script),
+  dependencies: Schema.Array(Schema.String),
+  /** Names only: values are never read, shown, or stored here. */
+  environment: Schema.Array(Schema.String),
+  credentials: Schema.Boolean,
+  submodules: Schema.Boolean,
+  warnings: Schema.Array(Schema.String),
+}).annotate({ identifier: "ExtensionRepository.ApprovalRequest" })
+export type ApprovalRequest = typeof ApprovalRequest.Type
 
 export const Installed = Schema.Struct({
   id: Schema.String,
