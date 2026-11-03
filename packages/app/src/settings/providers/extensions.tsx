@@ -1,46 +1,19 @@
-import { Component, For, Show, createEffect, createMemo, createResource } from "solid-js"
-import { Icon } from "@openbots/ui/icon"
+import { Component } from "solid-js"
 import { Tabs } from "@openbots/ui/tabs"
 import { useLanguage } from "@/runtime/i18n/language"
 import { useData } from "@/runtime/server/current"
-import { useServerSDK } from "@/runtime/server/client"
-import { pluginLabels } from "@/providers/catalog/plugin"
 import { McpServersManager } from "@/settings/extensions/mcp-manager"
-import { ExternalLink } from "@/runtime/platform/external-link"
-import { SettingsList } from "@/settings/list"
+import { PluginManager } from "@/settings/extensions/plugin-manager"
+import { SkillManager } from "@/settings/extensions/skill-manager"
 import type { SettingsView } from "@/settings/surface"
 import "@/settings/settings.css"
-
-interface PluginRowItem {
-  name: string
-}
 
 export const SettingsExtensions: Component<{
   subtab?: SettingsView["subtab"]
   onSubtab: (value: SettingsView["subtab"]) => void
 }> = (props) => {
   const language = useLanguage()
-  const serverSdk = useServerSDK()
   const data = useData()
-
-  // Reading `.latest` rethrows a failed fetch, so these lists fall back to empty instead of crashing the page.
-  const [pluginList] = createResource(
-    () => serverSdk.connection.status() === "connected",
-    () =>
-      serverSdk.api.plugin
-        .list()
-        .then((result) => result.data)
-        .catch(() => []),
-    { initialValue: [] },
-  )
-
-  const plugins = createMemo<PluginRowItem[]>(() => pluginLabels(pluginList.latest ?? []).map((name) => ({ name })))
-
-  createEffect(() => {
-    if (serverSdk.connection.status() !== "connected") return
-    void data.location.skill.sync().catch(() => undefined)
-  })
-  const skills = () => data.location.skill.list() ?? []
 
   return (
     <>
@@ -76,88 +49,14 @@ export const SettingsExtensions: Component<{
           </Tabs.Content>
 
           <Tabs.Content value="plugins">
-            <div class="settings-section">
-              <div class="flex items-center justify-between">
-                <span class="settings-extension-heading text-13-medium">
-                  {language.t("settings.extensions.availableAll")}
-                </span>
-                <span class="text-13-regular text-v2-text-text-muted">
-                  {language.t("settings.extensions.manageConfig")}
-                </span>
-              </div>
-              <Show
-                when={plugins().length > 0}
-                fallback={
-                  <ExtensionEmpty
-                    title={language.t("settings.extensions.empty.plugins.title")}
-                    description={language.t("settings.extensions.empty.plugins.description")}
-                  />
-                }
-              >
-                <SettingsList variant="catalog">
-                  <For each={plugins()}>
-                    {(plugin) => (
-                      <div class="settings-extension-row">
-                        <div class="settings-extension-lead">
-                          <div class="settings-extension-icon-wrap">
-                            <Icon name="cube" class="text-v2-icon-icon-base shrink-0" />
-                          </div>
-                          <span class="settings-extension-name truncate">{plugin.name}</span>
-                        </div>
-                      </div>
-                    )}
-                  </For>
-                </SettingsList>
-              </Show>
-            </div>
+            <PluginManager />
           </Tabs.Content>
 
           <Tabs.Content value="skills">
-            <div class="settings-section">
-              <div class="flex items-center justify-between">
-                <span class="settings-extension-heading text-13-medium">
-                  {language.t("settings.extensions.availableAll")}
-                </span>
-                <ExternalLink class="settings-extension-link text-13-regular" href="https://opencode.ai/v2/docs/skills">
-                  {language.t("settings.extensions.addSkills")}
-                </ExternalLink>
-              </div>
-              <Show
-                when={skills().length > 0}
-                fallback={
-                  <ExtensionEmpty
-                    title={language.t("settings.extensions.empty.skills.title")}
-                    description={language.t("settings.extensions.empty.skills.description")}
-                  />
-                }
-              >
-                <SettingsList variant="catalog">
-                  <For each={skills()}>
-                    {(skill) => (
-                      <div class="settings-extension-row">
-                        <div class="settings-extension-lead">
-                          <div class="settings-extension-icon-wrap">
-                            <Icon name="post-skill" class="text-v2-icon-icon-base shrink-0" />
-                          </div>
-                          <span class="settings-extension-name truncate">{skill.name}</span>
-                        </div>
-                      </div>
-                    )}
-                  </For>
-                </SettingsList>
-              </Show>
-            </div>
+            <SkillManager />
           </Tabs.Content>
         </Tabs>
       </div>
     </>
   )
 }
-
-/** States the absence of an extension without adding a card the list would otherwise draw empty. */
-const ExtensionEmpty: Component<{ title: string; description: string }> = (props) => (
-  <div class="flex flex-col gap-1 py-3">
-    <span class="text-13-regular text-settings-text-secondary">{props.title}</span>
-    <span class="text-11-regular text-settings-text-muted">{props.description}</span>
-  </div>
-)

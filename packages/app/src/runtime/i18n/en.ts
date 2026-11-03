@@ -1064,6 +1064,27 @@ export const dict = {
   "project.settings.permissions.category.security_credential_change.title": "Security or credential changes",
   "project.settings.permissions.category.security_credential_change.description":
     "Changing credentials or security configuration",
+  "project.settings.permissions.category.extension.install.title": "Extension installation",
+  "project.settings.permissions.category.extension.install.description":
+    "Installing extensions from repositories or marketplaces",
+  "project.settings.permissions.category.extension.uninstall.title": "Extension removal",
+  "project.settings.permissions.category.extension.uninstall.description": "Removing installed extensions",
+  "project.settings.permissions.category.extension.update.title": "Extension updates",
+  "project.settings.permissions.category.extension.update.description": "Updating installed extensions",
+  "project.settings.permissions.category.extension.source.title": "Extension sources",
+  "project.settings.permissions.category.extension.source.description": "Adding or changing extension sources",
+  "project.settings.permissions.category.extension.execute.title": "Extension code execution",
+  "project.settings.permissions.category.extension.execute.description":
+    "Running code downloaded as part of an extension",
+  "project.settings.permissions.category.extension.dependencies.title": "Extension dependencies",
+  "project.settings.permissions.category.extension.dependencies.description":
+    "Installing packages an extension requires",
+  "project.settings.permissions.category.extension.credentials.title": "Extension credentials",
+  "project.settings.permissions.category.extension.credentials.description":
+    "Sharing credentials an extension requests",
+  "project.settings.permissions.category.extension.submodules.title": "Git submodules",
+  "project.settings.permissions.category.extension.submodules.description":
+    "Fetching an extension's Git submodules",
   "project.settings.instructions.title": "Project instructions",
   "project.settings.instructions.description":
     "Optional guidance that every conversation in this project follows.",

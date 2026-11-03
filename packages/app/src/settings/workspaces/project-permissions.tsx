@@ -39,6 +39,14 @@ const categoryKeys = {
   external_cli_operation: { title: "project.settings.permissions.category.external_cli_operation.title", description: "project.settings.permissions.category.external_cli_operation.description" },
   browser_action: { title: "project.settings.permissions.category.browser_action.title", description: "project.settings.permissions.category.browser_action.description" },
   security_credential_change: { title: "project.settings.permissions.category.security_credential_change.title", description: "project.settings.permissions.category.security_credential_change.description" },
+  "extension.install": { title: "project.settings.permissions.category.extension.install.title", description: "project.settings.permissions.category.extension.install.description" },
+  "extension.uninstall": { title: "project.settings.permissions.category.extension.uninstall.title", description: "project.settings.permissions.category.extension.uninstall.description" },
+  "extension.update": { title: "project.settings.permissions.category.extension.update.title", description: "project.settings.permissions.category.extension.update.description" },
+  "extension.source": { title: "project.settings.permissions.category.extension.source.title", description: "project.settings.permissions.category.extension.source.description" },
+  "extension.execute": { title: "project.settings.permissions.category.extension.execute.title", description: "project.settings.permissions.category.extension.execute.description" },
+  "extension.dependencies": { title: "project.settings.permissions.category.extension.dependencies.title", description: "project.settings.permissions.category.extension.dependencies.description" },
+  "extension.credentials": { title: "project.settings.permissions.category.extension.credentials.title", description: "project.settings.permissions.category.extension.credentials.description" },
+  "extension.submodules": { title: "project.settings.permissions.category.extension.submodules.title", description: "project.settings.permissions.category.extension.submodules.description" },
 } as const satisfies Record<Permission.CriticalCategory, { title: string; description: string }>
 
 /** The localization key naming one category, shared with the activity list. */
