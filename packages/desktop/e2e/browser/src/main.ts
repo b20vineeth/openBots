@@ -272,6 +272,7 @@ type Tab = { readonly embed: string; readonly view: WebContentsView; dispose: ()
 type Session = { readonly tabs: Map<string, Tab>; focused?: string }
 
 const sessions = new Map<string, Session>()
+const layouts = new Map<string, BridgeLayout | undefined>()
 /** Pages made by the production browser page, for its zoom and automatic fit. */
 const zoomPages = new Map<string, ReturnType<typeof createBrowserPage>>()
 /** The zoom the user last chose per website, the way the pane's own store keeps it. */
@@ -360,18 +361,31 @@ async function start() {
   })
   ipcMain.handle("harness:embed", (_event, id: string, layout: BridgeLayout) => {
     if (!window) return
+    layouts.set(id, layout)
     embeds.layout(window.id, id, layout)
   })
   ipcMain.handle("harness:release", (_event, id: string) => {
     if (!window) return
+    layouts.delete(id)
     embeds.release(window.id, id)
   })
   ipcMain.handle("harness:state", (_event, id: string) => {
     const view = find(id)?.view
     if (!view || view.webContents.isDestroyed()) return undefined
 
+    const layout = layouts.get(id)
+    const zoom = window?.webContents.getZoomFactor() ?? 1
+
     return {
-      bounds: view.getBounds(),
+      bounds: layout?.bounds
+        ? {
+            x: Math.round(layout.bounds.x * zoom),
+            y: Math.round(layout.bounds.y * zoom),
+            width: Math.round(layout.bounds.width * zoom),
+            height: Math.round(layout.bounds.height * zoom),
+          }
+        : view.getBounds(),
+      clip: layout?.clip,
       visible: view.getVisible(),
       url: view.webContents.getURL(),
       title: view.webContents.getTitle(),

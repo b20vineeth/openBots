@@ -81,6 +81,13 @@ async function shot(name: string, data: string) {
   await writeFile(path.join(shots, `${name}.png`), Buffer.from(data, "base64"))
 }
 
+async function roomForCards() {
+  await page.evaluate(() => {
+    document.getElementById("before")!.style.height = "0px"
+    return window.harness.resize(1000, 1000)
+  })
+}
+
 test.beforeEach(async () => {
   app = await electron.launch({ executablePath: electronPath as unknown as string, args: [main] })
   page = await app.firstWindow()
@@ -105,11 +112,42 @@ test("a real Chromium page renders where the chat card asks for it", async () =>
   expect(near(value.bounds.height, target.height)).toBe(true)
   expect(value.url).toContain("/fixture")
   expect(value.title).toBe(`Harness fixture ${TAB_A}`)
+  expect(await page.evaluate(() => window.harnessUI.placeholderVisible("card-a"))).toBe(false)
 
   await shot("card", (await page.screenshot()).toString("base64"))
   await shot("page", (await page.evaluate((id) => window.harness.capture(id), id))!)
   const windowShot = await page.evaluate(() => window.harness.windowShot())
   if (windowShot) await shot("window", windowShot)
+})
+
+test("a partially scrolled page is clipped to the visible chat region", async () => {
+  await open(TAB_A)
+  const id = (await mount("card-a", { tabID: TAB_A }))!
+
+  await page.evaluate(() => window.harnessUI.scrollTo(500))
+  await expect
+    .poll(async () => {
+      const value = await state(id)
+
+      return !!value?.clip && value.clip.height > 0 && value.clip.height < value.bounds.height
+    })
+    .toBe(true)
+
+  expect((await state(id))?.visible).toBe(true)
+  const windowShot = await page.evaluate(() => window.harness.windowShot())
+  if (windowShot) await shot("partially-clipped", windowShot)
+})
+
+test("a page fully outside the chat viewport is hidden without closing it", async () => {
+  await open(TAB_A)
+  const id = (await mount("card-a", { tabID: TAB_A }))!
+
+  await page.evaluate(() => window.harnessUI.scrollTo(900))
+  await expect.poll(async () => (await state(id))?.visible).toBe(false)
+  expect(await views()).toEqual([id])
+
+  await page.evaluate(() => window.harnessUI.scrollTo(0))
+  await presented(id, "card-a")
 })
 
 test("the page follows the chat as it scrolls", async () => {
@@ -184,6 +222,7 @@ test("cards without a page do not take the viewport", async () => {
 })
 
 test("a second resolved card takes the page and the first card stops presenting", async () => {
+  await roomForCards()
   await open(TAB_A)
   await open(TAB_B)
   await mount("card-a", { tabID: TAB_A })
@@ -308,6 +347,7 @@ test("closing a card releases its page", async () => {
 })
 
 test("two tabs in one chat show their own pages", async () => {
+  await roomForCards()
   const first = (await open(TAB_A)).embed
   const second = (await open(TAB_B)).embed
 
@@ -339,6 +379,7 @@ test("two tabs in one chat show their own pages", async () => {
 })
 
 test("cards for one tab share a single page and hand it back", async () => {
+  await roomForCards()
   const tab = (await open(TAB_A)).embed
 
   await mount("card-a1", { tabID: TAB_A, label: "navigate" })
@@ -356,6 +397,7 @@ test("cards for one tab share a single page and hand it back", async () => {
 })
 
 test("an opened tab's card joins the cards that act on that tab", async () => {
+  await roomForCards()
   // `browser.tabs.open` names no tab, so its card learns the tab from the host's answer.
   const opened = (await open(TAB_A)).embed
   await mount("card-open", { label: "tabs.open" })
@@ -415,6 +457,7 @@ test("switching chats hides one chat's page and restores it on return", async ()
 })
 
 test("closing one tab leaves the other tab's page alone", async () => {
+  await roomForCards()
   const first = (await open(TAB_A)).embed
   const second = (await open(TAB_B)).embed
 
@@ -432,6 +475,7 @@ test("closing one tab leaves the other tab's page alone", async () => {
 })
 
 test("take control applies to the tab whose card asked for it", async () => {
+  await roomForCards()
   await open(TAB_A)
   await open(TAB_B)
 

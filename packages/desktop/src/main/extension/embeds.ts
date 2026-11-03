@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto"
-import { ImageView, screen, type BrowserWindow, type WebContentsView } from "electron"
+import { ImageView, screen, View, type BrowserWindow, type WebContentsView } from "electron"
 import type { BridgeLayout } from "@openbots/gui-extensions/sdk/bridge"
 import type { Embed } from "@openbots/gui-extensions/sdk/main"
 import { createCornerImages } from "../native/corners"
@@ -11,6 +11,7 @@ type Entry = {
   readonly owner: Instance
   readonly window: BrowserWindow
   readonly windowID: number
+  readonly surface: View
   readonly view: WebContentsView
   readonly corners: readonly ImageView[]
   cornerKey: string
@@ -38,6 +39,7 @@ export function createEmbeds() {
   const apply = (entry: Entry) => {
     if (entry.window.isDestroyed()) return
     const layout = entry.layout?.bounds
+    const clip = entry.layout?.clip
     const viewport = entry.layout?.viewport
     const zoom = entry.window.webContents.getZoomFactor()
     const toDIP = (value: number) => value * zoom
@@ -46,6 +48,12 @@ export function createEmbeds() {
       y: toDIP(layout.y),
       width: toDIP(layout.width),
       height: toDIP(layout.height),
+    }
+    const clipped = clip && {
+      x: toDIP(clip.x),
+      y: toDIP(clip.y),
+      width: toDIP(clip.width),
+      height: toDIP(clip.height),
     }
     const seen = viewport && { width: toDIP(viewport.width), height: toDIP(viewport.height) }
     // The renderer measures a frame or more behind a window resize. Edges beside the window
@@ -70,11 +78,31 @@ export function createEmbeds() {
       width: Math.round(box.width + dx),
       height: Math.round(box.height + dy),
     }
+    const visibleBounds = bounds && clipped
+      ? {
+          x: Math.max(bounds.x, Math.round(clipped.x)),
+          y: Math.max(bounds.y, Math.round(clipped.y)),
+          right: Math.min(bounds.x + bounds.width, Math.round(clipped.x + clipped.width)),
+          bottom: Math.min(bounds.y + bounds.height, Math.round(clipped.y + clipped.height)),
+        }
+      : bounds && { x: bounds.x, y: bounds.y, right: bounds.x + bounds.width, bottom: bounds.y + bounds.height }
+    const surface = visibleBounds && {
+      x: visibleBounds.x,
+      y: visibleBounds.y,
+      width: Math.max(0, visibleBounds.right - visibleBounds.x),
+      height: Math.max(0, visibleBounds.bottom - visibleBounds.y),
+    }
 
-    const placed = !!entry.layout?.visible && !!bounds && bounds.width > 0 && bounds.height > 0
+    const placed = !!entry.layout?.visible && !!bounds && !!surface && surface.width > 0 && surface.height > 0
 
-    if (placed && bounds) {
-      entry.view.setBounds(bounds)
+    if (placed && bounds && surface) {
+      entry.surface.setBounds(surface)
+      entry.view.setBounds({
+        x: bounds.x - surface.x,
+        y: bounds.y - surface.y,
+        width: bounds.width,
+        height: bounds.height,
+      })
 
       const size = Math.min(
         Math.round(toDIP(entry.layout?.radius ?? 0)),
@@ -98,8 +126,8 @@ export function createEmbeds() {
       // which exposes a square page corner whenever the panel moves.
       entry.corners.forEach((corner, index) =>
         corner.setBounds({
-          x: bounds.x + (index ? bounds.width - size : 0),
-          y: bounds.y + bounds.height - size,
+          x: bounds.x - surface.x + (index ? bounds.width - size : 0),
+          y: bounds.y - surface.y + bounds.height - size,
           width: size,
           height: size,
         }),
@@ -109,6 +137,7 @@ export function createEmbeds() {
     // Keep the corner layers up while the box is laid out, even before the page shows.
     // Over the DOM card they match its own rounded corners.
     const visible = placed && entry.shown
+    entry.surface.setVisible(visible)
     entry.corners.forEach((corner) => corner.setVisible(placed && !!entry.cornerKey))
     entry.view.setVisible(visible)
 
@@ -125,9 +154,10 @@ export function createEmbeds() {
     entry.listeners.clear()
 
     if (entry.window.isDestroyed()) return
-    entry.view.setVisible(false)
-    entry.corners.forEach((corner) => entry.window.contentView.removeChildView(corner))
-    entry.window.contentView.removeChildView(entry.view)
+    entry.surface.setVisible(false)
+    entry.surface.removeChildView(entry.view)
+    entry.corners.forEach((corner) => entry.surface.removeChildView(corner))
+    entry.window.contentView.removeChildView(entry.surface)
   }
 
   const owned = (windowID: number, id: string) => {
@@ -146,20 +176,24 @@ export function createEmbeds() {
       }
 
       const corners = [new ImageView(), new ImageView()]
+      const surface = new View()
       view.setVisible(false)
-      window.contentView.addChildView(view)
+      surface.setVisible(false)
+      surface.addChildView(view)
       corners.forEach((corner) => {
         // Painting above a WebContentsView needs a composited layer; a zero blur creates one
         // without an animated bounds update.
         corner.setBackgroundBlur(0)
         corner.setVisible(false)
-        window.contentView.addChildView(corner)
+        surface.addChildView(corner)
       })
+      window.contentView.addChildView(surface)
 
       const entry: Entry = {
         owner,
         window,
         windowID: window.id,
+        surface,
         view,
         corners,
         cornerKey: "",

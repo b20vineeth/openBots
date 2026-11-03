@@ -200,10 +200,13 @@ export function EmbeddedBrowser(props: EmbeddedBrowserProps) {
 
   // Native WebContentsView bounds positioning and synchronization
   let lastLayout: string | undefined
+  let layoutFrame: number | undefined
+  let layoutUntil = 0
 
   // The page stays in main across card unmounts, so the card asks for it by session and tab. The
   // host returns an embed only for a tab that session owns.
   const [embedID, setEmbedID] = createSignal<string | undefined>(props.embedID)
+  const [presentedLive, setPresentedLive] = createSignal(false)
   // What this card currently presents, so it gives back only a box it took.
   let presented: string | undefined
 
@@ -291,6 +294,7 @@ export function EmbeddedBrowser(props: EmbeddedBrowserProps) {
       embedID,
       () => {
         lastLayout = undefined
+        setPresentedLive(false)
         releasePresented()
       },
       { defer: true },
@@ -315,6 +319,7 @@ export function EmbeddedBrowser(props: EmbeddedBrowserProps) {
       lastLayout = "hidden"
       props.bridge.embed(id)
       presented = id
+      setPresentedLive(false)
       return
     }
     // CSS px, which main converts to native DIPs with the window's zoom.
@@ -337,15 +342,17 @@ export function EmbeddedBrowser(props: EmbeddedBrowserProps) {
         )
       })
 
-    const visible = width > 0 && height > 0 && !isOccluded && !props.error
+    const clip = clippedViewport(viewportRef!, rect)
+    const visible = clip.width > 0 && clip.height > 0 && !isOccluded && !props.error
 
-    const layoutKey = `${id}:${visible}:${left}:${top}:${width}:${height}`
+    const layoutKey = `${id}:${visible}:${left}:${top}:${width}:${height}:${clip.x}:${clip.y}:${clip.width}:${clip.height}`
     if (layoutKey === lastLayout) return
     lastLayout = layoutKey
 
     const layout: BrowserBridgeLayout = {
       visible,
       bounds: { x: left, y: top, width, height },
+      clip,
       viewport: {
         width: typeof window !== "undefined" ? window.innerWidth : 1000,
         height: typeof window !== "undefined" ? window.innerHeight : 700,
@@ -355,7 +362,23 @@ export function EmbeddedBrowser(props: EmbeddedBrowserProps) {
 
     props.bridge.embed(id, layout)
     presented = id
+    setPresentedLive(visible)
   }
+
+  const trackLayout = () => {
+    layoutFrame = undefined
+    syncBounds()
+
+    if (performance.now() < layoutUntil) layoutFrame = requestAnimationFrame(trackLayout)
+  }
+
+  const scheduleLayout = (duration = 0) => {
+    layoutUntil = Math.max(layoutUntil, performance.now() + duration)
+
+    if (layoutFrame === undefined) layoutFrame = requestAnimationFrame(trackLayout)
+  }
+  const trackTransition = () => scheduleLayout(300)
+  const settleTransition = () => scheduleLayout()
 
   createEffect(() => {
     if (embedID() && isPresenter()) syncBounds()
@@ -378,9 +401,16 @@ export function EmbeddedBrowser(props: EmbeddedBrowserProps) {
   if (typeof window !== "undefined") {
     window.addEventListener("resize", syncBounds)
     window.addEventListener("scroll", syncBounds, true)
+    document.addEventListener("transitionrun", trackTransition)
+    document.addEventListener("transitionend", settleTransition)
+    document.addEventListener("transitioncancel", settleTransition)
     onCleanup(() => {
       window.removeEventListener("resize", syncBounds)
       window.removeEventListener("scroll", syncBounds, true)
+      document.removeEventListener("transitionrun", trackTransition)
+      document.removeEventListener("transitionend", settleTransition)
+      document.removeEventListener("transitioncancel", settleTransition)
+      if (layoutFrame !== undefined) cancelAnimationFrame(layoutFrame)
       releaseClaim()
       // Another card for this session still holds the page, so it keeps the box; this one was
       // already presenting nothing.
@@ -613,7 +643,9 @@ export function EmbeddedBrowser(props: EmbeddedBrowserProps) {
           {/* Placeholder rendered behind native Electron view or in web/test environment */}
           <div
             data-slot="embedded-browser-placeholder"
+            aria-hidden={presentedLive() ? "true" : undefined}
             class="size-full flex flex-col items-center justify-center text-center p-6 text-v2-text-text-muted"
+            style={{ visibility: presentedLive() ? "hidden" : "visible" }}
           >
             <Show
               when={!props.error}
@@ -639,4 +671,39 @@ export function EmbeddedBrowser(props: EmbeddedBrowserProps) {
       </Show>
     </div>
   )
+}
+
+/** Intersects a native page with every DOM ancestor that clips it. */
+function clippedViewport(element: HTMLElement, rect: DOMRect) {
+  const initial = {
+    left: Math.max(0, rect.left),
+    top: Math.max(0, rect.top),
+    right: Math.min(window.innerWidth, rect.right),
+    bottom: Math.min(window.innerHeight, rect.bottom),
+  }
+
+  const clipped = Array.from(element.parentElement ? ancestors(element.parentElement) : []).reduce((box, ancestor) => {
+    const style = getComputedStyle(ancestor)
+    const bounds = ancestor.getBoundingClientRect()
+    const clipsX = style.overflowX !== "visible"
+    const clipsY = style.overflowY !== "visible"
+
+    return {
+      left: clipsX ? Math.max(box.left, bounds.left) : box.left,
+      top: clipsY ? Math.max(box.top, bounds.top) : box.top,
+      right: clipsX ? Math.min(box.right, bounds.right) : box.right,
+      bottom: clipsY ? Math.min(box.bottom, bounds.bottom) : box.bottom,
+    }
+  }, initial)
+
+  const left = Math.round(Math.max(clipped.left, rect.left))
+  const top = Math.round(Math.max(clipped.top, rect.top))
+  const right = Math.round(Math.max(left, Math.min(clipped.right, rect.right)))
+  const bottom = Math.round(Math.max(top, Math.min(clipped.bottom, rect.bottom)))
+
+  return { x: left, y: top, width: right - left, height: bottom - top }
+}
+
+function* ancestors(element: HTMLElement): Generator<HTMLElement> {
+  for (let current: HTMLElement | null = element; current; current = current.parentElement) yield current
 }

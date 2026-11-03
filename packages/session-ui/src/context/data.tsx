@@ -60,6 +60,7 @@ export type BrowserZoomAction = "in" | "out" | "reset" | "auto"
 export type BrowserEmbedLayout = {
   visible: boolean
   bounds?: { x: number; y: number; width: number; height: number }
+  clip?: { x: number; y: number; width: number; height: number }
   viewport?: { width: number; height: number }
   background?: readonly [number, number, number, number]
   radius?: number

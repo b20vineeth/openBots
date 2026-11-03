@@ -45,6 +45,17 @@ export interface BridgeLayout {
     /** Height. */
     readonly height: number
   }
+  /** The visible part of the box after renderer overflow clipping, in window pixels. */
+  readonly clip?: {
+    /** Left edge. */
+    readonly x: number
+    /** Top edge. */
+    readonly y: number
+    /** Width. */
+    readonly width: number
+    /** Height. */
+    readonly height: number
+  }
   /** The window's content size the bounds were measured against. */
   readonly viewport?: {
     /** Content width in window pixels. */

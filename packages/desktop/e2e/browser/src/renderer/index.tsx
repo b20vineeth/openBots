@@ -68,6 +68,7 @@ declare global {
       state(id: string): Promise<
         | {
             bounds: { x: number; y: number; width: number; height: number }
+            clip?: { x: number; y: number; width: number; height: number }
             visible: boolean
             url: string
             title: string
@@ -109,6 +110,7 @@ declare global {
       cardTop(key: string): number | undefined
       viewportRect(key: string): { x: number; y: number; width: number; height: number } | undefined
       presenting(key: string): boolean
+      placeholderVisible(key: string): boolean
       ownership(): BrowserOwnership[]
       asked(): { sessionID: string; tabID?: string }[]
     }
@@ -172,6 +174,11 @@ window.harnessUI = {
   presenting(key) {
     const card = cards.get(key)?.element.querySelector('[data-component="embedded-browser-card"]')
     return card?.hasAttribute("data-presenting") ?? false
+  },
+  placeholderVisible(key) {
+    const placeholder = cards.get(key)?.element.querySelector<HTMLElement>('[data-slot="embedded-browser-placeholder"]')
+
+    return !!placeholder && getComputedStyle(placeholder).visibility !== "hidden"
   },
   ownership() {
     return [...ownership]
