@@ -152,6 +152,26 @@ test("the project context menu with its actions opens and Escape dismisses", asy
   await expect(menu).toHaveCount(0)
 })
 
+test("Project Settings opens the project screen on the General tab", async ({ page }) => {
+  const sidebar = await bootSidebar(page, {
+    primary: "Alpha project",
+    projectV2s: [v2Project(ALPHA, "Alpha project", { defaultRoot: DIRECTORY, roots: [DIRECTORY] })],
+    sessions: conversations(1, "alpha", ALPHA),
+  })
+
+  const row = sidebar
+    .getByRole("button", { name: "Collapse project Alpha project", exact: true })
+    .locator("xpath=..")
+
+  await row.getByRole("button", { name: "More options", exact: true }).click()
+  await page.getByRole("menuitem", { name: "Project Settings", exact: true }).click()
+
+  await expect(page.getByTestId("settings-screen")).toBeVisible()
+  await expect(page).toHaveURL(/project=/)
+  await expect(page.getByRole("heading", { name: "Edit project" })).toBeVisible()
+  await expect(page.getByRole("tab", { name: "General" })).toHaveAttribute("aria-selected", "true")
+})
+
 test("filter narrows every project's conversations and unassigned stays out of projects", async ({ page }) => {
   const sidebar = await bootSidebar(page, {
     primary: "Alpha project",

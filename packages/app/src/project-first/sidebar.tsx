@@ -571,8 +571,14 @@ export function ProjectFirstSidebar() {
   // The projects list and this menu share the settings project screen, so both use its surface.
   const openProjectSettings = (project: ProjectV2Info) => {
     const current = servers.visible[0]
+    if (!current) return
     const directory = project.defaultRoot ?? project.roots[0]
-    if (!current || !directory) return
+    // A project with no folder has no project screen to address, so open the list its row lives in
+    // instead of swallowing the selection.
+    if (!directory) {
+      settingsSurface.open("projects")
+      return
+    }
     settingsSurface.openProject({
       server: ServerConnection.key(current),
       project: directory,
