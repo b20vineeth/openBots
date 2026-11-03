@@ -149,6 +149,7 @@ describe("sidebar menu items specification", () => {
     const requiredActions = [
       "newConversation",
       "editProject",
+      "projectSettings",
       "pinProject",
       "unpinProject",
       "removeProject",

@@ -15,7 +15,7 @@ export const ProjectOptions: Component<{
   project: LocalProject
   open?: boolean
   onOpenChange?: (open: boolean) => void
-  onEdit?: () => void
+  onOpenSettings?: () => void
   onRename?: () => void
   onClose?: () => void
   class?: string
@@ -59,8 +59,8 @@ export const ProjectOptions: Component<{
       />
       <Menu.Portal>
         <Menu.Content>
-          <Show when={props.onEdit} keyed>
-            {(edit) => <Menu.Item onSelect={edit}>{language.t("common.edit")}</Menu.Item>}
+          <Show when={props.onOpenSettings} keyed>
+            {(settings) => <Menu.Item onSelect={settings}>{language.t("sidebar.project.settings")}</Menu.Item>}
           </Show>
           <Show when={props.onRename} keyed>
             {(rename) => <Menu.Item onSelect={rename}>{language.t("common.rename")}</Menu.Item>}

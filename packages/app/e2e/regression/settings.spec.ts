@@ -157,9 +157,19 @@ test("project list menus rename, close, edit, add, and stay inside the scrollpor
   const more = card.getByRole("button", { name: "More options", exact: true })
   await more.click()
   const menu = page.getByRole("menu")
-  await expect(menu.getByRole("menuitem")).toHaveText(["Edit", "Rename", "Clear notifications", "Close"])
-  await menu.getByRole("menuitem", { name: "Edit", exact: true }).click()
-  await expect(panel.getByRole("heading", { name: "rebase", exact: true })).toBeVisible()
+  await expect(menu.getByRole("menuitem")).toHaveText([
+    "Project Settings",
+    "Rename",
+    "Clear notifications",
+    "Close",
+  ])
+  await menu.getByRole("menuitem", { name: "Project Settings", exact: true }).click()
+  await expect(panel.getByRole("heading", { name: "Edit project", exact: true })).toBeVisible()
+  await expect(settings.getByRole("tab", { name: "General", exact: true })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  )
+  await expect(panel.getByText("rebase", { exact: true }).first()).toBeVisible()
   await settings.getByRole("button", { name: "Back to projects", exact: true }).click()
 
   await page.setViewportSize({ width: 600, height: 720 })

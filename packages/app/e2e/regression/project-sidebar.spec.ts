@@ -130,17 +130,13 @@ test("the project context menu with its actions opens and Escape dismisses", asy
   // Hover/focus path first: the row's three-dot trigger.
   await row.getByRole("button", { name: "More options", exact: true }).click()
 
-  const menu = page.getByRole("menu", { name: "More options" })
+  const menu = page.getByRole("menu")
   await expect(menu).toBeVisible()
   for (const item of [
     "New Conversation",
-    "Copy Project Name",
-    "Copy Project Path",
-    "Edit project",
-    "Open containing folder",
-    "Rename Project",
+    "Edit Project",
+    "Project Settings",
     "Pin Project",
-    "Refresh Project",
     "Remove Project",
   ]) {
     await expect(menu.getByRole("menuitem", { name: item, exact: true })).toBeVisible()

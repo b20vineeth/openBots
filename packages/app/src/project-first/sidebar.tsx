@@ -18,6 +18,7 @@ import { fileManagerApp } from "@/home/projects/file-manager"
 import { useDirectoryPicker } from "@/workspaces/selection/picker"
 import { useSidebarCollapse } from "./collapse-context"
 import { useSettingsDialog } from "@/settings/command"
+import { useSettingsSurface } from "@/settings/surface"
 import { LucideIcon } from "@/settings/icons"
 import { getRelativeTime } from "@/shell/time"
 import { sameFolder, isAbsolutePath, revealable, sameRoots, type FolderCheck } from "@/settings/workspaces/project-folders"
@@ -76,6 +77,7 @@ export function ProjectFirstSidebar() {
   const pickDirectory = useDirectoryPicker()
   const sidebarCollapse = useSidebarCollapse()
   const openSettings = useSettingsDialog()
+  const settingsSurface = useSettingsSurface()
 
   const [entries, setEntries] = createSignal<ProjectEntry[]>([])
   const [unassigned, setUnassigned] = createSignal<Preview>({ sessions: [], total: 0 })
@@ -566,6 +568,18 @@ export function ProjectFirstSidebar() {
       .finally(() => setBusy(false))
   }
 
+  // The projects list and this menu share the settings project screen, so both use its surface.
+  const openProjectSettings = (project: ProjectV2Info) => {
+    const current = servers.visible[0]
+    const directory = project.defaultRoot ?? project.roots[0]
+    if (!current || !directory) return
+    settingsSurface.openProject({
+      server: ServerConnection.key(current),
+      project: directory,
+      tab: "general",
+    })
+  }
+
   const startRenamingConversation = (session: SessionInfo) => {
     setEditingConversationID(session.id)
     setEditingConversationTitle(conversationTitle(session))
@@ -806,6 +820,12 @@ export function ProjectFirstSidebar() {
                   <span class="flex items-center gap-2">
                     <LucideIcon name="folder-pen" size={14} class="shrink-0 text-text-weaker" />
                     <span>{language.t("sidebar.project.edit")}</span>
+                  </span>
+                </Menu.Item>
+                <Menu.Item onSelect={() => openProjectSettings(project)}>
+                  <span class="flex items-center gap-2">
+                    <LucideIcon name="settings" size={14} class="shrink-0 text-text-weaker" />
+                    <span>{language.t("sidebar.project.settings")}</span>
                   </span>
                 </Menu.Item>
                 <Menu.Item onSelect={() => updateProject(project, { isPinned: !project.isPinned })}>

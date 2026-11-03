@@ -728,6 +728,7 @@ export const dict = {
   "sidebar.project.deleteConfirm": "Delete conversation \"{{title}}\"?",
   "sidebar.project.deleteWarning": "This will permanently delete this conversation and its history.",
   "sidebar.project.edit": "Edit Project",
+  "sidebar.project.settings": "Project Settings",
   "sidebar.project.saveChanges": "Save Changes",
   "sidebar.project.pin": "Pin Project",
   "sidebar.project.unpin": "Unpin Project",

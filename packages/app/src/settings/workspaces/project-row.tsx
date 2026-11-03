@@ -145,7 +145,7 @@ export function SettingsProjectRow(props: {
             project={props.project}
             open={store.menu}
             onOpenChange={(open) => setStore("menu", open)}
-            onEdit={() => props.onOpen(props.project)}
+            onOpenSettings={() => props.onOpen(props.project)}
             onRename={openEditor}
           />
         </Show>
