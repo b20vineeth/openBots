@@ -93,9 +93,29 @@ test("shared packaging defaults", async () => {
   expect(config.files).toContain("!resources/opencode-cli*")
   expect(config.extraResources).toEqual([
     { from: "resources/", to: "", filter: ["opencode-cli", "opencode-cli.exe", "opencode-cli.version"] },
+    { from: "resources/icons", to: "icons", filter: ["icon.ico", "icon.png", "dock.png"] },
     // ripgrep ships inside the CLI executable, so its licences travel with the packaged app.
     { from: "../core/src/ripgrep/licenses", to: "third-party/ripgrep" },
   ])
+})
+
+test("ships the window and dock icons outside the asar", async () => {
+  const config = load("prod")
+
+  // Packaged windows resolve these through process.resourcesPath/icons. Build-time icons still
+  // come from the project, but without extraResources the runtime path does not exist.
+  expect(config.files).toContain("!resources/icons{,/**/*}")
+  expect(config.extraResources).toContainEqual({
+    from: "resources/icons",
+    to: "icons",
+    filter: ["icon.ico", "icon.png", "dock.png"],
+  })
+  expect(config.win?.icon).toBe("resources/icons/icon.ico")
+  expect(config.mac?.icon).toBe("resources/icons/icon.icns")
+
+  for (const file of ["icon.ico", "icon.png", "dock.png"]) {
+    expect(statSync(path.join(import.meta.dirname, "resources/icons", file)).size).toBeGreaterThan(0)
+  }
 })
 
 test("trims external dependencies without excluding runtime files", () => {

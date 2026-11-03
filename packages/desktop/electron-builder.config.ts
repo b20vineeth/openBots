@@ -109,6 +109,9 @@ const getBase = (appId: string): Configuration => {
     files: [
       "out/**/*",
       "resources/**/*",
+      // Runtime windows read their icon from process.resourcesPath, so the icons ship as extra
+      // resources instead of inside the asar (build-time icons still resolve from the project).
+      "!resources/icons{,/**/*}",
       "!resources/opencode-cli*",
       // Keep only the target platform's node-pty prebuild when cross-packaging with --cpu=*.
       ...CLI_BINARIES.filter((item) => item.os !== target.os || item.cpu !== target.cpu).map(
@@ -134,6 +137,11 @@ const getBase = (appId: string): Configuration => {
         from: "resources/",
         to: "",
         filter: ["opencode-cli", "opencode-cli.exe", "opencode-cli.version"],
+      },
+      {
+        from: "resources/icons",
+        to: "icons",
+        filter: ["icon.ico", "icon.png", "dock.png"],
       },
       // ripgrep ships inside the CLI executable; its licences must travel with the packaged app.
       {
