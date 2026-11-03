@@ -9,6 +9,9 @@ const attribute = "data-openbots-picker-source"
 export function pickerPlugin() {
   const plugin = picker()
   const client = "/__vite_openbots_picker_client.js"
+  // The published plugin only resolves its own virtual id, so map the renamed
+  // URL onto it, then rewrite the served identifiers to the renamed ones.
+  const pluginClient = "virtual:vite-opencode-picker/client"
   let workspaceRoot = ""
 
   return {
@@ -18,12 +21,17 @@ export function pickerPlugin() {
       workspaceRoot = gitRoot(config.root)
     },
     resolveId(id: string) {
-      return plugin.resolveId(id === client ? "virtual:vite-openbots-picker/client" : id)
+      return plugin.resolveId(id === client ? pluginClient : id)
+    },
+    load(id: string) {
+      const loaded = plugin.load(id)
+      if (typeof loaded === "string" && id.includes(pluginClient)) return rewritePluginClient(loaded)
+      return loaded
     },
     configureServer(server: Parameters<typeof plugin.configureServer>[0]) {
       server.middlewares.use(client, (_request, response) => {
         response.setHeader("content-type", "text/javascript")
-        response.end(plugin.load(plugin.resolveId("virtual:vite-openbots-picker/client")!))
+        response.end(rewritePluginClient(String(plugin.load(plugin.resolveId(pluginClient)!) ?? "")))
       })
       plugin.configureServer(server)
     },
@@ -74,4 +82,12 @@ function gitRoot(root: string) {
 
     if (dirname(dir) === dir) return resolve(root)
   }
+}
+
+// The served client still uses the plugin's original global and element tag;
+// rewrite them to the renamed identifiers the wrapper tags into components.
+function rewritePluginClient(code: string) {
+  return code
+    .replaceAll("opencodePickerUi", "openbotsPickerUi")
+    .replaceAll("data-opencode-picker-source", "data-openbots-picker-source")
 }
