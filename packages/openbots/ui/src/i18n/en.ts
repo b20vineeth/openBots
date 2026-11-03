@@ -194,6 +194,7 @@ const source = {
   "ui.tool.grep": "Grep",
   "ui.tool.task": "Task",
   "ui.tool.browser": "Browser",
+  "ui.tool.browser.signInRequired": "Authentication required",
   "ui.tool.browser.back": "Back",
   "ui.tool.browser.forward": "Forward",
   "ui.tool.browser.reload": "Reload",

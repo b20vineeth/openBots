@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test"
-import { authenticationChallenge } from "./challenge"
+import { authenticationChallenge } from "./authentication-challenge.js"
 
 test("a documented status is a challenge", () => {
   expect(authenticationChallenge("https://contoso.example/", 401)).toBe(true)

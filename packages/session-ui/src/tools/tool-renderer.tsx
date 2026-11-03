@@ -43,6 +43,7 @@ import { Markdown } from "../components/markdown"
 import { createMarkdownImages } from "../components/markdown-image"
 import { createImagePreview } from "../components/image-preview"
 import { useMarkdown } from "../context/markdown"
+import { authenticationChallenge } from "@openbots/util/authentication-challenge"
 import { getDirectory, getFilename } from "@openbots/util/path"
 import { checksum } from "@openbots/util/encode"
 import { Tooltip } from "@openbots/ui/tooltip"
@@ -1796,6 +1797,8 @@ function BrowserPage(props: ToolProps) {
   const tabID = createMemo(() => browserCardTabID(toolMetadata(props.metadata), input()))
   const subtitle = createMemo(() => browserOperationLabel(props.tool) ?? "")
   const args = createMemo(() => (url() ? [url()] : []))
+  // A page that asks the user to sign in is reported here, compactly, without a second viewport.
+  const signIn = createMemo(() => url() !== "" && authenticationChallenge(url()))
 
   const open = () => {
     const sessionID = props.sessionID
@@ -1815,17 +1818,29 @@ function BrowserPage(props: ToolProps) {
         subtitle: subtitle(),
         args: args(),
         action: (
-          <Show when={props.sessionID}>
-            <IconButton
-              size="small"
-              variant="ghost"
-              data-slot="browser-open-panel"
-              icon={<Icon name="expand" size="small" />}
-              title={i18n.t("ui.message.expand")}
-              aria-label={i18n.t("ui.message.expand")}
-              onClick={open}
-            />
-          </Show>
+          <div class="flex items-center gap-1.5">
+            <Show when={signIn()}>
+              <span
+                data-slot="browser-auth-required"
+                role="status"
+                class="flex items-center gap-1 whitespace-nowrap text-[11px] font-medium text-v2-text-text-muted"
+              >
+                <Icon name="lock" size="small" />
+                {i18n.t("ui.tool.browser.signInRequired")}
+              </span>
+            </Show>
+            <Show when={props.sessionID}>
+              <IconButton
+                size="small"
+                variant="ghost"
+                data-slot="browser-open-panel"
+                icon={<Icon name="expand" size="small" />}
+                title={i18n.t("ui.message.expand")}
+                aria-label={i18n.t("ui.message.expand")}
+                onClick={open}
+              />
+            </Show>
+          </div>
         ),
       }}
     >
