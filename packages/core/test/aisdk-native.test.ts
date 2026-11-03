@@ -464,8 +464,8 @@ describe("AISDKNative", () => {
   test("maps OpenRouter settings to native destinations", () => {
     expect(
       map("@openrouter/ai-sdk-provider", {
-        appName: "OpenCode",
-        appUrl: "https://opencode.ai",
+        appName: "openbots",
+        appUrl: "https://openbots.ai",
         headers: { "x-openrouter-title": "Configured", "x-provider-api-keys": "Configured BYOK" },
         api_keys: { anthropic: "provider-key" },
         extraBody: { transforms: ["middle-out"] },
@@ -484,7 +484,7 @@ describe("AISDKNative", () => {
       },
       headers: {
         "x-openrouter-title": "Configured",
-        "HTTP-Referer": "https://opencode.ai",
+        "HTTP-Referer": "https://openbots.ai",
         "x-provider-api-keys": "Configured BYOK",
       },
       body: { transforms: ["middle-out"] },
@@ -548,7 +548,7 @@ describe("AISDKNative", () => {
         accessToken: "vertex-token",
         baseURL: "https://vertex.example/v1",
         headers: { "x-test": "value" },
-        labels: { component: "opencode", environment: "test" },
+        labels: { component: "openbots", environment: "test" },
         location: "eu",
         project: "vertex-project",
         thinkingConfig: { thinkingLevel: "high" },
@@ -560,7 +560,7 @@ describe("AISDKNative", () => {
         baseURL: "https://vertex.example/v1",
         location: "eu",
         project: "vertex-project",
-        labels: { component: "opencode", environment: "test" },
+        labels: { component: "openbots", environment: "test" },
         thinkingConfig: { thinkingLevel: "high" },
       },
       headers: { "x-test": "value" },

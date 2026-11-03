@@ -34,7 +34,7 @@ export namespace RipgrepBinary {
     readonly filepath: Effect.Effect<string, UnavailableError>
   }
 
-  export class Service extends Context.Service<Service, Interface>()("@opencode/RipgrepBinary") {}
+  export class Service extends Context.Service<Service, Interface>()("@openbots/RipgrepBinary") {}
 
   /**
    * Resolution inputs. `binding` stands in for the bundled executable's metadata built into the
@@ -50,14 +50,14 @@ export namespace RipgrepBinary {
 
   const hints = {
     not_found:
-      "Install ripgrep and put rg on PATH, or point OPENCODE_RIPGREP_PATH at a ripgrep executable. Repository search stays unavailable until then.",
+      "Install ripgrep and put rg on PATH, or point openbots_RIPGREP_PATH at a ripgrep executable. Repository search stays unavailable until then.",
     unsupported_platform:
-      "Install ripgrep and put rg on PATH, or point OPENCODE_RIPGREP_PATH at a ripgrep executable for this platform.",
+      "Install ripgrep and put rg on PATH, or point openbots_RIPGREP_PATH at a ripgrep executable for this platform.",
     checksum_mismatch:
-      "Refusing to run a ripgrep binary that does not match the audited release. Reinstall OpenBots Editor, or set OPENCODE_RIPGREP_PATH to a binary you trust.",
+      "Refusing to run a ripgrep binary that does not match the audited release. Reinstall OpenBots Editor, or set openbots_RIPGREP_PATH to a binary you trust.",
     download_disabled:
-      "Packaged applications never download ripgrep. Install ripgrep on PATH, or set OPENCODE_RIPGREP_PATH.",
-    invalid_binary: "Install ripgrep and put rg on PATH, or point OPENCODE_RIPGREP_PATH at a ripgrep executable.",
+      "Packaged applications never download ripgrep. Install ripgrep on PATH, or set openbots_RIPGREP_PATH.",
+    invalid_binary: "Install ripgrep and put rg on PATH, or point openbots_RIPGREP_PATH at a ripgrep executable.",
   } as const
 
   export const layer = Layer.effect(
@@ -125,9 +125,9 @@ export namespace RipgrepBinary {
       new UnavailableError({ reason, platform, arch, searched: [...searched], message, hint: hints[reason] })
 
     // 1. Explicit packaged binary path: the seam for an installer that provisions its own rg.
-    const explicit = process.env.OPENCODE_RIPGREP_PATH
+    const explicit = process.env.openbots_RIPGREP_PATH
     if (explicit) {
-      searched.push(`OPENCODE_RIPGREP_PATH: ${explicit}`)
+      searched.push(`openbots_RIPGREP_PATH: ${explicit}`)
       const trusted = await trustedExecutable(explicit, input.workspace)
       if (trusted) return trusted
     }
@@ -162,9 +162,9 @@ export namespace RipgrepBinary {
     }
 
     // 5. Development-only download behind an explicit opt-in, never in a packaged desktop app.
-    if (process.env.OPENCODE_RIPGREP_DOWNLOAD === "1") {
-      searched.push("download: OPENCODE_RIPGREP_DOWNLOAD=1")
-      if (process.env.OPENCODE_CLIENT === "desktop")
+    if (process.env.openbots_RIPGREP_DOWNLOAD === "1") {
+      searched.push("download: openbots_RIPGREP_DOWNLOAD=1")
+      if (process.env.openbots_CLIENT === "desktop")
         throw unavailable(
           "download_disabled",
           "Refusing to download ripgrep for the desktop application; packaged builds must use their bundled copy.",

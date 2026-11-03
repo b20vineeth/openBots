@@ -1,9 +1,9 @@
-import { OpenCode, type OpenCodeClient } from "@openbots/client/promise"
+import { openbots, type openbotsClient } from "@openbots/client/promise"
 import type { ServerConnection } from "@/runtime/server/registry"
 import { decode64 } from "@/runtime/persistence/base64"
 
 export function authTokenFromCredentials(input: { password: string }) {
-  return btoa(`opencode:${input.password}`)
+  return btoa(`openbots:${input.password}`)
 }
 
 export function authFromToken(token: string | null) {
@@ -22,8 +22,8 @@ export function authFromToken(token: string | null) {
 export function createApiForServer(input: {
   server: ServerConnection.HttpBase
   fetch?: typeof globalThis.fetch
-}): OpenCodeClient {
-  return OpenCode.make({
+}): openbotsClient {
+  return openbots.make({
     baseUrl: input.server.url,
     fetch: input.fetch,
     headers: input.server.password
@@ -36,4 +36,4 @@ export function createApiForServer(input: {
   })
 }
 
-export type ServerApi = OpenCodeClient
+export type ServerApi = openbotsClient

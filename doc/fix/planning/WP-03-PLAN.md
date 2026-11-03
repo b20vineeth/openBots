@@ -52,7 +52,7 @@ tree (`packages/server` `tsc -b` exit 0, 2026-10-28).
 | Package manager | `packageManager: "bun@1.4.4"` | Bun `1.4.4` is the runner for every unit suite |
 | Root test guard | `package.json` → `"test": "echo 'do not run tests from root' && exit 1"` **and** root `bunfig.toml` → `[test] root = "./do-not-run-tests-from-root"` | Root-level discovery is deliberately empty (the directory does not exist). Tests run **per package**, never from the root |
 | Workspaces | `packages/*`, `packages/openbots/*`, `packages/plugins/*`, `services/*`, `packages/console/*`, `packages/stats/*` | **31 packages declare a `test` script**: 25 top-level, plus `packages/openbots/ui`, `packages/console/app`, `packages/stats/app`, `packages/stats/core`, `services/changelog`, `services/update` |
-| Orchestrator | `turbo.json` task `test` (`dependsOn: ["transit"]`, `outputs: []`) | No artifacts are produced or cached. `@opencode/desktop#test` sets `cache: false`. Turbo is a scheduler here, not a reporter |
+| Orchestrator | `turbo.json` task `test` (`dependsOn: ["transit"]`, `outputs: []`) | No artifacts are produced or cached. `@openbots/desktop#test` sets `cache: false`. Turbo is a scheduler here, not a reporter |
 | CI unit | `.github/workflows/test.yml` → `GITHUB_ACTIONS=false bun turbo test --affected --concurrency=3` | Linux **and** Windows, `timeout-minutes: 20` |
 | CI browser | `test.yml` → `e2e-suite` matrix | Playwright app e2e (`app-1`, `app-2` shards), `session-ui-components`, `app-components`, service-worker suite; artifacts uploaded as `playwright-*` |
 | CI gate | `.github/workflows/check.yml` | Lint + `typecheck:tsc` + changed-file lint only. **CI's `check` job runs no tests** |
@@ -69,7 +69,7 @@ The 31 `test` scripts are not interchangeable. This is the reason the runner mus
 | Shape | Packages | Consequence for a baseline |
 | --- | --- | --- |
 | Plain | `ai`, `cli`, `client`, `codemode`, `desktop`, `function`, `gui-extensions`, `http-recorder`, `httpapi-codegen`, `latex`, `merman`, `plugin-browser`, `plugin`, `protocol`, `schema`, `script`, `sdk`, `server`, `session-ui`, `simulation`, `theme`, `tui`, `util`, `openbots/ui`, `console/app`, `stats/app`, `stats/core`, `changelog`, `update` | `bun test [--timeout N] [--only-failures]` |
-| **Custom runner** | `packages/core` → `bun run script/test.ts` | Spawns `bun test --only-failures --timeout=30000` with a temp `HOME`/`XDG_*`/`TMPDIR`, `OPENCODE_DB=:memory:`, and every `*_API_KEY`/`*_TOKEN`/`*_SECRET`/`*_PASSWORD` variable stripped. Extra arguments are forwarded to the child via `process.argv.slice(2)` |
+| **Custom runner** | `packages/core` → `bun run script/test.ts` | Spawns `bun test --only-failures --timeout=30000` with a temp `HOME`/`XDG_*`/`TMPDIR`, `openbots_DB=:memory:`, and every `*_API_KEY`/`*_TOKEN`/`*_SECRET`/`*_PASSWORD` variable stripped. Extra arguments are forwarded to the child via `process.argv.slice(2)` |
 | **Composite** | `packages/app` → `bun run test:unit && bun run test:browser` | Only the **second** command would receive appended args, so a composite script cannot be instrumented by appending flags |
 | Flag-bearing | `app#test:unit` (`--conditions=solid`, two `--preload`, `--isolate`, `./src`) | Appending `--reporter` to a script that already pins flags is unverified and must be proven, not assumed |
 | **Playwright** | `app#test:e2e`, `app#test:e2e:built`, `app#test:components`, `app#test:service-worker`, `session-ui#test:components` | Need downloaded browsers and a display; produce their own `playwright-report/` + `test-results/` |
@@ -193,7 +193,7 @@ reviewable step before anything executes.
 | `bun`, `typescript`, `platform`, `arch`, `osRelease`, `totalMemory` | `bun --version`, root `package.json` catalog, `process.platform/arch`, `os.*` |
 | `network` | probe of an external host; recorded as available/unavailable, never used to skip silently |
 | `capabilities` | `playwright` (browser cache present?), `display`, `platformCells` (macOS/ARM64/Linux), `hardware` (RAM tier) |
-| `env` | only the flags that change behaviour (`CI`, `GITHUB_ACTIONS`, `OPENCODE_*`); **no values of any secret-shaped variable** |
+| `env` | only the flags that change behaviour (`CI`, `GITHUB_ACTIONS`, `openbots_*`); **no values of any secret-shaped variable** |
 
 ### 4.5 Secret and privacy handling
 
@@ -256,7 +256,7 @@ window adds machine time.
   `@openbots/util` trial wrote junit + log + exit code + duration inside `--out` only (`97 tests`, `0 fail`,
   1.26 s); **31 focused tests pass**, `tsc --noEmit` exit 0, oxlint 0 problems; D-WP03-1 is answered by
   measurement (§6).
-- **Placement deviation:** logic lives in `@opencode/script` because the root `bunfig.toml` test guard makes a
+- **Placement deviation:** logic lives in `@openbots/script` because the root `bunfig.toml` test guard makes a
   root-level test unrunnable and CI only runs package tests (measured; see evidence §1.1). The root path remains
   the documented entry point.
 - **Effort:** 0.5 d.
@@ -337,7 +337,7 @@ window adds machine time.
 | **D-WP03-3** | Full run or `--affected`? | Full run. `--affected` needs a base SHA and hides packages, which is the defect being fixed | none — technical |
 | **D-WP03-4** | Where do artifacts live and how long are they kept? | One directory per short SHA under `doc/fix/baseline/`, no `latest` symlink; keep the newest three by default, older ones deleted deliberately, never automatically | product/process |
 | **D-WP03-5** | Allowlist format and who may add entries? | **IMPLEMENTED** as `<run dir>/known-failures.json` with `package`, `test`, `ownerWP`, `reason`, `addedAt`, optional `reviewBy`; a missing field is refused and an entry that matches no test is warned about. Additions still happen only during triage | WP owner + reviewer |
-| **D-WP03-6** | Should the runner force an isolated `HOME` for every package, as `core` does? | **No in v1.** Only `core` already isolates; overriding `HOME` for other suites would change their behaviour and invalidate the baseline. Record the risk instead, and revisit if a suite is proven to pollute the developer profile. **Revisited by measurement (2026-10-28, WP-03.04):** `core` *does* set `HOME`, `USERPROFILE` and `OPENCODE_TEST_HOME`, yet home-level ecosystem discovery still read the developer's `C:\Users\Vineeth\.claude` and six core cases failed because of local profile content ([WP-03-04.md](../evidence/WP-03-04.md) §4.3). Isolation therefore does not hold today; the leak is a code defect, not a runner-flag gap, so the decision stands and the defect is carried as an open issue | WP-03.05 owner assignment |
+| **D-WP03-6** | Should the runner force an isolated `HOME` for every package, as `core` does? | **No in v1.** Only `core` already isolates; overriding `HOME` for other suites would change their behaviour and invalidate the baseline. Record the risk instead, and revisit if a suite is proven to pollute the developer profile. **Revisited by measurement (2026-10-28, WP-03.04):** `core` *does* set `HOME`, `USERPROFILE` and `openbots_TEST_HOME`, yet home-level ecosystem discovery still read the developer's `C:\Users\Vineeth\.claude` and six core cases failed because of local profile content ([WP-03-04.md](../evidence/WP-03-04.md) §4.3). Isolation therefore does not hold today; the leak is a code defect, not a runner-flag gap, so the decision stands and the defect is carried as an open issue | WP-03.05 owner assignment |
 
 ---
 
@@ -346,7 +346,7 @@ window adds machine time.
 | Read | Why |
 | --- | --- |
 | `package.json` (root) | Workspaces, `test` guard, `packageManager`, `typecheck`/`check` scripts |
-| `bunfig.toml` (root), `packages/core/bunfig.toml` | `[test] root` guard, core preload (`OPENCODE_DB=:memory:`) |
+| `bunfig.toml` (root), `packages/core/bunfig.toml` | `[test] root` guard, core preload (`openbots_DB=:memory:`) |
 | `turbo.json` | `test` task (`outputs: []`), `transit`, uncached desktop test |
 | `.github/workflows/check.yml`, `.github/workflows/test.yml` | What CI actually gates: lint + tsc in `check`, unit + e2e in `test` |
 | `packages/*/package.json`, nested workspace manifests | The 31 `test` scripts and their flags |

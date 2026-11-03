@@ -2,7 +2,7 @@
 
 **Status:** ARCHITECTURE SPECIFICATION (READ-ONLY AUDIT STAGE B01)  
 **Package:** `WP-25` (Inline Embedded Browser Agent)  
-**Document Location:** `d:\app\proj\opencode-dev\doc\fix\planning\WP-25-SECURITY-DECISIONS.md`
+**Document Location:** `d:\app\proj\openbots-dev\doc\fix\planning\WP-25-SECURITY-DECISIONS.md`
 
 ---
 

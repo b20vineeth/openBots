@@ -35,7 +35,7 @@ export interface Interface extends State.Transformable<Editor> {
   readonly cleanup: () => Effect.Effect<void>
 }
 
-export class Service extends Context.Service<Service, Interface>()("@opencode/ToolOutput") {}
+export class Service extends Context.Service<Service, Interface>()("@openbots/ToolOutput") {}
 
 const cleanup = Effect.fn("ToolOutput.cleanup")(function* (fs: FSUtil.Interface, directory: string) {
   const entries = yield* fs.readDirectory(directory).pipe(

@@ -1,6 +1,6 @@
 # WP-17-ISO3-DECISION-01 — Formal Security Architecture Decisions (D-WP17-7, D-ISO3-6)
 
-**Repository:** `D:\app\proj\opencode-dev`
+**Repository:** `D:\app\proj\openbots-dev`
 **Date:** 2026-10-29
 **Branch / HEAD:** `main` @ `2c904271c442eacaa1e4bb248bf44972bb4da7af`
 **Mode:** DECISION DOCUMENTATION ONLY. No production code, schema, migration, protocol, generated client, test or dependency changed.
@@ -50,10 +50,10 @@ Source re-read at this HEAD for the two decisions:
 
 | Claim | Evidence |
 | --- | --- |
-| The owner credential is a shared secret, not a scoped identity | `packages/server/src/auth.ts:33-38` — `authorized()` compares `username` to `"opencode"` and the password to config, or delegates to `verifySession`; returns a **boolean** |
+| The owner credential is a shared secret, not a scoped identity | `packages/server/src/auth.ts:33-38` — `authorized()` compares `username` to `"openbots"` and the password to config, or delegates to `verifySession`; returns a **boolean** |
 | Issued tokens carry an expiry and nothing else | `auth.ts:40-44` — `expires` only; `SESSION_TTL_SECONDS = 30 * 24 * 60 * 60` |
 | The token wire format is fixed at two parts | `auth.ts:46-48` — `if (parts.length !== 2) return false` |
-| Signature is password-derived and domain-separated | `auth.ts:60-63` — key = `HMAC-SHA256(password, "opencode-session-v1")`, then `HMAC-SHA256(key, payload)` base64url. Rotating the password revokes every token |
+| Signature is password-derived and domain-separated | `auth.ts:60-63` — key = `HMAC-SHA256(password, "openbots-session-v1")`, then `HMAC-SHA256(key, payload)` base64url. Rotating the password revokes every token |
 | Pairing codes are unscoped and boolean | `packages/server/src/pairing.ts:10-31` — 5-minute `Cache`, value `true`, `consume → boolean` |
 | Only the browser cookie path consumes v1 tokens | `handlers/server.ts:36` is the **only** `issueSession` caller; `middleware/authorization.ts:66-71` is the only cookie verifier; desktop/CLI/TUI authenticate with Basic (`sidecar-credentials.ts:31`, `service-probe.ts:96`) |
 | The cookie is same-origin only | `middleware/authorization.ts:64-70` — cross-`origin` requests cannot use it |
@@ -79,7 +79,7 @@ Adopt **request-scoped authorization**: the server validates a credential, deriv
 3. **Paired credentials carry explicit project permissions.** A scoped credential names exactly the project(s) the owner granted it.
 4. **Identity and scope are validated server-side** on every request. The signed claim is the only source of scope.
 5. **Credentials expire and can be revoked.** Revocation takes effect on the next request, not at the next restart.
-6. **No implicit authorization.** Localhost, a loopback address, a VPN or private IP, a session UUID, a project ID in a query, body or header, and the `x-opencode-directory` header never establish or widen authority.
+6. **No implicit authorization.** Localhost, a loopback address, a VPN or private IP, a session UUID, a project ID in a query, body or header, and the `x-openbots-directory` header never establish or widen authority.
 7. **Fail closed.** If a credential, its scope, or the resources that scope depends on cannot be verified, the request is refused. There is no "default to owner" path anywhere.
 8. **The owner credential is protected from unrelated local processes as far as the existing platform security model permits.** See §4.6 for the precise, verified limit of this requirement.
 
@@ -106,13 +106,13 @@ payload = base64url(JSON{ exp, scp, prj?, cid })
                                           and rejected when present with scp="owner"
   cid : string                          — credential identity ("owner" for the owner)
 mac     = base64url(HMAC-SHA256(K, "v2." + payload))
-K       = HMAC-SHA256(password, "opencode-session-v2")     ← new domain separator
+K       = HMAC-SHA256(password, "openbots-session-v2")     ← new domain separator
 ```
 
 Four properties are deliberate:
 
 - **The version lives in the signed prefix, not inside the payload.** `mac` covers `"v2." + payload`, so a token cannot be relabelled between versions; the version needs no independent validation and cannot drift from the encoding.
-- **The domain separator changes.** `opencode-session-v2` is distinct from `opencode-session-v1`, so a v1 signature can never verify as v2 and a v2 signature can never verify as v1. This removes the downgrade path structurally rather than by a length check.
+- **The domain separator changes.** `openbots-session-v2` is distinct from `openbots-session-v1`, so a v1 signature can never verify as v2 and a v2 signature can never verify as v1. This removes the downgrade path structurally rather than by a length check.
 - **`scp` is mandatory and closed.** A token with no `scp`, or an unrecognised one, is rejected. `prj` on an owner token is a rejection, not ignored — it indicates a mis-issued or forged credential.
 - **Password rotation still revokes everything**, because the key is still derived from the password.
 
@@ -157,7 +157,7 @@ Requirement 8 is recorded as **met as far as the platform permits, with a stated
 | Session-scoped tokens instead of project-scoped | Narrower than needed for the paired-device case, and a session ID must never be a credential; project scope is the boundary that already exists in stored state |
 | One server process per project root | Operational fragmentation; the desktop manages one background service; also fails the multi-window case |
 | Accept v1 tokens as owner for one release | Forbidden by the decision (§4.4) |
-| Derive scope from the request's `location`/`x-opencode-directory` | Comparing a client-supplied value with itself; establishes nothing |
+| Derive scope from the request's `location`/`x-openbots-directory` | Comparing a client-supplied value with itself; establishes nothing |
 | Full user/account system | Explicitly out of scope; this is credential scope, not identity management |
 
 ### 4.8 Acceptance criteria

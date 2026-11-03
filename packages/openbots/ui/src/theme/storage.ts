@@ -1,10 +1,10 @@
 export type ColorScheme = "light" | "dark" | "system"
 
 export const STORAGE_KEYS = {
-  THEME_ID: "opencode-theme-id",
-  COLOR_SCHEME: "opencode-color-scheme",
-  THEME_CSS_LIGHT: "opencode-theme-css-light",
-  THEME_CSS_DARK: "opencode-theme-css-dark",
+  THEME_ID: "openbots-theme-id",
+  COLOR_SCHEME: "openbots-color-scheme",
+  THEME_CSS_LIGHT: "openbots-theme-css-light",
+  THEME_CSS_DARK: "openbots-theme-css-dark",
 } as const
 
 export const OPENBOTS_THEME_ID = "openbots"

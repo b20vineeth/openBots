@@ -2,7 +2,7 @@
 
 **Status:** UI COMPONENT SPECIFICATION (READ-ONLY AUDIT STAGE WP-26.01)  
 **Package:** `WP-26` (Inline Agent Activity Timeline)  
-**Document Location:** `d:\app\proj\opencode-dev\doc\fix\planning\WP-26-UI-SPECIFICATION.md`
+**Document Location:** `d:\app\proj\openbots-dev\doc\fix\planning\WP-26-UI-SPECIFICATION.md`
 
 ---
 

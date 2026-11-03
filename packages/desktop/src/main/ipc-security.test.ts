@@ -150,11 +150,11 @@ describe("preload and window surface", () => {
   })
 
   test("a window id cannot escape the window data file name", async () => {
-    expect(windowDataFile("win-1")).toBe("opencode.window.win-1.dat")
+    expect(windowDataFile("win-1")).toBe("openbots.window.win-1.dat")
     const traversal = windowDataFile("../../etc/passwd")
-    expect(traversal).toBe("opencode.window...-..-etc-passwd.dat")
+    expect(traversal).toBe("openbots.window...-..-etc-passwd.dat")
     expect(traversal).not.toMatch(/[\/]/)
-    expect(windowDataFile("a/b\\c:d")).toBe("opencode.window.a-b-c-d.dat")
+    expect(windowDataFile("a/b\\c:d")).toBe("openbots.window.a-b-c-d.dat")
   })
 })
 

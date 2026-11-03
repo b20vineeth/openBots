@@ -1230,8 +1230,8 @@ describe("ModelResolver", () => {
     ModelResolver.fromCatalogModel(
       model(Provider.aisdk("@openrouter/ai-sdk-provider"), {
         settings: {
-          appName: "OpenCode",
-          appUrl: "https://opencode.ai",
+          appName: "openbots",
+          appUrl: "https://openbots.ai",
           extraBody: { transforms: ["middle-out"], provider: { sort: "price" } },
         },
         headers: { "X-OpenRouter-Title": "Custom" },
@@ -1243,7 +1243,7 @@ describe("ModelResolver", () => {
           Effect.succeed({
             model: (modelID, settings) => {
               expect(settings.headers).toEqual({
-                "HTTP-Referer": "https://opencode.ai",
+                "HTTP-Referer": "https://openbots.ai",
                 "X-OpenRouter-Title": "Custom",
               })
               expect(settings.body).toEqual({

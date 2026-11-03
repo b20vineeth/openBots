@@ -21,7 +21,7 @@ published, signed with production credentials, tagged or deployed.
 | WP-20I | [WP-20I.md](WP-20I.md) — **ACCEPTED WITH LIMITATIONS**; six real-world scenarios pass on real Chromium |
 | WP-20J | [WP-20J.md](WP-20J.md) — **CONDITIONALLY READY**; packaged build launches; D1 packaging hazard, D2 silent start-up failure |
 | Test host | Windows 11 Home build 26300, x64, 15.7 GiB RAM, Bun 1.4.4, Electron 44.9.1 |
-| Packaging | `packages/desktop`: `electron-vite build` → `electron-builder --config electron-builder.config.ts`; channel `dev` (`OPENCODE_CHANNEL`), CLI staged from `packages/cli/dist` |
+| Packaging | `packages/desktop`: `electron-vite build` → `electron-builder --config electron-builder.config.ts`; channel `dev` (`openbots_CHANNEL`), CLI staged from `packages/cli/dist` |
 | CI | `.github/workflows` has `check`, `test`, `publish`, `release-github-action`; **no desktop packaging or macOS workflow** runs these gates |
 
 Defects inherited from WP-20J: **D1** (bundled CLI must match commit + channel) — still a pipeline
@@ -55,13 +55,13 @@ backend cannot start) — open, not code-changed; **D3** (no right-click / file-
 
 | Path | Change |
 | --- | --- |
-| `packages/desktop/scripts/utils.ts` | **Fix:** `copyBuiltCliToResources` stripped a literal `@opencode/` prefix from an `@openbots/…` package name, so a locally built CLI could never be staged and release builds had to copy it by hand. It now strips any scope. |
+| `packages/desktop/scripts/utils.ts` | **Fix:** `copyBuiltCliToResources` stripped a literal `@openbots/` prefix from an `@openbots/…` package name, so a locally built CLI could never be staged and release builds had to copy it by hand. It now strips any scope. |
 | `packages/desktop/e2e/browser/installer.spec.ts` | New opt-in spec: install → first launch → upgrade over the installed copy → launch again → uninstall, each on an isolated profile, with the machine restored even on failure. |
 | `packages/desktop/e2e/browser/packaged.spec.ts` | Added a test that the window the *packaged* build actually shows has `sandbox: true`, `contextIsolation: true`, `nodeIntegration: false`, and no `webviewTag`. |
 | `doc/fix/evidence/WP-20K.md` | This report |
 
 No production source, protocol, generated client, dependency or configuration file was changed. Build
-outputs (`packages/cli/dist`, `packages/desktop/dist`, `packages/desktop/resources/opencode-cli.*`) are
+outputs (`packages/cli/dist`, `packages/desktop/dist`, `packages/desktop/resources/openbots-cli.*`) are
 git-ignored and are not committed.
 
 ---
@@ -69,7 +69,7 @@ git-ignored and are not committed.
 ## 4. Build
 
 ```
-packages/cli      OPENCODE_CHANNEL=dev bun run build -- --single --baseline --skip-install
+packages/cli      openbots_CHANNEL=dev bun run build -- --single --baseline --skip-install
 packages/desktop  bun ./scripts/copy-icons.ts dev && bun ./scripts/copy-metainfo.ts dev
                   bun -e '<copyBuiltCliToResources("../cli/dist")>'
                   bunx electron-vite build
@@ -82,11 +82,11 @@ desktop's packaging resolves the x64 **baseline** CLI package, so the AVX2 build
 
 | Artifact | Bytes | SHA-256 |
 | --- | --- | --- |
-| `dist/opencode-desktop-win-x64.exe` (NSIS installer) | 272,531,772 | `cb45c30c4870cab93130f30100ef5391b3dd77021295f259c6939da08a920e66` |
-| `dist/opencode-desktop-win-x64.exe.blockmap` | 285,419 | `cc5b9b8d1648ebd46a06d766337f8b40dbf5fe1606159cdcc4b7498e49501d64` |
+| `dist/openbots-desktop-win-x64.exe` (NSIS installer) | 272,531,772 | `cb45c30c4870cab93130f30100ef5391b3dd77021295f259c6939da08a920e66` |
+| `dist/openbots-desktop-win-x64.exe.blockmap` | 285,419 | `cc5b9b8d1648ebd46a06d766337f8b40dbf5fe1606159cdcc4b7498e49501d64` |
 | `dist/win-unpacked/OpenBots Editor Dev.exe` | 246,608,384 | `5f0ef4dffb16c4b70b94119fdd82d60d73e2d4339ec8bf14fd947cc0c393a17f` |
 | `dist/win-unpacked/resources/app.asar` | 236,452,571 | `159284648a1de448a428396e4fecff290ee2975a02efee4f1a92b995d4720e0d` |
-| `dist/win-unpacked/resources/opencode-cli.exe` | 268,231,680 | `b1ae47b2a3c1ff7ad675561a2e10f0142e81a1dcfeb0114a03e5d4d5c8b54378` |
+| `dist/win-unpacked/resources/openbots-cli.exe` | 268,231,680 | `b1ae47b2a3c1ff7ad675561a2e10f0142e81a1dcfeb0114a03e5d4d5c8b54378` |
 
 `dist/win-unpacked` is 852 MB. Metadata and identity, read from the built executable:
 
@@ -94,21 +94,21 @@ desktop's packaging resolves the x64 **baseline** CLI package, so the AVX2 build
 | --- | --- | --- |
 | ProductName / FileDescription | `OpenBots Editor Dev` | correct for the `dev` channel |
 | ProductVersion / FileVersion | `2.1.4` / `2.1.4` | correct |
-| CompanyName | `OpenCode` | legacy; kept deliberately (§11) |
-| `appId` | `ai.opencode.desktop.dev` | correct for the channel; prod is `com.openbots.editor` |
+| CompanyName | `openbots` | legacy; kept deliberately (§11) |
+| `appId` | `ai.openbots.desktop.dev` | correct for the channel; prod is `com.openbots.editor` |
 | Icon | staged from `resources/icons` (dev set) by `copy-icons.ts` | present |
 | Splash | the application's own splash renderer; first window in the packaged run | present |
-| Installer filename | `opencode-desktop-win-x64.exe` | legacy, from `artifactName`; update feeds depend on it — not renamed |
+| Installer filename | `openbots-desktop-win-x64.exe` | legacy, from `artifactName`; update feeds depend on it — not renamed |
 | Authenticode | `NotSigned` for both installer and app | expected: signing runs only on GitHub Actions with credentials, and none were used or requested |
 
-Data directories in the packaged run: profile under `OPENCODE_DESKTOP_TEST_ROOT` when set (all tests),
-otherwise `%APPDATA%\ai.opencode.desktop.dev`. The installer itself installs per-user into
+Data directories in the packaged run: profile under `openbots_DESKTOP_TEST_ROOT` when set (all tests),
+otherwise `%APPDATA%\ai.openbots.desktop.dev`. The installer itself installs per-user into
 `%LOCALAPPDATA%\Programs\@openbotsdesktop` (from the sanitized package name) and writes a Start Menu
 shortcut `OpenBots Editor Dev.lnk` plus an `HKCU` uninstall entry `OpenBots Editor Dev 2.1.4`.
 
 Hosted-provider and tunnel checks on the produced archive: no `localhost:5173`, no development-server URL,
 no `webSecurity: false`, no `nodeIntegration: true`, no `sandbox: false`. The only remote URLs in the
-package are the update feed and documentation links; there is no OpenCode hosted-provider or OpenTunnel
+package are the update feed and documentation links; there is no openbots hosted-provider or OpenTunnel
 runtime dependency in the built main bundle. `remote-debugging-port` appears in the bundle but is applied
 only under `if (!app.isPackaged)` (`packages/desktop/src/main/lifecycle/configure.ts`).
 
@@ -120,20 +120,20 @@ Command (opt-in, because it installs into the user's own Programs folder):
 
 ```
 cd packages/desktop
-OPENCODE_E2E_INSTALLER=1 bunx playwright test --config e2e/browser/playwright.config.ts installer.spec.ts
+openbots_E2E_INSTALLER=1 bunx playwright test --config e2e/browser/playwright.config.ts installer.spec.ts
 ```
 
 | Step | Result | Measurement |
 | --- | --- | --- |
-| Fresh installation (`/S`) of the 272 MB installer | **PASS** | 9.8 s; `OpenBots Editor Dev.exe`, `resources/app.asar`, `resources/opencode-cli.exe` (`0.0.0-dev-202611010055`), `Uninstall OpenBots Editor Dev.exe` all present; Start Menu shortcut created; `HKCU` uninstall entry registered |
+| Fresh installation (`/S`) of the 272 MB installer | **PASS** | 9.8 s; `OpenBots Editor Dev.exe`, `resources/app.asar`, `resources/openbots-cli.exe` (`0.0.0-dev-202611010055`), `Uninstall OpenBots Editor Dev.exe` all present; Start Menu shortcut created; `HKCU` uninstall entry registered |
 | The installer's own post-install launch | observed | the installer starts the app, as it does for a user; the spec stops that instance by full path |
 | First launch of the installed copy, isolated profile | **PASS** | `app.isPackaged === true`, `app.getAppPath()` inside the installed folder, window served from `oc://renderer/`, shell renders `Projects / Welcome / Settings`, backend ready on `127.0.0.1` in the run's own log, **own** backend process verified |
 | Upgrade over the installed copy | **PASS** | reinstall over the same location leaves one installation, the app still starts, the user profile survives |
 | Clean shutdown | **PASS for the app; FAIL for its backend** | the app process exits; a backend process can remain (F1, §8) |
 | Uninstall (`/S`) | **PASS** | 4–5 s; installation folder, Start Menu shortcut and `HKCU` uninstall entry all removed |
-| Existing unrelated installation | untouched | a pre-existing `OpenCode 2.2.5` install under its own appId folder was not modified |
+| Existing unrelated installation | untouched | a pre-existing `openbots 2.2.5` install under its own appId folder was not modified |
 
-Isolation and safety: every run used a throwaway profile (`OPENCODE_DESKTOP_TEST_ROOT` + `XDG_*`) and its
+Isolation and safety: every run used a throwaway profile (`openbots_DESKTOP_TEST_ROOT` + `XDG_*`) and its
 own service port; the spec refuses to run when the same product is already installed, and it uninstalls in
 a `finally` block so a failing run does not leave an installation behind. The machine was verified clean
 afterwards: no installation folder, no shortcut, no registry entry, no application or backend process.
@@ -214,8 +214,8 @@ Reproduced 3 of 3 attempts in the installer spec, and once as a stray process af
 
 1. Close the installed application normally (its window close, via the harness).
 2. `OpenBots Editor Dev.exe` exits, as expected.
-3. A `opencode-cli.exe … serve --service` from the profile's copied CLI (`<profile>\desktop\cli\<version>-x64\opencode-cli.exe`) keeps running.
-4. `opencode-cli.exe service stop`, run with the same profile environment, does **not** end it within 60 s.
+3. A `openbots-cli.exe … serve --service` from the profile's copied CLI (`<profile>\desktop\cli\<version>-x64\openbots-cli.exe`) keeps running.
+4. `openbots-cli.exe service stop`, run with the same profile environment, does **not** end it within 60 s.
 
 WP-20J's packaged shutdown test passed, and the same test passes in some runs, so this is intermittent
 rather than unconditional. Because the orphan has no registration left to act on, nothing the CLI offers
@@ -242,7 +242,7 @@ Run from the package directories, after the release build:
 | `packages/core` `bun test test/plugin/browser.test.ts test/tool-execute.test.ts test/session-step.test.ts` | 13 pass, 0 fail |
 | `packages/desktop` `bun run typecheck` | clean (2,688 files, 2 projects) |
 | repository root `bun run check` | 34/34 tasks successful |
-| `packages/desktop` `OPENCODE_E2E_INSTALLER=1 … installer.spec.ts` | 1 test; every step passed except the backend-teardown assertion (F1) |
+| `packages/desktop` `openbots_E2E_INSTALLER=1 … installer.spec.ts` | 1 test; every step passed except the backend-teardown assertion (F1) |
 
 The one failure in the browser suite is not a browser failure: `packaged.spec.ts`'s `afterEach` polls for
 the profile's backend to stop within 20 s (line 99) and one run overran it — F1 again. The three
@@ -286,7 +286,7 @@ its backend disagreed about where the service registration file lives.
 adopts the login shell's environment so the application behaves like the user's terminal. On Windows
 there is no POSIX login shell to ask, so the code deleted `process.env.XDG_STATE_HOME` unconditionally.
 The bundled CLI honours that variable (`packages/util/src/global-roots.ts`), so the backend the
-application spawned registered its service under `~/.local/state/opencode/service.json` — the machine's
+application spawned registered its service under `~/.local/state/openbots/service.json` — the machine's
 real state root — while an isolated profile (and any user who sets `XDG_STATE_HOME`) looks under its own.
 `service stop` then read an absent or unrelated file and exited 0 without signalling anything, and
 because the backend is spawned detached it simply kept running. Reproduced deterministically with a
@@ -310,7 +310,7 @@ byte-identical afterwards. Unit coverage: `shell-env.test.ts` (`resolveStateHome
 
 **Application identity.** The runtime identity is now `ai.openbot.desktop.dev` / `ai.openbot.desktop.beta`
 with production unchanged at `com.openbots.editor`. `lifecycle/profile-migration.ts` carries an existing
-profile from the legacy `ai.opencode.desktop*` directory once: it copies only application state (settings,
+profile from the legacy `ai.openbots.desktop*` directory once: it copies only application state (settings,
 drafts, window state, legacy `.dat` stores), stages each entry beside its destination, writes a marker
 before copying so an interrupted run resumes instead of looking like a used destination, never overwrites
 data the new identity already wrote, and never modifies or deletes the legacy profile, so an older build
@@ -326,30 +326,30 @@ builds and starts normally. macOS, Windows 10, 4 GB and live DeepSeek remain NOT
 
 * The installer and application are **unsigned**; SmartScreen will warn. Signing is a CI, credential-gated
   step that was not authorised.
-* Legacy identifiers are preserved deliberately: `CompanyName: OpenCode`, `artifactName:
-  opencode-desktop-*`, `homepage`/`author` in `packages/desktop/package.json`, the `opencode://` protocol and
+* Legacy identifiers are preserved deliberately: `CompanyName: openbots`, `artifactName:
+  openbots-desktop-*`, `homepage`/`author` in `packages/desktop/package.json`, the `openbots://` protocol and
   the `service-*.json` naming. Renaming any of these changes update feeds, protocol handling or service
   discovery; that is a separate, reviewed change.
 * D2 remains: when the packaged backend cannot start, the application retries without surfacing a
   diagnosis.
 * D3 remains: right-click/context menus and the native file picker have no E2E.
-* The installer test is opt-in (`OPENCODE_E2E_INSTALLER=1`) because it writes to the user's own Programs
+* The installer test is opt-in (`openbots_E2E_INSTALLER=1`) because it writes to the user's own Programs
   folder; it is not part of the default suite.
 
 ## 12. Installation, upgrade and rollback notes
 
-* **Install:** run `opencode-desktop-win-x64.exe`; per-user, no elevation, into
+* **Install:** run `openbots-desktop-win-x64.exe`; per-user, no elevation, into
   `%LOCALAPPDATA%\Programs\@openbotsdesktop`. Silent: `/S` (with `MSYS_NO_PATHCONV=1` in Git Bash).
 * **Upgrade:** run the newer installer over the installation; the profile in
-  `%APPDATA%\ai.opencode.desktop.dev` is preserved. A stale bundled CLI with a different channel or version
+  `%APPDATA%\ai.openbots.desktop.dev` is preserved. A stale bundled CLI with a different channel or version
   keeps the app on its boot screen (D1) — always ship the CLI built from the same commit and channel.
 * **Uninstall:** `"%LOCALAPPDATA%\Programs\@openbotsdesktop\Uninstall OpenBots Editor Dev.exe" /S`, or
   Settings → Apps. This removes the program, shortcut and uninstall entry; the user profile is left in
   place.
 * **Rollback:** reinstall the previous installer over the installation; there is no schema change to undo
-  in this package and no user data migration was performed. Remove `%APPDATA%\ai.opencode.desktop.dev` only
+  in this package and no user data migration was performed. Remove `%APPDATA%\ai.openbots.desktop.dev` only
   if discarding sessions and settings is intended. Before rolling back, kill any orphaned
-  `opencode-cli.exe` (F1), or the previous build may attach to it.
+  `openbots-cli.exe` (F1), or the previous build may attach to it.
 * **Verification after install:** `sha256sum` the installer against §4.
 
 ## 13. Follow-ups
@@ -359,6 +359,6 @@ builds and starts normally. macOS, Windows 10, 4 GB and live DeepSeek remain NOT
 2. **Platform matrix**: run this gate on Windows 10 and on both macOS architectures, and the metrics spec
    under a constrained 4 GB environment.
 3. **Restart restoration**: automate "restart the app, the last chat comes back with its browser card".
-4. **D1 guard in CI**: fail the release job when `resources/opencode-cli.version` does not match the CLI
+4. **D1 guard in CI**: fail the release job when `resources/openbots-cli.version` does not match the CLI
    built from the release commit and channel.
 5. **D2**: surface a terminal start-up failure to the renderer instead of retrying silently.

@@ -1,6 +1,6 @@
 # OpenBots — WP-17.01 to WP-17.07 Complete Source-Code Security Review
 
-**Repository:** `D:\app\proj\opencode-dev`  
+**Repository:** `D:\app\proj\openbots-dev`  
 **Review Date:** 2026-10-28  
 **Audit Scope:** WP-17.01 through WP-17.07 (Production code, security regression tests, runner & tooling)  
 **Mode:** READ-ONLY SOURCE-CODE AUDIT (No production/test changes made)  

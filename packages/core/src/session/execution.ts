@@ -43,7 +43,7 @@ export interface Interface {
 }
 
 /** Routes execution from a Session ID to its selected instance's runner. */
-export class Service extends Context.Service<Service, Interface>()("@opencode/SessionExecution") {}
+export class Service extends Context.Service<Service, Interface>()("@openbots/SessionExecution") {}
 
 type InterruptReason = "user" | "shutdown"
 

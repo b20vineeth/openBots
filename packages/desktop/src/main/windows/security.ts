@@ -5,17 +5,17 @@ import { isRendererUrl } from "./scheme"
 
 const rendererPermissions = new Set(["clipboard-sanitized-write", "notifications"])
 
-const BLOCKED_OPENCODE_PATTERNS = [
-  "*://*.opencode.ai/*",
-  "*://opencode.ai/*",
+const BLOCKED_openbots_PATTERNS = [
+  "*://*.openbots.ai/*",
+  "*://openbots.ai/*",
   "*://*.opncd.ai/*",
   "*://opncd.ai/*",
 ]
 
 export function wireNetworkEnforcement(win: BrowserWindow) {
-  // Fail-closed enforcement: cancel any request targeting OpenCode-owned hosts before headers or payloads transmit.
+  // Fail-closed enforcement: cancel any request targeting openbots-owned hosts before headers or payloads transmit.
   win.webContents.session.webRequest.onBeforeRequest(
-    { urls: BLOCKED_OPENCODE_PATTERNS },
+    { urls: BLOCKED_openbots_PATTERNS },
     (details, callback) => {
       callback({ cancel: true })
     },

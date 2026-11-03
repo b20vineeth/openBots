@@ -1,6 +1,6 @@
 # 08 — OpenBots Update Infrastructure Architecture
 
-**Repository:** `D:\app\proj\opencode-dev`  
+**Repository:** `D:\app\proj\openbots-dev`  
 **Application:** OpenBots Editor  
 **Status:** Architecture Specification  
 
@@ -8,7 +8,7 @@
 
 ## 1. Objectives
 
-1. **Decouple from OpenCode Servers:** Completely remove automatic background queries to `opencode.ai/update/api/`.
+1. **Decouple from openbots Servers:** Completely remove automatic background queries to `openbots.ai/update/api/`.
 2. **OpenBots-Controlled Distribution:** Host signed update manifests and installer assets under an OpenBots-controlled repository or static storage bucket.
 3. **Safety & Verification:** Require cryptographic signature checking before installing any update.
 4. **User Control:** Updates must be **optional**; auto-update can be disabled via Settings with no nagging prompts.

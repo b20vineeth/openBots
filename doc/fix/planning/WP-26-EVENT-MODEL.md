@@ -2,7 +2,7 @@
 
 **Status:** ARCHITECTURE SPECIFICATION (READ-ONLY AUDIT STAGE WP-26.01)  
 **Package:** `WP-26` (Inline Agent Activity Timeline)  
-**Document Location:** `d:\app\proj\opencode-dev\doc\fix\planning\WP-26-EVENT-MODEL.md`
+**Document Location:** `d:\app\proj\openbots-dev\doc\fix\planning\WP-26-EVENT-MODEL.md`
 
 ---
 
@@ -14,13 +14,13 @@ OpenBots Core records durable facts using typed Effect events. Rather than creat
 
 | Runtime Event | Source Location | Activity Model Transition | Resulting Activity Status |
 | :--- | :--- | :--- | :--- |
-| `session.step.started` | [`packages/schema/src/session-event.ts#L349`](file:///d:/app/proj/opencode-dev/packages/schema/src/session-event.ts#L349) | Open or expand an active `TurnActivity` block | `RUNNING` |
-| `session.tool.called` | [`packages/schema/src/session-event.ts#L524`](file:///d:/app/proj/opencode-dev/packages/schema/src/session-event.ts#L524) | Append new `ActivityRow` with tool name & arguments | `RUNNING` |
-| `session.tool.progress`| [`packages/schema/src/session-event.ts#L537`](file:///d:/app/proj/opencode-dev/packages/schema/src/session-event.ts#L537) | Update ephemeral progress subtitle / progress percentage | `RUNNING` |
-| `session.tool.success` | [`packages/schema/src/session-event.ts#L547`](file:///d:/app/proj/opencode-dev/packages/schema/src/session-event.ts#L547) | Attach outputs/diffs, compute elapsed duration | `COMPLETED` |
-| `session.tool.failed`  | [`packages/schema/src/session-event.ts#L568`](file:///d:/app/proj/opencode-dev/packages/schema/src/session-event.ts#L568) | Attach structured error message & exit code | `FAILED` |
-| `session.execution.interrupted` | [`packages/schema/src/session-event.ts#L270`](file:///d:/app/proj/opencode-dev/packages/schema/src/session-event.ts#L270) | Halt running rows; mark interrupted | `CANCELLED` |
-| `session.step.ended`   | [`packages/schema/src/session-event.ts#L372`](file:///d:/app/proj/opencode-dev/packages/schema/src/session-event.ts#L372) | Finalize turn summary rollup (token & cost totals) | `COMPLETED` |
+| `session.step.started` | [`packages/schema/src/session-event.ts#L349`](file:///d:/app/proj/openbots-dev/packages/schema/src/session-event.ts#L349) | Open or expand an active `TurnActivity` block | `RUNNING` |
+| `session.tool.called` | [`packages/schema/src/session-event.ts#L524`](file:///d:/app/proj/openbots-dev/packages/schema/src/session-event.ts#L524) | Append new `ActivityRow` with tool name & arguments | `RUNNING` |
+| `session.tool.progress`| [`packages/schema/src/session-event.ts#L537`](file:///d:/app/proj/openbots-dev/packages/schema/src/session-event.ts#L537) | Update ephemeral progress subtitle / progress percentage | `RUNNING` |
+| `session.tool.success` | [`packages/schema/src/session-event.ts#L547`](file:///d:/app/proj/openbots-dev/packages/schema/src/session-event.ts#L547) | Attach outputs/diffs, compute elapsed duration | `COMPLETED` |
+| `session.tool.failed`  | [`packages/schema/src/session-event.ts#L568`](file:///d:/app/proj/openbots-dev/packages/schema/src/session-event.ts#L568) | Attach structured error message & exit code | `FAILED` |
+| `session.execution.interrupted` | [`packages/schema/src/session-event.ts#L270`](file:///d:/app/proj/openbots-dev/packages/schema/src/session-event.ts#L270) | Halt running rows; mark interrupted | `CANCELLED` |
+| `session.step.ended`   | [`packages/schema/src/session-event.ts#L372`](file:///d:/app/proj/openbots-dev/packages/schema/src/session-event.ts#L372) | Finalize turn summary rollup (token & cost totals) | `COMPLETED` |
 
 ---
 

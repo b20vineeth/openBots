@@ -3,11 +3,11 @@ title: "Inference API"
 description: "Call OpenAI, Anthropic, and Gemini-compatible models through Console inference with one authentication header."
 ---
 
-Console inference serves OpenAI, Anthropic, and Gemini-compatible APIs from `https://opencode.ai/inference`. Send a
+Console inference serves OpenAI, Anthropic, and Gemini-compatible APIs from `https://openbots.ai/inference`. Send a
 JSON `POST` request to the endpoint that matches the model's API family.
 
 ```bash
-curl -X POST "https://opencode.ai/inference/openai/v1/chat/completions" \
+curl -X POST "https://openbots.ai/inference/openai/v1/chat/completions" \
   -H "Authorization: Bearer <token>" \
   -H "Content-Type: application/json" \
   -d '{
@@ -18,8 +18,8 @@ curl -X POST "https://opencode.ai/inference/openai/v1/chat/completions" \
 
 ## Authentication
 
-Replace `<token>` with a [personal API key](/console/api#personal-api-keys) or a [service account key](/console/api#service-accounts) created in the [Console](https://opencode.ai/console). Paid models
-require the header. Free-tier chat models are only available from within OpenCode; other clients receive HTTP `403`,
+Replace `<token>` with a [personal API key](/console/api#personal-api-keys) or a [service account key](/console/api#service-accounts) created in the [Console](https://openbots.ai/console). Paid models
+require the header. Free-tier chat models are only available from within openbots; other clients receive HTTP `403`,
 even with an API key. Use paid models or a [Go](/console/go) subscription from other clients.
 
 ```text
@@ -39,7 +39,7 @@ Each model is served by one API family. See the [model endpoints](/console/model
 list:
 
 ```bash
-curl https://opencode.ai/inference/v1/models
+curl https://openbots.ai/inference/v1/models
 ```
 
 ### OpenAI Chat Completions
@@ -47,7 +47,7 @@ curl https://opencode.ai/inference/v1/models
 Open models such as `kimi-k3`, `glm-5.3`, `minimax-m3`, and the free models use the Chat Completions API.
 
 ```bash
-curl -X POST "https://opencode.ai/inference/openai/v1/chat/completions" \
+curl -X POST "https://openbots.ai/inference/openai/v1/chat/completions" \
   -H "Authorization: Bearer <token>" \
   -H "Content-Type: application/json" \
   -d '{
@@ -61,7 +61,7 @@ curl -X POST "https://opencode.ai/inference/openai/v1/chat/completions" \
 GPT models use the Responses API.
 
 ```bash
-curl -X POST "https://opencode.ai/inference/openai/v1/responses" \
+curl -X POST "https://openbots.ai/inference/openai/v1/responses" \
   -H "Authorization: Bearer <token>" \
   -H "Content-Type: application/json" \
   -d '{
@@ -75,7 +75,7 @@ curl -X POST "https://opencode.ai/inference/openai/v1/responses" \
 Claude and Qwen models use the Messages API. `max_tokens` is required.
 
 ```bash
-curl -X POST "https://opencode.ai/inference/anthropic/v1/messages" \
+curl -X POST "https://openbots.ai/inference/anthropic/v1/messages" \
   -H "Authorization: Bearer <token>" \
   -H "Content-Type: application/json" \
   -d '{
@@ -91,7 +91,7 @@ Gemini models take the model and method in the path. Replace `:generateContent` 
 stream the response.
 
 ```bash
-curl -X POST "https://opencode.ai/inference/google/v1beta/models/gemini-4-argon:generateContent" \
+curl -X POST "https://openbots.ai/inference/google/v1beta/models/gemini-4-argon:generateContent" \
   -H "Authorization: Bearer <token>" \
   -H "Content-Type: application/json" \
   -d '{

@@ -1,6 +1,6 @@
 # 02 — Mandatory vs. Optional External Dependencies
 
-**Repository:** `D:\app\proj\opencode-dev`  
+**Repository:** `D:\app\proj\openbots-dev`  
 **Application:** OpenBots Editor  
 **Status:** Audit & Architecture  
 
@@ -36,19 +36,19 @@ These endpoints are only contacted when a specific feature or provider is select
 | **Sentry Telemetry** | Configured via `VITE_SENTRY_DSN` | `packages/desktop/src/renderer/startup/sentry.ts` | Crash reporting | **Disabled if DSN is unset** |
 | **Tree-sitter WASM**| `https://github.com/tree-sitter/...` | `packages/tui/src/parsers-config.ts` | TUI syntax highlighting | Downloads on demand if language encountered |
 
-### Group D: OpenCode-Owned Hosted Services (Migration Required)
+### Group D: openbots-Owned Hosted Services (Migration Required)
 
 | Service | Endpoint | Source Location | Calling Function | Purpose | Migration Strategy |
 |---|---|---|---|---|---|
-| **Model Catalog** | `https://models.opencode.ai/api.json` | `packages/core/src/models-dev.ts:300` | `ModelsDev.fetchApi` | Fetches live model catalog & pricing | Switch to OpenBots local-first catalog with cached fallback |
-| **Console Config**| `https://opencode.ai/console/api/v2/config` | `packages/core/src/plugin/provider/opencode.ts:537` | `fetchConfig` | Cloud policy & organization sync | Make Console integration strictly optional; default to standalone local |
-| **Web Search** | `https://opencode.ai/api/websearch` | `packages/core/src/plugin/provider/opencode.ts:418` | `execute` | Proxied Google/Brave search | Implement configurable direct providers (Brave, DuckDuckGo, Tavily) |
-| **Desktop Updates**| `https://opencode.ai/update/api/...` | `packages/desktop/electron-builder.config.ts:262` | `publish` | Auto-update manifests | Replace with OpenBots GitHub releases or dedicated feed |
-| **CLI Upgrades** | `https://opencode.ai/update/api/...` | `packages/cli/src/services/updater.ts:37` | `version` | CLI version checks | Point to OpenBots release channels |
-| **Installer** | `https://opencode.ai/v2/install` | `packages/cli/src/services/updater.ts:88` | `upgrade` | CLI installation script | Host OpenBots standalone installer |
-| **MCP Client Meta**| `https://opencode.ai/oauth/opencode/client.json` | `packages/core/src/mcp/oauth.ts:29` | `CLIENT_METADATA_URL` | OAuth client metadata for MCP | Decouple or point to local/OpenBots metadata |
+| **Model Catalog** | `https://models.openbots.ai/api.json` | `packages/core/src/models-dev.ts:300` | `ModelsDev.fetchApi` | Fetches live model catalog & pricing | Switch to OpenBots local-first catalog with cached fallback |
+| **Console Config**| `https://openbots.ai/console/api/v2/config` | `packages/core/src/plugin/provider/openbots.ts:537` | `fetchConfig` | Cloud policy & organization sync | Make Console integration strictly optional; default to standalone local |
+| **Web Search** | `https://openbots.ai/api/websearch` | `packages/core/src/plugin/provider/openbots.ts:418` | `execute` | Proxied Google/Brave search | Implement configurable direct providers (Brave, DuckDuckGo, Tavily) |
+| **Desktop Updates**| `https://openbots.ai/update/api/...` | `packages/desktop/electron-builder.config.ts:262` | `publish` | Auto-update manifests | Replace with OpenBots GitHub releases or dedicated feed |
+| **CLI Upgrades** | `https://openbots.ai/update/api/...` | `packages/cli/src/services/updater.ts:37` | `version` | CLI version checks | Point to OpenBots release channels |
+| **Installer** | `https://openbots.ai/v2/install` | `packages/cli/src/services/updater.ts:88` | `upgrade` | CLI installation script | Host OpenBots standalone installer |
+| **MCP Client Meta**| `https://openbots.ai/oauth/openbots/client.json` | `packages/core/src/mcp/oauth.ts:29` | `CLIENT_METADATA_URL` | OAuth client metadata for MCP | Decouple or point to local/OpenBots metadata |
 
 ### Group E: Documentation & Test Fixtures (No Migration Needed)
-- 640 `github.com/anomalyco/opencode` links in docs/markdown.
+- 640 `github.com/anomalyco/openbots` links in docs/markdown.
 - Mock URLs in unit tests (`example.com`, `http://192.168.1.10:3002`).
 - SVG XML namespaces (`http://www.w3.org/2000/svg`).

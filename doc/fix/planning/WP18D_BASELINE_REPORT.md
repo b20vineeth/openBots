@@ -204,7 +204,7 @@ left to WP-18E/F; S15 must be re-run on a POSIX host or with a patched fixture.
 6. **Windows-only host.** Sampling granularity is 1000 ms nominal, peak RSS is a point
    sample, and CPU time is unavailable.
 7. **Developer config not isolated.** The CLI used the developer's global config
-   (`OPENCODE_CONFIG_DIR` unset). A custom agent or plugin would have changed behaviour;
+   (`openbots_CONFIG_DIR` unset). A custom agent or plugin would have changed behaviour;
    the baseline was run without modifying that config.
 8. **`--standalone` is a harness choice.** It avoids starting or replacing a managed
    background service, so results describe the CLI's in-process server path.

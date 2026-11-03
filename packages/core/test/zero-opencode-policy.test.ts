@@ -6,7 +6,7 @@ import {
   assertAllowedUrl,
   BlockedNetworkRequestError,
   isAllowedUrl,
-  isOpenCodeDomain,
+  isopenbotsDomain,
 } from "@openbots/core/network-policy"
 import { AppNodeBuilder } from "@openbots/core/effect/app-node-builder"
 import { LayerNodePlatform } from "@openbots/util/effect/app-node-platform"
@@ -14,65 +14,65 @@ import { webSocketConstructor } from "@openbots/core/effect/app-node-platform"
 
 describe("Phase 2A Fail-Closed Network Policy Enforcement", () => {
   describe("Domain & Hostname Matching", () => {
-    test("blocks exact root domains opencode.ai and opncd.ai", () => {
-      expect(isOpenCodeDomain("opencode.ai")).toBe(true)
-      expect(isOpenCodeDomain("opncd.ai")).toBe(true)
-      expect(isOpenCodeDomain("OPENCODE.AI")).toBe(true)
-      expect(isOpenCodeDomain("OPNCD.AI")).toBe(true)
+    test("blocks exact root domains openbots.ai and opncd.ai", () => {
+      expect(isopenbotsDomain("openbots.ai")).toBe(true)
+      expect(isopenbotsDomain("opncd.ai")).toBe(true)
+      expect(isopenbotsDomain("openbots.AI")).toBe(true)
+      expect(isopenbotsDomain("OPNCD.AI")).toBe(true)
     })
 
-    test("blocks all subdomains of opencode.ai and opncd.ai", () => {
-      expect(isOpenCodeDomain("models.opencode.ai")).toBe(true)
-      expect(isOpenCodeDomain("api.opencode.ai")).toBe(true)
-      expect(isOpenCodeDomain("console.opencode.ai")).toBe(true)
-      expect(isOpenCodeDomain("dev.opencode.ai")).toBe(true)
-      expect(isOpenCodeDomain("stats.opencode.ai")).toBe(true)
-      expect(isOpenCodeDomain("staging.dev.opencode.ai")).toBe(true)
-      expect(isOpenCodeDomain("dev.opncd.ai")).toBe(true)
-      expect(isOpenCodeDomain("short.opncd.ai")).toBe(true)
+    test("blocks all subdomains of openbots.ai and opncd.ai", () => {
+      expect(isopenbotsDomain("models.openbots.ai")).toBe(true)
+      expect(isopenbotsDomain("api.openbots.ai")).toBe(true)
+      expect(isopenbotsDomain("console.openbots.ai")).toBe(true)
+      expect(isopenbotsDomain("dev.openbots.ai")).toBe(true)
+      expect(isopenbotsDomain("stats.openbots.ai")).toBe(true)
+      expect(isopenbotsDomain("staging.dev.openbots.ai")).toBe(true)
+      expect(isopenbotsDomain("dev.opncd.ai")).toBe(true)
+      expect(isopenbotsDomain("short.opncd.ai")).toBe(true)
     })
 
     test("permits similar-looking unrelated domains (no substring false positives)", () => {
-      expect(isOpenCodeDomain("opencode.ai.example.com")).toBe(false)
-      expect(isOpenCodeDomain("notopencode.ai")).toBe(false)
-      expect(isOpenCodeDomain("myopencode.ai.org")).toBe(false)
-      expect(isOpenCodeDomain("opncd.ai.uk")).toBe(false)
-      expect(isOpenCodeDomain("notopncd.ai")).toBe(false)
-      expect(isOpenCodeDomain("fakeopencode.ai.net")).toBe(false)
+      expect(isopenbotsDomain("openbots.ai.example.com")).toBe(false)
+      expect(isopenbotsDomain("notopenbots.ai")).toBe(false)
+      expect(isopenbotsDomain("myopenbots.ai.org")).toBe(false)
+      expect(isopenbotsDomain("opncd.ai.uk")).toBe(false)
+      expect(isopenbotsDomain("notopncd.ai")).toBe(false)
+      expect(isopenbotsDomain("fakeopenbots.ai.net")).toBe(false)
     })
 
     test("permits direct third-party AI provider domains", () => {
-      expect(isOpenCodeDomain("api.anthropic.com")).toBe(false)
-      expect(isOpenCodeDomain("api.openai.com")).toBe(false)
-      expect(isOpenCodeDomain("generativelanguage.googleapis.com")).toBe(false)
-      expect(isOpenCodeDomain("openrouter.ai")).toBe(false)
-      expect(isOpenCodeDomain("api.groq.com")).toBe(false)
-      expect(isOpenCodeDomain("api.mistral.ai")).toBe(false)
-      expect(isOpenCodeDomain("api.together.xyz")).toBe(false)
+      expect(isopenbotsDomain("api.anthropic.com")).toBe(false)
+      expect(isopenbotsDomain("api.openai.com")).toBe(false)
+      expect(isopenbotsDomain("generativelanguage.googleapis.com")).toBe(false)
+      expect(isopenbotsDomain("openrouter.ai")).toBe(false)
+      expect(isopenbotsDomain("api.groq.com")).toBe(false)
+      expect(isopenbotsDomain("api.mistral.ai")).toBe(false)
+      expect(isopenbotsDomain("api.together.xyz")).toBe(false)
     })
 
     test("permits local loopback hosts", () => {
-      expect(isOpenCodeDomain("127.0.0.1")).toBe(false)
-      expect(isOpenCodeDomain("localhost")).toBe(false)
-      expect(isOpenCodeDomain("::1")).toBe(false)
+      expect(isopenbotsDomain("127.0.0.1")).toBe(false)
+      expect(isopenbotsDomain("localhost")).toBe(false)
+      expect(isopenbotsDomain("::1")).toBe(false)
     })
   })
 
   describe("URL Assertion & Error Typing", () => {
     test("throws BlockedNetworkRequestError with exact metadata on blocked URLs", () => {
-      expect(() => assertAllowedUrl("https://opencode.ai/console")).toThrow(BlockedNetworkRequestError)
-      expect(() => assertAllowedUrl("https://models.opencode.ai/api.json")).toThrow(BlockedNetworkRequestError)
-      expect(() => assertAllowedUrl("wss://api.opencode.ai/ws")).toThrow(BlockedNetworkRequestError)
+      expect(() => assertAllowedUrl("https://openbots.ai/console")).toThrow(BlockedNetworkRequestError)
+      expect(() => assertAllowedUrl("https://models.openbots.ai/api.json")).toThrow(BlockedNetworkRequestError)
+      expect(() => assertAllowedUrl("wss://api.openbots.ai/ws")).toThrow(BlockedNetworkRequestError)
       expect(() => assertAllowedUrl("http://opncd.ai/short")).toThrow(BlockedNetworkRequestError)
 
       try {
-        assertAllowedUrl("https://models.opencode.ai/api.json")
+        assertAllowedUrl("https://models.openbots.ai/api.json")
       } catch (error) {
         expect(error).toBeInstanceOf(BlockedNetworkRequestError)
         const blocked = error as BlockedNetworkRequestError
         expect(blocked._tag).toBe("BlockedNetworkRequestError")
-        expect(blocked.hostname).toBe("models.opencode.ai")
-        expect(blocked.url).toBe("https://models.opencode.ai/api.json")
+        expect(blocked.hostname).toBe("models.openbots.ai")
+        expect(blocked.url).toBe("https://models.openbots.ai/api.json")
       }
     })
 
@@ -80,7 +80,7 @@ describe("Phase 2A Fail-Closed Network Policy Enforcement", () => {
       expect(() => assertAllowedUrl("https://api.anthropic.com/v1/messages")).not.toThrow()
       expect(() => assertAllowedUrl("http://127.0.0.1:11434/api/tags")).not.toThrow()
       expect(isAllowedUrl("https://api.openai.com/v1/chat/completions")).toBe(true)
-      expect(isAllowedUrl("https://models.opencode.ai/api.json")).toBe(false)
+      expect(isAllowedUrl("https://models.openbots.ai/api.json")).toBe(false)
     })
   })
 
@@ -89,7 +89,7 @@ describe("Phase 2A Fail-Closed Network Policy Enforcement", () => {
       const effect = Effect.gen(function* () {
         const http = yield* HttpClient.HttpClient
         return yield* http.execute(
-          HttpClientRequest.get("https://models.opencode.ai/api.json").pipe(
+          HttpClientRequest.get("https://models.openbots.ai/api.json").pipe(
             HttpClientRequest.setHeader("authorization", "Bearer confidential_token"),
             HttpClientRequest.setHeader("x-sensitive-prompt", "secret user source code"),
           ),
@@ -99,14 +99,14 @@ describe("Phase 2A Fail-Closed Network Policy Enforcement", () => {
       await expect(Effect.runPromise(effect)).rejects.toThrow(BlockedNetworkRequestError)
     })
 
-    test("blocks redirected requests attempting to navigate to OpenCode domains", async () => {
+    test("blocks redirected requests attempting to navigate to openbots domains", async () => {
       const mockBase = HttpClient.make((req) => {
         return Effect.succeed(
           HttpClientResponse.fromWeb(
             req,
             new Response(null, {
               status: 302,
-              headers: { Location: "https://opencode.ai/redirect-target" },
+              headers: { Location: "https://openbots.ai/redirect-target" },
             }),
           ),
         )
@@ -172,10 +172,10 @@ describe("Phase 2A Fail-Closed Network Policy Enforcement", () => {
   })
 
   describe("WebSocket Transport Guardrail", () => {
-    test("rejects WebSocket connection initialization to opencode.ai before handshake", async () => {
+    test("rejects WebSocket connection initialization to openbots.ai before handshake", async () => {
       const effect = Effect.gen(function* () {
         const wsConstructor = yield* Socket.WebSocketConstructor
-        return wsConstructor("wss://opencode.ai/socket", {
+        return wsConstructor("wss://openbots.ai/socket", {
           headers: { Authorization: "Bearer secret-token" },
         })
       }).pipe(Effect.provide(AppNodeBuilder.build(webSocketConstructor)))

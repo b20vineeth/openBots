@@ -11,7 +11,7 @@ const host: NodeJS.ProcessEnv = {
   ANTHROPIC_API_KEY: "sk-ant-test-not-a-real-key",
   GITHUB_TOKEN: "ghp_testnotarealtoken000000",
   AWS_SECRET_ACCESS_KEY: "aws-test-not-a-real-secret",
-  OPENCODE_TEST_TOKEN: "opencode-test-not-a-real-token",
+  openbots_TEST_TOKEN: "openbots-test-not-a-real-token",
   LD_PRELOAD: "/tmp/evil.so",
   NODE_OPTIONS: "--require /tmp/evil.js",
 }
@@ -26,7 +26,7 @@ describe("environment", () => {
       expect(env).not.toHaveProperty(name)
     }
     // OpenBots internals are not part of the platform allowlist either.
-    expect(env).not.toHaveProperty("OPENCODE_TEST_TOKEN")
+    expect(env).not.toHaveProperty("openbots_TEST_TOKEN")
     expect(env).not.toHaveProperty("LD_PRELOAD")
     expect(env).not.toHaveProperty("NODE_OPTIONS")
   })

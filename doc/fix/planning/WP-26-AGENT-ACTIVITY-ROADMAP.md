@@ -3,7 +3,7 @@
 **Status:** ARCHITECTURE & ROADMAP (READ-ONLY AUDIT STAGE WP-26.01)  
 **Package:** `WP-26` (Inline Agent Activity Timeline)  
 **Target Environment:** Windows 11 x64, Electron 44.9.1, SolidJS Renderer, Low-Resource (4 GB RAM Target)  
-**Document Location:** `d:\app\proj\opencode-dev\doc\fix\planning\WP-26-AGENT-ACTIVITY-ROADMAP.md`
+**Document Location:** `d:\app\proj\openbots-dev\doc\fix\planning\WP-26-AGENT-ACTIVITY-ROADMAP.md`
 
 ---
 
@@ -25,16 +25,16 @@ The objective of WP-26 is to deliver a compact, elegant, Codex-style inline agen
 
 | Functional Role | Exact Repository Path | Key Responsibilities |
 | :--- | :--- | :--- |
-| **Agent Execution Orchestration** | [`packages/core/src/session/runner/step.ts`](file:///d:/app/proj/opencode-dev/packages/core/src/session/runner/step.ts) | Coordinates LLM streaming, snapshot creation, and tool dispatch per turn. |
-| **Tool-Call Lifecycle Events** | [`packages/schema/src/session-event.ts`](file:///d:/app/proj/opencode-dev/packages/schema/src/session-event.ts) (L485–585) | Emits `session.tool.called`, `session.tool.progress`, `session.tool.success`, `session.tool.failed`. |
-| **Provider Streaming Publisher** | [`packages/core/src/session/runner/publish-llm-event.ts`](file:///d:/app/proj/opencode-dev/packages/core/src/session/runner/publish-llm-event.ts) | Bridges raw provider chunks into typed `Tool.Input.Delta` and `Text.Delta`. |
-| **File Edit Tools** | [`packages/core/src/tool/plugin/edit.ts`](file:///d:/app/proj/opencode-dev/packages/core/src/tool/plugin/edit.ts)<br>[`packages/core/src/tool/plugin/write.ts`](file:///d:/app/proj/opencode-dev/packages/core/src/tool/plugin/write.ts)<br>[`packages/core/src/tool/plugin/patch.ts`](file:///d:/app/proj/opencode-dev/packages/core/src/tool/plugin/patch.ts) | Implements atomic file modifications and generates patch metadata. |
-| **Shell Command Execution** | [`packages/core/src/tool/plugin/shell.ts`](file:///d:/app/proj/opencode-dev/packages/core/src/tool/plugin/shell.ts)<br>[`packages/session-ui/src/tools/shell-output.ts`](file:///d:/app/proj/opencode-dev/packages/session-ui/src/tools/shell-output.ts) | Spawns persistent PTY or transient processes; streams 64 KB output ring buffer. |
-| **Conversation Message Persistence** | [`packages/schema/src/session-message.ts`](file:///d:/app/proj/opencode-dev/packages/schema/src/session-message.ts)<br>[`packages/core/src/session/store.ts`](file:///d:/app/proj/opencode-dev/packages/core/src/session/store.ts) | Persists immutable `session_message` rows and tool execution state in SQLite. |
-| **SolidJS Chat Rendering & Projection**| [`packages/session-ui/src/timeline/session-timeline.tsx`](file:///d:/app/proj/opencode-dev/packages/session-ui/src/timeline/session-timeline.tsx)<br>[`packages/session-ui/src/timeline/projection.ts`](file:///d:/app/proj/opencode-dev/packages/session-ui/src/timeline/projection.ts) | Transforms raw message stream into reactive timeline rows (`TimelineRow`). |
-| **Existing Activity & Tool Renderers** | [`packages/session-ui/src/tools/tool-renderer.tsx`](file:///d:/app/proj/opencode-dev/packages/session-ui/src/tools/tool-renderer.tsx)<br>[`packages/session-ui/src/components/basic-tool.tsx`](file:///d:/app/proj/opencode-dev/packages/session-ui/src/components/basic-tool.tsx) | Renders collapsible generic and domain-specific tool cards. |
-| **Theme Semantic Tokens** | [`packages/ui/src/theme/tokens.ts`](file:///d:/app/proj/opencode-dev/packages/ui/src/theme/tokens.ts) | Provides semantic variables for light/dark themes (`feedback`, `formfield`, `action`). |
-| **Virtualized & Lazy Rendering** | [`packages/session-ui/src/pierre/virtualizer.ts`](file:///d:/app/proj/opencode-dev/packages/session-ui/src/pierre/virtualizer.ts) | High-performance virtualized diff rendering engine powered by `@pierre/diffs`. |
+| **Agent Execution Orchestration** | [`packages/core/src/session/runner/step.ts`](file:///d:/app/proj/openbots-dev/packages/core/src/session/runner/step.ts) | Coordinates LLM streaming, snapshot creation, and tool dispatch per turn. |
+| **Tool-Call Lifecycle Events** | [`packages/schema/src/session-event.ts`](file:///d:/app/proj/openbots-dev/packages/schema/src/session-event.ts) (L485–585) | Emits `session.tool.called`, `session.tool.progress`, `session.tool.success`, `session.tool.failed`. |
+| **Provider Streaming Publisher** | [`packages/core/src/session/runner/publish-llm-event.ts`](file:///d:/app/proj/openbots-dev/packages/core/src/session/runner/publish-llm-event.ts) | Bridges raw provider chunks into typed `Tool.Input.Delta` and `Text.Delta`. |
+| **File Edit Tools** | [`packages/core/src/tool/plugin/edit.ts`](file:///d:/app/proj/openbots-dev/packages/core/src/tool/plugin/edit.ts)<br>[`packages/core/src/tool/plugin/write.ts`](file:///d:/app/proj/openbots-dev/packages/core/src/tool/plugin/write.ts)<br>[`packages/core/src/tool/plugin/patch.ts`](file:///d:/app/proj/openbots-dev/packages/core/src/tool/plugin/patch.ts) | Implements atomic file modifications and generates patch metadata. |
+| **Shell Command Execution** | [`packages/core/src/tool/plugin/shell.ts`](file:///d:/app/proj/openbots-dev/packages/core/src/tool/plugin/shell.ts)<br>[`packages/session-ui/src/tools/shell-output.ts`](file:///d:/app/proj/openbots-dev/packages/session-ui/src/tools/shell-output.ts) | Spawns persistent PTY or transient processes; streams 64 KB output ring buffer. |
+| **Conversation Message Persistence** | [`packages/schema/src/session-message.ts`](file:///d:/app/proj/openbots-dev/packages/schema/src/session-message.ts)<br>[`packages/core/src/session/store.ts`](file:///d:/app/proj/openbots-dev/packages/core/src/session/store.ts) | Persists immutable `session_message` rows and tool execution state in SQLite. |
+| **SolidJS Chat Rendering & Projection**| [`packages/session-ui/src/timeline/session-timeline.tsx`](file:///d:/app/proj/openbots-dev/packages/session-ui/src/timeline/session-timeline.tsx)<br>[`packages/session-ui/src/timeline/projection.ts`](file:///d:/app/proj/openbots-dev/packages/session-ui/src/timeline/projection.ts) | Transforms raw message stream into reactive timeline rows (`TimelineRow`). |
+| **Existing Activity & Tool Renderers** | [`packages/session-ui/src/tools/tool-renderer.tsx`](file:///d:/app/proj/openbots-dev/packages/session-ui/src/tools/tool-renderer.tsx)<br>[`packages/session-ui/src/components/basic-tool.tsx`](file:///d:/app/proj/openbots-dev/packages/session-ui/src/components/basic-tool.tsx) | Renders collapsible generic and domain-specific tool cards. |
+| **Theme Semantic Tokens** | [`packages/ui/src/theme/tokens.ts`](file:///d:/app/proj/openbots-dev/packages/ui/src/theme/tokens.ts) | Provides semantic variables for light/dark themes (`feedback`, `formfield`, `action`). |
+| **Virtualized & Lazy Rendering** | [`packages/session-ui/src/pierre/virtualizer.ts`](file:///d:/app/proj/openbots-dev/packages/session-ui/src/pierre/virtualizer.ts) | High-performance virtualized diff rendering engine powered by `@pierre/diffs`. |
 
 ---
 
@@ -42,14 +42,14 @@ The objective of WP-26 is to deliver a compact, elegant, Codex-style inline agen
 
 | Capability | Status | Source Evidence | Reusability Assessment |
 | :--- | :--- | :--- | :--- |
-| **Tool Call IDs** | **IMPLEMENTED** | [`packages/schema/src/session-message.ts#L166`](file:///d:/app/proj/opencode-dev/packages/schema/src/session-message.ts#L166) | Every `AssistantTool` has an explicit `id: Schema.String`. Unique across sessions. |
-| **Parent-Child Relationships** | **IMPLEMENTED** | [`packages/schema/src/session-event.ts#L488`](file:///d:/app/proj/opencode-dev/packages/schema/src/session-event.ts#L488) | Tools carry `assistantMessageID`; subagents link via `parentID` in session create. |
-| **Tool Status Transitions** | **IMPLEMENTED** | [`packages/schema/src/session-message.ts#L128-L161`](file:///d:/app/proj/opencode-dev/packages/schema/src/session-message.ts#L128-L161) | Clean union: `streaming` -> `running` -> `completed` / `error`. |
-| **Command Output Streaming** | **IMPLEMENTED** | [`packages/session-ui/src/tools/shell-output.ts#L4-L60`](file:///d:/app/proj/opencode-dev/packages/session-ui/src/tools/shell-output.ts#L4-L60) | Ring-buffered 64 KB tail chunking with `followShellOutput` cursor reads. |
-| **File Diffs (Pierre Engine)** | **IMPLEMENTED** | [`packages/session-ui/src/components/apply-patch-file.ts`](file:///d:/app/proj/opencode-dev/packages/session-ui/src/components/apply-patch-file.ts)<br>[`packages/session-ui/src/pierre/virtualizer.ts`](file:///d:/app/proj/opencode-dev/packages/session-ui/src/pierre/virtualizer.ts) | Production-grade unified and split diffs using `@pierre/diffs` with virtualizer. |
-| **Progress Summaries** | **PARTIAL** | [`packages/schema/src/session-event.ts#L537`](file:///d:/app/proj/opencode-dev/packages/schema/src/session-event.ts#L537) | `session.tool.progress` carries ephemeral metadata; lacks standard human-readable rollup string. |
-| **Cancellation Events** | **IMPLEMENTED** | [`packages/schema/src/session-event.ts#L270`](file:///d:/app/proj/opencode-dev/packages/schema/src/session-event.ts#L270) | `session.execution.interrupted` tracks `user`, `shutdown`, `superseded`. |
-| **Conversation Replay** | **IMPLEMENTED** | [`packages/core/src/session/history.ts`](file:///d:/app/proj/opencode-dev/packages/core/src/session/history.ts)<br>[`packages/session-ui/src/timeline/projection.ts`](file:///d:/app/proj/opencode-dev/packages/session-ui/src/timeline/projection.ts) | Durable SQLite projection reconstructs full timeline deterministically from events. |
+| **Tool Call IDs** | **IMPLEMENTED** | [`packages/schema/src/session-message.ts#L166`](file:///d:/app/proj/openbots-dev/packages/schema/src/session-message.ts#L166) | Every `AssistantTool` has an explicit `id: Schema.String`. Unique across sessions. |
+| **Parent-Child Relationships** | **IMPLEMENTED** | [`packages/schema/src/session-event.ts#L488`](file:///d:/app/proj/openbots-dev/packages/schema/src/session-event.ts#L488) | Tools carry `assistantMessageID`; subagents link via `parentID` in session create. |
+| **Tool Status Transitions** | **IMPLEMENTED** | [`packages/schema/src/session-message.ts#L128-L161`](file:///d:/app/proj/openbots-dev/packages/schema/src/session-message.ts#L128-L161) | Clean union: `streaming` -> `running` -> `completed` / `error`. |
+| **Command Output Streaming** | **IMPLEMENTED** | [`packages/session-ui/src/tools/shell-output.ts#L4-L60`](file:///d:/app/proj/openbots-dev/packages/session-ui/src/tools/shell-output.ts#L4-L60) | Ring-buffered 64 KB tail chunking with `followShellOutput` cursor reads. |
+| **File Diffs (Pierre Engine)** | **IMPLEMENTED** | [`packages/session-ui/src/components/apply-patch-file.ts`](file:///d:/app/proj/openbots-dev/packages/session-ui/src/components/apply-patch-file.ts)<br>[`packages/session-ui/src/pierre/virtualizer.ts`](file:///d:/app/proj/openbots-dev/packages/session-ui/src/pierre/virtualizer.ts) | Production-grade unified and split diffs using `@pierre/diffs` with virtualizer. |
+| **Progress Summaries** | **PARTIAL** | [`packages/schema/src/session-event.ts#L537`](file:///d:/app/proj/openbots-dev/packages/schema/src/session-event.ts#L537) | `session.tool.progress` carries ephemeral metadata; lacks standard human-readable rollup string. |
+| **Cancellation Events** | **IMPLEMENTED** | [`packages/schema/src/session-event.ts#L270`](file:///d:/app/proj/openbots-dev/packages/schema/src/session-event.ts#L270) | `session.execution.interrupted` tracks `user`, `shutdown`, `superseded`. |
+| **Conversation Replay** | **IMPLEMENTED** | [`packages/core/src/session/history.ts`](file:///d:/app/proj/openbots-dev/packages/core/src/session/history.ts)<br>[`packages/session-ui/src/timeline/projection.ts`](file:///d:/app/proj/openbots-dev/packages/session-ui/src/timeline/projection.ts) | Durable SQLite projection reconstructs full timeline deterministically from events. |
 
 ---
 
@@ -115,7 +115,7 @@ flowchart TD
 
 1. **Strict Chain-of-Thought Isolation:** The activity projector filters out any parts tagged `type: "reasoning"`. Reasoning remains under user-controlled toggles (`reasoningMode: "hidden" | "compact" | "full"`) and is never mingled with public activity rollups.
 2. **Credential Redaction:** Shell commands and tool parameters scrub known secret patterns (e.g., Bearer tokens, GitHub personal access tokens, AWS keys) before rendering in activity rows.
-3. **Path Canonicalization:** Workspace root prefixes are stripped to render clean relative paths (`src/index.ts` instead of `D:\app\proj\opencode-dev\src\index.ts`), preventing host directory leakage in shared screenshots.
+3. **Path Canonicalization:** Workspace root prefixes are stripped to render clean relative paths (`src/index.ts` instead of `D:\app\proj\openbots-dev\src\index.ts`), preventing host directory leakage in shared screenshots.
 
 ---
 

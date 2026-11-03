@@ -53,7 +53,7 @@ interface Data {
   selection?: string
 }
 
-export class Service extends Context.Service<Service, Interface>()("@opencode/Vcs") {}
+export class Service extends Context.Service<Service, Interface>()("@openbots/Vcs") {}
 
 const layer = Layer.effect(
   Service,

@@ -1,4 +1,4 @@
-import { OpenCode, type MigrationV1StatusOutput } from "@openbots/client/promise"
+import { openbots, type MigrationV1StatusOutput } from "@openbots/client/promise"
 import { useLanguage } from "@openbots/app/desktop"
 import { Loader } from "@openbots/ui/loader"
 import { showToast, toaster, Toast } from "@openbots/ui/toast"
@@ -83,7 +83,7 @@ export function MigrationStatus(props: { server: ServerReadyData }) {
     if (abort.signal.aborted) return
 
     // The main process credentials sidecar requests; see `wireRendererHeaders`.
-    const client = OpenCode.make({ baseUrl: props.server.url })
+    const client = openbots.make({ baseUrl: props.server.url })
 
     void (async () => {
       while (true) {

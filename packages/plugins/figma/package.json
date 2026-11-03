@@ -2,7 +2,7 @@
   "$schema": "https://json.schemastore.org/package.json",
   "name": "@openbots/plugin-figma",
   "version": "2.1.4",
-  "description": "Figma MCP integration and official Figma skills for OpenCode",
+  "description": "Figma MCP integration and official Figma skills for openbots",
   "type": "module",
   "license": "MIT",
   "publishConfig": {

@@ -95,7 +95,7 @@ export interface Interface {
   readonly countResume: (sessionID: Session.ID) => Effect.Effect<number | undefined>
 }
 
-export class Service extends Context.Service<Service, Interface>()("@opencode/SessionStore") {}
+export class Service extends Context.Service<Service, Interface>()("@openbots/SessionStore") {}
 
 /** WHERE conditions for a list query, excluding the cursor anchor so `count` can reuse it. */
 const filterConditions = (input: ListInput): SQL[] => {

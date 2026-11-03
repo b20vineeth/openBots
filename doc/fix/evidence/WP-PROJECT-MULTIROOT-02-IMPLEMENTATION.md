@@ -1,6 +1,6 @@
 # WP-PROJECT-MULTIROOT-02 — Multi-Root Agent Workspace Integration
 
-**Repository:** `D:\app\proj\opencode-dev`
+**Repository:** `D:\app\proj\openbots-dev`
 **Date:** 2026-10-29
 **Branch / HEAD:** `main` @ `de084eaa6f6de4f9c9c879da79de0087933bf0d2`
 **Mode:** Investigation + one added test. No production source, tool, permission, MCP or schema change.

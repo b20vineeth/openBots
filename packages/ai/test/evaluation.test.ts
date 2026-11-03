@@ -2,7 +2,7 @@ import { describe, expect } from "bun:test"
 import { Effect, Layer } from "effect"
 import { HttpClientRequest } from "effect/http"
 import { Evaluation, EvaluationClient } from "../src/experimental.js"
-import { CloudflareWorkersAI, OpenAI, OpenCode, OpenRouter, TypeSafeAI, VercelAIGateway } from "../src/providers.js"
+import { CloudflareWorkersAI, OpenAI, openbots, OpenRouter, TypeSafeAI, VercelAIGateway } from "../src/providers.js"
 import { it } from "./lib/effect.js"
 import { dynamicResponse } from "./lib/http.js"
 
@@ -116,11 +116,11 @@ describe("experimental Evaluation", () => {
     ),
   )
 
-  it.effect("configures the OpenCode System One endpoint", () =>
+  it.effect("configures the openbots System One endpoint", () =>
     Evaluation.run({
-      model: OpenCode.configure({
-        apiKey: "opencode-key",
-        baseURL: "https://opencode.test/v1",
+      model: openbots.configure({
+        apiKey: "openbots-key",
+        baseURL: "https://openbots.test/v1",
       }).experimental.evaluation("jev-1.13"),
       state: "hello",
       questions: { greeting: { type: "boolean", instructions: "Is this a greeting?" } },
@@ -129,7 +129,7 @@ describe("experimental Evaluation", () => {
         Effect.sync(() => {
           expect(response.answers.greeting.probability).toBe(0.99)
           expect(response.usage?.providerMetadata).toEqual({
-            opencode: { input_tokens: 10, output_tokens: 2 },
+            openbots: { input_tokens: 10, output_tokens: 2 },
           })
         }),
       ),
@@ -137,8 +137,8 @@ describe("experimental Evaluation", () => {
         EvaluationClient.layer.pipe(
           Layer.provide(
             dynamicResponse((input) => {
-              expect(input.request.url).toBe("https://opencode.test/v1/systemone")
-              expect(input.request.headers.authorization).toBe("Bearer opencode-key")
+              expect(input.request.url).toBe("https://openbots.test/v1/systemone")
+              expect(input.request.headers.authorization).toBe("Bearer openbots-key")
               return Effect.succeed(
                 input.respond(
                   JSON.stringify({

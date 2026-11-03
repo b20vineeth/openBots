@@ -1,6 +1,6 @@
 # OpenBots Editor — Security and Release Follow-Up Requirements
 
-**Repository:** `D:\app\proj\opencode-dev`  
+**Repository:** `D:\app\proj\openbots-dev`  
 **Date:** 2026-10-27  
 **Status:** Open / Unresolved Follow-Up Requirements  
 **Mode:** Documentation only. Strictly documents unresolved security and release risks. **None of these items are marked as resolved, and R04's scope is strictly preserved without expansion.**
@@ -38,7 +38,7 @@ These items are documented below as mandatory follow-up criteria for release har
 - **Follow-up Owner:** WP-02 (Tasks R06/R12) & `WP-URL-06`.
 
 ### 2.5 Node / SEA CLI Packaging Coverage
-- **Requirement:** Standalone Node/SEA CLI distribution (`opencode-node-cli-*` published in `.github/workflows/publish.yml`) currently does not package embedded ripgrep binaries, causing silent feature degradation on systems lacking `rg` on `PATH`.
+- **Requirement:** Standalone Node/SEA CLI distribution (`openbots-node-cli-*` published in `.github/workflows/publish.yml`) currently does not package embedded ripgrep binaries, causing silent feature degradation on systems lacking `rg` on `PATH`.
 - **Current State:** Governed by Decision **Q1**. Currently **NOT APPROVED**. The desktop app embeds `rg`, while the Node CLI does not.
 - **Follow-up Owner:** WP-02 Task R13 (Awaits Q1 sign-off).
 

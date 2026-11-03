@@ -219,8 +219,8 @@ export function createTimelineSearchController(input: {
     },
   ])
   const onOpenRequest = () => open()
-  document.addEventListener("opencode:timeline-search-open", onOpenRequest)
-  onCleanup(() => document.removeEventListener("opencode:timeline-search-open", onOpenRequest))
+  document.addEventListener("openbots:timeline-search-open", onOpenRequest)
+  onCleanup(() => document.removeEventListener("openbots:timeline-search-open", onOpenRequest))
 
   function open() {
     setState("visible", true)

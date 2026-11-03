@@ -101,7 +101,7 @@ export interface Interface {
   ) => Effect.Effect<void, Error>
 }
 
-export class Service extends Context.Service<Service, Interface>()("@opencode/Worktree") {}
+export class Service extends Context.Service<Service, Interface>()("@openbots/Worktree") {}
 
 const layer = Layer.effect(
   Service,
@@ -241,8 +241,8 @@ const layer = Layer.effect(
             ChildProcess.make(windows ? command : "bash", windows ? [] : ["-lc", command], {
               cwd: result.directory,
               env: {
-                OPENCODE_WORKTREE_BASE: sourceDirectory,
-                OPENCODE_WORKTREE_PATH: result.directory,
+                openbots_WORKTREE_BASE: sourceDirectory,
+                openbots_WORKTREE_PATH: result.directory,
               },
               extendEnv: true,
               stdin: "ignore",

@@ -1,19 +1,19 @@
 ---
 title: "API Overview"
-description: "Authenticate with the OpenCode Console API using personal API keys or service account keys, and scope what each key can do."
+description: "Authenticate with the openbots Console API using personal API keys or service account keys, and scope what each key can do."
 ---
 
 The Console API lets your scripts and integrations call models. Every request authenticates with an API key.
 
 ```bash
-curl --fail-with-body "https://opencode.ai/inference/v1/models" \
+curl --fail-with-body "https://openbots.ai/inference/v1/models" \
   --header "Authorization: Bearer oc_sk_..."
 ```
 
 | API                                 | Endpoints                                  |
 | ----------------------------------- | ------------------------------------------ |
-| [Inference](/console/api/inference) | `https://opencode.ai/inference/...`        |
-| [Providers](/console/api/providers) | `https://opencode.ai/inference/custom/...` |
+| [Inference](/console/api/inference) | `https://openbots.ai/inference/...`        |
+| [Providers](/console/api/providers) | `https://openbots.ai/inference/custom/...` |
 
 ## API keys
 

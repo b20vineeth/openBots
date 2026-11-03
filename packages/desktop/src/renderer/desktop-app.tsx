@@ -105,7 +105,7 @@ export function DesktopApp(props: { api: ElectronAPI; version: string }) {
   const readyToReveal = () =>
     !failure() &&
     startup.ready &&
-    (!import.meta.env.OPENCODE_TEST_ONBOARDING || !firstLaunch() || initialUrl !== "/" || startup.drawingReady)
+    (!import.meta.env.openbots_TEST_ONBOARDING || !firstLaunch() || initialUrl !== "/" || startup.drawingReady)
 
   // The native splash hands over as soon as the renderer has mounted and applied its theme. The
   // branded loading screen below covers the remaining initialization instead of a blank window.
@@ -242,7 +242,7 @@ export function DesktopApp(props: { api: ElectronAPI; version: string }) {
               stage={stage()}
               failure={failure()}
               ready={readyToReveal()}
-              preview={import.meta.env.OPENCODE_TEST_ONBOARDING}
+              preview={import.meta.env.openbots_TEST_ONBOARDING}
               onDrawEnd={() => setStartup("drawingReady", true)}
               onRetry={() => window.location.reload()}
             />

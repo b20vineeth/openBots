@@ -95,7 +95,7 @@ Electron Window (TitleBarOverlay)
 ## 3. Timeline Control: Complete 5-to-3 Safe Adaptation Strategy
 
 ### Architecture & Preservation Guarantee
-OpenCode supports 5 discrete presets (`everything`, `detailed`, `compact`, `quiet`, `text-only`) plus arbitrary custom category combinations.
+openbots supports 5 discrete presets (`everything`, `detailed`, `compact`, `quiet`, `text-only`) plus arbitrary custom category combinations.
 
 To achieve exact visual fidelity without losing any values:
 1. **Primary Segmented Control**:

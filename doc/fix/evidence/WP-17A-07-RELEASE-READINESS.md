@@ -1,6 +1,6 @@
 # WP-17A.07 — Final Consolidated Audit & Release Readiness
 
-**Repository:** `D:\app\proj\opencode-dev`
+**Repository:** `D:\app\proj\openbots-dev`
 **Date:** 2026-10-29
 **Branch / HEAD:** `main` @ `2c90427`
 **Mode:** read-only audit and release gate. No production file, schema, migration, dependency or permission

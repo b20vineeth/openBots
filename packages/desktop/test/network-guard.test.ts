@@ -9,14 +9,14 @@ describe("WP-URL-01 Baseline Security & Network Guardrails", () => {
     test("generates RFC 7617 Basic Authorization exclusively for sidecar origin", () => {
       const authHeader = authorization(sidecarSession, "http://127.0.0.1:4096/api/session")
       expect(authHeader).toBeDefined()
-      expect(authHeader).toBe(`Basic ${Buffer.from("opencode:mock-session-secret-password-xyz").toString("base64")}`)
+      expect(authHeader).toBe(`Basic ${Buffer.from("openbots:mock-session-secret-password-xyz").toString("base64")}`)
     })
 
     test("strictly denies Authorization header injection for external origins", () => {
       expect(authorization(sidecarSession, "https://api.openai.com/v1/chat/completions")).toBeUndefined()
       expect(authorization(sidecarSession, "https://api.anthropic.com/v1/messages")).toBeUndefined()
-      expect(authorization(sidecarSession, "https://opencode.ai/console")).toBeUndefined()
-      expect(authorization(sidecarSession, "https://models.opencode.ai/api.json")).toBeUndefined()
+      expect(authorization(sidecarSession, "https://openbots.ai/console")).toBeUndefined()
+      expect(authorization(sidecarSession, "https://models.openbots.ai/api.json")).toBeUndefined()
       expect(authorization(sidecarSession, "http://example.com")).toBeUndefined()
     })
 
@@ -47,14 +47,14 @@ describe("WP-URL-01 Baseline Security & Network Guardrails", () => {
     test("categorizes network requests deterministically", () => {
       const classify = (url: string) => {
         if (url.includes("127.0.0.1") || url.includes("localhost")) return "loopback"
-        if (url.includes("models.opencode.ai") || url.includes("opencode.ai/console")) return "opencode-hosted"
+        if (url.includes("models.openbots.ai") || url.includes("openbots.ai/console")) return "openbots-hosted"
         if (url.includes("api.anthropic.com") || url.includes("api.openai.com") || url.includes("openrouter.ai")) return "direct-ai-provider"
         return "external"
       }
 
       expect(classify("http://127.0.0.1:4096/api/session")).toBe("loopback")
-      expect(classify("https://models.opencode.ai/api.json")).toBe("opencode-hosted")
-      expect(classify("https://opencode.ai/console/api/v2/config")).toBe("opencode-hosted")
+      expect(classify("https://models.openbots.ai/api.json")).toBe("openbots-hosted")
+      expect(classify("https://openbots.ai/console/api/v2/config")).toBe("openbots-hosted")
       expect(classify("https://api.anthropic.com/v1/messages")).toBe("direct-ai-provider")
       expect(classify("https://api.openai.com/v1/chat/completions")).toBe("direct-ai-provider")
       expect(classify("https://github.com/tree-sitter/tree-sitter-rust")).toBe("external")
@@ -89,18 +89,18 @@ describe("WP-URL-01 Baseline Security & Network Guardrails", () => {
     })
   })
 
-  describe("Desktop WebRequest OpenCode Blocklist Matching", () => {
+  describe("Desktop WebRequest openbots Blocklist Matching", () => {
     const isBlockedByDesktopFilter = (url: string) => {
       if (!URL.canParse(url)) return false
       const parsed = new URL(url)
       const host = parsed.hostname.toLowerCase()
-      return host === "opencode.ai" || host.endsWith(".opencode.ai") || host === "opncd.ai" || host.endsWith(".opncd.ai")
+      return host === "openbots.ai" || host.endsWith(".openbots.ai") || host === "opncd.ai" || host.endsWith(".opncd.ai")
     }
 
-    test("intercepts and cancels OpenCode root and subdomains in Electron webRequest", () => {
-      expect(isBlockedByDesktopFilter("https://opencode.ai/api/v2/config")).toBe(true)
-      expect(isBlockedByDesktopFilter("https://models.opencode.ai/api.json")).toBe(true)
-      expect(isBlockedByDesktopFilter("https://console.opencode.ai/auth")).toBe(true)
+    test("intercepts and cancels openbots root and subdomains in Electron webRequest", () => {
+      expect(isBlockedByDesktopFilter("https://openbots.ai/api/v2/config")).toBe(true)
+      expect(isBlockedByDesktopFilter("https://models.openbots.ai/api.json")).toBe(true)
+      expect(isBlockedByDesktopFilter("https://console.openbots.ai/auth")).toBe(true)
       expect(isBlockedByDesktopFilter("https://opncd.ai/x")).toBe(true)
       expect(isBlockedByDesktopFilter("https://dev.opncd.ai/y")).toBe(true)
     })
@@ -110,7 +110,7 @@ describe("WP-URL-01 Baseline Security & Network Guardrails", () => {
       expect(isBlockedByDesktopFilter("https://api.openai.com/v1/chat/completions")).toBe(false)
       expect(isBlockedByDesktopFilter("http://127.0.0.1:4096/api/session")).toBe(false)
       expect(isBlockedByDesktopFilter("http://localhost:11434/api/tags")).toBe(false)
-      expect(isBlockedByDesktopFilter("https://opencode.ai.attacker.org/test")).toBe(false)
+      expect(isBlockedByDesktopFilter("https://openbots.ai.attacker.org/test")).toBe(false)
     })
   })
 })

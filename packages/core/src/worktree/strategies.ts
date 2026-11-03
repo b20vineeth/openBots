@@ -37,7 +37,7 @@ export interface Interface extends State.Transformable<Editor> {
   }
 }
 
-export class Service extends Context.Service<Service, Interface>()("@opencode/WorktreeStrategies") {}
+export class Service extends Context.Service<Service, Interface>()("@openbots/WorktreeStrategies") {}
 
 const layer = Layer.effect(
   Service,

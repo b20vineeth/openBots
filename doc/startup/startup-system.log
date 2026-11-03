@@ -1,15 +1,15 @@
-[settings] {"userData":"C:\\Users\\Vineeth\\AppData\\Roaming\\ai.opencode.desktop.dev"}
+[settings] {"userData":"C:\\Users\\Vineeth\\AppData\\Roaming\\ai.openbots.desktop.dev"}
 [run] waiting for main window
 [window] {"width":420,"height":260,"id":1}
 [window] {"width":1280,"height":800,"id":2}
 [main] debugger attached
 [main] CPU throttling applied
-[capture] {"file":"D:\\app\\proj\\opencode-dev\\doc\\startup\\00-splash-system.png","bytes":10810}
+[capture] {"file":"D:\\app\\proj\\openbots-dev\\doc\\startup\\00-splash-system.png","bytes":10810}
 [heartbeat] {"hasMain":true,"visible":false}
 [run] main window ready
 [loading-state] {"background":"rgb(16, 17, 24)","colorScheme":"dark","failure":false,"loading":true,"overlay":true,"overlayOpacity":"1","text":"OpenBots Editor\nStarting OpenBots..."}
-[capture] {"file":"D:\\app\\proj\\opencode-dev\\doc\\startup\\05-loading-system-dark.png","bytes":15575}
+[capture] {"file":"D:\\app\\proj\\openbots-dev\\doc\\startup\\05-loading-system-dark.png","bytes":15575}
 [system-state] {"preference":"dark","background":"rgb(16, 17, 24)","colorScheme":"dark","failure":false,"loading":true,"overlay":true,"overlayOpacity":"1","text":"OpenBots Editor\nStarting OpenBots..."}
 [loading-state] {"background":"rgb(247, 248, 252)","colorScheme":"light","failure":false,"loading":true,"overlay":true,"overlayOpacity":"1","text":"OpenBots Editor\nStarting OpenBots..."}
-[capture] {"file":"D:\\app\\proj\\opencode-dev\\doc\\startup\\06-loading-system-light.png","bytes":15552}
+[capture] {"file":"D:\\app\\proj\\openbots-dev\\doc\\startup\\06-loading-system-light.png","bytes":15552}
 [system-state] {"preference":"light","background":"rgb(247, 248, 252)","colorScheme":"light","failure":false,"loading":true,"overlay":true,"overlayOpacity":"1","text":"OpenBots Editor\nStarting OpenBots..."}

@@ -1,8 +1,8 @@
-# OpenCode Changelog
+# openbots Changelog
 
-The changelog Worker renders the root `CHANGELOG.md` at `https://opencode.ai/changelog`.
+The changelog Worker renders the root `CHANGELOG.md` at `https://openbots.ai/changelog`.
 
-It owns two routes, `opencode.ai/changelog` and `opencode.ai/changelog/*`. Requests for
+It owns two routes, `openbots.ai/changelog` and `openbots.ai/changelog/*`. Requests for
 `/changelog.json` and localized pages such as `/de/changelog` still reach the Console.
 
 ## Content

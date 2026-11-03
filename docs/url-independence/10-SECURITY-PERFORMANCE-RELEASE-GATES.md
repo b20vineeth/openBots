@@ -1,6 +1,6 @@
 # 10 — Security, Performance & Release Gates
 
-**Repository:** `D:\app\proj\opencode-dev`  
+**Repository:** `D:\app\proj\openbots-dev`  
 **Application:** OpenBots Editor  
 **Status:** Verification Gates Specification  
 
@@ -52,4 +52,4 @@ To formally certify a release as **Independent and Local-First**:
    - **Verification:** The agent streams tokens, parses code, and executes tools purely through loopback HTTP (`127.0.0.1:11434`), generating zero WAN packets.
 3. **Network Packet Inspection (Wireshark / Fiddler):**
    - Run a 10-minute packet capture on loopback and external adapters.
-   - **Verification:** Zero packets addressed to `*.opencode.ai` during standalone local workflows.
+   - **Verification:** Zero packets addressed to `*.openbots.ai` during standalone local workflows.

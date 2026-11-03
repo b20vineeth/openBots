@@ -40,7 +40,7 @@ describe("desktop attachment files", () => {
     const events: string[] = []
     const files = createDesktopFiles({ ...fileApi(events), openBrowser: async () => false }, "macos")
 
-    expect(await files.openBrowser("https://opencode.ai/console")).toBe(false)
+    expect(await files.openBrowser("https://openbots.ai/console")).toBe(false)
     await files.writeClipboardText("ses_123")
     expect(events).toEqual(["clipboard:ses_123"])
   })
@@ -103,8 +103,8 @@ describe("desktop attachment files", () => {
       },
     }
     const files = createDesktopFiles(api, "windows")
-    const result = await files.revealPath?.("D:\\app\\proj\\opencode-dev")
+    const result = await files.revealPath?.("D:\\app\\proj\\openbots-dev")
     expect(result).toBe(true)
-    expect(revealed).toEqual(["D:\\app\\proj\\opencode-dev"])
+    expect(revealed).toEqual(["D:\\app\\proj\\openbots-dev"])
   })
 })

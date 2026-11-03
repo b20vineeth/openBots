@@ -20,11 +20,11 @@ const bundledCli = path.join(
   "..",
   "..",
   "resources",
-  process.platform === "win32" ? "opencode-cli.exe" : "opencode-cli",
+  process.platform === "win32" ? "openbots-cli.exe" : "openbots-cli",
 )
 const cliDev = existsSync(bundledCli)
   ? undefined
-  : (process.env.OPENCODE_DESKTOP_CLI_DEV ?? path.join(import.meta.dirname, "..", "..", "..", "cli"))
+  : (process.env.openbots_DESKTOP_CLI_DEV ?? path.join(import.meta.dirname, "..", "..", "..", "cli"))
 
 let app: ElectronApplication
 let page: Page
@@ -52,19 +52,19 @@ test.describe.configure({ mode: "serial" })
 
 test.beforeAll(async () => {
   const root = mkdtempSync(path.join(tmpdir(), "openbots-settings-e2e-"))
-  const config = path.join(root, "config", "opencode")
+  const config = path.join(root, "config", "openbots")
   env = {
     ...process.env,
     // A development build opens the developer debugging port, which a previous run's orphaned
     // process can still hold; an ephemeral port keeps each launch's connection its own.
-    OPENCODE_DESKTOP_REMOTE_DEBUGGING_PORT: "0",
+    openbots_DESKTOP_REMOTE_DEBUGGING_PORT: "0",
     XDG_DATA_HOME: path.join(root, "data"),
     XDG_CONFIG_HOME: path.join(root, "config"),
     XDG_STATE_HOME: path.join(root, "state"),
-    OPENCODE_DESKTOP_TEST_ROOT: root,
+    openbots_DESKTOP_TEST_ROOT: root,
     // The development CLI is its own channel, so it registers `service-local.json`; the application
     // must look for that file instead of the released channel's `service.json`.
-    ...(cliDev ? { OPENCODE_DESKTOP_CLI_DEV: cliDev, OPENCODE_DESKTOP_SERVER_CHANNEL: "local" } : {}),
+    ...(cliDev ? { openbots_DESKTOP_CLI_DEV: cliDev, openbots_DESKTOP_SERVER_CHANNEL: "local" } : {}),
   }
 
   // This machine already runs an elected service on the default port, and a throwaway profile cannot

@@ -68,7 +68,7 @@ export interface Registry {
 }
 
 export class RegistryService extends Context.Service<RegistryService, Registry>()(
-  "@opencode/WorkspaceDriverRegistry",
+  "@openbots/WorkspaceDriverRegistry",
 ) {}
 
 export const registry = (drivers: Readonly<Record<string, Interface>>): Registry => ({

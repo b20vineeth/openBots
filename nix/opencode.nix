@@ -15,7 +15,7 @@
   node_modules ? callPackage ./node_modules.nix { },
 }:
 stdenvNoCC.mkDerivation (finalAttrs: {
-  pname = "opencode";
+  pname = "openbots";
   inherit (node_modules) version src;
   inherit node_modules;
 
@@ -46,9 +46,9 @@ stdenvNoCC.mkDerivation (finalAttrs: {
   '';
 
   env.MODELS_DEV_API_JSON = "${models-dev}/dist/_api.json";
-  env.OPENCODE_DISABLE_MODELS_FETCH = true;
-  env.OPENCODE_VERSION = finalAttrs.version;
-  env.OPENCODE_CHANNEL = "prod";
+  env.openbots_DISABLE_MODELS_FETCH = true;
+  env.openbots_VERSION = finalAttrs.version;
+  env.openbots_CHANNEL = "prod";
   env.NODE_OPTIONS = "--max-old-space-size=4096";
 
   buildPhase = ''
@@ -63,10 +63,10 @@ stdenvNoCC.mkDerivation (finalAttrs: {
   installPhase = ''
     runHook preInstall
 
-    install -Dm755 dist/cli-*/bin/opencode $out/bin/opencode
+    install -Dm755 dist/cli-*/bin/openbots $out/bin/openbots
 
     # OpenTUI dlopens Wayland for clipboard images.
-    wrapProgram $out/bin/opencode \
+    wrapProgram $out/bin/openbots \
       --prefix PATH : ${
         lib.makeBinPath (
           [
@@ -79,7 +79,7 @@ stdenvNoCC.mkDerivation (finalAttrs: {
         --prefix LD_LIBRARY_PATH : ${lib.makeLibraryPath [ wayland ]}
       ''}
 
-    ln -s opencode $out/bin/opencode2
+    ln -s openbots $out/bin/openbots2
 
     runHook postInstall
   '';
@@ -88,27 +88,27 @@ stdenvNoCC.mkDerivation (finalAttrs: {
     # v2 dropped the `completion` subcommand; --completions is the global flag.
     # --completions also accepts sh, which emits the same script as bash.
     # staged to files, substitute below rejects anything that is not a regular file
-    $out/bin/opencode --completions bash > opencode.bash
-    $out/bin/opencode --completions zsh > _opencode
-    $out/bin/opencode --completions fish > opencode.fish
+    $out/bin/openbots --completions bash > openbots.bash
+    $out/bin/openbots --completions zsh > _openbots
+    $out/bin/openbots --completions fish > openbots.fish
 
-    installShellCompletion --cmd opencode \
-      --bash opencode.bash \
-      --fish opencode.fish \
-      --zsh _opencode
+    installShellCompletion --cmd openbots \
+      --bash openbots.bash \
+      --fish openbots.fish \
+      --zsh _openbots
 
-    # OPENCODE_CLI_NAME is a build-time define, so the opencode2 copies are
+    # openbots_CLI_NAME is a build-time define, so the openbots2 copies are
     # renamed rather than regenerated. --replace-fail is a global literal
-    # substitution, so any lowercase opencode that later appears in a
-    # description or help text ships as opencode2 in the opencode2 copy.
-    substitute opencode.bash opencode2.bash --replace-fail opencode opencode2
-    substitute _opencode _opencode2 --replace-fail opencode opencode2
-    substitute opencode.fish opencode2.fish --replace-fail opencode opencode2
+    # substitution, so any lowercase openbots that later appears in a
+    # description or help text ships as openbots2 in the openbots2 copy.
+    substitute openbots.bash openbots2.bash --replace-fail openbots openbots2
+    substitute _openbots _openbots2 --replace-fail openbots openbots2
+    substitute openbots.fish openbots2.fish --replace-fail openbots openbots2
 
-    installShellCompletion --cmd opencode2 \
-      --bash opencode2.bash \
-      --fish opencode2.fish \
-      --zsh _opencode2
+    installShellCompletion --cmd openbots2 \
+      --bash openbots2.bash \
+      --fish openbots2.fish \
+      --zsh _openbots2
   '';
 
   nativeInstallCheckInputs = [
@@ -116,7 +116,7 @@ stdenvNoCC.mkDerivation (finalAttrs: {
     writableTmpDirAsHomeHook
   ];
   doInstallCheck = true;
-  versionCheckKeepEnvironment = [ "HOME" "OPENCODE_DISABLE_MODELS_FETCH" ];
+  versionCheckKeepEnvironment = [ "HOME" "openbots_DISABLE_MODELS_FETCH" ];
   versionCheckProgramArg = "--version";
 
   passthru = {
@@ -125,9 +125,9 @@ stdenvNoCC.mkDerivation (finalAttrs: {
 
   meta = {
     description = "The open source coding agent";
-    homepage = "https://opencode.ai";
+    homepage = "https://openbots.ai";
     license = lib.licenses.mit;
-    mainProgram = "opencode";
+    mainProgram = "openbots";
     inherit (node_modules.meta) platforms;
   };
 })

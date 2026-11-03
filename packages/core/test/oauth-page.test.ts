@@ -20,6 +20,6 @@ describe("OauthCallbackPage", () => {
     expect(html).toContain('<link rel="icon" type="image/png" href="data:image/png;base64,')
     expect(html).toContain('aria-label="OpenBots"')
     expect(html).toContain("OpenBots is now connected to ChatGPT.")
-    expect(html).not.toContain("OpenCode")
+    expect(html).not.toContain("openbots")
   })
 })

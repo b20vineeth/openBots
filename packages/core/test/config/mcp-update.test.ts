@@ -19,8 +19,8 @@ import { tmpdir } from "../fixture/tmpdir"
 
 const it = testEffect(Layer.empty)
 
-const globalDocument = (root: string) => path.join(root, "global", "opencode.json")
-const projectDocument = (root: string) => path.join(root, "project", "opencode.jsonc")
+const globalDocument = (root: string) => path.join(root, "global", "openbots.json")
+const projectDocument = (root: string) => path.join(root, "project", "openbots.jsonc")
 
 const servers = (document: unknown) =>
   (document as { mcp: { servers: Record<string, Record<string, unknown>> } }).mcp.servers

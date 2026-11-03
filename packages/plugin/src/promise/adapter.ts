@@ -220,10 +220,10 @@ export function fromPromise(plugin: Plugin) {
     id: plugin.id,
     effect: (host) =>
       Effect.gen(function* () {
-        const [{ ClientApi }, { OpenCodeEvent }] = yield* Effect.promise(() =>
+        const [{ ClientApi }, { openbotsEvent }] = yield* Effect.promise(() =>
           Promise.all([import("@openbots/protocol/client"), import("@openbots/protocol/groups/event")]),
         )
-        const encodeOpenCodeEvent = Schema.encodeUnknownEffect(OpenCodeEvent)
+        const encodeopenbotsEvent = Schema.encodeUnknownEffect(openbotsEvent)
         const AgentEndpoints = ClientApi.groups["server.agent"].endpoints
         const CommandEndpoints = ClientApi.groups["server.command"].endpoints
         const CredentialEndpoints = ClientApi.groups["server.credential"].endpoints
@@ -332,7 +332,7 @@ export function fromPromise(plugin: Plugin) {
             subscribe: (options) =>
               streams(
                 host.event.subscribe().pipe(
-                  Stream.mapEffect((event) => encodeOpenCodeEvent(event)),
+                  Stream.mapEffect((event) => encodeopenbotsEvent(event)),
                   Stream.map((event) => event as PromiseEvent),
                 ),
                 options,

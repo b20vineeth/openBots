@@ -1,6 +1,6 @@
 # 09 — Implementation Work Packages
 
-**Repository:** `D:\app\proj\opencode-dev`  
+**Repository:** `D:\app\proj\openbots-dev`  
 **Application:** OpenBots Editor  
 **Status:** Implementation Work Package Specifications (Requires Approval)
 
@@ -30,7 +30,7 @@ The migration to full external API independence is divided into six sequentially
 
 ## WP-URL-02: Local-First Model Catalog
 
-- **Objective:** Eliminate mandatory background polling to `models.opencode.ai/api.json` and empower users to define custom local models.
+- **Objective:** Eliminate mandatory background polling to `models.openbots.ai/api.json` and empower users to define custom local models.
 - **Files Affected:**
   - `packages/core/src/models-dev.ts`
   - `packages/schema/src/models-dev.ts`
@@ -46,24 +46,24 @@ The migration to full external API independence is divided into six sequentially
 
 ## WP-URL-03: Provider & Console Independence
 
-- **Objective:** Decouple OpenCode Console account dependencies and make Standalone Local Mode the default operating state.
+- **Objective:** Decouple openbots Console account dependencies and make Standalone Local Mode the default operating state.
 - **Files Affected:**
-  - `packages/core/src/plugin/provider/opencode.ts`
-  - `packages/ai/src/providers/opencode.ts`
+  - `packages/core/src/plugin/provider/openbots.ts`
+  - `packages/ai/src/providers/openbots.ts`
   - `packages/desktop/src/main/windows/deep-link.ts`
   - `packages/app/src/components/auth/login-dialog.tsx`
 - **Proposed Implementation:**
-  - Re-brand the "OpenCode Console" plugin as an optional "Team Cloud Sync" plugin.
+  - Re-brand the "openbots Console" plugin as an optional "Team Cloud Sync" plugin.
   - Default application state to fully functional standalone mode; omit any mandatory login prompt on initial launch.
-  - Support `openbots://` deep-linking schemes in parallel with legacy `opencode://`.
-- **Regression Risks:** Breakage of enterprise SSO for legacy OpenCode accounts. Mitigated by maintaining the optional plugin for existing users.
+  - Support `openbots://` deep-linking schemes in parallel with legacy `openbots://`.
+- **Regression Risks:** Breakage of enterprise SSO for legacy openbots accounts. Mitigated by maintaining the optional plugin for existing users.
 - **Approval Gate:** Requires completion of WP-URL-02.
 
 ---
 
 ## WP-URL-04: Optional Integrations Migration (Web Search & MCP)
 
-- **Objective:** Replace the OpenCode-proxied web search endpoint (`opencode.ai/api/websearch`) with direct user-configured search engines.
+- **Objective:** Replace the openbots-proxied web search endpoint (`openbots.ai/api/websearch`) with direct user-configured search engines.
 - **Files Affected:**
   - `packages/core/src/tool/plugin/websearch.ts`
   - `packages/core/src/websearch.ts`

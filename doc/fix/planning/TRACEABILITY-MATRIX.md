@@ -1,6 +1,6 @@
 # OpenBots Editor — Master Traceability & Coverage Matrix (OB to WP)
 
-**Repository:** `D:\app\proj\opencode-dev`  
+**Repository:** `D:\app\proj\openbots-dev`  
 **Date:** 2026-10-27  
 **Mode:** Documentation only. Explicit mapping between issue register (`OB-001`…`OB-024`) and work packages (`WP-01`…`WP-20`).
 
@@ -43,7 +43,7 @@ All 24 original audit issues from [OpenBots_Detailed_Issue_Fix_Plan.md](../OpenB
 | **OB-021** | P2 | Enterprise connectors (Azure DevOps, Jira, Teams) | None (**D-02**) | **Deferred** | Formally deferred under D-02. |
 | **OB-022** | P2 | Notes, reminders, knowledge base, reporting | None (**D-02**) | **Deferred** | Formally deferred under D-02. |
 | **OB-023** | P1 | Same-host competitor memory comparison | **WP-18** | **Covered (Queued)** | Protocol and benchmark documentation defined under WP-18 using WP-04 methodology. |
-| **OB-024** | P1 | Process naming (`opencode-cli.exe` vs `openbots`) | **WP-19** | **Covered (Needs Approval D-03)** | Documented in WP-19. Proposes brand-only external rename now, internal binary rename deferred to dedicated release. |
+| **OB-024** | P1 | Process naming (`openbots-cli.exe` vs `openbots`) | **WP-19** | **Covered (Needs Approval D-03)** | Documented in WP-19. Proposes brand-only external rename now, internal binary rename deferred to dedicated release. |
 
 ---
 

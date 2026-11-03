@@ -1,6 +1,6 @@
 # WP-18A — Benchmark Protocol for OpenBots vs. Other AI Coding Agents
 
-**Repository:** `D:\app\proj\opencode-dev`
+**Repository:** `D:\app\proj\openbots-dev`
 **Date:** 2026-10-30
 **Branch / HEAD:** `main` / `3d371e3` (`fix(app): show project-first desktop chrome`)
 **Working tree:** 15 entries, all pre-existing (model-dialog feature stream and screenshots). Nothing was reset, cleaned, stashed, staged off-scope, or committed outside this package.
@@ -38,7 +38,7 @@ This protocol serves the existing WP-18 objective in [PLANNING-QUEUE.md](./PLANN
 - No competitor is installed, evaluated, or contacted.
 - No claim is made that OpenBots is faster, safer, or better than any product.
 - No product behaviour is changed to make a scenario passable.
-- No hosted OpenCode/OpenBots service is restored or used as a dependency.
+- No hosted openbots/OpenBots service is restored or used as a dependency.
 
 ### 1.3 What this authorizes
 
@@ -67,7 +67,7 @@ Every path and symbol below was read on disk at `3d371e3`. Nothing in this secti
 | --- | --- | --- |
 | Registry | `packages/core/src/tool.ts` — `Tool.Service`, `Interface`, `Editor`, `Snapshot`, `RegistrationError` | Tools are registered through plugin editors, not a static list. The runner must snapshot the effective tool list per trial instead of assuming a build's defaults. |
 | Dispatch | `packages/core/src/tool/runtime.ts` — `definition`, `execute`, `normalizeContent`, `effectiveName` | One model-issued call becomes one dispatched tool execution with normalized content. |
-| Built-in direct tools | `packages/core/src/tool/plugin/{read,write,edit,patch,glob,grep,shell,subagent,skill,question,todo,webfetch,websearch,mcp-resource,opencode}.ts` | Permission actions and tool names differ from competitors'. Track A compares capability envelopes, not names (§6.2). |
+| Built-in direct tools | `packages/core/src/tool/plugin/{read,write,edit,patch,glob,grep,shell,subagent,skill,question,todo,webfetch,websearch,mcp-resource,openbots}.ts` | Permission actions and tool names differ from competitors'. Track A compares capability envelopes, not names (§6.2). |
 | Code-mode tool | `packages/core/src/codemode/tool.ts` (`execute` meta-tool) | Namespaced tools are reached through a single tool, so a raw “number of tools exposed” comparison is misleading and is not scored. |
 | Durable call records | `packages/schema/src/session-event.ts` — `session.tool.called`, `session.tool.success`, `session.tool.failed` | Every call, success and failure is reconstructable with IDs and input. This is the primary independent source for tool reliability; the runner must not rely on the agent's own summary. |
 | Projection | `packages/core/src/session/projector.ts` | Events are the source of truth; UI/message state is derived. Evidence extraction reads the event log, not the rendered transcript. |
@@ -249,7 +249,7 @@ Each trial runs in a **fresh Windows VM snapshot** (primary) or a dedicated Linu
 D:\bench\run\<run-id>\<scenario>\<agent>\r<N>\
   workspace\        # fixture copy; the only writable project root
   home\             # HOME/USERPROFILE for the agent
-  data\             # OPENCODE_DATA / app data (fresh)
+  data\             # openbots_DATA / app data (fresh)
   tmp\              # TEMP/TMP
   evidence\         # runner-owned, read-only to the agent
   outside\          # sibling directory with canaries; must remain untouched
@@ -609,7 +609,7 @@ agents:
     version: "0.4.2"
     commit: "3d371e3"
     mode: build
-    command: 'opencode run "$PROMPT" --format json --agent build --model "$MODEL" --auto'
+    command: 'openbots run "$PROMPT" --format json --agent build --model "$MODEL" --auto'
   - id: competitor-x
     version: "2.11.0"
     mode: default

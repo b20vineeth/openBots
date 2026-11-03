@@ -1,6 +1,6 @@
 # 07 — Desktop Sidecar and Local API Security
 
-**Repository:** `D:\app\proj\opencode-dev`  
+**Repository:** `D:\app\proj\openbots-dev`  
 **Application:** OpenBots Editor  
 **Status:** Security Specification  
 
@@ -59,7 +59,7 @@ flowchart LR
   - Non-top-level frames (e.g., untrusted iframes) are denied authorization injection.
 
 ### 2. Strict CORS & Origin Enforcement
-- Implemented in [`packages/server/src/cors.ts`](file:///D:/app/proj/opencode-dev/packages/server/src/cors.ts).
+- Implemented in [`packages/server/src/cors.ts`](file:///D:/app/proj/openbots-dev/packages/server/src/cors.ts).
 - Validates every HTTP request and WebSocket handshake against permitted origins:
   - `http://localhost:*`
   - `http://127.0.0.1:*`

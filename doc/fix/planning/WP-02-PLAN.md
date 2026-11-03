@@ -1,6 +1,6 @@
 # WP-02 — Offline Ripgrep Packaging and Search Reliability (Implementation Plan)
 
-**Repository:** `D:\app\proj\opencode-dev`
+**Repository:** `D:\app\proj\openbots-dev`
 **Branch:** `compact-sidebar`
 **HEAD when written:** `64d1b8999771a42a9472e8bd4a45f56a15bb4a32` · **HEAD now (verified 2026-10-27):** `ba76e99c4681cff333685d5d7b92be51fda63e8c`
 **Environment:** Windows 11 (x64) · **Target hardware:** 4 GB RAM, no discrete GPU
@@ -94,26 +94,26 @@ Resolution lives in [binary.ts](../../../packages/core/src/ripgrep/binary.ts) as
 
 | Order | Source | Behaviour |
 | --- | --- | --- |
-| 1 | `OPENCODE_RIPGREP_PATH` | Explicit path; still passed through `trustedExecutable()` |
+| 1 | `openbots_RIPGREP_PATH` | Explicit path; still passed through `trustedExecutable()` |
 | 2 | **Bundled application resource** | `binding.path` (compile-time embedded file), verified against `binding.version` + `binding.sha256` before use |
 | 3 | System `PATH` | `which(executableName(platform))` via [which.ts](../../../packages/core/src/util/which.ts) |
 | 4 | Verified cache | `<global.bin>/ripgrep/<version>-<first 16 hex of the executable hash>/rg[.exe]` (`release.ts` → `cacheKey`, 16 characters — an earlier draft of this line said 12), bytes must equal the pinned executable hash |
-| 5 | Dev-only download | Only when `OPENCODE_RIPGREP_DOWNLOAD=1`; **refused** when `OPENCODE_CLIENT=desktop` |
+| 5 | Dev-only download | Only when `openbots_RIPGREP_DOWNLOAD=1`; **refused** when `openbots_CLIENT=desktop` |
 | 6 | Typed error | `RipgrepBinary.UnavailableError` with `reason`, `platform`, `arch`, `searched[]`, `message`, `hint` |
 
 Trust rules (`trustedExecutable`, lines 173–182): must be absolute, on Windows must end in `.exe`, must resolve through `realpath`, must be a regular file, must be executable on POSIX, and **must not live inside the workspace being searched** (`inside()`, lines 184–190) so a repository cannot plant its own `rg`.
 
 ### 2.2 Whether ripgrep is downloaded at runtime
 
-* **Packaged desktop builds: no.** Order 2 wins before PATH, and order 5 explicitly refuses when `OPENCODE_CLIENT=desktop`.
-* **Development: only behind an explicit opt-in** (`OPENCODE_RIPGREP_DOWNLOAD=1`) — a deliberate change from HEAD, where a runtime download was the normal path.
+* **Packaged desktop builds: no.** Order 2 wins before PATH, and order 5 explicitly refuses when `openbots_CLIENT=desktop`.
+* **Development: only behind an explicit opt-in** (`openbots_RIPGREP_DOWNLOAD=1`) — a deliberate change from HEAD, where a runtime download was the normal path.
 
 ### 2.3 How the Windows application is packaged
 
-* `packages/desktop/package.json` → `prebuild` → `packages/desktop/scripts/prebuild.ts` stages `opencode-cli.exe` (and `opencode-cli.version`) into `resources/`.
+* `packages/desktop/package.json` → `prebuild` → `packages/desktop/scripts/prebuild.ts` stages `openbots-cli.exe` (and `openbots-cli.version`) into `resources/`.
 * [electron-builder.config.ts](../../../packages/desktop/electron-builder.config.ts) ships those as `extraResources` (lines 132–138) and copies `../core/src/ripgrep/licenses` → `third-party/ripgrep` (lines 138–142).
 * `afterPack` asserts the CLI is a non-empty file, matches the target architecture (`NativeArch.verify`), and that the version file is non-empty.
-* **The `rg` binary travels inside `opencode-cli.exe`.** [build.ts](../../../packages/cli/script/build.ts) (lines 144–146, 169) resolves the pinned release and installs a Bun plugin that replaces `ripgrep/binding.ts` with an embedded file asset; [binding.ts](../../../packages/core/src/ripgrep/binding.ts) is the `undefined` stub in a source checkout.
+* **The `rg` binary travels inside `openbots-cli.exe`.** [build.ts](../../../packages/cli/script/build.ts) (lines 144–146, 169) resolves the pinned release and installs a Bun plugin that replaces `ripgrep/binding.ts` with an embedded file asset; [binding.ts](../../../packages/core/src/ripgrep/binding.ts) is the `undefined` stub in a source checkout.
 * Build-time acquisition and verification: [cli/script/ripgrep.ts](../../../packages/cli/script/ripgrep.ts) — verifies the archive hash **before** extraction and the executable hash **before** embedding.
 
 ### 2.4 How searches are started
@@ -185,7 +185,7 @@ Offline search on Windows x64 from a bundled, hash-verified `rg.exe`; the six-st
 
 ### 3.3 What is unsafe
 
-* Carrying `OPENCODE_RIPGREP_DOWNLOAD` into a packaged runtime — mitigated by the `OPENCODE_CLIENT=desktop` refusal, but that refusal is the only barrier and depends on an environment variable being set correctly.
+* Carrying `openbots_RIPGREP_DOWNLOAD` into a packaged runtime — mitigated by the `openbots_CLIENT=desktop` refusal, but that refusal is the only barrier and depends on an environment variable being set correctly.
 * Any future convenience path that skips `trustedExecutable()` (e.g. "just use the first `rg` we find") would reintroduce workspace-planted (and therefore repository-controlled) execution.
 * Executing from a shared/multi-user cache without the ownership check — currently guarded by `privateDirectory`/`validate` (`uid` comparison plus symlink refusal).
 
@@ -204,7 +204,7 @@ The `Ripgrep` argv construction and JSON parsing; `FileSystemSearch` indexing be
 ```
 build time (per target)                         runtime (packaged)
 ─────────────────────────                       ──────────────────
-ripgrep 15.1.0 release                          opencode-cli.exe
+ripgrep 15.1.0 release                          openbots-cli.exe
    │  archive SHA-256 ✓ (pinned)                  ├── embedded rg.exe  (bun file asset)
    │  extract (bsdtar on win32)                   ├── version + sha256  (binding)
    ▼                                              ▼
@@ -215,8 +215,8 @@ bun plugin replaces ripgrep/binding.ts           3 PATH
    with { path, version, sha256 }                4 verified cache
    │                                             5 dev-only download (never for desktop)
    ▼                                             6 typed UnavailableError{reason,searched,hint}
-opencode-cli.exe ──► extraResources ──►           │
-   Resources/opencode-cli.exe                     ▼
+openbots-cli.exe ──► extraResources ──►           │
+   Resources/openbots-cli.exe                     ▼
    Resources/third-party/ripgrep/*                Ripgrep.find/glob/grep
                                                   (argv array, no shell; abort-raced)
 ```
@@ -245,14 +245,14 @@ Invariants the design must hold:
 | `packages/cli/script/build.ts` | Modified (in tree) | Calls `resolveRipgrep` and registers the plugin for every CLI target | Warns instead of failing when a target has no asset (T3) |
 | `packages/cli/script/build-node.ts` | Existing | **Outstanding:** decide whether the SEA path must embed ripgrep | Wrong call here means some artifact loses offline search (T2) |
 | `packages/cli/script/node-assets.ts` | Existing | **Outstanding:** add the ripgrep asset to `collectNodeAssets` if T2 says yes | Asset-hash cache invalidation (`hashNodeAssets`) changes for every target |
-| `packages/cli/package.json` | Modified (in tree) | Adds the `@openbots/core` workspace dependency so the build script can import `core/ripgrep/*`. **Since R01 it is a `devDependencies` entry** (Q6 applied before the commit), not a `dependencies` one | Only build scripts use it (no `cli/src` import); script-only deps are `devDependencies` elsewhere (`@opencode/script`, `@openbots/protocol`) |
+| `packages/cli/package.json` | Modified (in tree) | Adds the `@openbots/core` workspace dependency so the build script can import `core/ripgrep/*`. **Since R01 it is a `devDependencies` entry** (Q6 applied before the commit), not a `dependencies` one | Only build scripts use it (no `cli/src` import); script-only deps are `devDependencies` elsewhere (`@openbots/script`, `@openbots/protocol`) |
 | `bun.lock` | Modified (in tree) | Records the same `@openbots/core` dependency for `@openbots/cli` (one line) | Must be included in T1 or the dependency is undeclared; it is **not** unrelated work (R6) |
 | `packages/desktop/electron-builder.config.ts` | Modified (in tree) | Ship ripgrep licences as `third-party/ripgrep` | Path coupling to core source layout |
 | `packages/core/test/ripgrep-binary.test.ts` | New (in tree) | Resolution/trust/cache/opt-in tests with an injected cache+workspace layer | Uses real temp dirs; must not depend on machine state |
 | `packages/core/test/ripgrep.test.ts` | Existing (unmodified) | Add cancellation and path-edge-case coverage (T8, T10) | Test flakiness if a timing-based abort is asserted too tightly |
 | `packages/desktop/electron-builder.config.test.ts` | Existing | **Outstanding:** assert the packaged CLI carries a runnable embedded rg (T4) | Requires the built artifact, so it may need to live in a packaging smoke step |
 | `docs/url-independence/WP-URL-01-SECURITY-VERIFICATION.md` | Existing | Reference that offline/network claims stay consistent with the URL-independence gates. That track already owns outbound-request auditing (`WP-URL-01-NETWORK-BASELINE.md`, `10-SECURITY-PERFORMANCE-RELEASE-GATES.md` §3), so R06/R12 must reuse its interceptor method rather than build a second offline harness | Cross-document drift; duplicate network assertions |
-| `docs/ripgrep-offline.md` | **NEW** | Document `OPENCODE_RIPGREP_PATH` and `OPENCODE_RIPGREP_DOWNLOAD`, the resolution order, and the diagnostic reasons (T14) | None |
+| `docs/ripgrep-offline.md` | **NEW** | Document `openbots_RIPGREP_PATH` and `openbots_RIPGREP_DOWNLOAD`, the resolution order, and the diagnostic reasons (T14) | None |
 
 No file outside the WP-02 surface is touched.
 
@@ -288,7 +288,7 @@ No file outside the WP-02 surface is touched.
 * **State:** Outstanding
 * **Objective:** Make "shipped without rg" impossible rather than a console warning.
 * **Files affected:** `packages/cli/script/build.ts` (line 145).
-* **Exact change required:** replace the `console.warn` with a hard failure for release channels, keeping a warning (or explicit opt-out) for development channels. Reuse the existing channel concept already used for `OPENCODE_CHANNEL`/`Script.channel`.
+* **Exact change required:** replace the `console.warn` with a hard failure for release channels, keeping a warning (or explicit opt-out) for development channels. Reuse the existing channel concept already used for `openbots_CHANNEL`/`Script.channel`.
 * **Dependencies:** T1.
 * **Test cases:** run the CLI build for a target that resolves to `undefined` (simulate by pointing the cache at a corrupt archive) and confirm the build exits non-zero with an actionable message; run a dev build and confirm it warns only.
 * **Acceptance criteria:** a release build cannot complete without a verified embedded binary for every requested target.
@@ -300,7 +300,7 @@ No file outside the WP-02 surface is touched.
 * **Objective:** Close the last silent gap: the build embeds ripgrep, but nothing checks the artifact actually contains it — and a packaged artifact cannot be executed on a cross-architecture packaging host.
 * **Files affected:** `packages/cli/script/build.ts` and `packages/cli/script/verify-artifact.ts` (build-time guarantee), `packages/desktop/electron-builder.config.ts` (`afterPack`, inspection only).
 * **Exact change required:** split the check in two, because the requirement is not the same in each place.
-  1. **Build time:** this is where the embedding is guaranteed — T3 makes an unresolved target fatal, and the artifact verification step records what was embedded (for example a sibling `opencode-cli.ripgrep.json` with `version` + `sha256`, emitted next to the CLI).
+  1. **Build time:** this is where the embedding is guaranteed — T3 makes an unresolved target fatal, and the artifact verification step records what was embedded (for example a sibling `openbots-cli.ripgrep.json` with `version` + `sha256`, emitted next to the CLI).
   2. **Packaging time:** assert the *inspection* facts only — that the accompanying ripgrep manifest exists and matches the pinned table for the target architecture, and that the CLI still contains a native image for `arch` (`NativeArch.verify`, which reads PE/Mach-O/ELF headers and never executes the file). Do **not** put a smoke *invocation* in `afterPack`: `--arm64`/`--cpu=*` cross-packaging means the CLI may be foreign-architecture code the host cannot run.
   3. Reserve executable smoke runs for same-architecture CI and per-platform jobs (T7, and the existing `service-smoke.ts` surface).
 * **Dependencies:** T1; requires T3.
@@ -360,7 +360,7 @@ No file outside the WP-02 surface is touched.
 * **State:** In tree (partial — the desktop refusal test exists)
 * **Objective:** Make "no runtime download" a tested property of the *packaged* path rather than of the environment-variable guard alone.
 * **Files affected:** `packages/core/test/ripgrep-binary.test.ts`.
-* **Exact change required:** add a test proving that with a bound asset present, resolution never reaches the download branch (for example by asserting `searched` contains no `download:` entry and that resolution succeeds with the download flag unset), and keep the existing `OPENCODE_CLIENT=desktop` refusal test.
+* **Exact change required:** add a test proving that with a bound asset present, resolution never reaches the download branch (for example by asserting `searched` contains no `download:` entry and that resolution succeeds with the download flag unset), and keep the existing `openbots_CLIENT=desktop` refusal test.
 * **Dependencies:** T1.
 * **Test cases:** as above; plus a negative control where the download flag is on and the client is desktop → `download_disabled`.
 * **Acceptance criteria:** no code path can download during a packaged resolution without a test failing.
@@ -418,7 +418,7 @@ No file outside the WP-02 surface is touched.
 * **State:** In tree (partial — `release.ts` and `NOTICE.md` explain the internals; no user-facing document exists)
 * **Objective:** Give support and advanced users the resolution order, the overrides, and the diagnostic reasons.
 * **Files affected:** **NEW** `docs/ripgrep-offline.md`.
-* **Exact change required:** document the six-step order, `OPENCODE_RIPGREP_PATH`, the development-only `OPENCODE_RIPGREP_DOWNLOAD`, the `UnavailableError` reasons (`not_found`, `unsupported_platform`, `checksum_mismatch`, `download_disabled`, `invalid_binary`) with their hints, and the fact that packaged builds never download.
+* **Exact change required:** document the six-step order, `openbots_RIPGREP_PATH`, the development-only `openbots_RIPGREP_DOWNLOAD`, the `UnavailableError` reasons (`not_found`, `unsupported_platform`, `checksum_mismatch`, `download_disabled`, `invalid_binary`) with their hints, and the fact that packaged builds never download.
 * **Dependencies:** T1 (message text is final).
 * **Test cases:** not applicable.
 * **Acceptance criteria:** each documented reason string exists verbatim in `binary.ts`.
@@ -508,7 +508,7 @@ Gate for WP-02 completion on this machine: `cd packages/core && bun test test/ri
 ## 9. Risks
 
 **Security**
-* Path/env overrides (`OPENCODE_RIPGREP_PATH`) are a legitimate trust seam but remain the only user-controlled location; they are gated by `trustedExecutable()`. Removing that gate — even as a "fix" for a false negative — must be refused.
+* Path/env overrides (`openbots_RIPGREP_PATH`) are a legitimate trust seam but remain the only user-controlled location; they are gated by `trustedExecutable()`. Removing that gate — even as a "fix" for a false negative — must be refused.
 * Cache tampering is guarded by hash + symlink + ownership checks; T6's fallback must keep the mismatch case fatal.
 * Multi-user/shared caches rely on the `uid` check, which is unavailable on Windows; on Windows the protection is the hash plus the private directory mode.
 * Extraction uses `System32\tar.exe` explicitly because `tar` on `PATH` (GNU tar from a Git install) misreads drive-letter paths and cannot read zip — a supply-chain-adjacent correctness issue worth keeping a comment on.
@@ -534,7 +534,7 @@ Gate for WP-02 completion on this machine: `cd packages/core && bun test test/ri
 
 **Rollback**
 * Reverting the WP-02 commit restores HEAD behaviour (runtime download allowed), which is why committing as one identically-scoped change matters (T1).
-* `OPENCODE_RIPGREP_PATH` remains an escape hatch for a user-visible failure: point it at any trusted `rg` and search works without touching code.
+* `openbots_RIPGREP_PATH` remains an escape hatch for a user-visible failure: point it at any trusted `rg` and search works without touching code.
 
 ---
 
@@ -542,7 +542,7 @@ Gate for WP-02 completion on this machine: `cd packages/core && bun test test/ri
 
 1. **Preferred:** revert the single WP-02 commit (`git revert <sha>`). Search then resolves via PATH/cache, and the dev-only download path returns.
 2. **Without a commit (historical — R01 landed on 2026-10-27, so this path no longer applies):** do **not** start with `git checkout --`. Stash the WP-02 paths first so the work stays recoverable (`git stash push -m wp-02 -- packages/core/src/ripgrep.ts packages/core/src/ripgrep packages/cli/script packages/cli/package.json packages/desktop/electron-builder.config.ts bun.lock`), or make a throwaway commit on a scratch branch, and only then restore HEAD versions. The untracked files to remove are `packages/core/src/ripgrep/{release,archive,binding}.ts`, `packages/core/src/ripgrep/licenses/`, `packages/cli/script/ripgrep.ts`, and `packages/core/test/ripgrep-binary.test.ts`. **Do this only for the WP-02 paths** — the same working tree holds unrelated feature work. Skip this step entirely once T1 has landed.
-3. **Runtime mitigation (no code change):** set `OPENCODE_RIPGREP_PATH` to a trusted ripgrep executable; this bypasses the bundled resource entirely.
+3. **Runtime mitigation (no code change):** set `openbots_RIPGREP_PATH` to a trusted ripgrep executable; this bypasses the bundled resource entirely.
 4. **Partial rollback:** if only the build-time fetch (T5) is problematic, keep the runtime chain and restore the fetch condition.
 
 ---
@@ -598,7 +598,7 @@ Gate for WP-02 completion on this machine: `cd packages/core && bun test test/ri
 * **Q3 (shapes T5):** where does the build-time archive come from in CI — a warmed `packages/cli/.cache/ripgrep`, or an artifact store keyed by the pinned hash?
 * **Q4 (shapes T6):** if the cache cannot be written, is executing the verified embedded copy directly acceptable, or must every run first be installed into the cache for auditability?
 * **Q5 (scopes T12):** is the 100 000-file non-VCS index cap acceptable on 4 GB hardware, or must it be configurable before the 4 GB gate runs?
-* **Q6 (shapes T1/§5):** does `@openbots/cli` need `@openbots/core` at runtime, or only for `script/`? Every `cli/src` file avoids it today and the repo keeps script-only dependencies in `devDependencies` (`@opencode/script`, `@openbots/protocol`), so the recommended correction is to move it — leaving it in `dependencies` adds a runtime edge the CLI does not use.
+* **Q6 (shapes T1/§5):** does `@openbots/cli` need `@openbots/core` at runtime, or only for `script/`? Every `cli/src` file avoids it today and the repo keeps script-only dependencies in `devDependencies` (`@openbots/script`, `@openbots/protocol`), so the recommended correction is to move it — leaving it in `dependencies` adds a runtime edge the CLI does not use.
 
 ### Recommendation for implementation readiness
 

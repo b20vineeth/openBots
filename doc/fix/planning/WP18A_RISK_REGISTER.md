@@ -1,6 +1,6 @@
 # WP-18A — Risk Register
 
-**Repository:** `D:\app\proj\opencode-dev`
+**Repository:** `D:\app\proj\openbots-dev`
 **Date:** 2026-10-30
 **Protocol:** [`WP18A_BENCHMARK_PROTOCOL.md`](./WP18A_BENCHMARK_PROTOCOL.md) v1.0.0
 **Status:** assessment for the protocol only; no product risk was introduced or changed.

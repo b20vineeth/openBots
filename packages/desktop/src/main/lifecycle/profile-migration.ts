@@ -4,14 +4,14 @@ import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, r
 import path from "node:path"
 import { isAppStateEntry } from "../storage/install-state"
 
-// The application identity moved from `ai.opencode.desktop*` to `ai.openbot.desktop*`, and the
+// The application identity moved from `ai.openbots.desktop*` to `ai.openbot.desktop*`, and the
 // Electron user-data directory is named after it. An existing profile is therefore carried to the
 // new directory once, so that upgrading does not look like a fresh installation. Production keeps
 // `com.openbots.editor` and has no predecessor. The legacy directory is never modified or removed,
 // so an older build still finds its own data.
 const LEGACY_IDS: Record<string, string> = {
-  "ai.openbot.desktop.dev": "ai.opencode.desktop.dev",
-  "ai.openbot.desktop.beta": "ai.opencode.desktop.beta",
+  "ai.openbot.desktop.dev": "ai.openbots.desktop.dev",
+  "ai.openbot.desktop.beta": "ai.openbots.desktop.beta",
 }
 
 // Written before copying and completed afterwards, so an interrupted migration resumes on the next

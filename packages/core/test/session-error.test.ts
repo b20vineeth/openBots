@@ -95,18 +95,18 @@ describe("toSessionError", () => {
       type: "error",
       error: { type: "FreeUsageLimitError", message: "Rate limit exceeded. Please try again later." },
     }
-    const free = fail("https://opencode.ai/inference/openai/v1/chat/completions", freeBody, { "retry-after": "3600" })
+    const free = fail("https://openbots.ai/inference/openai/v1/chat/completions", freeBody, { "retry-after": "3600" })
     expect(SessionRunnerRetry.isRetryable(free)).toBe(false)
     expect(toSessionError(free)).toEqual({
       type: "provider.free-limit",
-      message: "Free usage limit reached. Connect a provider or subscribe to OpenCode Go to keep going, or switch models.",
+      message: "Free usage limit reached. Connect a provider or subscribe to openbots Go to keep going, or switch models.",
       status: 429,
       response: { body: JSON.stringify(freeBody) },
       retryAfterMs: 3_600_000,
     })
 
     const paid = fail(
-      "https://opencode.ai/inference/openai/v1/chat/completions",
+      "https://openbots.ai/inference/openai/v1/chat/completions",
       { error: { type: "server_error", message: "Upstream request failed: Rate limit exceeded." } },
       { "retry-after": "45" },
     )
@@ -114,7 +114,7 @@ describe("toSessionError", () => {
     expect(toSessionError(paid)).toMatchObject({ type: "provider.rate-limit", retryAfterMs: 45_000 })
 
     const go = fail(
-      "https://opencode.ai/inference/go/openai/v1/chat/completions",
+      "https://openbots.ai/inference/go/openai/v1/chat/completions",
       { type: "error", error: { type: "GoUsageLimitError", message: "Subscription quota exceeded." } },
       { "retry-after": "120" },
     )

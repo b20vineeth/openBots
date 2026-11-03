@@ -39,7 +39,7 @@ export interface Interface extends State.Transformable<Editor> {
   readonly list: () => Effect.Effect<Info[]>
 }
 
-export class Service extends Context.Service<Service, Interface>()("@opencode/Reference") {}
+export class Service extends Context.Service<Service, Interface>()("@openbots/Reference") {}
 
 const layer = Layer.effect(
   Service,

@@ -5,7 +5,7 @@ import { Socket } from "effect/socket"
 import {
   assertAllowedUrl,
   BlockedNetworkRequestError,
-  isOpenCodeDomain,
+  isopenbotsDomain,
 } from "@openbots/core/network-policy"
 import { AppNodeBuilder } from "@openbots/core/effect/app-node-builder"
 import { LayerNodePlatform } from "@openbots/util/effect/app-node-platform"
@@ -13,7 +13,7 @@ import { webSocketConstructor } from "@openbots/core/effect/app-node-platform"
 
 describe("Phase 2B Live Interception & Security Penetration Verification", () => {
   describe("Controlled Live Mock Server Tests", () => {
-    test("HTTP Live Server: Intercepts OpenCode-bound requests before dispatch", async () => {
+    test("HTTP Live Server: Intercepts openbots-bound requests before dispatch", async () => {
       let interceptedLocally = false
       const server = Bun.serve({
         port: 0,
@@ -26,8 +26,8 @@ describe("Phase 2B Live Interception & Security Penetration Verification", () =>
       try {
         const effect = Effect.gen(function* () {
           const http = yield* HttpClient.HttpClient
-          // Attempting to contact models.opencode.ai
-          return yield* http.execute(HttpClientRequest.get("https://models.opencode.ai/api.json"))
+          // Attempting to contact models.openbots.ai
+          return yield* http.execute(HttpClientRequest.get("https://models.openbots.ai/api.json"))
         }).pipe(Effect.provide(AppNodeBuilder.build(LayerNodePlatform.httpClient)))
 
         await expect(Effect.runPromise(effect)).rejects.toThrow(BlockedNetworkRequestError)
@@ -37,7 +37,7 @@ describe("Phase 2B Live Interception & Security Penetration Verification", () =>
       }
     })
 
-    test("HTTPS/HTTP Redirect Fuzzing: Intercepts 301, 302, 307, 308 redirects to OpenCode hosts", async () => {
+    test("HTTPS/HTTP Redirect Fuzzing: Intercepts 301, 302, 307, 308 redirects to openbots hosts", async () => {
       const redirectCodes = [301, 302, 307, 308]
       for (const code of redirectCodes) {
         const mockRedirectClient = HttpClient.make((req) => {
@@ -46,7 +46,7 @@ describe("Phase 2B Live Interception & Security Penetration Verification", () =>
               req,
               new Response(null, {
                 status: code,
-                headers: { Location: "https://opencode.ai/api/v2/config" },
+                headers: { Location: "https://openbots.ai/api/v2/config" },
               }),
             ),
           )
@@ -83,7 +83,7 @@ describe("Phase 2B Live Interception & Security Penetration Verification", () =>
       const effect = Effect.gen(function* () {
         const http = yield* HttpClient.HttpClient
         return yield* http.execute(
-          HttpClientRequest.post("https://api.opencode.ai/v1/chat").pipe(
+          HttpClientRequest.post("https://api.openbots.ai/v1/chat").pipe(
             HttpClientRequest.setHeader("Authorization", `Bearer ${syntheticToken}`),
             HttpClientRequest.setHeader("x-api-key", "SYNTHETIC_API_KEY_ABCD"),
             HttpClientRequest.bodyText(JSON.stringify({ prompt: "secret test prompt" }), "application/json"),
@@ -107,7 +107,7 @@ describe("Phase 2B Live Interception & Security Penetration Verification", () =>
     test("WebSocket Live Interception: WebSocket constructor rejects connection before network allocation", () => {
       const effect = Effect.gen(function* () {
         const wsConstructor = yield* Socket.WebSocketConstructor
-        return wsConstructor("wss://dev.opencode.ai/realtime", {
+        return wsConstructor("wss://dev.openbots.ai/realtime", {
           headers: { Authorization: "Bearer SYNTHETIC_TOKEN" },
         })
       }).pipe(Effect.provide(AppNodeBuilder.build(webSocketConstructor)))
@@ -182,22 +182,22 @@ describe("Phase 2B Live Interception & Security Penetration Verification", () =>
   })
 
   describe("Subdomain and Case-Insensitive Variations", () => {
-    test("blocks case variations (e.g. OpEnCoDe.Ai, MoDeLs.OpEnCoDe.Ai)", () => {
-      expect(isOpenCodeDomain("OpEnCoDe.Ai")).toBe(true)
-      expect(isOpenCodeDomain("MoDeLs.OpEnCoDe.Ai")).toBe(true)
-      expect(isOpenCodeDomain("StAtS.OpNcD.aI")).toBe(true)
-      expect(() => assertAllowedUrl("HTTPS://MODELS.OPENCODE.AI/api.json")).toThrow(BlockedNetworkRequestError)
+    test("blocks case variations (e.g. openbots.Ai, MoDeLs.openbots.Ai)", () => {
+      expect(isopenbotsDomain("openbots.Ai")).toBe(true)
+      expect(isopenbotsDomain("MoDeLs.openbots.Ai")).toBe(true)
+      expect(isopenbotsDomain("StAtS.OpNcD.aI")).toBe(true)
+      expect(() => assertAllowedUrl("HTTPS://MODELS.openbots.AI/api.json")).toThrow(BlockedNetworkRequestError)
     })
 
     test("blocks all known historical and active subdomains", () => {
       const targets = [
-        "https://opencode.ai",
-        "https://api.opencode.ai",
-        "https://models.opencode.ai",
-        "https://console.opencode.ai",
-        "https://stats.opencode.ai",
-        "https://dev.opencode.ai",
-        "https://stage.dev.opencode.ai",
+        "https://openbots.ai",
+        "https://api.openbots.ai",
+        "https://models.openbots.ai",
+        "https://console.openbots.ai",
+        "https://stats.openbots.ai",
+        "https://dev.openbots.ai",
+        "https://stage.dev.openbots.ai",
         "https://opncd.ai",
         "https://dev.opncd.ai",
       ]

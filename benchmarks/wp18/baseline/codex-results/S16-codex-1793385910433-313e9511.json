@@ -202,7 +202,7 @@
   "cleanup": {
     "status": "ok",
     "detail": [
-      "removed workspace D:\\app\\proj\\opencode-dev\\benchmarks\\wp18\\.work\\runner\\S16-codex-1793385910433-313e9511\\workspace",
+      "removed workspace D:\\app\\proj\\openbots-dev\\benchmarks\\wp18\\.work\\runner\\S16-codex-1793385910433-313e9511\\workspace",
       "removed temp and scratch directories"
     ]
   },

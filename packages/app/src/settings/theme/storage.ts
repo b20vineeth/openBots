@@ -12,6 +12,6 @@ export {
 export function ensureMercuryThemeId(): void {
   if (typeof localStorage !== "object" || localStorage === null) return
   try {
-    localStorage.setItem("opencode-theme-id", "openbots")
+    localStorage.setItem("openbots-theme-id", "openbots")
   } catch {}
 }

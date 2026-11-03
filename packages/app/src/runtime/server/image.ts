@@ -1,5 +1,5 @@
 import { getDirectory, getFilename } from "@openbots/util/path"
-import type { OpenCodeClient } from "@openbots/client/promise"
+import type { openbotsClient } from "@openbots/client/promise"
 
 const types = new Map([
   ["png", "image/png"],
@@ -14,7 +14,7 @@ const types = new Map([
 ])
 
 export async function readLocalImage(
-  api: Pick<OpenCodeClient, "file">,
+  api: Pick<openbotsClient, "file">,
   directory: string,
   path: string,
   signal: AbortSignal,

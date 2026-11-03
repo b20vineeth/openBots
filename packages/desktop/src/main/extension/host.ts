@@ -127,7 +127,7 @@ export function createHost(input: {
 
   const manager = createManager(
     input.db,
-    (id) => id.startsWith("opencode") || definitions.some((definition) => definition.id === id),
+    (id) => id.startsWith("openbots") || definitions.some((definition) => definition.id === id),
     definitions,
   )
 
@@ -244,7 +244,7 @@ export function createHost(input: {
     if (!endpoint) return undefined
 
     const authorization = endpoint.password
-      ? `Basic ${Buffer.from(`${endpoint.username ?? "opencode"}:${endpoint.password}`).toString("base64")}`
+      ? `Basic ${Buffer.from(`${endpoint.username ?? "openbots"}:${endpoint.password}`).toString("base64")}`
       : SidecarCredentials.authorization(sidecar, endpoint.url)
 
     return {

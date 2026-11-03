@@ -46,7 +46,7 @@ const Card = (props: { status: InlinePermissionStatus; width?: string; details?:
 )
 
 export default {
-  title: "OpenCode/Session/Inline permission",
+  title: "openbots/Session/Inline permission",
   id: "session-inline-permission",
   parameters: {
     docs: {

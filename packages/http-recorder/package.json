@@ -5,8 +5,8 @@
   "description": "Record and replay Effect HTTP and WebSocket traffic with deterministic cassettes",
   "type": "module",
   "license": "MIT",
-  "homepage": "https://github.com/anomalyco/opencode/tree/dev/packages/http-recorder",
-  "bugs": "https://github.com/anomalyco/opencode/issues",
+  "homepage": "https://github.com/anomalyco/openbots/tree/dev/packages/http-recorder",
+  "bugs": "https://github.com/anomalyco/openbots/issues",
   "keywords": [
     "effect",
     "http",

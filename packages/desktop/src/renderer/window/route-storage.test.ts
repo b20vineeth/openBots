@@ -12,7 +12,7 @@ function memoryStorage(initial: Record<string, string> = {}) {
   }
 }
 
-const legacyKey = (windowID: string) => `opencode.desktop.window.${windowID}.last-active-url`
+const legacyKey = (windowID: string) => `openbots.desktop.window.${windowID}.last-active-url`
 
 describe("desktop startup route", () => {
   test("persists a session destination with its query and fragment", () => {

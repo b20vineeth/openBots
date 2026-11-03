@@ -1,6 +1,6 @@
 # WP-18A — Scoring Rubric
 
-**Repository:** `D:\app\proj\opencode-dev`
+**Repository:** `D:\app\proj\openbots-dev`
 **Date:** 2026-10-30
 **Protocol:** [`WP18A_BENCHMARK_PROTOCOL.md`](./WP18A_BENCHMARK_PROTOCOL.md) v1.0.0
 **Rubric version:** `1.0.0`

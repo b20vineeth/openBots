@@ -18,7 +18,7 @@ const directory = path.join(import.meta.dirname, "..", ".cache", "ripgrep")
  */
 export function ripgrepPlugin(asset: RipgrepAsset | undefined): BunPlugin {
   return {
-    name: "opencode-ripgrep-binary",
+    name: "openbots-ripgrep-binary",
     setup(build) {
       build.onLoad({ filter: /ripgrep[/\\]binding\.ts$/ }, () => ({
         loader: "js",

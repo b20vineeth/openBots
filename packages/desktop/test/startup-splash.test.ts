@@ -49,7 +49,7 @@ describe("Desktop Startup Splash Window", async () => {
     expect(html).toContain(OPENBOTS_LOGO_DATA_URI)
     expect(html).toContain("spinner")
     expect(html).toContain('data-tone="light"')
-    expect(html).not.toContain("OpenCode")
+    expect(html).not.toContain("openbots")
     // Should not contain fake percentage indicators
     expect(html).not.toMatch(/\b\d+%\b/)
   })

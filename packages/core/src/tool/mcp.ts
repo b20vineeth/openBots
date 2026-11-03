@@ -27,7 +27,7 @@ export interface Interface {
   readonly flush: Effect.Effect<void>
 }
 
-export class Service extends Context.Service<Service, Interface>()("@opencode/McpTool") {}
+export class Service extends Context.Service<Service, Interface>()("@openbots/McpTool") {}
 
 export const layer = Layer.effect(
   Service,

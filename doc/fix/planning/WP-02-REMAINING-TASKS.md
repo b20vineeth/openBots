@@ -1,6 +1,6 @@
 # WP-02 — Remaining Tasks (code review and hand-off)
 
-**Repository:** `D:\app\proj\opencode-dev`
+**Repository:** `D:\app\proj\openbots-dev`
 **Branch:** `compact-sidebar`
 **HEAD when written:** `64d1b8999771a42a9472e8bd4a45f56a15bb4a32` · **HEAD now (verified 2026-10-27):** `ba76e99c4681cff333685d5d7b92be51fda63e8c`
 **Environment:** Windows 11 x64 · Bun · Effect 4.0.1
@@ -77,7 +77,7 @@ These items are implemented and verified. Do not rebuild them.
 | 4 | Cache entries accepted only when the bytes match the pinned executable; symlinks rejected | `verifiedCache()`, `matches()` |
 | 5 | Atomic install (temp file → `fsync` → `chmod` → rename) with post-install validation | `writeExecutable()` |
 | 6 | Workspace-planted binary refused, even when it is first on PATH | `trustedExecutable()` + `inside()`; covered by a test |
-| 7 | Packaged runtime never downloads | order 5 refuses when `OPENCODE_CLIENT=desktop`; covered by a test |
+| 7 | Packaged runtime never downloads | order 5 refuses when `openbots_CLIENT=desktop`; covered by a test |
 | 8 | argv-only execution; no shell string is ever assembled | `Ripgrep.run()` and `extractArchive()` |
 | 9 | Cancellation by `AbortSignal` raced against the program | `Effect.raceFirst(waitForAbort(...))` in `packages/core/src/ripgrep.ts` |
 | 10 | Missing binary becomes a tool-level error carrying the remediation hint; the server stays up | `Ripgrep.run()` maps `UnavailableError` into a `Ripgrep.Error` |
@@ -185,7 +185,7 @@ R04 adds the optional parameter; R05, R06 and R07 depend on it.
 * **Already implemented:** nothing. `collectNodeAssets()` lists OpenTUI, node-pty, parcel-watcher, fff,
   photon, shell-parser and sounds — no ripgrep.
 * **Missing:** the asset, or an explicit decision that it is out of scope. **Q1 is now partly
-  answerable from evidence:** `.github/workflows/publish.yml` builds `opencode-node-cli-*` for
+  answerable from evidence:** `.github/workflows/publish.yml` builds `openbots-node-cli-*` for
   `linux-arm64`, `linux-x64`, `darwin-arm64`, `windows-arm64`, `windows-x64` and the publish job
   downloads them. Those artifacts are distributed and they ship without ripgrep.
 * **Files:** `packages/cli/script/build-node.ts`, `packages/cli/script/node-assets.ts`, and the SEA
@@ -214,7 +214,7 @@ R04 adds the optional parameter; R05, R06 and R07 depend on it.
 ### T4 — Guarantee the embedding at build time, inspect it at packaging time
 
 * **Already implemented:** `afterPack` validates that the CLI is non-empty, matches the target
-  architecture via `NativeArch.verify`, that `opencode-cli.version` is non-empty, and (Windows) that
+  architecture via `NativeArch.verify`, that `openbots-cli.version` is non-empty, and (Windows) that
   the node-pty addon and prebuilds are valid.
 * **Missing:** any assertion about ripgrep inside the CLI. Nothing fails if the plugin silently
   embedded nothing.
@@ -298,7 +298,7 @@ R04 adds the optional parameter; R05, R06 and R07 depend on it.
 * **Dependencies:** T1, R04.
 * **Risk:** a test that passes because the download flag is unset proves little; it needs the flag set
   and the desktop client unset.
-* **Acceptance test:** with a bound asset and `OPENCODE_RIPGREP_DOWNLOAD=1`, resolution succeeds and
+* **Acceptance test:** with a bound asset and `openbots_RIPGREP_DOWNLOAD=1`, resolution succeeds and
   `searched` contains no `download:` entry.
 
 ### T10 — Path and codepage safety
@@ -390,7 +390,7 @@ R04 adds the optional parameter; R05, R06 and R07 depend on it.
 * **What it means:** whether the CLI artifacts produced by `build-node.ts` must search offline, or may
   depend on `rg` being on `PATH`.
 * **Recommended:** **in scope** — embed the executable for the distributed Node targets.
-* **Why:** those artifacts are published (`publish.yml` builds and hands `opencode-node-cli-*` to the
+* **Why:** those artifacts are published (`publish.yml` builds and hands `openbots-node-cli-*` to the
   publish job), and a user without `rg` on `PATH` gets no repository search at all, with no signal that
   something is missing. The desktop app would behave differently from the npm/SEA CLI for the same
   feature.
@@ -451,7 +451,7 @@ R04 adds the optional parameter; R05, R06 and R07 depend on it.
 * **Recommended:** **move it to `devDependencies`.**
 * **Why:** verified — **zero** files under `packages/cli/src` import `@openbots/core`; only
   `script/ripgrep.ts` does, and the repository keeps script-only dependencies in `devDependencies`
-  (`@opencode/script`, `@openbots/protocol`). Leaving it in `dependencies` publishes a runtime edge
+  (`@openbots/script`, `@openbots/protocol`). Leaving it in `dependencies` publishes a runtime edge
   the CLI does not use.
 * **Approval needed:** no — mechanical, and it is corrected before the T1 commit so `bun.lock` stays
   consistent.
@@ -531,10 +531,10 @@ operations, packaging, runtime resolution, search performance, tests and documen
 
 ### R06 — Offline assertion hardening
 
-* **Status: COMPLETE (2026-10-27)** — evidence: [WP-02-R06.md](../evidence/WP-02-R06.md). Five tests cover a valid embedded binding resolving **and searching** with `OPENCODE_RIPGREP_DOWNLOAD=1` and every outbound request refused, repeated resolution, an offline control probe, an invalid binding that must not reach the fallback, and cross-instance isolation with a positive download probe. Zero download attempts were observed on the embedded path; a mutant that lets the download flag bypass the bundled branch fails all five. No production change was needed.
+* **Status: COMPLETE (2026-10-27)** — evidence: [WP-02-R06.md](../evidence/WP-02-R06.md). Five tests cover a valid embedded binding resolving **and searching** with `openbots_RIPGREP_DOWNLOAD=1` and every outbound request refused, repeated resolution, an offline control probe, an invalid binding that must not reach the fallback, and cross-instance isolation with a positive download probe. Zero download attempts were observed on the embedded path; a mutant that lets the download flag bypass the bundled branch fails all five. No production change was needed.
 * **Objective:** prove the download branch is unreachable when a bundled asset exists.
 * **Files:** `packages/core/test/ripgrep-binary.test.ts`.
-* **Work:** injected binding + `OPENCODE_RIPGREP_DOWNLOAD=1` + no `OPENCODE_CLIENT` → success, and
+* **Work:** injected binding + `openbots_RIPGREP_DOWNLOAD=1` + no `openbots_CLIENT` → success, and
   `searched` contains no `download:` entry.
 * **Depends on:** R04.
 * **Acceptance:** the test fails if the bundled branch is moved after the download branch.
@@ -595,9 +595,9 @@ operations, packaging, runtime resolution, search performance, tests and documen
 
 ### R11 — Embedding manifest and packaging inspection
 
-* **Status: NOT COMPLETE (2026-10-27)** — verified: no `opencode-cli.ripgrep.json` and no reference to a ripgrep manifest exists anywhere in `packages/**`.
+* **Status: NOT COMPLETE (2026-10-27)** — verified: no `openbots-cli.ripgrep.json` and no reference to a ripgrep manifest exists anywhere in `packages/**`.
 * **Objective:** a desktop package cannot be produced without an embedded, pinned ripgrep.
-* **Files:** `packages/cli/script/build.ts` (emit `opencode-cli.ripgrep.json`), `packages/cli/script/verify-artifact.ts`,
+* **Files:** `packages/cli/script/build.ts` (emit `openbots-cli.ripgrep.json`), `packages/cli/script/verify-artifact.ts`,
   `packages/desktop/electron-builder.config.ts` (`afterPack`).
 * **Work:** assert the manifest exists and matches the pinned table for the target architecture, plus
   the existing `NativeArch.verify` on the CLI. Inspection only — never execute a foreign-architecture
@@ -646,8 +646,8 @@ operations, packaging, runtime resolution, search performance, tests and documen
 * **Status: NOT COMPLETE (2026-10-27)** — verified: `docs/ripgrep-offline.md` does not exist.
 * **Objective:** support and advanced users can act on a search failure.
 * **Files:** **NEW** `docs/ripgrep-offline.md`.
-* **Work:** the six-step order, `OPENCODE_RIPGREP_PATH`, the development-only
-  `OPENCODE_RIPGREP_DOWNLOAD`, each `UnavailableError` reason with its hint, the fact that packaged
+* **Work:** the six-step order, `openbots_RIPGREP_PATH`, the development-only
+  `openbots_RIPGREP_DOWNLOAD`, each `UnavailableError` reason with its hint, the fact that packaged
   builds never download, and the Windows limits (W3, W4).
 * **Depends on:** R07 (final reason strings).
 * **Acceptance:** every documented reason string exists verbatim in `binary.ts`.

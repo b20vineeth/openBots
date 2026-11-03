@@ -1,6 +1,6 @@
 # WP-17-ISO3-01 — Project Ownership & Session Authorization Architecture
 
-**Repository:** `D:\app\proj\opencode-dev`
+**Repository:** `D:\app\proj\openbots-dev`
 **Date:** 2026-10-29
 **Branch / HEAD:** `main` @ `2c904271c442eacaa1e4bb248bf44972bb4da7af` (`refactor: begin OpenTunnel removal and consolidate core workspace & task audit baselines`)
 **Working tree on entry:** 54 changed entries (44 modified tracked paths, 10 untracked entries) — all preserved. Nothing was reset, stashed, cleaned, committed, pushed or switched. This document is the only path added.
@@ -63,7 +63,7 @@ Electron renderer (oc://renderer)
   │  fetch() with NO Authorization header                 [VERIFIED] security.ts:62-79
   ▼
 Electron main (webRequest.onBeforeSendHeaders)
-  │  adds Basic opencode:<sidecar password> only when
+  │  adds Basic openbots:<sidecar password> only when
   │  frame.parent === null && isRendererUrl(frame.url)    [VERIFIED] security.ts:70-73
   ▼
 Sidecar server  http://127.0.0.1:<random port>            [VERIFIED] process.ts:56
@@ -86,7 +86,7 @@ Sidecar server  http://127.0.0.1:<random port>            [VERIFIED] process.ts:
 The parallel, non-Electron path is the same server:
 
 ```
-CLI / TUI  --server <url>  +  OPENCODE_PASSWORD                 [VERIFIED] cli/src/services/server-connection.ts:30-40
+CLI / TUI  --server <url>  +  openbots_PASSWORD                 [VERIFIED] cli/src/services/server-connection.ts:30-40
 Browser    /auth/connect/:code → 30-day HMAC cookie/token      [VERIFIED] handlers/server.ts:36, auth.ts:40-44
 MCP client /api/experimental/client-mcp?ticket=…               [VERIFIED] middleware/authorization.ts:88-95
 ```
@@ -112,7 +112,7 @@ MCP client /api/experimental/client-mcp?ticket=…               [VERIFIED] midd
 | `Authorization` middleware | `server/src/middleware/authorization.ts:86` | Applies the above to every route except ticketed PTY/MCP and pairing links | server-wide |
 | `SessionLocationMiddleware` | `server/src/middleware/session-location.ts:17` | Binds a request to **the session's** instance/location | the session's own row |
 | `FormLocationMiddleware` | `server/src/middleware/form-location.ts:22` | Same, plus `sessionID === "global"` bypass | session row or request directory |
-| `LocationMiddleware` | `server/src/location.ts:86` | Binds a request to a **client-named** directory | `location[directory]` query or `x-opencode-directory` header |
+| `LocationMiddleware` | `server/src/location.ts:86` | Binds a request to a **client-named** directory | `location[directory]` query or `x-openbots-directory` header |
 | `FileAccess` | `core/src/file-access.ts:139` | Target inside `location.directory` / legacy worktree / project root | stored session → project row |
 | `Permission.assert` | `core/src/permission.ts` | Tool action against agent + session rules | session row, `location.project.id` |
 | `PermissionSaved` | `core/src/permission/saved.ts:78` | Durable approvals keyed by `project_id` | legacy project of the **session's** directory |
@@ -139,7 +139,7 @@ export function authorized(credentials: DecodedCredentials, config: Info) {
 
 `issueSession` ([`auth.ts:40-44`](../../../packages/server/src/auth.ts#L40-L44)) signs `String(expires)` and nothing else. `ServerPairing.issue` ([`pairing.ts:24`](../../../packages/server/src/pairing.ts#L24)) stores a bare one-time `true` in a 5-minute cache; `consume` returns `boolean`. So a pairing code exchanged for a 30-day token confers the **same principal** as the password (comment at `auth.ts:32` states this explicitly).
 
-The only per-request project signals are `location[directory]` / `x-opencode-directory` ([`location.ts:69-76`](../../../packages/server/src/location.ts#L69-L76)) and the `?project=` / `?directory=` list filters. Both are caller-chosen. Using either as authorization would compare a client-supplied value with itself.
+The only per-request project signals are `location[directory]` / `x-openbots-directory` ([`location.ts:69-76`](../../../packages/server/src/location.ts#L69-L76)) and the `?project=` / `?directory=` list filters. Both are caller-chosen. Using either as authorization would compare a client-supplied value with itself.
 
 ### 3.2 The session is resolved and then trusted — **[VERIFIED]**
 
@@ -252,7 +252,7 @@ The design target is one added arrow: `PRINCIPAL → (verified claim) → PROJEC
 | 3 | Multiple application windows | **YES** | window registry persists a list and restores each (`windows/registry.ts:1-60`, `windows/index.ts:141-149`) |
 | 4 | Local HTTP server reachable by other local processes | **YES** | CLI/TUI/`openbots serve`; loopback bind only by default |
 | 5 | LAN / VPN pairing | **CAPABILITY PRESENT, DELIBERATELY DISABLED** | `--hostname` option (`options.ts:14`, `process.ts:56`), pairing endpoints (`protocol/groups/server.ts:57-78`); WP-PAIR-LAN-01B §1.4 records "network pairing remains strictly disabled" |
-| 6 | Remote desktop → server | **YES (configuration-level)** | `--server <url>` + `OPENCODE_PASSWORD` (`cli/src/services/server-connection.ts:30-40`); desktop server inventory (`app/src/settings/servers/`) |
+| 6 | Remote desktop → server | **YES (configuration-level)** | `--server <url>` + `openbots_PASSWORD` (`cli/src/services/server-connection.ts:30-40`); desktop server inventory (`app/src/settings/servers/`) |
 | 7 | Multiple users / devices | **NO user model** | no user table; one password; a paired device is the same principal (`auth.ts:32-44`) |
 | 8 | External CLI and MCP clients | **YES** | `server-connection.ts`; `mcp.clientToken` → ticketed `/api/experimental/client-mcp` (`middleware/authorization.ts:88-95`) |
 
@@ -268,7 +268,7 @@ The design target is one added arrow: `PRINCIPAL → (verified claim) → PROJEC
 | MCP client | holder of a ticket | ticket minted by a credentialed call | ticket consumption | whatever the MCP server exposes | none directly | ticket only |
 | Arbitrary local process | any process reading the credential file | filesystem access | Basic | all | all | credential validity only |
 
-**Conclusion — CALLER IDENTITY MODEL: MISSING.** Not partially present: there is no field, header, token claim, header-derived scope, or server-side session→principal record anywhere. `localhost`, the port, the Electron window ID, a project ID, a session UUID and the `x-opencode-directory` header all fail the "sufficient proof" test and none of them is treated as proof today; the problem is that nothing else is either.
+**Conclusion — CALLER IDENTITY MODEL: MISSING.** Not partially present: there is no field, header, token claim, header-derived scope, or server-side session→principal record anywhere. `localhost`, the port, the Electron window ID, a project ID, a session UUID and the `x-openbots-directory` header all fail the "sufficient proof" test and none of them is treated as proof today; the problem is that nothing else is either.
 
 ### 5.3 Designed identity model (single-owner, not multi-user)
 
@@ -283,7 +283,7 @@ This is deliberately **not** a user/account system. It distinguishes **scope of 
 
 Rules that make this a boundary rather than a label:
 
-1. **The claim is signed, never derived from the request.** `location`, `x-opencode-directory`, `?project=`, `?directory=`, a JSON body field or a model answer can never create or widen a claim. They remain placement and filters.
+1. **The claim is signed, never derived from the request.** `location`, `x-openbots-directory`, `?project=`, `?directory=`, a JSON body field or a model answer can never create or widen a claim. They remain placement and filters.
 2. **Owner is the only unscoped principal.** Every other credential is scoped, and `scope` presence is mandatory in the signed payload; a token without a recognised scope is rejected (fail closed, no "default to owner" fallback).
 3. **Rotation revokes everything.** Existing signing already derives the key from the password (`auth.ts:60-63`), so rotating the password invalidates owner and scoped tokens alike. Per-token revocation uses an epoch claim signed alongside `scope`, bumped per project when its folders change materially (see §7 revocation).
 4. **Localhost is transport, not trust.** A loopback origin grants nothing; the credential does.
@@ -737,7 +737,7 @@ No test was written in this phase. The plan below is what implementation must pr
 | I5 | Scoped client hits `/api/session/active` and `/experimental/session/stats` | only its project |
 | I6 | Scoped client hits `/api/project-v2` and `/:foreignId` | list filtered; direct 404; `roots` never disclosed |
 | I7 | Scoped mutation attempts: `PATCH`, `DELETE`, `move`, `prompt`, `shell`, `revert.commit`, `environment`, `inbox.cancel` | each 404; **zero side effects**: title unchanged, row present, no new shell job, env unchanged, inbox item still pending |
-| I8 | Forged placement (`x-opencode-directory`, `?location[directory]`) with a foreign project's path | never widens; 404/unchanged |
+| I8 | Forged placement (`x-openbots-directory`, `?location[directory]`) with a foreign project's path | never widens; 404/unchanged |
 | I9 | Forged filter (`?project=`, `?directory=`) | never widens; empty result |
 | I10 | Owner credential | full access unchanged — the single-user regression gate |
 | I11 | Unauthenticated | 401 and no row created (already covered) |

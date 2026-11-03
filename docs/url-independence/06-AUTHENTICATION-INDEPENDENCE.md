@@ -1,6 +1,6 @@
 # 06 — Authentication Independence Architecture
 
-**Repository:** `D:\app\proj\opencode-dev`  
+**Repository:** `D:\app\proj\openbots-dev`  
 **Application:** OpenBots Editor  
 **Status:** Architecture Specification  
 
@@ -28,7 +28,7 @@ flowchart TD
 
     subgraph Domain3 [3. Optional Third-Party Accounts]
         SidecarProc -.->|Optional Enterprise Login| GitLab[Self-Managed GitLab]
-        SidecarProc -.->|Optional Cloud Sync| LegacyConsole[OpenCode Console (Optional)]
+        SidecarProc -.->|Optional Cloud Sync| LegacyConsole[openbots Console (Optional)]
     end
 ```
 
@@ -44,7 +44,7 @@ flowchart TD
      - **Option A:** Enter an API Key (Anthropic, OpenAI, Gemini, OpenRouter).
      - **Option B:** Connect to Local Models (automatically detects Ollama or LM Studio on `localhost`).
 3. **No Account Required:**
-   - No OpenBots account, OpenCode account, or external credit card registration is required to run the editor.
+   - No OpenBots account, openbots account, or external credit card registration is required to run the editor.
 
 ---
 
@@ -52,7 +52,7 @@ flowchart TD
 
 - **Desktop (Windows):** Credential values are stored using the existing platform credential manager:
   - Windows DPAPI / Credential Manager via Node.js native bindings where supported, or encrypted SQLite entries in `userData/storage.db`.
-- **CLI / Headless:** Stored in `~/.local/share/opencode/auth.json` (or `~/.config/openbots/auth.json`) with restricted filesystem permissions (`0600` on POSIX, ACL-restricted on Windows).
+- **CLI / Headless:** Stored in `~/.local/share/openbots/auth.json` (or `~/.config/openbots/auth.json`) with restricted filesystem permissions (`0600` on POSIX, ACL-restricted on Windows).
 
 ---
 

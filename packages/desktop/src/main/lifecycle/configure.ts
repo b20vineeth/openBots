@@ -7,7 +7,7 @@ import { app } from "electron"
 import { APP_ID, APP_NAME } from "../constants"
 import { ProfileMigration } from "./profile-migration"
 
-const testOnboarding = process.env.OPENCODE_TEST_ONBOARDING === "1"
+const testOnboarding = process.env.openbots_TEST_ONBOARDING === "1"
 
 /** The profile migration's outcome, logged once the application's own logging is available. */
 export let profileMigration: ProfileMigration.Result | undefined
@@ -22,7 +22,7 @@ export function configureApplication() {
     process.chdir(homedir())
   } catch {}
 
-  process.env.OPENCODE_DISABLE_EMBEDDED_WEB_UI = "true"
+  process.env.openbots_DISABLE_EMBEDDED_WEB_UI = "true"
 
   app.setName(APP_NAME)
   app.setAppUserModelId(APP_ID)
@@ -31,7 +31,7 @@ export function configureApplication() {
   app.commandLine.appendSwitch("enable-features", features ? `${jsCallStackFeature},${features}` : jsCallStackFeature)
 
   if (!app.isPackaged)
-    app.commandLine.appendSwitch("remote-debugging-port", process.env.OPENCODE_DESKTOP_REMOTE_DEBUGGING_PORT ?? "9222")
+    app.commandLine.appendSwitch("remote-debugging-port", process.env.openbots_DESKTOP_REMOTE_DEBUGGING_PORT ?? "9222")
 
   const testRoot = createTestRoot()
   // A test root is a throwaway profile and must never inherit the machine's development data, so
@@ -58,8 +58,8 @@ export function acquireApplicationLock() {
 
 function createTestRoot() {
   const root = testOnboarding
-    ? path.join(tmpdir(), `opencode-onboarding-${randomUUID()}`)
-    : process.env.OPENCODE_DESKTOP_TEST_ROOT
+    ? path.join(tmpdir(), `openbots-onboarding-${randomUUID()}`)
+    : process.env.openbots_DESKTOP_TEST_ROOT
 
   if (!root) return undefined
 
@@ -68,7 +68,7 @@ function createTestRoot() {
   for (const dir of ["data", "config", "cache", "state", "desktop", "session", "documents"])
     mkdirSync(path.join(root, dir), { recursive: true })
 
-  if (testOnboarding) process.env.OPENCODE_DB = ":memory:"
+  if (testOnboarding) process.env.openbots_DB = ":memory:"
 
   process.env.XDG_DATA_HOME = path.join(root, "data")
   process.env.XDG_CONFIG_HOME = path.join(root, "config")

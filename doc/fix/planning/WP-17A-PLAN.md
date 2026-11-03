@@ -1,6 +1,6 @@
 # WP-17A — Multi-Folder Project Support (implementation plan)
 
-**Repository:** `D:\app\proj\opencode-dev`
+**Repository:** `D:\app\proj\openbots-dev`
 **Date:** 2026-10-29
 **Branch / HEAD at authoring:** `main` / `2e70336` (working tree dirty with 133 pre-existing paths, all preserved)
 **Mode:** WP-17A.01 was a read-only audit plus planning; **WP-17A.02 implemented the data-model and persistence
@@ -259,7 +259,7 @@ runner and no new dependency:
 ### WP-17A.06 — Electron runtime verification — **PARTIAL (2026-10-29)**
 
 **Delivered** ([WP-17A-06.md](../evidence/WP-17A-06.md)): the real app launched from this tree
-(`electron-vite build`, no `prebuild` — see L1) with `OPENCODE_DESKTOP_TEST_ROOT` and debug port 9333, leaving the
+(`electron-vite build`, no `prebuild` — see L1) with `openbots_DESKTOP_TEST_ROOT` and debug port 9333, leaving the
 user's own instance on 9222/3000 alone. **Verified in the product:** one project entry for three roots (roots written through the same
 `projectV2.create` the UI calls — not through the dialog), two
 conversations created through the project menu and preserved with the same session ids and working directory,

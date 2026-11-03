@@ -1,10 +1,10 @@
 [Desktop Entry]
-Name=OpenCode
-Exec=/opt/OpenCode/ai.opencode %U
+Name=openbots
+Exec=/opt/openbots/ai.openbots %U
 Terminal=false
 Type=Application
-Icon=ai.opencode
-StartupWMClass=ai.opencode.desktop
+Icon=ai.openbots
+StartupWMClass=ai.openbots.desktop
 NoDisplay=true
 Comment=Open source AI coding agent
 Categories=Development;

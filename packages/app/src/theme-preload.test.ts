@@ -31,7 +31,7 @@ describe("theme preload", () => {
     ({ stored, systemDark, scheme, background }) => {
       setSystemDark(systemDark)
 
-      if (stored) localStorage.setItem("opencode-color-scheme", stored)
+      if (stored) localStorage.setItem("openbots-color-scheme", stored)
       run()
 
       expect(document.documentElement.dataset.theme).toBe("openbots")

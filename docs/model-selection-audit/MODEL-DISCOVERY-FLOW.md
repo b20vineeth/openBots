@@ -1,6 +1,6 @@
 # Model Discovery Architecture & Data Flow
 
-**Repository:** `D:\app\proj\opencode-dev`  
+**Repository:** `D:\app\proj\openbots-dev`  
 **Application:** OpenBots Editor  
 **Mode:** READ-ONLY Architectural Audit  
 **Citations:** Cited directly to exact file and line numbers
@@ -15,14 +15,14 @@ The model list presented to the user originates from a multi-layer pipeline:
 flowchart TD
     Bundled[Embedded Snapshot 5.9MB<br/>packages/core/src/models-dev/snapshot.txt] --> CatalogService[ModelsDev Service<br/>packages/core/src/models-dev.ts]
     KVCache[(Local KV Cache / SQLite)] --> CatalogService
-    RemoteAPI[models.opencode.ai/api.json<br/>Optional Online Sync] -.-> CatalogService
+    RemoteAPI[models.openbots.ai/api.json<br/>Optional Online Sync] -.-> CatalogService
 
     CatalogService --> ProviderPlugin[ModelsDevPlugin<br/>packages/core/src/plugin/models-dev.ts]
     
     subgraph Core Aggregation [packages/core/src/model.ts]
         ProviderPlugin --> ModelService[Model.Service]
         CustomProviders[Configured / Local Providers<br/>Ollama, LM Studio, vLLM] --> ModelService
-        ConsoleSync[OpenCode Console Config<br/>packages/core/src/plugin/provider/opencode.ts] -.-> ModelService
+        ConsoleSync[openbots Console Config<br/>packages/core/src/plugin/provider/openbots.ts] -.-> ModelService
     end
 
     ModelService --> ServerEndpoint[HTTP API: GET /api/model<br/>packages/server/src/handlers/model.ts]
@@ -31,17 +31,17 @@ flowchart TD
 ```
 
 ### Key Source References
-1. **Catalog Core Floor:** [`packages/core/src/models-dev.ts#L303-L318`](file:///D:/app/proj/opencode-dev/packages/core/src/models-dev.ts#L303-L318) defines `bundledSnapshot` loaded from `packages/core/src/models-dev/snapshot.txt` (a 5.9 MB embedded catalog snapshot).
-2. **Catalog Normalization:** [`packages/core/src/plugin/models-dev.ts#L22-L85`](file:///D:/app/proj/opencode-dev/packages/core/src/plugin/models-dev.ts#L22-L85) filters out non-text/deprecated models and maps pricing and reasoning variants into settings.
-3. **Location Service Aggregation:** [`packages/core/src/model.ts#L89-L240`](file:///D:/app/proj/opencode-dev/packages/core/src/model.ts#L89-L240) aggregates models across all active providers (Anthropic, OpenAI, Ollama, OpenCode).
-4. **Server API Delivery:** [`packages/server/src/handlers/model.ts#L10-L17`](file:///D:/app/proj/opencode-dev/packages/server/src/handlers/model.ts#L10-L17) exposes `model.list` returning `models.available()`.
-5. **UI Rendering:** [`packages/app/src/providers/models/models.tsx#L25-L50`](file:///D:/app/proj/opencode-dev/packages/app/src/providers/models/models.tsx#L25-L50) computes `available()`, grouping models by provider and computing recency within 6 months.
+1. **Catalog Core Floor:** [`packages/core/src/models-dev.ts#L303-L318`](file:///D:/app/proj/openbots-dev/packages/core/src/models-dev.ts#L303-L318) defines `bundledSnapshot` loaded from `packages/core/src/models-dev/snapshot.txt` (a 5.9 MB embedded catalog snapshot).
+2. **Catalog Normalization:** [`packages/core/src/plugin/models-dev.ts#L22-L85`](file:///D:/app/proj/openbots-dev/packages/core/src/plugin/models-dev.ts#L22-L85) filters out non-text/deprecated models and maps pricing and reasoning variants into settings.
+3. **Location Service Aggregation:** [`packages/core/src/model.ts#L89-L240`](file:///D:/app/proj/openbots-dev/packages/core/src/model.ts#L89-L240) aggregates models across all active providers (Anthropic, OpenAI, Ollama, openbots).
+4. **Server API Delivery:** [`packages/server/src/handlers/model.ts#L10-L17`](file:///D:/app/proj/openbots-dev/packages/server/src/handlers/model.ts#L10-L17) exposes `model.list` returning `models.available()`.
+5. **UI Rendering:** [`packages/app/src/providers/models/models.tsx#L25-L50`](file:///D:/app/proj/openbots-dev/packages/app/src/providers/models/models.tsx#L25-L50) computes `available()`, grouping models by provider and computing recency within 6 months.
 
 ---
 
 ## 2. Dynamic Discovery vs Hardcoded vs Cached
 
-- **Is `models.opencode.ai` Required?** **NO.**
+- **Is `models.openbots.ai` Required?** **NO.**
   - `packages/core/src/models-dev.ts#L390-L420` establishes a tiered lookup:
     1. Local options file (`options?.file`).
     2. Local KV cache (`loadFromCache()`).
@@ -57,7 +57,7 @@ flowchart TD
 
 ## 3. Metadata Acquisition (Context, Reasoning, Modalities, Pricing)
 
-Metadata is mapped into the `Model.Info` record defined in [`packages/schema/src/model.ts`](file:///D:/app/proj/opencode-dev/packages/schema/src/model.ts):
+Metadata is mapped into the `Model.Info` record defined in [`packages/schema/src/model.ts`](file:///D:/app/proj/openbots-dev/packages/schema/src/model.ts):
 - **Context Length & Output Limits:** `model.limit.context`, `model.limit.input`, `model.limit.output` from catalog definitions.
 - **Reasoning Capabilities:** Detected in `packages/core/src/plugin/models-dev.ts#L150-L165` via `capabilities.reasoning` (e.g. `thinking`, `effort`, `budget_tokens`).
 - **Input/Output Modalities:** Stored in `model.capabilities.input` (`["text", "image"]`) and `model.capabilities.output`.
@@ -67,7 +67,7 @@ Metadata is mapped into the `Model.Info` record defined in [`packages/schema/src
 
 ## 4. Failure Mode Analysis
 
-When the network is severed or `models.opencode.ai` is unreachable:
+When the network is severed or `models.openbots.ai` is unreachable:
 1. `ModelsDev.populate` fails to fetch the remote JSON.
 2. The runtime instantly falls back to `bundledSnapshot` (`snapshot.txt`).
 3. The UI continues to display all models (Claude 3.7 Sonnet, GPT-4.5, o3-mini, Gemini 2.0 Flash, DeepSeek V3/R1).

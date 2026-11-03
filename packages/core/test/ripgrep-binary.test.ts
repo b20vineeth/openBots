@@ -26,14 +26,14 @@ import { tempLocationLayer } from "./fixture/location"
 import { tmpdirScoped } from "./fixture/tmpdir"
 import { testEffect } from "./lib/effect"
 
-const root = mkdtempSync(path.join(os.tmpdir(), "opencode-ripgrep-binary-"))
+const root = mkdtempSync(path.join(os.tmpdir(), "openbots-ripgrep-binary-"))
 const cache = path.join(root, "cache")
 const workspace = path.join(root, "workspace")
 const it = testEffect(RipgrepBinary.configured({ bin: cache, workspace }))
 
 afterAll(() => rmSync(root, { recursive: true, force: true }))
 
-const ENVIRONMENT = ["OPENCODE_RIPGREP_PATH", "OPENCODE_RIPGREP_DOWNLOAD", "OPENCODE_CLIENT", "PATH"] as const
+const ENVIRONMENT = ["openbots_RIPGREP_PATH", "openbots_RIPGREP_DOWNLOAD", "openbots_CLIENT", "PATH"] as const
 
 /** Resolution reads the environment, so every test states the environment it depends on and restores it. */
 function environment(input: Partial<Record<(typeof ENVIRONMENT)[number], string | undefined>>) {
@@ -78,7 +78,7 @@ const auditedExecutable = extractedExecutable(
 const auditedBinding = { path: auditedExecutable, version: VERSION, sha256: pinnedTarget.executable }
 
 /** Only a binding can supply ripgrep, so a result that is neither `not_found` nor a cache hit came from it. */
-const WITHOUT_RIPGREP = { PATH: "", OPENCODE_RIPGREP_PATH: undefined, OPENCODE_RIPGREP_DOWNLOAD: undefined }
+const WITHOUT_RIPGREP = { PATH: "", openbots_RIPGREP_PATH: undefined, openbots_RIPGREP_DOWNLOAD: undefined }
 
 /** Resolves through one isolated service instance, so a test can hold several configurations at once. */
 function resolveFailure(input: RipgrepBinary.Options) {
@@ -144,7 +144,7 @@ function offlineNetwork() {
 describe("RipgrepBinary", () => {
   it.effect("uses an explicit packaged path", () => {
     const file = executable(path.join(root, "packaged"), "explicit")
-    const restore = environment({ OPENCODE_RIPGREP_PATH: file, PATH: "" })
+    const restore = environment({ openbots_RIPGREP_PATH: file, PATH: "" })
     return Effect.gen(function* () {
       const binary = yield* RipgrepBinary.Service
       expect(yield* binary.filepath).toBe(file)
@@ -153,49 +153,49 @@ describe("RipgrepBinary", () => {
 
   it.effect("refuses an executable inside the workspace it would search", () => {
     const file = executable(path.join(workspace, "tools"), "planted")
-    const restore = environment({ OPENCODE_RIPGREP_PATH: file, PATH: "" })
+    const restore = environment({ openbots_RIPGREP_PATH: file, PATH: "" })
     return Effect.gen(function* () {
       const binary = yield* RipgrepBinary.Service
       const error = yield* Effect.flip(binary.filepath)
       expect(error.reason).toBe("not_found")
-      expect(error.searched).toContain(`OPENCODE_RIPGREP_PATH: ${file}`)
+      expect(error.searched).toContain(`openbots_RIPGREP_PATH: ${file}`)
     }).pipe(Effect.ensuring(restore()))
   })
 
   it.effect("rejects a cache entry whose bytes are not the pinned release", () => {
     const target = targetFor(process.platform, process.arch)!
     executable(path.join(cache, "ripgrep", cacheKey(target)), "corrupt")
-    const restore = environment({ PATH: "", OPENCODE_RIPGREP_PATH: undefined, OPENCODE_RIPGREP_DOWNLOAD: undefined })
+    const restore = environment({ PATH: "", openbots_RIPGREP_PATH: undefined, openbots_RIPGREP_DOWNLOAD: undefined })
     return Effect.gen(function* () {
       const binary = yield* RipgrepBinary.Service
       const error = yield* Effect.flip(binary.filepath)
       expect(error.reason).toBe("not_found")
       expect(error.message).toContain("verified cache")
-      expect(error.hint).toContain("OPENCODE_RIPGREP_PATH")
+      expect(error.hint).toContain("openbots_RIPGREP_PATH")
     }).pipe(Effect.ensuring(restore()))
   })
 
   it.effect("never downloads without an explicit opt-in", () => {
     const restore = environment({
       PATH: "",
-      OPENCODE_RIPGREP_PATH: undefined,
-      OPENCODE_RIPGREP_DOWNLOAD: undefined,
-      OPENCODE_CLIENT: undefined,
+      openbots_RIPGREP_PATH: undefined,
+      openbots_RIPGREP_DOWNLOAD: undefined,
+      openbots_CLIENT: undefined,
     })
     return Effect.gen(function* () {
       const binary = yield* RipgrepBinary.Service
       const error = yield* Effect.flip(binary.filepath)
       expect(error.reason).toBe("not_found")
-      expect(error.searched).not.toContain("download: OPENCODE_RIPGREP_DOWNLOAD=1")
+      expect(error.searched).not.toContain("download: openbots_RIPGREP_DOWNLOAD=1")
     }).pipe(Effect.ensuring(restore()))
   })
 
   it.effect("refuses the development download inside the desktop application", () => {
     const restore = environment({
       PATH: "",
-      OPENCODE_RIPGREP_PATH: undefined,
-      OPENCODE_RIPGREP_DOWNLOAD: "1",
-      OPENCODE_CLIENT: "desktop",
+      openbots_RIPGREP_PATH: undefined,
+      openbots_RIPGREP_DOWNLOAD: "1",
+      openbots_CLIENT: "desktop",
     })
     return Effect.gen(function* () {
       const binary = yield* RipgrepBinary.Service
@@ -407,9 +407,9 @@ describe("offline resolution", () => {
   /** The development download is allowed, so only the embedded copy can answer without a network call. */
   const DOWNLOAD_ENABLED = {
     PATH: "",
-    OPENCODE_RIPGREP_PATH: undefined,
-    OPENCODE_RIPGREP_DOWNLOAD: "1",
-    OPENCODE_CLIENT: undefined,
+    openbots_RIPGREP_PATH: undefined,
+    openbots_RIPGREP_DOWNLOAD: "1",
+    openbots_CLIENT: undefined,
   }
 
   /** Runs one real search through the production service over an injected binary layer. */
@@ -557,7 +557,7 @@ describe("recovery after a failed resolution", () => {
 
   test("A. resolves successfully and keeps the answer", () => {
     const file = executable(path.join(recovery, "success"), "ripgrep")
-    return isolated({ ...WITHOUT_RIPGREP, OPENCODE_RIPGREP_PATH: file }, async () => {
+    return isolated({ ...WITHOUT_RIPGREP, openbots_RIPGREP_PATH: file }, async () => {
       const result = await inOneInstance({ bin: cacheFor("success"), workspace }, (filepath) =>
         Effect.gen(function* () {
           const first = yield* filepath
@@ -593,7 +593,7 @@ describe("recovery after a failed resolution", () => {
         Effect.gen(function* () {
           const failed = yield* Effect.flip(filepath)
           // Repair inside the program, so the same service instance observes the new environment.
-          yield* Effect.sync(() => void (process.env.OPENCODE_RIPGREP_PATH = file))
+          yield* Effect.sync(() => void (process.env.openbots_RIPGREP_PATH = file))
           const recovered = yield* filepath
           return { failed, recovered }
         }),
@@ -621,14 +621,14 @@ describe("recovery after a failed resolution", () => {
 
   test("E. serves a cached success without resolving again", () => {
     const file = executable(path.join(recovery, "cached"), "ripgrep")
-    return isolated({ ...WITHOUT_RIPGREP, OPENCODE_RIPGREP_PATH: file }, async () => {
+    return isolated({ ...WITHOUT_RIPGREP, openbots_RIPGREP_PATH: file }, async () => {
       const result = await inOneInstance({ bin: cacheFor("cached"), workspace }, (filepath) =>
         Effect.gen(function* () {
           const first = yield* filepath
           // Both the binary and the override disappear, so only the instance's own cache can answer.
           yield* Effect.sync(() => {
             rmSync(file, { force: true })
-            delete process.env.OPENCODE_RIPGREP_PATH
+            delete process.env.openbots_RIPGREP_PATH
           })
           const cached = yield* filepath
           return { first, cached }
@@ -643,9 +643,9 @@ describe("recovery after a failed resolution", () => {
     isolated(
       {
         PATH: "",
-        OPENCODE_RIPGREP_PATH: undefined,
-        OPENCODE_RIPGREP_DOWNLOAD: "1",
-        OPENCODE_CLIENT: undefined,
+        openbots_RIPGREP_PATH: undefined,
+        openbots_RIPGREP_DOWNLOAD: "1",
+        openbots_CLIENT: undefined,
       },
       async () => {
         const network = offlineNetwork()
@@ -677,7 +677,7 @@ describe("recovery after a failed resolution", () => {
 
   test("G. keeps the cache per service instance", () => {
     const file = executable(path.join(recovery, "instance"), "ripgrep")
-    return isolated({ ...WITHOUT_RIPGREP, OPENCODE_RIPGREP_PATH: file }, async () => {
+    return isolated({ ...WITHOUT_RIPGREP, openbots_RIPGREP_PATH: file }, async () => {
       const cached = await inOneInstance({ bin: cacheFor("instance-a"), workspace }, (filepath) =>
         Effect.gen(function* () {
           const first = yield* filepath
@@ -733,7 +733,7 @@ describe("recovery after a failed resolution", () => {
           Effect.gen(function* () {
             const failed = yield* Effect.flip(filepath)
             const retried = yield* Effect.flip(filepath)
-            yield* Effect.sync(() => void (process.env.OPENCODE_RIPGREP_PATH = file))
+            yield* Effect.sync(() => void (process.env.openbots_RIPGREP_PATH = file))
             const recovered = yield* filepath
             return { failed, retried, recovered }
           }),

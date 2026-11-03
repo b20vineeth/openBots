@@ -443,7 +443,7 @@ describe("Protection policy", () => {
   it.live("resolves a link that leaves the workspace before matching a protected directory", () =>
     withRepo({ "README.md": "base\n" }, (directory) =>
       Effect.gen(function* () {
-        const outside = yield* Effect.promise(() => fs.mkdtemp(path.join(os.tmpdir(), "opencode-protection-outside-")))
+        const outside = yield* Effect.promise(() => fs.mkdtemp(path.join(os.tmpdir(), "openbots-protection-outside-")))
         yield* Effect.addFinalizer(() => Effect.promise(() => fs.rm(outside, { recursive: true, force: true })))
         yield* write(outside, "secrets/key.txt", "secret\n")
         // Directory junctions need no privilege on Windows; symlinks need none on POSIX.

@@ -53,11 +53,11 @@ function windowStorage(): Storage | undefined {
 }
 
 function workspaceUrlKey(windowID: string) {
-  return `opencode.desktop.window.${windowID}.last-active-workspace-url`
+  return `openbots.desktop.window.${windowID}.last-active-workspace-url`
 }
 
 // Written by earlier versions for every route, including Settings. Read once as a fallback so an
 // existing install keeps its workspace destination; Settings values are rejected on the way in.
 function legacyUrlKey(windowID: string) {
-  return `opencode.desktop.window.${windowID}.last-active-url`
+  return `openbots.desktop.window.${windowID}.last-active-url`
 }

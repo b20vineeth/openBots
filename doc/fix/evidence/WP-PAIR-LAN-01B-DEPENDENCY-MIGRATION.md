@@ -1,6 +1,6 @@
 # WP-PAIR-LAN-01B: Dependency Cleanup & Internal Namespace Migration Evidence
 
-**Repository:** `D:\app\proj\opencode-dev`  
+**Repository:** `D:\app\proj\openbots-dev`  
 **Date:** 2026-10-29  
 **Branch:** `main` (HEAD: `2c904271c442eacaa1e4bb248bf44972bb4da7af`)  
 **Status:** **PASS**
@@ -9,17 +9,17 @@
 
 ## 1. Executive Summary
 
-Work Package **WP-PAIR-LAN-01B** safely audited dependencies across all 42 monorepo workspaces and completed the bounded migration of eligible internal `@opencode/*` packages to `@openbots/*`.
+Work Package **WP-PAIR-LAN-01B** safely audited dependencies across all 42 monorepo workspaces and completed the bounded migration of eligible internal `@openbots/*` packages to `@openbots/*`.
 
 1. **Eligible Internal Workspace Packages Migrated:**
-   - `packages/script` (`@opencode/script` → `@openbots/script`)
-   - `packages/storybook` (`@opencode/storybook` → `@openbots/storybook`)
-   - `packages/web` (`@opencode/web` → `@openbots/web`)
-   - `packages/posts` (`@opencode/posts` → `@openbots/posts`)
+   - `packages/script` (`@openbots/script` → `@openbots/script`)
+   - `packages/storybook` (`@openbots/storybook` → `@openbots/storybook`)
+   - `packages/web` (`@openbots/web` → `@openbots/web`)
+   - `packages/posts` (`@openbots/posts` → `@openbots/posts`)
 2. **Third-Party Dependency Integrity Preserved:**
-   - External dependencies such as `@opencode-ai/pty`, `@opencode-ai/client`, and `@opentunnel/client` (staging retained until full server binding migration) remain protected without breaking runtime imports.
-3. **OpenCode Remote Service Protections Maintained:**
-   - Strict Zero-OpenCode penetration guards and offline model catalog policies in `packages/core` remain active and verified.
+   - External dependencies such as `@openbots-ai/pty`, `@openbots-ai/client`, and `@opentunnel/client` (staging retained until full server binding migration) remain protected without breaking runtime imports.
+3. **openbots Remote Service Protections Maintained:**
+   - Strict Zero-openbots penetration guards and offline model catalog policies in `packages/core` remain active and verified.
 4. **VPN Transport Security Gate:**
    - Network pairing remains **strictly disabled**. Binding defaults to loopback (`127.0.0.1`). Virtual tunnel verification requirements from WP-PAIR-LAN-01A are upheld.
 
@@ -29,10 +29,10 @@ Work Package **WP-PAIR-LAN-01B** safely audited dependencies across all 42 monor
 
 | Package Directory | Previous Name | Target Migrated Name | Ownership Classification | Migration Status |
 |---|---|---|---|---|
-| `packages/script` | `@opencode/script` | `@openbots/script` | Internal Workspace | **MIGRATED** |
-| `packages/storybook` | `@opencode/storybook` | `@openbots/storybook` | Internal Workspace | **MIGRATED** |
-| `packages/web` | `@opencode/web` | `@openbots/web` | Internal Workspace | **MIGRATED** |
-| `packages/posts` | `@opencode/posts` | `@openbots/posts` | Internal Workspace | **MIGRATED** |
+| `packages/script` | `@openbots/script` | `@openbots/script` | Internal Workspace | **MIGRATED** |
+| `packages/storybook` | `@openbots/storybook` | `@openbots/storybook` | Internal Workspace | **MIGRATED** |
+| `packages/web` | `@openbots/web` | `@openbots/web` | Internal Workspace | **MIGRATED** |
+| `packages/posts` | `@openbots/posts` | `@openbots/posts` | Internal Workspace | **MIGRATED** |
 | `packages/ai` | `@openbots/ai` | `@openbots/ai` | Internal Workspace | Previously Migrated |
 | `packages/app` | `@openbots/app` | `@openbots/app` | Internal Workspace | Previously Migrated |
 | `packages/cli` | `@openbots/cli` | `@openbots/cli` | Internal Workspace | Previously Migrated |
@@ -59,8 +59,8 @@ Work Package **WP-PAIR-LAN-01B** safely audited dependencies across all 42 monor
 | `packages/theme` | `@openbots/theme` | `@openbots/theme` | Internal Workspace | Previously Migrated |
 | `packages/tui` | `@openbots/tui` | `@openbots/tui` | Internal Workspace | Previously Migrated |
 | `packages/util` | `@openbots/util` | `@openbots/util` | Internal Workspace | Previously Migrated |
-| `packages/console/*` | `@opencode/console-*` | Staged for Console deprecation | Service Integration | Preserved |
-| `packages/stats/*` | `@opencode/stats-*` | Standalone Stats Microservice | Service Integration | Preserved |
+| `packages/console/*` | `@openbots/console-*` | Staged for Console deprecation | Service Integration | Preserved |
+| `packages/stats/*` | `@openbots/stats-*` | Standalone Stats Microservice | Service Integration | Preserved |
 
 ---
 
@@ -69,9 +69,9 @@ Work Package **WP-PAIR-LAN-01B** safely audited dependencies across all 42 monor
 1. **Internal Workspace Dependencies:**  
    `@openbots/*` across all primary desktop, CLI, client, server, and core packages.
 2. **Third-Party Dependencies:**  
-   `@opencode-ai/pty` (native PTY bindings for Windows/macOS/Linux), `@opentunnel/client` (retained in current stage until network listener migration WP-03).
+   `@openbots-ai/pty` (native PTY bindings for Windows/macOS/Linux), `@opentunnel/client` (retained in current stage until network listener migration WP-03).
 3. **Hosted Service Penetration Guards:**  
-   Zero-OpenCode network policy tests in `packages/core/test/zero-opencode-penetration.test.ts` and `zero-opencode-policy.test.ts` continue to block outbound requests to `models.opencode.ai`, `console.opencode.ai`, and `opncd.ai`.
+   Zero-openbots network policy tests in `packages/core/test/zero-openbots-penetration.test.ts` and `zero-openbots-policy.test.ts` continue to block outbound requests to `models.openbots.ai`, `console.openbots.ai`, and `opncd.ai`.
 
 ---
 

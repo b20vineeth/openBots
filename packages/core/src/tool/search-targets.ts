@@ -11,7 +11,7 @@ export type Scope = (typeof Scope)[number]
 /** Root searches that may run at once; each is one ripgrep process that already parallelizes internally. */
 export const ROOT_CONCURRENCY = 4
 
-const RootConcurrency = Context.Reference<number>("@opencode/SearchTargets/RootConcurrency", {
+const RootConcurrency = Context.Reference<number>("@openbots/SearchTargets/RootConcurrency", {
   defaultValue: () => ROOT_CONCURRENCY,
 })
 

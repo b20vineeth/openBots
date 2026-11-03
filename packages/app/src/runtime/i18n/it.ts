@@ -481,8 +481,6 @@ export const dict = {
   "error.page.action.checkUpdates": "Controlla gli aggiornamenti",
   "error.page.action.updateTo": "Aggiorna a {{version}}",
   "error.page.circular": "[Circular]",
-  "error.page.report.prefix": "Segnala questo errore al team OpenBots",
-  "error.page.report.discord": "su Discord",
   "error.page.version": "Versione: {{version}}",
   "error.dev.rootNotFound":
     "Elemento radice non trovato. Hai dimenticato di aggiungerlo al tuo index.html? O forse l'attributo id è stato scritto in modo errato?",

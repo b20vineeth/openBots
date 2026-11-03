@@ -1,6 +1,6 @@
 # 01 — Runtime Endpoint Verification Report
 
-**Repository:** `D:\app\proj\opencode-dev`  
+**Repository:** `D:\app\proj\openbots-dev`  
 **Application:** OpenBots Editor  
 **Date:** October 24, 2026  
 **Status:** Audit & Analysis (Read-Only)
@@ -28,13 +28,13 @@ Detailed AST and call-graph inspection of the production runtime reveals that th
 | Category | Raw Count | Verified Actual Outbound Runtime Consumers | Verification Details |
 |---|---|---|---|
 | **Core Application Startup** | N/A | **0** external endpoints required | Electron and CLI background service boot entirely local-first on loopback (`127.0.0.1:0x0c0c` / `127.0.0.1:4096`). |
-| **Model Catalog (`models.dev`)** | 10 | **1** service (`models.opencode.ai/api.json`) | Queried every 5 min if connected, but gracefully falls back to bundled `snapshot.txt` (5.9 MB) offline. |
-| **OpenCode Console / Sync** | 15 | **4** endpoints (`/api/v2/config`, `/api/user`, `/api/orgs`, `/auth/device/*`) | Only consumed if user explicitly signs into OpenCode Console via `opencode login`. |
-| **OpenCode Web Search** | 1 | **1** endpoint (`opencode.ai/api/websearch`) | Only called if web search tool is invoked without a custom search provider. |
-| **Update Verification** | 19 | **2** endpoints (`opencode.ai/update/api/*`, `formulae.brew.sh`) | Triggered during CLI/desktop version check or `opencode upgrade`. |
+| **Model Catalog (`models.dev`)** | 10 | **1** service (`models.openbots.ai/api.json`) | Queried every 5 min if connected, but gracefully falls back to bundled `snapshot.txt` (5.9 MB) offline. |
+| **openbots Console / Sync** | 15 | **4** endpoints (`/api/v2/config`, `/api/user`, `/api/orgs`, `/auth/device/*`) | Only consumed if user explicitly signs into openbots Console via `openbots login`. |
+| **openbots Web Search** | 1 | **1** endpoint (`openbots.ai/api/websearch`) | Only called if web search tool is invoked without a custom search provider. |
+| **Update Verification** | 19 | **2** endpoints (`openbots.ai/update/api/*`, `formulae.brew.sh`) | Triggered during CLI/desktop version check or `openbots upgrade`. |
 | **Remote AI Inference APIs** | 210 | **User-Selected** (e.g. OpenAI, Anthropic, Gemini, OpenRouter) | Direct outbound HTTP requests triggered strictly when the user prompts an agent using that provider. |
 | **Local Inference Endpoints** | 30 | **User-Selected** (LM Studio `127.0.0.1:1234`, Ollama `127.0.0.1:11434`, vLLM `127.0.0.1:8000`) | Direct loopback HTTP requests with zero cloud dependency. |
-| **MCP Integrations** | 1 | **1** metadata URL (`opencode.ai/oauth/opencode/client.json`) + dynamic endpoints | Remote MCP OAuth flow metadata URL. Local STDIO MCP servers require 0 external URLs. |
+| **MCP Integrations** | 1 | **1** metadata URL (`openbots.ai/oauth/openbots/client.json`) + dynamic endpoints | Remote MCP OAuth flow metadata URL. Local STDIO MCP servers require 0 external URLs. |
 | **Tree-Sitter WASM Grammars** | 38 | **38** static URLs (`github.com/tree-sitter/...`) | Downloaded dynamically by TUI syntax highlighter on first encounter. |
 
 ---
@@ -55,26 +55,26 @@ flowchart TD
         StdioMCP[Local STDIO MCP Servers]
     end
     
-    subgraph Direct User Integrations [External - Independent of OpenCode]
+    subgraph Direct User Integrations [External - Independent of openbots]
         Engine -->|Direct API Key| DirectAI[OpenAI / Anthropic / Gemini / OpenRouter]
         Engine -->|User Configured| CustomMCP[Remote MCP Servers]
         Engine -->|Direct OAuth| ProviderOAuth[GitHub Copilot / GitLab]
     end
 
-    subgraph OpenCode Hosted Services [Targeted for Migration / Replacement]
-        Engine -.->|Config Sync| OCConsole[opencode.ai/console]
-        Engine -.->|Websearch Proxy| OCSearch[opencode.ai/api/websearch]
-        Engine -.->|Online Catalog Sync| OCCatalog[models.opencode.ai]
-        App -.->|Auto-Updater| OCUpdate[opencode.ai/update/api]
+    subgraph openbots Hosted Services [Targeted for Migration / Replacement]
+        Engine -.->|Config Sync| OCConsole[openbots.ai/console]
+        Engine -.->|Websearch Proxy| OCSearch[openbots.ai/api/websearch]
+        Engine -.->|Online Catalog Sync| OCCatalog[models.openbots.ai]
+        App -.->|Auto-Updater| OCUpdate[openbots.ai/update/api]
     end
 ```
 
 ### Verification Findings Summary
 
-1. **Local Independence is High:** The coding agent core, AST parsers, session runner, file tools, Bash tools, and loopback IPC have **zero mandatory runtime dependency** on OpenCode servers.
-2. **No Secret Cloud Proxying:** Direct AI provider adapters (`@opencode/ai`) send HTTPS requests directly from the client/sidecar to the respective provider (e.g., `api.anthropic.com`, `api.openai.com`) using user keys; tokens and prompts are not proxied through OpenCode unless the user explicitly selects the `opencode` provider (`opencode.ai/inference/systemone/v1`).
+1. **Local Independence is High:** The coding agent core, AST parsers, session runner, file tools, Bash tools, and loopback IPC have **zero mandatory runtime dependency** on openbots servers.
+2. **No Secret Cloud Proxying:** Direct AI provider adapters (`@openbots/ai`) send HTTPS requests directly from the client/sidecar to the respective provider (e.g., `api.anthropic.com`, `api.openai.com`) using user keys; tokens and prompts are not proxied through openbots unless the user explicitly selects the `openbots` provider (`openbots.ai/inference/systemone/v1`).
 3. **Primary Migration Targets Identified:**
-   - Catalog dynamic sync: `models.opencode.ai` → Local-first OpenBots catalog.
-   - Search proxy: `opencode.ai/api/websearch` → Configurable direct search (e.g., Brave, Tavily, DuckDuckGo).
-   - Update servers: `opencode.ai/update/api/` → OpenBots release feed.
-   - Console account management: `opencode.ai/console` → Standalone local mode.
+   - Catalog dynamic sync: `models.openbots.ai` → Local-first OpenBots catalog.
+   - Search proxy: `openbots.ai/api/websearch` → Configurable direct search (e.g., Brave, Tavily, DuckDuckGo).
+   - Update servers: `openbots.ai/update/api/` → OpenBots release feed.
+   - Console account management: `openbots.ai/console` → Standalone local mode.

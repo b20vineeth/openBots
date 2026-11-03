@@ -40,7 +40,7 @@ export interface Interface {
   readonly subscribe: (listener: Listener) => Effect.Effect<Effect.Effect<void>>
 }
 
-export class Service extends Context.Service<Service, Interface>()("@opencode/TaskProjection") {}
+export class Service extends Context.Service<Service, Interface>()("@openbots/TaskProjection") {}
 
 /** The existing lifecycle sources this projection observes. Nothing else is subscribed to. */
 const SUBSCRIBED = [

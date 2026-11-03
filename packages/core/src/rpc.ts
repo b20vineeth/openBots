@@ -20,7 +20,7 @@ export interface Interface {
   readonly close: Effect.Effect<void>
 }
 
-export class Service extends Context.Service<Service, Interface>()("@opencode/Rpc") {}
+export class Service extends Context.Service<Service, Interface>()("@openbots/Rpc") {}
 
 class DeclaredError extends Error {
   constructor(

@@ -1,6 +1,6 @@
 # BRAND-01: Import Dependency Map & Safe Migration Order
 
-**Repository:** `D:\app\proj\opencode-dev`  
+**Repository:** `D:\app\proj\openbots-dev`  
 **Date:** 2026-10-26  
 
 ---
@@ -60,52 +60,52 @@ To avoid workspace circular resolution errors and broken incremental builds, mig
 
 ### Phase 1: Foundational Leaf Packages (Zero internal monorepo dependencies)
 *Target:* Leaf modules that depend only on npm packages.
-- `@opencode/schema` -> `@openbots/schema`
-- `@opencode/theme` -> `@openbots/theme`
-- `@opencode/latex` -> `@openbots/latex`
-- `@opencode/merman` -> `@openbots/merman`
-- `@opencode/function` -> `@openbots/function`
-- `@opencode/http-recorder` -> `@openbots/http-recorder`
-- `@opencode/httpapi-codegen` -> `@openbots/httpapi-codegen`
+- `@openbots/schema` -> `@openbots/schema`
+- `@openbots/theme` -> `@openbots/theme`
+- `@openbots/latex` -> `@openbots/latex`
+- `@openbots/merman` -> `@openbots/merman`
+- `@openbots/function` -> `@openbots/function`
+- `@openbots/http-recorder` -> `@openbots/http-recorder`
+- `@openbots/httpapi-codegen` -> `@openbots/httpapi-codegen`
 
 ### Phase 2: Schema Consumers & Protocols
 *Target:* Packages depending on Schema and Util.
-- `@opencode/protocol` -> `@openbots/protocol`
-- `@opencode/ai` -> `@openbots/ai`
+- `@openbots/protocol` -> `@openbots/protocol`
+- `@openbots/ai` -> `@openbots/ai`
 - Re-generate client bindings: `bun run generate` in `packages/client` to sync protocol changes.
 
 ### Phase 3: Core Domain & Foundation Engine
 *Target:* The central domain runtime.
-- `@opencode/core` -> `@openbots/core`
-- `@opencode/plugin` -> `@openbots/plugin`
-- `@opencode/plugin-browser` -> `@openbots/plugin-browser`
-- `@opencode/plugins/figma` -> `@openbots/plugin-figma`
-- `@opencode/codemode` -> `@openbots/codemode`
+- `@openbots/core` -> `@openbots/core`
+- `@openbots/plugin` -> `@openbots/plugin`
+- `@openbots/plugin-browser` -> `@openbots/plugin-browser`
+- `@openbots/plugins/figma` -> `@openbots/plugin-figma`
+- `@openbots/codemode` -> `@openbots/codemode`
 
 ### Phase 4: Server, SDK & Client Services
 *Target:* Services exposing HTTP/RPC APIs and consumption SDKs.
-- `@opencode/server` -> `@openbots/server`
-- `@opencode/sdk` -> `@openbots/sdk`
-- `@opencode/session-ui` -> `@openbots/session-ui`
-- `@opencode/gui-extensions` -> `@openbots/gui-extensions`
+- `@openbots/server` -> `@openbots/server`
+- `@openbots/sdk` -> `@openbots/sdk`
+- `@openbots/session-ui` -> `@openbots/session-ui`
+- `@openbots/gui-extensions` -> `@openbots/gui-extensions`
 
 ### Phase 5: Frontends & Runtimes
 *Target:* User-facing consumer applications.
-- `@opencode/tui` -> `@openbots/tui`
-- `@opencode/cli` -> `@openbots/cli`
-- `@opencode/app` -> `@openbots/app`
-- `@opencode/desktop` -> `@openbots/desktop`
-- `@opencode/storybook` -> `@openbots/storybook`
-- `@opencode/console-app` -> `@openbots/console-app`
-- `@opencode/console-resource` -> `@openbots/console-resource`
-- `@opencode/stats-*` -> `@openbots/stats-*`
+- `@openbots/tui` -> `@openbots/tui`
+- `@openbots/cli` -> `@openbots/cli`
+- `@openbots/app` -> `@openbots/app`
+- `@openbots/desktop` -> `@openbots/desktop`
+- `@openbots/storybook` -> `@openbots/storybook`
+- `@openbots/console-app` -> `@openbots/console-app`
+- `@openbots/console-resource` -> `@openbots/console-resource`
+- `@openbots/stats-*` -> `@openbots/stats-*`
 
 ### Phase 6: Web, Docs, VSCode & Services
 *Target:* Outer peripheral apps and standalone services.
-- `@opencode/web` -> `@openbots/web`
-- `@opencode/changelog` -> `@openbots/changelog`
-- `@opencode/files` -> `@openbots/files`
-- `@opencode/update` -> `@openbots/update`
-- `@opencode/www` -> `@openbots/www`
+- `@openbots/web` -> `@openbots/web`
+- `@openbots/changelog` -> `@openbots/changelog`
+- `@openbots/files` -> `@openbots/files`
+- `@openbots/update` -> `@openbots/update`
+- `@openbots/www` -> `@openbots/www`
 - `sdks/vscode` -> `openbots-vscode`
-- Root package `opencode` -> `openbots`
+- Root package `openbots` -> `openbots`

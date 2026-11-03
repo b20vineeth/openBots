@@ -1,6 +1,6 @@
 # WP-17A.01 — Multi-Folder Project Support: Source-Code Audit
 
-**Repository:** `D:\app\proj\opencode-dev`
+**Repository:** `D:\app\proj\openbots-dev`
 **Date:** 2026-10-29
 **Branch / HEAD at audit:** `main` / `2e70336` (`chore: land WP-02 ripgrep reliability work with pending app changes`)
 **Working tree:** dirty, 133 entries (31 modified, 102 untracked). Every one of them predates this audit and is

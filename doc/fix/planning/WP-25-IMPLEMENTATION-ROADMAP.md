@@ -3,7 +3,7 @@
 **Status:** IMPLEMENTATION ROADMAP (READ-ONLY AUDIT STAGE B01)  
 **Package:** `WP-25` (Inline Embedded Browser Agent)  
 **Target Environment:** Windows 11 x64, Electron 44.9.1, SolidJS Renderer, Low-Resource (4 GB RAM)  
-**Document Location:** `d:\app\proj\opencode-dev\doc\fix\planning\WP-25-IMPLEMENTATION-ROADMAP.md`
+**Document Location:** `d:\app\proj\openbots-dev\doc\fix\planning\WP-25-IMPLEMENTATION-ROADMAP.md`
 
 ---
 

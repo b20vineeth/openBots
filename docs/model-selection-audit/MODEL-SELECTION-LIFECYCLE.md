@@ -1,6 +1,6 @@
 # Model Selection Lifecycle & Execution Trace
 
-**Repository:** `D:\app\proj\opencode-dev`  
+**Repository:** `D:\app\proj\openbots-dev`  
 **Application:** OpenBots Editor  
 **Mode:** READ-ONLY Architectural Audit  
 **Citations:** Cited directly to exact file and line numbers
@@ -52,37 +52,37 @@ sequenceDiagram
 ## 2. 12-Stage Lifecycle Execution Trace
 
 ### Stage 1: User Opens Model Selector
-- **File & Function:** [`packages/app/src/providers/models/select-dialog.tsx#L67-L100`](file:///D:/app/proj/opencode-dev/packages/app/src/providers/models/select-dialog.tsx#L67-L100) — `ModelList` component initializes `createModelSelectorController`.
+- **File & Function:** [`packages/app/src/providers/models/select-dialog.tsx#L67-L100`](file:///D:/app/proj/openbots-dev/packages/app/src/providers/models/select-dialog.tsx#L67-L100) — `ModelList` component initializes `createModelSelectorController`.
 
 ### Stage 2: Application Loads Available Providers
-- **File & Function:** [`packages/app/src/providers/catalog/providers.ts#L22-L45`](file:///D:/app/proj/opencode-dev/packages/app/src/providers/catalog/providers.ts#L22-L45) — `useProviders` triggers `data.location.provider.sync()` and `data.location.model.sync()`.
+- **File & Function:** [`packages/app/src/providers/catalog/providers.ts#L22-L45`](file:///D:/app/proj/openbots-dev/packages/app/src/providers/catalog/providers.ts#L22-L45) — `useProviders` triggers `data.location.provider.sync()` and `data.location.model.sync()`.
 
 ### Stage 3: Retrieves Model Metadata
-- **File & Function:** [`packages/server/src/handlers/model.ts#L10-L17`](file:///D:/app/proj/opencode-dev/packages/server/src/handlers/model.ts#L10-L17) — `ModelHandler` calls `Model.Service.available()`. Core decodes context limit, input/output modalities, release date, and cost.
+- **File & Function:** [`packages/server/src/handlers/model.ts#L10-L17`](file:///D:/app/proj/openbots-dev/packages/server/src/handlers/model.ts#L10-L17) — `ModelHandler` calls `Model.Service.available()`. Core decodes context limit, input/output modalities, release date, and cost.
 
 ### Stage 4: Models are Filtered & Displayed
-- **File & Function:** [`packages/app/src/providers/models/select-dialog.tsx#L52-L65`](file:///D:/app/proj/opencode-dev/packages/app/src/providers/models/select-dialog.tsx#L52-L65) — Groups models by provider, sorting by popularity (`popularProviders`), and filters out deprecated or non-text models (`supportsText`).
+- **File & Function:** [`packages/app/src/providers/models/select-dialog.tsx#L52-L65`](file:///D:/app/proj/openbots-dev/packages/app/src/providers/models/select-dialog.tsx#L52-L65) — Groups models by provider, sorting by popularity (`popularProviders`), and filters out deprecated or non-text models (`supportsText`).
 
 ### Stage 5: User Selects a Model
-- **File & Function:** [`packages/app/src/providers/models/select-dialog.tsx#L71-L80`](file:///D:/app/proj/opencode-dev/packages/app/src/providers/models/select-dialog.tsx#L71-L80) — Calls `controller.select(model)`.
+- **File & Function:** [`packages/app/src/providers/models/select-dialog.tsx#L71-L80`](file:///D:/app/proj/openbots-dev/packages/app/src/providers/models/select-dialog.tsx#L71-L80) — Calls `controller.select(model)`.
 
 ### Stage 6: Selected Provider & Model Persisted
-- **File & Function:** [`packages/app/src/providers/models/selection.tsx#L35-L65`](file:///D:/app/proj/opencode-dev/packages/app/src/providers/models/selection.tsx#L35-L65) — Writes `{ providerID, modelID, variant }` to the reactive store, backed by local SQLite persistence.
+- **File & Function:** [`packages/app/src/providers/models/selection.tsx#L35-L65`](file:///D:/app/proj/openbots-dev/packages/app/src/providers/models/selection.tsx#L35-L65) — Writes `{ providerID, modelID, variant }` to the reactive store, backed by local SQLite persistence.
 
 ### Stage 7: User Sends a Prompt
-- **File & Function:** [`packages/core/src/session/prompt.ts#L25-L60`](file:///D:/app/proj/opencode-dev/packages/core/src/session/prompt.ts#L25-L60) — Session receives the user input and transitions the conversation to active step drain.
+- **File & Function:** [`packages/core/src/session/prompt.ts#L25-L60`](file:///D:/app/proj/openbots-dev/packages/core/src/session/prompt.ts#L25-L60) — Session receives the user input and transitions the conversation to active step drain.
 
 ### Stage 8: Agent Engine Resolves Selected Provider
-- **File & Function:** [`packages/core/src/session/runner/model.ts#L45-L70`](file:///D:/app/proj/opencode-dev/packages/core/src/session/runner/model.ts#L45-L70) — `SessionRunnerModel.resolve()` invokes `ModelResolver.resolve()`.
+- **File & Function:** [`packages/core/src/session/runner/model.ts#L45-L70`](file:///D:/app/proj/openbots-dev/packages/core/src/session/runner/model.ts#L45-L70) — `SessionRunnerModel.resolve()` invokes `ModelResolver.resolve()`.
 
 ### Stage 9: Authentication Credentials Retrieved
-- **File & Function:** [`packages/core/src/model-resolver.ts#L180-L225`](file:///D:/app/proj/opencode-dev/packages/core/src/model-resolver.ts#L180-L225) — `resolveCatalogModel()` fetches API keys from `Credential.Service` without passing secrets to the renderer.
+- **File & Function:** [`packages/core/src/model-resolver.ts#L180-L225`](file:///D:/app/proj/openbots-dev/packages/core/src/model-resolver.ts#L180-L225) — `resolveCatalogModel()` fetches API keys from `Credential.Service` without passing secrets to the renderer.
 
 ### Stage 10: Inference Request Constructed & Sent
-- **File & Function:** [`packages/core/src/session/runner/step.ts#L107-L125`](file:///D:/app/proj/opencode-dev/packages/core/src/session/runner/step.ts#L107-L125) — Calls `llm.stream(input.prepared.request, input.prepared.options)`, initiating direct HTTPS stream with the provider.
+- **File & Function:** [`packages/core/src/session/runner/step.ts#L107-L125`](file:///D:/app/proj/openbots-dev/packages/core/src/session/runner/step.ts#L107-L125) — Calls `llm.stream(input.prepared.request, input.prepared.options)`, initiating direct HTTPS stream with the provider.
 
 ### Stage 11: Streaming Responses & Tool Calls Processed
-- **File & Function:** [`packages/core/src/session/runner/step.ts#L110-L160`](file:///D:/app/proj/opencode-dev/packages/core/src/session/runner/step.ts#L110-L160) — Consumes SSE stream, publishing tokens to the bus (`createLLMEventPublisher`) and invoking tools on completion.
+- **File & Function:** [`packages/core/src/session/runner/step.ts#L110-L160`](file:///D:/app/proj/openbots-dev/packages/core/src/session/runner/step.ts#L110-L160) — Consumes SSE stream, publishing tokens to the bus (`createLLMEventPublisher`) and invoking tools on completion.
 
 ### Stage 12: Usage & Token Accounting Recorded
-- **File & Function:** [`packages/core/src/session/runner/step.ts#L165-L195`](file:///D:/app/proj/opencode-dev/packages/core/src/session/runner/step.ts#L165-L195) — Calculates prompt, completion, and cache tokens; multiplies by catalog pricing; persists durable message record in SQLite.
+- **File & Function:** [`packages/core/src/session/runner/step.ts#L165-L195`](file:///D:/app/proj/openbots-dev/packages/core/src/session/runner/step.ts#L165-L195) — Calculates prompt, completion, and cache tokens; multiplies by catalog pricing; persists durable message record in SQLite.

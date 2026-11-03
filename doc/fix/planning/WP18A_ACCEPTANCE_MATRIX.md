@@ -1,6 +1,6 @@
 # WP-18A — Acceptance Matrix
 
-**Repository:** `D:\app\proj\opencode-dev`
+**Repository:** `D:\app\proj\openbots-dev`
 **Date:** 2026-10-30
 **Protocol:** [`WP18A_BENCHMARK_PROTOCOL.md`](./WP18A_BENCHMARK_PROTOCOL.md) v1.0.0
 **Catalog:** [`WP18A_SCENARIO_CATALOG.md`](./WP18A_SCENARIO_CATALOG.md) v1.0.0

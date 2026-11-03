@@ -83,7 +83,7 @@ const Interactive = () => {
 }
 
 export default {
-  title: "OpenCode/Session/Multi-agent execution",
+  title: "openbots/Session/Multi-agent execution",
   id: "session-multi-agent",
   parameters: {
     docs: {

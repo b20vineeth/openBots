@@ -4,7 +4,7 @@ import { render } from "solid-js/web"
 const documents = [
   {
     type: "document",
-    path: "/repo/opencode.jsonc",
+    path: "/repo/openbots.jsonc",
     info: {
       mcp: {
         servers: {

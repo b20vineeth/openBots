@@ -1,6 +1,6 @@
 # WP-09 — Task Center (implementation plan)
 
-**Repository:** `D:\app\proj\opencode-dev`
+**Repository:** `D:\app\proj\openbots-dev`
 **Date:** 2026-10-28
 **Branch / HEAD at authoring:** `main` / `2e70336` (working tree dirty: 71 entries; unrelated WP-02/WP-03/WP-04
 and debug-panel changes present and untouched)
@@ -649,7 +649,7 @@ run is reported as not run, and a clause that cannot be met is reported as not m
     and the project-overview `Tasks` button navigate to it, and
     `acceptedLastActiveUrl` (`packages/desktop/src/renderer/window/route-storage.ts`) now restores that path,
     so a window left on the Task Center reopens there. Opening the screen at runtime showed that
-    `GET /api/task` answered **500** on every call — `Error: Service not found: @opencode/SessionStore` inside
+    `GET /api/task` answered **500** on every call — `Error: Service not found: @openbots/SessionStore` inside
     `TaskHandler.list`. WP-09.M10 fixed both halves: the handler now captures `SessionStore` and
     `TaskProjection` once per group like every other group, and `SessionStore.node` is published to the
     handler context in `packages/server/src/routes.ts`. The endpoint answers **200** with real rows in the

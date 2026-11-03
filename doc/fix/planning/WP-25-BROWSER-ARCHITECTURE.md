@@ -3,7 +3,7 @@
 **Status:** ARCHITECTURE SPECIFICATION (READ-ONLY AUDIT STAGE B01)  
 **Package:** `WP-25` (Inline Embedded Browser Agent)  
 **Target Environment:** Windows 11 x64, Electron 44.9.1, SolidJS Renderer, Low-Resource (4 GB RAM)  
-**Document Location:** `d:\app\proj\opencode-dev\doc\fix\planning\WP-25-BROWSER-ARCHITECTURE.md`
+**Document Location:** `d:\app\proj\openbots-dev\doc\fix\planning\WP-25-BROWSER-ARCHITECTURE.md`
 
 ---
 
@@ -211,10 +211,10 @@ On a Windows 11 host with 4 GB of total system RAM, OS processes take ~2.2 GB, O
 
 | Component | Repository Source File | Role in WP-25 |
 | :--- | :--- | :--- |
-| **Electron Main Window** | [`packages/desktop/src/main/windows/appearance.ts`](file:///d:/app/proj/opencode-dev/packages/desktop/src/main/windows/appearance.ts) | Hosts `BaseWindow.contentView.addChildView(view)` |
-| **Electron Preload** | [`packages/desktop/src/preload/index.ts`](file:///d:/app/proj/opencode-dev/packages/desktop/src/preload/index.ts) | Exposes bounds reporting and takeover IPC |
-| **Renderer IPC Client** | [`packages/desktop/src/renderer/ipc-client.ts`](file:///d:/app/proj/opencode-dev/packages/desktop/src/renderer/ipc-client.ts) | Transmits DOM coordinates and interaction events |
-| **Browser Protocol RPC**| [`packages/plugin-browser/src/rpc.ts`](file:///d:/app/proj/opencode-dev/packages/plugin-browser/src/rpc.ts) | 43 CDP-like browser automation methods |
-| **Chat Timeline Row** | [`packages/session-ui/src/timeline/session-timeline-row.tsx`](file:///d:/app/proj/opencode-dev/packages/session-ui/src/timeline/session-timeline-row.tsx) | Renders message card in scrolling list |
-| **Message Content** | [`packages/session-ui/src/message/message-content.tsx`](file:///d:/app/proj/opencode-dev/packages/session-ui/src/message/message-content.tsx) | Hosts inline browser card and read-only URL bar |
-| **Theme System** | [`packages/ui/src/theme/tokens.ts`](file:///d:/app/proj/opencode-dev/packages/ui/src/theme/tokens.ts) | Supplies semantic tokens for URL bar, controls, and borders |
+| **Electron Main Window** | [`packages/desktop/src/main/windows/appearance.ts`](file:///d:/app/proj/openbots-dev/packages/desktop/src/main/windows/appearance.ts) | Hosts `BaseWindow.contentView.addChildView(view)` |
+| **Electron Preload** | [`packages/desktop/src/preload/index.ts`](file:///d:/app/proj/openbots-dev/packages/desktop/src/preload/index.ts) | Exposes bounds reporting and takeover IPC |
+| **Renderer IPC Client** | [`packages/desktop/src/renderer/ipc-client.ts`](file:///d:/app/proj/openbots-dev/packages/desktop/src/renderer/ipc-client.ts) | Transmits DOM coordinates and interaction events |
+| **Browser Protocol RPC**| [`packages/plugin-browser/src/rpc.ts`](file:///d:/app/proj/openbots-dev/packages/plugin-browser/src/rpc.ts) | 43 CDP-like browser automation methods |
+| **Chat Timeline Row** | [`packages/session-ui/src/timeline/session-timeline-row.tsx`](file:///d:/app/proj/openbots-dev/packages/session-ui/src/timeline/session-timeline-row.tsx) | Renders message card in scrolling list |
+| **Message Content** | [`packages/session-ui/src/message/message-content.tsx`](file:///d:/app/proj/openbots-dev/packages/session-ui/src/message/message-content.tsx) | Hosts inline browser card and read-only URL bar |
+| **Theme System** | [`packages/ui/src/theme/tokens.ts`](file:///d:/app/proj/openbots-dev/packages/ui/src/theme/tokens.ts) | Supplies semantic tokens for URL bar, controls, and borders |

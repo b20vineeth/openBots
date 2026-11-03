@@ -140,7 +140,7 @@ no endpoint accepts a path, command, or environment value.
 | `bun test test/cli.test.ts` (`packages/core`) | **10 pass** — version parsing, status precedence, redaction, `safeUrl`, PATH-only executable resolution |
 | `bun test test/cli.test.ts` (`packages/server`) | **1 pass, 36 assertions** — list shape/order/statuses, no credential keys anywhere in the JSON, unverified catalog entries, unsupported Gemini login rejected (400), unknown CLI rejected (400) |
 | `bun test --conditions=solid src/providers/cli/presentation.test.ts` (`packages/app`) | **4 pass** — search/capability filtering, status tone/icon mapping, absent context windows |
-| `bun test test/models.test.ts test/provider.test.ts` (`packages/core`) | 14 pass, 10 fail — failures are the pre-existing "Remote models.opencode.ai catalog sync is disabled in OpenBots" guard, unrelated to this change |
+| `bun test test/models.test.ts test/provider.test.ts` (`packages/core`) | 14 pass, 10 fail — failures are the pre-existing "Remote models.openbots.ai catalog sync is disabled in OpenBots" guard, unrelated to this change |
 | `bun run typecheck` (`app`, `core`, `protocol`, `client`, `server`) | Clean for `app`, `core`, `protocol`, `client`; `server` reports 67 errors, all in `test/*.test.ts` |
 | `bun run build` (`packages/app`) | Exit 0 |
 | `bun run check` (root) | Fails only on `@openbots/server#typecheck` with those same 67 test-file errors |

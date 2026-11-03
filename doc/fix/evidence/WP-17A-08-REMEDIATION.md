@@ -1,6 +1,6 @@
 # WP-17A.08 — Findings Remediation & Final Closure
 
-**Repository:** `D:\app\proj\opencode-dev`
+**Repository:** `D:\app\proj\openbots-dev`
 **Date:** 2026-10-29
 **Branch / HEAD:** `main` @ `2c90427`
 **Mode:** evidence-driven, bounded remediation. One production defect fixed; three security findings
@@ -22,7 +22,7 @@ re-audited.
 ## 2. Repository state on entry
 
 - Clean of this package's edits; the tree still carried the WP-17A.02–17A.07 changes plus an unrelated
-  `@opencode` → `@openbots` rename sweep in `package.json`, `bun.lock` and the publish scripts (another actor).
+  `@openbots` → `@openbots` rename sweep in `package.json`, `bun.lock` and the publish scripts (another actor).
   Nothing was reset, stashed, cleaned, committed, pushed or switched.
 - Focused baseline re-run in 17A.07: 114 pass / 0 fail; core, app and server typechecks clean; root lint 0 errors.
 
@@ -63,7 +63,7 @@ returned nothing now finds the row.
 ## 5. Real application verification (after the fix)
 
 Rebuilt the desktop bundle (`bunx electron-vite build`, exit 0), launched the same disposable profile
-(`OPENCODE_DESKTOP_TEST_ROOT`, isolated sidecar, debug port 9333) and drove the real window over CDP. Your own
+(`openbots_DESKTOP_TEST_ROOT`, isolated sidecar, debug port 9333) and drove the real window over CDP. Your own
 dev instance was left running.
 
 | Check | Result | Evidence |

@@ -12,7 +12,7 @@ export interface Interface {
   readonly clear: (sessionID: SessionSchema.ID) => Effect.Effect<void>
 }
 
-export class Service extends Context.Service<Service, Interface>()("@opencode/SessionEnvironment") {}
+export class Service extends Context.Service<Service, Interface>()("@openbots/SessionEnvironment") {}
 
 const layer = Layer.sync(Service, () => {
   const environments = new Map<SessionSchema.ID, Variables>()

@@ -20,7 +20,7 @@ const shots = path.join(import.meta.dirname, "..", "..", "..", "..", "node_modul
 const executable = () =>
   existsSync(unpacked)
     ? readdirSync(unpacked)
-        .filter((name) => name.endsWith(".exe") && name !== "elevate.exe" && !name.startsWith("opencode-cli"))
+        .filter((name) => name.endsWith(".exe") && name !== "elevate.exe" && !name.startsWith("openbots-cli"))
         .map((name) => path.join(unpacked, name))
         .sort((a, b) => readFileSync(b).length - readFileSync(a).length)[0]
     : undefined
@@ -65,7 +65,7 @@ let env: NodeJS.ProcessEnv = {}
 let servicesBefore = 0
 
 async function launch() {
-  app = await electron.launch({ executablePath: exe, args: [], env: { ...env, OPENCODE_DESKTOP_TEST_ROOT: root } })
+  app = await electron.launch({ executablePath: exe, args: [], env: { ...env, openbots_DESKTOP_TEST_ROOT: root } })
   page = await app.firstWindow()
 }
 
@@ -87,11 +87,11 @@ test.beforeEach(async () => {
     XDG_CONFIG_HOME: path.join(root, "config"),
     XDG_STATE_HOME: path.join(root, "state"),
   }
-  servicesBefore = running("opencode-cli.exe")
+  servicesBefore = running("openbots-cli.exe")
 
   // The bundled CLI writes the service configuration the app's own service will use.
   execFileSync(
-    path.join(unpacked, "resources", "opencode-cli.exe"),
+    path.join(unpacked, "resources", "openbots-cli.exe"),
     ["service", "set", "port", String(await freePort())],
     { env, stdio: "pipe" },
   )
@@ -105,9 +105,9 @@ test.afterEach(async () => {
   await Promise.race([app?.close(), new Promise((resolve) => setTimeout(resolve, 20_000))]).catch(() => {})
   // The service this profile started is stopped the way the profile's own CLI stops it, so one run
   // leaves nothing behind for the next test or for the machine.
-  execFileSync(path.join(unpacked, "resources", "opencode-cli.exe"), ["service", "stop"], { env, stdio: "pipe" })
+  execFileSync(path.join(unpacked, "resources", "openbots-cli.exe"), ["service", "stop"], { env, stdio: "pipe" })
   // Give the profile's service time to exit so the next test starts from the same baseline.
-  await expect.poll(() => running("opencode-cli.exe"), { timeout: 20_000 }).toBeLessThanOrEqual(servicesBefore)
+  await expect.poll(() => running("openbots-cli.exe"), { timeout: 20_000 }).toBeLessThanOrEqual(servicesBefore)
 })
 
 test("the packaged application starts its backend and reaches its own interface", async () => {
@@ -177,7 +177,7 @@ test("the packaged build carries the embedded browser and its extensions host", 
   for (const marker of ["embedded-browser-card", "browser.pane.unavailable", "browser_tabs_open"])
     expect(asar.includes(marker), `app.asar is missing ${marker}`).toBe(true)
   // The bundled backend ships beside the archive, and the profile really came from the throwaway root.
-  expect(existsSync(path.join(unpacked, "resources", "opencode-cli.exe"))).toBe(true)
+  expect(existsSync(path.join(unpacked, "resources", "openbots-cli.exe"))).toBe(true)
   expect(existsSync(path.join(root, "desktop"))).toBe(true)
 })
 
@@ -200,7 +200,7 @@ test("closing the packaged application leaves no app process and relaunching reu
 
   await waitReady()
   expect(appLog()).toContain("http://127.0.0.1:")
-  const services = running("opencode-cli.exe")
+  const services = running("openbots-cli.exe")
 
   await app.close()
   await expect.poll(() => running(path.basename(exe)), { timeout: 30_000 }).toBe(0)
@@ -208,7 +208,7 @@ test("closing the packaged application leaves no app process and relaunching reu
   // Launching again in the same profile reuses the backend rather than starting a second one.
   await launch()
   await waitReady()
-  expect(running("opencode-cli.exe")).toBeLessThanOrEqual(services)
+  expect(running("openbots-cli.exe")).toBeLessThanOrEqual(services)
   await app.close()
   await expect.poll(() => running(path.basename(exe)), { timeout: 30_000 }).toBe(0)
 })
@@ -217,8 +217,8 @@ test("the backend the application starts stays in its own profile and can be sto
   // Where this profile's own backend must register, and where the machine keeps its own. A shared
   // state root used to send the application's backend to the machine's file, which left a backend
   // running behind a profile whose `service stop` could not find it.
-  const registration = path.join(root, "state", "opencode", "service.json")
-  const machine = path.join(homedir(), ".local", "state", "opencode", "service.json")
+  const registration = path.join(root, "state", "openbots", "service.json")
+  const machine = path.join(homedir(), ".local", "state", "openbots", "service.json")
   const machineBefore = existsSync(machine) ? readFileSync(machine, "utf8") : undefined
 
   page = await rendererWindow()
@@ -235,7 +235,7 @@ test("the backend the application starts stays in its own profile and can be sto
   await expect.poll(() => running(path.basename(exe)), { timeout: 30_000 }).toBe(0)
   expect(existsSync(registration), "the profile's backend registration survived the quit").toBe(true)
 
-  execFileSync(path.join(unpacked, "resources", "opencode-cli.exe"), ["service", "stop"], { env, stdio: "pipe" })
+  execFileSync(path.join(unpacked, "resources", "openbots-cli.exe"), ["service", "stop"], { env, stdio: "pipe" })
   await expect.poll(() => alive(started.pid), { timeout: 60_000 }).toBe(false)
 
   // Nothing about the machine's own service state was read, adopted or overwritten.

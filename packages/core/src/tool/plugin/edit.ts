@@ -207,7 +207,7 @@ const countBefore = (positions: number[], offset: number) => {
 // TODO: Add LSP notification and diagnostics after LSP runtime exists.
 
 export const Plugin = {
-  id: "opencode.tool.edit",
+  id: "openbots.tool.edit",
   effect: Effect.fn("EditTool.Plugin")(function* (ctx: Context) {
     const access = yield* FileAccess.Service
     const changeSet = yield* ChangeSet.Service

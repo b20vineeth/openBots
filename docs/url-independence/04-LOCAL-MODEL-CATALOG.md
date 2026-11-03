@@ -1,6 +1,6 @@
 # 04 — Local Model Catalog Architecture
 
-**Repository:** `D:\app\proj\opencode-dev`  
+**Repository:** `D:\app\proj\openbots-dev`  
 **Application:** OpenBots Editor  
 **Status:** Architecture Specification  
 
@@ -9,7 +9,7 @@
 ## 1. Objectives
 
 1. **Local-First Availability:** The model catalog must be 100% functional without an internet connection.
-2. **Zero Mandatory Remote Fetching:** Eliminate automatic background polling of `models.opencode.ai`.
+2. **Zero Mandatory Remote Fetching:** Eliminate automatic background polling of `models.openbots.ai`.
 3. **Dynamic Provider Discovery:** Automatically detect models running locally in **Ollama** and **LM Studio**.
 4. **User Customization:** Allow users to define custom models, context window sizes, temperature, and pricing in a local configuration file.
 

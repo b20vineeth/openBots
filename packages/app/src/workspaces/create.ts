@@ -1,8 +1,8 @@
-import type { LocationGetOutput, OpenCodeClient } from "@openbots/client/promise"
+import type { LocationGetOutput, openbotsClient } from "@openbots/client/promise"
 import type { Data } from "@openbots/client/solid"
 
 export async function createWorktree(input: {
-  api: Pick<OpenCodeClient, "location" | "worktree">
+  api: Pick<openbotsClient, "location" | "worktree">
   data: Pick<Data, "location">
   directory: string
   project?: LocationGetOutput["project"]

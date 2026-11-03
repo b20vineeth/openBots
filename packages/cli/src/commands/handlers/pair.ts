@@ -1,7 +1,7 @@
 import { EOL } from "os"
 import { Effect, Option } from "effect"
 import { Service } from "@openbots/client/effect/service"
-import { OpenCode } from "@openbots/client/promise"
+import { openbots } from "@openbots/client/promise"
 import { renderUnicodeCompact } from "uqr"
 import { Commands } from "../commands"
 import { Runtime } from "../../framework/runtime"
@@ -13,10 +13,10 @@ export default Runtime.handler(
     const config = yield* ServiceConfig.read()
     if (config.disabled === true)
       return yield* Effect.fail(
-        new Error("Pairing requires the background service; run `opencode service unset disabled` first"),
+        new Error("Pairing requires the background service; run `openbots service unset disabled` first"),
       )
     const endpoint = yield* Service.ensure(yield* ServiceConfig.options())
-    const client = OpenCode.make({ baseUrl: endpoint.url, headers: Service.headers(endpoint) })
+    const client = openbots.make({ baseUrl: endpoint.url, headers: Service.headers(endpoint) })
     const urls = yield* pairingURLs(client, input)
     const pairing = yield* Effect.tryPromise(() => client.server.pair())
     const links = urls.map((url) => new URL(`/auth/connect/${pairing.code}`, url).href)
@@ -53,7 +53,7 @@ export default Runtime.handler(
         `  ssh -L ${url.port}:${url.hostname}:${url.port} <host>`,
         `  If port ${url.port} is busy locally, forward another port and use it in the link.`,
         "",
-        "  To connect from other devices, run `opencode service set hostname 0.0.0.0`.",
+        "  To connect from other devices, run `openbots service set hostname 0.0.0.0`.",
         "",
       ].join(EOL) + EOL,
     )
@@ -61,7 +61,7 @@ export default Runtime.handler(
 )
 
 const pairingURLs = Effect.fnUntraced(function* (
-  client: ReturnType<typeof OpenCode.make>,
+  client: ReturnType<typeof openbots.make>,
   input: Runtime.Input<typeof Commands.commands.pair>,
 ) {
   if (Option.isSome(input.url)) return [input.url.value]

@@ -1,4 +1,4 @@
-[env] {"mode":"scale","OPENCODE_DESKTOP_CLI_DEV":"<unset>"}
+[env] {"mode":"scale","openbots_DESKTOP_CLI_DEV":"<unset>"}
 [window] {"width":420,"height":260}
 [window] {"width":1280,"height":800}
 [capture] branding-00-native-splash.png

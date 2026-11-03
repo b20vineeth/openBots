@@ -1,7 +1,7 @@
 # OpenBots Editor --- Detailed Issue Fix Plan
 
 **Date:** 2026-10-27\
-**Repository:** `D:\app\proj\opencode-dev`\
+**Repository:** `D:\app\proj\openbots-dev`\
 **Target:** Windows 11, 4 GB RAM, no dedicated GPU\
 **Evidence:** User-supplied feature audits
 (`Pasted markdown(20261027-071637).md` and
@@ -108,7 +108,7 @@ evidence. Missing audit evidence is not proof of missing implementation.
                                                comparison                  
 
   OB-024         P1             Follow-up      Process still named         Check
-                                               `opencode-cli.exe` in audit packaging/branding
+                                               `openbots-cli.exe` in audit packaging/branding
   -----------------------------------------------------------------------------------------------
 
 ## Detailed remediation requirements
@@ -346,7 +346,7 @@ incompatible workloads.
 
 ### OB-024 --- Backend executable naming (P1)
 
-Audit why Windows process is still identified as `opencode-cli.exe`.
+Audit why Windows process is still identified as `openbots-cli.exe`.
 Verify packaging, protocols, paths, app IDs and user-visible branding
 before any rename; avoid breaking startup or migrations.
 
@@ -395,12 +395,12 @@ Preserve uncommitted work; no unrelated refactoring or deletions. 3.
 Reproduce failure before fixing. 4. Make smallest scoped change. 5. Run
 unit, integration, packaging and offline tests where applicable. 6.
 Measure memory and responsiveness before/after. 7. Review diff for
-credentials, network regressions and unwanted hosted OpenCode endpoints.
+credentials, network regressions and unwanted hosted openbots endpoints.
 8. Record evidence, residual risks, and rollback plan.
 
 ## Codex prompt --- audit before changes
 
-> In `D:\app\proj\opencode-dev`, conduct a READ-ONLY verification of
+> In `D:\app\proj\openbots-dev`, conduct a READ-ONLY verification of
 > OB-001 through OB-010. Inspect actual source files, preserve the
 > current Git state, reproduce reported test failures in safe
 > environments, reconcile RAM metrics, and inventory existing LSP,

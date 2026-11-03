@@ -38,7 +38,7 @@ WP-20H result was assumed.
 | User takeover mid-task | `packages/plugin-browser/src/security.ts` handoff + generation fencing | scenario 4 natively; backend cases in `plugin-browser/test/security.test.ts` | — |
 | Multiple tabs in one chat | per-tab pages and leases | E2E `two tabs in one chat show their own pages`, `take control applies to the tab whose card asked for it` | Two-tab *mixed-control* walk is manual (§7) |
 | Chat switching | page belongs to the tab, not the card | E2E `leaving the chat keeps the page…`; scenario 6 adds scroll retention | — |
-| Application restart | `packages/gui-extensions/src/browser/restore.ts` (`opencode.browser.dat`) | store-level unit tests only (`restore.test.ts`, `pane-embed.test.ts`) | Manual (§7); no restart harness |
+| Application restart | `packages/gui-extensions/src/browser/restore.ts` (`openbots.browser.dat`) | store-level unit tests only (`restore.test.ts`, `pane-embed.test.ts`) | Manual (§7); no restart harness |
 | Error recovery | navigation guard and failure reporting in `chromium.ts`; card error states | scenario 8 (unresolvable host, recovery, closed tab) | Page crash and network loss are manual (§7) |
 | Card UX (no toolbar, no address bar, no second window) | card header; `setWindowOpenHandler` deny | scenario 1 asserts one window, no card input, real header URL | — |
 | DeepSeek tool calling | provider-agnostic `execute` tool; schemas | deterministic provider-shaped call test | LIVE DEEPSEEK NOT VERIFIED (§6) |

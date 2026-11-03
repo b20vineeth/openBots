@@ -55,7 +55,7 @@ credential was read, printed, or stored.
 | cursor-agent | No | — | — | **Not configured** | Binary absent |
 | qwen / crush / goose / amp | No | — | — | **Not configured** | Binaries absent |
 | `freebuff` 0.2.34 | Yes | 0.2.34 | — | **Excluded with reason** | It is the harness executing this evaluation; self-evaluation would not be independent |
-| OpenCode hosted services | — | — | — | **Excluded with reason** | Out of scope per the task |
+| openbots hosted services | — | — | — | **Excluded with reason** | Out of scope per the task |
 
 No competitor result is reported as anything other than unavailable for the candidates
 above. No results were fabricated, and no adapter exists for an unavailable product.

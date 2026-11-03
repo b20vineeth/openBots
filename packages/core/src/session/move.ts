@@ -67,7 +67,7 @@ export class DestinationOutsideProjectError extends Schema.TaggedError<Destinati
   >
 }
 
-export class Service extends Context.Service<Service, Interface>()("@opencode/SessionMove") {}
+export class Service extends Context.Service<Service, Interface>()("@openbots/SessionMove") {}
 
 const layer = Layer.effect(
   Service,

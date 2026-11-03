@@ -10,17 +10,17 @@ import path from "node:path"
  *
  * This is the only test in the suite that writes outside a temporary directory: it installs into the
  * per-user Programs folder and registers an uninstall entry, so it only runs when a release engineer
- * asks for it (`OPENCODE_E2E_INSTALLER=1`). It refuses to run when something is already installed
+ * asks for it (`openbots_E2E_INSTALLER=1`). It refuses to run when something is already installed
  * under the same name, and it uninstalls what it installed even when a step fails, so a run leaves
  * the machine as it found it.
  */
 const dist = path.join(import.meta.dirname, "..", "..", "dist")
-const installer = path.join(dist, "opencode-desktop-win-x64.exe")
+const installer = path.join(dist, "openbots-desktop-win-x64.exe")
 const unpacked = path.join(dist, "win-unpacked")
 const product = "OpenBots Editor Dev"
 const programs = path.join(process.env.LOCALAPPDATA ?? "", "Programs")
 
-const requested = process.env.OPENCODE_E2E_INSTALLER === "1"
+const requested = process.env.openbots_E2E_INSTALLER === "1"
 
 const freePort = () =>
   new Promise<number>((resolve) => {
@@ -43,7 +43,7 @@ const matches = (script: string) => {
 const running = (exe: string) =>
   matches(`@(Get-CimInstance Win32_Process -Filter "Name='${path.basename(exe)}'" | Where-Object { $_.ExecutablePath -eq '${exe}' }).Count`)
 
-const services = () => matches(`@(Get-CimInstance Win32_Process -Filter "Name='opencode-cli.exe'").Count`)
+const services = () => matches(`@(Get-CimInstance Win32_Process -Filter "Name='openbots-cli.exe'").Count`)
 
 /**
  * Where the installer put the application, found by the executable it registered. The installation is
@@ -61,7 +61,7 @@ const installed = (root = programs): string | undefined => {
 
 test.describe("the installer", () => {
   test.beforeEach(() => {
-    test.skip(process.platform !== "win32" || !requested, "opt-in: OPENCODE_E2E_INSTALLER=1 on Windows")
+    test.skip(process.platform !== "win32" || !requested, "opt-in: openbots_E2E_INSTALLER=1 on Windows")
   })
 
   test("installs, launches, upgrades and uninstalls without leaving anything behind", async () => {
@@ -78,7 +78,7 @@ test.describe("the installer", () => {
       XDG_DATA_HOME: path.join(profile, "data"),
       XDG_CONFIG_HOME: path.join(profile, "config"),
       XDG_STATE_HOME: path.join(profile, "state"),
-      OPENCODE_DESKTOP_TEST_ROOT: profile,
+      openbots_DESKTOP_TEST_ROOT: profile,
     }
     const servicesBefore = services()
     // Installing, launching and upgrading take minutes, so a stalled step must say which one it was.
@@ -142,11 +142,11 @@ test.describe("the installer", () => {
       // Everything the application needs at runtime is installed with it.
       const home = path.dirname(exe)
       const resources = path.join(home, "resources")
-      for (const file of ["app.asar", "opencode-cli.exe", "opencode-cli.version"])
+      for (const file of ["app.asar", "openbots-cli.exe", "openbots-cli.version"])
         expect(existsSync(path.join(resources, file)), file).toBe(true)
       expect(existsSync(path.join(home, `Uninstall ${product}.exe`)), "uninstaller").toBe(true)
 
-      const cli = path.join(resources, "opencode-cli.exe")
+      const cli = path.join(resources, "openbots-cli.exe")
 
       // The installer starts the application when it finishes, as it does for a user. That instance
       // and the backend it started belong to this run, and the launches below must start their own
@@ -200,7 +200,7 @@ test.describe("the installer", () => {
     } finally {
       // Cleanup itself must not be skipped by an earlier failure, so it runs before any assertion:
       // the profile's service first, because an uninstaller does not stop a background service.
-      const cli = path.join(unpacked, "resources", "opencode-cli.exe")
+      const cli = path.join(unpacked, "resources", "openbots-cli.exe")
       if (existsSync(cli)) execFileSync(cli, ["service", "stop"], { env, stdio: "pipe" })
       // Whatever happened above, this run does not leave the machine with an installation.
       if (exe) uninstall(exe)

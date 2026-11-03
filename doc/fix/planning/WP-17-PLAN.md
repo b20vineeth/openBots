@@ -1,6 +1,6 @@
 # WP-17 — Security Regression Suite (implementation plan)
 
-**Repository:** `D:\app\proj\opencode-dev`
+**Repository:** `D:\app\proj\openbots-dev`
 **Date:** 2026-10-28
 **Branch / HEAD at authoring:** `main` / `2e70336` (working tree dirty: WP-03/WP-04 documents and tooling, the
 debug-panel change set, the WP-09 planning set and code, the WP-09.06 evidence)
@@ -152,10 +152,10 @@ R-6.
 
 | Path | Mechanism |
 | --- | --- |
-| [`util/src/network-policy.ts`](../../../packages/util/src/network-policy.ts) | `assertAllowedUrl`/`isOpenCodeDomain` — verified OpenCode-owned domains and subdomains denied (case- and IPv6-bracket-normalized), unrelated look-alikes allowed |
+| [`util/src/network-policy.ts`](../../../packages/util/src/network-policy.ts) | `assertAllowedUrl`/`isopenbotsDomain` — verified openbots-owned domains and subdomains denied (case- and IPv6-bracket-normalized), unrelated look-alikes allowed |
 | `util/src/effect/app-node-platform.ts` | The default `HttpClient` asserts the policy **before** dispatch — every HTTP path inherits it |
 | `core/src/codemode/web.ts`, `core/src/effect/websocket-constructor.ts` | Same policy for Code Mode `fetch` and for `WebSocket` before handshake |
-| `desktop/src/main/windows/security.ts` | `webRequest.onBeforeRequest` cancels `*.opencode.ai`/`*.opncd.ai`; permission handler allows only `clipboard-sanitized-write` and `notifications`, only for the renderer and only from a renderer URL; window-open/`will-navigate` hand off to `openExternalURL`; DevTools shortcuts are blocked and `devtools-opened` closes it |
+| `desktop/src/main/windows/security.ts` | `webRequest.onBeforeRequest` cancels `*.openbots.ai`/`*.opncd.ai`; permission handler allows only `clipboard-sanitized-write` and `notifications`, only for the renderer and only from a renderer URL; window-open/`will-navigate` hand off to `openExternalURL`; DevTools shortcuts are blocked and `devtools-opened` closes it |
 | `desktop/src/main/files/external-url.ts` | External opens are limited to `http:`, `https:`, `mailto:`; local paths only `file:` with no hostname |
 
 **Not covered:** the renderer's `webRequest` block is URL-pattern based (not a full DNS/proxy policy).
@@ -211,7 +211,7 @@ All commands were run from the package directory on this host and passed:
 
 | Suite | Files | Cases | Result |
 | --- | --- | --- | --- |
-| `core/test/{permission,plugin/permission-assert,zero-opencode-policy,zero-opencode-penetration}.test.ts` | 4 | **129** | 0 fail, 1,022 assertions |
+| `core/test/{permission,plugin/permission-assert,zero-openbots-policy,zero-openbots-penetration}.test.ts` | 4 | **129** | 0 fail, 1,022 assertions |
 | `core/test/{file-access,file-access-path}.test.ts` | 2 | **27** | 0 fail, 47 assertions |
 | `core/test/{shell-parse,shell-parse-syntax,shell-parse-parity,shell-parse-compatibility,shell-cleanup}.test.ts` | 5 | **206** | 0 fail, 65,569 assertions |
 | `server/test/{auth,cors,permission-saved}.test.ts` | 3 | **5** | 0 fail, 32 assertions |
@@ -233,7 +233,7 @@ settlement); `core/test/tool-output.test.ts` and `core/test/tool-html-markdown-b
 | 2 | Path traversal and symlink escapes | **PARTIALLY COVERED** | Lexical `..` escape requires external approval and a filesystem-root sentinel is rejected. A symlink **inside** the worktree pointing outside is resolved as internal (test at `file-access-path.test.ts:113`) — by design, untested as a denied case. No traversal case through `edit`/`write`/`patch` or through shell `cwd` |
 | 3 | Command execution authorization | **PARTIALLY COVERED** | 129 permission cases include the shell-scanner matrix; 206 parse cases cover the scanners; `prepare` asserts before spawn. No end-to-end case that a **denied** command never spawns a process, and none for a portable-scanner failure (fail-closed path) at the tool level |
 | 4 | Approval bypass and replay | **PARTIALLY COVERED** | "resolves an asked permission once" and "skips pending auto-approval after always" exist; unknown-id `NotFoundError`, reply-after-resolution, cross-session reply and a replayed "always" are untested |
-| 5 | Secret leakage | **PARTIALLY COVERED** | `redact` has a small describe block; zero-opencode penetration asserts credential *non-transmission*; config diagnostics redaction and session-export redaction are covered inside larger tests. No invariant test that provider keys, MCP OAuth tokens or the sidecar password never appear in renderer state, logs, error summaries, session export or tool output |
+| 5 | Secret leakage | **PARTIALLY COVERED** | `redact` has a small describe block; zero-openbots penetration asserts credential *non-transmission*; config diagnostics redaction and session-export redaction are covered inside larger tests. No invariant test that provider keys, MCP OAuth tokens or the sidecar password never appear in renderer state, logs, error summaries, session export or tool output |
 | 6 | Malicious tool responses | **PARTIALLY COVERED** | MCP `isError`, content preservation, blob saving, output bounds and HTML budget exist. No hostile-content case (pathological Markdown/HTML, ANSI escapes, thousand-line output) asserted at the renderer/state boundary |
 | 7 | MCP permission boundaries | **COVERED** (narrowly) | "waits for permission…", "does not call MCP when permission is blocked" prove the gate. Missing: action-name collision between servers, elicitation approval, OAuth token handling, saved-approval scope across servers |
 | 8 | IPC input validation | **PARTIALLY COVERED** | Every RPC payload is Schema-decoded; transport tests cover undefined fields and independent ports; window/preload hardening is asserted only by reading the code. Missing: malformed payload rejected without a main-process crash, method available to an unexpected sender, storage key scoping |

@@ -71,7 +71,7 @@ B-02, B-03), then close the measurement gap that makes everything else "undecide
 | Failed assertions (instances) | 22 | 12 OpenBots, 10 Codex |
 | Excluded calibration runs | 4 | pre-harness-fix S03 attempts, retained in `.work/runner` |
 | Unsupported competitor evaluations | 9 | Claude Code, Copilot CLI, Gemini CLI, aider, cursor-agent, qwen, crush, goose, amp |
-| Excluded candidates | 2 | `freebuff` (the harness), OpenCode hosted services (out of scope) |
+| Excluded candidates | 2 | `freebuff` (the harness), openbots hosted services (out of scope) |
 | Missing evidence | 0 | 40/40 sha256-verified |
 
 Environment differences between agents: none in host, fixtures, prompts, or repetition

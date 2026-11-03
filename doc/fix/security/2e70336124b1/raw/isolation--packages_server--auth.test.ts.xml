@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <testsuites name="bun test" tests="2" assertions="9" failures="0" skipped="0" time="0.1075587">
   <testsuite name="test\auth.test.ts" file="test\auth.test.ts" tests="2" assertions="9" failures="0" skipped="0" time="0.0996121" hostname="">
-    <testcase name="accepts only the fixed opencode username" classname="" time="0.000102" file="test\auth.test.ts" line="5" assertions="2" />
+    <testcase name="accepts only the fixed openbots username" classname="" time="0.000102" file="test\auth.test.ts" line="5" assertions="2" />
     <testcase name="session tokens expire, resist tampering, and are revoked by changing the password" classname="" time="0.000406" file="test\auth.test.ts" line="11" assertions="7" />
   </testsuite>
 </testsuites>

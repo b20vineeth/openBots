@@ -1,5 +1,5 @@
 import { Service, type Endpoint } from "@openbots/client/effect/service"
-import { OpenCode, type SessionMessageAssistantTool } from "@openbots/client/promise"
+import { openbots, type SessionMessageAssistantTool } from "@openbots/client/promise"
 import { FSUtil } from "@openbots/util/fs-util"
 import { noTimeoutFetch } from "@openbots/util/no-timeout-fetch"
 import { open } from "node:fs/promises"
@@ -82,7 +82,7 @@ async function run(input: RunCommandInput, options: ExecutionOptions) {
 }
 
 async function execute(input: RunCommandInput, prepared: Prepared, endpoint: Endpoint, options: ExecutionOptions) {
-  const client = OpenCode.make({
+  const client = openbots.make({
     baseUrl: endpoint.url,
     headers: Service.headers(endpoint),
     // Bun's default five-minute deadline terminates the event stream used by long-running sessions.

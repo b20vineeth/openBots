@@ -1,6 +1,6 @@
 # BRAND-01: Phased Migration Roadmap
 
-**Repository:** `D:\app\proj\opencode-dev`  
+**Repository:** `D:\app\proj\openbots-dev`  
 **Date:** 2026-10-26  
 
 ---
@@ -28,13 +28,13 @@ flowchart TD
 
 ### BRAND-02: Package Namespace Migration
 - **Prerequisite:** Approval of BRAND-01.
-- **Scope:** Rename remaining 39 `@opencode/*` manifests in `package.json` to `@openbots/*` in topological dependency order (Phases 1 through 6).
+- **Scope:** Rename remaining 39 `@openbots/*` manifests in `package.json` to `@openbots/*` in topological dependency order (Phases 1 through 6).
 - **Risk:** High (Package resolution failures if not executed in topological order).
 - **Rollback:** `git checkout -- "**/package.json" bun.lock`
 
 ### BRAND-03: Source Imports and Build Configuration
 - **Prerequisite:** BRAND-02 completion.
-- **Scope:** Update all TypeScript/JavaScript import specifiers from `@opencode/*` to `@openbots/*`. Update `tsconfig.json` path mappings, Vite `@source` configurations, and build scripts.
+- **Scope:** Update all TypeScript/JavaScript import specifiers from `@openbots/*` to `@openbots/*`. Update `tsconfig.json` path mappings, Vite `@source` configurations, and build scripts.
 - **Verification:** Run `bun typecheck` across all workspace packages; re-run `bun run generate` in `packages/client`.
 - **Risk:** High (Broken type imports or missing symbols).
 - **Rollback:** `git checkout -- "packages/*/src"`
@@ -53,7 +53,7 @@ flowchart TD
 
 ### BRAND-06: Configuration & User-Data Compatibility Layer
 - **Prerequisite:** BRAND-04 and BRAND-05.
-- **Scope:** Implement dual environment variable resolution (`OPENBOTS_* ?? OPENCODE_*`), automated directory migration in `packages/util/src/global.ts`, and project `.openbots/` / `.opencode/` fallback resolution.
+- **Scope:** Implement dual environment variable resolution (`OPENBOTS_* ?? openbots_*`), automated directory migration in `packages/util/src/global.ts`, and project `.openbots/` / `.openbots/` fallback resolution.
 - **Verification:** Verify old data persistence, session recovery, and rollback safety.
 - **Risk:** Critical (Risk of user data loss if tested carelessly).
 
@@ -64,5 +64,5 @@ flowchart TD
 
 ### BRAND-08: Final Regression & Reference Audit
 - **Prerequisite:** All prior work packages.
-- **Scope:** Perform exhaustive automated regression test run, verify zero remaining active `@opencode/*` imports, verify license notices intact.
+- **Scope:** Perform exhaustive automated regression test run, verify zero remaining active `@openbots/*` imports, verify license notices intact.
 - **Deliverable:** Final Migration Certificate.

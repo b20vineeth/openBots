@@ -109,7 +109,7 @@ export interface Interface {
   ) => Effect.Effect<FileContent | TextPage | ListPage, ReadError>
 }
 
-export class Service extends Context.Service<Service, Interface>()("@opencode/ReadToolFileSystem") {}
+export class Service extends Context.Service<Service, Interface>()("@openbots/ReadToolFileSystem") {}
 
 const mimeType = (value: string) => lookup(value) || "application/octet-stream"
 

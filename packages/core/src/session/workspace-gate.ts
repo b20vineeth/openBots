@@ -47,7 +47,7 @@ export interface Interface {
   readonly status: (workspace: string) => Effect.Effect<Snapshot>
 }
 
-export class Service extends Context.Service<Service, Interface>()("@opencode/WorkspaceGate") {}
+export class Service extends Context.Service<Service, Interface>()("@openbots/WorkspaceGate") {}
 
 type Waiter = {
   readonly owner: string

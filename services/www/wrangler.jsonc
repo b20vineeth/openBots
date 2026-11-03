@@ -1,6 +1,6 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "opencode-www",
+  "name": "openbots-www",
   "compatibility_date": "2026-07-25",
   "workers_dev": false,
   "preview_urls": false,
@@ -15,20 +15,20 @@
   },
   "env": {
     "dev": {
-      "name": "opencode-www-dev",
+      "name": "openbots-www-dev",
       "routes": [
         {
-          "pattern": "dev.opencode.ai/v2*",
-          "zone_name": "opencode.ai",
+          "pattern": "dev.openbots.ai/v2*",
+          "zone_name": "openbots.ai",
         },
       ],
     },
     "production": {
-      "name": "opencode-www-production",
+      "name": "openbots-www-production",
       "routes": [
         {
-          "pattern": "opencode.ai/v2*",
-          "zone_name": "opencode.ai",
+          "pattern": "openbots.ai/v2*",
+          "zone_name": "openbots.ai",
         },
       ],
     },

@@ -36,7 +36,7 @@ import {
   Fireworks,
   Google,
   Meta,
-  OpenCode,
+  openbots,
   OpenAI,
   OpenAICompatible,
   OpenRouter,
@@ -151,7 +151,7 @@ describe("public exports", () => {
     expect(OpenRouter.model).toBeFunction()
     expect(OpenRouter.experimental.evaluation).toBeFunction()
     expect(TypeSafeAI.experimental.evaluation).toBeFunction()
-    expect(OpenCode.experimental.evaluation).toBeFunction()
+    expect(openbots.experimental.evaluation).toBeFunction()
     expect(VercelAIGateway.experimental.evaluation).toBeFunction()
     expect(Baseten.experimental.evaluation).toBeFunction()
     expect(DigitalOcean.experimental.evaluation).toBeFunction()

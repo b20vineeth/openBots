@@ -1,6 +1,6 @@
 # WP-17-ISO3-02 — Request-Scoped Authorization & Project Isolation Implementation
 
-**Repository:** `D:\app\proj\opencode-dev`
+**Repository:** `D:\app\proj\openbots-dev`
 **Date:** 2026-10-29
 **Branch / HEAD:** `main` @ `2c904271c442eacaa1e4bb248bf44972bb4da7af` (`refactor: begin OpenTunnel removal and consolidate core workspace & task audit baselines`)
 **Working tree:** 44 modified tracked paths and 12 untracked entries were recorded at the start of the preceding architecture investigation; the tree measured at the end of this phase holds **50 modified tracked paths and 12 untracked entries**, of which 11 are pre-existing and one is this document. The delta is **not attributable to this phase**: `packages/app/src/project-first/sidebar.tsx` (+248/−28) appeared as modified during the session and is a concurrent edit in a shared checkout. It was not read for authorization purposes, not reverted, and not staged. Nothing was reset, stashed, cleaned, committed, pushed or switched by this phase, which added exactly one path.

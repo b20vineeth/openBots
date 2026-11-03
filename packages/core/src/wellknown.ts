@@ -54,7 +54,7 @@ export interface Interface {
   readonly cached: (origin: string) => Effect.Effect<Config[]>
 }
 
-export class Service extends Context.Service<Service, Interface>()("@opencode/WellKnown") {}
+export class Service extends Context.Service<Service, Interface>()("@openbots/WellKnown") {}
 
 export const Event = {
   Updated: Bus.ephemeral({ type: "wellknown.updated", schema: {} }),
@@ -63,7 +63,7 @@ export const Event = {
 const requestTimeout = "15 seconds"
 
 export const inspect = Effect.fn("WellKnown.inspect")(function* (origin: string) {
-  const url = `${origin.replace(/\/+$/, "")}/.well-known/opencode`
+  const url = `${origin.replace(/\/+$/, "")}/.well-known/openbots`
   const http = HttpClient.filterStatusOk(yield* HttpClient.HttpClient)
   return yield* http.execute(HttpClientRequest.get(url).pipe(HttpClientRequest.acceptJson)).pipe(
     Effect.flatMap(HttpClientResponse.schemaBodyJson(Manifest)),

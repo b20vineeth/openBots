@@ -2,7 +2,7 @@
 
 **Status:** Revised for Exact `code.html` Fidelity (Ready for Review)  
 **Author:** Antigravity Pairing Assistant  
-**Target Repository:** `D:\app\proj\opencode-dev`  
+**Target Repository:** `D:\app\proj\openbots-dev`  
 **Primary References:**  
 - `doc/dark/code.html` (Primary Visual Specification)  
 - `doc/light/code.html` (Primary Visual Specification)  
@@ -30,13 +30,13 @@ The implementation is no longer treated as a simple token or typography adjustme
 
 | Document | Purpose | Key Content |
 |---|---|---|
-| [`SETTINGS_FIELD_LEVEL_FIDELITY_MATRIX.md`](file:///D:/app/proj/opencode-dev/SETTINGS_FIELD_LEVEL_FIDELITY_MATRIX.md) | **Field-Level Matrix** | Exhaustive field-by-field, control-by-control mapping of every card, button, dropdown, and switch in `code.html` to production handlers. |
-| [`SETTINGS_COMPONENT_MAPPING.md`](file:///D:/app/proj/opencode-dev/SETTINGS_COMPONENT_MAPPING.md) | Structural Specs | Exact DOM hierarchy, Bento Grid classes, 5-to-3 timeline adaptation strategy, sidebar engine card, and cross-screen mappings. |
-| [`SETTINGS_REFERENCE_GAP_ANALYSIS.md`](file:///D:/app/proj/opencode-dev/SETTINGS_REFERENCE_GAP_ANALYSIS.md) | Audit & Gaps | Detailed audit of reference `code.html` vs production files, distinguishing visual vs functional gaps. |
-| [`SETTINGS_THEME_TOKEN_MAPPING.md`](file:///D:/app/proj/opencode-dev/SETTINGS_THEME_TOKEN_MAPPING.md) | Theme & Tokens | Scoped CSS variables for Dark and Light palettes, typography scales, elevation shadows, and ambient glow gradients. |
-| [`SETTINGS_RESPONSIVE_DESIGN_PLAN.md`](file:///D:/app/proj/opencode-dev/SETTINGS_RESPONSIVE_DESIGN_PLAN.md) | Responsive Design | Multi-breakpoint behavior (≥1440px, 1024-1439px, 768-1023px, <768px), container queries, and overflow prevention. |
-| [`SETTINGS_WORK_PACKAGE_BREAKDOWN.md`](file:///D:/app/proj/opencode-dev/SETTINGS_WORK_PACKAGE_BREAKDOWN.md) | Phased Execution | 6 discrete work packages (WP-SET-01 to WP-SET-06) with files, steps, risks, acceptance criteria, and rollback strategy. |
-| [`SETTINGS_VISUAL_ACCEPTANCE_CRITERIA.md`](file:///D:/app/proj/opencode-dev/SETTINGS_VISUAL_ACCEPTANCE_CRITERIA.md) | Verification Gates | Measurable computed style values, 6-viewport matrix, automated tests, and performance benchmarks. |
+| [`SETTINGS_FIELD_LEVEL_FIDELITY_MATRIX.md`](file:///D:/app/proj/openbots-dev/SETTINGS_FIELD_LEVEL_FIDELITY_MATRIX.md) | **Field-Level Matrix** | Exhaustive field-by-field, control-by-control mapping of every card, button, dropdown, and switch in `code.html` to production handlers. |
+| [`SETTINGS_COMPONENT_MAPPING.md`](file:///D:/app/proj/openbots-dev/SETTINGS_COMPONENT_MAPPING.md) | Structural Specs | Exact DOM hierarchy, Bento Grid classes, 5-to-3 timeline adaptation strategy, sidebar engine card, and cross-screen mappings. |
+| [`SETTINGS_REFERENCE_GAP_ANALYSIS.md`](file:///D:/app/proj/openbots-dev/SETTINGS_REFERENCE_GAP_ANALYSIS.md) | Audit & Gaps | Detailed audit of reference `code.html` vs production files, distinguishing visual vs functional gaps. |
+| [`SETTINGS_THEME_TOKEN_MAPPING.md`](file:///D:/app/proj/openbots-dev/SETTINGS_THEME_TOKEN_MAPPING.md) | Theme & Tokens | Scoped CSS variables for Dark and Light palettes, typography scales, elevation shadows, and ambient glow gradients. |
+| [`SETTINGS_RESPONSIVE_DESIGN_PLAN.md`](file:///D:/app/proj/openbots-dev/SETTINGS_RESPONSIVE_DESIGN_PLAN.md) | Responsive Design | Multi-breakpoint behavior (≥1440px, 1024-1439px, 768-1023px, <768px), container queries, and overflow prevention. |
+| [`SETTINGS_WORK_PACKAGE_BREAKDOWN.md`](file:///D:/app/proj/openbots-dev/SETTINGS_WORK_PACKAGE_BREAKDOWN.md) | Phased Execution | 6 discrete work packages (WP-SET-01 to WP-SET-06) with files, steps, risks, acceptance criteria, and rollback strategy. |
+| [`SETTINGS_VISUAL_ACCEPTANCE_CRITERIA.md`](file:///D:/app/proj/openbots-dev/SETTINGS_VISUAL_ACCEPTANCE_CRITERIA.md) | Verification Gates | Measurable computed style values, 6-viewport matrix, automated tests, and performance benchmarks. |
 
 ---
 

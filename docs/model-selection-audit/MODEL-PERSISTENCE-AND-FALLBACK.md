@@ -1,6 +1,6 @@
 # Model Persistence & Fallback Architecture
 
-**Repository:** `D:\app\proj\opencode-dev`  
+**Repository:** `D:\app\proj\openbots-dev`  
 **Application:** OpenBots Editor  
 **Mode:** READ-ONLY Architectural Audit  
 **Citations:** Cited directly to exact file and line numbers
@@ -12,7 +12,7 @@
 Model selection in OpenBots is persisted across three distinct scopes:
 
 1. **Per-Session (Conversation):**
-   - Implemented in [`packages/app/src/providers/models/selection.tsx#L35-L50`](file:///D:/app/proj/opencode-dev/packages/app/src/providers/models/selection.tsx#L35-L50).
+   - Implemented in [`packages/app/src/providers/models/selection.tsx#L35-L50`](file:///D:/app/proj/openbots-dev/packages/app/src/providers/models/selection.tsx#L35-L50).
    - Stored in the reactive store schema:
      ```ts
      const SessionsSchema = Schema.Record(
@@ -40,7 +40,7 @@ Model selection in OpenBots is persisted across three distinct scopes:
 ## 2. Survival Across Application Restart
 
 - **Yes, model selections survive application restart.**
-- In desktop mode, preferences are serialized into the local SQLite database (`userData/storage.db`) and settings file (`userData/opencode-store.json`).
+- In desktop mode, preferences are serialized into the local SQLite database (`userData/storage.db`) and settings file (`userData/openbots-store.json`).
 - On restart, `ModelSelectionSchema` runs a schema migration (`packages/app/src/providers/models/selection.tsx#L40-L50`) to restore the previous session models.
 
 ---
@@ -48,7 +48,7 @@ Model selection in OpenBots is persisted across three distinct scopes:
 ## 3. What Happens if the Selected Model is Removed?
 
 When a previously selected model is deprecated, removed from the catalog, or disabled:
-1. `SessionRunnerModel.resolve()` is called in [`packages/core/src/session/runner/model.ts#L22-L35`](file:///D:/app/proj/opencode-dev/packages/core/src/session/runner/model.ts#L22-L35).
+1. `SessionRunnerModel.resolve()` is called in [`packages/core/src/session/runner/model.ts#L22-L35`](file:///D:/app/proj/openbots-dev/packages/core/src/session/runner/model.ts#L22-L35).
 2. It detects that the requested `modelID` is no longer in `available()`.
 3. It throws a typed error:
    ```ts

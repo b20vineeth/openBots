@@ -1,15 +1,15 @@
 # BRAND-01: Licensing & Third-Party Attribution Policy
 
-**Repository:** `D:\app\proj\opencode-dev`  
+**Repository:** `D:\app\proj\openbots-dev`  
 **Date:** 2026-10-26  
 
 ---
 
 ## 1. Legal Requirements Under the MIT License
 
-The OpenCode codebase was released under the standard MIT License:
+The openbots codebase was released under the standard MIT License:
 ```text
-Copyright (c) 2025 opencode
+Copyright (c) 2025 openbots
 
 Permission is hereby granted, free of charge, to any person obtaining a copy...
 The above copyright notice and this permission notice shall be included in all
@@ -28,7 +28,7 @@ Preserve the original copyright while appending the OpenBots copyright declarati
 ```text
 MIT License
 
-Copyright (c) 2025 opencode
+Copyright (c) 2025 openbots
 Copyright (c) 2026 OpenBots Inc.
 
 Permission is hereby granted, free of charge, to any person obtaining a copy...
@@ -43,4 +43,4 @@ The following files contain explicit third-party upstream attributions and **MUS
 
 ### 2.3 Distinction: Active Application Branding vs Historical Attribution
 - **Active Branding:** Visible UI screens, user notifications, window titles, CLI banner text, application store entries, documentation site titles -> **Must be OpenBots / OpenBots Editor**.
-- **Historical Attribution:** Copyright headers, dependency author credits, upstream fork mentions, license text -> **Must retain upstream OpenCode notice**.
+- **Historical Attribution:** Copyright headers, dependency author credits, upstream fork mentions, license text -> **Must retain upstream openbots notice**.

@@ -142,7 +142,7 @@ describe("managed installation", () => {
     await writeSkill(source, "skills/review", "review")
     await writeFile(path.join(source, "skills", "review", "reference.md"), "Reference.")
     await writeSkill(source, "skills/testing", "testing")
-    const root = path.join(await temporary(), ".opencode", "skills")
+    const root = path.join(await temporary(), ".openbots", "skills")
 
     const installed = await install({ source: { type: "folder", path: source }, root, names: ["review", "testing"], approval })
     expect(installed.map((item) => item.name)).toEqual(["review", "testing"])

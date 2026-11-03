@@ -19,7 +19,7 @@ provider call, not known defects.
 | WP-20H | [WP-20H.md](WP-20H.md) — **CONDITIONALLY READY**; no P0/P1 product defect; browser suites green |
 | WP-20I | [WP-20I.md](WP-20I.md) — **ACCEPTED WITH LIMITATIONS**; 6 acceptance scenarios pass on real Chromium |
 | Working tree | clean before this package except the three paths in §5 |
-| Build pipeline | `packages/desktop`: `electron-vite build` → `electron-builder --config electron-builder.config.ts`; `prebuild` stages icons and the CLI; dev channel downloads a released CLI, prod/beta require `OPENCODE_CLI_DIST` |
+| Build pipeline | `packages/desktop`: `electron-vite build` → `electron-builder --config electron-builder.config.ts`; `prebuild` stages icons and the CLI; dev channel downloads a released CLI, prod/beta require `openbots_CLI_DIST` |
 | Security posture | `contextIsolation: true`, `nodeIntegration: false`, `sandbox: true` for app windows and the embedded page; all web permissions denied; navigation and popup policy in `packages/gui-extensions/src/browser/chromium.ts` |
 
 ---
@@ -28,7 +28,7 @@ provider call, not known defects.
 
 | # | Sev | Defect | Root cause | Status |
 | --- | --- | --- | --- | --- |
-| D1 | **P1** | A packaged build whose bundled CLI was produced for a different channel than the desktop never leaves its boot screen. The app logs `v2 CLI background service starting { reason: 'missing' }` and retries forever; the user sees the splash with no explanation. | The service registration file is per channel (`service-<channel>.json`) and `Service.discover` matches the version in `resources/opencode-cli.version`. A `main`-channel CLI registers `service-main.json`, which a `dev` desktop never looks for. The `resources/opencode-cli.exe` in this tree was also stale: a downloaded `0.0.0-dev-21922` release binary from 26 Oct while the desktop was built from HEAD on 31 Oct. | **Fixed for this RC**: the CLI was built from this commit with the desktop's channel (`OPENCODE_CHANNEL=dev bun run build -- --single --skip-install` → `0.0.0-dev-202611010030`) and staged into `resources/`, then repackaged. The packaged app now reaches its interface in ~2 s. The pipeline-side guard is a follow-up (§10). |
+| D1 | **P1** | A packaged build whose bundled CLI was produced for a different channel than the desktop never leaves its boot screen. The app logs `v2 CLI background service starting { reason: 'missing' }` and retries forever; the user sees the splash with no explanation. | The service registration file is per channel (`service-<channel>.json`) and `Service.discover` matches the version in `resources/openbots-cli.version`. A `main`-channel CLI registers `service-main.json`, which a `dev` desktop never looks for. The `resources/openbots-cli.exe` in this tree was also stale: a downloaded `0.0.0-dev-21922` release binary from 26 Oct while the desktop was built from HEAD on 31 Oct. | **Fixed for this RC**: the CLI was built from this commit with the desktop's channel (`openbots_CHANNEL=dev bun run build -- --single --skip-install` → `0.0.0-dev-202611010030`) and staged into `resources/`, then repackaged. The packaged app now reaches its interface in ~2 s. The pipeline-side guard is a follow-up (§10). |
 | D2 | **P1** | No surfaced diagnosis when the packaged backend cannot start: no error, no retry affordance, just the boot screen. Discovered while reproducing D1 (the machine already runs an elected service on port 28896, so an isolated profile could not bind it). | The main process retries the service without reporting a terminal failure to the renderer. | **Open — documented, not code-fixed.** Changing app startup signalling is outside WP-20J's "no new features, no redesign" scope; reproduction steps and the recommendation are in §10. |
 | D3 | P2 | Right-click/context menus and the native file-picker flow have no E2E; application-restart restoration is covered only at store level. | Harness scope (WP-20I §7 manual procedures). | Open, manual procedures exist. |
 | D4 | P2 | `packages/desktop` installer test fails on this machine (`pwsh` not installed); `packages/app` theme test fails from `df51eb30`. | Missing external binary; settings redesign. | Pre-existing, unrelated to the browser; not touched. |
@@ -60,14 +60,14 @@ no native view, and every later lookup for that tab is refused.
 | Check | Result |
 | --- | --- |
 | Build | `bunx electron-vite build` → `bunx electron-builder --win --dir --config electron-builder.config.ts` |
-| Artifact | `packages/desktop/dist/win-unpacked` (851 MB): `OpenBots Editor Dev.exe` 246.6 MB, `resources/app.asar` 236.5 MB, `resources/opencode-cli.exe` 268.2 MB (`0.0.0-dev-202611010030`) |
+| Artifact | `packages/desktop/dist/win-unpacked` (851 MB): `OpenBots Editor Dev.exe` 246.6 MB, `resources/app.asar` 236.5 MB, `resources/openbots-cli.exe` 268.2 MB (`0.0.0-dev-202611010030`) |
 | Launch | `app.isPackaged === true`, `app.getAppPath()` ends in `app.asar`, version `2.1.4` |
 | Renderer source | `oc://renderer/index.html` — the application's own scheme, no `http(s)` and no development server |
 | Backend | `v2 CLI background service ready { url: 'http://127.0.0.1:<port>' }` in the run's own log |
 | Interface | The shell renders (`Projects`, `Welcome to OpenBots Editor`, `Settings`) — see [packaged-launch.png](wp-20j/packaged-launch.png) |
 | Embedded browser in the artifact | `app.asar` contains `embedded-browser-card`, `browser.pane.unavailable`, `browser_tabs_open`; the CLI ships beside it |
 | Shutdown | Closing the app leaves no application process; relaunching in the same profile reuses the backend instead of starting a second one |
-| Isolation | Each run used a throwaway profile (`OPENCODE_DESKTOP_TEST_ROOT`) and its own service port, because this machine already runs an elected service on the default port |
+| Isolation | Each run used a throwaway profile (`openbots_DESKTOP_TEST_ROOT`) and its own service port, because this machine already runs an elected service on the default port |
 
 Not verified packaged: an NSIS installer (only the unpacked build was produced; no signing certificate and
 no publishing were requested or used), and a chat session driven by a real provider inside the packaged app.
@@ -127,9 +127,9 @@ Not measured: takeover and cancellation latency, idle CPU, restart latency, and 
 | `doc/fix/evidence/WP-20J.md`, `doc/fix/evidence/wp-20j/*.png` | This report and its capture |
 
 Local, git-ignored build artifacts (not committed): `packages/cli/dist/`, `packages/desktop/dist/`,
-`packages/desktop/resources/opencode-cli.exe`, `packages/desktop/resources/opencode-cli.version`. The CLI in
+`packages/desktop/resources/openbots-cli.exe`, `packages/desktop/resources/openbots-cli.version`. The CLI in
 `resources/` is now the one built from this commit for the `dev` channel; the previous
-`0.0.0-dev-21922` binary was kept at `/tmp/opencode-cli.prev.exe` during the investigation.
+`0.0.0-dev-21922` binary was kept at `/tmp/openbots-cli.prev.exe` during the investigation.
 
 No production source, protocol, generated client, dependency or configuration file was changed.
 
@@ -153,8 +153,8 @@ restoration as a full-stack test, and D2's missing start-up diagnosis.
 ## 7. Follow-ups (not done here)
 
 1. **Enforce packaging coherence (D1)** in the release job: build the CLI from the same commit and channel
-   as the desktop (`OPENCODE_CLI_DIST`, `OPENCODE_CHANNEL`) and fail the build when
-   `resources/opencode-cli.version` does not match that build.
+   as the desktop (`openbots_CLI_DIST`, `openbots_CHANNEL`) and fail the build when
+   `resources/openbots-cli.version` does not match that build.
 2. **Surface a start-up failure (D2)**: when the managed service cannot start or become ready within its
    budget, the application should tell the renderer instead of retrying silently forever.
 3. **Platform matrix**: run `bun run test:e2e:browser` and the packaged spec on Windows 10 and both macOS

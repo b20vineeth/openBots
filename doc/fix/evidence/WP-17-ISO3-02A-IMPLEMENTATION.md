@@ -1,6 +1,6 @@
 # WP-17-ISO3-02A — Trusted Caller Identity & Request-Scoped Authentication
 
-**Repository:** `D:\app\proj\opencode-dev`
+**Repository:** `D:\app\proj\openbots-dev`
 **Date:** 2026-10-29
 **Branch / HEAD:** `main` @ `1cb79691e6316767140dafbb3130997dffcb7300`
 **Mode:** Phase A implementation only. No session authorization, project ownership, session move, MCP or UI change.
@@ -85,7 +85,7 @@ payload = base64url(JSON{ exp, scp, prj?, cid })
   cid : string, non-empty     — credential identity ("owner" for the owner)
 
 mac     = base64url(HMAC-SHA256(K, "v2." + payload))
-K       = HMAC-SHA256(serverPassword, "opencode-session-v2")
+K       = HMAC-SHA256(serverPassword, "openbots-session-v2")
 ```
 
 Implemented exactly as approved in [WP-17-ISO3-DECISION-01.md](./WP-17-ISO3-DECISION-01.md) §4.3: no new claim, no changed wire format.
@@ -123,7 +123,7 @@ The codec itself supports `scp: "project"` completely, which is what lets Phases
 
 | Area | Result | Evidence |
 | --- | --- | --- |
-| Desktop renderer → Electron main → sidecar | **PASS (shaping unchanged)** — main still attaches `Basic opencode:<password>` for its own top frame only; `sidecar-credentials.ts` was not touched | `packages/desktop/src/main/service/sidecar-credentials.test.ts` — 2 pass |
+| Desktop renderer → Electron main → sidecar | **PASS (shaping unchanged)** — main still attaches `Basic openbots:<password>` for its own top frame only; `sidecar-credentials.ts` was not touched | `packages/desktop/src/main/service/sidecar-credentials.test.ts` — 2 pass |
 | Owner over Basic | **PASS** — password → `local-owner` | `auth.test.ts`, `authorization.test.ts`, `process.test.ts` |
 | CLI / TUI | **PASS** — they authenticate with the owner password over Basic, which is unchanged | `process.test.ts` real server; `cli.test.ts` |
 | Embedded / no-password servers (workerd, simulation) | **PASS** — pass-through preserved, no principal invented | `workerd.test.ts` |

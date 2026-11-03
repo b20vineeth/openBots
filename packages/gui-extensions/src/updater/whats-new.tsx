@@ -5,7 +5,7 @@ import { Dialog } from "@openbots/ui/dialog"
 import { useExtension, type DialogHandle, type SetupContext } from "../sdk"
 import type definition from "./index"
 
-const CHANGELOG_URL = "https://opencode.ai/changelog.json"
+const CHANGELOG_URL = "https://openbots.ai/changelog.json"
 
 type Highlight = {
   title: string

@@ -1,35 +1,35 @@
 ---
 title: "Web Search"
-description: "Hosted web search for OpenCode through Console."
+description: "Hosted web search for openbots through Console."
 ---
 
-Console provides hosted web search to connected OpenCode v2 users. A workspace owner or admin enables it once for the workspace, without giving members a separate search provider key.
+Console provides hosted web search to connected openbots v2 users. A workspace owner or admin enables it once for the workspace, without giving members a separate search provider key.
 
 Each successful search costs **$0.01** and counts toward the workspace balance and member spending limits.
 
 ## Enable
 
-1. Sign in to the [Console](https://opencode.ai/console) as a workspace owner or admin.
+1. Sign in to the [Console](https://openbots.ai/console) as a workspace owner or admin.
 2. Open **Integrations** and click **Set up** on **Hosted Web Search**.
 3. Click **Enable**.
 
-Each member then connects OpenCode to the workspace with `/connect`.
+Each member then connects openbots to the workspace with `/connect`.
 
 ```text
 /connect
 ```
 
-OpenCode loads **OpenCode Web Search** from the workspace's managed configuration. Members do not need to set `websearch.provider` or add a provider API key.
+openbots loads **openbots Web Search** from the workspace's managed configuration. Members do not need to set `websearch.provider` or add a provider API key.
 
 ## Search
 
-Ask OpenCode for current information in a prompt. Searches run from OpenCode rather than from an interactive page in Console.
+Ask openbots for current information in a prompt. Searches run from openbots rather than from an interactive page in Console.
 
 ```text
 Find the latest Bun release and summarize the changes with source links.
 ```
 
-The hosted provider searches the public web and returns up to eight results. OpenCode uses the results to answer the prompt and cite sources.
+The hosted provider searches the public web and returns up to eight results. openbots uses the results to answer the prompt and cite sources.
 
 See the [Websearch guide](/websearch) to configure permissions or disable the tool.
 

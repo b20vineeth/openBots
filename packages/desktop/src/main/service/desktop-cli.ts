@@ -24,7 +24,7 @@ export interface Interface {
   readonly install: Effect.Effect<string, Error>
 }
 
-export class Service extends Context.Service<Service, Interface>()("opencode/desktop/DesktopCli") {}
+export class Service extends Context.Service<Service, Interface>()("openbots/desktop/DesktopCli") {}
 
 export const layer = Layer.effect(
   Service,
@@ -43,7 +43,7 @@ export const layer = Layer.effect(
       const home = app.getPath("home")
       yield* runInstaller(cli.binary, home)
 
-      return path.join(home, ".opencode", "bin", "opencode")
+      return path.join(home, ".openbots", "bin", "openbots")
     })
 
     return Service.of({ resolve, install })
@@ -51,8 +51,8 @@ export const layer = Layer.effect(
 )
 
 const make = Effect.fn("DesktopCli.resolve")(function* () {
-  const development = !app.isPackaged && process.env.OPENCODE_DESKTOP_CLI_DEV
-  const version = process.env.OPENCODE_VERSION ?? "local"
+  const development = !app.isPackaged && process.env.openbots_DESKTOP_CLI_DEV
+  const version = process.env.openbots_VERSION ?? "local"
 
   // The dev override names the CLI package the sidecar is launched from. Spawning `bun run --cwd` on
   // a path that does not exist fails inside the child with a bare "could not change directory", so
@@ -60,7 +60,7 @@ const make = Effect.fn("DesktopCli.resolve")(function* () {
   if (development && !statSync(development, { throwIfNoEntry: false })?.isDirectory())
     yield* Effect.fail(
       new Error(
-        `OPENCODE_DESKTOP_CLI_DEV is not a directory: ${development}. Point it at the CLI package (for example <repo>/packages/cli) or unset it to launch the bundled CLI.`,
+        `openbots_DESKTOP_CLI_DEV is not a directory: ${development}. Point it at the CLI package (for example <repo>/packages/cli) or unset it to launch the bundled CLI.`,
       ),
     )
 
@@ -74,12 +74,12 @@ const make = Effect.fn("DesktopCli.resolve")(function* () {
           "run",
           "--cwd",
           development,
-          "--define=OPENCODE_VERSION=process.env.OPENCODE_VERSION",
+          "--define=openbots_VERSION=process.env.openbots_VERSION",
           "src/index.ts",
         ],
         binary: undefined,
       }
-    : yield* resolveBundledCli(!app.isPackaged && process.env.OPENCODE_DESKTOP_ISOLATED_SERVER === "1")
+    : yield* resolveBundledCli(!app.isPackaged && process.env.openbots_DESKTOP_ISOLATED_SERVER === "1")
 
   return cli satisfies Resolved
 })
@@ -111,7 +111,7 @@ const bundledVersion = Effect.fn("DesktopCli.bundledVersion")(function* (bundled
   // async read waits behind everything else the main thread is doing at that moment.
   const shipped = yield* Effect.sync(() => {
     try {
-      return readFileSync(path.join(path.dirname(bundled), "opencode-cli.version"), "utf8").trim()
+      return readFileSync(path.join(path.dirname(bundled), "openbots-cli.version"), "utf8").trim()
     } catch {
       return ""
     }
@@ -219,9 +219,9 @@ const runInstaller = Effect.fn("DesktopCli.installForUser")(function* (binary: s
 })
 
 function executableName() {
-  return process.platform === "win32" ? "opencode-cli.exe" : "opencode-cli"
+  return process.platform === "win32" ? "openbots-cli.exe" : "openbots-cli"
 }
 
 function developmentExecutableName() {
-  return process.platform === "win32" ? "opencode-cli-dev.exe" : "opencode-cli-dev"
+  return process.platform === "win32" ? "openbots-cli-dev.exe" : "openbots-cli-dev"
 }

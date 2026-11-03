@@ -62,7 +62,7 @@ export const SettingsProviders: Component<{
       ...Object.fromEntries(ids.map((id) => [id, status])),
     }))
 
-  // Console-managed providers (`opencode-go`, `console-*`) connected through the `opencode`
+  // Console-managed providers (`openbots-go`, `console-*`) connected through the `openbots`
   // integration, so the lookup must follow `integrationID` rather than the provider id.
   const integration = (item: { id: string; integrationID?: string }) => {
     const id = item.integrationID ?? item.id
@@ -130,7 +130,7 @@ export const SettingsProviders: Component<{
     if (found) openCli(found)
   }
 
-  // OpenBots connects providers directly, so the OpenCode-hosted entries stay out of Settings even
+  // OpenBots connects providers directly, so the openbots-hosted entries stay out of Settings even
   // when the server still reports a stored Console credential for them.
   const available = createMemo(() => {
     if (state.held) return state.held

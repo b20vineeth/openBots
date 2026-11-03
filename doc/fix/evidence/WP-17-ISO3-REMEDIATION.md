@@ -1,7 +1,7 @@
 # WP-17.FIX-ISO3 — Cross-project session ownership enforcement (B-3 / D-WP17-7)
 
 **Date:** 2026-10-28
-**Repository:** `D:\app\proj\opencode-dev`
+**Repository:** `D:\app\proj\openbots-dev`
 **Branch / HEAD:** `main` / `2e70336`, working tree dirty (132 entries, the earlier WP-03/04/09/17 work plus this
 task). Nothing was staged, reverted, stashed or cleaned; no branch changed.
 **Status:** **BLOCKED** — the vulnerability is confirmed and reproduced, but the server has **no
@@ -22,7 +22,7 @@ executing another project's session by UUID. Its own Step 1 sets the condition f
 That condition is met. The server authenticates **one** credential for **the whole server** — a shared
 password or a pairing-issued session token derived from it — and every project lives in that one store. No
 request carries a project claim, so there is nothing server-side to compare a session's owner against. The
-only per-request project signal is the client-supplied `location`/`x-opencode-directory`, which the task
+only per-request project signal is the client-supplied `location`/`x-openbots-directory`, which the task
 (§Step 1 "Important") and the codebase both treat as *placement*, not authorization.
 
 Confirmed reproduction is in §3, the exact source of the gap in §2, and the design that would create the
@@ -119,7 +119,7 @@ returns 204. That test is correct about placement and is **not** evidence of iso
 | --- | --- | --- | --- |
 | Server password (`ServerAuth.Config`) | yes | **no** | server-wide admin credential |
 | Pairing token / session cookie (`issueSession`) | yes (HMAC over the password) | **no** | same principal as the password; used by browsers and paired devices |
-| `x-opencode-directory` / `?location[directory]` | no — client-supplied | yes, but untrusted | placement only; the task forbids using it as authorization |
+| `x-openbots-directory` / `?location[directory]` | no — client-supplied | yes, but untrusted | placement only; the task forbids using it as authorization |
 | `?project=`, `?directory=` on `session.list` | no | yes, untrusted | a *filter*, not a boundary ("listing is scoped by the filter, not by the requesting location") |
 | `Session.Info.projectID` (store) | yes | yes | **ownership of the resource** — usable as the comparison's left-hand side |
 | `Instance` per location | yes | yes | execution placement, not caller identity |
@@ -191,7 +191,7 @@ architecture:
    `sessionLocationLayer`, after `sessionInfo`: if the credential carries a claim and
    `session.projectID !== claim`, answer `SessionNotFoundError` (404, so existence is not disclosed, which is
    also what unknown IDs already do).
-3. **Never derive the claim from the request.** `location`, `x-opencode-directory`, `?project=` and
+3. **Never derive the claim from the request.** `location`, `x-openbots-directory`, `?project=` and
    `?directory=` stay placement/filters; only the verified token may carry the scope.
 4. **Close the side doors in the same change:** filter `GET /api/session` and `GET /api/session/active` by the
    claim, and filter the `/api/event` subscription (or require the admin credential for the unscoped feed).

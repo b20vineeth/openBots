@@ -1,9 +1,9 @@
 # WP-17.FIX — Security Blocker Closure
 
-**Repository:** `D:/app/proj/opencode-dev`
+**Repository:** `D:/app/proj/openbots-dev`
 **Date:** 2026-10-29
 **Branch / HEAD:** `main` @ `2c90427`
-**Working tree:** 50 dirty paths on entry (the WP-17A.02–17A.09 set, the unrelated `@opencode` → `@openbots`
+**Working tree:** 50 dirty paths on entry (the WP-17A.02–17A.09 set, the unrelated `@openbots` → `@openbots`
 rename sweep, and the four paths this phase touches), none reset, stashed, cleaned, committed or switched.
 **Mode:** read-only verification of six findings plus **one** bounded remediation.
 **Platform:** Windows 11 Home `10.0.26300`, Bun `1.4.4`.

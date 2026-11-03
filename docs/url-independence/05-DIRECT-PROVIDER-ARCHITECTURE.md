@@ -1,6 +1,6 @@
 # 05 — Direct AI Provider Integration Architecture
 
-**Repository:** `D:\app\proj\opencode-dev`  
+**Repository:** `D:\app\proj\openbots-dev`  
 **Application:** OpenBots Editor  
 **Status:** Architecture Specification  
 

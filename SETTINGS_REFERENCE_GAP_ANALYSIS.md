@@ -22,7 +22,7 @@ The redesign previously completed only added superficial approximations:
 | **Top App Header** (56px / `h-14`): Window control dots, OpenBots logo, breadcrumbs (`/ Settings / Preferences`), live sync pill. | Handled at Electron window level (`titleBarOverlay`) in desktop, no duplicate web breadcrumbs inside settings view. | **Medium** | *Visual adaptation*: Do not duplicate Electron OS window controls or frame titlebar. Instead, integrate the breadcrumb trail and Live Sync indicator into `SettingsPageHeader` below the window titlebar. |
 | **Sidebar Container** (250px fixed width, background `#181b24` dark / `#f2f3ff` light). | `.settings-sidebar` (240px width, `background: transparent`). | **High** | *Visual styling*: Update `.settings-sidebar` width to 250px and bind scoped surface tokens for both themes. |
 | **Sidebar Category Headers** (`ENGINE`, `WORKSPACE`, `AI`, `EXTENSIONS` in `font-category-header`, uppercase 10px). | Group headers render title in `12px` without uppercase tracking. | **Medium** | *Visual styling*: Update `.settings-nav-group-header` typography to 10px uppercase with letter-spacing `0.08em`. |
-| **Sidebar Engine Status Card**: Bottom fixed card displaying active engine (`Local Engine v2.14.0-desktop`), pulse indicator, and checkmark. | Non-existent in production sidebar. | **High** | *Real backend integration*: Connect to real runtime engine version from `import.meta.env.OPENCODE_VERSION` and background service connection state; do not hardcode. |
+| **Sidebar Engine Status Card**: Bottom fixed card displaying active engine (`Local Engine v2.14.0-desktop`), pulse indicator, and checkmark. | Non-existent in production sidebar. | **High** | *Real backend integration*: Connect to real runtime engine version from `import.meta.env.openbots_VERSION` and background service connection state; do not hardcode. |
 
 ### 2.2 Preferences Layout & Grid Structure
 
@@ -41,7 +41,7 @@ The redesign previously completed only added superficial approximations:
 | **Select Dropdowns**: Native-styled rounded box with chevron, matching card width. | `@openbots/ui/select` popover button. | **Low** | *Visual styling*: Style `@openbots/ui/select` trigger to full-width card control with matching background (`#1f2430` dark, `#ffffff` light). Keep existing keyboard accessible popover functionality. |
 | **Toggle Switches**: Modern pill switch (44px × 24px) with thumb translation and glowing active fill. | `@openbots/ui/switch`. | **Low** | *Visual styling*: Refine switch track colors and thumb elevation in `settings.css` without breaking accessibility. |
 | **Timeline Detail Control**: 3-button segmented selector (`Minimal`, `Balanced`, `Detailed`) with gradient progress bar (`w-1/6`, `w-1/2`, `w-full`) and dynamic markdown explanation. | `TimelineDetailControl` (`timeline-detail.tsx`) rendering a 5-step native `<input type="range">`. | **Critical** | *Structural & Functional Alignment*: The reference explicitly uses 3 named modes. The app supports 5 preset steps (`off`, `commits`, `turns`, `steps`, `all`). Map 3 visual modes safely to engine presets (`Minimal` = `commits`, `Balanced` = `turns`, `Detailed` = `steps`/`all`) while preserving granular custom presets. |
-| **Action Footer & Status**: Bottom bar showing config file path (`~/.openbots/config.json`) and "Reset to Defaults". | Non-existent; settings save silently via Solid store signals. | **Medium** | *Visual & Functional*: Add footer component displaying real platform config path dynamically (`/home/user/.config/opencode/...` or `%APPDATA%\...`); wire "Reset to Defaults" to a controlled confirmation modal. |
+| **Action Footer & Status**: Bottom bar showing config file path (`~/.openbots/config.json`) and "Reset to Defaults". | Non-existent; settings save silently via Solid store signals. | **Medium** | *Visual & Functional*: Add footer component displaying real platform config path dynamically (`/home/user/.config/openbots/...` or `%APPDATA%\...`); wire "Reset to Defaults" to a controlled confirmation modal. |
 
 ---
 
@@ -68,8 +68,8 @@ The redesign previously completed only added superficial approximations:
 
 1. **Fonts**:
    - `Inter`: Already bundled as the primary sans font.
-   - `JetBrains Mono`: Loaded by OpenCode core for code editors and TUI. Needs explicit CSS variable exposure (`--font-mono: 'JetBrains Mono', monospace`) for settings metadata badges and shortcut keys.
+   - `JetBrains Mono`: Loaded by openbots core for code editors and TUI. Needs explicit CSS variable exposure (`--font-mono: 'JetBrains Mono', monospace`) for settings metadata badges and shortcut keys.
 2. **Icons**:
    - Reference uses Google Material Symbols Outlined (`terminal`, `security`, `smart_toy`, `translate`, `tune`, `dns`, `memory`).
-   - OpenCode bundles `@openbots/ui/icon` which contains custom SVG glyphs.
+   - openbots bundles `@openbots/ui/icon` which contains custom SVG glyphs.
    - **Resolution**: Map all reference icons directly to equivalent bundled SVGs in `@openbots/ui/icon` (or provide inline SVGs where an exact semantic equivalent is missing). Do not add external Google Web Fonts dependencies.

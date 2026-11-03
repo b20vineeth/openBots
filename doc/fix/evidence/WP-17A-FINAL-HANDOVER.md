@@ -1,6 +1,6 @@
 # WP-17A — Final Handover: Multi-Folder Project Support
 
-**Repository:** `D:\app\proj\opencode-dev`
+**Repository:** `D:\app\proj\openbots-dev`
 **Date:** 2026-10-29
 **Branch / HEAD at handover:** `main` @ `2c90427` (`refactor: begin OpenTunnel removal and consolidate core workspace & task audit baselines`)
 **Working tree:** 49 dirty paths on entry, none created by this phase and none reset, stashed, cleaned, committed,

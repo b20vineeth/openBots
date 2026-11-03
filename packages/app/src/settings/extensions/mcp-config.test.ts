@@ -35,8 +35,8 @@ describe("configured MCP servers", () => {
   test("a later document overrides an earlier definition of the same name", () => {
     const servers = configuredMcpServers(
       [
-        document("/home/user/.config/opencode/opencode.jsonc", { files: local(["npx"]) }),
-        document("/repo/opencode.jsonc", { files: local(["uvx"]) }),
+        document("/home/user/.config/openbots/openbots.jsonc", { files: local(["npx"]) }),
+        document("/repo/openbots.jsonc", { files: local(["uvx"]) }),
       ],
       "/repo",
     )
@@ -49,8 +49,8 @@ describe("configured MCP servers", () => {
   test("scope follows the document that supplies the definition", () => {
     const servers = configuredMcpServers(
       [
-        document("/home/user/.config/opencode/opencode.jsonc", { global: local(["a"]) }),
-        document("/repo/opencode.jsonc", { project: remote("https://example.com/mcp") }),
+        document("/home/user/.config/openbots/openbots.jsonc", { global: local(["a"]) }),
+        document("/repo/openbots.jsonc", { project: remote("https://example.com/mcp") }),
       ],
       "/repo",
     )
@@ -64,8 +64,8 @@ describe("configured MCP servers", () => {
   test("server names are sorted and non-document entries are ignored", () => {
     const servers = configuredMcpServers(
       [
-        { type: "directory", path: "/repo/.opencode" },
-        document("/repo/opencode.jsonc", { zed: local(["z"]), alpha: local(["a"]) }),
+        { type: "directory", path: "/repo/.openbots" },
+        document("/repo/openbots.jsonc", { zed: local(["z"]), alpha: local(["a"]) }),
       ],
       "/repo",
     )
@@ -75,7 +75,7 @@ describe("configured MCP servers", () => {
 
   test("windows separators and case do not decide the scope", () => {
     const servers = configuredMcpServers(
-      [document("C:\\Repo\\opencode.jsonc", { files: local(["npx"]) })],
+      [document("C:\\Repo\\openbots.jsonc", { files: local(["npx"]) })],
       "c:/repo",
     )
 
@@ -83,7 +83,7 @@ describe("configured MCP servers", () => {
   })
 
   test("an unknown location keeps every definition global", () => {
-    const servers = configuredMcpServers([document("/repo/opencode.jsonc", { files: local(["npx"]) })], undefined)
+    const servers = configuredMcpServers([document("/repo/openbots.jsonc", { files: local(["npx"]) })], undefined)
 
     expect(servers[0]!.scope).toBe("global")
   })

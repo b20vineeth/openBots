@@ -7,7 +7,7 @@ import {
   CloudflareWorkersAI,
   DigitalOcean,
   OpenAI,
-  OpenCode,
+  openbots,
   OpenRouter,
   TypeSafeAI,
 } from "../../src/providers.js"
@@ -41,11 +41,11 @@ const typesafe = recordedTests({
   metadata: { model: "jev-latest" },
 })
 
-const opencode = recordedTests({
-  prefix: "opencode-evaluation",
-  provider: "opencode",
+const openbots = recordedTests({
+  prefix: "openbots-evaluation",
+  provider: "openbots",
   protocol: "system-one",
-  requires: ["OPENCODE_API_KEY"],
+  requires: ["openbots_API_KEY"],
   metadata: { model: "jev-1.13-free" },
 })
 
@@ -110,9 +110,9 @@ describe("experimental Evaluation recorded", () => {
     ),
   )
 
-  opencode.effect("evaluates choice score and boolean questions", () =>
+  openbots.effect("evaluates choice score and boolean questions", () =>
     assertEvaluation(
-      OpenCode.configure({ apiKey: process.env.OPENCODE_API_KEY ?? "fixture" }).experimental.evaluation(
+      openbots.configure({ apiKey: process.env.openbots_API_KEY ?? "fixture" }).experimental.evaluation(
         "jev-1.13-free",
       ),
     ),

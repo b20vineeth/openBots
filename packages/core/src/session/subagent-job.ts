@@ -15,7 +15,7 @@ export interface Interface {
   notify: (recovery: Recovery, startedAt: number) => Effect.Effect<void>
 }
 
-export class Service extends Context.Service<Service, Interface>()("@opencode/SubagentJob") {}
+export class Service extends Context.Service<Service, Interface>()("@openbots/SubagentJob") {}
 
 const make: Effect.Effect<Interface, never, Session.Service | Job.Service | Scope.Scope> = Effect.gen(function* () {
   const sessions = yield* Session.Service

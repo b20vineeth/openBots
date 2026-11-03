@@ -1,11 +1,11 @@
-[settings] {"userData":"D:\\app\\proj\\opencode-dev\\.tmp\\startup-failure\\desktop"}
+[settings] {"userData":"D:\\app\\proj\\openbots-dev\\.tmp\\startup-failure\\desktop"}
 [run] waiting for main window
 [window] {"width":420,"height":260,"id":1}
 [window] {"width":1280,"height":800,"id":2}
 [main] debugger attached
 [main] CPU throttling applied
-[capture] {"file":"D:\\app\\proj\\opencode-dev\\doc\\startup\\00-splash-failure.png","bytes":10803}
+[capture] {"file":"D:\\app\\proj\\openbots-dev\\doc\\startup\\00-splash-failure.png","bytes":10803}
 [renderer] error [desktop-startup] startup failed Desktop IPC handler failed
 [run] main window ready
 [failure-state] {"colorScheme":"light","failure":true,"loading":false,"overlay":true,"overlayOpacity":"1","text":"Couldn't start OpenBots Editor\n\nThe editor could not finish starting. Retry to reload it.\n\nDesktop IPC handler failed\nRetry\nExport logs"}
-[capture] {"file":"D:\\app\\proj\\opencode-dev\\doc\\startup\\02-error-failure.png","bytes":22472}
+[capture] {"file":"D:\\app\\proj\\openbots-dev\\doc\\startup\\02-error-failure.png","bytes":22472}

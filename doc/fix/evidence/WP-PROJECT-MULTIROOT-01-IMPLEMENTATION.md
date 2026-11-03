@@ -1,6 +1,6 @@
 # WP-PROJECT-MULTIROOT-01 — Multi-Folder Project Workspace Integration
 
-**Repository:** `D:\app\proj\opencode-dev`
+**Repository:** `D:\app\proj\openbots-dev`
 **Date:** 2026-10-29
 **Branch / HEAD:** `main` @ `1cb79691e6316767140dafbb3130997dffcb7300` on entry; `de084eaa6f6de4f9c9c879da79de0087933bf0d2` at the end of the phase
 **Mode:** Investigation + one bounded UI fix. No security boundary, agent tool, MCP or schema change.

@@ -1,4 +1,4 @@
-[env] {"OPENCODE_DESKTOP_CLI_DEV":"D:/app/proj/opencode-dev/packages/no-such-cli","exists":false}
+[env] {"openbots_DESKTOP_CLI_DEV":"D:/app/proj/openbots-dev/packages/no-such-cli","exists":false}
 [window] {"width":420,"height":260}
 [window] {"width":1280,"height":800}
 [renderer] [desktop-startup] startup failed Desktop IPC handler failed

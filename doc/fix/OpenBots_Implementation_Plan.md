@@ -1,7 +1,7 @@
 # OpenBots Issue Plan — Review and Implementation Plan
 
 **Date:** 2026-10-27\
-**Repository:** `D:\app\proj\opencode-dev`\
+**Repository:** `D:\app\proj\openbots-dev`\
 **Source document:** [OpenBots_Detailed_Issue_Fix_Plan.md](./OpenBots_Detailed_Issue_Fix_Plan.md)\
 **Method:** read-only inspection of the current working tree, plus the focused commands recorded below.
 This review changed no source files and did not edit the source plan.
@@ -127,7 +127,7 @@ It is split out as **WP-06**, defaulting to "defer, ship honest UI copy".
 | OB-019 | Unverified | Permission system and saved-permission flow exist; no consolidated security regression suite | Test suite (WP-17) |
 | OB-020–022 | Reported/unverified | Not in core release path | Deferred (D-02, D-03) |
 | OB-023 | Unverified | No benchmark data | Protocol only (WP-18) |
-| OB-024 | Follow-up | Confirmed in packaging: `electron-builder.config.ts` (artifact `opencode-desktop-*`, resources `opencode-cli*`), `desktop-cli.ts` (`executableName()`), `sidecar-probe.ts` (reads `opencode-cli.version`), `publish.yml` artifact names, and `services/update`. Product strings already say "OpenBots Editor". | Decision + staged plan (WP-19) |
+| OB-024 | Follow-up | Confirmed in packaging: `electron-builder.config.ts` (artifact `openbots-desktop-*`, resources `openbots-cli*`), `desktop-cli.ts` (`executableName()`), `sidecar-probe.ts` (reads `openbots-cli.version`), `publish.yml` artifact names, and `services/update`. Product strings already say "OpenBots Editor". | Decision + staged plan (WP-19) |
 
 ### 1.5 Working-tree caution
 
@@ -423,7 +423,7 @@ names and version file in `desktop/src/main/service/desktop-cli.ts` and `sidecar
 artifact names in `.github/workflows/publish.yml`; update client in `services/update`; product strings
 already "OpenBots Editor".
 
-**Recommendation (D-03):** keep `opencode-cli` as the internal sidecar name for this release. Rename
+**Recommendation (D-03):** keep `openbots-cli` as the internal sidecar name for this release. Rename
 user-visible installer/artifact names only. A full rename needs dual-name discovery (write and probe
 both), a migration for the version file, updated workflows, and an update-feed cutover — schedule it
 as a release-train change with rollback, not a drive-by rename.

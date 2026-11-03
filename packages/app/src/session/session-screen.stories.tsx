@@ -20,7 +20,7 @@ import {
 import { approvalAgents, runningAgents } from "./multi-agent/fixtures"
 import { SessionPreview } from "./story-model"
 
-const description = "opencode · modular-session-ui"
+const description = "openbots · modular-session-ui"
 
 const retryAfterInterruption = {
   ...retryDocument,
@@ -52,7 +52,7 @@ const implementAndVerify = () => (
 )
 
 export default {
-  title: "OpenCode/Session/Complete workspace",
+  title: "openbots/Session/Complete workspace",
   id: "app-current-session-surface",
   component: SessionPreview,
   parameters: {
@@ -103,7 +103,7 @@ export const MixedDirectionRtl = {
   render: () => (
     <SessionPreview
       title="مراجعة واجهة Session"
-      description="opencode · packages/app/src/session/screen.tsx"
+      description="openbots · packages/app/src/session/screen.tsx"
       document={attachmentsAndCommentsDocument}
       draft="راجع المسار packages/app/src/session/screen.tsx ثم شغّل bun test"
     />

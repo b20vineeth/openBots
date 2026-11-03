@@ -67,7 +67,7 @@ export interface Interface extends State.Transformable<Editor> {
   ) => Effect.Effect<Response, Error>
 }
 
-export class Service extends Context.Service<Service, Interface>()("@opencode/WebSearch") {}
+export class Service extends Context.Service<Service, Interface>()("@openbots/WebSearch") {}
 
 type Data = {
   readonly providers: Map<ID, ProviderImplementation>

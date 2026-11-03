@@ -1,14 +1,14 @@
 import { anchor, parseChangelog, renderEntry } from "./markdown"
 import { renderPage, type PageState } from "./page"
 
-const SOURCE_URL = "https://raw.githubusercontent.com/anomalyco/opencode/dev/CHANGELOG.md"
+const SOURCE_URL = "https://raw.githubusercontent.com/anomalyco/openbots/dev/CHANGELOG.md"
 
 // Fresh for five minutes, then served stale for up to a day while requests revalidate it in the background. A failed
 // revalidation keeps serving the stale copy, so a GitHub outage only shows an error once the day-old copy is evicted.
-const CACHE_KEY = "https://opencode.ai/changelog/source.md"
+const CACHE_KEY = "https://openbots.ai/changelog/source.md"
 const FRESH_SECONDS = 300
 const STALE_SECONDS = 86400
-const FETCHED_AT = "x-opencode-changelog-fetched-at"
+const FETCHED_AT = "x-openbots-changelog-fetched-at"
 
 const PAGE_CACHE = `public, max-age=60, s-maxage=${FRESH_SECONDS}, stale-while-revalidate=${STALE_SECONDS}`
 const SECURITY = {
@@ -22,7 +22,7 @@ type Context = Pick<ExecutionContext, "waitUntil">
 
 async function refresh(cache: Cache | undefined) {
   const response = await fetch(SOURCE_URL, {
-    headers: { "User-Agent": "opencode-changelog" },
+    headers: { "User-Agent": "openbots-changelog" },
     signal: AbortSignal.timeout(5000),
   }).catch(() => undefined)
   if (!response?.ok) return

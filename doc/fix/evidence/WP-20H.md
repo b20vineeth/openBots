@@ -34,7 +34,7 @@ itself was wrong.
 | Risk classification | `packages/plugin-browser/src/permissions.ts` | ordinary / state-changing / sensitive; reuses the plugin permission framework (`packages/plugin/src/effect/permission.ts`) |
 | Plugin transport | `packages/plugin-browser/src/rpc.ts`, `src/connection.ts`, `src/proxy.ts`, `src/tunnel.ts` | RPC over the local authenticated tunnel; commands reach one pane per server+session |
 | Native page | `packages/gui-extensions/src/browser/pane.ts`, `chromium.ts` | tab inventory, `WebContentsView` per tab, navigation guard, `setWindowOpenHandler`, downloads, restore store, `MAX_TABS` budget |
-| Persistence | `packages/gui-extensions/src/browser/restore.ts` | `opencode.browser.dat` store keyed `${server}\n${session}`: tab IDs, URLs, focused tab only |
+| Persistence | `packages/gui-extensions/src/browser/restore.ts` | `openbots.browser.dat` store keyed `${server}\n${session}`: tab IDs, URLs, focused tab only |
 | Host presentation | `packages/desktop/src/main/extension/embeds.ts`, `extension/presentation.ts`, `ipc-handlers/extensions.ts` | authorized embed lookup, presenter lease, native bounds |
 | Renderer bridge | `packages/desktop/src/renderer/extensions.ts`, `packages/gui-extensions/src/sdk/bridge.ts`, `src/sdk/main.ts` | `resolveEmbed` / `embed` / `release` / `capture` / `transitionOwnership` / `history` |
 | Chat card | `packages/session-ui/src/components/embedded-browser.tsx` | presents the tab's page, Take Control / Return to AI, back/forward/reload, expand/collapse |

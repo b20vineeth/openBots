@@ -5,8 +5,8 @@
   "type": "module",
   "license": "MIT",
   "bin": {
-    "opencode": "./bin/opencode.cjs",
-    "opencode2": "./bin/opencode2.cjs"
+    "openbots": "./bin/openbots.cjs",
+    "openbots2": "./bin/openbots2.cjs"
   },
   "files": [
     "bin"
@@ -31,7 +31,7 @@
     "@effect/platform-node": "catalog:",
     "@openbots/client": "workspace:*",
     "@openbots/plugin": "workspace:*",
-    "@opencode-ai/pty": "0.3.1",
+    "@openbots-ai/pty": "0.3.1",
     "@openbots/schema": "workspace:*",
     "@openbots/server": "workspace:*",
     "@openbots/tui": "workspace:*",

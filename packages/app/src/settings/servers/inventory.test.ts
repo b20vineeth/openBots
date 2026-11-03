@@ -73,10 +73,10 @@ describe("settings server inventory", () => {
 })
 
 describe("matchSettingsProject", () => {
-  const backend = String.raw`D:\app\proj\opencode-dev\.tmp\wp17a09\fixtures\backend`
+  const backend = String.raw`D:\app\proj\openbots-dev\.tmp\wp17a09\fixtures\backend`
   const rows = [
     { worktree: "C:/Users/Vineeth/OneDrive/Documents/Default Project", name: "Default Project" },
-    { worktree: "D:/app/proj/opencode-dev/.tmp/wp17a09/fixtures/backend", name: "backend" },
+    { worktree: "D:/app/proj/openbots-dev/.tmp/wp17a09/fixtures/backend", name: "backend" },
   ]
 
   test("matches an identical path", () => {
@@ -93,7 +93,7 @@ describe("matchSettingsProject", () => {
 
   test("does not match a sibling or a parent directory", () => {
     expect(matchSettingsProject(rows, `${backend}-extra`)).toBeUndefined()
-    expect(matchSettingsProject(rows, String.raw`D:\app\proj\opencode-dev\.tmp\wp17a09\fixtures`)).toBeUndefined()
+    expect(matchSettingsProject(rows, String.raw`D:\app\proj\openbots-dev\.tmp\wp17a09\fixtures`)).toBeUndefined()
   })
 
   test("returns undefined for an empty list", () => {

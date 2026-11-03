@@ -1,9 +1,9 @@
 import type { SessionUpdate } from "@agentclientprotocol/sdk"
-import type { OpenCodeEvent } from "@openbots/client/effect"
+import type { openbotsEvent } from "@openbots/client/effect"
 import type { SessionError } from "@openbots/schema/session-error"
 import { SessionMessage } from "@openbots/schema/session-message"
 
-const MarkerMeta = "opencode/compaction"
+const MarkerMeta = "openbots/compaction"
 
 type Started = { readonly status: "started"; readonly messageId: string; readonly reason: "auto" | "manual" }
 
@@ -25,7 +25,7 @@ type Compaction =
 export type Tracked = ReadonlyMap<string, Started>
 
 type LifecycleEvent = Extract<
-  OpenCodeEvent,
+  openbotsEvent,
   { readonly type: "session.compaction.started" | "session.compaction.ended" | "session.compaction.failed" }
 >
 type OpeningEvent = Extract<

@@ -1,4 +1,4 @@
-import { OpenCode } from "@openbots/client"
+import { openbots } from "@openbots/client"
 import { Service } from "@openbots/client/effect/service"
 import { Session } from "@openbots/schema/session"
 import { Effect, Option, Schema } from "effect"
@@ -27,7 +27,7 @@ export default Runtime.handler(
       text,
     )
     const server = yield* ServerConnection.resolve()
-    const client = OpenCode.make({
+    const client = openbots.make({
       baseUrl: server.endpoint.url,
       headers: Service.headers(server.endpoint),
     })

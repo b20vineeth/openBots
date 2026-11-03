@@ -1,4 +1,4 @@
-import type { OpenCodeEvent } from "@openbots/client/promise"
+import type { openbotsEvent } from "@openbots/client/promise"
 
 /**
  * The lifecycle event types the projection reacts to. The screen does not map these events itself;
@@ -15,9 +15,9 @@ export const TASK_EVENTS = [
   "shell.exited",
   "pty.created",
   "pty.exited",
-] as const satisfies ReadonlyArray<OpenCodeEvent["type"]>
+] as const satisfies ReadonlyArray<openbotsEvent["type"]>
 
-export type Subscribe = (type: OpenCodeEvent["type"], handler: () => void) => () => void
+export type Subscribe = (type: openbotsEvent["type"], handler: () => void) => () => void
 
 /**
  * Registers one listener per lifecycle event and returns the cleanup. Callers own the cleanup and

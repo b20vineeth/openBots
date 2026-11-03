@@ -7,11 +7,11 @@ Permissions control whether an agent may perform an action on a resource.
 ## Configure
 
 A common setup is to ask before running shell commands, allow routine Git
-inspection, and always block pushes. Add these ordered rules to `opencode.jsonc`:
+inspection, and always block pushes. Add these ordered rules to `openbots.jsonc`:
 
 ```jsonc
 {
-  "$schema": "https://opencode.ai/config.json",
+  "$schema": "https://openbots.ai/config.json",
   "permissions": [
     { "action": "shell", "resource": "*", "effect": "ask" },
     { "action": "shell", "resource": "git status *", "effect": "allow" },
@@ -53,7 +53,7 @@ Each rule requires three string fields:
 | `deny`  | Block the operation                 |
 | `ask`   | Wait for a decision from the client |
 
-If no rule matches, OpenCode uses `ask`.
+If no rule matches, openbots uses `ask`.
 
 ## Matching
 
@@ -84,7 +84,7 @@ A shell pattern ending in ` *` also matches the command without arguments:
 
 This matches both `git status` and `git status --short`.
 
-OpenCode combines rules in order and uses the last match. Lower-priority
+openbots combines rules in order and uses the last match. Lower-priority
 configuration is loaded first, global rules are appended next, and agent rules
 are appended last.
 
@@ -120,8 +120,8 @@ currently use these actions and resources:
 | `websearch`          | Search query                                                                |
 | `external_directory` | Canonical external directory boundary, normally ending in `/*`              |
 | `<server>_<tool>`    | `*` for an MCP tool; unsupported characters in both names become `_`        |
-| `opencode_list_mcp_resources` | MCP server name                                                    |
-| `opencode_read_mcp_resource`  | `<server>:<uri>`                                                   |
+| `openbots_list_mcp_resources` | MCP server name                                                    |
+| `openbots_read_mcp_resource`  | `<server>:<uri>`                                                   |
 | `execute`            | `*`; a deny removes Code Mode and the tools reached only through it, while nested tools enforce their rules |
 
 For example, allow one skill and deny all other skills:
@@ -146,7 +146,7 @@ unless you add a rule. To be asked before any access outside the project:
 
 ```jsonc
 {
-  "$schema": "https://opencode.ai/config.json",
+  "$schema": "https://openbots.ai/config.json",
   "permissions": [
     { "action": "external_directory", "resource": "*", "effect": "ask" },
   ],
@@ -157,7 +157,7 @@ Narrower rules after it can allow or deny specific directories:
 
 ```jsonc
 {
-  "$schema": "https://opencode.ai/config.json",
+  "$schema": "https://openbots.ai/config.json",
   "permissions": [
     { "action": "external_directory", "resource": "~/projects/reference/*", "effect": "allow" },
     { "action": "read", "resource": "~/projects/reference/*", "effect": "allow" },
@@ -196,7 +196,7 @@ uncommitted when the run started.
 
 ```jsonc
 {
-  "$schema": "https://opencode.ai/config.json",
+  "$schema": "https://openbots.ai/config.json",
   "protection": {
     "protected_paths": ["**/.git/**", "secrets/**", "pricing/**/*Test.java"],
     "require_approval_for_protected_writes": false,
@@ -220,7 +220,7 @@ that operation, never the tool as a whole or a wildcard.
 Patterns are matched against the file's canonical project-relative path, so
 `..` segments and symlinks are resolved first and cannot reach a protected path
 indirectly. The uncommitted baseline is read once per workspace before the first
-change and is never written to: OpenCode does not stash, reset or commit your
+change and is never written to: openbots does not stash, reset or commit your
 work.
 
 <Callout type="warning">
@@ -238,7 +238,7 @@ rewriting a project stops early instead of at the end of a long run.
 
 ```jsonc
 {
-  "$schema": "https://opencode.ai/config.json",
+  "$schema": "https://openbots.ai/config.json",
   "change_set": {
     "max_files": 4,
     "max_added_lines": 200,
@@ -279,7 +279,7 @@ Enable the experimental portable shell scanner with the following setting. Like 
 
 ```jsonc
 {
-  "$schema": "https://opencode.ai/config.json",
+  "$schema": "https://openbots.ai/config.json",
   "experimental": {
     "portable_shell_scanner": true,
   },
@@ -312,7 +312,7 @@ Shipped agents append these policies:
 | Agent        | Additional policy                                                              |
 | ------------ | ------------------------------------------------------------------------------ |
 | `build`      | Allows questions                                                               |
-| `plan`       | Allows questions; denies edits except files under `~/.opencode/plan`           |
+| `plan`       | Allows questions; denies edits except files under `~/.openbots/plan`           |
 | `general`    | Denies questions and launching subagents                                       |
 | `explore`    | Denies everything except shell, reads, globs, grep, web fetches, web searches, and external directories; asks for `.env` reads |
 | `title`      | Denies all actions                                                              |
@@ -332,7 +332,7 @@ Put shared rules at the top level and narrower rules under
 
 ```jsonc
 {
-  "$schema": "https://opencode.ai/config.json",
+  "$schema": "https://openbots.ai/config.json",
   "permissions": [
     { "action": "shell", "resource": "*", "effect": "ask" },
     { "action": "shell", "resource": "git status *", "effect": "allow" },

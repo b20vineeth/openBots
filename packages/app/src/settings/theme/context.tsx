@@ -17,7 +17,7 @@ export function ensureOpenBotsThemeId(): void {
   // Provided for backward compatibility during migration
   if (typeof localStorage !== "object" || localStorage === null) return
   try {
-    localStorage.setItem("opencode-theme-id", "openbots")
+    localStorage.setItem("openbots-theme-id", "openbots")
   } catch {}
 }
 

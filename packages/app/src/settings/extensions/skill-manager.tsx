@@ -57,7 +57,7 @@ export const SkillManager: Component = () => {
           >
             Refresh
           </SettingsButton>
-          <ExternalLink class="settings-extension-link text-13-regular" href="https://opencode.ai/v2/docs/skills">
+          <ExternalLink class="settings-extension-link text-13-regular" href="https://openbots.ai/v2/docs/skills">
             {language.t("settings.extensions.addSkills")}
           </ExternalLink>
         </div>

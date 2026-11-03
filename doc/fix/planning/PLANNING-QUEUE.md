@@ -1,6 +1,6 @@
 # OpenBots Editor — Planning Queue
 
-**Repository:** `D:\app\proj\opencode-dev`
+**Repository:** `D:\app\proj\openbots-dev`
 **Branch / HEAD at authoring time:** `compact-sidebar` / `64d1b8999771a42a9472e8bd4a45f56a15bb4a32` (working tree dirty: 75 entries)
 **HEAD now (verified 2026-10-27):** `ba76e99c4681cff333685d5d7b92be51fda63e8c` — working tree dirty: **68 entries** (29 modified + 17 deleted tracked paths, 22 untracked, nothing staged)
 **Date:** 2026-10-27
@@ -88,7 +88,7 @@ To prevent ambiguity between scoping work and code changes, the planning queue e
 **Carry-in conditions (from the review pass):** ~~R1 blocker (Windows extraction passes an absolute archive path to bsdtar, losing HEAD's ANSI-codepage workaround)~~ — **RESOLVED (R02/R03)** — and R2–R6 (fallback must verify content; failure classification; failed resolution is memoized; T4 packaging check must not execute foreign-architecture code; `bun.lock` belongs to this work package; **applied by R01**). Of the open questions, **Q6 is applied**; **Q1 gates only R13, Q2 gates only R10/R11 and Q3 gates only R12**, and **Q1–Q4 are not approved**. R04–R09 and R14–R16 wait on nothing but authorization.
 **URL track:** overlaps `WP-URL-01` (cold-boot and idle outbound-request audit) and `WP-URL-06` (release verification with a network monitor) on the offline/no-request assertions in R06 and R12 — reuse that method rather than building a second offline harness. WP-02's own "no outbound request" evidence is a closed-port proxy run, which the evidence document labels as not a packet capture.
 
-**Code-review outcome (see [WP-02-REMAINING-TASKS.md](./WP-02-REMAINING-TASKS.md)):** the blocker is now **proven by measurement**, not inferred — System32 bsdtar turns a non-ASCII argument into `??`, and the proposed fix was verified to work in the same probe. Two corrections came out of it: the fix also needs the archive staged into the extraction directory (the build call site extracts somewhere other than where the archive lives), and three tasks (T6, T9, T11) need a binding-injection seam that does not exist yet. Q1 is partly answered by evidence — `publish.yml` distributes `opencode-node-cli-*`, which ships without ripgrep. Remaining work is decomposed into 16 single-issue tasks (R01–R16); **R01 landed (commit `ba76e99`) and R02/R03 completed, so R04 (binding-injection seam) is the next eligible step.**
+**Code-review outcome (see [WP-02-REMAINING-TASKS.md](./WP-02-REMAINING-TASKS.md)):** the blocker is now **proven by measurement**, not inferred — System32 bsdtar turns a non-ASCII argument into `??`, and the proposed fix was verified to work in the same probe. Two corrections came out of it: the fix also needs the archive staged into the extraction directory (the build call site extracts somewhere other than where the archive lives), and three tasks (T6, T9, T11) need a binding-injection seam that does not exist yet. Q1 is partly answered by evidence — `publish.yml` distributes `openbots-node-cli-*`, which ships without ripgrep. Remaining work is decomposed into 16 single-issue tasks (R01–R16); **R01 landed (commit `ba76e99`) and R02/R03 completed, so R04 (binding-injection seam) is the next eligible step.**
 
 ### WP-03 — Test baseline
 

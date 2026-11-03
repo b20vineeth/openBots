@@ -1,6 +1,6 @@
 interface ImportMetaEnv {
-  readonly OPENCODE_CHANNEL: string
-  readonly OPENCODE_VERSION?: string
+  readonly openbots_CHANNEL: string
+  readonly openbots_VERSION?: string
 }
 
 interface ImportMeta {

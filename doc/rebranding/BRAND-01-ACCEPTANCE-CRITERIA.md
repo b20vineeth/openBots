@@ -1,6 +1,6 @@
 # BRAND-01: Acceptance Criteria & Audit Verification
 
-**Repository:** `D:\app\proj\opencode-dev`  
+**Repository:** `D:\app\proj\openbots-dev`  
 **Date:** 2026-10-26  
 
 ---
@@ -10,7 +10,7 @@
 | Requirement | Verified Findings | Status |
 |---|---|---|
 | **1. Every workspace package accounted for** | 42 total packages discovered, manifests mapped in migration matrix | **PASS** |
-| **2. Active OpenCode references classified** | 37,206 references categorized across 12 distinct categories (A-L) | **PASS** |
+| **2. Active openbots references classified** | 37,206 references categorized across 12 distinct categories (A-L) | **PASS** |
 | **3. Already migrated packages identified** | `@openbots/client`, `@openbots/ui`, `@openbots/util` identified | **PASS** |
 | **4. Internal dependency relationships mapped** | Strict topological hierarchy mapped (Phases 1 through 6) | **PASS** |
 | **5. Electron identity risks evaluated** | AppId, deep-links, updater URLs, desktop entries analyzed | **PASS** |

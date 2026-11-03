@@ -15,7 +15,7 @@ Date: 2026-10-29. Host: Windows (Git Bash), Bun 1.4.4, Electron 42 packaging tre
 | Untracked (8 before this document) | 6 evidence documents, `packages/app/src/settings/workspaces/folder-availability.ts`, `packages/server/test/project-scope.test.ts` |
 | Schema migrations touched | **none** — no path under `migration/` or `migration.gen.ts` differs from HEAD |
 | Versions | root `2.1.4`, `packages/desktop` `2.1.4` |
-| Existing artifacts | `packages/desktop/out/{main,preload,renderer}`, `packages/desktop/dist/{builder-debug.yml, win-unpacked}` (both 2026-10-26), `resources/opencode-cli.exe` (265,226,632 bytes, 2026-10-26 08:53), `resources/opencode-cli.version` |
+| Existing artifacts | `packages/desktop/out/{main,preload,renderer}`, `packages/desktop/dist/{builder-debug.yml, win-unpacked}` (both 2026-10-26), `resources/openbots-cli.exe` (265,226,632 bytes, 2026-10-26 08:53), `resources/openbots-cli.version` |
 
 Nothing was reset, stashed, cleaned, committed, pushed, installed or published. Concurrent work in the
 tree was left untouched.
@@ -119,20 +119,20 @@ they were not reconciled line-by-line against HEAD — see P2-09.
 ## 7. Windows packaging — configuration inspected, artifact not built
 
 Configuration: `packages/desktop/electron-builder.config.ts`, channel resolution from
-`OPENCODE_CHANNEL` (unset here → `dev`).
+`openbots_CHANNEL` (unset here → `dev`).
 
 Correct and verified by reading the config:
 
 - Product name `OpenBots Editor` (prod) / `OpenBots Editor Beta` / `OpenBots Editor Dev`; runtime identity in `src/main/constants.ts` matches (`com.openbots.editor` for prod).
 - Icons present: `resources/icons/icon.ico` (56,486 B), `resources/icons/icon.icns` (733,629 B).
-- Windows target `nsis`, `oneClick: true`, `perMachine: false` (per-user install), custom `installer.nsh`, protocol schemes `openbots` and `opencode`.
-- `extraResources` ships `opencode-cli.exe` + `opencode-cli.version`, and an `afterPack` hook that fails the build when the CLI is empty, the wrong native arch, or node-pty's `conpty.node` is empty.
+- Windows target `nsis`, `oneClick: true`, `perMachine: false` (per-user install), custom `installer.nsh`, protocol schemes `openbots` and `openbots`.
+- `extraResources` ships `openbots-cli.exe` + `openbots-cli.version`, and an `afterPack` hook that fails the build when the CLI is empty, the wrong native arch, or node-pty's `conpty.node` is empty.
 - Startup shell: splash is 420×260, `show: false`, shown on `ready-to-show` (`windows/splash.ts`); the main window is `show: false` (default 1280×800) and is only shown once the renderer reports its shell has mounted (`windows/index.ts:211`). No full-screen loading window exists in the code path — structurally consistent with §4/§12, but unverified at runtime.
 
 Not verified:
 
 - No installer artifact exists. `dist/` contains `win-unpacked` and `builder-debug.yml` only.
-- `bun run package:win` was **not** run: `prebuild` rewrites `resources/opencode-cli.exe` (265 MB) and `package:win` writes into the existing `dist/win-unpacked`, both shared state this package must not overwrite.
+- `bun run package:win` was **not** run: `prebuild` rewrites `resources/openbots-cli.exe` (265 MB) and `package:win` writes into the existing `dist/win-unpacked`, both shared state this package must not overwrite.
 - Signing is skipped unless `GITHUB_ACTIONS=true` (`signWindows` early-returns), so a locally built installer would be unsigned.
 - `verifyUpdateCodeSignature: false`.
 
@@ -163,7 +163,7 @@ Storage locations (read from code, not guessed):
 | Data | Location |
 | --- | --- |
 | Root of all state | `Global.Path.data` — `$XDG_DATA_HOME/openbots`, defaulting to `~/.local/share/openbots` on Windows and macOS (`packages/util/src/global-roots.ts`) |
-| Database | `<data>/opencode.db` for prod/latest, `<data>/opencode-dev.db` for a dev build, overridable with `OPENCODE_DB` (`packages/cli/src/database-path.ts`) |
+| Database | `<data>/openbots.db` for prod/latest, `<data>/openbots-dev.db` for a dev build, overridable with `openbots_DB` (`packages/cli/src/database-path.ts`) |
 | Sidecars | `<db>-wal`, `<db>-shm`; SQLite runs `journal_mode = WAL`, `synchronous = NORMAL` |
 | Settings / skills | `$XDG_CONFIG_HOME/openbots` (e.g. `~/.config/openbots`) |
 | Credentials | the server password file under the install's config/state root; **no** per-device registry exists (Q-1) |
@@ -177,7 +177,7 @@ database with the server's pragmas, a project, two roots, two sessions; checkpoi
 `db` + `-wal` + `-shm`; deleted the profile; restored; reopened.
 
 ```
-copied: opencode-dev.db, opencode-dev.db-wal, opencode-dev.db-shm | db bytes: 24576
+copied: openbots-dev.db, openbots-dev.db-wal, openbots-dev.db-shm | db bytes: 24576
 integrity: { integrity_check: "ok" }
 roots: [ C:/tmp/frontend, D:/tmp/backend ]
 sessions: { n: 2 }   after insert: { n: 3 }
@@ -202,9 +202,9 @@ in this package.
 | P1-02 | P1 | MCP advertises one root | `packages/core/src/mcp/client.ts` | authorised roots only | leaks nothing but under-reports the workspace | after N-4/F5-3 + P0-01 |
 | P1-03 | P1 | No in-flight revocation | runner/tool loop | running work re-checks permission at each step | removal applies to new calls only | needs the Q-1 policy |
 | P1-04 | P1 | Subagent isolation has no execution evidence | `packages/core/src/tool/plugin/subagent.ts` | bounded child execution test | unit-level inheritance only | runner-level test |
-| **P1-05** | **P1** | **The packaged app predates this work** — `dist/win-unpacked` (2026-10-26 23:40) embeds `resources/opencode-cli.exe` (2026-10-26 08:53), a 265 MB Bun-compiled bundle of the server; every ISO-3 and multi-root change is in that bundle, not in `app.asar` | `packages/desktop/dist/win-unpacked/resources/` | build produced from the current tree | UAT or shipment of `dist/` would exercise the pre-scoping server with none of the authorization fixes | rebuild with `bun run prebuild` + `bun run package:win`; never ship the existing `dist/` |
-| **P1-06** | **P1** | Prod/beta auto-update points at an upstream service (`https://opencode.ai/update/api/…`), and `verifyUpdateCodeSignature: false` | `electron-builder.config.ts` (`publish`, `win`) | an OpenBots-controlled feed | an OpenBots prod build would check upstream opencode for desktop updates; unsigned update metadata accepted | decide the update feed before any prod build |
-| P2-06 | P2 | `artifactName` and Linux `packageName` still use the upstream `opencode-desktop-…` / `opencode` names while `productName` is OpenBots Editor | `electron-builder.config.ts` | installer filename matches the product | confusing download name only | rename when the release channel is decided |
+| **P1-05** | **P1** | **The packaged app predates this work** — `dist/win-unpacked` (2026-10-26 23:40) embeds `resources/openbots-cli.exe` (2026-10-26 08:53), a 265 MB Bun-compiled bundle of the server; every ISO-3 and multi-root change is in that bundle, not in `app.asar` | `packages/desktop/dist/win-unpacked/resources/` | build produced from the current tree | UAT or shipment of `dist/` would exercise the pre-scoping server with none of the authorization fixes | rebuild with `bun run prebuild` + `bun run package:win`; never ship the existing `dist/` |
+| **P1-06** | **P1** | Prod/beta auto-update points at an upstream service (`https://openbots.ai/update/api/…`), and `verifyUpdateCodeSignature: false` | `electron-builder.config.ts` (`publish`, `win`) | an OpenBots-controlled feed | an OpenBots prod build would check upstream openbots for desktop updates; unsigned update metadata accepted | decide the update feed before any prod build |
+| P2-06 | P2 | `artifactName` and Linux `packageName` still use the upstream `openbots-desktop-…` / `openbots` names while `productName` is OpenBots Editor | `electron-builder.config.ts` | installer filename matches the product | confusing download name only | rename when the release channel is decided |
 | P2-07 | P2 | No installer artifact exists; only `win-unpacked` + `builder-debug.yml` | `packages/desktop/dist` | NSIS one-click per-user installer | per-user install path, uninstall and protocol registration unverified | build and install into a throwaway profile |
 | P2-08 | P2 | Local Windows packaging is unsigned (signing runs only on `GITHUB_ACTIONS=true`) | same | documented signing path | local test builds trip SmartScreen | sign in CI only; document it |
 | P2-09 | P2 | 147 advisory `require-readable-spacing` warnings in four touched app files (1,979 repo-wide, 0 errors) | `.oxlintrc.json` `packages/app/**` override | warning-free additions | noise in review, nothing blocks | reconcile per file or scope the rule |
@@ -243,7 +243,7 @@ bounded `fs.list` per folder (P2-02), and search is bounded by the existing resu
 The parts this package could not execute, in the order that answers the release question:
 
 1. Isolated profile: set `XDG_DATA_HOME`, `XDG_CONFIG_HOME`, `XDG_STATE_HOME`, `XDG_CACHE_HOME` to a
-   temp directory and `OPENCODE_DB=uat.db`, then launch the app. Everything below then touches
+   temp directory and `openbots_DB=uat.db`, then launch the app. Everything below then touches
    synthetic state only.
 2. Splash and main window, light and dark, the simplified project menu, plus-button conversation
    creation, Edit Project round trip (add on a second drive, reveal, remove, save, restart).

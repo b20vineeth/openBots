@@ -25,7 +25,7 @@ export function render(prompt: string, tools: string[]) {
     )
   }
   return renderPlanning(
-    prompt.replace("${OPENCODE_TOOL_GUIDANCE}", instructions.join("\n")),
+    prompt.replace("${openbots_TOOL_GUIDANCE}", instructions.join("\n")),
     tools.includes("todowrite"),
   )
 }
@@ -33,10 +33,10 @@ export function render(prompt: string, tools: string[]) {
 // The agent decides whether a request needs a plan; this section states the bar it should use.
 function renderPlanning(prompt: string, planning: boolean) {
   // Without the tool the section and its line disappear, leaving the surrounding blank lines intact.
-  if (!planning) return prompt.replace("${OPENCODE_PLANNING_SECTION}\n", "")
+  if (!planning) return prompt.replace("${openbots_PLANNING_SECTION}\n", "")
 
   return prompt.replace(
-    "${OPENCODE_PLANNING_SECTION}",
+    "${openbots_PLANNING_SECTION}",
     [
       "# Planning",
       "- Before the first change, judge whether the request needs a plan: several distinct requirements, work across several files, steps that depend on each other, or explicit testing and verification. If it does, write the plan with the `todowrite` tool and follow it.",

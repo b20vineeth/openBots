@@ -22,7 +22,7 @@ const names: Record<string, string> = {
   openbots: "OpenBots",
   "openbots-light": "OpenBots Light",
   "openbots-dark": "OpenBots Dark",
-  "oc-2": "OpenCode",
+  "oc-2": "openbots",
   mercury: "Mercury",
 }
 
