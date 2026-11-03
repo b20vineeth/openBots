@@ -1,0 +1,10 @@
+export * as ExtensionRepositoryInstaller from "./index.js"
+
+export { ExtensionDetect } from "./detect.js"
+export { ExtensionGit } from "./git.js"
+export { ExtensionInspect } from "./inspect.js"
+export { ExtensionInstall } from "./install.js"
+export { ExtensionSource } from "./source.js"
+export type { Source } from "./source.js"
+export type { ExtensionFailure, Options, Result } from "./inspect.js"
+export type { Adapters, Input, McpConfig } from "./install.js"
