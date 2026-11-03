@@ -19,22 +19,22 @@ const channels = [
 ] as const
 
 function load(channel: string, target?: string): Configuration {
-  const previous = process.env.OPENCODE_CHANNEL
-  const previousTarget = process.env.OPENCODE_CLI_TARGET
-  process.env.OPENCODE_CHANNEL = channel
+  const previous = process.env.openbots_CHANNEL
+  const previousTarget = process.env.openbots_CLI_TARGET
+  process.env.openbots_CHANNEL = channel
 
-  if (target !== undefined) process.env.OPENCODE_CLI_TARGET = target
-  else delete process.env.OPENCODE_CLI_TARGET
+  if (target !== undefined) process.env.openbots_CLI_TARGET = target
+  else delete process.env.openbots_CLI_TARGET
 
   try {
     return getConfig()
   } finally {
-    delete process.env.OPENCODE_CHANNEL
-    delete process.env.OPENCODE_CLI_TARGET
+    delete process.env.openbots_CHANNEL
+    delete process.env.openbots_CLI_TARGET
 
-    if (previous !== undefined) process.env.OPENCODE_CHANNEL = previous
+    if (previous !== undefined) process.env.openbots_CHANNEL = previous
 
-    if (previousTarget !== undefined) process.env.OPENCODE_CLI_TARGET = previousTarget
+    if (previousTarget !== undefined) process.env.openbots_CLI_TARGET = previousTarget
   }
 }
 
@@ -53,7 +53,7 @@ test.each(channels)("channel identity for $channel", ({ channel, appId }) => {
   expect(config.extraMetadata?.desktopName).toBe(`${appId}.desktop`)
   // The executable must never end in `.desktop`: libappimage resolves the
   // AppImage's desktop entry by globbing `*.desktop`, and an ELF matching
-  // that glob breaks integration (anomalyco/opencode#51867).
+  // that glob breaks integration (anomalyco/openbots#51867).
   expect(config.linux?.executableName).toBe(appId.replace(/\.desktop$/, ""))
   expect(config.linux?.executableName).not.toMatch(/\.desktop$/)
   // The installed `.desktop` filename still derives from `desktopName` so
@@ -64,7 +64,7 @@ test.each(channels)("channel identity for $channel", ({ channel, appId }) => {
   for (const fpm of [config.deb?.fpm, config.rpm?.fpm]) {
     expect(fpm).toContainEqual(expect.stringContaining(`/usr/share/metainfo/${appId}.metainfo.xml`))
     expect(
-      fpm?.some((entry) => entry.endsWith("opencode-desktop.desktop=/usr/share/applications/opencode-desktop.desktop")),
+      fpm?.some((entry) => entry.endsWith("openbots-desktop.desktop=/usr/share/applications/openbots-desktop.desktop")),
     ).toBe(channel === "prod")
   }
 
@@ -75,10 +75,10 @@ test.each(channels)("channel identity for $channel", ({ channel, appId }) => {
 })
 
 test("legacy Linux launcher stays hidden", async () => {
-  const desktop = await Bun.file(path.join(import.meta.dirname, "resources/linux/opencode-desktop.desktop")).text()
-  expect(desktop).toContain("Exec=/opt/OpenCode/ai.opencode %U")
-  expect(desktop).toContain("Icon=ai.opencode")
-  expect(desktop).toContain("StartupWMClass=ai.opencode.desktop")
+  const desktop = await Bun.file(path.join(import.meta.dirname, "resources/linux/openbots-desktop.desktop")).text()
+  expect(desktop).toContain("Exec=/opt/openbots/ai.openbots %U")
+  expect(desktop).toContain("Icon=ai.openbots")
+  expect(desktop).toContain("StartupWMClass=ai.openbots.desktop")
   expect(desktop).toContain("NoDisplay=true")
 })
 
@@ -90,10 +90,10 @@ test("shared packaging defaults", async () => {
   const include = path.join(import.meta.dirname, "resources/windows/installer.nsh")
   expect(config.nsis?.include).toBe(include)
   expect(await Bun.file(include).exists()).toBe(true)
-  expect(config.files).toContain("!resources/opencode-cli*")
+  expect(config.files).toContain("!resources/openbots-cli*")
   expect(config.extraResources).toEqual([
-    { from: "resources/", to: "", filter: ["opencode-cli", "opencode-cli.exe", "opencode-cli.version"] },
-    { from: "resources/icons", to: "icons", filter: ["icon.ico", "icon.png", "dock.png"] },
+    { from: "resources/", to: "", filter: ["openbots-cli", "openbots-cli.exe", "openbots-cli.version"] },
+    { from: "icons/dev", to: "icons", filter: ["icon.ico", "icon.png", "dock.png"] },
     // ripgrep ships inside the CLI executable, so its licences travel with the packaged app.
     { from: "../core/src/ripgrep/licenses", to: "third-party/ripgrep" },
   ])
@@ -106,15 +106,32 @@ test("ships the window and dock icons outside the asar", async () => {
   // come from the project, but without extraResources the runtime path does not exist.
   expect(config.files).toContain("!resources/icons{,/**/*}")
   expect(config.extraResources).toContainEqual({
-    from: "resources/icons",
+    from: "icons/prod",
     to: "icons",
     filter: ["icon.ico", "icon.png", "dock.png"],
   })
-  expect(config.win?.icon).toBe("resources/icons/icon.ico")
-  expect(config.mac?.icon).toBe("resources/icons/icon.icns")
+  expect(config.win?.icon).toBe("icons/prod/icon.ico")
+  expect(config.mac?.icon).toBe("icons/prod/icon.icns")
 
   for (const file of ["icon.ico", "icon.png", "dock.png"]) {
-    expect(statSync(path.join(import.meta.dirname, "resources/icons", file)).size).toBeGreaterThan(0)
+    expect(statSync(path.join(import.meta.dirname, "icons/prod", file)).size).toBeGreaterThan(0)
+  }
+})
+
+test.each(channels)("every channel packages its tracked icon set for $channel", ({ channel }) => {
+  const config = load(channel)
+  const icons = path.join(import.meta.dirname, "icons", channel)
+
+  // Packaging must resolve build-time artwork from the tracked channel folder, not from the
+  // gitignored resources/icons staging copy that only unpackaged runs need.
+  expect(config.win?.icon).toBe(`icons/${channel}/icon.ico`)
+  expect(config.mac?.icon).toBe(`icons/${channel}/icon.icns`)
+  expect(config.nsis?.installerIcon).toBe(`icons/${channel}/icon.ico`)
+  expect(config.nsis?.installerHeaderIcon).toBe(`icons/${channel}/icon.ico`)
+  expect(config.linux?.icon).toBe(`icons/${channel}`)
+
+  for (const file of ["icon.ico", "icon.icns", "icon.png", "dock.png"]) {
+    expect(statSync(path.join(icons, file)).size).toBeGreaterThan(0)
   }
 })
 
@@ -187,7 +204,7 @@ test("trims external dependencies without excluding runtime files", () => {
 
 test("the trimmed Zip.js package can still export compressed logs", async () => {
   const config = load("dev")
-  const dir = await mkdtemp(path.join(os.tmpdir(), "opencode-zip-package-"))
+  const dir = await mkdtemp(path.join(os.tmpdir(), "openbots-zip-package-"))
   const source = path.dirname(fileURLToPath(import.meta.resolve("@zip.js/zip.js/package.json")))
   const filter = trimFilter(dir, config)
 

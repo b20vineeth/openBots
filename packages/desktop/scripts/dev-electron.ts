@@ -15,8 +15,8 @@ export async function prepareDevElectron() {
     .digest("hex")
     .slice(0, 16)
 
-  const root = join(import.meta.dirname, "../node_modules/.cache/opencode-dev", hash)
-  const bundle = join(root, "OpenCode Dev.app")
+  const root = join(import.meta.dirname, "../node_modules/.cache/openbots-dev", hash)
+  const bundle = join(root, "OpenBots Editor Dev.app")
   // Electron uses the executable's name to distinguish development from packaged apps.
   const executable = join(bundle, "Contents/MacOS/Electron")
 
@@ -28,7 +28,7 @@ export async function prepareDevElectron() {
   const plist = join(bundle, "Contents/Info.plist")
 
   for (const key of ["CFBundleName", "CFBundleDisplayName"]) {
-    await $`plutil -replace ${key} -string ${"OpenCode Dev"} ${plist}`
+    await $`plutil -replace ${key} -string ${"OpenBots Editor Dev"} ${plist}`
   }
 
   await $`plutil -replace CFBundleIdentifier -string ai.openbot.desktop.dev ${plist}`

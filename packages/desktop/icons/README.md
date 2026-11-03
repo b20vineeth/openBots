@@ -12,3 +12,8 @@ so app icons appear larger than expected.
 
 For unpackaged Electron on macOS, `app.dock.setIcon()` should use a PNG. Keep `dock.png` in each channel folder synced with the
 extracted `icon_128x128@2x.png` from that channel's `icon.icns` so the dev Dock icon matches the packaged app inset.
+
+Packaging reads `icons/<channel>/{icon.ico,icon.icns,icon.png,dock.png}` directly from the tracked
+channel folders above: no build ever depends on the gitignored `resources/icons` staging copy that
+`copy-icons.ts` creates for unpackaged runs. Keep every channel folder on the same icon source of
+truth so dev, packaged, installer, taskbar, Dock and notification artwork stay identical.

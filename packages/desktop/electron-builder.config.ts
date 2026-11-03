@@ -7,7 +7,7 @@ import { promisify } from "node:util"
 import type { CustomMacSignOptions } from "app-builder-lib"
 import { Arch, type Configuration } from "electron-builder"
 import { NativeArch } from "../../script/native-arch"
-import { CLI_BINARIES, getCurrentCli, nodePtyPackage } from "./scripts/utils"
+import { CLI_BINARIES, getCurrentCli, nodePtyPackage, type Channel } from "./scripts/utils"
 
 const execFileAsync = promisify(execFile)
 
@@ -18,11 +18,11 @@ const rootDir = path.resolve(packageDir, "../..")
 const signScript = path.join(rootDir, "script", "sign-windows.ps1")
 
 // The Electron 42 packaging update briefly installed Linux launchers/icons under
-// "opencode-desktop". Keep that hidden desktop entry around so existing GNOME/KDE
-// pins still resolve after the canonical app id changes back to ai.opencode.desktop.
-const legacyDesktopEntry = path.join(packageDir, "resources", "linux", "opencode-desktop.desktop")
+// "openbots-desktop". Keep that hidden desktop entry around so existing GNOME/KDE
+// pins still resolve after the canonical app id changes back to ai.openbots.desktop.
+const legacyDesktopEntry = path.join(packageDir, "resources", "linux", "openbots-desktop.desktop")
 
-const legacyDesktopEntryFpm = `${legacyDesktopEntry}=/usr/share/applications/opencode-desktop.desktop`
+const legacyDesktopEntryFpm = `${legacyDesktopEntry}=/usr/share/applications/openbots-desktop.desktop`
 
 // rpmbuild adds /usr/lib/.build-id links for every ELF file. The bundled Electron
 // binaries are byte-identical across apps on the same Electron version, so those
@@ -52,7 +52,7 @@ function macSignOptions(options: CustomMacSignOptions): CustomMacSignOptions {
     optionsForFile: (file) => {
       const defaults = options.optionsForFile?.(file)
 
-      if (file !== path.join(options.app, "Contents/Resources/opencode-cli")) return defaults ?? {}
+      if (file !== path.join(options.app, "Contents/Resources/openbots-cli")) return defaults ?? {}
 
       // The Bun CLI loads bun-pty's native library; Electron and its helpers do not need this exception.
       return { ...defaults, entitlements: path.join(packageDir, "resources/entitlements.cli.plist") }
@@ -61,7 +61,7 @@ function macSignOptions(options: CustomMacSignOptions): CustomMacSignOptions {
 }
 
 function resolveChannel() {
-  const raw = process.env.OPENCODE_CHANNEL
+  const raw = process.env.openbots_CHANNEL
 
   if (raw === "dev" || raw === "beta" || raw === "prod") return raw
 
@@ -78,29 +78,33 @@ const APP_IDS = {
 
 // libappimage (used by AppImageLauncher) resolves the .desktop entry inside an
 // AppImage by globbing `*.desktop` at the squashfs root. If the main
-// executable itself ends in `.desktop` (prod appId `ai.opencode.desktop`), the
+// executable itself ends in `.desktop` (prod appId `ai.openbots.desktop`), the
 // ELF binary matches the glob and is parsed as a desktop entry, so
 // integration fails with `Malformed desktop entry: Unexpected char '\x7f' at 0`
 // (0x7F is the first byte of the ELF magic).
-// https://github.com/anomalyco/opencode/issues/51867
+// https://github.com/anomalyco/openbots/issues/51867
 // Strip a trailing `.desktop` so the executable can never collide with the
 // desktop-entry glob. Beta/dev appIds end in `.beta`/`.dev` and are unaffected.
 function linuxExecutableName(appId: string): string {
   return appId.replace(/\.desktop$/, "")
 }
 
-const getBase = (appId: string): Configuration => {
+const getBase = (appId: string, channel: Channel): Configuration => {
   const target = getCurrentCli()
 
+  // Tracked channel icons are the single source of truth for build-time and packaged artwork;
+  // resources/icons is only the staging copy that unpackaged runs read.
+  const icons = `icons/${channel}`
+
   return {
-    artifactName: "opencode-desktop-${os}-${arch}.${ext}",
+    artifactName: "openbots-desktop-${os}-${arch}.${ext}",
     directories: {
       output: "dist",
       buildResources: "resources",
     },
     // Linux launchers are .desktop files, so this is the desktop file name,
-    // not just the app id. For prod, app id "ai.opencode.desktop" becomes
-    // "ai.opencode.desktop.desktop".
+    // not just the app id. For prod, app id "ai.openbots.desktop" becomes
+    // "ai.openbots.desktop.desktop".
     // https://developer.gnome.org/documentation/guidelines/maintainer/integrating.html
     // https://www.electron.build/docs/linux/
     extraMetadata: {
@@ -112,7 +116,7 @@ const getBase = (appId: string): Configuration => {
       // Runtime windows read their icon from process.resourcesPath, so the icons ship as extra
       // resources instead of inside the asar (build-time icons still resolve from the project).
       "!resources/icons{,/**/*}",
-      "!resources/opencode-cli*",
+      "!resources/openbots-cli*",
       // Keep only the target platform's node-pty prebuild when cross-packaging with --cpu=*.
       ...CLI_BINARIES.filter((item) => item.os !== target.os || item.cpu !== target.cpu).map(
         (item) => `!**/node_modules/@lydell/node-pty-${item.os}-${item.cpu}{,/**/*}`,
@@ -136,10 +140,10 @@ const getBase = (appId: string): Configuration => {
       {
         from: "resources/",
         to: "",
-        filter: ["opencode-cli", "opencode-cli.exe", "opencode-cli.version"],
+        filter: ["openbots-cli", "openbots-cli.exe", "openbots-cli.version"],
       },
       {
-        from: "resources/icons",
+        from: icons,
         to: "icons",
         filter: ["icon.ico", "icon.png", "dock.png"],
       },
@@ -152,18 +156,18 @@ const getBase = (appId: string): Configuration => {
     afterPack: async (context) => {
       const arch = Arch[context.arch]
 
-      // The --arm64 flag picks Electron while OPENCODE_CLI_TARGET picks the CLI and node-pty, so they can disagree.
+      // The --arm64 flag picks Electron while openbots_CLI_TARGET picks the CLI and node-pty, so they can disagree.
       if (arch !== "x64" && arch !== "arm64") throw new Error(`Unsupported desktop architecture: ${arch}`)
 
       if (arch !== target.cpu) throw new Error(`Packaging ${arch} Electron with the ${target.target} CLI`)
       const resources = context.packager.getResourcesDir(context.appOutDir)
-      const cli = path.join(resources, context.electronPlatformName === "win32" ? "opencode-cli.exe" : "opencode-cli")
+      const cli = path.join(resources, context.electronPlatformName === "win32" ? "openbots-cli.exe" : "openbots-cli")
 
       const file = await stat(cli)
 
       if (!file.isFile() || file.size === 0) throw new Error(`Bundled CLI must be a non-empty file: ${cli}`)
       await NativeArch.verify(cli, arch)
-      const version = path.join(path.dirname(cli), "opencode-cli.version")
+      const version = path.join(path.dirname(cli), "openbots-cli.version")
 
       if ((await stat(version)).size === 0) throw new Error(`Bundled CLI version must be a non-empty file: ${version}`)
 
@@ -194,7 +198,7 @@ const getBase = (appId: string): Configuration => {
     },
     mac: {
       category: "public.app-category.developer-tools",
-      icon: `resources/icons/icon.icns`,
+      icon: `${icons}/icon.icns`,
       extendInfo: {
         NSAutoFillRequiresTextContentTypeForOneTimeCodeOnMac: true,
       },
@@ -211,10 +215,10 @@ const getBase = (appId: string): Configuration => {
     },
     protocols: {
       name: "OpenBots Editor",
-      schemes: ["openbots", "opencode"],
+      schemes: ["openbots", "openbots"],
     },
     win: {
-      icon: `resources/icons/icon.ico`,
+      icon: `${icons}/icon.ico`,
       signtoolOptions: {
         sign: signWindows,
       },
@@ -225,15 +229,15 @@ const getBase = (appId: string): Configuration => {
       include: path.join(packageDir, "resources", "windows", "installer.nsh"),
       oneClick: true,
       perMachine: false,
-      installerIcon: `resources/icons/icon.ico`,
-      installerHeaderIcon: `resources/icons/icon.ico`,
+      installerIcon: `${icons}/icon.ico`,
+      installerHeaderIcon: `${icons}/icon.ico`,
     },
     linux: {
-      icon: `resources/icons`,
+      icon: icons,
       category: "Development",
       executableName: linuxExecutableName(appId),
       // Derive the installed `.desktop` filename from `desktopName`
-      // (`ai.opencode.desktop.desktop` for prod) instead of `executableName`,
+      // (`ai.openbots.desktop.desktop` for prod) instead of `executableName`,
       // so window association is unaffected by the executable rename above.
       syncDesktopName: true,
       desktop: {
@@ -251,7 +255,7 @@ const getBase = (appId: string): Configuration => {
 export function getConfig() {
   const channel = resolveChannel()
   const appId = APP_IDS[channel]
-  const base = getBase(appId)
+  const base = getBase(appId, channel)
 
   switch (channel) {
     case "dev": {
@@ -269,10 +273,10 @@ export function getConfig() {
         ...base,
         appId,
         productName: "OpenBots Editor Beta",
-        protocols: { name: "OpenBots Editor Beta", schemes: ["openbots", "opencode"] },
+        protocols: { name: "OpenBots Editor Beta", schemes: ["openbots", "openbots"] },
         publish: {
           provider: "generic",
-          url: "https://opencode.ai/update/api/beta/desktop/opencode/",
+          url: "https://openbots.ai/update/api/beta/desktop/openbots/",
           channel: "latest",
         },
         deb: { fpm: [metainfoFpm(appId)] },
@@ -285,14 +289,14 @@ export function getConfig() {
         ...base,
         appId,
         productName: "OpenBots Editor",
-        protocols: { name: "OpenBots Editor", schemes: ["openbots", "opencode"] },
+        protocols: { name: "OpenBots Editor", schemes: ["openbots", "openbots"] },
         publish: {
           provider: "generic",
-          url: "https://opencode.ai/update/api/latest/desktop/opencode/",
+          url: "https://openbots.ai/update/api/latest/desktop/openbots/",
           channel: "latest",
         },
         deb: { fpm: [metainfoFpm(appId), legacyDesktopEntryFpm] },
-        rpm: { packageName: "opencode", fpm: [rpmNoBuildIdLinksFpm, metainfoFpm(appId), legacyDesktopEntryFpm] },
+        rpm: { packageName: "openbots", fpm: [rpmNoBuildIdLinksFpm, metainfoFpm(appId), legacyDesktopEntryFpm] },
       }
     }
   }
