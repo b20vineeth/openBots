@@ -17,6 +17,7 @@ import { createStore } from "solid-js/store"
 import type { Browser } from "@openbots/plugin-browser/rpc"
 import { createKeyed, useExtension, usePanel, type PanelTab, type MountedSession, type SessionScreen } from "../sdk"
 import { addressParts, connection, loopback, resolveAddress, searches } from "./address"
+import { authenticationChallenge } from "./challenge"
 import { commentNote, pageNote } from "./comment"
 import { bare, completes, highlight, suggest, type Visit } from "./history"
 import type { Model } from "./model"
@@ -100,6 +101,35 @@ export default function SessionBrowserPane(props: {
       .catch(() => showToast({ title: extension.t("common.requestFailed") }))
       .finally(() => setHanding(false))
   }
+
+  // A sign-in, consent, or multi-factor step is the user's to complete. The agent never fills one in,
+  // and the panel says why the page is waiting instead of leaving it looking stuck.
+  const challenge = createMemo(() => {
+    const tab = state()
+
+    return !!tab && address() !== "" && authenticationChallenge(tab.url)
+  })
+
+  // Hand the page to the user once per challenge, so the agent's tools stop while it waits. A
+  // navigation away and back is a new challenge; the same page measured again is not.
+  // Keyed by the challenged page, so one sign-in hands over once: navigating back to it is a new
+  // challenge, while the same page measured again is not.
+  createKeyed(
+    () => {
+      const tab = state()
+
+      return tab && challenge() ? `${tab.id}\n${tab.url}` : undefined
+    },
+    () => {
+      const tab = state()
+
+      if (!tab || control() === "USER_CONTROL") return
+      void props.model
+        .control(props.session, "USER_CONTROL", tab.id)
+        .then((result) => setControl(result.ownership === "USER_CONTROL" ? "USER_CONTROL" : "AI_CONTROL"))
+        .catch(() => undefined)
+    },
+  )
 
   const page = () => {
     const tab = state()
@@ -896,6 +926,39 @@ export default function SessionBrowserPane(props: {
           aria-live="assertive"
         >
           {error()}
+        </div>
+      </Show>
+      <Show when={challenge()}>
+        <div
+          data-slot="browser-auth-required"
+          role="status"
+          aria-live="polite"
+          class="shrink-0 flex items-center gap-2 px-3 py-1.5 border-b-[0.5px] border-v2-border-border-muted bg-v2-background-bg-layer-02"
+        >
+          <Icon name="lock" class="shrink-0 text-v2-icon-icon-muted" />
+          <span class="min-w-0 flex-1 text-12-regular text-v2-text-text-base">{extension.t("auth.required")}</span>
+          <Tooltip placement="top" value={extension.t(reachable() ? "external.open" : "external.unavailable")}>
+            <Button
+              variant="outline"
+              size="small"
+              data-slot="browser-auth-external"
+              disabled={!reachable()}
+              onClick={() => system.openExternal(address())}
+            >
+              {extension.t("external.open")}
+            </Button>
+          </Tooltip>
+          <Tooltip placement="top" value={extension.t(control() === "AI_CONTROL" ? "control.take" : "control.return")}>
+            <Button
+              variant="outline"
+              size="small"
+              data-slot="browser-auth-control"
+              disabled={!state() || handing()}
+              onClick={toggleControl}
+            >
+              {extension.t(control() === "AI_CONTROL" ? "control.take" : "control.return")}
+            </Button>
+          </Tooltip>
         </div>
       </Show>
       <embeds.View

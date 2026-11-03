@@ -50,6 +50,7 @@ export default {
   "external.open": "Open in system browser",
   "external.unavailable": "This address only works on the server's machine.",
   options: "Browser options",
+  "auth.required": "This page asks you to sign in. Sign in here, or open it in your browser, then hand the page back to the AI when you are done.",
   "control.take": "Take control",
   "control.return": "Return to AI",
   "zoom.in": "Zoom in",
