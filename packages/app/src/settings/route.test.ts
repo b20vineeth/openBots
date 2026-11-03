@@ -33,7 +33,7 @@ describe("settings route", () => {
 
   test("round trips every project page, including permission activity", () => {
     // A page the nav offers but the route rejects falls back to General, so the tab is unreachable.
-    for (const tab of ["permissions", "activity", "workspaces"] as const) {
+    for (const tab of ["permissions", "activity"] as const) {
       const view: SettingsView = { type: "project", server: "local", project: "/work", parent: "root", tab }
       expect(settingsViewUrl(view)).toBe(`/settings?server=local&project=%2Fwork&tab=${tab}`)
       expect(parseSettingsView(new URL(settingsViewUrl(view), "http://localhost").search, false)).toEqual({
@@ -41,6 +41,27 @@ describe("settings route", () => {
         subtab: undefined,
       })
     }
+  })
+
+  test("opens a project's General for its removed Worktrees page", () => {
+    // A saved project Worktrees route must keep its project; falling back to root General would lose the screen.
+    expect(parseSettingsView("?server=local&project=%2Fwork&tab=workspaces", false)).toEqual({
+      type: "project",
+      server: "local",
+      project: "/work",
+      parent: "root",
+      tab: "general",
+      subtab: undefined,
+    })
+    expect(parseSettingsView("?server=local&projectID=proj_1&tab=workspaces", false)).toEqual({
+      type: "project",
+      server: "local",
+      project: "",
+      projectID: "proj_1",
+      parent: "root",
+      tab: "general",
+      subtab: undefined,
+    })
   })
 
   test("derives project ancestry and keeps search reveal state transient", () => {

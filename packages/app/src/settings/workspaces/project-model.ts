@@ -22,7 +22,6 @@ export function createEditProjectModel(props: { project: LocalProject; server: S
   const [store, setStore] = createStore({
     color: props.project.icon?.color,
     iconOverride: props.project.icon?.override,
-    startup: props.project.commands?.start ?? "",
     instructions: "",
     instructionsSaving: false,
     dragOver: false,
@@ -34,7 +33,6 @@ export function createEditProjectModel(props: { project: LocalProject; server: S
   let savedInstructions: string | undefined
 
   const saved = {
-    startup: store.startup.trim(),
     color: store.color,
     iconOverride: store.iconOverride,
   }
@@ -42,8 +40,8 @@ export function createEditProjectModel(props: { project: LocalProject; server: S
   let iconInput: HTMLInputElement | undefined
   let queue = Promise.resolve()
 
-  // The name and the source folders are one draft so Cancel can discard both; icon, colour and the
-  // startup script keep their existing per-field autosave.
+  // The name and the source folders are one draft so Cancel can discard both; icon, colour and
+  // instructions keep their existing per-field autosave.
   const folders = createProjectFolders({
     // A project opened before it has a folder has no directory to match, so it is found by its stable ID.
     projectID: props.project.worktree ? undefined : props.project.id,
@@ -129,7 +127,7 @@ export function createEditProjectModel(props: { project: LocalProject; server: S
       .then(async () => {
         if (!props.project.worktree) {
           // With no folder there is no directory project row to patch: the V2 record stores the icon and
-          // colour itself, and a worktree startup script has no folder to belong to.
+          // colour itself.
           const projectID = props.project.id
 
           if (patch.icon && projectID)
@@ -163,15 +161,6 @@ export function createEditProjectModel(props: { project: LocalProject; server: S
       .finally(() => setStore("saving", (value) => value - 1))
   }
 
-  const saveStartup = () => {
-    const value = store.startup.trim()
-
-    if (!store.saving && value === saved.startup) return
-    persist({ commands: { start: value } }, () => {
-      saved.startup = value
-    })
-  }
-
   const saveIcon = (color = store.color, override = store.iconOverride) => {
     if (!store.saving && color === saved.color && override === saved.iconOverride) return
     persist({ icon: { color: color ?? "", override: override ?? "" } }, () => {
@@ -201,7 +190,6 @@ export function createEditProjectModel(props: { project: LocalProject; server: S
     folders,
     folderName,
     defaultName,
-    saveStartup,
     saveInstructions,
     /** A workspace with no V2 record cannot use the folder draft's Save, so its name keeps autosaving. */
     saveName() {

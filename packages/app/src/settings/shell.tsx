@@ -83,7 +83,6 @@ const nestedProjectTabs = [
   { value: "general", icon: pageIcons.projects, label: "settings.general.section.general" },
   { value: "permissions", icon: "lock", label: "project.settings.permissions.tab" },
   { value: "activity", icon: "bullet-list", label: "project.settings.activity.tab" },
-  { value: "workspaces", icon: pageIcons.workspaces, label: "settings.tab.workspaces" },
   { value: "extensions", icon: pageIcons.extensions, label: "settings.tab.extensions" },
 ] as const
 
@@ -540,19 +539,12 @@ function ServerSettings(props: { entry: SettingsServer }) {
 function ProjectSettings(props: { server: ServerConnection.Any; project: LocalProject }) {
   const language = useLanguage()
   const surface = useSettingsSurface()
-  const activeDirectory = useSettingsDirectory(() => props.server)
-
-  const prefetchWorkspaces = useWorkspacesPrefetch(
-    () => props.server,
-    () => props.project.id,
-  )
 
   const groups: SettingsNavGroup[] = [
     {
       items: nestedProjectTabs.map((item) => ({
         ...item,
         label: language.t(item.label),
-        onPrefetch: item.value === "workspaces" ? prefetchWorkspaces : undefined,
       })),
     },
   ]
@@ -580,9 +572,6 @@ function ProjectSettings(props: { server: ServerConnection.Any; project: LocalPr
           </Tabs.Content>
           <Tabs.Content value="activity" class="settings-panel">
             <SettingsProjectActivity server={props.server} project={props.project} />
-          </Tabs.Content>
-          <Tabs.Content value="workspaces" class="settings-panel">
-            <SettingsWorkspaces projectID={props.project.id} activeDirectory={activeDirectory()} />
           </Tabs.Content>
           <Tabs.Content value="extensions" class="settings-panel">
             <ProjectSettingsExtensions subtab={surface.view().subtab} onSubtab={(value) => surface.subtab(value)} />

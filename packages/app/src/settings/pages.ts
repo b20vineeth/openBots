@@ -21,7 +21,6 @@ export const projectPageIcons = {
   general: "folder",
   permissions: "lock",
   activity: "bullet-list",
-  workspaces: "outline-worktree",
   extensions: "extensions",
 } as const satisfies Record<SettingsProjectTab, IconProps["name"]>
 
@@ -29,7 +28,6 @@ export const projectPageLabels = {
   general: "settings.general.section.general",
   permissions: "project.settings.permissions.tab",
   activity: "project.settings.activity.tab",
-  workspaces: "settings.tab.workspaces",
   extensions: "settings.tab.extensions",
 } as const satisfies Record<SettingsProjectTab, Parameters<ReturnType<typeof useLanguage>["t"]>[0]>
 

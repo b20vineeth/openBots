@@ -155,19 +155,15 @@ test("project settings open as a nested view that keeps its route", async ({ pag
   await expect(menu).toBeHidden()
   await expect(settings.getByRole("button", { name: "Back to chat", exact: true })).toBeVisible()
 
-  await settings.getByRole("tab", { name: "Worktrees", exact: true }).click()
-  await expect(settings.getByRole("heading", { name: "Worktrees", exact: true })).toBeVisible()
+  // The project sidebar no longer offers Worktrees, and a saved route for it opens General instead of
+  // dropping the project screen.
+  await expect(settings.getByRole("tab", { name: "Worktrees", exact: true })).toHaveCount(0)
+  for (const name of ["General", "Permissions", "Activity", "Extensions"])
+    await expect(settings.getByRole("tab", { name, exact: true })).toBeVisible()
 
-  const route = (url: URL) =>
-    url.pathname === "/settings" &&
-    url.searchParams.get("server") === SERVER &&
-    url.searchParams.get("project") === directory &&
-    url.searchParams.get("tab") === "workspaces"
-
-  await expect(page).toHaveURL(route)
-  await page.reload()
-  await expect(settings.getByRole("heading", { name: "Worktrees", exact: true })).toBeVisible()
-  await expect(page).toHaveURL(route)
+  await page.goto(`/settings?${new URLSearchParams({ server: SERVER, project: directory, tab: "workspaces" })}`)
+  await expect(settings.getByRole("textbox", { name: "Project name", exact: true })).toBeVisible()
+  await expect(settings.getByRole("tab", { name: "Worktrees", exact: true })).toHaveCount(0)
   await page.keyboard.press("Escape")
   await expect(settings).toBeHidden()
   await expect(page).toHaveURL("/")
@@ -327,13 +323,6 @@ for (const field of [
     next: "Renamed project",
     patches: [{ name: "Renamed project" }, { name: "Settings demo" }],
   },
-  {
-    name: "startup script",
-    label: "Worktree startup script",
-    initial: "echo setup",
-    next: "bun install",
-    patches: [{ commands: { start: "bun install" } }, { commands: { start: "echo setup" } }],
-  },
 ]) {
   test(`project autosave keeps the final ${field.name} when reverting during a save`, async ({ page }) => {
     const { settings } = await open(page, {
@@ -363,7 +352,7 @@ for (const field of [
     await expect.poll(() => hold.requests.map((request) => request.postDataJSON())).toEqual(field.patches)
     await expect(settings.locator('[aria-busy="true"]')).toHaveCount(0)
 
-    await settings.getByRole("tab", { name: "Worktrees", exact: true }).click()
+    await settings.getByRole("tab", { name: "Permissions", exact: true }).click()
     await settings.getByRole("tab", { name: "General", exact: true }).click()
 
     if (field.name === "color") {
@@ -382,20 +371,11 @@ for (const field of [
 test("clearing project fields sends explicit removal values", async ({ page }) => {
   const { settings } = await open(page)
   await openProject(page)
-  const startup = settings.getByRole("textbox", { name: "Worktree startup script", exact: true })
-  await expect(startup).toHaveValue("echo setup")
   const icon = settings.getByRole("button", { name: "Project icon", exact: true })
   await expect(icon.locator("img")).toHaveCount(1)
   const color = settings.getByRole("button", { name: "Select orange color", exact: true })
 
   for (const step of [
-    {
-      act: async () => {
-        await startup.clear()
-        await startup.blur()
-      },
-      patch: { commands: { start: "" } },
-    },
     { act: () => icon.click(), patch: { icon: { color: "orange", override: "" } } },
     {
       act: async () => {
@@ -597,54 +577,6 @@ test("worktrees follow inventory events, wait for session counts, and delete by 
 
 test.describe("worktrees prefetch", () => {
   const other = project({ id: "proj_other", directory: "/repo/other", name: "Other project" })
-
-  for (const interaction of ["hover", "focus"] as const) {
-    test(`project Worktrees ${interaction} prefetches only its inventory and reuses the request`, async ({ page }) => {
-      const { settings } = await open(page)
-      await page.route(
-        (url) => url.pathname === "/api/project",
-        (route) => route.fulfill({ json: [project({ id: projectID, directory, sandboxes }), other] }),
-      )
-      const refreshes: string[] = []
-      const sessions: string[] = []
-      page.on("request", (request) => {
-        const url = new URL(request.url())
-
-        if (url.pathname === "/api/worktree/refresh") refreshes.push(request.postDataJSON().projectID)
-
-        if (url.pathname === "/api/session" && url.searchParams.has("directory"))
-          sessions.push(url.searchParams.get("directory")!)
-      })
-      await openProject(page)
-      const inventory = await holdRoute(page, (url) => url.pathname === "/api/worktree", { method: "GET" })
-      const calls = () => inventory.requests.map((request) => new URL(request.url()).searchParams.get("projectID"))
-      const worktrees = settings.getByRole("tab", { name: "Worktrees", exact: true })
-      await expect(worktrees).toBeEnabled()
-      await worktrees[interaction]()
-      await inventory.arrived
-      await expect(worktrees).toHaveAttribute("aria-selected", "false")
-      expect(calls()).toEqual([projectID])
-      expect(sessions).toEqual([])
-
-      if (interaction === "hover") {
-        const finished = page.waitForEvent(
-          "requestfinished",
-          (request) => new URL(request.url()).pathname === "/api/worktree",
-        )
-
-        inventory.release()
-        await finished
-      }
-
-      await worktrees.click()
-      await expect(worktrees).toHaveAttribute("aria-selected", "true")
-      inventory.release()
-      await expect(settings.getByText("12 worktrees", { exact: true })).toBeVisible()
-      expect(calls()).toEqual([projectID])
-      expect(refreshes).toEqual([projectID])
-      await expect.poll(() => sessions.toSorted()).toEqual(sandboxes.toSorted())
-    })
-  }
 
   test("server Worktrees hover only prefetches metadata", async ({ page }) => {
     const { settings } = await open(page)

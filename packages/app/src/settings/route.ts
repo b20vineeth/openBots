@@ -19,7 +19,7 @@ export type SettingsExtensionTab = string & { readonly [extensionTab]: true }
 
 export type SettingsServerTab = "general" | "projects" | "workspaces" | "providers" | "extensions"
 
-export type SettingsProjectTab = "general" | "permissions" | "activity" | "workspaces" | "extensions"
+export type SettingsProjectTab = "general" | "permissions" | "activity" | "extensions"
 
 type SettingsViewState = {
   target?: string
@@ -74,7 +74,6 @@ const projectTabs: Record<SettingsProjectTab, true> = {
   general: true,
   permissions: true,
   activity: true,
-  workspaces: true,
   extensions: true,
 }
 
@@ -104,15 +103,19 @@ export function parseSettingsView(
   const requestedSubtab = subtab ?? composite
   const nested = requestedSubtab && isSubtab(requestedSubtab) && tab === "extensions" ? requestedSubtab : undefined
 
+  // The project's Worktrees page was removed, so a saved route for it keeps the project and opens
+  // General rather than dropping the whole project screen.
+  const projectTab = isProjectTab(tab) ? tab : tab === "workspaces" ? "general" : undefined
+
   // A project with no source folder has no directory to carry, so its stable ID addresses the screen.
-  if ((project || projectID) && server && isProjectTab(tab)) {
+  if ((project || projectID) && server && projectTab) {
     return {
       type: "project",
       server,
       project: project ?? "",
       projectID: projectID ?? undefined,
       parent: multipleServers ? "server" : "root",
-      tab,
+      tab: projectTab,
       subtab: nested,
       ...transient,
     }

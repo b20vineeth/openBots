@@ -571,8 +571,7 @@
   color: var(--v2-icon-icon-contrast);
 }
 
-.project-settings-instructions,
-.project-settings-startup {
+.project-settings-instructions {
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -614,22 +613,11 @@
   line-height: var(--line-height-compact);
 }
 
-.project-settings-startup-description,
-.project-settings-startup-hint {
+.project-settings-startup-description {
   color: var(--v2-text-text-muted);
   font-size: 13px;
   font-weight: 440;
   line-height: var(--line-height-base);
-}
-
-.project-settings-startup-hint code {
-  padding-inline: 4px;
-  border-radius: 4px;
-  background: var(--v2-background-bg-layer-02);
-  color: var(--v2-text-text-base);
-  font-family: var(--font-family-mono);
-  font-size: 12px;
-  unicode-bidi: isolate;
 }
 
 @media (prefers-reduced-motion: reduce) {
