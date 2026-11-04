@@ -1,8 +1,8 @@
 {
   "version": "7",
   "dialect": "sqlite",
-  "id": "783c304a-2321-4426-a634-b4732e740d77",
-  "prevIds": ["68d600d8-393d-4dc5-93a5-541c49f75c3e"],
+  "id": "faee1f5e-d911-48a6-934f-0cace229403d",
+  "prevIds": ["783c304a-2321-4426-a634-b4732e740d77"],
   "ddl": [
     {
       "name": "project_approval",
@@ -1891,28 +1891,6 @@
       "name": "time_created",
       "entityType": "columns",
       "table": "worktree"
-    },
-    {
-      "columns": ["project_id"],
-      "tableTo": "project",
-      "columnsTo": ["id"],
-      "onUpdate": "NO ACTION",
-      "onDelete": "CASCADE",
-      "nameExplicit": false,
-      "name": "fk_project_approval_project_id_project_id_fk",
-      "entityType": "fks",
-      "table": "project_approval"
-    },
-    {
-      "columns": ["project_id"],
-      "tableTo": "project",
-      "columnsTo": ["id"],
-      "onUpdate": "NO ACTION",
-      "onDelete": "CASCADE",
-      "nameExplicit": false,
-      "name": "fk_permission_audit_project_id_project_id_fk",
-      "entityType": "fks",
-      "table": "permission_audit"
     },
     {
       "columns": ["active_account_id"],

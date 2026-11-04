@@ -3,7 +3,6 @@ import type { PermissionAudit } from "@openbots/schema/permission-audit"
 import type { Project } from "@openbots/schema/project"
 import type { Session } from "@openbots/schema/session"
 import { Timestamps } from "../database/schema.sql.js"
-import { ProjectTable } from "../project/sql.js"
 
 /**
  * One permission decision per row, with the outcome of the execution that followed it. Only the
@@ -14,10 +13,8 @@ export const PermissionAuditTable = sqliteTable(
   "permission_audit",
   {
     id: text().$type<PermissionAudit.ID>().primaryKey(),
-    project_id: text()
-      .$type<Project.ID>()
-      .notNull()
-      .references(() => ProjectTable.id, { onDelete: "cascade" }),
+    /** The project scope that decided, as for `project_approval`: a ProjectV2 ID or a directory project ID. */
+    project_id: text().$type<Project.ID>().notNull(),
     session_id: text().$type<Session.ID>().notNull(),
     request_id: text(),
     tool_call_id: text(),

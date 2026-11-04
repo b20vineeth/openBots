@@ -2,7 +2,7 @@ import { Project } from "@openbots/core/project"
 import { ProjectV2 } from "@openbots/core/project-v2"
 import { ProjectApproval } from "@openbots/core/permission/approval"
 import { PermissionAudit } from "@openbots/core/permission/audit"
-import { Effect, Option } from "effect"
+import { Effect, Option, Schema } from "effect"
 import { HttpApiBuilder } from "effect/http-api"
 import { Api } from "../api"
 import { ServerAuth } from "../auth"
@@ -70,29 +70,49 @@ export const ProjectHandler = HttpApiBuilder.group(Api, "server.project", (handl
     const approvals = yield* ProjectApproval.Service
     const audit = yield* PermissionAudit.Service
 
-    /** Approval settings are per project, so an unknown or out-of-scope project is indistinguishable from missing. */
-    const requireProjectID = (projectID: Project.ID) =>
+    /**
+     * The scope a policy and its audit rows belong to, so an unknown or out-of-scope project stays
+     * indistinguishable from a missing one. A project addressed by its ProjectV2 ID keeps that ID as its
+     * scope only when it has no source folder: one with folders is enforced under the directory project
+     * its conversations resolve to, which is where its stored policy already lives. Any other ID is a
+     * directory project addressed directly, as before.
+     */
+    const requireProjectScope = (projectID: string) =>
       Effect.gen(function* () {
-        const visible = yield* Project.Service.use((project) => project.list({ archived: true }))
         const authorization = yield* caller
+        // Only a ProjectV2 ID can name a ProjectV2 project; a directory project ID is not one.
+        const scoped = Schema.is(ProjectV2.ID)(projectID)
+          ? yield* projectsV2.get(projectID).pipe(Effect.option)
+          : Option.none<ProjectV2.Info>()
+        if (Option.isSome(scoped)) {
+          if (!ServerAuth.allowsProject(authorization, projectID))
+            return yield* new ProjectNotFoundError({ projectID, message: `Project not found: ${projectID}` })
+          if (scoped.value.roots.length === 0) return Project.ID.make(projectID)
+          const resolved = yield* Project.Service.use((project) =>
+            project.resolve(scoped.value.defaultRoot ?? scoped.value.roots[0]!, { persist: false }),
+          )
+          return resolved.id
+        }
+        const visible = yield* Project.Service.use((project) => project.list({ archived: true }))
         const allowed =
           visible.some((project) => project.id === projectID) &&
           (authorization === undefined || ServerAuth.allowsProject(authorization, projectID))
         if (!allowed)
-          return yield* new ProjectNotFoundError({
-            projectID,
-            message: `Project not found: ${projectID}`,
-          })
+          return yield* new ProjectNotFoundError({ projectID, message: `Project not found: ${projectID}` })
+        return Project.ID.make(projectID)
       })
 
     return handlers
       .handle("project.list", (ctx) => Project.Service.use((project) => project.list(ctx.query)))
       .handle("project.approval.get", (ctx) =>
-        requireProjectID(ctx.params.projectID).pipe(Effect.andThen(approvals.get(ctx.params.projectID))),
+        Effect.gen(function* () {
+          const projectID = yield* requireProjectScope(ctx.params.projectID)
+          return yield* approvals.get(projectID)
+        }),
       )
       .handle("project.approval.update", (ctx) =>
         Effect.gen(function* () {
-          yield* requireProjectID(ctx.params.projectID)
+          const projectID = yield* requireProjectScope(ctx.params.projectID)
           const authorization = yield* caller
           // Approval policy is a security control, so changing it is an owner decision even when a
           // paired device is scoped to this project. Refusal matches an unknown project so it does
@@ -109,7 +129,7 @@ export const ProjectHandler = HttpApiBuilder.group(Api, "server.project", (handl
           }
           const policy = yield* approvals
             .set({
-              projectID: ctx.params.projectID,
+              projectID,
               settings: { mode: ctx.payload.mode, categories: ctx.payload.categories },
               ...(ctx.payload.expectedRevision === undefined
                 ? {}
@@ -140,20 +160,19 @@ export const ProjectHandler = HttpApiBuilder.group(Api, "server.project", (handl
         }),
       )
       .handle("project.audit.list", (ctx) =>
-        requireProjectID(ctx.params.projectID).pipe(
-          Effect.andThen(
-            audit.list({
-              projectID: ctx.params.projectID,
-              limit: ctx.query.limit,
-              // Paging resumes after the last row shown. A missing ID can only come from a malformed
-              // cursor, and an empty ID sorts before every real record, so it pages past that
-              // timestamp instead of repeating it.
-              ...(ctx.query.before === undefined
-                ? {}
-                : { cursor: { time: ctx.query.before, id: PermissionAudit.ID.make(ctx.query.beforeID ?? "") } }),
-            }),
-          ),
-        ),
+        Effect.gen(function* () {
+          const projectID = yield* requireProjectScope(ctx.params.projectID)
+          return yield* audit.list({
+            projectID,
+            limit: ctx.query.limit,
+            // Paging resumes after the last row shown. A missing ID can only come from a malformed
+            // cursor, and an empty ID sorts before every real record, so it pages past that
+            // timestamp instead of repeating it.
+            ...(ctx.query.before === undefined
+              ? {}
+              : { cursor: { time: ctx.query.before, id: PermissionAudit.ID.make(ctx.query.beforeID ?? "") } }),
+          })
+        }),
       )
       .handle("project.update", (ctx) =>
         Project.Service.use((project) =>

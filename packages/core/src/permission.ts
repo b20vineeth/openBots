@@ -6,6 +6,7 @@ import { Permission } from "@openbots/schema/permission"
 import { Bus } from "./bus.js"
 import { Location } from "./location.js"
 import { Project } from "./project.js"
+import { ProjectV2 } from "./project-v2.js"
 import { Agent } from "./agent.js"
 import { SessionErrors } from "./session/error.js"
 import { SessionSchema } from "./session/schema.js"
@@ -116,8 +117,10 @@ interface Pending {
   readonly request: Request
   readonly agent?: Agent.ID
   readonly deferred: Deferred.Deferred<void, DeclinedError | CorrectedError>
-  /** The project whose policy asked, so an approval cannot answer another project's request. */
+  /** The policy scope that asked, so an approval cannot answer another project's request. */
   readonly projectID: Project.ID
+  /** The location's directory project, which decides whether this location may answer at all. */
+  readonly locationProjectID: Project.ID
   /** The operation the user is answering; the execution has to still match it. */
   readonly fingerprint: string
   /** The critical categories this prompt protects, empty for an ordinary prompt. */
@@ -157,6 +160,7 @@ const layer = Layer.effect(
     const sessions = yield* SessionStore.Service
     const saved = yield* PermissionSaved.Service
     const approvals = yield* ProjectApproval.Service
+    const projectsV2 = yield* ProjectV2.Service
     const hooks = yield* PluginHooks.Service
     const audit = yield* PermissionAudit.Service
     const scope = yield* Scope.Scope
@@ -278,7 +282,7 @@ const layer = Layer.effect(
         }
       const critical = CriticalAction.classify({ ...input, directory: location.directory })
       if (!critical) return { effect: event.effect, message: event.message, rules: all, critical }
-      const settings = yield* approvals.get(location.project.id)
+      const settings = yield* approvals.get(yield* policyScope(input.sessionID))
       const policy = CriticalAction.resolve(critical, settings)
       if (policy === "allow" || policy === "deny")
         yield* bus.publish(Permission.Event.Decided, {
@@ -340,6 +344,20 @@ const layer = Layer.effect(
       }
     }
 
+    /**
+     * The project a session's approval policy is stored under. A project with source folders keeps the
+     * directory project identity sessions in it already resolve to, so existing policies and audit rows
+     * stay where they are. A project without folders has no directory project of its own — two of them
+     * can even run in the same directory — so its own ID is the only identity that keeps them apart.
+     */
+    const policyScope = Effect.fnUntraced(function* (sessionID: SessionSchema.ID) {
+      const session = yield* sessions.get(sessionID)
+      if (session?.projectV2ID === undefined) return location.project.id
+      const project = yield* projectsV2.get(session.projectV2ID).pipe(Effect.orElseSucceed(() => undefined))
+      if (project === undefined || project.roots.length > 0) return location.project.id
+      return Project.ID.make(session.projectV2ID)
+    })
+
     const operationFingerprint = (input: AssertInput) =>
       fingerprint({
         action: input.action,
@@ -382,13 +400,15 @@ const layer = Layer.effect(
       Effect.uninterruptible(
         Effect.gen(function* () {
           const deferred = yield* Deferred.make<void, DeclinedError | CorrectedError>()
+          const projectID = yield* policyScope(request.sessionID)
           // The approval is bound to this exact operation in this exact scope, not to the tool name
           // or the prompt that happens to render it.
           const item: Pending = {
             request,
             agent: input.agent,
             deferred,
-            projectID: location.project.id,
+            projectID,
+            locationProjectID: location.project.id,
             fingerprint: operationFingerprint(input),
             categories: critical ? [...critical.categories] : [],
             revision,
@@ -445,10 +465,11 @@ const layer = Layer.effect(
         })
         if (closed) return yield* Effect.die(new DeclinedError())
         const result = yield* evaluateInput(input)
+        const projectID = yield* policyScope(input.sessionID)
         const toolCallID = input.source?.id
         const recordDecision = (evaluation: Evaluation, decision: PermissionAudit.Decision, execution?: "running" | "unknown") =>
           audit.record({
-            projectID: location.project.id,
+            projectID,
             sessionID: input.sessionID,
             ...(toolCallID === undefined ? {} : { toolCallID }),
             action: input.action,
@@ -566,7 +587,7 @@ const layer = Layer.effect(
             })
             return yield* new NotFoundError({ requestID: input.requestID })
           }
-          if (existing.projectID !== location.project.id) {
+          if (existing.locationProjectID !== location.project.id) {
             yield* Effect.logWarning("permission reply rejected", {
               requestID: input.requestID,
               reason: "another project",
@@ -699,6 +720,7 @@ export const node = makeLocationNode({
     Location.node,
     Agent.node,
     SessionStore.node,
+    ProjectV2.node,
     PermissionSaved.node,
     ProjectApproval.node,
     PluginHooks.node,

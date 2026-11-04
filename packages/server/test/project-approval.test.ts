@@ -211,3 +211,60 @@ it.live("lets the owner change a policy a paired device may only read", () =>
     expect(accepted.body).toMatchObject({ mode: "allow", revision: 2 })
   }),
 )
+
+const ProjectResponse = Schema.Struct({ id: Schema.String })
+
+it.live("scopes a folderless project's policy and activity to that project", () =>
+  Effect.gen(function* () {
+    const handler = yield* ServerFetch.make({
+      app: { version: "test" },
+      database: { path: ":memory:" },
+      fs: { filewatcher: false },
+      models: { fetch: false },
+    })
+    const request = (path: string, method: string, body?: unknown) =>
+      Effect.promise(async () => {
+        const response = await handler(
+          new Request(`http://opencode.local${path}`, {
+            method,
+            headers: { "content-type": "application/json" },
+            body: body === undefined ? undefined : JSON.stringify(body),
+          }),
+        )
+        return { status: response.status, body: response.status === 204 ? undefined : await response.json() }
+      })
+
+    // A project created without a source folder has no directory project to resolve to.
+    const create = (name: string) =>
+      request("/api/project-v2", "POST", { name, roots: [] }).pipe(
+        Effect.map((response) => Schema.decodeUnknownSync(ProjectResponse)(response.body)),
+      )
+    const first = yield* create("Portable")
+    const second = yield* create("Second portable")
+    const path = (projectID: string) => `/api/project/${projectID}/approval`
+
+    expect(Schema.decodeUnknownSync(ApprovalResponse)((yield* request(path(first.id), "GET")).body)).toEqual({
+      mode: "ask",
+      categories: {},
+      revision: 1,
+    })
+
+    const saved = yield* request(path(first.id), "PUT", { mode: "allow", categories: {} })
+    expect(saved.status).toBe(200)
+    expect(Schema.decodeUnknownSync(ApprovalResponse)((yield* request(path(first.id), "GET")).body)).toMatchObject({
+      mode: "allow",
+      revision: 2,
+    })
+    // The other folderless project keeps its own policy instead of sharing one.
+    expect(Schema.decodeUnknownSync(ApprovalResponse)((yield* request(path(second.id), "GET")).body)).toEqual({
+      mode: "ask",
+      categories: {},
+      revision: 1,
+    })
+
+    // A project without recorded decisions shows an empty history rather than failing.
+    const activity = yield* request(`/api/project/${first.id}/permission/audit`, "GET")
+    expect(activity.status).toBe(200)
+    expect(activity.body).toEqual([])
+  }),
+)
