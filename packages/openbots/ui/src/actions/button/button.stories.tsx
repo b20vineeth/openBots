@@ -6,7 +6,7 @@ Button v2 with visual variants and three sizes.
 
 ### API
 - \`variant\`: "primary" | "secondary" | "neutral" | "danger" | "warning" | "outline" | "contrast" | "submit" | "ghost" | "ghost-muted" | "ghost-faint" | "link" | "loading".
-- \`loading\`: Shows a spinner, keeps the label visible, sets `aria-busy`, and disables repeat submissions.
+- \`loading\`: Shows a spinner, keeps the label visible, sets \`aria-busy\`, and disables repeat submissions.
 - \`submit\` shares the brighter contrast icon-button styling for Composer submission actions.
 - \`size\`: "small" | "normal" | "large".
 - \`icon\`: Optional icon name.
