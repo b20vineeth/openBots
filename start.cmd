@@ -12,6 +12,12 @@ if errorlevel 1 (
   exit /b 1
 )
 
+rem Name the source this launch uses: a window opened by another checkout looks identical otherwise.
+for /f "delims=" %%c in ('git rev-parse --short HEAD 2^>nul') do set "commit=%%c"
+if not defined commit set "commit=unknown"
+echo Starting OpenBots from %CD% at commit %commit%
+
+echo.
 bun run dev:desktop
 set "code=%ERRORLEVEL%"
 
