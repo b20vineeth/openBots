@@ -22,7 +22,6 @@ import { useSettingsSurface } from "@/settings/surface"
 import { LucideIcon } from "@/settings/icons"
 import { getRelativeTime } from "@/shell/time"
 import { sameFolder, isAbsolutePath, revealable, sameRoots, type FolderCheck } from "@/settings/workspaces/project-folders"
-import { listingProbe } from "@/settings/workspaces/folder-availability"
 import { getFilename } from "@openbots/util/path"
 import {
   PAGE_LIMIT,
@@ -96,10 +95,6 @@ export function ProjectFirstSidebar() {
   const [dialogRoots, setDialogRoots] = createSignal<string[]>([])
   const [dialogDefaultRoot, setDialogDefaultRoot] = createSignal<string | null>(null)
   const [dialogChecks, setDialogChecks] = createSignal<FolderCheck[]>([])
-  /** The folder addressed as the location for this dialog's probes; never one of the probed roots. */
-  const [dialogLocation, setDialogLocation] = createSignal<string>()
-  /** Guards against a slower probe for a previous dialog overwriting the current one. */
-  let checksRun = 0
   const [dialogError, setDialogError] = createSignal<string>()
   const [projectMenuKey, setProjectMenuKey] = createSignal<string>()
   const [conversationMenuKey, setConversationMenuKey] = createSignal<string>()
@@ -287,7 +282,6 @@ export function ProjectFirstSidebar() {
     setDialogRoots([])
     setDialogDefaultRoot(null)
     setDialogChecks([])
-    setDialogLocation(undefined)
     setDialogError(undefined)
 
     // A menu-opened dialog has no live opener, so fall back to the project row that started it.
@@ -324,39 +318,6 @@ export function ProjectFirstSidebar() {
 
   const folderState = (directory: string) =>
     dialogChecks().find((check) => sameFolder(check.directory, directory))?.state
-
-  /**
-   * Availability is asked for once per opened dialog, in parallel, and against the project's own
-   * location: probing must never boot a location for a folder the project does not own.
-   */
-  const checkFolders = async (directories: readonly string[]) => {
-    const ctx = context()
-    const locationDirectory = dialogLocation()
-    if (!ctx || ctx.sdk.connection.status() !== "connected" || locationDirectory === undefined) return
-    if (directories.length === 0) return
-    const run = ++checksRun
-    const probe = listingProbe((directory) =>
-      ctx.sdk.api.file.list({ location: { directory: locationDirectory }, path: directory }),
-    )
-    const checks = await Promise.all(
-      directories.map(async (directory): Promise<FolderCheck> => ({ directory, state: await probe(directory) })),
-    )
-    // Another project's dialog may have opened while these probes were running.
-    if (run !== checksRun) return
-    setDialogChecks(checks)
-  }
-
-  const openEditDialog = (project: ProjectV2Info) => {
-    dialogReturnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : undefined
-    setName(project.name)
-    setDialogRoots([...project.roots])
-    setDialogDefaultRoot(project.defaultRoot ?? null)
-    setDialogChecks([])
-    setDialogLocation(project.roots[0])
-    setDialogError(undefined)
-    setDialog({ mode: "edit", project })
-    void checkFolders(project.roots)
-  }
 
   const handleReconnectFolder = (directory: string) => {
     const current = servers.visible[0]
@@ -816,12 +777,6 @@ export function ProjectFirstSidebar() {
                   <span class="flex items-center gap-2">
                     <LucideIcon name="message-square-plus" size={14} class="shrink-0 text-text-weaker" />
                     <span>{language.t("sidebar.project.newConversation")}</span>
-                  </span>
-                </Menu.Item>
-                <Menu.Item onSelect={() => openEditDialog(project)}>
-                  <span class="flex items-center gap-2">
-                    <LucideIcon name="folder-pen" size={14} class="shrink-0 text-text-weaker" />
-                    <span>{language.t("sidebar.project.edit")}</span>
                   </span>
                 </Menu.Item>
                 <Menu.Item onSelect={() => openProjectSettings(project)}>

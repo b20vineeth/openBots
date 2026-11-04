@@ -36,7 +36,7 @@ const conversations = (count: number, prefix: string, projectV2ID: string): Mock
 
 async function bootSidebar(
   page: Page,
-  input: { primary: string; projectV2s: unknown[]; sessions: MockSession[] },
+  input: { primary: string; projectV2s: unknown[]; sessions: MockSession[]; approval?: unknown },
 ) {
   await mockOpenCodeServer(page, {
     provider: provider(),
@@ -45,6 +45,7 @@ async function bootSidebar(
     project: { id: "proj_sidebar_legacy", directory: DIRECTORY, name: "SidebarQa" },
     sessions: input.sessions,
     projectV2s: input.projectV2s,
+    approval: input.approval ?? {},
   })
   await seed(page, { servers: [SERVER] })
   await page.goto("/")
@@ -116,7 +117,7 @@ test("plus creates exactly one conversation in the project and opens it", async 
   expect(creates).toBe(1)
 })
 
-test("the project context menu with its actions opens and Escape dismisses", async ({ page }) => {
+test("the project context menu offers Project Settings instead of Edit Project and Escape dismisses", async ({ page }) => {
   const sidebar = await bootSidebar(page, {
     primary: "Alpha project",
     projectV2s: [v2Project(ALPHA, "Alpha project", { defaultRoot: DIRECTORY, roots: [DIRECTORY] })],
@@ -132,15 +133,10 @@ test("the project context menu with its actions opens and Escape dismisses", asy
 
   const menu = page.getByRole("menu")
   await expect(menu).toBeVisible()
-  for (const item of [
-    "New Conversation",
-    "Edit Project",
-    "Project Settings",
-    "Pin Project",
-    "Remove Project",
-  ]) {
+  for (const item of ["New Conversation", "Project Settings", "Pin Project", "Remove Project"]) {
     await expect(menu.getByRole("menuitem", { name: item, exact: true })).toBeVisible()
   }
+  await expect(menu.getByRole("menuitem", { name: "Edit Project", exact: true })).toHaveCount(0)
 
   await page.keyboard.press("Escape")
   await expect(menu).toHaveCount(0)
@@ -170,6 +166,47 @@ test("Project Settings opens the project screen on the General tab", async ({ pa
   await expect(page).toHaveURL(/project=/)
   await expect(page.getByRole("heading", { name: "Edit project" })).toBeVisible()
   await expect(page.getByRole("tab", { name: "General" })).toHaveAttribute("aria-selected", "true")
+})
+
+test("Project Settings tabs switch and Back to chat restores the previous conversation", async ({ page }) => {
+  const sidebar = await bootSidebar(page, {
+    primary: "Alpha project",
+    projectV2s: [v2Project(ALPHA, "Alpha project", { defaultRoot: DIRECTORY, roots: [DIRECTORY] })],
+    sessions: conversations(1, "alpha", ALPHA),
+    approval: { mode: "ask", categories: {}, revision: 1 },
+  })
+
+  await sidebar.getByRole("button", { name: "Conversation alpha 01" }).click()
+  await expect(page).toHaveURL(/\/session\/ses_alpha_01/)
+  const conversation = page.url()
+
+  const row = sidebar
+    .getByRole("button", { name: "Collapse project Alpha project", exact: true })
+    .locator("xpath=..")
+
+  await row.getByRole("button", { name: "More options", exact: true }).click()
+  await page.getByRole("menuitem", { name: "Project Settings", exact: true }).click()
+
+  const settings = page.getByTestId("settings-screen")
+  const selected = (name: string) =>
+    expect(settings.getByRole("tab", { name, exact: true })).toHaveAttribute("aria-selected", "true")
+
+  await selected("General")
+
+  await settings.getByRole("tab", { name: "Permissions", exact: true }).click()
+  await selected("Permissions")
+  await expect(settings.getByRole("heading", { name: "AI Action Permissions", exact: true })).toBeVisible()
+
+  await settings.getByRole("tab", { name: "Activity", exact: true }).click()
+  await selected("Activity")
+  await expect(settings.getByRole("heading", { name: "Permission activity", exact: true })).toBeVisible()
+
+  await settings.getByRole("tab", { name: "Skills", exact: true }).click()
+  await selected("Skills")
+  await expect(settings.getByRole("heading", { name: "Skills", exact: true })).toBeVisible()
+
+  await settings.getByRole("button", { name: "Back to chat", exact: true }).click()
+  await expect(page).toHaveURL(conversation)
 })
 
 test("Project Settings opens the screen for a project that has no folder yet", async ({ page }) => {
