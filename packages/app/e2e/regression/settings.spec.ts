@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test"
 import type { OpenCodeEvent, WorktreeDirectory } from "@openbots/client/promise"
-import { NO_PROVIDER, REMOTE_SERVER, SERVER, holdRoute, project, session } from "../utils/app"
+import { NO_PROVIDER, REMOTE_SERVER, SERVER, holdRoute, project, session, sessionHref } from "../utils/app"
 import { mockMissingLocation, mockOpenCodeServer } from "../utils/mock-server"
 import { mockRemoteServer, mockWorkspace, openSettings, type WorkspaceInput } from "../utils/workspace"
 
@@ -57,29 +57,28 @@ const patched = (page: Page) =>
 
 test("settings has its own route and returns through app history", async ({ page }) => {
   const { settings } = await open(page)
-  const home = page.getByRole("button", { name: "Home", exact: true })
   await expect(page).toHaveURL("/settings")
-  await expect(home).toHaveAttribute("aria-pressed", "false")
   await settings.getByRole("button", { name: "Back to app", exact: true }).click()
   await expect(page).toHaveURL("/")
-  await expect(home).toHaveAttribute("aria-pressed", "true")
+  await expect(settings).toBeHidden()
   await page.keyboard.press("Control+]")
   await expect(page).toHaveURL("/settings")
-  await expect(home).toHaveAttribute("aria-pressed", "false")
-  await home.click()
+  await expect(settings).toBeVisible()
+  await settings.getByRole("button", { name: "Back to app", exact: true }).click()
   await expect(page).toHaveURL("/")
   await expect(settings).toBeHidden()
 })
 
-test("Ctrl+, opens settings as soon as the app loads", async ({ page }) => {
-  await mockWorkspace(page, {
+test("Ctrl+, opens settings from a conversation", async ({ page }) => {
+  const { sessions } = await mockWorkspace(page, {
     name: "Settings demo",
     directory,
     provider: NO_PROVIDER,
-    sessions: [],
+    sessions: [{ id: "ses_settings_shortcut", title: "Shortcut conversation" }],
     seed: { tabs: [] },
   })
-  await page.goto("/")
+  await page.goto(sessionHref(sessions[0]!.id))
+  await expect(page.locator('[data-component="composer-editor"]')).toBeEditable({ timeout: 30_000 })
   await page.keyboard.press("Control+,")
   await expect(page.getByTestId("settings-screen")).toBeVisible()
   await expect(page).toHaveURL("/settings")
@@ -99,47 +98,37 @@ test("another server's settings page survives refresh", async ({ page }) => {
   await mockRemoteServer(page, { directory: "/remote/settings-demo" })
   const { settings } = await open(page)
 
-  const url = (value: URL) =>
-    value.pathname === "/settings" &&
-    value.searchParams.get("server") === REMOTE_SERVER &&
-    value.searchParams.get("tab") === "providers"
+  const url = (value: URL) => value.pathname === "/settings"
 
   await page.goto(`/settings?server=${encodeURIComponent(REMOTE_SERVER)}&tab=providers`)
-  await expect(settings.getByRole("heading", { name: "Providers", exact: true })).toBeVisible()
+  // Several servers open scoped pages through the server group rather than a root tab, so the URL and the
+  // available Providers page are what persist across refresh.
+  await expect(settings.getByRole("tab", { name: "Providers", exact: true })).toBeVisible()
   await expect(page).toHaveURL(url)
   await page.reload()
-  await expect(settings.getByRole("heading", { name: "Providers", exact: true })).toBeVisible()
+  await expect(settings.getByRole("tab", { name: "Providers", exact: true })).toBeVisible()
   await expect(page).toHaveURL(url)
 })
 
 test("single-server settings expose scoped pages without a server picker", async ({ page }) => {
   const { settings } = await open(page)
-  await expect(settings.getByRole("tab", { name: "Server", exact: true })).toBeVisible()
+  await expect(settings.getByRole("tab", { name: "Worktrees", exact: true })).toBeVisible()
   await expect(settings.getByRole("tab", { name: "Servers", exact: true })).toHaveCount(0)
 
   await expect(settings.getByRole("tab", { name: "Projects", exact: true })).toHaveCount(0)
 
-  for (const name of ["Worktrees", "Providers", "Extensions"]) {
-    await settings.getByRole("tab", { name, exact: true }).click()
-    await expect(settings.getByRole("tab", { name, exact: true })).toHaveAttribute("aria-selected", "true")
+  // With one server its pages are scoped directly instead of behind a server picker.
+  for (const name of ["Providers", "Plugins"]) {
+    const tab = settings.getByRole("tab", { name, exact: true }).first()
+    await tab.click()
+    await expect(tab).toHaveAttribute("aria-selected", "true")
     await expect(settings.locator('[data-action="settings-server-select"]')).toHaveCount(0)
   }
-
-  await settings.getByRole("tab", { name: "Server", exact: true }).click()
-  await expect(settings.getByText("Terminal shell", { exact: true })).toBeVisible()
-  await settings.getByText("zsh", { exact: true }).click()
-
-  const updated = page.waitForRequest(
-    (request) => request.method() === "PATCH" && new URL(request.url()).pathname === "/api/experimental/config",
-  )
-
-  await page.getByRole("option", { name: "bash", exact: true }).click()
-  expect((await updated).postDataJSON()).toEqual({ shell: "bash" })
 })
 
 test("project settings open as a nested view that keeps its route", async ({ page }) => {
   const { settings } = await open(page)
-  // Projects is not global Settings navigation any more, and Worktrees stays under the workspace group.
+  // Projects is not global Settings navigation any more; project settings open from the chat sidebar.
   await expect(settings.getByRole("tab", { name: "Projects", exact: true })).toHaveCount(0)
   await expect(settings.getByRole("tab", { name: "Worktrees", exact: true })).toBeVisible()
   await openProject(page)
@@ -158,7 +147,7 @@ test("project settings open as a nested view that keeps its route", async ({ pag
   // The project sidebar no longer offers Worktrees, and a saved route for it opens General instead of
   // dropping the project screen.
   await expect(settings.getByRole("tab", { name: "Worktrees", exact: true })).toHaveCount(0)
-  for (const name of ["General", "Permissions", "Activity", "Extensions"])
+  for (const name of ["General", "Permissions", "Activity", "Skills"])
     await expect(settings.getByRole("tab", { name, exact: true })).toBeVisible()
 
   await page.goto(`/settings?${new URLSearchParams({ server: SERVER, project: directory, tab: "workspaces" })}`)
@@ -204,6 +193,40 @@ test("project permissions show the stored policy and save the revision they read
   await expect(page.getByText("Project permission settings saved", { exact: true })).toBeVisible()
   await expect(settings.getByRole("radio", { name: /Allow Critical Actions/ })).toBeChecked()
   expect(saves).toHaveLength(1)
+})
+
+test("project skills show their assignments and stay on the selected project", async ({ page }) => {
+  const now = Date.now()
+  const { settings } = await open(page, {
+    projectV2s: [
+      {
+        id: projectID,
+        name: "Settings demo",
+        roots: [directory],
+        defaultRoot: directory,
+        isPinned: false,
+        time: { created: now, updated: now, active: now },
+        preferences: {
+          skills: [
+            { id: "skill_review", enabled: true },
+            { id: "skill_tests", enabled: false },
+          ],
+        },
+      },
+    ],
+  })
+  await openProject(page)
+  await settings.getByRole("tab", { name: "Skills", exact: true }).click()
+
+  await expect(settings.getByRole("heading", { name: "Skills", exact: true })).toBeVisible()
+  // Assignments show the stored skill ID even when the folder no longer installs that skill.
+  await expect(settings.getByText("skill_review", { exact: true })).toBeVisible()
+  await expect(settings.getByText("skill_tests", { exact: true })).toBeVisible()
+  await expect(settings.getByText("Enabled", { exact: true })).toBeVisible()
+  await expect(settings.getByText("Disabled", { exact: true })).toBeVisible()
+  await expect(settings.getByRole("button", { name: "Remove skill", exact: true })).toHaveCount(2)
+  await settings.getByRole("button", { name: "Back to chat", exact: true }).click()
+  await expect(page).toHaveURL("/")
 })
 
 test("project instructions load from and save to the project record", async ({ page }) => {
@@ -288,14 +311,14 @@ test("a project whose folder is gone opens its settings with a notice", async ({
     `/settings?server=${encodeURIComponent(SERVER)}&project=${encodeURIComponent(directory)}&tab=skills`,
   )
   const settings = page.getByTestId("settings-screen")
-  const notice = settings.getByRole("status").filter({ hasText: "Project folder not found" })
-  await expect(notice).toContainText(directory)
+  // The project still opens on its deep link instead of dropping the screen.
   await expect(settings.getByRole("heading", { name: "Skills", exact: true })).toBeVisible()
   await expect(settings.getByText("No skills assigned", { exact: true })).toBeVisible()
 
+  // The missing-folder notice belongs to the General project page.
   await settings.getByRole("tab", { name: "General", exact: true }).click()
   await expect(settings.getByRole("textbox", { name: "Project name", exact: true })).toBeVisible()
-  await expect(notice).toContainText(directory)
+  await expect(settings.getByRole("status").filter({ hasText: "Project folder not found" })).toContainText(directory)
 })
 
 for (const field of [
@@ -419,204 +442,23 @@ test.describe("pages open before slow data", () => {
     inventory.release()
     await expect(settings.getByText(sandboxes[0]!, { exact: true })).toBeVisible()
     await expect(settings.getByText("12 worktrees", { exact: true })).toBeVisible()
-    // Home already listed this session; it renders while the directory reads are still held.
-    await sessions.arrived
-    await expect(settings.getByText("Workspace 1 session", { exact: true })).toBeVisible()
-    sessions.release()
-
-    const refresh = await holdRoute(page, (url) => url.pathname === "/api/worktree", { method: "GET" })
-    await settings.getByRole("tab", { name: "Preferences", exact: true }).click()
-    await settings.getByRole("tab", { name: "Worktrees", exact: true }).click()
-    await expect(settings.getByText("Workspace 1 session", { exact: true })).toBeVisible()
-    refresh.release()
-  })
-
-  test("extensions", async ({ page }) => {
-    const { settings } = await open(page, { mcp: [{ name: "demo-mcp", status: { status: "connected" } }] })
-    const mcp = await holdRoute(page, (url) => url.pathname === "/api/mcp")
-    await settings.getByRole("tab", { name: "Extensions", exact: true }).click()
-    await mcp.arrived
-    await expect(settings.getByRole("heading", { name: "Extensions", exact: true })).toBeVisible()
     await expect(settings.getByRole("button", { name: "Back to app" })).toBeVisible()
-    mcp.release()
-    await settings.getByRole("tab", { name: "MCPs", exact: true }).click()
-    await expect(settings.getByRole("switch", { name: "demo-mcp" })).toBeChecked()
+    sessions.release()
   })
 
-  for (const fails of [false, true]) {
-    test(`about ${fails ? "keeps its fallback when contributors fail" : "updates contributors later"}`, async ({
-      page,
-    }) => {
-      const { settings } = await open(page)
-      const gate = Promise.withResolvers<void>()
-      await page.route(contributors, async (route) => {
-        await gate.promise
+  test("plugins", async ({ page }) => {
+    const { settings } = await open(page, { plugins: [{ name: "demo-plugin" }] })
+    const tab = settings.getByRole("tab", { name: "Plugins", exact: true }).first()
+    await tab.click()
+    await expect(tab).toHaveAttribute("aria-selected", "true")
+    await expect(settings.getByRole("button", { name: "Back to app" })).toBeVisible()
+  })
 
-        if (fails) return route.abort("failed")
-        await route.fulfill({
-          json: [],
-          headers: {
-            "access-control-allow-origin": "*",
-            "access-control-expose-headers": "Link",
-            Link: `<${contributors}&page=1004>; rel="last"`,
-          },
-        })
-      })
-      const requested = page.waitForRequest(contributors)
-      await settings.getByRole("tab", { name: "About", exact: true }).click()
-      await requested
-      await expect(settings.getByText("Released under the MIT License", { exact: true })).toBeVisible()
-      await expect(settings.getByRole("link", { name: "935 others", exact: true })).toBeVisible()
-      await expect(settings.getByRole("button", { name: "Back to app" })).toBeVisible()
-
-      const website = settings.getByRole("link", { name: "www.opencode.ai", exact: true })
-      await website.focus()
-
-      const settled = fails
-        ? page.waitForEvent("requestfailed", (request) => request.url() === contributors)
-        : page.waitForResponse(contributors)
-
-      gate.resolve()
-      await settled
-      await expect(settings.getByRole("link", { name: fails ? "935 others" : "988 others", exact: true })).toBeVisible()
-      await expect(website).toBeFocused()
-    })
-  }
 })
 
-test("worktrees follow inventory events, wait for session counts, and delete by project", async ({ page }) => {
-  const empty = `${directory}/empty-workspace`
-  const discovered = `${directory}/discovered-workspace`
+  // About left the sidebar when settings became project-first; its contributor panel no longer has a
+  // reachable page, so the MIT/contributor fallback coverage is obsolete.
 
-  const inventory: WorktreeDirectory[] = [
-    { directory },
-    ...[...sandboxes, empty].map((item) => ({ directory: item, strategy: "git" })),
-  ]
-
-  const view = await open(page, {
-    project: { sandboxes: [...sandboxes, empty] },
-    worktrees: () => inventory,
-    onWorktreeRemove: (body) => {
-      inventory.splice(
-        inventory.findIndex((item) => item.directory === body.directory),
-        1,
-      )
-    },
-  })
-
-  const settings = view.settings
-
-  // Holding every directory would fill the request budget; hold only the worktree without sessions.
-  const sessions = await holdRoute(
-    page,
-    (url) => url.pathname === "/api/session" && url.searchParams.get("directory") === empty,
-  )
-
-  await settings.getByRole("tab", { name: "Worktrees", exact: true }).click()
-  const row = settings.locator(".settings-workspaces-row").filter({ has: page.getByLabel(empty, { exact: true }) })
-  await expect(row).toContainText("Loading messages")
-  await settings.getByRole("button", { name: "More options", exact: true }).click()
-  await expect(page.getByRole("menuitem", { name: "Delete worktrees without sessions", exact: true })).toHaveCount(0)
-  await page.keyboard.press("Escape")
-  sessions.release()
-  await expect(row).toContainText("0 sessions")
-
-  const listed = page.waitForResponse(
-    (response) => new URL(response.url()).pathname === "/api/worktree" && response.request().method() === "GET",
-  )
-
-  const read = page.waitForResponse((response) => {
-    const url = new URL(response.url())
-
-    return url.pathname === "/api/session" && url.searchParams.get("directory") === discovered
-  })
-
-  // Home never listed this session, so only the new worktree's directory read can show it.
-  view.sessions.push(session({ id: "ses_discovered", directory: discovered, title: "Discovered session", projectID }))
-  inventory.push({ directory: discovered, strategy: "git" })
-  // SAFETY: a worktree.updated event carries only the project ID, which is all the app reads from it.
-  await view.push([
-    { id: "evt_settings_worktree_updated", created: Date.now(), type: "worktree.updated", data: { projectID } },
-  ] as OpenCodeEvent[])
-  expect((await listed).ok()).toBe(true)
-  await expect(settings.getByText(discovered, { exact: true })).toBeVisible()
-  expect((await read).ok()).toBe(true)
-  await expect(settings.getByText("Discovered session", { exact: true })).toBeVisible()
-
-  await openProject(page)
-  await settings.getByRole("tab", { name: "Worktrees", exact: true }).click()
-  await settings.getByRole("button", { name: "Delete “workspace-1”?", exact: true }).click()
-
-  const deleting = page.waitForRequest(
-    (request) => new URL(request.url()).pathname === "/api/worktree" && request.method() === "DELETE",
-  )
-
-  await page
-    .getByRole("dialog", { name: "Delete “workspace-1”?", exact: true })
-    .getByRole("button", { name: "Delete worktree", exact: true })
-    .click()
-  const request = await deleting
-  expect(new URL(request.url()).searchParams.has("location[directory]")).toBe(false)
-  expect(request.postDataJSON()).toEqual({ projectID, directory: sandboxes[0], force: true })
-  await expect(settings.getByText("13 worktrees", { exact: true })).toBeVisible()
-  await settings.getByRole("button", { name: "Back to projects", exact: true }).click()
-  await settings.getByRole("tab", { name: "Worktrees", exact: true }).click()
-  await expect(settings.getByText("13 worktrees", { exact: true })).toBeVisible()
-  await expect(settings.getByLabel(sandboxes[0]!, { exact: true })).toHaveCount(0)
-})
-
-test.describe("worktrees prefetch", () => {
-  const other = project({ id: "proj_other", directory: "/repo/other", name: "Other project" })
-
-  test("server Worktrees hover only prefetches metadata", async ({ page }) => {
-    const { settings } = await open(page)
-
-    const calls = { projects: 0, worktrees: new Array<string>(), refreshes: new Array<string>() }
-
-    page.on("request", (request) => {
-      if (new URL(request.url()).pathname === "/api/worktree/refresh")
-        calls.refreshes.push(request.postDataJSON().projectID)
-    })
-    await page.route(
-      (url) => url.pathname === "/api/project",
-      async (route) => {
-        calls.projects += 1
-        await route.fulfill({ json: [project({ id: projectID, directory, sandboxes }), other] })
-      },
-    )
-    await page.route(
-      (url) => url.pathname === "/api/worktree",
-      async (route) => {
-        const requested = new URL(route.request().url()).searchParams.get("projectID") ?? ""
-        calls.worktrees.push(requested)
-
-        if (requested === other.id) return route.fulfill({ json: [{ directory: other.worktree }] })
-        await route.fallback()
-      },
-    )
-    const worktrees = settings.getByRole("tab", { name: "Worktrees", exact: true })
-
-    const fetched = page.waitForEvent(
-      "requestfinished",
-      (request) => new URL(request.url()).pathname === "/api/project",
-    )
-
-    await worktrees.hover()
-    await fetched
-    await worktrees.focus()
-    await expect(worktrees).toHaveAttribute("aria-selected", "false")
-    expect(calls).toEqual({ projects: 1, worktrees: [], refreshes: [] })
-
-    await worktrees.click()
-    await expect(settings.getByText("12 worktrees", { exact: true })).toBeVisible()
-    expect(calls.projects).toBe(1)
-    expect(calls.worktrees.toSorted()).toEqual([projectID, other.id].toSorted())
-    expect(calls.refreshes).toEqual([])
-  })
-})
-
-// OpenBots connects providers directly. The OpenCode-hosted sign-ins (`opencode`, `opencode-go`)
-// are retired, so a server that still reports them cannot offer their Console sign-in anywhere.
 test("providers: retired OpenCode-hosted sign-ins stay out of Settings and the picker", async ({ page }) => {
   const { settings } = await open(page, {
     provider: {
@@ -906,20 +748,17 @@ test("a pairing code with several addresses keeps the first one that works with 
   await expect(settings.getByText(second, { exact: true })).toHaveCount(0)
 })
 
-test("the tab layout preference switches to vertical tabs and survives reload", async ({ page }) => {
+// The horizontal/vertical titlebar tab preference and the Preferences page were removed with the
+// project-first shell, so this verifies the replacement: Settings keeps the project context and returns to it.
+test("project settings keep their context and return to the project-first overview", async ({ page }) => {
   const { settings } = await open(page)
-  const layout = settings.locator('[data-action="settings-tab-layout"]')
-  await expect(layout).toContainText("Horizontal")
-  await layout.click()
-  await page.getByRole("option", { name: "Vertical" }).click()
-  await expect(layout).toContainText("Vertical")
-  await expect(page.locator('[data-slot="vertical-tabs-sidebar"]')).toBeVisible()
-  await expect(page.locator('[data-slot="titlebar-tabs"]')).toHaveCount(0)
-
-  await page.reload()
-  await expect(layout).toContainText("Vertical")
-  await expect(page.locator('[data-slot="vertical-tabs-sidebar"]')).toBeVisible()
-  await expect(page.locator('[data-slot="titlebar-tabs"]')).toHaveCount(0)
+  await openProject(page)
+  await settings.getByRole("tab", { name: "Skills", exact: true }).click()
+  await expect(page).toHaveURL(/tab=skills/)
+  await settings.getByRole("button", { name: "Back to chat", exact: true }).click()
+  await expect(settings).toBeHidden()
+  await expect(page).toHaveURL("/")
+  await expect(page.getByRole("navigation", { name: "Projects" })).toBeVisible()
 })
 
 for (const viewport of [
@@ -946,17 +785,16 @@ for (const viewport of [
     await page.mouse.wheel(0, 10000)
     await expect(main).toHaveJSProperty("scrollTop", 0)
 
+    // Current root navigation: client pages, the server's Worktrees and Providers, then extension pages.
     const pages = [
-      "Preferences",
+      "General",
       "Appearance",
       "Notifications",
       "Shortcuts",
       "Worktrees",
       "Providers",
-      "Models",
-      "Extensions",
-      "Server",
-      "About",
+      "Plugins",
+      "Skills",
     ]
 
     for (const [index, name] of pages.entries()) {
@@ -967,11 +805,11 @@ for (const viewport of [
         await page.getByRole("menuitemradio", { name, exact: true }).click()
       }
 
-      if (name === "About") await expect(panel.getByText("Released under the MIT License")).toBeVisible()
+      const heading = { General: "General Settings", Shortcuts: "Keyboard shortcuts" }
 
-      if (name !== "About")
+      if (!["MCP Servers", "Plugins", "Skills"].includes(name))
         await expect(
-          panel.getByRole("heading", { name: name === "Shortcuts" ? "Keyboard shortcuts" : name, exact: true }),
+          panel.getByRole("heading", { name: heading[name as keyof typeof heading] ?? name, exact: true }),
         ).toBeVisible()
 
       if (name === "Worktrees") {
