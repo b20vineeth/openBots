@@ -1,5 +1,14 @@
 import type { PluginInfo } from "@openbots/client"
 
+/**
+ * Built-in registry entries are first-party internals that ship with the server, not extensions a
+ * person installs. Classify them from their source metadata rather than their identifier so a
+ * rename can never make one look external.
+ */
+export function externalPlugins(plugins: readonly PluginInfo[]) {
+  return plugins.filter((plugin) => plugin.source.type !== "builtin")
+}
+
 export function pluginLabel(plugin: PluginInfo) {
   if (plugin.id) return plugin.id
 
@@ -11,5 +20,5 @@ export function pluginLabel(plugin: PluginInfo) {
 }
 
 export function pluginLabels(plugins: readonly PluginInfo[]) {
-  return plugins.filter((plugin) => plugin.source.type !== "builtin").map(pluginLabel)
+  return externalPlugins(plugins).map(pluginLabel)
 }

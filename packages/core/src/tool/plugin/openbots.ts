@@ -85,7 +85,7 @@ const ModelsOutput = Schema.Struct({
 })
 
 export const Plugin = {
-  id: "openbots.tools",
+  id: "tool.openbots",
   effect: Effect.fn("openbotsTools.Plugin")(function* (ctx: Context) {
     const access = yield* FileAccess.Service
     const permission = yield* Permission.Service

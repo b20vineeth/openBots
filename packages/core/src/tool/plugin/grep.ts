@@ -69,7 +69,7 @@ export const toModelContent = (matches: EncodedOutput, truncated = false, errors
 
 /** Grep leaf that defaults its filesystem root to the active Location. */
 export const Plugin = {
-  id: "openbots.tool.grep",
+  id: "tool.grep",
   effect: Effect.fn("GrepTool.Plugin")(function* (ctx: Context) {
     const environment = yield* Environment.Service
     const ripgrep = yield* Ripgrep.Service

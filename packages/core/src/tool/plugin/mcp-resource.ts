@@ -8,7 +8,7 @@ import { Permission } from "../../permission.js"
 import { ReadToolFileSystem } from "../read-filesystem.js"
 
 export const Plugin = {
-  id: "openbots.tools.mcp-resources",
+  id: "tool.mcp-resources",
   effect: Effect.fn("McpResourceTools.Plugin")(function* (ctx: Context) {
     const mcp = yield* Mcp.Service
     const permission = yield* Permission.Service

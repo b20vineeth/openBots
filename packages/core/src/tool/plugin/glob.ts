@@ -50,7 +50,7 @@ export const toModelContent = (entries: EncodedOutput, truncated = false, errors
 
 /** Glob leaf that defaults its filesystem root to the active Location. */
 export const Plugin = {
-  id: "openbots.tool.glob",
+  id: "tool.glob",
   effect: Effect.fn("GlobTool.Plugin")(function* (ctx: Context) {
     const environment = yield* Environment.Service
     const ripgrep = yield* Ripgrep.Service

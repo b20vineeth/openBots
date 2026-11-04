@@ -54,7 +54,8 @@ const resolve = Effect.fn("PluginSupervisor.resolve")(function* (
       operation.target === "*" ||
       operation.target.endsWith(".*") ||
       operation.target.startsWith("tool.") ||
-      operation.target.startsWith("opencode.")
+      operation.target.startsWith("opencode.") ||
+      operation.target.startsWith("openbots.")
     if (selectsPlugins) {
       matched.forEach((plugin) => enabled.add(plugin.id))
       continue
@@ -264,11 +265,14 @@ const nodeDeps = [
   PluginInternal.requirements,
 ] as const
 
-// Configs written before built-in plugins moved from opencode.* to tool.* still select the old
-// identifiers, so both spellings resolve to the same plugin.
+// Configs written before built-in plugins moved from opencode.* and openbots.tool.* to tool.* still
+// select the old identifiers, so every spelling resolves to the same plugin.
 function canonical(id: string) {
-  if (!id.startsWith("opencode.")) return id
-  return `tool.${id.slice("opencode.".length).replace(/^tool\./, "")}`
+  if (id.startsWith("opencode.")) return `tool.${id.slice("opencode.".length).replace(/^tool\./, "")}`
+  if (id.startsWith("openbots.tool.")) return `tool.${id.slice("openbots.tool.".length)}`
+  if (id === "openbots.tools") return "tool.openbots"
+  if (id.startsWith("openbots.tools.")) return `tool.${id.slice("openbots.tools.".length)}`
+  return id
 }
 
 function pluginSource(target: string): Plugin.Source {

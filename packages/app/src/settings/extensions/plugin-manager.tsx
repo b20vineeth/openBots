@@ -2,7 +2,7 @@ import { For, Show, createMemo, createResource, createSignal, type Component } f
 import { Icon } from "@openbots/ui/icon"
 import { useLanguage } from "@/runtime/i18n/language"
 import { useServerSDK } from "@/runtime/server/client"
-import { pluginLabel } from "@/providers/catalog/plugin"
+import { externalPlugins, pluginLabel } from "@/providers/catalog/plugin"
 import { GlobalPageLoader } from "@/shell/loading/page-loader"
 import { SettingsBadge } from "@/settings/components/SettingsBadge"
 import { SettingsButton } from "@/settings/components/SettingsButton"
@@ -31,7 +31,10 @@ export const PluginManager: Component = () => {
     { initialValue: [] },
   )
 
-  const packages = createMemo(() => (plugins.latest ?? []).filter((plugin) => plugin.source.type === "package"))
+  // Built-in tools share the plugin registry but are not installed extensions, so the tab lists
+  // only entries that came from a package, a local directory, or the SDK.
+  const installed = createMemo(() => externalPlugins(plugins.latest ?? []))
+  const packages = createMemo(() => installed().filter((plugin) => plugin.source.type === "package"))
 
   const report = (cause: unknown) => setError(cause instanceof Error ? cause.message : String(cause))
 
@@ -86,7 +89,7 @@ export const PluginManager: Component = () => {
 
       <Show when={connected()} fallback={<GlobalPageLoader />}>
         <Show
-          when={(plugins.latest ?? []).length > 0}
+          when={installed().length > 0}
           fallback={
             <div class="flex flex-col gap-1 py-3">
               <span class="text-13-regular text-settings-text-secondary">
@@ -99,7 +102,7 @@ export const PluginManager: Component = () => {
           }
         >
           <SettingsList variant="catalog">
-            <For each={plugins.latest ?? []}>
+            <For each={installed()}>
               {(plugin) => {
                 const target = () => (plugin.source.type === "package" ? plugin.source.target : undefined)
                 const outdated = () => plugin.source.type === "package" && plugin.source.outdated === true

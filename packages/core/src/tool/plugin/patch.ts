@@ -67,7 +67,7 @@ type Prepared =
     })
 
 export const Plugin = {
-  id: "openbots.tool.patch",
+  id: "tool.patch",
   effect: Effect.fn("PatchTool.Plugin")(function* (ctx: Context) {
     const environment = yield* Environment.Service
     const access = yield* FileAccess.Service
