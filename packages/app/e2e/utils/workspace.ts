@@ -37,12 +37,28 @@ export async function mockWorkspace(page: Page, input: WorkspaceInput) {
     session({ directory, projectID, ...item }),
   )
 
+  // The project-first sidebar boots from the v2 inventory; without it the app lands on "Choose a project" and
+  // Settings navigation never becomes available. Callers that model their own v2 projects keep them.
+  const now = Date.now()
+  const projectV2 = {
+    id: projectID,
+    name: input.name,
+    roots: [directory],
+    defaultRoot: directory,
+    isPinned: false,
+    time: { created: now, updated: now, active: now },
+  }
+
+  // Keep Settings UI tests off the network; a test that inspects contributors registers its own route later.
+  await page.route("https://api.github.com/**", (route) => route.fulfill({ json: [] }))
+
   const mock = await mockOpenCodeServer(page, {
     provider: provider(),
     pageMessages: () => ({ items: [] }),
     ...input,
     directory,
     project: project({ id: projectID, directory, name: input.name, ...input.project }),
+    projectV2s: input.projectV2s ?? [projectV2],
     sessions,
   })
 
@@ -151,12 +167,23 @@ export async function mockRemoteServer(
   const server = input.server ?? REMOTE_SERVER
   const directory = input.directory ?? "/remote/project"
 
+  const now = Date.now()
   const mock = await mockOpenCodeServer(page, {
     project: project({ id: "proj_remote", directory }),
     provider: NO_PROVIDER,
     sessions: [],
     pageMessages: () => ({ items: [] }),
     ...input,
+    projectV2s: input.projectV2s ?? [
+      {
+        id: "proj_remote",
+        name: input.name ?? "Remote project",
+        roots: [directory],
+        defaultRoot: directory,
+        isPinned: false,
+        time: { created: now, updated: now, active: now },
+      },
+    ],
     server,
     directory,
   })
@@ -172,8 +199,13 @@ export async function openSettings(page: Page, input: WorkspaceInput) {
   await page.goto("/")
 
   if ((page.viewportSize()?.width ?? 1280) < 800) await page.getByRole("button", { name: "Tabs", exact: true }).click()
-  await page.getByRole("button", { name: "Settings", exact: true }).click()
+  const trigger = page.getByRole("button", { name: "Settings", exact: true })
+  await expect(trigger, "the Settings trigger did not appear after the workspace booted").toBeVisible({
+    timeout: APP_READY_TIMEOUT,
+  })
+  await trigger.click()
   const settings = page.getByTestId("settings-screen")
+  await expect(settings, `Settings did not open from ${page.url()}`).toBeVisible({ timeout: APP_READY_TIMEOUT })
   await expect(settings).toBeFocused({ timeout: APP_READY_TIMEOUT })
 
   return { ...workspace, settings }
