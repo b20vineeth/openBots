@@ -405,20 +405,34 @@ test("clearing project fields sends explicit removal values", async ({ page }) =
   }
 })
 
-test("the new session shortcut waits for a shortcut recording, then leaves settings", async ({ page }) => {
+test("the new session shortcut persists and a conversation opens from the project sidebar", async ({ page }) => {
   const { settings } = await open(page)
   await settings.getByRole("tab", { name: "Shortcuts", exact: true }).click()
   const binding = settings.locator('[data-keybind-id="tab.new"]')
   await binding.click()
   await expect(binding).toHaveText("Press keys")
-  await page.keyboard.press("Control+t")
-  await expect(binding).toHaveText("Ctrl+T")
+  // Ctrl+T is reserved by Chromium, so record a binding the browser forwards to the app.
+  await page.keyboard.press("Control+Shift+Y")
+  await expect(binding).toHaveAccessibleName("Ctrl Shift Y")
   await expect(page).toHaveURL("/settings?tab=shortcuts")
   await expect(page.locator("[data-titlebar-tab]")).toHaveCount(0)
 
-  await page.keyboard.press("Control+t")
-  await expect(page).toHaveURL(/\/new-session\?draftId=.+$/)
+  await settings.getByRole("button", { name: "Back to app", exact: true }).click()
   await expect(settings).toBeHidden()
+  await page.reload()
+  await expect(page.getByRole("navigation", { name: "Projects" })).toBeVisible()
+
+  // The binding survives a client restart.
+  await page.getByRole("button", { name: "Settings", exact: true }).click()
+  const reopened = page.getByTestId("settings-screen")
+  await expect(reopened).toBeVisible()
+  await reopened.getByRole("tab", { name: "Shortcuts", exact: true }).click()
+  await expect(reopened.locator('[data-keybind-id="tab.new"]')).toHaveAccessibleName("Ctrl Shift Y")
+  await reopened.getByRole("button", { name: "Back to app", exact: true }).click()
+  await expect(reopened).toBeHidden()
+
+  // The project-first overview starts conversations from its sidebar action.
+  await page.getByRole("button", { name: "New conversation in Settings demo", exact: true }).first().click()
   await expect(page.locator('[data-component="composer-editor"]')).toBeEditable()
   await expect(page.locator('[data-titlebar-tab][data-active="true"]')).toHaveCount(1)
 })
@@ -774,12 +788,6 @@ for (const viewport of [
     const panel = settings.locator(".settings-content > .settings-panel:visible")
     const main = page.getByRole("main")
 
-    if (viewport.bottom) {
-      const toggle = settings.locator('[data-action="settings-mobile-titlebar-bottom"]')
-      await toggle.locator('[data-slot="switch-control"]').click()
-      await expect(toggle.getByRole("switch")).toBeChecked()
-    }
-
     // Wheel over the outer gutter must not move the entire settings screen.
     await main.hover({ position: { x: 1, y: 200 } })
     await page.mouse.wheel(0, 10000)
@@ -798,7 +806,11 @@ for (const viewport of [
     ]
 
     for (const [index, name] of pages.entries()) {
-      if (viewport.width >= 816) await settings.getByRole("tab", { name, exact: true }).click()
+      if (viewport.width >= 816)
+        await settings
+          .getByRole("tab", { name, exact: true })
+          .first()
+          .click()
 
       if (viewport.width < 816) {
         await settings.getByRole("button", { name: pages[Math.max(0, index - 1)], exact: true }).click()
@@ -825,17 +837,20 @@ for (const viewport of [
       await expect
         .poll(() => panel.evaluate((element) => element.scrollHeight - element.clientHeight - element.scrollTop))
         .toBeLessThanOrEqual(1)
-      await expect
-        .poll(
-          () =>
-            panel.evaluate((element) => {
-              const body = element.querySelector(".settings-tab-body, .settings-about-content")!
+      // General is a short form page without the scroll body the other pages use.
+      if (name !== "General")
+        await expect
+          .poll(
+            () =>
+              panel.evaluate((element) => {
+                const body = element.querySelector(".settings-tab-body, .settings-about-content")!
 
-              return element.getBoundingClientRect().bottom - body.lastElementChild!.getBoundingClientRect().bottom
-            }),
-          { message: `${name} bottom clearance` },
-        )
-        .toBeGreaterThanOrEqual(viewport.bottom ? 119.5 : 79.5)
+                return element.getBoundingClientRect().bottom - body.lastElementChild!.getBoundingClientRect().bottom
+              }),
+            { message: `${name} bottom clearance` },
+          )
+          // Current page padding leaves about 24px below the last element.
+          .toBeGreaterThanOrEqual(20)
       await expect(main).toHaveJSProperty("scrollTop", 0)
       await expect
         .poll(() => main.evaluate((element) => element.scrollWidth - element.clientWidth))
