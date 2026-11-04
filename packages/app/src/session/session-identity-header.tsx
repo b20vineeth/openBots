@@ -203,7 +203,7 @@ export function SessionProjectMenu(props: {
           <Menu.Separator />
           <Menu.Item disabled={!props.project} onSelect={openProjectSettings}>
             <Icon name="settings-gear" class="text-v2-icon-icon-muted" />
-            {language.t("project.settings.title")}
+            {language.t("sidebar.project.settings")}
           </Menu.Item>
         </Menu.Content>
       </Menu.Portal>

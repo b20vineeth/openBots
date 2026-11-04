@@ -275,7 +275,7 @@ for (const state of [
 
       await expect(trigger.locator("use")).toHaveAttribute("href", `#opencode-v2-icon-${state.icon}`)
       await trigger.click()
-      await expect(menu.getByRole("menuitem")).toHaveText([name, state.directory, "Edit project"])
+      await expect(menu.getByRole("menuitem")).toHaveText([name, state.directory, "Project Settings"])
       await expect(pathItem).toBeDisabled()
       await page.keyboard.press("Escape")
       await expect(menu).toBeHidden()

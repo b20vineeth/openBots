@@ -890,7 +890,7 @@ function HomeProjectRow(
                 </Menu.Item>
               </Show>
               <Menu.Item onSelect={() => props.onEditProject(props.server, props.project)}>
-                {props.language.t("dialog.project.edit.title")}
+                {props.language.t("sidebar.project.settings")}
               </Menu.Item>
               <Show when={props.canRevealProject(props.server)}>
                 <Menu.Item onSelect={() => props.onRevealProject(props.server, props.project)}>
