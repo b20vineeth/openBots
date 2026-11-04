@@ -793,8 +793,8 @@ export const dict = {
   "server.connect.address.invalid": "Yaroqli HTTP yoki HTTPS server manzilini kiriting.",
   "server.connect.failed": "Ulanib bo‘lmadi. Server manzili va parolni tekshiring, keyin qayta urinib ko'ring.",
   "server.connect.scan": "QR kodini skanerlang",
-  "server.connect.scan.description": "Kamerani opencode pair koʻrsatgan QR kodga qarating.",
-  "server.connect.scan.invalid": "Bu OpenBots ulash kodi emas. opencode pair koʻrsatgan kodni skanerlang.",
+  "server.connect.scan.description": "Kamerani openbots pair koʻrsatgan QR kodga qarating.",
+  "server.connect.scan.invalid": "Bu OpenBots ulash kodi emas. openbots pair koʻrsatgan kodni skanerlang.",
   "server.connect.camera": "Kamerani ulash",
   "server.connect.camera.starting": "Kamera ochilmoqda…",
   "server.connect.mixedContent":

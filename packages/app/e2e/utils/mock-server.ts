@@ -384,10 +384,7 @@ export async function mockOpenCodeServer(page: Page, config: MockServerConfig) {
 
     const authorization = await route.request().headerValue("authorization")
     const accepted =
-      password === undefined ||
-      authorization === `Basic ${btoa(`openbots:${password}`)}` ||
-      // Legacy clients paired as `opencode`; the app now identifies as `openbots`.
-      authorization === `Basic ${btoa(`opencode:${password}`)}`
+      password === undefined || authorization === `Basic ${btoa(`openbots:${password}`)}`
 
     if (!accepted) {
       return route.fulfill({
