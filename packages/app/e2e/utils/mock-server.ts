@@ -980,6 +980,12 @@ function mockHandlers(
             location: location(config, requestDirectory(config, ctx.request)),
             data: { resources: [], templates: [] },
           }),
+        // The MCP Servers page asks for every connected server's tools; none are connected here.
+        mcpTools: (ctx) =>
+          Effect.succeed({
+            location: location(config, requestDirectory(config, ctx.request)),
+            data: [],
+          }),
         projectList: () =>
           Effect.sync(() => {
             if (config.projects) return resolve(config.projects)
