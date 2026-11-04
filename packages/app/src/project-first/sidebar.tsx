@@ -1,13 +1,12 @@
-import { OpenBotsDialog } from "@openbots/ui/openbots-dialog"
+import { Button } from "@openbots/ui/button"
+import { ConfirmDialog, GlobalDialog } from "@openbots/ui/global-dialog"
 import type { ProjectV2Info, SessionInfo } from "@openbots/client/promise"
 import { useLocation, useNavigate } from "@solidjs/router"
 import { createEffect, createMemo, createSignal, For, onCleanup, Show, type JSX } from "solid-js"
-import { Portal } from "solid-js/web"
 import { BrandLockup } from "@openbots/ui/brand"
 import { Icon } from "@openbots/ui/icon"
 import { IconButton } from "@openbots/ui/icon-button"
 import { Menu } from "@openbots/ui/menu"
-import { Spinner } from "@openbots/ui/spinner"
 import { Tooltip } from "@openbots/ui/tooltip"
 import { usePlatform } from "@/runtime/platform/platform"
 import { useLanguage } from "@/runtime/i18n/language"
@@ -958,7 +957,6 @@ export function ProjectFirstSidebar() {
       <Show when={dialog()}>
         {(currentAccessor) => {
           const current = currentAccessor()
-          const isEdit = () => current.mode === "edit"
           const isClean = () => {
             if (current.mode !== "edit") return false
             const originalProject = current.project
@@ -973,82 +971,66 @@ export function ProjectFirstSidebar() {
           }
 
           return (
-            <Portal>
-              <div
-                class="dialog-backdrop fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-xs"
-                role="presentation"
-                onMouseDown={(event) => event.currentTarget === event.target && closeDialog()}
-              >
-                <form
-                  class={`rounded-xl border border-border-base bg-background-strong p-6 shadow-xl ${
-                    isEdit() ? "w-[430px] max-w-[calc(100vw-32px)] max-h-[85vh] flex flex-col" : "w-[420px]"
-                  }`}
-                  onSubmit={submitDialog}
-                  role="dialog"
-                  aria-modal="true"
-                  aria-label={dialogTitle(current.mode)}
-                >
-                  <div class="flex items-center justify-between gap-3">
-                    <div class="flex items-center gap-2">
-                      <Show when={isEdit()}>
-                        <div class="flex size-5 shrink-0 items-center justify-center">
-                          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true" class="shrink-0">
-                            <path
-                              d="M2.5 5.5C2.5 4.39543 3.39543 3.5 4.5 3.5H9.17157C9.70201 3.5 10.2107 3.71071 10.5858 4.08579L12.4142 5.91421C12.7893 6.28929 13.298 6.5 13.8284 6.5H19.5C20.6046 6.5 21.5 7.39543 21.5 8.5V11"
-                              stroke="#3B82F6"
-                              stroke-width="1.75"
-                              stroke-linecap="round"
-                              stroke-linejoin="round"
-                            />
-                            <path
-                              d="M2.5 9.5V18.5C2.5 19.6046 3.39543 20.5 4.5 20.5H11"
-                              stroke="#3B82F6"
-                              stroke-width="1.75"
-                              stroke-linecap="round"
-                              stroke-linejoin="round"
-                            />
-                            <path
-                              d="M13.5 20.5L21.5 12.5L18.5 9.5L10.5 17.5V20.5H13.5Z"
-                              fill="#8B5CF6"
-                              stroke="#7C3AED"
-                              stroke-width="1.5"
-                              stroke-linejoin="round"
-                            />
-                            <path
-                              d="M17 11L20 14"
-                              stroke="#DDD6FE"
-                              stroke-width="1.25"
-                              stroke-linecap="round"
-                            />
-                          </svg>
-                        </div>
-                      </Show>
-                      <h2 class="text-base font-semibold leading-tight text-text-strong">{dialogTitle(current.mode)}</h2>
-                    </div>
-                    <button
-                      type="button"
-                      class="flex size-8 shrink-0 items-center justify-center rounded-md text-text-base transition-colors hover:bg-surface-base hover:text-text-strong focus-visible:outline-2 focus-visible:outline-border-focus"
-                      aria-label={language.t("common.close")}
-                      onClick={closeDialog}
-                    >
-                      <Icon name="close" size="small" class="size-4" />
-                    </button>
-                  </div>
-
-                  <Show when={current.mode === "remove" ? current : undefined}>
-                    {(removeAccessor) => (
-                      <p class="mt-2 text-sm text-text-weak">
-                        {language.t("sidebar.project.removeHint", { project: removeAccessor().project.name })}
-                      </p>
-                    )}
-                  </Show>
-
+            <GlobalDialog
+              open
+              onOpenChange={(next) => {
+                if (!next) closeDialog()
+              }}
+              variant={current.mode === "remove" ? "confirmation" : "form"}
+              size="medium"
+              tone={current.mode === "remove" ? "danger" : "brand"}
+              title={dialogTitle(current.mode)}
+              description={
+                current.mode === "create"
+                  ? language.t("sidebar.project.createHint")
+                  : current.mode === "remove"
+                    ? language.t("sidebar.project.removeHint", { project: current.project.name })
+                    : undefined
+              }
+              icon={
+                current.mode === "remove" ? (
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <path
+                      d="M4 7H20M9 7V4.5H15V7M6.5 7L7.5 20H16.5L17.5 7"
+                      stroke="currentColor"
+                      stroke-width="1.7"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    />
+                  </svg>
+                ) : (
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <path
+                      d="M3 7.5C3 6.4 3.9 5.5 5 5.5H9.2C9.7 5.5 10.2 5.7 10.6 6.1L12.4 7.9C12.8 8.3 13.3 8.5 13.8 8.5H19C20.1 8.5 21 9.4 21 10.5V17.5C21 18.6 20.1 19.5 19 19.5H5C3.9 19.5 3 18.6 3 17.5V7.5Z"
+                      stroke="currentColor"
+                      stroke-width="1.7"
+                      stroke-linejoin="round"
+                    />
+                  </svg>
+                )
+              }
+              dismissible={!busy()}
+              footer={
+                <>
+                  <Button variant="secondary" onClick={closeDialog} disabled={busy()}>
+                    {language.t("common.cancel")}
+                  </Button>
+                  <Button
+                    type="submit"
+                    form="project-dialog"
+                    variant={current.mode === "remove" ? "danger" : "primary"}
+                    loading={busy()}
+                    disabled={(current.mode !== "remove" && !name().trim()) || isClean()}
+                  >
+                    {dialogAction(current.mode)}
+                  </Button>
+                </>
+              }
+            >
+              <form id="project-dialog" onSubmit={submitDialog} class="flex flex-col gap-4">
                   <Show when={current.mode === "create" || current.mode === "rename" ? current : undefined}>
                     {(editableAccessor) => (
                       <>
-                        <Show when={editableAccessor().mode === "create"}>
-                          <p class="mt-1 text-sm text-text-weak">{language.t("sidebar.project.createHint")}</p>
-                        </Show>
                         <label class="mt-4 block text-[13px] font-medium text-text-weak mb-1.5" for="project-name">
                           {language.t("sidebar.project.nameLabel")}
                         </label>
@@ -1065,7 +1047,7 @@ export function ProjectFirstSidebar() {
 
                   <Show when={current.mode === "edit" ? current : undefined}>
                     {(_) => (
-                      <div class="mt-5 flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto">
+                      <div class="flex flex-col gap-5">
                         <div class="flex flex-col gap-2">
                           <label class="text-xs font-medium text-text-base" for="edit-project-name">
                             {language.t("sidebar.project.nameLabel")}
@@ -1191,32 +1173,8 @@ export function ProjectFirstSidebar() {
                     )}
                   </Show>
 
-                  <div class="mt-5 flex items-center justify-end gap-2">
-                    <button
-                      type="button"
-                      class="h-10 rounded-lg px-4 text-sm font-medium text-text-base transition-colors hover:bg-surface-base hover:text-text-strong focus-visible:outline-2 focus-visible:outline-border-focus"
-                      onClick={closeDialog}
-                    >
-                      {language.t("common.cancel")}
-                    </button>
-                    <button
-                      type="submit"
-                      disabled={busy() || (current.mode !== "remove" && !name().trim()) || isClean()}
-                      class={`flex h-10 items-center justify-center gap-2 rounded-lg px-4 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-border-focus disabled:pointer-events-none disabled:bg-surface-base disabled:text-text-base ${
-                        current.mode === "remove"
-                          ? "bg-background-feedback-error text-text-feedback-error enabled:hover:opacity-90"
-                          : "bg-v2-background-bg-accent text-[var(--ob-primary-text)] enabled:hover:bg-[var(--ob-primary-hover)]"
-                      }`}
-                    >
-                      <Show when={busy()}>
-                        <Spinner class="size-3.5" />
-                      </Show>
-                      {dialogAction(current.mode)}
-                    </button>
-                  </div>
-                </form>
-              </div>
-            </Portal>
+                  </form>
+            </GlobalDialog>
           )
         }}
       </Show>
@@ -1237,25 +1195,33 @@ export function ProjectFirstSidebar() {
       {/* Delete Conversation Confirmation Dialog */}
       <Show when={deletingSession()} keyed>
         {(session) => (
-          <div
-            class="dialog-backdrop fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-xs"
-            role="presentation"
-            onMouseDown={(e) => e.currentTarget === e.target && setDeletingSession(undefined)}
-          >
-            <OpenBotsDialog
-              type="delete"
-              title={language.t("sidebar.project.deleteConfirm", { title: conversationTitle(session) })}
-              description="This will permanently delete this conversation and its entire history. This action cannot be undone."
-              details="All messages, attachments, and related data will be permanently removed."
-              confirmLabel={language.t("sidebar.project.deleteConversation")}
-              cancelLabel={language.t("common.cancel")}
-              isLoading={busy()}
-              onConfirm={() => void deleteConversationConfirmed()}
-              onCancel={() => setDeletingSession(undefined)}
-            />
-          </div>
+          <ConfirmDialog
+            open
+            onOpenChange={(next) => {
+              if (!next) setDeletingSession(undefined)
+            }}
+            title={language.t("sidebar.project.deleteConfirm", { title: conversationTitle(session) })}
+            description="This will permanently delete this conversation and its entire history. This action cannot be undone."
+            details="All messages, attachments, and related data will be permanently removed."
+            icon={
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path
+                  d="M4 7H20M9 7V4.5H15V7M6.5 7L7.5 20H16.5L17.5 7"
+                  stroke="currentColor"
+                  stroke-width="1.7"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+              </svg>
+            }
+            confirmLabel={language.t("sidebar.project.deleteConversation")}
+            cancelLabel={language.t("common.cancel")}
+            loading={busy()}
+            onConfirm={() => void deleteConversationConfirmed()}
+            onCancel={() => setDeletingSession(undefined)}
+          />
         )}
       </Show>
-    </aside>
+      </aside>
   )
 }
