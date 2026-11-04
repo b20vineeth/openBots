@@ -1,6 +1,7 @@
 /* Vite can link this before the app entry CSS, so name every layer here or `components` ranks below Tailwind's base reset. */
 @layer properties, theme, base, components, utilities;
 @import "../submit.css";
+@import "../button/tokens.css";
 
 @layer components {
   [data-component="icon-button-v2"] {
@@ -42,6 +43,12 @@
     height: 28px;
   }
 
+  [data-component="icon-button-v2"][data-size="xlarge"] {
+    width: 36px;
+    height: 36px;
+    border-radius: 8px;
+  }
+
   [data-component="icon-button-v2"] [data-slot="icon-svg"] {
     color: currentColor;
   }
@@ -71,6 +78,64 @@
 
   [data-component="icon-button-v2"][data-variant="neutral"]:is(:disabled, [data-state="disabled"]) {
     opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  /* Primary */
+  [data-component="icon-button-v2"][data-variant="primary"] {
+    background-color: var(--ob-btn-primary);
+    color: var(--ob-btn-primary-text);
+  }
+
+  [data-component="icon-button-v2"][data-variant="primary"]:is(:hover, [data-state="hover"]):not(:disabled) {
+    background-color: var(--ob-btn-primary-hover);
+  }
+
+  [data-component="icon-button-v2"][data-variant="primary"]:is(:active, [data-state="pressed"]):not(:disabled) {
+    background-color: var(--ob-btn-primary-active);
+  }
+
+  [data-component="icon-button-v2"][data-variant="primary"]:is(:disabled, [data-state="disabled"]) {
+    opacity: var(--ob-btn-disabled-opacity);
+    cursor: not-allowed;
+  }
+
+  /* Secondary */
+  [data-component="icon-button-v2"][data-variant="secondary"] {
+    background-color: var(--ob-btn-secondary-bg);
+    color: var(--ob-btn-secondary-text);
+    box-shadow: inset 0 0 0 1px var(--ob-btn-secondary-border);
+  }
+
+  [data-component="icon-button-v2"][data-variant="secondary"]:is(:hover, [data-state="hover"]):not(:disabled) {
+    background-image:
+      linear-gradient(90deg, var(--ob-btn-secondary-hover) 0%, var(--ob-btn-secondary-hover) 100%),
+      linear-gradient(90deg, var(--ob-btn-secondary-bg) 0%, var(--ob-btn-secondary-bg) 100%);
+  }
+
+  [data-component="icon-button-v2"][data-variant="secondary"]:is(:active, [data-state="pressed"]):not(:disabled) {
+    background-image:
+      linear-gradient(90deg, var(--ob-btn-secondary-active) 0%, var(--ob-btn-secondary-active) 100%),
+      linear-gradient(90deg, var(--ob-btn-secondary-bg) 0%, var(--ob-btn-secondary-bg) 100%);
+  }
+
+  [data-component="icon-button-v2"][data-variant="secondary"]:is(:disabled, [data-state="disabled"]) {
+    opacity: var(--ob-btn-disabled-opacity);
+    cursor: not-allowed;
+  }
+
+  /* Danger */
+  [data-component="icon-button-v2"][data-variant="danger"] {
+    background-color: var(--ob-btn-danger-bg);
+    color: var(--ob-btn-danger-text);
+  }
+
+  [data-component="icon-button-v2"][data-variant="danger"]:is(:hover, [data-state="hover"]):not(:disabled) {
+    background-color: var(--ob-btn-danger-hover);
+  }
+
+  [data-component="icon-button-v2"][data-variant="danger"]:is(:disabled, [data-state="disabled"]) {
+    opacity: var(--ob-btn-disabled-opacity);
     cursor: not-allowed;
   }
 

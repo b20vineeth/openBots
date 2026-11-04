@@ -1,4 +1,5 @@
 import { Button } from "@openbots/ui/button"
+import { IconButton } from "@openbots/ui/icon-button"
 import { type ComponentProps, splitProps } from "solid-js"
 
 export interface SettingsButtonProps extends ComponentProps<"button"> {
@@ -35,46 +36,27 @@ export interface SettingsIconButtonProps extends ComponentProps<"button"> {
   size?: "sm" | "md" | "lg"
 }
 
+const iconVariant = {
+  primary: "primary",
+  secondary: "secondary",
+  danger: "danger",
+  ghost: "ghost",
+} as const
+
+// Shared IconButton sizes are 20/24/28/36px; settings used 24/28/36px.
+const iconSize = { sm: "normal", md: "large", lg: "xlarge" } as const
+
 export function SettingsIconButton(props: SettingsIconButtonProps) {
-  const [local, rest] = splitProps(props, ["label", "variant", "size", "class", "children", "disabled"])
-
-  const variantClass = () => {
-    switch (local.variant) {
-      case "primary":
-        return "bg-settings-accent-primary text-settings-canvas-base hover:opacity-90 active:scale-[0.98]"
-      case "danger":
-        return "bg-settings-state-error-bg text-settings-state-error hover:bg-opacity-80 border border-settings-state-error/30"
-      case "secondary":
-        return "bg-settings-surface-card hover:bg-settings-surface-card-hover text-settings-text-primary border border-settings-border-subtle"
-      case "ghost":
-      default:
-        return "bg-transparent text-settings-text-muted hover:text-settings-text-primary hover:bg-settings-surface-card-hover"
-    }
-  }
-
-  const sizeClass = () => {
-    switch (local.size) {
-      case "sm":
-        return "w-6 h-6 rounded-md p-1"
-      case "lg":
-        return "w-9 h-9 rounded-lg p-2"
-      case "md":
-      default:
-        return "w-7 h-7 rounded-lg p-1.5"
-    }
-  }
+  const [local, rest] = splitProps(props, ["label", "variant", "size", "children"])
 
   return (
-    <button
-      data-component="settings-icon-button"
-      type="button"
+    <IconButton
+      {...rest}
       aria-label={local.label}
       title={local.label}
-      disabled={local.disabled}
-      class={`inline-flex items-center justify-center transition-all duration-150 cursor-pointer disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-settings-border-focus ${variantClass()} ${sizeClass()} ${local.class ?? ""}`}
-      {...rest}
-    >
-      {local.children}
-    </button>
+      variant={iconVariant[local.variant ?? "ghost"]}
+      size={iconSize[local.size ?? "md"]}
+      icon={local.children}
+    />
   )
 }

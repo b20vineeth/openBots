@@ -7,8 +7,8 @@ export interface IconButtonProps
   extends ComponentProps<typeof Root>,
     Pick<ComponentProps<"button">, "class" | "classList"> {
   icon?: JSX.Element
-  size?: "small" | "normal" | "large"
-  variant?: "neutral" | "contrast" | "submit" | "ghost" | "ghost-muted"
+  size?: "small" | "normal" | "large" | "xlarge"
+  variant?: "primary" | "secondary" | "danger" | "neutral" | "contrast" | "submit" | "ghost" | "ghost-muted"
   state?: "rest" | "hover" | "pressed"
 }
 

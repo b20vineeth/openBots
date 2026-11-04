@@ -1053,16 +1053,6 @@
   outline-offset: 1px;
 }
 
-.settings-screen :is([data-component="settings-button"], [data-component="settings-icon-button"]):focus-visible {
-  outline: 2px solid var(--settings-border-focus);
-  outline-offset: 2px;
-}
-
-.settings-screen :is([data-component="settings-button"], [data-component="settings-icon-button"]):disabled {
-  cursor: not-allowed;
-  opacity: 0.5;
-}
-
 /* @openbots/ui controls used by the remaining Settings pages. */
 .settings-screen [data-component="select-v2"] {
   background: var(--settings-surface-control);
