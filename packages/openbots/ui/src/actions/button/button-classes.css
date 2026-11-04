@@ -52,6 +52,8 @@
   }
 
   .ob-button svg {
+    width: var(--ob-btn-icon-size);
+    height: var(--ob-btn-icon-size);
     flex-shrink: 0;
   }
 
@@ -104,6 +106,29 @@
       var(--ob-btn-secondary-active) 0%,
       var(--ob-btn-secondary-active) 100%
     );
+  }
+
+  .ob-button--danger {
+    background-color: var(--ob-btn-danger-bg);
+    color: var(--ob-btn-danger-text);
+  }
+
+  .ob-button--danger:hover:not(:disabled) {
+    background-color: var(--ob-btn-danger-hover);
+  }
+
+  .ob-button--outline {
+    background-color: transparent;
+    color: var(--ob-btn-secondary-text);
+    border-color: var(--ob-btn-secondary-border);
+  }
+
+  .ob-button--outline:hover:not(:disabled) {
+    background-color: var(--ob-btn-secondary-hover);
+  }
+
+  .ob-button--outline:active:not(:disabled) {
+    background-color: var(--ob-btn-secondary-active);
   }
 
   .ob-button--ghost {

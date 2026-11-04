@@ -1,20 +1,25 @@
 /* Semantic button tokens. Values map onto the existing v2 theme so light and dark follow automatically. */
 @layer theme {
   :root {
+    /* Dense desktop scale: 24 compact, 28 default, 36 large, 40 extra large. */
     --ob-btn-height-sm: 24px;
     --ob-btn-height-md: 28px;
-    --ob-btn-height-lg: 32px;
+    --ob-btn-height-lg: 36px;
+    --ob-btn-height-xl: 40px;
 
-    --ob-btn-radius: 6px;
-    --ob-btn-radius-sm: 4px;
+    --ob-btn-radius: 8px;
+    --ob-btn-radius-sm: 6px;
 
-    --ob-btn-padding-sm: 9px;
-    --ob-btn-padding-md: 11px;
-    --ob-btn-padding-lg: 15px;
+    --ob-btn-padding-sm: 10px;
+    --ob-btn-padding-md: 12px;
+    --ob-btn-padding-lg: 16px;
 
     --ob-btn-font-size: 13px;
     --ob-btn-font-weight: 530;
-    --ob-btn-gap: 6px;
+    --ob-btn-gap: 8px;
+    --ob-btn-icon-size: 16px;
+    /* Gap between adjacent buttons in a footer, toolbar, or row. */
+    --ob-btn-spacing: 8px;
 
     --ob-btn-primary: var(--v2-background-bg-accent);
     --ob-btn-primary-hover: color-mix(in oklab, var(--v2-background-bg-accent) 88%, black);

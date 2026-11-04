@@ -11,8 +11,8 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 6px;
-    border-radius: 6px;
+    gap: var(--ob-btn-gap);
+    border-radius: var(--ob-btn-radius);
     font-style: normal;
     font-weight: 530;
     font-size: 13px;
@@ -40,35 +40,30 @@
   }
 
   [data-component="button-v2"][data-size="normal"] {
-    height: 28px;
-    padding: 0 11px;
+    height: var(--ob-btn-height-md);
+    padding-block: 0;
+    padding-inline: var(--ob-btn-padding-md);
   }
 
   [data-component="button-v2"][data-size="small"] {
-    height: 24px;
-    padding: 0 9px;
-    border-radius: 4px;
+    height: var(--ob-btn-height-sm);
+    padding-block: 0;
+    padding-inline: var(--ob-btn-padding-sm);
+    border-radius: var(--ob-btn-radius-sm);
   }
 
   [data-component="button-v2"][data-size="large"] {
-    height: 32px;
-    padding: 0 15px;
+    height: var(--ob-btn-height-lg);
+    padding-block: 0;
+    padding-inline: var(--ob-btn-padding-lg);
   }
 
-  [data-component="button-v2"][data-icon][data-size="small"] {
-    padding-left: 9px;
-  }
-
-  [data-component="button-v2"][data-icon][data-size="normal"] {
-    padding-left: 11px;
-  }
-
-  [data-component="button-v2"][data-icon][data-size="large"] {
-    padding-left: 15px;
-  }
-
+  /* Icons keep one optical size inside buttons so a row of mixed actions lines up. */
   [data-component="button-v2"] [data-slot="icon-svg"] {
     color: currentColor;
+    width: var(--ob-btn-icon-size);
+    height: var(--ob-btn-icon-size);
+    flex-shrink: 0;
   }
 
   /* Neutral */
