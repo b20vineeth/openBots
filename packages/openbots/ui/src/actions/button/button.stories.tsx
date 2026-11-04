@@ -5,7 +5,8 @@ const docs = `### Overview
 Button v2 with visual variants and three sizes.
 
 ### API
-- \`variant\`: "neutral" | "danger" | "warning" | "contrast" | "submit" | "ghost" | "ghost-muted" | "ghost-faint" | "loading".
+- \`variant\`: "primary" | "secondary" | "neutral" | "danger" | "warning" | "outline" | "contrast" | "submit" | "ghost" | "ghost-muted" | "ghost-faint" | "link" | "loading".
+- \`loading\`: Shows a spinner, keeps the label visible, sets `aria-busy`, and disables repeat submissions.
 - \`submit\` shares the brighter contrast icon-button styling for Composer submission actions.
 - \`size\`: "small" | "normal" | "large".
 - \`icon\`: Optional icon name.
@@ -41,7 +42,21 @@ export default {
     },
     variant: {
       control: "select",
-      options: ["neutral", "danger", "warning", "contrast", "submit", "ghost", "ghost-muted", "ghost-faint", "loading"],
+      options: [
+        "primary",
+        "secondary",
+        "neutral",
+        "danger",
+        "warning",
+        "outline",
+        "contrast",
+        "submit",
+        "ghost",
+        "ghost-muted",
+        "ghost-faint",
+        "link",
+        "loading",
+      ],
     },
     size: {
       control: "select",
@@ -62,6 +77,8 @@ export const Variants = {
         "flex-wrap": "wrap",
       }}
     >
+      <Button variant="primary">Primary</Button>
+      <Button variant="secondary">Secondary</Button>
       <Button variant="neutral">Neutral</Button>
       <Button variant="danger">Danger</Button>
       <Button variant="warning">Warning</Button>
@@ -74,6 +91,7 @@ export const Variants = {
       <Button variant="ghost-faint" icon="edit">
         Ghost faint
       </Button>
+      <Button variant="link">Link</Button>
       <Button variant="loading">Loading</Button>
     </div>
   ),
@@ -125,6 +143,8 @@ export const Icon = {
 export const AllStates = {
   render: () => {
     const variants = [
+      "primary",
+      "secondary",
       "neutral",
       "danger",
       "warning",
@@ -133,6 +153,7 @@ export const AllStates = {
       "ghost",
       "ghost-muted",
       "ghost-faint",
+      "link",
       "loading",
     ] as const
 

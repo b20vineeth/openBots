@@ -1,3 +1,4 @@
+import { Button } from "@openbots/ui/button"
 import { type ComponentProps, splitProps } from "solid-js"
 
 export interface SettingsButtonProps extends ComponentProps<"button"> {
@@ -6,48 +7,25 @@ export interface SettingsButtonProps extends ComponentProps<"button"> {
   loading?: boolean
 }
 
+const variant = {
+  primary: "primary",
+  secondary: "secondary",
+  danger: "danger",
+  ghost: "ghost",
+} as const
+
+const size = { sm: "small", md: "normal", lg: "large" } as const
+
 export function SettingsButton(props: SettingsButtonProps) {
-  const [local, rest] = splitProps(props, ["variant", "size", "loading", "class", "children", "disabled"])
-
-  const variantClass = () => {
-    switch (local.variant) {
-      case "primary":
-        return "bg-settings-accent-primary text-settings-canvas-base hover:opacity-90 active:scale-[0.98] font-medium shadow-sm"
-      case "danger":
-        return "bg-settings-state-error-bg text-settings-state-error hover:bg-opacity-80 active:scale-[0.98] border border-settings-state-error/30"
-      case "ghost":
-        return "bg-transparent text-settings-text-secondary hover:text-settings-text-primary hover:bg-settings-surface-card-hover active:bg-settings-surface-elevated"
-      case "secondary":
-      default:
-        return "bg-settings-surface-card hover:bg-settings-surface-card-hover text-settings-text-primary border border-settings-border-subtle active:scale-[0.98] shadow-sm"
-    }
-  }
-
-  const sizeClass = () => {
-    switch (local.size) {
-      case "sm":
-        return "px-2.5 py-1 text-xs rounded-md gap-1.5"
-      case "lg":
-        return "px-4 py-2.5 text-sm rounded-lg gap-2.5"
-      case "md":
-      default:
-        return "px-3 py-1.5 text-xs rounded-lg gap-2"
-    }
-  }
+  const [local, rest] = splitProps(props, ["variant", "size", "loading"])
 
   return (
-    <button
-      data-component="settings-button"
-      type="button"
-      disabled={local.disabled || local.loading}
-      class={`inline-flex items-center justify-center transition-all duration-150 cursor-pointer disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-settings-border-focus ${variantClass()} ${sizeClass()} ${local.class ?? ""}`}
+    <Button
       {...rest}
-    >
-      {local.loading ? (
-        <span class="inline-block w-3.5 h-3.5 border-2 border-current border-t-transparent rounded-full animate-spin" />
-      ) : null}
-      {local.children}
-    </button>
+      variant={variant[local.variant ?? "secondary"]}
+      size={size[local.size ?? "md"]}
+      loading={local.loading}
+    />
   )
 }
 

@@ -1,0 +1,37 @@
+/* Semantic button tokens. Values map onto the existing v2 theme so light and dark follow automatically. */
+@layer theme {
+  :root {
+    --ob-btn-height-sm: 24px;
+    --ob-btn-height-md: 28px;
+    --ob-btn-height-lg: 32px;
+
+    --ob-btn-radius: 6px;
+    --ob-btn-radius-sm: 4px;
+
+    --ob-btn-padding-sm: 9px;
+    --ob-btn-padding-md: 11px;
+    --ob-btn-padding-lg: 15px;
+
+    --ob-btn-font-size: 13px;
+    --ob-btn-font-weight: 530;
+    --ob-btn-gap: 6px;
+
+    --ob-btn-primary: var(--v2-background-bg-accent);
+    --ob-btn-primary-hover: color-mix(in oklab, var(--v2-background-bg-accent) 88%, black);
+    --ob-btn-primary-active: color-mix(in oklab, var(--v2-background-bg-accent) 76%, black);
+    --ob-btn-primary-text: var(--v2-text-text-inverse);
+
+    --ob-btn-secondary-bg: var(--v2-background-bg-button-neutral);
+    --ob-btn-secondary-hover: var(--v2-overlay-simple-overlay-hover);
+    --ob-btn-secondary-active: var(--v2-overlay-simple-overlay-pressed);
+    --ob-btn-secondary-border: var(--v2-border-border-muted);
+    --ob-btn-secondary-text: var(--v2-text-text-base);
+
+    --ob-btn-danger-bg: var(--v2-state-fg-danger);
+    --ob-btn-danger-hover: color-mix(in oklab, var(--v2-state-fg-danger) 88%, black);
+    --ob-btn-danger-text: var(--v2-text-text-inverse);
+
+    --ob-btn-disabled-opacity: 0.5;
+    --ob-btn-transition: 150ms ease;
+  }
+}

@@ -1,0 +1,163 @@
+/* Class-based API for the standardized roles. Existing data-attribute variants stay supported. */
+@layer properties, theme, base, components, utilities;
+@import "./tokens.css";
+
+@layer components {
+  .ob-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--ob-btn-gap);
+
+    min-height: var(--ob-btn-height-md);
+    padding: 0 var(--ob-btn-padding-md);
+
+    border: 1px solid transparent;
+    border-radius: var(--ob-btn-radius);
+
+    font-family: inherit;
+    font-size: var(--ob-btn-font-size);
+    font-weight: var(--ob-btn-font-weight);
+    line-height: 20px;
+    letter-spacing: -0.04px;
+    font-variant-numeric: tabular-nums;
+
+    color: var(--v2-text-text-base);
+    cursor: pointer;
+    user-select: none;
+    white-space: nowrap;
+    outline: none;
+
+    transition:
+      background-color var(--ob-btn-transition),
+      border-color var(--ob-btn-transition),
+      color var(--ob-btn-transition),
+      box-shadow var(--ob-btn-transition);
+  }
+
+  .ob-button:focus-visible {
+    outline: 2px solid var(--v2-border-border-focus);
+    outline-offset: 2.5px;
+  }
+
+  .ob-button:disabled,
+  .ob-button[aria-disabled="true"],
+  .ob-button[data-loading="true"] {
+    opacity: var(--ob-btn-disabled-opacity);
+    cursor: not-allowed;
+  }
+
+  .ob-button[data-loading="true"] {
+    cursor: progress;
+  }
+
+  .ob-button svg {
+    flex-shrink: 0;
+  }
+
+  .ob-button--sm {
+    min-height: var(--ob-btn-height-sm);
+    padding-inline: var(--ob-btn-padding-sm);
+    border-radius: var(--ob-btn-radius-sm);
+  }
+
+  .ob-button--md {
+    min-height: var(--ob-btn-height-md);
+    padding-inline: var(--ob-btn-padding-md);
+  }
+
+  .ob-button--lg {
+    min-height: var(--ob-btn-height-lg);
+    padding-inline: var(--ob-btn-padding-lg);
+  }
+
+  .ob-button--primary {
+    background-color: var(--ob-btn-primary);
+    color: var(--ob-btn-primary-text);
+  }
+
+  .ob-button--primary:hover:not(:disabled) {
+    background-color: var(--ob-btn-primary-hover);
+  }
+
+  .ob-button--primary:active:not(:disabled) {
+    background-color: var(--ob-btn-primary-active);
+  }
+
+  .ob-button--secondary {
+    background-color: var(--ob-btn-secondary-bg);
+    color: var(--ob-btn-secondary-text);
+    border-color: var(--ob-btn-secondary-border);
+  }
+
+  .ob-button--secondary:hover:not(:disabled) {
+    background-image: linear-gradient(
+      90deg,
+      var(--ob-btn-secondary-hover) 0%,
+      var(--ob-btn-secondary-hover) 100%
+    );
+  }
+
+  .ob-button--secondary:active:not(:disabled) {
+    background-image: linear-gradient(
+      90deg,
+      var(--ob-btn-secondary-active) 0%,
+      var(--ob-btn-secondary-active) 100%
+    );
+  }
+
+  .ob-button--ghost {
+    background-color: transparent;
+    color: inherit;
+  }
+
+  .ob-button--ghost:hover:not(:disabled) {
+    background-color: var(--ob-btn-secondary-hover);
+  }
+
+  .ob-button--ghost:active:not(:disabled) {
+    background-color: var(--ob-btn-secondary-active);
+  }
+
+  .ob-button--link {
+    min-height: 0;
+    padding: 0;
+    background-color: transparent;
+    color: var(--v2-text-text-accent);
+    text-decoration: none;
+  }
+
+  .ob-button--link:hover:not(:disabled) {
+    color: var(--v2-text-text-accent-hover);
+    text-decoration: underline;
+  }
+
+  .ob-button--icon {
+    width: var(--ob-btn-height-md);
+    min-width: var(--ob-btn-height-md);
+    height: var(--ob-btn-height-md);
+    padding: 0;
+  }
+
+  .ob-button__spinner {
+    width: 14px;
+    height: 14px;
+    border: 2px solid currentColor;
+    border-right-color: transparent;
+    border-radius: 50%;
+    animation: ob-button-spin 700ms linear infinite;
+    flex-shrink: 0;
+  }
+
+  @keyframes ob-button-spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .ob-button__spinner {
+      animation-duration: 1.5s;
+    }
+  }
+}
