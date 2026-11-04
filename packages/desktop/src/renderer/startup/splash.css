@@ -1,18 +1,4 @@
-[data-component="startup-spinner"] {
-  width: 16px;
-  height: 16px;
-  flex-shrink: 0;
-  border: 2px solid var(--v2-border-border-base);
-  border-top-color: var(--v2-text-text-accent);
-  border-radius: 50%;
-  animation: startup-spinner-rotate 0.8s linear infinite;
-}
-
-@keyframes startup-spinner-rotate {
-  to {
-    transform: rotate(360deg);
-  }
-}
+/* The startup spinner is the shared loading symbol from @openbots/ui/loading-spinner. */
 
 /* The brand reveal is a transform-only fade, so the splash never shifts layout. */
 [data-component="first-launch-splash"] [data-slot="brand-reveal"] {
@@ -35,11 +21,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  [data-component="startup-spinner"] {
-    animation: none;
-    border-top-color: var(--v2-text-text-muted);
-  }
-
   [data-component="first-launch-splash"] [data-slot="brand-reveal"] {
     animation: none;
   }

@@ -186,15 +186,12 @@ export function splashHtml(): string {
       margin-bottom: 4px;
       letter-spacing: -0.01em;
     }
-    .status-desc {
-      font-size: 13px;
-      color: var(--text);
-      margin-bottom: 18px;
-    }
+    /* The same size and stroke as the shared loading symbol, so startup and page waits match. */
     .spinner {
-      width: 18px;
-      height: 18px;
-      border: 2px solid var(--spinner-track);
+      width: 40px;
+      height: 40px;
+      margin-top: 12px;
+      border: 3px solid var(--spinner-track);
       border-top-color: var(--spinner-head);
       border-radius: 50%;
       animation: spin 0.8s linear infinite;
@@ -216,7 +213,6 @@ export function splashHtml(): string {
       <img src="${OPENBOTS_LOGO_DATA_URI}" class="logo-img" alt="OpenBots" />
     </div>
     <div class="brand-title">OpenBots Editor</div>
-    <div class="status-desc">Starting OpenBots...</div>
     <div class="spinner" role="status" aria-label="Starting OpenBots"></div>
   </div>
 </body>

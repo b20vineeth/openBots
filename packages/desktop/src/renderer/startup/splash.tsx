@@ -1,5 +1,6 @@
 import { Button } from "@openbots/ui/button"
 import { BrandLockup } from "@openbots/ui/brand"
+import { LoadingSpinner } from "@openbots/ui/loading-spinner"
 import { type Platform, useLanguage } from "@openbots/app/desktop"
 import { createEffect, createSignal, onCleanup, onMount, Show } from "solid-js"
 import { createStore } from "solid-js/store"
@@ -109,10 +110,10 @@ export function LoadingSplash(props: {
                 <h1 class="mt-6 text-[17px] font-semibold tracking-[-0.01em] text-v2-text-text-base">
                   <StartupTitle />
                 </h1>
-                <div class="mt-7 flex min-h-5 items-center justify-center gap-2.5" role="status" aria-live="polite">
-                  <span data-component="startup-spinner" aria-hidden="true" />
-                  {/* The spinner carries the wait visually; the stage stays available to screen
-                      readers instead of naming each internal step on screen. */}
+                <div class="mt-7 flex min-h-10 items-center justify-center" role="status" aria-live="polite">
+                  {/* The same symbol the application uses for page waits: the startup screen carries
+                      the wait visually, while the stage stays available to screen readers. */}
+                  <LoadingSpinner />
                   <span class="sr-only">
                     <StageLabel stage={props.stage} />
                   </span>

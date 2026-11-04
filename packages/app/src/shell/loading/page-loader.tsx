@@ -1,4 +1,4 @@
-import { Spinner } from "@openbots/ui/spinner"
+import { LoadingSpinner } from "@openbots/ui/loading-spinner"
 import { Show, type Component } from "solid-js"
 import { useLanguage } from "@/runtime/i18n/language"
 import { createDelayedLoading } from "./page-loading"
@@ -19,9 +19,7 @@ export const GlobalPageLoader: Component<{ class?: string; label?: string }> = (
       aria-live="polite"
       aria-label={props.label ?? language.t("loading.page")}
     >
-      <span class="global-page-loader-symbol" aria-hidden="true">
-        <Spinner />
-      </span>
+      <LoadingSpinner />
     </div>
   )
 }

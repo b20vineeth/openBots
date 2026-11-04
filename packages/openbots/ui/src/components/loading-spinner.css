@@ -1,0 +1,25 @@
+/* The application's loading symbol: one ring, one rotation. The track is the border colour and the
+   moving head is the accent, so the same element reads on light and dark backgrounds without a
+   surface of its own. */
+[data-component="loading-spinner"] {
+  display: inline-block;
+  flex-shrink: 0;
+  border-radius: 50%;
+  border: 3px solid var(--v2-border-border-base, var(--ob-border-base, currentColor));
+  border-top-color: var(--v2-text-text-accent, var(--ob-text-accent, currentColor));
+  animation: loading-spinner-rotate 0.8s linear infinite;
+}
+
+@keyframes loading-spinner-rotate {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Reduced motion keeps the symbol and the wait it stands for, and stops the rotation. */
+@media (prefers-reduced-motion: reduce) {
+  [data-component="loading-spinner"] {
+    animation: none;
+    border-top-color: var(--v2-text-text-muted, var(--ob-text-secondary, currentColor));
+  }
+}
