@@ -129,7 +129,6 @@ test("settings opened from a remote session sweep every server and keep the remo
   await expect(settings.getByRole("tab")).toHaveText([
     "127.0.0.1:4097",
     "Projects",
-    "Worktrees",
     "Providers",
     "Models",
     "Extensions",

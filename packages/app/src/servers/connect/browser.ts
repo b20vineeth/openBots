@@ -1,8 +1,8 @@
-import { serverAddress } from "./pairing"
+import { normalizeServerUrl } from "@/runtime/server/registry"
 
 export function isMixedContent(page: string, address: string) {
   if (new URL(page).protocol !== "https:") return false
-  const normalized = serverAddress(address)
+  const normalized = normalizeServerUrl(address)
 
   if (!normalized) return false
   const url = new URL(normalized)

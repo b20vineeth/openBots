@@ -133,8 +133,8 @@ test("Home and the directory picker load without newer browser APIs", async ({ p
   await expect(target).toBeVisible()
 })
 
-test("adding a project to a signed-out server re-pairs it, then continues at the paired address", async ({ page }) => {
-  // The saved address rejects the new token, so saving moves the server to the link's address.
+test("adding a project to a signed-out server signs in again, then continues at the entered address", async ({ page }) => {
+  // The saved address rejects the new token, so saving moves the server to the address the user enters.
   const paired = "http://127.0.0.1:4098"
   await mockRemoteServer(page, { name: "Remote", password: "old-password" })
   await mockOpenCodeServer(page, {
@@ -154,7 +154,8 @@ test("adding a project to a signed-out server re-pairs it, then continues at the
 
   await remote.getByRole("button", { name: "Add project", exact: true }).click()
   const editor = page.getByRole("dialog", { name: "Edit server" })
-  await editor.getByLabel("Pairing link", { exact: true }).fill(`${paired}/auth/connect/one-time-code`)
+  await editor.getByLabel("Server address", { exact: true }).fill(paired)
+  await editor.getByLabel("Password", { exact: true }).fill("session-token")
   await editor.getByRole("button", { name: "Save", exact: true }).click()
 
   // The folder picker reads the paired address; the removed one would reject the request.

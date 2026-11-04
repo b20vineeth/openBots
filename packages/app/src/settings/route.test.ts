@@ -43,6 +43,17 @@ describe("settings route", () => {
     }
   })
 
+  test("opens General for the removed Worktrees pages at every scope", () => {
+    expect(parseSettingsView("?tab=workspaces", false)).toEqual({ type: "root", tab: "general" })
+    // A saved server route keeps its server instead of falling back to root General.
+    expect(parseSettingsView("?server=local&tab=workspaces", true)).toEqual({
+      type: "server",
+      server: "local",
+      tab: "general",
+      subtab: undefined,
+    })
+  })
+
   test("opens a project's General for its removed Worktrees and Extensions pages", () => {
     // A saved project route must keep its project; falling back to root General would lose the screen.
     const general: SettingsView = {

@@ -7,7 +7,6 @@ import file from "./file"
 import review from "./review"
 import details from "./details"
 import browser from "./browser"
-import pairing from "./pairing"
 import updater from "./updater"
 import ssh from "./ssh"
 import wsl from "./wsl"
@@ -26,7 +25,6 @@ export const builtins = Extension.compose(
   review,
   details,
   { ...browser, main: () => import("./browser/main") },
-  pairing,
   { ...updater, main: () => import("./updater/main") },
   { ...ssh, main: () => import("./ssh/main") },
   { ...wsl, main: () => import("./wsl/main") },

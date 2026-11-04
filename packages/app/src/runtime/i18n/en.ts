@@ -401,7 +401,7 @@ export const dict = {
     "Could not open the camera. Allow camera access or enter your connection details manually.",
   "dialog.server.edit.title": "Edit server",
   "dialog.server.signedOut":
-    "Your sign-in for this server is no longer valid. Paste a new pairing link, or enter the server password.",
+    "Your sign-in for this server is no longer valid. Enter the server password to sign in again.",
 
   "dialog.server.menu.edit": "Edit",
   "dialog.server.menu.remove": "Remove",

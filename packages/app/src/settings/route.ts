@@ -4,7 +4,6 @@ export type SettingsRootTab =
   | "notifications"
   | "shortcuts"
   | "projects"
-  | "workspaces"
   | "providers"
   | "extensions"
   | "servers"
@@ -17,7 +16,7 @@ declare const extensionTab: unique symbol
 /** A root page a GUI extension contributes; the value is its SettingsPage id. */
 export type SettingsExtensionTab = string & { readonly [extensionTab]: true }
 
-export type SettingsServerTab = "general" | "projects" | "workspaces" | "providers" | "extensions"
+export type SettingsServerTab = "general" | "projects" | "providers" | "extensions"
 
 export type SettingsProjectTab = "general" | "permissions" | "activity" | "skills"
 
@@ -53,7 +52,6 @@ const rootTabs: Record<SettingsRootTab, true> = {
   notifications: true,
   shortcuts: true,
   projects: true,
-  workspaces: true,
   providers: true,
   extensions: true,
   servers: true,
@@ -65,7 +63,6 @@ const rootTabs: Record<SettingsRootTab, true> = {
 const serverTabs: Record<SettingsServerTab, true> = {
   general: true,
   projects: true,
-  workspaces: true,
   providers: true,
   extensions: true,
 }
@@ -103,8 +100,8 @@ export function parseSettingsView(
   const requestedSubtab = subtab ?? composite
   const nested = requestedSubtab && isSubtab(requestedSubtab) && tab === "extensions" ? requestedSubtab : undefined
 
-  // The project's Worktrees and Extensions pages were removed, so a saved route for either keeps the
-  // project and opens General rather than dropping the whole project screen.
+  // The Worktrees pages were removed everywhere and the project Extensions page before them, so a saved
+  // route for any of them keeps its scope and opens General rather than dropping the whole screen.
   const projectTab = isProjectTab(tab) ? tab : tab === "workspaces" || tab === "extensions" ? "general" : undefined
 
   // A project with no source folder has no directory to carry, so its stable ID addresses the screen.
@@ -120,6 +117,10 @@ export function parseSettingsView(
       ...transient,
     }
   }
+
+  // A saved server Worktrees route keeps the server instead of falling back to root General.
+  if (!project && server && tab === "workspaces")
+    return { type: "server", server, tab: "general", subtab: undefined, ...transient }
 
   if (!project && server && isServerTab(tab))
     return { type: "server", server, tab, subtab: nested === "lsps" ? undefined : nested, ...transient }

@@ -90,7 +90,6 @@ describe("settings search index", () => {
 describe("settings search ranking", () => {
   test("prioritizes top-level pages and omits generic project-setting copies", () => {
     expect(rankSettings("work", index({ servers: [servers[0]] }), root).map((item) => item.title)).toEqual([
-      "Worktrees",
       "Default environment",
     ])
     expect(rankSettings("mcps", index(), root).map((item) => item.view.type)).toEqual(["server", "server"])

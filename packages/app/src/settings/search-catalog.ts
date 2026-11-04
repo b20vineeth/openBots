@@ -143,7 +143,6 @@ export const clientSettings: Entry<SettingsRootTab>[] = [
 
 export const serverSettings: Entry<SettingsServerTab>[] = [
   { tab: "projects", label: "settings.tab.projects" },
-  { tab: "workspaces", label: "settings.tab.workspaces", keywords: "workspaces disk usage cleanup delete" },
   { tab: "providers", label: "settings.providers.title", keywords: "connect api key credentials models" },
   { tab: "extensions", label: "settings.tab.extensions" },
   {

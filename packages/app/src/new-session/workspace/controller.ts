@@ -53,7 +53,6 @@ export function createNewSessionWorkspaceController(input: {
   selectedBranch: () => string | undefined
   setSelectedWorktree: (worktree: string | undefined) => void
   setSelectedBranch: (branch: string | undefined) => void
-  onViewAll: () => void
 }) {
   const sdk = useWorkspaceLocation()
   const serverSDK = useServerSDK()
@@ -295,7 +294,6 @@ export function createNewSessionWorkspaceController(input: {
         ].slice(0, 50)
       },
       searchBranches,
-      openAll: input.onViewAll,
     },
     bar: {
       visible,

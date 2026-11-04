@@ -12,17 +12,12 @@ import {
   Suspense,
   Switch,
   Match,
-  type Accessor,
 } from "solid-js"
-import { createStore } from "solid-js/store"
 import { useLanguage } from "@/runtime/i18n/language"
 import { usePlatform } from "@/runtime/platform/platform"
-import { useLayout } from "@/shell/state/layout"
-import { useTabs } from "@/shell/tabs/tabs"
-import { useGlobal, useServerCtx } from "@/runtime/server/runtime"
+import { useGlobal } from "@/runtime/server/runtime"
 import { ServerConnection } from "@/runtime/server/registry"
 import type { LocalProject } from "@/shell/state/layout"
-import { useServerCollectionController } from "@/servers/registry/controller"
 import { AddServerMenu } from "@/servers/registry/add-menu"
 import { DialogServer } from "@/servers/connect/dialog"
 import { LocationProvider } from "@/workspaces/location"
@@ -34,8 +29,6 @@ import { SettingsNotifications } from "./notifications/notifications"
 import { SettingsProviders } from "./providers/providers"
 import { SettingsServerGeneral } from "./servers/servers"
 import { useSettingsServers, useSettingsServersLoaded, type SettingsServer } from "./servers/inventory"
-import { SettingsWorkspaces } from "./workspaces/workspaces"
-import { useWorkspacesPrefetch } from "./workspaces/queries"
 import { SettingsProjects } from "./workspaces/projects"
 import { SettingsExtensions } from "./providers/extensions"
 import { SettingsAbout } from "./about/about"
@@ -69,7 +62,6 @@ const rootClientTabs = [
 
 const serverTabs = [
   { value: "projects", icon: pageIcons.projects, label: "settings.tab.projects" },
-  { value: "workspaces", icon: pageIcons.workspaces, label: "settings.tab.workspaces" },
   { value: "providers", icon: pageIcons.providers, label: "settings.providers.title" },
   { value: "extensions", icon: pageIcons.extensions, label: "settings.tab.extensions" },
 ] as const
@@ -228,38 +220,14 @@ function RootSettings() {
   const language = useLanguage()
   const dialog = useDialog()
   const surface = useSettingsSurface()
-  const layout = useLayout()
-  const tabs = useTabs()
-  const servers = useServerCollectionController()
   const inventory = useSettingsServers()
   const loaded = useSettingsServersLoaded()
   const platform = usePlatform()
 
-  const [state, setState] = createStore<{ worktreeFilterReset: number }>({
-    worktreeFilterReset: 0,
-  })
-
-  const list = servers.collection.items
   const singleEntry = createMemo(() => (inventory().length === 1 ? inventory()[0] : undefined))
   const single = createMemo(() => singleEntry()?.connection)
-  const prefetchWorkspaces = useWorkspacesPrefetch(single)
   const multiple = createMemo(() => inventory().length > 1)
 
-  const sourceServer = createMemo(() => {
-    const route = surface.route()
-
-    if (route.type === "session") return connectionFor(list(), route.server)
-
-    if (route.type === "draft") {
-      const draft = tabs.store.find((item) => item.type === "draft" && item.draftID === route.draftID)
-
-      return connectionFor(list(), draft?.server)
-    }
-
-    return connectionFor(list(), layout.home.selection().server)
-  })
-
-  const sourceDirectory = useSettingsDirectory(sourceServer)
   // Development builds list the built-in GUI extensions of this window.
   const guiExtensions = !!GuiExtensionsSettings && platform.platform === "desktop"
   createEffect(() => {
@@ -291,18 +259,6 @@ function RootSettings() {
           icon: item.value.icon ?? pageIcons.extensions,
           label: item.value.title,
         })),
-      ],
-    },
-    {
-      label: language.t("settings.group.workspace"),
-      items: [
-        {
-          value: "workspaces",
-          icon: pageIcons.workspaces,
-          label: language.t("settings.tab.workspaces"),
-          disabled: !single(),
-          onPrefetch: prefetchWorkspaces,
-        },
       ],
     },
     {
@@ -352,7 +308,7 @@ function RootSettings() {
 
     if (view.type !== "root" || !loaded() || !multiple()) return
 
-    if (["workspaces", "providers", "extensions", "servers"].includes(view.tab)) surface.open("general")
+    if (["providers", "extensions", "servers"].includes(view.tab)) surface.open("general")
   })
 
   createEffect(() => {
@@ -377,7 +333,6 @@ function RootSettings() {
       return
     }
 
-    if (value === "workspaces") setState("worktreeFilterReset", (current) => current + 1)
     surface.select(value)
   }
 
@@ -423,12 +378,6 @@ function RootSettings() {
       <Show when={single()} keyed>
         {(server) => (
           <SettingsServerDataScope server={server}>
-            <Tabs.Content value="workspaces" class="settings-panel">
-              <SettingsWorkspaces
-                activeDirectory={sourceServer() === server ? sourceDirectory() : undefined}
-                resetProjectFilter={() => state.worktreeFilterReset}
-              />
-            </Tabs.Content>
             <Tabs.Content value="providers" class="settings-panel">
               <SettingsProviders directory={undefined} />
             </Tabs.Content>
@@ -459,12 +408,6 @@ function ServerSettings(props: { entry: SettingsServer }) {
   const language = useLanguage()
   const surface = useSettingsSurface()
   const loaded = useSettingsServersLoaded()
-  const activeDirectory = useSettingsDirectory(() => props.entry.connection)
-  const prefetchWorkspaces = useWorkspacesPrefetch(() => props.entry.connection)
-
-  const [state, setState] = createStore<{ worktreeFilterReset: number }>({
-    worktreeFilterReset: 0,
-  })
 
   const groups = createMemo<SettingsNavGroup[]>(() => [
     {
@@ -472,7 +415,6 @@ function ServerSettings(props: { entry: SettingsServer }) {
         ...item,
         label: item.value === "general" ? props.entry.name : language.t(item.label),
         disabled: item.value !== "general" && !props.entry.connection,
-        onPrefetch: item.value === "workspaces" ? prefetchWorkspaces : undefined,
       })),
     },
   ])
@@ -481,18 +423,13 @@ function ServerSettings(props: { entry: SettingsServer }) {
     if (!props.entry.connection && surface.view().tab !== "general") surface.select("general")
   })
 
-  const change = (value: string) => {
-    if (value === "workspaces") setState("worktreeFilterReset", (current) => current + 1)
-    surface.select(value)
-  }
-
   return (
     <SettingsNavigation
       value={surface.view().tab}
       groups={groups()}
       backLabel={language.t("settings.backToSettings")}
       onBack={() => surface.back()}
-      onChange={change}
+      onChange={(value) => surface.select(value)}
       loading={() => !loaded()}
     >
       <Tabs.Content value="general" class="settings-panel">
@@ -516,12 +453,6 @@ function ServerSettings(props: { entry: SettingsServer }) {
                     back: "projects",
                   })
                 }
-              />
-            </Tabs.Content>
-            <Tabs.Content value="workspaces" class="settings-panel">
-              <SettingsWorkspaces
-                activeDirectory={activeDirectory()}
-                resetProjectFilter={() => state.worktreeFilterReset}
               />
             </Tabs.Content>
             <Tabs.Content value="providers" class="settings-panel">
@@ -582,30 +513,4 @@ function ProjectSettings(props: { server: ServerConnection.Any; project: LocalPr
       </LocationProvider>
     </SettingsServerDataScope>
   )
-}
-
-function connectionFor(list: readonly ServerConnection.Any[], key: string | undefined) {
-  return list.find((item) => ServerConnection.key(item) === key)
-}
-
-function useSettingsDirectory(server: Accessor<ServerConnection.Any | undefined>) {
-  const surface = useSettingsSurface()
-  const tabs = useTabs()
-  const serverCtx = useServerCtx(server)
-
-  return createMemo(() => {
-    const current = server()
-
-    if (!current) return undefined
-    const key = ServerConnection.key(current)
-    const route = surface.route()
-
-    if (route.type === "session" && route.server === key)
-      return serverCtx()?.data.session.get(route.sessionId)?.location.directory
-
-    if (route.type !== "draft") return undefined
-    const draft = tabs.store.find((item) => item.type === "draft" && item.draftID === route.draftID)
-
-    return draft?.type === "draft" && draft.server === key ? draft.directory : undefined
-  })
 }

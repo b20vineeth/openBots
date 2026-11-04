@@ -20,7 +20,6 @@ export function PromptWorkspaceSelector(props: {
   onCreate: (branch: string) => void
   onSearch: (search: string) => void
   onDone?: () => void
-  onViewAll: () => void
 }) {
   const language = useLanguage()
   const summary = () => props.variant === "summary"
@@ -33,7 +32,7 @@ export function PromptWorkspaceSelector(props: {
   let branchSearchInput: HTMLInputElement | undefined
   const branchTruncation = createTruncatedText()
 
-  let pending: { type: "select"; value: string } | { type: "create"; branch: string } | { type: "viewAll" } | undefined
+  let pending: { type: "select"; value: string } | { type: "create"; branch: string } | undefined
   const selected = () => (sameDirectory(props.value, props.projectRoot) ? "main" : props.value)
 
   const icon = () => {
@@ -62,12 +61,6 @@ export function PromptWorkspaceSelector(props: {
     if (action?.type === "select") props.onChange(action.value)
 
     if (action?.type === "create") props.onCreate(action.branch)
-
-    if (action?.type === "viewAll") {
-      props.onViewAll()
-
-      return
-    }
 
     props.onDone?.()
   }
@@ -180,7 +173,6 @@ export function PromptWorkspaceSelector(props: {
                   directories={props.workspaces}
                   selected={selected()}
                   onSelect={select}
-                  onViewAll={() => (pending = { type: "viewAll" })}
                 />
               </Show>
             </Menu.Content>

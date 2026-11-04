@@ -8,7 +8,6 @@ import type { useSettings } from "@/settings/model"
  */
 export const keybindRenames = {
   "app.checkForUpdates": "updater.check",
-  "server.pair": "pairing.open",
   "server.ssh.add": "ssh.add",
   "debugBar.toggle": "debug.toggle",
   "session.btw": "btw.ask",

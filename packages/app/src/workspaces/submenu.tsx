@@ -10,7 +10,6 @@ export function WorkspaceSubmenu(props: {
   selected?: string
   disabled?: boolean
   onSelect: (directory: string) => void
-  onViewAll?: () => void
 }) {
   const language = useLanguage()
   const [store, setStore] = createStore({ search: "", holdSearchFocus: false })
@@ -104,12 +103,6 @@ export function WorkspaceSubmenu(props: {
               </div>
             </Show>
           </div>
-          <Show when={props.onViewAll}>
-            <Menu.Separator class="h-[0.5px] shrink-0" />
-            <Menu.Item onSelect={() => props.onViewAll?.()}>
-              <span class="min-w-0 flex-1 truncate">{language.t("common.viewAll")}</span>
-            </Menu.Item>
-          </Show>
         </Menu.SubContent>
       </Menu.Portal>
     </Menu.Sub>

@@ -112,7 +112,8 @@ test("another server's settings page survives refresh", async ({ page }) => {
 
 test("single-server settings expose scoped pages without a server picker", async ({ page }) => {
   const { settings } = await open(page)
-  await expect(settings.getByRole("tab", { name: "Worktrees", exact: true })).toBeVisible()
+  await expect(settings.getByRole("tab", { name: "Providers", exact: true })).toBeVisible()
+  await expect(settings.getByRole("tab", { name: "Worktrees", exact: true })).toHaveCount(0)
   await expect(settings.getByRole("tab", { name: "Servers", exact: true })).toHaveCount(0)
 
   await expect(settings.getByRole("tab", { name: "Projects", exact: true })).toHaveCount(0)
@@ -130,7 +131,7 @@ test("project settings open as a nested view that keeps its route", async ({ pag
   const { settings } = await open(page)
   // Projects is not global Settings navigation any more; project settings open from the chat sidebar.
   await expect(settings.getByRole("tab", { name: "Projects", exact: true })).toHaveCount(0)
-  await expect(settings.getByRole("tab", { name: "Worktrees", exact: true })).toBeVisible()
+  await expect(settings.getByRole("tab", { name: "Worktrees", exact: true })).toHaveCount(0)
   await openProject(page)
   await expect(settings.getByRole("tab", { name: "General", exact: true })).toBeVisible()
   await expect(settings.getByRole("tab", { name: "Skills", exact: true })).toBeVisible()
@@ -433,28 +434,6 @@ test("the new session shortcut persists and a conversation opens from the projec
 })
 
 test.describe("pages open before slow data", () => {
-  test("worktrees", async ({ page }) => {
-    const { settings } = await open(page)
-    const inventory = await holdRoute(page, (url) => url.pathname === "/api/worktree", { method: "GET" })
-
-    const sessions = await holdRoute(
-      page,
-      (url) => url.pathname === "/api/session" && url.searchParams.has("directory"),
-    )
-
-    await settings.getByRole("tab", { name: "Worktrees", exact: true }).click()
-    await inventory.arrived
-    await expect(settings.getByRole("heading", { name: "Worktrees", exact: true })).toBeVisible()
-    await expect(settings.getByRole("button", { name: "Back to app" })).toBeVisible()
-    await expect(settings.getByText("No worktrees", { exact: true })).toHaveCount(0)
-
-    inventory.release()
-    await expect(settings.getByText(sandboxes[0]!, { exact: true })).toBeVisible()
-    await expect(settings.getByText("12 worktrees", { exact: true })).toBeVisible()
-    await expect(settings.getByRole("button", { name: "Back to app" })).toBeVisible()
-    sessions.release()
-  })
-
   test("plugins", async ({ page }) => {
     const { settings } = await open(page, { plugins: [{ name: "demo-plugin" }] })
     const tab = settings.getByRole("tab", { name: "Plugins", exact: true }).first()
@@ -659,9 +638,7 @@ test("the add server dialog keeps focus above fullscreen settings", async ({ pag
   await settings.getByRole("button", { name: "Add server", exact: true }).click()
 
   const editor = page.getByRole("dialog", { name: "Add server" })
-  await expect(editor.getByLabel("Pairing link", { exact: true })).toBeFocused()
-  await expect(editor.getByPlaceholder("password")).toHaveCount(0)
-  await editor.getByRole("button", { name: "Use password", exact: true }).click()
+  await expect(editor.getByLabel("Server address", { exact: true })).toBeFocused()
   await expect(editor.getByPlaceholder("username")).toHaveCount(0)
   const name = editor.getByPlaceholder("Localhost", { exact: true })
   await name.click()
@@ -673,7 +650,7 @@ test("the add server dialog keeps focus above fullscreen settings", async ({ pag
   await expect(settings).toBeVisible()
 })
 
-test("the add server dialog pairs from a one-time link and explains a spent one", async ({ page }) => {
+test("the add server dialog adds a server from its address and password", async ({ page }) => {
   const paired = "http://127.0.0.1:4098"
   await mockRemoteServer(page, { directory: "/remote/settings-demo" })
   await mockOpenCodeServer(page, {
@@ -684,64 +661,17 @@ test("the add server dialog pairs from a one-time link and explains a spent one"
     sessions: [],
     pageMessages: () => ({ items: [] }),
     password: "session-token",
-    pairing: { code: "one-time-code", token: "session-token" },
   })
   const { settings } = await open(page)
-  const link = `${paired}/auth/connect/one-time-code`
 
-  const addServer = async () => {
-    await settings.getByRole("button", { name: "Add server", exact: true }).click()
-    const editor = page.getByRole("dialog", { name: "Add server" })
-    await editor.getByLabel("Pairing link", { exact: true }).fill(link)
-    await editor.getByRole("button", { name: "Add server", exact: true }).click()
-
-    return editor
-  }
-
-  const added = await addServer()
-  await expect(added).toBeHidden()
-  await expect(page).toHaveURL((url) => url.searchParams.get("server") === paired)
-  await page.goto("/settings")
-
-  const spent = await addServer()
-  await expect(spent.getByRole("alert")).toHaveText(
-    "This pairing link expired or was already used. Run openbots pair to get a new one.",
-  )
-})
-
-test("a pairing code with several addresses keeps the first one that works with its token", async ({ page }) => {
-  // Both addresses reach one server. The second spends the code first, so the first answers 401, and the token works on
-  // it as on every address of that server.
-  const first = "http://127.0.0.1:4098"
-  const second = "http://127.0.0.1:4099"
-  await mockRemoteServer(page, { directory: "/remote/settings-demo" })
-
-  for (const [server, pairing] of [
-    [first, { code: "spent-by-the-other-address", token: "session-token" }],
-    [second, { code: "one-time-code", token: "session-token" }],
-  ] as const) {
-    await mockOpenCodeServer(page, {
-      server,
-      directory: "/remote/paired",
-      project: project({ id: "proj_paired", directory: "/remote/paired" }),
-      provider: NO_PROVIDER,
-      sessions: [],
-      pageMessages: () => ({ items: [] }),
-      password: "session-token",
-      pairing,
-    })
-  }
-
-  const { settings } = await open(page)
   await settings.getByRole("button", { name: "Add server", exact: true }).click()
   const editor = page.getByRole("dialog", { name: "Add server" })
-  await editor
-    .getByLabel("Pairing link", { exact: true })
-    .fill(JSON.stringify({ code: "one-time-code", urls: [first, second] }))
+  await editor.getByLabel("Server address", { exact: true }).fill(paired)
+  await editor.getByLabel("Password", { exact: true }).fill("session-token")
   await editor.getByRole("button", { name: "Add server", exact: true }).click()
 
   await expect(editor).toBeHidden()
-  await expect(page).toHaveURL((url) => url.searchParams.get("server") === first)
+  await expect(page).toHaveURL((url) => url.searchParams.get("server") === paired)
 })
 
 // The horizontal/vertical titlebar tab preference and the Preferences page were removed with the
@@ -775,17 +705,8 @@ for (const viewport of [
     await page.mouse.wheel(0, 10000)
     await expect(main).toHaveJSProperty("scrollTop", 0)
 
-    // Current root navigation: client pages, the server's Worktrees and Providers, then extension pages.
-    const pages = [
-      "General",
-      "Appearance",
-      "Notifications",
-      "Shortcuts",
-      "Worktrees",
-      "Providers",
-      "Plugins",
-      "Skills",
-    ]
+    // Current root navigation: client pages, the server's Providers, then extension pages.
+    const pages = ["General", "Appearance", "Notifications", "Shortcuts", "Providers", "Plugins", "Skills"]
 
     for (const [index, name] of pages.entries()) {
       if (viewport.width >= 816)
@@ -805,14 +726,6 @@ for (const viewport of [
         await expect(
           panel.getByRole("heading", { name: heading[name as keyof typeof heading] ?? name, exact: true }),
         ).toBeVisible()
-
-      if (name === "Worktrees") {
-        const last = settings.getByText("Workspace 12 session", { exact: true })
-        await last.scrollIntoViewIfNeeded()
-        await expect(last).toBeInViewport()
-
-        if (!viewport.bottom) await expect(settings.getByRole("button", { name: "Back to app" })).toBeInViewport()
-      }
 
       await panel.hover()
       await page.mouse.wheel(0, 10000)

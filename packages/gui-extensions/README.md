@@ -1,6 +1,6 @@
 # GUI extensions
 
-Every feature of the desktop and web app that is not the core shell is an extension: the terminal, review, files, the browser, SSH, WSL, the updater and more. Each one builds only on the SDK in [`src/sdk`](src/sdk). The SDK is typed so that the common bugs fail to compile or fail the lint, and every declaration has TSDoc, so editor hovers answer most questions. This guide shows how the parts fit, with code from the extensions that ship. [Build your first extension](#build-your-first-extension) walks through [`src/pairing`](src/pairing), a small built-in with a settings page. `bun run lint` checks every code block marked with its source against that source.
+Every feature of the desktop and web app that is not the core shell is an extension: the terminal, review, files, the browser, SSH, WSL, the updater and more. Each one builds only on the SDK in [`src/sdk`](src/sdk). The SDK is typed so that the common bugs fail to compile or fail the lint, and every declaration has TSDoc, so editor hovers answer most questions. This guide shows how the parts fit, with code from the extensions that ship. [Build your first extension](#build-your-first-extension) walks through the steps a built-in takes, and [`src/updater`](src/updater) is a small shipping extension to read alongside it. `bun run lint` checks every code block marked with its source against that source.
 
 - Window SDK: `@openbots/gui-extensions/sdk` ([`index.ts`](src/sdk/index.ts))
 - Main-process SDK: `@openbots/gui-extensions/sdk/main` ([`main.ts`](src/sdk/main.ts))
@@ -421,105 +421,11 @@ legacy: ["summary"],
 
 ## Build your first extension
 
-Pairing is a small window-only built-in: a settings page and a command that opens it. It is a placeholder while pairing is developed, so the page renders static copy and starts no tunnel, code request, poll or transport. Each block below is its shipping source.
+A built-in is four files at most: a manifest in `src/<id>/index.ts` for the id and copy, a window entry in `renderer.tsx`, an optional main entry, and an optional page. [`src/updater`](src/updater) is a small shipping example: its window entry adds a settings page and a command, and its main entry owns the update checks the page asks for.
 
-1. **Write the definition.** `index.ts` is the manifest: the id and the English copy. Pairing provides no Ipc, store or other token; its window entry adds all of its contributions.
-
-<!-- source: src/pairing/index.ts -->
-
-```ts
-import { Extension } from "../sdk"
-import en from "./i18n/en"
-
-export default Extension.define({
-  id: "pairing",
-  i18n: { en },
-})
-```
-
-2. **Write the window entry.** Pairing exists only on desktop, so setup returns at once on the web. The settings page is heavy, so it loads behind `lazy()` and compiles while the app idles; its search entry is indexed without mounting it. The entry adds the settings page and the command that routes to it.
-
-<!-- source: src/pairing/renderer.tsx -->
-
-```tsx
-import { lazy, onCleanup, Suspense } from "solid-js"
-import { onIdle, Command, SettingsPage, type Setup } from "../sdk"
-import type definition from "./index"
-
-const setup: Setup<typeof definition> = (ctx) => {
-  if (!ctx.desktop) return
-  const layout = ctx.layout
-  const Page = lazy(() => import("./page"))
-  // Settings rows are small; load them while idle so settings opens without a blank row.
-  onCleanup(onIdle(() => void Page.preload()))
-
-  ctx.add(SettingsPage, {
-    id: "pairing",
-    icon: "server",
-    available: "desktop",
-    get title() {
-      return ctx.t("title")
-    },
-    get entries() {
-      return [{ id: "pairing", title: ctx.t("title"), keywords: "pair device phone tablet" }]
-    },
-    render: () => (
-      <Suspense>
-        <Page />
-      </Suspense>
-    ),
-  })
-
-  ctx.add(Command, {
-    id: "open",
-    get title() {
-      return ctx.t("command.title")
-    },
-    get group() {
-      return ctx.t("command.category.server")
-    },
-    run: () => layout.settings("pairing"),
-  })
-}
-
-export default setup
-```
-
-3. **Write the page.** The page takes no props and reads its copy through `ctx.t`, so it is safe to mount wherever the extension context exists. It renders inside the host's settings shell and does no work beyond rendering.
-
-<!-- source: src/pairing/page.tsx -->
-
-```tsx
-import { useExtension } from "../sdk"
-import type definition from "./index"
-
-/**
- * The pairing settings page. Pairing is being redeveloped, so the page is a placeholder: it reads static copy and
- * starts no tunnel, code request, poll or transport.
- */
-export default function PairingPage() {
-  const ctx = useExtension<typeof definition>()
-
-  return (
-    <>
-      <div class="settings-tab-header">
-        <div class="settings-tab-header-row">
-          <div class="flex flex-col gap-1">
-            <h2 class="settings-tab-title">{ctx.t("title")}</h2>
-          </div>
-        </div>
-      </div>
-
-      <div class="settings-tab-body settings-tab-body--sectioned">
-        <section class="settings-section" aria-label={ctx.t("title")}>
-          <p class="text-12-regular text-v2-text-text-muted">{ctx.t("development")}</p>
-        </section>
-      </div>
-    </>
-  )
-}
-```
-
+1. **Write the definition.** `index.ts` is the manifest: the id and the English copy. Put any token another extension or your main entry needs in `contract.ts`; a definition that provides none, like the updater's, is just `Extension.define({ id, i18n: { en } })`.
+2. **Write the window entry.** A `Setup<typeof definition>` contributes with `ctx.add`, branches each action on `ctx.uses.<name>()`, and keeps heavy UI behind `lazy()` with an `onIdle` preload. Presentation-only extensions return early when the host cannot support them (`if (!ctx.desktop) return`).
+3. **Write the page.** A settings page takes no props and reads its copy through `ctx.t`, so it is safe to mount wherever the extension context exists. It renders inside the host's settings shell and does no work beyond rendering.
 4. **Register it.** A built-in joins both lists, each composed with `Extension.compose`. The main list names every built-in, so their ids stay reserved, whether or not it has a main entry:
 
 <!-- source: src/main.ts#builtins -->
@@ -538,7 +444,6 @@ export const builtins = Extension.compose(
   review,
   details,
   { ...browser, main: () => import("./browser/main") },
-  pairing,
   { ...updater, main: () => import("./updater/main") },
   { ...ssh, main: () => import("./ssh/main") },
   { ...wsl, main: () => import("./wsl/main") },
@@ -564,7 +469,6 @@ export const builtins = Extension.compose(
   { ...review, renderer: eager(reviewRenderer) },
   { ...details, renderer: eager(detailsRenderer) },
   { ...browser, renderer: eager(browserRenderer) },
-  { ...pairing, renderer: eager(pairingRenderer) },
   { ...updater, renderer: eager(updaterRenderer) },
   { ...ssh, renderer: eager(sshRenderer) },
   { ...wsl, renderer: eager(wslRenderer) },
