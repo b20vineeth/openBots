@@ -198,6 +198,46 @@ test("Project Settings opens the screen for a project that has no folder yet", a
   await expect(settings.getByRole("button", { name: "Back to chat", exact: true })).toBeVisible()
 })
 
+test("Project Settings stays available in compact layouts and follows the selected project", async ({ page }) => {
+  await page.setViewportSize({ width: 900, height: 800 })
+  const betaDirectory = "C:/OpenCode/SidebarQaBeta"
+  const sidebar = await bootSidebar(page, {
+    primary: "Alpha project",
+    projectV2s: [
+      v2Project(ALPHA, "Alpha project", { defaultRoot: DIRECTORY, roots: [DIRECTORY] }),
+      v2Project(BETA, "Beta project", { defaultRoot: betaDirectory, roots: [betaDirectory] }),
+    ],
+    sessions: [],
+  })
+
+  const settings = page.getByTestId("settings-screen")
+  const openSettings = async (name: string) => {
+    const nav = page.getByRole("navigation", { name: "Projects" })
+    await nav
+      .getByRole("button", { name: `Collapse project ${name}`, exact: true })
+      .locator("xpath=..")
+      .getByRole("button", { name: "More options", exact: true })
+      .click()
+    await page.getByRole("menuitem", { name: "Project Settings", exact: true }).click()
+    await expect(settings).toBeVisible()
+    await expect(settings.getByRole("heading", { name: "Edit project", exact: true })).toBeVisible()
+    await expect(settings.getByRole("tab", { name: "General", exact: true })).toHaveAttribute("aria-selected", "true")
+    await expect(settings.getByRole("textbox", { name: "Project name", exact: true })).toHaveValue(name)
+  }
+
+  await expect(sidebar).toBeVisible()
+  await openSettings("Alpha project")
+  await settings.getByRole("button", { name: "Back to chat", exact: true }).click()
+  await expect(settings).toBeHidden()
+
+  await openSettings("Beta project")
+  // The project screen survives a client restart with the selected project's data.
+  await page.reload()
+  await expect(settings.getByRole("heading", { name: "Edit project", exact: true })).toBeVisible()
+  await expect(settings.getByRole("textbox", { name: "Project name", exact: true })).toHaveValue("Beta project")
+  await expect(settings.getByRole("tab", { name: "General", exact: true })).toHaveAttribute("aria-selected", "true")
+})
+
 test("filter narrows every project's conversations and unassigned stays out of projects", async ({ page }) => {
   const sidebar = await bootSidebar(page, {
     primary: "Alpha project",
