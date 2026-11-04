@@ -5,6 +5,7 @@ import { app, crashReporter, netLog, shell } from "electron"
 import { Context, Effect, FileSystem, Layer, Logger, Option, Path, References, Stream } from "effect"
 import { homedir } from "node:os"
 import { VERSION } from "../constants"
+import { buildIdentity } from "../diagnostic"
 import { marks } from "../lifecycle/marks"
 
 const MAX_LOG_AGE_DAYS = 7
@@ -250,6 +251,9 @@ function manifest(path: Path.Path) {
     logs: root,
     currentRun: run,
     crashDumps: app.getPath("crashDumps"),
+    // Which build, executable and profile produced these logs: a bundle from an earlier commit is
+    // otherwise indistinguishable from the one under test.
+    build: buildIdentity(),
     serverLogs: serverLogRoots(path),
     netLog: netLogPath,
   }

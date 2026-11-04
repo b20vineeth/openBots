@@ -1,7 +1,15 @@
+import { spawnSync } from "node:child_process"
 import { defineConfig } from "electron-vite"
 import type { Plugin } from "vite"
 import { pickerPlugin } from "./scripts/picker"
 import { nodePtyPackage } from "./scripts/utils"
+
+// The build's own identity, so a window can never be mistaken for one built from another commit.
+const head = spawnSync("git", ["rev-parse", "--short", "HEAD"], { encoding: "utf8" })
+const build = {
+  commit: head.status === 0 ? head.stdout.trim() : "unknown",
+  time: new Date().toISOString(),
+}
 
 function resolveChannel() {
   const raw = process.env.openbots_CHANNEL
@@ -62,6 +70,8 @@ export default defineConfig(({ command }) => {
       define: {
         // Local renderer/server mode still uses the dev application identity and updater policy.
         "import.meta.env.openbots_CHANNEL": JSON.stringify(channel === "local" ? "dev" : channel),
+        "import.meta.env.openbots_GIT_COMMIT": JSON.stringify(build.commit),
+        "import.meta.env.openbots_BUILD_TIME": JSON.stringify(build.time),
       },
       build: {
         minify: command === "build",

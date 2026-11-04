@@ -74,9 +74,15 @@ async function launch() {
   await page.bringToFront()
 }
 
-/** The profile's own service registration, so its backend binds a port this run chose. */
+/**
+ * The profile's own service config, so its backend binds a port this run chose instead of the channel's
+ * default port, which the machine's long-running service already holds.
+ *
+ * The CLI reads it from the global app directory (`$XDG_CONFIG_HOME/opencode`), not from the application
+ * identifier: a file under any other name is never read and the launch falls back to the default port.
+ */
 async function writeServicePort() {
-  const config = path.join(root, "config", "openbots")
+  const config = path.join(root, "config", "opencode")
   mkdirSync(config, { recursive: true })
   for (const name of ["service.json", "service-local.json"])
     writeFileSync(path.join(config, name), JSON.stringify({ port: await freePort() }))

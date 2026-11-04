@@ -10,7 +10,8 @@ import { DesktopStorage } from "../storage"
 import { safeWebContentsURL } from "../windows/state"
 import { getLastFocusedWindow, getWindowByID, makeMainWindows, setAppQuitting, setRelaunchHandler } from "../windows"
 import { marks } from "./marks"
-import { profileMigration } from "./configure"
+import { isolatedProfile, profileMigration } from "./configure"
+import { buildIdentity, diagnosticRequested } from "../diagnostic"
 import { initializeFirstLaunchOnboarding } from "./onboarding"
 import { Shutdown } from "./shutdown"
 import { consoleReturnWindow } from "./deep-link"
@@ -193,6 +194,14 @@ export const layer = Layer.unwrap(
     // the outcome is recorded here because configure runs before the application's logging exists.
     if (profileMigration)
       yield* scoped("profile", Effect.logInfo("application profile resolved", { migration: profileMigration }))
+
+    // A second checkout works in a profile of its own, which is worth stating: its tabs and sign-ins
+    // are not the shared development profile's.
+    if (isolatedProfile)
+      yield* scoped("profile", Effect.logInfo("development profile isolated for this checkout", buildIdentity()))
+
+    // Opt-in, and only ever a log line: the build the window is really running is otherwise invisible.
+    if (diagnosticRequested) yield* scoped("diagnostic", Effect.logInfo("build identity", buildIdentity()))
 
     // Decide first-launch state before the storage layer creates drafts.sqlite, which would
     // otherwise read as evidence of an earlier launch on a fresh install.
