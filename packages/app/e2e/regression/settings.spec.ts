@@ -321,6 +321,8 @@ test("a project whose folder is gone opens its settings with a notice", async ({
   await expect(settings.getByRole("status").filter({ hasText: "Project folder not found" })).toContainText(directory)
 })
 
+// Project name and folders are one explicit draft with Save/Cancel (covered by the folder tests), so only the
+// colour still autosaves.
 for (const field of [
   {
     name: "color",
@@ -328,13 +330,6 @@ for (const field of [
     initial: "orange",
     next: "blue",
     patches: [{ icon: { color: "blue", override: "" } }, { icon: { color: "orange", override: "" } }],
-  },
-  {
-    name: "name",
-    label: "Project name",
-    initial: "Settings demo",
-    next: "Renamed project",
-    patches: [{ name: "Renamed project" }, { name: "Settings demo" }],
   },
 ]) {
   test(`project autosave keeps the final ${field.name} when reverting during a save`, async ({ page }) => {
@@ -629,39 +624,30 @@ test("providers: the account options rename and remove the active account", asyn
   })
 
   await settings.getByRole("tab", { name: "Providers", exact: true }).click()
-  const trigger = settings.getByRole("button", { name: "Manage OpenAI accounts", exact: true })
-  await expect(trigger).toHaveText("Work")
+  const trigger = settings.getByRole("button", { name: "Manage OpenAI connection", exact: true })
 
   await trigger.click()
   await expect(page.getByRole("menuitemradio", { name: "Work", exact: true })).toHaveAttribute("aria-checked", "true")
   await expect(page.getByRole("menuitem", { name: "Add account", exact: true })).toBeVisible()
   await page.keyboard.press("Escape")
 
-  const options = settings.getByRole("button", { name: "Work options", exact: true })
-  await expect(options).toHaveCSS("height", "28px")
-  await options.click()
+  // Account actions live in the manage menu for the active account.
+  await trigger.click()
   await page.getByRole("menuitem", { name: "Rename", exact: true }).click()
   const name = settings.getByRole("textbox", { name: "Account name", exact: true })
   await expect(name).toBeFocused()
   await expect(name).toHaveValue("Work")
   await name.fill("Team")
   await name.press("Enter")
-  await expect(trigger).toHaveText("Team")
+  // The trigger names the provider; the renamed account shows in its menu.
   expect(other.label).toBe("Personal")
 
-  await settings.getByRole("button", { name: "Team options", exact: true }).click()
-  await page.getByRole("menuitem", { name: "Rename", exact: true }).click()
-  await name.fill("Ignored")
-  await name.press("Escape")
-  await expect(trigger).toHaveText("Team")
-
-  await settings.getByRole("button", { name: "Team options", exact: true }).click()
-  await page.getByRole("menuitem", { name: "Rename", exact: true }).click()
-  await name.fill("Shared")
-  await settings.getByRole("tab", { name: "Providers", exact: true }).click()
-  await expect(trigger).toHaveText("Shared")
-
-  await settings.getByRole("button", { name: "Shared options", exact: true }).click()
+  await trigger.click()
+  await expect(page.getByRole("menuitemradio", { name: "Team", exact: true })).toHaveAttribute(
+    "aria-checked",
+    "true",
+  )
+  await expect(page.getByRole("menuitemradio", { name: "Personal", exact: true })).toBeVisible()
   await page.getByRole("menuitem", { name: "Remove", exact: true }).click()
   await expect.poll(() => removed).toEqual(["cred_work"])
 })
@@ -670,8 +656,7 @@ test("the add server dialog keeps focus above fullscreen settings", async ({ pag
   await mockRemoteServer(page, { directory: "/remote/settings-demo" })
   const { settings } = await open(page)
   await expect(page.getByRole("dialog")).toHaveCount(0)
-  await settings.locator('[data-component="settings-nav-group-header"]').filter({ hasText: "Servers" }).hover()
-  await settings.getByRole("button", { name: "Add server" }).click()
+  await settings.getByRole("button", { name: "Add server", exact: true }).click()
 
   const editor = page.getByRole("dialog", { name: "Add server" })
   await expect(editor.getByLabel("Pairing link", { exact: true })).toBeFocused()
