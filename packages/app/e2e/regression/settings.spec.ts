@@ -690,8 +690,7 @@ test("the add server dialog pairs from a one-time link and explains a spent one"
   const link = `${paired}/auth/connect/one-time-code`
 
   const addServer = async () => {
-    await settings.locator('[data-component="settings-nav-group-header"]').filter({ hasText: "Servers" }).hover()
-    await settings.getByRole("button", { name: "Add server" }).click()
+    await settings.getByRole("button", { name: "Add server", exact: true }).click()
     const editor = page.getByRole("dialog", { name: "Add server" })
     await editor.getByLabel("Pairing link", { exact: true }).fill(link)
     await editor.getByRole("button", { name: "Add server", exact: true }).click()
@@ -701,8 +700,8 @@ test("the add server dialog pairs from a one-time link and explains a spent one"
 
   const added = await addServer()
   await expect(added).toBeHidden()
-  await expect(settings.getByText(paired, { exact: true })).toBeVisible()
-  await settings.getByRole("button", { name: "Back to settings" }).click()
+  await expect(page).toHaveURL((url) => url.searchParams.get("server") === paired)
+  await page.goto("/settings")
 
   const spent = await addServer()
   await expect(spent.getByRole("alert")).toHaveText(
@@ -734,8 +733,7 @@ test("a pairing code with several addresses keeps the first one that works with 
   }
 
   const { settings } = await open(page)
-  await settings.locator('[data-component="settings-nav-group-header"]').filter({ hasText: "Servers" }).hover()
-  await settings.getByRole("button", { name: "Add server" }).click()
+  await settings.getByRole("button", { name: "Add server", exact: true }).click()
   const editor = page.getByRole("dialog", { name: "Add server" })
   await editor
     .getByLabel("Pairing link", { exact: true })
@@ -743,8 +741,7 @@ test("a pairing code with several addresses keeps the first one that works with 
   await editor.getByRole("button", { name: "Add server", exact: true }).click()
 
   await expect(editor).toBeHidden()
-  await expect(settings.getByText(first, { exact: true })).toBeVisible()
-  await expect(settings.getByText(second, { exact: true })).toHaveCount(0)
+  await expect(page).toHaveURL((url) => url.searchParams.get("server") === first)
 })
 
 // The horizontal/vertical titlebar tab preference and the Preferences page were removed with the
