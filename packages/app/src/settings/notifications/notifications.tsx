@@ -140,16 +140,8 @@ export const SettingsNotifications: Component = () => {
               {language.t("settings.notifications.description")}
             </span>
           </div>
-          <div class="flex items-center gap-2">
-            <SettingsButton
-              variant="secondary"
-              size="sm"
-              onClick={handleTestAlert}
-            >
-              <SettingsIcon name="bell" size="small" />
-              <span>{language.t("settings.notifications.testNotification")}</span>
-            </SettingsButton>
-          </div>
+          {/* The footer owns the alert and reset actions; repeating them in the header
+              gave the same screen two identical primary actions. */}
         </div>
       </div>
 
