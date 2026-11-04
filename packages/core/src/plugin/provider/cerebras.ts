@@ -2,7 +2,7 @@ import { Effect } from "effect"
 import { define } from "@openbots/plugin/effect/plugin"
 
 export const CerebrasPlugin = define({
-  id: "opencode.provider.cerebras",
+  id: "tool.provider.cerebras",
   effect: Effect.fn(function* (ctx) {
     yield* ctx.provider.transform((evt) => {
       for (const item of evt.list()) {

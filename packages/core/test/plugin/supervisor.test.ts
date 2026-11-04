@@ -202,8 +202,8 @@ describe("PluginSupervisor", () => {
     }),
   )
 
-  for (const targets of [["openbots.config.policy", "openbots.provider.openbots", "openbots.config.agent"], ["*"]]) {
-    it.effect(`keeps policy enforcement and the Console connection through plugin removals: ${targets}`, () =>
+  for (const targets of [["tool.config.policy", "tool.provider.openai", "tool.config.agent"], ["*"]]) {
+    it.effect(`keeps policy enforcement and built-in providers through plugin removals: ${targets}`, () =>
       Effect.gen(function* () {
         source.operations = targets.map((target) => ({ type: "remove", target }))
         const directory = yield* tmpdirScoped()
@@ -217,10 +217,10 @@ describe("PluginSupervisor", () => {
           Effect.provide(locations.get(Location.Ref.make({ directory: AbsolutePath.make(directory.path) }))),
         )
         const status = (id: string) => inventory.find((plugin) => plugin.id === id)?.state.status
-        expect(status("openbots.config.policy")).toBe("active")
-        expect(status("openbots.provider.openbots")).toBe("active")
+        expect(status("tool.config.policy")).toBe("active")
+        expect(inventory.some((plugin) => plugin.id?.startsWith("tool.provider.") === true)).toBe(targets[0] !== "*")
         // Removals still apply to everything else, including instance and builtin plugins.
-        expect(status("openbots.config.agent")).toBeUndefined()
+        expect(status("tool.config.agent")).toBeUndefined()
         expect(inventory.some((plugin) => plugin.id === id)).toBe(targets[0] !== "*")
       }).pipe(
         Effect.ensuring(
@@ -231,6 +231,32 @@ describe("PluginSupervisor", () => {
       ),
     )
   }
+
+  it.effect("resolves legacy opencode.* selectors to the renamed tool.* plugins", () =>
+    Effect.gen(function* () {
+      source.operations = [{ type: "remove", target: "opencode.config.agent" }]
+      const directory = yield* tmpdirScoped()
+      const locations = yield* LocationServiceMap.Service
+      const inventory = yield* Effect.gen(function* () {
+        const plugins = yield* Plugin.Service
+        yield* plugins.awaitActivation
+        return yield* plugins.list()
+      }).pipe(
+        Effect.scoped,
+        Effect.provide(locations.get(Location.Ref.make({ directory: AbsolutePath.make(directory.path) }))),
+      )
+      const status = (id: string) => inventory.find((plugin) => plugin.id === id)?.state.status
+      expect(status("tool.config.agent")).toBeUndefined()
+      expect(status("tool.config.policy")).toBe("active")
+      expect(status("opencode.config.agent")).toBeUndefined()
+    }).pipe(
+      Effect.ensuring(
+        Effect.sync(() => {
+          source.operations = []
+        }),
+      ),
+    ),
+  )
 
   it.effect("coalesces a burst of reload triggers after the initial generation into one activation", () =>
     Effect.gen(function* () {

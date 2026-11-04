@@ -18,7 +18,7 @@ import type { PluginInternal } from "../internal.js"
  * and approval policy are re-derived from machine-local settings every time a request runs.
  */
 export const CliProviderPlugin = define({
-  id: "opencode.provider.cli",
+  id: "tool.provider.cli",
   effect: Effect.fn(function* (ctx) {
     const cli = yield* Cli.Service
     let entries: Array<{ readonly info: Cli.Info; readonly models: Model.Info[] }> = []

@@ -24,8 +24,11 @@ const resolve = Effect.fn("PluginSupervisor.resolve")(function* (
   install: boolean,
   running: ReadonlyMap<string, Plugin.Generation>,
 ) {
-  const matches = (selector: string, target: string) =>
-    selector === "*" || (selector.endsWith(".*") ? target.startsWith(selector.slice(0, -1)) : selector === target)
+  const matches = (selector: string, target: string) => {
+    if (selector === "*") return true
+    if (selector.endsWith(".*")) return canonical(target).startsWith(canonical(selector.slice(0, -1)))
+    return canonical(selector) === canonical(target)
+  }
   const definitions = [...pre, ...post]
   const enabled = new Set(definitions.map((plugin) => plugin.id))
   const packages = new Map<string, Plugin.Generation>()
@@ -50,6 +53,7 @@ const resolve = Effect.fn("PluginSupervisor.resolve")(function* (
       matched.length > 0 ||
       operation.target === "*" ||
       operation.target.endsWith(".*") ||
+      operation.target.startsWith("tool.") ||
       operation.target.startsWith("opencode.")
     if (selectsPlugins) {
       matched.forEach((plugin) => enabled.add(plugin.id))
@@ -259,6 +263,13 @@ const nodeDeps = [
   Watcher.node,
   PluginInternal.requirements,
 ] as const
+
+// Configs written before built-in plugins moved from opencode.* to tool.* still select the old
+// identifiers, so both spellings resolve to the same plugin.
+function canonical(id: string) {
+  if (!id.startsWith("opencode.")) return id
+  return `tool.${id.slice("opencode.".length).replace(/^tool\./, "")}`
+}
 
 function pluginSource(target: string): Plugin.Source {
   if (path.isAbsolute(target)) return { type: "local", path: target }

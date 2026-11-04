@@ -19,7 +19,7 @@ const addPlugin = Effect.fn(function* () {
 
 describe("OpenRouterPlugin", () => {
   test("is registered so legacy OpenRouter behavior can be applied", () => {
-    expect(ProviderPlugins.map((item) => item.id)).toContain("openbots.provider.openrouter")
+    expect(ProviderPlugins.map((item) => item.id)).toContain("tool.provider.openrouter")
   })
 
   it.effect("applies legacy referer headers only to openrouter", () =>

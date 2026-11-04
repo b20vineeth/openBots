@@ -195,7 +195,7 @@ function oauth(http: HttpClient.HttpClient) {
 }
 
 export const openbotsPlugin = define<HttpClient.HttpClient | Bus.Service | ManagedPolicy.Service | Scope.Scope>({
-  id: "opencode.provider.opencode",
+  id: "tool.provider.opencode",
   effect: Effect.fn(function* (ctx) {
     const disableFree = ["1", "true"].includes(process.env.OPENCODE_DISABLE_FREE_MODELS?.toLowerCase() ?? "")
     const bus = yield* Bus.Service

@@ -48,11 +48,11 @@ const context = (id: string, system = fallback): SessionHooks["context"] => ({
 describe("OptimizePlugin", () => {
   test("enables prompt plugins without model-specific tool optimization", () => {
     expect(OptimizePlugin.Plugins.map((plugin) => plugin.id)).toEqual([
-      "openbots.prompt.openai",
-      "openbots.prompt.anthropic",
-      "openbots.prompt.kimi",
-      "openbots.prompt.arcee",
-      "openbots.prompt.meta",
+      "tool.prompt.openai",
+      "tool.prompt.anthropic",
+      "tool.prompt.kimi",
+      "tool.prompt.arcee",
+      "tool.prompt.meta",
     ])
   })
 

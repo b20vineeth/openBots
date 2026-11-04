@@ -18,7 +18,7 @@ const DEFAULT_MAX_TASKS = 6
  * cannot be produced leaves the single-agent request untouched.
  */
 export const Plugin = define({
-  id: "opencode.planning",
+  id: "tool.planning",
   effect: Effect.fn("PlanningPlugin.Plugin")(function* (ctx) {
     const config = yield* Config.Service
     const agents = yield* Agent.Service

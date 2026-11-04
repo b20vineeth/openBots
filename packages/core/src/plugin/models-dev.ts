@@ -35,7 +35,7 @@ const BEDROCK_PROFILE_ONLY_IDS = [
 const NON_CHAT_TYPES: readonly ModelsDev.CatalogModelType[] = ["realtime", "embedding", "reranking"]
 
 export const ModelsDevPlugin = define({
-  id: "opencode.models.dev",
+  id: "tool.models.dev",
   effect: Effect.fn(function* (ctx) {
     const modelsDev = yield* ModelsDev.Service
     const bus = yield* Bus.Service

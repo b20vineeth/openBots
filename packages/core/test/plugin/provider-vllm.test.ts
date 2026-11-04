@@ -77,8 +77,8 @@ describe("VLLMPlugin", () => {
           const providers = yield* Provider.Service
           const modelState = yield* Model.Service
           const providerID = Provider.ID.make("vllm")
-          expect(VLLMPlugin.id).toBe("openbots.provider.vllm")
-          expect(ProviderPlugins.map((item) => item.id)).toContain("openbots.provider.vllm")
+          expect(VLLMPlugin.id).toBe("tool.provider.vllm")
+          expect(ProviderPlugins.map((item) => item.id)).toContain("tool.provider.vllm")
           yield* addPlugin(server.url.origin, "5 millis")
           yield* Effect.promise(() => Bun.sleep(20))
           expect(yield* providers.get(providerID)).toBeUndefined()
