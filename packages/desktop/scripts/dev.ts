@@ -25,7 +25,7 @@ async function main() {
 
 async function prepareDesktop() {
   await Promise.all([
-    $`bun run install-electron`,
+    $`node node_modules/electron/install.js`,
     $`bun ./scripts/copy-icons.ts ${process.env.openbots_CHANNEL ?? "dev"}`,
   ])
 

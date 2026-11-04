@@ -7,10 +7,10 @@
   "license": "MIT",
   "scripts": {
     "typecheck": "bun check --no-script",
-    "typecheck:tsc": "tsc --noEmit",
-    "dev": "vite dev --host 0.0.0.0",
-    "build": "vite build",
-    "start": "vite start",
+    "typecheck:tsc": "bun node_modules/@typescript/native/bin/tsc --noEmit",
+    "dev": "bun node_modules/vite/bin/vite.js dev --host 0.0.0.0",
+    "build": "bun node_modules/vite/bin/vite.js build",
+    "start": "bun node_modules/vite/bin/vite.js start",
     "test": "bun test --only-failures"
   },
   "dependencies": {

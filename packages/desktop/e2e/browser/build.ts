@@ -4,7 +4,7 @@ import path from "node:path"
 
 const root = path.join(import.meta.dirname, "..", "..")
 
-await $`bunx vite build --config e2e/browser/vite.config.ts`.cwd(root).quiet()
+await $`bun node_modules/vite/bin/vite.js build --config e2e/browser/vite.config.ts`.cwd(root).quiet()
 
 // The main process is ESM because the package is; a sandboxed preload must be CommonJS.
 for (const { entry, format, file } of [

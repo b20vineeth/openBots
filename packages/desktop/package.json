@@ -11,20 +11,20 @@
   },
   "scripts": {
     "typecheck": "bun check --no-script -b",
-    "typecheck:tsc": "tsc -b",
+    "typecheck:tsc": "bun node_modules/@typescript/native/bin/tsc -b",
     "test": "bun test src test scripts --timeout 30000",
     "dev": "bun ./scripts/dev.ts",
     "migration": "bun ./scripts/migration.ts",
     "prebuild": "bun ./scripts/prebuild.ts",
-    "build": "electron-vite build",
-    "preview": "electron-vite preview",
+    "build": "node node_modules/electron-vite/bin/electron-vite.js build",
+    "preview": "node node_modules/electron-vite/bin/electron-vite.js preview",
     "package": "electron-builder --config electron-builder.config.ts",
     "package:mac": "electron-builder --mac --config electron-builder.config.ts",
     "package:win": "electron-builder --win --config electron-builder.config.ts",
     "package:linux": "electron-builder --linux --config electron-builder.config.ts",
     "bench:startup": "bun ./scripts/bench-startup.ts",
     "test:e2e:browser": "bun run e2e/browser/build.ts && playwright test --config e2e/browser/playwright.config.ts",
-    "test:e2e:settings": "electron-vite build && playwright test --config e2e/settings/playwright.config.ts"
+    "test:e2e:settings": "node node_modules/electron-vite/bin/electron-vite.js build && playwright test --config e2e/settings/playwright.config.ts"
   },
   "main": "./out/main/index.js",
   "dependencies": {

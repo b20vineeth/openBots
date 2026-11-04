@@ -26,7 +26,7 @@ From `packages/app`, set `OPENCODE_HISTORY_BUILD` and
 `OPENCODE_HISTORY_OUTPUT` to artifact directories outside Git, then run:
 
 ```sh
-bun x vite build --config e2e/performance/composer-history/vite.config.ts
+bun node_modules/vite/bin/vite.js build --config e2e/performance/composer-history/vite.config.ts
 bun x playwright test --config e2e/performance/composer-history/playwright.config.ts --repeat-each=20
 ```
 

@@ -18,7 +18,7 @@
     "build": "bun run script/build.ts",
     "test": "bun test --only-failures",
     "typecheck": "bun check --no-script",
-    "typecheck:tsc": "tsc --noEmit"
+    "typecheck:tsc": "bun node_modules/@typescript/native/bin/tsc --noEmit"
   },
   "dependencies": {
     "@standard-schema/spec": "catalog:",

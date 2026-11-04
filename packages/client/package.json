@@ -27,7 +27,7 @@
     "check:generated": "bun run generate && git diff --exit-code -- src/promise/generated src/effect/generated src/effect/api",
     "test": "bun test --timeout 5000",
     "typecheck": "bun check --no-script",
-    "typecheck:tsc": "tsc --noEmit"
+    "typecheck:tsc": "bun node_modules/@typescript/native/bin/tsc --noEmit"
   },
   "dependencies": {
     "@openbots/schema": "workspace:*",

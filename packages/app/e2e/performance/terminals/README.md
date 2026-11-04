@@ -4,7 +4,7 @@ Manual Windows benchmark. Run only in an isolated development worktree. It does
 not connect to an OpenCode service, user profile, or database.
 
 Build from `packages/app` with
-`bun x vite build --config e2e/performance/terminals/vite.config.ts`, then freeze
+`bun node_modules/vite/bin/vite.js build --config e2e/performance/terminals/vite.config.ts`, then freeze
 `dist` outside the repository. Set `PLAYWRIGHT_BUILD=1`, `PLAYWRIGHT_BASE_URL` to
 an unused loopback URL, `TERMINAL_BUILD` to the frozen build,
 `TERMINAL_ARTIFACTS` to an existing external directory, and `TERMINAL_RESULTS`

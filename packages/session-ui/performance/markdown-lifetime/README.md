@@ -7,7 +7,7 @@ an OpenCode server or use user data. Run from `packages/session-ui`.
 Set `MARKDOWN_BUILD_DIR` and `MARKDOWN_RESULTS_DIR` to absolute artifact directories:
 
 ```sh
-bun --bun x vite build --config performance/markdown-lifetime/vite.config.ts
+bun node_modules/vite/bin/vite.js build --config performance/markdown-lifetime/vite.config.ts
 bun --bun x playwright test --config performance/markdown-lifetime/playwright.config.ts --repeat-each 20
 ```
 

@@ -8,7 +8,7 @@
     "dev": "wrangler dev --env dev",
     "deploy": "wrangler deploy",
     "typecheck": "bun check --no-script",
-    "typecheck:tsc": "tsc --noEmit"
+    "typecheck:tsc": "bun node_modules/@typescript/native/bin/tsc --noEmit"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "catalog:",

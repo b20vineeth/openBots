@@ -13,7 +13,7 @@ export default defineConfig({
   webServer: {
     cwd: fileURLToPath(new URL("../../../", import.meta.url)),
     command:
-      "bun x vite preview --config e2e/performance/composer-history/vite.config.ts --host 127.0.0.1 --port 4783 --strictPort",
+      "bun node_modules/vite/bin/vite.js preview --config e2e/performance/composer-history/vite.config.ts --host 127.0.0.1 --port 4783 --strictPort",
     url: "http://127.0.0.1:4783",
     reuseExistingServer: false,
   },

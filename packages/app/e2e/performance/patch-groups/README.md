@@ -9,7 +9,7 @@ From `packages/app`, set `PATCH_BUILD_DIR` and `PATCH_RESULTS_DIR` to external
 artifact directories, then run:
 
 ```sh
-bun x vite build --config e2e/performance/patch-groups/vite.config.ts
+bun node_modules/vite/bin/vite.js build --config e2e/performance/patch-groups/vite.config.ts
 bun x playwright test --config e2e/performance/patch-groups/playwright.config.ts --repeat-each=20
 ```
 

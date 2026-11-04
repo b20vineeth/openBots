@@ -98,11 +98,11 @@
     "./audio/*": "./src/assets/audio/*"
   },
   "scripts": {
-    "build": "rm -rf dist && tsc -p tsconfig.build.json",
+    "build": "rm -rf dist && bun node_modules/@typescript/native/bin/tsc -p tsconfig.build.json",
     "typecheck": "bun check --no-script",
-    "typecheck:tsc": "tsc --noEmit",
+    "typecheck:tsc": "bun node_modules/@typescript/native/bin/tsc --noEmit",
     "test": "bun test src --only-failures",
-    "dev": "vite",
+    "dev": "bun node_modules/vite/bin/vite.js",
     "generate:tailwind": "bun run script/tailwind.ts",
     "generate:v2-oc2": "bun run script/build-oc2-v2-overrides.ts"
   },

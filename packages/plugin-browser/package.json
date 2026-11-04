@@ -17,9 +17,9 @@
     "./proxy": "./src/proxy.ts"
   },
   "scripts": {
-    "build": "tsc -p tsconfig.build.json",
+    "build": "bun node_modules/@typescript/native/bin/tsc -p tsconfig.build.json",
     "typecheck": "bun check --no-script -p tsconfig.test.json",
-    "typecheck:tsc": "tsc --noEmit -p tsconfig.test.json",
+    "typecheck:tsc": "bun node_modules/@typescript/native/bin/tsc --noEmit -p tsconfig.test.json",
     "test": "bun test"
   },
   "dependencies": {

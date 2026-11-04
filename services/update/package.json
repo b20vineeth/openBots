@@ -10,7 +10,7 @@
     "db:migrate": "wrangler d1 migrations apply DB --remote",
     "test": "bun test",
     "typecheck": "bun check --no-script",
-    "typecheck:tsc": "tsc --noEmit"
+    "typecheck:tsc": "bun node_modules/@typescript/native/bin/tsc --noEmit"
   },
   "dependencies": {
     "jose": "6.0.11",

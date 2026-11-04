@@ -13,7 +13,7 @@ export default defineConfig({
   webServer: {
     cwd: fileURLToPath(new URL("../..", import.meta.url)),
     command:
-      "bun --bun x vite preview --config performance/markdown-lifetime/vite.config.ts --host 127.0.0.1 --port 6197 --strictPort",
+      "bun node_modules/vite/bin/vite.js preview --config performance/markdown-lifetime/vite.config.ts --host 127.0.0.1 --port 6197 --strictPort",
     url: "http://127.0.0.1:6197",
     reuseExistingServer: false,
   },

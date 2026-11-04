@@ -12,7 +12,7 @@ export default defineConfig({
   outputDir: process.env.TERMINAL_RESULTS,
   reporter: [["line"]],
   webServer: {
-    command: `bun x vite preview --host 127.0.0.1 --port ${new URL(process.env.PLAYWRIGHT_BASE_URL!).port} --strictPort --outDir ${process.env.TERMINAL_BUILD}`,
+    command: `bun ../../../node_modules/vite/bin/vite.js preview --host 127.0.0.1 --port ${new URL(process.env.PLAYWRIGHT_BASE_URL!).port} --strictPort --outDir ${process.env.TERMINAL_BUILD}`,
     url: process.env.PLAYWRIGHT_BASE_URL,
     reuseExistingServer: false,
   },
