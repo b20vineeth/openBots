@@ -1,0 +1,10 @@
+CREATE TABLE users (
+  id INT PRIMARY KEY,
+  name TEXT NOT NULL
+);
+
+CREATE VIEW active_users AS SELECT * FROM users;
+
+CREATE FUNCTION count_users() RETURNS INT AS $$ SELECT 1 $$ LANGUAGE sql;
+
+SELECT * FROM users;

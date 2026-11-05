@@ -112,9 +112,12 @@ describe("CodeParser", () => {
     expect(result.language).toBe("java")
     expect(result.rootNodeType).toBe("program")
     expect(result.hasErrors).toBe(false)
-    expect(result.imports).toEqual([{ specifier: "java.util.List", line: 1, column: 1 }])
+    expect(result.imports).toEqual([
+      { specifier: "java.util.List", kind: "import", names: ["List"], line: 1, column: 1 },
+    ])
     expect(outline(result)).toEqual([
       ["Sample", "class", 3],
+      ["items", "field", 4],
       ["Sample", "constructor", 6],
       ["run", "method", 8],
     ])
@@ -124,10 +127,12 @@ describe("CodeParser", () => {
     const result = await parse({ filePath: "sample.jsx", content: javascript })
     expect(result.language).toBe("javascript")
     expect(result.hasErrors).toBe(false)
-    expect(result.imports).toEqual([{ specifier: "node:fs/promises", line: 1, column: 1 }])
+    expect(result.imports).toEqual([
+      { specifier: "node:fs/promises", kind: "import", names: ["readFile"], line: 1, column: 1 },
+    ])
     expect(outline(result)).toEqual([
       ["load", "function", 3],
-      ["App", "variable", 7],
+      ["App", "component", 7],
     ])
   })
 
@@ -135,7 +140,7 @@ describe("CodeParser", () => {
     const result = await parse({ filePath: "sample.ts", content: typescript })
     expect(result.language).toBe("typescript")
     expect(result.hasErrors).toBe(false)
-    expect(result.imports).toEqual([{ specifier: "./user", line: 1, column: 1 }])
+    expect(result.imports).toEqual([{ specifier: "./user", kind: "import", names: ["User"], line: 1, column: 1 }])
     expect(outline(result)).toEqual([
       ["Store", "interface", 3],
       ["get", "method", 4],
@@ -149,10 +154,11 @@ describe("CodeParser", () => {
     const result = await parse({ filePath: "Button.tsx", content: tsx })
     expect(result.language).toBe("tsx")
     expect(result.hasErrors).toBe(false)
-    expect(result.imports).toEqual([{ specifier: "react", line: 1, column: 1 }])
+    expect(result.imports).toEqual([{ specifier: "react", kind: "import", names: ["useState"], line: 1, column: 1 }])
     expect(outline(result)).toEqual([
       ["Props", "interface", 3],
-      ["Button", "variable", 7],
+      ["label", "field", 4],
+      ["Button", "component", 7],
     ])
   })
 
@@ -162,12 +168,12 @@ describe("CodeParser", () => {
     expect(result.rootNodeType).toBe("module")
     expect(result.hasErrors).toBe(false)
     expect(result.imports).toEqual([
-      { specifier: "os.path", line: 1, column: 1 },
-      { specifier: "typing", line: 2, column: 1 },
+      { specifier: "os.path", kind: "import", names: ["os"], line: 1, column: 1 },
+      { specifier: "typing", kind: "import", names: ["List"], line: 2, column: 1 },
     ])
     expect(outline(result)).toEqual([
       ["Greeter", "class", 4],
-      ["greet", "function", 5],
+      ["greet", "method", 5],
       ["main", "function", 8],
     ])
   })
@@ -178,11 +184,12 @@ describe("CodeParser", () => {
     expect(result.rootNodeType).toBe("source_file")
     expect(result.hasErrors).toBe(false)
     expect(result.imports).toEqual([
-      { specifier: "fmt", line: 4, column: 3 },
-      { specifier: "strings", line: 5, column: 3 },
+      { specifier: "fmt", kind: "import", names: ["fmt"], line: 4, column: 3 },
+      { specifier: "strings", kind: "import", names: ["strings"], line: 5, column: 3 },
     ])
     expect(outline(result)).toEqual([
-      ["Greeter", "type", 8],
+      ["main", "package", 1],
+      ["Greeter", "struct", 8],
       ["Greet", "method", 12],
       ["main", "function", 16],
     ])
