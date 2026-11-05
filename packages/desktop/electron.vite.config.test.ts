@@ -55,6 +55,8 @@ test("minifies only builds, previews onboarding only in development, and ships s
   const renderer = (await load("build")).config.renderer
   // Sentry uploads the renderer source maps, then deletes them.
   expect(renderer?.build?.sourcemap).toBe(true)
+  // The window loads this port itself, so a taken port has to fail instead of drifting to another one.
+  expect(renderer?.server).toMatchObject({ port: 5173, strictPort: true })
 
   // Vite resolves publicDir from the renderer root, not from the config file.
   const root = renderer?.root ?? ""

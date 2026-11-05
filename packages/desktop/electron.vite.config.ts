@@ -127,6 +127,9 @@ const require = __cjs_mod__.createRequire(import.meta.url);
       },
     },
     renderer: {
+      // The window loads this port directly, so a second dev server must fail instead of moving to the
+      // next free port while the window keeps a stale renderer from another checkout on the old one.
+      server: { port: 5173, strictPort: true },
       experimental: {
         bundledDev: true,
       },
