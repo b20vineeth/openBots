@@ -1,4 +1,5 @@
 import { Skill } from "@openbots/schema/skill"
+import { ReferenceType } from "@openbots/schema/skill-managed"
 import { Schema } from "effect"
 import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema, OpenApi } from "effect/http-api"
 import { ConflictError, FileNotFoundError, ForbiddenError, InvalidRequestError } from "../errors.js"
@@ -26,6 +27,69 @@ const UpdateInput = Schema.Struct({
 }).annotate({ identifier: "Skill.UpdateInput" })
 
 const DeleteInput = Schema.Struct({ path: Schema.String }).annotate({ identifier: "Skill.DeleteInput" })
+
+const ImportSource = Schema.Union([
+  Schema.Struct({ type: Schema.Literal("file"), path: Schema.String }),
+  Schema.Struct({ type: Schema.Literal("folder"), path: Schema.String }),
+  Schema.Struct({ type: Schema.Literal("zip"), path: Schema.String }),
+  Schema.Struct({
+    type: Schema.Literal("git"),
+    url: Schema.String,
+    subdirectory: Schema.optional(Schema.String),
+    reference: Schema.optional(Schema.Struct({ type: ReferenceType, value: Schema.String })),
+  }),
+]).annotate({ identifier: "Skill.ImportSource" })
+
+const ImportInstalled = Schema.Struct({
+  description: Schema.optional(Schema.String),
+  content: Schema.String,
+  files: Schema.Array(Schema.String),
+}).annotate({ identifier: "Skill.ImportInstalled" })
+
+const ImportConflict = Schema.Struct({
+  kind: Schema.Literals(["builtin", "global", "project", "external"]),
+  location: Schema.String,
+  replaceable: Schema.Boolean,
+  installed: Schema.optional(ImportInstalled),
+}).annotate({ identifier: "Skill.ImportConflict" })
+
+const ImportSkill = Schema.Struct({
+  name: Schema.String,
+  description: Schema.optional(Schema.String),
+  directory: Schema.String,
+  files: Schema.Array(Schema.String),
+  content: Schema.String,
+  errors: Schema.Array(Schema.String),
+  warnings: Schema.Array(Schema.String),
+  references: Schema.Array(Schema.String),
+  conflict: Schema.optional(ImportConflict),
+}).annotate({ identifier: "Skill.ImportSkill" })
+
+const ImportPreview = Schema.Struct({
+  source: Schema.Struct({
+    type: Schema.Literals(["file", "folder", "zip", "git"]),
+    location: Schema.String,
+    commit: Schema.optional(Schema.String),
+  }),
+  skills: Schema.Array(ImportSkill),
+  warnings: Schema.Array(Schema.String),
+}).annotate({ identifier: "Skill.ImportPreview" })
+
+const ImportPreviewInput = Schema.Struct({
+  source: ImportSource,
+  scope: Schema.Literals(["global", "project"]),
+}).annotate({ identifier: "Skill.ImportPreviewInput" })
+
+const ImportInstallInput = Schema.Struct({
+  source: ImportSource,
+  scope: Schema.Literals(["global", "project"]),
+  names: Schema.Array(Schema.String),
+  replace: Schema.Array(Schema.String),
+}).annotate({ identifier: "Skill.ImportInstallInput" })
+
+const ImportInstalledSkill = Schema.Struct({ name: Schema.String, location: Schema.String }).annotate({
+  identifier: "Skill.ImportInstalledSkill",
+})
 
 export const SkillGroup = HttpApiGroup.make("server.skill")
   .add(
@@ -103,6 +167,38 @@ export const SkillGroup = HttpApiGroup.make("server.skill")
           identifier: "skill.delete",
           summary: "Delete skill",
           description: "Delete an editable user-managed skill directory.",
+        }),
+      ),
+  )
+  .add(
+    HttpApiEndpoint.post("skill.importPreview", "/api/skill/import/preview", {
+      query: LocationQuery,
+      payload: ImportPreviewInput,
+      success: ImportPreview,
+      error: [InvalidRequestError, ConflictError, ForbiddenError, FileNotFoundError],
+    })
+      .annotateMerge(locationQueryOpenApi)
+      .annotateMerge(
+        OpenApi.annotations({
+          identifier: "skill.importPreview",
+          summary: "Preview a skill import",
+          description: "Validate a local file, folder, ZIP archive, or Git source without installing it.",
+        }),
+      ),
+  )
+  .add(
+    HttpApiEndpoint.post("skill.importInstall", "/api/skill/import/install", {
+      query: LocationQuery,
+      payload: ImportInstallInput,
+      success: Schema.Array(ImportInstalledSkill),
+      error: [InvalidRequestError, ConflictError, ForbiddenError, FileNotFoundError],
+    })
+      .annotateMerge(locationQueryOpenApi)
+      .annotateMerge(
+        OpenApi.annotations({
+          identifier: "skill.importInstall",
+          summary: "Install a skill import",
+          description: "Install selected skills into the global or project skill directory.",
         }),
       ),
   )

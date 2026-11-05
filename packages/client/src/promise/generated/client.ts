@@ -245,6 +245,10 @@ import type {
   SkillUpdateOutput,
   SkillDeleteInput,
   SkillDeleteOutput,
+  SkillImportPreviewInput,
+  SkillImportPreviewOutput,
+  SkillImportInstallInput,
+  SkillImportInstallOutput,
   RpcCallInput,
   RpcCallOutput,
   EventSubscribeOutput,
@@ -2151,6 +2155,32 @@ export function make(options: ClientOptions) {
             successStatus: 204,
             declaredStatuses: [400, 401, 403, 404, 409],
             empty: true,
+          },
+          requestOptions,
+        ),
+      importPreview: (input: SkillImportPreviewInput, requestOptions?: RequestOptions) =>
+        request<SkillImportPreviewOutput>(
+          {
+            method: "POST",
+            path: `/api/skill/import/preview`,
+            query: { location: input["location"] },
+            body: { source: input["source"], scope: input["scope"] },
+            successStatus: 200,
+            declaredStatuses: [400, 401, 403, 404, 409],
+            empty: false,
+          },
+          requestOptions,
+        ),
+      importInstall: (input: SkillImportInstallInput, requestOptions?: RequestOptions) =>
+        request<SkillImportInstallOutput>(
+          {
+            method: "POST",
+            path: `/api/skill/import/install`,
+            query: { location: input["location"] },
+            body: { source: input["source"], scope: input["scope"], names: input["names"], replace: input["replace"] },
+            successStatus: 200,
+            declaredStatuses: [400, 401, 403, 404, 409],
+            empty: false,
           },
           requestOptions,
         ),

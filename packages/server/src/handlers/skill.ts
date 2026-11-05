@@ -1,6 +1,7 @@
 import { Location } from "@openbots/core/location"
 import { Skill } from "@openbots/core/skill"
 import { SkillAuthoring } from "@openbots/core/skill/authoring"
+import { SkillImport } from "@openbots/core/skill/import"
 import {
   ConflictError,
   FileNotFoundError,
@@ -38,6 +39,10 @@ const skillRoots = Effect.fn(function* () {
   const location = yield* Location.Service
   return SkillAuthoring.roots({ global: global.config, directory: location.directory })
 })
+
+/** Imported instructions are untrusted data: only the copy pipeline runs, never a source script. */
+const importRoot = (roots: SkillAuthoring.Roots, scope: "global" | "project") =>
+  scope === "global" ? roots.global : roots.project
 
 export const SkillHandler = HttpApiBuilder.group(Api, "server.skill", (handlers) =>
   handlers
@@ -87,6 +92,40 @@ export const SkillHandler = HttpApiBuilder.group(Api, "server.skill", (handlers)
         const roots = yield* skillRoots()
         yield* attempt(ctx.payload.path, () => SkillAuthoring.remove({ roots, file: ctx.payload.path }))
         return HttpApiSchema.NoContent.make()
+      }),
+    )
+    .handle(
+      "skill.importPreview",
+      Effect.fn(function* (ctx) {
+        const roots = yield* skillRoots()
+        const skill = yield* Skill.Service
+        const discovered = yield* skill.list()
+        return yield* attempt("import", () =>
+          SkillImport.preview({
+            source: ctx.payload.source,
+            root: importRoot(roots, ctx.payload.scope),
+            scope: ctx.payload.scope,
+            discovered,
+          }),
+        )
+      }),
+    )
+    .handle(
+      "skill.importInstall",
+      Effect.fn(function* (ctx) {
+        const roots = yield* skillRoots()
+        const skill = yield* Skill.Service
+        const discovered = yield* skill.list()
+        return yield* attempt("import", () =>
+          SkillImport.install({
+            source: ctx.payload.source,
+            root: importRoot(roots, ctx.payload.scope),
+            scope: ctx.payload.scope,
+            names: ctx.payload.names,
+            replace: ctx.payload.replace,
+            discovered,
+          }),
+        )
       }),
     ),
 )

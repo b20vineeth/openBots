@@ -247,6 +247,10 @@ import type {
   SkillUpdateOutput,
   SkillDeleteInput,
   SkillDeleteOutput,
+  SkillImportPreviewInput,
+  SkillImportPreviewOutput,
+  SkillImportInstallInput,
+  SkillImportInstallOutput,
   RpcCallInput,
   RpcCallOutput,
   EventSubscribeOutput,
@@ -1581,12 +1585,30 @@ const EndpointSkillDelete = (raw: RawClient["server.skill"]) => (input: SkillDel
     ),
   )
 
+const EndpointSkillImportPreview = (raw: RawClient["server.skill"]) => (input: SkillImportPreviewInput) =>
+  preserveEffect<SkillImportPreviewOutput>()(
+    raw["skill.importPreview"]({
+      query: { location: input["location"] },
+      payload: { source: input["source"], scope: input["scope"] },
+    }).pipe(Effect.mapError(mapClientError)),
+  )
+
+const EndpointSkillImportInstall = (raw: RawClient["server.skill"]) => (input: SkillImportInstallInput) =>
+  preserveEffect<SkillImportInstallOutput>()(
+    raw["skill.importInstall"]({
+      query: { location: input["location"] },
+      payload: { source: input["source"], scope: input["scope"], names: input["names"], replace: input["replace"] },
+    }).pipe(Effect.mapError(mapClientError)),
+  )
+
 const adaptGroupSkill = (raw: RawClient["server.skill"]) => ({
   list: EndpointSkillList(raw),
   read: EndpointSkillRead(raw),
   create: EndpointSkillCreate(raw),
   update: EndpointSkillUpdate(raw),
   delete: EndpointSkillDelete(raw),
+  importPreview: EndpointSkillImportPreview(raw),
+  importInstall: EndpointSkillImportInstall(raw),
 })
 
 const EndpointRpcCall = (raw: RawClient["server.rpc"]) => (input: RpcCallInput) =>

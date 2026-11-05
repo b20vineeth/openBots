@@ -9,6 +9,7 @@ import { SettingsDialog } from "@/settings/components/SettingsDialog"
 import { SettingsIcon } from "@/settings/components/SettingsIcon"
 import { SettingsList } from "@/settings/list"
 import { SkillDialog, type SkillProject, type SkillRow, type SkillSaveInput } from "./skill-dialog"
+import { SkillImportDialog } from "./skill-import-dialog"
 
 type Draft = { mode: "create" | "duplicate"; skill?: SkillRow }
 type Editing = { skill: SkillRow; instructions: string; revision: string }
@@ -31,6 +32,7 @@ export const SkillManager: Component = () => {
   const sdk = useServerSDK()
   const [viewing, setViewing] = createSignal<SkillRow>()
   const [draft, setDraft] = createSignal<Draft>()
+  const [importing, setImporting] = createSignal(false)
   const [editing, setEditing] = createSignal<Editing>()
   const [removing, setRemoving] = createSignal<SkillRow>()
   const [refreshing, setRefreshing] = createSignal(false)
@@ -140,6 +142,9 @@ export const SkillManager: Component = () => {
             onClick={() => void refresh()}
           >
             Refresh
+          </SettingsButton>
+          <SettingsButton size="sm" variant="secondary" disabled={!connected()} onClick={() => setImporting(true)}>
+            {language.t("settings.extensions.skill.import")}
           </SettingsButton>
           <SettingsButton
             size="sm"
@@ -279,6 +284,10 @@ export const SkillManager: Component = () => {
             onSave={save}
           />
         )}
+      </Show>
+
+      <Show when={importing()}>
+        <SkillImportDialog projects={projects()} onClose={() => setImporting(false)} onImported={refresh} />
       </Show>
 
       <Show when={editing()}>

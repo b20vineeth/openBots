@@ -345,6 +345,10 @@ export type SkillOrigin = "builtin" | "global" | "project" | "external"
 
 export type SkillContent = { content: string; revision: string }
 
+export type SkillImportInstalled = { description?: string | undefined; content: string; files: Array<string> }
+
+export type SkillImportInstalledSkill = { name: string; location: string }
+
 export type RpcOutput = { output?: any }
 
 export type PermissionReply = "once" | "always" | "reject"
@@ -894,6 +898,13 @@ export type SkillInfo = {
   content: string
   origin?: SkillOrigin | null
   editable?: boolean | null
+}
+
+export type SkillImportConflict = {
+  kind: "builtin" | "global" | "project" | "external"
+  location: string
+  replaceable: boolean
+  installed?: SkillImportInstalled | undefined
 }
 
 export type Pty = {
@@ -2199,6 +2210,18 @@ export type PermissionApprovalPolicy = {
   revision: number
 }
 
+export type SkillImportSkill = {
+  name: string
+  description?: string | undefined
+  directory: string
+  files: Array<string>
+  content: string
+  errors: Array<string>
+  warnings: Array<string>
+  references: Array<string>
+  conflict?: SkillImportConflict | undefined
+}
+
 export type PtyCreated = {
   id: EventID
   created: number
@@ -2648,6 +2671,12 @@ export type CredentialEntry = {
   label: string
   active: boolean
   value: CredentialValue
+}
+
+export type SkillImportPreview = {
+  source: { type: "file" | "folder" | "zip" | "git"; location: string; commit?: string | undefined }
+  skills: Array<SkillImportSkill>
+  warnings: Array<string>
 }
 
 export type FormFields2 = [FormField1, ...Array<FormField1>]
@@ -6871,6 +6900,104 @@ export type SkillDeleteInput = {
 }
 
 export type SkillDeleteOutput = void
+
+export type SkillImportPreviewInput = {
+  readonly location?: { readonly location?: { readonly directory?: string | undefined } | undefined }["location"]
+  readonly source: {
+    readonly source:
+      | { readonly type: "file"; readonly path: string }
+      | { readonly type: "folder"; readonly path: string }
+      | { readonly type: "zip"; readonly path: string }
+      | {
+          readonly type: "git"
+          readonly url: string
+          readonly subdirectory?: string | undefined
+          readonly reference?: { readonly type: "branch" | "tag" | "commit"; readonly value: string } | undefined
+        }
+    readonly scope: "global" | "project"
+  }["source"]
+  readonly scope: {
+    readonly source:
+      | { readonly type: "file"; readonly path: string }
+      | { readonly type: "folder"; readonly path: string }
+      | { readonly type: "zip"; readonly path: string }
+      | {
+          readonly type: "git"
+          readonly url: string
+          readonly subdirectory?: string | undefined
+          readonly reference?: { readonly type: "branch" | "tag" | "commit"; readonly value: string } | undefined
+        }
+    readonly scope: "global" | "project"
+  }["scope"]
+}
+
+export type SkillImportPreviewOutput = SkillImportPreview
+
+export type SkillImportInstallInput = {
+  readonly location?: { readonly location?: { readonly directory?: string | undefined } | undefined }["location"]
+  readonly source: {
+    readonly source:
+      | { readonly type: "file"; readonly path: string }
+      | { readonly type: "folder"; readonly path: string }
+      | { readonly type: "zip"; readonly path: string }
+      | {
+          readonly type: "git"
+          readonly url: string
+          readonly subdirectory?: string | undefined
+          readonly reference?: { readonly type: "branch" | "tag" | "commit"; readonly value: string } | undefined
+        }
+    readonly scope: "global" | "project"
+    readonly names: ReadonlyArray<string>
+    readonly replace: ReadonlyArray<string>
+  }["source"]
+  readonly scope: {
+    readonly source:
+      | { readonly type: "file"; readonly path: string }
+      | { readonly type: "folder"; readonly path: string }
+      | { readonly type: "zip"; readonly path: string }
+      | {
+          readonly type: "git"
+          readonly url: string
+          readonly subdirectory?: string | undefined
+          readonly reference?: { readonly type: "branch" | "tag" | "commit"; readonly value: string } | undefined
+        }
+    readonly scope: "global" | "project"
+    readonly names: ReadonlyArray<string>
+    readonly replace: ReadonlyArray<string>
+  }["scope"]
+  readonly names: {
+    readonly source:
+      | { readonly type: "file"; readonly path: string }
+      | { readonly type: "folder"; readonly path: string }
+      | { readonly type: "zip"; readonly path: string }
+      | {
+          readonly type: "git"
+          readonly url: string
+          readonly subdirectory?: string | undefined
+          readonly reference?: { readonly type: "branch" | "tag" | "commit"; readonly value: string } | undefined
+        }
+    readonly scope: "global" | "project"
+    readonly names: ReadonlyArray<string>
+    readonly replace: ReadonlyArray<string>
+  }["names"]
+  readonly replace: {
+    readonly source:
+      | { readonly type: "file"; readonly path: string }
+      | { readonly type: "folder"; readonly path: string }
+      | { readonly type: "zip"; readonly path: string }
+      | {
+          readonly type: "git"
+          readonly url: string
+          readonly subdirectory?: string | undefined
+          readonly reference?: { readonly type: "branch" | "tag" | "commit"; readonly value: string } | undefined
+        }
+    readonly scope: "global" | "project"
+    readonly names: ReadonlyArray<string>
+    readonly replace: ReadonlyArray<string>
+  }["replace"]
+}
+
+export type SkillImportInstallOutput = Array<SkillImportInstalledSkill>
 
 export type RpcCallInput = {
   readonly rpcID: { readonly rpcID: string; readonly method: string }["rpcID"]

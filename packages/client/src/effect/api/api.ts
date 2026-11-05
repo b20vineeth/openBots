@@ -2194,12 +2194,85 @@ export type SkillDeleteInput = {
 export type SkillDeleteOutput = void
 export type SkillDeleteOperation<E = never> = (input: SkillDeleteInput) => Effect.Effect<SkillDeleteOutput, E>
 
+export type SkillImportPreviewInput = {
+  readonly location?: { readonly directory?: string | undefined } | undefined
+  readonly source:
+    | { readonly type: "file"; readonly path: string }
+    | { readonly type: "folder"; readonly path: string }
+    | { readonly type: "zip"; readonly path: string }
+    | {
+        readonly type: "git"
+        readonly url: string
+        readonly subdirectory?: string | undefined
+        readonly reference?: { readonly type: "branch" | "tag" | "commit"; readonly value: string } | undefined
+      }
+  readonly scope: "global" | "project"
+}
+export type SkillImportPreviewOutput = {
+  readonly source: {
+    readonly type: "file" | "folder" | "zip" | "git"
+    readonly location: string
+    readonly commit?: string | undefined
+  }
+  readonly skills: ReadonlyArray<{
+    readonly name: string
+    readonly description?: string | undefined
+    readonly directory: string
+    readonly files: ReadonlyArray<string>
+    readonly content: string
+    readonly errors: ReadonlyArray<string>
+    readonly warnings: ReadonlyArray<string>
+    readonly references: ReadonlyArray<string>
+    readonly conflict?:
+      | {
+          readonly kind: "builtin" | "global" | "project" | "external"
+          readonly location: string
+          readonly replaceable: boolean
+          readonly installed?:
+            | {
+                readonly description?: string | undefined
+                readonly content: string
+                readonly files: ReadonlyArray<string>
+              }
+            | undefined
+        }
+      | undefined
+  }>
+  readonly warnings: ReadonlyArray<string>
+}
+export type SkillImportPreviewOperation<E = never> = (
+  input: SkillImportPreviewInput,
+) => Effect.Effect<SkillImportPreviewOutput, E>
+
+export type SkillImportInstallInput = {
+  readonly location?: { readonly directory?: string | undefined } | undefined
+  readonly source:
+    | { readonly type: "file"; readonly path: string }
+    | { readonly type: "folder"; readonly path: string }
+    | { readonly type: "zip"; readonly path: string }
+    | {
+        readonly type: "git"
+        readonly url: string
+        readonly subdirectory?: string | undefined
+        readonly reference?: { readonly type: "branch" | "tag" | "commit"; readonly value: string } | undefined
+      }
+  readonly scope: "global" | "project"
+  readonly names: ReadonlyArray<string>
+  readonly replace: ReadonlyArray<string>
+}
+export type SkillImportInstallOutput = ReadonlyArray<{ readonly name: string; readonly location: string }>
+export type SkillImportInstallOperation<E = never> = (
+  input: SkillImportInstallInput,
+) => Effect.Effect<SkillImportInstallOutput, E>
+
 export interface SkillApi<E = never> {
   readonly list: SkillListOperation<E>
   readonly read: SkillReadOperation<E>
   readonly create: SkillCreateOperation<E>
   readonly update: SkillUpdateOperation<E>
   readonly delete: SkillDeleteOperation<E>
+  readonly importPreview: SkillImportPreviewOperation<E>
+  readonly importInstall: SkillImportInstallOperation<E>
 }
 
 export type RpcCallInput = {
