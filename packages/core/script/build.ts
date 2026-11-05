@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 
 import { $ } from "bun"
-import { rm } from "node:fs/promises"
+import { cp, rm } from "node:fs/promises"
 import path from "node:path"
 import { fileURLToPath } from "node:url"
 
@@ -25,6 +25,7 @@ const result = await Bun.build({
     "#persistent-pty-binary",
     "#fff",
     "#photon-wasm",
+    "#parser-grammar-wasm",
     "#shell-parser-wasm",
     "#v1-migration",
   ],
@@ -40,3 +41,6 @@ const result = await Bun.build({
   },
 })
 if (!result.success) throw new AggregateError(result.logs, "Failed to build Core")
+// Grammar assets are data, not bundle input, so they are copied alongside the
+// compiled parser modules for Node consumers of the published package.
+await cp(path.join("src", "parser", "grammars"), path.join("dist", "parser", "grammars"), { recursive: true })

@@ -36,6 +36,15 @@ export const shellParserWasmAssets = {
   bash: "tree-sitter-bash/tree-sitter-bash.wasm",
   powershell: "tree-sitter-powershell/tree-sitter-powershell.wasm",
 } as const
+export const parserGrammarWasmAssets = {
+  go: "tree-sitter-grammars/tree-sitter-go.wasm",
+  java: "tree-sitter-grammars/tree-sitter-java.wasm",
+  javascript: "tree-sitter-grammars/tree-sitter-javascript.wasm",
+  python: "tree-sitter-grammars/tree-sitter-python.wasm",
+  sql: "tree-sitter-grammars/tree-sitter-sql.wasm",
+  tsx: "tree-sitter-grammars/tree-sitter-tsx.wasm",
+  typescript: "tree-sitter-grammars/tree-sitter-typescript.wasm",
+} as const
 export const nodeExecArgv = ["--experimental-ffi", "--use-system-ca", "--disable-warning=ExperimentalWarning"] as const
 
 export const attentionSoundAssets = [

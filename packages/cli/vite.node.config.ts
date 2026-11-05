@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises"
 import { createRequire } from "node:module"
 import { defineConfig, type Plugin, type UserConfig } from "vite"
 import solid from "vite-plugin-solid"
-import { nodeExecArgv, nodeTarget, type NodeTarget, photonWasmAsset, shellParserWasmAssets } from "./src/node/target"
+import { nodeExecArgv, nodeTarget, type NodeTarget, parserGrammarWasmAssets, photonWasmAsset, shellParserWasmAssets } from "./src/node/target"
 import { verifySimulationGraph } from "./script/verify-artifact"
 
 const dir = import.meta.dirname
@@ -238,6 +238,13 @@ process.env.openbots_PHOTON_WASM_PATH = __ocPath.join(__ocAssetRoot, ${JSON.stri
 process.env.openbots_TREE_SITTER_WASM_PATH = __ocPath.join(__ocAssetRoot, ${JSON.stringify(shellParserWasmAssets.runtime)})
 process.env.openbots_TREE_SITTER_BASH_WASM_PATH = __ocPath.join(__ocAssetRoot, ${JSON.stringify(shellParserWasmAssets.bash)})
 process.env.openbots_TREE_SITTER_POWERSHELL_WASM_PATH = __ocPath.join(__ocAssetRoot, ${JSON.stringify(shellParserWasmAssets.powershell)})
+process.env.openbots_TREE_SITTER_GO_WASM_PATH = __ocPath.join(__ocAssetRoot, ${JSON.stringify(parserGrammarWasmAssets.go)})
+process.env.openbots_TREE_SITTER_JAVA_WASM_PATH = __ocPath.join(__ocAssetRoot, ${JSON.stringify(parserGrammarWasmAssets.java)})
+process.env.openbots_TREE_SITTER_JAVASCRIPT_WASM_PATH = __ocPath.join(__ocAssetRoot, ${JSON.stringify(parserGrammarWasmAssets.javascript)})
+process.env.openbots_TREE_SITTER_PYTHON_WASM_PATH = __ocPath.join(__ocAssetRoot, ${JSON.stringify(parserGrammarWasmAssets.python)})
+process.env.openbots_TREE_SITTER_SQL_WASM_PATH = __ocPath.join(__ocAssetRoot, ${JSON.stringify(parserGrammarWasmAssets.sql)})
+process.env.openbots_TREE_SITTER_TSX_WASM_PATH = __ocPath.join(__ocAssetRoot, ${JSON.stringify(parserGrammarWasmAssets.tsx)})
+process.env.openbots_TREE_SITTER_TYPESCRIPT_WASM_PATH = __ocPath.join(__ocAssetRoot, ${JSON.stringify(parserGrammarWasmAssets.typescript)})
 process.env.FFF_BINARY_PATH = __ocPath.join(__ocAssetRoot, ${JSON.stringify(input.target.fffAsset)})
 process.env.openbots_FFF_FFI_PATH = __ocPath.join(__ocAssetRoot, ${JSON.stringify(input.target.fffFfiAsset)})
 if (__ocPersistentPty && !process.env.openbots_PTY_BIN) process.env.openbots_PTY_BIN = __ocPath.join(__ocAssetRoot, __ocPersistentPty)

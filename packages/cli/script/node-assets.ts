@@ -3,7 +3,7 @@ import { copyFile, mkdir, readFile, stat } from "node:fs/promises"
 import path from "node:path"
 import { fileURLToPath } from "node:url"
 import { getNodeAssets } from "@opentui/core/node-assets"
-import { attentionSoundAssets, type NodeTarget, photonWasmAsset, shellParserWasmAssets } from "../src/node/target"
+import { attentionSoundAssets, type NodeTarget, parserGrammarWasmAssets, photonWasmAsset, shellParserWasmAssets } from "../src/node/target"
 import { collectFiles } from "./files"
 import { resolveopenbotsPty } from "./openbots-pty"
 
@@ -42,6 +42,10 @@ export async function collectNodeAssets(target: NodeTarget) {
     ...Object.values(shellParserWasmAssets).map((key) => ({
       key,
       source: fileURLToPath(import.meta.resolve(key)),
+    })),
+    ...Object.entries(parserGrammarWasmAssets).map(([, key]) => ({
+      key,
+      source: path.resolve(dir, "../core/src/parser/grammars", path.basename(key)),
     })),
     ...attentionSoundAssets.map((key) => ({
       key,
