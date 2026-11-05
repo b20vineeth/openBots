@@ -1,4 +1,5 @@
 import { Badge } from "@openbots/ui/badge"
+import { Button } from "@openbots/ui/button"
 import { useDialog } from "@openbots/ui/context/dialog"
 import { Icon } from "@openbots/ui/icon"
 import { IconButton } from "@openbots/ui/icon-button"
@@ -482,9 +483,9 @@ export const SettingsProviders: Component<{
             </For>
           </SettingsList>
 
-          <button type="button" class="settings-providers-view-all" onClick={() => connect()}>
+          <Button variant="link" size="small" class="settings-providers-view-all" onClick={() => connect()}>
             {language.t("dialog.provider.viewAll")}
-          </button>
+          </Button>
         </div>
       </div>
     </>

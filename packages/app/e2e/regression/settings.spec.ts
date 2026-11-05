@@ -483,7 +483,10 @@ test("providers: retired OpenCode-hosted sign-ins stay out of Settings and the p
   await expect(settings.getByText("OpenCode Console", { exact: true })).toHaveCount(0)
   await expect(settings.getByText("OpenCode Go", { exact: true })).toHaveCount(0)
 
-  await settings.getByRole("button", { name: "Show more providers", exact: true }).click()
+  const showMore = settings.getByRole("button", { name: "Show more providers", exact: true })
+  await expect(showMore).toHaveAttribute("data-component", "button-v2")
+  await expect(showMore).toHaveAttribute("data-variant", "link")
+  await showMore.click()
   const picker = page.getByRole("dialog")
   await expect(picker.locator('[data-provider-id="anthropic"]')).toBeVisible()
   await expect(picker.locator('[data-provider-id="opencode"]')).toHaveCount(0)

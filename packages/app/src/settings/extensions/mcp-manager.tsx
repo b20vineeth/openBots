@@ -308,6 +308,7 @@ export const McpServersManager: Component<{
                           <SettingsButton
                             size="sm"
                             variant={isConnected() ? "ghost" : "secondary"}
+                            loading={busy() === row.name}
                             disabled={pending() || busy() === row.name}
                             onClick={() => void toggleConnection(row)}
                           >

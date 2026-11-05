@@ -201,14 +201,13 @@ export const DialogConnectProvider: Component<{
             )}
           </Match>
           <Match when={controller.selected()}>
-            <button
-              type="button"
-              class="flex size-5 items-center justify-center rounded-sm text-v2-icon-icon-muted hover:bg-v2-overlay-simple-overlay-hover focus-visible:bg-v2-overlay-simple-overlay-hover focus-visible:outline-none"
-              onClick={() => back.current()}
+            <IconButton
+              variant="ghost-muted"
+              size="small"
+              icon={<Icon name="arrow-left" size="small" />}
               aria-label={language.t("common.goBack")}
-            >
-              <Icon name="arrow-left" size="small" />
-            </button>
+              onClick={() => back.current()}
+            />
           </Match>
           <Match when={true}>
             <div class="settings-provider-dialog-heading">

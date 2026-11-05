@@ -28,7 +28,12 @@ export const McpToolsDialog: Component<{
       description={language.t("settings.mcp.tools.description")}
       footer={
         <>
-          <SettingsButton variant="ghost" onClick={props.onRefresh} disabled={props.loading || !props.connected}>
+          <SettingsButton
+            variant="ghost"
+            loading={props.loading}
+            onClick={props.onRefresh}
+            disabled={props.loading || !props.connected}
+          >
             {language.t("settings.mcp.tools.refresh")}
           </SettingsButton>
           <SettingsButton variant="secondary" onClick={props.onClose}>
