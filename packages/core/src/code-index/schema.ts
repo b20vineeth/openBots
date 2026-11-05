@@ -1,0 +1,177 @@
+export * as CodeIndexSchema from "./schema.js"
+
+import { Effect, Schema } from "effect"
+import type { ExportStatus, FrameworkMetadata, LanguageName, SymbolKind, Visibility } from "../parser/symbol.js"
+import type { ProjectSchema } from "../project/schema.js"
+import type { AbsolutePath } from "../schema.js"
+
+/**
+ * Bump when stored symbol shape or extraction semantics change. Stored indexes
+ * with another version are reported stale and reindexed on the next pass.
+ */
+export const INDEX_VERSION = 1
+
+/**
+ * Bump when the bundled Tree-sitter grammar set changes. Versions are recorded
+ * per file so a grammar upgrade invalidates only what that grammar produced.
+ */
+export const GRAMMAR_VERSION = "tree-sitter-0.25.10"
+
+export type IndexStatus = "failed" | "idle" | "indexing" | "ready" | "stale"
+
+export class NotAuthorizedError extends Schema.TaggedError<NotAuthorizedError>()("CodeIndex.NotAuthorizedError", {
+  projectID: Schema.String,
+  directory: Schema.String,
+}) {}
+
+export class InvalidPathError extends Schema.TaggedError<InvalidPathError>()("CodeIndex.InvalidPathError", {
+  path: Schema.String,
+  directory: Schema.String,
+}) {}
+
+export type Error = InvalidPathError | NotAuthorizedError
+
+/** Every operation carries the project scope it is authorized against. */
+export type Scope = {
+  readonly projectID: ProjectSchema.ID
+  readonly directory: AbsolutePath
+}
+
+export type IndexingOptions = {
+  /** Reindexes every candidate file even when its hash is unchanged. */
+  readonly force?: boolean
+  /** Bounded per-run parse concurrency. Defaults to `DEFAULT_CONCURRENCY`. */
+  readonly concurrency?: number
+  readonly maxFileBytes?: number
+  readonly maxFiles?: number
+  /** Extra gitignore-style patterns, evaluated after `.gitignore` files. */
+  readonly excluded?: readonly string[]
+}
+
+export type IndexProjectInput = Scope &
+  IndexingOptions & {
+    /** Called after each file so callers can render progress without polling. */
+    readonly progress?: (update: IndexProgress) => Effect.Effect<void>
+  }
+
+export type IndexProgress = {
+  readonly projectID: ProjectSchema.ID
+  readonly filesIndexed: number
+  readonly filesTotal: number
+}
+
+export type IndexSummary = {
+  readonly projectID: ProjectSchema.ID
+  readonly directory: AbsolutePath
+  readonly status: IndexStatus
+  readonly filesIndexed: number
+  readonly filesSkipped: number
+  readonly filesRemoved: number
+  readonly filesFailed: number
+  readonly symbols: number
+  readonly imports: number
+  readonly durationMilliseconds: number
+}
+
+export type IndexFileInput = Scope & {
+  readonly filePath: string
+  readonly force?: boolean
+  readonly maxFileBytes?: number
+  readonly excluded?: readonly string[]
+}
+
+export type FileIndexReason = "excluded" | "missing" | "parse-error" | "too-large" | "unchanged" | "unsupported"
+
+export type FileIndexResult = {
+  readonly path: string
+  readonly indexed: boolean
+  readonly reason?: FileIndexReason
+  readonly symbols: number
+  readonly imports: number
+}
+
+export type RemoveFileInput = Scope & { readonly filePath: string }
+export type RenameFileInput = Scope & { readonly from: string; readonly to: string }
+
+export type FindSymbolsInput = Scope & {
+  readonly query?: string
+  readonly kind?: SymbolKind
+  readonly language?: LanguageName
+  readonly limit?: number
+}
+
+export type SymbolRecord = {
+  readonly id: string
+  readonly filePath: string
+  readonly language: LanguageName
+  readonly name: string
+  readonly qualifiedName: string
+  readonly kind: SymbolKind
+  readonly parentID?: string
+  readonly signature: string
+  readonly visibility: Visibility
+  readonly exported: ExportStatus
+  readonly line: number
+  readonly column: number
+  readonly endLine: number
+  readonly endColumn: number
+  readonly decorators?: string[]
+  readonly framework?: FrameworkMetadata
+  readonly imports: string[]
+}
+
+export type ImportRecord = {
+  readonly specifier: string
+  readonly kind: "export-from" | "import" | "require"
+  readonly names: string[]
+  readonly line: number
+  readonly column: number
+}
+
+export type FileSymbolsInput = Scope & { readonly filePath: string }
+
+export type FileSymbols = {
+  readonly path: string
+  readonly indexed: boolean
+  readonly language?: LanguageName
+  readonly contentHash?: string
+  readonly timeIndexed?: number
+  readonly symbols: SymbolRecord[]
+  readonly imports: ImportRecord[]
+}
+
+export type StatusInput = Scope
+
+export type Status = {
+  readonly projectID: ProjectSchema.ID
+  readonly directory: string
+  readonly status: IndexStatus
+  readonly indexed: boolean
+  /** True when the stored index cannot be trusted without a reindex. */
+  readonly stale: boolean
+  /** True when an index or grammar version change forces a full rebuild. */
+  readonly requiresRebuild: boolean
+  readonly files: number
+  readonly symbols: number
+  readonly indexVersion: number
+  readonly grammarVersion: string
+  readonly lastIndexed?: number
+  readonly progress?: IndexProgress
+  readonly error?: string
+}
+
+export type CancelInput = Scope
+
+export type WatchInput = Scope & {
+  readonly excluded?: readonly string[]
+  readonly debounceMilliseconds?: number
+}
+
+/** Files parsed at once. Conservative because parsing is synchronous WASM. */
+export const DEFAULT_CONCURRENCY = 2
+
+/** Files above this size are recorded but not parsed. */
+export const DEFAULT_MAX_FILE_BYTES = 512 * 1024
+
+/** Upper bound on one project pass so a runaway tree cannot starve the UI. */
+export const DEFAULT_MAX_FILES = 20_000
