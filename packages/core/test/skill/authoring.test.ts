@@ -188,4 +188,27 @@ describe("SkillAuthoring", () => {
     ).rejects.toMatchObject({ code: "FORBIDDEN" })
     await expect(SkillAuthoring.remove({ roots, file: target })).rejects.toMatchObject({ code: "FORBIDDEN" })
   })
+
+  test("edits and deletes skills in the legacy singular skill directory", async () => {
+    const { roots } = await fixture()
+    const target = path.join(roots.legacyGlobal, "legacy", "SKILL.md")
+    await mkdir(path.dirname(target), { recursive: true })
+    await writeFile(target, ConfigMarkdown.stringify("Old body.", { name: "legacy", description: "Legacy." }))
+
+    const opened = await SkillAuthoring.read({ roots, file: target })
+    await SkillAuthoring.update({
+      roots,
+      file: target,
+      description: "Updated legacy.",
+      instructions: "New body.",
+      revision: opened.revision,
+    })
+
+    const parsed = ConfigMarkdown.parse(await readFile(target, "utf8"))
+    expect(parsed.data).toMatchObject({ name: "legacy", description: "Updated legacy." })
+    expect(parsed.content.trim()).toBe("New body.")
+
+    await SkillAuthoring.remove({ roots, file: target })
+    await expect(readFile(target, "utf8")).rejects.toThrow()
+  })
 })

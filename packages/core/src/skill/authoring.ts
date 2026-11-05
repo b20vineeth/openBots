@@ -18,7 +18,12 @@ const maxInstructions = 200_000
 const manifestFile = ".openbots-skills.json"
 
 export type Scope = "global" | "project"
-export type Roots = { readonly global: string; readonly project: string }
+export type Roots = {
+  readonly global: string
+  readonly project: string
+  readonly legacyGlobal: string
+  readonly legacyProject: string
+}
 export type FailureCode = "INVALID" | "CONFLICT" | "FORBIDDEN" | "NOT_FOUND"
 
 export class Failure extends Error {
@@ -36,6 +41,10 @@ export function roots(input: { readonly global: string; readonly directory: stri
   return {
     global: path.resolve(input.global, "skills"),
     project: path.resolve(input.directory, ".openbots", "skills"),
+    // Discovery still reads the singular directories used by earlier releases. New skills use the
+    // plural roots, but existing skills there stay editable in place.
+    legacyGlobal: path.resolve(input.global, "skill"),
+    legacyProject: path.resolve(input.directory, ".openbots", "skill"),
   }
 }
 
@@ -162,7 +171,7 @@ export async function remove(input: { readonly roots: Roots; readonly file: stri
 
 async function authorized(roots: Roots, file: string) {
   const target = path.resolve(file)
-  for (const root of [roots.global, roots.project]) {
+  for (const root of [roots.global, roots.project, roots.legacyGlobal, roots.legacyProject]) {
     const relative = path.relative(root, target)
     if (!relative || relative.startsWith("..") || path.isAbsolute(relative)) continue
     const segments = relative.split(path.sep)
