@@ -37,6 +37,7 @@ import { WorktreeStrategies } from "../worktree/strategies.js"
 import { Bus } from "../bus.js"
 import { ChangeSet } from "../change-set.js"
 import { Cli } from "../cli.js"
+import { CodeIndex } from "../code-index.js"
 import { Environment } from "../environment/index.js"
 import { FileAccess } from "../file-access.js"
 import { FileMutation } from "../file-mutation.js"
@@ -75,6 +76,7 @@ import { Skill } from "../skill.js"
 import { SkillDiscovery } from "../skill/discovery.js"
 import { Watcher } from "../filesystem/watcher.js"
 import { PatchTool } from "../tool/plugin/patch.js"
+import { CodeTool } from "../tool/plugin/code.js"
 import { EditTool } from "../tool/plugin/edit.js"
 import { GlobTool } from "../tool/plugin/glob.js"
 import { GrepTool } from "../tool/plugin/grep.js"
@@ -147,6 +149,7 @@ const services = [
   Protection.Service,
   ChangeSet.Service,
   Cli.Service,
+  CodeIndex.Service,
   Form.Service,
   ReadToolFileSystem.Service,
   Reference.Service,
@@ -207,6 +210,7 @@ export const requirements = LayerNode.group([
   Protection.node,
   ChangeSet.node,
   Cli.node,
+  CodeIndex.node,
   Form.node,
   ReadToolFileSystem.node,
   Reference.node,
@@ -252,6 +256,7 @@ const pre = [
   ...OptimizePlugin.Plugins,
   VerbosityPlugin.Plugin,
   IdentityPlugin.Plugin,
+  CodeTool.Plugin,
   EditTool.Plugin,
   GlobTool.Plugin,
   GrepTool.Plugin,

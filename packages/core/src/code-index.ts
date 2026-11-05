@@ -40,6 +40,9 @@ export interface Interface {
   readonly getFileSymbols: (
     input: CodeIndexSchema.FileSymbolsInput,
   ) => Effect.Effect<CodeIndexSchema.FileSymbols, CodeIndexSchema.Error>
+  readonly findImports: (
+    input: CodeIndexSchema.FindImportsInput,
+  ) => Effect.Effect<CodeIndexSchema.ImportMatch[], CodeIndexSchema.Error>
   readonly getIndexStatus: (input: CodeIndexSchema.StatusInput) => Effect.Effect<CodeIndexSchema.Status, CodeIndexSchema.Error>
   readonly rebuildIndex: (
     input: CodeIndexSchema.IndexProjectInput,
@@ -620,6 +623,33 @@ const layer = Layer.effect(
       }
     })
 
+    const findImports = Effect.fn("CodeIndex.findImports")(function* (input: CodeIndexSchema.FindImportsInput) {
+      const directory = yield* authorize(input.projectID, input.directory)
+      const conditions = [eq(CodeImportTable.project_id, input.projectID)]
+      if (input.path !== undefined) {
+        const target = yield* resolveFile(directory, input.path)
+        conditions.push(eq(CodeImportTable.path, target.relative))
+      }
+      if (input.specifier !== undefined && input.specifier !== "")
+        conditions.push(like(CodeImportTable.specifier, `%${input.specifier}%`))
+      const rows = yield* db
+        .select()
+        .from(CodeImportTable)
+        .where(and(...conditions))
+        .orderBy(asc(CodeImportTable.path), asc(CodeImportTable.line), asc(CodeImportTable.column))
+        .limit(Math.min(Math.max(1, input.limit ?? 100), 500))
+        .all()
+        .pipe(Effect.orDie)
+      return rows.map((row) => ({
+        path: row.path,
+        specifier: row.specifier,
+        kind: row.kind,
+        names: row.names,
+        line: row.line,
+        column: row.column,
+      }))
+    })
+
     const getIndexStatus = Effect.fn("CodeIndex.getIndexStatus")(function* (input: CodeIndexSchema.StatusInput) {
       const directory = yield* authorize(input.projectID, input.directory)
       const meta = yield* metaRow(input.projectID)
@@ -772,6 +802,7 @@ const layer = Layer.effect(
       renameFile,
       findSymbols,
       getFileSymbols,
+      findImports,
       getIndexStatus,
       rebuildIndex,
       cancelIndexing,

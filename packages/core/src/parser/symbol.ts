@@ -4,31 +4,34 @@ export type LanguageName = "go" | "java" | "javascript" | "python" | "sql" | "ts
 
 export const supportedLanguages = ["go", "java", "javascript", "python", "sql", "tsx", "typescript"] as const
 
-export type SymbolKind =
-  | "annotation"
-  | "class"
-  | "component"
-  | "constant"
-  | "constructor"
-  | "enum"
-  | "field"
-  | "function"
-  | "hook"
-  | "index"
-  | "interface"
-  | "method"
-  | "namespace"
-  | "package"
-  | "procedure"
-  | "query"
-  | "record"
-  | "schema"
-  | "struct"
-  | "table"
-  | "trigger"
-  | "type"
-  | "variable"
-  | "view"
+export const symbolKinds = [
+  "annotation",
+  "class",
+  "component",
+  "constant",
+  "constructor",
+  "enum",
+  "field",
+  "function",
+  "hook",
+  "index",
+  "interface",
+  "method",
+  "namespace",
+  "package",
+  "procedure",
+  "query",
+  "record",
+  "schema",
+  "struct",
+  "table",
+  "trigger",
+  "type",
+  "variable",
+  "view",
+] as const
+
+export type SymbolKind = (typeof symbolKinds)[number]
 
 /**
  * Language visibility. Java and TypeScript report their own modifiers, Go

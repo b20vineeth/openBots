@@ -1,0 +1,912 @@
+export * as CodeTool from "./code.js"
+
+import { ToolFailure } from "@openbots/ai"
+import type { Context } from "@openbots/plugin/effect/plugin"
+import { Tool } from "@openbots/schema/tool"
+import { FSUtil } from "@openbots/util/fs-util"
+import { Effect, Schema } from "effect"
+import path from "path"
+import { CodeIndex } from "../../code-index.js"
+import { CodeIndexSchema } from "../../code-index/schema.js"
+import { FileAccess } from "../../file-access.js"
+import { Location } from "../../location.js"
+import { CodeParser } from "../../parser/code.js"
+import { symbolKinds, type CodeSymbol, type FrameworkMetadata } from "../../parser/symbol.js"
+import { Permission } from "../../permission.js"
+
+/** Model-facing tools are `code_<name>`, so permission actions use the same spelling. */
+export const namespace = "code"
+
+const MAX_SYMBOLS = 200
+const MAX_CONTEXT_LINES = 40
+const MAX_SNIPPET_CHARACTERS = 8_000
+const DEFAULT_LIMIT = 50
+
+const symbolFields = {
+  name: Schema.String,
+  qualifiedName: Schema.String,
+  kind: Schema.Literals(symbolKinds),
+  language: Schema.Literals(CodeParser.supportedLanguages),
+  path: Schema.String,
+  line: Schema.Number,
+  column: Schema.Number,
+  endLine: Schema.Number,
+  endColumn: Schema.Number,
+  signature: Schema.String,
+}
+
+const SymbolOut = Schema.Struct(symbolFields)
+const ImportOut = Schema.Struct({
+  path: Schema.String,
+  specifier: Schema.String,
+  kind: Schema.Literals(["export-from", "import", "require"]),
+  names: Schema.Array(Schema.String),
+  line: Schema.Number,
+  column: Schema.Number,
+})
+const DiagnosticOut = Schema.Struct({
+  code: Schema.Literals(["missing-node", "syntax-error"]),
+  message: Schema.String,
+  line: Schema.Number,
+  column: Schema.Number,
+})
+
+const PathInput = Schema.String.annotate({ description: "File path, relative to the working directory" })
+const LimitInput = Schema.optionalKey(Schema.Number).annotate({
+  description: `Maximum number of results (default ${DEFAULT_LIMIT}, max ${MAX_SYMBOLS})`,
+})
+const KindInput = Schema.optionalKey(Schema.Literals(symbolKinds)).annotate({
+  description: 'Symbol kind to filter by, for example "class", "method", or "component"',
+})
+const LanguageInput = Schema.optionalKey(Schema.Literals(CodeParser.supportedLanguages)).annotate({
+  description: "Language to filter by",
+})
+const QueryInput = Schema.String.check(Schema.isMinLength(1, { message: "Query must not be empty" })).annotate({
+  description: "Symbol name or fragment to match (ASCII case-insensitive substring match)",
+})
+
+/** Every tool resolves project scope from the active Location, never from model input. */
+type Scope = CodeIndexSchema.Scope
+type Services = {
+  readonly fs: FSUtil.Interface
+  readonly access: FileAccess.Interface
+  readonly location: Location.Interface
+}
+type SymbolSummary = Pick<
+  CodeSymbol,
+  "name" | "qualifiedName" | "kind" | "language" | "signature" | "line" | "column" | "endLine" | "endColumn"
+>
+
+const scope = (location: Location.Interface): Scope => ({
+  projectID: location.project.id,
+  directory: location.directory,
+})
+
+const clamp = (value: number | undefined, fallback: number, max: number) =>
+  Math.min(Math.max(1, Math.trunc(value ?? fallback)), max)
+
+const INDEX_NOTE =
+  "The code index is not ready for this project. Call code_index_project to build it, or read a specific file with code_parse_file."
+
+const failure = (message: string) => (error: unknown) => {
+  if (error instanceof ToolFailure) return error
+  if (error instanceof CodeIndexSchema.NotAuthorizedError)
+    return new ToolFailure({ message: "The code index is not available for this project directory." })
+  return new ToolFailure({
+    message: error instanceof globalThis.Error ? `${message}: ${error.message}` : message,
+    error,
+  })
+}
+
+const permissionFor = (name: string, resources: readonly string[], context: Tool.Context) => ({
+  action: `code_${name}`,
+  resources,
+  save: ["*"],
+  sessionID: context.sessionID,
+  agent: context.agent,
+  source: { type: "tool" as const, messageID: context.messageID, id: context.id },
+})
+
+/** Project-relative POSIX paths match index rows; anything outside the Location stays absolute. */
+const reference = (directory: string, absolute: string) => {
+  const relative = path.relative(directory, absolute)
+  if (relative === "" || relative === ".." || relative.startsWith(`..${path.sep}`) || path.isAbsolute(relative))
+    return absolute.replaceAll("\\", "/")
+  return relative.split(path.sep).join("/")
+}
+
+/**
+ * Structural tools never require the index: they read one authorized file and parse it
+ * directly, so a cold or stale index cannot block basic understanding.
+ */
+const parseSource = Effect.fnUntraced(function* (services: Services, context: Tool.Context, file: string) {
+  const target = yield* services.access.authorizeRead(file, context)
+  const language = CodeParser.detectLanguage(target.absolute)
+  if (language === undefined)
+    return yield* new ToolFailure({
+      message: `Unsupported file type: ${file}. Tree-sitter code tools support ${CodeParser.supportedLanguages.join(", ")}.`,
+    })
+  const content = yield* services.fs.readFileString(target.absolute)
+  const parsed = yield* CodeParser.parseFile({ filePath: target.absolute, content })
+  return { parsed, reference: reference(services.location.directory, target.absolute) }
+})
+
+const summarize = (file: string, symbol: SymbolSummary) => ({
+  name: symbol.name,
+  qualifiedName: symbol.qualifiedName,
+  kind: symbol.kind,
+  language: symbol.language,
+  path: file,
+  line: symbol.line,
+  column: symbol.column,
+  endLine: symbol.endLine,
+  endColumn: symbol.endColumn,
+  signature: symbol.signature.replace(/\s+/g, " ").trim().slice(0, 240),
+})
+
+const symbolText = (symbol: ReturnType<typeof summarize>) =>
+  `${symbol.path}:${symbol.line}:${symbol.column} ${symbol.kind} ${symbol.qualifiedName} ${symbol.signature}`
+
+const matchesName = (name: string, symbol: { name: string; qualifiedName: string }) =>
+  symbol.name === name || symbol.qualifiedName === name || symbol.qualifiedName.endsWith(`.${name}`)
+
+const unique = <A>(items: readonly A[], key: (item: A) => string) =>
+  items.filter((item, index) => items.findIndex((other) => key(other) === key(item)) === index)
+
+export const Plugin = {
+  id: "tool.code",
+  effect: Effect.fn("CodeTool.Plugin")(function* (ctx: Context) {
+    const index = yield* CodeIndex.Service
+    const location = yield* Location.Service
+    const access = yield* FileAccess.Service
+    const fs = yield* FSUtil.Service
+    const permission = yield* Permission.Service
+    const services: Services = { fs, access, location }
+
+    yield* ctx.tool
+      .transform((editor) => {
+        editor.add({
+          name: "parse_file",
+          options: { namespace, codemode: false },
+          description:
+            "Structurally parse one source file with Tree-sitter and return its symbols, imports, and syntax diagnostics. Use it to understand a file's declarations and line ranges before reading sections. Does not require the code index.",
+          input: Schema.Struct({
+            path: PathInput,
+          }),
+          output: Schema.Struct({
+            path: Schema.String,
+            language: Schema.Literals(CodeParser.supportedLanguages),
+            hasErrors: Schema.Boolean,
+            symbols: Schema.Array(SymbolOut),
+            imports: Schema.Array(ImportOut),
+            diagnostics: Schema.Array(DiagnosticOut),
+            unsupported: Schema.Array(Schema.String),
+          }),
+          execute: (input, context) =>
+            Effect.gen(function* () {
+              yield* permission.assert(permissionFor("parse_file", [input.path], context))
+              const parsed = yield* parseSource(services, context, input.path)
+              const symbols = parsed.parsed.symbols.slice(0, MAX_SYMBOLS).map((symbol) =>
+                summarize(parsed.reference, symbol),
+              )
+              const imports = parsed.parsed.imports.map((item) => ({ path: parsed.reference, ...item }))
+              const diagnostics = parsed.parsed.diagnostics.slice(0, 20).map((item) => ({
+                code: item.code,
+                message: item.message,
+                line: item.line,
+                column: item.column,
+              }))
+              return {
+                path: parsed.reference,
+                language: parsed.parsed.language,
+                hasErrors: parsed.parsed.hasErrors,
+                symbols,
+                imports,
+                diagnostics,
+                unsupported: parsed.parsed.unsupported.slice(0, 20),
+              }
+            }).pipe(
+              Effect.map((output) => ({
+                output,
+                content: [
+                  `Parsed ${output.path} (${output.language}): ${output.symbols.length} symbols, ${output.imports.length} imports${output.hasErrors ? ", contains syntax errors" : ""}`,
+                  ...output.symbols.map(symbolText),
+                  ...output.imports.map(
+                    (item) => `${output.path}:${item.line} imports ${item.specifier} (${item.names.join(", ") || item.kind})`,
+                  ),
+                ].join("\n"),
+                metadata: { symbols: output.symbols.length, imports: output.imports.length },
+              })),
+              Effect.mapError(failure(`Unable to parse ${input.path}`)),
+            ),
+        })
+
+        editor.add({
+          name: "find_symbol",
+          options: { namespace, codemode: false },
+          description:
+            "Search the project's code index for symbols by name, with optional kind and language filters. Prefer this over grep when you know a declaration name; it returns exact definitions with file and line references. Run code_index_project first if the index is not ready.",
+          input: Schema.Struct({
+            query: QueryInput,
+            kind: KindInput,
+            language: LanguageInput,
+            limit: LimitInput,
+          }),
+          output: Schema.Struct({
+            indexed: Schema.Boolean,
+            symbols: Schema.Array(SymbolOut),
+            note: Schema.optionalKey(Schema.String),
+          }),
+          execute: (input, context) =>
+            Effect.gen(function* () {
+              yield* permission.assert(permissionFor("find_symbol", [input.query], context))
+              const symbols = yield* index.findSymbols({
+                ...scope(location),
+                query: input.query,
+                limit: clamp(input.limit, DEFAULT_LIMIT, MAX_SYMBOLS),
+                ...(input.kind === undefined ? {} : { kind: input.kind }),
+                ...(input.language === undefined ? {} : { language: input.language }),
+              })
+              const status = symbols.length === 0 ? yield* index.getIndexStatus(scope(location)) : undefined
+              const note =
+                status !== undefined && !status.indexed
+                  ? INDEX_NOTE
+                  : symbols.length === 0
+                    ? `No indexed symbols matched "${input.query}".`
+                    : undefined
+              return {
+                indexed: status?.indexed ?? true,
+                symbols: symbols.map((symbol) => summarize(symbol.filePath, symbol)),
+                note,
+              }
+            }).pipe(
+              Effect.map((result) => ({
+                output: {
+                  indexed: result.indexed,
+                  symbols: result.symbols,
+                  ...(result.note === undefined ? {} : { note: result.note }),
+                },
+                content: [
+                  result.note ?? `Found ${result.symbols.length} symbols matching "${input.query}"`,
+                  ...result.symbols.map(symbolText),
+                ].join("\n"),
+                metadata: { count: result.symbols.length, indexed: result.indexed },
+              })),
+              Effect.mapError(failure("Unable to search the code index")),
+            ),
+        })
+
+        editor.add({
+          name: "find_definition",
+          options: { namespace, codemode: false },
+          description:
+            "Find where a symbol is defined. Returns the exact declaration with its file and line reference, plus same-name candidates. With a path it parses that file directly, so it also works before the index is built. Definitions are matched by declared name, not by type or receiver.",
+          input: Schema.Struct({
+            name: Schema.String.check(Schema.isMinLength(1, { message: "Name must not be empty" })).annotate({
+              description: "Declared symbol name, optionally qualified",
+            }),
+            path: Schema.optionalKey(PathInput),
+            limit: LimitInput,
+          }),
+          output: Schema.Struct({
+            indexed: Schema.Boolean,
+            definition: Schema.optionalKey(SymbolOut),
+            candidates: Schema.Array(SymbolOut),
+            note: Schema.optionalKey(Schema.String),
+          }),
+          execute: (input, context) =>
+            Effect.gen(function* () {
+              yield* permission.assert(permissionFor("find_definition", [input.path ?? input.name, input.name], context))
+              const extract = <S extends SymbolSummary>(
+                symbols: ReadonlyArray<S>,
+                file: (symbol: S) => string,
+              ) =>
+                unique(
+                  symbols.filter((symbol) => matchesName(input.name, symbol)),
+                  (symbol) => `${file(symbol)}:${symbol.line}:${symbol.qualifiedName}`,
+                )
+                  .sort((left, right) => Number(right.name === input.name) - Number(left.name === input.name))
+                  .slice(0, clamp(input.limit, DEFAULT_LIMIT, MAX_SYMBOLS))
+                  .map((symbol) => summarize(file(symbol), symbol))
+
+              if (input.path !== undefined) {
+                const parsed = yield* parseSource(services, context, input.path)
+                const candidates = extract(parsed.parsed.symbols, () => parsed.reference)
+                return {
+                  indexed: false,
+                  definition: candidates[0],
+                  candidates,
+                  note: candidates.length === 0 ? `No definition of "${input.name}" in ${parsed.reference}.` : undefined,
+                }
+              }
+
+              const symbols = yield* index.findSymbols({
+                ...scope(location),
+                query: input.name,
+                limit: Math.max(clamp(input.limit, DEFAULT_LIMIT, MAX_SYMBOLS), 100),
+              })
+              const candidates = extract(symbols, (symbol) => symbol.filePath)
+              const status = candidates.length === 0 ? yield* index.getIndexStatus(scope(location)) : undefined
+              return {
+                indexed: status?.indexed ?? true,
+                definition: candidates[0],
+                candidates,
+                note:
+                  status !== undefined && !status.indexed
+                    ? INDEX_NOTE
+                    : candidates.length === 0
+                      ? `No definition of "${input.name}" found in the code index.`
+                      : undefined,
+              }
+            }).pipe(
+              Effect.map((result) => ({
+                output: {
+                  indexed: result.indexed,
+                  ...(result.definition === undefined ? {} : { definition: result.definition }),
+                  candidates: result.candidates,
+                  ...(result.note === undefined ? {} : { note: result.note }),
+                },
+                content: [
+                  result.definition === undefined
+                    ? (result.note ?? `No definition of "${input.name}" found.`)
+                    : `Definition: ${symbolText(result.definition)}`,
+                  ...result.candidates.slice(1).map((symbol) => `Alternative: ${symbolText(symbol)}`),
+                ].join("\n"),
+                metadata: { count: result.candidates.length, indexed: result.indexed },
+              })),
+              Effect.mapError(failure(`Unable to find the definition of ${input.name}`)),
+            ),
+        })
+
+        editor.add({
+          name: "list_symbols",
+          options: { namespace, codemode: false },
+          description:
+            "List declarations in one file (parsed directly with Tree-sitter) or, without a path, across the indexed project. Use it to outline a file or to find the names and line ranges a later source read should inspect.",
+          input: Schema.Struct({
+            path: Schema.optionalKey(PathInput),
+            query: Schema.optionalKey(Schema.String).annotate({ description: "Name fragment to filter by" }),
+            kind: KindInput,
+            language: LanguageInput,
+            limit: LimitInput,
+          }),
+          output: Schema.Struct({
+            source: Schema.Literals(["file", "index"]),
+            indexed: Schema.Boolean,
+            path: Schema.optionalKey(Schema.String),
+            symbols: Schema.Array(SymbolOut),
+            note: Schema.optionalKey(Schema.String),
+          }),
+          execute: (input, context) =>
+            Effect.gen(function* () {
+              const limit = clamp(input.limit, DEFAULT_LIMIT, MAX_SYMBOLS)
+              const matches = (symbol: SymbolSummary) =>
+                (input.kind === undefined || symbol.kind === input.kind) &&
+                (input.language === undefined || symbol.language === input.language) &&
+                (input.query === undefined ||
+                  input.query === "" ||
+                  symbol.name.toLowerCase().includes(input.query.toLowerCase()) ||
+                  symbol.qualifiedName.toLowerCase().includes(input.query.toLowerCase()))
+
+              yield* permission.assert(permissionFor("list_symbols", [input.path ?? input.query ?? "*"], context))
+              if (input.path !== undefined) {
+                const parsed = yield* parseSource(services, context, input.path)
+                const symbols = parsed.parsed.symbols.filter(matches).slice(0, limit)
+                return {
+                  source: "file" as const,
+                  indexed: false,
+                  path: parsed.reference,
+                  symbols: symbols.map((symbol) => summarize(parsed.reference, symbol)),
+                  note: undefined,
+                }
+              }
+
+              const symbols = yield* index.findSymbols({
+                ...scope(location),
+                limit,
+                ...(input.query === undefined || input.query === "" ? {} : { query: input.query }),
+                ...(input.kind === undefined ? {} : { kind: input.kind }),
+                ...(input.language === undefined ? {} : { language: input.language }),
+              })
+              const status = symbols.length === 0 ? yield* index.getIndexStatus(scope(location)) : undefined
+              return {
+                source: "index" as const,
+                indexed: status?.indexed ?? true,
+                path: undefined,
+                symbols: symbols.map((symbol) => summarize(symbol.filePath, symbol)),
+                note:
+                  status !== undefined && !status.indexed
+                    ? INDEX_NOTE
+                    : symbols.length === 0
+                      ? "No symbols matched."
+                      : undefined,
+              }
+            }).pipe(
+              Effect.map((result) => ({
+                output: {
+                  source: result.source,
+                  indexed: result.indexed,
+                  ...(result.path === undefined ? {} : { path: result.path }),
+                  symbols: result.symbols,
+                  ...(result.note === undefined ? {} : { note: result.note }),
+                },
+                content: [
+                  result.note ?? `Found ${result.symbols.length} symbols from the ${result.source}`,
+                  ...result.symbols.map(symbolText),
+                ].join("\n"),
+                metadata: { count: result.symbols.length, source: result.source },
+              })),
+              Effect.mapError(failure("Unable to list symbols")),
+            ),
+        })
+
+        editor.add({
+          name: "find_imports",
+          options: { namespace, codemode: false },
+          description:
+            "List imports for one file, or search the code index for files importing a module specifier. Use the specifier form to find dependents before changing an exported API. Import rows are recorded per file; re-export chains are not followed transitively.",
+          input: Schema.Struct({
+            path: Schema.optionalKey(PathInput),
+            specifier: Schema.optionalKey(Schema.String).annotate({
+              description: "Module specifier fragment, for example \"react\" or \"./user-context\"",
+            }),
+            limit: LimitInput,
+          }),
+          output: Schema.Struct({
+            source: Schema.Literals(["file", "index"]),
+            indexed: Schema.Boolean,
+            imports: Schema.Array(ImportOut),
+            note: Schema.optionalKey(Schema.String),
+          }),
+          execute: (input, context) =>
+            Effect.gen(function* () {
+              const limit = clamp(input.limit, 100, MAX_SYMBOLS)
+              yield* permission.assert(permissionFor("find_imports", [input.path ?? input.specifier ?? "*"], context))
+              if (input.path !== undefined) {
+                const parsed = yield* parseSource(services, context, input.path)
+                const imports = parsed.parsed.imports
+                  .filter(
+                    (item) =>
+                      input.specifier === undefined ||
+                      input.specifier === "" ||
+                      item.specifier.toLowerCase().includes(input.specifier.toLowerCase()),
+                  )
+                  .slice(0, limit)
+                  .map((item) => ({ path: parsed.reference, ...item }))
+                return { source: "file" as const, indexed: false, imports, note: undefined }
+              }
+
+              const imports = yield* index.findImports({
+                ...scope(location),
+                limit,
+                ...(input.specifier === undefined ? {} : { specifier: input.specifier }),
+              })
+              const status = imports.length === 0 ? yield* index.getIndexStatus(scope(location)) : undefined
+              return {
+                source: "index" as const,
+                indexed: status?.indexed ?? true,
+                imports,
+                note:
+                  status !== undefined && !status.indexed
+                    ? INDEX_NOTE
+                    : imports.length === 0
+                      ? `No indexed imports matched${input.specifier === undefined ? "" : ` "${input.specifier}"`}.`
+                      : undefined,
+              }
+            }).pipe(
+              Effect.map((result) => ({
+                output: {
+                  source: result.source,
+                  indexed: result.indexed,
+                  imports: result.imports,
+                  ...(result.note === undefined ? {} : { note: result.note }),
+                },
+                content: [
+                  result.note ?? `Found ${result.imports.length} imports`,
+                  ...result.imports.map(
+                    (item) =>
+                      `${item.path}:${item.line}:${item.column} imports ${item.specifier} (${item.names.join(", ") || item.kind})`,
+                  ),
+                ].join("\n"),
+                metadata: { count: result.imports.length, source: result.source },
+              })),
+              Effect.mapError(failure("Unable to find imports")),
+            ),
+        })
+
+        editor.add({
+          name: "find_react_components",
+          options: { namespace, codemode: false },
+          description:
+            'Find React declarations recorded by the code index: components, contexts, custom hooks, and handlers. Filter components by a called hook (for example "useContext") or by context consumption. The index records which hooks a component calls, not which context identifier it reads, so pair this with grep when the task names a specific context.',
+          input: Schema.Struct({
+            query: Schema.optionalKey(Schema.String).annotate({ description: "Component name fragment" }),
+            role: Schema.optionalKey(
+              Schema.Literals(["component", "context", "custom-hook", "handler", "props"]),
+            ).annotate({ description: 'React role to return (default "component")' }),
+            hook: Schema.optionalKey(Schema.String).annotate({
+              description: 'Restrict to declarations that call this hook, for example "useContext"',
+            }),
+            consumer: Schema.optionalKey(Schema.Boolean).annotate({
+              description: "Only declarations that consume a React context",
+            }),
+            limit: LimitInput,
+          }),
+          output: Schema.Struct({
+            indexed: Schema.Boolean,
+            components: Schema.Array(
+              Schema.Struct({
+                ...symbolFields,
+                role: Schema.Literals(["component", "context", "custom-hook", "handler", "props"]),
+                declaration: Schema.optionalKey(Schema.Literals(["arrow", "class", "function"])),
+                props: Schema.Array(Schema.String),
+                hooks: Schema.Array(Schema.String),
+                routes: Schema.Array(Schema.String),
+                provider: Schema.Boolean,
+                consumer: Schema.Boolean,
+              }),
+            ),
+            note: Schema.optionalKey(Schema.String),
+          }),
+          execute: (input, context) =>
+            Effect.gen(function* () {
+              yield* permission.assert(permissionFor("find_react_components", [input.query ?? "*"], context))
+              const role = input.role ?? "component"
+              const symbols = yield* index.findSymbols({
+                ...scope(location),
+                limit: 500,
+                ...(role === "component" ? { kind: "component" as const } : {}),
+                ...(input.query === undefined || input.query === "" ? {} : { query: input.query }),
+              })
+              const components = unique(
+                symbols.flatMap((symbol) => {
+                  const framework = symbol.framework
+                  if (framework?.framework !== "react" || framework.role !== role) return []
+                  if (input.hook !== undefined && !(framework.hooks ?? []).includes(input.hook)) return []
+                  if (input.consumer === true && framework.consumer !== true) return []
+                  return [
+                    {
+                      ...summarize(symbol.filePath, symbol),
+                      role,
+                      ...(framework.component === undefined ? {} : { declaration: framework.component }),
+                      props: framework.props ?? [],
+                      hooks: framework.hooks ?? [],
+                      routes: framework.routes ?? [],
+                      provider: framework.provider === true,
+                      consumer: framework.consumer === true,
+                    },
+                  ]
+                }),
+                (item) => `${item.path}:${item.line}:${item.qualifiedName}`,
+              ).slice(0, clamp(input.limit, DEFAULT_LIMIT, MAX_SYMBOLS))
+              const status = components.length === 0 ? yield* index.getIndexStatus(scope(location)) : undefined
+              const note =
+                status !== undefined && !status.indexed
+                  ? INDEX_NOTE
+                  : components.length === 0
+                    ? `No indexed React ${role === "component" ? "components" : `${role} declarations`} matched.`
+                    : undefined
+              return { indexed: status?.indexed ?? true, components, note }
+            }).pipe(
+              Effect.map((result) => ({
+                output: {
+                  indexed: result.indexed,
+                  components: result.components,
+                  ...(result.note === undefined ? {} : { note: result.note }),
+                },
+                content: [
+                  result.note ?? `Found ${result.components.length} React declarations`,
+                  ...result.components.map(
+                    (item) =>
+                      `${item.path}:${item.line}:${item.column} ${item.qualifiedName}${item.hooks.length ? ` hooks=${item.hooks.join(",")}` : ""}${item.consumer ? " consumes context" : ""}${item.declaration === undefined ? "" : ` (${item.declaration})`}`,
+                  ),
+                ].join("\n"),
+                metadata: { count: result.components.length, indexed: result.indexed },
+              })),
+              Effect.mapError(failure("Unable to find React declarations")),
+            ),
+        })
+
+        editor.add({
+          name: "find_spring_endpoints",
+          options: { namespace, codemode: false },
+          description:
+            'Find Spring Boot HTTP endpoints (controller classes and their mapping methods) from the code index or one Java file. Returns HTTP method, route, and handler with file and line references. Routes built from constants are reported as unresolved instead of guessed.',
+          input: Schema.Struct({
+            path: Schema.optionalKey(PathInput),
+            httpMethod: Schema.optionalKey(Schema.String).annotate({
+              description: 'HTTP method to filter by, for example "GET" or "POST"',
+            }),
+            route: Schema.optionalKey(Schema.String).annotate({
+              description: "Route fragment to filter by",
+            }),
+            limit: LimitInput,
+          }),
+          output: Schema.Struct({
+            indexed: Schema.Boolean,
+            endpoints: Schema.Array(
+              Schema.Struct({
+                path: Schema.String,
+                line: Schema.Number,
+                handler: Schema.String,
+                className: Schema.String,
+                annotation: Schema.String,
+                httpMethod: Schema.String,
+                route: Schema.optionalKey(Schema.String),
+                resolved: Schema.Boolean,
+              }),
+            ),
+            note: Schema.optionalKey(Schema.String),
+          }),
+          execute: (input, context) =>
+            Effect.gen(function* () {
+              yield* permission.assert(
+                permissionFor("find_spring_endpoints", [input.path ?? "*"], context),
+              )
+              const candidates = new Map<
+                string,
+                { file: string; symbol: SymbolSummary & { framework?: FrameworkMetadata } }
+              >()
+              if (input.path !== undefined) {
+                const parsed = yield* parseSource(services, context, input.path)
+                for (const symbol of parsed.parsed.symbols)
+                  candidates.set(`${parsed.reference}:${symbol.line}:${symbol.qualifiedName}`, {
+                    file: parsed.reference,
+                    symbol,
+                  })
+              } else {
+                const symbols = yield* index.findSymbols({ ...scope(location), language: "java", limit: 500 })
+                for (const symbol of symbols)
+                  candidates.set(`${symbol.filePath}:${symbol.line}:${symbol.qualifiedName}`, {
+                    file: symbol.filePath,
+                    symbol,
+                  })
+              }
+
+              const endpoints = [...candidates.values()].flatMap(({ file, symbol }) => {
+                const framework = symbol.framework
+                if (framework?.framework !== "spring-boot") return []
+                return (framework.endpoints ?? []).map((endpoint) => ({
+                  path: file,
+                  line: symbol.line,
+                  handler: symbol.qualifiedName,
+                  className: symbol.qualifiedName.includes(".")
+                    ? symbol.qualifiedName.slice(0, symbol.qualifiedName.lastIndexOf("."))
+                    : symbol.qualifiedName,
+                  annotation: `@${endpoint.annotation}`,
+                  httpMethod: endpoint.httpMethod,
+                  ...(endpoint.path === undefined ? {} : { route: endpoint.path }),
+                  resolved: endpoint.resolved,
+                }))
+              })
+              const filtered = endpoints
+                .filter(
+                  (endpoint) =>
+                    (input.httpMethod === undefined ||
+                      endpoint.httpMethod.toUpperCase() === input.httpMethod.toUpperCase()) &&
+                    (input.route === undefined ||
+                      input.route === "" ||
+                      (endpoint.route ?? "").toLowerCase().includes(input.route.toLowerCase())),
+                )
+                .slice(0, clamp(input.limit, 100, MAX_SYMBOLS))
+              const status =
+                filtered.length === 0 && input.path === undefined
+                  ? yield* index.getIndexStatus(scope(location))
+                  : undefined
+              const note =
+                status !== undefined && !status.indexed
+                  ? INDEX_NOTE
+                  : filtered.length === 0
+                    ? "No Spring Boot endpoints matched."
+                    : undefined
+              return { indexed: status?.indexed ?? input.path === undefined, endpoints: filtered, note }
+            }).pipe(
+              Effect.map((result) => ({
+                output: {
+                  indexed: result.indexed,
+                  endpoints: result.endpoints,
+                  ...(result.note === undefined ? {} : { note: result.note }),
+                },
+                content: [
+                  result.note ?? `Found ${result.endpoints.length} Spring Boot endpoints`,
+                  ...result.endpoints.map(
+                    (endpoint) =>
+                      `${endpoint.path}:${endpoint.line} ${endpoint.httpMethod} ${endpoint.route ?? "(unresolved route)"} ${endpoint.handler} ${endpoint.annotation}`,
+                  ),
+                ].join("\n"),
+                metadata: { count: result.endpoints.length, indexed: result.indexed },
+              })),
+              Effect.mapError(failure("Unable to find Spring Boot endpoints")),
+            ),
+        })
+
+        editor.add({
+          name: "get_symbol_context",
+          options: { namespace, codemode: false },
+          description:
+            "Return the source around one symbol's definition, with 1-based line-numbered text. Use it after finding a symbol to verify behavior without reading the whole file. The snippet is bounded and truncated with an explicit marker.",
+          input: Schema.Struct({
+            name: Schema.String.check(Schema.isMinLength(1, { message: "Name must not be empty" })).annotate({
+              description: "Declared symbol name, optionally qualified",
+            }),
+            path: Schema.optionalKey(PathInput),
+            contextLines: Schema.optionalKey(Schema.Number).annotate({
+              description: `Lines of surrounding context on each side (default 4, max ${MAX_CONTEXT_LINES})`,
+            }),
+          }),
+          output: Schema.Struct({
+            path: Schema.String,
+            qualifiedName: Schema.String,
+            kind: Schema.Literals(symbolKinds),
+            line: Schema.Number,
+            endLine: Schema.Number,
+            startLine: Schema.Number,
+            snippet: Schema.String,
+            truncated: Schema.Boolean,
+          }),
+          execute: (input, context) =>
+            Effect.gen(function* () {
+              const file = input.path
+              const lookup = <S extends SymbolSummary>(
+                symbols: ReadonlyArray<S>,
+                pathOf: (symbol: S) => string,
+              ) => {
+                const found =
+                  symbols.find((item) => item.name === input.name) ?? symbols.find((item) => matchesName(input.name, item))
+                return found === undefined ? undefined : { file: pathOf(found), definition: found }
+              }
+              const symbol =
+                file !== undefined
+                  ? yield* Effect.gen(function* () {
+                      yield* permission.assert(permissionFor("get_symbol_context", [file, input.name], context))
+                      const parsed = yield* parseSource(services, context, file)
+                      return (
+                        lookup(parsed.parsed.symbols, () => parsed.reference) ??
+                        `No symbol named "${input.name}" in ${parsed.reference}.`
+                      )
+                    })
+                  : yield* Effect.gen(function* () {
+                      yield* permission.assert(permissionFor("get_symbol_context", [input.name], context))
+                      const symbols = yield* index.findSymbols({ ...scope(location), query: input.name, limit: 50 })
+                      const found = lookup(symbols, (item) => item.filePath)
+                      if (found !== undefined) return found
+                      const status = yield* index.getIndexStatus(scope(location))
+                      return status.indexed
+                        ? `No indexed symbol named "${input.name}" was found.`
+                        : INDEX_NOTE
+                    })
+              if (typeof symbol === "string") return yield* new ToolFailure({ message: symbol })
+
+              const target = yield* access.authorizeRead(symbol.file, context)
+              const content = yield* fs.readFileString(target.absolute)
+              const lines = content.split("\n")
+              const padding = Math.min(Math.max(0, Math.trunc(input.contextLines ?? 4)), MAX_CONTEXT_LINES)
+              const start = Math.max(1, symbol.definition.line - padding)
+              const end = Math.min(lines.length, Math.max(symbol.definition.endLine, symbol.definition.line) + padding)
+              const snippet = lines
+                .slice(start - 1, end)
+                .map((text, offset) => `${start + offset}: ${text}`)
+                .join("\n")
+              const truncated = snippet.length > MAX_SNIPPET_CHARACTERS
+              return {
+                path: symbol.file,
+                qualifiedName: symbol.definition.qualifiedName,
+                kind: symbol.definition.kind,
+                line: symbol.definition.line,
+                endLine: symbol.definition.endLine,
+                startLine: start,
+                snippet: truncated ? `${snippet.slice(0, MAX_SNIPPET_CHARACTERS)}\n[truncated]` : snippet,
+                truncated,
+              }
+            }).pipe(
+              Effect.map((output) => ({
+                output,
+                content: `${output.path}:${output.line} ${output.qualifiedName}\n${output.snippet}`,
+                metadata: { startLine: output.startLine, truncated: output.truncated },
+              })),
+              Effect.mapError(failure(`Unable to read the context of ${input.name}`)),
+            ),
+        })
+
+        editor.add({
+          name: "index_project",
+          options: { namespace, codemode: false },
+          description:
+            "Build or refresh the project's Tree-sitter code index so code_find_symbol, code_find_definition, code_find_imports, code_find_react_components, and code_find_spring_endpoints can answer structural queries. Indexing respects ignore rules and sensitive-file exclusions. Use rebuild when stored rows are corrupt; otherwise an incremental pass reuses unchanged files.",
+          input: Schema.Struct({
+            force: Schema.optionalKey(Schema.Boolean).annotate({ description: "Reparse every file, even unchanged ones" }),
+            rebuild: Schema.optionalKey(Schema.Boolean).annotate({
+              description: "Delete stored rows first, then index from scratch",
+            }),
+          }),
+          output: Schema.Struct({
+            status: Schema.Literals(["failed", "idle", "indexing", "ready", "stale"]),
+            filesIndexed: Schema.Number,
+            filesSkipped: Schema.Number,
+            filesRemoved: Schema.Number,
+            filesFailed: Schema.Number,
+            symbols: Schema.Number,
+            imports: Schema.Number,
+            durationMilliseconds: Schema.Number,
+          }),
+          execute: (input, context) =>
+            Effect.gen(function* () {
+              yield* permission.assert(permissionFor("index_project", ["*"], context))
+              const run = input.rebuild === true ? index.rebuildIndex : index.indexProject
+              return yield* run({
+                ...scope(location),
+                force: input.force,
+                progress: (update) =>
+                  context.progress({ filesIndexed: update.filesIndexed, filesTotal: update.filesTotal }),
+              })
+            }).pipe(
+              Effect.map((summary) => ({
+                output: {
+                  status: summary.status,
+                  filesIndexed: summary.filesIndexed,
+                  filesSkipped: summary.filesSkipped,
+                  filesRemoved: summary.filesRemoved,
+                  filesFailed: summary.filesFailed,
+                  symbols: summary.symbols,
+                  imports: summary.imports,
+                  durationMilliseconds: summary.durationMilliseconds,
+                },
+                content: `Indexed ${summary.filesIndexed} files (${summary.filesSkipped} skipped, ${summary.filesRemoved} removed, ${summary.filesFailed} failed): ${summary.symbols} symbols, ${summary.imports} imports in ${summary.durationMilliseconds}ms`,
+                metadata: { filesIndexed: summary.filesIndexed, symbols: summary.symbols },
+              })),
+              Effect.mapError(failure("Unable to index the project")),
+            ),
+        })
+
+        editor.add({
+          name: "get_index_status",
+          options: { namespace, codemode: false },
+          description:
+            "Report whether this project's code index is ready, stale, indexing, or missing, with file and symbol counts. Check it before trusting symbol queries, and after code_index_project to confirm completion.",
+          input: Schema.Struct({}),
+          output: Schema.Struct({
+            status: Schema.Literals(["failed", "idle", "indexing", "ready", "stale"]),
+            indexed: Schema.Boolean,
+            stale: Schema.Boolean,
+            requiresRebuild: Schema.Boolean,
+            files: Schema.Number,
+            symbols: Schema.Number,
+            indexVersion: Schema.Number,
+            grammarVersion: Schema.String,
+            lastIndexed: Schema.optionalKey(Schema.Number),
+            error: Schema.optionalKey(Schema.String),
+          }),
+          execute: (_input, context) =>
+            Effect.gen(function* () {
+              yield* permission.assert(permissionFor("get_index_status", ["*"], context))
+              return yield* index.getIndexStatus(scope(location))
+            }).pipe(
+              Effect.map((status) => ({
+                output: {
+                  status: status.status,
+                  indexed: status.indexed,
+                  stale: status.stale,
+                  requiresRebuild: status.requiresRebuild,
+                  files: status.files,
+                  symbols: status.symbols,
+                  indexVersion: status.indexVersion,
+                  grammarVersion: status.grammarVersion,
+                  ...(status.lastIndexed === undefined ? {} : { lastIndexed: status.lastIndexed }),
+                  ...(status.error === undefined ? {} : { error: status.error }),
+                },
+                content: [
+                  `Code index: ${status.status}${status.stale ? " (stale)" : ""} — ${status.files} files, ${status.symbols} symbols`,
+                  status.requiresRebuild ? "The index must be rebuilt for the current grammar or index version." : "",
+                  status.error ?? "",
+                ]
+                  .filter((line) => line !== "")
+                  .join("\n"),
+                metadata: { status: status.status, files: status.files, symbols: status.symbols },
+              })),
+              Effect.mapError(failure("Unable to read the code index status")),
+            ),
+        })
+      })
+      .pipe(Effect.orDie)
+  }),
+}

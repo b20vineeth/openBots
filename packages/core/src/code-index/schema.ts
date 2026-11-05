@@ -130,6 +130,16 @@ export type ImportRecord = {
 
 export type FileSymbolsInput = Scope & { readonly filePath: string }
 
+export type FindImportsInput = Scope & {
+  /** Restricts results to one project-relative file. */
+  readonly path?: string
+  /** Case-insensitive substring match on the import specifier. */
+  readonly specifier?: string
+  readonly limit?: number
+}
+
+export type ImportMatch = ImportRecord & { readonly path: string }
+
 export type FileSymbols = {
   readonly path: string
   readonly indexed: boolean
