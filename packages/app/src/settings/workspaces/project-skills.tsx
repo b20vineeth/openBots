@@ -1,4 +1,5 @@
 import { Icon } from "@openbots/ui/icon"
+import { displayName } from "@openbots/ui/project-avatar"
 import type { ProjectV2 } from "@openbots/schema/project-v2"
 import { Skill } from "@openbots/schema/skill"
 import { For, Show, createMemo, createResource, createSignal, type Component } from "solid-js"
@@ -10,6 +11,7 @@ import type { LocalProject } from "@/shell/state/layout"
 import { SettingsButton } from "@/settings/components/SettingsButton"
 import { SettingsDialog } from "@/settings/components/SettingsDialog"
 import { SettingsList } from "@/settings/list"
+import { SkillImportDialog } from "@/settings/extensions/skill-import-dialog"
 import "./project.css"
 
 /**
@@ -29,7 +31,7 @@ export const ProjectSkills: Component<{ project: LocalProject; server: ServerCon
         .catch(() => undefined),
   )
 
-  const [installed] = createResource(
+  const [installed, { refetch: refetchInstalled }] = createResource(
     () => (ctx().sdk.connection.status() === "connected" ? props.project.worktree : undefined),
     async () => {
       await data.location.skill.sync().catch(() => undefined)
@@ -39,6 +41,7 @@ export const ProjectSkills: Component<{ project: LocalProject; server: ServerCon
   )
 
   const [adding, setAdding] = createSignal(false)
+  const [importing, setImporting] = createSignal(false)
   const [draft, setDraft] = createSignal<readonly string[]>([])
   const [saving, setSaving] = createSignal(false)
   const [error, setError] = createSignal<string>()
@@ -89,9 +92,18 @@ export const ProjectSkills: Component<{ project: LocalProject; server: ServerCon
               {language.t("project.settings.skills.description")}
             </span>
           </div>
-          <SettingsButton variant="secondary" disabled={saving()} onClick={() => setAdding(true)}>
-            {language.t("project.settings.skills.add")}
-          </SettingsButton>
+          <div class="flex items-center gap-2">
+            <SettingsButton
+              variant="secondary"
+              disabled={!props.project.worktree}
+              onClick={() => setImporting(true)}
+            >
+              {language.t("settings.extensions.skill.import")}
+            </SettingsButton>
+            <SettingsButton variant="secondary" disabled={saving()} onClick={() => setAdding(true)}>
+              {language.t("project.settings.skills.add")}
+            </SettingsButton>
+          </div>
         </div>
       </div>
 
@@ -265,6 +277,18 @@ export const ProjectSkills: Component<{ project: LocalProject; server: ServerCon
           </div>
         </Show>
       </SettingsDialog>
+
+      <Show when={importing()}>
+        <SkillImportDialog
+          projects={[{ name: displayName(props.project), directory: props.project.worktree ?? "" }]}
+          initialScope="project"
+          scopeLocked
+          onClose={() => setImporting(false)}
+          onImported={async () => {
+            await refetchInstalled()
+          }}
+        />
+      </Show>
     </>
   )
 }

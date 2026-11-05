@@ -17,6 +17,7 @@ export const ProjectOptions: Component<{
   onOpenChange?: (open: boolean) => void
   onOpenSettings?: () => void
   onRename?: () => void
+  onRemove?: () => void
   onClose?: () => void
   class?: string
   size?: "small" | "normal" | "large"
@@ -71,6 +72,19 @@ export const ProjectOptions: Component<{
           <Menu.Item disabled={!hasUnread()} onSelect={clearNotifications}>
             {language.t("sidebar.project.clearNotifications")}
           </Menu.Item>
+          <Show when={props.onRemove} keyed>
+            {(remove) => (
+              <>
+                <Menu.Separator />
+                <Menu.Item
+                  onSelect={remove}
+                  class="data-[highlighted]:bg-background-feedback-error data-[highlighted]:text-text-feedback-error"
+                >
+                  {language.t("sidebar.project.remove")}
+                </Menu.Item>
+              </>
+            )}
+          </Show>
           <Menu.Separator />
           <Menu.Item onSelect={close}>{language.t("common.close")}</Menu.Item>
         </Menu.Content>

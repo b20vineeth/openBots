@@ -1,4 +1,5 @@
 import { Button } from "@openbots/ui/button"
+import { GlobalDialog } from "@openbots/ui/global-dialog"
 import { Icon } from "@openbots/ui/icon"
 import {
   displayName,
@@ -9,12 +10,14 @@ import {
 import { Select } from "@openbots/ui/select"
 import { Textarea } from "@openbots/ui/textarea"
 import { TextInput } from "@openbots/ui/text-input"
-import { For, Show, createMemo, type Component } from "solid-js"
+import { useLocation, useNavigate } from "@solidjs/router"
+import { For, Show, createMemo, createSignal, type Component } from "solid-js"
 import { useLanguage } from "@/runtime/i18n/language"
 import type { LocalProject } from "@/shell/state/layout"
 import { ServerConnection, serverName } from "@/runtime/server/registry"
 import { useSettingsServers } from "@/settings/servers/inventory"
 import { useServerCtx } from "@/runtime/server/runtime"
+import { useServerSDK } from "@/runtime/server/client"
 import { projectSettingsKey, useSettings } from "@/settings/model"
 import { ProjectIcon } from "@/shell/layout/project-icon"
 import { fileManagerApp } from "@/home/projects/file-manager"
@@ -40,6 +43,12 @@ export const SettingsProjectGeneral: Component<{
   const model = createEditProjectModel(props)
   const servers = useSettingsServers()
   const pickDirectory = useDirectoryPicker()
+  const navigate = useNavigate()
+  const location = useLocation()
+  const sdk = useServerSDK()
+  const [removing, setRemoving] = createSignal(false)
+  const [removeBusy, setRemoveBusy] = createSignal(false)
+  const [removeError, setRemoveError] = createSignal<string>()
 
   const revealLabel = createMemo(() =>
     language.t(fileManagerApp(platform.platform === "desktop" ? (platform.os ?? "unknown") : "unknown").actionLabel),
@@ -64,6 +73,24 @@ export const SettingsProjectGeneral: Component<{
         if (chosen) void model.folders.reconnect(directory, chosen)
       },
     })
+  }
+
+  const removeProject = async () => {
+    const projectID = props.project.id
+    if (!projectID) return
+    setRemoveBusy(true)
+    setRemoveError(undefined)
+
+    try {
+      await sdk.api.project.projectV2.archive({ projectID })
+      setRemoving(false)
+      if (location.pathname.includes(projectID)) navigate("/")
+      props.onClose()
+    } catch (cause) {
+      setRemoveError(cause instanceof Error ? cause.message : language.t("common.requestFailed"))
+    } finally {
+      setRemoveBusy(false)
+    }
   }
 
   const folderLabels = createMemo(() => ({
@@ -129,7 +156,13 @@ export const SettingsProjectGeneral: Component<{
               </div>
             </div>
           </div>
-          <ProjectOptions server={props.server} project={props.project} size="large" onClose={props.onClose} />
+          <ProjectOptions
+            server={props.server}
+            project={props.project}
+            size="large"
+            onRemove={() => setRemoving(true)}
+            onClose={props.onClose}
+          />
         </div>
       </div>
 
@@ -283,6 +316,41 @@ export const SettingsProjectGeneral: Component<{
           <AutoAcceptPermissionsSetting project={props.project} server={props.server} />
         </SettingsList>
       </div>
+
+      <Show when={removing()}>
+        <GlobalDialog
+          open
+          onOpenChange={(open) => {
+            if (!open && !removeBusy()) setRemoving(false)
+          }}
+          variant="confirmation"
+          size="medium"
+          tone="danger"
+          title={language.t("sidebar.project.removeTitle")}
+          description={language.t("sidebar.project.removeHint", {
+            project: props.project.name?.trim() || model.folders.state.name || displayName(props.project),
+          })}
+          dismissible={!removeBusy()}
+          footer={
+            <>
+              <Button variant="secondary" disabled={removeBusy()} onClick={() => setRemoving(false)}>
+                {language.t("common.cancel")}
+              </Button>
+              <Button variant="danger" loading={removeBusy()} onClick={() => void removeProject()}>
+                {language.t("sidebar.project.remove")}
+              </Button>
+            </>
+          }
+        >
+          <Show when={removeError()}>
+            {(message) => (
+              <p role="alert" class="text-11-regular text-settings-state-error break-words">
+                {message()}
+              </p>
+            )}
+          </Show>
+        </GlobalDialog>
+      </Show>
     </>
   )
 }

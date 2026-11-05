@@ -61,6 +61,8 @@ type Preview = {
  */
 export const SkillImportDialog: Component<{
   projects: readonly SkillProject[]
+  initialScope?: "global" | "project"
+  scopeLocked?: boolean
   onClose: () => void
   onImported: () => Promise<void>
 }> = (props) => {
@@ -72,7 +74,7 @@ export const SkillImportDialog: Component<{
   const [source, setSource] = createSignal<Source>()
   const [preview, setPreview] = createSignal<Preview>()
   const [selected, setSelected] = createSignal<ReadonlySet<string>>(new Set())
-  const [scope, setScope] = createSignal<"global" | "project">("global")
+  const [scope, setScope] = createSignal<"global" | "project">(props.initialScope ?? "global")
   const [directory, setDirectory] = createSignal(props.projects[0]?.directory ?? "")
   const [gitUrl, setGitUrl] = createSignal("")
   const [confirming, setConfirming] = createSignal(false)
@@ -319,32 +321,42 @@ export const SkillImportDialog: Component<{
           <span class="text-11-medium text-settings-text-secondary">
             {language.t("settings.extensions.skill.import.scope")}
           </span>
-          <SettingsSelect
-            options={[
-              { value: "global" as const, label: language.t("settings.extensions.skill.scope.global") },
-              { value: "project" as const, label: language.t("settings.extensions.skill.scope.project") },
-            ]}
-            current={scope()}
-            onSelect={(value) => selectScope(value)}
-          />
-          <Show when={scope() === "project"}>
-            <Show
-              when={props.projects.length > 0}
-              fallback={
-                <span role="alert" class="text-11-regular text-settings-state-error">
-                  {language.t("settings.extensions.skill.validation.project")}
-                </span>
-              }
-            >
-              <SettingsSelect
-                options={props.projects.map((project) => ({ value: project.directory, label: project.name }))}
-                current={directory()}
-                onSelect={(value) => {
-                  setDirectory(value)
-                  setPreview(undefined)
-                  setSelected(new Set<string>())
-                }}
-              />
+          <Show
+            when={!props.scopeLocked}
+            fallback={
+              <span class="text-11-regular text-settings-text-secondary break-all">
+                {language.t("settings.extensions.skill.scope.project")} ·{" "}
+                {props.projects.find((project) => project.directory === directory())?.name ?? directory()}
+              </span>
+            }
+          >
+            <SettingsSelect
+              options={[
+                { value: "global" as const, label: language.t("settings.extensions.skill.scope.global") },
+                { value: "project" as const, label: language.t("settings.extensions.skill.scope.project") },
+              ]}
+              current={scope()}
+              onSelect={(value) => selectScope(value)}
+            />
+            <Show when={scope() === "project"}>
+              <Show
+                when={props.projects.length > 0}
+                fallback={
+                  <span role="alert" class="text-11-regular text-settings-state-error">
+                    {language.t("settings.extensions.skill.validation.project")}
+                  </span>
+                }
+              >
+                <SettingsSelect
+                  options={props.projects.map((project) => ({ value: project.directory, label: project.name }))}
+                  current={directory()}
+                  onSelect={(value) => {
+                    setDirectory(value)
+                    setPreview(undefined)
+                    setSelected(new Set<string>())
+                  }}
+                />
+              </Show>
             </Show>
           </Show>
           <span class="text-11-regular text-settings-text-muted">
