@@ -178,17 +178,11 @@ function makeRoutes<AuthError, AuthServices>(
   return serviceLayer.pipe(
     Layer.flatMap((context) => {
       const services = Layer.succeedContext(context)
+      // Handlers acquire these services inside endpoints, which records a request-level requirement
+      // (HttpRouter.Request<"Requires", ...>) that only request-scoped services discharge. Provide the
+      // whole built context so no handler leaves an unsatisfiable requirement on createRoutes.
       const requestServices = Layer.merge(
-        Layer.succeedContext(
-          Context.pick(
-            Database.Service,
-            Credential.Service,
-            PermissionSaved.Service,
-            PluginUpdate.Service,
-            Project.Service,
-            WellKnown.Service,
-          )(context),
-        ),
+        Layer.succeedContext(context),
         ServerInfo.layer(serviceURLs, Context.get(context, Global.Service).tmp, options.app),
       )
       const api = HttpApiBuilder.layer(Api, { openapiPath: "/openapi.json" }).pipe(
