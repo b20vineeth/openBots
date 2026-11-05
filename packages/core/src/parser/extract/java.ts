@@ -1,3 +1,24 @@
+/**
+ * Java outline extraction with Spring Boot framework metadata.
+ *
+ * Spring detection uses only declarations in the parsed file:
+ * - The class stereotype annotation (`@Controller`, `@RestController`,
+ *   `@Service`, `@Repository`, `@Component`, `@Configuration`) selects the
+ *   reported role; everything else stays framework-free Java.
+ * - Routes come from string literals on `@RequestMapping`, `@GetMapping`,
+ *   `@PostMapping`, `@PutMapping`, `@PatchMapping`, and `@DeleteMapping`. A
+ *   class-level `@RequestMapping` is prefixed to each method-level route.
+ * - `@RequestMapping` without a `method` attribute reports httpMethod `ANY`.
+ * - Values built from constants, field accesses, or other expressions are never
+ *   expanded: the endpoint reports `resolved: false` and no `path`.
+ * - Injection is inferred from constructor parameters and `@Autowired` fields.
+ *
+ * Known limits: composed or meta-annotations, `@FeignClient` interfaces,
+ * WebFlux functional routes, and XML/property-configured mappings are not
+ * followed, so a custom stereotype annotation reports no role. Multiple
+ * class-level paths multiply method-level paths, matching Spring's semantics but
+ * producing one endpoint per combination.
+ */
 export * as JavaExtract from "./java.js"
 
 import type { Node } from "web-tree-sitter"

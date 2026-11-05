@@ -14,8 +14,10 @@ const createKinds: Record<string, SymbolKind> = {
   create_view: "view",
 }
 
-// Constructs the bundled PostgreSQL-flavoured grammar cannot represent. They are
-// reported instead of being guessed at or silently dropped.
+// The bundled grammar is PostgreSQL-flavoured. MySQL and T-SQL statements it
+// cannot represent surface as ERROR nodes and are reported through
+// `ParsedFile.unsupported` instead of being guessed at or silently dropped.
+// Constructs recognised so far:
 const dialectMarkers: { marker: string; message: string }[] = [
   { marker: "AUTO_INCREMENT", message: "AUTO_INCREMENT is a MySQL-only column attribute" },
   { marker: "CREATE EXTENSION", message: "CREATE EXTENSION is not supported by the bundled grammar" },

@@ -1,3 +1,25 @@
+/**
+ * JavaScript, TypeScript, JSX, and TSX outline extraction.
+ *
+ * React detection is heuristic and deliberately conservative:
+ * - A function or arrow component needs a capitalized name and JSX in its own
+ *   body. A function that only returns a value stays `function`.
+ * - A class component must extend `Component` or `PureComponent`.
+ * - Hooks are `use[A-Z]` declarations. Their framework metadata lists the
+ *   canonical React hook names they call, resolving aliases imported from
+ *   `react`, `react/*`, or `react-*` packages.
+ * - Props come from a type annotation on the first parameter, type arguments on
+ *   class heritage, or an interface whose name ends in `Props`.
+ * - Routes are literal `path` attributes on React Router elements only.
+ * - Event handlers are `handle*`/`on*` functions and variables.
+ *
+ * Known limits: components wrapped in `memo`, `forwardRef`, or a higher-order
+ * component are reported as plain functions/classes because the wrapper is a
+ * call expression; components that only return JSX from another module are not
+ * detected; JSX spread props, computed element names, and route paths built from
+ * expressions are not resolved; imports are linked within the parsed file only,
+ * so cross-file references are not followed.
+ */
 export * as JavaScriptExtract from "./javascript.js"
 
 import type { Node } from "web-tree-sitter"
