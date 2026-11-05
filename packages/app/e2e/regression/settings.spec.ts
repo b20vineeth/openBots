@@ -428,7 +428,7 @@ test("the new session shortcut persists and a conversation opens from the projec
   await expect(reopened).toBeHidden()
 
   // The project-first overview starts conversations from its sidebar action.
-  await page.getByRole("button", { name: "New conversation in Settings demo", exact: true }).first().click()
+  await page.getByRole("button", { name: "New chat in Settings demo", exact: true }).first().click()
   await expect(page.locator('[data-component="composer-editor"]')).toBeEditable()
   await expect(page.locator('[data-titlebar-tab][data-active="true"]')).toHaveCount(1)
 })

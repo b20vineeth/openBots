@@ -13,6 +13,7 @@ import { useLanguage } from "@/runtime/i18n/language"
 import { useGlobal } from "@/runtime/server/runtime"
 import { ServerConnection, useServers } from "@/runtime/server/registry"
 import { sessionHref } from "@/shell/routes/session"
+import { showToast } from "@/shell/notifications/toast"
 import { fileManagerApp } from "@/home/projects/file-manager"
 import { useDirectoryPicker } from "@/workspaces/selection/picker"
 import { useSidebarCollapse } from "./collapse-context"
@@ -467,9 +468,11 @@ export function ProjectFirstSidebar() {
   }
 
   const copyText = (value: string) => {
-    const write = platform.writeClipboardText
-    if (write) return void write(value)
-    void navigator.clipboard.writeText(value)
+    const copied = platform.writeClipboardText?.(value) ?? navigator.clipboard.writeText(value)
+    void copied.then(
+      () => showToast(language.t("common.copied")),
+      () => showToast(language.t("common.requestFailed")),
+    )
   }
 
   const openFolder = () => {
@@ -1213,7 +1216,7 @@ export function ProjectFirstSidebar() {
               if (!next) setDeletingSession(undefined)
             }}
             title={language.t("sidebar.project.deleteConfirm", { title: conversationTitle(session) })}
-            description="This will permanently delete this conversation and its entire history. This action cannot be undone."
+            description={language.t("sidebar.project.deleteWarning")}
             details="All messages, attachments, and related data will be permanently removed."
             icon={
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">

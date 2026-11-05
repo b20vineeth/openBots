@@ -98,7 +98,7 @@ export function NewSessionView(props: {
                 </div>
                 <div>
                   <div class="ob-bento-title">New Session</div>
-                  <div class="ob-bento-desc">Start a conversation.</div>
+                  <div class="ob-bento-desc">Start a chat.</div>
                 </div>
               </button>
 

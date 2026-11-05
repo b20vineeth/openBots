@@ -1,4 +1,5 @@
 import type { ProjectV2Info, SessionInfo } from "@openbots/client/promise"
+import { SessionTitleFallback } from "@openbots/util/session-title-fallback"
 
 export const PROJECT_EXPANDED_KEY = "project-first.expanded"
 export const UNASSIGNED_KEY = "project-first.unassigned"
@@ -75,7 +76,10 @@ export function isSeeAll(seeAll: readonly string[], key: string) {
 }
 
 export function conversationTitle(session: Pick<SessionInfo, "title">) {
-  return session.title || "Untitled conversation"
+  const title = session.title?.trim()
+  return !title || title === "Untitled conversation" || SessionTitleFallback.isFallbackTitle(title)
+    ? "New Chat"
+    : title
 }
 
 export function matchesConversationFilter(session: Pick<SessionInfo, "title">, query: string) {

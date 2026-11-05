@@ -4,6 +4,7 @@ import { createEffect, createSignal, For, Show } from "solid-js"
 import { useGlobal } from "@/runtime/server/runtime"
 import { ServerConnection, useServers } from "@/runtime/server/registry"
 import { requireServerKey, tasksHref } from "@/shell/routes/session"
+import { conversationTitle } from "./sidebar-state"
 
 export function ProjectOverview() {
   const params = useParams<{ serverKey: string; projectID: string }>()
@@ -54,7 +55,7 @@ export function ProjectOverview() {
               </div>
               <div class="flex items-center gap-2">
                 <button class="rounded-md border border-border-weak-base px-4 py-2 text-sm font-medium text-text-base hover:border-border-base" onClick={() => navigate(tasksHref(requireServerKey(params.serverKey)))}>Tasks</button>
-                <button class="rounded-md bg-background-invert px-4 py-2 text-sm font-medium text-text-invert" onClick={() => void createConversation()}>New Conversation</button>
+                <button class="rounded-md bg-background-invert px-4 py-2 text-sm font-medium text-text-invert" onClick={() => void createConversation()}>New Chat</button>
               </div>
             </div>
             <section class="mt-10 rounded-xl border border-border-weak-base bg-background-strong p-5">
@@ -62,12 +63,12 @@ export function ProjectOverview() {
               <p class="mt-3 whitespace-pre-wrap text-sm leading-6 text-text-weak">{value().instructions || "No shared project instructions yet."}</p>
             </section>
             <section class="mt-8">
-              <h2 class="text-sm font-semibold text-text-strong">Recent conversations</h2>
+              <h2 class="text-sm font-semibold text-text-strong">Recent chats</h2>
               <div class="mt-3 grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
-                <For each={sessions()} fallback={<div class="text-sm text-text-weak">No conversations yet.</div>}>
+                <For each={sessions()} fallback={<div class="text-sm text-text-weak">No chats yet.</div>}>
                   {(session) => (
                     <button class="rounded-xl border border-border-weak-base bg-background-strong p-4 text-left hover:border-border-base" onClick={() => navigate(`/server/${params.serverKey}/session/${session.id}`)}>
-                      <div class="truncate text-sm font-medium text-text-strong">{session.title || "Untitled conversation"}</div>
+                      <div class="truncate text-sm font-medium text-text-strong">{conversationTitle(session)}</div>
                       <div class="mt-2 text-xs text-text-weak">Updated {new Date(session.time.updated).toLocaleString()}</div>
                     </button>
                   )}
@@ -87,7 +88,7 @@ export function ProjectLanding() {
       <div class="max-w-md text-center">
         <div class="text-xs font-medium uppercase tracking-wide text-text-weak">OpenBots</div>
         <h1 class="mt-3 text-2xl font-semibold text-text-strong">Choose a project</h1>
-        <p class="mt-2 text-sm leading-6 text-text-weak">Select a project in the sidebar, create a new one, or open an unassigned legacy conversation.</p>
+        <p class="mt-2 text-sm leading-6 text-text-weak">Select a project in the sidebar, create a new one, or open an unassigned legacy chat.</p>
       </div>
     </div>
   )

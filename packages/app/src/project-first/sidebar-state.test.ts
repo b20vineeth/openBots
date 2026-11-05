@@ -108,9 +108,16 @@ describe("sidebar conversation search", () => {
     expect(matchesConversationFilter({ title: "Deploy Checklist" }, "rollback")).toBe(false)
   })
 
-  test("untitled conversations fall back to their placeholder title", () => {
-    expect(conversationTitle({ title: "" })).toBe("Untitled conversation")
-    expect(matchesConversationFilter({ title: "" }, "untitled")).toBe(true)
+  test("untitled chats fall back to New Chat", () => {
+    expect(conversationTitle({ title: "" })).toBe("New Chat")
+    expect(conversationTitle({ title: "   " })).toBe("New Chat")
+    expect(conversationTitle({ title: "Untitled conversation" })).toBe("New Chat")
+    expect(conversationTitle({ title: "New session - 2026-07-30T18:45:03.662Z" })).toBe("New Chat")
+    expect(matchesConversationFilter({ title: "" }, "new chat")).toBe(true)
+  })
+
+  test("custom titles are preserved, including ones that mention conversation", () => {
+    expect(conversationTitle({ title: "Conversation design notes" })).toBe("Conversation design notes")
   })
 })
 

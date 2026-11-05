@@ -111,10 +111,27 @@ test("plus creates exactly one conversation in the project and opens it", async 
     sessions: conversations(1, "alpha", ALPHA),
   })
 
-  await sidebar.getByRole("button", { name: "New conversation in Alpha project", exact: true }).click()
+  await sidebar.getByRole("button", { name: "New chat in Alpha project", exact: true }).click()
   await expect(page).toHaveURL(/\/session\/ses_mock_created/)
   await expect(sidebar.getByRole("button", { name: "New session" })).toBeVisible()
   expect(creates).toBe(1)
+})
+
+test("the chat context menu uses chat labels", async ({ page }) => {
+  const sidebar = await bootSidebar(page, {
+    primary: "Alpha project",
+    projectV2s: [v2Project(ALPHA, "Alpha project")],
+    sessions: conversations(1, "alpha", ALPHA),
+  })
+
+  const row = sidebar.getByRole("button", { name: "Conversation alpha 01" }).locator("xpath=..")
+  await row.getByRole("button", { name: "More options", exact: true }).click()
+
+  const menu = page.getByRole("menu")
+  await expect(menu).toBeVisible()
+  for (const item of ["Open Chat", "Rename", "Copy Title", "Delete Chat"]) {
+    await expect(menu.getByRole("menuitem", { name: item, exact: true })).toBeVisible()
+  }
 })
 
 test("the project context menu offers Project Settings instead of Edit Project and Escape dismisses", async ({ page }) => {
@@ -133,7 +150,7 @@ test("the project context menu offers Project Settings instead of Edit Project a
 
   const menu = page.getByRole("menu")
   await expect(menu).toBeVisible()
-  for (const item of ["New Conversation", "Project Settings", "Pin Project", "Remove Project"]) {
+  for (const item of ["New Chat", "Project Settings", "Pin Project", "Remove Project"]) {
     await expect(menu.getByRole("menuitem", { name: item, exact: true })).toBeVisible()
   }
   await expect(menu.getByRole("menuitem", { name: "Edit Project", exact: true })).toHaveCount(0)
@@ -295,8 +312,8 @@ test("filter narrows every project's conversations and unassigned stays out of p
   await expect(sidebar.getByRole("button", { name: "Conversation stray 01" })).toBeVisible()
 
   // Header actions live beside the navigation, not inside it.
-  await page.getByRole("button", { name: "Search conversations", exact: true }).click()
-  await page.getByRole("searchbox", { name: "Filter conversations" }).fill("alpha")
+  await page.getByRole("button", { name: "Search chats", exact: true }).click()
+  await page.getByRole("searchbox", { name: "Filter chats" }).fill("alpha")
   await expect(sidebar.getByRole("button", { name: /^Conversation alpha/ })).toHaveCount(2)
   await expect(sidebar.getByRole("button", { name: "Conversation beta 01" })).toHaveCount(0)
   await expect(sidebar.getByRole("button", { name: "Conversation stray 01" })).toHaveCount(0)
