@@ -4,6 +4,7 @@ import { join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { prepareDevElectron } from "./dev-electron"
 import { electronArgs } from "./electron-args"
+import { rendererDevPort, rendererPortTaken } from "./renderer-port"
 import { downloadCliToResources, windowsify } from "./utils"
 
 type ServerSource = { type: "build" } | { type: "download"; version: string }
@@ -15,6 +16,18 @@ async function main() {
   process.env.openbots_VERSION ??= `2.0.0-local-${Date.now()}`
   process.env.openbots_DISABLE_CHANNEL_DB = "0"
   const options = selectOptions()
+
+  // The window always loads the configured renderer URL. A dev server that moved to another port would
+  // leave it on whatever was already serving this one, which can be another checkout's UI.
+  if (await rendererPortTaken(rendererDevPort)) {
+    console.error(
+      [
+        `Port ${rendererDevPort} is already in use, so the desktop window would run the UI served there.`,
+        "Stop the process listening on it, such as a leftover `bun run dev:web`, and start again.",
+      ].join("\n"),
+    )
+    process.exit(1)
+  }
 
   if (options.server.type === "build") process.env.openbots_DESKTOP_SERVER_CHANNEL = "local"
   process.env.openbots_DESKTOP_ISOLATED_SERVER ??= "1"

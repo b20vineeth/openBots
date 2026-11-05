@@ -42,7 +42,7 @@ function open(page: Page, input: Partial<WorkspaceInput> = {}) {
   })
 }
 
-// A project screen answers its own route as well as opening from the Projects list.
+// Global Settings no longer lists projects, so the project screen answers its own route.
 async function openProject(page: Page, name = "Settings demo") {
   const settings = page.getByTestId("settings-screen")
   await page.goto(`/settings?${new URLSearchParams({ server: SERVER, project: directory })}`)
@@ -116,7 +116,7 @@ test("single-server settings expose scoped pages without a server picker", async
   await expect(settings.getByRole("tab", { name: "Worktrees", exact: true })).toHaveCount(0)
   await expect(settings.getByRole("tab", { name: "Servers", exact: true })).toHaveCount(0)
 
-  await expect(settings.getByRole("tab", { name: "Projects", exact: true })).toBeVisible()
+  await expect(settings.getByRole("tab", { name: "Projects", exact: true })).toHaveCount(0)
 
   // With one server its pages are scoped directly instead of behind a server picker.
   for (const name of ["Providers", "Plugins"]) {
@@ -129,8 +129,8 @@ test("single-server settings expose scoped pages without a server picker", async
 
 test("project settings open as a nested view that keeps its route", async ({ page }) => {
   const { settings } = await open(page)
-  // Projects stays in global Settings navigation, and a project's screen opens from that list.
-  await expect(settings.getByRole("tab", { name: "Projects", exact: true })).toBeVisible()
+  // Projects is not global Settings navigation any more; project settings open from the chat sidebar.
+  await expect(settings.getByRole("tab", { name: "Projects", exact: true })).toHaveCount(0)
   await expect(settings.getByRole("tab", { name: "Worktrees", exact: true })).toHaveCount(0)
   await openProject(page)
   await expect(settings.getByRole("tab", { name: "General", exact: true })).toBeVisible()
@@ -755,18 +755,4 @@ for (const viewport of [
         .toBeLessThanOrEqual(1)
     }
   })
-
 }
-
-test("global Settings lists a project and opens its project settings", async ({ page }) => {
-  const { settings } = await open(page)
-  await settings.getByRole("tab", { name: "Projects", exact: true }).click()
-
-  const row = settings.getByRole("listitem").filter({ hasText: "Settings demo" }).first()
-  await expect(row).toBeVisible()
-  await row.getByRole("button", { name: "Settings demo", exact: true }).click()
-
-  await expect(settings.getByRole("textbox", { name: "Project name", exact: true })).toHaveValue("Settings demo")
-  await settings.getByRole("button", { name: "Back to projects", exact: true }).click()
-  await expect(settings.getByRole("tab", { name: "Projects", exact: true })).toHaveAttribute("aria-selected", "true")
-})

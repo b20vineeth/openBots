@@ -262,12 +262,6 @@ function RootSettings() {
       ],
     },
     {
-      label: language.t("settings.group.workspace"),
-      items: [
-        { value: "projects", icon: pageIcons.projects, label: language.t("settings.tab.projects"), disabled: !single() },
-      ],
-    },
-    {
       label: language.t("settings.group.ai"),
       // Adding a server belongs to the server inventory, which the AI group owns on desktop.
       action: <AddServerMenu compact onAddServer={addServer} />,
@@ -314,7 +308,15 @@ function RootSettings() {
 
     if (view.type !== "root" || !loaded() || !multiple()) return
 
-    if (["projects", "providers", "extensions", "servers"].includes(view.tab)) surface.open("general")
+    if (["providers", "extensions", "servers"].includes(view.tab)) surface.open("general")
+  })
+
+  createEffect(() => {
+    const view = surface.view()
+
+    // Projects is no longer a global Settings page: project settings open from the chat sidebar, so a
+    // restored or bookmarked Projects route goes to a page that exists instead of an empty one.
+    if (view.type === "root" && view.tab === "projects") surface.open("general")
   })
 
   const change = (value: string) => {
@@ -376,19 +378,6 @@ function RootSettings() {
       <Show when={single()} keyed>
         {(server) => (
           <SettingsServerDataScope server={server}>
-            <Tabs.Content value="projects" class="settings-panel">
-              <SettingsProjects
-                server={server}
-                active={surface.view().tab === "projects"}
-                onOpenProject={(project) =>
-                  surface.openProject({
-                    server: ServerConnection.key(server),
-                    project: project.worktree,
-                    back: "projects",
-                  })
-                }
-              />
-            </Tabs.Content>
             <Tabs.Content value="providers" class="settings-panel">
               <SettingsProviders directory={undefined} />
             </Tabs.Content>

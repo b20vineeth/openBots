@@ -2,6 +2,7 @@ import { spawnSync } from "node:child_process"
 import { defineConfig } from "electron-vite"
 import type { Plugin } from "vite"
 import { pickerPlugin } from "./scripts/picker"
+import { rendererDevPort } from "./scripts/renderer-port"
 import { nodePtyPackage } from "./scripts/utils"
 
 // The build's own identity, so a window can never be mistaken for one built from another commit.
@@ -129,7 +130,7 @@ const require = __cjs_mod__.createRequire(import.meta.url);
     renderer: {
       // The window loads this port directly, so a second dev server must fail instead of moving to the
       // next free port while the window keeps a stale renderer from another checkout on the old one.
-      server: { port: 5173, strictPort: true },
+      server: { port: rendererDevPort, strictPort: true },
       experimental: {
         bundledDev: true,
       },
