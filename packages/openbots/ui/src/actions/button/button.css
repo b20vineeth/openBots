@@ -14,9 +14,9 @@
     gap: var(--ob-btn-gap);
     border-radius: var(--ob-btn-radius);
     font-style: normal;
-    font-weight: 530;
-    font-size: 13px;
-    line-height: 20px;
+    font-weight: var(--ob-btn-font-weight);
+    font-size: var(--ob-btn-font-size);
+    line-height: var(--ob-btn-line-height);
     text-shadow: none;
     font-variant-numeric: tabular-nums;
     letter-spacing: -0.04px;
@@ -166,6 +166,11 @@
   [data-component="button-v2"][data-variant="outline"]:is(:disabled, [data-state="disabled"]) {
     opacity: 0.5;
     cursor: not-allowed;
+  }
+
+  [data-component="button-v2"]:is([data-variant="secondary"], [data-variant="neutral"], [data-variant="outline"], [data-variant="ghost"], [data-variant="ghost-muted"], [data-variant="ghost-faint"])[aria-pressed="true"]:not(:disabled) {
+    color: var(--ob-btn-selected-text);
+    box-shadow: inset 0 0 0 1px var(--ob-btn-selected-border);
   }
 
   /* Contrast */

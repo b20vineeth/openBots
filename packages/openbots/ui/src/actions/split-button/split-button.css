@@ -1,9 +1,11 @@
+@import "../button/tokens.css";
+
 [data-component="split-button-v2"] {
   display: inline-flex;
   align-items: stretch;
   flex-shrink: 0;
-  height: 28px;
-  border-radius: 6px;
+  height: var(--ob-btn-height-sm);
+  border-radius: var(--ob-btn-radius-sm);
   background-color: transparent;
   box-shadow: none;
   overflow: hidden;
@@ -19,7 +21,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  height: 28px;
+  height: var(--ob-btn-height-sm);
   margin: 0;
   padding: 0;
   border: none;
@@ -30,7 +32,7 @@
 }
 
 [data-component="split-button-v2-action"] {
-  width: 28px;
+  width: var(--ob-btn-height-sm);
   flex-shrink: 0;
 }
 
@@ -54,7 +56,7 @@
 }
 
 [data-component="split-button-v2-menu-trigger"] {
-  width: 20px;
+  width: var(--ob-btn-height-sm);
   flex-shrink: 0;
 }
 

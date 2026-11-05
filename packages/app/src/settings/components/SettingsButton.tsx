@@ -34,6 +34,7 @@ export interface SettingsIconButtonProps extends ComponentProps<"button"> {
   label: string
   variant?: "primary" | "secondary" | "danger" | "ghost"
   size?: "sm" | "md" | "lg"
+  loading?: boolean
 }
 
 const iconVariant = {
@@ -43,11 +44,10 @@ const iconVariant = {
   ghost: "ghost",
 } as const
 
-// Shared IconButton sizes are 20/24/28/36px; settings used 24/28/36px.
-const iconSize = { sm: "normal", md: "large", lg: "xlarge" } as const
+const iconSize = { sm: "small", md: "normal", lg: "large" } as const
 
 export function SettingsIconButton(props: SettingsIconButtonProps) {
-  const [local, rest] = splitProps(props, ["label", "variant", "size", "children"])
+  const [local, rest] = splitProps(props, ["label", "variant", "size", "loading", "children"])
 
   return (
     <IconButton
@@ -56,6 +56,7 @@ export function SettingsIconButton(props: SettingsIconButtonProps) {
       title={local.label}
       variant={iconVariant[local.variant ?? "ghost"]}
       size={iconSize[local.size ?? "md"]}
+      loading={local.loading}
       icon={local.children}
     />
   )

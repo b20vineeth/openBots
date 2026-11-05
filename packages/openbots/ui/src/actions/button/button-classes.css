@@ -9,7 +9,7 @@
     justify-content: center;
     gap: var(--ob-btn-gap);
 
-    min-height: var(--ob-btn-height-md);
+    height: var(--ob-btn-height-md);
     padding: 0 var(--ob-btn-padding-md);
 
     border: 1px solid transparent;
@@ -18,7 +18,7 @@
     font-family: inherit;
     font-size: var(--ob-btn-font-size);
     font-weight: var(--ob-btn-font-weight);
-    line-height: 20px;
+    line-height: var(--ob-btn-line-height);
     letter-spacing: -0.04px;
     font-variant-numeric: tabular-nums;
 
@@ -58,18 +58,18 @@
   }
 
   .ob-button--sm {
-    min-height: var(--ob-btn-height-sm);
+    height: var(--ob-btn-height-sm);
     padding-inline: var(--ob-btn-padding-sm);
     border-radius: var(--ob-btn-radius-sm);
   }
 
   .ob-button--md {
-    min-height: var(--ob-btn-height-md);
+    height: var(--ob-btn-height-md);
     padding-inline: var(--ob-btn-padding-md);
   }
 
   .ob-button--lg {
-    min-height: var(--ob-btn-height-lg);
+    height: var(--ob-btn-height-lg);
     padding-inline: var(--ob-btn-padding-lg);
   }
 
@@ -78,11 +78,11 @@
     color: var(--ob-btn-primary-text);
   }
 
-  .ob-button--primary:hover:not(:disabled) {
+  .ob-button--primary:is(:hover, [data-state="hover"]):not(:disabled) {
     background-color: var(--ob-btn-primary-hover);
   }
 
-  .ob-button--primary:active:not(:disabled) {
+  .ob-button--primary:is(:active, [data-state="pressed"]):not(:disabled) {
     background-color: var(--ob-btn-primary-active);
   }
 
@@ -92,7 +92,7 @@
     border-color: var(--ob-btn-secondary-border);
   }
 
-  .ob-button--secondary:hover:not(:disabled) {
+  .ob-button--secondary:is(:hover, [data-state="hover"]):not(:disabled) {
     background-image: linear-gradient(
       90deg,
       var(--ob-btn-secondary-hover) 0%,
@@ -100,7 +100,7 @@
     );
   }
 
-  .ob-button--secondary:active:not(:disabled) {
+  .ob-button--secondary:is(:active, [data-state="pressed"]):not(:disabled) {
     background-image: linear-gradient(
       90deg,
       var(--ob-btn-secondary-active) 0%,
@@ -113,8 +113,12 @@
     color: var(--ob-btn-danger-text);
   }
 
-  .ob-button--danger:hover:not(:disabled) {
+  .ob-button--danger:is(:hover, [data-state="hover"]):not(:disabled) {
     background-color: var(--ob-btn-danger-hover);
+  }
+
+  .ob-button--danger:is(:active, [data-state="pressed"]):not(:disabled) {
+    background-color: var(--ob-btn-danger-active);
   }
 
   .ob-button--outline {
@@ -123,11 +127,11 @@
     border-color: var(--ob-btn-secondary-border);
   }
 
-  .ob-button--outline:hover:not(:disabled) {
+  .ob-button--outline:is(:hover, [data-state="hover"]):not(:disabled) {
     background-color: var(--ob-btn-secondary-hover);
   }
 
-  .ob-button--outline:active:not(:disabled) {
+  .ob-button--outline:is(:active, [data-state="pressed"]):not(:disabled) {
     background-color: var(--ob-btn-secondary-active);
   }
 
@@ -136,23 +140,30 @@
     color: inherit;
   }
 
-  .ob-button--ghost:hover:not(:disabled) {
+  .ob-button--ghost:is(:hover, [data-state="hover"]):not(:disabled) {
     background-color: var(--ob-btn-secondary-hover);
   }
 
-  .ob-button--ghost:active:not(:disabled) {
+  .ob-button--ghost:is(:active, [data-state="pressed"]):not(:disabled) {
     background-color: var(--ob-btn-secondary-active);
   }
 
+  .ob-button--secondary[aria-pressed="true"],
+  .ob-button--outline[aria-pressed="true"],
+  .ob-button--ghost[aria-pressed="true"] {
+    border-color: var(--ob-btn-selected-border);
+    color: var(--ob-btn-selected-text);
+  }
+
   .ob-button--link {
-    min-height: 0;
+    height: auto;
     padding: 0;
     background-color: transparent;
     color: var(--v2-text-text-accent);
     text-decoration: none;
   }
 
-  .ob-button--link:hover:not(:disabled) {
+  .ob-button--link:is(:hover, [data-state="hover"]):not(:disabled) {
     color: var(--v2-text-text-accent-hover);
     text-decoration: underline;
   }
@@ -165,8 +176,8 @@
   }
 
   .ob-button__spinner {
-    width: 14px;
-    height: 14px;
+    width: var(--ob-btn-icon-size);
+    height: var(--ob-btn-icon-size);
     border: 2px solid currentColor;
     border-right-color: transparent;
     border-radius: 50%;

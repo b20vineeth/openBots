@@ -8,7 +8,7 @@ import { playgroundCss } from "./playground-css-plugin.ts"
 // Storybook strips string literals from this file before comments, so an apostrophe in a comment opens a string that
 // never closes and its regex backtracks for minutes on Node. Keep comments here free of apostrophes.
 const here = path.dirname(fileURLToPath(import.meta.url))
-const ui = path.resolve(here, "../../ui")
+const ui = path.resolve(here, "../../openbots/ui")
 const sessionUi = path.resolve(here, "../../session-ui")
 const app = path.resolve(here, "../../app/src")
 const extensions = path.resolve(here, "../../gui-extensions/src")
@@ -44,7 +44,7 @@ export default defineMain({
   ],
   staticDirs: [path.resolve(here, "../../app/public")],
   stories: [
-    "../../ui/src/**/*.stories.@(js|jsx|mjs|ts|tsx)",
+    "../../openbots/ui/src/**/*.stories.@(js|jsx|mjs|ts|tsx)",
     "../../session-ui/src/**/*.stories.@(js|jsx|mjs|ts|tsx)",
     "../../app/src/**/*.stories.@(js|jsx|mjs|ts|tsx)",
     "../../gui-extensions/src/**/*.stories.@(js|jsx|mjs|ts|tsx)",
@@ -61,7 +61,7 @@ export default defineMain({
         // follow `new Worker(new URL(…))`), the modules component tests load, and the preview with the Storybook
         // runtime that its virtual entry imports, so the first browser request never discovers a new dependency.
         entries: [
-          entry("../../{ui,session-ui,app,gui-extensions}/src/**/*.{stories.tsx,worker.ts}"),
+          entry("../../{openbots/ui,session-ui,app,gui-extensions}/src/**/*.{stories.tsx,worker.ts}"),
           ...new Set(componentTestModules.map(entry)),
           entry("./preview.tsx"),
         ],

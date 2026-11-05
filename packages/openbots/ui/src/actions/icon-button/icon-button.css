@@ -10,7 +10,7 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    border-radius: 6px;
+    border-radius: var(--ob-btn-radius);
     color: var(--v2-text-text-base);
     user-select: none;
     outline: none;
@@ -28,29 +28,57 @@
   }
 
   [data-component="icon-button-v2"][data-size="small"] {
-    width: 20px;
-    height: 20px;
-    border-radius: 4px;
+    width: var(--ob-btn-height-sm);
+    height: var(--ob-btn-height-sm);
+    border-radius: var(--ob-btn-radius-sm);
   }
 
   [data-component="icon-button-v2"][data-size="normal"] {
-    width: 24px;
-    height: 24px;
+    width: var(--ob-btn-height-md);
+    height: var(--ob-btn-height-md);
   }
 
   [data-component="icon-button-v2"][data-size="large"] {
-    width: 28px;
-    height: 28px;
+    width: var(--ob-btn-height-lg);
+    height: var(--ob-btn-height-lg);
   }
 
   [data-component="icon-button-v2"][data-size="xlarge"] {
-    width: 36px;
-    height: 36px;
-    border-radius: 8px;
+    width: var(--ob-btn-height-xl);
+    height: var(--ob-btn-height-xl);
+    border-radius: var(--ob-btn-radius);
   }
 
   [data-component="icon-button-v2"] [data-slot="icon-svg"] {
     color: currentColor;
+    width: var(--ob-btn-icon-size);
+    height: var(--ob-btn-icon-size);
+  }
+
+  [data-component="icon-button-v2"][data-loading="true"] {
+    cursor: progress;
+  }
+
+  .ob-icon-button__spinner {
+    width: var(--ob-btn-icon-size);
+    height: var(--ob-btn-icon-size);
+    border: 2px solid currentColor;
+    border-right-color: transparent;
+    border-radius: 50%;
+    animation: ob-icon-button-spin 700ms linear infinite;
+    flex-shrink: 0;
+  }
+
+  @keyframes ob-icon-button-spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .ob-icon-button__spinner {
+      animation-duration: 1.5s;
+    }
   }
 
   /* Neutral */
@@ -132,6 +160,10 @@
 
   [data-component="icon-button-v2"][data-variant="danger"]:is(:hover, [data-state="hover"]):not(:disabled) {
     background-color: var(--ob-btn-danger-hover);
+  }
+
+  [data-component="icon-button-v2"][data-variant="danger"]:is(:active, [data-state="pressed"]):not(:disabled) {
+    background-color: var(--ob-btn-danger-active);
   }
 
   [data-component="icon-button-v2"][data-variant="danger"]:is(:disabled, [data-state="disabled"]) {

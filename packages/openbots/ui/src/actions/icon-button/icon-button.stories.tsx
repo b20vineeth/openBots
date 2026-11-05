@@ -9,7 +9,8 @@ Square icon-only button with visual variants and three sizes.
 - \`icon\`: Icon content.
 - \`variant\`: "neutral" | "contrast" | "submit" | "ghost".
 - \`submit\` shares the contrast styling with regular Composer submit buttons.
-- \`size\`: "small" | "normal" | "large".
+- \`size\`: "small" | "normal" | "large" | "xlarge".
+- \`loading\`: Replaces the icon with a spinner, sets \`aria-busy\`, and disables repeat activation.
 - Inherits Kobalte Button props and native button attributes.
 
 ### States
@@ -70,6 +71,16 @@ export const Sizes = {
       <IconButton icon={<Icon name="plus" />} size="small" variant="neutral" />
       <IconButton icon={<Icon name="plus" />} size="normal" variant="neutral" />
       <IconButton icon={<Icon name="plus" />} size="large" variant="neutral" />
+    </div>
+  ),
+}
+
+export const Loading = {
+  render: () => (
+    <div style={{ display: "flex", gap: "12px", "align-items": "center", "flex-wrap": "wrap" }}>
+      <IconButton icon={<Icon name="plus" />} size="small" variant="neutral" loading aria-label="Loading small" />
+      <IconButton icon={<Icon name="plus" />} size="normal" variant="neutral" loading aria-label="Loading normal" />
+      <IconButton icon={<Icon name="plus" />} size="large" variant="primary" loading aria-label="Loading large" />
     </div>
   ),
 }

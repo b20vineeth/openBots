@@ -1,11 +1,11 @@
 /* Semantic button tokens. Values map onto the existing v2 theme so light and dark follow automatically. */
 @layer theme {
   :root {
-    /* Dense desktop scale: 24 compact, 28 default, 36 large, 40 extra large. */
-    --ob-btn-height-sm: 24px;
-    --ob-btn-height-md: 28px;
-    --ob-btn-height-lg: 36px;
-    --ob-btn-height-xl: 40px;
+    /* Desktop scale: 28 compact, 36 default, 40 large, 44 extra large. */
+    --ob-btn-height-sm: 28px;
+    --ob-btn-height-md: 36px;
+    --ob-btn-height-lg: 40px;
+    --ob-btn-height-xl: 44px;
 
     --ob-btn-radius: 8px;
     --ob-btn-radius-sm: 6px;
@@ -16,6 +16,7 @@
 
     --ob-btn-font-size: 13px;
     --ob-btn-font-weight: 530;
+    --ob-btn-line-height: 20px;
     --ob-btn-gap: 8px;
     --ob-btn-icon-size: 16px;
     /* Gap between adjacent buttons in a footer, toolbar, or row. */
@@ -34,7 +35,11 @@
 
     --ob-btn-danger-bg: var(--v2-state-fg-danger);
     --ob-btn-danger-hover: color-mix(in oklab, var(--v2-state-fg-danger) 88%, black);
+    --ob-btn-danger-active: color-mix(in oklab, var(--v2-state-fg-danger) 76%, black);
     --ob-btn-danger-text: var(--v2-text-text-inverse);
+
+    --ob-btn-selected-border: var(--v2-border-border-focus);
+    --ob-btn-selected-text: var(--v2-text-text-accent);
 
     --ob-btn-disabled-opacity: 0.5;
     --ob-btn-transition: 150ms ease;
