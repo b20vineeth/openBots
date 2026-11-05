@@ -57,13 +57,10 @@ const CONVERSATION_ICON = {
 
 const REFRESH_INTERVAL_MS = 10_000
 
-const ACTION_BUTTON =
-  "flex size-6 shrink-0 items-center justify-center rounded-md text-text-weaker hover:bg-background-base hover:text-text-base"
 const ROW_FOCUS =
   "focus-visible:outline-2 focus-visible:outline-offset-[-1px] focus-visible:outline-border-focus"
 const HOVER_REVEAL =
   "opacity-0 [@media(hover:none)]:opacity-100 group-hover:opacity-100 focus-visible:opacity-100"
-const SEE_ALL_BUTTON = `h-8 rounded-md px-2 text-left text-sm font-medium text-v2-text-text-accent hover:bg-v2-background-bg-accent/10 ${ROW_FOCUS}`
 
 export function ProjectFirstSidebar() {
   const global = useGlobal()
@@ -662,11 +659,13 @@ export function ProjectFirstSidebar() {
           onOpenChange={(open) => setConversationMenuKey(open ? session.id : undefined)}
         >
           <Menu.Trigger
-            class={`${ACTION_BUTTON} ${HOVER_REVEAL}`}
+            as={IconButton}
+            variant="ghost-muted"
+            size="small"
+            icon={<Icon name="outline-dots" size="small" />}
+            class={HOVER_REVEAL}
             aria-label={language.t("common.moreOptions")}
-          >
-            <Icon name="outline-dots" size="small" />
-          </Menu.Trigger>
+          />
           <Menu.Portal>
             <Menu.Content aria-label={conversationTitle(session)}>
               <Menu.Item onSelect={() => openConversation(session)}>
@@ -699,16 +698,17 @@ export function ProjectFirstSidebar() {
   const seeAllToggle = (key: string, preview: Preview): JSX.Element => {
     const loaded = !!full()[key]
     return (
-      <button
-        type="button"
-        class={SEE_ALL_BUTTON}
+      <Button
+        variant="link"
+        size="small"
+        class="justify-start px-2"
         aria-expanded={loaded}
         onClick={() => void toggleSeeAll(key, key === UNASSIGNED ? null : key)}
       >
         <Show when={loaded} fallback={language.t("sidebar.project.seeAll", { count: preview.total })}>
           {language.t("sidebar.project.showLess")}
         </Show>
-      </button>
+      </Button>
     )
   }
 
@@ -767,9 +767,14 @@ export function ProjectFirstSidebar() {
             <span class="min-w-0 flex-1 truncate text-[13px] font-semibold text-text-strong tracking-tight">{project.name}</span>
           </button>
           <Menu gutter={6} modal={false} placement="bottom-end" open={menuOpen()} onOpenChange={(open) => setProjectMenuKey(open ? project.id : undefined)}>
-            <Menu.Trigger class={`${ACTION_BUTTON} ${HOVER_REVEAL}`} aria-label={language.t("common.moreOptions")}>
-              <Icon name="outline-dots" size="small" />
-            </Menu.Trigger>
+            <Menu.Trigger
+              as={IconButton}
+              variant="ghost-muted"
+              size="small"
+              icon={<Icon name="outline-dots" size="small" />}
+              class={HOVER_REVEAL}
+              aria-label={language.t("common.moreOptions")}
+            />
             <Menu.Portal>
               <Menu.Content aria-label={project.name}>
                 <Menu.Item onSelect={() => void newConversation(project)}>
@@ -910,22 +915,34 @@ export function ProjectFirstSidebar() {
         <span class="text-[13px] font-semibold tracking-tight text-text-strong">
           {language.t("sidebar.project.title")}
         </span>
-        <Menu gutter={6} modal={false} placement="bottom-end">
-          <Menu.Trigger
-            as={IconButton}
-            variant="ghost-muted"
-            size="small"
-            icon={<Icon name="plus" />}
-            aria-label={language.t("sidebar.project.createTitle")}
-          />
-          <Menu.Portal>
-            <Menu.Content aria-label={language.t("sidebar.project.createTitle")}>
-              <Menu.Item onSelect={createProject}>{language.t("sidebar.project.newProject")}</Menu.Item>
-              <Menu.Item onSelect={openFolder}>{language.t("sidebar.project.openFolder")}</Menu.Item>
-              <Menu.Item onSelect={() => navigate("/new-session")}>{language.t("command.session.new")}</Menu.Item>
-            </Menu.Content>
-          </Menu.Portal>
-        </Menu>
+        <div class="flex items-center gap-0.5">
+          <Tooltip placement="bottom" value={language.t("sidebar.project.filter")}>
+            <IconButton
+              variant="ghost-muted"
+              size="small"
+              icon={<Icon name="magnifying-glass" />}
+              aria-label={language.t("sidebar.project.filter")}
+              aria-expanded={filterOpen()}
+              onClick={() => setFilterOpen((open) => !open)}
+            />
+          </Tooltip>
+          <Menu gutter={6} modal={false} placement="bottom-end">
+            <Menu.Trigger
+              as={IconButton}
+              variant="ghost-muted"
+              size="small"
+              icon={<Icon name="plus" />}
+              aria-label={language.t("sidebar.project.createTitle")}
+            />
+            <Menu.Portal>
+              <Menu.Content aria-label={language.t("sidebar.project.createTitle")}>
+                <Menu.Item onSelect={createProject}>{language.t("sidebar.project.newProject")}</Menu.Item>
+                <Menu.Item onSelect={openFolder}>{language.t("sidebar.project.openFolder")}</Menu.Item>
+                <Menu.Item onSelect={() => navigate("/new-session")}>{language.t("command.session.new")}</Menu.Item>
+              </Menu.Content>
+            </Menu.Portal>
+          </Menu>
+        </div>
       </div>
       <Show when={filterOpen()}>
         <div class="px-1 pb-1">
@@ -1066,14 +1083,9 @@ export function ProjectFirstSidebar() {
                             <span class="text-[13px] font-medium text-text-base">
                               {language.t("project.folders.title")}
                             </span>
-                            <button
-                              type="button"
-                              class="flex h-7 items-center gap-1.5 rounded-md border border-border-base px-2.5 text-xs font-medium text-text-base transition-colors hover:bg-surface-base hover:text-text-strong focus-visible:outline-2 focus-visible:outline-border-focus"
-                              onClick={handleAddFolder}
-                            >
-                              <Icon name="plus" size="small" class="size-3" />
-                              <span>{language.t("project.folders.add")}</span>
-                            </button>
+                            <Button variant="outline" icon="plus" onClick={handleAddFolder}>
+                              {language.t("project.folders.add")}
+                            </Button>
                           </div>
 
                           <ul role="list" class="flex max-h-48 flex-col overflow-y-auto">
@@ -1180,15 +1192,15 @@ export function ProjectFirstSidebar() {
       </Show>
       {/* Settings Navigation Footer */}
       <div class="mt-auto shrink-0 border-t border-border-weak-base/60 pt-2 px-1">
-        <button
-          type="button"
+        <Button
+          variant="ghost"
+          class="w-full justify-start"
+          icon="settings-gear"
           onClick={() => openSettings()}
-          class="flex h-8 w-full items-center gap-2 rounded-md px-2 text-sm text-text-muted hover:bg-background-base hover:text-text-strong transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-border-focus"
           aria-label={language.t("sidebar.settings")}
         >
-          <Icon name="settings-gear" size="small" class="size-4 shrink-0" />
           <span class="font-medium text-[13px]">{language.t("sidebar.settings")}</span>
-        </button>
+        </Button>
       </div>
       </Show>
 

@@ -68,6 +68,18 @@ export function GlobalDialog(props: GlobalDialogProps) {
             onPointerDownOutside={(event) => {
               if (!dismissible()) event.preventDefault()
             }}
+            onOpenAutoFocus={(event) => {
+              const autofocus =
+                event.currentTarget instanceof HTMLElement
+                  ? event.currentTarget.querySelector<HTMLElement>("[autofocus]")
+                  : null
+
+              if (!autofocus) return
+              event.preventDefault()
+              // Kobalte installs its focus trap after this event, so deferring keeps the trap from pulling
+              // focus back to the panel after the dialog has chosen its first field.
+              setTimeout(() => autofocus.focus({ preventScroll: true }))
+            }}
           >
             <div data-slot="global-dialog-header">
               <Show when={props.icon}>{(icon) => <GlobalDialogIcon tone={props.tone}>{icon()}</GlobalDialogIcon>}</Show>

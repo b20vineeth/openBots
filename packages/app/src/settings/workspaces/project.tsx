@@ -1,3 +1,4 @@
+import { Button } from "@openbots/ui/button"
 import { Icon } from "@openbots/ui/icon"
 import {
   displayName,
@@ -115,9 +116,15 @@ export const SettingsProjectGeneral: Component<{
                   <bdi dir="auto">{model.folders.state.name || displayName(props.project)}</bdi>
                 </span>
                 <Show when={servers().length > 1}>
-                  <button type="button" class="project-settings-server-link" onClick={() => props.onOpenServer()}>
+                  <Button
+                    type="button"
+                    variant="link"
+                    size="small"
+                    class="project-settings-server-link"
+                    onClick={() => props.onOpenServer()}
+                  >
                     <bdi dir="auto">{serverName(props.server) || ServerConnection.key(props.server)}</bdi>
-                  </button>
+                  </Button>
                 </Show>
               </div>
             </div>

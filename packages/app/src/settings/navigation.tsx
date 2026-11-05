@@ -106,10 +106,10 @@ export function SettingsNavigation(props: {
   return (
     <Tabs orientation="vertical" variant="settings" value={props.value} onChange={change} class="settings">
       <div class="settings-mobile-nav">
-        <button type="button" class="settings-back" onClick={back} aria-label={backLabel()}>
+        <Button type="button" variant="ghost" class="settings-back" onClick={back} aria-label={backLabel()}>
           <Icon name="arrow-left" size="small" class="settings-back-icon" />
           <span>{backLabel()}</span>
-        </button>
+        </Button>
         <div class="settings-mobile-actions">
           {props.mobileAction}
           <Menu placement="bottom-end" gutter={8}>
@@ -154,10 +154,10 @@ export function SettingsNavigation(props: {
       </div>
       <aside class="settings-sidebar" data-searchable={searchable()}>
         <div class="settings-nav">
-          <button type="button" class="settings-back" onClick={back} aria-label={backLabel()}>
+          <Button type="button" variant="ghost" class="settings-back" onClick={back} aria-label={backLabel()}>
             <Icon name="arrow-left" size="small" class="settings-back-icon" />
             <span>{backLabel()}</span>
-          </button>
+          </Button>
           <Tabs.List class="settings-nav-groups">
               <For each={props.groups}>
                 {(group) => (

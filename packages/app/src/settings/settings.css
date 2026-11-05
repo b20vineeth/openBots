@@ -545,32 +545,15 @@
   margin-top: 8px;
 }
 
+/* Layout only: the shared button supplies height, padding, radius, hover and focus states. */
 .settings-back {
-  display: flex;
   flex-shrink: 0;
-  height: 28px;
-  align-items: center;
-  gap: 6px;
-  padding-inline: 6px;
-  border: 0;
-  border-radius: 4px;
-  background: transparent;
+  align-self: flex-start;
   color: var(--v2-text-text-muted);
-  font: inherit;
-  line-height: var(--line-height-compact);
-  text-align: start;
-  cursor: pointer;
 }
 
-.settings-back:hover,
-.settings-back:focus-visible {
-  background: var(--v2-background-bg-layer-03);
+.settings-back:hover {
   color: var(--v2-text-text-base);
-}
-
-.settings-back:focus-visible {
-  outline: 2px solid var(--v2-border-border-focus);
-  outline-offset: 2px;
 }
 
 [dir="rtl"] .settings-back-icon {

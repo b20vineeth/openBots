@@ -89,7 +89,7 @@ export const ProjectSkills: Component<{ project: LocalProject; server: ServerCon
               {language.t("project.settings.skills.description")}
             </span>
           </div>
-          <SettingsButton size="sm" variant="secondary" disabled={saving()} onClick={() => setAdding(true)}>
+          <SettingsButton variant="secondary" disabled={saving()} onClick={() => setAdding(true)}>
             {language.t("project.settings.skills.add")}
           </SettingsButton>
         </div>
@@ -192,11 +192,10 @@ export const ProjectSkills: Component<{ project: LocalProject; server: ServerCon
         maxWidth="lg"
         footer={
           <>
-            <SettingsButton size="sm" variant="ghost" onClick={() => setAdding(false)}>
+            <SettingsButton variant="ghost" onClick={() => setAdding(false)}>
               {language.t("project.settings.skills.add.cancel")}
             </SettingsButton>
             <SettingsButton
-              size="sm"
               variant="primary"
               loading={saving()}
               disabled={draft().length === 0}
