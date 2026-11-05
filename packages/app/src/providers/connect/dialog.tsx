@@ -183,12 +183,7 @@ export const DialogConnectProvider: Component<{
           void dialog.show(() => <DialogChatGPTPlanWelcome />)
         })
       }}
-      class={
-        picker()
-          ? "[font-family:var(--v2-font-family-sans)] [&_[data-slot=dialog-header]]:!px-5"
-          : "[font-family:var(--v2-font-family-sans)] [&_[data-slot=dialog-header]]:!px-5 [&_[data-slot=dialog-header-title]]:!text-[15px] [&_[data-slot=dialog-header-title]]:!tracking-[-0.13px]"
-      }
-      classList={{ "[&_[data-slot=dialog-header]]:!pt-5": !!state.modelProvider }}
+      class="[font-family:var(--v2-font-family-sans)]"
     >
       <DialogHeader closeLabel={language.t("common.close")}>
         <Switch>

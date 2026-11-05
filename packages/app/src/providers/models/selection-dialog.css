@@ -5,7 +5,7 @@
   width: min(640px, calc(100vw - 32px));
   height: min(78vh, 760px);
   max-height: calc(100vh - 32px);
-  border-radius: 10px;
+  border-radius: var(--ob-dialog-radius);
 }
 
 @media (max-width: 720px) {
@@ -23,7 +23,7 @@
 
 .model-dialog [data-slot="dialog-header"] {
   align-items: center;
-  padding: 18px 20px 14px;
+  padding: var(--ob-dialog-header-padding);
 }
 
 .model-dialog-heading {
@@ -51,7 +51,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-  padding: 0 20px;
+  padding: 0 24px;
 }
 
 .model-dialog-verification {
@@ -100,7 +100,7 @@
    `flex: 1 1 220px`, which becomes a 220px tall basis inside the column dialog body. */
 .model-dialog-search {
   flex: none;
-  padding-inline: 20px;
+  padding-inline: 24px;
 }
 
 .model-dialog-search [data-component="text-input-v2"] {
@@ -117,14 +117,14 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 6px;
-  padding-inline: 20px;
+  padding-inline: 24px;
 }
 
 .model-dialog-error {
   display: flex;
   align-items: flex-start;
   gap: 8px;
-  margin: 0 20px;
+  margin: 0 24px;
   border-radius: 8px;
   padding: 8px 12px;
   font-size: 12px;
@@ -142,7 +142,7 @@
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding-inline: 20px;
+  padding-inline: 24px;
   scrollbar-width: thin;
 }
 
@@ -285,7 +285,7 @@
   display: flex;
   flex-direction: column;
   gap: 4px;
-  padding: 8px 20px 12px;
+  padding: 8px 24px 16px;
   border-top: 1px solid var(--ob-border-subtle);
 }
 

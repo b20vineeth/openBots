@@ -1,10 +1,12 @@
 /* [data-component="dialog-trigger"] { } */
+@import "./dialog-tokens.css";
 
 [data-component="dialog-overlay"] {
   position: fixed;
   inset: 0;
   z-index: 50;
   background-color: var(--v2-overlay-simple-overlay-scrim);
+  backdrop-filter: blur(2px);
 }
 
 [data-component="dialog-v2"] {
@@ -20,11 +22,12 @@
     display: flex;
     flex-direction: column;
     align-items: flex-start;
-    width: 480px;
-    height: 368px;
+    width: min(480px, calc(100vw - 32px));
+    height: min(368px, calc(100vh - 32px));
+    border: 1px solid var(--ob-dialog-border);
     background: var(--v2-background-bg-layer-01);
-    box-shadow: var(--v2-elevation-overlay);
-    border-radius: 6px;
+    box-shadow: var(--ob-dialog-shadow);
+    border-radius: var(--ob-dialog-radius);
     overflow: hidden;
     pointer-events: auto;
 
@@ -51,8 +54,8 @@
         align-items: flex-start;
         align-self: stretch;
         width: 100%;
-        gap: 0;
-        padding: 16px;
+        gap: var(--ob-dialog-gap);
+        padding: var(--ob-dialog-header-padding);
         flex-shrink: 0;
 
         [data-slot="dialog-header-title"] {
@@ -60,10 +63,10 @@
           flex: 1;
           min-width: 0;
           user-select: none;
-          font-weight: 530;
-          font-size: 13px;
-          line-height: 16px;
-          letter-spacing: -0.04px;
+          font-weight: var(--ob-dialog-title-weight);
+          font-size: var(--ob-dialog-title-size);
+          line-height: var(--ob-dialog-title-line-height);
+          letter-spacing: -0.15px;
           color: var(--v2-text-text-base);
           font-variation-settings: "slnt" 0;
         }
@@ -82,10 +85,10 @@
           flex: none;
           flex-grow: 0;
           user-select: none;
-          font-weight: 530;
-          font-size: 15px;
-          line-height: 20px;
-          letter-spacing: -0.13px;
+          font-weight: var(--ob-dialog-title-weight);
+          font-size: var(--ob-dialog-title-size);
+          line-height: var(--ob-dialog-title-line-height);
+          letter-spacing: -0.15px;
           color: var(--v2-text-text-base);
           font-variation-settings: "slnt" 0;
         }
@@ -98,8 +101,8 @@
           overflow-wrap: anywhere;
           user-select: none;
           font-weight: 440;
-          font-size: 13px;
-          line-height: 20px;
+          font-size: var(--ob-dialog-description-size);
+          line-height: var(--ob-dialog-description-line-height);
           letter-spacing: -0.04px;
           color: var(--v2-text-text-muted);
           font-variation-settings: "slnt" 0;
@@ -109,18 +112,23 @@
           display: flex;
           justify-content: center;
           align-items: center;
-          width: 20px;
-          height: 20px;
+          width: var(--ob-dialog-close-size);
+          height: var(--ob-dialog-close-size);
           margin-top: -2px;
           margin-inline-end: -2px;
           margin-inline-start: auto;
-          border-radius: 4px;
+          border-radius: var(--ob-dialog-close-radius);
           flex-shrink: 0;
           cursor: pointer;
           color: var(--v2-icon-icon-muted);
 
           &:hover {
             background: var(--v2-overlay-simple-overlay-hover);
+          }
+
+          &:focus-visible {
+            outline: 2px solid var(--v2-border-border-focus);
+            outline-offset: 1px;
           }
         }
 
@@ -133,16 +141,15 @@
         display: flex;
         flex-direction: row;
         justify-content: flex-end;
-        align-items: flex-start;
-        padding: 16px 20px;
-        gap: var(--ob-btn-spacing, 8px);
         align-items: center;
+        padding: var(--ob-dialog-footer-padding);
+        gap: 8px;
         align-self: stretch;
         flex-shrink: 0;
       }
 
       [data-slot="dialog-footer"] :is(.ob-button, [data-component="button-v2"]) {
-        min-width: 88px;
+        min-width: var(--ob-dialog-footer-button-min-width);
       }
 
       [data-slot="dialog-body"] {
@@ -174,8 +181,8 @@
   }
 
   &[data-size="large"] [data-slot="dialog-container"] {
-    width: 640px;
-    height: 480px;
+    width: min(640px, calc(100vw - 32px));
+    height: min(480px, calc(100vh - 32px));
   }
 
   &[data-size="x-large"] [data-slot="dialog-container"] {

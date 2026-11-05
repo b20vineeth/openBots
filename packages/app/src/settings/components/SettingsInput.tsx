@@ -11,19 +11,19 @@ export function SettingsTextInput(props: SettingsTextInputProps) {
   const sizeClass = () => {
     switch (local.size) {
       case "sm":
-        return "px-2 py-1 text-xs"
+        return "h-7 rounded-md px-2 text-xs"
       case "lg":
-        return "px-3.5 py-2 text-sm"
+        return "h-10 rounded-lg px-3.5 text-sm"
       case "md":
       default:
-        return "px-3 py-1.5 text-xs"
+        return "h-9 rounded-lg px-3 text-[13px]"
     }
   }
 
   return (
     <input
       disabled={local.disabled}
-      class={`w-full rounded-lg border bg-settings-surface-card text-settings-text-primary placeholder:text-settings-text-muted shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-50 ${
+      class={`w-full border bg-settings-surface-card text-settings-text-primary placeholder:text-settings-text-muted shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-50 ${
         local.error
           ? "border-settings-state-error focus-visible:ring-settings-state-error"
           : "border-settings-border-subtle focus-visible:ring-settings-border-focus hover:border-settings-border-subtle"
@@ -43,7 +43,7 @@ export function SettingsTextarea(props: SettingsTextareaProps) {
   return (
     <textarea
       disabled={local.disabled}
-      class={`w-full rounded-lg border bg-settings-surface-card px-3 py-2 text-xs text-settings-text-primary placeholder:text-settings-text-muted shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-50 ${
+      class={`min-h-24 w-full rounded-lg border bg-settings-surface-card px-3 py-2 text-[13px] leading-5 text-settings-text-primary placeholder:text-settings-text-muted shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-50 ${
         local.error
           ? "border-settings-state-error focus-visible:ring-settings-state-error"
           : "border-settings-border-subtle focus-visible:ring-settings-border-focus"

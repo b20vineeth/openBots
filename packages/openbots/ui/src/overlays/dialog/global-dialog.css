@@ -1,3 +1,5 @@
+@import "./dialog-tokens.css";
+
 [data-slot="global-dialog-overlay"] {
   position: fixed;
   inset: 0;
@@ -24,10 +26,10 @@
   width: min(480px, calc(100vw - 32px));
   max-height: calc(100vh - 32px);
   overflow: hidden;
-  border-radius: 16px;
-  border: 1px solid color-mix(in oklab, var(--v2-text-text-base) 10%, transparent);
+  border-radius: var(--ob-dialog-radius);
+  border: 1px solid var(--ob-dialog-border);
   background: var(--v2-background-bg-layer-01);
-  box-shadow: var(--v2-elevation-overlay);
+  box-shadow: var(--ob-dialog-shadow);
   color: var(--v2-text-text-base);
   animation: global-dialog-enter 170ms cubic-bezier(0.16, 1, 0.3, 1);
 
@@ -69,8 +71,8 @@
   display: flex;
   flex-direction: row;
   align-items: flex-start;
-  gap: 12px;
-  padding: 24px 24px 0;
+  gap: var(--ob-dialog-gap);
+  padding: var(--ob-dialog-header-padding);
   flex-shrink: 0;
 }
 
@@ -84,17 +86,17 @@
 
 [data-slot="global-dialog-title"] {
   margin: 0;
-  font-size: 18px;
-  line-height: 24px;
-  font-weight: 600;
+  font-size: var(--ob-dialog-title-size);
+  line-height: var(--ob-dialog-title-line-height);
+  font-weight: var(--ob-dialog-title-weight);
   letter-spacing: -0.15px;
   overflow-wrap: anywhere;
 }
 
 [data-slot="global-dialog-description"] {
   margin: 0;
-  font-size: 13px;
-  line-height: 19px;
+  font-size: var(--ob-dialog-description-size);
+  line-height: var(--ob-dialog-description-line-height);
   color: var(--v2-text-text-muted);
   overflow-wrap: anywhere;
 }
@@ -103,16 +105,21 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 24px;
-  height: 24px;
+  width: var(--ob-dialog-close-size);
+  height: var(--ob-dialog-close-size);
   margin-inline-start: auto;
-  border-radius: 6px;
+  border-radius: var(--ob-dialog-close-radius);
   flex-shrink: 0;
   cursor: pointer;
   color: var(--v2-icon-icon-muted);
 
   &:hover {
     background: var(--v2-overlay-simple-overlay-hover);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--v2-border-border-focus);
+    outline-offset: 1px;
   }
 }
 
@@ -151,8 +158,8 @@
 [data-slot="global-dialog-body"] {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  padding: 16px 24px 0;
+  gap: var(--ob-dialog-gap);
+  padding: var(--ob-dialog-body-padding);
   min-height: 0;
   flex: 1;
   overflow-y: auto;
@@ -166,9 +173,13 @@
   align-items: center;
   justify-content: flex-end;
   gap: 8px;
-  padding: 20px 24px 24px;
+  padding: var(--ob-dialog-footer-padding);
   margin-top: auto;
   flex-shrink: 0;
+}
+
+[data-slot="global-dialog-footer"] :is(.ob-button, [data-component="button-v2"]) {
+  min-width: var(--ob-dialog-footer-button-min-width);
 }
 
 [data-slot="global-dialog-banner"] {

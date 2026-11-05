@@ -137,6 +137,7 @@ export function Popover<T extends ValidComponent = "div">(props: PopoverProps<T>
             as={IconButton}
             icon={<Icon name="close" />}
             variant="ghost"
+            size="small"
             aria-label={i18n.t("ui.common.close")}
           />
         </div>

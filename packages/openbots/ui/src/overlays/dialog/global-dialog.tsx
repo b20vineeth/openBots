@@ -97,7 +97,7 @@ export function GlobalDialog(props: GlobalDialogProps) {
                   aria-label={i18n.t("ui.common.close")}
                   title={i18n.t("ui.common.close")}
                 >
-                  <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                  <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
                     <path d="M12 4L4 12M4 4L12 12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
                   </svg>
                 </CloseButton>

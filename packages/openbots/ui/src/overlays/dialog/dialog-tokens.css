@@ -1,0 +1,26 @@
+/* One visual contract for managed and layer-owned dialogs. */
+@layer theme {
+  :root {
+    --ob-dialog-radius: 16px;
+    --ob-dialog-border: color-mix(in oklab, var(--v2-text-text-base) 10%, transparent);
+    --ob-dialog-shadow: var(--v2-elevation-overlay);
+    --ob-dialog-header-padding: 24px 24px 0;
+    --ob-dialog-body-padding: 16px 24px 0;
+    --ob-dialog-footer-padding: 20px 24px 24px;
+    --ob-dialog-gap: 12px;
+    --ob-dialog-title-size: 18px;
+    --ob-dialog-title-line-height: 24px;
+    --ob-dialog-title-weight: 600;
+    --ob-dialog-description-size: 13px;
+    --ob-dialog-description-line-height: 19px;
+    --ob-dialog-close-size: 28px;
+    --ob-dialog-close-radius: 6px;
+    --ob-dialog-control-radius: 8px;
+    --ob-dialog-field-height: 36px;
+    --ob-dialog-field-bg: var(--v2-background-bg-layer-01);
+    --ob-dialog-field-border: var(--v2-border-border-muted);
+    --ob-dialog-field-border-focus: var(--v2-border-border-focus);
+    --ob-dialog-error: var(--v2-state-fg-danger);
+    --ob-dialog-footer-button-min-width: 88px;
+  }
+}
