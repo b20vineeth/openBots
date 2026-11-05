@@ -305,6 +305,14 @@ export type PermissionCriticalCategory =
   | "external_cli_operation"
   | "browser_action"
   | "security_credential_change"
+  | "extension.install"
+  | "extension.uninstall"
+  | "extension.update"
+  | "extension.source"
+  | "extension.execute"
+  | "extension.dependencies"
+  | "extension.credentials"
+  | "extension.submodules"
 
 export type PermissionAuditDecision = "approval_required" | "allowed" | "denied" | "cancelled" | "expired" | "blocked"
 
@@ -332,6 +340,10 @@ export type PermissionSource = { type: "tool"; messageID: string; id: string }
 export type PermissionSavedID = string
 
 export type CommandInfo = { name: string; description?: string }
+
+export type SkillOrigin = "builtin" | "global" | "project" | "external"
+
+export type SkillContent = { content: string; revision: string }
 
 export type RpcOutput = { output?: any }
 
@@ -520,6 +532,8 @@ export type PromptFileAttachment = {
 
 export type PromptAgentAttachment = { name: string; mention?: PromptMention }
 
+export type ProjectV2SkillAssignment = { id: SkillID; enabled: boolean }
+
 export type PromptSkillAttachment = { id: SkillID; name: SkillName; text?: string; mention?: PromptMention }
 
 export type SessionMessageSkill = {
@@ -530,15 +544,6 @@ export type SessionMessageSkill = {
   skill: SkillID
   name: SkillName
   text: string
-}
-
-export type SkillInfo = {
-  id: SkillID
-  name: SkillName
-  description?: string
-  autoinvoke?: boolean
-  path: AbsolutePath
-  content: string
 }
 
 export type SessionMessageShell = {
@@ -835,6 +840,14 @@ export type PermissionApprovalCategories = {
   external_cli_operation?: PermissionCategoryPermission | undefined
   browser_action?: PermissionCategoryPermission | undefined
   security_credential_change?: PermissionCategoryPermission | undefined
+  "extension.install"?: PermissionCategoryPermission | undefined
+  "extension.uninstall"?: PermissionCategoryPermission | undefined
+  "extension.update"?: PermissionCategoryPermission | undefined
+  "extension.source"?: PermissionCategoryPermission | undefined
+  "extension.execute"?: PermissionCategoryPermission | undefined
+  "extension.dependencies"?: PermissionCategoryPermission | undefined
+  "extension.credentials"?: PermissionCategoryPermission | undefined
+  "extension.submodules"?: PermissionCategoryPermission | undefined
 }
 
 export type PermissionAuditInfo = {
@@ -870,6 +883,17 @@ export type PermissionSavedInfo = {
   action: string
   resource: string
   time: { created: number; updated: number }
+}
+
+export type SkillInfo = {
+  id: SkillID
+  name: SkillName
+  description?: string
+  autoinvoke?: boolean
+  path: AbsolutePath
+  content: string
+  origin?: SkillOrigin | null
+  editable?: boolean | null
 }
 
 export type Pty = {
@@ -2369,7 +2393,12 @@ export type SessionPermissions = {
   data: { sessionID: SessionID; permissions: PermissionRuleset }
 }
 
-export type ProjectV2Preferences = { model?: ModelRef; permissions?: PermissionRuleset; timelineDetail: JsonValue }
+export type ProjectV2Preferences = {
+  model?: ModelRef
+  permissions?: PermissionRuleset
+  timelineDetail: JsonValue
+  skills?: Array<ProjectV2SkillAssignment>
+}
 
 export type ConfigEntry =
   | {
@@ -6033,6 +6062,7 @@ export type ProjectProjectV2CreateInput = {
         readonly effect: "allow" | "deny" | "ask"
       }>
       readonly timelineDetail: JsonValue
+      readonly skills?: ReadonlyArray<{ readonly id: string; readonly enabled: boolean }>
     }
     readonly isPinned?: boolean
   }["id"]
@@ -6053,6 +6083,7 @@ export type ProjectProjectV2CreateInput = {
         readonly effect: "allow" | "deny" | "ask"
       }>
       readonly timelineDetail: JsonValue
+      readonly skills?: ReadonlyArray<{ readonly id: string; readonly enabled: boolean }>
     }
     readonly isPinned?: boolean
   }["name"]
@@ -6073,6 +6104,7 @@ export type ProjectProjectV2CreateInput = {
         readonly effect: "allow" | "deny" | "ask"
       }>
       readonly timelineDetail: JsonValue
+      readonly skills?: ReadonlyArray<{ readonly id: string; readonly enabled: boolean }>
     }
     readonly isPinned?: boolean
   }["description"]
@@ -6093,6 +6125,7 @@ export type ProjectProjectV2CreateInput = {
         readonly effect: "allow" | "deny" | "ask"
       }>
       readonly timelineDetail: JsonValue
+      readonly skills?: ReadonlyArray<{ readonly id: string; readonly enabled: boolean }>
     }
     readonly isPinned?: boolean
   }["instructions"]
@@ -6113,6 +6146,7 @@ export type ProjectProjectV2CreateInput = {
         readonly effect: "allow" | "deny" | "ask"
       }>
       readonly timelineDetail: JsonValue
+      readonly skills?: ReadonlyArray<{ readonly id: string; readonly enabled: boolean }>
     }
     readonly isPinned?: boolean
   }["icon"]
@@ -6133,6 +6167,7 @@ export type ProjectProjectV2CreateInput = {
         readonly effect: "allow" | "deny" | "ask"
       }>
       readonly timelineDetail: JsonValue
+      readonly skills?: ReadonlyArray<{ readonly id: string; readonly enabled: boolean }>
     }
     readonly isPinned?: boolean
   }["color"]
@@ -6153,6 +6188,7 @@ export type ProjectProjectV2CreateInput = {
         readonly effect: "allow" | "deny" | "ask"
       }>
       readonly timelineDetail: JsonValue
+      readonly skills?: ReadonlyArray<{ readonly id: string; readonly enabled: boolean }>
     }
     readonly isPinned?: boolean
   }["roots"]
@@ -6173,6 +6209,7 @@ export type ProjectProjectV2CreateInput = {
         readonly effect: "allow" | "deny" | "ask"
       }>
       readonly timelineDetail: JsonValue
+      readonly skills?: ReadonlyArray<{ readonly id: string; readonly enabled: boolean }>
     }
     readonly isPinned?: boolean
   }["defaultRoot"]
@@ -6193,6 +6230,7 @@ export type ProjectProjectV2CreateInput = {
         readonly effect: "allow" | "deny" | "ask"
       }>
       readonly timelineDetail: JsonValue
+      readonly skills?: ReadonlyArray<{ readonly id: string; readonly enabled: boolean }>
     }
     readonly isPinned?: boolean
   }["preferences"]
@@ -6213,6 +6251,7 @@ export type ProjectProjectV2CreateInput = {
         readonly effect: "allow" | "deny" | "ask"
       }>
       readonly timelineDetail: JsonValue
+      readonly skills?: ReadonlyArray<{ readonly id: string; readonly enabled: boolean }>
     }
     readonly isPinned?: boolean
   }["isPinned"]
@@ -6246,6 +6285,7 @@ export type ProjectProjectV2UpdateInput = {
         readonly effect: "allow" | "deny" | "ask"
       }>
       readonly timelineDetail: JsonValue
+      readonly skills?: ReadonlyArray<{ readonly id: string; readonly enabled: boolean }>
     } | null
     readonly isPinned?: boolean
   }["name"]
@@ -6265,6 +6305,7 @@ export type ProjectProjectV2UpdateInput = {
         readonly effect: "allow" | "deny" | "ask"
       }>
       readonly timelineDetail: JsonValue
+      readonly skills?: ReadonlyArray<{ readonly id: string; readonly enabled: boolean }>
     } | null
     readonly isPinned?: boolean
   }["description"]
@@ -6284,6 +6325,7 @@ export type ProjectProjectV2UpdateInput = {
         readonly effect: "allow" | "deny" | "ask"
       }>
       readonly timelineDetail: JsonValue
+      readonly skills?: ReadonlyArray<{ readonly id: string; readonly enabled: boolean }>
     } | null
     readonly isPinned?: boolean
   }["instructions"]
@@ -6303,6 +6345,7 @@ export type ProjectProjectV2UpdateInput = {
         readonly effect: "allow" | "deny" | "ask"
       }>
       readonly timelineDetail: JsonValue
+      readonly skills?: ReadonlyArray<{ readonly id: string; readonly enabled: boolean }>
     } | null
     readonly isPinned?: boolean
   }["icon"]
@@ -6322,6 +6365,7 @@ export type ProjectProjectV2UpdateInput = {
         readonly effect: "allow" | "deny" | "ask"
       }>
       readonly timelineDetail: JsonValue
+      readonly skills?: ReadonlyArray<{ readonly id: string; readonly enabled: boolean }>
     } | null
     readonly isPinned?: boolean
   }["color"]
@@ -6341,6 +6385,7 @@ export type ProjectProjectV2UpdateInput = {
         readonly effect: "allow" | "deny" | "ask"
       }>
       readonly timelineDetail: JsonValue
+      readonly skills?: ReadonlyArray<{ readonly id: string; readonly enabled: boolean }>
     } | null
     readonly isPinned?: boolean
   }["roots"]
@@ -6360,6 +6405,7 @@ export type ProjectProjectV2UpdateInput = {
         readonly effect: "allow" | "deny" | "ask"
       }>
       readonly timelineDetail: JsonValue
+      readonly skills?: ReadonlyArray<{ readonly id: string; readonly enabled: boolean }>
     } | null
     readonly isPinned?: boolean
   }["defaultRoot"]
@@ -6379,6 +6425,7 @@ export type ProjectProjectV2UpdateInput = {
         readonly effect: "allow" | "deny" | "ask"
       }>
       readonly timelineDetail: JsonValue
+      readonly skills?: ReadonlyArray<{ readonly id: string; readonly enabled: boolean }>
     } | null
     readonly isPinned?: boolean
   }["preferences"]
@@ -6398,6 +6445,7 @@ export type ProjectProjectV2UpdateInput = {
         readonly effect: "allow" | "deny" | "ask"
       }>
       readonly timelineDetail: JsonValue
+      readonly skills?: ReadonlyArray<{ readonly id: string; readonly enabled: boolean }>
     } | null
     readonly isPinned?: boolean
   }["isPinned"]
@@ -6434,6 +6482,14 @@ export type ProjectApprovalUpdateInput = {
       readonly external_cli_operation?: ("ask" | "allow" | "deny") | null
       readonly browser_action?: ("ask" | "allow" | "deny") | null
       readonly security_credential_change?: ("ask" | "allow" | "deny") | null
+      readonly "extension.install"?: ("ask" | "allow" | "deny") | null
+      readonly "extension.uninstall"?: ("ask" | "allow" | "deny") | null
+      readonly "extension.update"?: ("ask" | "allow" | "deny") | null
+      readonly "extension.source"?: ("ask" | "allow" | "deny") | null
+      readonly "extension.execute"?: ("ask" | "allow" | "deny") | null
+      readonly "extension.dependencies"?: ("ask" | "allow" | "deny") | null
+      readonly "extension.credentials"?: ("ask" | "allow" | "deny") | null
+      readonly "extension.submodules"?: ("ask" | "allow" | "deny") | null
     }
     readonly expectedRevision?: number
   }["mode"]
@@ -6452,6 +6508,14 @@ export type ProjectApprovalUpdateInput = {
       readonly external_cli_operation?: ("ask" | "allow" | "deny") | null
       readonly browser_action?: ("ask" | "allow" | "deny") | null
       readonly security_credential_change?: ("ask" | "allow" | "deny") | null
+      readonly "extension.install"?: ("ask" | "allow" | "deny") | null
+      readonly "extension.uninstall"?: ("ask" | "allow" | "deny") | null
+      readonly "extension.update"?: ("ask" | "allow" | "deny") | null
+      readonly "extension.source"?: ("ask" | "allow" | "deny") | null
+      readonly "extension.execute"?: ("ask" | "allow" | "deny") | null
+      readonly "extension.dependencies"?: ("ask" | "allow" | "deny") | null
+      readonly "extension.credentials"?: ("ask" | "allow" | "deny") | null
+      readonly "extension.submodules"?: ("ask" | "allow" | "deny") | null
     }
     readonly expectedRevision?: number
   }["categories"]
@@ -6470,6 +6534,14 @@ export type ProjectApprovalUpdateInput = {
       readonly external_cli_operation?: ("ask" | "allow" | "deny") | null
       readonly browser_action?: ("ask" | "allow" | "deny") | null
       readonly security_credential_change?: ("ask" | "allow" | "deny") | null
+      readonly "extension.install"?: ("ask" | "allow" | "deny") | null
+      readonly "extension.uninstall"?: ("ask" | "allow" | "deny") | null
+      readonly "extension.update"?: ("ask" | "allow" | "deny") | null
+      readonly "extension.source"?: ("ask" | "allow" | "deny") | null
+      readonly "extension.execute"?: ("ask" | "allow" | "deny") | null
+      readonly "extension.dependencies"?: ("ask" | "allow" | "deny") | null
+      readonly "extension.credentials"?: ("ask" | "allow" | "deny") | null
+      readonly "extension.submodules"?: ("ask" | "allow" | "deny") | null
     }
     readonly expectedRevision?: number
   }["expectedRevision"]
@@ -6725,6 +6797,80 @@ export type SkillListInput = {
 }
 
 export type SkillListOutput = { location: LocationPublicRef; data: Array<SkillInfo> }
+
+export type SkillReadInput = {
+  readonly location?: { readonly location?: { readonly directory?: string | undefined } | undefined }["location"]
+  readonly path: { readonly path: string }["path"]
+}
+
+export type SkillReadOutput = SkillContent
+
+export type SkillCreateInput = {
+  readonly location?: { readonly location?: { readonly directory?: string | undefined } | undefined }["location"]
+  readonly scope: {
+    readonly scope: "global" | "project"
+    readonly name: string
+    readonly description: string
+    readonly instructions: string
+  }["scope"]
+  readonly name: {
+    readonly scope: "global" | "project"
+    readonly name: string
+    readonly description: string
+    readonly instructions: string
+  }["name"]
+  readonly description: {
+    readonly scope: "global" | "project"
+    readonly name: string
+    readonly description: string
+    readonly instructions: string
+  }["description"]
+  readonly instructions: {
+    readonly scope: "global" | "project"
+    readonly name: string
+    readonly description: string
+    readonly instructions: string
+  }["instructions"]
+}
+
+export type SkillCreateOutput = void
+
+export type SkillUpdateInput = {
+  readonly location?: { readonly location?: { readonly directory?: string | undefined } | undefined }["location"]
+  readonly path: {
+    readonly path: string
+    readonly description: string
+    readonly instructions: string
+    readonly revision: string
+  }["path"]
+  readonly description: {
+    readonly path: string
+    readonly description: string
+    readonly instructions: string
+    readonly revision: string
+  }["description"]
+  readonly instructions: {
+    readonly path: string
+    readonly description: string
+    readonly instructions: string
+    readonly revision: string
+  }["instructions"]
+  readonly revision: {
+    readonly path: string
+    readonly description: string
+    readonly instructions: string
+    readonly revision: string
+  }["revision"]
+}
+
+export type SkillUpdateOutput = void
+
+export type SkillDeleteInput = {
+  readonly location?: { readonly location?: { readonly directory?: string | undefined } | undefined }["location"]
+  readonly path: { readonly path: string }["path"]
+}
+
+export type SkillDeleteOutput = void
 
 export type RpcCallInput = {
   readonly rpcID: { readonly rpcID: string; readonly method: string }["rpcID"]

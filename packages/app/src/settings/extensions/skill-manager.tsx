@@ -1,34 +1,65 @@
-import { For, Show, createSignal, type Component } from "solid-js"
 import { Icon } from "@openbots/ui/icon"
+import { For, Show, createMemo, createSignal, type Component } from "solid-js"
 import { useLanguage } from "@/runtime/i18n/language"
 import { useData } from "@/runtime/server/current"
 import { useServerSDK } from "@/runtime/server/client"
-import { ExternalLink } from "@/runtime/platform/external-link"
-import { SettingsButton } from "@/settings/components/SettingsButton"
+import { SettingsBadge } from "@/settings/components/SettingsBadge"
+import { SettingsButton, SettingsIconButton } from "@/settings/components/SettingsButton"
 import { SettingsDialog } from "@/settings/components/SettingsDialog"
+import { SettingsIcon } from "@/settings/components/SettingsIcon"
 import { SettingsList } from "@/settings/list"
+import { SkillDialog, type SkillProject, type SkillRow, type SkillSaveInput } from "./skill-dialog"
 
-type SkillRow = {
-  name: string
-  description?: string
-  path: string
-  content: string
-}
+type Draft = { mode: "create" | "duplicate"; skill?: SkillRow }
+type Editing = { skill: SkillRow; instructions: string; revision: string }
+
+const originKeys = {
+  builtin: "settings.extensions.skill.origin.builtin",
+  global: "settings.extensions.skill.origin.global",
+  project: "settings.extensions.skill.origin.project",
+  external: "settings.extensions.skill.origin.external",
+} as const
 
 /**
- * Skills are read from existing discovery; this screen shows what is installed and lets a person read
- * the SKILL.md before use. Installing, enabling, and uninstalling skills have no server API yet, so no
- * controls are offered for them.
+ * Skills are read from existing discovery. Creation writes to the global or a project's OpenBots
+ * skill folder, while editing and deletion are offered only for sources the server reports as
+ * writable, so built-in and externally installed skills stay intact.
  */
 export const SkillManager: Component = () => {
   const language = useLanguage()
   const data = useData()
   const sdk = useServerSDK()
   const [viewing, setViewing] = createSignal<SkillRow>()
+  const [draft, setDraft] = createSignal<Draft>()
+  const [editing, setEditing] = createSignal<Editing>()
+  const [removing, setRemoving] = createSignal<SkillRow>()
   const [refreshing, setRefreshing] = createSignal(false)
+  const [busy, setBusy] = createSignal<string>()
   const [error, setError] = createSignal<string>()
 
   const skills = () => data.location.skill.list() ?? []
+  const connected = () => sdk.connection.status() === "connected"
+  const directory = () => data.location.default()?.directory ?? ""
+  const location = () => (directory() ? { location: { directory: directory() } } : {})
+
+  // Directory-backed projects are the ones that can own a `.openbots` skill folder. V2 records without a
+  // folder have no place to write, so they are not offered. The current location is always selectable.
+  const projects = createMemo<SkillProject[]>(() => {
+    const seen = new Set<string>()
+    const result: SkillProject[] = []
+    const add = (name: string, root: string | undefined) => {
+      if (!root || seen.has(root)) return
+      seen.add(root)
+      result.push({ name, directory: root })
+    }
+
+    for (const project of data.project.list())
+      add(project.name || project.canonical.split(/[\\/]/).pop() || project.canonical, project.canonical)
+    add(directory().split(/[\\/]/).pop() || directory(), directory())
+    return result
+  })
+
+  const report = (cause: unknown) => setError(cause instanceof Error ? cause.message : String(cause))
 
   async function refresh() {
     setRefreshing(true)
@@ -37,9 +68,62 @@ export const SkillManager: Component = () => {
     try {
       await data.location.skill.sync()
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : String(cause))
+      report(cause)
     } finally {
       setRefreshing(false)
+    }
+  }
+
+  const save = async (input: SkillSaveInput) => {
+    if (input.path && input.revision) {
+      await sdk.api.skill.update({
+        path: input.path,
+        revision: input.revision,
+        description: input.description,
+        instructions: input.instructions,
+        ...location(),
+      })
+    } else {
+      await sdk.api.skill.create({
+        scope: input.scope,
+        name: input.name,
+        description: input.description,
+        instructions: input.instructions,
+        ...(input.scope === "project" && input.directory ? { location: { directory: input.directory } } : {}),
+      })
+    }
+
+    await refresh()
+    setDraft(undefined)
+    setEditing(undefined)
+  }
+
+  const openEdit = async (skill: SkillRow) => {
+    setBusy(skill.path)
+    setError(undefined)
+
+    try {
+      const content = await sdk.api.skill.read({ path: skill.path, ...location() })
+      setEditing({ skill, instructions: content.content, revision: content.revision })
+    } catch (cause) {
+      report(cause)
+    } finally {
+      setBusy(undefined)
+    }
+  }
+
+  const remove = async (skill: SkillRow) => {
+    setBusy(skill.path)
+    setError(undefined)
+
+    try {
+      await sdk.api.skill.delete({ path: skill.path, ...location() })
+      await refresh()
+      setRemoving(undefined)
+    } catch (cause) {
+      report(cause)
+    } finally {
+      setBusy(undefined)
     }
   }
 
@@ -52,14 +136,19 @@ export const SkillManager: Component = () => {
             size="sm"
             variant="ghost"
             loading={refreshing()}
-            disabled={sdk.connection.status() !== "connected"}
+            disabled={!connected()}
             onClick={() => void refresh()}
           >
             Refresh
           </SettingsButton>
-          <ExternalLink class="settings-extension-link text-13-regular" href="https://openbots.ai/v2/docs/skills">
-            {language.t("settings.extensions.addSkills")}
-          </ExternalLink>
+          <SettingsButton
+            size="sm"
+            variant="primary"
+            disabled={!connected()}
+            onClick={() => setDraft({ mode: "create" })}
+          >
+            {language.t("settings.extensions.skill.create")}
+          </SettingsButton>
         </div>
       </div>
 
@@ -84,29 +173,76 @@ export const SkillManager: Component = () => {
       >
         <SettingsList variant="catalog">
           <For each={skills()}>
-            {(skill) => (
-              <div class="settings-extension-row">
-                <div class="settings-extension-lead">
-                  <div class="settings-extension-icon-wrap">
-                    <Icon name="post-skill" class="text-v2-icon-icon-base shrink-0" />
+            {(skill) => {
+              const origin = () => skill.origin ?? "external"
+
+              return (
+                <div class="settings-extension-row" data-slot="skill-row" data-origin={origin()}>
+                  <div class="settings-extension-lead">
+                    <div class="settings-extension-icon-wrap">
+                      <Icon name="post-skill" class="text-v2-icon-icon-base shrink-0" />
+                    </div>
+                    <div class="flex min-w-0 flex-col gap-1">
+                      <div class="flex min-w-0 flex-wrap items-center gap-2">
+                        <span class="settings-extension-name truncate">{skill.name}</span>
+                        <SettingsBadge size="sm" variant="outline">
+                          {language.t(originKeys[origin()])}
+                        </SettingsBadge>
+                        <Show when={!skill.editable}>
+                          <SettingsBadge size="sm">{language.t("settings.extensions.skill.readOnly")}</SettingsBadge>
+                        </Show>
+                      </div>
+                      <Show when={skill.description}>
+                        {(description) => (
+                          <span class="text-11-regular text-settings-text-muted break-words">{description()}</span>
+                        )}
+                      </Show>
+                      <span class="settings-extension-path text-10-regular text-settings-text-muted break-all">
+                        {skill.path}
+                      </span>
+                    </div>
                   </div>
-                  <div class="flex min-w-0 flex-col gap-1">
-                    <span class="settings-extension-name truncate">{skill.name}</span>
-                    <Show when={skill.description}>
-                      {(description) => (
-                        <span class="text-11-regular text-settings-text-muted break-words">{description()}</span>
-                      )}
+
+                  <div class="flex flex-wrap items-center justify-end gap-2">
+                    <SettingsButton size="sm" variant="secondary" onClick={() => setViewing(skill)}>
+                      {language.t("settings.extensions.skill.action.view")}
+                    </SettingsButton>
+                    <Show
+                      when={skill.editable}
+                      fallback={
+                        <SettingsButton
+                          size="sm"
+                          variant="ghost"
+                          disabled={busy() === skill.path}
+                          onClick={() => setDraft({ mode: "duplicate", skill })}
+                        >
+                          {language.t("settings.extensions.skill.duplicate")}
+                        </SettingsButton>
+                      }
+                    >
+                      <SettingsButton
+                        size="sm"
+                        variant="secondary"
+                        disabled={busy() === skill.path}
+                        loading={busy() === skill.path}
+                        onClick={() => void openEdit(skill)}
+                      >
+                        {language.t("settings.extensions.skill.action.edit")}
+                      </SettingsButton>
+                      <SettingsIconButton
+                        label={language.t("settings.extensions.skill.action.delete")}
+                        size="sm"
+                        variant="ghost"
+                        disabled={busy() === skill.path}
+                        onClick={() => setRemoving(skill)}
+                      >
+                        <SettingsIcon name="outline-trash" size="small" />
+                      </SettingsIconButton>
                     </Show>
-                    <span class="settings-extension-path text-10-regular text-settings-text-muted break-all">
-                      {skill.path}
-                    </span>
                   </div>
                 </div>
-                <SettingsButton size="sm" variant="secondary" onClick={() => setViewing(skill)}>
-                  View SKILL.md
-                </SettingsButton>
-              </div>
-            )}
+              )
+            }}
           </For>
         </SettingsList>
       </Show>
@@ -122,6 +258,71 @@ export const SkillManager: Component = () => {
           {viewing()?.content}
         </pre>
       </SettingsDialog>
+
+      <Show when={draft()}>
+        {(state) => (
+          <SkillDialog
+            mode={state().mode}
+            skill={state().skill}
+            initial={
+              state().skill
+                ? {
+                    name: `${state().skill!.id}-copy`,
+                    description: state().skill!.description ?? "",
+                    instructions: state().skill!.content,
+                  }
+                : undefined
+            }
+            projects={projects()}
+            taken={skills().map((skill) => skill.name)}
+            onClose={() => setDraft(undefined)}
+            onSave={save}
+          />
+        )}
+      </Show>
+
+      <Show when={editing()}>
+        {(state) => (
+          <SkillDialog
+            mode="edit"
+            skill={state().skill}
+            revision={state().revision}
+            initial={{ name: state().skill.name, description: state().skill.description ?? "", instructions: state().instructions }}
+            projects={projects()}
+            taken={skills().map((skill) => skill.name)}
+            onClose={() => setEditing(undefined)}
+            onSave={save}
+          />
+        )}
+      </Show>
+
+      <Show when={removing()}>
+        {(skill) => (
+          <SettingsDialog
+            open
+            maxWidth="sm"
+            onClose={() => setRemoving(undefined)}
+            title={language.t("settings.extensions.skill.delete.title", { name: skill().name })}
+            description={language.t("settings.extensions.skill.delete.description")}
+            footer={
+              <>
+                <SettingsButton variant="ghost" disabled={busy() === skill().path} onClick={() => setRemoving(undefined)}>
+                  {language.t("common.cancel")}
+                </SettingsButton>
+                <SettingsButton
+                  variant="danger"
+                  loading={busy() === skill().path}
+                  onClick={() => void remove(skill())}
+                >
+                  {language.t("settings.extensions.skill.action.delete")}
+                </SettingsButton>
+              </>
+            }
+          >
+            <p class="text-11-regular text-settings-text-muted">{language.t("settings.extensions.skill.delete.note")}</p>
+          </SettingsDialog>
+        )}
+      </Show>
     </div>
   )
 }

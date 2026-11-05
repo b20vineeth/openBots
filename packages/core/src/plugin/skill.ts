@@ -32,6 +32,8 @@ export const Plugin = define({
           description: OpencodeDescription,
           path: AbsolutePath.make("/builtin/opencode.md"),
           content: OpencodeContent,
+          origin: "builtin",
+          editable: false,
         }),
       )
       editor.add(
@@ -41,6 +43,8 @@ export const Plugin = define({
           description: REPORT_DESCRIPTION,
           path: AbsolutePath.make("/builtin/report.md"),
           content: reportContent,
+          origin: "builtin",
+          editable: false,
         }),
       )
     })

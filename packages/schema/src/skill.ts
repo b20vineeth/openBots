@@ -23,6 +23,11 @@ export const UrlSource = Schema.Struct({
   url: Schema.String,
 }).annotate({ identifier: "Skill.UrlSource" })
 
+export const Origin = Schema.Literals(["builtin", "global", "project", "external"]).annotate({
+  identifier: "Skill.Origin",
+})
+export type Origin = typeof Origin.Type
+
 export interface Info extends Schema.Schema.Type<typeof Info> {}
 export const Info = Schema.Struct({
   id: ID,
@@ -31,6 +36,10 @@ export const Info = Schema.Struct({
   autoinvoke: Schema.Boolean.pipe(optional),
   path: AbsolutePath,
   content: Schema.String,
+  /** Where discovery found the skill; absent on entries from clients that predate classification. */
+  origin: Schema.optional(Origin),
+  /** Whether the source is an OpenBots-owned directory this application may rewrite. */
+  editable: Schema.optional(Schema.Boolean),
 }).annotate({ identifier: "Skill.Info" })
 
 const Updated = ephemeral({ type: "skill.updated", schema: {} })

@@ -14,6 +14,7 @@ import { Skill } from "../../skill.js"
 import { SkillDiscovery } from "../../skill/discovery.js"
 import { SkillFile } from "./skill-file.js"
 import { SkillScan } from "./skill-scan.js"
+import { SkillManaged } from "../../skill/managed.js"
 
 type Source = Skill.DirectorySource | Skill.UrlSource
 
@@ -33,6 +34,11 @@ export const Plugin = define({
     const watches = yield* FiberMap.make<string>()
     const changes = yield* PubSub.sliding<string>(1)
     const lock = Semaphore.makeUnsafe(1)
+    const globalRoots = [path.join(global.config, "skill"), path.join(global.config, "skills")]
+    const projectRoots = [
+      path.join(location.directory, ".openbots", "skill"),
+      path.join(location.directory, ".openbots", "skills"),
+    ]
 
     const watch = Effect.fn("ConfigSkillPlugin.watch")(function* (directory: string, type: "file" | "directory") {
       const target = path.resolve(directory)
@@ -118,6 +124,26 @@ export const Plugin = define({
               ),
             )
       const roots = (yield* Effect.forEach(directories, watchDirectory)).flat()
+      // Installs recorded in the managed manifest keep their installer's ownership, so the editor
+      // treats them like external skills even though they live under an OpenBots directory.
+      const managed = new Set(
+        (
+          yield* Effect.forEach(directories, (directory) =>
+            Effect.promise(() => SkillManaged.list(directory).catch(() => [])),
+          )
+        )
+          .flat()
+          .map((entry) => entry.name),
+      )
+      const classify = (skill: Skill.Info): Skill.Info => {
+        const target = path.resolve(skill.path)
+        const origin = under(globalRoots, target) ? "global" : under(projectRoots, target) ? "project" : "external"
+        return {
+          ...skill,
+          origin,
+          editable: origin !== "external" && !managed.has(path.basename(path.dirname(target))),
+        }
+      }
       const skills: Skill.Info[] = []
       for (const directory of directories) {
         for (const filepath of yield* SkillScan.scan(directory)) {
@@ -134,7 +160,7 @@ export const Plugin = define({
             })
             continue
           }
-          skills.push(parsed.skill)
+          skills.push(classify(parsed.skill))
         }
       }
       yield* Effect.logDebug("skill source loaded", {
@@ -191,3 +217,10 @@ export const Plugin = define({
     )
   }),
 })
+
+function under(roots: readonly string[], target: string) {
+  return roots.some((root) => {
+    const relative = path.relative(path.resolve(root), target)
+    return relative !== "" && !relative.startsWith("..") && !path.isAbsolute(relative)
+  })
+}

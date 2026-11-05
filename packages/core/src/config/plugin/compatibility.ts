@@ -50,7 +50,8 @@ export const Plugin = define({
             const content = yield* fs.readFileStringSafe(filepath).pipe(Effect.orElseSucceed(() => undefined))
             if (!content) continue
             const parsed = SkillFile.parse(resolved, filepath, content)
-            if (parsed._tag === "Parsed") loaded.set(parsed.skill.id, parsed.skill)
+            if (parsed._tag === "Parsed")
+              loaded.set(parsed.skill.id, { ...parsed.skill, origin: "external", editable: false })
           }
         }
         skills.splice(0, skills.length, ...loaded.values())

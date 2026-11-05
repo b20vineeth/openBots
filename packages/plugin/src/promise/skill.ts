@@ -11,7 +11,8 @@ export interface SkillEditor {
   remove(id: string): void
 }
 
-export interface SkillDomain extends SkillApi {
+// The plugin surface lists and edits in-memory skills; file authoring stays an HTTP route.
+export interface SkillDomain extends Pick<SkillApi, "list"> {
   readonly transform: Transform<SkillEditor>
   readonly reload: () => Promise<void>
 }

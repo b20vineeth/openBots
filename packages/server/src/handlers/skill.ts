@@ -1,8 +1,92 @@
+import { Location } from "@openbots/core/location"
 import { Skill } from "@openbots/core/skill"
-import { HttpApiBuilder } from "effect/http-api"
+import { SkillAuthoring } from "@openbots/core/skill/authoring"
+import {
+  ConflictError,
+  FileNotFoundError,
+  ForbiddenError,
+  InvalidRequestError,
+} from "@openbots/protocol/errors"
+import { Global } from "@openbots/util/global"
+import { Effect } from "effect"
+import { HttpApiBuilder, HttpApiSchema } from "effect/http-api"
 import { Api } from "../api"
 import { response } from "../location"
 
+type ProtocolFailure = InvalidRequestError | ConflictError | ForbiddenError | FileNotFoundError
+
+/** Maps authoring failures onto protocol errors so the renderer can show the original message. */
+const attempt = <A>(file: string, run: () => Promise<A>): Effect.Effect<A, ProtocolFailure> =>
+  Effect.tryPromise(run).pipe(
+    Effect.catch((error): Effect.Effect<never, ProtocolFailure> => {
+      if (!(error instanceof SkillAuthoring.Failure)) return Effect.die(error)
+      switch (error.code) {
+        case "INVALID":
+          return Effect.fail(new InvalidRequestError({ message: error.message, field: error.field }))
+        case "CONFLICT":
+          return Effect.fail(new ConflictError({ message: error.message, resource: "skill" }))
+        case "FORBIDDEN":
+          return Effect.fail(new ForbiddenError({ message: error.message }))
+        case "NOT_FOUND":
+          return Effect.fail(new FileNotFoundError({ path: file, message: error.message }))
+      }
+    }),
+  )
+
+const skillRoots = Effect.fn(function* () {
+  const global = yield* Global.Service
+  const location = yield* Location.Service
+  return SkillAuthoring.roots({ global: global.config, directory: location.directory })
+})
+
 export const SkillHandler = HttpApiBuilder.group(Api, "server.skill", (handlers) =>
-  handlers.handle("skill.list", () => response(Skill.Service.use((skill) => skill.list()))),
+  handlers
+    .handle("skill.list", () => response(Skill.Service.use((skill) => skill.list())))
+    .handle(
+      "skill.read",
+      Effect.fn(function* (ctx) {
+        const roots = yield* skillRoots()
+        return yield* attempt(ctx.payload.path, () => SkillAuthoring.read({ roots, file: ctx.payload.path }))
+      }),
+    )
+    .handle(
+      "skill.create",
+      Effect.fn(function* (ctx) {
+        const roots = yield* skillRoots()
+        const root = ctx.payload.scope === "global" ? roots.global : roots.project
+        yield* attempt(ctx.payload.name, () =>
+          SkillAuthoring.create({
+            root,
+            name: ctx.payload.name,
+            description: ctx.payload.description,
+            instructions: ctx.payload.instructions,
+          }),
+        )
+        return HttpApiSchema.NoContent.make()
+      }),
+    )
+    .handle(
+      "skill.update",
+      Effect.fn(function* (ctx) {
+        const roots = yield* skillRoots()
+        yield* attempt(ctx.payload.path, () =>
+          SkillAuthoring.update({
+            roots,
+            file: ctx.payload.path,
+            description: ctx.payload.description,
+            instructions: ctx.payload.instructions,
+            revision: ctx.payload.revision,
+          }),
+        )
+        return HttpApiSchema.NoContent.make()
+      }),
+    )
+    .handle(
+      "skill.delete",
+      Effect.fn(function* (ctx) {
+        const roots = yield* skillRoots()
+        yield* attempt(ctx.payload.path, () => SkillAuthoring.remove({ roots, file: ctx.payload.path }))
+        return HttpApiSchema.NoContent.make()
+      }),
+    ),
 )

@@ -237,6 +237,14 @@ import type {
   CommandListOutput,
   SkillListInput,
   SkillListOutput,
+  SkillReadInput,
+  SkillReadOutput,
+  SkillCreateInput,
+  SkillCreateOutput,
+  SkillUpdateInput,
+  SkillUpdateOutput,
+  SkillDeleteInput,
+  SkillDeleteOutput,
   RpcCallInput,
   RpcCallOutput,
   EventSubscribeOutput,
@@ -2081,6 +2089,68 @@ export function make(options: ClientOptions) {
             successStatus: 200,
             declaredStatuses: [400, 401, 404],
             empty: false,
+          },
+          requestOptions,
+        ),
+      read: (input: SkillReadInput, requestOptions?: RequestOptions) =>
+        request<SkillReadOutput>(
+          {
+            method: "POST",
+            path: `/api/skill/read`,
+            query: { location: input["location"] },
+            body: { path: input["path"] },
+            successStatus: 200,
+            declaredStatuses: [400, 401, 403, 404, 409],
+            empty: false,
+          },
+          requestOptions,
+        ),
+      create: (input: SkillCreateInput, requestOptions?: RequestOptions) =>
+        request<SkillCreateOutput>(
+          {
+            method: "POST",
+            path: `/api/skill/create`,
+            query: { location: input["location"] },
+            body: {
+              scope: input["scope"],
+              name: input["name"],
+              description: input["description"],
+              instructions: input["instructions"],
+            },
+            successStatus: 204,
+            declaredStatuses: [400, 401, 403, 404, 409],
+            empty: true,
+          },
+          requestOptions,
+        ),
+      update: (input: SkillUpdateInput, requestOptions?: RequestOptions) =>
+        request<SkillUpdateOutput>(
+          {
+            method: "POST",
+            path: `/api/skill/update`,
+            query: { location: input["location"] },
+            body: {
+              path: input["path"],
+              description: input["description"],
+              instructions: input["instructions"],
+              revision: input["revision"],
+            },
+            successStatus: 204,
+            declaredStatuses: [400, 401, 403, 404, 409],
+            empty: true,
+          },
+          requestOptions,
+        ),
+      delete: (input: SkillDeleteInput, requestOptions?: RequestOptions) =>
+        request<SkillDeleteOutput>(
+          {
+            method: "POST",
+            path: `/api/skill/delete`,
+            query: { location: input["location"] },
+            body: { path: input["path"] },
+            successStatus: 204,
+            declaredStatuses: [400, 401, 403, 404, 409],
+            empty: true,
           },
           requestOptions,
         ),
