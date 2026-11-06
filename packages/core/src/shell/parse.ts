@@ -167,9 +167,18 @@ export const scan = Effect.fnUntraced(function* (
   cwd: string,
   options?: { portable?: boolean; wasm?: typeof shellParserWasm },
 ) {
-  if (options?.portable || (options?.wasm ?? shellParserWasm).bash === "")
-    return yield* scanPortable(command, shell, cwd)
-  return yield* scanLegacy(command, shell, cwd)
+  const result =
+    options?.portable || (options?.wasm ?? shellParserWasm).bash === ""
+      ? yield* scanPortable(command, shell, cwd)
+      : yield* scanLegacy(command, shell, cwd)
+  // The PowerShell call operator is part of the resource the user approves, so it belongs to the
+  // saved wildcard too. Both scanners report the invoked name without it.
+  return {
+    directories: result.directories,
+    commands: result.commands.map((item) =>
+      /^&\s/.test(item.resource) && !/^&\s/.test(item.save) ? { ...item, save: `& ${item.save}` } : item,
+    ),
+  }
 })
 
 const scanLegacy = Effect.fnUntraced(function* (command: string, shell: string, cwd: string) {
