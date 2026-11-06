@@ -1,5 +1,6 @@
 export * as WorkspaceGate from "./workspace-gate.js"
 
+import type { Session } from "@openbots/schema/session"
 import { Clock, Context, Deferred, Effect, Layer, Ref } from "effect"
 import { makeGlobalNode } from "@openbots/util/effect/app-node"
 import { FSUtil } from "@openbots/util/fs-util"
@@ -45,6 +46,18 @@ export interface Interface {
   /** Frees an owner's hold, whether reader or writer. Idempotent; reports whether it changed. */
   readonly release: (input: { readonly workspace: string; readonly owner: string }) => Effect.Effect<boolean>
   readonly status: (workspace: string) => Effect.Effect<Snapshot>
+  /**
+   * Records that a child session runs inside a hold its owner already has. A scheduler takes the
+   * workspace once for a task, then every tool that task's child session runs is already covered;
+   * without this, a tool-level acquire would wait for the scheduler's own hold forever.
+   */
+  readonly attach: (input: {
+    readonly workspace: string
+    readonly owner: string
+    readonly sessionID: Session.ID
+  }) => Effect.Effect<void>
+  /** Whether this session is already running inside a hold for this workspace. */
+  readonly covered: (input: { readonly workspace: string; readonly sessionID: Session.ID }) => Effect.Effect<boolean>
 }
 
 export class Service extends Context.Service<Service, Interface>()("@openbots/WorkspaceGate") {}
@@ -59,9 +72,11 @@ type State = {
   readonly exclusive?: Holder
   readonly readers: Map<string, Holder>
   readonly queue: Waiter[]
+  /** Sessions running under a holder, keyed by session, valued by the holder's owner. */
+  readonly covers: Map<Session.ID, string>
 }
 
-const fresh = (): State => ({ readers: new Map(), queue: [] })
+const fresh = (): State => ({ readers: new Map(), queue: [], covers: new Map() })
 
 /**
  * One directory must not key twice because a caller spelled it differently. macOS and Windows
@@ -110,10 +125,12 @@ export const make = Effect.gen(function* () {
           const reading = entry.readers.delete(owner)
           if (!held && removed.length === 0 && !reading) return [none, current] as const
           const exclusive = held ? undefined : entry.exclusive
+          for (const [sessionID, holder] of entry.covers) if (holder === owner) entry.covers.delete(sessionID)
           current.set(workspace, {
             ...(exclusive === undefined ? {} : { exclusive }),
             readers: entry.readers,
             queue: entry.queue.filter((waiter) => waiter.owner !== owner),
+            covers: entry.covers,
           })
           return [{ removed, changed: true }, current] as const
         },
@@ -181,7 +198,25 @@ export const make = Effect.gen(function* () {
       }),
     )
 
-  return Service.of({ acquire, release, status })
+  const attach: Interface["attach"] = (input) =>
+    Ref.update(state, (current) => {
+      const workspace = key(input.workspace)
+      const entry = current.get(workspace)
+      if (entry === undefined) return current
+      // Only a holder for this owner covers a session; a stale token from a finished plan must
+      // not make a later tool call look protected.
+      const holds = entry.exclusive?.owner === input.owner || entry.readers.has(input.owner)
+      if (!holds) return current
+      entry.covers.set(input.sessionID, input.owner)
+      return current
+    })
+
+  const covered: Interface["covered"] = (input) =>
+    Ref.get(state).pipe(
+      Effect.map((current) => current.get(key(input.workspace))?.covers.has(input.sessionID) === true),
+    )
+
+  return Service.of({ acquire, release, status, attach, covered })
 })
 
 export const layer = Layer.effect(Service, make)

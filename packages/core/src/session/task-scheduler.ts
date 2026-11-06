@@ -51,6 +51,8 @@ export interface SpawnInput {
    * the task is told; the scheduler only passes results the graph already settled.
    */
   readonly dependencies: readonly TaskResult.Result[]
+  /** The workspace hold this task's child runs inside, so its tools do not wait on it. */
+  readonly owner: string
 }
 
 export interface Spawned {
@@ -434,6 +436,7 @@ export const start = <R>(
                     task: entry.task,
                     parentSessionID: input.parentSessionID,
                     dependencies,
+                    owner: holder(task),
                   }),
                 ),
                 // Interrupted between taking the workspace and owning a runner: hand the
@@ -471,6 +474,7 @@ export const start = <R>(
               task: entry.task,
               parentSessionID: input.parentSessionID,
               dependencies,
+              owner: holder(task),
             }).pipe(Effect.forkScoped)
           }),
         )
@@ -847,6 +851,10 @@ export const spawnSession = (input: SpawnInput) =>
       title: input.task.description,
       agent: input.task.agent,
     })
+    // The scheduler already holds the workspace for this task. Mark its child as covered before
+    // its prompt can run, so a tool that acquires the same workspace is reentrant, not deadlocked.
+    const gate = yield* WorkspaceGate.Service
+    yield* gate.attach({ workspace: child.location.directory, owner: input.owner, sessionID: child.id })
     const receiver = yield* agents.resolve(input.task.agent)
     const recovery = {
       kind: "subagent" as const,
