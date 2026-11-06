@@ -180,6 +180,7 @@ describe("code tools", () => {
             const description = (name: string) =>
               definitions.find((definition) => definition.name === name)?.description ?? ""
             expect(description("code_find_symbol")).toContain("code index")
+            expect(description("code_find_references")).toContain("resolved")
             expect(description("code_find_react_components")).toContain("React")
             expect(description("code_find_spring_endpoints")).toContain("Spring Boot")
             expect(description("code_parse_file")).toContain("Tree-sitter")

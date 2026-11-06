@@ -60,6 +60,44 @@ registry, a parallel executor, or a separate code-understanding pipeline. This
 plugin is the integration point: adding a tool here makes it visible to whatever
 consumer reads the registry.
 
+### OB-32 integration contract
+
+OB-32 needs no new code-intelligence component. It needs a selector in front of
+the existing registry and the existing executors:
+
+1. **Catalog** — read effective tool definitions from `Tool.Service` after the
+   session's permission filter, including names, descriptions, and input
+   schemas. Never hard-code the list in OB-32.
+2. **Select** — map intent to the smallest sufficient set: `find_references` for
+   "who calls X", `find_spring_endpoints` for routes, `find_react_components`
+   for UI entry points, `find_symbol`/`find_definition` for declarations,
+   `find_imports` for dependents, then `get_symbol_context` or `read` to verify.
+3. **Index or fall back** — check `get_index_status` once. If ready, query the
+   SQLite index. If cold, either index the project or use `parse_file`,
+   `list_symbols` with a path, and ripgrep instead of silently returning nothing.
+4. **Verify** — treat index rows as locations, not truth. Read the returned
+   range before reporting behavior, and use ripgrep for text the index does not
+   model (strings, configuration, reflection, dynamic imports).
+5. **Execute** — call the registered tool through the normal executor so project
+   permissions, approvals, cancellation, and progress reporting still apply.
+
+| Capability | Tool | Source of truth |
+| --- | --- | --- |
+| Exact text | `grep` | ripgrep over the working tree |
+| File structure | `parse_file`, `list_symbols` (path) | Tree-sitter, no index |
+| Declarations | `find_symbol`, `find_definition` | SQLite symbols |
+| Cross-file callers | `find_references` | SQLite references + imports |
+| Dependents | `find_imports` | SQLite imports |
+| React surface | `find_react_components` | SQLite framework metadata |
+| Spring surface | `find_spring_endpoints` | SQLite framework metadata |
+| Behavior | `get_symbol_context`, `read` | source text |
+
+Requirements and non-goals: selection must reuse one registry and one executor;
+results must keep project scope and permission checks; repeated full-repository
+scans are avoided by preferring one index query and bounded source reads. OB-32
+must not create a parallel discovery engine, re-index per request, or grant
+tools broader filesystem scope than the active Location.
+
 ## Security
 
 - **Project scope**: every index call uses `Location.project.id` and
