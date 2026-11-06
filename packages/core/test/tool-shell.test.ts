@@ -184,28 +184,34 @@ const call = (input: typeof ShellTool.Input.Type, id = "call-shell") => ({
 })
 
 const isWindows = process.platform === "win32"
+// A confined Windows PowerShell runs in ConstrainedLanguage, where .NET member access such as
+// `[Console]::Out.Write` is refused. These fixtures therefore produce the same exact bytes through
+// `Write-Host -NoNewline` (stdout) and cmd's `set /p` (stderr, which PowerShell can only address
+// through a .NET call). Fixture compatibility, not confinement, is what changed here.
 const cwdCommand = isWindows ? "(Get-Location).Path; Start-Sleep -Milliseconds 100" : "pwd"
-const helloCommand = isWindows ? "[Console]::Out.Write('hello'); Start-Sleep -Milliseconds 100" : "printf hello"
+const helloCommand = isWindows ? "Write-Host -NoNewline 'hello'; Start-Sleep -Milliseconds 100" : "printf hello"
+// `1>&2` is reserved in Windows PowerShell 5.1, so stderr goes through cmd's `set /p`, which also
+// writes without a trailing newline.
 const stderrCommand = isWindows
-  ? "[Console]::Error.Write('stderr only'); Start-Sleep -Milliseconds 100"
+  ? 'cmd /c "1>&2 (echo|set /p=stderr only)"; Start-Sleep -Milliseconds 100'
   : "printf 'stderr only' >&2"
 const mixedOutputCommand = isWindows
-  ? "[Console]::Out.Write('stdout'); Start-Sleep -Milliseconds 50; [Console]::Error.Write('stderr'); Start-Sleep -Milliseconds 100"
+  ? "Write-Host -NoNewline 'stdout'; Start-Sleep -Milliseconds 50; cmd /c \"1>&2 (echo|set /p=stderr)\"; Start-Sleep -Milliseconds 100"
   : "printf stdout; sleep 0.05; printf stderr >&2"
 const idleCommand = isWindows ? "Start-Sleep -Seconds 60" : "sleep 60"
 const bodyExitCommand = isWindows
-  ? "[Console]::Out.Write('body'); Start-Sleep -Milliseconds 100; exit 7"
+  ? "Write-Host -NoNewline 'body'; Start-Sleep -Milliseconds 100; exit 7"
   : "printf body && exit 7"
 const overflowCommand = (bytes: number) =>
   isWindows
-    ? `[Console]::Out.Write('output-start' + ('x' * ${bytes}) + 'output-end'); Start-Sleep -Milliseconds 100`
+    ? `Write-Host -NoNewline ('output-start' + ('x' * ${bytes}) + 'output-end'); Start-Sleep -Milliseconds 100`
     : `printf output-start; head -c ${bytes} /dev/zero | tr '\\0' 'x'; printf output-end`
 const lineOverflowCommand = isWindows
-  ? "[Console]::Out.Write('one' + [Environment]::NewLine + 'two' + [Environment]::NewLine + 'three')"
+  ? "Write-Output 'one'; Write-Output 'two'; Write-Output 'three'"
   : "printf 'one\\ntwo\\nthree'"
 const progressOverflowCommand = (bytes: number, release: string) =>
   isWindows
-    ? `[Console]::Out.Write(('x' * ${bytes})); while (!(Test-Path -LiteralPath '${release}')) { Start-Sleep -Milliseconds 50 }`
+    ? `Write-Host -NoNewline ('x' * ${bytes}); while (!(Test-Path -LiteralPath '${release}')) { Start-Sleep -Milliseconds 50 }`
     : `head -c ${bytes} /dev/zero | tr '\\0' 'x'; while [ ! -e '${release}' ]; do sleep 0.05; done`
 
 const withSession = <A, E, R>(directory: string, body: (registry: Tool.Interface) => Effect.Effect<A, E, R>) =>
@@ -292,7 +298,9 @@ const runPermissionCommand = (
     expect(yield* permission.list()).toEqual([])
     expect(yield* Queue.size(queue)).toBe(0)
     return { exit, requests }
-  }).pipe(Effect.scoped, Effect.timeout(Duration.seconds(5)))
+    // A confined execution pays launcher startup on every command, so this budget covers two
+    // confined runs plus their permission round-trips rather than an ordinary spawn.
+  }).pipe(Effect.scoped, Effect.timeout(Duration.seconds(15)))
 
 // Directory cases still document inherited limitations; fixed scanner cases require matching behavior.
 describe("ShellTool scanner permissions", () => {
@@ -847,7 +855,10 @@ describe("ShellTool ordinary shell syntax", () => {
             })
           }),
         pwsh ?? "pwsh",
-      ))
+      ),
+      // Two confined runs plus the permission round-trips exceed the default test budget.
+      { timeout: 30_000 },
+    )
   }
 })
 
@@ -917,12 +928,14 @@ describe("ShellTool", () => {
                 {
                   sessionID,
                   action: "shell",
-                  resources: [isWindows ? "Start-Sleep -Milliseconds 100" : helloCommand],
+                  resources: isWindows
+                    ? ["Write-Host -NoNewline 'hello'", "Start-Sleep -Milliseconds 100"]
+                    : [helloCommand],
                   agent: toolIdentity.agent,
                   source: { type: "tool", messageID: toolIdentity.messageID, id: "call-shell" },
                 },
               ])
-              expect(assertions[0]?.save).toEqual([isWindows ? "Start-Sleep *" : "printf *"])
+              expect(assertions[0]?.save).toEqual(isWindows ? ["Write-Host *", "Start-Sleep *"] : ["printf *"])
             }),
           )
         },
@@ -946,7 +959,7 @@ describe("ShellTool", () => {
                 variables: { openbots_SESSION_ENV_TEST: "from-session" },
               })
               const command = isWindows
-                ? "[Console]::Out.Write($env:openbots_SESSION_ENV_TEST)"
+                ? "Write-Host -NoNewline $env:openbots_SESSION_ENV_TEST"
                 : 'printf %s "$openbots_SESSION_ENV_TEST"'
 
               const settled = yield* executeTool(registry, call({ command }))
@@ -976,7 +989,7 @@ describe("ShellTool", () => {
                 variables: { AGENT: "0", openbots: "0", AI_AGENT: "", openbots_SESSION_ID: "stale" },
               })
               const command = isWindows
-                ? '[Console]::Out.Write("$env:AGENT|$env:openbots|$env:AI_AGENT|$env:openbots_SESSION_ID")'
+                ? 'Write-Host -NoNewline "$env:AGENT|$env:openbots|$env:AI_AGENT|$env:openbots_SESSION_ID"'
                 : 'printf %s "$AGENT|$openbots|$AI_AGENT|$openbots_SESSION_ID"'
               const settled = yield* executeTool(registry, call({ command }))
 
@@ -1001,7 +1014,7 @@ describe("ShellTool", () => {
             Effect.gen(function* () {
               const sessions = yield* Session.Service
               yield* sessions.environment({ sessionID, variables: { AI_AGENT: "outer-agent" } })
-              const command = isWindows ? "[Console]::Out.Write($env:AI_AGENT)" : 'printf %s "$AI_AGENT"'
+              const command = isWindows ? "Write-Host -NoNewline $env:AI_AGENT" : 'printf %s "$AI_AGENT"'
               const settled = yield* executeTool(registry, call({ command }))
 
               expect(settled.status).toBe("completed")
@@ -1021,14 +1034,35 @@ describe("ShellTool", () => {
         reset()
         return Effect.promise(() => fs.mkdir(path.join(tmp.path, "src"))).pipe(
           Effect.andThen(
-            withSession(tmp.path, (registry) => executeTool(registry, call({ command: cwdCommand, workdir: "src" }))),
-          ),
-          Effect.andThen((settled) =>
-            Effect.sync(() =>
-              expect(settled.content?.[0]).toMatchObject(
-                Expected.text(expect.stringContaining(realpathSync(path.join(tmp.path, "src")))),
+            withSession(tmp.path, (registry) =>
+              executeTool(
+                registry,
+                call({
+                  // A relative write proves which directory the command runs in even where the
+                  // shell reports a stand-in for that path.
+                  command: isWindows ? "Set-Content -LiteralPath 'probe.txt' -Value 'RELATIVE'; (Get-Location).Path" : cwdCommand,
+                  workdir: "src",
+                }),
               ),
             ),
+          ),
+          Effect.andThen((settled) =>
+            Effect.sync(() => {
+              if (isWindows) {
+                // Confined PowerShell cannot adopt a path whose ancestors it cannot read, so the
+                // approved design maps the working directory onto a per-execution drive root and
+                // "$PWD" reports that root while Shell.info.cwd keeps the authorized path.
+                // See docs/security/ob40-ancestor-access-design.md (Option C).
+                expect(settled.content?.[0]).toMatchObject(
+                  Expected.text(expect.stringMatching(/^[A-Z]:\\(\r?\n)?$/)),
+                )
+                expect(existsSync(path.join(tmp.path, "src", "probe.txt"))).toBe(true)
+                return
+              }
+              expect(settled.content?.[0]).toMatchObject(
+                Expected.text(expect.stringContaining(realpathSync(path.join(tmp.path, "src")))),
+              )
+            }),
           ),
         )
       },
@@ -1224,6 +1258,8 @@ describe("ShellTool", () => {
       },
       (tmp) => Effect.promise(() => tmp[Symbol.asyncDispose]().then(() => undefined)),
     ),
+    // The approved home directory is now a real grant, so this run pays a confined launch.
+    { timeout: 30_000 },
   )
 
   it.live(
@@ -1485,7 +1521,7 @@ describe("ShellTool", () => {
         return Effect.gen(function* () {
           yield* Effect.promise(() =>
             Bun.write(
-              path.join(tmp.path, "openbots.json"),
+              path.join(tmp.path, "opencode.json"),
               JSON.stringify({ tool_output: { max_lines: 2, max_bytes: 1_000 } }),
             ),
           )
@@ -1700,7 +1736,7 @@ describe("ShellTool", () => {
         return Effect.gen(function* () {
           yield* Effect.promise(() =>
             Bun.write(
-              path.join(tmp.path, "openbots.json"),
+              path.join(tmp.path, "opencode.json"),
               JSON.stringify({ change_set: { max_identical_failures: 1 } }),
             ),
           )
