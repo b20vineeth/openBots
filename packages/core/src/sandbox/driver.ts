@@ -2,6 +2,7 @@ export * as SandboxDriver from "./driver.js"
 
 import { makeGlobalNode } from "@openbots/util/effect/app-node"
 import { Context, Effect, Layer, Schema } from "effect"
+import { FilesystemIsolation } from "../filesystem/isolation.js"
 
 /** Whether this host can enforce one kind of operating-system isolation. */
 export const Support = Schema.Literals(["supported", "unavailable"]).annotate({ identifier: "Sandbox.Support" })
@@ -26,20 +27,25 @@ export interface Interface {
 export class Service extends Context.Service<Service, Interface>()("@opencode/SandboxDriver") {}
 
 /**
- * OB-40B has no operating-system isolation mechanism, so every answer is "unavailable". Reporting
- * support without enforcement would let an isolation-dependent capability run unprotected, which is
- * worse than refusing it: a denial the user can see is recoverable, a false pass is not.
+ * Answers from the verified filesystem driver. Confinement is "supported" only when
+ * `FilesystemIsolation` has a verified driver, so policy refusals that depend on isolation stay in
+ * place until verification succeeds. AppContainer has no destination allowlist, so network stays
+ * unavailable regardless of verification.
  */
+export function probe(): Probe {
+  const status = FilesystemIsolation.probe()
+  return {
+    platform: process.platform,
+    filesystem: status.enforced ? "supported" : "unavailable",
+    process: status.enforced && status.capabilities.treeTermination ? "supported" : "unavailable",
+    network: "unavailable",
+  }
+}
+
 const layer = Layer.succeed(
   Service,
   Service.of({
-    probe: () =>
-      Effect.succeed({
-        platform: process.platform,
-        filesystem: "unavailable" as const,
-        process: "unavailable" as const,
-        network: "unavailable" as const,
-      }),
+    probe: () => Effect.sync(probe),
   }),
 )
 

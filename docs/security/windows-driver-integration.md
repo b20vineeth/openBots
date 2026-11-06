@@ -91,3 +91,26 @@ boundary.
 
 Shell, PTY, MCP, CLI, and plugin execution are not routed through the driver. macOS is
 unsupported. A cross-user broker, code signing, and installer integration are outstanding.
+
+## Update: policy driver wiring, request bridge, revocation proof
+
+`SandboxDriver.probe()` no longer answers "unavailable" unconditionally. It reports
+`filesystem` and `process` as supported only when `FilesystemIsolation` has a verified
+driver, so policy's `isolation_unsupported` refusal for a read-only shell lifts exactly
+when confinement is verified. Network stays unavailable because AppContainer has no
+destination allowlist.
+
+`packages/core/src/process/sandbox-request.ts` turns an allowed sandbox decision into one
+launcher request. The authorized roots and the capability set come from the policy side;
+the tool supplies only the executable, arguments, working directory, and temp directory.
+It refuses a read-write root without `filesystem.write`, an execution capability the
+policy did not approve, relative paths, empty root lists, reserved or secret-shaped
+environment names, malformed identifiers, and quoted arguments.
+
+Revocation, measured with the canonical launcher:
+
+1. project A with roots `[alpha, beta]` read `beta` (`MARKER_B`), proving the grant.
+2. project A with roots `[alpha]` was denied `beta` (`Access is denied.`), proving the
+   earlier grant did not survive the profile's deletion.
+3. project B with roots `[beta]` was denied `alpha` in the same concurrent run.
+4. the parent still reads both markers, so no host ACL was widened.
