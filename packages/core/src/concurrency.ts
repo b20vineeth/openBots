@@ -169,6 +169,14 @@ type State = {
   readonly members: Map<Session.ID, Slot>
   readonly queue: Waiter[]
   readonly idle: Map<Session.ID, Deferred.Deferred<void>>
+  /**
+   * Projects already served in the current rotation. A project that has had a turn yields to
+   * every project that has not, so a large backlog cannot keep taking freed slots while a
+   * smaller project waits. When every queued project has had a turn the cycle restarts.
+   */
+  readonly cycle: Set<Project.ID>
+  /** The parent served last, so one parent's queued tasks yield to another parent's. */
+  lastParent?: Session.ID
 }
 
 const fits = (state: State, admission: Admission) => {
@@ -176,6 +184,37 @@ const fits = (state: State, admission: Admission) => {
   if (state.slots.filter((slot) => slot.projectID === admission.projectID).length >= admission.limit) return false
   if (admission.providerLimit === undefined || admission.providerID === undefined) return true
   return state.slots.filter((slot) => slot.providerID === admission.providerID).length < admission.providerLimit
+}
+
+/**
+ * Round-robin admission between projects, then between parent sessions, with FIFO inside the
+ * chosen group. Least-recently-served first: a project that just received a slot yields to any
+ * other project that can run, and a parent with queued work yields to another parent. The scan
+ * stays linear in the queue and only considers waiters whose limits already fit.
+ */
+const nextIndex = (state: State) => {
+  const fitting = state.queue.flatMap((waiter, index) =>
+    fits(state, waiter.admission) ? [{ waiter, index }] : [],
+  )
+  if (fitting.length === 0) return -1
+  const projects = new Set(fitting.map(({ waiter }) => waiter.admission.projectID))
+  // Everyone waiting has had a turn: start a new rotation instead of preferring nobody.
+  if ([...projects].every((projectID) => state.cycle.has(projectID))) state.cycle.clear()
+  const fresh = fitting.filter(({ waiter }) => !state.cycle.has(waiter.admission.projectID))
+  const eligible = fresh.length > 0 ? fresh : fitting
+  const projectID = oldest(eligible).waiter.admission.projectID
+  const inProject = eligible.filter(({ waiter }) => waiter.admission.projectID === projectID)
+  const otherParent = inProject.filter(({ waiter }) => waiter.admission.parentID !== state.lastParent)
+  return oldest(otherParent.length > 0 ? otherParent : inProject).index
+}
+
+function oldest(candidates: readonly { waiter: Waiter; index: number }[]) {
+  return candidates.reduce((best, candidate) =>
+    candidate.waiter.queuedAt < best.waiter.queuedAt ||
+    (candidate.waiter.queuedAt === best.waiter.queuedAt && candidate.index < best.index)
+      ? candidate
+      : best,
+  )
 }
 
 const open = (state: State, admission: Admission, now: number) => {
@@ -242,7 +281,13 @@ export interface Options {
 export const make = (options?: Options) =>
   Effect.gen(function* () {
     const cache = yield* Ref.make<{ at: number; resources: Resources } | undefined>(undefined)
-    const state = yield* Ref.make<State>({ slots: [], members: new Map(), queue: [], idle: new Map() })
+    const state = yield* Ref.make<State>({
+      slots: [],
+      members: new Map(),
+      queue: [],
+      idle: new Map(),
+      cycle: new Set(),
+    })
 
     const resources: Interface["resources"] = Effect.gen(function* () {
       const now = yield* Clock.currentTimeMillis
@@ -262,11 +307,13 @@ export const make = (options?: Options) =>
       const grants = yield* Ref.modify(state, (current) => {
         const grants: Waiter[] = []
         for (;;) {
-          const index = current.queue.findIndex((waiter) => fits(current, waiter.admission))
+          const index = nextIndex(current)
           if (index < 0) break
           const [waiter] = current.queue.splice(index, 1)
           if (waiter === undefined) break
           open(current, waiter.admission, now)
+          current.cycle.add(waiter.admission.projectID)
+          current.lastParent = waiter.admission.parentID
           grants.push(waiter)
         }
         return [grants, current]
