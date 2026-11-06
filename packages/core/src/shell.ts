@@ -301,6 +301,9 @@ const layer = () =>
           status: FilesystemIsolation.probe(),
           projectDirectory: location.project.directory,
           workingDirectory: invocation.cwd,
+          // Directories the caller already obtained approval for, such as an allowed external
+          // working directory, are granted as they were before confinement: exactly those paths.
+          authorizedRoots: invocation.roots,
           // Every shell a Session asks for is agent-controlled, so it is confined or refused; the
           // project policy decides what it may do inside that confinement.
           agentControlled: true,
