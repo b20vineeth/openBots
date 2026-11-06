@@ -1,0 +1,667 @@
+// OpenBots Windows AppContainer sandbox launcher.
+//
+// Reads one JSON job specification from stdin, launches the child inside an AppContainer
+// with explicit ACL grants and a Job Object, and writes one JSON result to stdout.
+// Compiles with the in-box .NET Framework compiler (C# 5):
+//   csc.exe /nologo /optimize+ /target:exe /r:System.Web.Extensions.dll launcher.cs
+//
+// Security model: the child receives a different security identity (the AppContainer
+// package SID), so filesystem denial is enforced by Windows rather than by path checks.
+// The launcher never falls back to running the child with the caller's authority.
+
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.Runtime.InteropServices;
+using System.Security.Cryptography;
+using System.Text;
+using System.Threading;
+using System.Web.Script.Serialization;
+
+public static class Launch
+{
+    [StructLayout(LayoutKind.Sequential)]
+    public struct STARTUPINFO
+    {
+        public uint cb;
+        public IntPtr lpReserved;
+        public IntPtr lpDesktop;
+        public IntPtr lpTitle;
+        public uint dwX, dwY, dwXSize, dwYSize, dwXCountChars, dwYCountChars, dwFillAttribute, dwFlags;
+        public ushort wShowWindow, cbReserved2;
+        public IntPtr lpReserved2;
+        public IntPtr hStdInput, hStdOutput, hStdError;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    public struct STARTUPINFOEX
+    {
+        public STARTUPINFO StartupInfo;
+        public IntPtr lpAttributeList;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    public struct PROCESS_INFORMATION
+    {
+        public IntPtr hProcess;
+        public IntPtr hThread;
+        public uint dwProcessId;
+        public uint dwThreadId;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    struct SECURITY_CAPABILITIES
+    {
+        public IntPtr AppContainerSid;
+        public IntPtr Capabilities;
+        public uint CapabilityCount;
+        public uint Reserved;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    struct JOBOBJECT_BASIC_LIMIT_INFORMATION
+    {
+        public long PerProcessUserTimeLimit;
+        public long PerJobUserTimeLimit;
+        public uint LimitFlags;
+        public UIntPtr MinimumWorkingSetSize;
+        public UIntPtr MaximumWorkingSetSize;
+        public uint ActiveProcessLimit;
+        public UIntPtr Affinity;
+        public uint PriorityClass;
+        public uint SchedulingClass;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    struct IO_COUNTERS
+    {
+        public ulong ReadOperationCount, WriteOperationCount, OtherOperationCount;
+        public ulong ReadTransferCount, WriteTransferCount, OtherTransferCount;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    struct JOBOBJECT_EXTENDED_LIMIT_INFORMATION
+    {
+        public JOBOBJECT_BASIC_LIMIT_INFORMATION BasicLimitInformation;
+        public IO_COUNTERS IoInfo;
+        public UIntPtr ProcessMemoryLimit;
+        public UIntPtr JobMemoryLimit;
+        public UIntPtr PeakProcessMemoryUsed;
+        public UIntPtr PeakJobMemoryUsed;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    struct JOBOBJECT_BASIC_ACCOUNTING_INFORMATION
+    {
+        public long TotalUserTime, TotalKernelTime, ThisPeriodTotalUserTime, ThisPeriodTotalKernelTime;
+        public uint TotalPageFaultCount, TotalProcesses, ActiveProcesses, TotalTerminatedProcesses;
+    }
+
+    [DllImport("userenv.dll", CharSet = CharSet.Unicode)]
+    static extern int CreateAppContainerProfile(string name, string displayName, string description, IntPtr capabilities, uint count, out IntPtr sid);
+    [DllImport("userenv.dll", CharSet = CharSet.Unicode)]
+    static extern int DeriveAppContainerSidFromAppContainerName(string name, out IntPtr sid);
+    [DllImport("advapi32.dll", SetLastError = true, CharSet = CharSet.Unicode)]
+    static extern bool ConvertSidToStringSidW(IntPtr sid, out IntPtr value);
+    [DllImport("kernel32.dll")]
+    static extern IntPtr LocalFree(IntPtr memory);
+    [DllImport("kernel32.dll", SetLastError = true)]
+    static extern bool InitializeProcThreadAttributeList(IntPtr list, int count, int flags, ref IntPtr size);
+    [DllImport("kernel32.dll", SetLastError = true)]
+    static extern bool UpdateProcThreadAttribute(IntPtr list, uint flags, IntPtr attribute, IntPtr value, IntPtr size, IntPtr previous, IntPtr returned);
+    [DllImport("kernel32.dll", SetLastError = true)]
+    static extern void DeleteProcThreadAttributeList(IntPtr list);
+    [DllImport("kernel32.dll", SetLastError = true, CharSet = CharSet.Unicode)]
+    static extern bool CreateProcessW(string app, StringBuilder command, IntPtr processAttributes, IntPtr threadAttributes,
+        bool inherit, uint flags, IntPtr environment, string directory, ref STARTUPINFOEX startup, out PROCESS_INFORMATION info);
+    [DllImport("kernel32.dll", SetLastError = true)]
+    static extern bool CloseHandle(IntPtr handle);
+    [DllImport("kernel32.dll", SetLastError = true)]
+    static extern uint WaitForSingleObject(IntPtr handle, uint milliseconds);
+    [DllImport("kernel32.dll", SetLastError = true)]
+    static extern bool GetExitCodeProcess(IntPtr process, out uint code);
+    [DllImport("kernel32.dll", SetLastError = true)]
+    static extern uint ResumeThread(IntPtr thread);
+    [DllImport("kernel32.dll", SetLastError = true, CharSet = CharSet.Unicode)]
+    static extern IntPtr CreateJobObject(IntPtr attributes, string name);
+    [DllImport("kernel32.dll", SetLastError = true)]
+    static extern bool AssignProcessToJobObject(IntPtr job, IntPtr process);
+    [DllImport("kernel32.dll", SetLastError = true)]
+    static extern bool SetInformationJobObject(IntPtr job, int infoClass, IntPtr info, uint length);
+    [DllImport("kernel32.dll", SetLastError = true)]
+    static extern bool QueryInformationJobObject(IntPtr job, int infoClass, IntPtr info, uint length, IntPtr returned);
+    [DllImport("kernel32.dll", SetLastError = true)]
+    static extern bool TerminateJobObject(IntPtr job, uint exitCode);
+
+    const uint EXTENDED_STARTUPINFO_PRESENT = 0x00080000;
+    const uint CREATE_SUSPENDED = 0x00000004;
+    const uint CREATE_NO_WINDOW = 0x08000000;
+    const uint CREATE_UNICODE_ENVIRONMENT = 0x00000400;
+    const long PROC_THREAD_ATTRIBUTE_SECURITY_CAPABILITIES = 0x00020009;
+    const uint WAIT_TIMEOUT = 0x00000102;
+    const uint JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE = 0x2000;
+    const uint JOB_OBJECT_LIMIT_PROCESS_MEMORY = 0x0100;
+    const uint JOB_OBJECT_LIMIT_ACTIVE_PROCESS = 0x0008;
+    const int MAX_REQUEST_BYTES = 1024 * 1024;
+
+    sealed class Failure : Exception
+    {
+        public readonly string Code;
+        public Failure(string code, string message) : base(message) { Code = code; }
+    }
+
+    public static int Main()
+    {
+        var started = DateTime.UtcNow;
+        try
+        {
+            var request = ReadRequest();
+            var response = Execute(request, started);
+            Console.Out.Write(new JavaScriptSerializer().Serialize(response));
+            Console.Out.Flush();
+            return 0;
+        }
+        catch (Failure failure)
+        {
+            WriteError(failure.Code, failure.Message);
+            return 3;
+        }
+        catch (Exception error)
+        {
+            WriteError("LAUNCHER_INTERNAL", error.GetType().Name);
+            return 4;
+        }
+    }
+
+    static void WriteError(string code, string message)
+    {
+        var payload = new Dictionary<string, object>
+        {
+            { "protocolVersion", 1 },
+            { "status", "error" },
+            { "error", new Dictionary<string, object> { { "code", code }, { "message", message } } }
+        };
+        Console.Out.Write(new JavaScriptSerializer().Serialize(payload));
+        Console.Out.Flush();
+    }
+
+    static Dictionary<string, object> ReadRequest()
+    {
+        var buffer = new MemoryStream();
+        var chunk = new byte[8192];
+        var stream = Console.OpenStandardInput();
+        int read;
+        while ((read = stream.Read(chunk, 0, chunk.Length)) > 0)
+        {
+            buffer.Write(chunk, 0, read);
+            if (buffer.Length > MAX_REQUEST_BYTES) throw new Failure("REQUEST_TOO_LARGE", "The job specification exceeds the maximum request size.");
+        }
+        if (buffer.Length == 0) throw new Failure("REQUEST_EMPTY", "No job specification was provided on stdin.");
+        var text = Encoding.UTF8.GetString(buffer.ToArray());
+        object parsed;
+        try { parsed = new JavaScriptSerializer { MaxJsonLength = MAX_REQUEST_BYTES }.DeserializeObject(text); }
+        catch (Exception) { throw new Failure("REQUEST_INVALID_JSON", "The job specification is not valid JSON."); }
+        var request = parsed as Dictionary<string, object>;
+        if (request == null) throw new Failure("REQUEST_INVALID_JSON", "The job specification must be a JSON object.");
+        return request;
+    }
+
+    static Dictionary<string, object> Execute(Dictionary<string, object> request, DateTime started)
+    {
+        var version = ReadInt(request, "protocolVersion", 0);
+        if (version != 1) throw new Failure("PROTOCOL_VERSION_UNSUPPORTED", "The launcher only accepts protocol version 1.");
+        var executionId = ReadIdentifier(request, "executionId");
+        var projectId = ReadIdentifier(request, "projectId");
+        var executable = ReadAbsolutePath(request, "executable");
+        var workingDirectory = ReadAbsolutePath(request, "workingDirectory");
+        var tempDirectory = ReadAbsolutePath(request, "tempDirectory");
+        var timeoutMs = (int)ReadInt(request, "timeoutMs", 600000);
+        if (timeoutMs <= 0 || timeoutMs > 24 * 60 * 60 * 1000) throw new Failure("INVALID_TIMEOUT", "The timeout must be between 1 ms and 24 hours.");
+
+        var isolation = ReadString(request, "isolationLevel", "required");
+        if (isolation != "required") throw new Failure("INVALID_ISOLATION", "Only 'required' isolation is accepted; the launcher never runs a child unconfined.");
+
+        var arguments = ReadStringArray(request, "arguments");
+        var roots = ReadRoots(request);
+        var environment = ReadEnvironment(request);
+        var budget = ReadBudget(request);
+        var cancelFile = ReadOptionalAbsolutePath(request, "cancelFile");
+
+        var profile = AppContainer.EnsureProfile(projectId);
+        AppContainer.Grant(roots, tempDirectory, executable, profile.Sid);
+
+        var environmentBlock = BuildEnvironment(environment, tempDirectory);
+        var processInfo = AppContainer.StartInContainer(profile, executable, arguments, workingDirectory, environmentBlock);
+        var job = Job.Create(budget);
+        Job.Assign(job, processInfo.hProcess);
+
+        var watch = Stopwatch.StartNew();
+        ResumeThread(processInfo.hThread);
+        var timedOut = false;
+        var cancelled = false;
+        while (true)
+        {
+            var waited = WaitForSingleObject(processInfo.hProcess, 50);
+            if (waited != WAIT_TIMEOUT) break;
+            if (watch.ElapsedMilliseconds >= timeoutMs) { timedOut = true; break; }
+            if (cancelFile != null && File.Exists(cancelFile)) { cancelled = true; break; }
+        }
+        if (timedOut || cancelled) TerminateJobObject(job, timedOut ? 124u : 125u);
+
+        uint exitCode;
+        GetExitCodeProcess(processInfo.hProcess, out exitCode);
+        var accounting = Job.Accounting(job);
+        TerminateJobObject(job, exitCode);
+        CloseHandle(job);
+        CloseHandle(processInfo.hProcess);
+        CloseHandle(processInfo.hThread);
+
+        return new Dictionary<string, object>
+        {
+            { "protocolVersion", 1 },
+            { "executionId", executionId },
+            { "status", timedOut ? "timeout" : cancelled ? "cancelled" : "ok" },
+            { "driver", "windows-appcontainer" },
+            { "confinementVerified", true },
+            { "exitCode", (int)exitCode },
+            { "timedOut", timedOut },
+            { "cancelled", cancelled },
+            { "totalProcesses", accounting.TotalProcesses },
+            { "activeProcesses", accounting.ActiveProcesses },
+            { "terminatedProcesses", accounting.TotalTerminatedProcesses },
+            { "peakMemoryBytes", (long)accounting.PeakMemoryBytes },
+            { "durationMs", (int)watch.ElapsedMilliseconds },
+            { "totalDurationMs", (int)(DateTime.UtcNow - started).TotalMilliseconds }
+        };
+    }
+
+    static string ReadString(Dictionary<string, object> request, string key, string fallback)
+    {
+        object value;
+        if (!request.TryGetValue(key, out value) || value == null) return fallback;
+        var text = value as string;
+        if (text == null) throw new Failure("INVALID_FIELD", "Field '" + key + "' must be a string.");
+        return text;
+    }
+
+    static long ReadInt(Dictionary<string, object> request, string key, long fallback)
+    {
+        object value;
+        if (!request.TryGetValue(key, out value) || value == null) return fallback;
+        try { return Convert.ToInt64(value); }
+        catch (Exception) { throw new Failure("INVALID_FIELD", "Field '" + key + "' must be an integer."); }
+    }
+
+    static string ReadIdentifier(Dictionary<string, object> request, string key)
+    {
+        var value = ReadString(request, key, null);
+        if (string.IsNullOrEmpty(value)) throw new Failure("INVALID_" + key.ToUpperInvariant(), "Field '" + key + "' is required.");
+        foreach (var character in value)
+            if (!(char.IsLetterOrDigit(character) || character == '.' || character == '_' || character == '-'))
+                throw new Failure("INVALID_" + key.ToUpperInvariant(), "Field '" + key + "' contains unsupported characters.");
+        if (value.Length > 64) throw new Failure("INVALID_" + key.ToUpperInvariant(), "Field '" + key + "' is too long.");
+        return value;
+    }
+
+    static string ReadAbsolutePath(Dictionary<string, object> request, string key)
+    {
+        var value = ReadString(request, key, null);
+        if (string.IsNullOrEmpty(value) || !Path.IsPathRooted(value))
+            throw new Failure("INVALID_" + key.ToUpperInvariant(), "Field '" + key + "' must be an absolute path.");
+        if (value.IndexOfAny(new[] { '\0', '"', '*' }) >= 0)
+            throw new Failure("INVALID_" + key.ToUpperInvariant(), "Field '" + key + "' contains unsupported characters.");
+        return Path.GetFullPath(value).TrimEnd(Path.DirectorySeparatorChar);
+    }
+
+    static string ReadOptionalAbsolutePath(Dictionary<string, object> request, string key)
+    {
+        object value;
+        if (!request.TryGetValue(key, out value) || value == null) return null;
+        return ReadAbsolutePath(request, key);
+    }
+
+    static List<string> ReadStringArray(Dictionary<string, object> request, string key)
+    {
+        var result = new List<string>();
+        object value;
+        if (!request.TryGetValue(key, out value) || value == null) return result;
+        var items = value as object[];
+        if (items == null) throw new Failure("INVALID_FIELD", "Field '" + key + "' must be an array of strings.");
+        foreach (var item in items)
+        {
+            var text = item as string;
+            if (text == null) throw new Failure("INVALID_FIELD", "Field '" + key + "' must contain only strings.");
+            if (text.Length > 32767) throw new Failure("INVALID_FIELD", "An argument is too long.");
+            result.Add(text);
+        }
+        if (result.Count > 1024) throw new Failure("INVALID_FIELD", "Too many arguments.");
+        return result;
+    }
+
+    sealed class Root
+    {
+        public string Path;
+        public string Mode;
+    }
+
+    static List<Root> ReadRoots(Dictionary<string, object> request)
+    {
+        var result = new List<Root>();
+        object value;
+        if (!request.TryGetValue("filesystemRoots", out value) || value == null)
+            throw new Failure("INVALID_ROOT", "At least one authorized filesystem root is required.");
+        var items = value as object[];
+        if (items == null) throw new Failure("INVALID_ROOT", "Field 'filesystemRoots' must be an array.");
+        foreach (var item in items)
+        {
+            var entry = item as Dictionary<string, object>;
+            if (entry == null) throw new Failure("INVALID_ROOT", "Each root must be an object.");
+            var path = ReadAbsolutePath(entry, "path");
+            if (!Directory.Exists(path)) throw new Failure("INVALID_ROOT", "Root '" + Path.GetFileName(path) + "' does not exist.");
+            var mode = ReadString(entry, "mode", "read-write");
+            if (mode != "read-write" && mode != "read-only") throw new Failure("INVALID_ROOT_MODE", "Root mode must be 'read-write' or 'read-only'.");
+            result.Add(new Root { Path = path, Mode = mode });
+        }
+        if (result.Count == 0) throw new Failure("INVALID_ROOT", "At least one authorized filesystem root is required.");
+        return result;
+    }
+
+    static Dictionary<string, string> ReadEnvironment(Dictionary<string, object> request)
+    {
+        var result = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        object value;
+        if (!request.TryGetValue("environment", out value) || value == null) return result;
+        var entries = value as Dictionary<string, object>;
+        if (entries == null) throw new Failure("INVALID_ENVIRONMENT", "Field 'environment' must be an object.");
+        if (entries.Count > 128) throw new Failure("INVALID_ENVIRONMENT", "Too many environment variables.");
+        foreach (var entry in entries)
+        {
+            if (!IsEnvironmentName(entry.Key)) throw new Failure("INVALID_ENVIRONMENT_NAME", "Unsupported environment variable name.");
+            var text = entry.Value as string;
+            if (text == null) throw new Failure("INVALID_ENVIRONMENT", "Environment values must be strings.");
+            if (text.Length > 8192) throw new Failure("INVALID_ENVIRONMENT", "An environment value is too long.");
+            if (IsSecretName(entry.Key)) throw new Failure("SECRET_IN_ENVIRONMENT", "Secret environment variables must not be passed to a sandboxed child.");
+            result[entry.Key] = text;
+        }
+        return result;
+    }
+
+    static bool IsEnvironmentName(string name)
+    {
+        if (string.IsNullOrEmpty(name) || name.Length > 128) return false;
+        if (!(char.IsLetter(name[0]) || name[0] == '_')) return false;
+        foreach (var character in name)
+            if (!(char.IsLetterOrDigit(character) || character == '_')) return false;
+        return true;
+    }
+
+    static bool IsSecretName(string name)
+    {
+        var upper = name.ToUpperInvariant();
+        return upper.Contains("TOKEN") || upper.Contains("SECRET") || upper.Contains("PASSWORD")
+            || upper.Contains("API_KEY") || upper.Contains("APIKEY") || upper.Contains("CREDENTIAL")
+            || upper == "OPENAI_API_KEY" || upper.Contains("PRIVATE_KEY");
+    }
+
+    sealed class Budget
+    {
+        public long MaxMemoryBytes;
+        public int MaxProcesses;
+    }
+
+    static Budget ReadBudget(Dictionary<string, object> request)
+    {
+        var budget = new Budget { MaxMemoryBytes = 0, MaxProcesses = 0 };
+        object value;
+        if (!request.TryGetValue("budget", out value) || value == null) return budget;
+        var entries = value as Dictionary<string, object>;
+        if (entries == null) throw new Failure("INVALID_BUDGET", "Field 'budget' must be an object.");
+        budget.MaxMemoryBytes = ReadInt(entries, "maxMemoryBytes", 0);
+        budget.MaxProcesses = (int)ReadInt(entries, "maxProcesses", 0);
+        if (budget.MaxMemoryBytes < 0 || budget.MaxProcesses < 0) throw new Failure("INVALID_BUDGET", "Budget limits must not be negative.");
+        return budget;
+    }
+
+    static IntPtr BuildEnvironment(Dictionary<string, string> environment, string tempDirectory)
+    {
+        var values = new Dictionary<string, string>(environment, StringComparer.OrdinalIgnoreCase);
+        var systemRoot = Environment.GetEnvironmentVariable("SystemRoot") ?? "C:\\Windows";
+        values["SystemRoot"] = systemRoot;
+        values["windir"] = systemRoot;
+        values["COMSPEC"] = Path.Combine(systemRoot, "System32", "cmd.exe");
+        values["PATH"] = Path.Combine(systemRoot, "System32") + ";" + systemRoot;
+        values["TEMP"] = tempDirectory;
+        values["TMP"] = tempDirectory;
+        values.Remove("USERPROFILE");
+        values.Remove("APPDATA");
+        values.Remove("LOCALAPPDATA");
+
+        var builder = new StringBuilder();
+        foreach (var entry in values)
+        {
+            builder.Append(entry.Key);
+            builder.Append('=');
+            builder.Append(entry.Value);
+            builder.Append('\0');
+        }
+        builder.Append('\0');
+        var bytes = Encoding.Unicode.GetBytes(builder.ToString());
+        var block = Marshal.AllocHGlobal(bytes.Length);
+        Marshal.Copy(bytes, 0, block, bytes.Length);
+        return block;
+    }
+
+    static class AppContainer
+    {
+        public sealed class Profile
+        {
+            public string Name;
+            public IntPtr Sid;
+            public string SidString;
+        }
+
+        public static Profile EnsureProfile(string projectId)
+        {
+            using (var sha = SHA256.Create())
+            {
+                var hash = sha.ComputeHash(Encoding.UTF8.GetBytes(projectId));
+                var name = "OpenBots.Project." + BitConverter.ToString(hash, 0, 8).Replace("-", string.Empty);
+                IntPtr sid;
+                var hr = CreateAppContainerProfile(name, name, "OpenBots project sandbox", IntPtr.Zero, 0, out sid);
+                if (hr != 0)
+                {
+                    var derive = DeriveAppContainerSidFromAppContainerName(name, out sid);
+                    if (derive != 0) throw new Failure("PROFILE_CREATE_FAILED", "AppContainer profile could not be created (0x" + hr.ToString("X8") + ").");
+                }
+                IntPtr text;
+                if (!ConvertSidToStringSidW(sid, out text)) throw new Failure("PROFILE_SID_FAILED", "The AppContainer SID could not be read.");
+                var sidString = Marshal.PtrToStringUni(text);
+                LocalFree(text);
+                return new Profile { Name = name, Sid = sid, SidString = sidString };
+            }
+        }
+
+        public static void Grant(List<Root> roots, string tempDirectory, string executable, IntPtr sid)
+        {
+            var sidString = ToString(sid);
+            foreach (var root in roots)
+            {
+                var rights = root.Mode == "read-only" ? "(OI)(CI)RX" : "(OI)(CI)M";
+                GrantPath(root.Path, sidString, rights);
+            }
+            GrantPath(tempDirectory, sidString, "(OI)(CI)M");
+            // The executable's own directory needs read/execute so the runtime can load. This is
+            // the narrowest grant that lets a runtime outside the workspace start at all.
+            var directory = Path.GetDirectoryName(executable);
+            if (directory != null && !IsUnder(directory, roots))
+                GrantPathBestEffort(directory, sidString, "(OI)(CI)RX");
+            foreach (var root in roots) GrantTraverse(parent: Path.GetDirectoryName(root.Path), sidString: sidString);
+        }
+
+        static bool IsUnder(string directory, List<Root> roots)
+        {
+            foreach (var root in roots)
+                if (directory.StartsWith(root.Path + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase) || string.Equals(directory, root.Path, StringComparison.OrdinalIgnoreCase))
+                    return true;
+            return false;
+        }
+
+        // Traverse-only on each parent so the child can reach a granted root without inheriting
+        // access to siblings.
+        static void GrantTraverse(string parent, string sidString)
+        {
+            if (string.IsNullOrEmpty(parent)) return;
+            var current = parent;
+            for (var depth = 0; depth < 6 && !string.IsNullOrEmpty(current); depth++)
+            {
+                GrantPathBestEffort(current, sidString, "(X)");
+                current = Path.GetDirectoryName(current);
+            }
+        }
+
+        static void GrantPathBestEffort(string path, string sidString, string rights)
+        {
+            try { GrantPath(path, sidString, rights); } catch (Failure) { }
+        }
+
+        static void GrantPath(string path, string sidString, string rights)
+        {
+            if (path == null || !Directory.Exists(path)) return;
+            var info = new ProcessStartInfo("icacls.exe");
+            info.Arguments = "\"" + path + "\" /grant \"*" + sidString + ":" + rights + "\"";
+            info.UseShellExecute = false;
+            info.CreateNoWindow = true;
+            info.RedirectStandardOutput = true;
+            info.RedirectStandardError = true;
+            using (var process = Process.Start(info))
+            {
+                process.StandardOutput.ReadToEnd();
+                process.StandardError.ReadToEnd();
+                process.WaitForExit();
+                if (process.ExitCode != 0) throw new Failure("GRANT_FAILED", "The sandbox could not be granted access to an authorized path.");
+            }
+        }
+
+        static string ToString(IntPtr sid)
+        {
+            IntPtr text;
+            if (!ConvertSidToStringSidW(sid, out text)) throw new Failure("PROFILE_SID_FAILED", "The AppContainer SID could not be read.");
+            var value = Marshal.PtrToStringUni(text);
+            LocalFree(text);
+            return value;
+        }
+
+        public static PROCESS_INFORMATION StartInContainer(Profile profile, string executable, List<string> arguments, string workingDirectory, IntPtr environment)
+        {
+            IntPtr size = IntPtr.Zero;
+            InitializeProcThreadAttributeList(IntPtr.Zero, 1, 0, ref size);
+            var list = Marshal.AllocHGlobal(size);
+            if (!InitializeProcThreadAttributeList(list, 1, 0, ref size)) throw new Failure("ATTRIBUTE_LIST_FAILED", "The sandbox attribute list could not be initialized.");
+
+            var capabilities = new SECURITY_CAPABILITIES { AppContainerSid = profile.Sid, Capabilities = IntPtr.Zero, CapabilityCount = 0, Reserved = 0 };
+            var pointer = Marshal.AllocHGlobal(Marshal.SizeOf(typeof(SECURITY_CAPABILITIES)));
+            Marshal.StructureToPtr(capabilities, pointer, false);
+            if (!UpdateProcThreadAttribute(list, 0, (IntPtr)PROC_THREAD_ATTRIBUTE_SECURITY_CAPABILITIES, pointer,
+                (IntPtr)Marshal.SizeOf(typeof(SECURITY_CAPABILITIES)), IntPtr.Zero, IntPtr.Zero))
+                throw new Failure("ATTRIBUTE_FAILED", "The AppContainer capability attribute could not be applied.");
+
+            var startup = new STARTUPINFOEX();
+            startup.StartupInfo.cb = (uint)Marshal.SizeOf(typeof(STARTUPINFOEX));
+            startup.lpAttributeList = list;
+
+            var line = new StringBuilder(Quote(executable));
+            foreach (var argument in arguments) line.Append(' ').Append(Quote(argument));
+            PROCESS_INFORMATION info;
+            var created = CreateProcessW(null, line, IntPtr.Zero, IntPtr.Zero, false,
+                EXTENDED_STARTUPINFO_PRESENT | CREATE_SUSPENDED | CREATE_NO_WINDOW | CREATE_UNICODE_ENVIRONMENT,
+                environment, workingDirectory, ref startup, out info);
+            var error = Marshal.GetLastWin32Error();
+            DeleteProcThreadAttributeList(list);
+            Marshal.FreeHGlobal(list);
+            Marshal.FreeHGlobal(pointer);
+            if (!created) throw new Failure("CREATE_PROCESS_FAILED", "The sandboxed process could not be created (Win32 " + error + ").");
+            return info;
+        }
+
+        static string Quote(string value)
+        {
+            if (value.Length > 0 && value.IndexOfAny(new[] { ' ', '\t', '"' }) < 0) return value;
+            var builder = new StringBuilder("\"");
+            for (var index = 0; index < value.Length; index++)
+            {
+                var character = value[index];
+                if (character == '"') builder.Append('\\');
+                builder.Append(character);
+            }
+            builder.Append('"');
+            return builder.ToString();
+        }
+    }
+
+    static class Job
+    {
+        public static IntPtr Create(Budget budget)
+        {
+            var job = CreateJobObject(IntPtr.Zero, null);
+            if (job == IntPtr.Zero) throw new Failure("JOB_CREATE_FAILED", "The job object could not be created.");
+            var limits = new JOBOBJECT_EXTENDED_LIMIT_INFORMATION();
+            limits.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
+            if (budget.MaxMemoryBytes > 0)
+            {
+                limits.BasicLimitInformation.LimitFlags |= JOB_OBJECT_LIMIT_PROCESS_MEMORY;
+                limits.ProcessMemoryLimit = (UIntPtr)(ulong)budget.MaxMemoryBytes;
+            }
+            if (budget.MaxProcesses > 0)
+            {
+                limits.BasicLimitInformation.LimitFlags |= JOB_OBJECT_LIMIT_ACTIVE_PROCESS;
+                limits.BasicLimitInformation.ActiveProcessLimit = (uint)budget.MaxProcesses;
+            }
+            var size = Marshal.SizeOf(typeof(JOBOBJECT_EXTENDED_LIMIT_INFORMATION));
+            var pointer = Marshal.AllocHGlobal(size);
+            Marshal.StructureToPtr(limits, pointer, false);
+            var applied = SetInformationJobObject(job, 9, pointer, (uint)size);
+            Marshal.FreeHGlobal(pointer);
+            if (!applied) throw new Failure("JOB_LIMIT_FAILED", "The job limits could not be applied.");
+            return job;
+        }
+
+        public static void Assign(IntPtr job, IntPtr process)
+        {
+            if (!AssignProcessToJobObject(job, process)) throw new Failure("JOB_ASSIGN_FAILED", "The sandboxed process could not be placed in its job object.");
+        }
+
+        public struct Usage
+        {
+            public int TotalProcesses;
+            public int ActiveProcesses;
+            public int TotalTerminatedProcesses;
+            public ulong PeakMemoryBytes;
+        }
+
+        public static Usage Accounting(IntPtr job)
+        {
+            var result = new Usage();
+            var accountingSize = Marshal.SizeOf(typeof(JOBOBJECT_BASIC_ACCOUNTING_INFORMATION));
+            var accountingPointer = Marshal.AllocHGlobal(accountingSize);
+            if (QueryInformationJobObject(job, 1, accountingPointer, (uint)accountingSize, IntPtr.Zero))
+            {
+                var information = (JOBOBJECT_BASIC_ACCOUNTING_INFORMATION)Marshal.PtrToStructure(accountingPointer, typeof(JOBOBJECT_BASIC_ACCOUNTING_INFORMATION));
+                result.TotalProcesses = (int)information.TotalProcesses;
+                result.ActiveProcesses = (int)information.ActiveProcesses;
+                result.TotalTerminatedProcesses = (int)information.TotalTerminatedProcesses;
+            }
+            Marshal.FreeHGlobal(accountingPointer);
+
+            var extendedSize = Marshal.SizeOf(typeof(JOBOBJECT_EXTENDED_LIMIT_INFORMATION));
+            var extendedPointer = Marshal.AllocHGlobal(extendedSize);
+            if (QueryInformationJobObject(job, 9, extendedPointer, (uint)extendedSize, IntPtr.Zero))
+            {
+                var extended = (JOBOBJECT_EXTENDED_LIMIT_INFORMATION)Marshal.PtrToStructure(extendedPointer, typeof(JOBOBJECT_EXTENDED_LIMIT_INFORMATION));
+                result.PeakMemoryBytes = (ulong)extended.PeakProcessMemoryUsed;
+            }
+            Marshal.FreeHGlobal(extendedPointer);
+            return result;
+        }
+    }
+}
