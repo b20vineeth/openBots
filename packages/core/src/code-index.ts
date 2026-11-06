@@ -17,8 +17,15 @@ import { ProjectTable } from "./project/sql.js"
 import { WorktreeTable } from "./worktree/sql.js"
 import { AbsolutePath } from "./schema.js"
 import { CodeIndexIgnore } from "./code-index/ignore.js"
+import { CodeIndexResolve } from "./code-index/resolve.js"
 import { CodeIndexSchema } from "./code-index/schema.js"
-import { CodeFileTable, CodeImportTable, CodeIndexMetadataTable, CodeSymbolTable } from "./code-index/sql.js"
+import {
+  CodeFileTable,
+  CodeImportTable,
+  CodeIndexMetadataTable,
+  CodeReferenceTable,
+  CodeSymbolTable,
+} from "./code-index/sql.js"
 
 type Client = EffectDrizzleSqlite.EffectSQLiteDatabase
 type Transaction = Parameters<Parameters<Client["transaction"]>[0]>[0]
@@ -43,6 +50,9 @@ export interface Interface {
   readonly findImports: (
     input: CodeIndexSchema.FindImportsInput,
   ) => Effect.Effect<CodeIndexSchema.ImportMatch[], CodeIndexSchema.Error>
+  readonly findReferences: (
+    input: CodeIndexSchema.FindReferencesInput,
+  ) => Effect.Effect<CodeIndexSchema.ReferenceResult, CodeIndexSchema.Error>
   readonly getIndexStatus: (input: CodeIndexSchema.StatusInput) => Effect.Effect<CodeIndexSchema.Status, CodeIndexSchema.Error>
   readonly rebuildIndex: (
     input: CodeIndexSchema.IndexProjectInput,
@@ -169,6 +179,11 @@ const layer = Layer.effect(
           .run()
           .pipe(Effect.orDie)
         yield* client
+          .delete(CodeReferenceTable)
+          .where(and(eq(CodeReferenceTable.project_id, projectID), eq(CodeReferenceTable.path, relative)))
+          .run()
+          .pipe(Effect.orDie)
+        yield* client
           .delete(CodeFileTable)
           .where(and(eq(CodeFileTable.project_id, projectID), eq(CodeFileTable.path, relative)))
           .run()
@@ -178,7 +193,12 @@ const layer = Layer.effect(
     const writeFile = (
       projectID: ProjectSchema.ID,
       relative: string,
-      parsed: { symbols: CodeSymbol[]; imports: CodeIndexSchema.ImportRecord[]; language: CodeIndexSchema.SymbolRecord["language"] },
+      parsed: {
+        symbols: CodeSymbol[]
+        imports: CodeIndexSchema.ImportRecord[]
+        references: readonly CodeIndexSchema.ReferenceRecord[]
+        language: CodeIndexSchema.SymbolRecord["language"]
+      },
       file: { hash: string; size: number; mtime: number },
     ) =>
       db
@@ -201,8 +221,30 @@ const layer = Layer.effect(
                     specifier: item.specifier,
                     kind: item.kind,
                     names: item.names,
+                    ...(item.bindings === undefined ? {} : { bindings: [...item.bindings] }),
                     line: item.line,
                     column: item.column,
+                  })),
+                )
+                .run()
+                .pipe(Effect.orDie)
+            if (parsed.references.length > 0)
+              yield* tx
+                .insert(CodeReferenceTable)
+                .values(
+                  parsed.references.map((item) => ({
+                    project_id: projectID,
+                    path: relative,
+                    name: item.name,
+                    member: item.member ?? null,
+                    kind: item.kind,
+                    specifier: item.specifier ?? null,
+                    namespace: item.namespace ?? false,
+                    line: item.line,
+                    column: item.column,
+                    end_line: item.endLine,
+                    end_column: item.endColumn,
+                    enclosing: item.enclosing ?? null,
                   })),
                 )
                 .run()
@@ -285,7 +327,12 @@ const layer = Layer.effect(
       yield* writeFile(
         projectID,
         candidate.relative,
-        { symbols: parsed.symbols, imports: parsed.imports, language: parsed.language },
+        {
+          symbols: parsed.symbols,
+          imports: parsed.imports,
+          references: parsed.references,
+          language: parsed.language,
+        },
         { hash, size: candidate.size, mtime: candidate.mtime },
       )
       return {
@@ -293,6 +340,7 @@ const layer = Layer.effect(
         indexed: true,
         symbols: parsed.symbols.length,
         imports: parsed.imports.length,
+        references: parsed.references.length,
       }
     })
 
@@ -384,7 +432,7 @@ const layer = Layer.effect(
           .all()
           .pipe(Effect.orDie)
         const seen = new Set<string>()
-        const totals = { indexed: 0, skipped: 0, failed: 0, symbols: 0, imports: 0 }
+        const totals = { indexed: 0, skipped: 0, failed: 0, symbols: 0, imports: 0, references: 0 }
         progress.set(input.projectID, {
           projectID: input.projectID,
           filesIndexed: 0,
@@ -412,6 +460,7 @@ const layer = Layer.effect(
                 totals.indexed += 1
                 totals.symbols += result.symbols
                 totals.imports += result.imports
+                totals.references += result.references
               } else if (result.reason === "parse-error") totals.failed += 1
               else totals.skipped += 1
               const update = {
@@ -448,6 +497,7 @@ const layer = Layer.effect(
           filesFailed: totals.failed,
           symbols: totals.symbols,
           imports: totals.imports,
+          references: totals.references,
           durationMilliseconds: Date.now() - started,
         } satisfies CodeIndexSchema.IndexSummary
       }).pipe(
@@ -537,6 +587,11 @@ const layer = Layer.effect(
               .from(CodeImportTable)
               .where(and(eq(CodeImportTable.project_id, input.projectID), eq(CodeImportTable.path, from.relative)))
               .all()
+            const references = yield* tx
+              .select()
+              .from(CodeReferenceTable)
+              .where(and(eq(CodeReferenceTable.project_id, input.projectID), eq(CodeReferenceTable.path, from.relative)))
+              .all()
             yield* deleteFileRows(tx, input.projectID, from.relative)
             if (symbols.length > 0)
               yield* tx
@@ -555,6 +610,12 @@ const layer = Layer.effect(
               yield* tx
                 .insert(CodeImportTable)
                 .values(imports.map((row) => ({ ...row, path: to.relative })))
+                .run()
+                .pipe(Effect.orDie)
+            if (references.length > 0)
+              yield* tx
+                .insert(CodeReferenceTable)
+                .values(references.map((row) => ({ ...row, path: to.relative })))
                 .run()
                 .pipe(Effect.orDie)
             yield* tx
@@ -655,6 +716,171 @@ const layer = Layer.effect(
       }))
     })
 
+    const findReferences = Effect.fn("CodeIndex.findReferences")(function* (
+      input: CodeIndexSchema.FindReferencesInput,
+    ) {
+      yield* authorize(input.projectID, input.directory)
+      const target = input.path === undefined ? undefined : yield* resolveFile(input.directory, input.path)
+      const files = yield* db
+        .select({ path: CodeFileTable.path, language: CodeFileTable.language })
+        .from(CodeFileTable)
+        .where(eq(CodeFileTable.project_id, input.projectID))
+        .all()
+        .pipe(Effect.orDie)
+      const languages = new Map(files.map((row) => [row.path, row.language]))
+      const symbols = yield* db
+        .select()
+        .from(CodeSymbolTable)
+        .where(eq(CodeSymbolTable.project_id, input.projectID))
+        .all()
+        .pipe(Effect.orDie)
+      // Definition lookup is by declared name, but confirmation below is only
+      // granted when the language's import/scope rule reaches that declaration.
+      const found = symbols.filter(
+        (symbol) =>
+          (target === undefined || symbol.path === target.relative) &&
+          (symbol.name === input.name ||
+            symbol.qualified_name === input.name ||
+            symbol.qualified_name.endsWith(`.${input.name}`)),
+      )
+      const definition =
+        found.find((symbol) => symbol.qualified_name === input.name) ??
+        found.find((symbol) => symbol.name === input.name) ??
+        found[0]
+      if (definition === undefined)
+        return {
+          indexed: languages.size > 0,
+          candidates: [],
+          references: [],
+          ambiguous: [],
+          unresolved: 0,
+          imports: [],
+          note:
+            languages.size === 0
+              ? "The code index is empty for this project. Call code_index_project to build it."
+              : `No indexed definition of "${input.name}" was found.`,
+        } satisfies CodeIndexSchema.ReferenceResult
+
+      const parent =
+        definition.parent_id === null ? undefined : symbols.find((symbol) => symbol.id === definition.parent_id)
+      const owner = parent?.name
+      const rows = yield* db
+        .select()
+        .from(CodeReferenceTable)
+        .where(
+          and(
+            eq(CodeReferenceTable.project_id, input.projectID),
+            or(
+              eq(CodeReferenceTable.name, definition.name),
+              eq(CodeReferenceTable.member, definition.name),
+              ...(owner === undefined ? [] : [eq(CodeReferenceTable.name, owner)]),
+            ),
+          ),
+        )
+        .limit(5_000)
+        .all()
+        .pipe(Effect.orDie)
+      const resolve = CodeIndexResolve.makeResolver({
+        files: languages,
+        symbols: symbols.map((symbol) => ({
+          id: symbol.id,
+          path: symbol.path,
+          name: symbol.name,
+          qualifiedName: symbol.qualified_name,
+          kind: symbol.kind,
+          exported: symbol.exported,
+        })),
+      })
+      const match = (
+        row: (typeof rows)[number],
+        resolution: "ambiguous" | "confirmed",
+        targetPath?: string,
+      ): CodeIndexSchema.ReferenceMatch => ({
+        path: row.path,
+        line: row.line,
+        column: row.column,
+        endLine: row.end_line,
+        endColumn: row.end_column,
+        name: row.name,
+        ...(row.member === null ? {} : { member: row.member }),
+        kind: row.kind,
+        ...(row.enclosing === null ? {} : { enclosing: row.enclosing }),
+        resolution,
+        ...(targetPath === undefined ? {} : { targetPath }),
+      })
+      const references: CodeIndexSchema.ReferenceMatch[] = []
+      const ambiguous: CodeIndexSchema.AmbiguousReference[] = []
+      let unresolved = 0
+      for (const row of rows) {
+        const resolution = resolve(
+          {
+            path: row.path,
+            name: row.name,
+            member: row.member,
+            specifier: row.specifier,
+            namespace: row.namespace,
+            kind: row.kind,
+            line: row.line,
+            column: row.column,
+            endLine: row.end_line,
+            endColumn: row.end_column,
+            enclosing: row.enclosing,
+          },
+          languages.get(row.path) ?? "typescript",
+        )
+        if (resolution.resolution === "confirmed") {
+          if (resolution.targetId !== definition.id) continue
+          references.push(match(row, "confirmed", resolution.targetPath))
+          continue
+        }
+        if (resolution.resolution === "ambiguous") {
+          ambiguous.push({ ...match(row, "ambiguous"), candidates: resolution.candidates })
+          continue
+        }
+        unresolved += 1
+      }
+      const imports = yield* db
+        .select()
+        .from(CodeImportTable)
+        .where(eq(CodeImportTable.project_id, input.projectID))
+        .limit(2_000)
+        .all()
+        .pipe(Effect.orDie)
+      const importers = imports.flatMap((row) =>
+        CodeIndexResolve
+          .moduleTargets({
+            language: languages.get(row.path) ?? "typescript",
+            fromPath: row.path,
+            specifier: row.specifier,
+            files: languages,
+          })
+          .includes(definition.path)
+          ? [
+              {
+                path: row.path,
+                specifier: row.specifier,
+                kind: row.kind,
+                names: row.names,
+                line: row.line,
+                column: row.column,
+              },
+            ]
+          : [],
+      )
+      const limit = Math.min(Math.max(1, input.limit ?? 50), 500)
+      return {
+        indexed: true,
+        definition: toSymbol(definition),
+        candidates: found.slice(0, 20).map(toSymbol),
+        references: references.slice(0, limit),
+        ambiguous: ambiguous.slice(0, 20),
+        unresolved,
+        imports: importers.slice(0, 200),
+        note:
+          "Only references that resolve through an import or the enclosing scope are confirmed. Same-name declarations are reported as ambiguous or unresolved, and calls through reflection, string keys, dependency injection containers, or dynamic imports are not detected.",
+      } satisfies CodeIndexSchema.ReferenceResult
+    })
+
     const getIndexStatus = Effect.fn("CodeIndex.getIndexStatus")(function* (input: CodeIndexSchema.StatusInput) {
       const directory = yield* authorize(input.projectID, input.directory)
       const meta = yield* metaRow(input.projectID)
@@ -689,6 +915,7 @@ const layer = Layer.effect(
         Effect.gen(function* () {
           yield* tx.delete(CodeSymbolTable).where(eq(CodeSymbolTable.project_id, input.projectID)).run()
           yield* tx.delete(CodeImportTable).where(eq(CodeImportTable.project_id, input.projectID)).run()
+          yield* tx.delete(CodeReferenceTable).where(eq(CodeReferenceTable.project_id, input.projectID)).run()
           yield* tx.delete(CodeFileTable).where(eq(CodeFileTable.project_id, input.projectID)).run()
           yield* tx.delete(CodeIndexMetadataTable).where(eq(CodeIndexMetadataTable.project_id, input.projectID)).run()
         }),
@@ -808,6 +1035,7 @@ const layer = Layer.effect(
       findSymbols,
       getFileSymbols,
       findImports,
+      findReferences,
       getIndexStatus,
       rebuildIndex,
       cancelIndexing,
@@ -826,7 +1054,7 @@ function relativePath(directory: string, absolute: string) {
 }
 
 function skipped(relative: string, reason: CodeIndexSchema.FileIndexReason): CodeIndexSchema.FileIndexResult {
-  return { path: relative, indexed: false, reason, symbols: 0, imports: 0 }
+  return { path: relative, indexed: false, reason, symbols: 0, imports: 0, references: 0 }
 }
 
 function suffix(id: string) {

@@ -96,12 +96,30 @@ function importSpecifiers(node: Node): CodeImport[] {
     if (child.type === "import_spec") {
       const specifier = unquote(child.childForFieldName("path")?.text)
       if (specifier === undefined) return []
-      return [{ specifier, kind: "import", names: [packageName(child, specifier)], line, column: child.startPosition.column + 1 }]
+      const local = packageName(child, specifier)
+      return [
+        {
+          specifier,
+          kind: "import",
+          names: [local],
+          line,
+          column: child.startPosition.column + 1,
+        },
+      ]
     }
     if (child.type === "interpreted_string_literal" || child.type === "raw_string_literal") {
       const specifier = unquote(child.text)
       if (specifier === undefined) return []
-      return [{ specifier, kind: "import", names: [specifier.split("/").at(-1) ?? specifier], line, column: child.startPosition.column + 1 }]
+      const local = specifier.split("/").at(-1) ?? specifier
+      return [
+        {
+          specifier,
+          kind: "import",
+          names: [local],
+          line,
+          column: child.startPosition.column + 1,
+        },
+      ]
     }
     return []
   })

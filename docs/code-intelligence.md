@@ -13,6 +13,7 @@ logical name used in documentation.
 | `code.parse_file` | no | Parse one file with Tree-sitter: symbols, imports, diagnostics, unsupported constructs. |
 | `code.find_symbol` | yes | Search indexed symbols by name fragment, kind, and language. |
 | `code.find_definition` | optional | Locate a declaration; with `path` it parses that file directly. |
+| `code.find_references` | yes | Confirmed cross-file references, with ambiguous and unresolved name matches kept separate. |
 | `code.list_symbols` | optional | Outline one file, or list indexed project symbols without a path. |
 | `code.find_imports` | optional | Imports of one file, or files importing a module specifier (index). |
 | `code.find_react_components` | yes | React components, contexts, hooks, and handlers with hook/props/context metadata. |
@@ -21,19 +22,24 @@ logical name used in documentation.
 | `code.index_project` | — | Build or rebuild the index for the active project. |
 | `code.get_index_status` | — | Report ready, stale, indexing, or missing state with counts. |
 
-`code.find_references` is deliberately not exposed. The parser links imports
-within a single file and does not resolve cross-file references, so a reference
-tool would guess. Use `grep` for exact identifier occurrences and confirm each
-hit structurally with `code.parse_file` or `code.get_symbol_context`.
+`code.find_references` resolves a declaration through the language's own import
+and scope rules instead of matching names. Java and TypeScript receivers resolve
+through their declared field, parameter, or variable type; JavaScript and
+Python imports resolve through relative module paths; Go resolves a package
+qualifier through the import path. A site is returned as a confirmed reference
+only when exactly one indexed declaration satisfies that rule. Sites that match
+by name but resolve to several declarations are returned as `ambiguous` with
+their candidates, and sites that resolve to nothing are counted as `unresolved`,
+so a same-name symbol can never be reported as a confirmed reference.
 
 ## Search strategy
 
 1. **ripgrep (`grep`)** for exact text: identifiers, string literals, config keys.
 2. **Tree-sitter (`code.parse_file`, `code.list_symbols` with a path)** for structure
    in a known file, without depending on the index.
-3. **SQLite index (`code.find_symbol`, `code.find_definition`, `code.find_imports`,
-   `code.find_react_components`, `code.find_spring_endpoints`)** for project-wide
-   symbol and framework lookup.
+3. **SQLite index (`code.find_symbol`, `code.find_definition`, `code.find_references`,
+   `code.find_imports`, `code.find_react_components`, `code.find_spring_endpoints`)**
+   for project-wide symbol, reference, and framework lookup.
 4. **Source reads (`read`, `code.get_symbol_context`)** to verify behavior.
 
 Do not send whole repositories to a model. Narrow with grep or the index, then
@@ -109,6 +115,13 @@ no skill-specific plumbing is required.
 
 ## Known limits
 
+- References are limited to statically resolvable syntax. Reflection, string
+  keys, dependency-injection containers, decorator-generated routes, dynamic
+  `import()`, `require()` variables, and callbacks passed by name are not
+  resolved. Untyped JavaScript receivers are not linked to a declaration.
+- Re-export chains are resolved one module at a time. A reference that reaches a
+  declaration through `export { X } from "./x"` is confirmed only when the
+  consuming file imports from the module that declares `X`.
 - React context detection records that `useContext` is called, not which context
   identifier is read. Pair `code_find_react_components` with `grep` for the
   identifier named in the task.
@@ -136,7 +149,8 @@ file on disk
   -> CodeIndex                   (SQLite via Drizzle)
      -> code_file                path, content hash, size, mtime, versions
      -> code_symbol              name, kind, range, signature, framework
-     -> code_import              specifier, kind, names, position
+     -> code_import              specifier, kind, names, alias bindings, position
+     -> code_reference           name, member, kind, module specifier, position
      -> code_index_metadata      status, counts, versions, timestamps
   -> code tools                  index queries or direct per-file parsing
 ```
@@ -148,8 +162,9 @@ index and return a bounded note when it has not been built.
 
 Incremental work is hash-based. A pass collects candidates, skips files whose
 content hash and grammar/index versions match, parses the rest, removes rows for
-deleted files, and moves rows on rename so a moved file keeps its symbol
-identities. The watcher debounces filesystem events and applies the same
+deleted files, and moves symbol, import, and reference rows on rename. Reference
+resolution is computed from current symbol and import rows at query time, so a
+reindexed file cannot leave a stale confirmation behind. The watcher debounces filesystem events and applies the same
 `indexFile`/`renameFile` paths, so watched and explicit indexing share one code
 path.
 

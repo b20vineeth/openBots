@@ -50,6 +50,7 @@ const sessionID = Session.ID.make("ses_code_tool_test")
 const names = [
   "code_find_definition",
   "code_find_imports",
+  "code_find_references",
   "code_find_react_components",
   "code_find_spring_endpoints",
   "code_find_symbol",

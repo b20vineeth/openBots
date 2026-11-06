@@ -116,8 +116,44 @@ export type CodeImport = {
   kind: "export-from" | "import" | "require"
   /** Local binding names introduced by this import, used to link symbol references. */
   names: string[]
+  /** Local-to-imported name pairs, used to resolve aliased references. */
+  bindings?: { local: string; imported: string }[]
   line: number
   column: number
+}
+
+export const referenceKinds = [
+  "annotation",
+  "call",
+  "decorator",
+  "extends",
+  "implements",
+  "instantiation",
+  "jsx",
+  "type",
+] as const
+
+export type ReferenceKind = (typeof referenceKinds)[number]
+
+/**
+ * A reference candidate extracted from syntax. `specifier` is set only when the
+ * name came from an import binding, so name matches alone are never treated as
+ * resolved references. `member` is the accessed member for a qualified use such
+ * as `service.find` or `Context.Provider`.
+ */
+export type CodeReference = {
+  name: string
+  member?: string
+  kind: ReferenceKind
+  specifier?: string
+  /** True when `name` imports a module (namespace import or Go package). */
+  namespace?: boolean
+  line: number
+  column: number
+  endLine: number
+  endColumn: number
+  /** Qualified name of the innermost declaration containing this reference. */
+  enclosing?: string
 }
 
 export type ParseDiagnostic = {
@@ -136,6 +172,8 @@ export type ParsedFile = {
   rootNodeType: string
   symbols: CodeSymbol[]
   imports: CodeImport[]
+  /** Reference candidates; resolution against the project happens in the index. */
+  references: CodeReference[]
   diagnostics: ParseDiagnostic[]
   /** Constructs the bundled grammar cannot represent, reported instead of guessed. */
   unsupported: string[]

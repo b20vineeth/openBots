@@ -362,6 +362,14 @@ function calledName(node: Node) {
   return fn?.type === "identifier" ? fn.text : undefined
 }
 
+/** Only aliases need a binding; a plain import already uses its imported name. */
+function aliasBindings(bindings: readonly Omit<Binding, "specifier">[]) {
+  const aliases = bindings
+    .filter((binding) => binding.local !== binding.imported)
+    .map((binding) => ({ local: binding.local, imported: binding.imported }))
+  return aliases.length === 0 ? {} : { bindings: aliases }
+}
+
 function collectImports(root: Node) {
   const imports: CodeImport[] = []
   const bindings: Binding[] = []
@@ -376,6 +384,7 @@ function collectImports(root: Node) {
         specifier,
         kind: "import",
         names: clauseBindings.map((binding) => binding.local),
+        ...aliasBindings(clauseBindings),
         line: node.startPosition.row + 1,
         column: node.startPosition.column + 1,
       })
@@ -390,6 +399,7 @@ function collectImports(root: Node) {
         specifier,
         kind: "export-from",
         names: clauseBindings.map((binding) => binding.local),
+        ...aliasBindings(clauseBindings),
         line: node.startPosition.row + 1,
         column: node.startPosition.column + 1,
       })

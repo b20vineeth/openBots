@@ -1,7 +1,14 @@
 export * as CodeIndexSchema from "./schema.js"
 
 import { Effect, Schema } from "effect"
-import type { ExportStatus, FrameworkMetadata, LanguageName, SymbolKind, Visibility } from "../parser/symbol.js"
+import type {
+  ExportStatus,
+  FrameworkMetadata,
+  LanguageName,
+  ReferenceKind,
+  SymbolKind,
+  Visibility,
+} from "../parser/symbol.js"
 import type { ProjectSchema } from "../project/schema.js"
 import type { AbsolutePath } from "../schema.js"
 
@@ -9,7 +16,7 @@ import type { AbsolutePath } from "../schema.js"
  * Bump when stored symbol shape or extraction semantics change. Stored indexes
  * with another version are reported stale and reindexed on the next pass.
  */
-export const INDEX_VERSION = 1
+export const INDEX_VERSION = 2
 
 /**
  * Bump when the bundled Tree-sitter grammar set changes. Versions are recorded
@@ -70,6 +77,7 @@ export type IndexSummary = {
   readonly filesFailed: number
   readonly symbols: number
   readonly imports: number
+  readonly references: number
   readonly durationMilliseconds: number
 }
 
@@ -88,6 +96,7 @@ export type FileIndexResult = {
   readonly reason?: FileIndexReason
   readonly symbols: number
   readonly imports: number
+  readonly references: number
 }
 
 export type RemoveFileInput = Scope & { readonly filePath: string }
@@ -124,6 +133,8 @@ export type ImportRecord = {
   readonly specifier: string
   readonly kind: "export-from" | "import" | "require"
   readonly names: string[]
+  /** Local-to-imported pairs, used to resolve aliases without name matching. */
+  readonly bindings?: readonly { readonly local: string; readonly imported: string }[]
   readonly line: number
   readonly column: number
 }
@@ -139,6 +150,61 @@ export type FindImportsInput = Scope & {
 }
 
 export type ImportMatch = ImportRecord & { readonly path: string }
+
+/** One syntactic reference site as stored, before resolution. */
+export type ReferenceRecord = {
+  readonly name: string
+  readonly member?: string
+  readonly kind: ReferenceKind
+  readonly specifier?: string
+  readonly namespace?: boolean
+  readonly line: number
+  readonly column: number
+  readonly endLine: number
+  readonly endColumn: number
+  readonly enclosing?: string
+}
+
+export type FindReferencesInput = Scope & {
+  /** Declared name, optionally qualified (`UserService.findUserById`). */
+  readonly name: string
+  /** Restricts the definition lookup to one project-relative file. */
+  readonly path?: string
+  readonly limit?: number
+}
+
+export type ReferenceMatch = {
+  readonly path: string
+  readonly line: number
+  readonly column: number
+  readonly endLine: number
+  readonly endColumn: number
+  readonly name: string
+  readonly member?: string
+  readonly kind: ReferenceKind
+  readonly enclosing?: string
+  readonly resolution: "ambiguous" | "confirmed"
+  readonly targetPath?: string
+}
+
+export type AmbiguousReference = ReferenceMatch & {
+  readonly candidates: { readonly id: string; readonly path: string; readonly qualifiedName: string }[]
+}
+
+export type ReferenceResult = {
+  readonly indexed: boolean
+  readonly definition?: SymbolRecord
+  readonly candidates: SymbolRecord[]
+  /** Reference sites whose language-level resolution reaches the definition. */
+  readonly references: ReferenceMatch[]
+  /** Sites that match by name but resolve to more than one declaration. */
+  readonly ambiguous: AmbiguousReference[]
+  /** Name matches whose language-level resolution found no project declaration. */
+  readonly unresolved: number
+  /** Files whose imports resolve to the definition's file. */
+  readonly imports: ImportMatch[]
+  readonly note?: string
+}
 
 export type FileSymbols = {
   readonly path: string

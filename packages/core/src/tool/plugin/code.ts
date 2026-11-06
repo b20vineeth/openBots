@@ -11,7 +11,7 @@ import { CodeIndexSchema } from "../../code-index/schema.js"
 import { FileAccess } from "../../file-access.js"
 import { Location } from "../../location.js"
 import { CodeParser } from "../../parser/code.js"
-import { symbolKinds, type CodeSymbol, type FrameworkMetadata } from "../../parser/symbol.js"
+import { referenceKinds, symbolKinds, type CodeSymbol, type FrameworkMetadata } from "../../parser/symbol.js"
 import { Permission } from "../../permission.js"
 
 /** Model-facing tools are `code_<name>`, so permission actions use the same spelling. */
@@ -43,6 +43,26 @@ const ImportOut = Schema.Struct({
   names: Schema.Array(Schema.String),
   line: Schema.Number,
   column: Schema.Number,
+})
+const referenceFields = {
+  path: Schema.String,
+  line: Schema.Number,
+  column: Schema.Number,
+  endLine: Schema.Number,
+  endColumn: Schema.Number,
+  name: Schema.String,
+  member: Schema.optionalKey(Schema.String),
+  kind: Schema.Literals(referenceKinds),
+  enclosing: Schema.optionalKey(Schema.String),
+  resolution: Schema.Literals(["ambiguous", "confirmed"]),
+  targetPath: Schema.optionalKey(Schema.String),
+}
+const ReferenceOut = Schema.Struct(referenceFields)
+const AmbiguousOut = Schema.Struct({
+  ...referenceFields,
+  candidates: Schema.Array(
+    Schema.Struct({ id: Schema.String, path: Schema.String, qualifiedName: Schema.String }),
+  ),
 })
 const DiagnosticOut = Schema.Struct({
   code: Schema.Literals(["missing-node", "syntax-error"]),
@@ -355,6 +375,84 @@ export const Plugin = {
                 metadata: { count: result.candidates.length, indexed: result.indexed },
               })),
               Effect.mapError(failure(`Unable to find the definition of ${input.name}`)),
+            ),
+        })
+
+        editor.add({
+          name: "find_references",
+          options: { namespace, codemode: false },
+          description:
+            "Find cross-file references to a declared symbol, resolved through language import and scope rules. Returns the definition, confirmed references, ambiguous candidates, unresolved name matches, and files importing the definition's file. Use it before changing a service, component, or exported API, then read the returned locations to verify. Reflection, string keys, dependency-injection containers, and dynamic imports are not detected.",
+          input: Schema.Struct({
+            name: Schema.String.check(Schema.isMinLength(1, { message: "Name must not be empty" })).annotate({
+              description: 'Declared symbol name, optionally qualified as "Class.method"',
+            }),
+            path: Schema.optionalKey(PathInput),
+            limit: LimitInput,
+          }),
+          output: Schema.Struct({
+            indexed: Schema.Boolean,
+            definition: Schema.optionalKey(SymbolOut),
+            candidates: Schema.Array(SymbolOut),
+            references: Schema.Array(ReferenceOut),
+            ambiguous: Schema.Array(AmbiguousOut),
+            unresolved: Schema.Number,
+            imports: Schema.Array(ImportOut),
+            note: Schema.optionalKey(Schema.String),
+          }),
+          execute: (input, context) =>
+            Effect.gen(function* () {
+              yield* permission.assert(
+                permissionFor("find_references", [input.path ?? input.name, input.name], context),
+              )
+              return yield* index.findReferences({
+                ...scope(location),
+                name: input.name,
+                limit: clamp(input.limit, DEFAULT_LIMIT, MAX_SYMBOLS),
+                ...(input.path === undefined ? {} : { path: input.path }),
+              })
+            }).pipe(
+              Effect.map((result) => ({
+                output: {
+                  indexed: result.indexed,
+                  ...(result.definition === undefined
+                    ? {}
+                    : { definition: summarize(result.definition.filePath, result.definition) }),
+                  candidates: result.candidates.map((symbol) => summarize(symbol.filePath, symbol)),
+                  references: result.references,
+                  ambiguous: result.ambiguous,
+                  unresolved: result.unresolved,
+                  imports: result.imports,
+                  ...(result.note === undefined ? {} : { note: result.note }),
+                },
+                content: [
+                  result.definition === undefined
+                    ? (result.note ?? `No definition of "${input.name}" found.`)
+                    : `Definition: ${symbolText(summarize(result.definition.filePath, result.definition))}`,
+                  `Confirmed references: ${result.references.length}`,
+                  ...result.references.map(
+                    (item) =>
+                      `${item.path}:${item.line}:${item.column} ${item.kind} ${item.member ?? item.name}${item.enclosing === undefined ? "" : ` in ${item.enclosing}`}`,
+                  ),
+                  `Ambiguous: ${result.ambiguous.length}`,
+                  ...result.ambiguous.flatMap((item) => [
+                    `${item.path}:${item.line}:${item.column} ${item.member ?? item.name} matches ${item.candidates.length} declarations`,
+                    ...item.candidates.map((candidate) => `  candidate: ${candidate.path} ${candidate.qualifiedName}`),
+                  ]),
+                  `Unresolved name matches: ${result.unresolved}`,
+                  `Importing files: ${result.imports.length}`,
+                  ...result.imports.map((item) => `${item.path}:${item.line} imports ${item.specifier}`),
+                  result.note ?? "",
+                ]
+                  .filter((line) => line !== "")
+                  .join("\n"),
+                metadata: {
+                  references: result.references.length,
+                  ambiguous: result.ambiguous.length,
+                  unresolved: result.unresolved,
+                },
+              })),
+              Effect.mapError(failure(`Unable to find references to ${input.name}`)),
             ),
         })
 
@@ -812,7 +910,7 @@ export const Plugin = {
           name: "index_project",
           options: { namespace, codemode: false },
           description:
-            "Build or refresh the project's Tree-sitter code index so code_find_symbol, code_find_definition, code_find_imports, code_find_react_components, and code_find_spring_endpoints can answer structural queries. Indexing respects ignore rules and sensitive-file exclusions. Use rebuild when stored rows are corrupt; otherwise an incremental pass reuses unchanged files.",
+            "Build or refresh the project's Tree-sitter code index so code_find_symbol, code_find_definition, code_find_references, code_find_imports, code_find_react_components, and code_find_spring_endpoints can answer structural queries. Indexing respects ignore rules and sensitive-file exclusions. Use rebuild when stored rows are corrupt; otherwise an incremental pass reuses unchanged files.",
           input: Schema.Struct({
             force: Schema.optionalKey(Schema.Boolean).annotate({ description: "Reparse every file, even unchanged ones" }),
             rebuild: Schema.optionalKey(Schema.Boolean).annotate({
@@ -827,6 +925,7 @@ export const Plugin = {
             filesFailed: Schema.Number,
             symbols: Schema.Number,
             imports: Schema.Number,
+            references: Schema.Number,
             durationMilliseconds: Schema.Number,
           }),
           execute: (input, context) =>
@@ -849,9 +948,10 @@ export const Plugin = {
                   filesFailed: summary.filesFailed,
                   symbols: summary.symbols,
                   imports: summary.imports,
+                  references: summary.references,
                   durationMilliseconds: summary.durationMilliseconds,
                 },
-                content: `Indexed ${summary.filesIndexed} files (${summary.filesSkipped} skipped, ${summary.filesRemoved} removed, ${summary.filesFailed} failed): ${summary.symbols} symbols, ${summary.imports} imports in ${summary.durationMilliseconds}ms`,
+                content: `Indexed ${summary.filesIndexed} files (${summary.filesSkipped} skipped, ${summary.filesRemoved} removed, ${summary.filesFailed} failed): ${summary.symbols} symbols, ${summary.imports} imports, ${summary.references} references in ${summary.durationMilliseconds}ms`,
                 metadata: { filesIndexed: summary.filesIndexed, symbols: summary.symbols },
               })),
               Effect.mapError(failure("Unable to index the project")),

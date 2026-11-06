@@ -1,8 +1,8 @@
 {
   "version": "7",
   "dialect": "sqlite",
-  "id": "0c6407fe-ca76-4179-a2be-ebc1cf228e38",
-  "prevIds": ["faee1f5e-d911-48a6-934f-0cace229403d"],
+  "id": "65aca29c-4049-4338-8107-5b009f5399c7",
+  "prevIds": ["0c6407fe-ca76-4179-a2be-ebc1cf228e38"],
   "ddl": [
     {
       "name": "project_approval",
@@ -34,6 +34,10 @@
     },
     {
       "name": "code_index_metadata",
+      "entityType": "tables"
+    },
+    {
+      "name": "code_reference",
       "entityType": "tables"
     },
     {
@@ -639,6 +643,16 @@
       "table": "code_import"
     },
     {
+      "type": "text",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "name": "bindings",
+      "entityType": "columns",
+      "table": "code_import"
+    },
+    {
       "type": "integer",
       "notNull": true,
       "autoincrement": false,
@@ -787,6 +801,126 @@
       "name": "time_updated",
       "entityType": "columns",
       "table": "code_index_metadata"
+    },
+    {
+      "type": "text",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "name": "project_id",
+      "entityType": "columns",
+      "table": "code_reference"
+    },
+    {
+      "type": "text",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "name": "path",
+      "entityType": "columns",
+      "table": "code_reference"
+    },
+    {
+      "type": "text",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "name": "name",
+      "entityType": "columns",
+      "table": "code_reference"
+    },
+    {
+      "type": "text",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "name": "member",
+      "entityType": "columns",
+      "table": "code_reference"
+    },
+    {
+      "type": "text",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "name": "kind",
+      "entityType": "columns",
+      "table": "code_reference"
+    },
+    {
+      "type": "text",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "name": "specifier",
+      "entityType": "columns",
+      "table": "code_reference"
+    },
+    {
+      "type": "integer",
+      "notNull": true,
+      "autoincrement": false,
+      "default": "false",
+      "generated": null,
+      "name": "namespace",
+      "entityType": "columns",
+      "table": "code_reference"
+    },
+    {
+      "type": "integer",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "name": "line",
+      "entityType": "columns",
+      "table": "code_reference"
+    },
+    {
+      "type": "integer",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "name": "column",
+      "entityType": "columns",
+      "table": "code_reference"
+    },
+    {
+      "type": "integer",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "name": "end_line",
+      "entityType": "columns",
+      "table": "code_reference"
+    },
+    {
+      "type": "integer",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "name": "end_column",
+      "entityType": "columns",
+      "table": "code_reference"
+    },
+    {
+      "type": "text",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "name": "enclosing",
+      "entityType": "columns",
+      "table": "code_reference"
     },
     {
       "type": "text",
@@ -2532,6 +2666,13 @@
       "table": "code_import"
     },
     {
+      "columns": ["project_id", "path", "line", "column", "kind", "name"],
+      "nameExplicit": false,
+      "name": "code_reference_pk",
+      "entityType": "pks",
+      "table": "code_reference"
+    },
+    {
       "columns": ["project_id", "id"],
       "nameExplicit": false,
       "name": "code_symbol_pk",
@@ -2763,6 +2904,60 @@
       "name": "code_import_project_path_idx",
       "entityType": "indexes",
       "table": "code_import"
+    },
+    {
+      "columns": [
+        {
+          "value": "project_id",
+          "isExpression": false
+        },
+        {
+          "value": "name",
+          "isExpression": false
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "origin": "manual",
+      "name": "code_reference_project_name_idx",
+      "entityType": "indexes",
+      "table": "code_reference"
+    },
+    {
+      "columns": [
+        {
+          "value": "project_id",
+          "isExpression": false
+        },
+        {
+          "value": "member",
+          "isExpression": false
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "origin": "manual",
+      "name": "code_reference_project_member_idx",
+      "entityType": "indexes",
+      "table": "code_reference"
+    },
+    {
+      "columns": [
+        {
+          "value": "project_id",
+          "isExpression": false
+        },
+        {
+          "value": "path",
+          "isExpression": false
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "origin": "manual",
+      "name": "code_reference_project_path_idx",
+      "entityType": "indexes",
+      "table": "code_reference"
     },
     {
       "columns": [

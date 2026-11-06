@@ -361,7 +361,13 @@ describe("CodeIndex", () => {
         return { tables: tables.map((row) => row.name).toSorted(), applied }
       }),
     )
-    expect(result.tables).toEqual(["code_file", "code_import", "code_index_metadata", "code_symbol"])
+    expect(result.tables).toEqual([
+      "code_file",
+      "code_import",
+      "code_index_metadata",
+      "code_reference",
+      "code_symbol",
+    ])
     expect(result.applied).toHaveLength(1)
   })
 

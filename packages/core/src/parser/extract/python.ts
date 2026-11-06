@@ -70,14 +70,33 @@ function imported(node: Node) {
   const line = node.startPosition.row + 1
   const column = node.startPosition.column + 1
   return named(node).flatMap((child): CodeImport[] => {
-    if (child.type === "dotted_name")
-      return [{ specifier: child.text, kind: "import", names: [child.text.split(".")[0] ?? child.text], line, column }]
+    if (child.type === "dotted_name") {
+      const local = child.text.split(".")[0] ?? child.text
+      return [
+        {
+          specifier: child.text,
+          kind: "import",
+          names: [local],
+          line,
+          column,
+        },
+      ]
+    }
     if (child.type === "aliased_import") {
       const specifier = child.childForFieldName("name")?.text
       const alias = child.childForFieldName("alias")?.text
-      return specifier === undefined
-        ? []
-        : [{ specifier, kind: "import", names: [alias ?? specifier.split(".")[0] ?? specifier], line, column }]
+      if (specifier === undefined) return []
+      const local = alias ?? specifier.split(".")[0] ?? specifier
+      return [
+        {
+          specifier,
+          kind: "import",
+          names: [local],
+          ...(alias === undefined ? {} : { bindings: [{ local, imported: "*" }] }),
+          line,
+          column,
+        },
+      ]
     }
     return []
   })
@@ -92,14 +111,21 @@ function importedFrom(node: Node): CodeImport {
       if (child.type === "dotted_name") return [child.text.split(".")[0] ?? child.text]
       if (child.type === "aliased_import")
         return [child.childForFieldName("alias")?.text ?? child.childForFieldName("name")?.text ?? ""]
-      if (child.type === "wildcard_import") return []
       return []
     })
     .filter((name) => name !== "")
+  const bindings = named(node)
+    .filter((child) => child.startIndex !== module?.startIndex && child.type === "aliased_import")
+    .flatMap((child) => {
+      const imported = child.childForFieldName("name")?.text
+      const local = child.childForFieldName("alias")?.text
+      return imported === undefined || local === undefined ? [] : [{ local, imported }]
+    })
   return {
     specifier,
     kind: "import",
     names,
+    ...(bindings.length === 0 ? {} : { bindings }),
     line: node.startPosition.row + 1,
     column: node.startPosition.column + 1,
   }

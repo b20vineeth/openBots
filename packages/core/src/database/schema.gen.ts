@@ -86,6 +86,7 @@ const schema: Omit<DatabaseMigration.Migration, "id"> = {
           \`specifier\` text NOT NULL,
           \`kind\` text NOT NULL,
           \`names\` text NOT NULL,
+          \`bindings\` text,
           \`line\` integer NOT NULL,
           \`column\` integer NOT NULL,
           CONSTRAINT \`code_import_pk\` PRIMARY KEY(\`project_id\`, \`path\`, \`specifier\`, \`line\`, \`column\`)
@@ -106,6 +107,23 @@ const schema: Omit<DatabaseMigration.Migration, "id"> = {
           \`error\` text,
           \`time_created\` integer NOT NULL,
           \`time_updated\` integer NOT NULL
+        );
+      `)
+      yield* tx.run(`
+        CREATE TABLE \`code_reference\` (
+          \`project_id\` text NOT NULL,
+          \`path\` text NOT NULL,
+          \`name\` text NOT NULL,
+          \`member\` text,
+          \`kind\` text NOT NULL,
+          \`specifier\` text,
+          \`namespace\` integer DEFAULT false NOT NULL,
+          \`line\` integer NOT NULL,
+          \`column\` integer NOT NULL,
+          \`end_line\` integer NOT NULL,
+          \`end_column\` integer NOT NULL,
+          \`enclosing\` text,
+          CONSTRAINT \`code_reference_pk\` PRIMARY KEY(\`project_id\`, \`path\`, \`line\`, \`column\`, \`kind\`, \`name\`)
         );
       `)
       yield* tx.run(`
@@ -362,6 +380,11 @@ const schema: Omit<DatabaseMigration.Migration, "id"> = {
       )
       yield* tx.run(`CREATE INDEX \`code_file_project_language_idx\` ON \`code_file\` (\`project_id\`,\`language\`);`)
       yield* tx.run(`CREATE INDEX \`code_import_project_path_idx\` ON \`code_import\` (\`project_id\`,\`path\`);`)
+      yield* tx.run(`CREATE INDEX \`code_reference_project_name_idx\` ON \`code_reference\` (\`project_id\`,\`name\`);`)
+      yield* tx.run(
+        `CREATE INDEX \`code_reference_project_member_idx\` ON \`code_reference\` (\`project_id\`,\`member\`);`,
+      )
+      yield* tx.run(`CREATE INDEX \`code_reference_project_path_idx\` ON \`code_reference\` (\`project_id\`,\`path\`);`)
       yield* tx.run(`CREATE INDEX \`code_symbol_project_name_idx\` ON \`code_symbol\` (\`project_id\`,\`name\`);`)
       yield* tx.run(`CREATE INDEX \`code_symbol_project_path_idx\` ON \`code_symbol\` (\`project_id\`,\`path\`);`)
       yield* tx.run(`CREATE INDEX \`code_symbol_project_kind_idx\` ON \`code_symbol\` (\`project_id\`,\`kind\`);`)

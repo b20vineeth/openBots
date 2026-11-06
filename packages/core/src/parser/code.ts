@@ -8,6 +8,7 @@ import { parserGrammarWasm } from "#parser-grammar-wasm"
 import { shellParserWasm } from "#shell-parser-wasm"
 import { range, walk } from "./ast.js"
 import { extract } from "./extract/index.js"
+import { collect as collectReferences } from "./reference.js"
 import { supportedLanguages } from "./symbol.js"
 import type {
   CodeImport,
@@ -202,6 +203,12 @@ function releaseParser(language: LanguageName, parser: Parser) {
 
 function describe(filePath: string, language: LanguageName, tree: Tree): ParsedFile {
   const outline = extract({ filePath, language, root: tree.rootNode, maxSymbols: MAX_SYMBOLS })
+  const references = collectReferences({
+    language,
+    root: tree.rootNode,
+    imports: outline.imports,
+    symbols: outline.symbols,
+  })
   const diagnostics: ParseDiagnostic[] = []
   walk(tree.rootNode, (node) => {
     if (diagnostics.length >= MAX_DIAGNOSTICS) return
@@ -215,6 +222,7 @@ function describe(filePath: string, language: LanguageName, tree: Tree): ParsedF
     rootNodeType: tree.rootNode.type,
     symbols: outline.symbols,
     imports: outline.imports,
+    references,
     diagnostics,
     unsupported: outline.unsupported,
   }
