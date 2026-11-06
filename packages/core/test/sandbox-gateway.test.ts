@@ -21,6 +21,7 @@ const capabilities: FilesystemIsolation.Capabilities = {
   treeTermination: true,
   terminal: false,
   streaming: false,
+  networkDeny: true,
   cpuRate: false,
   networkDestination: false,
 }

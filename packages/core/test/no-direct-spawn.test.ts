@@ -29,6 +29,7 @@ const sites = new Map<string, { classification: string; note: string }>([
   ["pty/pty.node.ts", { classification: "agent-controlled", note: "node-pty backend" }],
   ["ripgrep.ts", { classification: "trusted internal", note: "search backend" }],
   ["ripgrep/archive.ts", { classification: "trusted internal", note: "archive listing helper" }],
+  ["sandbox/process-identity.ts", { classification: "trusted internal", note: "reads a process start time from the OS; starts no workload" }],
   ["session/run-coordinator.ts", { classification: "trusted internal", note: "resumes a stored execution, not a command" }],
   ["session/task-scheduler.ts", { classification: "agent-controlled", note: "scheduled agent task" }],
   ["shell.ts", { classification: "agent-controlled", note: "ShellTool; admitted by SandboxGateway" }],

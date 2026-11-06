@@ -23,6 +23,10 @@ export interface Capabilities {
   readonly timeout: true
   readonly cancellation: true
   readonly treeTermination: true
+  // The launcher executes one request and exits: it hosts neither an interactive terminal nor a
+  // long-running stdio server.
+  readonly terminal: false
+  readonly streaming: false
   // The container has no network capability, so denial is structural.
   readonly networkDeny: true
   readonly cpuRate: false
@@ -60,6 +64,8 @@ const capabilities: Capabilities = {
   timeout: true,
   cancellation: true,
   treeTermination: true,
+  terminal: false,
+  streaming: false,
   networkDeny: true,
   cpuRate: false,
   networkDestination: false,
