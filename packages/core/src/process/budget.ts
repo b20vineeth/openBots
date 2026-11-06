@@ -30,7 +30,23 @@ export const defaults: Readonly<Record<Category, Budget>> = {
   tool: { maxRuntimeMs: 60_000, maxOutputBytes: 4 * 1024 * 1024, maxProcesses: 8 },
 }
 
-export type Reason = "isolation_unsupported" | "invalid_budget" | "output_limit" | "memory_limit" | "process_limit"
+export type Reason =
+  | "isolation_unsupported"
+  | "isolation_capability_missing"
+  | "invalid_budget"
+  | "output_limit"
+  | "memory_limit"
+  | "process_limit"
+
+/** Capabilities a caller needs from the confinement driver, checked before launch. */
+export interface Requirements {
+  readonly memoryLimit?: boolean
+  readonly activeProcessLimit?: boolean
+  readonly timeout?: boolean
+  readonly cancellation?: boolean
+  readonly treeTermination?: boolean
+  readonly cpuRate?: boolean
+}
 
 export type Decision =
   | { readonly effect: "allow"; readonly budget: Budget; readonly isolation: FilesystemIsolation.Status }
@@ -45,10 +61,29 @@ export function validate(input: {
   readonly category: Category
   readonly budget?: Partial<Budget>
   readonly isolation?: "required" | "preferred"
+  readonly requires?: Requirements
   readonly status?: FilesystemIsolation.Status
 }): Decision {
   const status = input.status ?? FilesystemIsolation.probe()
   const isolation = input.isolation ?? "preferred"
+  if (isolation === "required" && status.enforced && input.requires) {
+    const capabilities = status.capabilities
+    const missing = [
+      input.requires.memoryLimit === true && !capabilities.memoryLimit ? "memoryLimit" : undefined,
+      input.requires.activeProcessLimit === true && !capabilities.activeProcessLimit ? "activeProcessLimit" : undefined,
+      input.requires.timeout === true && !capabilities.timeout ? "timeout" : undefined,
+      input.requires.cancellation === true && !capabilities.cancellation ? "cancellation" : undefined,
+      input.requires.treeTermination === true && !capabilities.treeTermination ? "treeTermination" : undefined,
+      input.requires.cpuRate === true && !capabilities.cpuRate ? "cpuRate" : undefined,
+    ].filter((capability): capability is string => capability !== undefined)
+    if (missing.length > 0)
+      return {
+        effect: "deny",
+        reason: "isolation_capability_missing",
+        message: `The confinement driver does not provide the required capabilities: ${missing.join(", ")}.`,
+        isolation: status,
+      }
+  }
   if (isolation === "required" && !status.enforced)
     return {
       effect: "deny",

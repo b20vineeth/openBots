@@ -105,6 +105,8 @@ public static class Launch
     static extern int CreateAppContainerProfile(string name, string displayName, string description, IntPtr capabilities, uint count, out IntPtr sid);
     [DllImport("userenv.dll", CharSet = CharSet.Unicode)]
     static extern int DeriveAppContainerSidFromAppContainerName(string name, out IntPtr sid);
+    [DllImport("userenv.dll", CharSet = CharSet.Unicode)]
+    static extern int DeleteAppContainerProfile(string name);
     [DllImport("advapi32.dll", SetLastError = true, CharSet = CharSet.Unicode)]
     static extern bool ConvertSidToStringSidW(IntPtr sid, out IntPtr value);
     [DllImport("kernel32.dll")]
@@ -236,7 +238,7 @@ public static class Launch
         var cancelFile = ReadOptionalAbsolutePath(request, "cancelFile");
 
         Trace("profile");
-        var profile = AppContainer.EnsureProfile(projectId);
+        var profile = AppContainer.EnsureProfile(projectId, executionId);
         Trace("profile-done");
         AppContainer.Grant(roots, tempDirectory, executable, profile.Sid);
         Trace("grant-done");
@@ -272,6 +274,8 @@ public static class Launch
         CloseHandle(job);
         CloseHandle(processInfo.hProcess);
         CloseHandle(processInfo.hThread);
+        AppContainer.Delete(profile);
+        Trace("profile-deleted");
 
         Trace("respond");
         return new Dictionary<string, object>
@@ -517,12 +521,14 @@ public static class Launch
             public string SidString;
         }
 
-        public static Profile EnsureProfile(string projectId)
+        // One profile per execution, deleted afterwards: a later execution cannot inherit an
+        // ACE that an earlier one added, because the SID itself is gone.
+        public static Profile EnsureProfile(string projectId, string executionId)
         {
             using (var sha = SHA256.Create())
             {
-                var hash = sha.ComputeHash(Encoding.UTF8.GetBytes(projectId));
-                var name = "OpenBots.Project." + BitConverter.ToString(hash, 0, 8).Replace("-", string.Empty);
+                var hash = sha.ComputeHash(Encoding.UTF8.GetBytes(projectId + ":" + executionId));
+                var name = "OpenBots.Job." + BitConverter.ToString(hash, 0, 10).Replace("-", string.Empty);
                 IntPtr sid;
                 var hr = CreateAppContainerProfile(name, name, "OpenBots project sandbox", IntPtr.Zero, 0, out sid);
                 if (hr != 0)
@@ -597,6 +603,11 @@ public static class Launch
             try { Directory.SetAccessControl(path, security); }
             catch (UnauthorizedAccessException) { throw new Failure("GRANT_FAILED", "The sandbox could not be granted access to an authorized path."); }
             catch (IOException) { throw new Failure("GRANT_FAILED", "The sandbox could not be granted access to an authorized path."); }
+        }
+
+        public static void Delete(Profile profile)
+        {
+            try { DeleteAppContainerProfile(profile.Name); } catch (Exception) { }
         }
 
         static string ToString(IntPtr sid)
