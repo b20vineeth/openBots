@@ -13,9 +13,9 @@
  * - Routes are literal `path` attributes on React Router elements only.
  * - Event handlers are `handle*`/`on*` functions and variables.
  *
- * Known limits: components wrapped in `memo`, `forwardRef`, or a higher-order
- * component are reported as plain functions/classes because the wrapper is a
- * call expression; components that only return JSX from another module are not
+ * Known limits: `memo`, `forwardRef`, `observer`, and `with*` higher-order
+ * component calls are unwrapped when the wrapped value is a function in the same
+ * file; components that only return JSX from another module are not
  * detected; JSX spread props, computed element names, and route paths built from
  * expressions are not resolved; imports are linked within the parsed file only,
  * so cross-file references are not followed.
@@ -126,26 +126,23 @@ export function extract(input: ExtractInput): ExtractResult {
     const status: ExportStatus = /^export\s+default\b/.test(node.text) ? "default" : "named"
     const declaration = node.childForFieldName("declaration")
     if (declaration !== null) {
-      if (
-        declaration.type === "arrow_function" ||
-        declaration.type === "function" ||
-        declaration.type === "function_expression"
-      ) {
-        const usage = reactUsage(declaration, aliases)
+      const wrapped = isFunctionValue(declaration) ? declaration : unwrapComponent(declaration)
+      if (wrapped !== undefined) {
+        const usage = reactUsage(wrapped, aliases)
         track(
           outline.add({
             node: declaration,
             name: "default",
-            kind: hasJsx(declaration) ? "component" : "function",
+            kind: hasJsx(wrapped) ? "component" : "function",
             parent,
-            body: declaration.childForFieldName("body"),
+            body: wrapped.childForFieldName("body"),
             exported: status,
-            ...(hasJsx(declaration)
+            ...(hasJsx(wrapped)
               ? {
                   framework: reactComponent(
-                    declaration.type === "arrow_function" ? "arrow" : "function",
+                    wrapped.type === "arrow_function" ? "arrow" : "function",
                     usage,
-                    propsOf(declaration),
+                    propsOf(wrapped),
                   ),
                 }
               : {}),
@@ -296,13 +293,14 @@ export function extract(input: ExtractInput): ExtractResult {
       if (nameNode === null || nameNode.type !== "identifier") continue
       const name = nameNode.text
       const value = declarator.childForFieldName("value")
-      if (value !== null && isFunctionValue(value)) {
-        const usage = reactUsage(value, aliases)
-        const component = /^[A-Z]/.test(name) && hasJsx(value)
+      const wrapped = value === null ? undefined : isFunctionValue(value) ? value : unwrapComponent(value)
+      if (wrapped !== undefined) {
+        const usage = reactUsage(wrapped, aliases)
+        const component = /^[A-Z]/.test(name) && hasJsx(wrapped)
         const hook = /^use[A-Z0-9]/.test(name)
         const kind: SymbolKind = component ? "component" : hook ? "hook" : "function"
         const framework = component
-          ? reactComponent(value.type === "arrow_function" ? "arrow" : "function", usage, propsOf(value))
+          ? reactComponent(wrapped.type === "arrow_function" ? "arrow" : "function", usage, propsOf(wrapped))
           : hook
             ? reactHook(usage)
             : handlerFramework(name)
@@ -313,12 +311,12 @@ export function extract(input: ExtractInput): ExtractResult {
             name,
             kind,
             parent,
-            body: value.childForFieldName("body"),
+            body: wrapped.childForFieldName("body"),
             exported,
             ...(framework === undefined ? {} : { framework }),
           }),
         )
-        const body = value.childForFieldName("body")
+        const body = wrapped.childForFieldName("body")
         if (symbol !== undefined && body !== null) for (const child of named(body)) visit(child, symbol, "none")
         continue
       }
@@ -351,6 +349,30 @@ export function extract(input: ExtractInput): ExtractResult {
 
 function isFunctionValue(node: Node) {
   return node.type === "arrow_function" || node.type === "function" || node.type === "function_expression"
+}
+
+const componentWrappers = new Set(["forwardRef", "memo", "observer"])
+
+/** Unwraps memo/forwardRef/observer and `with*` HOC calls to the component function. */
+function unwrapComponent(node: Node): Node | undefined {
+  let current = node
+  for (let depth = 0; depth < 5; depth++) {
+    if (isFunctionValue(current)) return current
+    if (current.type !== "call_expression") return undefined
+    const fn = current.childForFieldName("function")
+    const name =
+      fn?.type === "identifier"
+        ? fn.text
+        : fn?.type === "member_expression"
+          ? fn.childForFieldName("property")?.text
+          : undefined
+    if (name === undefined || (!componentWrappers.has(name) && !/^with[A-Z]/.test(name))) return undefined
+    const args = named(current).find((child) => child.type === "arguments")
+    const inner = args === undefined ? undefined : named(args).find((child) => isFunctionValue(child) || child.type === "call_expression")
+    if (inner === undefined) return undefined
+    current = inner
+  }
+  return undefined
 }
 
 function isConstantName(name: string) {
