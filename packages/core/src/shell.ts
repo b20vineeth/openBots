@@ -25,6 +25,7 @@ import { ShellResult } from "./shell/result.js"
 import { FilesystemIsolation } from "./filesystem/isolation.js"
 import { WindowsSandboxDriver } from "./filesystem/windows-driver.js"
 import { ProcessBudget } from "./process/budget.js"
+import { Runtime } from "./process/runtime.js"
 import { SandboxRequest } from "./process/sandbox-request.js"
 import { Sandbox } from "./sandbox.js"
 import { SandboxExecution } from "./sandbox/execution.js"
@@ -343,6 +344,15 @@ const layer = () =>
           })
         const temp = path.join(outputDir, "sandbox", input.id)
         yield* Effect.promise(() => mkdir(temp, { recursive: true }))
+        // Which runtimes this command may use decides the directories the container can read and
+        // execute, the PATH it resolves them through, and where their caches may be written.
+        const runtime = Runtime.plan({
+          command: input.invocation.command,
+          projectDirectory: location.project.directory,
+          tempDirectory: temp,
+        })
+        if (runtime.effect === "refuse")
+          return yield* new SandboxLaunch.RefusedError({ reason: runtime.reason, message: runtime.message })
         const cancelFile = path.join(temp, "cancel.flag")
         const request = SandboxRequest.build({
           decision: { effect: "allow", capability: "shell.execute", enforcement: "os" },
@@ -354,7 +364,7 @@ const layer = () =>
           arguments: input.args,
           workingDirectory: input.invocation.cwd,
           tempDirectory: temp,
-          roots: input.plan.roots,
+          roots: [...input.plan.roots, ...runtime.grants],
           // Zero means no timeout in the shell API; the launcher requires a positive bound, so the
           // longest window it accepts stands in for "none".
           timeoutMs: input.invocation.timeout > 0 ? input.invocation.timeout : 24 * 60 * 60 * 1000,
@@ -362,7 +372,8 @@ const layer = () =>
             ...(budget.budget.maxMemoryBytes !== undefined ? { maxMemoryBytes: budget.budget.maxMemoryBytes } : {}),
             ...(budget.budget.maxProcesses !== undefined ? { maxProcesses: budget.budget.maxProcesses } : {}),
           },
-          environment: SandboxRequest.environment(input.invocation.env),
+          environment: { ...SandboxRequest.environment(input.invocation.env), ...runtime.environment },
+          pathDirectories: runtime.pathDirectories,
           cancelFile,
           outputRoot: outputDir,
           outputFile: input.file,
