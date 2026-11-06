@@ -2,6 +2,9 @@ import { describe, it, expect, beforeEach } from "bun:test"
 import { readStoredColorScheme, writeStoredColorScheme, ensureMercuryThemeId, STORAGE_KEYS } from "./storage"
 import { useTheme } from "./context"
 
+// `useTheme` requires a provider by design; the delegation it performs is asserted in
+// test-browser/theme-wrapper.test.ts, which stubs the UI context to inspect the mapping.
+
 describe("OpenBots Theme System", () => {
   beforeEach(() => {
     if (typeof localStorage === "object" && localStorage !== null) {
@@ -30,9 +33,8 @@ describe("OpenBots Theme System", () => {
     }
   })
 
-  it("useTheme exposes colorScheme, mode, and themeId", () => {
-    const theme = useTheme()
-    expect(theme.themeId()).toBe("openbots")
-    expect(["light", "dark"]).toContain(theme.mode())
+
+  it("refuses to read the theme outside a provider instead of inventing one", () => {
+    expect(() => useTheme()).toThrow("Theme context must be used within a context provider")
   })
 })

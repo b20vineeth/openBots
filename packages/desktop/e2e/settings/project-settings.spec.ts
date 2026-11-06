@@ -168,7 +168,7 @@ test("the sidebar offers Project Settings instead of Edit Project, and its four 
   await createProject("Alpha project")
 
   await openProjectMenu("Alpha project")
-  for (const item of ["New Conversation", "Project Settings", "Pin Project", "Remove Project"])
+  for (const item of ["New Chat", "Project Settings", "Pin Project", "Remove Project"])
     await expect(page.getByRole("menuitem", { name: item, exact: true })).toBeVisible()
   await expect(page.getByRole("menuitem", { name: "Edit Project", exact: true })).toHaveCount(0)
 

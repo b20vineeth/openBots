@@ -65,6 +65,9 @@ export function DesktopFirstLaunchOnboarding(props: {
         routeType: route().type,
         tabs: tabs.store.length,
         builtinServersOnly: server.list.every(ServerConnection.builtin),
+        // A pending launch with no saved destination is opened on `/new-session` by the router, which creates the
+        // draft the checks below would otherwise read as restored work.
+        openedFirstDraft: props.pending && props.initialUrl === "/",
       })
 
       console.info("[desktop-onboarding] first launch onboarding evaluated", {

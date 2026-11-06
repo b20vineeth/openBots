@@ -37,6 +37,32 @@ test("a fresh installation starts the welcome flow", () => {
   ).toBe(true)
 })
 
+test("a fresh installation still starts the welcome flow after the router opens its own first draft", () => {
+  // The pending launch redirects `/` to `/new-session`, so the route and the tab it created are startup state.
+  expect(
+    shouldStartFirstLaunchDraft({
+      initialUrl: "/",
+      routeType: "draft",
+      tabs: 1,
+      builtinServersOnly: true,
+      openedFirstDraft: true,
+    }),
+  ).toBe(true)
+})
+
+test("an existing installation with restored tabs keeps skipping the welcome flow", () => {
+  // One restored tab plus the draft this launch opened is still someone else's work.
+  expect(
+    shouldStartFirstLaunchDraft({
+      initialUrl: "/",
+      routeType: "draft",
+      tabs: 2,
+      builtinServersOnly: true,
+      openedFirstDraft: true,
+    }),
+  ).toBe(false)
+})
+
 test("an existing installation with restored work skips the welcome flow", () => {
   expect(
     shouldStartFirstLaunchDraft({ initialUrl: "/", routeType: "home", tabs: 1, builtinServersOnly: true }),
