@@ -314,6 +314,22 @@ export type PermissionCriticalCategory =
   | "extension.credentials"
   | "extension.submodules"
 
+export type SandboxCapability =
+  | "filesystem.read"
+  | "filesystem.write"
+  | "filesystem.delete"
+  | "shell.execute"
+  | "network.public"
+  | "network.private"
+  | "mcp.execute"
+  | "plugin.execute"
+  | "external-cli.execute"
+  | "credential.use"
+  | "git.write"
+  | "git.destructive"
+
+export type SandboxEnforcement = "policy" | "os" | "unavailable"
+
 export type PermissionAuditDecision = "approval_required" | "allowed" | "denied" | "cancelled" | "expired" | "blocked"
 
 export type PermissionAuditExecutionStatus = "not_started" | "running" | "completed" | "failed" | "unknown"
@@ -332,6 +348,14 @@ export type PermissionAuditReasonCode =
   | "changed_after_approval"
   | "policy_changed"
   | "session_unavailable"
+  | "mode_denied"
+  | "policy_denied"
+  | "approval_required"
+  | "elevation_required"
+  | "missing_scope"
+  | "unknown_capability"
+  | "isolation_unsupported"
+  | "invalid_policy"
 
 export type PermissionID = string
 
@@ -864,6 +888,9 @@ export type PermissionAuditInfo = {
   category?: PermissionCriticalCategory | null
   mode?: PermissionApprovalMode | null
   policyRevision?: number | null
+  capability?: SandboxCapability | null
+  enforcement?: SandboxEnforcement | null
+  sandboxRevision?: number | null
   decision: PermissionAuditDecision
   execution: PermissionAuditExecutionStatus
   reason: PermissionAuditReasonCode

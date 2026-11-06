@@ -25,6 +25,9 @@ const schema: Omit<DatabaseMigration.Migration, "id"> = {
           \`category\` text,
           \`mode\` text,
           \`policy_revision\` integer,
+          \`capability\` text,
+          \`enforcement\` text,
+          \`sandbox_revision\` integer,
           \`decision\` text NOT NULL,
           \`execution\` text NOT NULL,
           \`reason\` text NOT NULL,
@@ -244,6 +247,16 @@ const schema: Omit<DatabaseMigration.Migration, "id"> = {
           \`time_archived\` integer,
           \`sandboxes\` text NOT NULL,
           \`commands\` text
+        );
+      `)
+      yield* tx.run(`
+        CREATE TABLE \`sandbox_policy\` (
+          \`project_id\` text PRIMARY KEY,
+          \`mode\` text DEFAULT 'standard' NOT NULL,
+          \`capabilities\` text,
+          \`revision\` integer DEFAULT 1 NOT NULL,
+          \`time_created\` integer NOT NULL,
+          \`time_updated\` integer NOT NULL
         );
       `)
       yield* tx.run(`

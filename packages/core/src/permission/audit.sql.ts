@@ -22,6 +22,12 @@ export const PermissionAuditTable = sqliteTable(
     category: text().$type<PermissionAudit.Info["category"]>(),
     mode: text().$type<NonNullable<PermissionAudit.Info["mode"]>>(),
     policy_revision: integer(),
+    /** The sandbox capability the decision concerned, when the sandbox judged the operation. */
+    capability: text().$type<PermissionAudit.Info["capability"]>(),
+    /** How the decision was backed. A row never claims isolation that no driver provided. */
+    enforcement: text().$type<PermissionAudit.Info["enforcement"]>(),
+    /** The sandbox policy revision the evaluation read. */
+    sandbox_revision: integer(),
     decision: text().$type<PermissionAudit.Info["decision"]>().notNull(),
     execution: text().$type<PermissionAudit.Info["execution"]>().notNull(),
     reason: text().$type<PermissionAudit.Info["reason"]>().notNull(),

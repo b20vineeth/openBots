@@ -5,7 +5,9 @@ import { ToolFailure } from "@openbots/ai"
 import { Duration, Effect, Schema } from "effect"
 import { HttpClient, type HttpClientError, HttpClientRequest, HttpClientResponse } from "effect/http"
 import { Parser } from "htmlparser2"
+import { isIP } from "node:net"
 import { Mime } from "../../mime.js"
+import { NetworkAddress } from "../../network/address.js"
 import { Permission } from "../../permission.js"
 import { convertHTMLToMarkdown, MAX_MARKDOWN_BYTES } from "../html-markdown.js"
 import { collectBoundedResponseBody } from "../http-body.js"
@@ -68,8 +70,25 @@ const isCloudflareChallenge = (error: HttpClientError.HttpClientError) => {
 const request = (url: string, format: Format, userAgent = openbotsUserAgent) =>
   HttpClientRequest.get(url).pipe(HttpClientRequest.setHeaders(headers(format, userAgent)))
 
+/** Names that resolve to this machine or to a cloud metadata service without any lookup to consult. */
+const LOCAL_NAMES = new Set(["localhost", "localhost.localdomain"])
+
+/**
+ * Refuses destinations that are non-public on their face, before any request is made. A literal
+ * address needs no resolution, so checking it here cannot be raced. A hostname still resolves inside
+ * the HTTP client, which webfetch does not bind to an authorized address: see `network/transport.ts`
+ * for the connection-bound transport and `docs/security/network.md` for the remaining webfetch gap.
+ */
 const assertHttpUrl = (url: URL) => {
   if (url.protocol !== "http:" && url.protocol !== "https:") throw new Error("URL must use http:// or https://")
+  const host = NetworkAddress.normalizeHost(url.hostname)
+  if (NetworkAddress.isMetadataHost(host) || LOCAL_NAMES.has(host) || host.endsWith(".localhost"))
+    throw new Error(`Unable to fetch destination: ${host} is a local or cloud metadata destination`)
+  if (isIP(host) !== 0) {
+    const category = NetworkAddress.classifyAddress(host)
+    if (category !== "public")
+      throw new Error(`Unable to fetch destination: ${host} is a ${category.replaceAll("-", " ")} address`)
+  }
 }
 
 const execute = (http: HttpClient.HttpClient, url: string, format: Format, userAgent = openbotsUserAgent) =>

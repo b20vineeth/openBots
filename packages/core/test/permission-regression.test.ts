@@ -274,16 +274,17 @@ describe("permission decisions", () => {
     }),
   )
 
-  // Documents a fail-open edge rather than a desired contract: an assertion that names no
-  // resources is treated as vacuously allowed. No current tool can assert an empty list
-  // (the shell scanner fails closed), so this is recorded as DEF-WP17-02-1 for WP-17.03.
-  it.effect("allows an assertion that names no resources (recorded fail-open edge)", () =>
+  // OB-40B closes DEF-WP17-02-1: an assertion that named no resources used to be vacuously
+  // allowed, so a protected operation with an empty scope reached everything. The sandbox refuses
+  // it now, and an operation that genuinely takes no resource has to say so with `scope:
+  // "resource-free"` instead of relying on an empty list.
+  it.effect("refuses an assertion that names no resources (DEF-WP17-02-1)", () =>
     Effect.gen(function* () {
       yield* setup()
       const service = yield* Permission.Service
       expect(yield* service.ask(assertion({ resources: [] }))).toEqual({
         id: Permission.ID.create("per_test"),
-        effect: "allow",
+        effect: "deny",
       })
       expect(yield* service.list()).toEqual([])
     }),

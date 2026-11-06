@@ -18,6 +18,7 @@ import { CriticalAction } from "./permission/critical.js"
 import { fingerprint } from "./permission/fingerprint.js"
 import { PermissionAudit } from "./permission/audit.js"
 import { PluginHooks } from "./plugin/hooks.js"
+import { Sandbox } from "./sandbox.js"
 
 const PermissionEffect = Permission.Effect
 export { PermissionEffect as Effect }
@@ -39,6 +40,11 @@ export type Reply = typeof Reply.Type
 export interface AssertInput extends Omit<Request, "id" | "message"> {
   readonly id?: ID
   readonly agent?: Agent.ID
+  /**
+   * Set only by an operation that genuinely names no resource. A protected operation that omits it
+   * has to name one, so an empty resource list cannot quietly widen what it may reach.
+   */
+  readonly scope?: "resource-free"
 }
 
 export interface ReplyInput {
@@ -125,6 +131,8 @@ interface Pending {
   readonly fingerprint: string
   /** The critical categories this prompt protects, empty for an ordinary prompt. */
   readonly categories: ReadonlyArray<Permission.CriticalCategory>
+  /** The capability this prompt can grant to the session, when it is a sandbox elevation. */
+  readonly elevation?: Sandbox.Capability
   /** The project policy revision the prompt was shown under. */
   readonly revision?: number
   /** A critical action is answered on its own, never folded into another answer. */
@@ -146,6 +154,12 @@ interface Evaluation {
   /** The revision of that policy, so a later answer can be checked against the same settings. */
   readonly revision?: number
   readonly reason?: PermissionAudit.ReasonCode
+  /** The sandbox decision that constrained this operation, when the sandbox judged it. */
+  readonly sandbox?: Sandbox.Decision
+  readonly capability?: Sandbox.Capability
+  readonly enforcement?: Sandbox.Enforcement
+  /** The capability this prompt may grant to the session, when the sandbox asked for elevation. */
+  readonly elevation?: Sandbox.Capability
 }
 
 /** A pending approval is answered, or fails closed, within this window. */
@@ -163,6 +177,7 @@ const layer = Layer.effect(
     const projectsV2 = yield* ProjectV2.Service
     const hooks = yield* PluginHooks.Service
     const audit = yield* PermissionAudit.Service
+    const sandbox = yield* Sandbox.Service
     const scope = yield* Scope.Scope
     const pending = new Map<ID, Pending>()
     let closed = false
@@ -247,10 +262,52 @@ const layer = Layer.effect(
       return rules.filter((rule) => Wildcard.match(input.action, rule.action))
     }
 
+    /**
+     * A sandbox that wants a prompt can only tighten an answer. An approval, a saved rule, or a
+     * project allow would otherwise run exactly the operation the sandbox is asking about, which is
+     * how "always" and "allow critical actions" would quietly become a bypass.
+     */
+    const withSandbox = (value: Evaluation, decision: Sandbox.Decision): Evaluation => {
+      if (decision.effect !== "ask") return value
+      const tighten = value.effect === "allow"
+      return {
+        ...value,
+        effect: tighten ? "ask" : value.effect,
+        message: tighten ? decision.message : value.message,
+        reason: tighten ? "approval_requested" : value.reason,
+        capability: decision.capability,
+        enforcement: decision.enforcement,
+        elevation: decision.elevation ? decision.capability : value.elevation,
+      }
+    }
+
     const evaluateInput: (
       input: AssertInput,
     ) => Effect.Effect<Evaluation, SessionErrors.NotFoundError> = Effect.fnUntraced(function* (input: AssertInput) {
       const rules = yield* configured(input.sessionID, input.agent)
+      // The sandbox floor is decided before any rule, saved answer, or project mode. A denial here is
+      // not an approval question: the policy refuses the capability itself, so no earlier answer can
+      // stand in for it.
+      const floor = yield* sandbox.evaluate({
+        projectID: yield* policyScope(input.sessionID),
+        sessionID: input.sessionID,
+        agent: input.agent,
+        action: input.action,
+        resources: input.resources,
+        metadata: input.metadata,
+        resourceFree: input.scope === "resource-free",
+      })
+      if (floor.effect === "deny")
+        return {
+          effect: "deny" as const,
+          message: floor.message,
+          rules,
+          critical: undefined,
+          reason: floor.reason,
+          sandbox: floor,
+          capability: floor.capability,
+          enforcement: floor.enforcement,
+        }
       if (denied(input, rules))
         return { effect: "deny" as const, rules, critical: undefined, reason: "explicit_deny" as const }
       const savedRuleset = yield* savedRules()
@@ -281,7 +338,8 @@ const layer = Layer.effect(
           reason: "explicit_deny" as const,
         }
       const critical = CriticalAction.classify({ ...input, directory: location.directory })
-      if (!critical) return { effect: event.effect, message: event.message, rules: all, critical }
+      if (!critical)
+        return withSandbox({ effect: event.effect, message: event.message, rules: all, critical }, floor)
       const settings = yield* approvals.get(yield* policyScope(input.sessionID))
       const policy = CriticalAction.resolve(critical, settings)
       if (policy === "allow" || policy === "deny")
@@ -293,15 +351,18 @@ const layer = Layer.effect(
           mode: settings.mode,
         })
       if (policy === "ask")
-        return {
-          effect: approved ? ("allow" as const) : ("ask" as const),
-          message: event.message,
-          rules: all,
-          critical,
-          mode: settings.mode,
-          revision: settings.revision,
-          reason: approved ? ("saved_approval" as const) : ("approval_requested" as const),
-        }
+        return withSandbox(
+          {
+            effect: approved ? ("allow" as const) : ("ask" as const),
+            message: event.message,
+            rules: all,
+            critical,
+            mode: settings.mode,
+            revision: settings.revision,
+            reason: approved ? ("saved_approval" as const) : ("approval_requested" as const),
+          },
+          floor,
+        )
       if (policy === "deny")
         return {
           effect: "deny" as const,
@@ -314,15 +375,18 @@ const layer = Layer.effect(
         }
       // A plugin that raised the base answer still gets its prompt: a project allow only skips the
       // confirmation the ordinary rules would have asked for.
-      return {
-        effect: event.effect === base ? ("allow" as const) : event.effect,
-        message: event.message,
-        rules: all,
-        critical,
-        mode: settings.mode,
-        revision: settings.revision,
-        reason: "policy_allowed" as const,
-      }
+      return withSandbox(
+        {
+          effect: event.effect === base ? ("allow" as const) : event.effect,
+          message: event.message,
+          rules: all,
+          critical,
+          mode: settings.mode,
+          revision: settings.revision,
+          reason: "policy_allowed" as const,
+        },
+        floor,
+      )
     })
 
     function request(input: AssertInput, message?: string, critical?: CriticalAction.Classification): Request {
@@ -390,13 +454,7 @@ const layer = Layer.effect(
       yield* Deferred.fail(item.deferred, new DeclinedError())
     })
 
-    const create = (
-      input: AssertInput,
-      request: Request,
-      critical?: CriticalAction.Classification,
-      mode?: Permission.ApprovalMode,
-      revision?: number,
-    ) =>
+    const create = (input: AssertInput, request: Request, evaluation: Evaluation) =>
       Effect.uninterruptible(
         Effect.gen(function* () {
           const deferred = yield* Deferred.make<void, DeclinedError | CorrectedError>()
@@ -410,9 +468,10 @@ const layer = Layer.effect(
             projectID,
             locationProjectID: location.project.id,
             fingerprint: operationFingerprint(input),
-            categories: critical ? [...critical.categories] : [],
-            revision,
-            critical: critical !== undefined,
+            categories: evaluation.critical ? [...evaluation.critical.categories] : [],
+            revision: evaluation.revision,
+            elevation: evaluation.elevation,
+            critical: evaluation.critical !== undefined,
             createdAt: Date.now(),
             state: "pending",
           }
@@ -430,9 +489,14 @@ const layer = Layer.effect(
             requestID: request.id,
             ...(request.source === undefined ? {} : { toolCallID: request.source.id }),
             action: request.action,
-            ...(critical === undefined ? {} : { category: Permission.mostSevere(critical.categories) }),
-            ...(mode === undefined ? {} : { mode }),
-            ...(revision === undefined ? {} : { policyRevision: revision }),
+            ...(evaluation.critical === undefined
+              ? {}
+              : { category: Permission.mostSevere(evaluation.critical.categories) }),
+            ...(evaluation.mode === undefined ? {} : { mode: evaluation.mode }),
+            ...(evaluation.revision === undefined ? {} : { policyRevision: evaluation.revision }),
+            ...(evaluation.capability === undefined ? {} : { capability: evaluation.capability }),
+            ...(evaluation.enforcement === undefined ? {} : { enforcement: evaluation.enforcement }),
+            ...(evaluation.sandbox?.revision === undefined ? {} : { sandboxRevision: evaluation.sandbox.revision }),
             decision: "approval_required",
             execution: "not_started",
             reason: "approval_requested",
@@ -452,7 +516,7 @@ const layer = Layer.effect(
       if (closed) return { id: input.id ?? ID.create(), effect: "deny" as const }
       const result = yield* evaluateInput(input)
       const value = request(input, result.message, result.critical)
-      if (result.effect === "ask") yield* create(input, value, result.critical, result.mode, result.revision)
+      if (result.effect === "ask") yield* create(input, value, result)
       return { id: value.id, effect: result.effect }
     })
 
@@ -478,6 +542,9 @@ const layer = Layer.effect(
               : { category: Permission.mostSevere(evaluation.critical.categories) }),
             ...(evaluation.mode === undefined ? {} : { mode: evaluation.mode }),
             ...(evaluation.revision === undefined ? {} : { policyRevision: evaluation.revision }),
+            ...(evaluation.capability === undefined ? {} : { capability: evaluation.capability }),
+            ...(evaluation.enforcement === undefined ? {} : { enforcement: evaluation.enforcement }),
+            ...(evaluation.sandbox?.revision === undefined ? {} : { sandboxRevision: evaluation.sandbox.revision }),
             decision,
             execution: execution ?? "not_started",
             // Every refusal names its rule; the fallback exists because an allow need not name one.
@@ -500,13 +567,7 @@ const layer = Layer.effect(
               if (result.critical) yield* recordDecision(result, "allowed", toolCallID ? "running" : "unknown")
               return
             }
-            const item = yield* create(
-              input,
-              request(input, result.message, result.critical),
-              result.critical,
-              result.mode,
-              result.revision,
-            )
+            const item = yield* create(input, request(input, result.message, result.critical), result)
             yield* restore(Deferred.await(item.deferred)).pipe(
               // Deliberate defect tunnel: leaves wrap execution in blanket `mapError`, which
               // must not convert a user's decline into model-facing tool output. The decline
@@ -663,6 +724,14 @@ const layer = Layer.effect(
               resources: existing.request.save,
             })
           }
+          // An elevation is granted only by the user answering this prompt, only for the session that
+          // asked, and only until it expires. A saved rule never stands in for it.
+          if (input.reply === "always" && existing.elevation !== undefined)
+            yield* sandbox.grant({
+              projectID: existing.projectID,
+              sessionID: existing.request.sessionID,
+              capability: existing.elevation,
+            })
           yield* bus.publish(Permission.Event.Replied, {
             sessionID: existing.request.sessionID,
             requestID: existing.request.id,
@@ -725,5 +794,6 @@ export const node = makeLocationNode({
     ProjectApproval.node,
     PluginHooks.node,
     PermissionAudit.node,
+    Sandbox.node,
   ],
 })

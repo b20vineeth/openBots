@@ -1,3 +1,4 @@
+import { ProcessEnvironment } from "../process/environment.js"
 export * as McpStdio from "./stdio.js"
 
 import { ReadBuffer, serializeMessage, type JSONRPCMessage, type Transport } from "@modelcontextprotocol/client"
@@ -5,6 +6,7 @@ import { Cause, Duration, Effect, Fiber, Option, Queue, Scope, Stream } from "ef
 import { ChildProcess } from "effect/process"
 import type { ChildProcessHandle } from "effect/process/ChildProcessSpawner"
 import { Environment } from "../environment/index.js"
+import { SecretScrub } from "../secret-scrub.js"
 
 /** Mirrors StdioClientTransport: wait this long for a graceful exit after stdin closes. */
 const CLOSE_GRACE = Duration.seconds(2)
@@ -84,8 +86,11 @@ export const make = Effect.fnUntraced(function* (options: Options) {
           const handle = yield* environment.spawner.spawn(
             ChildProcess.make(options.command, [...options.args], {
               cwd: options.cwd,
-              env: options.environment,
-              extendEnv: true,
+              // The host environment is inherited by allowlist, not copied: an MCP server gets the
+              // runtime variables it needs to start, plus its own configured values, and never the
+              // provider keys or cloud credentials the user's terminal happened to export.
+              env: ProcessEnvironment.forChild(options.environment),
+              extendEnv: false,
               stdin: { stream: Stream.encodeText(Stream.fromQueue(outgoing)), endOnDone: true },
               stdout: "pipe",
               stderr: "pipe",
@@ -151,7 +156,7 @@ export const make = Effect.fnUntraced(function* (options: Options) {
           Stream.runForEach((output) =>
             output.trim() === ""
               ? Effect.void
-              : Effect.logDebug("mcp server stderr", { server: options.server, output }),
+              : Effect.logDebug("mcp server stderr", { server: options.server, output: SecretScrub.text(output) }),
           ),
           Effect.ignore,
         ),
@@ -181,7 +186,7 @@ export const make = Effect.fnUntraced(function* (options: Options) {
                   onNone: () => "MCP server process exited",
                   onSome: (code) => `MCP server process exited with code ${code}`,
                 })
-                const output = stderr.trim()
+                const output = SecretScrub.text(stderr.trim())
                 transport.onerror?.(new Error(output ? `${exited}: ${output}` : exited))
                 yield* Effect.promise(close)
               }

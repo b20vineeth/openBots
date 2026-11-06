@@ -48,6 +48,8 @@ const memoryCredentials = (initial: Credential.Info[]) => {
         if (row) rows.set(id, new Credential.Info({ ...row, ...updates }))
       }),
     remove: (id) => Effect.sync(() => void rows.delete(id)),
+    secrets: () => Effect.succeed([]),
+    migrate: () => Effect.succeed({ status: "complete" as const, migrated: 0, total: 0 }),
   })
   return { rows, service }
 }

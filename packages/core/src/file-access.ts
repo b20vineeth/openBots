@@ -7,6 +7,7 @@ import { containsDirectory, sameDirectory } from "@openbots/util/path"
 import { Array, Context, Effect, Layer, Schema } from "effect"
 import path from "path"
 import { Location } from "./location.js"
+import { FilesystemScope } from "./filesystem/scope.js"
 import { Permission } from "./permission.js"
 import { Project } from "./project.js"
 import { ProjectRoots } from "./project-roots.js"
@@ -209,6 +210,21 @@ const layer = Layer.effect(
       } satisfies Target
     })
 
+    /**
+     * Credential and application-state directories are refused before any approval is requested.
+     * Approval widens where an operation may go; it never removes this mandatory restriction, so a
+     * wildcard grant or an associated project folder cannot reach them either.
+     */
+    const refuseProtected = Effect.fn("FileAccess.refuseProtected")(function* (targets: readonly Target[]) {
+      const blocked = targets.filter((target) => FilesystemScope.protectedDirectory(target.canonical) !== undefined)
+      if (blocked.length === 0) return
+      return yield* new Permission.BlockedError({
+        rules: [],
+        permission: "sensitive_path",
+        resources: blocked.map((target) => target.resource),
+      })
+    })
+
     const approve = Effect.fn("FileAccess.approve")(function* (
       approvals: readonly ExternalDirectoryAuthorization[],
       context: Invocation,
@@ -230,6 +246,7 @@ const layer = Layer.effect(
       context: Invocation,
       metadata?: Permission.AssertInput["metadata"],
     ) {
+      yield* refuseProtected(targets)
       yield* approve(
         targets.flatMap((target) => (target.externalDirectory ? [target.externalDirectory] : [])),
         context,
@@ -242,6 +259,7 @@ const layer = Layer.effect(
       context: Invocation,
       metadata?: Permission.AssertInput["metadata"],
     ) {
+      yield* refuseProtected(targets)
       const approvals = yield* Effect.forEach(targets, (target) => {
         if (target.externalDirectory !== undefined) return Effect.succeed([target.externalDirectory])
         if (target.writeApproval === undefined) return Effect.succeed([])
@@ -263,6 +281,7 @@ const layer = Layer.effect(
       options?: ReadOptions,
     ) {
       const target = yield* resolve({ path: file, kind: options ? "file" : undefined }, context)
+      yield* refuseProtected([target])
       const sibling = options && path.dirname(target.absolute) === path.dirname(options.siblingOf.absolute)
 
       // Filename recovery shares the directory approval, but checks the recovered file's own read rules.
