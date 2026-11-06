@@ -17,8 +17,11 @@ export interface Capabilities {
   readonly timeout: boolean
   readonly cancellation: boolean
   readonly treeTermination: boolean
+  /** Whether the driver denies network access to the workload by construction. */
+  readonly networkDeny: boolean
   readonly cpuRate: false
-  readonly networkDestination: false
+  /** Whether the driver can enforce per-destination network policy, not just denial. */
+  readonly networkDestination: boolean
 }
 
 export type Status =

@@ -23,6 +23,8 @@ export interface Capabilities {
   readonly timeout: true
   readonly cancellation: true
   readonly treeTermination: true
+  // The container has no network capability, so denial is structural, not a firewall rule.
+  readonly networkDeny: true
   readonly cpuRate: false
   readonly networkDestination: false
 }
@@ -58,6 +60,7 @@ const capabilities: Capabilities = {
   timeout: true,
   cancellation: true,
   treeTermination: true,
+  networkDeny: true,
   cpuRate: false,
   networkDestination: false,
 }
