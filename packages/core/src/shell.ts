@@ -59,6 +59,9 @@ type Active = {
   done: Deferred.Deferred<Info, NotFoundError>
   timeoutFiber?: Fiber.Fiber<void>
   timeout?: (duration: number) => Effect.Effect<void>
+  /** A host-side deadline fired, so the terminal status is `timeout` even though the launcher
+   * reports the kill as a cancellation. */
+  timedOut?: boolean
   // A sandboxed run owns a launcher process. `cancel` asks it to terminate the whole job, and
   // `stop` also waits for it to exit so the output file is closed before it is removed.
   sandbox?: { cancel: () => void; stop: () => Promise<void> }
@@ -407,6 +410,27 @@ const layer = () =>
             done: Deferred.makeUnsafe<Info, NotFoundError>(),
             sandbox: { cancel: run.cancel, stop: run.stop },
           }
+          // The launcher's deadline is fixed into the request, so a retimed or cleared timeout is
+          // enforced on the host: firing terminates the whole job through the launcher's cancel
+          // path, which keeps the request's own maximum intact instead of loosening it.
+          command.timeout = (duration) =>
+            Effect.gen(function* () {
+              if (Deferred.isDoneUnsafe(command.done)) return
+              if (command.timeoutFiber) yield* Fiber.interrupt(command.timeoutFiber)
+              command.timeoutFiber = undefined
+              if (duration === 0) return
+              command.timeoutFiber = runFork(
+                Effect.sleep(Duration.millis(duration)).pipe(
+                  Effect.andThen(
+                    Effect.sync(() => {
+                      command.timedOut = true
+                      run.cancel()
+                    }),
+                  ),
+                ),
+              )
+            })
+          runFork(command.timeout(input.invocation.timeout))
           // Spawn, register, and publish happen in one uninterruptible step: a cancelled tool call
           // must never leave a launcher running that no registry entry can terminate.
           const unregister = SandboxExecution.register({
@@ -431,7 +455,12 @@ const layer = () =>
               yield* Effect.promise(() => appendFile(input.file, `\n[sandbox] ${outcome.reason}\n`).catch(() => {}))
             // A removed command already failed its waiters and published its exit and deletion.
             if (commands.get(input.id) !== started.command) return
-            const status = outcome.status === "timeout" ? "timeout" : outcome.status === "killed" ? "killed" : "exited"
+            const status =
+              outcome.status === "timeout" || started.command.timedOut
+                ? "timeout"
+                : outcome.status === "killed"
+                  ? "killed"
+                  : "exited"
             started.command.info = produce(started.command.info, (draft) => {
               draft.status = status
               draft.exit = outcome.status === "failed" ? 1 : outcome.exit
