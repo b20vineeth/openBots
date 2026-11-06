@@ -163,6 +163,7 @@ public static class Launch
     public static int Main()
     {
         var started = DateTime.UtcNow;
+        startedAt = started;
         tracePath = Environment.GetEnvironmentVariable("OB40_TRACE");
         try
         {
@@ -261,7 +262,7 @@ public static class Launch
         Trace("profile");
         var profile = AppContainer.EnsureProfile(projectId, executionId);
         Trace("profile-done");
-        AppContainer.Grant(roots, tempDirectory, executable, pathDirectories, profile.Sid);
+        var granted = AppContainer.Grant(roots, tempDirectory, executable, pathDirectories, profile.Sid);
         Trace("grant-done");
 
         ApplyEnvironment(environment, tempDirectory, pathDirectories);
@@ -300,6 +301,10 @@ public static class Launch
         CloseHandle(processInfo.hThread);
         if (sink != null) sink.Close();
         if (cancelFile != null) { try { File.Delete(cancelFile); } catch (Exception) { } }
+        // Removed before the profile: a later execution must not inherit an ACE an earlier one
+        // added, and the DACL must not accumulate one entry per run.
+        AppContainer.Revoke(granted, profile.SidString);
+        Trace("grant-revoked");
         AppContainer.Delete(profile);
         Trace("profile-deleted");
 
@@ -328,11 +333,14 @@ public static class Launch
 
     static int protocolVersion = 1;
     static string tracePath;
+    static DateTime startedAt;
 
+    // Stage timings are written only when OB40_TRACE names a file, so a normal execution pays
+    // nothing for the instrumentation.
     static void Trace(string step)
     {
         if (string.IsNullOrEmpty(tracePath)) return;
-        try { File.AppendAllText(tracePath, step + "\n"); } catch (Exception) { }
+        try { File.AppendAllText(tracePath, (long)(DateTime.UtcNow - startedAt).TotalMilliseconds + " " + step + "\n"); } catch (Exception) { }
     }
 
     static string ReadString(Dictionary<string, object> request, string key, string fallback)
@@ -662,10 +670,13 @@ public static class Launch
                 var hash = sha.ComputeHash(Encoding.UTF8.GetBytes(projectId + ":" + executionId));
                 var name = "OpenBots.Job." + BitConverter.ToString(hash, 0, 10).Replace("-", string.Empty);
                 IntPtr sid;
+                Trace("profile-create");
                 var hr = CreateAppContainerProfile(name, name, "OpenBots project sandbox", IntPtr.Zero, 0, out sid);
+                Trace("profile-create-hr=" + hr.ToString("X8"));
                 if (hr != 0)
                 {
                     var derive = DeriveAppContainerSidFromAppContainerName(name, out sid);
+                    Trace("profile-derived-hr=" + derive.ToString("X8"));
                     if (derive != 0) throw new Failure("PROFILE_CREATE_FAILED", "AppContainer profile could not be created (0x" + hr.ToString("X8") + ").");
                 }
                 IntPtr text;
@@ -676,25 +687,59 @@ public static class Launch
             }
         }
 
-        public static void Grant(List<Root> roots, string tempDirectory, string executable, List<string> pathDirectories, IntPtr sid)
+        // Ancestor directories are deliberately not granted. An AppContainer token keeps
+        // SeChangeNotifyPrivilege, so traversal is not checked, and a DACL write on an ancestor such
+        // as %LOCALAPPDATA%\Temp makes Windows re-propagate inherited entries over that whole
+        // subtree - minutes of work for one command. The grants below are the only ones the child
+        // needs, and the targeted roots keep the reach at exactly the authorized paths.
+        public static List<string> Grant(List<Root> roots, string tempDirectory, string executable, List<string> pathDirectories, IntPtr sid)
         {
             var sidString = ToString(sid);
+            var granted = new List<string>();
             foreach (var root in roots)
             {
                 var rights = root.Mode == "read-only" ? "(OI)(CI)RX" : "(OI)(CI)M";
-                GrantPath(root.Path, sidString, rights);
+                if (GrantPath(root.Path, sidString, rights)) granted.Add(root.Path);
             }
-            GrantPath(tempDirectory, sidString, "(OI)(CI)M");
+            if (GrantPath(tempDirectory, sidString, "(OI)(CI)M")) granted.Add(tempDirectory);
             // The executable's own directory needs read/execute so the runtime can load. This is
             // the narrowest grant that lets a runtime outside the workspace start at all.
             var directory = Path.GetDirectoryName(executable);
-            if (directory != null && !IsUnder(directory, roots))
-                GrantPathBestEffort(directory, sidString, "(OI)(CI)RX");
-            foreach (var root in roots) GrantTraverse(parent: Path.GetDirectoryName(root.Path), sidString: sidString);
+            if (directory != null && !IsUnder(directory, roots) && GrantPathBestEffort(directory, sidString, "(OI)(CI)RX")) granted.Add(directory);
             // Runtime directories are read/execute only and never writable: an allowlisted toolchain
             // must not be able to modify its own installation.
             foreach (var approved in pathDirectories)
-                GrantPathBestEffort(approved, sidString, "(OI)(CI)RX");
+                if (GrantPathBestEffort(approved, sidString, "(OI)(CI)RX")) granted.Add(approved);
+            return granted;
+        }
+
+        // Best-effort and never fatal: a grant that cannot be removed leaves an ACE that names a
+        // profile which no longer exists, so it grants nothing, but the DACL would still grow by one
+        // entry per execution.
+        public static void Revoke(List<string> paths, string sidString)
+        {
+            var identifier = new SecurityIdentifier(sidString);
+            foreach (var path in paths)
+            {
+                if (!Directory.Exists(path)) continue;
+                var owned = false;
+                try
+                {
+                    try { owned = AclLock.WaitOne(TimeSpan.FromSeconds(10)); }
+                    catch (AbandonedMutexException) { owned = true; }
+                    if (!owned) continue;
+                    var security = Directory.GetAccessControl(path);
+                    security.RemoveAccessRuleSpecific(new FileSystemAccessRule(identifier, FileSystemRights.Modify, InheritanceFlags.ContainerInherit | InheritanceFlags.ObjectInherit, PropagationFlags.None, AccessControlType.Allow));
+                    security.RemoveAccessRuleSpecific(new FileSystemAccessRule(identifier, FileSystemRights.ReadAndExecute, InheritanceFlags.ContainerInherit | InheritanceFlags.ObjectInherit, PropagationFlags.None, AccessControlType.Allow));
+                    Directory.SetAccessControl(path, security);
+                    Trace("revoked:" + path);
+                }
+                catch (Exception) { }
+                finally
+                {
+                    if (owned) AclLock.ReleaseMutex();
+                }
+            }
         }
 
         static bool IsUnder(string directory, List<Root> roots)
@@ -705,19 +750,9 @@ public static class Launch
             return false;
         }
 
-        // Traverse-only on each parent so the child can reach a granted root without inheriting
-        // access to siblings.
-        static void GrantTraverse(string parent, string sidString)
+        static bool GrantPathBestEffort(string path, string sidString, string rights)
         {
-            if (string.IsNullOrEmpty(parent)) return;
-            // Only the immediate parent: ancestor traversal beyond it is where the ACL
-            // change blocked in diagnosis, and the POC proved one level is sufficient.
-            GrantPathBestEffort(parent, sidString, "(X)");
-        }
-
-        static void GrantPathBestEffort(string path, string sidString, string rights)
-        {
-            try { GrantPath(path, sidString, rights); } catch (Failure) { }
+            try { return GrantPath(path, sidString, rights); } catch (Failure) { return false; }
         }
 
         // Executions running at the same time grant their own SID to the same project root. A
@@ -725,10 +760,10 @@ public static class Launch
         // added in between, and the child that lost it is denied the write it was granted.
         static readonly Mutex AclLock = new Mutex(false, @"Local\OpenBots.Sandbox.Acl");
 
-        static void GrantPath(string path, string sidString, string rights)
+        static bool GrantPath(string path, string sidString, string rights)
         {
             Trace("grant:" + path);
-            if (path == null || !Directory.Exists(path)) return;
+            if (path == null || !Directory.Exists(path)) return false;
             var owned = false;
             try
             {
@@ -746,7 +781,9 @@ public static class Launch
                     ? InheritanceFlags.None
                     : InheritanceFlags.ContainerInherit | InheritanceFlags.ObjectInherit;
                 var security = Directory.GetAccessControl(path);
+                Trace("acl-read:" + path);
                 security.AddAccessRule(new FileSystemAccessRule(identifier, access, inherits, PropagationFlags.None, AccessControlType.Allow));
+                Trace("acl-write:" + path);
                 try { Directory.SetAccessControl(path, security); }
                 catch (UnauthorizedAccessException) { throw new Failure("GRANT_FAILED", "The sandbox could not be granted access to " + path + ": the current user cannot modify its access control list."); }
                 catch (IOException error) { throw new Failure("GRANT_FAILED", "The sandbox could not be granted access to " + path + ": " + error.GetType().Name + "."); }
@@ -755,6 +792,7 @@ public static class Launch
             {
                 if (owned) AclLock.ReleaseMutex();
             }
+            return true;
         }
 
         public static void Delete(Profile profile)

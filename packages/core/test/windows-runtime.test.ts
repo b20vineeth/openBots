@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test"
 import { execFileSync, spawn } from "node:child_process"
-import { existsSync, mkdirSync, symlinkSync } from "node:fs"
+import { existsSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs"
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
@@ -234,4 +234,85 @@ describe.skipIf(!available)("windows runtime compatibility", () => {
       await rm(outside, { recursive: true, force: true })
     }
   }, 180_000)
+})
+
+describe.skipIf(!windows)("runtime install policy", () => {
+  const install = (directory: string, name: string) => {
+    mkdirSync(directory, { recursive: true })
+    writeFileSync(join(directory, name), "")
+  }
+
+  test("prefers a per-user install over a machine-wide one", () => {
+    const root = mkdtempSync(join(tmpdir(), "openbots-install-"))
+    try {
+      const perUser = join(root, "openbots", "runtimes", "node")
+      install(perUser, "node.exe")
+      install(join(root, "ProgramFiles", "nodejs"), "node.exe")
+      const found = Runtime.locate({
+        LOCALAPPDATA: root,
+        ProgramFiles: join(root, "ProgramFiles"),
+        PATH: join(root, "ProgramFiles", "nodejs"),
+        SystemRoot: join(root, "Windows"),
+      })
+      expect(found.get("node")).toBe(join(perUser, "node.exe"))
+    } finally {
+      rmSync(root, { recursive: true, force: true })
+    }
+  })
+
+  test("refuses a machine-wide install with an actionable message", () => {
+    const root = mkdtempSync(join(tmpdir(), "openbots-install-"))
+    try {
+      install(join(root, "ProgramFiles", "nodejs"), "node.exe")
+      const plan = Runtime.plan({
+        command: "node --version",
+        projectDirectory: root,
+        tempDirectory: join(root, "temp"),
+        host: {
+          LOCALAPPDATA: join(root, "local"),
+          ProgramFiles: join(root, "ProgramFiles"),
+          PATH: join(root, "ProgramFiles", "nodejs"),
+          SystemRoot: join(root, "Windows"),
+        },
+      })
+      expect(plan.effect).toBe("refuse")
+      if (plan.effect !== "refuse") return
+      expect(plan.reason).toBe("runtime_install_protected")
+      expect(plan.message).toContain("node")
+      expect(plan.message).toContain("runtimes")
+    } finally {
+      rmSync(root, { recursive: true, force: true })
+    }
+  })
+
+  test("an unusable implied runtime does not refuse an unrelated command", () => {
+    const root = mkdtempSync(join(tmpdir(), "openbots-install-"))
+    try {
+      const project = join(root, "project")
+      mkdirSync(join(project, "node_modules"), { recursive: true })
+      install(join(root, ".bun", "bin"), "bun.exe")
+      install(join(root, "ProgramFiles", "nodejs"), "node.exe")
+      const plan = Runtime.plan({
+        command: "bun --version",
+        projectDirectory: project,
+        tempDirectory: join(root, "temp"),
+        host: {
+          USERPROFILE: root,
+          LOCALAPPDATA: join(root, "local"),
+          ProgramFiles: join(root, "ProgramFiles"),
+          PATH: "",
+          SystemRoot: join(root, "Windows"),
+        },
+      })
+      expect(plan.effect).toBe("allow")
+      if (plan.effect !== "allow") return
+      expect(plan.runtimes).toEqual(["bun"])
+    } finally {
+      rmSync(root, { recursive: true, force: true })
+    }
+  })
+
+  test("treats cmd's & as a command separator", () => {
+    expect(Runtime.select("echo hi & git init", tmpdir()).required).toContain("git")
+  })
 })

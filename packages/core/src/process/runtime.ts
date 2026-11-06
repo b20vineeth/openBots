@@ -33,34 +33,68 @@ export type Plan =
     }
   | { readonly effect: "refuse"; readonly reason: string; readonly message: string }
 
-const executables = ["bun", "node", "npm", "npx", "git"] as const
-type Name = (typeof executables)[number]
+export const executables = ["bun", "node", "npm", "npx", "git"] as const
+export type Name = (typeof executables)[number]
 
 const extensions = [".exe", ".cmd", ".bat"]
 
 /**
- * Finds an executable the way the shell would, in PATH order, then in the few layouts a Windows
- * install uses. Nothing is assumed to be in a fixed directory: a runtime that is not found is simply
- * absent from the plan, and a command that needs it then fails with the OS denial instead of being
- * given a grant it never proved it needed.
+ * Finds an executable the way the shell would, preferring a per-user install over a machine-wide one.
+ *
+ * The preference is not cosmetic. Granting the AppContainer read/execute means changing a directory's
+ * ACL, and a standard user cannot change the ACL of a machine-wide install, so a runtime found there
+ * can never be granted no matter how PATH is ordered. A per-user install - the layout nvm, Volta, fnm
+ * and OpenBots' own runtime directory use - is owned by the user, so the grant needs no elevation.
  */
 export function locate(host: NodeJS.ProcessEnv = process.env): Map<Name, string> {
-  const found = new Map<Name, string>()
-  const directories = (host.PATH ?? "").split(path.delimiter).filter((entry) => entry.length > 0)
   const home = host.USERPROFILE ?? host.HOME
-  const hints = [
-    ...(home ? [path.join(home, ".bun", "bin"), path.join(home, "AppData", "Roaming", "npm")] : []),
+  const local = host.LOCALAPPDATA
+  const perUser = [
+    ...(local
+      ? [
+          path.join(local, "openbots", "runtimes", "node"),
+          path.join(local, "openbots", "runtimes", "git"),
+          path.join(local, "nvm"),
+          path.join(local, "Programs", "nodejs"),
+          path.join(local, "Programs", "Git", "cmd"),
+          path.join(local, "Volta", "bin"),
+          path.join(local, "fnm"),
+        ]
+      : []),
+    ...(host.APPDATA ? [path.join(host.APPDATA, "nvm", "current"), path.join(host.APPDATA, "npm")] : []),
+    ...(home ? [path.join(home, ".volta", "bin"), path.join(home, ".bun", "bin")] : []),
+  ]
+  const fromPath = (host.PATH ?? "").split(path.delimiter).filter((entry) => entry.length > 0)
+  const machine = [
     ...(host.ProgramFiles ? [path.join(host.ProgramFiles, "nodejs")] : []),
     ...(host.LOCALAPPDATA ? [path.join(host.LOCALAPPDATA, "Programs", "Git", "cmd")] : []),
-    "C:\\Program Files\\Git\\cmd",
+    "C:\\Program Files\\nodejs",
   ]
+  const found = new Map<Name, string>()
   for (const name of executables) {
-    const candidate = [...directories, ...hints]
+    const candidate = [...perUser, ...fromPath, ...machine]
       .flatMap((directory) => extensions.map((extension) => path.join(directory, name + extension)))
       .find((entry) => existsSync(entry))
     if (candidate) found.set(name, candidate)
   }
   return found
+}
+
+/**
+ * Whether an installation can be granted to the AppContainer at all. Program Files and the Windows
+ * directory belong to the machine, and a standard user cannot change their ACLs, so a runtime
+ * installed there is reported instead of failing part-way through a launch.
+ */
+export function grantable(executable: string, host: NodeJS.ProcessEnv = process.env) {
+  const machine = [host.ProgramFiles, host.ProgramW6432, host["ProgramFiles(x86)"], host.SystemRoot].filter(
+    (root): root is string => typeof root === "string" && root.length > 0,
+  )
+  return !machine.some((root) => inside(executable, root))
+}
+
+/** The per-user runtime directory a user can install into without elevation. */
+export function perUserDirectory(name: string, host: NodeJS.ProcessEnv = process.env) {
+  return path.join(host.LOCALAPPDATA ?? "%LOCALAPPDATA%", "openbots", "runtimes", name)
 }
 
 /**
@@ -104,7 +138,8 @@ export function requirements(name: Name, executable: string, tempDirectory: stri
       return { executable, directories: [directory], path: [directory], variables }
     case "git": {
       // Git for Windows installs a bin directory plus a libexec directory that holds the real
-      // commands, and hooks run through its bundled shell. All of it is read/execute.
+      // commands, bundled tools its hooks run, and the templates `git init` copies. All of it is
+      // read/execute only: a toolchain must not be able to rewrite its own installation.
       const binaries = [directory]
       const root = path.dirname(directory)
       for (const candidate of [
@@ -112,6 +147,7 @@ export function requirements(name: Name, executable: string, tempDirectory: stri
         path.join(root, "usr", "bin"),
         path.join(root, "etc"),
         path.join(root, "lib"),
+        path.join(root, "share", "git-core", "templates"),
       ])
         if (existsSync(candidate)) binaries.push(candidate)
       variables.GIT_CONFIG_NOSYSTEM = "1"
@@ -122,24 +158,35 @@ export function requirements(name: Name, executable: string, tempDirectory: stri
   }
 }
 
-/** Runtime names a command invokes directly, plus the ones the project itself declares. */
-export function select(command: string, projectDirectory: string, host: NodeJS.ProcessEnv = process.env): Name[] {
-  const names = new Set<Name>()
-  for (const part of command.split(/&&|\|\||[;|\n]/)) {
+/**
+ * Runtime names a command invokes itself, separately from the ones a project implies. Named runtimes
+ * are required: if one is missing, untrusted or installed where it cannot be granted, the command is
+ * refused with the reason rather than run without it. An implied runtime (`node_modules` suggests
+ * node) only contributes grants when it is usable, because the command may never need it.
+ */
+export function select(command: string, projectDirectory: string): { readonly required: Name[]; readonly implied: Name[] } {
+  const named = new Set<Name>()
+  // `;`, `|`, `&` and newline are all command separators a shell may use, so `a & git init` names
+  // git as surely as `a && git init` does.
+  for (const part of command.split(/&&|\|\||[;|&\n]/)) {
     const token = part.trim().split(/\s+/)[0]?.toLowerCase()
     if (!token) continue
     const base = path.basename(token).replace(/\.(exe|cmd|bat)$/, "")
     const match = executables.find((name) => name === base)
-    if (match) names.add(match)
+    if (match) named.add(match)
   }
+  const implied = new Set<Name>()
   // A project's own files say what its commands will reach for even when the command text does not
   // name the runtime (`npm test` runs node, `git commit` needs the git exec path).
   if (["bun.lock", "bun.lockb", "package.json"].some((file) => existsSync(path.join(projectDirectory, file))))
-    names.add("bun")
-  if (existsSync(path.join(projectDirectory, "package-lock.json"))) names.add("node")
-  if (existsSync(path.join(projectDirectory, "node_modules"))) names.add("node")
-  if (existsSync(path.join(projectDirectory, ".git"))) names.add("git")
-  return executables.filter((name) => names.has(name))
+    implied.add("bun")
+  if (existsSync(path.join(projectDirectory, "package-lock.json"))) implied.add("node")
+  if (existsSync(path.join(projectDirectory, "node_modules"))) implied.add("node")
+  if (existsSync(path.join(projectDirectory, ".git"))) implied.add("git")
+  return {
+    required: executables.filter((name) => named.has(name)),
+    implied: executables.filter((name) => implied.has(name) && !named.has(name)),
+  }
 }
 
 /**
@@ -155,23 +202,35 @@ export function plan(input: {
 }): Plan {
   const host = input.host ?? process.env
   const found = locate(host)
-  const selected = select(input.command, input.projectDirectory, host)
+  const selected = select(input.command, input.projectDirectory)
   const grants = new Map<string, Root>()
   const pathDirectories = new Set<string>()
   const environment: Record<string, string> = {}
   const names: string[] = []
 
-  for (const name of selected) {
+  for (const name of selected.required) {
     const executable = found.get(name)
-    if (!executable) continue
+    if (!executable)
+      return refuse("runtime_missing", `${name} was not found, so the command is refused rather than run without it.`)
     const resolved = canonical(executable)
     if (!resolved.ok)
       return refuse("runtime_untrusted", `The ${name} installation could not be trusted (${resolved.reason}), so the command is refused rather than run without it.`)
-    const requirement = requirements(name, resolved.path, input.tempDirectory)
-    for (const directory of requirement.directories) grants.set(directory.toLowerCase(), { path: directory, mode: "read-only" })
-    for (const directory of requirement.path) pathDirectories.add(directory)
-    Object.assign(environment, requirement.variables)
-    names.push(name)
+    if (!grantable(resolved.path, host))
+      return refuse(
+        "runtime_install_protected",
+        `${name} is installed machine-wide in ${path.dirname(resolved.path)}, where a standard user cannot grant the sandbox access. Install ${name} for the current user - OpenBots looks in ${perUserDirectory(name, host)} - and it will be used automatically.`,
+      )
+    add(name, resolved.path, input.tempDirectory, grants, pathDirectories, environment, names)
+  }
+
+  // Implied runtimes contribute only what they can: unusable ones are skipped, so a project that
+  // merely contains `node_modules` does not refuse a command that never needs node.
+  for (const name of selected.implied) {
+    const executable = found.get(name)
+    if (!executable) continue
+    const resolved = canonical(executable)
+    if (!resolved.ok || !grantable(resolved.path, host)) continue
+    add(name, resolved.path, input.tempDirectory, grants, pathDirectories, environment, names)
   }
 
   const outside = externalExecutable(input.command, input.projectDirectory, [...grants.values()].map((grant) => grant.path))
@@ -184,6 +243,22 @@ export function plan(input: {
     environment,
     runtimes: names,
   }
+}
+
+function add(
+  name: Name,
+  executable: string,
+  tempDirectory: string,
+  grants: Map<string, Root>,
+  pathDirectories: Set<string>,
+  environment: Record<string, string>,
+  names: string[],
+) {
+  const requirement = requirements(name, executable, tempDirectory)
+  for (const directory of requirement.directories) grants.set(directory.toLowerCase(), { path: directory, mode: "read-only" })
+  for (const directory of requirement.path) pathDirectories.add(directory)
+  Object.assign(environment, requirement.variables)
+  names.push(name)
 }
 
 /**
