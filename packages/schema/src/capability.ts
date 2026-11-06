@@ -113,6 +113,51 @@ export const SourceStatus = Schema.Struct({
   capabilities: Schema.Number,
 }).annotate({ identifier: "Capability.SourceStatus" })
 
+/** One ranked capability; `score` is comparable only within its own selection. */
+export interface Candidate extends Schema.Schema.Type<typeof Candidate> {}
+export const Candidate = Schema.Struct({
+  id: ID,
+  kind: Kind,
+  name: Schema.String,
+  score: Schema.Number,
+  /** Concise evidence for the ranking, drawn from capability metadata and the task terms. */
+  reason: Schema.String,
+  permission: PermissionState,
+  availability: Availability,
+  executable: Schema.Boolean,
+  loadable: Schema.Boolean,
+}).annotate({ identifier: "Capability.Candidate" })
+
+/**
+ * A task term no capability answered. `source` is present only when a configured source for that term
+ * is not ready, which is what separates a disconnected integration from a missing one.
+ */
+export interface Missing extends Schema.Schema.Type<typeof Missing> {}
+export const Missing = Schema.Struct({
+  term: Schema.String,
+  source: optional(
+    Schema.Struct({
+      type: SourceType,
+      identifier: Schema.String,
+      state: SourceState,
+    }),
+  ),
+  /** The closest ranked capability, when the request can be approximated. */
+  alternative: optional(Schema.String),
+}).annotate({ identifier: "Capability.Missing" })
+
+/** A deterministic, permission-aware shortlist for one task; discovery only, never execution. */
+export interface Selection extends Schema.Schema.Type<typeof Selection> {}
+export const Selection = Schema.Struct({
+  task: optional(Schema.String),
+  /** Task vocabulary the selection ran with: the request's own terms plus their category expansions. */
+  intent: Schema.Array(Schema.String),
+  candidates: Schema.Array(Candidate),
+  missing: Schema.Array(Missing),
+  /** Estimated token budget the shortlist was fitted to. */
+  budget: Schema.Number,
+}).annotate({ identifier: "Capability.Selection" })
+
 export interface Catalog extends Schema.Schema.Type<typeof Catalog> {}
 export const Catalog = Schema.Struct({
   capabilities: Schema.Array(Info),

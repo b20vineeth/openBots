@@ -197,38 +197,62 @@ export type SearchEntry = {
   readonly searchText: string
 }
 
-const tokenize = (query: string): Array<string> =>
+export const tokenize = (query: string): Array<string> =>
   query
     .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
     .toLowerCase()
     .split(/[^a-z0-9]+/)
     .filter((term) => term.length > 0 && term !== "*")
 
-const termForms = (term: string): Array<string> => {
+export const termForms = (term: string): Array<string> => {
   const forms = [term]
   if (term.endsWith("es") && term.length > 3) forms.push(term.slice(0, -2))
   if (term.endsWith("s") && term.length > 2) forms.push(term.slice(0, -1))
   return forms
 }
 
+/** The text a ranker compares. Core builds the same shape from capabilities so one scorer serves both. */
+export type Rankable = {
+  readonly path: string
+  readonly pathWords: ReadonlyArray<string>
+  readonly description: string
+  readonly searchText: string
+}
+
+/**
+ * The shared relevance score: a whole path term is strongest, then a path word, a path substring, a
+ * description substring, and finally any indexed text such as a namespace or parameter description.
+ */
+export const scoreEntry = (entry: Rankable, terms: ReadonlyArray<ReadonlyArray<string>>) => {
+  const path = entry.path.toLowerCase()
+  const description = entry.description.toLowerCase()
+  return terms.reduce(
+    (total, forms) =>
+      total +
+      (forms.some((form) => path === form || path.endsWith(`.${form}`)) ? 20 : 0) +
+      (forms.some((form) => entry.pathWords.includes(form)) ? 12 : 0) +
+      (forms.some((form) => path.includes(form)) ? 8 : 0) +
+      (forms.some((form) => description.includes(form)) ? 4 : 0) +
+      (forms.some((form) => entry.searchText.includes(form)) ? 2 : 0),
+    0,
+  )
+}
+
 const rank = (entries: ReadonlyArray<SearchEntry>, query: string): Array<SearchEntry> => {
   const terms = tokenize(query).map(termForms)
   return entries
-    .map((entry) => {
-      const path = entry.description.path.toLowerCase()
-      const description = entry.description.description.toLowerCase()
-      const score = terms.reduce(
-        (total, forms) =>
-          total +
-          (forms.some((form) => path === form || path.endsWith(`.${form}`)) ? 20 : 0) +
-          (forms.some((form) => entry.pathWords.includes(form)) ? 12 : 0) +
-          (forms.some((form) => path.includes(form)) ? 8 : 0) +
-          (forms.some((form) => description.includes(form)) ? 4 : 0) +
-          (forms.some((form) => entry.searchText.includes(form)) ? 2 : 0),
-        0,
-      )
-      return { entry, score }
-    })
+    .map((entry) => ({
+      entry,
+      score: scoreEntry(
+        {
+          path: entry.description.path,
+          pathWords: entry.pathWords,
+          description: entry.description.description,
+          searchText: entry.searchText,
+        },
+        terms,
+      ),
+    }))
     .filter(({ score }) => terms.length === 0 || score > 0)
     .sort(
       (left, right) =>

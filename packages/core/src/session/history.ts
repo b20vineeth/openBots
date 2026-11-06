@@ -252,4 +252,22 @@ export const firstUserMessage = Effect.fn("SessionHistory.firstUserMessage")(fun
   return message?.type === "user" ? message : undefined
 })
 
+/** Returns the session's latest user message, which is the request capability selection is derived from. */
+export const latestUserMessage = Effect.fn("SessionHistory.latestUserMessage")(function* (
+  db: DatabaseService,
+  sessionID: SessionSchema.ID,
+) {
+  const row = yield* db
+    .select()
+    .from(SessionMessageTable)
+    .where(and(eq(SessionMessageTable.session_id, sessionID), eq(SessionMessageTable.type, "user")))
+    .orderBy(desc(SessionMessageTable.seq))
+    .limit(1)
+    .get()
+    .pipe(Effect.orDie)
+  if (!row) return undefined
+  const message = yield* decodeMessageRow(row).pipe(Effect.orElseSucceed(() => undefined))
+  return message?.type === "user" ? message : undefined
+})
+
 export * as SessionHistory from "./history.js"

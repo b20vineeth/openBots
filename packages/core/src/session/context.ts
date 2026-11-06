@@ -5,6 +5,8 @@ import { Permission } from "../permission.js"
 import { Context, Effect, Layer } from "effect"
 import { Agent } from "../agent.js"
 import { CapabilityCatalog } from "../capability.js"
+import { CapabilityGuidance } from "../capability-guidance.js"
+import { CapabilitySelection } from "../capability-selection.js"
 import { CodeModeInstructions } from "../codemode/instructions.js"
 import { Database } from "../database/database.js"
 import { makeLocationNode } from "@openbots/util/effect/app-node"
@@ -36,6 +38,8 @@ export interface Selection {
   readonly capabilities: ReadonlyArray<CapabilityCatalog.Info>
   /** Health of the sources behind those capabilities, including disconnected ones. */
   readonly capabilitySources: ReadonlyArray<CapabilityCatalog.SourceStatus>
+  /** Task-aware shortlist over those capabilities: discovery and explanation only, never execution. */
+  readonly capabilitySelection: CapabilitySelection.Selection
 }
 
 export interface Loaded {
@@ -81,6 +85,7 @@ const layer = Layer.effect(
   Effect.gen(function* () {
     const agents = yield* Agent.Service
     const capabilities = yield* CapabilityCatalog.Service
+    const selector = yield* CapabilitySelection.Service
     const builtins = yield* InstructionBuiltIns.Service
     const model = yield* Model.Service
     const db = (yield* Database.Service).db
@@ -169,9 +174,15 @@ const layer = Layer.effect(
             permissions,
             ...(assignments === undefined ? {} : { assignments }),
           }),
+          task: SessionHistory.latestUserMessage(db, sessionID),
         },
         { concurrency: "unbounded" },
       )
+      const capabilitySelection = yield* selector.select({
+        capabilities: loaded.capabilities.capabilities,
+        sources: loaded.capabilities.sources,
+        ...(loaded.task === undefined ? {} : { task: loaded.task.text }),
+      })
       return {
         session,
         agent: { ...agent, info: agent.info },
@@ -186,10 +197,12 @@ const layer = Layer.effect(
           loaded.discovery,
           loaded.builtins,
           loaded.entries,
+          CapabilityGuidance.make(capabilitySelection),
         ]),
         tools: loaded.tools,
         capabilities: loaded.capabilities.capabilities,
         capabilitySources: loaded.capabilities.sources,
+        capabilitySelection,
       }
     })
 
@@ -236,6 +249,7 @@ export const node = makeLocationNode({
   deps: [
     Agent.node,
     CapabilityCatalog.node,
+    CapabilitySelection.node,
     Model.node,
     Database.node,
     InstructionBuiltIns.node,
