@@ -240,29 +240,41 @@ size, and SHA-256 of each asset; a test verifies the files still match it.
 
 ## Performance characteristics
 
-Measured on 2026-11-05 with `bun run benchmark:code-index` from `packages/core`.
-Environment: Windows 11 x64, Intel i7-1355U (12 logical cores), 16 GB RAM,
-Bun 1.4.4, Node 26.3.0. Synthetic repositories contain alternating Java,
-TypeScript, and Python modules; `repository` is this project's
-`packages/core/src` tree (510 files, 9,592 symbols). Grammars are preloaded, so
-cold indexing excludes grammar load; grammar initialization measured separately.
+Measured on 2026-11-06 with `bun run benchmark:code-index` from `packages/core`.
+Environment: Windows 11 x64 (`Windows_NT 10.0.26300`), Intel i7-1355U (12 logical
+cores), 16 GB RAM, Bun 1.4.4, Node 26.3.0. One warm-up pass is discarded and
+each row aggregates three measured runs. Synthetic repositories contain
+alternating Java, TypeScript, and Python modules plus one cross-file importer;
+`repository` is this project's `packages/core/src` tree (513 files, 9,783
+symbols). Values are milliseconds, median / p95; the full range, JSON report,
+and peak RSS are written to `packages/core/benchmark-code-index.json`.
 
-| Project | Files | Symbols | Cold | Warm | Incremental | Symbol search | Index size |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| small (synthetic) | 25 | 66 | 158 ms | 18 ms | 8.9 ms | 2.9 ms | 360 KB |
-| medium (synthetic) | 500 | 1,334 | 1.82 s | 374 ms | 9.7 ms | 5.4 ms | 1.1 MB |
-| large (synthetic) | 2,000 | 5,334 | 8.25 s | 1.45 s | 7.5 ms | 9.3 ms | 3.4 MB |
-| repository (`packages/core/src`) | 510 | 9,592 | 10.1 s | 389 ms | 33 ms | 13.3 ms | 6.0 MB |
+| Project | Kind | Files | Symbols | Cold | Warm | Incremental | Search | References | Index size |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| small | synthetic | 26 | 67 | 75.8 / 131.3 | 19.4 / 31.9 | 7.1 / 9.2 | 2.4 / 2.5 | 4.4 / 4.4 | 388 KB |
+| medium | synthetic | 501 | 1,335 | 1,526.8 / 1,617.1 | 243.9 / 263.6 | 7.7 / 10.0 | 3.4 / 4.2 | 25.8 / 27.4 | 1.4 MB |
+| large | synthetic | 2,001 | 5,335 | 5,841.3 / 5,969.7 | 900.4 / 946.3 | 8.1 / 8.6 | 6.2 / 6.3 | 173.8 / 180.8 | 4.5 MB |
+| repository (`packages/core/src`) | repository | 513 | 9,783 | 9,370 / 9,716.3 | 252.9 / 400.2 | 29.1 / 49.9 | 11.7 / 14.8 | 72.2 / 84.8 | 11.7 MB |
 
-Grammar initialization for all seven languages: 69 ms. Peak process RSS during
-the benchmark: 259 MB. Symbol search is the mean of 100 indexed queries with a
-50-row limit. Incremental latency is one forced single-file reindex.
+Ranges for the repository row: cold 9,345-9,716 ms, warm 247-400 ms,
+incremental 28-50 ms, search 8.9-14.8 ms, references 56-85 ms. Grammar
+initialization for all seven languages is 69.9 ms. Symbol search is the mean of
+50 indexed queries with a 50-row limit; reference lookup is the mean of 20
+`find_references` queries resolving a real cross-file call.
+
+The benchmark compares medians against the single-run medians documented on
+2026-11-05 and reports a regression when a metric exceeds the baseline by 25%.
+This run reported no regressions: small cold improved from 158 ms to 76 ms,
+medium from 1.82 s to 1.53 s, large from 8.25 s to 5.84 s, and repository from
+10.1 s to 9.37 s.
 
 These numbers are a point-in-time measurement, not a promise. Warm passes are
 hash-only and scale with file count; cold passes scale with file count and file
-size. The 10-second cold index for this repository is why project indexing is
+size. The 9-second cold index for this repository is why project indexing is
 started explicitly and reported through `code.get_index_status` rather than
-blocking a tool call.
+blocking a tool call. Reference lookup grows with the number of reference rows
+that match the queried name, so a widely used symbol costs more than a leaf
+service method.
 
 ## Platform support
 
