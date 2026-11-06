@@ -24,7 +24,8 @@
     "package:linux": "electron-builder --linux --config electron-builder.config.ts",
     "bench:startup": "bun ./scripts/bench-startup.ts",
     "test:e2e:browser": "bun run e2e/browser/build.ts && playwright test --config e2e/browser/playwright.config.ts",
-    "test:e2e:settings": "node node_modules/electron-vite/bin/electron-vite.js build && playwright test --config e2e/settings/playwright.config.ts"
+    "test:e2e:settings": "node node_modules/electron-vite/bin/electron-vite.js build && playwright test --config e2e/settings/playwright.config.ts",
+    "test:e2e:onboarding": "node node_modules/electron-vite/bin/electron-vite.js build && playwright test --config e2e/onboarding/playwright.config.ts"
   },
   "main": "./out/main/index.js",
   "dependencies": {

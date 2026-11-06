@@ -57,8 +57,9 @@ export function configureApplication() {
 
   if (testRoot) {
     app.setPath("sessionData", path.join(testRoot, "session"))
-
-    if (testOnboarding) app.setPath("documents", path.join(testRoot, "documents"))
+    // A throwaway profile must never create its default project in the person's real documents folder, so every
+    // test root owns its documents directory, not only the onboarding fixture.
+    app.setPath("documents", path.join(testRoot, "documents"))
   }
 
   // V8 bytecode for the main bundle survives between launches, like the renderer's code cache.
