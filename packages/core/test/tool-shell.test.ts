@@ -1908,6 +1908,13 @@ const sandboxAvailable =
   isWindows && existsSync(sandboxLauncher) && existsSync(sandboxLauncher + ".manifest.json")
 const live = sandboxAvailable ? it.live : it.live.skip
 const cmdShell = process.env.COMSPEC ?? "C:\\Windows\\System32\\cmd.exe"
+const powershellShell = path.join(
+  process.env.SystemRoot ?? "C:\\Windows",
+  "System32",
+  "WindowsPowerShell",
+  "v1.0",
+  "powershell.exe",
+)
 
 interface SandboxPaths {
   readonly root: string
@@ -1931,6 +1938,7 @@ const withSandbox = <A, E, R>(
   options: {
     readonly policy?: Sandbox.Settings
     readonly verify?: (paths: SandboxPaths) => Promise<unknown>
+    readonly shell?: string
   },
   body: (fixture: SandboxPaths & { registry: Tool.Interface }) => Effect.Effect<A, E, R>,
 ) =>
@@ -1953,7 +1961,7 @@ const withSandbox = <A, E, R>(
         return yield* withSession(paths.project, (registry) =>
           Effect.gen(function* () {
             const selection = yield* ShellSelect.Service
-            yield* selection.transform((editor) => editor.configure(cmdShell))
+            yield* selection.transform((editor) => editor.configure(options.shell ?? cmdShell))
             if (options.policy) {
               const sandbox = yield* Sandbox.Service
               const location = yield* Location.Service
@@ -2044,6 +2052,27 @@ describe("ShellTool sandboxed execution", () => {
           expect(yield* Effect.promise(() => Bun.file(path.join(fixture.project, "written.txt")).text())).toContain(
             "WRITTEN",
           )
+        }),
+      ),
+    120_000,
+  )
+
+  live(
+    "resolves relative paths through a confined PowerShell working directory",
+    () =>
+      withSandbox({ policy: sandboxPolicy, shell: powershellShell }, (fixture) =>
+        Effect.gen(function* () {
+          const result = yield* runTool(fixture.registry, {
+            command:
+              "Set-Content -LiteralPath 'relative.txt' -Value 'RELATIVE_WRITTEN'; Get-Content -LiteralPath 'relative.txt'",
+          })
+          expect(result.status).toBe("completed")
+          expect(outputOf(result)).toContain("RELATIVE_WRITTEN")
+          expect(
+            yield* Effect.promise(() => Bun.file(path.join(fixture.project, "relative.txt")).text()),
+          ).toContain("RELATIVE_WRITTEN")
+          // The stand-in drive exists only while the execution does.
+          expect(Bun.spawnSync(["subst"], { stdout: "pipe" }).stdout.toString()).not.toContain(fixture.project)
         }),
       ),
     120_000,

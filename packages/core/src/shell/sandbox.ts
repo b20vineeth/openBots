@@ -1,8 +1,9 @@
 export * as SandboxShell from "./sandbox.js"
 
-import { spawn } from "node:child_process"
-import { writeFileSync } from "node:fs"
+import { spawn, spawnSync } from "node:child_process"
+import { realpathSync, writeFileSync } from "node:fs"
 import { open, stat } from "node:fs/promises"
+import path from "node:path"
 
 /**
  * Drives one launcher execution: the request goes in on stdin, the structured response comes back on
@@ -17,6 +18,50 @@ const KILL_GRACE_MS = 1500
 
 /** The exit code the launcher reports for a job it terminated because its deadline elapsed. */
 export const TIMEOUT_EXIT = 124
+
+export interface Mapping {
+  readonly directory: string
+  readonly release: () => void
+}
+
+// Drive letters handed out per execution. Letters below M are skipped because an empty removable
+// drive can block a mapping attempt, and the set is process-local so two concurrent shells never
+// claim the same letter.
+const MAPPED_DRIVES = ["Z:", "Y:", "X:", "W:", "V:", "U:", "T:", "S:", "R:", "Q:", "P:", "O:", "N:", "M:"]
+const mappings = new Set<string>()
+
+/**
+ * Gives one authorized directory a drive root of its own, or nothing when that is not possible.
+ *
+ * Confined PowerShell cannot adopt a working directory whose ancestors lie outside the grant: it
+ * reports access denied from `Set-Location` even when the directory itself is readable, falls back
+ * to the drive root, and resolves every relative path there. A mapped root adds no access - the
+ * grants and their ACLs are untouched, and the mapping names the same authorized directory - it only
+ * removes the unreadable ancestors from the path. The mapping is session-scoped, so it is created for
+ * one execution and removed when that execution settles.
+ */
+export function mapWorkingDirectory(directory: string): Mapping | undefined {
+  if (process.platform !== "win32") return undefined
+  const target = realpathSync.native(directory).toLowerCase().replace(/[\\/]+$/, "")
+  for (const drive of MAPPED_DRIVES) {
+    if (mappings.has(drive)) continue
+    if (spawnSync("subst", [drive, directory], { stdio: "ignore", windowsHide: true }).status !== 0) continue
+    mappings.add(drive)
+    const release = () => {
+      if (!mappings.delete(drive)) return
+      spawnSync("subst", [drive, "/d"], { stdio: "ignore", windowsHide: true })
+    }
+    // A mapping that does not name this directory is not a usable stand-in, so it is released
+    // instead of being reported as one.
+    const mapped = realpathSync.native(drive + path.sep).toLowerCase().replace(/[\\/]+$/, "")
+    if (mapped !== target) {
+      release()
+      continue
+    }
+    return { directory: drive + path.sep, release }
+  }
+  return undefined
+}
 
 export type Outcome =
   | {

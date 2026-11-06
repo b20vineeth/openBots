@@ -360,6 +360,12 @@ const layer = () =>
         if (runtime.effect === "refuse")
           return yield* new SandboxLaunch.RefusedError({ reason: runtime.reason, message: runtime.message })
         const cancelFile = path.join(temp, "cancel.flag")
+        // PowerShell cannot adopt a working directory whose ancestors the container cannot read, so a
+        // mapped root stands in for the authorized directory while the grants themselves stay as they
+        // are. cmd.exe follows the process working directory and keeps the authorized path.
+        const mapped = ShellSelect.ps(input.invocation.shell)
+          ? SandboxShell.mapWorkingDirectory(input.invocation.cwd)
+          : undefined
         const request = SandboxRequest.build({
           decision: { effect: "allow", capability: "shell.execute", enforcement: "os" },
           capabilities: input.plan.capabilities,
@@ -368,7 +374,7 @@ const layer = () =>
           execution: "shell.execute",
           executable: input.invocation.shell,
           arguments: input.args,
-          workingDirectory: input.invocation.cwd,
+          workingDirectory: mapped?.directory ?? input.invocation.cwd,
           tempDirectory: temp,
           roots: [...input.plan.roots, ...runtime.grants],
           // Zero means no timeout in the shell API; the launcher requires a positive bound, so the
@@ -486,7 +492,7 @@ const layer = () =>
               if (!oldest) break
               yield* removeCommand(oldest)
             }
-          }),
+          }).pipe(Effect.ensuring(Effect.sync(() => mapped?.release()))),
         )
         return started.command.info
       })
