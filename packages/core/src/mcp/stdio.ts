@@ -1,3 +1,4 @@
+import { ProcessEnvironment } from "../process/environment.js"
 export * as McpStdio from "./stdio.js"
 
 import { ReadBuffer, serializeMessage, type JSONRPCMessage, type Transport } from "@modelcontextprotocol/client"
@@ -85,8 +86,11 @@ export const make = Effect.fnUntraced(function* (options: Options) {
           const handle = yield* environment.spawner.spawn(
             ChildProcess.make(options.command, [...options.args], {
               cwd: options.cwd,
-              env: options.environment,
-              extendEnv: true,
+              // The host environment is inherited by allowlist, not copied: an MCP server gets the
+              // runtime variables it needs to start, plus its own configured values, and never the
+              // provider keys or cloud credentials the user's terminal happened to export.
+              env: ProcessEnvironment.forChild(options.environment),
+              extendEnv: false,
               stdin: { stream: Stream.encodeText(Stream.fromQueue(outgoing)), endOnDone: true },
               stdout: "pipe",
               stderr: "pipe",
