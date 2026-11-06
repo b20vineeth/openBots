@@ -106,3 +106,24 @@ Parent still reads the protected file afterwards.
 - Bun/Node runtime grants remain untested.
 - The canonical `bin\openbots-sandbox.exe` file lock persists; builds here use
   `bin\launcher-env3.exe` from the same source and flags.
+
+## Update: resource limits, concurrency, canonical build (OB-40M-04)
+
+Canonical `bin\openbots-sandbox.exe` rebuilt successfully after the stale image was
+cleared, and the acceptance suite now targets it.
+
+Memory limit, observed rather than configured: a 40 x 16 MB allocation workload under a
+64 MB job limit died with exit `-532462766` (`0xE0434352`, CLR out-of-memory) and a peak
+of 63,246,336 bytes, below the 200 MB ceiling used in the assertion. The same workload
+class below the limit exited 0 with a 7.8 MB peak.
+
+Active-process limit: **not verified.** With `maxProcesses = 2` the accounting reported
+`totalProcesses = 3`, but that figure is cumulative over the job's lifetime, not a
+concurrency measurement, so it neither proves nor disproves enforcement. A test that
+records a refused `CreateProcess` (error 1816, `ERROR_NOT_ENOUGH_QUOTA`) inside the child
+is still needed.
+
+Concurrency: four simultaneous jobs (two per project) completed in 636 ms with distinct
+execution ids and `status: "ok"`. Each project read its own marker (`MARKER_A`,
+`MARKER_B`) and was denied the other's (`Access is denied.` both directions). Reusing the
+project-a profile for a later job did not widen access.
