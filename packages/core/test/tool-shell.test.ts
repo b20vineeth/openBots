@@ -2158,6 +2158,26 @@ describe("ShellTool sandboxed execution", () => {
   )
 
   live(
+    "reports the launcher timeout exit code for a host-fired deadline",
+    () =>
+      withSandbox({ policy: sandboxPolicy }, (fixture) =>
+        Effect.gen(function* () {
+          // A background command leaves the launcher deadline wide open, so only the host retime
+          // can end this run. The launcher then reports the kill as a cancellation, which must not
+          // replace the timeout exit code the run actually ended with.
+          yield* runTool(fixture.registry, { command: "for /L %i in (1,1,9000000) do @rem", background: true })
+          const running = yield* waitForShell()
+          const shell = yield* Shell.Service
+          yield* shell.timeout(running.id, 700)
+          const settled = yield* shell.wait(running.id)
+          expect(settled.status).toBe("timeout")
+          expect(settled.exit).toBe(124)
+        }),
+      ),
+    120_000,
+  )
+
+  live(
     "cancels the complete job when the tool call is interrupted",
     () =>
       withSandbox({ policy: sandboxPolicy }, (fixture) =>
