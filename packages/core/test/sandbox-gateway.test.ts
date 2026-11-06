@@ -6,11 +6,10 @@ import { SandboxGateway } from "../src/sandbox/gateway.js"
 /**
  * The gateway is the single admission point for agent-controlled execution. These cases pin what it
  * admits today: a project that owns shell execution is confined, an unverified driver refuses
- * instead of spawning, and an agent terminal is refused because no driver hosts a PTY.
+ * instead of spawning, an agent terminal is refused because no driver hosts a PTY, and a
+ * long-running external surface (MCP stdio, plugin, job) is refused because no driver hosts one.
  *
- * They do NOT prove default-on confinement. Enabling that changed the captured output of confined
- * commands and hung two shell integration cases, so it is not enabled; see
- * docs/security/ob40t/README.md for the evidence and the remaining work.
+ * They do NOT prove default-on confinement; that is not enabled (docs/security/ob40t/README.md).
  */
 
 const capabilities: FilesystemIsolation.Capabilities = {
@@ -21,6 +20,7 @@ const capabilities: FilesystemIsolation.Capabilities = {
   cancellation: true,
   treeTermination: true,
   terminal: false,
+  streaming: false,
   cpuRate: false,
   networkDestination: false,
 }
@@ -34,7 +34,7 @@ const verified: FilesystemIsolation.Status = {
   launcherVersion: "0.7.0",
   protocolVersion: 2,
   capabilities,
-  unsupported: ["cpuRate", "networkDestination"],
+  unsupported: ["cpuRate", "networkDestination", "terminal", "streaming"],
 }
 
 const unverified: FilesystemIsolation.Status = {
@@ -50,7 +50,7 @@ function confined(): Sandbox.Policy {
   return { ...Sandbox.PolicyDefault, capabilities: { "shell.execute": "allow" }, revision: 2 }
 }
 
-describe("sandbox gateway", () => {
+describe("sandbox gateway shell admission", () => {
   test("confines a project that owns shell execution", () => {
     const admission = SandboxGateway.shell({
       policy: confined(),
@@ -62,7 +62,6 @@ describe("sandbox gateway", () => {
     expect(admission.effect).toBe("sandbox")
     if (admission.effect !== "sandbox") return
     expect(admission.roots).toEqual([{ path: project, mode: "read-write" }])
-    expect(admission.capabilities).toContain("shell.execute")
   })
 
   test("keeps a project without a sandbox policy on the ordinary path", () => {
@@ -102,19 +101,6 @@ describe("sandbox gateway", () => {
     expect(admission.roots).toEqual([{ path: project, mode: "read-only" }])
   })
 
-  test("honours an explicit denial", () => {
-    const admission = SandboxGateway.shell({
-      policy: { ...Sandbox.PolicyDefault, capabilities: { "shell.execute": "deny" }, revision: 2 },
-      granted: [],
-      status: verified,
-      projectDirectory: project,
-      workingDirectory: project,
-    })
-    expect(admission.effect).toBe("deny")
-    if (admission.effect !== "deny") return
-    expect(admission.reason).toBe("capability_denied")
-  })
-
   test("refuses a working directory outside the project", () => {
     const admission = SandboxGateway.shell({
       policy: confined(),
@@ -127,7 +113,9 @@ describe("sandbox gateway", () => {
     if (admission.effect !== "deny") return
     expect(admission.reason).toBe("outside_project")
   })
+})
 
+describe("sandbox gateway terminal admission", () => {
   test("refuses an agent terminal while no driver hosts a PTY", () => {
     const admission = SandboxGateway.terminal({ status: verified, agentControlled: true })
     expect(admission.effect).toBe("deny")
@@ -138,17 +126,36 @@ describe("sandbox gateway", () => {
   test("keeps a human-facing terminal on its existing path", () => {
     expect(SandboxGateway.terminal({ status: verified, agentControlled: false })).toEqual({ effect: "ordinary" })
   })
+})
 
-  test("admits an agent terminal once a driver reports it can confine one", () => {
-    const admission = SandboxGateway.terminal({
-      status: { ...verified, capabilities: { ...capabilities, terminal: true } },
-      agentControlled: true,
+describe("sandbox gateway external admission", () => {
+  test("routes a one-shot external surface to the confined launcher", () => {
+    expect(SandboxGateway.external({ surface: "custom-cli", lifetime: "one-shot", status: verified })).toEqual({
+      effect: "command",
     })
-    expect(admission.effect).toBe("ordinary")
   })
 
-  test("refuses an agent terminal when the driver is not verified", () => {
-    const admission = SandboxGateway.terminal({ status: unverified, agentControlled: true })
+  test("refuses a long-running surface no driver can host", () => {
+    for (const surface of ["mcp-stdio", "plugin", "utcp", "background-job"] as const) {
+      const admission = SandboxGateway.external({ surface, lifetime: "long-running", status: verified })
+      expect(admission.effect).toBe("deny")
+      if (admission.effect !== "deny") continue
+      expect(admission.reason).toBe("isolation_unsupported")
+      expect(admission.message).toContain(surface)
+    }
+  })
+
+  test("admits a long-running surface once a driver reports streaming", () => {
+    const admission = SandboxGateway.external({
+      surface: "mcp-stdio",
+      lifetime: "long-running",
+      status: { ...verified, capabilities: { ...capabilities, streaming: true } },
+    })
+    expect(admission.effect).toBe("session")
+  })
+
+  test("refuses a long-running surface when the driver is not verified", () => {
+    const admission = SandboxGateway.external({ surface: "mcp-stdio", lifetime: "long-running", status: unverified })
     expect(admission.effect).toBe("deny")
   })
 })

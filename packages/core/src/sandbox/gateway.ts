@@ -5,15 +5,14 @@ import type { FilesystemIsolation } from "../filesystem/isolation.js"
 import { SandboxLaunch } from "./launch.js"
 
 /**
- * The one place an agent-controlled process is admitted. Both the shell tool and a terminal request
- * pass through here, so "may this run, and under what confinement" is answered once instead of at
- * each call site. A refusal never becomes an unconfined spawn: the alternatives are a confined
- * execution or no execution.
+ * The one place an agent-controlled process is admitted. Shell commands, external surfaces (MCP
+ * stdio servers, plugins, custom CLI tools, scheduled jobs) and terminals all ask here, so "may this
+ * run, and under what confinement" is answered once instead of at each call site. A refusal never
+ * becomes an unconfined spawn: the alternatives are a confined execution or no execution.
  *
- * Default-on confinement for agent shell execution is NOT enabled by this module yet: switching
- * admission from "the project owns shell execution" to "the session is an agent" changed the output
- * of confined commands and hung two shell integration cases, so it stays behind the evidence
- * recorded in `docs/security/ob40t/README.md` until that is fixed.
+ * Default-on confinement for agent shell execution is NOT enabled yet; switching admission from
+ * "the project owns shell execution" to "the session is an agent" changed the output of confined
+ * commands and hung two shell integration cases. See docs/security/ob40t/README.md.
  */
 
 export type Admission = SandboxLaunch.Plan
@@ -59,5 +58,51 @@ export function terminal(input: {
     reason: "isolation_unsupported",
     message:
       "No verified driver can confine a persistent terminal, so an agent-controlled terminal is refused rather than run unrestricted.",
+  }
+}
+
+/** Every agent-controlled surface that is not a shell command or a terminal. */
+export type Surface =
+  /** A local MCP server speaking JSON-RPC over stdio. */
+  | "mcp-stdio"
+  /** A plugin or extension that runs its own process. */
+  | "plugin"
+  /** A UTCP adapter bound to a local executable. */
+  | "utcp"
+  /** A custom CLI tool or provider CLI. */
+  | "custom-cli"
+  /** A scheduled or background agent job. */
+  | "background-job"
+
+export interface ExternalInput {
+  readonly surface: Surface
+  readonly status: FilesystemIsolation.Status
+  /**
+   * A one-shot surface produces output and exits, so the request/response launcher can host it. A
+   * long-running surface stays alive and talks back (MCP stdio), which the launcher cannot do.
+   */
+  readonly lifetime: "one-shot" | "long-running"
+}
+
+export type ExternalAdmission =
+  /** Route through the one-shot confined launcher (`SandboxRequest` + `SandboxShell`). */
+  | { readonly effect: "command" }
+  /** Route through a driver that hosts a long-running process inside its confinement. */
+  | { readonly effect: "session" }
+  | { readonly effect: "deny"; readonly reason: string; readonly message: string }
+
+/**
+ * Admits or refuses one external surface. The only difference from a shell command is lifetime: a
+ * long-running server needs the driver itself to host the process, because the one-shot launcher
+ * returns after a single request. Until a driver reports `streaming`, those surfaces are refused
+ * instead of being launched as ordinary host processes.
+ */
+export function external(input: ExternalInput): ExternalAdmission {
+  if (input.lifetime === "one-shot") return { effect: "command" }
+  if (input.status.enforced && input.status.capabilities.streaming) return { effect: "session" }
+  return {
+    effect: "deny",
+    reason: "isolation_unsupported",
+    message: `No verified driver can host a long-running ${input.surface} process inside its confinement, so it is refused rather than run unrestricted.`,
   }
 }

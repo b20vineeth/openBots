@@ -23,8 +23,10 @@ export interface Capabilities {
   readonly timeout: true
   readonly cancellation: true
   readonly treeTermination: true
-  // The launcher executes one request and exits; it never hosts an interactive terminal.
+  // The launcher executes one request and exits: it hosts neither an interactive terminal nor a
+  // long-running stdio server.
   readonly terminal: false
+  readonly streaming: false
   readonly cpuRate: false
   readonly networkDestination: false
 }
@@ -61,6 +63,7 @@ const capabilities: Capabilities = {
   cancellation: true,
   treeTermination: true,
   terminal: false,
+  streaming: false,
   cpuRate: false,
   networkDestination: false,
 }

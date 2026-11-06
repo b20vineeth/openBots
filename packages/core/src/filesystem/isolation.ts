@@ -19,6 +19,8 @@ export interface Capabilities {
   readonly treeTermination: boolean
   /** Whether the driver itself launches a PTY inside its confinement, rather than one command. */
   readonly terminal: boolean
+  /** Whether the driver hosts a long-running bidirectional process (MCP stdio, plugin, job). */
+  readonly streaming: boolean
   readonly cpuRate: false
   readonly networkDestination: false
 }
