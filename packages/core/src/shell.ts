@@ -23,6 +23,7 @@ import { Config } from "./config.js"
 import { ToolOutput } from "./tool-output.js"
 import { ShellResult } from "./shell/result.js"
 import { FilesystemIsolation } from "./filesystem/isolation.js"
+import { SandboxGateway } from "./sandbox/gateway.js"
 import { WindowsSandboxDriver } from "./filesystem/windows-driver.js"
 import { ProcessBudget } from "./process/budget.js"
 import { Runtime } from "./process/runtime.js"
@@ -287,15 +288,14 @@ const layer = () =>
         if (!Schema.is(SessionSchema.ID)(sessionID)) return { effect: "ordinary" as const }
         const projectID = location.project.id
         const policy = yield* sandbox.get(projectID)
-        if (!SandboxLaunch.owns(policy)) return { effect: "ordinary" as const }
         // A project that asks the sandbox to own shell execution needs a driver that proves it can
         // confine one. Verification runs here, on the first such command, and is cached against the
         // artifact; when it fails the command is refused rather than run unrestricted.
         yield* Effect.promise(() => FilesystemIsolation.verify()).pipe(Effect.ignore)
-        const planned = SandboxLaunch.plan({
+        const planned = SandboxGateway.shell({
           policy,
           granted: yield* sandbox.elevations({ projectID, sessionID }),
-          enforced: FilesystemIsolation.probe().enforced,
+          status: FilesystemIsolation.probe(),
           projectDirectory: location.project.directory,
           workingDirectory: invocation.cwd,
         })

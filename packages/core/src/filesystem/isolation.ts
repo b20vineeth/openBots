@@ -17,6 +17,8 @@ export interface Capabilities {
   readonly timeout: boolean
   readonly cancellation: boolean
   readonly treeTermination: boolean
+  /** Whether the driver itself launches a PTY inside its confinement, rather than one command. */
+  readonly terminal: boolean
   readonly cpuRate: false
   readonly networkDestination: false
 }
