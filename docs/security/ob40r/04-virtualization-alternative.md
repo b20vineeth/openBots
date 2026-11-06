@@ -36,6 +36,17 @@ and only by giving up macOS toolchains. This is the central product trade-off of
 - Execution: the guest agent creates a cgroup per execution with `pids.max`, `memory.max`,
   `memory.swap.max`, and `pids.events`; runs the command inside it; on cancel or timeout writes
   `cgroup.kill`. Kernel-enforced, not polled.
+- Lifecycle: `VZVirtualMachine.start` per session, `stop` on session end. Stop is graceful with a
+  bounded grace (agent drains, cgroups killed, then the VM stops); a guest that ignores it is
+  force-stopped and the session is marked failed rather than left unusable. A watchdog treats an
+  unreachable agent as dead, so a hung guest cannot block the next execution. The overlay is
+  discarded only after the VM reports stopped, so a crashed VM cannot leave half-written state
+  applied to a project.
+- Toolchain installation: the base image ships Bun, Node, Git, and common build tools; anything
+  else is installed per session into the overlay. That collides with the network default:
+  `bun install` and `npm install` need egress, and `network.allow` is refused until OB-40V ships.
+  Until then a project's dependencies must already be present in the project tree or baked into
+  the image, which is a real product constraint rather than a detail.
 - Environment: the agent receives the allowlisted environment; the guest has no host
   credentials, no SSH agent socket, no keychain.
 
@@ -68,6 +79,8 @@ No figure below is a measurement. They are planning estimates, and the report sa
 | Guest memory floor | 1–2 GiB reserved | smallest guest that runs Bun + `node_modules` + a test suite |
 | Disk per session | 2–8 GiB base + overlay growth | measured after a real install/build |
 | virtiofs throughput, project read | hundreds of MB/s | `fio`/`dd` through the share, 1 GiB file |
+| Guest CPU overhead, idle | near zero (no shared scheduler) | host CPU time of the VM process with an idle guest, 60 s sample |
+| Guest CPU overhead, build under load | 5–20% over native (estimate, wide) | same build natively and in the guest, wall clock and host CPU time |
 | Build-time regression vs native | 1.2–3× (estimate, wide) | same project built natively and in the guest |
 
 The first three decide whether per-command VM use is tolerable; if warm start is unavailable,
