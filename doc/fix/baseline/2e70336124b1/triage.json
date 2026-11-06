@@ -1,0 +1,1103 @@
+{
+  "schemaVersion": 1,
+  "failures": [
+    {
+      "package": "@openbots/app",
+      "file": "src/settings/theme/theme.test.ts",
+      "test": "useTheme exposes colorScheme, mode, and themeId",
+      "defect": "OB-003/D09",
+      "owner": "WP-27",
+      "reason": "useTheme() is called without a theme provider; @openbots/ui/theme throws outside one, so the app seam and the test disagree",
+      "addedAt": "2026-11-06"
+    },
+    {
+      "package": "@openbots/app",
+      "file": "src/shell/state/layout.test.ts",
+      "test": "project overview has its own layout route",
+      "defect": "OB-003/D08",
+      "owner": "WP-27",
+      "reason": "stale route fixture: the test passes /server/local/... but currentRoute requires base64(server) in the segment",
+      "addedAt": "2026-11-06"
+    },
+    {
+      "package": "@openbots/cli",
+      "file": "test/acp/additional-directories.test.ts",
+      "test": "load and resume replace ACP grants and keep other session rules and metadata",
+      "defect": "OB-003/D10",
+      "owner": "WP-27",
+      "reason": "JSON-RPC -32603 Internal service failure on load/resume; no capability probe explains it, so it needs diagnosis as a product defect",
+      "addedAt": "2026-11-06"
+    },
+    {
+      "package": "@openbots/cli",
+      "file": "test/node-assets.test.ts",
+      "test": "collects each SEA asset key once",
+      "defect": "OB-003/D07",
+      "owner": "WP-19",
+      "reason": "SEA asset path still points at packages/ui, which the workspace rename moved to packages/openbots/ui",
+      "addedAt": "2026-11-06"
+    },
+    {
+      "package": "@openbots/cli",
+      "file": "test/updater-install.test.ts",
+      "test": "bun ignores install cache cleanup failures",
+      "defect": "OB-003/D04",
+      "owner": "WP-11",
+      "reason": "the updater is disconnected in OpenBots standalone mode while the tests still exercise the OpenCode update service and its package-manager detection",
+      "addedAt": "2026-11-06"
+    },
+    {
+      "package": "@openbots/cli",
+      "file": "test/updater-install.test.ts",
+      "test": "bun isolates and removes its install cache after exit 0",
+      "defect": "OB-003/D04",
+      "owner": "WP-11",
+      "reason": "the updater is disconnected in OpenBots standalone mode while the tests still exercise the OpenCode update service and its package-manager detection",
+      "addedAt": "2026-11-06"
+    },
+    {
+      "package": "@openbots/cli",
+      "file": "test/updater-install.test.ts",
+      "test": "bun isolates and removes its install cache after exit 1",
+      "defect": "OB-003/D04",
+      "owner": "WP-11",
+      "reason": "the updater is disconnected in OpenBots standalone mode while the tests still exercise the OpenCode update service and its package-manager detection",
+      "addedAt": "2026-11-06"
+    },
+    {
+      "package": "@openbots/cli",
+      "file": "test/updater-install.test.ts",
+      "test": "curl uses the V2 installer and cleans its directory: download",
+      "defect": "OB-003/D04",
+      "owner": "WP-11",
+      "reason": "the updater is disconnected in OpenBots standalone mode while the tests still exercise the OpenCode update service and its package-manager detection",
+      "addedAt": "2026-11-06"
+    },
+    {
+      "package": "@openbots/cli",
+      "file": "test/updater-install.test.ts",
+      "test": "curl uses the V2 installer and cleans its directory: install",
+      "defect": "OB-003/D04",
+      "owner": "WP-11",
+      "reason": "the updater is disconnected in OpenBots standalone mode while the tests still exercise the OpenCode update service and its package-manager detection",
+      "addedAt": "2026-11-06"
+    },
+    {
+      "package": "@openbots/cli",
+      "file": "test/updater-install.test.ts",
+      "test": "curl uses the V2 installer and cleans its directory: success",
+      "defect": "OB-003/D04",
+      "owner": "WP-11",
+      "reason": "the updater is disconnected in OpenBots standalone mode while the tests still exercise the OpenCode update service and its package-manager detection",
+      "addedAt": "2026-11-06"
+    },
+    {
+      "package": "@openbots/cli",
+      "file": "test/updater-install.test.ts",
+      "test": "Homebrew Core installs check and upgrade the Core formula",
+      "defect": "OB-003/D04",
+      "owner": "WP-11",
+      "reason": "the updater is disconnected in OpenBots standalone mode while the tests still exercise the OpenCode update service and its package-manager detection",
+      "addedAt": "2026-11-06"
+    },
+    {
+      "package": "@openbots/cli",
+      "file": "test/updater-install.test.ts",
+      "test": "Homebrew tap installs of opencode-beta use the published tap formula",
+      "defect": "OB-003/D04",
+      "owner": "WP-11",
+      "reason": "the updater is disconnected in OpenBots standalone mode while the tests still exercise the OpenCode update service and its package-manager detection",
+      "addedAt": "2026-11-06"
+    },
+    {
+      "package": "@openbots/cli",
+      "file": "test/updater-install.test.ts",
+      "test": "Homebrew tap installs of opencode-v2 use the published tap formula",
+      "defect": "OB-003/D04",
+      "owner": "WP-11",
+      "reason": "the updater is disconnected in OpenBots standalone mode while the tests still exercise the OpenCode update service and its package-manager detection",
+      "addedAt": "2026-11-06"
+    },
+    {
+      "package": "@openbots/cli",
+      "file": "test/updater-install.test.ts",
+      "test": "install failures expose stderr and process errors do not report success",
+      "defect": "OB-003/D04",
+      "owner": "WP-11",
+      "reason": "the updater is disconnected in OpenBots standalone mode while the tests still exercise the OpenCode update service and its package-manager detection",
+      "addedAt": "2026-11-06"
+    },
+    {
+      "package": "@openbots/cli",
+      "file": "test/updater-install.test.ts",
+      "test": "method detection identifies an unknown installation using the V2 package",
+      "defect": "OB-003/D04",
+      "owner": "WP-11",
+      "reason": "the updater is disconnected in OpenBots standalone mode while the tests still exercise the OpenCode update service and its package-manager detection",
+      "addedAt": "2026-11-06"
+    },
+    {
+      "package": "@openbots/cli",
+      "file": "test/updater-install.test.ts",
+      "test": "method detection identifies bun using the V2 package",
+      "defect": "OB-003/D04",
+      "owner": "WP-11",
+      "reason": "the updater is disconnected in OpenBots standalone mode while the tests still exercise the OpenCode update service and its package-manager detection",
+      "addedAt": "2026-11-06"
+    },
+    {
+      "package": "@openbots/cli",
+      "file": "test/updater-install.test.ts",
+      "test": "method detection identifies npm using the V2 package",
+      "defect": "OB-003/D04",
+      "owner": "WP-11",
+      "reason": "the updater is disconnected in OpenBots standalone mode while the tests still exercise the OpenCode update service and its package-manager detection",
+      "addedAt": "2026-11-06"
+    },
+    {
+      "package": "@openbots/cli",
+      "file": "test/updater-install.test.ts",
+      "test": "method detection identifies pnpm using the V2 package",
+      "defect": "OB-003/D04",
+      "owner": "WP-11",
+      "reason": "the updater is disconnected in OpenBots standalone mode while the tests still exercise the OpenCode update service and its package-manager detection",
+      "addedAt": "2026-11-06"
+    },
+    {
+      "package": "@openbots/cli",
+      "file": "test/updater-install.test.ts",
+      "test": "method detection identifies vp using the V2 package",
+      "defect": "OB-003/D04",
+      "owner": "WP-11",
+      "reason": "the updater is disconnected in OpenBots standalone mode while the tests still exercise the OpenCode update service and its package-manager detection",
+      "addedAt": "2026-11-06"
+    },
+    {
+      "package": "@openbots/cli",
+      "file": "test/updater-install.test.ts",
+      "test": "method detection identifies yarn using the V2 package",
+      "defect": "OB-003/D04",
+      "owner": "WP-11",
+      "reason": "the updater is disconnected in OpenBots standalone mode while the tests still exercise the OpenCode update service and its package-manager detection",
+      "addedAt": "2026-11-06"
+    },
+    {
+      "package": "@openbots/cli",
+      "file": "test/updater-install.test.ts",
+      "test": "method detection tolerates unavailable package managers",
+      "defect": "OB-003/D04",
+      "owner": "WP-11",
+      "reason": "the updater is disconnected in OpenBots standalone mode while the tests still exercise the OpenCode update service and its package-manager detection",
+      "addedAt": "2026-11-06"
+    },
+    {
+      "package": "@openbots/cli",
+      "file": "test/updater-install.test.ts",
+      "test": "Node distribution honors the compile-time CLI name",
+      "defect": "OB-003/D04",
+      "owner": "WP-11",
+      "reason": "the updater is disconnected in OpenBots standalone mode while the tests still exercise the OpenCode update service and its package-manager detection",
+      "addedAt": "2026-11-06"
+    },
+    {
+      "package": "@openbots/cli",
+      "file": "test/updater-install.test.ts",
+      "test": "npm installs the explicit V2 package version without a leading v",
+      "defect": "OB-003/D04",
+      "owner": "WP-11",
+      "reason": "the updater is disconnected in OpenBots standalone mode while the tests still exercise the OpenCode update service and its package-manager detection",
+      "addedAt": "2026-11-06"
+    },
+    {
+      "package": "@openbots/cli",
+      "file": "test/updater-install.test.ts",
+      "test": "pnpm installs the explicit V2 package version without a leading v",
+      "defect": "OB-003/D04",
+      "owner": "WP-11",
+      "reason": "the updater is disconnected in OpenBots standalone mode while the tests still exercise the OpenCode update service and its package-manager detection",
+      "addedAt": "2026-11-06"
+    },
+    {
+      "package": "@openbots/cli",
+      "file": "test/updater-install.test.ts",
+      "test": "vp force-installs a renamed V2 package that replaces the existing binary owner",
+      "defect": "OB-003/D04",
+      "owner": "WP-11",
+      "reason": "the updater is disconnected in OpenBots standalone mode while the tests still exercise the OpenCode update service and its package-manager detection",
+      "addedAt": "2026-11-06"
+    },
+    {
+      "package": "@openbots/cli",
+      "file": "test/updater-install.test.ts",
+      "test": "vp installs the explicit V2 package version without a leading v",
+      "defect": "OB-003/D04",
+      "owner": "WP-11",
+      "reason": "the updater is disconnected in OpenBots standalone mode while the tests still exercise the OpenCode update service and its package-manager detection",
+      "addedAt": "2026-11-06"
+    },
+    {
+      "package": "@openbots/cli",
+      "file": "test/updater-install.test.ts",
+      "test": "vp removes the package from its managed global store",
+      "defect": "OB-003/D04",
+      "owner": "WP-11",
+      "reason": "the updater is disconnected in OpenBots standalone mode while the tests still exercise the OpenCode update service and its package-manager detection",
+      "addedAt": "2026-11-06"
+    },
+    {
+      "package": "@openbots/cli",
+      "file": "test/updater-install.test.ts",
+      "test": "windows keeps a second link to the running binary in the cache while the installer runs",
+      "defect": "OB-003/D04",
+      "owner": "WP-11",
+      "reason": "the updater is disconnected in OpenBots standalone mode while the tests still exercise the OpenCode update service and its package-manager detection",
+      "addedAt": "2026-11-06"
+    },
+    {
+      "package": "@openbots/cli",
+      "file": "test/updater-install.test.ts",
+      "test": "windows keeps the uninstall link in the temporary directory, not the removed cache",
+      "defect": "OB-003/D04",
+      "owner": "WP-11",
+      "reason": "the updater is disconnected in OpenBots standalone mode while the tests still exercise the OpenCode update service and its package-manager detection",
+      "addedAt": "2026-11-06"
+    },
+    {
+      "package": "@openbots/cli",
+      "file": "test/updater-install.test.ts",
+      "test": "windows leaves a source checkout's runtime alone",
+      "defect": "OB-003/D04",
+      "owner": "WP-11",
+      "reason": "the updater is disconnected in OpenBots standalone mode while the tests still exercise the OpenCode update service and its package-manager detection",
+      "addedAt": "2026-11-06"
+    },
+    {
+      "package": "@openbots/cli",
+      "file": "test/updater-install.test.ts",
+      "test": "windows links the curl binary before the installer replaces it",
+      "defect": "OB-003/D04",
+      "owner": "WP-11",
+      "reason": "the updater is disconnected in OpenBots standalone mode while the tests still exercise the OpenCode update service and its package-manager detection",
+      "addedAt": "2026-11-06"
+    },
+    {
+      "package": "@openbots/cli",
+      "file": "test/updater-install.test.ts",
+      "test": "windows releases the link when the installer fails",
+      "defect": "OB-003/D04",
+      "owner": "WP-11",
+      "reason": "the updater is disconnected in OpenBots standalone mode while the tests still exercise the OpenCode update service and its package-manager detection",
+      "addedAt": "2026-11-06"
+    },
+    {
+      "package": "@openbots/cli",
+      "file": "test/updater-install.test.ts",
+      "test": "yarn installs the explicit V2 package version without a leading v",
+      "defect": "OB-003/D04",
+      "owner": "WP-11",
+      "reason": "the updater is disconnected in OpenBots standalone mode while the tests still exercise the OpenCode update service and its package-manager detection",
+      "addedAt": "2026-11-06"
+    },
+    {
+      "package": "@openbots/client",
+      "file": "test/effect.test.ts",
+      "test": "session methods retain decoded Effect inputs and outputs",
+      "defect": "OB-003/D12",
+      "owner": "WP-27",
+      "reason": "generated Effect client and the expectation disagree: the decoded error is missing the total key",
+      "addedAt": "2026-11-06"
+    },
+    {
+      "package": "@openbots/client",
+      "file": "test/promise.test.ts",
+      "test": "exposes every standard HTTP API group",
+      "defect": "OB-003/D11",
+      "owner": "WP-27",
+      "reason": "generated client exposes an extra cli API group that the expected group list omits",
+      "addedAt": "2026-11-06"
+    },
+    {
+      "package": "@openbots/core",
+      "file": "test/config/config.test.ts",
+      "test": "deduplicates global ecosystem directories found during upward discovery",
+      "defect": "OB-003/D02",
+      "owner": "WP-03",
+      "reason": "home-level ecosystem discovery reads the developer profile even though the runner sets HOME/USERPROFILE, so the result depends on local .claude/.agents content",
+      "addedAt": "2026-11-06"
+    },
+    {
+      "package": "@openbots/core",
+      "file": "test/config/config.test.ts",
+      "test": "excludes home-level claude and agents directories when global is disabled",
+      "defect": "OB-003/D02",
+      "owner": "WP-03",
+      "reason": "home-level ecosystem discovery reads the developer profile even though the runner sets HOME/USERPROFILE, so the result depends on local .claude/.agents content",
+      "addedAt": "2026-11-06"
+    },
+    {
+      "package": "@openbots/core",
+      "file": "test/config/provider.test.ts",
+      "test": "matches native configuration for migrated built-in provider routes",
+      "defect": "OB-003/D06",
+      "owner": "WP-20",
+      "reason": "provider capabilities and body drift from the native-configuration fixture after the fork's provider changes",
+      "addedAt": "2026-11-06"
+    },
+    {
+      "package": "@openbots/core",
+      "file": "test/config/reload.test.ts",
+      "test": "loads skills when ../.claude appears after startup",
+      "defect": "OB-003/D02",
+      "owner": "WP-03",
+      "reason": "home-level ecosystem discovery reads the developer profile even though the runner sets HOME/USERPROFILE, so the result depends on local .claude/.agents content",
+      "addedAt": "2026-11-06"
+    },
+    {
+      "package": "@openbots/core",
+      "file": "test/config/reload.test.ts",
+      "test": "loads skills when .agents appears after startup",
+      "defect": "OB-003/D02",
+      "owner": "WP-03",
+      "reason": "home-level ecosystem discovery reads the developer profile even though the runner sets HOME/USERPROFILE, so the result depends on local .claude/.agents content",
+      "addedAt": "2026-11-06"
+    },
+    {
+      "package": "@openbots/core",
+      "file": "test/config/reload.test.ts",
+      "test": "loads skills when home/.agents appears after startup",
+      "defect": "OB-003/D02",
+      "owner": "WP-03",
+      "reason": "home-level ecosystem discovery reads the developer profile even though the runner sets HOME/USERPROFILE, so the result depends on local .claude/.agents content",
+      "addedAt": "2026-11-06"
+    },
+    {
+      "package": "@openbots/core",
+      "file": "test/config/reload.test.ts",
+      "test": "loads skills when home/.claude appears after startup",
+      "defect": "OB-003/D02",
+      "owner": "WP-03",
+      "reason": "home-level ecosystem discovery reads the developer profile even though the runner sets HOME/USERPROFILE, so the result depends on local .claude/.agents content",
+      "addedAt": "2026-11-06"
+    },
+    {
+      "package": "@openbots/core",
+      "file": "test/model-free.test.ts",
+      "test": "opencode catalog with OPENCODE_DISABLE_FREE_MODELS=1",
+      "defect": "OB-003/D05",
+      "owner": "WP-20",
+      "reason": "the fork appends a host-specific suffix to the model-unavailable message while the expectation pins the upstream text",
+      "addedAt": "2026-11-06"
+    },
+    {
+      "package": "@openbots/core",
+      "file": "test/model-free.test.ts",
+      "test": "opencode catalog with OPENCODE_DISABLE_FREE_MODELS=true",
+      "defect": "OB-003/D05",
+      "owner": "WP-20",
+      "reason": "the fork appends a host-specific suffix to the model-unavailable message while the expectation pins the upstream text",
+      "addedAt": "2026-11-06"
+    },
+    {
+      "package": "@openbots/core",
+      "file": "test/model-free.test.ts",
+      "test": "opencode-go catalog with OPENCODE_DISABLE_FREE_MODELS=1",
+      "defect": "OB-003/D05",
+      "owner": "WP-20",
+      "reason": "the fork appends a host-specific suffix to the model-unavailable message while the expectation pins the upstream text",
+      "addedAt": "2026-11-06"
+    },
+    {
+      "package": "@openbots/core",
+      "file": "test/model-free.test.ts",
+      "test": "opencode-go catalog with OPENCODE_DISABLE_FREE_MODELS=true",
+      "defect": "OB-003/D05",
+      "owner": "WP-20",
+      "reason": "the fork appends a host-specific suffix to the model-unavailable message while the expectation pins the upstream text",
+      "addedAt": "2026-11-06"
+    },
+    {
+      "package": "@openbots/core",
+      "file": "test/models.test.ts",
+      "test": "get() is single-flight under concurrent calls",
+      "defect": "OB-003/D05",
+      "owner": "WP-20",
+      "reason": "remote models.opencode.ai catalogue sync is disabled in OpenBots while the tests still assert fetching, digests and single-flight refresh",
+      "addedAt": "2026-11-06"
+    },
+    {
+      "package": "@openbots/core",
+      "file": "test/models.test.ts",
+      "test": "get() recovers from a corrupted KV entry by fetching a fresh catalog",
+      "defect": "OB-003/D05",
+      "owner": "WP-20",
+      "reason": "remote models.opencode.ai catalogue sync is disabled in OpenBots while the tests still assert fetching, digests and single-flight refresh",
+      "addedAt": "2026-11-06"
+    },
+    {
+      "package": "@openbots/core",
+      "file": "test/models.test.ts",
+      "test": "get() still populates the catalog when the KV cache write fails",
+      "defect": "OB-003/D05",
+      "owner": "WP-20",
+      "reason": "remote models.opencode.ai catalogue sync is disabled in OpenBots while the tests still assert fetching, digests and single-flight refresh",
+      "addedAt": "2026-11-06"
+    },
+    {
+      "package": "@openbots/core",
+      "file": "test/models.test.ts",
+      "test": "refresh publishes Refreshed globally across locations",
+      "defect": "OB-003/D05",
+      "owner": "WP-20",
+      "reason": "remote models.opencode.ai catalogue sync is disabled in OpenBots while the tests still assert fetching, digests and single-flight refresh",
+      "addedAt": "2026-11-06"
+    },
+    {
+      "package": "@openbots/core",
+      "file": "test/models.test.ts",
+      "test": "refresh swallows HTTP errors and leaves cache intact",
+      "defect": "OB-003/D05",
+      "owner": "WP-20",
+      "reason": "remote models.opencode.ai catalogue sync is disabled in OpenBots while the tests still assert fetching, digests and single-flight refresh",
+      "addedAt": "2026-11-06"
+    },
+    {
+      "package": "@openbots/core",
+      "file": "test/models.test.ts",
+      "test": "refresh(false) fetches when the KV entry is stale",
+      "defect": "OB-003/D05",
+      "owner": "WP-20",
+      "reason": "remote models.opencode.ai catalogue sync is disabled in OpenBots while the tests still assert fetching, digests and single-flight refresh",
+      "addedAt": "2026-11-06"
+    },
+    {
+      "package": "@openbots/core",
+      "file": "test/models.test.ts",
+      "test": "refresh(false) republishes once for legacy cache entries without a digest",
+      "defect": "OB-003/D05",
+      "owner": "WP-20",
+      "reason": "remote models.opencode.ai catalogue sync is disabled in OpenBots while the tests still assert fetching, digests and single-flight refresh",
+      "addedAt": "2026-11-06"
+    },
+    {
+      "package": "@openbots/core",
+      "file": "test/models.test.ts",
+      "test": "refresh(false) stays quiet when the fetched body matches the cached digest",
+      "defect": "OB-003/D05",
+      "owner": "WP-20",
+      "reason": "remote models.opencode.ai catalogue sync is disabled in OpenBots while the tests still assert fetching, digests and single-flight refresh",
+      "addedAt": "2026-11-06"
+    },
+    {
+      "package": "@openbots/core",
+      "file": "test/models.test.ts",
+      "test": "refresh(true) fetches via HttpClient and updates the cache",
+      "defect": "OB-003/D05",
+      "owner": "WP-20",
+      "reason": "remote models.opencode.ai catalogue sync is disabled in OpenBots while the tests still assert fetching, digests and single-flight refresh",
+      "addedAt": "2026-11-06"
+    },
+    {
+      "package": "@openbots/core",
+      "file": "test/models.test.ts",
+      "test": "uses the default models URL when the configured URL is empty",
+      "defect": "OB-003/D05",
+      "owner": "WP-20",
+      "reason": "remote models.opencode.ai catalogue sync is disabled in OpenBots while the tests still assert fetching, digests and single-flight refresh",
+      "addedAt": "2026-11-06"
+    },
+    {
+      "package": "@openbots/core",
+      "file": "test/plugin/provider-chatgpt.test.ts",
+      "test": "registers a new ChatGPT agent on first sign-in with a loopback callback",
+      "defect": "OB-003/D06",
+      "owner": "WP-20",
+      "reason": "the test expects agent_name_hint \"OpenCode\" but the fork sends \"OpenBots Editor\"",
+      "addedAt": "2026-11-06"
+    },
+    {
+      "package": "@openbots/core",
+      "file": "test/plugin/provider-opencode.test.ts",
+      "test": "closes a rejected hosted search response without waiting for its body",
+      "defect": "OB-003/D06",
+      "owner": "WP-20",
+      "reason": "the hosted-search plugin case times out waiting for a value after the fork's provider changes",
+      "addedAt": "2026-11-06"
+    },
+    {
+      "package": "@openbots/core",
+      "file": "test/plugin/supervisor.test.ts",
+      "test": "keeps policy enforcement and the Console connection through plugin removals: *",
+      "defect": "OB-003/D06",
+      "owner": "WP-20",
+      "reason": "supervisor policy/console state is expected to be \"active\" and comes back undefined after the provider changes",
+      "addedAt": "2026-11-06"
+    },
+    {
+      "package": "@openbots/core",
+      "file": "test/plugin/supervisor.test.ts",
+      "test": "keeps policy enforcement and the Console connection through plugin removals: opencode.config.policy,opencode.provider.opencode,opencode.config.agent",
+      "defect": "OB-003/D06",
+      "owner": "WP-20",
+      "reason": "supervisor policy/console state is expected to be \"active\" and comes back undefined after the provider changes",
+      "addedAt": "2026-11-06"
+    },
+    {
+      "package": "@openbots/core",
+      "file": "test/ripgrep.test.ts",
+      "test": "cancels a search that is still running",
+      "defect": "OB-003/D01",
+      "owner": "WP-02",
+      "reason": "ripgrep is not provisioned on this host: no packaged rg, nothing on PATH, and the isolated home has an empty cache",
+      "addedAt": "2026-11-06"
+    },
+    {
+      "package": "@openbots/core",
+      "file": "test/ripgrep.test.ts",
+      "test": "cancels one of two concurrent searches",
+      "defect": "OB-003/D01",
+      "owner": "WP-02",
+      "reason": "ripgrep is not provisioned on this host: no packaged rg, nothing on PATH, and the isolated home has an empty cache",
+      "addedAt": "2026-11-06"
+    },
+    {
+      "package": "@openbots/core",
+      "file": "test/ripgrep.test.ts",
+      "test": "cancels repeatedly with one service instance",
+      "defect": "OB-003/D01",
+      "owner": "WP-02",
+      "reason": "ripgrep is not provisioned on this host: no packaged rg, nothing on PATH, and the isolated home has an empty cache",
+      "addedAt": "2026-11-06"
+    },
+    {
+      "package": "@openbots/core",
+      "file": "test/ripgrep.test.ts",
+      "test": "cancels while results are streaming to the caller",
+      "defect": "OB-003/D01",
+      "owner": "WP-02",
+      "reason": "ripgrep is not provisioned on this host: no packaged rg, nothing on PATH, and the isolated home has an empty cache",
+      "addedAt": "2026-11-06"
+    },
+    {
+      "package": "@openbots/core",
+      "file": "test/ripgrep.test.ts",
+      "test": "completes a fresh search after a cancellation",
+      "defect": "OB-003/D01",
+      "owner": "WP-02",
+      "reason": "ripgrep is not provisioned on this host: no packaged rg, nothing on PATH, and the isolated home has an empty cache",
+      "addedAt": "2026-11-06"
+    },
+    {
+      "package": "@openbots/core",
+      "file": "test/ripgrep.test.ts",
+      "test": "completes normal searches and reaps their children",
+      "defect": "OB-003/D01",
+      "owner": "WP-02",
+      "reason": "ripgrep is not provisioned on this host: no packaged rg, nothing on PATH, and the isolated home has an empty cache",
+      "addedAt": "2026-11-06"
+    },
+    {
+      "package": "@openbots/core",
+      "file": "test/ripgrep.test.ts",
+      "test": "excludes protected directory trees from catch-all find results",
+      "defect": "OB-003/D01",
+      "owner": "WP-02",
+      "reason": "ripgrep is not provisioned on this host: no packaged rg, nothing on PATH, and the isolated home has an empty cache",
+      "addedAt": "2026-11-06"
+    },
+    {
+      "package": "@openbots/core",
+      "file": "test/ripgrep.test.ts",
+      "test": "glob honors hidden=false before limit=1",
+      "defect": "OB-003/D01",
+      "owner": "WP-02",
+      "reason": "ripgrep is not provisioned on this host: no packaged rg, nothing on PATH, and the isolated home has an empty cache",
+      "addedAt": "2026-11-06"
+    },
+    {
+      "package": "@openbots/core",
+      "file": "test/ripgrep.test.ts",
+      "test": "glob honors hidden=false before limit=10",
+      "defect": "OB-003/D01",
+      "owner": "WP-02",
+      "reason": "ripgrep is not provisioned on this host: no packaged rg, nothing on PATH, and the isolated home has an empty cache",
+      "addedAt": "2026-11-06"
+    },
+    {
+      "package": "@openbots/core",
+      "file": "test/ripgrep.test.ts",
+      "test": "glob honors hidden=true before limit=10",
+      "defect": "OB-003/D01",
+      "owner": "WP-02",
+      "reason": "ripgrep is not provisioned on this host: no packaged rg, nothing on PATH, and the isolated home has an empty cache",
+      "addedAt": "2026-11-06"
+    },
+    {
+      "package": "@openbots/core",
+      "file": "test/ripgrep.test.ts",
+      "test": "glob honors hidden=undefined before limit=1",
+      "defect": "OB-003/D01",
+      "owner": "WP-02",
+      "reason": "ripgrep is not provisioned on this host: no packaged rg, nothing on PATH, and the isolated home has an empty cache",
+      "addedAt": "2026-11-06"
+    },
+    {
+      "package": "@openbots/core",
+      "file": "test/ripgrep.test.ts",
+      "test": "glob honors hidden=undefined before limit=10",
+      "defect": "OB-003/D01",
+      "owner": "WP-02",
+      "reason": "ripgrep is not provisioned on this host: no packaged rg, nothing on PATH, and the isolated home has an empty cache",
+      "addedAt": "2026-11-06"
+    },
+    {
+      "package": "@openbots/core",
+      "file": "test/ripgrep.test.ts",
+      "test": "globs files as an array",
+      "defect": "OB-003/D01",
+      "owner": "WP-02",
+      "reason": "ripgrep is not provisioned on this host: no packaged rg, nothing on PATH, and the isolated home has an empty cache",
+      "addedAt": "2026-11-06"
+    },
+    {
+      "package": "@openbots/core",
+      "file": "test/ripgrep.test.ts",
+      "test": "greps files with include filtering",
+      "defect": "OB-003/D01",
+      "owner": "WP-02",
+      "reason": "ripgrep is not provisioned on this host: no packaged rg, nothing on PATH, and the isolated home has an empty cache",
+      "addedAt": "2026-11-06"
+    },
+    {
+      "package": "@openbots/core",
+      "file": "test/ripgrep.test.ts",
+      "test": "keeps ignored files out of catch-all find results",
+      "defect": "OB-003/D01",
+      "owner": "WP-02",
+      "reason": "ripgrep is not provisioned on this host: no packaged rg, nothing on PATH, and the isolated home has an empty cache",
+      "addedAt": "2026-11-06"
+    },
+    {
+      "package": "@openbots/core",
+      "file": "test/ripgrep.test.ts",
+      "test": "leaves no unhandled rejection after a cancellation",
+      "defect": "OB-003/D01",
+      "owner": "WP-02",
+      "reason": "ripgrep is not provisioned on this host: no packaged rg, nothing on PATH, and the isolated home has an empty cache",
+      "addedAt": "2026-11-06"
+    },
+    {
+      "package": "@openbots/core",
+      "file": "test/ripgrep.test.ts",
+      "test": "never includes git metadata",
+      "defect": "OB-003/D01",
+      "owner": "WP-02",
+      "reason": "ripgrep is not provisioned on this host: no packaged rg, nothing on PATH, and the isolated home has an empty cache",
+      "addedAt": "2026-11-06"
+    },
+    {
+      "package": "@openbots/core",
+      "file": "test/ripgrep.test.ts",
+      "test": "releases children acquired during startup and cut short by the limit",
+      "defect": "OB-003/D01",
+      "owner": "WP-02",
+      "reason": "ripgrep is not provisioned on this host: no packaged rg, nothing on PATH, and the isolated home has an empty cache",
+      "addedAt": "2026-11-06"
+    },
+    {
+      "package": "@openbots/core",
+      "file": "test/ripgrep.test.ts",
+      "test": "returns a bounded preview for matches on oversized lines",
+      "defect": "OB-003/D01",
+      "owner": "WP-02",
+      "reason": "ripgrep is not provisioned on this host: no packaged rg, nothing on PATH, and the isolated home has an empty cache",
+      "addedAt": "2026-11-06"
+    },
+    {
+      "package": "@openbots/core",
+      "file": "test/tool-search.test.ts",
+      "test": "bounds omitted glob and grep limits",
+      "defect": "OB-003/D01",
+      "owner": "WP-02",
+      "reason": "search tools depend on the same missing ripgrep binary, so they return an error result instead of matches",
+      "addedAt": "2026-11-06"
+    },
+    {
+      "package": "@openbots/core",
+      "file": "test/tool-search.test.ts",
+      "test": "glob honors hidden=false before limit=1",
+      "defect": "OB-003/D01",
+      "owner": "WP-02",
+      "reason": "search tools depend on the same missing ripgrep binary, so they return an error result instead of matches",
+      "addedAt": "2026-11-06"
+    },
+    {
+      "package": "@openbots/core",
+      "file": "test/tool-search.test.ts",
+      "test": "glob honors hidden=false before limit=10",
+      "defect": "OB-003/D01",
+      "owner": "WP-02",
+      "reason": "search tools depend on the same missing ripgrep binary, so they return an error result instead of matches",
+      "addedAt": "2026-11-06"
+    },
+    {
+      "package": "@openbots/core",
+      "file": "test/tool-search.test.ts",
+      "test": "glob honors hidden=true before limit=10",
+      "defect": "OB-003/D01",
+      "owner": "WP-02",
+      "reason": "search tools depend on the same missing ripgrep binary, so they return an error result instead of matches",
+      "addedAt": "2026-11-06"
+    },
+    {
+      "package": "@openbots/core",
+      "file": "test/tool-search.test.ts",
+      "test": "glob honors hidden=undefined before limit=1",
+      "defect": "OB-003/D01",
+      "owner": "WP-02",
+      "reason": "search tools depend on the same missing ripgrep binary, so they return an error result instead of matches",
+      "addedAt": "2026-11-06"
+    },
+    {
+      "package": "@openbots/core",
+      "file": "test/tool-search.test.ts",
+      "test": "glob honors hidden=undefined before limit=10",
+      "defect": "OB-003/D01",
+      "owner": "WP-02",
+      "reason": "search tools depend on the same missing ripgrep binary, so they return an error result instead of matches",
+      "addedAt": "2026-11-06"
+    },
+    {
+      "package": "@openbots/core",
+      "file": "test/tool-search.test.ts",
+      "test": "handles explicit grep file and directory paths",
+      "defect": "OB-003/D01",
+      "owner": "WP-02",
+      "reason": "search tools depend on the same missing ripgrep binary, so they return an error result instead of matches",
+      "addedAt": "2026-11-06"
+    },
+    {
+      "package": "@openbots/core",
+      "file": "test/tool-search.test.ts",
+      "test": "reports invalid grep regex details",
+      "defect": "OB-003/D01",
+      "owner": "WP-02",
+      "reason": "search tools depend on the same missing ripgrep binary, so they return an error result instead of matches",
+      "addedAt": "2026-11-06"
+    },
+    {
+      "package": "@openbots/core",
+      "file": "test/tool-search.test.ts",
+      "test": "reports no grep matches",
+      "defect": "OB-003/D01",
+      "owner": "WP-02",
+      "reason": "search tools depend on the same missing ripgrep binary, so they return an error result instead of matches",
+      "addedAt": "2026-11-06"
+    },
+    {
+      "package": "@openbots/core",
+      "file": "test/tool-search.test.ts",
+      "test": "requires external_directory approval for an explicit external glob path",
+      "defect": "OB-003/D01",
+      "owner": "WP-02",
+      "reason": "search tools depend on the same missing ripgrep binary, so they return an error result instead of matches",
+      "addedAt": "2026-11-06"
+    },
+    {
+      "package": "@openbots/core",
+      "file": "test/tool-search.test.ts",
+      "test": "requires external_directory approval for external grep files and directories",
+      "defect": "OB-003/D01",
+      "owner": "WP-02",
+      "reason": "search tools depend on the same missing ripgrep binary, so they return an error result instead of matches",
+      "addedAt": "2026-11-06"
+    },
+    {
+      "package": "@openbots/desktop",
+      "file": "scripts/windows-installer.test.ts",
+      "test": "installer grants sandbox access without changing unrelated permissions",
+      "defect": "OB-003/D03",
+      "owner": "WP-03",
+      "reason": "PowerShell Core (pwsh) is not installed on this host and the case shells out to it; the failure message names the missing executable",
+      "addedAt": "2026-11-06"
+    },
+    {
+      "package": "@openbots/schema",
+      "file": "test/event-manifest.test.ts",
+      "test": "derives durable definitions from explicit definition durability",
+      "defect": "OB-003/D13",
+      "owner": "WP-27",
+      "reason": "the manifest gained session.project.changed.1 and the expected durable list was not updated with it",
+      "addedAt": "2026-11-06"
+    },
+    {
+      "package": "@opencode/script",
+      "file": "test/highlights.test.ts",
+      "test": "parses the v2.0.27 release notes",
+      "defect": "OB-003/D14",
+      "owner": "WP-27",
+      "reason": "the fixture reads CHANGELOG.md from the repository root, which this checkout does not contain",
+      "addedAt": "2026-11-06"
+    }
+  ],
+  "skips": [
+    {
+      "package": "@openbots/core",
+      "file": "test/shell-scan/oracle.test.ts",
+      "reason": "the real-shell soundness and directory oracles need a unix shell",
+      "condition": "describe.skipIf(process.platform === \"win32\")",
+      "addedAt": "2026-11-06"
+    },
+    {
+      "package": "@openbots/core",
+      "file": "test/shell-scan/bash-safety.test.ts",
+      "reason": "cases need the shell executable under test, which this host does not provide",
+      "condition": "test.skipIf(!executable).each(...)",
+      "addedAt": "2026-11-06"
+    },
+    {
+      "package": "@openbots/core",
+      "file": "test/shell-scan/bash-syntax.test.ts",
+      "reason": "cases need bash/zsh executables that are absent on this host",
+      "condition": "test.skipIf(!executable) / .skipIf(!bash)",
+      "addedAt": "2026-11-06"
+    },
+    {
+      "package": "@openbots/core",
+      "file": "test/shell-scan/compound-parity.test.ts",
+      "reason": "compound-command parity needs an executable shell family that is absent here",
+      "condition": ".skipIf(!executable)",
+      "addedAt": "2026-11-06"
+    },
+    {
+      "package": "@openbots/core",
+      "file": "test/tool-shell.test.ts",
+      "reason": "permission and signal cases are gated on unix shells (sh/bash/pwsh) and Windows semantics",
+      "condition": "isWindows || !Bun.which(\"sh\") ? permissionIt.live.skip : ...",
+      "addedAt": "2026-11-06"
+    },
+    {
+      "package": "@openbots/core",
+      "file": "test/environment.test.ts",
+      "reason": "the GNU exec environment suite is not exercised on this host",
+      "condition": "describe block \"GNU exec environment\" gated on the host exec environment",
+      "addedAt": "2026-11-06"
+    },
+    {
+      "package": "@openbots/core",
+      "file": "test/shell-scan/arithmetic.test.ts",
+      "reason": "arithmetic evaluation cases need the shell executable under test",
+      "condition": "test.skipIf(!executable).each(...)",
+      "addedAt": "2026-11-06"
+    },
+    {
+      "package": "@openbots/core",
+      "file": "test/shell-scan/parity-regressions.test.ts",
+      "reason": "regression parity cases need the shell executable under test",
+      "condition": ".skipIf(!executable)",
+      "addedAt": "2026-11-06"
+    },
+    {
+      "package": "@openbots/core",
+      "file": "test/vcs-hg.test.ts",
+      "reason": "Mercurial (hg) is not installed on this host",
+      "condition": "Bun.which(\"hg\") ? describe : describe.skip",
+      "addedAt": "2026-11-06"
+    },
+    {
+      "package": "@openbots/core",
+      "file": "test/pty/pty-session.test.ts",
+      "reason": "PTY sessions are not supported by the Windows host",
+      "condition": "process.platform === \"win32\" ? it.live.skip : it.live",
+      "addedAt": "2026-11-06"
+    },
+    {
+      "package": "@openbots/core",
+      "file": "test/location-layer.test.ts",
+      "reason": "cases need unix file semantics or a non-Windows platform",
+      "condition": "process.platform === \"win32\" ? it.live.skip : it.live",
+      "addedAt": "2026-11-06"
+    },
+    {
+      "package": "@openbots/core",
+      "file": "test/database.test.ts",
+      "reason": "owner-only file permissions cannot be exercised on this platform",
+      "condition": "describe.skipIf(process.platform === \"win32\")",
+      "addedAt": "2026-11-06"
+    },
+    {
+      "package": "@openbots/core",
+      "file": "test/sqlite-bundle.test.ts",
+      "reason": "Bun.build panics inside bun test on Windows, so the bundle conditions are skipped",
+      "condition": "describe.skipIf(process.platform === \"win32\")",
+      "addedAt": "2026-11-06"
+    },
+    {
+      "package": "@openbots/core",
+      "file": "test/mcp.test.ts",
+      "reason": "the case needs a non-Windows host environment",
+      "condition": "process.platform === \"win32\" ? testEffect(hostEnvironmentLayer).live.skip : ...",
+      "addedAt": "2026-11-06"
+    },
+    {
+      "package": "@openbots/core",
+      "file": "test/npm.test.ts",
+      "reason": "symlinked cache resolution is not exercised on Windows",
+      "condition": "test.skipIf(win)",
+      "addedAt": "2026-11-06"
+    },
+    {
+      "package": "@openbots/core",
+      "file": "test/session-move.test.ts",
+      "reason": "the case needs non-Windows ownership semantics",
+      "condition": "process.platform === \"win32\" || process.getuid?.() === 0 ? ...skip : ...",
+      "addedAt": "2026-11-06"
+    },
+    {
+      "package": "@openbots/core",
+      "file": "test/config/config.test.ts",
+      "reason": "permission cases need non-Windows ownership semantics",
+      "condition": "process.platform === \"win32\" || process.getuid?.() === 0 ? it.live.skip : it.live",
+      "addedAt": "2026-11-06"
+    },
+    {
+      "package": "@openbots/core",
+      "file": "test/effect/cross-spawn-spawner.test.ts",
+      "reason": "SIGKILL handling is skipped on Windows",
+      "condition": "mode === \"SIGKILL\" && process.platform === \"win32\" ? fx.live.skip : fx.live",
+      "addedAt": "2026-11-06"
+    },
+    {
+      "package": "@openbots/core",
+      "file": "test/filesystem/watcher.test.ts",
+      "reason": "native watcher and symlink cases are gated on CI and on non-Windows platforms",
+      "condition": "process.env.CI ? describe.skip : describe / process.platform !== \"win32\" ? describe : describe.skip",
+      "addedAt": "2026-11-06"
+    },
+    {
+      "package": "@openbots/tui",
+      "file": "test/mini/footer.view.test.tsx",
+      "reason": "footer view cases are Windows-gated or explicitly parked",
+      "condition": "test.skipIf(process.platform === \"win32\") and two unconditional test.skip",
+      "addedAt": "2026-11-06"
+    },
+    {
+      "package": "@openbots/tui",
+      "file": "test/client-mcp.test.tsx",
+      "reason": "terminal MCP cases need a non-Windows terminal path",
+      "condition": "test.skipIf(process.platform === \"win32\")",
+      "addedAt": "2026-11-06"
+    },
+    {
+      "package": "@openbots/tui",
+      "file": "test/session-wheel-focus.test.tsx",
+      "reason": "wheel-focus cases need a non-Windows terminal path",
+      "condition": "test.skipIf(process.platform === \"win32\")",
+      "addedAt": "2026-11-06"
+    },
+    {
+      "package": "@openbots/tui",
+      "file": "test/app-lifecycle.test.tsx",
+      "reason": "the lifecycle cases need a non-Windows terminal path",
+      "condition": "test.skipIf(process.platform === \"win32\")",
+      "addedAt": "2026-11-06"
+    },
+    {
+      "package": "@openbots/cli",
+      "file": "test/service-lifecycle.test.ts",
+      "reason": "service lifecycle is not exercised on Windows",
+      "condition": "process.platform === \"win32\" ? test.skip : test",
+      "addedAt": "2026-11-06"
+    },
+    {
+      "package": "@openbots/cli",
+      "file": "test/updater-install.test.ts",
+      "reason": "the unix-only install cases are skipped on Windows",
+      "condition": "process.platform === \"win32\" ? it.live.skip : it.live",
+      "addedAt": "2026-11-06"
+    },
+    {
+      "package": "@openbots/cli",
+      "file": "test/acp/lifecycle.subprocess.test.ts",
+      "reason": "subprocess lifecycle is not exercised on Windows",
+      "condition": "process.platform === \"win32\" ? test.skip : test",
+      "addedAt": "2026-11-06"
+    },
+    {
+      "package": "@openbots/server",
+      "file": "test/persistent-pty.test.ts",
+      "reason": "the persistent-PTY smoke case needs a PTY binary path that Windows does not provide",
+      "condition": "binary !== undefined && existsSync(binary) ? it.live : it.live.skip",
+      "addedAt": "2026-11-06"
+    },
+    {
+      "package": "@openbots/client",
+      "file": "test/promise-service.test.ts",
+      "reason": "cases need a non-Windows host or SIGTERM delivery",
+      "condition": "test.skipIf(process.platform === \"win32\") / test.skipIf(!catchesSigterm)",
+      "addedAt": "2026-11-06"
+    },
+    {
+      "package": "@openbots/client",
+      "file": "test/service.test.ts",
+      "reason": "cases need a non-Windows host or SIGTERM delivery",
+      "condition": "test.skipIf(process.platform === \"win32\") / test.skipIf(!catchesSigterm)",
+      "addedAt": "2026-11-06"
+    },
+    {
+      "package": "@openbots/ai",
+      "file": "test/provider/golden.recorded.test.ts",
+      "reason": "recorded-cassette golden scenarios are skipped without a recorded fixture",
+      "condition": "recorded runner skips scenarios with no cassette",
+      "addedAt": "2026-11-06"
+    },
+    {
+      "package": "@openbots/ai",
+      "file": "test/provider/compaction.recorded.test.ts",
+      "reason": "recorded-cassette compaction scenarios are skipped without a recorded fixture",
+      "condition": "recorded runner skips scenarios with no cassette",
+      "addedAt": "2026-11-06"
+    },
+    {
+      "package": "@openbots/ai",
+      "file": "test/provider/anthropic-messages.recorded.test.ts",
+      "reason": "the recorded Anthropic messages scenario is skipped without a recorded fixture",
+      "condition": "recorded runner skips scenarios with no cassette",
+      "addedAt": "2026-11-06"
+    },
+    {
+      "package": "@openbots/core",
+      "file": "test/shell-scan/powershell-runtime.test.ts",
+      "reason": "PowerShell Core (pwsh) is not installed, so the real-parser PowerShell oracle cannot run",
+      "condition": "test.skipIf(!pwsh)",
+      "addedAt": "2026-11-06"
+    },
+    {
+      "package": "@openbots/server",
+      "file": "test/pty-transport.test.ts",
+      "reason": "the PTY websocket transport is not exercised on Windows",
+      "condition": "process.platform === \"win32\" ? it.live.skip : it.live",
+      "addedAt": "2026-11-06"
+    },
+    {
+      "package": "@openbots/server",
+      "file": "test/vcs.test.ts",
+      "reason": "Mercurial (hg) is not installed on this host",
+      "condition": "Bun.which(\"hg\") ? describe : describe.skip",
+      "addedAt": "2026-11-06"
+    },
+    {
+      "package": "@openbots/tui",
+      "file": "test/editor.test.ts",
+      "reason": "the editor case needs a unix editor script path",
+      "condition": "test.skipIf(process.platform === \"win32\")",
+      "addedAt": "2026-11-06"
+    },
+    {
+      "package": "@openbots/tui",
+      "file": "test/mini/scrollback.surface.test.ts",
+      "reason": "the replayed scrollback rendering case is deferred on Windows",
+      "condition": "test.skipIf(process.platform === \"win32\")",
+      "addedAt": "2026-11-06"
+    }
+  ]
+}

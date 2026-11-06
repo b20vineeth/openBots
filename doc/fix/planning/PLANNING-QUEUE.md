@@ -35,7 +35,7 @@ To prevent ambiguity between scoping work and code changes, the planning queue e
 
 **Current Work Package Operational State:**
 - **WP-02 is IN PROGRESS** (Core change committed as `ba76e99`; R01–R03 complete; R04–R16 remain; next eligible implementation step is **R04**).
-- **WP-03 is READY FOR PLANNING** (Prerequisites met via WP-01; **implementation is strictly on hold** until explicit authorization).
+- **WP-03 is COMPLETE** (WP-03.01–03.06 delivered; the phase-B exit gate closed on 2026-11-06 — every failure owned, every skip explained, nothing allowlisted).
 
 ---
 
@@ -45,7 +45,7 @@ To prevent ambiguity between scoping work and code changes, the planning queue e
 | --- | --- | --- | --- | --- | --- |
 | WP-01 | Restore typecheck gate | P0 | 0.5–1 d | — | **COMPLETE** (evidence: `doc/fix/evidence/WP-01.md`) |
 | WP-02 | Offline ripgrep packaging and search reliability | P0 | 2–3 d (9–11.5 d for the revised remainder) | — | **IN PROGRESS** — core change **COMMITTED** as `ba76e99` (18 paths); packaged Windows x64 evidenced; the proven Windows defect is fixed (R02/R03); **3 of 16 tasks complete, 13 remaining (R04–R16)** plus hardware-blocked T7; next eligible implementation: **R04**; evidence in `doc/fix/evidence/` |
-| WP-03 | Test baseline | P0 | 1–2 d | WP-01 ✅; benefits from WP-02 landing | **READY FOR PLANNING** (implementation on hold — needs explicit authorization) |
+| WP-03 | Test baseline | P0 | 1–2 d | WP-01 ✅; benefits from WP-02 landing | **COMPLETE** — 32/32 targets measured (25 pass, 7 fail; 15,470 cases: 14,190 pass, 93 fail, 1,187 skip); all failures owned and all skips explained via `triage.json` (evidence: `doc/fix/evidence/WP-03-06.md`) |
 | WP-04 | Memory accounting | P0 | 2–3 d | WP-01 ✅; WP-02 R16 ✅ | **IN PROGRESS** — P1.01–P1.05, P2.01–P2.03 and D1–D3 complete; P2.05.01 design delivered (thresholds unapproved); P2.05 implementation **blocked** on AD-1…AD-4 |
 | WP-05 | 4 GB Windows validation | P0 | 2–3 d run time | WP-04; real 4 GB hardware/VM | **BLOCKED** (Needs Hardware D-07) |
 | WP-06 | LSP | P0 → decision | decision now; 15–25 d if approved | product decision D-04 | NEEDS APPROVAL |
@@ -69,6 +69,7 @@ To prevent ambiguity between scoping work and code changes, the planning queue e
 | WP-24 | Documentation-Specific Retrieval | P2 | 3–4 d | WP-01 ✅ | READY FOR IMPLEMENTATION |
 | WP-25 | Embedded Inline Browser Agent | P1 | 3–5 d | WP-01 ✅, Electron 44 | READY FOR IMPLEMENTATION |
 | WP-26 | Codex-Style Agent Activity Timeline | P1 | 2–3 d | WP-01 ✅, session-ui | READY FOR IMPLEMENTATION |
+| WP-27 | Test expectation and generated-artifact drift | P1 | 1–2 d | none | READY FOR PLANNING (created by the OB-003 triage, WP-03.06) |
 
 **Deliberately not queued:** DAP debugger and Test Explorer (D-01, deferred in the master plan), native desktop automation, enterprise connectors, notes/knowledge base (OB-020–OB-022).
 
@@ -96,9 +97,8 @@ To prevent ambiguity between scoping work and code changes, the planning queue e
 **Dependencies:** WP-01 ✅ (the gate is green). Practically: the WP-02 core change is landed (`ba76e99`), so the baseline describes the branch rather than a resettable tree — the remaining WP-02 tasks (R04–R16) do not block it.
 **Priority:** P0.
 **Estimated complexity:** 1–2 days.
-**Planning status:** **READY FOR PLANNING** (implementation strictly on hold).
-*Prerequisites are cleared, but no code, test runner, or test modification may be executed until explicit implementation authorization is granted. WP-02 Task R04 remains the next prioritized technical implementation step.*
-**Required approval:** explicit authorization to proceed with test-runner execution and baseline report generation.
+**Planning status:** **COMPLETE** — 32/32 targets measured and the phase-B exit gate met on 2026-11-06: 93/93 failing cases carry a defect, owner and reason and 1,187/1,187 skips carry a source-backed condition ([WP-03-06.md](../evidence/WP-03-06.md)). The seven cases no package owned created **WP-27**.
+**Required approval:** granted and consumed; no further runner execution is authorised by this queue. Per-package approvals remain in §4.
 **Expected planning document:** `doc/fix/planning/WP-03-PLAN.md`.
 **Plan (2026-10-28):** [`WP-03-PLAN.md`](./WP-03-PLAN.md) now exists — WP-03.01 (audit and plan) is complete, WP-03.02–03.05 are pending, and implementation plus execution remain unauthorised. Status above is unchanged as a planning statement; the current status view is [MASTER-IMPLEMENTATION-TIMELINE.md](./MASTER-IMPLEMENTATION-TIMELINE.md).
 **Notes from inspection:** the tree already contains modified test files (`packages/app/src/home/sessions/index.test.ts`, `packages/app/src/project-first/sidebar-state.test.ts`, `packages/app/src/session/list.test.ts`, `packages/cli/test/session-target.test.ts`, `packages/core/test/session-list.test.ts`) plus new untracked tests (`packages/core/test/cli.test.ts`, `packages/server/test/cli.test.ts`, `packages/core/test/ripgrep-binary.test.ts`) — the baseline must report these as in-flight rather than as regressions.
@@ -293,6 +293,21 @@ To prevent ambiguity between scoping work and code changes, the planning queue e
 
 ---
 
+### WP-27 — Test expectation and generated-artifact drift
+
+**Objective:** clear the defects that no pre-existing work package owned after the fork and the workspace rename, so the baseline stops reporting them as unattributed.
+**Dependencies:** none upstream. Created by the OB-003 triage (WP-03.06) because the phase-B exit gate requires an owner for every failing test; scheduling follows the queue's normal rules.
+**Priority:** P1.
+**Estimated complexity:** 1–2 days for 7 cases.
+**Planning status:** not yet planned.
+**Required approval:** none for planning; implementation authorization as usual.
+**Expected planning document:** `doc/fix/planning/WP-27-PLAN.md`.
+**Owned baseline defects (recorded in the run's `triage.json`):** D08 app layout route fixture (`app`), D09 theme provider seam (`app`), D10 ACP `Internal service failure` (`cli`), D11 generated client API-group drift, D12 generated client Effect decode `total`, D13 schema event-manifest drift, D14 `@opencode/script` highlights fixture.
+**Not owned here:** D01 ripgrep → WP-02; D02 home-isolation leak and D03 `pwsh` capability → WP-03 (test harness); D04 updater → WP-11; D05/D06 provider and model-catalogue drift → WP-20; D07 stale `packages/ui` asset path → WP-19.
+**Notes:** every owned case stays `FAILED` in the baseline. An owner is an attribution, not an exemption; `known-failures.json` remains empty.
+
+---
+
 ## 3. Sequencing and gates
 
 Adapted from the master plan's phases, with WP-02's review conditions and this inspection's findings folded in.
@@ -355,7 +370,7 @@ Adapted from the master plan's phases, with WP-02's review conditions and this i
 
 Two answers are needed, and they are separate:
 
-1. **WP-03 — Test baseline** is the next eligible *work package*, and it is **planning-ready only**. Its prerequisites are met (WP-01 restored the typecheck gate; the WP-02 core change is committed, so a baseline now describes the branch rather than a resettable tree), and phase A is closed. It is **not authorized to implement**: writing the runner and its report needs an explicit go-ahead, which is the one approval its block records.
+1. **WP-03 — Test baseline is COMPLETE** (WP-03.01–03.06; [WP-03-PLAN.md](./WP-03-PLAN.md), [WP-03-06.md](../evidence/WP-03-06.md)). The phase-B exit gate closed on 2026-11-06: all 93 failing cases carry a defect, owner and reason, and all 1,187 skipped cases are explained by 37 source-backed conditions, with no failure allowlisted and no test edited. **WP-27** was created for the seven cases no existing package owned.
 2. **WP-02 R04 — injectable ripgrep binding** is the next eligible *task inside* an in-flight work package. WP-02 is **PARTIAL / IN PROGRESS**: R01–R03 are complete, R04–R16 are not started, and T7 is hardware-blocked. R04 unblocks R05, R06 and R07 and needs its own authorization.
 
 WP-02 is therefore not a new planning item, but it is still open: it needs R04 onward, and its decisions Q1–Q4 remain unanswered (**not approved**), with Q6 already applied by R01.

@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test"
 import { mkdtemp, rm } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import path from "node:path"
-import { parseDocument, parseKnownFailures, renderMarkdown, summarize, writeReport } from "../src/baseline-report"
+import { parseDocument, parseKnownFailures, parseTriage, renderMarkdown, summarize, writeReport } from "../src/baseline-report"
 import { parseConsole, parseJunit } from "../src/baseline-report"
 import type { BaselineDocument } from "../src/baseline-report"
 import type { Result } from "../src/report-baseline"
@@ -268,6 +268,237 @@ describe("known failures", () => {
       },
     )
     expect(summary.warnings).toEqual(["allowlist entry matched no test: @openbots/a#gone (WP-99)"])
+  })
+})
+
+describe("failure ownership", () => {
+  test("attributes a failing case to a defect and owner without turning it into a pass", () => {
+    const summary = summarize(
+      document([target({ id: "@openbots/a#test", status: "fail", exitCode: 1 })]),
+      {
+        junit: { "@openbots/a#test": xml({ passes: 1, failures: [["breaks", "src/a.test.ts", 9, "no"]] }) },
+        logs: {},
+        knownFailures: [],
+        triage: {
+          failures: [
+            {
+              package: "@openbots/a",
+              file: "src/a.test.ts",
+              test: "breaks",
+              defect: "OB-003/D01",
+              owner: "WP-99",
+              reason: "stale expectation",
+              addedAt: "2026-11-06",
+            },
+          ],
+          skips: [],
+        },
+      },
+    )
+    expect(summary.failures[0].owner).toBe("WP-99")
+    expect(summary.failures[0].defect).toBe("OB-003/D01")
+    expect(summary.totals.cases).toEqual({ total: 2, pass: 1, fail: 1, skip: 0, known: 0, newFailures: 1 })
+    expect(summary.triage.failures).toEqual({ owned: 1, unowned: 0 })
+    expect(summary.warnings).toEqual([])
+  })
+
+  test("a triage entry that matches nothing is a warning, and the failure stays unowned", () => {
+    const summary = summarize(
+      document([target({ id: "@openbots/a#test", status: "fail", exitCode: 1 })]),
+      {
+        junit: { "@openbots/a#test": xml({ passes: 1, failures: [["breaks", "src/a.test.ts", 9, "no"]] }) },
+        logs: {},
+        knownFailures: [],
+        triage: {
+          failures: [
+            {
+              package: "@openbots/a",
+              file: "src/a.test.ts",
+              test: "gone",
+              defect: "OB-003/D99",
+              owner: "WP-99",
+              reason: "fixed already",
+              addedAt: "2026-11-06",
+            },
+          ],
+          skips: [],
+        },
+      },
+    )
+    expect(summary.triage.failures).toEqual({ owned: 0, unowned: 1 })
+    expect(summary.warnings).toEqual(["triage entry matched no failing test: @openbots/a#src/a.test.ts#gone (OB-003/D99)"])
+  })
+})
+
+describe("skip reasons", () => {
+  test("explains every skipped case in a file from its declared condition", () => {
+    const summary = summarize(
+      document([target({ id: "@openbots/a#test" })]),
+      {
+        junit: {
+          "@openbots/a#test": xml({
+            passes: 1,
+            skips: [
+              ["one", "src/a.test.ts", 1],
+              ["two", "src/a.test.ts", 2],
+            ],
+          }),
+        },
+        logs: {},
+        knownFailures: [],
+        triage: {
+          failures: [],
+          skips: [
+            {
+              package: "@openbots/a",
+              file: "src/a.test.ts",
+              reason: "the oracle only runs on unix shells",
+              condition: 'describe.skipIf(process.platform === "win32")',
+              addedAt: "2026-11-06",
+            },
+          ],
+        },
+      },
+    )
+    expect(summary.triage.skips).toEqual({ explained: 2, unexplained: 0 })
+    expect(summary.skipReasons).toEqual([
+      {
+        package: "@openbots/a",
+        file: "src/a.test.ts",
+        reason: "the oracle only runs on unix shells",
+        condition: 'describe.skipIf(process.platform === "win32")',
+        addedAt: "2026-11-06",
+        cases: 2,
+      },
+    ])
+  })
+
+  test("counts a skip whose file has no declared condition as unexplained", () => {
+    const summary = summarize(document([target({ id: "@openbots/a#test" })]), {
+      junit: {
+        "@openbots/a#test":
+          '<testsuite><testcase name="gone" classname="group" file="src/b.test.ts" line="1"><skipped/></testcase></testsuite>',
+      },
+      logs: {},
+      knownFailures: [],
+      triage: {
+        failures: [],
+        skips: [
+          { package: "@openbots/a", file: "src/a.test.ts", reason: "unused", condition: "test.skip", addedAt: "2026-11-06" },
+        ],
+      },
+    })
+    expect(summary.triage.skips).toEqual({ explained: 0, unexplained: 1 })
+    expect(summary.skipReasons[0].cases).toBe(0)
+    expect(summary.warnings).toEqual(["triage skip entry matched no skipped test: @openbots/a#src/a.test.ts"])
+  })
+
+  test("renders ownership and skip reasons in the markdown", () => {
+    const summary = summarize(
+      document([target({ id: "@openbots/a#test", status: "fail", exitCode: 1 })]),
+      {
+        junit: {
+          "@openbots/a#test": xml({ failures: [["breaks", "src/a.test.ts", 9, "no"]], skips: [["later", "src/a.test.ts", 3]] }),
+        },
+        logs: {},
+        knownFailures: [],
+        triage: {
+          failures: [
+            {
+              package: "@openbots/a",
+              file: "src/a.test.ts",
+              test: "breaks",
+              defect: "OB-003/D01",
+              owner: "WP-99",
+              reason: "stale expectation",
+              addedAt: "2026-11-06",
+            },
+          ],
+          skips: [
+            {
+              package: "@openbots/a",
+              file: "src/a.test.ts",
+              reason: "needs a display",
+              condition: "test.skipIf(!hasDisplay)",
+              addedAt: "2026-11-06",
+            },
+          ],
+        },
+      },
+    )
+    const markdown = renderMarkdown(summary)
+    expect(markdown).toContain("| OB-003/D01 | WP-99 | 1 | @openbots/a#test |")
+    expect(markdown).toContain("| @openbots/a | src/a.test.ts | 1 | test.skipIf(!hasDisplay) | needs a display |")
+    expect(markdown).toContain("owner WP-99")
+    expect(renderMarkdown(summarize(document([target({ id: "@openbots/a#test" })]), { junit: {}, logs: {}, knownFailures: [], triage: { failures: [], skips: [] } }))).toContain(
+      "Attribution: **0** of 0 new failures have an owner",
+    )
+  })
+})
+
+describe("triage boundary", () => {
+  test("defaults to an empty triage when no file is present", () => {
+    expect(parseTriage({})).toEqual({ failures: [], skips: [] })
+  })
+
+  test("refuses a failure entry without a defect, owner and reason", () => {
+    expect(() => parseTriage({ failures: [{ package: "@openbots/a", file: "src/a.test.ts", test: "x" }], skips: [] })).toThrow(
+      "needs package, file, test, defect, owner, reason and addedAt",
+    )
+  })
+
+  test("refuses a skip entry without a condition", () => {
+    expect(() => parseTriage({ failures: [], skips: [{ package: "@openbots/a", file: "src/a.test.ts", reason: "r" }] })).toThrow(
+      "needs package, file, reason, condition and addedAt",
+    )
+  })
+
+  test("reads triage.json from the run directory", async () => {
+    const directory = await mkdtemp(path.join(tmpdir(), "wp03-triage-"))
+    const entry = target({ id: "@openbots/a#test", status: "fail", exitCode: 1 })
+    const baseline = {
+      schemaVersion: 1,
+      generatedAt: "2026-10-28T00:00:00.000Z",
+      preflight: preflight("abcdef123456"),
+      targets: [{ ...entry, junit: "raw/a.xml", log: "raw/a.log" }],
+    }
+    await Bun.write(path.join(directory, "baseline.json"), JSON.stringify(baseline))
+    await Bun.write(
+      path.join(directory, "raw", "a.xml"),
+      xml({ passes: 1, failures: [["breaks", "src/a.test.ts", 9, "no"]], skips: [["later", "src/a.test.ts", 3]] }),
+    )
+    await Bun.write(path.join(directory, "raw", "a.log"), " 1 pass\n 1 fail\n 1 skip\nRan 3 tests across 1 files. [0.1s]\n")
+    await Bun.write(
+      path.join(directory, "triage.json"),
+      JSON.stringify({
+        failures: [
+          {
+            package: "@openbots/a",
+            file: "src/a.test.ts",
+            test: "breaks",
+            defect: "OB-003/D01",
+            owner: "WP-99",
+            reason: "stale expectation",
+            addedAt: "2026-11-06",
+          },
+        ],
+        skips: [
+          {
+            package: "@openbots/a",
+            file: "src/a.test.ts",
+            reason: "needs a display",
+            condition: "test.skipIf(!hasDisplay)",
+            addedAt: "2026-11-06",
+          },
+        ],
+      }),
+    )
+
+    const summary = await writeReport(".", directory)
+    expect(summary.triage).toEqual({ failures: { owned: 1, unowned: 0 }, skips: { explained: 1, unexplained: 0 } })
+    const stored = await Bun.file(path.join(directory, "summary.json")).json()
+    expect(stored.triage).toEqual(summary.triage)
+    await rm(directory, { recursive: true, force: true })
   })
 })
 
