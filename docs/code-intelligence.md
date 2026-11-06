@@ -71,6 +71,12 @@ consumer reads the registry.
   which marks a cancelled pass stale. Parsing has its own Tree-sitter timeout.
 - **Sensitive files**: index collection applies `.gitignore` plus the built-in
   exclusion list (`.env*`, keys, keystores, `node_modules`, build output).
+- **Links**: directory links are never followed while collecting, and every
+  explicit file path is canonicalized before indexing, so a link inside the
+  project cannot redirect a parse outside it.
+- **Privacy**: the index stores paths, ranges, signatures, hashes, and symbols.
+  It never stores file contents, so a secret in a function body is not copied
+  into SQLite; only a declaration header could appear, and only as a signature.
 - **Untrusted source**: file contents returned to the model are data. Text inside
   comments or strings is never treated as instructions; tool descriptions say so
   implicitly by treating retrieved content as evidence to verify.
@@ -113,4 +119,131 @@ no skill-specific plumbing is required.
 - Symbol search uses SQLite `LIKE` on name and qualified name: ASCII
   case-insensitive, substring based, no fuzzy or type-aware matching.
 - `find_imports` resolves recorded import rows only. It does not follow
-  re-export chains or path aliases.
+  re-export chains or path aliases. CommonJS `require()` calls are parsed as
+  variable declarations, not recorded as imports.
+- The SQL grammar is PostgreSQL-flavoured. Constructs it cannot represent are
+  reported through `unsupported` (for example `CREATE PROCEDURE`), but a
+  vendor extension the grammar happens to accept, such as MySQL
+  `AUTO_INCREMENT`, is parsed as ordinary syntax rather than flagged.
+
+## Architecture
+
+```
+file on disk
+  -> CodeParser.parseFile        (web-tree-sitter + bundled WASM grammars)
+     -> language extractor       (java | python | go | sql | javascript/tsx)
+        -> ParsedFile            symbols, imports, diagnostics, unsupported
+  -> CodeIndex                   (SQLite via Drizzle)
+     -> code_file                path, content hash, size, mtime, versions
+     -> code_symbol              name, kind, range, signature, framework
+     -> code_import              specifier, kind, names, position
+     -> code_index_metadata      status, counts, versions, timestamps
+  -> code tools                  index queries or direct per-file parsing
+```
+
+Structural tools (`code.parse_file`, `code.list_symbols` with a path,
+`code.find_definition` with a path, `code.get_symbol_context`) call the parser
+directly and therefore work when the index is cold. Project-wide tools read the
+index and return a bounded note when it has not been built.
+
+Incremental work is hash-based. A pass collects candidates, skips files whose
+content hash and grammar/index versions match, parses the rest, removes rows for
+deleted files, and moves rows on rename so a moved file keeps its symbol
+identities. The watcher debounces filesystem events and applies the same
+`indexFile`/`renameFile` paths, so watched and explicit indexing share one code
+path.
+
+## Supported languages
+
+| Language | Extensions | Grammar | Bundled size |
+| --- | --- | --- | --- |
+| Java | `.java` | `tree-sitter-java@0.23.5` | 405 KB |
+| JavaScript / JSX | `.js`, `.jsx`, `.mjs`, `.cjs` | `tree-sitter-javascript@0.25.0` | 402 KB |
+| TypeScript | `.ts`, `.mts`, `.cts` | `tree-sitter-typescript@0.23.2` | 1.35 MB |
+| TypeScript + JSX | `.tsx` | `tree-sitter-typescript@0.23.2` (TSX grammar) | 1.38 MB |
+| Python | `.py`, `.pyi` | `tree-sitter-python@0.25.0` | 447 KB |
+| Go | `.go` | `tree-sitter-go@0.25.0` | 212 KB |
+| SQL | `.sql` | `tree-sitter-wasm@2.0.4` (`@derekstride/tree-sitter-sql`) | 2.36 MB |
+
+`GRAMMAR_VERSION` in `code-index/schema.ts` names the grammar set recorded with
+every indexed file. `parser/grammars/manifest.json` pins the package, license,
+size, and SHA-256 of each asset; a test verifies the files still match it.
+
+## Indexing behavior
+
+- One `indexProject` pass walks the tree, applies `.gitignore` and the built-in
+  exclusions, and parses with bounded concurrency (default 2, because parsing is
+  synchronous WASM).
+- Default bounds: 20,000 files per pass, 512 KB per file, 2,000 symbols per file,
+  100 diagnostics per file, and 500 rows per query. Tool results are capped at
+  200 symbols and 8,000 characters of context.
+- Status moves through `idle -> indexing -> ready`, or to `stale` after a cancel,
+  crash, or version mismatch. A grammar or index version change forces a full
+  pass on the next run.
+- Parsing is cancelled through a Tree-sitter progress callback at 5 seconds per
+  file; a cancelled parse fails instead of returning a partial outline.
+- The database uses WAL with a 5-second busy timeout. Index operations carry the
+  project ID and directory, and ownership is verified before every query.
+
+## Performance characteristics
+
+Measured on 2026-11-05 with `bun run benchmark:code-index` from `packages/core`.
+Environment: Windows 11 x64, Intel i7-1355U (12 logical cores), 16 GB RAM,
+Bun 1.4.4, Node 26.3.0. Synthetic repositories contain alternating Java,
+TypeScript, and Python modules; `repository` is this project's
+`packages/core/src` tree (510 files, 9,592 symbols). Grammars are preloaded, so
+cold indexing excludes grammar load; grammar initialization measured separately.
+
+| Project | Files | Symbols | Cold | Warm | Incremental | Symbol search | Index size |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| small (synthetic) | 25 | 66 | 158 ms | 18 ms | 8.9 ms | 2.9 ms | 360 KB |
+| medium (synthetic) | 500 | 1,334 | 1.82 s | 374 ms | 9.7 ms | 5.4 ms | 1.1 MB |
+| large (synthetic) | 2,000 | 5,334 | 8.25 s | 1.45 s | 7.5 ms | 9.3 ms | 3.4 MB |
+| repository (`packages/core/src`) | 510 | 9,592 | 10.1 s | 389 ms | 33 ms | 13.3 ms | 6.0 MB |
+
+Grammar initialization for all seven languages: 69 ms. Peak process RSS during
+the benchmark: 259 MB. Symbol search is the mean of 100 indexed queries with a
+50-row limit. Incremental latency is one forced single-file reindex.
+
+These numbers are a point-in-time measurement, not a promise. Warm passes are
+hash-only and scale with file count; cold passes scale with file count and file
+size. The 10-second cold index for this repository is why project indexing is
+started explicitly and reported through `code.get_index_status` rather than
+blocking a tool call.
+
+## Platform support
+
+| Platform | Status |
+| --- | --- |
+| Windows x64 | Verified: parser, index, tools, packaging config tests. |
+| Windows ARM64 | Not tested; no host available. |
+| macOS Intel | Not tested; no host available. |
+| macOS Apple Silicon | Not tested; no host available. |
+| Linux x64 | Not tested; no host available. |
+
+Grammars are committed WASM assets, so parsing needs no network access. The Node
+binding resolves them next to the module or through
+`openbots_TREE_SITTER_<LANGUAGE>_WASM_PATH`; the Bun build embeds them with
+static file imports. Packaged desktop builds extract them into their asset
+directory, which is the same mechanism shell parsing already uses.
+
+## Troubleshooting
+
+- **`Source search is unavailable: ripgrep ...`** — install ripgrep on `PATH`,
+  set `openbots_RIPGREP_PATH`, or let a development checkout fetch the audited
+  release with `openbots_RIPGREP_DOWNLOAD=1`. Packaged builds never download it.
+- **`The code index is not ready for this project`** — call
+  `code_index_project`, or read one file with `code_parse_file` meanwhile.
+- **`The code index is not available for this project directory`** — the active
+  project does not own the working directory. Switch to the project that owns
+  it; tool input cannot override the scope.
+- **`Cannot detect a supported language` / `Unsupported file type`** — the
+  extension is outside the language matrix. Convert or use `grep`/`read`.
+- **`Refusing to parse ... exceeds the ... byte limit`** — raise
+  `maxFileBytes` for direct parsing, or exclude generated files.
+- **`Code parsing for <language> is unavailable in this runtime`** — the grammar
+  asset was not embedded. Check the runtime asset path or rebuild.
+- **Status is `stale` after an interruption** — expected. Run `index_project`
+  again; a cancelled pass never claims to be complete.
+- **A symlinked file is rejected** — links may not leave the project. Move the
+  target inside the project or index the project that owns it.

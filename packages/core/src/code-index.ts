@@ -95,7 +95,12 @@ const layer = Layer.effect(
       const relative = relativePath(directory, absolute)
       if (relative === undefined)
         return yield* new CodeIndexSchema.InvalidPathError({ path: filePath, directory })
-      return { absolute, relative }
+      // A link inside the project can point anywhere, so containment is checked
+      // against the canonical target, not the path the caller supplied.
+      const canonical = yield* fs.resolve(absolute)
+      if (!FSUtil.contains(directory, canonical))
+        return yield* new CodeIndexSchema.InvalidPathError({ path: filePath, directory })
+      return { absolute: canonical, relative }
     })
 
     const metaRow = (projectID: ProjectSchema.ID) =>
