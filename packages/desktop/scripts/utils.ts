@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs"
 import { chmod, copyFile, mkdtemp, rm } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { dirname, join } from "node:path"
@@ -106,6 +107,14 @@ export async function copyBuiltCliToResources(root: string, dest = windowsify("r
   // is written to `cli-windows-x64-baseline`), so strip any scope rather than one literal prefix.
   const directory = cli.package.slice(cli.package.indexOf("/") + 1)
   await copyCliToResources(join(root, directory), dest)
+}
+
+// A locally built CLI distribution: the explicit one CI passes, or the CLI package's own build output.
+// Development builds bundle it when it exists; nothing here fabricates a binary when it does not.
+export function localCliDist() {
+  const root = process.env.openbots_CLI_DIST ?? join(import.meta.dir, "..", "..", "cli", "dist")
+
+  return existsSync(root) ? root : undefined
 }
 
 // The package directory is an npm package: its package.json version is the string the executable
