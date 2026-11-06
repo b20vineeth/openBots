@@ -108,7 +108,25 @@ are recorded as failures, not as passes.
 | Cancellation, timeout, concurrency, revocation | not changed by this package; covered by the OB-40 suites |
 | No unrestricted fallback | PASS — a refusal is a refusal; no direct spawn exists on the sandboxed path |
 
-## 8. Blockers
+## 8. Regression verification
+
+| Check | Command | Result |
+|---|---|---|
+| AppContainer runtime + driver + request suites | `bun test test/windows-runtime.test.ts test/windows-driver.test.ts test/sandbox-request.test.ts` (packages/core) | **25 pass, 0 fail** (167 s) |
+| ShellTool + sandbox policy suites | `bun test test/sandbox.test.ts test/tool-shell.test.ts test/shell.test.ts test/shell-authorization.test.ts` | **101 pass, 4 fail** — all four fail identically at `origin/main` (`decd2286`), so they are pre-existing |
+| Protocol v2 | `bun test test/event.test.ts` (packages/protocol) | **2 pass, 0 fail** |
+| Root lint + typecheck | `bun run check` | **34/34 tasks successful** |
+| Desktop build | `bun run --cwd packages/desktop build` | **exit 0**, vite build 19.5 s |
+
+Pre-existing failures (not caused by this package; reproduced at the base commit with only the
+three touched source files reverted):
+
+- `ShellTool ordinary shell syntax > PowerShell native: always allow ... Write-Output\thello`
+- `... & 'Write-Output' hello` — the saved permission pattern drops the `&`
+- `ShellTool > uses configured line limits`
+- `ShellTool > refuses an identical command after the configured failures and keeps other commands runnable`
+
+## 9. Blockers
 
 1. **Runtime directories outside the user's control cannot be granted.**
    `C:\Program Files\nodejs` needs a DACL change, and a standard user cannot modify it, so the
@@ -133,7 +151,7 @@ are recorded as failures, not as passes.
    correctness one, and it is not addressed here.
 4. **Network denial is still unverified** on Windows.
 
-## 9. Completion assessment
+## 10. Completion assessment
 
 **Partially complete.** The allowlist, grants, cache redirection, environment hardening, and the
 launcher support are implemented and covered by twelve passing tests, seven of them real
