@@ -90,6 +90,11 @@ export function OnboardingWelcomeDialog(props: {
       }
     >
       <div class="flex w-full flex-col gap-2">
+        <Show when={submitting()}>
+          <span role="status" class="sr-only">
+            {language.t("onboarding.welcome.saving")}
+          </span>
+        </Show>
         <label for={nameID} class="text-[13px] font-[530] leading-5 text-v2-text-text-base">
           {language.t("onboarding.welcome.name.label")}
         </label>
@@ -121,7 +126,7 @@ export function OnboardingWelcomeDialog(props: {
         />
         <Show when={error()}>
           {(message) => (
-            <p id={errorID} role="alert" class="text-[12px] leading-4 text-v2-state-fg-danger">
+            <p id={errorID} role="alert" class="text-[12px] leading-4 break-words text-v2-state-fg-danger">
               {message()}
             </p>
           )}

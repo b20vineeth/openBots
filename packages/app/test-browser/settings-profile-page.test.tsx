@@ -247,6 +247,9 @@ test("renders the profile header, labelled input, and saved name", () => {
     expect(page.input().value).toBe("Grace")
     expect(page.input().getAttribute("aria-describedby")).toContain("settings-profile-name-description")
 
+    // The error and saved messages own their announcements; a second live region would repeat them.
+    expect(page.root.querySelector('[aria-live]')).toBeNull()
+
     const cancel = page.root.querySelector<HTMLButtonElement>('[data-action="settings-profile-cancel"]')!
     expect(cancel.textContent).toBe("Cancel")
     expect(page.save().textContent).toBe("Save Changes")

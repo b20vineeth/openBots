@@ -836,6 +836,7 @@ export const dict = {
   "onboarding.welcome.finishFailed": "We couldn't finish setting up OpenBots. Try again.",
   "onboarding.welcome.workspaceFailed": "Your name is saved, but we couldn't open your workspace. Try again.",
   "onboarding.welcome.retry": "Retry",
+  "onboarding.welcome.saving": "Saving your name…",
   "settings.general.header.breadcrumb": "OpenBots Settings",
   "settings.general.header.title": "General Settings",
   "settings.general.header.badge": "Workspace Core",

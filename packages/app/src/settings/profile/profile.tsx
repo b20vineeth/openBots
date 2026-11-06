@@ -81,7 +81,8 @@ export const SettingsProfile: Component = () => {
           </SettingsList>
 
           <div class="settings-profile-footer">
-            <div class="settings-profile-feedback" aria-live="polite">
+            {/* role="alert" and role="status" own the announcements; a second live region would repeat them. */}
+            <div class="settings-profile-feedback">
               <Show when={message()}>
                 {(text) => (
                   <p id={ids.error} role="alert" class="text-11-regular text-settings-state-error break-words">
