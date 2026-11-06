@@ -21,6 +21,7 @@ import type { LocalProject } from "@/shell/state/layout"
 import { AddServerMenu } from "@/servers/registry/add-menu"
 import { DialogServer } from "@/servers/connect/dialog"
 import { LocationProvider } from "@/workspaces/location"
+import { SettingsProfile } from "./profile/profile"
 import { SettingsGeneral } from "./general/general"
 import { SettingsAppearance } from "./appearance/appearance"
 import { experimentalSettingsAvailable, SettingsExperimental } from "./experimental/experimental"
@@ -54,6 +55,7 @@ const GuiExtensionsSettings = import.meta.env.DEV
   : undefined
 
 const rootClientTabs = [
+  { value: "profile", icon: pageIcons.profile, label: "settings.tab.profile" },
   { value: "general", icon: pageIcons.general, label: "settings.general.section.general" },
   { value: "appearance", icon: pageIcons.appearance, label: "settings.general.section.appearance" },
   { value: "notifications", icon: pageIcons.notifications, label: "settings.tab.notifications" },
@@ -349,6 +351,9 @@ function RootSettings() {
       loading={() => !loaded()}
       mobileAction={multiple() ? <AddServerMenu compact onAddServer={addServer} /> : undefined}
     >
+      <Tabs.Content value="profile" class="settings-panel">
+        <SettingsProfile />
+      </Tabs.Content>
       <Tabs.Content value="general" class="settings-panel">
         <SettingsGeneral />
       </Tabs.Content>

@@ -27,6 +27,7 @@ export type SettingsNavGroup = {
 }
 
 const navIconMap: Record<string, { icon: LucideIconName; tint: IconColorTint }> = {
+  profile: { icon: "user", tint: "purple" },
   general: { icon: "sliders-horizontal", tint: "purple" },
   appearance: { icon: "palette", tint: "orange" },
   notifications: { icon: "bell", tint: "blue" },

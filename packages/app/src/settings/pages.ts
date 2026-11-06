@@ -3,6 +3,7 @@ import type { useLanguage } from "@/runtime/i18n/language"
 import type { SettingsProjectTab, SettingsRootTab } from "./surface"
 
 export const pageIcons = {
+  profile: "user",
   general: "sliders",
   appearance: "appearance",
   notifications: "notifications",
@@ -31,6 +32,7 @@ export const projectPageLabels = {
 } as const satisfies Record<SettingsProjectTab, Parameters<ReturnType<typeof useLanguage>["t"]>[0]>
 
 export const pageLabels = {
+  profile: "settings.tab.profile",
   general: "settings.tab.preferences",
   appearance: "settings.general.section.appearance",
   notifications: "settings.tab.notifications",

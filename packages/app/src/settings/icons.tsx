@@ -8,6 +8,7 @@ export type LucideIconName =
   | "terminal"
   | "shield-alert"
   | "bot"
+  | "user"
   | "git-branch"
   | "wrap-text"
   | "sliders-horizontal"
@@ -93,6 +94,13 @@ export function LucideIcon(props: LucideIconProps) {
             <path d="M20 14h2" />
             <path d="M15 13v2" />
             <path d="M9 13v2" />
+          </>
+        )
+      case "user":
+        return (
+          <>
+            <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" />
+            <circle cx="12" cy="7" r="4" />
           </>
         )
       case "git-branch":
