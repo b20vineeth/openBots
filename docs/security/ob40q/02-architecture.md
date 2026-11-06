@@ -155,7 +155,7 @@ are necessary but never sufficient, because a confined process can open a raw so
 
 | Platform | Deny (default) | Destination allow-list |
 |---|---|---|
-| Windows | AppContainer without `internetClient` → no network at all (verified today) | **not implemented**: requires per-profile WFP filters; until then `network.allow` is refused as `unavailable` |
+| Windows | AppContainer is created without the `internetClient` capability, so the container has no network by design; a network-denial test has **not** been run yet | **not implemented**: requires per-profile WFP filters; until then `network.allow` is refused as `unavailable` |
 | macOS | Seatbelt `(deny network*)` in the profile | **not implemented**: Seatbelt can allow/deny network and localhost, not arbitrary host/IP sets; a Network Extension content filter is required for destination policy |
 
 Rules:
