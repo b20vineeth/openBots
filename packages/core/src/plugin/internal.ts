@@ -51,6 +51,7 @@ import { Image } from "../image.js"
 import { InstructionDiscovery } from "../instruction-discovery.js"
 import { Integration } from "../integration.js"
 import { Job } from "../job.js"
+import { WorkspaceGate } from "../session/workspace-gate.js"
 import { KV } from "../kv.js"
 import { Location } from "../location.js"
 import { ManagedPolicy } from "../managed-policy.js"
@@ -156,6 +157,8 @@ const services = [
   WebSearch.Service,
   Ripgrep.Service,
   Session.Service,
+  Job.Service,
+  WorkspaceGate.Service,
   SessionStore.Service,
   SessionCompaction.Service,
   SessionInstructions.Service,
@@ -197,6 +200,7 @@ export const requirements = LayerNode.group([
   InstructionDiscovery.node,
   Integration.node,
   Job.node,
+  WorkspaceGate.node,
   KV.node,
   llmClient,
   Location.node,

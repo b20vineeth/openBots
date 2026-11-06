@@ -15,6 +15,7 @@ import { FSUtil } from "@openbots/util/fs-util"
 import { Form } from "@openbots/core/form"
 import { Generate } from "@openbots/core/generate"
 import { Integration } from "@openbots/core/integration"
+import { Job } from "@openbots/core/job"
 import { KV } from "@openbots/core/kv"
 import { Location } from "@openbots/core/location"
 import { ManagedPolicy } from "@openbots/core/managed-policy"
@@ -25,6 +26,8 @@ import { Plugin } from "@openbots/core/plugin"
 import { PluginHooks } from "@openbots/core/plugin/hooks"
 import { Provider } from "@openbots/core/provider"
 import { Session } from "@openbots/core/session"
+import { SubagentJob } from "@openbots/core/session/subagent-job"
+import { WorkspaceGate } from "@openbots/core/session/workspace-gate"
 import { PersistentPty } from "@openbots/core/persistent-pty"
 import { LocationServiceMap } from "@openbots/core/location-service-map"
 import { AppNodeBuilder } from "@openbots/core/effect/app-node-builder"
@@ -100,6 +103,9 @@ export const makePluginTestLayer = (permission = permissionLayer) =>
       ManagedPolicy.node,
       Mcp.node,
       Session.node,
+      Job.node,
+      SubagentJob.node,
+      WorkspaceGate.node,
       PersistentPty.node,
       LocationServiceMap.node,
       Permission.node,

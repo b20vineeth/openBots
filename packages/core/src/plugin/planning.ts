@@ -2,20 +2,120 @@ export * as PlanningPlugin from "./planning.js"
 
 import { Message } from "@openbots/ai"
 import { define } from "@openbots/plugin/effect/plugin"
+import { TaskPlan } from "@openbots/schema/task-plan"
 import { Effect, Result } from "effect"
 import { Agent } from "../agent.js"
 import { Config } from "../config.js"
 import { Model } from "../model.js"
+import { Session } from "../session.js"
+import { PlanSummary } from "../session/plan-summary.js"
 import { Planner } from "../session/planner.js"
+import { TaskScheduler } from "../session/task-scheduler.js"
+import { WorkspaceGate } from "../session/workspace-gate.js"
+import { Job } from "../job.js"
+import { SubagentJob } from "../session/subagent-job.js"
 import { Tool } from "../tool.js"
 
 const DEFAULT_MAX_TASKS = 6
 
+export interface PrepareInput {
+  readonly sessionID: Session.ID
+  readonly request: string
+  readonly primary: Planner.Candidate
+  readonly agents: readonly Planner.Candidate[]
+  readonly tools: readonly string[]
+  readonly models: readonly Planner.ModelRef[]
+  readonly maxTasks: number
+  /** Whether the project allows a child session at all (`experimental.subagent_depth`). */
+  readonly delegation: boolean
+  /** Whether this plan already ran in the conversation, so a later step never repeats it. */
+  readonly completed?: (planID: TaskPlan.ID) => boolean
+}
+
+export interface Prepared {
+  readonly plan: TaskPlan.Plan
+  /** Present when the plan really ran through the scheduler. */
+  readonly state?: TaskScheduler.PlanState
+  /** The message the primary agent reads: the plan, and the settled results when it ran. */
+  readonly text: string
+}
+
+/**
+ * Turns one live request into either plan context or one scheduled run.
+ *
+ * Planning stays advisory unless the planner produced several tasks that registered subagents may
+ * take: then the existing scheduler runs them as child Sessions through `spawnSession`, with the
+ * existing workspace gate, concurrency governor, permissions and jobs deciding what happens. The
+ * primary session waits for the aggregate here, in its own scope, so cancelling it cancels the
+ * plan. A plan that already ran is never started again.
+ */
+export const prepare = (
+  input: PrepareInput,
+): Effect.Effect<
+  Prepared | undefined,
+  never,
+  Session.Service | WorkspaceGate.Service | Job.Service | SubagentJob.Service | Agent.Service
+> =>
+  Effect.gen(function* () {
+  const sessions = yield* Session.Service
+  const session = yield* sessions.get(input.sessionID).pipe(Effect.orElseSucceed(() => undefined))
+  // A child already works one delegated task; planning there would nest orchestration.
+  if (session?.parentID !== undefined) return undefined
+
+  const analysis = Planner.analyze({
+    request: input.request,
+    primary: input.primary,
+    agents: input.agents,
+    tools: input.tools,
+    models: input.models,
+    maxTasks: input.maxTasks,
+    delegation: input.delegation,
+  })
+  if (Result.isFailure(analysis)) return undefined
+  // One task needs no plan: the agent already handles a single task on its own.
+  if (analysis.success.plan.tasks.length < 2) return undefined
+  if (input.completed?.(analysis.success.plan.id)) return undefined
+
+  // No subagent may take a task, or there is nowhere to create a child: keep the proposal as
+  // context and let the single agent work.
+  if (!analysis.success.delegatable || session === undefined)
+    return { plan: analysis.success.plan, text: Planner.render(analysis.success) }
+
+  return yield* Effect.scoped(
+    Effect.gen(function* () {
+      const run = yield* TaskScheduler.start({
+        plan: analysis.success.plan,
+        parentSessionID: input.sessionID,
+        workspace: session.location.directory,
+        spawn: TaskScheduler.spawnSession,
+        maxTasks: input.maxTasks,
+      }).pipe(Effect.orDie)
+      // A plan that outlives its barrier still has to report what settled; the scope then stops
+      // whatever is left, so the caller never waits forever and nothing keeps running.
+      const state = yield* run
+        .awaitAll()
+        .pipe(Effect.catchTag("TaskScheduler.WaitTimeout", () => run.snapshot))
+      const report = PlanSummary.aggregate({ plan: analysis.success.plan, state })
+      return {
+        plan: analysis.success.plan,
+        state,
+        text: [
+          `<task-plan-result plan="${analysis.success.plan.id}" state="${state.state}">`,
+          Planner.render(analysis.success),
+          "",
+          PlanSummary.render(report),
+          "</task-plan-result>",
+        ].join("\n"),
+      }
+    }),
+  )
+  })
+
 /**
  * Adds a proposed task plan to the primary agent's request when the user asks for several
- * pieces of work. The plan is context for the model, not a scheduler: the agent still runs
- * through SessionRunCoordinator and reaches for SubagentTool on its own, and a plan that
- * cannot be produced leaves the single-agent request untouched.
+ * pieces of work, and runs it through the existing scheduler when subagents may take the tasks.
+ * A plan that cannot be produced, or that only one agent can do, leaves today's single-agent
+ * request untouched apart from the advisory plan it already added.
  */
 export const Plugin = define({
   id: "tool.planning",
@@ -24,6 +124,11 @@ export const Plugin = define({
     const agents = yield* Agent.Service
     const tools = yield* Tool.Service
     const models = yield* Model.Service
+    // Hooks run in a narrower context than the plugin effect, so the scheduling services are
+    // captured here and supplied to the run explicitly.
+    const runtime = yield* Effect.context<
+      Session.Service | WorkspaceGate.Service | Job.Service | SubagentJob.Service | Agent.Service
+    >()
 
     yield* ctx.session.hook("context", (event) =>
       Effect.gen(function* () {
@@ -37,7 +142,8 @@ export const Plugin = define({
         if (selected === undefined || selected.mode === "subagent") return
         const registered = yield* agents.list()
         const available = yield* models.available()
-        const analysis = Planner.analyze({
+        const prepared = yield* prepare({
+          sessionID: event.sessionID,
           request,
           primary: selected,
           agents: registered,
@@ -46,19 +152,33 @@ export const Plugin = define({
           maxTasks: planning?.max_tasks ?? DEFAULT_MAX_TASKS,
           // Depth 0 keeps every task with the current agent; it still gets the plan.
           delegation: (Config.latest(entries, "experimental")?.subagent_depth ?? 1) > 0,
-        })
-        if (Result.isFailure(analysis)) return
-        // One task needs no plan: the agent already handles a single task on its own.
-        if (analysis.success.plan.tasks.length < 2) return
+          completed: (planID) => scheduled(event.messages, planID),
+        }).pipe(Effect.provideContext(runtime))
+        if (prepared === undefined) return
         // Before the user's prompt, matching where other turn-scoped reminders land.
         const at = event.messages.at(-1)?.role === "user" ? event.messages.length - 1 : event.messages.length
-        event.messages.splice(at, 0, Message.user(Planner.render(analysis.success)))
+        event.messages.splice(at, 0, Message.user(prepared.text))
+        // A plan that ran is a durable result, so a later step or a restart never runs it again.
+        if (prepared.state === undefined) return
+        yield* ctx.session
+          .synthetic({ sessionID: event.sessionID, text: prepared.text, resume: false })
+          .pipe(
+            Effect.catchCause((cause) =>
+              Effect.logWarning("failed to persist capability plan result", { sessionID: event.sessionID, cause }),
+            ),
+          )
       }),
     )
   }),
 })
 
-/** The newest thing the user asked for, ignoring reminders and delegated subagent prompts. */
+/** Whether this conversation already carries the settled result of one plan. */
+export const scheduled = (messages: ReadonlyArray<Message>, planID: TaskPlan.ID) =>
+  messages.some((message) =>
+    message.content.some((part) => part.type === "text" && part.text.includes(`<task-plan-result plan="${planID}"`)),
+  )
+
+/** The newest thing the user asked for, ignoring reminders, plans and delegated subagent prompts. */
 function latestRequest(messages: ReadonlyArray<Message>): string | undefined {
   const message = messages.findLast((message) => message.role === "user")
   if (message === undefined) return undefined
