@@ -25,4 +25,8 @@ export { createNamespaceStorage, type NamespaceStorage } from "./runtime/persist
 
 export { flushPersisted } from "./runtime/persistence/persist"
 
+export { useSettings } from "./settings/model"
+
+export { SettingsTextInput } from "./settings/components/SettingsInput"
+
 export { useExtensionServers } from "./runtime/extension/servers"

@@ -3992,3 +3992,47 @@
     margin-inline-start: auto;
   }
 }
+
+/* Profile: one editable name with its validation feedback and explicit save/cancel actions. */
+.settings-profile-name-control {
+  display: flex;
+  width: min(100%, 360px);
+  flex-direction: column;
+  gap: 6px;
+}
+
+.settings-profile-count {
+  align-self: flex-end;
+  font-family: var(--settings-font-mono);
+  font-size: 11px;
+  line-height: 1;
+  color: var(--settings-text-muted);
+}
+
+.settings-profile-count[data-over-limit] {
+  color: var(--settings-state-error);
+}
+
+.settings-profile-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.settings-profile-feedback {
+  min-height: 16px;
+  min-width: 0;
+}
+
+.settings-profile-saved {
+  font-size: 11px;
+  color: var(--settings-accent-emerald);
+}
+
+.settings-profile-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}

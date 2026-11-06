@@ -709,7 +709,16 @@ for (const viewport of [
     await expect(main).toHaveJSProperty("scrollTop", 0)
 
     // Current root navigation: client pages, the server's Providers, then extension pages.
-    const pages = ["General", "Appearance", "Notifications", "Shortcuts", "Providers", "Plugins", "Skills"]
+    const pages = [
+      "Profile",
+      "General",
+      "Appearance",
+      "Notifications",
+      "Shortcuts",
+      "Providers",
+      "Plugins",
+      "Skills",
+    ]
 
     for (const [index, name] of pages.entries()) {
       if (viewport.width >= 816)
