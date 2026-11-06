@@ -834,6 +834,8 @@ export const dict = {
   "onboarding.welcome.privacy": "Your name is stored only on this device. It is never sent anywhere.",
   "onboarding.welcome.saveFailed": "We couldn't save your name. Try again.",
   "onboarding.welcome.finishFailed": "We couldn't finish setting up OpenBots. Try again.",
+  "onboarding.welcome.workspaceFailed": "Your name is saved, but we couldn't open your workspace. Try again.",
+  "onboarding.welcome.retry": "Retry",
   "settings.general.header.breadcrumb": "OpenBots Settings",
   "settings.general.header.title": "General Settings",
   "settings.general.header.badge": "Workspace Core",

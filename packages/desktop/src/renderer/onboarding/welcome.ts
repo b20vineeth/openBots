@@ -18,6 +18,7 @@ export type WelcomeSubmissionResult =
   | { type: "invalid"; message: string }
   | { type: "save-failed"; message: string }
   | { type: "finish-failed" }
+  | { type: "workspace-failed" }
   | { type: "completed"; directory: string | null }
   | { type: "busy" }
 
@@ -26,6 +27,40 @@ export type WelcomeSubmissionResult =
  * leaves an installation marked as onboarded. A single instance both persists and completes, which makes a second
  * click while the first submission is in flight a no-op instead of a duplicate project or draft.
  */
+/**
+ * Workspace initialization that remembers the directory it was asked to open. First-launch completion runs once, so a
+ * failed draft must retry workspace creation only: retrying the whole submission would see an already-completed flag
+ * and return no directory to open.
+ */
+export function createWorkspaceAttempt(open: (directory: string | null) => Promise<void>) {
+  let pending: string | null | undefined
+
+  async function run(directory: string | null) {
+    pending = directory
+
+    try {
+      await open(directory)
+      pending = undefined
+
+      return true
+    } catch {
+      return false
+    }
+  }
+
+  return {
+    get pending() {
+      return pending
+    },
+    run,
+    async retry() {
+      if (pending === undefined) return false
+
+      return run(pending)
+    },
+  }
+}
+
 export function createWelcomeSubmission(deps: {
   saveName(value: string): Result.Result<string, string>
   flush(): void

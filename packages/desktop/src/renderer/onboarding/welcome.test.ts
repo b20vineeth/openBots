@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test"
 import { Result } from "effect"
-import { createWelcomeSubmission, shouldStartFirstLaunchDraft } from "./welcome"
+import { createWelcomeSubmission, createWorkspaceAttempt, shouldStartFirstLaunchDraft } from "./welcome"
 
 function setup(
   overrides: {
@@ -137,6 +137,26 @@ test("a submission in flight rejects a second one and saves once", async () => {
   pending.resolve("/tmp")
   expect(await first).toEqual({ type: "completed", directory: "/tmp" })
   expect(calls.finished).toEqual([true])
+})
+
+test("a failed workspace opens again only through retry", async () => {
+  const attempts: Array<string | null> = []
+  let fail = true
+
+  const workspace = createWorkspaceAttempt(async (directory) => {
+    attempts.push(directory)
+
+    if (fail) throw new Error("workspace unavailable")
+  })
+
+  expect(await workspace.run("/tmp/project")).toBe(false)
+  expect(workspace.pending).toBe("/tmp/project")
+
+  fail = false
+  expect(await workspace.retry()).toBe(true)
+  expect(workspace.pending).toBeUndefined()
+  expect(attempts).toEqual(["/tmp/project", "/tmp/project"])
+  expect(await workspace.retry()).toBe(false)
 })
 
 test("a completed launch without a directory creates no draft", async () => {

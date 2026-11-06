@@ -8,7 +8,13 @@ import {
 } from "@openbots/app/desktop"
 import { createResource, createSignal, Show } from "solid-js"
 import type { ElectronAPI } from "../api-types"
-import { createWelcomeSubmission, shouldStartFirstLaunchDraft, type WelcomeSubmissionResult } from "./welcome"
+import type { StartupPhase } from "../startup/phase"
+import {
+  createWelcomeSubmission,
+  createWorkspaceAttempt,
+  shouldStartFirstLaunchDraft,
+  type WelcomeSubmissionResult,
+} from "./welcome"
 import { OnboardingWelcomeDialog } from "./welcome-dialog"
 
 export function DesktopFirstLaunchOnboarding(props: {
@@ -16,6 +22,7 @@ export function DesktopFirstLaunchOnboarding(props: {
   initialUrl: string
   pending: boolean
   onReady: () => void
+  onPhase: (phase: StartupPhase) => void
 }) {
   const server = useServers()
   const global = useGlobal()
@@ -30,6 +37,15 @@ export function DesktopFirstLaunchOnboarding(props: {
     saveName: settings.profile.setName,
     flush: () => settings.flush(),
     finish: (createDefaultProject) => props.api.finishFirstLaunchOnboarding(createDefaultProject),
+  })
+
+  const workspace = createWorkspaceAttempt(async (directory) => {
+    try {
+      await openFirstDraft(directory)
+    } catch (error) {
+      console.error("[desktop-onboarding] first launch draft failed", error)
+      throw error
+    }
   })
 
   const [completed] = createResource(async () => {
@@ -66,8 +82,10 @@ export function DesktopFirstLaunchOnboarding(props: {
         return
       }
 
+      props.onPhase("onboarding")
       setWelcome(true)
     } finally {
+      // The splash hands over as soon as the welcome screen can render; it never waits for the user's name.
       props.onReady()
     }
   }
@@ -77,17 +95,36 @@ export function DesktopFirstLaunchOnboarding(props: {
 
     if (result.type !== "completed") return result
 
-    try {
-      await openFirstDraft(result.directory)
-    } catch (error) {
-      // Onboarding is already complete and the name is saved, so the workspace stays usable instead of trapping the
-      // user on a mandatory dialog whose retry can no longer create the project.
-      console.error("[desktop-onboarding] first launch draft failed", error)
+    return (await openWorkspace(result.directory)) ? result : { type: "workspace-failed" }
+  }
+
+  // Only re-runs workspace initialization: the profile and the completion flag were already written successfully.
+  async function retry() {
+    if (workspace.pending === undefined) return false
+    props.onPhase("creating-workspace")
+
+    return settleWorkspace(await workspace.retry())
+  }
+
+  async function openWorkspace(directory: string | null) {
+    props.onPhase("creating-workspace")
+
+    return settleWorkspace(await workspace.run(directory))
+  }
+
+  function settleWorkspace(opened: boolean) {
+    // Onboarding is already complete and the name is saved, so a failed workspace stays recoverable instead of
+    // trapping the user on a screen whose only action can never finish.
+    if (!opened) {
+      props.onPhase("onboarding")
+
+      return false
     }
 
     setWelcome(false)
+    props.onPhase("ready")
 
-    return result
+    return true
   }
 
   async function openFirstDraft(directory: string | null) {
@@ -114,7 +151,12 @@ export function DesktopFirstLaunchOnboarding(props: {
     <>
       {completed()}
       <Show when={welcome()}>
-        <OnboardingWelcomeDialog open submit={submit} />
+        <OnboardingWelcomeDialog
+          open
+          initialName={settings.profile.name()}
+          submit={submit}
+          retry={retry}
+        />
       </Show>
     </>
   )

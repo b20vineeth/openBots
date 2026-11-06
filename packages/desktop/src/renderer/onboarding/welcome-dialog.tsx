@@ -16,15 +16,21 @@ const privacyID = "onboarding-welcome-privacy"
 /**
  * Mandatory first-launch welcome. It cannot be dismissed: the only way past it is a saved name, which the parent
  * submits before completing first launch. GlobalDialog supplies the modal, focus trap and aria wiring.
+ *
+ * After a workspace failure the profile and completion flag already succeeded, so the dialog switches to a retry of
+ * workspace initialization and locks the field instead of submitting the name a second time.
  */
 export function OnboardingWelcomeDialog(props: {
   open: boolean
+  initialName?: string
   submit(name: string): Promise<WelcomeSubmissionResult>
+  retry?(): Promise<boolean>
 }) {
   const language = useLanguage()
-  const [draft, setDraft] = createSignal("")
+  const [draft, setDraft] = createSignal(props.initialName ?? "")
   const [error, setError] = createSignal<string>()
   const [submitting, setSubmitting] = createSignal(false)
+  const [retrying, setRetrying] = createSignal(false)
 
   const valid = createMemo(() => Result.isSuccess(Schema.decodeUnknownResult(preferredNameSchema)(draft())))
 
@@ -38,6 +44,12 @@ export function OnboardingWelcomeDialog(props: {
     setError(undefined)
 
     try {
+      if (retrying()) {
+        if (await props.retry?.()) return
+
+        return setError(language.t("onboarding.welcome.workspaceFailed"))
+      }
+
       const result = await props.submit(draft())
 
       if (result.type === "invalid") return setError(result.message)
@@ -45,6 +57,12 @@ export function OnboardingWelcomeDialog(props: {
       if (result.type === "save-failed") return setError(language.t("onboarding.welcome.saveFailed"))
 
       if (result.type === "finish-failed") return setError(language.t("onboarding.welcome.finishFailed"))
+
+      if (result.type === "workspace-failed") {
+        setRetrying(true)
+
+        return setError(language.t("onboarding.welcome.workspaceFailed"))
+      }
     } finally {
       setSubmitting(false)
     }
@@ -67,7 +85,7 @@ export function OnboardingWelcomeDialog(props: {
           loading={submitting()}
           onClick={() => void submit()}
         >
-          {language.t("onboarding.welcome.continue")}
+          {language.t(retrying() ? "onboarding.welcome.retry" : "onboarding.welcome.continue")}
         </Button>
       }
     >
@@ -81,6 +99,7 @@ export function OnboardingWelcomeDialog(props: {
           autofocus
           type="text"
           value={draft()}
+          disabled={retrying()}
           placeholder={language.t("onboarding.welcome.name.placeholder")}
           autocomplete="name"
           autocapitalize="off"

@@ -29,11 +29,22 @@ import { createDesktopPlatform } from "./platform"
 import { bindDesktopMenu } from "./platform/menu"
 import { createSidecarResolver, initializationData, sidecarHttp } from "./startup/initialization"
 import { preloadStoredLocale } from "./startup/locale"
+import { canTransition, type StartupPhase } from "./startup/phase"
 import { LoadingSplash, type StartupFailure, type StartupStage } from "./startup/splash"
 import { getLastActiveWorkspaceUrl } from "./window/route-storage"
 import { DesktopMemoryRouter } from "./window/router"
 
 const MigrationStatus = lazy(() => import("./migration-status").then((module) => ({ default: module.MigrationStatus })))
+
+type StartupState = {
+  ready: boolean
+  visible: boolean
+  themeReady: boolean
+  onboardingReady: boolean
+  drawingReady: boolean
+  phase: StartupPhase
+  route: LayoutRoute
+}
 
 export function DesktopApp(props: { api: ElectronAPI; version: string }) {
   const windowState = { id: props.api.getWindowID(), version: props.version }
@@ -45,12 +56,13 @@ export function DesktopApp(props: { api: ElectronAPI; version: string }) {
   const route = currentRoute(url.pathname, url.search)
   const [validating, setValidating] = createSignal(false)
 
-  const [startup, setStartup] = createStore({
+  const [startup, setStartup] = createStore<StartupState>({
     ready: false,
     visible: true,
     themeReady: false,
     onboardingReady: false,
     drawingReady: false,
+    phase: "initializing",
     route,
   })
 
@@ -107,6 +119,18 @@ export function DesktopApp(props: { api: ElectronAPI; version: string }) {
     startup.ready &&
     (!import.meta.env.openbots_TEST_ONBOARDING || !firstLaunch() || initialUrl !== "/" || startup.drawingReady)
 
+  // One writer per transition: preparation reports initializing/restoring, onboarding reports its own steps, and
+  // readiness or a failure settles the machine. An out-of-order callback is ignored instead of regressing a window.
+  const setPhase = (phase: StartupPhase) => {
+    if (!canTransition(startup.phase, phase)) return
+    setStartup("phase", phase)
+  }
+
+  createEffect(() => {
+    if (failure()) setPhase("recoverable-error")
+    else if (startup.ready) setPhase("ready")
+  })
+
   // The native splash hands over as soon as the renderer has mounted and applied its theme. The
   // branded loading screen below covers the remaining initialization instead of a blank window.
   createEffect(() => {
@@ -156,6 +180,7 @@ export function DesktopApp(props: { api: ElectronAPI; version: string }) {
 
       if (started || waiting) return
       started = true
+      setPhase("restoring")
       setValidating(true)
 
       void restoreStartupRoute({ url: savedUrl, servers: servers() })
@@ -197,6 +222,7 @@ export function DesktopApp(props: { api: ElectronAPI; version: string }) {
             initialUrl={destination()}
             pending={firstLaunch() ?? false}
             onReady={() => setStartup("onboardingReady", true)}
+            onPhase={setPhase}
           />
           <DesktopEffects api={props.api} />
           <StartupRestoreNotice
@@ -228,6 +254,7 @@ export function DesktopApp(props: { api: ElectronAPI; version: string }) {
         <Show when={!firstLaunch.loading && startup.visible}>
           <div
             data-component="startup-overlay"
+            data-phase={startup.phase}
             class="fixed inset-0 z-[100] transition-opacity duration-300 ease-out"
             classList={{ "pointer-events-none opacity-0": readyToReveal() }}
             onTransitionEnd={(event) => {
