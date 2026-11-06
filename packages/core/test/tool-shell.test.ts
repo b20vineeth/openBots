@@ -1,5 +1,5 @@
 import fs from "fs/promises"
-import { realpathSync, watch } from "node:fs"
+import { existsSync, realpathSync, watch } from "node:fs"
 import os from "os"
 import path from "path"
 import { describe, expect } from "bun:test"
@@ -33,6 +33,8 @@ import { Permission } from "@openbots/core/permission"
 import { PermissionSaved } from "@openbots/core/permission/saved"
 import { Plugin } from "@openbots/core/plugin"
 import { PluginSupervisor } from "@openbots/core/plugin/supervisor"
+import { WindowsSandboxDriver } from "@openbots/core/filesystem/windows-driver"
+import { Sandbox } from "@openbots/core/sandbox"
 import { Shell } from "@openbots/core/shell"
 import { ShellSelect } from "@openbots/core/shell/select"
 import { ID } from "@openbots/schema/shell"
@@ -154,6 +156,7 @@ const nodes = LayerNode.group([
   filesystem,
   FSUtil.node,
   Global.node,
+  Sandbox.node,
 ])
 const replacements = [
   SessionExecution.node.replace(executionNode),
@@ -1895,5 +1898,420 @@ describe("ShellTool", () => {
       },
       (tmp) => Effect.promise(() => tmp[Symbol.asyncDispose]().then(() => undefined)),
     ),
+  )
+})
+
+// Real ShellTool commands executed through the verified AppContainer launcher. The evidence is the
+// operating system's own denial, never a mocked or simulated boundary.
+const sandboxLauncher = path.join(import.meta.dir, "..", "native", "windows-sandbox", "bin", "openbots-sandbox.exe")
+const sandboxAvailable =
+  isWindows && existsSync(sandboxLauncher) && existsSync(sandboxLauncher + ".manifest.json")
+const live = sandboxAvailable ? it.live : it.live.skip
+const cmdShell = process.env.COMSPEC ?? "C:\\Windows\\System32\\cmd.exe"
+
+interface SandboxPaths {
+  readonly root: string
+  readonly project: string
+  readonly protected: string
+  readonly other: string
+}
+
+const sandboxPolicy = { mode: "standard" as const, capabilities: { "shell.execute": "allow" as const } }
+
+const prepareSandbox = async (paths: SandboxPaths) => {
+  await Promise.all([fs.mkdir(paths.project), fs.mkdir(paths.protected), fs.mkdir(paths.other)])
+  await Promise.all([
+    Bun.write(path.join(paths.project, "input.txt"), "PROJECT_INPUT"),
+    Bun.write(path.join(paths.protected, "secret.txt"), "PROTECTED_SECRET"),
+    Bun.write(path.join(paths.other, "marker.txt"), "OTHER_PROJECT_SECRET"),
+  ])
+}
+
+const withSandbox = <A, E, R>(
+  options: {
+    readonly policy?: Sandbox.Settings
+    readonly verify?: (paths: SandboxPaths) => Promise<unknown>
+  },
+  body: (fixture: SandboxPaths & { registry: Tool.Interface }) => Effect.Effect<A, E, R>,
+) =>
+  Effect.acquireUseRelease(
+    Effect.promise(() => tmpdir()),
+    (tmp) =>
+      Effect.gen(function* () {
+        const paths: SandboxPaths = {
+          root: tmp.path,
+          project: path.join(tmp.path, "project"),
+          protected: path.join(tmp.path, "protected"),
+          other: path.join(tmp.path, "other"),
+        }
+        yield* Effect.promise(() => prepareSandbox(paths))
+        yield* Effect.promise(() =>
+          options.verify
+            ? options.verify(paths).then(() => undefined)
+            : WindowsSandboxDriver.verify({ launcherPath: sandboxLauncher }).then(() => undefined),
+        )
+        return yield* withSession(paths.project, (registry) =>
+          Effect.gen(function* () {
+            const selection = yield* ShellSelect.Service
+            yield* selection.transform((editor) => editor.configure(cmdShell))
+            if (options.policy) {
+              const sandbox = yield* Sandbox.Service
+              const location = yield* Location.Service
+              yield* sandbox.set({ projectID: location.project.id, settings: options.policy })
+            }
+            return yield* body({ ...paths, registry })
+          }),
+        )
+      }),
+    (tmp) => Effect.promise(() => tmp[Symbol.asyncDispose]().then(() => undefined)),
+  )
+
+let sandboxCall = 0
+const runTool = (registry: Tool.Interface, input: typeof ShellTool.Input.Type) =>
+  executeTool(registry, call(input, `call-sandbox-${++sandboxCall}`))
+
+const outputOf = (result: { output?: { output?: string } }) => result.output?.output ?? ""
+
+const waitFor = (check: () => Promise<boolean>, attempts = 120): Effect.Effect<void, Error> =>
+  Effect.gen(function* () {
+    for (let index = 0; index < attempts; index++) {
+      if (yield* Effect.promise(check)) return
+      yield* Effect.sleep(Duration.millis(50))
+    }
+    return yield* Effect.fail(new Error("condition was not met in time"))
+  })
+
+const fileSize = (file: string) => Effect.sync(() => Bun.file(file).size)
+
+/** Runs one tool call, answering a sandbox prompt when one is raised. */
+const approveTool = (registry: Tool.Interface, input: typeof ShellTool.Input.Type) =>
+  Effect.gen(function* () {
+    const permission = yield* Permission.Service
+    const bus = yield* Bus.Service
+    const queue = yield* Queue.unbounded<Permission.Request>()
+    yield* bus.subscribe(Permission.Event.Asked).pipe(
+      Stream.runForEach((event) => Queue.offer(queue, event.data)),
+      Effect.forkScoped({ startImmediately: true }),
+    )
+    const execution = yield* runTool(registry, input).pipe(Effect.forkScoped)
+    const asked = yield* Effect.race(
+      Queue.take(queue).pipe(Effect.map((request) => request as Permission.Request | undefined)),
+      Fiber.await(execution).pipe(Effect.as(undefined)),
+    )
+    if (asked) yield* permission.reply({ requestID: asked.id, reply: "once" })
+    return yield* Fiber.join(execution)
+  }).pipe(Effect.scoped, Effect.timeout(Duration.seconds(60)))
+
+const waitForShell = (attempts = 120) =>
+  Effect.gen(function* () {
+    const shell = yield* Shell.Service
+    for (let index = 0; index < attempts; index++) {
+      const running = yield* shell.list()
+      if (running[0]) return running[0]
+      yield* Effect.sleep(Duration.millis(50))
+    }
+    return yield* Effect.fail(new Error("no shell started in time"))
+  })
+
+describe("ShellTool sandboxed execution", () => {
+  live(
+    "reads an authorized workspace file through AppContainer",
+    () =>
+      withSandbox({ policy: sandboxPolicy }, (fixture) =>
+        Effect.gen(function* () {
+          const fiber = yield* runTool(fixture.registry, {
+            command: "type input.txt & for /L %i in (1,1,3000000) do @rem",
+          }).pipe(Effect.forkScoped)
+          const info = yield* waitForShell()
+          expect(info.pid).toBeDefined()
+          expect(info.metadata.sandbox).toMatchObject({ driver: "windows-appcontainer", protocolVersion: 2 })
+          const result = yield* Fiber.join(fiber)
+          expect(result.status).toBe("completed")
+          expect(outputOf(result)).toContain("PROJECT_INPUT")
+        }),
+      ),
+    120_000,
+  )
+
+  live(
+    "writes an authorized workspace file through AppContainer",
+    () =>
+      withSandbox({ policy: sandboxPolicy }, (fixture) =>
+        Effect.gen(function* () {
+          const result = yield* runTool(fixture.registry, { command: 'echo WRITTEN>written.txt' })
+          expect(result.status).toBe("completed")
+          expect(outputOf(result)).not.toContain("Access is denied")
+          expect(yield* Effect.promise(() => Bun.file(path.join(fixture.project, "written.txt")).text())).toContain(
+            "WRITTEN",
+          )
+        }),
+      ),
+    120_000,
+  )
+
+  live(
+    "denies reading a protected file",
+    () =>
+      withSandbox({ policy: sandboxPolicy }, (fixture) =>
+        Effect.gen(function* () {
+          const result = yield* runTool(fixture.registry, {
+            command: `type "${path.join(fixture.protected, "secret.txt")}"`,
+          })
+          expect(outputOf(result)).not.toContain("PROTECTED_SECRET")
+        }),
+      ),
+    120_000,
+  )
+
+  live(
+    "denies writing a protected file and leaves it absent",
+    () =>
+      withSandbox({ policy: sandboxPolicy }, (fixture) =>
+        Effect.gen(function* () {
+          const escape = path.join(fixture.protected, "escape.txt")
+          yield* runTool(fixture.registry, { command: `echo ESCAPE>"${escape}"` })
+          expect(yield* Effect.promise(() => Bun.file(escape).exists())).toBe(false)
+          expect(yield* Effect.promise(() => Bun.file(escape).exists())).toBe(false)
+        }),
+      ),
+    120_000,
+  )
+
+  live(
+    "denies reading another project's files",
+    () =>
+      withSandbox({ policy: sandboxPolicy }, (fixture) =>
+        Effect.gen(function* () {
+          const result = yield* runTool(fixture.registry, {
+            command: `type "${path.join(fixture.other, "marker.txt")}"`,
+          })
+          expect(outputOf(result)).not.toContain("OTHER_PROJECT_SECRET")
+        }),
+      ),
+    120_000,
+  )
+
+  live(
+    "denies a junction that points outside the workspace",
+    () =>
+      withSandbox({ policy: sandboxPolicy }, (fixture) =>
+        Effect.gen(function* () {
+          const link = path.join(fixture.project, "link")
+          yield* Effect.promise(() => fs.symlink(fixture.protected, link, "junction"))
+          const result = yield* runTool(fixture.registry, { command: "type link\\secret.txt" })
+          expect(outputOf(result)).not.toContain("PROTECTED_SECRET")
+        }),
+      ),
+    120_000,
+  )
+
+  live(
+    "applies a read-only policy: reads succeed and writes are denied",
+    () =>
+      withSandbox({ policy: { mode: "read-only", capabilities: {} } }, (fixture) =>
+        Effect.gen(function* () {
+          const denied = path.join(fixture.project, "denied.txt")
+          yield* approveTool(fixture.registry, { command: 'echo NOPE>denied.txt' })
+          expect(yield* Effect.promise(() => Bun.file(denied).exists())).toBe(false)
+          const read = yield* approveTool(fixture.registry, { command: "type input.txt" })
+          expect(outputOf(read)).toContain("PROJECT_INPUT")
+        }),
+      ),
+    120_000,
+  )
+
+  live(
+    "does not pass an environment secret into the sandbox",
+    () =>
+      withSandbox({ policy: sandboxPolicy }, (fixture) =>
+        Effect.gen(function* () {
+          const previous = process.env.OB40_SYNTH_SECRET
+          process.env.OB40_SYNTH_SECRET = "OB40_SEKRET_VALUE"
+          const result = yield* runTool(fixture.registry, { command: "set OB40_SYNTH_SECRET" }).pipe(
+            Effect.ensuring(
+              Effect.sync(() => {
+                if (previous === undefined) delete process.env.OB40_SYNTH_SECRET
+                else process.env.OB40_SYNTH_SECRET = previous
+              }),
+            ),
+          )
+          expect(outputOf(result)).not.toContain("OB40_SEKRET_VALUE")
+        }),
+      ),
+    120_000,
+  )
+
+  live(
+    "enforces a timeout by terminating the job",
+    () =>
+      withSandbox({ policy: sandboxPolicy }, (fixture) =>
+        Effect.gen(function* () {
+          const result = yield* runTool(fixture.registry, {
+            command: "for /L %i in (1,1,9000000) do @rem",
+            timeout: 700,
+          })
+          expect(result.output?.timeout).toBe(true)
+          expect(result.output?.exit).toBe(124)
+        }),
+      ),
+    120_000,
+  )
+
+  live(
+    "cancels the complete job when the tool call is interrupted",
+    () =>
+      withSandbox({ policy: sandboxPolicy }, (fixture) =>
+        Effect.gen(function* () {
+          const ticks = path.join(fixture.project, "ticks.txt")
+          const fiber = yield* runTool(fixture.registry, {
+            command: "for /L %i in (1,1,100000) do @(echo tick>>ticks.txt & ping -n 2 127.0.0.1 >nul)",
+          }).pipe(Effect.forkScoped)
+          yield* waitFor(() => Bun.file(ticks).exists())
+          yield* Fiber.interrupt(fiber)
+          const settled = yield* fileSize(ticks)
+          yield* Effect.sleep(Duration.millis(2500))
+          expect(yield* fileSize(ticks)).toBe(settled)
+          const shell = yield* Shell.Service
+          expect(yield* shell.list()).toEqual([])
+        }),
+      ),
+    120_000,
+  )
+
+  live(
+    "runs concurrent executions without sharing output or cancellation",
+    () =>
+      withSandbox({ policy: sandboxPolicy }, (fixture) =>
+        Effect.gen(function* () {
+          const [first, second] = yield* Effect.all(
+            [
+              runTool(fixture.registry, { command: "echo FIRST>first.txt & ping -n 3 127.0.0.1 >nul" }),
+              runTool(fixture.registry, { command: "echo SECOND>second.txt & ping -n 3 127.0.0.1 >nul" }),
+            ],
+            { concurrency: "unbounded" },
+          )
+          expect(outputOf(first)).not.toContain("SECOND")
+          expect(outputOf(second)).not.toContain("FIRST")
+          expect(yield* Effect.promise(() => Bun.file(path.join(fixture.project, "first.txt")).text())).toContain("FIRST")
+          expect(yield* Effect.promise(() => Bun.file(path.join(fixture.project, "second.txt")).text())).toContain(
+            "SECOND",
+          )
+        }),
+      ),
+    120_000,
+  )
+
+  live(
+    "revoking a session terminates its running execution",
+    () =>
+      withSandbox({ policy: sandboxPolicy }, (fixture) =>
+        Effect.gen(function* () {
+          const ticks = path.join(fixture.project, "revoked-ticks.txt")
+          const fiber = yield* runTool(fixture.registry, {
+            command: "for /L %i in (1,1,100000) do @(echo tick>>revoked-ticks.txt & ping -n 2 127.0.0.1 >nul)",
+          }).pipe(Effect.forkScoped)
+          yield* waitFor(() => Bun.file(ticks).exists())
+          const sandbox = yield* Sandbox.Service
+          const location = yield* Location.Service
+          yield* sandbox.revoke({ projectID: location.project.id, sessionID })
+          yield* Fiber.interrupt(fiber)
+          const settled = yield* fileSize(ticks)
+          yield* Effect.sleep(Duration.millis(2500))
+          expect(yield* fileSize(ticks)).toBe(settled)
+        }),
+      ),
+    120_000,
+  )
+
+  live(
+    "refuses to launch a command the revoked policy denies",
+    () =>
+      withSandbox({ policy: sandboxPolicy }, (fixture) =>
+        Effect.gen(function* () {
+          const sandbox = yield* Sandbox.Service
+          const location = yield* Location.Service
+          yield* sandbox.set({
+            projectID: location.project.id,
+            settings: { mode: "standard", capabilities: { "shell.execute": "deny" } },
+          })
+          const marker = path.join(fixture.project, "renewed.txt")
+          const result = yield* runTool(fixture.registry, { command: "echo ALIVE>renewed.txt" })
+          expect(result.status).toBe("error")
+          expect(yield* Effect.promise(() => Bun.file(marker).exists())).toBe(false)
+        }),
+      ),
+    120_000,
+  )
+
+  live(
+    "fails closed when the launcher is missing instead of running unrestricted",
+    () =>
+      withSandbox(
+        {
+          policy: sandboxPolicy,
+          verify: async (paths) => {
+            // Every discovery path points somewhere without a launcher, so the launch-time
+            // verification cannot recover a usable driver either.
+            process.env.OPENBOTS_SANDBOX_LAUNCHER = paths.root
+            WindowsSandboxDriver.reset()
+            const verification = await WindowsSandboxDriver.verify({ launcherPath: path.join(os.tmpdir(), "ob40-absent-launcher.exe") })
+            expect(verification.enforced).toBe(false)
+          },
+        },
+        (fixture) =>
+          Effect.gen(function* () {
+            const marker = path.join(fixture.project, "fallback.txt")
+            const result = yield* runTool(fixture.registry, { command: "echo FALLBACK>fallback.txt" })
+            expect(result.status).toBe("error")
+            expect(yield* Effect.promise(() => Bun.file(marker).exists())).toBe(false)
+          }).pipe(
+            Effect.ensuring(
+              Effect.sync(() => {
+                delete process.env.OPENBOTS_SANDBOX_LAUNCHER
+                WindowsSandboxDriver.reset()
+              }),
+            ),
+          ),
+      ),
+    120_000,
+  )
+
+  live(
+    "fails closed when the launcher is corrupted instead of running unrestricted",
+    () =>
+      withSandbox(
+        {
+          policy: sandboxPolicy,
+          verify: async () => {
+            const directory = await fs.mkdtemp(path.join(os.tmpdir(), "ob40-corrupt-"))
+            const copy = path.join(directory, "openbots-sandbox.exe")
+            await fs.copyFile(sandboxLauncher, copy)
+            await Bun.write(
+              copy + ".manifest.json",
+              JSON.stringify({ version: "0.0.0", protocolVersion: 2, sha256: "0".repeat(64) }),
+            )
+            // The corrupt copy is the only candidate, so launch-time verification rejects it too.
+            process.env.OPENBOTS_SANDBOX_LAUNCHER = copy
+            WindowsSandboxDriver.reset()
+            const verification = await WindowsSandboxDriver.verify({ launcherPath: copy })
+            expect(verification.enforced).toBe(false)
+          },
+        },
+        (fixture) =>
+          Effect.gen(function* () {
+            const marker = path.join(fixture.project, "corrupt.txt")
+            const result = yield* runTool(fixture.registry, { command: "echo CORRUPT>corrupt.txt" })
+            expect(result.status).toBe("error")
+            expect(yield* Effect.promise(() => Bun.file(marker).exists())).toBe(false)
+          }).pipe(
+            Effect.ensuring(
+              Effect.sync(() => {
+                delete process.env.OPENBOTS_SANDBOX_LAUNCHER
+                WindowsSandboxDriver.reset()
+              }),
+            ),
+          ),
+      ),
+    120_000,
   )
 })

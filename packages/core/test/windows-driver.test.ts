@@ -17,7 +17,7 @@ describe.skipIf(!available)("windows sandbox driver", () => {
     expect(verification.enforced).toBe(true)
     if (!verification.enforced) return
     expect(verification.capabilities.memoryLimit).toBe(true)
-    expect(verification.protocolVersion).toBe(1)
+    expect(verification.protocolVersion).toBe(2)
 
     const status = FilesystemIsolation.probe()
     expect(status.enforced).toBe(true)
@@ -62,7 +62,7 @@ describe.skipIf(!available)("windows sandbox driver", () => {
       await copyFile(launcher, copy)
       await writeFile(
         copy + ".manifest.json",
-        JSON.stringify({ version: "0.1.0", protocolVersion: 1, sha256: "0".repeat(64) }),
+        JSON.stringify({ version: "0.1.0", protocolVersion: 2, sha256: "0".repeat(64) }),
       )
       const verification = await WindowsSandboxDriver.verify({ launcherPath: copy })
       expect(verification.enforced).toBe(false)

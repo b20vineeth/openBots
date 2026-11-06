@@ -10,6 +10,7 @@ import type { SessionID } from "@openbots/schema/session-id"
 import { Database } from "../database/database.js"
 import { SandboxCapability } from "./capability.js"
 import { SandboxDriver } from "./driver.js"
+import { SandboxExecution } from "./execution.js"
 import { SandboxPolicy } from "./policy.js"
 import { SandboxPolicyTable } from "./sql.js"
 
@@ -170,10 +171,15 @@ const layer = Layer.effect(
       return (yield* load(projectID)).policy
     })
 
-    /** Clears every elevation a project holds, so a policy change cannot leave a stale grant alive. */
+    /**
+     * Clears every elevation a project holds, so a policy change cannot leave a stale grant alive.
+     * A stored policy change is a revocation: a running job may not keep permissions the project no
+     * longer grants, so its execution is terminated here rather than allowed to finish.
+     */
     const revokeProject = (projectID: Project.ID) => {
       for (const scope of grants.keys())
         if (scope.startsWith(`${projectID}\u0000`)) grants.delete(scope)
+      SandboxExecution.revoke({ projectID })
     }
 
     const set = Effect.fn("Sandbox.set")(function* (input: {
@@ -320,11 +326,15 @@ const layer = Layer.effect(
       readonly capability?: Capability
     }) {
       const scope = key(input.projectID, input.sessionID)
-      if (input.capability === undefined) {
-        grants.delete(scope)
-        return
-      }
-      grants.get(scope)?.delete(input.capability)
+      if (input.capability === undefined) grants.delete(scope)
+      else grants.get(scope)?.delete(input.capability)
+      // Revocation terminates the live job that was started under the revoked capability. Lifting
+      // the grant alone would let an already-approved process keep using it.
+      SandboxExecution.revoke({
+        projectID: input.projectID,
+        sessionID: input.sessionID,
+        ...(input.capability === undefined ? {} : { capabilities: [input.capability] }),
+      })
     })
 
     const elevations = Effect.fn("Sandbox.elevations")(function* (input: {

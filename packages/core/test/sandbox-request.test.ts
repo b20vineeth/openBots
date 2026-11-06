@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test"
 import { SandboxRequest } from "../src/process/sandbox-request.js"
 
 const allow = { effect: "allow", capability: "shell.execute", enforcement: "policy", revision: 1 } as const
-const fullPolicy = ["shell.execute", "filesystem.read", "filesystem.write"] as const
+const fullPolicy = ["shell.execute", "filesystem.read", "filesystem.write", "filesystem.delete"] as const
 
 function input(overrides: Record<string, unknown> = {}) {
   return {
@@ -17,18 +17,28 @@ function input(overrides: Record<string, unknown> = {}) {
     tempDirectory: "C:\\work\\temp",
     roots: [{ path: "C:\\work", mode: "read-write" as const }],
     timeoutMs: 10_000,
+    outputRoot: "C:\\output",
+    outputFile: "C:\\output\\exec-1.out",
     ...overrides,
   } as unknown as Parameters<typeof SandboxRequest.build>[0]
 }
 
 describe("sandbox request bridge", () => {
-  test("builds a protocol v1 request from an allowed decision", () => {
+  test("builds a protocol v2 request with a session-owned output sink", () => {
     const result = SandboxRequest.build(input())
     expect(result.ok).toBe(true)
     if (!result.ok) return
-    expect(result.request.protocolVersion).toBe(1)
+    expect(result.request.protocolVersion).toBe(2)
     expect(result.request.executionId).toBe("exec-1")
     expect(result.request.projectId).toBe("project-a")
+    expect(result.request.outputRoot).toBe("C:\\output")
+    expect(result.request.outputFile).toBe("C:\\output\\exec-1.out")
+  })
+
+  test("refuses an output sink outside its output root", () => {
+    const result = SandboxRequest.build(input({ outputFile: "C:\\work\\escape.out" }))
+    expect(result.ok).toBe(false)
+    if (!result.ok) expect(result.reason).toBe("invalid_output")
   })
 
   test("refuses a read-write root when the policy approved only read capabilities", () => {
@@ -39,7 +49,10 @@ describe("sandbox request bridge", () => {
 
   test("allows a read-only root without filesystem.write", () => {
     const result = SandboxRequest.build(
-      input({ capabilities: ["shell.execute", "filesystem.read"], roots: [{ path: "C:\\work", mode: "read-only" }] }),
+      input({
+        capabilities: ["shell.execute", "filesystem.read"],
+        roots: [{ path: "C:\\work", mode: "read-only" }],
+      }),
     )
     expect(result.ok).toBe(true)
     if (!result.ok) return
@@ -56,6 +69,7 @@ describe("sandbox request bridge", () => {
   test("refuses relative paths and empty roots", () => {
     expect(SandboxRequest.build(input({ workingDirectory: "work" })).ok).toBe(false)
     expect(SandboxRequest.build(input({ roots: [] })).ok).toBe(false)
+    expect(SandboxRequest.build(input({ outputRoot: "output" })).ok).toBe(false)
   })
 
   test("refuses reserved, secret-shaped, and malformed environment entries", () => {
@@ -71,8 +85,21 @@ describe("sandbox request bridge", () => {
     expect(malformed.ok).toBe(false)
   })
 
-  test("refuses invalid identifiers and quoted arguments", () => {
+  test("drops reserved and secret-shaped names instead of aborting a shell environment", () => {
+    const filtered = SandboxRequest.environment({
+      AGENT: "1",
+      PATH: "C:\\evil",
+      GITHUB_TOKEN: "x",
+      "BAD-NAME": "x",
+      openbots_SESSION_ID: "ses_1",
+    })
+    expect(filtered).toEqual({ AGENT: "1", openbots_SESSION_ID: "ses_1" })
+  })
+
+  test("accepts quoted arguments and refuses invalid identifiers", () => {
+    // Shell commands routinely contain quotes; the launcher escapes them rather than refusing them.
+    expect(SandboxRequest.build(input({ arguments: ["/c", 'echo "x"'] })).ok).toBe(true)
     expect(SandboxRequest.build(input({ executionId: "bad id" })).ok).toBe(false)
-    expect(SandboxRequest.build(input({ arguments: ["/c", 'echo "x"'] })).ok).toBe(false)
+    expect(SandboxRequest.build(input({ correlationId: "bad id" })).ok).toBe(false)
   })
 })

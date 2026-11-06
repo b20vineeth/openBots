@@ -3,7 +3,7 @@
 // Reads one JSON job specification from stdin, launches the child inside an AppContainer
 // with explicit ACL grants and a Job Object, and writes one JSON result to stdout.
 // Compiles with the in-box .NET Framework compiler (C# 5):
-//   csc.exe /nologo /optimize+ /target:exe /r:System.Web.Extensions.dll launcher.cs
+//   csc.exe /nologo /optimize+ /target:exe -platform:x64 -r:System.Web.Extensions.dll launcher.cs
 //
 // Security model: the child receives a different security identity (the AppContainer
 // package SID), so filesystem denial is enforced by Windows rather than by path checks.
@@ -470,7 +470,7 @@ public static class Launch
             var text = item as string;
             if (text == null) throw new Failure("INVALID_FIELD", "Field '" + key + "' must contain only strings.");
             if (text.Length > 32767) throw new Failure("INVALID_FIELD", "An argument is too long.");
-            if (text.IndexOf('"') >= 0) throw new Failure("INVALID_ARGUMENT", "Arguments must not contain double quotes.");
+            if (text.IndexOf('\0') >= 0) throw new Failure("INVALID_ARGUMENT", "An argument contains a null character.");
             result.Add(text);
         }
         if (result.Count > 1024) throw new Failure("INVALID_FIELD", "Too many arguments.");
@@ -766,12 +766,32 @@ public static class Launch
             return info;
         }
 
+        // Standard Windows (CommandLineToArgvW) quoting: backslashes are literal unless they
+        // precede a quote, where they must be doubled, and an embedded quote is escaped as \".
+        // Shell commands routinely contain quotes, so rejecting them would make every quoted
+        // command unsandboxable.
         static string Quote(string value)
         {
-            // cmd.exe strips the outer quotes; escaping inner quotes would corrupt the
-            // command, so arguments containing a double quote are rejected at validation.
-            if (value.Length > 0 && value.IndexOfAny(new[] { ' ', '\t' }) < 0) return value;
-            return "\"" + value + "\"";
+            if (value.Length > 0 && value.IndexOfAny(new[] { ' ', '\t', '\n', '\v', '"' }) < 0) return value;
+            var builder = new StringBuilder("\"");
+            var backslashes = 0;
+            foreach (var character in value)
+            {
+                if (character == '\\') { backslashes++; continue; }
+                if (character == '"')
+                {
+                    builder.Append('\\', backslashes * 2 + 1);
+                    builder.Append('"');
+                    backslashes = 0;
+                    continue;
+                }
+                builder.Append('\\', backslashes);
+                backslashes = 0;
+                builder.Append(character);
+            }
+            builder.Append('\\', backslashes * 2);
+            builder.Append('"');
+            return builder.ToString();
         }
     }
 

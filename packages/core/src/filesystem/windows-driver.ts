@@ -113,7 +113,9 @@ export async function verify(options: {
   if (typeof expected !== "string") return fail("manifest_invalid")
   if (expected.toLowerCase() !== sha256) return fail("hash_mismatch")
   const protocolVersion = manifest.protocolVersion ?? 0
-  if (protocolVersion !== 1) return fail("protocol_unsupported")
+  // Protocol 2 is the minimum this build drives: it requires the session-owned output sink and the
+  // execution-scoped cancel file that Shell.create relies on. A v1-only launcher has neither.
+  if (protocolVersion !== 2) return fail("protocol_unsupported")
   const version = manifest.version ?? "unknown"
 
   const key = [launcherPath, sha256, version, protocolVersion, options.policyKey ?? "default"].join(":")
@@ -157,7 +159,7 @@ async function runSelfTest(launcherPath: string): Promise<SelfTest> {
     const allowedOutput = join(workspace, "allowed.out")
     const deniedOutput = join(workspace, "denied.out")
     const request = {
-      protocolVersion: 1,
+      protocolVersion: 2,
       executionId: "verify",
       projectId: "openbots-driver-verify",
       executable: join(systemRoot, "System32", "cmd.exe"),
@@ -169,6 +171,8 @@ async function runSelfTest(launcherPath: string): Promise<SelfTest> {
       tempDirectory: temp,
       filesystemRoots: [{ path: workspace, mode: "read-write" }],
       timeoutMs: 10_000,
+      outputRoot: workspace,
+      outputFile: join(workspace, "session.out"),
     }
 
     const result = await runLauncher(launcherPath, request)

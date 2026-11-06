@@ -22,6 +22,14 @@ import { SessionSchema } from "./session/schema.js"
 import { Config } from "./config.js"
 import { ToolOutput } from "./tool-output.js"
 import { ShellResult } from "./shell/result.js"
+import { FilesystemIsolation } from "./filesystem/isolation.js"
+import { WindowsSandboxDriver } from "./filesystem/windows-driver.js"
+import { ProcessBudget } from "./process/budget.js"
+import { SandboxRequest } from "./process/sandbox-request.js"
+import { Sandbox } from "./sandbox.js"
+import { SandboxExecution } from "./sandbox/execution.js"
+import { SandboxLaunch } from "./sandbox/launch.js"
+import { SandboxShell } from "./shell/sandbox.js"
 
 export class NotFoundError extends Schema.TaggedError<NotFoundError>()("Shell.NotFoundError", {
   id: Shell.ID,
@@ -49,6 +57,9 @@ type Active = {
   done: Deferred.Deferred<Info, NotFoundError>
   timeoutFiber?: Fiber.Fiber<void>
   timeout?: (duration: number) => Effect.Effect<void>
+  // A sandboxed run owns a launcher process. `cancel` asks it to terminate the whole job, and
+  // `stop` also waits for it to exit so the output file is closed before it is removed.
+  sandbox?: { cancel: () => void; stop: () => Promise<void> }
 }
 
 type Ended = {
@@ -70,7 +81,7 @@ export interface Interface {
   readonly create: <E = never, R = never>(
     input: CreateInput,
     before?: (input: ShellCreateBefore) => Effect.Effect<void, E, R>,
-  ) => Effect.Effect<Shell.Info, E | AppProcess.AppProcessError, R>
+  ) => Effect.Effect<Shell.Info, E | AppProcess.AppProcessError | SandboxLaunch.RefusedError, R>
   // Currently running commands only; exited shells are retained for get/output but excluded here.
   readonly list: () => Effect.Effect<Shell.Info[]>
   readonly get: (id: Shell.ID) => Effect.Effect<Shell.Info, NotFoundError>
@@ -132,6 +143,7 @@ const layer = () =>
       const location = yield* Location.Service
       const global = yield* Global.Service
       const shell = yield* ShellSelect.Service
+      const sandbox = yield* Sandbox.Service
       const environment = yield* Environment.Service
       const hooks = yield* PluginHooks.Service
       const environments = yield* SessionEnvironment.Service
@@ -142,7 +154,7 @@ const layer = () =>
       const exitOrder: Shell.ID[] = []
 
       const outputDir = path.join(global.data, DIRECTORY, location.project.id)
-      const { mkdir, unlink } = yield* Effect.promise(() => import("fs/promises"))
+      const { appendFile, mkdir, unlink } = yield* Effect.promise(() => import("fs/promises"))
       const { createWriteStream, createReadStream } = yield* Effect.promise(() => import("fs"))
       yield* Effect.promise(() => mkdir(outputDir, { recursive: true }))
 
@@ -150,6 +162,7 @@ const layer = () =>
         Effect.gen(function* () {
           for (const command of commands.values()) {
             if (command.timeoutFiber) yield* Fiber.interrupt(command.timeoutFiber)
+            if (command.sandbox) yield* Effect.promise(() => command.sandbox!.stop())
             // Teardown interrupts pending commands; it is not a terminal command failure.
             yield* Deferred.interrupt(command.done)
           }
@@ -171,6 +184,9 @@ const layer = () =>
         if (!command) return
         commands.delete(id)
         if (command.timeoutFiber) yield* Fiber.interrupt(command.timeoutFiber)
+        // Terminate a sandboxed job through its owner before its output file is removed; closing the
+        // launcher kills the job object, so nothing survives the removal.
+        if (command.sandbox) yield* Effect.promise(() => command.sandbox!.stop())
         // Unblock any wait still pending when the command is removed before it terminated.
         yield* Deferred.fail(command.done, new NotFoundError({ id }))
         yield* Effect.promise(() => unlink(command.file).catch(() => {}))
@@ -261,6 +277,169 @@ const layer = () =>
         return { info, capture }
       })
 
+      /**
+       * Whether this invocation runs confined. It is decided from the stored project policy and the
+       * project's own directory; the command contributes no root, and a policy denial stops the run
+       * instead of degrading into an unrestricted spawn.
+       */
+      const planFor = Effect.fnUntraced(function* (invocation: ShellCreateBefore, sessionID: unknown) {
+        if (!Schema.is(SessionSchema.ID)(sessionID)) return { effect: "ordinary" as const }
+        const projectID = location.project.id
+        const policy = yield* sandbox.get(projectID)
+        if (!SandboxLaunch.owns(policy)) return { effect: "ordinary" as const }
+        // A project that asks the sandbox to own shell execution needs a driver that proves it can
+        // confine one. Verification runs here, on the first such command, and is cached against the
+        // artifact; when it fails the command is refused rather than run unrestricted.
+        yield* Effect.promise(() => FilesystemIsolation.verify()).pipe(Effect.ignore)
+        const planned = SandboxLaunch.plan({
+          policy,
+          granted: yield* sandbox.elevations({ projectID, sessionID }),
+          enforced: FilesystemIsolation.probe().enforced,
+          projectDirectory: location.project.directory,
+          workingDirectory: invocation.cwd,
+        })
+        if (planned.effect !== "sandbox") return planned
+        // The policy floor is re-read at launch, so a revocation between approval and spawn stops
+        // the command rather than letting an earlier answer stand for retired permissions.
+        const decision = yield* sandbox.evaluate({
+          projectID,
+          sessionID,
+          action: "shell",
+          resources: [invocation.command],
+          metadata: { command: invocation.command, workdir: invocation.cwd },
+        })
+        if (decision.effect === "deny")
+          return { effect: "deny" as const, reason: decision.reason, message: decision.message }
+        return planned
+      })
+
+      const startSandboxed = Effect.fnUntraced(function* (input: {
+        id: Shell.ID
+        info: Info
+        invocation: ShellCreateBefore
+        file: string
+        args: ReadonlyArray<string>
+        sessionID: SessionSchema.ID
+        plan: Extract<SandboxLaunch.Plan, { effect: "sandbox" }>
+      }) {
+        const budget = ProcessBudget.validate({
+          category: "shell",
+          isolation: "required",
+          requires: {
+            memoryLimit: true,
+            activeProcessLimit: true,
+            timeout: true,
+            cancellation: true,
+            treeTermination: true,
+          },
+        })
+        if (budget.effect === "deny")
+          return yield* new SandboxLaunch.RefusedError({ reason: budget.reason, message: budget.message })
+        const verified = WindowsSandboxDriver.current()
+        if (!verified)
+          return yield* new SandboxLaunch.RefusedError({
+            reason: "isolation_unsupported",
+            message: "The AppContainer launcher is not verified, so the command is refused rather than run unrestricted.",
+          })
+        const temp = path.join(outputDir, "sandbox", input.id)
+        yield* Effect.promise(() => mkdir(temp, { recursive: true }))
+        const cancelFile = path.join(temp, "cancel.flag")
+        const request = SandboxRequest.build({
+          decision: { effect: "allow", capability: "shell.execute", enforcement: "os" },
+          capabilities: input.plan.capabilities,
+          projectID: location.project.id,
+          executionId: input.id,
+          execution: "shell.execute",
+          executable: input.invocation.shell,
+          arguments: input.args,
+          workingDirectory: input.invocation.cwd,
+          tempDirectory: temp,
+          roots: input.plan.roots,
+          // Zero means no timeout in the shell API; the launcher requires a positive bound, so the
+          // longest window it accepts stands in for "none".
+          timeoutMs: input.invocation.timeout > 0 ? input.invocation.timeout : 24 * 60 * 60 * 1000,
+          budget: {
+            ...(budget.budget.maxMemoryBytes !== undefined ? { maxMemoryBytes: budget.budget.maxMemoryBytes } : {}),
+            ...(budget.budget.maxProcesses !== undefined ? { maxProcesses: budget.budget.maxProcesses } : {}),
+          },
+          environment: SandboxRequest.environment(input.invocation.env),
+          cancelFile,
+          outputRoot: outputDir,
+          outputFile: input.file,
+          correlationId: input.id,
+        })
+        if (!request.ok) return yield* new SandboxLaunch.RefusedError({ reason: request.reason, message: request.message })
+
+        const started = yield* Effect.sync(() => {
+          const run = SandboxShell.start({
+            launcherPath: verified.launcherPath,
+            request: request.request,
+            cancelFile,
+            executionId: input.id,
+          })
+          const command: Active = {
+            info: produce(input.info, (draft) => {
+              if (run.pid !== undefined) draft.pid = run.pid
+              // The record says which mechanism confined the command, so a consumer never has to
+              // infer kernel isolation from a policy answer.
+              draft.metadata = {
+                ...draft.metadata,
+                sandbox: { driver: "windows-appcontainer", protocolVersion: verified.protocolVersion },
+              }
+            }),
+            file: input.file,
+            size: 0,
+            newlines: 0,
+            done: Deferred.makeUnsafe<Info, NotFoundError>(),
+            sandbox: { cancel: run.cancel, stop: run.stop },
+          }
+          // Spawn, register, and publish happen in one uninterruptible step: a cancelled tool call
+          // must never leave a launcher running that no registry entry can terminate.
+          const unregister = SandboxExecution.register({
+            projectID: location.project.id,
+            sessionID: input.sessionID,
+            capabilities: input.plan.capabilities,
+            terminate: run.cancel,
+          })
+          commands.set(input.id, command)
+          const drained = SandboxShell.follow({ file: input.file, active: command, finished: run.exited })
+          return { run, command, unregister, drained }
+        })
+        yield* bus.publish(Shell.Event.Created, { info: started.command.info })
+        runFork(
+          Effect.gen(function* () {
+            const outcome = yield* Effect.promise(() => started.run.exited)
+            yield* Effect.promise(() => started.drained.done)
+            started.unregister()
+            // A launcher failure is reported as the command's own failure, with the reason in its
+            // captured output; it never turns into a direct spawn.
+            if (outcome.status === "failed")
+              yield* Effect.promise(() => appendFile(input.file, `\n[sandbox] ${outcome.reason}\n`).catch(() => {}))
+            // A removed command already failed its waiters and published its exit and deletion.
+            if (commands.get(input.id) !== started.command) return
+            const status = outcome.status === "timeout" ? "timeout" : outcome.status === "killed" ? "killed" : "exited"
+            started.command.info = produce(started.command.info, (draft) => {
+              draft.status = status
+              draft.exit = outcome.status === "failed" ? 1 : outcome.exit
+              draft.time.completed = Date.now()
+            })
+            yield* Deferred.succeed(started.command.done, started.command.info)
+            yield* bus.publish(Shell.Event.Exited, {
+              id: input.id,
+              ...(outcome.status !== "failed" && outcome.exit !== undefined ? { exit: outcome.exit } : {}),
+              status,
+            })
+            exitOrder.push(input.id)
+            while (exitOrder.length > EXITED_LIMIT) {
+              const oldest = exitOrder[0]
+              if (!oldest) break
+              yield* removeCommand(oldest)
+            }
+          }),
+        )
+        return started.command.info
+      })
+
       const create = Effect.fn("Shell.create")(function* <E = never, R = never>(
         input: CreateInput,
         before?: (input: ShellCreateBefore) => Effect.Effect<void, E, R>,
@@ -297,6 +476,18 @@ const layer = () =>
           file,
           metadata: input.metadata ?? {},
           time: { started: Date.now() },
+        }
+
+        const planned = yield* planFor(invocation, sessionID)
+        if (planned.effect === "deny")
+          return yield* new SandboxLaunch.RefusedError({ reason: planned.reason, message: planned.message })
+        if (planned.effect === "sandbox") {
+          if (!Schema.is(SessionSchema.ID)(sessionID))
+            return yield* new SandboxLaunch.RefusedError({
+              reason: "missing_session",
+              message: "A sandboxed command needs the session it runs for.",
+            })
+          return yield* startSandboxed({ id, info, invocation, file, args, sessionID, plan: planned })
         }
 
         // Spawn through the Environment and stream combined output to the file. The handle is scope-bound, so
@@ -468,6 +659,7 @@ export const node = makeLocationNode({
     PluginHooks.node,
     SessionEnvironment.node,
     Config.node,
+    Sandbox.node,
     cleanupNode,
   ],
 })
