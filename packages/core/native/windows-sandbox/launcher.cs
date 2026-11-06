@@ -10,6 +10,7 @@
 // The launcher never falls back to running the child with the caller's authority.
 
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
@@ -156,6 +157,7 @@ public static class Launch
     public static int Main()
     {
         var started = DateTime.UtcNow;
+        tracePath = Environment.GetEnvironmentVariable("OB40_TRACE");
         try
         {
             Trace("read-request");
@@ -239,9 +241,9 @@ public static class Launch
         AppContainer.Grant(roots, tempDirectory, executable, profile.Sid);
         Trace("grant-done");
 
-        var environmentBlock = BuildEnvironment(environment, tempDirectory);
+        ApplyEnvironment(environment, tempDirectory);
         Trace("env-done");
-        var processInfo = AppContainer.StartInContainer(profile, executable, arguments, workingDirectory, environmentBlock);
+        var processInfo = AppContainer.StartInContainer(profile, executable, arguments, workingDirectory, IntPtr.Zero);
         Trace("create-process-done");
         var job = Job.Create(budget);
         Trace("job-created");
@@ -291,11 +293,12 @@ public static class Launch
         };
     }
 
+    static string tracePath;
+
     static void Trace(string step)
     {
-        var path = Environment.GetEnvironmentVariable("OB40_TRACE");
-        if (string.IsNullOrEmpty(path)) return;
-        try { File.AppendAllText(path, step + "\n"); } catch (Exception) { }
+        if (string.IsNullOrEmpty(tracePath)) return;
+        try { File.AppendAllText(tracePath, step + "\n"); } catch (Exception) { }
     }
 
     static string ReadString(Dictionary<string, object> request, string key, string fallback)
@@ -405,6 +408,7 @@ public static class Launch
             if (text == null) throw new Failure("INVALID_ENVIRONMENT", "Environment values must be strings.");
             if (text.Length > 8192) throw new Failure("INVALID_ENVIRONMENT", "An environment value is too long.");
             if (IsSecretName(entry.Key)) throw new Failure("SECRET_IN_ENVIRONMENT", "Secret environment variables must not be passed to a sandboxed child.");
+            if (IsReservedName(entry.Key)) throw new Failure("RESERVED_ENVIRONMENT", "This environment variable is set by the launcher and cannot be overridden.");
             result[entry.Key] = text;
         }
         return result;
@@ -417,6 +421,31 @@ public static class Launch
         foreach (var character in name)
             if (!(char.IsLetterOrDigit(character) || character == '_')) return false;
         return true;
+    }
+
+    static bool IsReservedName(string name)
+    {
+        var upper = name.ToUpperInvariant();
+        switch (upper)
+        {
+            case "PATH":
+            case "PATHEXT":
+            case "COMSPEC":
+            case "SYSTEMROOT":
+            case "WINDIR":
+            case "TEMP":
+            case "TMP":
+            case "USERPROFILE":
+            case "APPDATA":
+            case "LOCALAPPDATA":
+            case "HOMEPATH":
+            case "HOMEDRIVE":
+            case "USERNAME":
+            case "PSMODULEPATH":
+                return true;
+            default:
+                return false;
+        }
     }
 
     static bool IsSecretName(string name)
@@ -446,33 +475,37 @@ public static class Launch
         return budget;
     }
 
-    static IntPtr BuildEnvironment(Dictionary<string, string> environment, string tempDirectory)
+    // Replaces the launcher's own environment with the authorized set before the child is
+    // created. The child inherits this scrubbed block (NULL environment), so no parent value
+    // can leak in and PATH/COMSPEC/PATHEXT cannot be redirected by the caller.
+    static void ApplyEnvironment(Dictionary<string, string> environment, string tempDirectory)
     {
-        var values = new Dictionary<string, string>(environment, StringComparer.OrdinalIgnoreCase);
         var systemRoot = Environment.GetEnvironmentVariable("SystemRoot") ?? "C:\\Windows";
+        var system32 = Path.Combine(systemRoot, "System32");
+        var values = new SortedDictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var entry in environment) values[entry.Key] = entry.Value;
         values["SystemRoot"] = systemRoot;
         values["windir"] = systemRoot;
-        values["COMSPEC"] = Path.Combine(systemRoot, "System32", "cmd.exe");
-        values["PATH"] = Path.Combine(systemRoot, "System32") + ";" + systemRoot;
+        values["COMSPEC"] = Path.Combine(system32, "cmd.exe");
+        values["PATH"] = system32 + ";" + Path.Combine(system32, "Wbem") + ";" + Path.Combine(system32, "WindowsPowerShell", "v1.0");
+        values["PATHEXT"] = ".COM;.EXE;.BAT;.CMD";
         values["TEMP"] = tempDirectory;
         values["TMP"] = tempDirectory;
-        values.Remove("USERPROFILE");
-        values.Remove("APPDATA");
-        values.Remove("LOCALAPPDATA");
+        // AppContainer process creation needs a profile location; point it at the authorized
+        // temp tree so the real user profile is never exposed to the child.
+        var profileRoot = Path.Combine(tempDirectory, "profile");
+        var localAppData = Path.Combine(profileRoot, "AppData", "Local");
+        var roamingAppData = Path.Combine(profileRoot, "AppData", "Roaming");
+        Directory.CreateDirectory(localAppData);
+        Directory.CreateDirectory(roamingAppData);
+        values["USERPROFILE"] = profileRoot;
+        values["LOCALAPPDATA"] = localAppData;
+        values["APPDATA"] = roamingAppData;
 
-        var builder = new StringBuilder();
+        foreach (DictionaryEntry entry in Environment.GetEnvironmentVariables())
+            Environment.SetEnvironmentVariable((string)entry.Key, null);
         foreach (var entry in values)
-        {
-            builder.Append(entry.Key);
-            builder.Append('=');
-            builder.Append(entry.Value);
-            builder.Append('\0');
-        }
-        builder.Append('\0');
-        var bytes = Encoding.Unicode.GetBytes(builder.ToString());
-        var block = Marshal.AllocHGlobal(bytes.Length);
-        Marshal.Copy(bytes, 0, block, bytes.Length);
-        return block;
+            Environment.SetEnvironmentVariable(entry.Key, entry.Value);
     }
 
     static class AppContainer
@@ -598,7 +631,7 @@ public static class Launch
             PROCESS_INFORMATION info;
             var created = CreateProcessW(null, line, IntPtr.Zero, IntPtr.Zero, false,
                 EXTENDED_STARTUPINFO_PRESENT | CREATE_SUSPENDED | CREATE_NO_WINDOW | CREATE_UNICODE_ENVIRONMENT,
-                IntPtr.Zero, workingDirectory, ref startup, out info);
+                environment, workingDirectory, ref startup, out info);
             var error = Marshal.GetLastWin32Error();
             DeleteProcThreadAttributeList(list);
             Marshal.FreeHGlobal(list);

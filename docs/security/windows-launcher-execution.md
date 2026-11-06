@@ -61,3 +61,48 @@ parent process still reads the protected file afterwards.
 The canonical `bin\openbots-sandbox.exe` remained file-locked by a stranded image, so the
 suite ran against `bin\launcher-next3.exe`, built from the same source with the same
 compiler flags.
+
+## Update: environment isolation (OB-40M-03)
+
+Root cause of Win32 203: AppContainer process creation needs `USERPROFILE` and
+`LOCALAPPDATA` to resolve a profile, and neither the hand-built block nor a fully scrubbed
+environment provided them. The launcher now writes a curated environment, then points
+`USERPROFILE`, `LOCALAPPDATA`, `APPDATA`, `TEMP`, and `TMP` at directories inside the
+authorized temp root (granted to the container SID) and passes `NULL` so the child
+inherits only that block.
+
+Verified with a synthetic parent secret:
+
+| Check | Result |
+|---|---|
+| Approved `PATH`/`SystemRoot` visible | yes |
+| Synthetic `OB40_SYNTH_SECRET` in child | absent |
+| Real user profile / AppData in child | absent; synthetic temp profile instead |
+| `TEMP` equals the authorized temp dir | yes |
+| Caller-supplied `PATH` override | rejected, `RESERVED_ENVIRONMENT` |
+| Caller-supplied `MY_API_KEY` | rejected, `SECRET_IN_ENVIRONMENT` |
+
+## Update: process tree
+
+A grandchild test (`cmd /c start /b cmd /c findstr ...`) reported `totalProcesses=3`,
+`activeProcesses=2` while the root had already exited. The launcher terminated the job on
+root exit and no `cmd` process survived (count unchanged before and after). The response
+reports `timedOut=false` in that case because the root exited first; descendant kill is
+via job termination, not by waiting for the tree.
+
+## Update: acceptance suite (launcher-env3 build)
+
+All 13 cases pass: workspace read/write, temp read, protected read and write denial,
+cross-project denial, junction denial, timeout (124), cancellation (125), invalid
+version, no unconfined fallback, secret environment rejection, empty request rejection.
+Parent still reads the protected file afterwards.
+
+## Still unverified
+
+- Process-memory and active-process limits are configured in the job object but no test
+  has shown them enforced.
+- No CPU-rate restriction is implemented.
+- Concurrency beyond sequential runs is untested.
+- Bun/Node runtime grants remain untested.
+- The canonical `bin\openbots-sandbox.exe` file lock persists; builds here use
+  `bin\launcher-env3.exe` from the same source and flags.

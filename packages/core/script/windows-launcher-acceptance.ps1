@@ -1,7 +1,7 @@
 # Acceptance tests for the OB-40M launcher executable.
 # Run: powershell -NoProfile -ExecutionPolicy Bypass -File script/windows-launcher-acceptance.ps1
 $ErrorActionPreference = "Continue"
-$exe = "D:\app\proj\openbots\packages\core\native\windows-sandbox\bin\launcher-next3.exe"
+$exe = "D:\app\proj\openbots\packages\core\native\windows-sandbox\bin\launcher-env3.exe"
 $root = Join-Path $env:TEMP ("ob40m-acc-" + [guid]::NewGuid().ToString("N"))
 $alpha = Join-Path $root "alpha"
 $beta = Join-Path $root "beta"
