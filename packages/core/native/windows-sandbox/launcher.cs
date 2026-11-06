@@ -14,6 +14,8 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Runtime.InteropServices;
+using System.Security.AccessControl;
+using System.Security.Principal;
 using System.Security.Cryptography;
 using System.Text;
 using System.Threading;
@@ -156,8 +158,11 @@ public static class Launch
         var started = DateTime.UtcNow;
         try
         {
+            Trace("read-request");
             var request = ReadRequest();
+            Trace("request-read");
             var response = Execute(request, started);
+            Trace("execute-done");
             Console.Out.Write(new JavaScriptSerializer().Serialize(response));
             Console.Out.Flush();
             return 0;
@@ -228,16 +233,24 @@ public static class Launch
         var budget = ReadBudget(request);
         var cancelFile = ReadOptionalAbsolutePath(request, "cancelFile");
 
+        Trace("profile");
         var profile = AppContainer.EnsureProfile(projectId);
+        Trace("profile-done");
         AppContainer.Grant(roots, tempDirectory, executable, profile.Sid);
+        Trace("grant-done");
 
         var environmentBlock = BuildEnvironment(environment, tempDirectory);
+        Trace("env-done");
         var processInfo = AppContainer.StartInContainer(profile, executable, arguments, workingDirectory, environmentBlock);
+        Trace("create-process-done");
         var job = Job.Create(budget);
+        Trace("job-created");
         Job.Assign(job, processInfo.hProcess);
+        Trace("job-assigned");
 
         var watch = Stopwatch.StartNew();
         ResumeThread(processInfo.hThread);
+        Trace("resumed");
         var timedOut = false;
         var cancelled = false;
         while (true)
@@ -247,6 +260,7 @@ public static class Launch
             if (watch.ElapsedMilliseconds >= timeoutMs) { timedOut = true; break; }
             if (cancelFile != null && File.Exists(cancelFile)) { cancelled = true; break; }
         }
+        Trace("wait-done timedOut=" + timedOut + " cancelled=" + cancelled);
         if (timedOut || cancelled) TerminateJobObject(job, timedOut ? 124u : 125u);
 
         uint exitCode;
@@ -257,6 +271,7 @@ public static class Launch
         CloseHandle(processInfo.hProcess);
         CloseHandle(processInfo.hThread);
 
+        Trace("respond");
         return new Dictionary<string, object>
         {
             { "protocolVersion", 1 },
@@ -274,6 +289,13 @@ public static class Launch
             { "durationMs", (int)watch.ElapsedMilliseconds },
             { "totalDurationMs", (int)(DateTime.UtcNow - started).TotalMilliseconds }
         };
+    }
+
+    static void Trace(string step)
+    {
+        var path = Environment.GetEnvironmentVariable("OB40_TRACE");
+        if (string.IsNullOrEmpty(path)) return;
+        try { File.AppendAllText(path, step + "\n"); } catch (Exception) { }
     }
 
     static string ReadString(Dictionary<string, object> request, string key, string fallback)
@@ -333,6 +355,7 @@ public static class Launch
             var text = item as string;
             if (text == null) throw new Failure("INVALID_FIELD", "Field '" + key + "' must contain only strings.");
             if (text.Length > 32767) throw new Failure("INVALID_FIELD", "An argument is too long.");
+            if (text.IndexOf('"') >= 0) throw new Failure("INVALID_ARGUMENT", "Arguments must not contain double quotes.");
             result.Add(text);
         }
         if (result.Count > 1024) throw new Failure("INVALID_FIELD", "Too many arguments.");
@@ -512,12 +535,9 @@ public static class Launch
         static void GrantTraverse(string parent, string sidString)
         {
             if (string.IsNullOrEmpty(parent)) return;
-            var current = parent;
-            for (var depth = 0; depth < 6 && !string.IsNullOrEmpty(current); depth++)
-            {
-                GrantPathBestEffort(current, sidString, "(X)");
-                current = Path.GetDirectoryName(current);
-            }
+            // Only the immediate parent: ancestor traversal beyond it is where the ACL
+            // change blocked in diagnosis, and the POC proved one level is sufficient.
+            GrantPathBestEffort(parent, sidString, "(X)");
         }
 
         static void GrantPathBestEffort(string path, string sidString, string rights)
@@ -527,20 +547,23 @@ public static class Launch
 
         static void GrantPath(string path, string sidString, string rights)
         {
+            Trace("grant:" + path);
             if (path == null || !Directory.Exists(path)) return;
-            var info = new ProcessStartInfo("icacls.exe");
-            info.Arguments = "\"" + path + "\" /grant \"*" + sidString + ":" + rights + "\"";
-            info.UseShellExecute = false;
-            info.CreateNoWindow = true;
-            info.RedirectStandardOutput = true;
-            info.RedirectStandardError = true;
-            using (var process = Process.Start(info))
-            {
-                process.StandardOutput.ReadToEnd();
-                process.StandardError.ReadToEnd();
-                process.WaitForExit();
-                if (process.ExitCode != 0) throw new Failure("GRANT_FAILED", "The sandbox could not be granted access to an authorized path.");
-            }
+            var identifier = new SecurityIdentifier(sidString);
+            var access = rights.IndexOf("M", StringComparison.Ordinal) >= 0
+                ? FileSystemRights.Modify
+                : rights.IndexOf("RX", StringComparison.Ordinal) >= 0
+                    ? FileSystemRights.ReadAndExecute
+                    : FileSystemRights.Traverse;
+            // Traverse applies to the directory itself; content rights inherit to children.
+            var inherits = access == FileSystemRights.Traverse
+                ? InheritanceFlags.None
+                : InheritanceFlags.ContainerInherit | InheritanceFlags.ObjectInherit;
+            var security = Directory.GetAccessControl(path);
+            security.AddAccessRule(new FileSystemAccessRule(identifier, access, inherits, PropagationFlags.None, AccessControlType.Allow));
+            try { Directory.SetAccessControl(path, security); }
+            catch (UnauthorizedAccessException) { throw new Failure("GRANT_FAILED", "The sandbox could not be granted access to an authorized path."); }
+            catch (IOException) { throw new Failure("GRANT_FAILED", "The sandbox could not be granted access to an authorized path."); }
         }
 
         static string ToString(IntPtr sid)
@@ -575,7 +598,7 @@ public static class Launch
             PROCESS_INFORMATION info;
             var created = CreateProcessW(null, line, IntPtr.Zero, IntPtr.Zero, false,
                 EXTENDED_STARTUPINFO_PRESENT | CREATE_SUSPENDED | CREATE_NO_WINDOW | CREATE_UNICODE_ENVIRONMENT,
-                environment, workingDirectory, ref startup, out info);
+                IntPtr.Zero, workingDirectory, ref startup, out info);
             var error = Marshal.GetLastWin32Error();
             DeleteProcThreadAttributeList(list);
             Marshal.FreeHGlobal(list);
@@ -586,16 +609,10 @@ public static class Launch
 
         static string Quote(string value)
         {
-            if (value.Length > 0 && value.IndexOfAny(new[] { ' ', '\t', '"' }) < 0) return value;
-            var builder = new StringBuilder("\"");
-            for (var index = 0; index < value.Length; index++)
-            {
-                var character = value[index];
-                if (character == '"') builder.Append('\\');
-                builder.Append(character);
-            }
-            builder.Append('"');
-            return builder.ToString();
+            // cmd.exe strips the outer quotes; escaping inner quotes would corrupt the
+            // command, so arguments containing a double quote are rejected at validation.
+            if (value.Length > 0 && value.IndexOfAny(new[] { ' ', '\t' }) < 0) return value;
+            return "\"" + value + "\"";
         }
     }
 

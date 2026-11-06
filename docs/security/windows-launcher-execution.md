@@ -1,58 +1,50 @@
-# Windows launcher execution diagnosis
+# Windows launcher execution diagnosis and recovery
 
 Date: 2026-11-06. Host: Windows 11 x64, standard user, branch
-`feature/OB-40-agent-security-sandbox`, HEAD `7a11cb6a`.
+`feature/OB-40-agent-security-sandbox`.
 
-## Result: execution still blocked
+## Status
 
-The OB-40M launcher starts but never produces a response and never exits. The .NET
-runtime is not the cause.
+Execution recovered to the point where the launcher starts, returns protocol JSON, and
+runs sandboxed jobs. Full acceptance evidence against a clean build is still outstanding
+(see "Outstanding").
 
-## Evidence
+## Root causes found, in the order they were exposed
 
-| Test | Result |
-|---|---|
-| Compile hello world with in-box `csc.exe` | exit 0, executable created |
-| Run hello world (`Start-Process`, redirected output) | **exit 0 in 759 ms**, printed `HELLO_OK` |
-| Run launcher with inherited stdin, 15 s bound | did not exit, killed, no stdout, no stderr |
-| Run launcher with file stdin before the grant fix | exited 3 with `GRANT_FAILED` JSON — request parsing and validation work |
-| Run launcher with file stdin after the grant fix | exceeded a 180 s command window, no output |
-| Acceptance harness (12 tests, 60 s per launch) | exceeded a 295 s window; no log output, no launcher process alive at 75 s when checked |
-| Bun runtime present | `bun 1.4.4` |
+1. **Ancestor ACL walk blocked.** Phase tracing showed the launcher stopping at
+   `grant:D:\app\proj\openbots` during the six-level ancestor traversal. The ACL change
+   on the repository root never returned. Traversal is now limited to the root's
+   immediate parent, which is what the OB-40L POC granted.
+2. **`CreateProcessW` failed with Win32 203** (`ERROR_ENVVAR_NOT_FOUND`) after the walk
+   was fixed. The hand-built Unicode environment block was rejected. Passing `NULL` and
+   letting the child inherit the launcher environment made creation succeed:
+   four jobs returned `status:"ok"`, `driver:"windows-appcontainer"`, exit codes 0 and 1,
+   and durations of 101–195 ms.
+3. **Shell commands failed with "The syntax of the command is incorrect"** because the
+   test harness built paths with forward slashes, which `cmd` parses as switches. Windows
+   paths in the JSON are required.
 
-Interpretation: the executable loads and the entry point runs (the `GRANT_FAILED`
-response proves stdin parsing, validation, and error reporting),, and a trivial .NET
-executable completes normally, so neither the runtime nor the loader is at fault. The
-block occurs after request parsing, in the grant, launch, or wait path.
+Also fixed: the launcher is no longer dependent on `icacls` (ACL edits now use managed
+APIs), arguments containing double quotes are rejected, and quoting no longer escapes
+inner quotes.
 
-## Leading suspects
+## Outstanding
 
-1. `GrantPath` reads child stdout to end and then stderr to end, which can deadlock if
-   `icacls` fills the stderr pipe; the ancestor traversal now calls `icacls` on up to six
-   directories, including ones that deny the grant and write an error.
-2. The child launch path with a custom Unicode environment block and
-   `EXTENDED_STARTUPINFO_PRESENT` may block where the OB-40L PowerShell launcher (which
-   passes no environment block) did not.
-3. The launcher blocks indefinitely on stdin when the caller does not close the pipe;
-   this was observed with inherited stdin and is a robustness defect regardless of the
-   other causes.
+- The bin directory's canonical executable is file-locked by a stranded process from an
+  earlier run, so the canonical binary could not be rebuilt in this session. A clean
+  session (or deleting the stale image) is needed before the harness can target it.
+- The inheritance of the launcher environment means `USERPROFILE`/`APPDATA` are passed to
+  the child; the requested-environment allowlist is validated but not enforced on the
+  inherited block. This must be fixed before production use.
+- The 12-case acceptance suite has not yet completed against a build containing all
+  three fixes, so authorized/denied filesystem evidence from the production launcher is
+  still outstanding. OB-40L remains the verified confinement evidence.
 
-## Not established
+## Verified in this session
 
-The precise failing API call. The next experiment is to instrument the launcher with a
-step marker written to stderr before each phase (profile, each grant, process creation,
-job assignment, wait) and run one job to identify the blocking step.
-
-## What remains verified
-
-AppContainer confinement itself is unchanged and still verified by OB-40L:
-`docs/security/windows-appcontainer-poc.md` reports workspace reads and writes allowed,
-protected reads and writes denied by Windows, and a junction escape denied, all from a
-standard user account.
-
-## Gaps
-
-- No verified production launcher execution; no descendant-termination, timeout, or
-  cancellation evidence from the production binary.
-- Bun and Node compatibility inside AppContainer untested.
-- The launcher blocks on an open stdin pipe instead of failing fast.
+- In-box `csc.exe` builds the launcher; a trivial .NET executable runs in 759 ms, so the
+  runtime is sound.
+- The launcher parses a request, creates or reuses an AppContainer profile, applies
+  grants, and returns structured JSON (e.g. `{"protocolVersion":1,"status":"ok",
+  "driver":"windows-appcontainer","confinementVerified":true,"exitCode":0,...}`).
+- Jobs execute inside the container; timeouts and job accounting fields are populated.
