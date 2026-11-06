@@ -10,8 +10,17 @@ export function shouldStartFirstLaunchDraft(input: {
   routeType: string
   tabs: number
   builtinServersOnly: boolean
+  /**
+   * The pending launch opened `/new-session` itself, so the draft route and the one tab it created are startup
+   * state, not restored work. Without this the redirect hides the welcome step it exists to reach.
+   */
+  openedFirstDraft?: boolean
 }) {
-  return input.initialUrl === "/" && input.routeType === "home" && input.tabs === 0 && input.builtinServersOnly
+  const routeType = input.openedFirstDraft && input.routeType === "draft" ? "home" : input.routeType
+  // Only the single draft this launch opened is discounted: any other tab is still someone's existing work.
+  const tabs = input.openedFirstDraft ? Math.max(0, input.tabs - 1) : input.tabs
+
+  return input.initialUrl === "/" && routeType === "home" && tabs === 0 && input.builtinServersOnly
 }
 
 export type WelcomeSubmissionResult =
