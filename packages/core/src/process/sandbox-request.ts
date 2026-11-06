@@ -32,6 +32,8 @@ export interface Input {
   readonly correlationId?: string
   readonly budget?: { readonly maxMemoryBytes?: number; readonly maxProcesses?: number }
   readonly environment?: Readonly<Record<string, string>>
+  /** Approved runtime directories the launcher may read/execute and place on the child's PATH. */
+  readonly pathDirectories?: ReadonlyArray<string>
   readonly cancelFile?: string
 }
 
@@ -81,6 +83,10 @@ export function build(input: Input): Result {
     return refuse("invalid_cancel", "The cancel file must live inside the session temp directory.")
   if (!Number.isFinite(input.timeoutMs) || input.timeoutMs <= 0)
     return refuse("invalid_timeout", "The timeout must be a positive duration.")
+  const pathDirectories = input.pathDirectories ?? []
+  if (pathDirectories.length > 32) return refuse("invalid_runtime", "Too many runtime directories were requested.")
+  if (pathDirectories.some((directory) => !isAbsolute(directory)))
+    return refuse("invalid_runtime", "A runtime directory must be an absolute path.")
 
   const allowed = new Set(input.capabilities)
   const needs = new Set<Sandbox.Capability>([input.execution, "filesystem.read"])
@@ -118,6 +124,7 @@ export function build(input: Input): Result {
       ...(input.correlationId ? { correlationId: input.correlationId } : {}),
       ...(input.budget ? { budget: input.budget } : {}),
       ...(Object.keys(environment).length > 0 ? { environment } : {}),
+      ...(pathDirectories.length > 0 ? { pathDirectories } : {}),
       ...(input.cancelFile ? { cancelFile: input.cancelFile } : {}),
     },
   }

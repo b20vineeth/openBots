@@ -239,6 +239,7 @@ public static class Launch
 
         var arguments = ReadStringArray(request, "arguments");
         var roots = ReadRoots(request);
+        var pathDirectories = ReadOptionalAbsolutePaths(request, "pathDirectories");
         var environment = ReadEnvironment(request);
         var budget = ReadBudget(request);
         var cancelFile = ReadOptionalAbsolutePath(request, "cancelFile");
@@ -260,10 +261,10 @@ public static class Launch
         Trace("profile");
         var profile = AppContainer.EnsureProfile(projectId, executionId);
         Trace("profile-done");
-        AppContainer.Grant(roots, tempDirectory, executable, profile.Sid);
+        AppContainer.Grant(roots, tempDirectory, executable, pathDirectories, profile.Sid);
         Trace("grant-done");
 
-        ApplyEnvironment(environment, tempDirectory);
+        ApplyEnvironment(environment, tempDirectory, pathDirectories);
         Trace("env-done");
         // The job exists before the child so a launcher failure cannot orphan a running child:
         // closing the job kills its tree, and the child is not resumed until it is assigned.
@@ -389,6 +390,26 @@ public static class Launch
     // Session-owned files (output sink, cancel flag) may only live under a writable root or the
     // authorized temp tree, and no existing directory on the way may be a reparse point: an
     // AppContainer grant on a parent must not be redirected somewhere the policy never approved.
+    static List<string> ReadOptionalAbsolutePaths(Dictionary<string, object> request, string key)
+    {
+        var result = new List<string>();
+        object value;
+        if (!request.TryGetValue(key, out value) || value == null) return result;
+        var items = value as IEnumerable;
+        if (items == null) throw new Failure("INVALID_FIELD", "Field '" + key + "' must be an array of absolute paths.");
+        foreach (var item in items)
+        {
+            var text = item as string;
+            if (string.IsNullOrEmpty(text) || !Path.IsPathRooted(text))
+                throw new Failure("INVALID_FIELD", "Field '" + key + "' must contain absolute paths only.");
+            if (text.IndexOf((char)0) >= 0 || text.IndexOf('"') >= 0 || text.IndexOf('*') >= 0)
+                throw new Failure("INVALID_FIELD", "Field '" + key + "' contains unsupported characters.");
+            result.Add(Path.GetFullPath(text).TrimEnd(Path.DirectorySeparatorChar));
+            if (result.Count > 32) throw new Failure("INVALID_FIELD", "Field '" + key + "' has too many entries.");
+        }
+        return result;
+    }
+
     static void EnsureSessionPath(string path, List<Root> roots, string tempDirectory, string outputRoot, string label)
     {
         var boundary = default(string);
@@ -590,7 +611,7 @@ public static class Launch
     // Replaces the launcher's own environment with the authorized set before the child is
     // created. The child inherits this scrubbed block (NULL environment), so no parent value
     // can leak in and PATH/COMSPEC/PATHEXT cannot be redirected by the caller.
-    static void ApplyEnvironment(Dictionary<string, string> environment, string tempDirectory)
+    static void ApplyEnvironment(Dictionary<string, string> environment, string tempDirectory, List<string> pathDirectories)
     {
         var systemRoot = Environment.GetEnvironmentVariable("SystemRoot") ?? "C:\\Windows";
         var system32 = Path.Combine(systemRoot, "System32");
@@ -599,7 +620,10 @@ public static class Launch
         values["SystemRoot"] = systemRoot;
         values["windir"] = systemRoot;
         values["COMSPEC"] = Path.Combine(system32, "cmd.exe");
-        values["PATH"] = system32 + ";" + Path.Combine(system32, "Wbem") + ";" + Path.Combine(system32, "WindowsPowerShell", "v1.0");
+        var path = new StringBuilder(system32 + ";" + Path.Combine(system32, "Wbem") + ";" + Path.Combine(system32, "WindowsPowerShell", "v1.0"));
+        // Approved runtime directories only: PATH resolution cannot reach anything that was not granted.
+        foreach (var approved in pathDirectories) path.Append(";").Append(approved);
+        values["PATH"] = path.ToString();
         values["PATHEXT"] = ".COM;.EXE;.BAT;.CMD";
         values["TEMP"] = tempDirectory;
         values["TMP"] = tempDirectory;
@@ -652,7 +676,7 @@ public static class Launch
             }
         }
 
-        public static void Grant(List<Root> roots, string tempDirectory, string executable, IntPtr sid)
+        public static void Grant(List<Root> roots, string tempDirectory, string executable, List<string> pathDirectories, IntPtr sid)
         {
             var sidString = ToString(sid);
             foreach (var root in roots)
@@ -667,6 +691,10 @@ public static class Launch
             if (directory != null && !IsUnder(directory, roots))
                 GrantPathBestEffort(directory, sidString, "(OI)(CI)RX");
             foreach (var root in roots) GrantTraverse(parent: Path.GetDirectoryName(root.Path), sidString: sidString);
+            // Runtime directories are read/execute only and never writable: an allowlisted toolchain
+            // must not be able to modify its own installation.
+            foreach (var approved in pathDirectories)
+                GrantPathBestEffort(approved, sidString, "(OI)(CI)RX");
         }
 
         static bool IsUnder(string directory, List<Root> roots)
@@ -720,8 +748,8 @@ public static class Launch
                 var security = Directory.GetAccessControl(path);
                 security.AddAccessRule(new FileSystemAccessRule(identifier, access, inherits, PropagationFlags.None, AccessControlType.Allow));
                 try { Directory.SetAccessControl(path, security); }
-                catch (UnauthorizedAccessException) { throw new Failure("GRANT_FAILED", "The sandbox could not be granted access to an authorized path."); }
-                catch (IOException) { throw new Failure("GRANT_FAILED", "The sandbox could not be granted access to an authorized path."); }
+                catch (UnauthorizedAccessException) { throw new Failure("GRANT_FAILED", "The sandbox could not be granted access to " + path + ": the current user cannot modify its access control list."); }
+                catch (IOException error) { throw new Failure("GRANT_FAILED", "The sandbox could not be granted access to " + path + ": " + error.GetType().Name + "."); }
             }
             finally
             {

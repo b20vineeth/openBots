@@ -64,7 +64,10 @@ export function start(input: {
     if (response.executionId !== input.executionId)
       return settle({ status: "failed", reason: "launcher_execution_mismatch" })
     if (response.status === "error")
-      return settle({ status: "failed", reason: `launcher_refused: ${response.error?.code ?? "unknown"}` })
+      return settle({
+        status: "failed",
+        reason: `launcher_refused: ${response.error?.code ?? "unknown"}${response.error?.message ? `: ${response.error.message}` : ""}`,
+      })
     if (response.driver !== "windows-appcontainer" || response.confinementVerified !== true)
       return settle({ status: "failed", reason: "launcher_confinement_unverified" })
     if (typeof response.exitCode !== "number") return settle({ status: "failed", reason: "launcher_missing_exit_code" })
@@ -102,7 +105,7 @@ interface Response {
   readonly confinementVerified?: boolean
   readonly exitCode?: number
   readonly executionId?: string
-  readonly error?: { readonly code?: string }
+  readonly error?: { readonly code?: string; readonly message?: string }
 }
 
 function parse(text: string): Response | undefined {
