@@ -6,6 +6,7 @@ import { timelinePresets, type TimelineCategory, type TimelineDetail } from "@op
 import { flushPersisted } from "@/runtime/persistence/persist"
 import { persisted } from "@/runtime/persistence/storage"
 import { Persistence } from "@/runtime/persistence/schema"
+import { preferredNameSchema } from "./preferred-name"
 import { ScopedKey, type ServerScope } from "@/runtime/server/scope"
 
 export type Settings = typeof settingsSchema.Type
@@ -174,23 +175,8 @@ const profileSchema = Persistence.struct({
   name: Schema.String,
 })
 
-export const preferredNameMaxLength = 50
-
-// Onboarding and Settings both decode through this, so stored and typed names follow the same rules. Checks run on
-// the trimmed value and count code points, so Unicode names get the full length.
-export const preferredNameSchema = Schema.Trim.pipe(
-  Schema.check(Schema.isMinLength(1, { message: "Enter a preferred name." })),
-  Schema.check(
-    Schema.makeFilter((name: string) => [...name].length <= preferredNameMaxLength, {
-      message: `Use ${preferredNameMaxLength} characters or fewer.`,
-    }),
-  ),
-  Schema.check(
-    Schema.makeFilter((name: string) => !/\p{Cc}/u.test(name), {
-      message: "Remove control characters from the preferred name.",
-    }),
-  ),
-)
+// The schema lives in its own module so desktop onboarding can decode names without loading the settings store.
+export { preferredNameMaxLength, preferredNameSchema } from "./preferred-name"
 
 export const settingsSchema = Persistence.struct({
   general: generalSchema,
