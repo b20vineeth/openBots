@@ -1,15 +1,17 @@
 import { describe, expect, test } from "bun:test"
-import { Schema } from "effect"
+import { Result, Schema } from "effect"
 import { timelinePresets } from "@openbots/session-ui/timeline/detail"
 import { Persistence } from "@/runtime/persistence/schema"
 import {
-  settingsSchema,
-  settingsPersistence,
   defaultSettings,
   monoDefault,
   monoFontFamily,
+  preferredNameMaxLength,
+  preferredNameSchema,
   sansDefault,
   sansFontFamily,
+  settingsPersistence,
+  settingsSchema,
   terminalFontFamily,
 } from "./model"
 
@@ -117,6 +119,7 @@ describe("settings schema", () => {
         errorsEnabled: true,
         errors: "nope-03",
       },
+      profile: { name: "" },
     })
   })
 
@@ -171,6 +174,7 @@ describe("settings schema", () => {
           workspaces: invalid,
           notifications: invalid,
           sounds: invalid,
+          profile: invalid,
         }),
       ).toEqual({
         ...defaults,
@@ -203,4 +207,85 @@ test.each([
   { name: "terminal", family: terminalFontFamily, font: undefined, prefix: '"JetBrainsMono Nerd Font Mono", ' },
 ])("$name font family for $font starts with $prefix", ({ family, font, prefix }) => {
   expect(family(font)).toStartWith(prefix)
+})
+
+describe("user profile", () => {
+  test("starts with an empty preferred name", () => {
+    expect(decode({}).profile).toEqual({ name: "" })
+    expect(decode({ profile: { name: "" } }).profile).toEqual({ name: "" })
+  })
+
+  test("reads settings written before the profile existed", () => {
+    const settings = decode({
+      general: { showFileTree: true, followUpBehavior: "queue" },
+      appearance: { fontSize: 18, mono: "Custom Mono" },
+      keybinds: { "session.new": "mod+n" },
+      notifications: { errors: true },
+    })
+
+    expect(settings.profile).toEqual({ name: "" })
+    expect(settings.general).toMatchObject({ showFileTree: true, followUpBehavior: "queue" })
+    expect(settings.appearance).toMatchObject({ fontSize: 18, mono: "Custom Mono" })
+    expect(settings.keybinds).toEqual({ "session.new": "mod+n" })
+    expect(settings.notifications.errors).toBe(true)
+    expect(decode(encode(settings))).toMatchObject({ profile: { name: "" }, appearance: { fontSize: 18 } })
+  })
+
+  test.each([["junk"], [42], [null], [{ name: 42 }], [{ name: ["Ada"] }], [{}]])(
+    "recovers a malformed profile without resetting other settings: %j",
+    (profile) => {
+      const settings = decode({ profile, appearance: { fontSize: 20 }, general: { showFileTree: true } })
+
+      expect(settings.profile).toEqual({ name: "" })
+      expect(settings.appearance.fontSize).toBe(20)
+      expect(settings.general.showFileTree).toBe(true)
+      expect(decode(encode(settings))).toEqual(settings)
+    },
+  )
+})
+
+describe("preferred name validation", () => {
+  const validate = (input: string) => {
+    const result = Schema.decodeUnknownResult(preferredNameSchema)(input)
+
+    return Result.isSuccess(result) ? result.success : result.failure.message
+  }
+
+  test("accepts a name and trims surrounding whitespace", () => {
+    expect(validate("Ada Lovelace")).toBe("Ada Lovelace")
+    expect(validate("  Ada Lovelace  ")).toBe("Ada Lovelace")
+  })
+
+  test("rejects empty and whitespace-only names", () => {
+    expect(validate("")).toBe("Enter a preferred name.")
+    expect(validate("   ")).toBe("Enter a preferred name.")
+    expect(validate(" \t ")).toBe("Enter a preferred name.")
+  })
+
+  test("accepts exactly the maximum length without truncating it", () => {
+    const name = "a".repeat(preferredNameMaxLength)
+
+    expect(validate(name)).toBe(name)
+    expect(validate(name)).toHaveLength(preferredNameMaxLength)
+  })
+
+  test("rejects a name over the maximum length instead of truncating it", () => {
+    expect(validate("a".repeat(preferredNameMaxLength + 1))).toBe(
+      `Use ${preferredNameMaxLength} characters or fewer.`,
+    )
+  })
+
+  test("keeps Unicode names intact and counts characters, not UTF-16 units", () => {
+    expect(validate("  Zoë 李 🚀  ")).toBe("Zoë 李 🚀")
+    expect(validate("مرحبا بالعالم")).toBe("مرحبا بالعالم")
+    expect(validate("🚀".repeat(preferredNameMaxLength))).toBe("🚀".repeat(preferredNameMaxLength))
+  })
+
+  test("rejects control characters", () => {
+    const error = "Remove control characters from the preferred name."
+
+    expect(validate("Ada\u0000Lovelace")).toBe(error)
+    expect(validate("Ada\nLovelace")).toBe(error)
+    expect(validate("Ada\u007f")).toBe(error)
+  })
 })

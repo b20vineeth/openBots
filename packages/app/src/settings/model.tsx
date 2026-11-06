@@ -1,8 +1,9 @@
-import { produce, reconcile, unwrap } from "solid-js/store"
+import { produce, reconcile, unwrap, type SetStoreFunction } from "solid-js/store"
 import { createEffect, createMemo } from "solid-js"
-import { Effect, Option, Predicate, Schema, SchemaGetter } from "effect"
+import { Effect, Option, Predicate, Result, Schema, SchemaGetter } from "effect"
 import { createSimpleContext } from "@openbots/ui/context"
 import { timelinePresets, type TimelineCategory, type TimelineDetail } from "@openbots/session-ui/timeline/detail"
+import { flushPersisted } from "@/runtime/persistence/persist"
 import { persisted } from "@/runtime/persistence/storage"
 import { Persistence } from "@/runtime/persistence/schema"
 import { ScopedKey, type ServerScope } from "@/runtime/server/scope"
@@ -168,6 +169,29 @@ const soundsSchema = Persistence.struct({
   errors: Schema.String,
 })
 
+const profileSchema = Persistence.struct({
+  // Empty until the user chooses one, so installations that predate the profile stay valid.
+  name: Schema.String,
+})
+
+export const preferredNameMaxLength = 50
+
+// Onboarding and Settings both decode through this, so stored and typed names follow the same rules. Checks run on
+// the trimmed value and count code points, so Unicode names get the full length.
+export const preferredNameSchema = Schema.Trim.pipe(
+  Schema.check(Schema.isMinLength(1, { message: "Enter a preferred name." })),
+  Schema.check(
+    Schema.makeFilter((name: string) => [...name].length <= preferredNameMaxLength, {
+      message: `Use ${preferredNameMaxLength} characters or fewer.`,
+    }),
+  ),
+  Schema.check(
+    Schema.makeFilter((name: string) => !/\p{Cc}/u.test(name), {
+      message: "Remove control characters from the preferred name.",
+    }),
+  ),
+)
+
 export const settingsSchema = Persistence.struct({
   general: generalSchema,
   // Owned by the details extension, which copies it out once; kept so settings rewrites cannot drop it first.
@@ -180,6 +204,7 @@ export const settingsSchema = Persistence.struct({
   workspaces: workspacesSchema,
   notifications: notificationsSchema,
   sounds: soundsSchema,
+  profile: profileSchema,
 })
 
 function storedTimelineCategory(category: TimelineCategory) {
@@ -302,10 +327,28 @@ export const defaultSettings: Settings = {
     errorsEnabled: true,
     errors: "nope-03",
   },
+  profile: { name: "" },
 }
 
 function withFallback<T>(read: () => T | undefined, fallback: T) {
   return createMemo(() => read() ?? fallback)
+}
+
+// Shared by the Settings context and tests, so the validated update runs through the real implementation.
+export function createProfileSettings(store: Settings, setStore: SetStoreFunction<Settings>) {
+  return {
+    name: withFallback(() => store.profile?.name, defaultSettings.profile.name),
+    // Trims and validates before writing, so an invalid edit never reaches persistence. Onboarding requires a name,
+    // while an existing user's untouched empty name stays readable.
+    setName(value: string) {
+      const result = Schema.decodeUnknownResult(preferredNameSchema)(value)
+
+      if (Result.isFailure(result)) return Result.fail(result.failure.message)
+      setStore("profile", "name", result.success)
+
+      return Result.succeed(result.success)
+    },
+  }
 }
 
 export const { use: useSettings, provider: SettingsProvider } = createSimpleContext({
@@ -342,6 +385,11 @@ export const { use: useSettings, provider: SettingsProvider } = createSimpleCont
 
     return {
       ready,
+      // Settings save on a short delay; onboarding calls this to write them now instead of waiting for it.
+      flush() {
+        flushPersisted()
+      },
+      profile: createProfileSettings(store, setStore),
       get current() {
         return store
       },
