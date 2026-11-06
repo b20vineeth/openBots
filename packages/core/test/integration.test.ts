@@ -25,6 +25,8 @@ const failingCredentialNode = makeGlobalNode({
       activate: () => Effect.void,
       update: () => Effect.void,
       remove: () => Effect.void,
+      secrets: () => Effect.succeed([]),
+      migrate: () => Effect.succeed({ status: "complete" as const, migrated: 0, total: 0 }),
     }),
   ),
   deps: [],
