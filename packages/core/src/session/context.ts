@@ -173,6 +173,7 @@ const layer = Layer.effect(
           capabilities: capabilities.project({
             permissions,
             ...(assignments === undefined ? {} : { assignments }),
+            ...(session.projectV2ID === undefined ? {} : { projectID: session.projectV2ID }),
           }),
           task: SessionHistory.latestUserMessage(db, sessionID),
         },

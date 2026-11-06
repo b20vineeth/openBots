@@ -4,6 +4,7 @@ import { CapabilityCatalog } from "@openbots/core/capability"
 import { AppNodeBuilder } from "@openbots/core/effect/app-node-builder"
 import { Image } from "@openbots/core/image"
 import { Mcp } from "@openbots/core/mcp/index"
+import { OpenApiConnection } from "@openbots/core/openapi/connection"
 import { Permission } from "@openbots/core/permission"
 import { AbsolutePath } from "@openbots/core/schema"
 import { SessionMessage } from "@openbots/core/session/message"
@@ -31,10 +32,16 @@ const mcpLayer = Layer.mock(Mcp.Service, {
 // Tool.node normalizes tool images; no capability path reaches it, so the mock only has to exist.
 const imageLayer = Layer.mock(Image.Service, { normalize: () => Effect.die(new Error("unused")) })
 
+// OpenAPI connections have their own suite; this one only needs the catalog's projection over an empty registry.
+const openapiLayer = Layer.mock(OpenApiConnection.Service, {
+  tools: () => Effect.succeed([]),
+  connections: () => Effect.succeed([]),
+})
+
 // Group every service the tests call: a layer group only exposes its roots, not their private dependencies.
 const capabilityLayer = AppNodeBuilder.build(
   LayerNode.group([CapabilityCatalog.node, Skill.node, Tool.node]),
-  [Mcp.node.replace(mcpLayer), Image.node.replace(imageLayer)],
+  [Mcp.node.replace(mcpLayer), OpenApiConnection.node.replace(openapiLayer), Image.node.replace(imageLayer)],
 )
 const it = testEffect(capabilityLayer)
 

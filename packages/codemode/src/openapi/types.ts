@@ -60,10 +60,22 @@ export type Skipped = {
 
 export type Tools = { [name: string]: Tool<HttpClient.HttpClient> | Tools }
 
+/** One representable operation: its registry path, the executable tool, and the security it needs. */
+export type OperationDescriptor = {
+  /** Dotted registry path inside the document's tool tree. */
+  readonly name: string
+  readonly tool: Tool<HttpClient.HttpClient>
+  readonly operation: Operation
+  /** Names of the security schemes any acceptable alternative may use. */
+  readonly security: ReadonlyArray<string>
+}
+
 export type Result = {
   /** Namespaced tools; the host places them under a key in its `tools` object. */
   readonly tools: Tools
   readonly skipped: ReadonlyArray<Skipped>
+  /** The same operations flattened, so a host can register them with their method, path and security. */
+  readonly operations: ReadonlyArray<OperationDescriptor>
 }
 
 export type Parsed<T> = { readonly ok: true; readonly value: T } | { readonly ok: false; readonly reason: string }

@@ -4,6 +4,7 @@ import { Capability } from "@openbots/schema/capability"
 import { makeLocationNode } from "@openbots/util/effect/app-node"
 import { Context, Effect, Exit, Layer } from "effect"
 import { Mcp } from "./mcp/index.js"
+import { OpenApiConnection } from "./openapi/connection.js"
 import { Permission } from "./permission.js"
 import { Skill } from "./skill.js"
 import { SkillInstructions } from "./skill/instructions.js"
@@ -26,6 +27,8 @@ export type Projection = {
    * Model-facing projections must leave this unset: a denied capability is then absent, not hidden.
    */
   readonly includeDenied?: boolean
+  /** Restricts the projection to capabilities visible in one project; unset keeps every project's. */
+  readonly projectID?: string
 }
 
 export interface Interface {
@@ -41,6 +44,7 @@ const layer = Layer.effect(
     const tools = yield* Tool.Service
     const skills = yield* Skill.Service
     const mcp = yield* Mcp.Service
+    const openapi = yield* OpenApiConnection.Service
 
     return Service.of({
       project: Effect.fn("CapabilityCatalog.project")(function* (input: Projection) {
@@ -50,6 +54,8 @@ const layer = Layer.effect(
             installed: attempt(skills.list()),
             discovered: attempt(mcp.tools()),
             servers: attempt(mcp.servers()),
+            openapiTools: attempt(openapi.tools()),
+            openapiConnections: attempt(openapi.connections()),
           },
           { concurrency: "unbounded" },
         )
@@ -58,6 +64,19 @@ const layer = Layer.effect(
         const owners = new Map(
           (loaded.discovered ?? []).map((tool) => [McpTool.name(tool.server, tool.name), tool.server] as const),
         )
+        const openapiTools = loaded.openapiTools ?? []
+        const openapiConnections = loaded.openapiConnections ?? []
+        const openapiOwners = new Map(openapiTools.map((tool) => [tool.name, tool.connection] as const))
+        const openapiProjects = new Map(openapiConnections.map((connection) => [connection.id, connection.projectID] as const))
+        const openapiRevisions = new Map(
+          openapiConnections.map((connection) => [connection.id, connection.revision ?? revision([])] as const),
+        )
+        const visibleOpenApi = (id: string) => {
+          const connection = openapiOwners.get(id)
+          if (connection === undefined || input.projectID === undefined) return true
+          const projectID = openapiProjects.get(connection)
+          return projectID === undefined || projectID === input.projectID
+        }
         const visible = SkillInstructions.visible(loaded.installed ?? [], input.assignments)
         const skillGroups = [...Map.groupBy(visible, (skill) => skill.origin ?? "location")]
         const serverGroups = Map.groupBy(loaded.discovered ?? [], (tool) => tool.server)
@@ -79,13 +98,22 @@ const layer = Layer.effect(
         )
 
         const toolCapabilities = (loaded.registered ?? []).flatMap((tool) => {
+          if (!visibleOpenApi(tool.id)) return []
           const server = owners.get(tool.id)
-          const capability = toolCapability(
-            tool,
-            server,
-            input,
-            server === undefined ? registryRevision : (serverRevisions.get(server) ?? registryRevision),
-          )
+          const connection = openapiOwners.get(tool.id)
+          const origin =
+            connection === undefined
+              ? {
+                  source: server === undefined ? { type: "registry" as const, identifier: "tool" } : { type: "mcp" as const, identifier: server },
+                  scope: "location" as const,
+                  revision: server === undefined ? registryRevision : (serverRevisions.get(server) ?? registryRevision),
+                }
+              : {
+                  source: { type: "openapi" as const, identifier: connection },
+                  scope: openapiProjects.get(connection) === undefined ? ("location" as const) : ("project" as const),
+                  revision: openapiRevisions.get(connection) ?? registryRevision,
+                }
+          const capability = toolCapability(tool, origin, input)
           return capability === undefined ? [] : [capability]
         })
         const skillCapabilities = visible.flatMap((skill) => {
@@ -104,6 +132,22 @@ const layer = Layer.effect(
             revision: registryRevision,
             capabilities: toolCapabilities.filter((entry) => entry.source.type === "registry").length,
           },
+          ...openapiConnections
+            .filter(
+              (connection) =>
+                input.projectID === undefined ||
+                connection.projectID === undefined ||
+                connection.projectID === input.projectID,
+            )
+            .map((connection) => ({
+            type: "openapi" as const,
+            identifier: connection.id,
+            state: openapiState(connection.state),
+            revision: connection.revision ?? revision([]),
+            capabilities: toolCapabilities.filter(
+              (entry) => entry.source.type === "openapi" && entry.source.identifier === connection.id,
+            ).length,
+          })),
           ...skillGroups.map(([origin]) => ({
             type: "skill" as const,
             identifier: origin,
@@ -142,9 +186,12 @@ const layer = Layer.effect(
 
 function toolCapability(
   tool: { readonly id: string; readonly description: string; readonly options?: Tool.Options },
-  server: string | undefined,
+  origin: {
+    readonly source: Info["source"]
+    readonly scope: Info["scope"]
+    readonly revision: string
+  },
   input: Projection,
-  revision: string,
 ): Info | undefined {
   const action = tool.options?.permission ?? tool.id
   const state = Permission.evaluate(action, "*", input.permissions).effect
@@ -155,20 +202,20 @@ function toolCapability(
     kind: "tool",
     name: tool.id,
     description: denied ? "Denied by policy." : tool.description,
-    source: server === undefined ? { type: "registry", identifier: "tool" } : { type: "mcp", identifier: server },
+    source: origin.source,
     ...(tool.options?.namespace === undefined ? {} : { namespace: tool.options.namespace }),
-    scope: "location",
+    scope: origin.scope,
     permission: { action, resource: "*", state },
     availability: denied ? "unavailable" : "available",
     loadable: false,
     executable: !denied,
     target: tool.id,
-    revision,
+    revision: origin.revision,
     ranking: {
       ...(tool.options?.pinned === undefined ? {} : { pinned: tool.options.pinned }),
       codemode: tool.options?.codemode !== false,
     },
-    provenance: server === undefined ? {} : { server },
+    provenance: origin.source.type === "mcp" ? { server: origin.source.identifier } : {},
   }
 }
 
@@ -191,6 +238,13 @@ function skillCapability(skill: Skill.Info, input: Projection, revision: string)
     ranking: { autoinvoke: skill.autoinvoke !== false },
     provenance: { path: skill.path },
   }
+}
+
+function openapiState(state: OpenApiConnection.ConnectionState["state"]): Capability.SourceState {
+  if (state === "ready") return "ready"
+  if (state === "loading") return "pending"
+  if (state === "disabled") return "disabled"
+  return "unavailable"
 }
 
 function serverState(status: Mcp.ServerInfo["status"] | undefined): Capability.SourceState {
@@ -222,5 +276,5 @@ const compare = (left: string, right: string) => (left < right ? -1 : left > rig
 export const node = makeLocationNode({
   service: Service,
   layer,
-  deps: [Mcp.node, Skill.node, Tool.node],
+  deps: [Mcp.node, OpenApiConnection.node, Skill.node, Tool.node],
 })

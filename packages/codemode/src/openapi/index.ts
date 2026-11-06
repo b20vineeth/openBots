@@ -17,13 +17,14 @@ import {
   specServerUrl,
   validateBaseUrl,
 } from "./spec.js"
-import type { Operation, Options, Result, Skipped, Tools } from "./types.js"
+import type { Operation, OperationDescriptor, Options, Result, Skipped, Tools } from "./types.js"
 
 export type {
   AuthResolver,
   Credential,
   Document,
   Operation,
+  OperationDescriptor,
   Options,
   Result,
   SecurityScheme,
@@ -47,6 +48,7 @@ export const fromSpec = (options: Options): Result => {
   const used = new Set<string>()
   const namespaces = new Set<string>()
   const skipped: Array<Skipped> = []
+  const operations: Array<OperationDescriptor> = []
   const tools = Object.create(null) as Tools
 
   for (const [path, pathValue] of Object.entries(paths)) {
@@ -101,20 +103,25 @@ export const fromSpec = (options: Options): Result => {
       const segments = operationPath(method, path, operationValue, used, namespaces)
       used.add(segments.join("."))
       for (const index of segments.slice(0, -1).keys()) namespaces.add(segments.slice(0, index + 1).join("."))
-      setTool(
-        tools,
-        segments,
-        make({
-          description: operation.description ?? operation.summary ?? `${operation.method} ${path}`,
-          input: inputSchema(input.fields, requestDefinitions),
-          output: output.value,
-          execute: (input) => invoke(plan, input),
-        }),
-      )
+      const tool = make({
+        description: operation.description ?? operation.summary ?? `${operation.method} ${path}`,
+        input: inputSchema(input.fields, requestDefinitions),
+        output: output.value,
+        execute: (input) => invoke(plan, input),
+      })
+      setTool(tools, segments, tool)
+      operations.push({
+        name: segments.join("."),
+        tool,
+        operation,
+        security: [
+          ...new Set(security.value.flatMap((requirement) => Object.keys(requirement)).filter((name) => name !== "")),
+        ],
+      })
     }
   }
 
-  return { tools, skipped }
+  return { tools, skipped, operations }
 }
 
 const setTool = (tools: Tools, path: ReadonlyArray<string>, tool: Tool<HttpClient.HttpClient>): void => {
