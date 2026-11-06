@@ -298,6 +298,9 @@ const layer = () =>
           status: FilesystemIsolation.probe(),
           projectDirectory: location.project.directory,
           workingDirectory: invocation.cwd,
+          // Every shell a Session asks for is agent-controlled, so it is confined or refused; the
+          // project policy decides what it may do inside that confinement.
+          agentControlled: true,
         })
         if (planned.effect !== "sandbox") return planned
         // The policy floor is re-read at launch, so a revocation between approval and spawn stops
