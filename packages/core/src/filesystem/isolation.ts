@@ -17,12 +17,11 @@ export interface Capabilities {
   readonly timeout: boolean
   readonly cancellation: boolean
   readonly treeTermination: boolean
-  /** Whether the driver itself launches a PTY inside its confinement, rather than one command. */
-  readonly terminal: boolean
-  /** Whether the driver hosts a long-running bidirectional process (MCP stdio, plugin, job). */
-  readonly streaming: boolean
+  /** Whether the driver denies network access to the workload by construction. */
+  readonly networkDeny: boolean
   readonly cpuRate: false
-  readonly networkDestination: false
+  /** Whether the driver can enforce per-destination network policy, not just denial. */
+  readonly networkDestination: boolean
 }
 
 export type Status =
