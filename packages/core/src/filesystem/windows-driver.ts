@@ -23,6 +23,8 @@ export interface Capabilities {
   readonly timeout: true
   readonly cancellation: true
   readonly treeTermination: true
+  // The container has no network capability, so denial is structural.
+  readonly networkDeny: true
   readonly cpuRate: false
   readonly networkDestination: false
 }
@@ -58,6 +60,7 @@ const capabilities: Capabilities = {
   timeout: true,
   cancellation: true,
   treeTermination: true,
+  networkDeny: true,
   cpuRate: false,
   networkDestination: false,
 }
@@ -258,6 +261,11 @@ async function hashFile(path: string): Promise<string> {
 }
 
 function fail(reason: string): Unverified {
+  // A failed verification must clear a previous success: otherwise a tampered or missing launcher
+  // would still report `enforced: true` from the cache, which is exactly the startup check this is
+  // meant to fail.
+  cached = undefined
+  cacheKey = undefined
   lastReason = reason
   return { enforced: false, reason }
 }
