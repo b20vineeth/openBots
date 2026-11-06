@@ -10,6 +10,7 @@ import { Permission } from "@openbots/core/permission"
 import { AbsolutePath } from "@openbots/core/schema"
 import { Skill } from "@openbots/core/skill"
 import { Tool } from "@openbots/core/tool"
+import { UtcpConnection } from "@openbots/core/utcp/connection"
 import { Capability } from "@openbots/schema/capability"
 import type { Info } from "@openbots/schema/tool"
 import { LayerNode } from "@openbots/util/effect/layer-node"
@@ -33,10 +34,19 @@ const openapiLayer = Layer.mock(OpenApiConnection.Service, {
   tools: () => Effect.succeed([]),
   connections: () => Effect.succeed([]),
 })
+const utcpLayer = Layer.mock(UtcpConnection.Service, {
+  tools: () => Effect.succeed([]),
+  connections: () => Effect.succeed([]),
+})
 
 const projectionLayer = AppNodeBuilder.build(
   LayerNode.group([CapabilityCatalog.node, CapabilitySelection.node, Skill.node, Tool.node]),
-  [Mcp.node.replace(mcpLayer), OpenApiConnection.node.replace(openapiLayer), Image.node.replace(imageLayer)],
+  [
+    Mcp.node.replace(mcpLayer),
+    OpenApiConnection.node.replace(openapiLayer),
+    UtcpConnection.node.replace(utcpLayer),
+    Image.node.replace(imageLayer),
+  ],
 )
 
 const it = testEffect(selectionLayer)

@@ -33,13 +33,41 @@ export type Loaded = {
   readonly revision: string
 }
 
-export const load = (source: OpenApi.Source, policy: Policy = {}): Effect.Effect<Loaded, LoadError> =>
+/**
+ * Loads a JSON or YAML document with the shared network guards but without assuming its protocol.
+ * UTCP manuals and OpenAPI specifications both use it; each validates its own document shape.
+ */
+export const fetchDocument = (source: OpenApi.Source, policy: Policy = {}): Effect.Effect<Loaded, LoadError> =>
   Effect.tryPromise({
-    try: () => (source.type === "file" ? loadFile(source.path, policy) : loadUrl(source.url, policy)),
+    try: () => readDocument(source, policy, false),
     catch: (cause) => new LoadError({ reason: describe(cause) }),
   })
 
-async function loadFile(specPath: string, policy: Policy): Promise<Loaded> {
+export const load = (source: OpenApi.Source, policy: Policy = {}): Effect.Effect<Loaded, LoadError> =>
+  Effect.tryPromise({
+    try: () => readDocument(source, policy, true),
+    catch: (cause) => new LoadError({ reason: describe(cause) }),
+  })
+
+/** Validates one destination the way discovery does, so a tool call cannot reach a blocked address. */
+export const checkUrl = (raw: string, policy: Policy = {}): Effect.Effect<URL, LoadError> =>
+  Effect.tryPromise({
+    try: async () => {
+      const url = parseUrl(raw)
+      await assertAllowed(url, policy)
+      return url
+    },
+    catch: (cause) => new LoadError({ reason: describe(cause) }),
+  })
+
+async function readDocument(source: OpenApi.Source, policy: Policy, openapi: boolean): Promise<Loaded> {
+  const text = source.type === "file" ? await readFileText(source.path, policy) : await fetchText(source.url, policy)
+  const document = parseDocument(text)
+  if (openapi) assertDocument(document)
+  return { document, revision: `sha256:${createHash("sha256").update(text).digest("hex")}` }
+}
+
+async function readFileText(specPath: string, policy: Policy): Promise<string> {
   if (!path.isAbsolute(specPath)) throw new Error("Specification path must be absolute.")
   if (specPath.includes("\0")) throw new Error("Specification path is not valid.")
   if (specPath.split(/[\\/]+/).includes("..")) {
@@ -49,10 +77,10 @@ async function loadFile(specPath: string, policy: Policy): Promise<Loaded> {
   if (!(await file.exists())) throw new Error("Specification file does not exist.")
   const limit = policy.maxBytes ?? DEFAULT_MAX_BYTES
   if (file.size > limit) throw new Error(`Specification exceeds ${limit} bytes.`)
-  return parse(await file.text())
+  return file.text()
 }
 
-async function loadUrl(raw: string, policy: Policy): Promise<Loaded> {
+async function fetchText(raw: string, policy: Policy): Promise<string> {
   let url = parseUrl(raw)
   for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
     await assertAllowed(url, policy)
@@ -68,7 +96,7 @@ async function loadUrl(raw: string, policy: Policy): Promise<Loaded> {
     if (!response.ok) throw new Error(`Specification request failed with HTTP ${response.status}.`)
     const media = (response.headers.get("content-type") ?? "").split(";")[0]?.trim().toLowerCase() ?? ""
     if (!allowedType(media)) throw new Error(`Unsupported specification content type '${media.slice(0, 64)}'.`)
-    return parse(await readLimited(response, policy))
+    return readLimited(response, policy)
   }
   throw new Error("Specification redirected too many times.")
 }
@@ -92,11 +120,11 @@ async function request(url: URL, policy: Policy) {
   }
 }
 
-async function readLimited(response: Response, policy: Policy) {
+export async function readLimited(response: Response, policy: Policy, subject = "Specification") {
   const limit = policy.maxBytes ?? DEFAULT_MAX_BYTES
   const declared = Number.parseInt(response.headers.get("content-length") ?? "", 10)
-  if (Number.isSafeInteger(declared) && declared > limit) throw new Error(`Specification exceeds ${limit} bytes.`)
-  if (response.body === null) throw new Error("Specification response was empty.")
+  if (Number.isSafeInteger(declared) && declared > limit) throw new Error(`${subject} exceeds ${limit} bytes.`)
+  if (response.body === null) throw new Error(`${subject} response was empty.`)
   const reader = response.body.getReader()
   const chunks: Array<Uint8Array> = []
   let size = 0
@@ -106,7 +134,7 @@ async function readLimited(response: Response, policy: Policy) {
     size += value.byteLength
     if (size > limit) {
       await reader.cancel()
-      throw new Error(`Specification exceeds ${limit} bytes.`)
+      throw new Error(`${subject} exceeds ${limit} bytes.`)
     }
     chunks.push(value)
   }
@@ -203,7 +231,7 @@ function allowedType(media: string) {
   )
 }
 
-function parse(text: string): Loaded {
+function parseDocument(text: string): Record<string, unknown> {
   const trimmed = text.trim()
   if (trimmed === "") throw new Error("Specification document is empty.")
   let document: unknown
@@ -216,8 +244,8 @@ function parse(text: string): Loaded {
   } else {
     document = parseYaml(text)
   }
-  assertDocument(document)
-  return { document, revision: `sha256:${createHash("sha256").update(text).digest("hex")}` }
+  if (!isRecord(document)) throw new Error("Specification must be a JSON or YAML object.")
+  return document
 }
 
 type YamlParser = { readonly parse: (text: string) => unknown }
@@ -266,7 +294,7 @@ function assertReferences(document: Record<string, unknown>) {
   }
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
+export function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value)
 }
 

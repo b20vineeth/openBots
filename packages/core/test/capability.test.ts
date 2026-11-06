@@ -11,6 +11,7 @@ import { SessionMessage } from "@openbots/core/session/message"
 import { SessionSchema } from "@openbots/core/session/schema"
 import { Skill } from "@openbots/core/skill"
 import { Tool } from "@openbots/core/tool"
+import { UtcpConnection } from "@openbots/core/utcp/connection"
 import { Capability } from "@openbots/schema/capability"
 import type { Info } from "@openbots/schema/tool"
 import { LayerNode } from "@openbots/util/effect/layer-node"
@@ -38,10 +39,21 @@ const openapiLayer = Layer.mock(OpenApiConnection.Service, {
   connections: () => Effect.succeed([]),
 })
 
+// UTCP providers have their own suite; this one only needs the catalog's projection over an empty registry.
+const utcpLayer = Layer.mock(UtcpConnection.Service, {
+  tools: () => Effect.succeed([]),
+  connections: () => Effect.succeed([]),
+})
+
 // Group every service the tests call: a layer group only exposes its roots, not their private dependencies.
 const capabilityLayer = AppNodeBuilder.build(
   LayerNode.group([CapabilityCatalog.node, Skill.node, Tool.node]),
-  [Mcp.node.replace(mcpLayer), OpenApiConnection.node.replace(openapiLayer), Image.node.replace(imageLayer)],
+  [
+    Mcp.node.replace(mcpLayer),
+    OpenApiConnection.node.replace(openapiLayer),
+    UtcpConnection.node.replace(utcpLayer),
+    Image.node.replace(imageLayer),
+  ],
 )
 const it = testEffect(capabilityLayer)
 

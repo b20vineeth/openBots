@@ -10,6 +10,7 @@ import { Skill } from "./skill.js"
 import { SkillInstructions } from "./skill/instructions.js"
 import { Tool } from "./tool.js"
 import { McpTool } from "./tool/mcp.js"
+import { UtcpConnection } from "./utcp/connection.js"
 
 export const Info = Capability.Info
 export type Info = Capability.Info
@@ -45,6 +46,7 @@ const layer = Layer.effect(
     const skills = yield* Skill.Service
     const mcp = yield* Mcp.Service
     const openapi = yield* OpenApiConnection.Service
+    const utcp = yield* UtcpConnection.Service
 
     return Service.of({
       project: Effect.fn("CapabilityCatalog.project")(function* (input: Projection) {
@@ -56,6 +58,8 @@ const layer = Layer.effect(
             servers: attempt(mcp.servers()),
             openapiTools: attempt(openapi.tools()),
             openapiConnections: attempt(openapi.connections()),
+            utcpTools: attempt(utcp.tools()),
+            utcpConnections: attempt(utcp.connections()),
           },
           { concurrency: "unbounded" },
         )
@@ -71,10 +75,23 @@ const layer = Layer.effect(
         const openapiRevisions = new Map(
           openapiConnections.map((connection) => [connection.id, connection.revision ?? revision([])] as const),
         )
+        const utcpTools = loaded.utcpTools ?? []
+        const utcpConnections = loaded.utcpConnections ?? []
+        const utcpOwners = new Map(utcpTools.map((tool) => [tool.name, tool.connection] as const))
+        const utcpProjects = new Map(utcpConnections.map((connection) => [connection.id, connection.projectID] as const))
+        const utcpRevisions = new Map(
+          utcpConnections.map((connection) => [connection.id, connection.revision ?? revision([])] as const),
+        )
         const visibleOpenApi = (id: string) => {
           const connection = openapiOwners.get(id)
           if (connection === undefined || input.projectID === undefined) return true
           const projectID = openapiProjects.get(connection)
+          return projectID === undefined || projectID === input.projectID
+        }
+        const visibleUtcp = (id: string) => {
+          const connection = utcpOwners.get(id)
+          if (connection === undefined || input.projectID === undefined) return true
+          const projectID = utcpProjects.get(connection)
           return projectID === undefined || projectID === input.projectID
         }
         const visible = SkillInstructions.visible(loaded.installed ?? [], input.assignments)
@@ -98,21 +115,31 @@ const layer = Layer.effect(
         )
 
         const toolCapabilities = (loaded.registered ?? []).flatMap((tool) => {
-          if (!visibleOpenApi(tool.id)) return []
+          if (!visibleOpenApi(tool.id) || !visibleUtcp(tool.id)) return []
           const server = owners.get(tool.id)
           const connection = openapiOwners.get(tool.id)
+          const provider = utcpOwners.get(tool.id)
           const origin =
-            connection === undefined
+            connection !== undefined
               ? {
-                  source: server === undefined ? { type: "registry" as const, identifier: "tool" } : { type: "mcp" as const, identifier: server },
-                  scope: "location" as const,
-                  revision: server === undefined ? registryRevision : (serverRevisions.get(server) ?? registryRevision),
-                }
-              : {
                   source: { type: "openapi" as const, identifier: connection },
                   scope: openapiProjects.get(connection) === undefined ? ("location" as const) : ("project" as const),
                   revision: openapiRevisions.get(connection) ?? registryRevision,
                 }
+              : provider !== undefined
+                ? {
+                    source: { type: "utcp" as const, identifier: provider },
+                    scope: utcpProjects.get(provider) === undefined ? ("location" as const) : ("project" as const),
+                    revision: utcpRevisions.get(provider) ?? registryRevision,
+                  }
+                : {
+                    source:
+                      server === undefined
+                        ? { type: "registry" as const, identifier: "tool" }
+                        : { type: "mcp" as const, identifier: server },
+                    scope: "location" as const,
+                    revision: server === undefined ? registryRevision : (serverRevisions.get(server) ?? registryRevision),
+                  }
           const capability = toolCapability(tool, origin, input)
           return capability === undefined ? [] : [capability]
         })
@@ -131,8 +158,7 @@ const layer = Layer.effect(
             state: loaded.registered === undefined ? "unavailable" : "ready",
             revision: registryRevision,
             capabilities: toolCapabilities.filter((entry) => entry.source.type === "registry").length,
-          },
-          ...openapiConnections
+          },          ...openapiConnections
             .filter(
               (connection) =>
                 input.projectID === undefined ||
@@ -140,14 +166,30 @@ const layer = Layer.effect(
                 connection.projectID === input.projectID,
             )
             .map((connection) => ({
-            type: "openapi" as const,
-            identifier: connection.id,
-            state: openapiState(connection.state),
-            revision: connection.revision ?? revision([]),
-            capabilities: toolCapabilities.filter(
-              (entry) => entry.source.type === "openapi" && entry.source.identifier === connection.id,
-            ).length,
-          })),
+              type: "openapi" as const,
+              identifier: connection.id,
+              state: openapiState(connection.state),
+              revision: connection.revision ?? revision([]),
+              capabilities: toolCapabilities.filter(
+                (entry) => entry.source.type === "openapi" && entry.source.identifier === connection.id,
+              ).length,
+            })),
+          ...utcpConnections
+            .filter(
+              (connection) =>
+                input.projectID === undefined ||
+                connection.projectID === undefined ||
+                connection.projectID === input.projectID,
+            )
+            .map((connection) => ({
+              type: "utcp" as const,
+              identifier: connection.id,
+              state: openapiState(connection.state),
+              revision: connection.revision ?? revision([]),
+              capabilities: toolCapabilities.filter(
+                (entry) => entry.source.type === "utcp" && entry.source.identifier === connection.id,
+              ).length,
+            })),
           ...skillGroups.map(([origin]) => ({
             type: "skill" as const,
             identifier: origin,
@@ -276,5 +318,5 @@ const compare = (left: string, right: string) => (left < right ? -1 : left > rig
 export const node = makeLocationNode({
   service: Service,
   layer,
-  deps: [Mcp.node, OpenApiConnection.node, Skill.node, Tool.node],
+  deps: [Mcp.node, OpenApiConnection.node, Skill.node, Tool.node, UtcpConnection.node],
 })
