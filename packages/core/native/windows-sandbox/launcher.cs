@@ -138,6 +138,8 @@ public static class Launch
     static extern bool QueryInformationJobObject(IntPtr job, int infoClass, IntPtr info, uint length, IntPtr returned);
     [DllImport("kernel32.dll", SetLastError = true)]
     static extern bool TerminateJobObject(IntPtr job, uint exitCode);
+    [DllImport("kernel32.dll", SetLastError = true)]
+    static extern bool SetHandleInformation(IntPtr handle, uint mask, uint flags);
 
     const uint EXTENDED_STARTUPINFO_PRESENT = 0x00080000;
     const uint CREATE_SUSPENDED = 0x00000004;
@@ -145,6 +147,8 @@ public static class Launch
     const uint CREATE_UNICODE_ENVIRONMENT = 0x00000400;
     const long PROC_THREAD_ATTRIBUTE_SECURITY_CAPABILITIES = 0x00020009;
     const uint WAIT_TIMEOUT = 0x00000102;
+    const uint STARTF_USESTDHANDLES = 0x00000100;
+    const uint HANDLE_FLAG_INHERIT = 0x00000001;
     const uint JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE = 0x2000;
     const uint JOB_OBJECT_LIMIT_PROCESS_MEMORY = 0x0100;
     const uint JOB_OBJECT_LIMIT_ACTIVE_PROCESS = 0x0008;
@@ -187,7 +191,7 @@ public static class Launch
     {
         var payload = new Dictionary<string, object>
         {
-            { "protocolVersion", 1 },
+            { "protocolVersion", protocolVersion },
             { "status", "error" },
             { "error", new Dictionary<string, object> { { "code", code }, { "message", message } } }
         };
@@ -219,7 +223,9 @@ public static class Launch
     static Dictionary<string, object> Execute(Dictionary<string, object> request, DateTime started)
     {
         var version = ReadInt(request, "protocolVersion", 0);
-        if (version != 1) throw new Failure("PROTOCOL_VERSION_UNSUPPORTED", "The launcher only accepts protocol version 1.");
+        if (version != 1 && version != 2)
+            throw new Failure("PROTOCOL_VERSION_UNSUPPORTED", "The launcher only accepts protocol versions 1 and 2.");
+        protocolVersion = (int)version;
         var executionId = ReadIdentifier(request, "executionId");
         var projectId = ReadIdentifier(request, "projectId");
         var executable = ReadAbsolutePath(request, "executable");
@@ -236,6 +242,17 @@ public static class Launch
         var environment = ReadEnvironment(request);
         var budget = ReadBudget(request);
         var cancelFile = ReadOptionalAbsolutePath(request, "cancelFile");
+        var correlationId = ReadOptionalIdentifier(request, "correlationId");
+        var outputFile = version >= 2 ? ReadOptionalAbsolutePath(request, "outputFile") : null;
+        if (version >= 2 && outputFile == null)
+            throw new Failure("OUTPUT_REQUIRED", "Protocol 2 requires a session-owned output file.");
+        if (outputFile != null) EnsureSessionPath(outputFile, roots, tempDirectory, "output");
+        if (cancelFile != null)
+        {
+            EnsureSessionPath(cancelFile, roots, tempDirectory, "cancel");
+            // A flag left behind by an earlier execution must never cancel a fresh one.
+            if (File.Exists(cancelFile)) throw new Failure("STALE_CANCEL_FILE", "The cancel file already exists.");
+        }
 
         Trace("profile");
         var profile = AppContainer.EnsureProfile(projectId, executionId);
@@ -245,10 +262,13 @@ public static class Launch
 
         ApplyEnvironment(environment, tempDirectory);
         Trace("env-done");
-        var processInfo = AppContainer.StartInContainer(profile, executable, arguments, workingDirectory, IntPtr.Zero);
-        Trace("create-process-done");
+        // The job exists before the child so a launcher failure cannot orphan a running child:
+        // closing the job kills its tree, and the child is not resumed until it is assigned.
         var job = Job.Create(budget);
         Trace("job-created");
+        var sink = outputFile != null ? OutputSink.Open(outputFile) : null;
+        var processInfo = AppContainer.StartInContainer(profile, executable, arguments, workingDirectory, IntPtr.Zero, sink != null ? sink.Handle : IntPtr.Zero);
+        Trace("create-process-done");
         Job.Assign(job, processInfo.hProcess);
         Trace("job-assigned");
 
@@ -274,13 +294,15 @@ public static class Launch
         CloseHandle(job);
         CloseHandle(processInfo.hProcess);
         CloseHandle(processInfo.hThread);
+        if (sink != null) sink.Close();
+        if (cancelFile != null) { try { File.Delete(cancelFile); } catch (Exception) { } }
         AppContainer.Delete(profile);
         Trace("profile-deleted");
 
         Trace("respond");
-        return new Dictionary<string, object>
+        var response = new Dictionary<string, object>
         {
-            { "protocolVersion", 1 },
+            { "protocolVersion", version >= 2 ? 2 : 1 },
             { "executionId", executionId },
             { "status", timedOut ? "timeout" : cancelled ? "cancelled" : "ok" },
             { "driver", "windows-appcontainer" },
@@ -295,8 +317,12 @@ public static class Launch
             { "durationMs", (int)watch.ElapsedMilliseconds },
             { "totalDurationMs", (int)(DateTime.UtcNow - started).TotalMilliseconds }
         };
+        if (correlationId != null) response["correlationId"] = correlationId;
+        if (outputFile != null) response["outputFile"] = outputFile;
+        return response;
     }
 
+    static int protocolVersion = 1;
     static string tracePath;
 
     static void Trace(string step)
@@ -348,6 +374,81 @@ public static class Launch
         object value;
         if (!request.TryGetValue(key, out value) || value == null) return null;
         return ReadAbsolutePath(request, key);
+    }
+
+    static string ReadOptionalIdentifier(Dictionary<string, object> request, string key)
+    {
+        object value;
+        if (!request.TryGetValue(key, out value) || value == null) return null;
+        return ReadIdentifier(request, key);
+    }
+
+    // Session-owned files (output sink, cancel flag) may only live under a writable root or the
+    // authorized temp tree, and no existing directory on the way may be a reparse point: an
+    // AppContainer grant on a parent must not be redirected somewhere the policy never approved.
+    static void EnsureSessionPath(string path, List<Root> roots, string tempDirectory, string label)
+    {
+        var boundary = default(string);
+        var insideTemp = IsInside(path, tempDirectory);
+        if (insideTemp) boundary = tempDirectory;
+        foreach (var root in roots)
+            if (root.Mode == "read-write" && IsInside(path, root.Path)) boundary = root.Path;
+        if (boundary == null)
+            throw new Failure("SESSION_PATH_NOT_AUTHORIZED", "The " + label + " path is not inside an authorized writable root.");
+
+        var directory = Path.GetDirectoryName(Path.GetFullPath(path));
+        if (directory == null || !Directory.Exists(directory))
+            throw new Failure("SESSION_PATH_MISSING", "The " + label + " directory does not exist.");
+        var targetDirectory = Path.GetFullPath(directory).TrimEnd(Path.DirectorySeparatorChar);
+        var stop = Path.GetFullPath(boundary).TrimEnd(Path.DirectorySeparatorChar);
+        var current = new DirectoryInfo(targetDirectory);
+        while (current != null && !string.Equals(current.FullName.TrimEnd(Path.DirectorySeparatorChar), stop, StringComparison.OrdinalIgnoreCase))
+        {
+            if ((current.Attributes & FileAttributes.ReparsePoint) != 0)
+                throw new Failure("SESSION_PATH_REPARSE_POINT", "The " + label + " path traverses a reparse point.");
+            current = current.Parent;
+        }
+        if (File.Exists(path) && (File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0)
+            throw new Failure("SESSION_PATH_REPARSE_POINT", "The " + label + " path is a reparse point.");
+    }
+
+    static bool IsInside(string path, string directory)
+    {
+        var target = Path.GetFullPath(path).TrimEnd(Path.DirectorySeparatorChar);
+        var root = Path.GetFullPath(directory).TrimEnd(Path.DirectorySeparatorChar);
+        return string.Equals(target, root, StringComparison.OrdinalIgnoreCase)
+            || target.StartsWith(root + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase);
+    }
+
+    // The child writes straight to this handle, so output is live and bounded by the file, not by
+    // launcher memory. The structured response is written to the launcher's own stdout, which the
+    // child never receives.
+    sealed class OutputSink
+    {
+        public IntPtr Handle;
+        FileStream stream;
+
+        public static OutputSink Open(string path)
+        {
+            var sink = new OutputSink();
+            try
+            {
+                sink.stream = new FileStream(path, FileMode.Create, FileAccess.Write, FileShare.ReadWrite);
+                sink.Handle = sink.stream.SafeFileHandle.DangerousGetHandle();
+                if (!SetHandleInformation(sink.Handle, HANDLE_FLAG_INHERIT, HANDLE_FLAG_INHERIT))
+                    throw new Failure("OUTPUT_HANDLE_FAILED", "The output handle could not be made inheritable.");
+            }
+            catch (Failure) { sink.Close(); throw; }
+            catch (Exception) { sink.Close(); throw new Failure("OUTPUT_OPEN_FAILED", "The output file could not be opened."); }
+            return sink;
+        }
+
+        public void Close()
+        {
+            if (stream == null) return;
+            try { stream.Flush(); stream.Dispose(); } catch (Exception) { }
+            stream = null;
+        }
     }
 
     static List<string> ReadStringArray(Dictionary<string, object> request, string key)
@@ -619,7 +720,7 @@ public static class Launch
             return value;
         }
 
-        public static PROCESS_INFORMATION StartInContainer(Profile profile, string executable, List<string> arguments, string workingDirectory, IntPtr environment)
+        public static PROCESS_INFORMATION StartInContainer(Profile profile, string executable, List<string> arguments, string workingDirectory, IntPtr environment, IntPtr output)
         {
             IntPtr size = IntPtr.Zero;
             InitializeProcThreadAttributeList(IntPtr.Zero, 1, 0, ref size);
@@ -636,11 +737,18 @@ public static class Launch
             var startup = new STARTUPINFOEX();
             startup.StartupInfo.cb = (uint)Marshal.SizeOf(typeof(STARTUPINFOEX));
             startup.lpAttributeList = list;
+            if (output != IntPtr.Zero)
+            {
+                startup.StartupInfo.dwFlags = STARTF_USESTDHANDLES;
+                startup.StartupInfo.hStdInput = new IntPtr(-1);
+                startup.StartupInfo.hStdOutput = output;
+                startup.StartupInfo.hStdError = output;
+            }
 
             var line = new StringBuilder(Quote(executable));
             foreach (var argument in arguments) line.Append(' ').Append(Quote(argument));
             PROCESS_INFORMATION info;
-            var created = CreateProcessW(null, line, IntPtr.Zero, IntPtr.Zero, false,
+            var created = CreateProcessW(null, line, IntPtr.Zero, IntPtr.Zero, output != IntPtr.Zero,
                 EXTENDED_STARTUPINFO_PRESENT | CREATE_SUSPENDED | CREATE_NO_WINDOW | CREATE_UNICODE_ENVIRONMENT,
                 environment, workingDirectory, ref startup, out info);
             var error = Marshal.GetLastWin32Error();
