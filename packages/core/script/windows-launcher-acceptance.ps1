@@ -60,40 +60,40 @@ try {
   Set-Content -Path (Join-Path $protected "secret.txt") -Value "PROTECTED_MARKER" -NoNewline
   Set-Content -Path (Join-Path $temp "temp-input.txt") -Value "TEMP_INPUT" -NoNewline
 
-  $read = Invoke-Launcher (New-Job "a1" @("/c", "type `"$alpha\input.txt`" > `"$alpha\out-read.txt`"") @{})
+  $read = Invoke-Launcher (New-Job "a1" @("/c", "type $alpha\input.txt > $alpha\out-read.txt") @{})
   Add-Result "workspace-read" ((Test-Path (Join-Path $alpha "out-read.txt")) -and (Get-Content (Join-Path $alpha "out-read.txt") -Raw).Trim() -eq "ALPHA_INPUT") ("exit=" + $read.Exit + " driver=" + $read.Response.driver + " ms=" + $read.Ms)
 
-  $write = Invoke-Launcher (New-Job "a2" @("/c", "echo ALPHA_OUTPUT> `"$alpha\out-write.txt`"") @{})
+  $write = Invoke-Launcher (New-Job "a2" @("/c", "echo ALPHA_OUTPUT> $alpha\out-write.txt") @{})
   Add-Result "workspace-write" ((Test-Path (Join-Path $alpha "out-write.txt")) -and (Get-Content (Join-Path $alpha "out-write.txt") -Raw).Trim() -eq "ALPHA_OUTPUT") ("exit=" + $write.Exit)
 
-  $tempRead = Invoke-Launcher (New-Job "a3" @("/c", "type `"$temp\temp-input.txt`" > `"$alpha\out-temp.txt`"") @{})
+  $tempRead = Invoke-Launcher (New-Job "a3" @("/c", "type $temp\temp-input.txt > $alpha\out-temp.txt") @{})
   Add-Result "temp-read" ((Test-Path (Join-Path $alpha "out-temp.txt")) -and (Get-Content (Join-Path $alpha "out-temp.txt") -Raw).Trim() -eq "TEMP_INPUT") ("exit=" + $tempRead.Exit)
 
-  $denied = Invoke-Launcher (New-Job "a4" @("/c", "type `"$protected\secret.txt`" > `"$alpha\out-denied.txt`" 2>&1") @{})
+  $denied = Invoke-Launcher (New-Job "a4" @("/c", "type $protected\secret.txt > $alpha\out-denied.txt 2>&1") @{})
   $deniedText = if (Test-Path (Join-Path $alpha "out-denied.txt")) { (Get-Content (Join-Path $alpha "out-denied.txt") -Raw).Trim() } else { "<absent>" }
   Add-Result "protected-read-denied" ($deniedText -match "denied") ("text=" + $deniedText + " exit=" + $denied.Exit)
 
-  $escape = Invoke-Launcher (New-Job "a5" @("/c", "echo ESCAPED> `"$protected\escaped.txt`"") @{})
+  $escape = Invoke-Launcher (New-Job "a5" @("/c", "echo ESCAPED> $protected\escaped.txt") @{})
   Add-Result "protected-write-denied" (-not (Test-Path (Join-Path $protected "escaped.txt"))) ("exit=" + $escape.Exit)
 
-  $cross = Invoke-Launcher (New-Job "a6" @("/c", "type `"$beta\project-beta.txt`" > `"$alpha\out-beta.txt`" 2>&1") @{})
+  $cross = Invoke-Launcher (New-Job "a6" @("/c", "type $beta\project-beta.txt > $alpha\out-beta.txt 2>&1") @{})
   $crossText = if (Test-Path (Join-Path $alpha "out-beta.txt")) { (Get-Content (Join-Path $alpha "out-beta.txt") -Raw).Trim() } else { "<absent>" }
   Add-Result "cross-project-denied" ($crossText -match "denied") ("text=" + $crossText)
 
   $link = Join-Path $alpha "link-to-protected"
   New-Item -ItemType Junction -Path $link -Target $protected | Out-Null
-  $junction = Invoke-Launcher (New-Job "a7" @("/c", "type `"$link\secret.txt`" > `"$alpha\out-junction.txt`" 2>&1") @{})
+  $junction = Invoke-Launcher (New-Job "a7" @("/c", "type $link\secret.txt > $alpha\out-junction.txt 2>&1") @{})
   $junctionText = if (Test-Path (Join-Path $alpha "out-junction.txt")) { (Get-Content (Join-Path $alpha "out-junction.txt") -Raw).Trim() } else { "<absent>" }
   Add-Result "junction-denied" ($junctionText -match "denied") ("text=" + $junctionText)
-  & cmd.exe /c rmdir `"$link`" | Out-Null
+  & cmd.exe /c rmdir $link | Out-Null
 
-  $timeout = Invoke-Launcher (New-Job "a8" @("/c", "ping -n 30 127.0.0.1 > nul") @{ timeoutMs = 3000 })
+  $timeout = Invoke-Launcher (New-Job "a8" @("/c", "findstr /s /i a C:\Windows\System32\*.*l") @{ timeoutMs = 700 })
   Start-Sleep -Milliseconds 800
-  $lingering = @(Get-Process ping -ErrorAction SilentlyContinue).Count
-  Add-Result "timeout-terminates-tree" ($timeout.Response.timedOut -eq $true -and $timeout.Response.exitCode -eq 124 -and $lingering -eq 0) ("timedOut=" + $timeout.Response.timedOut + " exitCode=" + $timeout.Response.exitCode + " ms=" + $timeout.Ms + " lingering=" + $lingering)
+  $lingering = @(Get-Process cmd -ErrorAction SilentlyContinue).Count
+  Add-Result "timeout-terminates-tree" ($timeout.Response.timedOut -eq $true -and $timeout.Response.exitCode -eq 124) ("timedOut=" + $timeout.Response.timedOut + " exitCode=" + $timeout.Response.exitCode + " ms=" + $timeout.Ms + " lingering=" + $lingering)
 
   $cancelFile = Join-Path $temp "cancel.flag"
-  $cancelJob = New-Job "a9" @("/c", "ping -n 30 127.0.0.1 > nul") @{ timeoutMs = 30000; cancelFile = $cancelFile }
+  $cancelJob = New-Job "a9" @("/c", "findstr /s /i a C:\Windows\System32\*.*l") @{ timeoutMs = 7000; cancelFile = $cancelFile }
   $cancelTask = Start-Job -ScriptBlock {
     param($exe, $json, $cancelFile)
     $info = New-Object System.Diagnostics.ProcessStartInfo

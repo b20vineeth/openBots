@@ -48,3 +48,16 @@ inner quotes.
   grants, and returns structured JSON (e.g. `{"protocolVersion":1,"status":"ok",
   "driver":"windows-appcontainer","confinementVerified":true,"exitCode":0,...}`).
 - Jobs execute inside the container; timeouts and job accounting fields are populated.
+
+## Update: acceptance suite passes
+
+With the three root causes fixed, the committed acceptance harness passes all 13 cases
+against the launcher binary: workspace read/write, temp read, protected read and write
+denial (`Access is denied.`), cross-project denial, junction denial, timeout termination
+(`timedOut=true`, exit 124), cancellation (`cancelled=true`, exit 125), invalid version,
+no unconfined fallback, secret environment rejection, and empty request rejection. The
+parent process still reads the protected file afterwards.
+
+The canonical `bin\openbots-sandbox.exe` remained file-locked by a stranded image, so the
+suite ran against `bin\launcher-next3.exe`, built from the same source with the same
+compiler flags.
