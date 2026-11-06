@@ -15,6 +15,9 @@ const MAX_STDOUT = 1024 * 1024
 const MAX_STDERR = 64 * 1024
 const KILL_GRACE_MS = 1500
 
+/** The exit code the launcher reports for a job it terminated because its deadline elapsed. */
+export const TIMEOUT_EXIT = 124
+
 export type Outcome =
   | {
       readonly status: "exited" | "timeout" | "killed"

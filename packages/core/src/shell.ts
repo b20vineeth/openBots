@@ -461,9 +461,17 @@ const layer = () =>
                 : outcome.status === "killed"
                   ? "killed"
                   : "exited"
+            // A deadline this host fired is what ended the run, so it reports the launcher's
+            // timeout exit code rather than the cancellation code a cancel-file kill returns.
+            const exit =
+              outcome.status === "failed"
+                ? 1
+                : started.command.timedOut
+                  ? SandboxShell.TIMEOUT_EXIT
+                  : outcome.exit
             started.command.info = produce(started.command.info, (draft) => {
               draft.status = status
-              draft.exit = outcome.status === "failed" ? 1 : outcome.exit
+              draft.exit = exit
               draft.time.completed = Date.now()
             })
             yield* Deferred.succeed(started.command.done, started.command.info)
