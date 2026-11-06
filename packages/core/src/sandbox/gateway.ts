@@ -23,6 +23,8 @@ export interface ShellInput {
   readonly status: FilesystemIsolation.Status
   readonly projectDirectory: string
   readonly workingDirectory: string
+  /** An agent-controlled command is confined or refused, never ordinary. */
+  readonly agentControlled?: boolean
 }
 
 /** Admits or refuses one shell execution against the project policy and the verified driver. */
@@ -33,6 +35,7 @@ export function shell(input: ShellInput): Admission {
     enforced: input.status.enforced,
     projectDirectory: input.projectDirectory,
     workingDirectory: input.workingDirectory,
+    agentControlled: input.agentControlled,
   })
 }
 

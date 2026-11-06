@@ -40,8 +40,14 @@ export function plan(input: {
   readonly enforced: boolean
   readonly projectDirectory: string
   readonly workingDirectory: string
+  /**
+   * True for a command an agent asked for through a Session. Such a command is never admitted as an
+   * ordinary host process: it either runs confined or it is refused. A human-facing shell keeps the
+   * policy-only rule below.
+   */
+  readonly agentControlled?: boolean
 }): Plan {
-  if (!owns(input.policy)) return { effect: "ordinary" }
+  if (input.agentControlled !== true && !owns(input.policy)) return { effect: "ordinary" }
   if (!input.enforced)
     return deny(
       "isolation_unsupported",
