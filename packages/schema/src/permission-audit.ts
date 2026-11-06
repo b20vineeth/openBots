@@ -6,6 +6,7 @@ import { ProjectID } from "./project-id.js"
 import { SessionID } from "./session-id.js"
 import { DateTimeUtcFromMillis, statics } from "./schema.js"
 import { ApprovalMode, CriticalCategory } from "./permission.js"
+import { Sandbox } from "./sandbox.js"
 
 export const ID = Schema.String.check(Schema.isStartingWith("pau")).pipe(
   Schema.brand("PermissionAudit.ID"),
@@ -71,6 +72,22 @@ export const ReasonCode = Schema.Literals([
   "policy_changed",
   /** The session that asked is no longer available. */
   "session_unavailable",
+  /** The project's sandbox mode refuses this capability whatever its approval policy says. */
+  "mode_denied",
+  /** The project's sandbox policy denies this capability. */
+  "policy_denied",
+  /** The project's sandbox policy asks before this capability is used. */
+  "approval_required",
+  /** The denial can be lifted for one session by consent, because the project is in elevated mode. */
+  "elevation_required",
+  /** The operation named no resource scope, so the sandbox cannot authorize it. */
+  "missing_scope",
+  /** The policy names a capability this build does not recognize. */
+  "unknown_capability",
+  /** The operation needs operating-system isolation this platform driver cannot provide. */
+  "isolation_unsupported",
+  /** The stored policy could not be read, so the project fell back to its most restrictive mode. */
+  "invalid_policy",
 ]).annotate({ identifier: "PermissionAudit.ReasonCode" })
 export type ReasonCode = typeof ReasonCode.Type
 
@@ -90,6 +107,12 @@ export const Info = Schema.Struct({
   mode: ApprovalMode.pipe(Schema.optional),
   /** The revision of that policy, so a decision can be read against the exact settings it saw. */
   policyRevision: Schema.Int.pipe(Schema.optional),
+  /** The sandbox capability the decision concerned, when the sandbox judged the operation. */
+  capability: Sandbox.Capability.pipe(Schema.optional),
+  /** How the decision was backed: the policy alone, verified isolation, or neither. */
+  enforcement: Sandbox.Enforcement.pipe(Schema.optional),
+  /** The sandbox policy revision the evaluation read. */
+  sandboxRevision: Schema.Int.pipe(Schema.optional),
   decision: Decision,
   execution: ExecutionStatus,
   reason: ReasonCode,

@@ -4,6 +4,7 @@ import { and, desc, eq, inArray, lt, or, sql } from "drizzle-orm"
 import { Context, DateTime, Effect, Layer } from "effect"
 import { Decision, ExecutionStatus, ID, Info, ReasonCode } from "@openbots/schema/permission-audit"
 import type { CriticalCategory } from "@openbots/schema/permission"
+import type { Sandbox } from "@openbots/schema/sandbox"
 import type { ApprovalMode } from "@openbots/schema/permission"
 import type { Project } from "@openbots/schema/project"
 import type { Session } from "@openbots/schema/session"
@@ -32,6 +33,12 @@ export interface RecordInput {
   readonly mode?: ApprovalMode
   /** The revision of that policy when it was evaluated. */
   readonly policyRevision?: number
+  /** The sandbox capability the decision concerned, when the sandbox judged the operation. */
+  readonly capability?: Sandbox.Capability
+  /** How the decision was backed: the policy alone, verified isolation, or neither. */
+  readonly enforcement?: Sandbox.Enforcement
+  /** The sandbox policy revision the evaluation read. */
+  readonly sandboxRevision?: number
   readonly decision: Decision
   readonly execution: ExecutionStatus
   readonly reason: ReasonCode
@@ -115,6 +122,9 @@ const layer = Layer.effect(
           category: input.category,
           mode: input.mode,
           policy_revision: input.policyRevision,
+          capability: input.capability,
+          enforcement: input.enforcement,
+          sandbox_revision: input.sandboxRevision,
           decision: input.decision,
           execution: input.execution,
           reason: input.reason,
@@ -210,6 +220,9 @@ const layer = Layer.effect(
           ...(row.category === null ? {} : { category: row.category }),
           ...(row.mode === null ? {} : { mode: row.mode }),
           ...(row.policy_revision === null ? {} : { policyRevision: row.policy_revision }),
+          ...(row.capability === null ? {} : { capability: row.capability }),
+          ...(row.enforcement === null ? {} : { enforcement: row.enforcement }),
+          ...(row.sandbox_revision === null ? {} : { sandboxRevision: row.sandbox_revision }),
           decision: row.decision,
           execution: row.execution,
           reason: row.reason,

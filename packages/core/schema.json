@@ -1,8 +1,8 @@
 {
   "version": "7",
   "dialect": "sqlite",
-  "id": "65aca29c-4049-4338-8107-5b009f5399c7",
-  "prevIds": ["0c6407fe-ca76-4179-a2be-ebc1cf228e38"],
+  "id": "0a215c1b-c207-45d9-a1df-cabc1f58a075",
+  "prevIds": ["65aca29c-4049-4338-8107-5b009f5399c7"],
   "ddl": [
     {
       "name": "project_approval",
@@ -74,6 +74,10 @@
     },
     {
       "name": "project",
+      "entityType": "tables"
+    },
+    {
+      "name": "sandbox_policy",
       "entityType": "tables"
     },
     {
@@ -259,6 +263,36 @@
       "default": null,
       "generated": null,
       "name": "policy_revision",
+      "entityType": "columns",
+      "table": "permission_audit"
+    },
+    {
+      "type": "text",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "name": "capability",
+      "entityType": "columns",
+      "table": "permission_audit"
+    },
+    {
+      "type": "text",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "name": "enforcement",
+      "entityType": "columns",
+      "table": "permission_audit"
+    },
+    {
+      "type": "integer",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "name": "sandbox_revision",
       "entityType": "columns",
       "table": "permission_audit"
     },
@@ -1718,6 +1752,66 @@
       "autoincrement": false,
       "default": null,
       "generated": null,
+      "name": "project_id",
+      "entityType": "columns",
+      "table": "sandbox_policy"
+    },
+    {
+      "type": "text",
+      "notNull": true,
+      "autoincrement": false,
+      "default": "'standard'",
+      "generated": null,
+      "name": "mode",
+      "entityType": "columns",
+      "table": "sandbox_policy"
+    },
+    {
+      "type": "text",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "name": "capabilities",
+      "entityType": "columns",
+      "table": "sandbox_policy"
+    },
+    {
+      "type": "integer",
+      "notNull": true,
+      "autoincrement": false,
+      "default": "1",
+      "generated": null,
+      "name": "revision",
+      "entityType": "columns",
+      "table": "sandbox_policy"
+    },
+    {
+      "type": "integer",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "name": "time_created",
+      "entityType": "columns",
+      "table": "sandbox_policy"
+    },
+    {
+      "type": "integer",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "name": "time_updated",
+      "entityType": "columns",
+      "table": "sandbox_policy"
+    },
+    {
+      "type": "text",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
       "name": "hash",
       "entityType": "columns",
       "table": "instruction_blob"
@@ -2782,6 +2876,13 @@
       "nameExplicit": false,
       "name": "project_pk",
       "table": "project",
+      "entityType": "pks"
+    },
+    {
+      "columns": ["project_id"],
+      "nameExplicit": false,
+      "name": "sandbox_policy_pk",
+      "table": "sandbox_policy",
       "entityType": "pks"
     },
     {
