@@ -127,3 +127,23 @@ Concurrency: four simultaneous jobs (two per project) completed in 636 ms with d
 execution ids and `status: "ok"`. Each project read its own marker (`MARKER_A`,
 `MARKER_B`) and was denied the other's (`Access is denied.` both directions). Reusing the
 project-a profile for a later job did not widen access.
+
+## Update: active-process limit verified (OB-40M-05)
+
+A helper executable running inside the container spawns long-lived children and then
+attempts one more creation. With `maxProcesses = 3` (root plus two held children):
+
+| Scenario | Result |
+|---|---|
+| Below the limit (`maxProcesses = 5`, no held children) | creation succeeded, `OK:<pid>` |
+| At the limit (`maxProcesses = 3`, two children held) | creation **denied**, `DENIED:1816` |
+| Slot recovery (two children exit, then create) | creation succeeded, `OK:<pid>` |
+
+`1816` is `ERROR_NOT_ENOUGH_QUOTA`, the documented Job Object active-process rejection, so
+this is Windows enforcement rather than launcher-side counting. The helper reports the
+`Win32Exception.NativeErrorCode` from `Process.Start`, and job accounting showed
+`totalProcesses = 6` (cumulative) with `activeProcesses = 5` at the moment of the denied
+attempt, which is why cumulative accounting was not usable as proof.
+
+Timeout and cancellation still terminate the whole job (`timedOut=true` / `exitCode=124`,
+`cancelled=true` / `exitCode=125`), verified in the acceptance suite.
