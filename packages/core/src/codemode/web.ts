@@ -2,9 +2,12 @@ export * as CodeModeWeb from "./web.js"
 
 import { Extension } from "@openbots/codemode"
 import { isRecord } from "@openbots/ai/utils/record"
-import { assertAllowedUrl } from "../network-policy.js"
+import { NetworkPolicy } from "../network/policy.js"
+import { NetworkTransport } from "../network/transport.js"
 
 const TIMEOUT_MS = 30_000
+const MAX_BYTES = 10 * 1024 * 1024
+const CLOCK = { 200: "OK", 201: "Created", 202: "Accepted", 204: "No Content", 301: "Moved Permanently", 302: "Found", 303: "See Other", 304: "Not Modified", 307: "Temporary Redirect", 308: "Permanent Redirect", 400: "Bad Request", 401: "Unauthorized", 403: "Forbidden", 404: "Not Found", 405: "Method Not Allowed", 409: "Conflict", 422: "Unprocessable Content", 429: "Too Many Requests", 500: "Internal Server Error", 502: "Bad Gateway", 503: "Service Unavailable", 504: "Gateway Timeout" }
 
 type Init = {
   readonly method?: string
@@ -12,33 +15,50 @@ type Init = {
   readonly body?: string | Uint8Array<ArrayBuffer> | URLSearchParams
 }
 
+const headersOf = (init: Init): Record<string, string> =>
+  Array.isArray(init.headers) ? Object.fromEntries(init.headers) : { ...init.headers }
+
+const bodyOf = (init: Init) => {
+  if (init.body === undefined) return undefined
+  if (init.body instanceof URLSearchParams) return new TextEncoder().encode(init.body.toString())
+  if (typeof init.body === "string") return new TextEncoder().encode(init.body)
+  return new Uint8Array(init.body)
+}
+
+/**
+ * The Code Mode `fetch` global. Scripts run model-authored code, so their requests go through the
+ * validated transport: the connection is bound to the address the policy checked, and each redirect
+ * hop is validated again. The default project policy allows public HTTPS destinations only.
+ */
 const fetch = async (input: string | URL, init: Init = {}) => {
-  if (URL.parse(String(input))?.protocol === "file:")
-    throw new Error("fetch cannot be used for filesystem access.")
-  assertAllowedUrl(input)
-  const response = await globalThis.fetch(input, {
+  const url = URL.parse(String(input))
+  if (url?.protocol === "file:") throw new Error("fetch cannot be used for filesystem access.")
+  if (!url) throw new Error("fetch requires an absolute http:// or https:// URL.")
+  const headers = headersOf(init)
+  const response = await NetworkTransport.request({
+    url,
     method: init.method,
-    headers: init.headers,
-    body: init.body,
-    signal: AbortSignal.timeout(TIMEOUT_MS),
+    headers: init.body instanceof URLSearchParams && !headers["content-type"] && !headers["Content-Type"] ? { ...headers, "content-type": "application/x-www-form-urlencoded" } : headers,
+    body: bodyOf(init),
+    settings: NetworkPolicy.DEFAULT,
+    maxBytes: MAX_BYTES,
+    timeoutMs: TIMEOUT_MS,
   })
-  const bytes = await response.bytes()
-  const headers = Object.fromEntries(response.headers)
-  const text = () => new TextDecoder().decode(bytes)
+  const text = () => new TextDecoder().decode(response.body)
   return {
     url: response.url,
     status: response.status,
-    statusText: response.statusText,
-    ok: response.ok,
-    redirected: response.redirected,
+    statusText: CLOCK[response.status as keyof typeof CLOCK] ?? "",
+    ok: response.status >= 200 && response.status < 300,
+    redirected: response.url !== url.href,
     headers: {
-      get: (name: string) => headers[name.toLowerCase()] ?? null,
-      has: (name: string) => name.toLowerCase() in headers,
-      entries: () => Object.entries(headers),
+      get: (name: string) => response.headers[name.toLowerCase()] ?? null,
+      has: (name: string) => name.toLowerCase() in response.headers,
+      entries: () => Object.entries(response.headers),
     },
     text: async () => text(),
-    json: async () => JSON.parse(text()) as unknown,
-    bytes: async () => bytes,
+    json: async () => JSON.parse(text()),
+    bytes: async () => response.body,
   }
 }
 

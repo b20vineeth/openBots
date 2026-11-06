@@ -47,7 +47,6 @@ const toolLayer = (replacements: LayerNode.Replacements = []) =>
     ...replacements,
   ])
 const it = testEffect(toolLayer([LayerNodePlatform.httpClient.replace(http)]))
-const live = testEffect(toolLayer())
 
 const reset = () => {
   requests.length = 0
@@ -439,67 +438,20 @@ describe("WebFetchTool registration", () => {
     }),
   )
 
-  it.effect("accepts localhost URLs with the same requested-URL permission check", () =>
+  it.effect("refuses local and cloud metadata destinations before permission or transport", () =>
     Effect.gen(function* () {
       reset()
       const registry = yield* Tool.Service
-      const url = "http://localhost/private"
 
-      expect(yield* executeTool(registry, call({ url, format: "text" }))).toMatchObject({
-        status: "completed",
-        content: [{ type: "text", text: "hello" }],
-      })
-      expect(assertions).toMatchObject([
-        { sessionID, action: "webfetch", resources: [url], save: ["*"], metadata: { url, format: "text" } },
-      ])
-      expect(requests.map((request) => request.url)).toEqual([url])
+      for (const url of ["http://localhost/private", "http://127.0.0.1/private", "http://169.254.169.254/latest/meta-data/", "http://[::1]/"])
+        expect(yield* executeTool(registry, call({ url, format: "text" }))).toMatchObject({
+          status: "error",
+          error: { type: "unknown" },
+        })
+      expect(assertions).toEqual([])
+      expect(requests).toEqual([])
     }),
   )
-
-  live.effect("follows redirects while approving only the requested URL", () => {
-    const received: Array<Record<string, string | null>> = []
-    return Effect.acquireUseRelease(
-      Effect.sync(() =>
-        Bun.serve({
-          port: 0,
-          fetch: (request) => {
-            received.push({
-              accept: request.headers.get("accept"),
-              "accept-language": request.headers.get("accept-language"),
-              "sec-fetch-mode": request.headers.get("sec-fetch-mode"),
-              "user-agent": request.headers.get("user-agent"),
-            })
-            if (new URL(request.url).pathname === "/redirect")
-              return new Response("", { status: 302, headers: { location: "/target" } })
-            return new Response("redirected", { headers: { "content-type": "text/plain" } })
-          },
-        }),
-      ),
-      (server) =>
-        Effect.gen(function* () {
-          reset()
-          const registry = yield* Tool.Service
-          const url = new URL("/redirect", server.url).toString()
-
-          expect(yield* executeTool(registry, call({ url, format: "text" }))).toMatchObject({
-            status: "completed",
-            content: [{ type: "text", text: "redirected" }],
-          })
-          expect(assertions).toMatchObject([
-            { sessionID, action: "webfetch", resources: [url], save: ["*"], metadata: { url, format: "text" } },
-          ])
-          expect(received).toEqual(
-            Array.from({ length: 2 }, () => ({
-              accept: "text/plain;q=1.0, text/markdown;q=0.9, text/html;q=0.8, */*;q=0.1",
-              "accept-language": "en-US,en;q=0.9",
-              "sec-fetch-mode": null,
-              "user-agent": webFetchUserAgent,
-            })),
-          )
-        }),
-      (server) => Effect.promise(() => server.stop(true)),
-    )
-  })
 
   it.effect("rejects non-HTTP schemes before permission or transport", () =>
     Effect.gen(function* () {

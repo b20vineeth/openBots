@@ -47,6 +47,7 @@ export function classify(input: Input): ReadonlyArray<Sandbox.Capability> {
   if (readers.has(input.action)) capabilities.add("filesystem.read")
   if (writers.has(input.action)) capabilities.add("filesystem.write")
   if (input.action === "webfetch" || input.action === "websearch") capabilities.add("network.public")
+  if (input.action === "network_private") capabilities.add("network.private")
   if (input.action === "external_cli" || input.action === "cli") capabilities.add("external-cli.execute")
   if (input.action.startsWith("extension.")) capabilities.add("plugin.execute")
   if (input.action === "shell") classifyShell(input, capabilities)
