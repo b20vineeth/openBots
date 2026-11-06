@@ -246,10 +246,13 @@ public static class Launch
         var outputFile = version >= 2 ? ReadOptionalAbsolutePath(request, "outputFile") : null;
         if (version >= 2 && outputFile == null)
             throw new Failure("OUTPUT_REQUIRED", "Protocol 2 requires a session-owned output file.");
-        if (outputFile != null) EnsureSessionPath(outputFile, roots, tempDirectory, "output");
+        var outputRoot = version >= 2 ? ReadOptionalAbsolutePath(request, "outputRoot") : null;
+        if (outputRoot != null && !Directory.Exists(outputRoot))
+            throw new Failure("OUTPUT_ROOT_MISSING", "The output root does not exist.");
+        if (outputFile != null) EnsureSessionPath(outputFile, roots, tempDirectory, outputRoot, "output");
         if (cancelFile != null)
         {
-            EnsureSessionPath(cancelFile, roots, tempDirectory, "cancel");
+            EnsureSessionPath(cancelFile, roots, tempDirectory, outputRoot, "cancel");
             // A flag left behind by an earlier execution must never cancel a fresh one.
             if (File.Exists(cancelFile)) throw new Failure("STALE_CANCEL_FILE", "The cancel file already exists.");
         }
@@ -386,11 +389,15 @@ public static class Launch
     // Session-owned files (output sink, cancel flag) may only live under a writable root or the
     // authorized temp tree, and no existing directory on the way may be a reparse point: an
     // AppContainer grant on a parent must not be redirected somewhere the policy never approved.
-    static void EnsureSessionPath(string path, List<Root> roots, string tempDirectory, string label)
+    static void EnsureSessionPath(string path, List<Root> roots, string tempDirectory, string outputRoot, string label)
     {
         var boundary = default(string);
         var insideTemp = IsInside(path, tempDirectory);
         if (insideTemp) boundary = tempDirectory;
+        // An app-owned output root is a sink boundary only: it is never granted to the
+        // AppContainer, so a read-only policy can still capture output through the inherited
+        // handle without gaining write access to the path.
+        if (outputRoot != null && IsInside(path, outputRoot)) boundary = outputRoot;
         foreach (var root in roots)
             if (root.Mode == "read-write" && IsInside(path, root.Path)) boundary = root.Path;
         if (boundary == null)
