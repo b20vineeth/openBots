@@ -4,6 +4,7 @@ import { Model } from "../model.js"
 import { Permission } from "../permission.js"
 import { Context, Effect, Layer } from "effect"
 import { Agent } from "../agent.js"
+import { CapabilityCatalog } from "../capability.js"
 import { CodeModeInstructions } from "../codemode/instructions.js"
 import { Database } from "../database/database.js"
 import { makeLocationNode } from "@openbots/util/effect/app-node"
@@ -31,6 +32,10 @@ export interface Selection {
   readonly agent: Agent.Selection & { readonly info: Agent.Info }
   readonly instructions: Instructions.List
   readonly tools: Tool.Snapshot
+  /** Permission-projected capabilities of this Location, for discovery and later selection. */
+  readonly capabilities: ReadonlyArray<CapabilityCatalog.Info>
+  /** Health of the sources behind those capabilities, including disconnected ones. */
+  readonly capabilitySources: ReadonlyArray<CapabilityCatalog.SourceStatus>
 }
 
 export interface Loaded {
@@ -75,6 +80,7 @@ const layer = Layer.effect(
   Service,
   Effect.gen(function* () {
     const agents = yield* Agent.Service
+    const capabilities = yield* CapabilityCatalog.Service
     const builtins = yield* InstructionBuiltIns.Service
     const model = yield* Model.Service
     const db = (yield* Database.Service).db
@@ -149,17 +155,20 @@ const layer = Layer.effect(
       if (!agent.info) return yield* new AgentNotFoundError({ sessionID: session.id, agent: session.agent ?? agent.id })
       // Session permissions narrow discovery the same way they narrow the tool snapshot.
       const permissions = Permission.merge(agent.info.permissions, session.permissions ?? [])
+      const assignments = yield* projectSkills(session)
       const loaded = yield* Effect.all(
         {
           tools: registry.snapshot(permissions),
           builtins: builtins.load(),
           discovery: discovery.load(),
-          skills: projectSkills(session).pipe(
-            Effect.flatMap((assignments) => skillInstructions.load(permissions, assignments)),
-          ),
+          skills: skillInstructions.load(permissions, assignments),
           references: referenceInstructions.load(),
           mcp: mcpInstructions.load(permissions),
           entries: entries.load(sessionID),
+          capabilities: capabilities.project({
+            permissions,
+            ...(assignments === undefined ? {} : { assignments }),
+          }),
         },
         { concurrency: "unbounded" },
       )
@@ -179,6 +188,8 @@ const layer = Layer.effect(
           loaded.entries,
         ]),
         tools: loaded.tools,
+        capabilities: loaded.capabilities.capabilities,
+        capabilitySources: loaded.capabilities.sources,
       }
     })
 
@@ -224,6 +235,7 @@ export const node = makeLocationNode({
   layer,
   deps: [
     Agent.node,
+    CapabilityCatalog.node,
     Model.node,
     Database.node,
     InstructionBuiltIns.node,

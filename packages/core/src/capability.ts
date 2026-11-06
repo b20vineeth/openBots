@@ -1,0 +1,226 @@
+export * as CapabilityCatalog from "./capability.js"
+
+import { Capability } from "@openbots/schema/capability"
+import { makeLocationNode } from "@openbots/util/effect/app-node"
+import { Context, Effect, Exit, Layer } from "effect"
+import { Mcp } from "./mcp/index.js"
+import { Permission } from "./permission.js"
+import { Skill } from "./skill.js"
+import { SkillInstructions } from "./skill/instructions.js"
+import { Tool } from "./tool.js"
+import { McpTool } from "./tool/mcp.js"
+
+export const Info = Capability.Info
+export type Info = Capability.Info
+export const SourceStatus = Capability.SourceStatus
+export type SourceStatus = Capability.SourceStatus
+export const Catalog = Capability.Catalog
+export type Catalog = Capability.Catalog
+
+export type Projection = {
+  readonly permissions: Permission.Ruleset
+  /** A project's skill assignments; an undefined list leaves the location's skills unrestricted. */
+  readonly assignments?: ReadonlyArray<SkillInstructions.Assignment>
+  /**
+   * Diagnostic projections keep denied capabilities in redacted form so callers can explain a denial.
+   * Model-facing projections must leave this unset: a denied capability is then absent, not hidden.
+   */
+  readonly includeDenied?: boolean
+}
+
+export interface Interface {
+  readonly project: (input: Projection) => Effect.Effect<Catalog>
+}
+
+/** A read-only projection over Tool.Service, Skill.Service and the MCP lifecycle; it never registers anything. */
+export class Service extends Context.Service<Service, Interface>()("@openbots/CapabilityCatalog") {}
+
+const layer = Layer.effect(
+  Service,
+  Effect.gen(function* () {
+    const tools = yield* Tool.Service
+    const skills = yield* Skill.Service
+    const mcp = yield* Mcp.Service
+
+    return Service.of({
+      project: Effect.fn("CapabilityCatalog.project")(function* (input: Projection) {
+        const loaded = yield* Effect.all(
+          {
+            registered: attempt(tools.list()),
+            installed: attempt(skills.list()),
+            discovered: attempt(mcp.tools()),
+            servers: attempt(mcp.servers()),
+          },
+          { concurrency: "unbounded" },
+        )
+        // The registry already resolved name collisions; this map only attributes a registered tool to
+        // the server that announced it, so one MCP tool is not projected twice.
+        const owners = new Map(
+          (loaded.discovered ?? []).map((tool) => [McpTool.name(tool.server, tool.name), tool.server] as const),
+        )
+        const visible = SkillInstructions.visible(loaded.installed ?? [], input.assignments)
+        const skillGroups = [...Map.groupBy(visible, (skill) => skill.origin ?? "location")]
+        const serverGroups = Map.groupBy(loaded.discovered ?? [], (tool) => tool.server)
+        const registryRevision = revision((loaded.registered ?? []).map((tool) => `${tool.id}:${tool.description}`))
+        const skillRevisions = new Map(
+          skillGroups.map(
+            ([origin, group]) =>
+              [
+                origin,
+                revision(group.map((skill) => `${skill.id}:${skill.description ?? ""}:${skill.autoinvoke !== false}`)),
+              ] as const,
+          ),
+        )
+        const serverRevisions = new Map<string, string>(
+          [...serverGroups].map(
+            ([server, group]) =>
+              [server, revision(group.map((tool) => `${tool.name}:${tool.description ?? ""}`))] as const,
+          ),
+        )
+
+        const toolCapabilities = (loaded.registered ?? []).flatMap((tool) => {
+          const server = owners.get(tool.id)
+          const capability = toolCapability(
+            tool,
+            server,
+            input,
+            server === undefined ? registryRevision : (serverRevisions.get(server) ?? registryRevision),
+          )
+          return capability === undefined ? [] : [capability]
+        })
+        const skillCapabilities = visible.flatMap((skill) => {
+          const capability = skillCapability(
+            skill,
+            input,
+            skillRevisions.get(skill.origin ?? "location") ?? revision([]),
+          )
+          return capability === undefined ? [] : [capability]
+        })
+        const sources: ReadonlyArray<SourceStatus> = [
+          {
+            type: "registry",
+            identifier: "tool",
+            state: loaded.registered === undefined ? "unavailable" : "ready",
+            revision: registryRevision,
+            capabilities: toolCapabilities.filter((entry) => entry.source.type === "registry").length,
+          },
+          ...skillGroups.map(([origin]) => ({
+            type: "skill" as const,
+            identifier: origin,
+            state: "ready" as const,
+            revision: skillRevisions.get(origin) ?? revision([]),
+            capabilities: skillCapabilities.filter(
+              (entry) => entry.source.type === "skill" && entry.source.identifier === origin,
+            ).length,
+          })),
+          ...(loaded.servers === undefined && loaded.discovered === undefined
+            ? // A source that could not even be listed stays visible as unavailable instead of disappearing.
+              [{ type: "mcp" as const, identifier: "mcp", state: "unavailable" as const, revision: revision([]), capabilities: 0 }]
+            : Array.from(new Set([...(loaded.servers ?? []).map((server) => server.name), ...serverGroups.keys()]))
+                .toSorted(compare)
+                .map((name) => ({
+                  type: "mcp" as const,
+                  identifier: name,
+                  state: serverState((loaded.servers ?? []).find((server) => server.name === name)?.status),
+                  revision: serverRevisions.get(name) ?? revision([]),
+                  capabilities: toolCapabilities.filter(
+                    (entry) => entry.source.type === "mcp" && entry.source.identifier === name,
+                  ).length,
+                }))),
+        ]
+
+        return {
+          capabilities: [...toolCapabilities, ...skillCapabilities].toSorted((left, right) =>
+            compare(left.id, right.id),
+          ),
+          sources,
+        }
+      }),
+    })
+  }),
+)
+
+function toolCapability(
+  tool: { readonly id: string; readonly description: string; readonly options?: Tool.Options },
+  server: string | undefined,
+  input: Projection,
+  revision: string,
+): Info | undefined {
+  const action = tool.options?.permission ?? tool.id
+  const state = Permission.evaluate(action, "*", input.permissions).effect
+  if (state === "deny" && input.includeDenied !== true) return undefined
+  const denied = state === "deny"
+  return {
+    id: Capability.ID.make(`tool:${tool.id}`),
+    kind: "tool",
+    name: tool.id,
+    description: denied ? "Denied by policy." : tool.description,
+    source: server === undefined ? { type: "registry", identifier: "tool" } : { type: "mcp", identifier: server },
+    ...(tool.options?.namespace === undefined ? {} : { namespace: tool.options.namespace }),
+    scope: "location",
+    permission: { action, resource: "*", state },
+    availability: denied ? "unavailable" : "available",
+    loadable: false,
+    executable: !denied,
+    target: tool.id,
+    revision,
+    ranking: {
+      ...(tool.options?.pinned === undefined ? {} : { pinned: tool.options.pinned }),
+      codemode: tool.options?.codemode !== false,
+    },
+    provenance: server === undefined ? {} : { server },
+  }
+}
+
+function skillCapability(skill: Skill.Info, input: Projection, revision: string): Info | undefined {
+  const state = Permission.evaluate("skill", skill.id, input.permissions).effect
+  if (state === "deny" && input.includeDenied !== true) return undefined
+  const denied = state === "deny"
+  return {
+    id: Capability.ID.make(`skill:${skill.id}`),
+    kind: "skill",
+    name: skill.name,
+    description: denied ? "Denied by policy." : (skill.description ?? ""),
+    source: { type: "skill", identifier: skill.origin ?? "location" },
+    scope: input.assignments === undefined ? "location" : "project",
+    permission: { action: "skill", resource: skill.id, state },
+    availability: denied ? "unavailable" : "available",
+    loadable: !denied,
+    executable: false,
+    revision,
+    ranking: { autoinvoke: skill.autoinvoke !== false },
+    provenance: { path: skill.path },
+  }
+}
+
+function serverState(status: Mcp.ServerInfo["status"] | undefined): Capability.SourceState {
+  if (status === undefined) return "ready"
+  if (status.status === "connected") return "ready"
+  if (status.status === "pending") return "pending"
+  if (status.status === "disabled") return "disabled"
+  return "unavailable"
+}
+
+/** One source failing must not take the catalog or the step down with it. */
+const attempt = <A>(effect: Effect.Effect<A>) =>
+  effect.pipe(
+    Effect.exit,
+    Effect.map((exit) => (Exit.isSuccess(exit) ? exit.value : undefined)),
+  )
+
+const revision = (parts: ReadonlyArray<string>) => `v1:${parts.length}:${digest(parts.join("\0"))}`
+
+// FNV-1a over the projected fields: cheap, dependency-free, and identical in Bun, Node and workerd.
+const digest = (value: string) =>
+  Array.from(value)
+    .reduce((hash, character) => Math.imul(hash ^ (character.codePointAt(0) ?? 0), 0x01000193) >>> 0, 0x811c9dc5)
+    .toString(16)
+    .padStart(8, "0")
+
+const compare = (left: string, right: string) => (left < right ? -1 : left > right ? 1 : 0)
+
+export const node = makeLocationNode({
+  service: Service,
+  layer,
+  deps: [Mcp.node, Skill.node, Tool.node],
+})
