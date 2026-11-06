@@ -60,6 +60,12 @@ Two changes were necessary, and each is covered by an integration test rather th
 2. **Quoted arguments are accepted.** The launcher previously rejected any argument containing `"`,
    which made nearly every real shell command unsandboxable. Arguments are now escaped with standard
    Windows quoting and only NUL characters are rejected. Commands such as `type "<path>"` now run.
+3. **Directory ACL grants are serialized.** Two executions starting together each add their own SID
+   to the same project root by reading and rewriting that directory's DACL, so one could drop the
+   other's freshly added ACE. A direct launcher-level repro (two concurrent jobs writing into one
+   granted root) lost one write in 7 of 25 iterations, and the integration suite failed the same way
+   roughly once in ten runs. Grants now take a session-local named mutex; the same repro lost 0 of
+   25, and the concurrency case passed every repeated run.
 
 ## Evidence (this session)
 
@@ -70,6 +76,7 @@ Two changes were necessary, and each is covered by an integration test rather th
 | Protocol v2 suite (12 cases) | 12 pass, `DECISION=PASS` |
 | Driver + sandbox policy + request bridge + process isolation (4 files) | 57 pass, 0 fail |
 | ShellTool full file | 57 pass, 63 skip, 4 fail — all four reproduced at `315c0233` (PowerShell native timeouts, line-limit and change-set counters) |
+| Launcher concurrency repro (two jobs, one granted root) | 7/25 losses before ACL serialization, 0/25 after |
 | `bun run check` (root) | 34/34 tasks pass |
 | Desktop typecheck and `bun run build` | pass |
 

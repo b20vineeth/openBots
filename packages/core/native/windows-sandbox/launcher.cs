@@ -692,25 +692,41 @@ public static class Launch
             try { GrantPath(path, sidString, rights); } catch (Failure) { }
         }
 
+        // Executions running at the same time grant their own SID to the same project root. A
+        // read-modify-write of that directory's DACL without exclusion drops whichever ACE was
+        // added in between, and the child that lost it is denied the write it was granted.
+        static readonly Mutex AclLock = new Mutex(false, @"Local\OpenBots.Sandbox.Acl");
+
         static void GrantPath(string path, string sidString, string rights)
         {
             Trace("grant:" + path);
             if (path == null || !Directory.Exists(path)) return;
-            var identifier = new SecurityIdentifier(sidString);
-            var access = rights.IndexOf("M", StringComparison.Ordinal) >= 0
-                ? FileSystemRights.Modify
-                : rights.IndexOf("RX", StringComparison.Ordinal) >= 0
-                    ? FileSystemRights.ReadAndExecute
-                    : FileSystemRights.Traverse;
-            // Traverse applies to the directory itself; content rights inherit to children.
-            var inherits = access == FileSystemRights.Traverse
-                ? InheritanceFlags.None
-                : InheritanceFlags.ContainerInherit | InheritanceFlags.ObjectInherit;
-            var security = Directory.GetAccessControl(path);
-            security.AddAccessRule(new FileSystemAccessRule(identifier, access, inherits, PropagationFlags.None, AccessControlType.Allow));
-            try { Directory.SetAccessControl(path, security); }
-            catch (UnauthorizedAccessException) { throw new Failure("GRANT_FAILED", "The sandbox could not be granted access to an authorized path."); }
-            catch (IOException) { throw new Failure("GRANT_FAILED", "The sandbox could not be granted access to an authorized path."); }
+            var owned = false;
+            try
+            {
+                try { owned = AclLock.WaitOne(TimeSpan.FromSeconds(30)); }
+                catch (AbandonedMutexException) { owned = true; }
+                if (!owned) throw new Failure("GRANT_TIMEOUT", "The sandbox could not be granted access to an authorized path.");
+                var identifier = new SecurityIdentifier(sidString);
+                var access = rights.IndexOf("M", StringComparison.Ordinal) >= 0
+                    ? FileSystemRights.Modify
+                    : rights.IndexOf("RX", StringComparison.Ordinal) >= 0
+                        ? FileSystemRights.ReadAndExecute
+                        : FileSystemRights.Traverse;
+                // Traverse applies to the directory itself; content rights inherit to children.
+                var inherits = access == FileSystemRights.Traverse
+                    ? InheritanceFlags.None
+                    : InheritanceFlags.ContainerInherit | InheritanceFlags.ObjectInherit;
+                var security = Directory.GetAccessControl(path);
+                security.AddAccessRule(new FileSystemAccessRule(identifier, access, inherits, PropagationFlags.None, AccessControlType.Allow));
+                try { Directory.SetAccessControl(path, security); }
+                catch (UnauthorizedAccessException) { throw new Failure("GRANT_FAILED", "The sandbox could not be granted access to an authorized path."); }
+                catch (IOException) { throw new Failure("GRANT_FAILED", "The sandbox could not be granted access to an authorized path."); }
+            }
+            finally
+            {
+                if (owned) AclLock.ReleaseMutex();
+            }
         }
 
         public static void Delete(Profile profile)
