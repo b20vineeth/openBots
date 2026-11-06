@@ -3,12 +3,14 @@
 **Date:** 2026-10-28
 **Branch / HEAD:** `main` / `2e70336` (WP-03.02–WP-03.04 were implemented and executed on top of it, and
 WP-03.05 verified those artifacts; the change set is uncommitted)
-**Status:** **WP-03.01–WP-03.05 COMPLETE** — audit and plan, runner, report layer, the first real baseline
-run (`doc/fix/baseline/2e70336124b1/`, see [WP-03-04.md](../evidence/WP-03-04.md)) and its verification
-([WP-03-05.md](../evidence/WP-03-05.md)). **WP-03 overall remains IN PROGRESS**: the phase-B exit gate — an
-owner and a reason for every failing and skipped test — is not met (56 failures `UNOWNED`, 1,187 skips
-without a recorded reason; WP-03-05 §9). Package installation, browser downloads and any change to a test
-or script remain unauthorised.
+**Status:** **WP-03 COMPLETE — WP-03.01–WP-03.06 delivered.** Audit and plan, runner, report layer, the
+first real baseline run (`doc/fix/baseline/2e70336124b1/`, see [WP-03-04.md](../evidence/WP-03-04.md)), its
+verification ([WP-03-05.md](../evidence/WP-03-05.md)) and the phase-B exit gate
+([WP-03-06.md](../evidence/WP-03-06.md)): every one of the 93 failing cases carries a defect id, an owner and
+a reason in `triage.json`, and all 1,187 skipped cases are explained by 37 source-backed conditions. No
+failure was allowlisted, no test outcome changed, and the measured counts are unchanged at 25 pass / 7 fail
+targets and 14,190 pass / 93 fail / 1,187 skip cases. Package installation and browser downloads remain
+unauthorised; no test or script was edited.
 **Canonical scope:** [PLANNING-QUEUE.md](./PLANNING-QUEUE.md) §2 `WP-03`; [OpenBots_Implementation_Plan.md](../OpenBots_Implementation_Plan.md)
 §2 `WP-03`; issue **OB-003** in [TRACEABILITY-MATRIX.md](./TRACEABILITY-MATRIX.md).
 **Master status view:** [MASTER-IMPLEMENTATION-TIMELINE.md](./MASTER-IMPLEMENTATION-TIMELINE.md).
@@ -323,7 +325,21 @@ window adds machine time.
 - **Depends on:** WP-03.04 ✅ (baseline stored at `doc/fix/baseline/2e70336124b1/`).
 - **Effort:** 0.25 d.
 
-**Task dependency chain:** `03.01 → 03.02 → 03.03 → 03.04 → 03.05`. No task is parallelisable except
+### WP-03.06 — Failure ownership and skip reasons — **COMPLETE**
+
+- **Delivered:** `triage.json` support in
+  [`packages/script/src/baseline-report.ts`](../../../packages/script/src/baseline-report.ts) and the run's
+  [`triage.json`](../baseline/2e70336124b1/triage.json). Evidence: [WP-03-06.md](../evidence/WP-03-06.md).
+- **Attribution:** 93 of 93 failing cases owned across 14 defects (WP-02 30, WP-03 7, WP-11 29, WP-19 1,
+  WP-20 19, WP-27 7) and 1,187 of 1,187 skipped cases explained by 37 source-backed conditions. A failure
+  stays `FAILED` and stays in New failures; nothing is allowlisted.
+- **Acceptance met:** 35 focused report tests pass, `bun run check` exit 0, totals unchanged from WP-03.04,
+  re-reporting byte-identical, no triage warning, unmatched entries warned about rather than ignored.
+- **Not done:** seven defects that no package owned created **WP-27**; clearing them is that package's work,
+  not this one's, and no test was edited here.
+- **Effort:** 0.25 d plus one stopped repeat run (WP-03-06 §6).
+
+**Task dependency chain:** `03.01 → 03.02 → 03.03 → 03.04 → 03.05 → 03.06`. No task is parallelisable except
 `03.02`'s discovery half, which `03.03` can consume as a fixture while classification is written.
 
 ---
@@ -338,6 +354,8 @@ window adds machine time.
 | **D-WP03-4** | Where do artifacts live and how long are they kept? | One directory per short SHA under `doc/fix/baseline/`, no `latest` symlink; keep the newest three by default, older ones deleted deliberately, never automatically | product/process |
 | **D-WP03-5** | Allowlist format and who may add entries? | **IMPLEMENTED** as `<run dir>/known-failures.json` with `package`, `test`, `ownerWP`, `reason`, `addedAt`, optional `reviewBy`; a missing field is refused and an entry that matches no test is warned about. Additions still happen only during triage | WP owner + reviewer |
 | **D-WP03-6** | Should the runner force an isolated `HOME` for every package, as `core` does? | **No in v1.** Only `core` already isolates; overriding `HOME` for other suites would change their behaviour and invalidate the baseline. Record the risk instead, and revisit if a suite is proven to pollute the developer profile. **Revisited by measurement (2026-10-28, WP-03.04):** `core` *does* set `HOME`, `USERPROFILE` and `openbots_TEST_HOME`, yet home-level ecosystem discovery still read the developer's `C:\Users\Vineeth\.claude` and six core cases failed because of local profile content ([WP-03-04.md](../evidence/WP-03-04.md) §4.3). Isolation therefore does not hold today; the leak is a code defect, not a runner-flag gap, so the decision stands and the defect is carried as an open issue | WP-03.05 owner assignment |
+| **D-WP03-7** | How are failure owners and skip reasons recorded without hiding a failure? | **IMPLEMENTED 2026-11-06.** A `triage.json` in the run directory records `defect`/`owner`/`reason` per failing case and `reason`/`condition` per skipped file. Unlike `known-failures.json` it suppresses nothing: totals are unchanged, failures stay listed, and unmatched entries warn | WP-03 owner + reviewer | closed |
+
 
 ---
 
@@ -383,7 +401,7 @@ publishing a 4 GB or macOS claim; treating an allowlisted failure as passing.
 
 | Item | Status after this plan | Remaining work |
 | --- | --- | --- |
-| OB-003 — conflicting test-suite evidence | **Measured and verified, not yet closed** — baseline at `doc/fix/baseline/2e70336124b1/` records 25 pass / 7 fail targets and 14,190 pass / 93 fail / 1,187 skip cases; 37 failures environment-proven, 56 diagnosed `UNOWNED`; re-report is byte-identical ([WP-03-05.md](../evidence/WP-03-05.md)) | Owner assignment for 56 defects, skip-reason recording, then closure |
+| OB-003 — conflicting test-suite evidence | **Closed** — the baseline at `doc/fix/baseline/2e70336124b1/` records 25 pass / 7 fail targets and 14,190 pass / 93 fail / 1,187 skip cases; all 93 failures carry a defect, owner and reason, and all 1,187 skips carry a source-backed condition (`triage.json`); re-reporting is byte-identical ([WP-03-06.md](../evidence/WP-03-06.md)) | None for OB-003; the owning packages clear the defects |
 | WP-01 typecheck gate | **COMPLETE**, re-verified | none |
 | WP-08 / WP-09 / WP-10 prerequisites | Baseline needed so they do not chase known noise | WP-03.04 artifact |
 | WP-02 R16 (memory) | Unrelated to this baseline; no overlap in artifacts | — |
