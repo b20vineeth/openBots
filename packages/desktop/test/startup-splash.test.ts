@@ -41,6 +41,7 @@ describe("Desktop Startup Splash Window", async () => {
   const { splashHtml, splashErrorHtml } = await import("../src/main/windows/splash")
   const { OPENBOTS_LOGO_DATA_URI } = await import("../src/main/windows/logo-asset")
 
+
   test("splashHtml includes the approved OpenBots logo and branded startup copy", () => {
     const html = splashHtml()
 
@@ -52,6 +53,17 @@ describe("Desktop Startup Splash Window", async () => {
     expect(html).not.toContain("openbots")
     // Should not contain fake percentage indicators
     expect(html).not.toMatch(/\b\d+%\b/)
+  })
+
+  // The splash is an isolated document, so its ring mirrors the shared symbol (20px box, 2px
+  // stroke) by value. Importing the component here fails under this test runner's Solid resolution,
+  // so the shared contract is asserted in packages/app/test-browser/page-loader.test.tsx.
+  test("the native splash spinner matches the shared loading symbol", () => {
+    const html = splashHtml()
+
+    expect(html).toContain("width: 20px;")
+    expect(html).toContain("height: 20px;")
+    expect(html).toContain("border: 2px solid")
   })
 
   test("splashErrorHtml displays sanitized error description and action buttons", () => {

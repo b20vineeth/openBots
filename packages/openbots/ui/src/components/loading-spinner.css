@@ -1,11 +1,14 @@
-/* The application's loading symbol: one ring, one rotation. The track is the border colour and the
-   moving head is the accent, so the same element reads on light and dark backgrounds without a
-   surface of its own. */
+/* The application's loading symbol: one ring, one rotation, one size. The box and stroke width come
+   from the component's exported constants, so the splash window and the app cannot drift apart. */
 [data-component="loading-spinner"] {
   display: inline-block;
   flex-shrink: 0;
+  box-sizing: border-box;
   border-radius: 50%;
-  border: 3px solid var(--v2-border-border-base, var(--ob-border-base, currentColor));
+  border-style: solid;
+  /* The track is the border colour and the moving head is the accent, so the same element reads on
+     light and dark backgrounds without a surface of its own. */
+  border-color: var(--v2-border-border-base, var(--ob-border-base, currentColor));
   border-top-color: var(--v2-text-text-accent, var(--ob-text-accent, currentColor));
   animation: loading-spinner-rotate 0.8s linear infinite;
 }
