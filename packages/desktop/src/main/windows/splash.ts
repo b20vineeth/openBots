@@ -6,8 +6,11 @@ import { wireDevToolsGuards } from "./security"
 import { OPENBOTS_LOGO_DATA_URI } from "./logo-asset"
 
 let splashWindow: BrowserWindow | undefined
+
 let splashClosing = false
+
 let splashActionsWired = false
+
 let splashWatchdog: ReturnType<typeof setTimeout> | undefined
 
 // Catastrophic startup failures, such as a renderer that never executes or an IPC port that never
@@ -16,6 +19,7 @@ const SPLASH_FAILURE_TIMEOUT_MS = 60_000
 
 export function getSplashWindow(): BrowserWindow | undefined {
   if (splashWindow && !splashWindow.isDestroyed()) return splashWindow
+
   return undefined
 }
 
@@ -77,7 +81,9 @@ export function closeSplashWindow(): void {
   if (!splashWindow || splashWindow.isDestroyed() || splashClosing) return
   clearSplashWatchdog()
   splashClosing = true
+
   const win = splashWindow
+
   try {
     win.close()
   } catch {
@@ -186,12 +192,15 @@ export function splashHtml(): string {
       margin-bottom: 4px;
       letter-spacing: -0.01em;
     }
-    /* The same size and stroke as the shared loading symbol, so startup and page waits match. */
+    /* The same 20px box and 2px stroke as the shared loading symbol, so startup and page waits
+       match. This document is isolated from the application stylesheet, so the values are mirrored
+       here and asserted against the component's constants by startup-splash.test.ts. */
     .spinner {
-      width: 40px;
-      height: 40px;
+      width: 20px;
+      height: 20px;
       margin-top: 12px;
-      border: 3px solid var(--spinner-track);
+      box-sizing: border-box;
+      border: 2px solid var(--spinner-track);
       border-top-color: var(--spinner-head);
       border-radius: 50%;
       animation: spin 0.8s linear infinite;

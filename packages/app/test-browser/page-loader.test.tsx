@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test"
-import { LoadingSpinner } from "@openbots/ui/loading-spinner"
+import { LoadingSpinner, SPINNER_BORDER_WIDTH, SPINNER_SIZE } from "@openbots/ui/loading-spinner"
 import { render } from "solid-js/web"
 import type { JSX } from "solid-js"
 
@@ -15,12 +15,15 @@ const symbol = (component: () => JSX.Element) => {
   return element
 }
 
-test("the loading symbol is large enough to see on any screen", () => {
+test("every circular wait uses the shared 20px box and 2px stroke", () => {
   const element = symbol(() => <LoadingSpinner />)
 
   expect(element).not.toBeNull()
-  expect(element?.style.width).toBe("40px")
-  expect(element?.style.height).toBe("40px")
+  expect(element?.style.width).toBe(`${SPINNER_SIZE}px`)
+  expect(element?.style.height).toBe(`${SPINNER_SIZE}px`)
+  expect(element?.style.borderWidth).toBe(`${SPINNER_BORDER_WIDTH}px`)
+  expect(SPINNER_SIZE).toBe(20)
+  expect(SPINNER_BORDER_WIDTH).toBe(2)
 })
 
 test("the symbol carries no text, only the accessible status around it", () => {
@@ -29,11 +32,4 @@ test("the symbol carries no text, only the accessible status around it", () => {
   // The caller owns the wording, so the symbol itself stays decoration beside it.
   expect(element?.textContent).toBe("")
   expect(element?.getAttribute("aria-hidden")).toBe("true")
-})
-
-test("a caller can size the same symbol down for an inline wait", () => {
-  const element = symbol(() => <LoadingSpinner size={20} />)
-
-  expect(element?.style.width).toBe("20px")
-  expect(element?.style.height).toBe("20px")
 })

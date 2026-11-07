@@ -1,4 +1,5 @@
 import { For, Show, type Component } from "solid-js"
+import { LoadingSpinner } from "@openbots/ui/loading-spinner"
 import type { Mcp } from "@openbots/schema/mcp"
 import { useLanguage } from "@/runtime/i18n/language"
 import { SettingsButton } from "@/settings/components/SettingsButton"
@@ -55,7 +56,7 @@ export const McpToolsDialog: Component<{
             when={!props.loading}
             fallback={
               <div class="flex items-center gap-2 py-2" role="status">
-                <span class="inline-block h-3.5 w-3.5 animate-spin rounded-full border-2 border-current border-t-transparent" />
+                <LoadingSpinner />
                 <span class="text-11-regular text-settings-text-muted">{language.t("settings.mcp.tools.loading")}</span>
               </div>
             }
