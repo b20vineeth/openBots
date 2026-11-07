@@ -494,4 +494,3 @@ function attempt<A>(run: () => Promise<A>, code: RunCode, message: string): Effe
       }),
   })
 }
-
