@@ -17,6 +17,7 @@ import { ProjectApproval } from "./permission/approval.js"
 import { CriticalAction } from "./permission/critical.js"
 import { fingerprint } from "./permission/fingerprint.js"
 import { PermissionAudit } from "./permission/audit.js"
+import { RiskAssessment } from "./permission/risk.js"
 import { PluginHooks } from "./plugin/hooks.js"
 import { Sandbox } from "./sandbox.js"
 
@@ -391,8 +392,13 @@ const layer = Layer.effect(
 
     function request(input: AssertInput, message?: string, critical?: CriticalAction.Classification): Request {
       // The categories let a client show what the prompt protects, and a client-side auto-approver
-      // must refuse to answer them: only the user may approve a critical action.
-      const metadata = critical ? { ...input.metadata, critical: [...critical.categories] } : input.metadata
+      // must refuse to answer them: only the user may approve a critical action. Risk travels beside
+      // them because the backend derives it from the same inputs; a client never decides it.
+      const metadata = {
+        ...input.metadata,
+        ...(critical ? { critical: [...critical.categories] } : {}),
+        risk: RiskAssessment.assess({ ...input, directory: location.directory }).level,
+      }
       return {
         id: input.id ?? ID.create(),
         sessionID: input.sessionID,
@@ -717,12 +723,25 @@ const layer = Layer.effect(
             reason: "user_approved",
             ...(existing.revision === undefined ? {} : { policyRevision: existing.revision }),
           })
+          // A high or critical operation is answered for this request alone. Storing it would turn one
+          // decision into a standing rule covering operations the user never saw, which is exactly the
+          // escalation the risk level exists to prevent.
+          const risk = RiskAssessment.ofRequest(existing.request)
+          const permanent = RiskAssessment.permitsPermanent(risk)
           if (input.reply === "always" && existing.request.save?.length) {
-            yield* saved.add({
-              projectID: location.project.id,
-              action: existing.request.action,
-              resources: existing.request.save,
-            })
+            if (permanent)
+              yield* saved.add({
+                projectID: location.project.id,
+                action: existing.request.action,
+                resources: existing.request.save,
+              })
+            else
+              yield* Effect.logWarning("permanent approval refused for a high-risk operation", {
+                requestID: existing.request.id,
+                projectID: existing.projectID,
+                action: existing.request.action,
+                risk,
+              })
           }
           // An elevation is granted only by the user answering this prompt, only for the session that
           // asked, and only until it expires. A saved rule never stands in for it.
@@ -738,7 +757,9 @@ const layer = Layer.effect(
             reply: input.reply,
           })
           yield* Deferred.succeed(existing.deferred, undefined)
-          if (input.reply !== "always" || !existing.request.save?.length) return
+          // Without a stored rule there is nothing that also covers the other pending requests, and a
+          // refused rule must not be replaced by approving the batch by hand.
+          if (input.reply !== "always" || !existing.request.save?.length || !permanent) return
 
           for (const [id, item] of pending) {
             if (item.request.sessionID !== existing.request.sessionID) continue
