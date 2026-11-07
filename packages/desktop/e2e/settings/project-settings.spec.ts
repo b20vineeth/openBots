@@ -89,13 +89,39 @@ async function writeServicePort() {
 }
 
 /**
+ * Stops this profile's backend, so a relaunch starts from a released port and leaves no child behind.
+ * The environment scopes the CLI to the throwaway profile, never the machine's elected service.
+ */
+function stopService() {
+  spawnSync(
+    cliDev ? "bun" : bundledCli,
+    [...(cliDev ? ["run", "--cwd", cliDev, "src/index.ts"] : []), "service", "stop"],
+    { env, stdio: "pipe", timeout: 20_000 },
+  )
+}
+
+/**
+ * Closes the application without letting a backend-delayed quit hang the suite. The process is killed only
+ * after the bounded close, and only when this suite still owns it.
+ */
+async function closeApplication() {
+  const current = app
+
+  if (!current) return
+  const child = current.process()
+  await Promise.race([current.close(), new Promise((resolve) => setTimeout(resolve, 20_000))]).catch(() => {})
+  if (child.exitCode === null) child.kill("SIGKILL")
+  stopService()
+}
+
+/**
  * Boots the application and waits for its shell. A free port is released before the application's own
  * backend binds it, so an attempt can lose the race to a backend that is still exiting; each attempt gets
  * a port of its own instead of failing the run.
  */
 async function boot() {
   await expect(async () => {
-    await app?.close().catch(() => {})
+    await closeApplication()
     await writeServicePort()
     await launch()
     await expect(page.locator("body")).toContainText(/Projects|Welcome|Settings/, { timeout: 30_000 })
@@ -154,14 +180,7 @@ test.beforeAll(async () => {
 })
 
 test.afterAll(async () => {
-  const child = app?.process()
-  await Promise.race([app?.close(), new Promise((resolve) => setTimeout(resolve, 20_000))]).catch(() => {})
-  if (child && child.exitCode === null) child.kill("SIGKILL")
-  spawnSync(
-    cliDev ? "bun" : bundledCli,
-    [...(cliDev ? ["run", "--cwd", cliDev, "src/index.ts"] : []), "service", "stop"],
-    { env, stdio: "pipe" },
-  )
+  await closeApplication()
 })
 
 test("the sidebar offers Project Settings instead of Edit Project, and its four tabs open", async () => {
@@ -252,7 +271,7 @@ test("relaunching the application keeps the projects and reopens Project Setting
   // A relaunch starts the profile's backend a second time, which the suite's default budget does not cover.
   test.setTimeout(300_000)
 
-  await app.close()
+  await closeApplication()
   await boot()
 
   await expect(projectRow("Alpha project")).toBeVisible({ timeout: 90_000 })

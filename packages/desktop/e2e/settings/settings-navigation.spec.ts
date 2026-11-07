@@ -147,7 +147,7 @@ test("MCP Servers, Plugins, and Skills each open and stay on the extensions page
 
 test("the installed inventory renders its empty states instead of a blank panel", async () => {
   await navItem("Plugins").click()
-  await expect(page.getByText("No plugins configured.", { exact: true })).toBeVisible()
+  await expect(page.getByText("No plugins installed.", { exact: true })).toBeVisible()
 
   await navItem("Skills").click()
   // A throwaway profile has no plugins of its own, but skills can come from this machine's home

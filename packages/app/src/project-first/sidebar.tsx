@@ -17,7 +17,7 @@ import { showToast } from "@/shell/notifications/toast"
 import { fileManagerApp } from "@/home/projects/file-manager"
 import { useDirectoryPicker } from "@/workspaces/selection/picker"
 import { useSidebarCollapse } from "./collapse-context"
-import { useSettingsDialog } from "@/settings/command"
+import { useSettingsCommand } from "@/settings/command"
 import { useSettingsSurface } from "@/settings/surface"
 import { LucideIcon } from "@/settings/icons"
 import { getRelativeTime } from "@/shell/time"
@@ -72,7 +72,7 @@ export function ProjectFirstSidebar() {
   const platform = usePlatform()
   const pickDirectory = useDirectoryPicker()
   const sidebarCollapse = useSidebarCollapse()
-  const openSettings = useSettingsDialog()
+  const openSettings = useSettingsCommand()
   const settingsSurface = useSettingsSurface()
 
   const [entries, setEntries] = createSignal<ProjectEntry[]>([])
