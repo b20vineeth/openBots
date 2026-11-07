@@ -1,0 +1,284 @@
+import type { ElectronApplication } from "@playwright/test"
+import { randomUUID } from "node:crypto"
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
+import { createServer } from "node:net"
+import { tmpdir } from "node:os"
+import path from "node:path"
+
+type Registration = {
+  readonly pid: number
+  readonly url: string
+  readonly id?: string
+  readonly version?: string
+}
+
+type OwnedProcess = {
+  readonly pid: number
+  readonly url: string
+}
+
+export type StopResult = {
+  readonly pid?: number
+  readonly stopped: boolean
+  readonly portReleased: boolean
+}
+
+/**
+ * A throwaway Electron profile with its own isolated backend.
+ *
+ * The registration file under `root` is the ownership proof: teardown may only signal the PID named
+ * there, on the port this controller allocated. A missing registration can still be cleaned through
+ * the PID captured while the backend was ready, but a foreign registration or an occupied port is a
+ * failure, never a reason to stop whatever owns it.
+ */
+export function createIsolatedBackend(cliDev: string | undefined, options: { readonly onboarding?: boolean } = {}) {
+  const root = mkdtempSync(path.join(tmpdir(), "openbots-settings-e2e-"))
+  const testId = randomUUID()
+  const userData = path.join(root, "desktop")
+  const stateFile = path.join(userData, "opencode", "service-local.json")
+  const inherited = Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith("openbots_")))
+  const env: NodeJS.ProcessEnv = {
+    ...inherited,
+    openbots_DESKTOP_ISOLATED_SERVER: "1",
+    openbots_DESKTOP_SERVER_CHANNEL: "local",
+    openbots_DESKTOP_REMOTE_DEBUGGING_PORT: "0",
+    openbots_DESKTOP_TEST_ROOT: root,
+    openbots_DESKTOP_TEST_ID: testId,
+    XDG_DATA_HOME: path.join(root, "data"),
+    XDG_CONFIG_HOME: path.join(root, "config"),
+    XDG_STATE_HOME: path.join(root, "state"),
+    ...(cliDev ? { openbots_DESKTOP_CLI_DEV: cliDev } : {}),
+  }
+  let port = 0
+  let owned: OwnedProcess | undefined
+
+  const backend = {
+    root,
+    userData,
+    stateFile,
+    testId,
+    env,
+    get port() {
+      return port
+    },
+    get args() {
+      return [`--user-data-dir=${path.join(root, "userdata")}`]
+    },
+
+    /** Choose this launch's port, seed onboarding, and reset the profile's service config. */
+    async prepare() {
+      if (owned !== undefined && processExists(owned.pid)) await backend.stop()
+      if (existsSync(stateFile)) {
+        const registration = readRegistration(stateFile)
+        if (registration === undefined) throw new Error(`Unreadable test backend registration: ${stateFile}`)
+        assertOwnedRegistration(stateFile, root, registration, registrationPort(registration))
+        await stopOwnedService({ stateFile, root, expectedPort: registrationPort(registration) })
+      }
+
+      port = await freePort()
+      env.openbots_DESKTOP_SERVER_PORT = String(port)
+      if (options.onboarding !== false) seedOnboarding()
+      writeServiceConfig()
+      console.log(`[e2e-backend] launch id=${testId} port=${port} profile=${root}`)
+    },
+
+    /** Capture the PID this profile's backend registered, before the application is closed. */
+    async capture(timeout = 90_000) {
+      const deadline = Date.now() + timeout
+      while (Date.now() < deadline) {
+        const registration = readRegistration(stateFile)
+        if (registration !== undefined) {
+          assertOwnedRegistration(stateFile, root, registration, port)
+          owned = { pid: registration.pid, url: registration.url }
+          return owned
+        }
+        await delay(100)
+      }
+      throw new Error(`Test backend did not register at ${stateFile}`)
+    },
+
+    /** Stop only the backend this profile registered, and prove its port was released. */
+    stop() {
+      return stopOwnedService({ stateFile, root, expectedPort: port, fallback: owned }).then((result) => {
+        console.log(
+          `[e2e-backend] stop id=${testId} pid=${result.pid ?? "none"} stopped=${result.stopped} portReleased=${result.portReleased}`,
+        )
+        owned = undefined
+        return result
+      })
+    },
+
+    /** Close the application with a bound, kill only its child, then stop its owned backend. */
+    async close(app?: ElectronApplication) {
+      // Capture before quitting: a clean shutdown can remove the registration before the process exits.
+      if (owned === undefined) await backend.capture(5_000).catch(() => {})
+      if (app !== undefined) {
+        const child = app.process()
+        await Promise.race([app.close(), delay(20_000)]).catch(() => {})
+        if (child !== undefined && child.exitCode === null) child.kill("SIGKILL")
+      }
+      return backend.stop()
+    },
+
+    /** Final teardown: stop the owned backend, then remove the throwaway profile. */
+    async dispose(app?: ElectronApplication) {
+      const result = await backend.close(app)
+      rmSync(root, { recursive: true, force: true })
+      return result
+    },
+  }
+
+  function seedOnboarding() {
+    mkdirSync(userData, { recursive: true })
+    writeFileSync(path.join(userData, "openbots.settings"), JSON.stringify({ firstLaunchOnboardingComplete: true }))
+  }
+
+  function writeServiceConfig() {
+    const config = path.join(root, "config", "opencode")
+    mkdirSync(config, { recursive: true })
+    for (const name of ["service.json", "service-local.json"])
+      writeFileSync(path.join(config, name), JSON.stringify({ port }))
+  }
+
+  return backend
+}
+
+/** A port the kernel just released, so the next launch has an explicit isolated listener. */
+export function freePort(): Promise<number> {
+  return new Promise((resolve, reject) => {
+    const probe = createServer()
+    probe.once("error", reject)
+    probe.listen(0, "127.0.0.1", () => {
+      const address = probe.address()
+      const port = address !== null && typeof address === "object" ? address.port : 0
+      probe.close(() => resolve(port))
+    })
+  })
+}
+
+/**
+ * Terminate the backend named by a registration inside `root`.
+ *
+ * The state file path, its PID, and the allocated port must all agree before a signal is sent. If
+ * the registration disappeared after a clean quit, the PID captured while it was ready may still be
+ * terminated; it came from this same profile. If ownership cannot be proven, this throws without
+ * signalling anything.
+ */
+export async function stopOwnedService(options: {
+  readonly stateFile: string
+  readonly root: string
+  readonly expectedPort: number
+  readonly fallback?: OwnedProcess
+}): Promise<StopResult> {
+  const registration = readRegistration(options.stateFile)
+  if (registration !== undefined)
+    assertOwnedRegistration(options.stateFile, options.root, registration, options.expectedPort)
+
+  const target =
+    registration !== undefined
+      ? { pid: registration.pid, url: registration.url }
+      : options.fallback !== undefined && options.fallback.pid > 0 && options.fallback.url.length > 0
+        ? options.fallback
+        : undefined
+
+  if (target !== undefined && processExists(target.pid)) {
+    signal(target.pid, "SIGTERM")
+    if (!(await waitUntil(() => !processExists(target.pid), 20_000))) {
+      // Re-read immediately before escalation: a replaced registration means this run no longer owns it.
+      const latest = readRegistration(options.stateFile)
+      if (latest !== undefined && latest.pid === target.pid && latest.url === target.url) signal(target.pid, "SIGKILL")
+      else if (latest === undefined && !(await waitUntil(() => !processExists(target.pid), 2_000)))
+        signal(target.pid, "SIGKILL")
+      if (!(await waitUntil(() => !processExists(target.pid), 5_000)))
+        throw new Error(`Test backend process ${target.pid} did not stop`)
+    }
+    rmSync(options.stateFile, { force: true })
+  } else if (registration !== undefined) {
+    rmSync(options.stateFile, { force: true })
+  }
+
+  const portReleased = await waitUntil(() => portFree(options.expectedPort), 20_000)
+  if (!portReleased)
+    throw new Error(
+      `Isolated backend port ${options.expectedPort} is still in use; refusing to stop an unowned process`,
+    )
+
+  return {
+    ...(target === undefined ? {} : { pid: target.pid }),
+    stopped: target !== undefined && !processExists(target.pid),
+    portReleased,
+  }
+}
+
+export function readRegistration(file: string): Registration | undefined {
+  try {
+    const value: unknown = JSON.parse(readFileSync(file, "utf8"))
+    if (typeof value !== "object" || value === null) return
+    if (!("pid" in value) || typeof value.pid !== "number" || !Number.isInteger(value.pid) || value.pid <= 0) return
+    if (!("url" in value) || typeof value.url !== "string" || !URL.canParse(value.url)) return
+
+    return {
+      pid: value.pid,
+      url: value.url,
+      ...("id" in value && typeof value.id === "string" ? { id: value.id } : {}),
+      ...("version" in value && typeof value.version === "string" ? { version: value.version } : {}),
+    }
+  } catch {
+    return undefined
+  }
+}
+
+export function assertOwnedRegistration(
+  stateFile: string,
+  root: string,
+  registration: Registration,
+  expectedPort: number,
+) {
+  const relative = path.relative(path.resolve(root), path.resolve(stateFile))
+  if (relative === "" || relative.startsWith("..") || path.isAbsolute(relative))
+    throw new Error(`Refusing backend cleanup outside the test profile: ${stateFile}`)
+  if (registrationPort(registration) !== expectedPort)
+    throw new Error(
+      `Refusing backend cleanup: registration port ${registrationPort(registration)} does not match ${expectedPort}`,
+    )
+}
+
+function registrationPort(registration: Registration) {
+  return Number(new URL(registration.url).port)
+}
+
+function processExists(pid: number) {
+  try {
+    process.kill(pid, 0)
+    return true
+  } catch {
+    return false
+  }
+}
+
+function signal(pid: number, name: NodeJS.Signals) {
+  try {
+    process.kill(pid, name)
+  } catch {}
+}
+
+function portFree(port: number) {
+  return new Promise<boolean>((resolve) => {
+    const probe = createServer()
+    probe.once("error", () => resolve(false))
+    probe.listen(port, "127.0.0.1", () => probe.close(() => resolve(true)))
+  })
+}
+
+function delay(ms: number) {
+  return new Promise((resolve) => setTimeout(resolve, ms))
+}
+
+async function waitUntil(check: () => boolean | Promise<boolean>, timeout: number) {
+  const deadline = Date.now() + timeout
+  while (Date.now() < deadline) {
+    if (await check()) return true
+    await delay(100)
+  }
+  return check()
+}

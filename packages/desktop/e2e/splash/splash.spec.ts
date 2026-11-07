@@ -1,10 +1,8 @@
 import { _electron as electron, expect, test, type ElectronApplication, type Page } from "@playwright/test"
 import electronPath from "electron"
-import { spawnSync } from "node:child_process"
-import { existsSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs"
-import { createServer } from "node:net"
-import { tmpdir } from "node:os"
+import { existsSync } from "node:fs"
 import path from "node:path"
+import { createIsolatedBackend } from "../support/backend"
 
 /**
  * Native startup splash in the real application: the built main process renders its own HTML document
@@ -28,63 +26,6 @@ const cliDev = existsSync(bundledCli)
 
 const SPLASH_HOLD_MS = 15_000
 
-const freePort = () =>
-  new Promise<number>((resolve) => {
-    const probe = createServer()
-
-    probe.listen(0, "127.0.0.1", () => {
-      const address = probe.address()
-      const port = address && "port" in address ? address.port : 0
-
-      probe.close(() => resolve(port))
-    })
-  })
-
-/** A throwaway profile: its own XDG tree and userData root, never the machine's own. */
-async function profile() {
-  const root = mkdtempSync(path.join(tmpdir(), "openbots-splash-e2e-"))
-
-  const inherited = Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith("openbots_")))
-
-  const config = path.join(root, "config", "opencode")
-
-  mkdirSync(config, { recursive: true })
-
-  // A port this launch chose, so the backend never contends with the machine's elected service.
-  for (const name of ["service.json", "service-local.json"])
-    writeFileSync(path.join(config, name), JSON.stringify({ port: await freePort() }))
-
-  const env: NodeJS.ProcessEnv = {
-    ...inherited,
-    openbots_DESKTOP_REMOTE_DEBUGGING_PORT: "0",
-    openbots_DESKTOP_SPLASH_HOLD_MS: String(SPLASH_HOLD_MS),
-    XDG_DATA_HOME: path.join(root, "data"),
-    XDG_CONFIG_HOME: path.join(root, "config"),
-    XDG_STATE_HOME: path.join(root, "state"),
-    openbots_DESKTOP_TEST_ROOT: root,
-  }
-
-  if (cliDev) {
-    env.openbots_DESKTOP_CLI_DEV = cliDev
-    env.openbots_DESKTOP_SERVER_CHANNEL = "local"
-  }
-
-  return { root, env }
-}
-
-async function stop(app: ElectronApplication, env: NodeJS.ProcessEnv) {
-  const child = app.process()
-
-  await Promise.race([app.close(), new Promise((resolve) => setTimeout(resolve, 20_000))]).catch(() => {})
-
-  if (child && child.exitCode === null) child.kill("SIGKILL")
-
-  spawnSync(cliDev ? "bun" : bundledCli, [...(cliDev ? ["run", "--cwd", cliDev, "src/index.ts"] : []), "service", "stop"], {
-    env,
-    stdio: "pipe",
-  })
-}
-
 /** The splash document is a data URL; the application lives on its own scheme. */
 const splashWindow = (app: ElectronApplication): Page | undefined =>
   app.windows().find((window) => window.url().startsWith("data:text/html"))
@@ -93,12 +34,15 @@ const appWindow = (app: ElectronApplication): Page | undefined =>
   app.windows().find((window) => window.url().startsWith("oc://"))
 
 test("the native splash shows the 20px ring, then hands off to the main window", async () => {
-  const session = await profile()
+  const backend = createIsolatedBackend(cliDev)
+  backend.env.openbots_DESKTOP_SPLASH_HOLD_MS = String(SPLASH_HOLD_MS)
+  await backend.prepare()
 
   const app = await electron.launch({
     executablePath: String(electronPath),
-    args: [main, `--user-data-dir=${path.join(session.root, "userdata")}`],
-    env: session.env,
+    args: [main, ...backend.args],
+    env: backend.env,
+    timeout: 60_000,
   })
 
   try {
@@ -121,8 +65,9 @@ test("the native splash shows the 20px ring, then hands off to the main window",
       const style = getComputedStyle(spinner)
 
       return {
-        width: box.width,
-        height: box.height,
+        // The ring rotates continuously; a bounding rect would measure the rotated square's AABB.
+        width: spinner.offsetWidth,
+        height: spinner.offsetHeight,
         borderWidth: style.borderTopWidth,
         borderStyle: style.borderTopStyle,
         radius: style.borderRadius,
@@ -167,6 +112,6 @@ test("the native splash shows the 20px ring, then hands off to the main window",
     await page.bringToFront()
     await expect(page.locator("body")).toBeVisible()
   } finally {
-    await stop(app, session.env)
+    await backend.dispose(app)
   }
 })

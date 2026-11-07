@@ -1,10 +1,8 @@
 import { _electron as electron, expect, test, type ElectronApplication, type Page } from "@playwright/test"
 import electronPath from "electron"
-import { spawnSync } from "node:child_process"
-import { existsSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs"
-import { createServer } from "node:net"
-import { tmpdir } from "node:os"
+import { existsSync } from "node:fs"
 import path from "node:path"
+import { createIsolatedBackend } from "../support/backend"
 
 /**
  * Project Settings in the real desktop application: the built main process, the production renderer and the
@@ -24,21 +22,11 @@ const cliDev = existsSync(bundledCli)
   ? undefined
   : (process.env.openbots_DESKTOP_CLI_DEV ?? path.join(import.meta.dirname, "..", "..", "..", "cli"))
 
-let app: ElectronApplication
-let page: Page
-let root = ""
-let env: NodeJS.ProcessEnv = {}
+let app: ElectronApplication | undefined
+let page!: Page
+let backend!: ReturnType<typeof createIsolatedBackend>
 /** Every renderer error, so a broken context provider fails the suite instead of logging quietly. */
 const rendererErrors: string[] = []
-
-const freePort = () =>
-  new Promise<number>((resolve) => {
-    const probe = createServer()
-    probe.listen(0, "127.0.0.1", () => {
-      const port = (probe.address() as { port: number }).port
-      probe.close(() => resolve(port))
-    })
-  })
 
 const settings = () => page.getByTestId("settings-screen")
 const projects = () => page.getByRole("navigation", { name: "Projects" })
@@ -47,7 +35,7 @@ const projectRow = (name: string) => projects().locator("[data-project-row]").fi
 const settingsEntry = () => page.getByRole("menuitem", { name: "Project Settings", exact: true })
 
 async function applicationWindow() {
-  return app.windows().find((window) => window.url().startsWith("oc://"))
+  return app?.windows().find((window) => window.url().startsWith("oc://"))
 }
 
 /** Launches the application in the current profile and waits until its own shell is on screen. */
@@ -56,8 +44,9 @@ async function launch() {
   // its window exists. This run gets a profile of its own so it never depends on, or fights, another one.
   app = await electron.launch({
     executablePath: electronPath as unknown as string,
-    args: [main, `--user-data-dir=${path.join(root, "userdata")}`],
-    env,
+    args: [main, ...backend.args],
+    env: backend.env,
+    timeout: 60_000,
   })
 
   const collect = (window: Page) => {
@@ -69,59 +58,22 @@ async function launch() {
 
   await expect.poll(applicationWindow, { timeout: 60_000 }).toBeTruthy()
   page = (await applicationWindow())!
-  app.on("window", collect)
-  app.windows().forEach(collect)
+  app!.on("window", collect)
+  app!.windows().forEach(collect)
   await page.bringToFront()
 }
 
 /**
- * Marks the throwaway profile as past first launch, so the suite tests the shell instead of the
- * welcome dialog. The flag lives in the main-process store under the profile's userData root.
- */
-function seedOnboarding(profile: string) {
-  const userData = path.join(profile, "desktop")
-  mkdirSync(userData, { recursive: true })
-  writeFileSync(path.join(userData, "openbots.settings"), JSON.stringify({ firstLaunchOnboardingComplete: true }))
-}
-
-/**
- * The profile's own service config, so its backend binds a port this run chose instead of the channel's
- * default port, which the machine's long-running service already holds.
- *
- * The CLI reads it from the global app directory (`$XDG_CONFIG_HOME/opencode`), not from the application
- * identifier: a file under any other name is never read and the launch falls back to the default port.
- */
-async function writeServicePort() {
-  const config = path.join(root, "config", "opencode")
-  mkdirSync(config, { recursive: true })
-  for (const name of ["service.json", "service-local.json"])
-    writeFileSync(path.join(config, name), JSON.stringify({ port: await freePort() }))
-}
-
-/**
- * Stops this profile's backend, so a relaunch starts from a released port and leaves no child behind.
- * The environment scopes the CLI to the throwaway profile, never the machine's elected service.
- */
-function stopService() {
-  spawnSync(
-    cliDev ? "bun" : bundledCli,
-    [...(cliDev ? ["run", "--cwd", cliDev, "src/index.ts"] : []), "service", "stop"],
-    { env, stdio: "pipe", timeout: 20_000 },
-  )
-}
-
-/**
- * Closes the application without letting a backend-delayed quit hang the suite. The process is killed only
- * after the bounded close, and only when this suite still owns it.
+ * Closes the application with a bounded wait, then stops only the backend this profile registered.
+ * The owned PID is captured from the throwaway registration before shutdown, so a clean quit that
+ * removes the file still leaves a provable process to clean up.
  */
 async function closeApplication() {
   const current = app
 
+  app = undefined
   if (!current) return
-  const child = current.process()
-  await Promise.race([current.close(), new Promise((resolve) => setTimeout(resolve, 20_000))]).catch(() => {})
-  if (child.exitCode === null) child.kill("SIGKILL")
-  stopService()
+  await backend.close(current)
 }
 
 /**
@@ -132,10 +84,11 @@ async function closeApplication() {
 async function boot() {
   await expect(async () => {
     await closeApplication()
-    await writeServicePort()
+    await backend.prepare()
     await launch()
     await expect(page.locator("body")).toContainText(/Projects|Welcome|Settings/, { timeout: 30_000 })
     await expect(projects()).toBeVisible({ timeout: 30_000 })
+    await backend.capture()
   }).toPass({ timeout: 240_000 })
 }
 
@@ -169,29 +122,12 @@ async function openProjectSettings(name: string) {
 test.describe.configure({ mode: "serial" })
 
 test.beforeAll(async () => {
-  root = mkdtempSync(path.join(tmpdir(), "openbots-project-settings-"))
-  seedOnboarding(root)
-  // An inherited `openbots_*` variable (a port, a channel) points the application at another service, which
-  // is what makes a throwaway profile fail on a port this run never chose.
-  const inherited = Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith("openbots_")))
-  env = {
-    ...inherited,
-    // A development build opens the developer debugging port, which an orphaned process could still hold.
-    openbots_DESKTOP_REMOTE_DEBUGGING_PORT: "0",
-    XDG_DATA_HOME: path.join(root, "data"),
-    XDG_CONFIG_HOME: path.join(root, "config"),
-    XDG_STATE_HOME: path.join(root, "state"),
-    openbots_DESKTOP_TEST_ROOT: root,
-    ...(cliDev ? { openbots_DESKTOP_CLI_DEV: cliDev, openbots_DESKTOP_SERVER_CHANNEL: "local" } : {}),
-  }
-
-  // The machine already runs an elected service on the default port and this profile cannot see its
-  // registration, so the profile's own backend is given a port of its own.
+  backend = createIsolatedBackend(cliDev)
   await boot()
 })
 
 test.afterAll(async () => {
-  await closeApplication()
+  if (backend) await backend.dispose(app)
 })
 
 test("the sidebar offers Project Settings instead of Edit Project, and its four tabs open", async () => {
@@ -247,7 +183,7 @@ test("Project Settings stays reachable in a compact window", async () => {
   await settings().getByRole("button", { name: "Back to chat", exact: true }).click()
   await expect(settings()).toBeHidden()
 
-  await app.evaluate(({ BrowserWindow }) => {
+  await app!.evaluate(({ BrowserWindow }) => {
     const window = BrowserWindow.getAllWindows().find((item) => item.webContents.getURL().startsWith("oc://"))
     window?.setContentSize(900, 800)
   })
@@ -272,7 +208,7 @@ test("Project Settings stays reachable in a compact window", async () => {
   await settings().getByRole("button", { name: "Back to chat", exact: true }).click()
   await expect(settings()).toBeHidden()
 
-  await app.evaluate(({ BrowserWindow }) => {
+  await app!.evaluate(({ BrowserWindow }) => {
     const window = BrowserWindow.getAllWindows().find((item) => item.webContents.getURL().startsWith("oc://"))
     window?.setContentSize(1280, 800)
   })
