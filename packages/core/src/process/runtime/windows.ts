@@ -88,7 +88,15 @@ export function grantable(executable: string, host: NodeJS.ProcessEnv = process.
   const machine = [host.ProgramFiles, host.ProgramW6432, host["ProgramFiles(x86)"], host.SystemRoot].filter(
     (root): root is string => typeof root === "string" && root.length > 0,
   )
-  return !machine.some((root) => inside(executable, root))
+  if (machine.some((root) => inside(executable, root))) return false
+  // A toolchain installed directly under a volume root (`C:Python314`) was placed there by a
+  // machine-wide installer, so its directory belongs to an administrator even though it is not under
+  // Program Files. The AppContainer grant rewrites that directory's DACL, which a standard user
+  // cannot do, and the launcher skips a grant it may not write - leaving a child that starts and then
+  // cannot load its own libraries. Refusing here names the cause instead of failing at run time.
+  const directory = path.dirname(executable)
+  const relative = path.relative(path.parse(directory).root, directory)
+  return relative.length === 0 || relative.includes(path.sep)
 }
 
 /** The per-user runtime directory a user can install into without elevation. */

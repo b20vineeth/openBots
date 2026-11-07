@@ -113,6 +113,7 @@ function Get-GrantedAces([string]$executionId) {
 
 function Find-Tool([string[]]$names) {
   foreach ($name in $names) {
+    if (Test-Path $name) { return $name }
     $command = Get-Command $name -ErrorAction SilentlyContinue | Select-Object -First 1
     if ($command) { return $command.Source }
   }
@@ -177,12 +178,10 @@ $cases = @(
   },
   @{
     name = "python"
-    executable = (Find-Tool @("python.exe", "python3.exe"))
+    executable = (Find-Tool @((Join-Path $env:LOCALAPPDATA "openbots/runtimes/python/python.exe"), "python.exe", "python3.exe"))
     arguments = @("-c", "import os;open(r'$alpha\rt-python.txt','w').write(os.getcwd());raise SystemExit(7)")
     expected = 7
     marker = "rt-python.txt"
-    blocked = $true
-    reason = "python.exe cannot start inside the AppContainer on this machine: exit 0xC0000135 STATUS_DLL_NOT_FOUND"
   },
   @{
     name = "git"
@@ -200,7 +199,7 @@ $cases = @(
     marker = "rt-npm.txt"
     paths = $nodeDirectory
     blocked = $true
-    reason = "npm's node CLI fails inside the AppContainer with EPERM: operation not permitted, lstat 'C:\'"
+    reason = "npm's node CLI resolves paths from the volume root, which carries no AppContainer ACE: EPERM lstat 'C:\'. Run script/windows-provision-volume-root.ps1 from an elevated shell (W-ROOT-1) to grant ReadAttributes+Synchronize on the volume root, then re-run this suite."
   },
   @{
     name = "project-local"

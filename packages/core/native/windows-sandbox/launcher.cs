@@ -849,7 +849,7 @@ public static class Launch
                     }, true));
                     continue;
                 }
-                RequireGrantable(root.Path);
+                RequireGrantable(root.Path, root.Mode);
                 // Two ACEs, written together: the directory object itself, and the content its
                 // descendants need. They cannot be two calls, because each call rewrites the DACL and
                 // the second would drop the object ACE the first added.
@@ -891,7 +891,7 @@ public static class Launch
         // A recursive grant on a shared tree is the overgrant this build must not perform. Every
         // refusal happens before any ACL is touched, so the caller receives an unsupported-capability
         // result instead of a widened permission.
-        static void RequireGrantable(string path)
+        static void RequireGrantable(string path, string mode)
         {
             if (path.Length <= 2 && (path.Length < 2 || path[1] == ':'))
                 throw Unsupported("A drive root cannot be granted to a sandboxed command.");
@@ -907,8 +907,16 @@ public static class Launch
             })
                 if (directory.Length > 0 && IsInside(directory, path))
                     throw Unsupported("A system directory cannot be granted to a sandboxed command.");
+            // A toolchain the product installs for this user lives under the application data
+            // directory: it holds executables, not credentials, so it is the one subtree there that a
+            // read-only runtime grant may name. Everything else under the application's state stays
+            // refused, and a runtime installation can never be granted writable.
+            var runtimes = profile.Length > 0 ? Path.Combine(profile, "AppData", "Local", "openbots", "runtimes") : null;
+            var runtimeInstall = runtimes != null && IsInside(path, runtimes);
+            if (runtimeInstall && mode != "read-only")
+                throw Unsupported("A runtime installation is granted read-only; it cannot be made writable.");
             foreach (var name in deniedDirectories)
-                if (IsInside(path, Path.Combine(profile, name)))
+                if (!runtimeInstall && IsInside(path, Path.Combine(profile, name)))
                     throw Unsupported("A directory that holds credentials or application state cannot be granted to a sandboxed command.");
         }
 
