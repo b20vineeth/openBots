@@ -473,10 +473,11 @@ export const Plugin = {
                     : PlaywrightRunner.check(execution, input.plan, input.requirement)
                 const signature = PlaywrightRunner.signature(execution)
                 const failed = execution.assertions.filter((assertion) => assertion.status !== "passed")
+                const runFile = path.join(execution.runDirectory, "execution.json")
                 return {
                   output: {
                     execution,
-                    runFile: path.join(execution.runDirectory, "execution.json"),
+                    runFile,
                     ...(verification === undefined ? {} : { verification }),
                     ...(signature === undefined ? {} : { signature }),
                   },
@@ -484,13 +485,20 @@ export const Plugin = {
                     `Playwright ${execution.status}: ${execution.totals.passed}/${execution.totals.total} passed, ${execution.totals.failed} failed, ${execution.totals.timedOut} timed out, ${execution.totals.skipped} skipped (${execution.durationMs} ms).`,
                     ...(failed.slice(0, FAILURE_LINES).map((assertion) => `- ${assertion.name}: ${assertion.status}`)),
                     ...(execution.error === undefined ? [] : [execution.error]),
-                    `Result: ${path.join(execution.runDirectory, "execution.json")}`,
+                    `Result: ${runFile}`,
                   ].join("\n"),
+                  // The task's durable evidence is built from this metadata after the run, so
+                  // it carries the persisted result path and totals rather than the live run.
                   metadata: {
                     executionID: execution.executionID,
                     status: execution.status,
                     passed: execution.totals.passed,
                     failed: execution.totals.failed,
+                    skipped: execution.totals.skipped,
+                    total: execution.totals.total,
+                    timedOut: execution.totals.timedOut,
+                    artifacts: execution.artifacts.length,
+                    runFile,
                   },
                 }
               }),

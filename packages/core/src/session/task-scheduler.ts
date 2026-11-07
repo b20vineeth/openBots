@@ -1340,10 +1340,13 @@ export const spawnSession = (input: SpawnInput) =>
       outcome: jobs.wait({ id: child.id }).pipe(
         Effect.flatMap(({ info }) =>
           sessions.messages({ sessionID: child.id, order: "desc", limit: 100 }).pipe(
-            Effect.map(TaskContext.changes),
-            // Reporting what a task changed is best effort; losing it must not fail the task.
-            Effect.orElseSucceed((): readonly string[] => []),
-            Effect.map((changedFiles) => ({ ...outcomeOf(child.id, info, changedFiles), projectID: child.projectID })),
+            Effect.map((messages) => ({
+              changedFiles: TaskContext.changes(messages),
+              evidence: TaskContext.executions(messages),
+            })),
+            // Reporting what a task produced is best effort; losing it must not fail the task.
+            Effect.orElseSucceed((): Report => ({})),
+            Effect.map((report) => ({ ...outcomeOf(child.id, info, report), projectID: child.projectID })),
           ),
         ),
       ),
@@ -1351,8 +1354,7 @@ export const spawnSession = (input: SpawnInput) =>
     } satisfies Spawned
   })
 
-function outcomeOf(sessionID: Session.ID, info: Job.Info | undefined, changedFiles: readonly string[]): Outcome {
-  const report: Report = changedFiles.length === 0 ? {} : { changedFiles }
+function outcomeOf(sessionID: Session.ID, info: Job.Info | undefined, report: Report): Outcome {
   if (info === undefined) {
     return { state: "failed", error: `The job for task session ${sessionID} disappeared before it finished.` }
   }

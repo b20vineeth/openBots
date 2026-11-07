@@ -640,6 +640,12 @@ const evidenceKind = (kind: TaskResult.Evidence["kind"]): TaskHistory.EvidenceTy
       return "command"
     case "url":
       return "api"
+    // A recorded Playwright run is a test result an independent reviewer can re-read; the
+    // pointer is the persisted result file, never the browser's live state.
+    case "e2e_test":
+      return "e2e_test"
+    case "browser":
+      return "browser"
   }
 }
 

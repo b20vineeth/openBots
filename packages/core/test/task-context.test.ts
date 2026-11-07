@@ -231,6 +231,37 @@ describe("TaskContext", () => {
 
     expect(TaskContext.changes(messages)).toEqual(["src/new.ts", "src/app.ts", "src/patch.ts", "src/moved.ts"])
   })
+
+  test("reads durable Playwright runs from a child session's completed tool calls", () => {
+    const run = {
+      status: "failed",
+      passed: 3,
+      failed: 1,
+      skipped: 0,
+      total: 4,
+      artifacts: 2,
+      runFile: ".openbots/playwright/runs/exec_1/execution.json",
+    }
+    const messages = [
+      assistant([
+        tool("playwright_run_tests", { path: "e2e/login.spec.ts" }, { status: "completed" }, run),
+        // The same run reported twice is still one evidence pointer.
+        tool("playwright_run_tests", { path: "e2e/login.spec.ts" }, { status: "completed" }, run),
+        // A run that persisted no result file cannot be re-read, so it is not evidence.
+        tool("playwright_run_tests", { path: "e2e/other.spec.ts" }, { status: "completed" }, { status: "passed" }),
+        // A run that never finished produced nothing durable.
+        tool("playwright_run_tests", { path: "e2e/slow.spec.ts" }, { status: "running" }, run),
+      ]),
+    ]
+
+    expect(TaskContext.executions(messages)).toEqual([
+      {
+        kind: "e2e_test",
+        reference: ".openbots/playwright/runs/exec_1/execution.json",
+        note: "failed, 3/4 passed, 1 failed, 0 skipped, 2 artifacts",
+      },
+    ])
+  })
 })
 
 /** Messages are built from their encoded form, the same shape a stored transcript holds. */
@@ -251,6 +282,7 @@ function tool(
   name: string,
   input: Readonly<Record<string, unknown>>,
   state: { readonly status: "completed" | "running" } = { status: "completed" },
+  metadata: Readonly<Record<string, Schema.Json>> = {},
 ): EncodedContent {
   return {
     type: "tool" as const,
@@ -258,7 +290,12 @@ function tool(
     name,
     state:
       state.status === "completed"
-        ? { status: "completed" as const, input, content: [{ type: "text" as const, text: "ok" }] }
+        ? {
+            status: "completed" as const,
+            input,
+            content: [{ type: "text" as const, text: "ok" }],
+            ...(Object.keys(metadata).length === 0 ? {} : { metadata }),
+          }
         : { status: "running" as const, input, metadata: {} },
     time: { created: 0 },
   }
