@@ -75,6 +75,52 @@ let cached: Verified | undefined
 let lastReason = "verification has not run"
 let cacheKey: string | undefined
 
+/**
+ * The AppContainer profile name the launcher derives for one execution. Recovery needs the same
+ * derivation, because a launcher that was killed never reported the profile it created.
+ */
+export function profileName(projectID: string, executionID: string): string {
+  return (
+    "OpenBots.Job." +
+    createHash("sha256").update(`${projectID}:${executionID}`).digest("hex").slice(0, 20).toUpperCase()
+  )
+}
+
+/**
+ * Removes what an interrupted launch may have left behind. The launcher cleans up after itself on
+ * every exit it controls - a refusal, a launch failure, a timeout, a cancellation and a normal
+ * completion - so this runs only when the launcher process itself died. Its ACEs would otherwise
+ * name a SID whose profile outlives the execution, and a retry of the same execution would inherit
+ * them. It touches exactly the paths the request authorized and that execution's own profile.
+ */
+export async function reconcile(input: {
+  readonly launcherPath: string
+  readonly request: Readonly<Record<string, unknown>>
+}): Promise<boolean> {
+  const projectID = input.request.projectId
+  const executionID = input.request.executionId
+  if (typeof projectID !== "string" || typeof executionID !== "string") return false
+  const roots = Array.isArray(input.request.filesystemRoots) ? input.request.filesystemRoots : []
+  const paths = [
+    ...roots.flatMap((entry): string[] => {
+      if (typeof entry !== "object" || entry === null) return []
+      const value = (entry as { path?: unknown }).path
+      return typeof value === "string" ? [value] : []
+    }),
+    ...(typeof input.request.tempDirectory === "string" ? [input.request.tempDirectory] : []),
+    ...(typeof input.request.executable === "string" ? [dirname(input.request.executable)] : []),
+    ...(Array.isArray(input.request.pathDirectories)
+      ? input.request.pathDirectories.filter((entry): entry is string => typeof entry === "string")
+      : []),
+  ]
+  const result = await runLauncher(
+    input.launcherPath,
+    { protocolVersion: 2, projectId: projectID, executionId: executionID, paths },
+    ["--cleanup"],
+  )
+  return parseResponse(result.stdout)?.status === "ok"
+}
+
 /** The packaged launcher next to the running executable, then the workspace build. */
 export function launcherCandidates(): readonly string[] {
   const packaged = join(dirname(process.execPath), "openbots-sandbox.exe")
@@ -225,9 +271,10 @@ function parseResponse(text: string): LauncherResponse | undefined {
 function runLauncher(
   launcherPath: string,
   request: unknown,
+  args: readonly string[] = [],
 ): Promise<{ readonly code: number | null; readonly stdout: string; readonly stderr: string }> {
   return new Promise((resolve, reject) => {
-    const child = spawn(launcherPath, [], { stdio: ["pipe", "pipe", "pipe"], windowsHide: true })
+    const child = spawn(launcherPath, [...args], { stdio: ["pipe", "pipe", "pipe"], windowsHide: true })
     let stdout = ""
     let stderr = ""
     const timer = setTimeout(() => {

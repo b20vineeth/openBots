@@ -456,12 +456,19 @@ const layer = () =>
         runFork(
           Effect.gen(function* () {
             const outcome = yield* Effect.promise(() => started.run.exited)
-            yield* Effect.promise(() => started.drained.done)
             started.unregister()
             // A launcher failure is reported as the command's own failure, with the reason in its
-            // captured output; it never turns into a direct spawn.
-            if (outcome.status === "failed")
-              yield* Effect.promise(() => appendFile(input.file, `\n[sandbox] ${outcome.reason}\n`).catch(() => {}))
+            // captured output; it never turns into a direct spawn. The follower is stopped and joined
+            // first: a capture is bounded by the tracked byte count, so appending while it could still
+            // read would either double-count the reason or hide it behind an already-finished drain.
+            if (outcome.status === "failed") {
+              started.drained.stop()
+              yield* Effect.promise(() => started.drained.done)
+              const notice = `\n[sandbox] ${outcome.reason}\n`
+              yield* Effect.promise(() => appendFile(input.file, notice).catch(() => {}))
+              started.command.size += Buffer.byteLength(notice)
+            }
+            yield* Effect.promise(() => started.drained.done)
             // A removed command already failed its waiters and published its exit and deletion.
             if (commands.get(input.id) !== started.command) return
             const status =

@@ -4,6 +4,7 @@ import { spawn, spawnSync } from "node:child_process"
 import { realpathSync, writeFileSync } from "node:fs"
 import { open, stat } from "node:fs/promises"
 import path from "node:path"
+import { WindowsSandboxDriver } from "../filesystem/windows-driver.js"
 
 /**
  * Drives one launcher execution: the request goes in on stdin, the structured response comes back on
@@ -108,14 +109,28 @@ export function start(input: {
   child.on("error", (error) => settle({ status: "failed", reason: `launcher_error: ${error.message}` }))
   child.on("close", (code) => {
     const response = parse(stdout)
-    if (!response) return settle({ status: "failed", reason: `launcher_invalid_response: exit ${String(code)} ${stderr}`.trim() })
-    if (response.executionId !== input.executionId)
-      return settle({ status: "failed", reason: "launcher_execution_mismatch" })
-    if (response.status === "error")
+    if (!response) {
+      // The launcher died before it could report or clean up. Recovery removes only this expiring
+      // execution's ACEs and profile, so a kill can neither leak a profile nor let a retry inherit the
+      // rights of the attempt that was interrupted.
+      void WindowsSandboxDriver.reconcile({ launcherPath: input.launcherPath, request: input.request })
+        .catch(() => false)
+        .then(() =>
+          settle({ status: "failed", reason: `launcher_invalid_response: exit ${String(code)} ${stderr}`.trim() }),
+        )
+      return
+    }
+    // A refusal is reported with its own reason: a request the launcher refused before it could echo
+    // the execution id still came from this launcher's stdout, so its code is the answer the caller
+    // needs instead of an anonymous mismatch.
+    const foreign = response.executionId !== undefined && response.executionId !== input.executionId
+    if (response.status === "error" && !foreign)
       return settle({
         status: "failed",
         reason: `launcher_refused: ${response.error?.code ?? "unknown"}${response.error?.message ? `: ${response.error.message}` : ""}`,
       })
+    if (response.executionId !== input.executionId)
+      return settle({ status: "failed", reason: "launcher_execution_mismatch" })
     if (response.driver !== "windows-appcontainer" || response.confinementVerified !== true)
       return settle({ status: "failed", reason: "launcher_confinement_unverified" })
     if (typeof response.exitCode !== "number") return settle({ status: "failed", reason: "launcher_missing_exit_code" })
