@@ -29,6 +29,8 @@ export const Evidence = Schema.Struct({
    */
   reference: Schema.String,
   note: optional(Schema.String),
+  /** `failed` marks a check that really ran and did not pass; absent means merely recorded. */
+  status: optional(Schema.Literals(["recorded", "failed"])),
 }).annotate({ identifier: "TaskResult.Evidence" })
 export type Evidence = typeof Evidence.Type
 

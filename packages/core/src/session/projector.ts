@@ -670,11 +670,13 @@ const recordEvidence = (
       type: evidenceKind(item.kind),
       source: input.result.agent,
       reference: item.reference,
+      status: item.status ?? ("recorded" as const),
     })),
     ...input.result.changedFiles.map((file) => ({
       type: "file_changed" as const,
       source: input.result.agent,
       reference: file,
+      status: "recorded" as const,
     })),
   ]
   if (rows.length === 0) return Effect.void
@@ -688,7 +690,7 @@ const recordEvidence = (
         type: row.type,
         source: row.source,
         reference: row.reference,
-        status: "recorded" as const,
+        status: row.status,
         time_created: event.created,
       })),
     )

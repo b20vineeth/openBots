@@ -251,6 +251,21 @@ describe("TaskContext", () => {
         tool("playwright_run_tests", { path: "e2e/other.spec.ts" }, { status: "completed" }, { status: "passed" }),
         // A run that never finished produced nothing durable.
         tool("playwright_run_tests", { path: "e2e/slow.spec.ts" }, { status: "running" }, run),
+        // A run with no failures is recorded without the failed mark.
+        tool(
+          "playwright_run_tests",
+          { path: "e2e/home.spec.ts" },
+          { status: "completed" },
+          {
+            status: "passed",
+            passed: 2,
+            failed: 0,
+            skipped: 1,
+            total: 3,
+            artifacts: 0,
+            runFile: ".openbots/playwright/runs/exec_2/execution.json",
+          },
+        ),
       ]),
     ]
 
@@ -259,6 +274,13 @@ describe("TaskContext", () => {
         kind: "e2e_test",
         reference: ".openbots/playwright/runs/exec_1/execution.json",
         note: "failed, 3/4 passed, 1 failed, 0 skipped, 2 artifacts",
+        status: "failed",
+      },
+      {
+        kind: "e2e_test",
+        reference: ".openbots/playwright/runs/exec_2/execution.json",
+        note: "passed, 2/3 passed, 0 failed, 1 skipped, 0 artifacts",
+        status: "recorded",
       },
     ])
   })

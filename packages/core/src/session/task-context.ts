@@ -162,7 +162,17 @@ function executedBy(part: SessionMessage.AssistantContent): readonly TaskResult.
   if (metadata === undefined || part.name !== "playwright_run_tests") return []
   if (typeof metadata.runFile !== "string") return []
   const note = describeRun(metadata)
-  return [{ kind: "e2e_test", reference: metadata.runFile, ...(note === undefined ? {} : { note }) }]
+  const failed =
+    (typeof metadata.failed === "number" && metadata.failed > 0) ||
+    (typeof metadata.timedOut === "number" && metadata.timedOut > 0)
+  return [
+    {
+      kind: "e2e_test",
+      reference: metadata.runFile,
+      ...(note === undefined ? {} : { note }),
+      status: failed ? "failed" : "recorded",
+    },
+  ]
 }
 
 /** One line of run totals, so a reviewer can judge a result without opening the file. */
