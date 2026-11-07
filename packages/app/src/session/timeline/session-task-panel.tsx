@@ -47,16 +47,22 @@ export function SessionTaskPanel(props: { sessionID: string | undefined }) {
 
   createEffect(() => void load(props.sessionID))
 
-  onCleanup(() => {
-    const stops = (["session.task.plan.created", "session.task.changed", "session.task.control"] as const).map(
-      (name) =>
-        sdk.event.on(name, (event) => {
-          if (event.data.sessionID !== props.sessionID) return
-          void load(props.sessionID)
-        }),
-    )
-    onCleanup(() => stops.forEach((stop) => stop()))
-  })
+  // Subscriptions live for the panel's lifetime; registering their cleanup inside onCleanup would
+  // drop them, leaving a disposed panel reloading plans for a conversation nobody is showing.
+  const stops = (
+    [
+      "session.task.plan.created",
+      "session.task.changed",
+      "session.task.control",
+      "session.task.plan.revised",
+    ] as const
+  ).map((name) =>
+    sdk.event.on(name, (event) => {
+      if (event.data.sessionID !== props.sessionID) return
+      void load(props.sessionID)
+    }),
+  )
+  onCleanup(() => stops.forEach((stop) => stop()))
 
   const control = async (plan: PlanView, input: { readonly action: Control; readonly taskID?: string }) => {
     const sessionID = props.sessionID

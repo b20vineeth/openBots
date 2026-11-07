@@ -8,6 +8,7 @@ import { Job } from "@openbots/core/job"
 import { Location } from "@openbots/core/location"
 import { LocationServiceMap } from "@openbots/core/location-service-map"
 import { Model } from "@openbots/core/model"
+import { PlanningPlugin } from "@openbots/core/plugin/planning"
 import { Provider } from "@openbots/core/provider"
 import { AbsolutePath } from "@openbots/core/schema"
 import { Session } from "@openbots/core/session"
@@ -17,7 +18,9 @@ import { SessionMessage } from "@openbots/core/session/message"
 import { SessionRunnerModel } from "@openbots/core/session/runner/model"
 import { SessionStore } from "@openbots/core/session/store"
 import { SubagentJob } from "@openbots/core/session/subagent-job"
+import { TaskControl } from "@openbots/core/session/task-control"
 import { TaskScheduler } from "@openbots/core/session/task-scheduler"
+import { TaskStore } from "@openbots/core/session/task-store"
 import { WorkspaceGate } from "@openbots/core/session/workspace-gate"
 import { Money } from "@openbots/schema/money"
 import { TaskPlan } from "@openbots/schema/task-plan"
@@ -190,6 +193,7 @@ const it = testEffect(
       LocationServiceMap.node,
       SubagentJob.node,
       Concurrency.node,
+      TaskStore.node,
     ]),
     [
       SessionExecution.node.replace(executionNode),
@@ -424,6 +428,67 @@ describe("A plan running through the concurrency governor", () => {
 
           const report = yield* run.report
           expect(report.outcome).toBe("partial")
+        }),
+      ),
+    ),
+  )
+
+  it.live("keeps a live plan addressable for controls while it runs", () =>
+    workspace().pipe(
+      Effect.flatMap((directory) =>
+        Effect.gen(function* () {
+          yield* reset()
+          const parent = yield* parentOf(directory)
+          const store = yield* TaskStore.Service
+          // Twenty independent tasks give the plan a run long enough to control from outside the
+          // effect that started it, exactly as the panel does through the server.
+          const modules = Array.from({ length: 20 }, (_, index) => `Investigate module ${index + 1}`)
+          const fiber = yield* PlanningPlugin.prepare({
+            sessionID: parent.id,
+            request: modules.join(" and "),
+            primary: {
+              id: Agent.ID.make("build"),
+              mode: "primary",
+              hidden: false,
+              permissions: [
+                { action: "*", resource: "*", effect: "deny" },
+                { action: "read", resource: "*", effect: "allow" },
+                { action: "grep", resource: "*", effect: "allow" },
+                { action: "glob", resource: "*", effect: "allow" },
+                { action: "subagent", resource: "*", effect: "allow" },
+              ],
+            },
+            agents: [
+              {
+                id: Agent.ID.make("general"),
+                mode: "subagent",
+                hidden: false,
+                permissions: [{ action: "*", resource: "*", effect: "allow" }],
+              },
+            ],
+            tools: ["read", "grep", "glob"],
+            models: [],
+            maxTasks: modules.length,
+            delegation: true,
+          }).pipe(Effect.forkChild)
+
+          yield* waitFor(
+            "the plan to persist",
+            store.plans(parent.id).pipe(Effect.map((plans) => plans.length > 0)),
+          )
+          const planID = (yield* store.plans(parent.id))[0]!.id
+          yield* waitFor("the first task to start", Effect.sync(() => observed.turns > 0))
+
+          // The run is reachable while it executes, not only once its scope closes.
+          expect(TaskControl.active(planID)).toBe(true)
+          expect((yield* TaskControl.control(planID, { action: "pause", actor: "user" })).changed).toBe(true)
+          expect((yield* TaskControl.control(planID, { action: "resume", actor: "user" })).changed).toBe(true)
+
+          const prepared = yield* Fiber.join(fiber)
+          expect(prepared?.state?.state).toBe("completed")
+          expect(prepared?.state?.tasks.map((state) => state.status)).toEqual(modules.map(() => "completed"))
+          // The registration ends with the plan, so a finished plan is no longer addressable.
+          expect(TaskControl.active(planID)).toBe(false)
         }),
       ),
     ),

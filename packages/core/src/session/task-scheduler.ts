@@ -531,6 +531,18 @@ export const start = <R>(
       })
 
     /**
+     * Settles the attempt only while the task still owns its own outcome. A pause or an approval
+     * hold stops the attempt, so the stop it produces must not overwrite the hold with a
+     * cancellation: the held task is resumed by a control, not settled by the work it stopped.
+     */
+    const settleAttempt = (task: TaskPlan.TaskID, status: Settlement, detail: Detail) =>
+      Effect.gen(function* () {
+        const latest = yield* read(task)
+        if (latest === undefined || (latest.status !== "running" && latest.status !== "waiting")) return false
+        return yield* settle(task, status, detail)
+      })
+
+    /**
      * Watches one attempt. A configured deadline stops the runner and fails the task; a failed
      * read-only task may be repeated, because repeating it cannot have made anything worse.
      */
@@ -552,14 +564,17 @@ export const start = <R>(
             )
         ).pipe(Effect.exit)
         if (Exit.isFailure(watched)) {
-          yield* settle(attemptInput.task.id, "failed", { error: Cause.pretty(watched.cause), attempts: attempt })
+          yield* settleAttempt(attemptInput.task.id, "failed", {
+            error: Cause.pretty(watched.cause),
+            attempts: attempt,
+          })
           return
         }
         const { value, timedOut } = watched.value
         if (timedOut) {
           // Stop what is still running before reporting, so no work outlives its deadline.
           yield* spawned.cancel.pipe(Effect.ignore)
-          yield* settle(attemptInput.task.id, "failed", {
+          yield* settleAttempt(attemptInput.task.id, "failed", {
             error: value.state === "failed" ? value.error : "The task timed out.",
             attempts: attempt,
           })
@@ -585,7 +600,7 @@ export const start = <R>(
           return yield* watch(retried.value, attempt + 1, attemptInput)
         }
         const next = settlement(value)
-        yield* settle(attemptInput.task.id, next.status, { ...next.detail, attempts: attempt })
+        yield* settleAttempt(attemptInput.task.id, next.status, { ...next.detail, attempts: attempt })
       })
 
     const dispatch = (task: TaskPlan.TaskID) =>
