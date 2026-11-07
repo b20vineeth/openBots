@@ -3,6 +3,7 @@ export * as CapabilityCatalog from "./capability.js"
 import { Capability } from "@openbots/schema/capability"
 import { makeLocationNode } from "@openbots/util/effect/app-node"
 import { Context, Effect, Exit, Layer } from "effect"
+import { Agent } from "./agent.js"
 import { Mcp } from "./mcp/index.js"
 import { OpenApiConnection } from "./openapi/connection.js"
 import { Permission } from "./permission.js"
@@ -42,6 +43,7 @@ export class Service extends Context.Service<Service, Interface>()("@openbots/Ca
 const layer = Layer.effect(
   Service,
   Effect.gen(function* () {
+    const agentRegistry = yield* Agent.Service
     const tools = yield* Tool.Service
     const skills = yield* Skill.Service
     const mcp = yield* Mcp.Service
@@ -52,6 +54,7 @@ const layer = Layer.effect(
       project: Effect.fn("CapabilityCatalog.project")(function* (input: Projection) {
         const loaded = yield* Effect.all(
           {
+            agents: attempt(agentRegistry.list()),
             registered: attempt(tools.list()),
             installed: attempt(skills.list()),
             discovered: attempt(mcp.tools()),
@@ -113,6 +116,31 @@ const layer = Layer.effect(
               [server, revision(group.map((tool) => `${tool.name}:${tool.description ?? ""}`))] as const,
           ),
         )
+        const serverStates = new Map<string, Capability.SourceState>(
+          (loaded.servers ?? []).map((server) => [server.name, serverState(server.status)] as const),
+        )
+        const openapiStates = new Map<string, Capability.SourceState>(
+          openapiConnections.map((connection) => [connection.id, openapiState(connection.state)] as const),
+        )
+        const utcpStates = new Map<string, Capability.SourceState>(
+          utcpConnections.map((connection) => [connection.id, openapiState(connection.state)] as const),
+        )
+        // A registration outlives the connection that announced it. Availability has to follow the
+        // source's live state, or discovery offers a tool that execution would fail to reach.
+        const outage = (id: string) => {
+          const server = owners.get(id)
+          const connection = openapiOwners.get(id)
+          const provider = utcpOwners.get(id)
+          return (
+            unreachable("MCP server", server, server === undefined ? undefined : serverStates.get(server)) ??
+            unreachable(
+              "OpenAPI connection",
+              connection,
+              connection === undefined ? undefined : openapiStates.get(connection),
+            ) ??
+            unreachable("UTCP provider", provider, provider === undefined ? undefined : utcpStates.get(provider))
+          )
+        }
 
         const toolCapabilities = (loaded.registered ?? []).flatMap((tool) => {
           if (!visibleOpenApi(tool.id) || !visibleUtcp(tool.id)) return []
@@ -140,7 +168,7 @@ const layer = Layer.effect(
                     scope: "location" as const,
                     revision: server === undefined ? registryRevision : (serverRevisions.get(server) ?? registryRevision),
                   }
-          const capability = toolCapability(tool, origin, input)
+          const capability = toolCapability(tool, origin, input, outage(tool.id))
           return capability === undefined ? [] : [capability]
         })
         const skillCapabilities = visible.flatMap((skill) => {
@@ -151,7 +179,43 @@ const layer = Layer.effect(
           )
           return capability === undefined ? [] : [capability]
         })
+        const agentRevision = revision(
+          (loaded.agents ?? []).map(
+            (agent) => `${agent.id}:${agent.name}:${agent.mode}:${agent.hidden}:${agent.description ?? ""}`,
+          ),
+        )
+        // An agent is a delegation target, not a tool: it is discoverable and permission-scoped here, and
+        // the subagent tool still decides whether a child session may run it.
+        const agentCapabilities = (loaded.agents ?? []).flatMap((agent) => {
+          if (agent.hidden) return []
+          const state = Permission.evaluate("subagent", agent.id, input.permissions).effect
+          if (state === "deny" && input.includeDenied !== true) return []
+          const denied = state === "deny"
+          const capability: Info = {
+            id: Capability.ID.make(`agent:${agent.id}`),
+            kind: "agent",
+            name: agent.name,
+            description: denied ? "Denied by policy." : (agent.description ?? `The ${agent.name} agent.`),
+            source: { type: "agent", identifier: "agent" },
+            scope: "location",
+            permission: { action: "subagent", resource: agent.id, state },
+            availability: denied ? "unavailable" : "available",
+            ...(denied ? { unavailableReason: "Denied by policy." } : {}),
+            loadable: false,
+            executable: false,
+            revision: agentRevision,
+            provenance: {},
+          }
+          return [capability]
+        })
         const sources: ReadonlyArray<SourceStatus> = [
+          {
+            type: "agent",
+            identifier: "agent",
+            state: loaded.agents === undefined ? "unavailable" : "ready",
+            revision: agentRevision,
+            capabilities: agentCapabilities.length,
+          },
           {
             type: "registry",
             identifier: "tool",
@@ -216,7 +280,7 @@ const layer = Layer.effect(
         ]
 
         return {
-          capabilities: [...toolCapabilities, ...skillCapabilities].toSorted((left, right) =>
+          capabilities: [...toolCapabilities, ...agentCapabilities, ...skillCapabilities].toSorted((left, right) =>
             compare(left.id, right.id),
           ),
           sources,
@@ -234,11 +298,13 @@ function toolCapability(
     readonly revision: string
   },
   input: Projection,
+  outage: string | undefined,
 ): Info | undefined {
   const action = tool.options?.permission ?? tool.id
   const state = Permission.evaluate(action, "*", input.permissions).effect
   if (state === "deny" && input.includeDenied !== true) return undefined
   const denied = state === "deny"
+  const availability = denied || outage !== undefined ? ("unavailable" as const) : ("available" as const)
   return {
     id: Capability.ID.make(`tool:${tool.id}`),
     kind: "tool",
@@ -248,9 +314,10 @@ function toolCapability(
     ...(tool.options?.namespace === undefined ? {} : { namespace: tool.options.namespace }),
     scope: origin.scope,
     permission: { action, resource: "*", state },
-    availability: denied ? "unavailable" : "available",
+    availability,
+    ...(denied || outage === undefined ? {} : { unavailableReason: outage }),
     loadable: false,
-    executable: !denied,
+    executable: availability === "available",
     target: tool.id,
     revision: origin.revision,
     ranking: {
@@ -281,6 +348,9 @@ function skillCapability(skill: Skill.Info, input: Projection, revision: string)
     provenance: { path: skill.path },
   }
 }
+
+const unreachable = (label: string, source: string | undefined, state: Capability.SourceState | undefined) =>
+  source !== undefined && state !== undefined && state !== "ready" ? `${label} "${source}" is ${state}.` : undefined
 
 function openapiState(state: OpenApiConnection.ConnectionState["state"]): Capability.SourceState {
   if (state === "ready") return "ready"
@@ -318,5 +388,5 @@ const compare = (left: string, right: string) => (left < right ? -1 : left > rig
 export const node = makeLocationNode({
   service: Service,
   layer,
-  deps: [Mcp.node, OpenApiConnection.node, Skill.node, Tool.node, UtcpConnection.node],
+  deps: [Agent.node, Mcp.node, OpenApiConnection.node, Skill.node, Tool.node, UtcpConnection.node],
 })

@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect } from "bun:test"
+import { Agent } from "@openbots/core/agent"
 import { CapabilityCatalog } from "@openbots/core/capability"
 import { CapabilityGuidance } from "@openbots/core/capability-guidance"
 import { CapabilitySelection } from "@openbots/core/capability-selection"
@@ -39,9 +40,13 @@ const utcpLayer = Layer.mock(UtcpConnection.Service, {
   connections: () => Effect.succeed([]),
 })
 
+// Selection never runs an agent; the catalog only needs the registered list to project it.
+const agentLayer = Layer.mock(Agent.Service, { list: () => Effect.succeed([]) })
+
 const projectionLayer = AppNodeBuilder.build(
   LayerNode.group([CapabilityCatalog.node, CapabilitySelection.node, Skill.node, Tool.node]),
   [
+    Agent.node.replace(agentLayer),
     Mcp.node.replace(mcpLayer),
     OpenApiConnection.node.replace(openapiLayer),
     UtcpConnection.node.replace(utcpLayer),

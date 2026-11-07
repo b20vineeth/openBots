@@ -73,10 +73,13 @@ const permissionLayer = Layer.mock(Permission.Service, {
 // Tool.node normalizes tool images and the catalog reads MCP health; no UTCP path reaches them.
 const imageLayer = Layer.mock(Image.Service, { normalize: () => Effect.die(new Error("unused")) })
 const mcpLayer = Layer.mock(Mcp.Service, { tools: () => Effect.succeed([]), servers: () => Effect.succeed([]) })
+// Agents have their own suite; the catalog only needs the registered list to project them.
+const agentLayer = Layer.mock(Agent.Service, { list: () => Effect.succeed([]) })
 
 const utcpLayer = AppNodeBuilder.build(
   LayerNode.group([UtcpConnection.node, CapabilityCatalog.node, CapabilitySelection.node, Tool.node]),
   [
+    Agent.node.replace(agentLayer),
     Credential.node.replace(credentialLayer),
     Image.node.replace(imageLayer),
     Mcp.node.replace(mcpLayer),

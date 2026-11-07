@@ -11,6 +11,7 @@ const permission = (candidate: Capability.Candidate) =>
 
 const action = (candidate: Capability.Candidate) => {
   if (candidate.kind === "skill") return "load it with the skill tool before following its workflow"
+  if (candidate.kind === "agent") return "delegate to it with the subagent tool"
   if (candidate.executable) return "call it through execute"
   return "not executable"
 }

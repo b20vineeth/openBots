@@ -30,6 +30,9 @@ const mcpLayer = Layer.mock(Mcp.Service, {
     mcpFixture.failing ? Effect.die(new Error("mcp unavailable")) : Effect.sync(() => [...mcpFixture.servers]),
 })
 
+const agentFixture: Agent.Info[] = []
+const agentLayer = Layer.mock(Agent.Service, { list: () => Effect.sync(() => [...agentFixture]) })
+
 // Tool.node normalizes tool images; no capability path reaches it, so the mock only has to exist.
 const imageLayer = Layer.mock(Image.Service, { normalize: () => Effect.die(new Error("unused")) })
 
@@ -49,6 +52,7 @@ const utcpLayer = Layer.mock(UtcpConnection.Service, {
 const capabilityLayer = AppNodeBuilder.build(
   LayerNode.group([CapabilityCatalog.node, Skill.node, Tool.node]),
   [
+    Agent.node.replace(agentLayer),
     Mcp.node.replace(mcpLayer),
     OpenApiConnection.node.replace(openapiLayer),
     UtcpConnection.node.replace(utcpLayer),
@@ -92,10 +96,26 @@ const mcpTool = (server: string, name: string, description: string): Mcp.Tool =>
   inputSchema: { type: "object", properties: {} },
 })
 
+const agentInfo = (input: {
+  id: string
+  description?: string
+  hidden?: boolean
+  mode?: Agent.Info["mode"]
+}): Agent.Info => ({
+  id: Agent.ID.make(input.id),
+  name: Agent.Name.make(input.id),
+  request: { settings: {}, headers: {}, body: {} },
+  mode: input.mode ?? "subagent",
+  hidden: input.hidden ?? false,
+  permissions: [],
+  ...(input.description === undefined ? {} : { description: input.description }),
+})
+
 beforeEach(() => {
   mcpFixture.tools = []
   mcpFixture.servers = []
   mcpFixture.failing = false
+  agentFixture.length = 0
 })
 
 describe("CapabilityCatalog", () => {
@@ -343,6 +363,70 @@ describe("CapabilityCatalog", () => {
     }),
   )
 
+  it.effect("projects visible agents as permission-scoped, non-executable capabilities", () =>
+    Effect.gen(function* () {
+      const tools = yield* Tool.Service
+      const catalog = yield* CapabilityCatalog.Service
+      agentFixture.push(
+        agentInfo({ id: "reviewer", description: "Reviews code changes for defects" }),
+        agentInfo({ id: "hidden-helper", hidden: true }),
+      )
+      yield* tools.transform((editor) => editor.add(info("read", { codemode: false }, "Read a file")))
+
+      const projected = yield* catalog.project({ permissions: allow })
+      // A hidden agent stays out of discovery, and an agent is a delegation target rather than a tool.
+      expect(projected.capabilities.map((entry) => entry.id)).toEqual([id("agent:reviewer"), id("tool:read")])
+      expect(projected.capabilities[0]).toMatchObject({
+        kind: "agent",
+        name: "reviewer",
+        source: { type: "agent", identifier: "agent" },
+        permission: { action: "subagent", resource: "reviewer", state: "allow" },
+        availability: "available",
+        loadable: false,
+        executable: false,
+      })
+      expect(projected.sources).toContainEqual(
+        expect.objectContaining({ type: "agent", identifier: "agent", state: "ready", capabilities: 1 }),
+      )
+
+      // Denying delegation in this project removes the agent, exactly as denying a tool removes it.
+      const denied = yield* catalog.project({
+        permissions: Permission.merge([
+          { action: "*", resource: "*", effect: "allow" },
+          { action: "subagent", resource: "reviewer", effect: "deny" },
+        ]),
+      })
+      expect(denied.capabilities.map((entry) => entry.id)).toEqual([id("tool:read")])
+    }),
+  )
+
+  it.effect("keeps a registered MCP tool unavailable while its server is down", () =>
+    Effect.gen(function* () {
+      const tools = yield* Tool.Service
+      const catalog = yield* CapabilityCatalog.Service
+      mcpFixture.tools = [mcpTool("acme", "lookup", "Look up a customer")]
+      mcpFixture.servers = [
+        { name: Mcp.ServerName.make("acme"), status: { status: "failed", error: "connection refused" } },
+      ]
+      yield* tools.transform((editor) => editor.add(info("acme_lookup", { codemode: true }, "Look up a customer")))
+
+      // The registry keeps an entry the server announced before it dropped, so availability has to follow
+      // the live connection state instead of the registration alone.
+      const projected = yield* catalog.project({ permissions: allow })
+      expect(projected.capabilities[0]).toMatchObject({
+        id: "tool:acme_lookup",
+        availability: "unavailable",
+        executable: false,
+        unavailableReason: 'MCP server "acme" is unavailable.',
+      })
+
+      mcpFixture.servers = [{ name: Mcp.ServerName.make("acme"), status: { status: "connected" } }]
+      const reconnected = yield* catalog.project({ permissions: allow })
+      expect(reconnected.capabilities[0]).toMatchObject({ availability: "available", executable: true })
+      expect(reconnected.capabilities[0]?.unavailableReason).toBeUndefined()
+    }),
+  )
+
   it.effect("keeps revisions stable until a source changes", () =>
     Effect.gen(function* () {
       const tools = yield* Tool.Service
@@ -359,7 +443,9 @@ describe("CapabilityCatalog", () => {
         }),
       )
       const third = yield* catalog.project({ permissions: allow })
-      expect(third.sources[0]?.revision).not.toBe(first.sources[0]?.revision)
+      const registryRevision = (catalog: { readonly sources: ReadonlyArray<{ type: string; revision: string }> }) =>
+        catalog.sources.find((entry) => entry.type === "registry")?.revision
+      expect(registryRevision(third)).not.toBe(registryRevision(first))
     }),
   )
 
