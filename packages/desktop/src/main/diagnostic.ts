@@ -1,5 +1,6 @@
 import { app } from "electron"
 import { CHANNEL, VERSION } from "./constants"
+import { rendererHost, rendererProtocol } from "./windows/scheme"
 
 /**
  * The identity of the running build.
@@ -22,3 +23,20 @@ export function buildIdentity() {
 }
 
 export const diagnosticRequested = process.env.openbots_DESKTOP_DIAGNOSTIC === "1"
+
+/**
+ * Which frontend this launch actually loads.
+ *
+ * A development launch can serve its renderer from the dev server or from the built files, and the two
+ * windows are otherwise indistinguishable. Logged on every development launch, and on request in a
+ * packaged build, so a window can never be mistaken for one built from another commit.
+ */
+export function startupIdentity() {
+  return {
+    surface: "desktop",
+    mode: app.isPackaged ? "production" : "development",
+    renderer: process.env.ELECTRON_RENDERER_URL ?? `${rendererProtocol}://${rendererHost}/index.html`,
+    backend: process.env.openbots_DESKTOP_CLI_DEV ?? null,
+    ...buildIdentity(),
+  }
+}

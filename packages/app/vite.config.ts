@@ -33,6 +33,10 @@ export default defineConfig({
     host: "0.0.0.0",
     allowedHosts: true,
     port: 3000,
+    // A browser tab, a bookmark or an editor preview keeps the port it was opened on. Moving to the
+    // next free port leaves that tab on whatever an earlier server still serves there, such as a
+    // stale build from another checkout, with no sign that it is not this server's UI.
+    strictPort: true,
   },
   build: {
     ...(process.env.VITE_openbots_TEST_FIXTURES === "1"
