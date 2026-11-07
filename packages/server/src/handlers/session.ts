@@ -966,6 +966,11 @@ export const SessionHandler = HttpApiBuilder.group(Api, "server.session", (handl
             planID: ctx.query.planID,
             projectID: info.projectID,
             ...(current === undefined ? {} : { current }),
+            ...(ctx.query.cursor === undefined ? {} : { cursor: ctx.query.cursor }),
+            ...(ctx.query.direction === undefined ? {} : { direction: ctx.query.direction }),
+            ...(ctx.query.limit === undefined ? {} : { limit: ctx.query.limit }),
+            ...(ctx.query.left === undefined ? {} : { left: ctx.query.left }),
+            ...(ctx.query.right === undefined ? {} : { right: ctx.query.right }),
           })
           if (snapshot === undefined)
             return yield* new InvalidRequestError({ message: `Unknown task plan: ${ctx.query.planID}` })
@@ -988,6 +993,12 @@ export const SessionHandler = HttpApiBuilder.group(Api, "server.session", (handl
           })
           if (snapshot === undefined)
             return yield* new InvalidRequestError({ message: `Unknown task plan: ${request.planID}` })
+          // A contradictory history cannot name a safe boundary: recovery is refused rather than
+          // chosen from rows that disagree with each other.
+          if (snapshot.integrity.corrupt)
+            return yield* new InvalidRequestError({
+              message: `The recorded execution timeline is inconsistent (${snapshot.integrity.issues.join("; ")}), so a safe restart cannot be established.`,
+            })
           const checkpoint = snapshot.checkpoints.find((entry) => entry.id === request.checkpointID)
           const preview = snapshot.previews.find((entry) => entry.checkpointID === request.checkpointID)
           if (checkpoint === undefined || preview === undefined)

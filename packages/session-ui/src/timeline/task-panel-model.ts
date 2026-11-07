@@ -211,6 +211,97 @@ export type ReplaySnapshotView = {
   readonly checkpoints: readonly ReplayCheckpointView[]
   readonly previews: readonly ReplayPreviewView[]
   readonly current?: { readonly digest: string }
+  readonly schemaVersion: number
+  readonly executionID: string
+  readonly lineage: readonly ReplayLineageView[]
+  readonly events: readonly ReplayEventView[]
+  readonly window: ReplayWindowView
+  readonly integrity: ReplayIntegrityView
+  readonly comparison?: ReplayComparisonView
+}
+
+/** One recorded boundary; `recorded: false` means it was reconstructed from other rows. */
+export type ReplayEventView = {
+  readonly id: string
+  readonly executionID: string
+  readonly taskID?: string
+  readonly parentTaskID?: string
+  readonly agentID?: string
+  readonly attempt?: number
+  readonly type: string
+  readonly sequence: number
+  readonly at: number
+  readonly status: string
+  readonly tool?: string
+  readonly inputRef?: string
+  readonly outputRef?: string
+  readonly duration?: number
+  readonly error?: string
+  readonly checkpointID?: string
+  readonly evidence: readonly string[]
+  readonly correlationID: string
+  readonly messageID?: string
+  readonly recorded: boolean
+}
+
+export type ReplayLineageView = {
+  readonly executionID: string
+  readonly attempt: number
+  readonly parentExecutionID?: string
+  readonly checkpointID?: string
+  readonly createdAt: number
+  readonly status: string
+}
+
+export type ReplayWindowView = {
+  readonly start: number
+  readonly end: number
+  readonly total: number
+  readonly hasPrevious: boolean
+  readonly hasNext: boolean
+  readonly selected?: number
+}
+
+export type ReplayIntegrityView = {
+  readonly schemaVersion: number
+  readonly duplicateEvents: readonly string[]
+  readonly outOfOrder: boolean
+  readonly corrupt: boolean
+  readonly issues: readonly string[]
+}
+
+export type ReplayComparisonView = {
+  readonly planID: string
+  readonly left: string
+  readonly right: string
+  readonly rows: readonly { readonly metric: string; readonly left: string; readonly right: string }[]
+}
+
+/** The event the window centres on, or the last event of a window with no selection. */
+export function selectedReplayEvent(snapshot: ReplaySnapshotView): ReplayEventView | undefined {
+  const selected = snapshot.window.selected
+  return (
+    snapshot.events.find((event) => event.sequence === selected) ?? snapshot.events.at(-1)
+  )
+}
+
+/** The event immediately before the selected one inside the fetched window. */
+export function previousReplayEvent(snapshot: ReplaySnapshotView): ReplayEventView | undefined {
+  const selected = selectedReplayEvent(snapshot)
+  if (selected === undefined) return undefined
+  return snapshot.events.find((event) => event.sequence === selected.sequence - 1)
+}
+
+export function replayEventLabel(type: string): string {
+  return type.replaceAll("_", " ")
+}
+
+/** A status glyph chosen by outcome, not by colour: the theme supplies the colour. */
+export function replayEventGlyph(status: string): string {
+  if (status === "completed" || status === "verified" || status === "passed") return "●"
+  if (status === "failed" || status === "blocked") return "✕"
+  if (status === "running") return "◐"
+  return "○"
 }
 
 /** The check that answers one requirement; absent means it was never checked. */

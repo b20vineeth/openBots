@@ -345,6 +345,58 @@ export type ReplayEligibility =
   | "unsupported"
   | "blocked"
 
+export type ReplayLineage = {
+  executionID: string
+  attempt: number
+  parentExecutionID?: string
+  checkpointID?: string
+  createdAt: number
+  status: string
+}
+
+export type ReplayEventType =
+  | "execution_started"
+  | "execution_completed"
+  | "task_created"
+  | "task_started"
+  | "task_retried"
+  | "task_resumed"
+  | "task_completed"
+  | "task_failed"
+  | "task_stopped"
+  | "agent_delegated"
+  | "tool_invoked"
+  | "tool_completed"
+  | "tool_failed"
+  | "approval_requested"
+  | "approval_granted"
+  | "approval_denied"
+  | "checkpoint_created"
+  | "verification_completed"
+  | "investigation_completed"
+  | "execution_failed"
+  | "execution_cancelled"
+  | "execution_interrupted"
+
+export type ReplayWindow = {
+  start: number
+  end: number
+  total: number
+  hasPrevious: boolean
+  hasNext: boolean
+  selected?: number
+}
+
+export type ReplayIntegrity = {
+  schemaVersion: number
+  duplicateEvents: Array<string>
+  outOfOrder: boolean
+  corrupt: boolean
+  issues: Array<string>
+}
+
+export type ReplayComparison = { metric: string; left: string; right: string }
+
 export type TaskHistoryFormat = "markdown" | "json"
 
 export type FormID = string
@@ -1071,6 +1123,7 @@ export type InvestigationReproduction = {
 }
 
 export type ReplayCheckpoint = {
+  schemaVersion: number
   id: string
   sessionID: string
   projectID: string
@@ -1107,6 +1160,34 @@ export type ReplayRestartResponse = {
   attempt?: number
   message?: string
 }
+
+export type ReplayEvent = {
+  id: string
+  executionID: string
+  projectID: string
+  sessionID: string
+  planID: string
+  taskID?: string
+  parentTaskID?: string
+  agentID?: string
+  attempt?: number
+  type: ReplayEventType
+  sequence: number
+  at: number
+  status: string
+  tool?: string
+  inputRef?: string
+  outputRef?: string
+  duration?: number
+  error?: string
+  checkpointID?: string
+  evidence: Array<string>
+  correlationID: string
+  messageID?: string
+  recorded: boolean
+}
+
+export type ReplayFrameComparison = { planID: string; left: string; right: string; rows: Array<ReplayComparison> }
 
 export type TaskHistoryExport = { filename: string; format: TaskHistoryFormat; content: string }
 
@@ -2750,6 +2831,13 @@ export type ReplaySnapshot = {
   checkpoints: Array<ReplayCheckpoint>
   previews: Array<ReplayPreview>
   current?: ReplayFingerprint
+  schemaVersion: number
+  executionID: string
+  lineage: Array<ReplayLineage>
+  events: Array<ReplayEvent>
+  window: ReplayWindow
+  integrity: ReplayIntegrity
+  comparison?: ReplayFrameComparison
 }
 
 export type FormField =
@@ -5388,7 +5476,54 @@ export type SessionTaskRemediateOutput = InvestigationRemediationResponse
 
 export type SessionTaskReplayInput = {
   readonly sessionID: { readonly sessionID: string }["sessionID"]
-  readonly planID: { readonly planID: string }["planID"]
+  readonly planID: {
+    readonly planID: string
+    readonly cursor?: string | undefined
+    readonly direction?: ("first" | "next" | "previous" | "last" | "jump") | undefined
+    readonly limit?: number | undefined
+    readonly left?: string | undefined
+    readonly right?: string | undefined
+  }["planID"]
+  readonly cursor?: {
+    readonly planID: string
+    readonly cursor?: string | undefined
+    readonly direction?: ("first" | "next" | "previous" | "last" | "jump") | undefined
+    readonly limit?: number | undefined
+    readonly left?: string | undefined
+    readonly right?: string | undefined
+  }["cursor"]
+  readonly direction?: {
+    readonly planID: string
+    readonly cursor?: string | undefined
+    readonly direction?: ("first" | "next" | "previous" | "last" | "jump") | undefined
+    readonly limit?: number | undefined
+    readonly left?: string | undefined
+    readonly right?: string | undefined
+  }["direction"]
+  readonly limit?: {
+    readonly planID: string
+    readonly cursor?: string | undefined
+    readonly direction?: ("first" | "next" | "previous" | "last" | "jump") | undefined
+    readonly limit?: number | undefined
+    readonly left?: string | undefined
+    readonly right?: string | undefined
+  }["limit"]
+  readonly left?: {
+    readonly planID: string
+    readonly cursor?: string | undefined
+    readonly direction?: ("first" | "next" | "previous" | "last" | "jump") | undefined
+    readonly limit?: number | undefined
+    readonly left?: string | undefined
+    readonly right?: string | undefined
+  }["left"]
+  readonly right?: {
+    readonly planID: string
+    readonly cursor?: string | undefined
+    readonly direction?: ("first" | "next" | "previous" | "last" | "jump") | undefined
+    readonly limit?: number | undefined
+    readonly left?: string | undefined
+    readonly right?: string | undefined
+  }["right"]
 }
 
 export type SessionTaskReplayOutput = ReplaySnapshot

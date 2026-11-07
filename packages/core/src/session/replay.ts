@@ -37,11 +37,14 @@ export interface TaskState {
   readonly agent?: string
   readonly startedAt?: number
   readonly completedAt?: number
+  readonly error?: string
 }
 
+/** Only the plan shape replay needs: identity, order and lineage. Task bodies stay in the store. */
 export interface Plan {
   readonly id: string
   readonly tasks: readonly string[]
+  readonly entries?: readonly { readonly id: string; readonly parent?: string }[]
 }
 
 export interface CheckpointInput {
@@ -132,6 +135,7 @@ export function checkpoints(input: CheckpointInput): readonly Replay.Checkpoint[
     )
     const external = own.filter((item) => EXTERNAL_TYPES.has(item.type)).map((item) => item.reference)
     found.push({
+      schemaVersion: 2,
       id: `cp:${input.plan.id}:${taskID}:${state.attempt ?? 0}:${KIND[state.status] ?? "task_stopped"}`,
       sessionID: input.sessionID,
       projectID: input.projectID,
@@ -156,6 +160,7 @@ export function checkpoints(input: CheckpointInput): readonly Replay.Checkpoint[
     const kind = TIMELINE_KIND[entry.kind]
     if (kind === undefined) continue
     found.push({
+      schemaVersion: 2,
       id: `cp:${input.plan.id}:${entry.id}`,
       sessionID: input.sessionID,
       projectID: input.projectID,
