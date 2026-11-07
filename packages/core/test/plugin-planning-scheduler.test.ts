@@ -208,6 +208,10 @@ describe("planning plugin runs the live scheduler", () => {
         }
         expect(prepared!.text).toContain(`<task-plan-result plan="${prepared!.plan.id}" state="completed">`)
         expect(prepared!.text).toContain("Result: completed")
+        // The child Sessions completed, but recorded no passing verification evidence.
+        expect(prepared!.text).toContain("## AI Verification Report")
+        expect(prepared!.text).toContain("Overall: NOT VERIFIED (blocked)")
+        expect(prepared!.text).toContain("Do not report this work as successfully completed.")
       }),
     ),
   )
