@@ -16,7 +16,7 @@ type Target = {
 }
 
 const core = createRequire(path.resolve(import.meta.dirname, "../../core/package.json"))
-const pty = createRequire(core.resolve("@openbots-ai/pty/package.json"))
+const pty = createRequire(core.resolve("@opencode-ai/pty/package.json"))
 
 export async function resolveopenbotsPty(target: Target): Promise<openbotsPtyAsset | undefined> {
   if (target.platform !== "darwin" && target.platform !== "linux" && target.platform !== "win32") return undefined
@@ -26,13 +26,13 @@ export async function resolveopenbotsPty(target: Target): Promise<openbotsPtyAss
     .filter(Boolean)
     .map((value) => (value === "glibc" ? "gnu" : value))
     .join("-")
-  const name = `@openbots-ai/pty-${suffix}`
+  const name = `@opencode-ai/pty-${suffix}`
   const local = process.env.openbots_PTY_BIN
   if (local && (target.platform !== process.platform || target.arch !== process.arch))
     throw new Error("openbots_PTY_BIN can only be embedded in a build for the current platform and architecture")
   const source = local
     ? path.resolve(local)
-    : pty.resolve(`${name}/bin/${target.platform === "win32" ? "openbots-pty.exe" : "openbots-pty"}`)
+    : pty.resolve(`${name}/bin/${target.platform === "win32" ? "opencode-pty.exe" : "opencode-pty"}`)
   const manifest: unknown = local
     ? { version: "local" }
     : JSON.parse(await readFile(pty.resolve(`${name}/package.json`), "utf8"))
