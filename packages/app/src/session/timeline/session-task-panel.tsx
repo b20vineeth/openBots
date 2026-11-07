@@ -1,20 +1,26 @@
 import { For, Show, createEffect, createSignal, onCleanup } from "solid-js"
 import { TaskPanel } from "@openbots/session-ui/timeline/task-panel"
-import type { Control, PlanView } from "@openbots/session-ui/timeline/task-panel-model"
+import { inverse } from "@openbots/session-ui/timeline/task-panel-model"
+import type { Control, Operation, PlanView, ProposalView } from "@openbots/session-ui/timeline/task-panel-model"
+import type { TaskPlanRevision } from "@openbots/schema/task-plan-revision"
 import { useServerSDK } from "@/runtime/server/client"
 
 /**
  * The task plans of one conversation.
  *
- * The panel reads persisted state and asks the server for each control; it never assumes a
- * control succeeded. Events only trigger a reload, so a dropped stream costs freshness, not
- * correctness, and reconnecting recovers from the same durable rows.
+ * The panel reads persisted state, asks the server for every edit, and re-reads after each
+ * answer. An edit is previewed before it applies, so the change a user confirms is the change
+ * the server validated, and a stale edit is refused instead of applied to a plan it never saw.
  */
 export function SessionTaskPanel(props: { sessionID: string | undefined }) {
   const sdk = useServerSDK()
   const [plans, setPlans] = createSignal<readonly PlanView[]>([])
   const [pending, setPending] = createSignal(false)
   const [collapsed, setCollapsed] = createSignal<readonly string[]>([])
+  const [proposal, setProposal] = createSignal<ProposalView>()
+  const [staged, setStaged] = createSignal<readonly Operation[]>([])
+  const [undo, setUndo] = createSignal<readonly Operation[]>()
+  const [notice, setNotice] = createSignal<string>()
 
   const load = async (sessionID: string | undefined) => {
     if (!sessionID) {
@@ -40,9 +46,9 @@ export function SessionTaskPanel(props: { sessionID: string | undefined }) {
     onCleanup(() => stops.forEach((stop) => stop()))
   })
 
-  const control = async (plan: PlanView, input: { action: Control; taskID?: string }) => {
+  const control = async (plan: PlanView, input: { readonly action: Control; readonly taskID?: string }) => {
     const sessionID = props.sessionID
-    if (!sessionID || pending()) return
+    if (sessionID === undefined || pending()) return
     setPending(true)
     try {
       await sdk.api.session.task.control({
@@ -57,6 +63,43 @@ export function SessionTaskPanel(props: { sessionID: string | undefined }) {
     }
   }
 
+  const revise = async (operations: readonly Operation[], apply: boolean) => {
+    const plan = plans()[0]
+    const sessionID = props.sessionID
+    if (plan === undefined || sessionID === undefined || pending()) return
+    // Applying uses the edit the preview was computed from; the buttons pass no operations.
+    // Cancelling a proposal is a local dismissal: nothing was sent to the server yet.
+    if (!apply && operations.length === 0) {
+      setProposal(undefined)
+      setStaged([])
+      return
+    }
+    const next = apply ? staged() : operations
+    if (next.length === 0) return
+    setPending(true)
+    setNotice(undefined)
+    try {
+      const response = await sdk.api.session.task.revise({
+        sessionID,
+        planID: plan.id,
+        baseRevision: plan.revision,
+        // SAFETY: every operation was built from the plan this revision names, so the IDs are
+        // the server's own; the client never invents a branded identity.
+        operations: next as readonly TaskPlanRevision.Operation[],
+        apply,
+      })
+      setProposal({ ...response.preview, applied: response.applied })
+      setNotice(response.message)
+      if (response.applied) {
+        setUndo(inverse(plan.tasks, next))
+        setStaged([])
+      } else if (!apply) setStaged(next)
+      void load(sessionID)
+    } finally {
+      setPending(false)
+    }
+  }
+
   const toggle = (planID: string) =>
     setCollapsed((current) =>
       current.includes(planID) ? current.filter((id) => id !== planID) : [...current, planID],
@@ -65,6 +108,9 @@ export function SessionTaskPanel(props: { sessionID: string | undefined }) {
   return (
     <Show when={plans().length > 0}>
       <div class="flex flex-col gap-1 w-full min-w-0 max-w-full">
+        <Show when={notice()}>
+          <p data-slot="task-panel-notice">{notice()}</p>
+        </Show>
         <For each={plans()}>
           {(plan) => (
             <TaskPanel
@@ -72,6 +118,15 @@ export function SessionTaskPanel(props: { sessionID: string | undefined }) {
               expanded={!collapsed().includes(plan.id)}
               pending={pending()}
               onToggle={() => toggle(plan.id)}
+              proposal={proposal()}
+              onRevise={(input) => void revise(input.operations, input.apply)}
+              canUndo={undo() !== undefined}
+              onUndo={() => {
+                const operations = undo()
+                if (operations === undefined) return
+                setUndo(undefined)
+                void revise(operations, false)
+              }}
               onControl={(input) => void control(plan, input)}
             />
           )}

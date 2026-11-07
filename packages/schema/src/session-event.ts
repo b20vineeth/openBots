@@ -27,6 +27,7 @@ import { ProjectV2 } from "./project-v2.js"
 import { SessionFork } from "./session-fork.js"
 import { Permission } from "./permission.js"
 import { TaskPlan } from "./task-plan.js"
+import { TaskPlanRevision } from "./task-plan-revision.js"
 import { TaskResult } from "./task-result.js"
 
 const Base = {
@@ -352,6 +353,30 @@ export namespace TaskPlanEvent {
     },
   })
   export type TaskControlled = typeof TaskControlled.Type
+
+  /**
+   * One plan revision that was applied.
+   *
+   * The operations are stored, not only the resulting task rows: the audit trail then says what
+   * a person or the planner changed, and the projector rebuilds the graph from the same
+   * instructions the scheduler applied. A revision is numbered against the previous one, which
+   * is how a stale edit is refused instead of overwriting work it never saw.
+   */
+  export const Revised = Event.durable({
+    type: "session.task.plan.revised",
+    ...options,
+    schema: {
+      ...Base,
+      planID: TaskPlan.ID,
+      revision: NonNegativeInt,
+      previousRevision: NonNegativeInt,
+      /** Who asked: a person in the panel, the planner, or an agent. */
+      actor: Schema.String,
+      reason: Schema.String.pipe(optional),
+      operations: Schema.Array(TaskPlanRevision.Operation),
+    },
+  })
+  export type Revised = typeof TaskPlanEvent.Revised.Type
 }
 
 export const InstructionsUpdated = Event.durable({
@@ -769,6 +794,7 @@ export const Definitions = Event.inventory(
   TaskPlanEvent.Created,
   TaskPlanEvent.TaskChanged,
   TaskPlanEvent.TaskControlled,
+  TaskPlanEvent.Revised,
   InstructionsUpdated,
   Synthetic,
   Skill.Activated,

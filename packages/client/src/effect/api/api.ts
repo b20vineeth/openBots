@@ -808,6 +808,44 @@ export type SessionLogOutput =
           readonly id: Event.ID
           readonly created: number
           readonly metadata?: { readonly [x: string]: unknown } | undefined
+          readonly type: "session.task.plan.revised"
+          readonly durable: { readonly aggregateID: string; readonly seq: Event.Seq; readonly version: Event.Version }
+          readonly location?:
+            | { readonly directory: AbsolutePath; readonly workspaceID?: Workspace.ID | undefined }
+            | undefined
+          readonly data: {
+            readonly sessionID: Session.ID
+            readonly planID: TaskPlan.ID
+            readonly revision: number
+            readonly previousRevision: number
+            readonly actor: string
+            readonly reason?: string | undefined
+            readonly operations: ReadonlyArray<
+              | { readonly type: "add"; readonly task: TaskPlan.Task }
+              | {
+                  readonly type: "update"
+                  readonly taskID: TaskPlan.TaskID
+                  readonly description?: string | undefined
+                  readonly objective?: string | undefined
+                  readonly acceptance?: string | undefined
+                  readonly agent?: Agent.ID | undefined
+                }
+              | { readonly type: "remove"; readonly taskID: TaskPlan.TaskID }
+              | { readonly type: "skip"; readonly taskID: TaskPlan.TaskID }
+              | { readonly type: "priority"; readonly taskID: TaskPlan.TaskID; readonly priority: number }
+              | {
+                  readonly type: "dependencies"
+                  readonly taskID: TaskPlan.TaskID
+                  readonly dependencies: ReadonlyArray<TaskPlan.TaskID>
+                }
+              | { readonly type: "reorder"; readonly order: ReadonlyArray<TaskPlan.TaskID> }
+            >
+          }
+        }
+      | {
+          readonly id: Event.ID
+          readonly created: number
+          readonly metadata?: { readonly [x: string]: unknown } | undefined
           readonly type: "session.instructions.updated"
           readonly durable: { readonly aggregateID: string; readonly seq: Event.Seq; readonly version: Event.Version }
           readonly location?:
@@ -1364,6 +1402,58 @@ export type SessionTaskControlOperation<E = never> = (
   input: SessionTaskControlInput,
 ) => Effect.Effect<SessionTaskControlOutput, E>
 
+export type SessionTaskReviseInput = {
+  readonly sessionID: Session.ID
+  readonly planID: TaskPlan.ID
+  readonly baseRevision: number
+  readonly operations: ReadonlyArray<
+    | { readonly type: "add"; readonly task: TaskPlan.Task }
+    | {
+        readonly type: "update"
+        readonly taskID: TaskPlan.TaskID
+        readonly description?: string | undefined
+        readonly objective?: string | undefined
+        readonly acceptance?: string | undefined
+        readonly agent?: Agent.ID | undefined
+      }
+    | { readonly type: "remove"; readonly taskID: TaskPlan.TaskID }
+    | { readonly type: "skip"; readonly taskID: TaskPlan.TaskID }
+    | { readonly type: "priority"; readonly taskID: TaskPlan.TaskID; readonly priority: number }
+    | {
+        readonly type: "dependencies"
+        readonly taskID: TaskPlan.TaskID
+        readonly dependencies: ReadonlyArray<TaskPlan.TaskID>
+      }
+    | { readonly type: "reorder"; readonly order: ReadonlyArray<TaskPlan.TaskID> }
+  >
+  readonly apply?: boolean | undefined
+  readonly reason?: string | undefined
+  readonly actor?: string | undefined
+}
+export type SessionTaskReviseOutput = {
+  readonly applied: boolean
+  readonly preview: {
+    readonly planID: TaskPlan.ID
+    readonly baseRevision: number
+    readonly nextRevision: number
+    readonly changes: ReadonlyArray<{
+      readonly kind: "added" | "modified" | "removed" | "skipped" | "dependency" | "priority" | "reordered"
+      readonly taskID?: TaskPlan.TaskID | undefined
+      readonly detail: string
+    }>
+    readonly issues: ReadonlyArray<TaskPlan.Issue>
+    readonly affectedRunning: ReadonlyArray<TaskPlan.TaskID>
+    readonly unaffected: ReadonlyArray<TaskPlan.TaskID>
+    readonly valid: boolean
+    readonly requiresConfirmation: boolean
+    readonly summary: string
+  }
+  readonly message?: string | undefined
+}
+export type SessionTaskReviseOperation<E = never> = (
+  input: SessionTaskReviseInput,
+) => Effect.Effect<SessionTaskReviseOutput, E>
+
 export type SessionBackgroundInput = { readonly sessionID: Session.ID }
 export type SessionBackgroundOutput = void
 export type SessionBackgroundOperation<E = never> = (
@@ -1475,7 +1565,11 @@ export interface SessionApi<E = never> {
   readonly generate: SessionGenerateOperation<E>
   readonly log: SessionLogOperation<E>
   readonly interrupt: SessionInterruptOperation<E>
-  readonly task: { readonly list: SessionTaskListOperation<E>; readonly control: SessionTaskControlOperation<E> }
+  readonly task: {
+    readonly list: SessionTaskListOperation<E>
+    readonly control: SessionTaskControlOperation<E>
+    readonly revise: SessionTaskReviseOperation<E>
+  }
   readonly background: SessionBackgroundOperation<E>
   readonly message: { readonly get: SessionMessageGetOperation<E> }
   readonly form: {

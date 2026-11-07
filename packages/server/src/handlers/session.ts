@@ -5,6 +5,8 @@ import { SessionTitle } from "@openbots/core/session/title"
 import { SessionTransfer } from "@openbots/core/session/transfer"
 import { InstructionEntry } from "@openbots/core/session/instruction-entry"
 import { TaskControl } from "@openbots/core/session/task-control"
+import { TaskPlan } from "@openbots/schema/task-plan"
+import { TaskPlanRevision } from "@openbots/schema/task-plan-revision"
 import { TaskStore } from "@openbots/core/session/task-store"
 import { Form } from "@openbots/core/form"
 import { DateTime, Effect, Option, Stream } from "effect"
@@ -34,6 +36,89 @@ import { failedMessageDecode, failedSnapshot, missingMessage, missingSession } f
 
 function missingForm(id: Form.ID) {
   return new FormNotFoundError({ id, message: `Form not found: ${id}` })
+}
+
+/**
+ * What a revision would do, computed from the persisted plan before anything is applied.
+ *
+ * It also reports which running tasks the edit would touch, so the panel can ask the user to
+ * pause them instead of letting the scheduler refuse after a confirmation.
+ */
+function previewOf(
+  plan: TaskPlan.Plan,
+  tasks: readonly TaskPlan.Task[],
+  baseRevision: number,
+  operations: readonly TaskPlanRevision.Operation[],
+): TaskPlanRevision.Preview {
+  const after = TaskPlanRevision.apply(tasks, operations)
+  const issues = TaskPlan.validate({ id: plan.id, request: plan.request, tasks: after })
+  const before = new Map(tasks.map((task) => [task.id, task]))
+  const next = new Map(after.map((task) => [task.id, task]))
+  const changes: TaskPlanRevision.Change[] = []
+
+  for (const task of after) {
+    const previous = before.get(task.id)
+    if (previous === undefined) {
+      changes.push({ kind: "added", taskID: task.id, detail: `Added ${task.description}` })
+      continue
+    }
+    if (
+      previous.description !== task.description ||
+      previous.objective !== task.objective ||
+      previous.acceptance !== task.acceptance ||
+      previous.agent !== task.agent
+    )
+      changes.push({ kind: "modified", taskID: task.id, detail: `Updated ${task.description}` })
+    if ((previous.priority ?? 0) !== (task.priority ?? 0))
+      changes.push({
+        kind: "priority",
+        taskID: task.id,
+        detail: `Priority ${previous.priority ?? 0} to ${task.priority ?? 0}`,
+      })
+    if (previous.dependencies.join("\u0000") !== task.dependencies.join("\u0000"))
+      changes.push({
+        kind: "dependency",
+        taskID: task.id,
+        detail: `Depends on ${task.dependencies.length === 0 ? "nothing" : task.dependencies.join(", ")}`,
+      })
+  }
+  for (const task of tasks) if (!next.has(task.id)) changes.push({ kind: "removed", taskID: task.id, detail: `Removed ${task.description}` })
+  for (const operation of operations)
+    if (operation.type === "skip") changes.push({ kind: "skipped", taskID: operation.taskID, detail: "Skipped" })
+  if (operations.some((operation) => operation.type === "reorder"))
+    changes.push({ kind: "reordered", detail: "Reordered unstarted tasks" })
+
+  const touched = new Set(changes.flatMap((change) => (change.taskID === undefined ? [] : [change.taskID])))
+  const affectedRunning = tasks
+    .filter(
+      (task) =>
+        touched.has(task.id) &&
+        (task.status === "running" || task.status === "waiting" || task.status === "waiting_for_approval"),
+    )
+    .map((task) => task.id)
+  const unaffected = tasks
+    .filter((task) => task.status === "running" && !affectedRunning.includes(task.id))
+    .map((task) => task.id)
+  const removed = changes.some((change) => change.kind === "removed")
+
+  return {
+    planID: plan.id,
+    baseRevision,
+    nextRevision: baseRevision + 1,
+    changes,
+    issues,
+    affectedRunning,
+    unaffected,
+    valid: issues.length === 0 && affectedRunning.length === 0,
+    requiresConfirmation:
+      removed ||
+      affectedRunning.length > 0 ||
+      changes.some((change) => change.kind === "reordered" || change.kind === "dependency"),
+    summary:
+      changes.length === 0
+        ? "No changes."
+        : `${changes.length} change${changes.length === 1 ? "" : "s"}${unaffected.length === 0 ? "" : `; ${unaffected.length} running task${""} keeps going`}.`,
+  }
 }
 
 export const SessionHandler = HttpApiBuilder.group(Api, "server.session", (handlers) =>
@@ -706,6 +791,59 @@ export const SessionHandler = HttpApiBuilder.group(Api, "server.session", (handl
         "session.interrupt",
         Effect.fn(function* (ctx) {
           return { interrupted: yield* session.interrupt(ctx.params.sessionID, { resume: ctx.query.resume }) }
+        }),
+      )
+      .handle(
+        "session.task.revise",
+        Effect.fn(function* (ctx) {
+          yield* session.get(ctx.params.sessionID).pipe(Effect.catchTag("Session.NotFoundError", missingSession))
+          const request = ctx.payload
+          const stored = yield* taskStore.stored({ sessionID: ctx.params.sessionID, planID: request.planID })
+          if (stored === undefined)
+            return yield* new InvalidRequestError({ message: `Unknown task plan: ${request.planID}` })
+          const preview = previewOf(
+            stored.plan,
+            stored.tasks.map((task) => task.task),
+            stored.revision,
+            request.operations,
+          )
+          // A stale edit was written against a plan that has since changed, so it is refused
+          // rather than applied to tasks it never saw.
+          if (request.baseRevision !== stored.revision)
+            return {
+              applied: false,
+              preview,
+              message: `This plan is at revision ${stored.revision}; reload the panel and try again.`,
+            }
+          if (preview.issues.length > 0) return { applied: false, preview, message: preview.issues[0]!.message }
+          if (request.apply !== true) return { applied: false, preview }
+
+          const applied = yield* TaskControl.revise(request.planID, request.operations).pipe(
+            Effect.map(() => ({ ok: true as const })),
+            Effect.catchTags({
+              "TaskControl.NotActive": () =>
+                Effect.succeed({
+                  ok: false as const,
+                  message: "That plan is not running in this process, so it cannot be revised.",
+                }),
+              "TaskScheduler.RevisionRejected": (error) =>
+                Effect.succeed({ ok: false as const, message: error.message }),
+            }),
+          )
+          if (!applied.ok) return { applied: false, preview, message: applied.message }
+
+          yield* taskStore.revise({
+            sessionID: ctx.params.sessionID,
+            revise: {
+              planID: request.planID,
+              revision: stored.revision + 1,
+              previousRevision: stored.revision,
+              actor: request.actor ?? "user",
+              ...(request.reason === undefined ? {} : { reason: request.reason }),
+              operations: request.operations,
+            },
+          })
+          return { applied: true, preview }
         }),
       )
       .handle(

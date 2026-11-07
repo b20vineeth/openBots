@@ -44,7 +44,17 @@ export type TaskView = {
   /** What the plan said would make this task verifiably done. */
   readonly acceptance?: string
   readonly evidence?: readonly EvidenceView[]
+  /** Lower runs first among tasks that become ready together. */
+  readonly priority: number
   readonly controls: readonly Control[]
+}
+
+/** One applied revision, as the history list reads it. */
+export type RevisionView = {
+  readonly revision: number
+  readonly actor: string
+  readonly reason?: string
+  readonly timeCreated: number
 }
 
 export type PlanView = {
@@ -54,6 +64,10 @@ export type PlanView = {
   readonly paused: boolean
   readonly createdAt: number
   readonly tasks: readonly TaskView[]
+  /** The latest applied revision; an edit names the revision it was written against. */
+  readonly revision: number
+  /** Applied revisions, newest first. */
+  readonly revisions: readonly RevisionView[]
 }
 
 /** How far a plan has come, for the header counter and the progress bar. */
@@ -150,4 +164,118 @@ export function meta(task: TaskView): string {
 /** Controls that must not appear twice in a row's menu, e.g. deny replaces cancel. */
 export function visibleControls(task: TaskView): readonly Control[] {
   return task.controls
+}
+
+/** A task as the editor builds it; the server fills in what a person does not set. */
+export type TaskDraft = {
+  readonly id: string
+  readonly description: string
+  readonly objective: string
+  readonly agent: string
+  readonly acceptance?: string
+  readonly priority: number
+  readonly dependencies: readonly string[]
+}
+
+/** One plan edit, structurally mirroring the server's revision operations. */
+export type Operation =
+  | { readonly type: "add"; readonly task: TaskDraft }
+  | {
+      readonly type: "update"
+      readonly taskID: string
+      readonly description?: string
+      readonly objective?: string
+      readonly acceptance?: string
+      readonly agent?: string
+    }
+  | { readonly type: "remove"; readonly taskID: string }
+  | { readonly type: "skip"; readonly taskID: string }
+  | { readonly type: "priority"; readonly taskID: string; readonly priority: number }
+  | { readonly type: "dependencies"; readonly taskID: string; readonly dependencies: readonly string[] }
+  | { readonly type: "reorder"; readonly order: readonly string[] }
+
+export type ChangeView = { readonly kind: string; readonly taskID?: string; readonly detail: string }
+
+/** A server-computed proposal: what an edit would do before it is applied. */
+export type ProposalView = {
+  readonly changes: readonly ChangeView[]
+  readonly issues: readonly { readonly message: string }[]
+  readonly valid: boolean
+  readonly requiresConfirmation: boolean
+  readonly affectedRunning: readonly string[]
+  readonly unaffected: readonly string[]
+  readonly summary: string
+  readonly applied: boolean
+}
+
+/** Tasks that would break if this one disappeared. */
+export function dependentsOf(plan: PlanView, taskID: string): readonly string[] {
+  return plan.tasks.filter((task) => task.dependencies.includes(taskID)).map((task) => task.id)
+}
+
+/** The unstarted tasks in their current plan order. */
+export function pendingOrder(plan: PlanView): readonly string[] {
+  return plan.tasks.filter((task) => task.status === "pending" || task.status === "ready").map((task) => task.id)
+}
+
+/** A task whose instructions may be edited without stopping work. */
+export function editable(status: Status): boolean {
+  return status === "pending" || status === "ready" || status === "paused" || status === "failed"
+}
+
+/**
+ * The edit that would put a plan back the way it was.
+ *
+ * It is computed from the plan as it was read before the revision, so undo never depends on
+ * the client guessing what the server did. Only instructions and graph shape are restored: a
+ * status a revision settled, such as a skip, is deliberately left alone.
+ */
+export function inverse(tasks: readonly TaskView[], operations: readonly Operation[]): readonly Operation[] {
+  const byID = new Map(tasks.map((task) => [task.id, task]))
+  return operations.flatMap((operation): Operation[] => {
+    if (operation.type === "add") return [{ type: "remove", taskID: operation.task.id }]
+    const before = byID.get(operation.type === "reorder" ? "" : operation.taskID)
+    switch (operation.type) {
+      case "remove":
+        return before === undefined
+          ? []
+          : [
+              {
+                type: "add",
+                task: {
+                  id: before.id,
+                  description: before.description,
+                  objective: before.objective,
+                  agent: before.agent,
+                  ...(before.acceptance === undefined ? {} : { acceptance: before.acceptance }),
+                  priority: before.priority,
+                  dependencies: before.dependencies,
+                },
+              },
+            ]
+      case "update":
+        return before === undefined
+          ? []
+          : [
+              {
+                type: "update",
+                taskID: operation.taskID,
+                description: before.description,
+                objective: before.objective,
+                agent: before.agent,
+                ...(before.acceptance === undefined ? {} : { acceptance: before.acceptance }),
+              },
+            ]
+      case "priority":
+        return before === undefined ? [] : [{ type: "priority", taskID: operation.taskID, priority: before.priority }]
+      case "dependencies":
+        return before === undefined
+          ? []
+          : [{ type: "dependencies", taskID: operation.taskID, dependencies: before.dependencies }]
+      case "reorder":
+        return [{ type: "reorder", order: pendingOrder({ id: "", request: "", status: "pending", paused: false, revision: 0, createdAt: 0, revisions: [], tasks }) }]
+      case "skip":
+        return []
+    }
+  })
 }

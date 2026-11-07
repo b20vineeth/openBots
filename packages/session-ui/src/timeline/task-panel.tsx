@@ -1,6 +1,17 @@
 import { For, Show, createMemo, createSignal } from "solid-js"
-import { actionLabel, duration, meta, needsAttention, progress, statusGlyph, statusLabel } from "./task-panel-model"
-import type { Control, PlanView } from "./task-panel-model"
+import {
+  actionLabel,
+  dependentsOf,
+  duration,
+  editable,
+  meta,
+  needsAttention,
+  pendingOrder,
+  progress,
+  statusGlyph,
+  statusLabel,
+} from "./task-panel-model"
+import type { Control, Operation, PlanView, ProposalView, TaskDraft, TaskView } from "./task-panel-model"
 import "./task-panel.css"
 
 export type TaskPanelProps = {
@@ -11,25 +22,132 @@ export type TaskPanelProps = {
   /** Disables every control while one request is in flight, so a click cannot be doubled. */
   pending?: boolean
   onControl?: (input: { readonly action: Control; readonly taskID?: string }) => void
+  /** Asks for a preview (`apply: false`) or applies an edit the server already previewed. */
+  onRevise?: (input: { readonly operations: readonly Operation[]; readonly apply: boolean }) => void
+  /** The last server-computed proposal, shown until it is applied or dismissed. */
+  proposal?: ProposalView
+  /** The edit that would restore the plan before the last applied revision. */
+  onUndo?: () => void
+  canUndo?: boolean
   now?: number
 }
 
+type Editor = {
+  readonly mode: "add" | "edit"
+  readonly taskID?: string
+  readonly description: string
+  readonly objective: string
+  readonly acceptance: string
+  readonly agent: string
+  readonly priority: string
+  readonly dependencies: string
+}
+
+const draftOf = (task: TaskView): Editor => ({
+  mode: "edit",
+  taskID: task.id,
+  description: task.description,
+  objective: task.objective,
+  acceptance: task.acceptance ?? "",
+  agent: task.agent,
+  priority: String(task.priority),
+  dependencies: task.dependencies.join(", "),
+})
+
 /**
  * The plan as it exists in the conversation: a collapsible list of tasks with the controls their
- * current status actually accepts.
+ * current status accepts, plus an editor and a revision history.
  *
- * Nothing here decides state. A click only asks the server; the panel re-renders from the
- * persisted snapshot, so a pause is shown as paused once the scheduler confirmed it, never
- * because a button was pressed.
+ * Nothing here decides state or validates a graph. An edit only asks the server; the panel
+ * renders the proposal the server computed and re-renders from the persisted plan, so a change
+ * appears once it was recorded, never because a button was pressed.
  */
 export function TaskPanel(props: TaskPanelProps) {
   const [detailID, setDetailID] = createSignal<string>()
+  const [editor, setEditor] = createSignal<Editor>()
+  const [history, setHistory] = createSignal(false)
   const counts = createMemo(() => progress(props.plan))
   const now = () => props.now ?? Date.now()
 
   const control = (action: Control, taskID?: string) => {
     if (props.pending) return
     props.onControl?.({ action, ...(taskID === undefined ? {} : { taskID }) })
+  }
+
+  const revise = (operations: readonly Operation[], apply: boolean) => {
+    if (props.pending) return
+    props.onRevise?.({ operations, apply })
+  }
+
+  const startAdd = () =>
+    setEditor({
+      mode: "add",
+      description: "",
+      objective: "",
+      acceptance: "",
+      agent: props.plan.tasks[0]?.agent ?? "build",
+      priority: "0",
+      dependencies: "",
+    })
+
+  const submit = () => {
+    const value = editor()
+    if (value === undefined) return
+    if (value.description.trim().length === 0) return
+    const dependencies = value.dependencies
+      .split(",")
+      .map((dependency) => dependency.trim())
+      .filter((dependency) => dependency.length > 0)
+    if (value.mode === "add") {
+      const task: TaskDraft = {
+        id: `task-${Date.now()}`,
+        description: value.description.trim(),
+        objective: value.objective.trim().length === 0 ? value.description.trim() : value.objective.trim(),
+        agent: value.agent.trim(),
+        ...(value.acceptance.trim().length === 0 ? {} : { acceptance: value.acceptance.trim() }),
+        priority: Number(value.priority) || 0,
+        dependencies,
+      }
+      revise([{ type: "add", task }], false)
+      setEditor(undefined)
+      return
+    }
+    revise(
+      [
+        {
+          type: "update",
+          taskID: value.taskID!,
+          description: value.description.trim(),
+          objective: value.objective.trim(),
+          ...(value.acceptance.trim().length === 0 ? {} : { acceptance: value.acceptance.trim() }),
+          agent: value.agent.trim(),
+        },
+        ...(Number(value.priority) === (props.plan.tasks.find((task) => task.id === value.taskID)?.priority ?? 0)
+          ? []
+          : [
+              {
+                type: "priority" as const,
+                taskID: value.taskID!,
+                priority: Number(value.priority) || 0,
+              },
+            ]),
+        ...(dependencies.join("\u0000") ===
+        (props.plan.tasks.find((task) => task.id === value.taskID)?.dependencies ?? []).join("\u0000")
+          ? []
+          : [{ type: "dependencies" as const, taskID: value.taskID!, dependencies }]),
+      ],
+      false,
+    )
+    setEditor(undefined)
+  }
+
+  const move = (task: TaskView, direction: -1 | 1) => {
+    const order = [...pendingOrder(props.plan)]
+    const index = order.indexOf(task.id)
+    const target = index + direction
+    if (index < 0 || target < 0 || target >= order.length) return
+    ;[order[index], order[target]] = [order[target]!, order[index]!]
+    revise([{ type: "reorder", order }], false)
   }
 
   return (
@@ -55,9 +173,17 @@ export function TaskPanel(props: TaskPanelProps) {
             <Show when={props.plan.paused}>
               <span data-slot="task-panel-paused"> · paused</span>
             </Show>
+            <Show when={props.plan.revision > 0}>
+              <span data-slot="task-panel-revision"> · rev {props.plan.revision}</span>
+            </Show>
           </span>
         </button>
         <div data-slot="task-panel-actions">
+          <Show when={props.onRevise !== undefined}>
+            <button type="button" data-slot="task-panel-action" disabled={props.pending} onClick={startAdd}>
+              + Add
+            </button>
+          </Show>
           <Show when={!props.plan.paused}>
             <button
               type="button"
@@ -97,6 +223,131 @@ export function TaskPanel(props: TaskPanelProps) {
         {counts().completed} of {counts().total} tasks completed
         {props.plan.paused ? ", plan paused" : ""}
       </p>
+
+      <Show when={props.proposal}>
+        {(proposal) => (
+          <div data-slot="task-panel-proposal" role="group" aria-label="Proposed plan changes">
+            <p data-slot="task-panel-proposal-summary">{proposal().summary}</p>
+            <ul data-slot="task-panel-proposal-list">
+              <For each={proposal().changes}>
+                {(change) => (
+                  <li data-kind={change.kind}>
+                    <span data-slot="task-panel-proposal-kind">{change.kind}</span> {change.detail}
+                  </li>
+                )}
+              </For>
+            </ul>
+            <Show when={proposal().issues.length > 0}>
+              <ul data-slot="task-panel-proposal-issues">
+                <For each={proposal().issues}>{(issue) => <li>{issue.message}</li>}</For>
+              </ul>
+            </Show>
+            <Show when={proposal().affectedRunning.length > 0}>
+              <p data-slot="task-panel-proposal-warning">
+                Pause these running tasks first: {proposal().affectedRunning.join(", ")}
+              </p>
+            </Show>
+            <Show when={proposal().unaffected.length > 0}>
+              <p data-slot="task-panel-proposal-note">
+                {proposal().unaffected.join(", ")} keeps running unaffected.
+              </p>
+            </Show>
+            <div data-slot="task-panel-proposal-actions">
+              <button
+                type="button"
+                data-slot="task-panel-action"
+                disabled={props.pending || !proposal().valid || proposal().applied}
+                onClick={() => props.onRevise?.({ operations: [], apply: true })}
+              >
+                Apply changes
+              </button>
+              <button
+                type="button"
+                data-slot="task-panel-action"
+                disabled={props.pending}
+                onClick={() => props.onRevise?.({ operations: [], apply: false })}
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        )}
+      </Show>
+
+      <Show when={editor()}>
+        {(value) => (
+          <form
+            data-slot="task-panel-editor"
+            onSubmit={(event) => {
+              event.preventDefault()
+              submit()
+            }}
+          >
+            <label>
+              Title
+              <input
+                value={value().description}
+                aria-label="Task title"
+                onInput={(event) => setEditor({ ...value(), description: event.currentTarget.value })}
+              />
+            </label>
+            <label>
+              Instructions
+              <input
+                value={value().objective}
+                aria-label="Task instructions"
+                onInput={(event) => setEditor({ ...value(), objective: event.currentTarget.value })}
+              />
+            </label>
+            <label>
+              Acceptance
+              <input
+                value={value().acceptance}
+                aria-label="Acceptance criterion"
+                onInput={(event) => setEditor({ ...value(), acceptance: event.currentTarget.value })}
+              />
+            </label>
+            <label>
+              Agent
+              <input
+                value={value().agent}
+                aria-label="Task agent"
+                onInput={(event) => setEditor({ ...value(), agent: event.currentTarget.value })}
+              />
+            </label>
+            <label>
+              Priority
+              <input
+                type="number"
+                min="0"
+                value={value().priority}
+                aria-label="Task priority, lower runs first"
+                onInput={(event) => setEditor({ ...value(), priority: event.currentTarget.value })}
+              />
+            </label>
+            <label>
+              Depends on
+              <input
+                value={value().dependencies}
+                aria-label="Dependencies, comma separated task IDs"
+                onInput={(event) => setEditor({ ...value(), dependencies: event.currentTarget.value })}
+              />
+            </label>
+            <div data-slot="task-panel-proposal-actions">
+              <button type="submit" data-slot="task-panel-action" disabled={props.pending}>
+                Preview
+              </button>
+              <button
+                type="button"
+                data-slot="task-panel-action"
+                onClick={() => setEditor(undefined)}
+              >
+                Close
+              </button>
+            </div>
+          </form>
+        )}
+      </Show>
 
       <Show when={props.expanded}>
         <ol data-slot="task-panel-list">
@@ -139,6 +390,47 @@ export function TaskPanel(props: TaskPanelProps) {
                           </button>
                         )}
                       </For>
+                      <Show when={props.onRevise !== undefined && editable(task.status)}>
+                        <button
+                          type="button"
+                          data-slot="task-panel-control"
+                          aria-label={`Edit ${task.description}`}
+                          disabled={props.pending}
+                          onClick={() => setEditor(draftOf(task))}
+                        >
+                          Edit
+                        </button>
+                      </Show>
+                      <Show when={task.status === "pending"}>
+                        <button
+                          type="button"
+                          data-slot="task-panel-control"
+                          aria-label={`Move ${task.description} earlier`}
+                          disabled={props.pending}
+                          onClick={() => move(task, -1)}
+                        >
+                          ↑
+                        </button>
+                        <button
+                          type="button"
+                          data-slot="task-panel-control"
+                          aria-label={`Move ${task.description} later`}
+                          disabled={props.pending}
+                          onClick={() => move(task, 1)}
+                        >
+                          ↓
+                        </button>
+                        <button
+                          type="button"
+                          data-slot="task-panel-control"
+                          data-action="cancel"
+                          aria-label={`Delete ${task.description}`}
+                          disabled={props.pending}
+                          onClick={() => revise([{ type: "remove", taskID: task.id }], false)}
+                        >
+                          Delete
+                        </button>
+                      </Show>
                     </span>
                   </div>
 
@@ -153,6 +445,10 @@ export function TaskPanel(props: TaskPanelProps) {
                         <dd>{task.agent}</dd>
                         <dt>Dependencies</dt>
                         <dd>{task.dependencies.length === 0 ? "none" : task.dependencies.join(", ")}</dd>
+                        <Show when={dependentsOf(props.plan, task.id).length > 0}>
+                          <dt>Required by</dt>
+                          <dd data-slot="task-panel-dependents">{dependentsOf(props.plan, task.id).join(", ")}</dd>
+                        </Show>
                         <dt>Attempt</dt>
                         <dd>{task.attempts === 0 ? "not started" : task.attempts}</dd>
                         <Show when={task.reason}>
@@ -181,6 +477,38 @@ export function TaskPanel(props: TaskPanelProps) {
             }}
           </For>
         </ol>
+
+        <div data-slot="task-panel-history">
+          <button
+            type="button"
+            data-slot="task-panel-action"
+            aria-expanded={history()}
+            onClick={() => setHistory(!history())}
+          >
+            Revision history ({props.plan.revisions.length})
+          </button>
+          <Show when={props.canUndo}>
+            <button type="button" data-slot="task-panel-action" disabled={props.pending} onClick={() => props.onUndo?.()}>
+              Undo last edit
+            </button>
+          </Show>
+          <Show when={history()}>
+            <ol data-slot="task-panel-revisions">
+              <For each={props.plan.revisions}>
+                {(revision) => (
+                  <li>
+                    <span data-slot="task-panel-revision-number">rev {revision.revision}</span>
+                    {` · ${revision.actor}`}
+                    {revision.reason === undefined ? "" : ` · ${revision.reason}`}
+                  </li>
+                )}
+              </For>
+              <Show when={props.plan.revisions.length === 0}>
+                <li>No edits yet.</li>
+              </Show>
+            </ol>
+          </Show>
+        </div>
       </Show>
     </section>
   )

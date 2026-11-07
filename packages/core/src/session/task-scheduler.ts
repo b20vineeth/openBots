@@ -2,6 +2,7 @@ export * as TaskScheduler from "./task-scheduler.js"
 
 import { Cause, Clock, Data, Deferred, Effect, Exit, Fiber, Option, Queue, Ref, Scope } from "effect"
 import { TaskPlan } from "@openbots/schema/task-plan"
+import { TaskPlanRevision } from "@openbots/schema/task-plan-revision"
 import { TaskReport } from "@openbots/schema/task-report"
 import { TaskResult } from "@openbots/schema/task-result"
 import { Agent } from "../agent.js"
@@ -140,6 +141,14 @@ export class ControlRejected extends Data.TaggedError("TaskScheduler.ControlReje
   readonly message: string
 }> {}
 
+export class RevisionRejected extends Data.TaggedError("TaskScheduler.RevisionRejected")<{
+  readonly planID: TaskPlan.ID
+  /** Tasks the edit would touch while they are running or already finished. */
+  readonly tasks?: readonly TaskPlan.TaskID[]
+  readonly issues?: readonly TaskPlan.Issue[]
+  readonly message: string
+}> {}
+
 export interface Run {
   readonly planID: TaskPlan.ID
   /** Current graph state; never fails and never waits. */
@@ -175,6 +184,14 @@ export interface Run {
    * only authority on whether an action applies; a rejected action changes nothing.
    */
   readonly control: (input: ControlInput) => Effect.Effect<ControlResult, UnknownTask | ControlRejected>
+  /**
+   * Applies a plan revision. Every operation is checked against the live graph first: work that
+   * is running or already finished cannot have its instructions rewritten, and a graph that
+   * fails validation changes nothing.
+   */
+  readonly revise: (
+    operations: readonly TaskPlanRevision.Operation[],
+  ) => Effect.Effect<{ readonly changed: boolean }, RevisionRejected>
 }
 
 /** One control request, as a person or the server sent it. */
@@ -306,6 +323,9 @@ export const start = <R>(
         ]),
       ),
     )
+    // The graph a revision can change. Everything that decides readiness or ordering reads it,
+    // so applying an edit and starting work cannot disagree about which tasks exist.
+    const graph = yield* Ref.make<readonly TaskPlan.Task[]>(input.plan.tasks)
     const handles = yield* Ref.make(new Map<TaskPlan.TaskID, Handle>())
     /** Whether a person paused the plan; no new task is admitted while it is set. */
     const planPaused = yield* Ref.make(false)
@@ -675,12 +695,16 @@ export const start = <R>(
       // A control that released a held task already recorded its `ready`; it is claimed here so
       // the supervisor remains the only thing that starts work.
       const releasedNow = yield* Ref.getAndSet(released, [])
+      const planning = yield* Ref.get(graph)
       const promoted = yield* Ref.modify(entries, (current) => {
-        const ready = input.plan.tasks.filter((task) => {
-          const entry = current.get(task.id)
-          if (entry === undefined || entry.status !== "pending") return false
-          return task.dependencies.every((dependency) => current.get(dependency)?.status === "completed")
-        })
+        const ready = planning
+          .filter((task) => {
+            const entry = current.get(task.id)
+            if (entry === undefined || entry.status !== "pending") return false
+            return task.dependencies.every((dependency) => current.get(dependency)?.status === "completed")
+          })
+          // Priority orders work that becomes ready together; plan order breaks ties.
+          .toSorted((left, right) => (left.priority ?? 0) - (right.priority ?? 0))
         if (ready.length === 0) return [[] as TaskPlan.TaskID[], current]
         const next = new Map(current)
         for (const task of ready) next.set(task.id, { ...next.get(task.id)!, status: "ready" })
@@ -731,7 +755,7 @@ export const start = <R>(
 
     const state = Effect.gen(function* () {
       const current = yield* Ref.get(entries)
-      const tasks = input.plan.tasks.map((task) => toState(current.get(task.id)!))
+      const tasks = (yield* Ref.get(graph)).map((task) => toState(current.get(task.id)!))
       const done = tasks.every((task) => TaskPlan.Terminal.has(task.status))
       const completedAt = done ? tasks.reduce<number | undefined>(maxCompletedAt, undefined) : undefined
       return {
@@ -781,19 +805,19 @@ export const start = <R>(
         yield* waitFor(tasks, options)
       })
 
-    const group = (task: TaskPlan.TaskID): readonly TaskPlan.TaskID[] => {
+    const group = (planning: readonly TaskPlan.Task[], task: TaskPlan.TaskID): readonly TaskPlan.TaskID[] => {
       const members = new Set<TaskPlan.TaskID>([task])
       const queue: TaskPlan.TaskID[] = [task]
       while (queue.length > 0) {
         const next = queue.pop()!
-        const entry = input.plan.tasks.find((candidate) => candidate.id === next)
+        const entry = planning.find((candidate) => candidate.id === next)
         for (const dependency of entry?.dependencies ?? []) {
           if (members.has(dependency)) continue
           members.add(dependency)
           queue.push(dependency)
         }
       }
-      return input.plan.tasks.flatMap((candidate) => (members.has(candidate.id) ? [candidate.id] : []))
+      return planning.flatMap((candidate) => (members.has(candidate.id) ? [candidate.id] : []))
     }
 
     const cancel = (task: TaskPlan.TaskID) =>
@@ -951,6 +975,85 @@ export const start = <R>(
         }
       })
 
+    /**
+     * Applies a revision to the live graph.
+     *
+     * A running task keeps the instructions its attempt started with, and a finished task keeps
+     * the record it produced; both are refused here, so the caller has to pause or cancel first.
+     * A removal still named by another task is refused too, instead of orphaning a dependency.
+     */
+    const revise = (operations: readonly TaskPlanRevision.Operation[]) =>
+      Effect.gen(function* () {
+        const before = yield* Ref.get(graph)
+        const after = TaskPlanRevision.apply(before, operations)
+        // Checked before validation, so removing a task another task still names reads as the
+        // dependency problem it is instead of a vague unknown-task error.
+        const orphaned = operations.flatMap((operation) => {
+          if (operation.type !== "remove") return []
+          const dependents = after.filter((task) => task.dependencies.includes(operation.taskID))
+          return dependents.length === 0
+            ? []
+            : [`${operation.taskID} is still required by ${dependents.map((task) => task.id).join(", ")}`]
+        })
+        if (orphaned.length > 0)
+          return yield* new RevisionRejected({
+            planID: input.plan.id,
+            message: `${orphaned[0]!}. Remove or re-point those dependencies first.`,
+          })
+
+        const issues = TaskPlan.validate({ id: input.plan.id, request: input.plan.request, tasks: after })
+        if (issues.length > 0)
+          return yield* new RevisionRejected({
+            planID: input.plan.id,
+            issues,
+            message: issues[0]!.message,
+          })
+
+        const current = yield* Ref.get(entries)
+        const busy = operations.flatMap((operation) => {
+          if (operation.type === "add" || operation.type === "reorder") return []
+          const entry = current.get(operation.taskID)
+          if (entry === undefined) return []
+          if (operation.type === "priority") return TaskPlan.Terminal.has(entry.status) ? [operation.taskID] : []
+          if (entry.status === "running" || entry.status === "waiting" || entry.status === "waiting_for_approval")
+            return [operation.taskID]
+          // History is immutable: a finished task is changed by a follow-up task, not an edit.
+          if (TaskPlan.Terminal.has(entry.status)) return [operation.taskID]
+          return []
+        })
+        const affected = [...new Set(busy)]
+        if (affected.length > 0)
+          return yield* new RevisionRejected({
+            planID: input.plan.id,
+            tasks: affected,
+            message: `These tasks are running or already finished, so their instructions cannot change: ${affected.join(", ")}. Pause or cancel a running task first.`,
+          })
+
+        yield* Ref.set(graph, after)
+        yield* Ref.modify(entries, (existing) => {
+          const next = new Map<TaskPlan.TaskID, Entry>()
+          for (const task of after) {
+            const entry = existing.get(task.id)
+            next.set(
+              task.id,
+              entry === undefined
+                ? { task, status: "pending" as const, settled: Deferred.makeUnsafe<void>(), detail: {} }
+                : { ...entry, task },
+            )
+          }
+          // A removed task is gone from the graph, so nobody may keep waiting on its settle.
+          for (const [id, entry] of existing) if (!next.has(id)) Deferred.doneUnsafe(entry.settled, Effect.void)
+          return [undefined, next]
+        })
+        yield* Effect.forEach(
+          operations.flatMap((operation) => (operation.type === "skip" ? [operation.taskID] : [])),
+          (task) => settle(task, "skipped", { reason: "Skipped by a plan revision." }),
+          { discard: true },
+        )
+        yield* Queue.offer(ticks, undefined)
+        return { changed: true }
+      })
+
     yield* supervise.pipe(Effect.forkScoped)
 
     return {
@@ -977,30 +1080,35 @@ export const start = <R>(
             }),
           ),
         ),
-      awaitGroup: (task, options) => {
-        const tasks = group(task)
-        return waitKnown(tasks, options).pipe(
-          Effect.andThen(
-            Effect.gen(function* () {
-              const current = yield* Ref.get(entries)
-              return tasks.flatMap((candidate) => {
-                const entry = current.get(candidate)
-                return entry === undefined ? [] : [toState(entry)]
-              })
-            }),
-          ),
-        )
-      },
+      awaitGroup: (task, options) =>
+        Effect.gen(function* () {
+          const tasks = group(yield* Ref.get(graph), task)
+          return yield* waitKnown(tasks, options).pipe(
+            Effect.andThen(
+              Effect.gen(function* () {
+                const current = yield* Ref.get(entries)
+                return tasks.flatMap((candidate) => {
+                  const entry = current.get(candidate)
+                  return entry === undefined ? [] : [toState(entry)]
+                })
+              }),
+            ),
+          )
+        }),
       awaitAll: (options) =>
-        waitFor(
-          input.plan.tasks.map((task) => task.id),
-          options,
-        ).pipe(Effect.andThen(state)),
+        Effect.gen(function* () {
+          const tasks = yield* Ref.get(graph)
+          return yield* waitFor(
+            tasks.map((task) => task.id),
+            options,
+          )
+        }).pipe(Effect.andThen(state)),
       cancel,
       cancelAgent,
       cancelAll,
       result: Deferred.await(finished).pipe(Effect.andThen(state)),
       control,
+      revise,
       report: Deferred.await(finished).pipe(
         Effect.andThen(state),
         Effect.map((planState) => PlanSummary.aggregate({ plan: input.plan, state: planState })),

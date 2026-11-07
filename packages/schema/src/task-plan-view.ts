@@ -4,6 +4,7 @@ import { Schema } from "effect"
 import { Agent } from "./agent.js"
 import { optional, NonNegativeInt } from "./schema.js"
 import { TaskPlan } from "./task-plan.js"
+import { TaskPlanRevision } from "./task-plan-revision.js"
 import { TaskResult } from "./task-result.js"
 
 /**
@@ -31,6 +32,8 @@ export const Task = Schema.Struct({
   completedAt: optional(NonNegativeInt),
   /** What the plan said would make this task verifiably done. */
   acceptance: optional(Schema.String),
+  /** Lower runs first among tasks that become ready together. */
+  priority: NonNegativeInt,
   /** The task's own summary, from its stored result envelope. */
   summary: optional(Schema.String),
   /** Pointers the task recorded as proof, so a reader can check the work itself. */
@@ -46,8 +49,12 @@ export const Plan = Schema.Struct({
   status: TaskPlan.PlanStatus,
   /** Whether a person paused the plan, so no new task is admitted. */
   paused: Schema.Boolean,
+  /** The latest applied revision; an edit must name the revision it was written against. */
+  revision: NonNegativeInt,
   createdAt: NonNegativeInt,
   tasks: Schema.Array(Task),
+  /** Applied revisions, newest first, for the panel's history and undo. */
+  revisions: Schema.Array(TaskPlanRevision.Revision),
 }).annotate({ identifier: "TaskPlanView.Plan" })
 export type Plan = typeof Plan.Type
 

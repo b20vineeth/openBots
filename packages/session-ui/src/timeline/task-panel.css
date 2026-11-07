@@ -239,6 +239,88 @@
     color: var(--v2-text-text-base);
   }
 
+  [data-slot="task-panel-editor"] {
+    display: grid;
+    gap: 6px;
+    padding: 8px;
+    border-bottom: 1px solid var(--v2-border-border-muted);
+  }
+
+  [data-slot="task-panel-editor"] label {
+    display: grid;
+    gap: 2px;
+    font-size: 11px;
+    color: var(--v2-text-text-muted);
+  }
+
+  [data-slot="task-panel-editor"] input {
+    min-width: 0;
+    padding: 4px 6px;
+    border-radius: 4px;
+    border: 1px solid var(--v2-border-border-muted);
+    background: var(--v2-background-background-base);
+    color: var(--v2-text-text-base);
+    font: inherit;
+  }
+
+  [data-slot="task-panel-proposal"] {
+    padding: 8px;
+    border-bottom: 1px solid var(--v2-border-border-muted);
+    background: var(--v2-background-background-subtle);
+  }
+
+  [data-slot="task-panel-proposal-summary"] {
+    margin: 0 0 4px;
+    font-weight: 500;
+  }
+
+  [data-slot="task-panel-proposal-list"] {
+    margin: 0 0 6px;
+    padding-left: 16px;
+    overflow-wrap: anywhere;
+  }
+
+  [data-slot="task-panel-proposal-kind"] {
+    font-variant: small-caps;
+    color: var(--v2-text-text-muted);
+  }
+
+  [data-slot="task-panel-proposal-issues"],
+  [data-slot="task-panel-proposal-warning"] {
+    margin: 0 0 6px;
+    overflow-wrap: anywhere;
+    color: var(--v2-text-text-feedback-error);
+  }
+
+  [data-slot="task-panel-proposal-note"] {
+    margin: 0 0 6px;
+    overflow-wrap: anywhere;
+    color: var(--v2-text-text-muted);
+  }
+
+  [data-slot="task-panel-proposal-actions"],
+  [data-slot="task-panel-history"] {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 6px 8px;
+  }
+
+  [data-slot="task-panel-revisions"] {
+    flex-basis: 100%;
+    margin: 0;
+    padding-left: 16px;
+    overflow-wrap: anywhere;
+    color: var(--v2-text-text-muted);
+  }
+
+  [data-slot="task-panel-notice"] {
+    margin: 0;
+    padding: 4px 8px;
+    overflow-wrap: anywhere;
+    color: var(--v2-text-text-feedback-warning);
+  }
+
   [data-slot="task-panel-acceptance"] {
     margin: 0 0 4px;
     overflow-wrap: anywhere;

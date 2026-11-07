@@ -2,7 +2,7 @@ export * as TaskPlan from "./task-plan.js"
 
 import { Schema } from "effect"
 import { Agent } from "./agent.js"
-import { optional, PositiveInt } from "./schema.js"
+import { optional, NonNegativeInt, PositiveInt } from "./schema.js"
 
 /**
  * A task plan is a proposal: it describes how one user request could be split into
@@ -133,6 +133,8 @@ export const Task = Schema.Struct({
    * checked against a criterion instead of being trusted because an agent answered.
    */
   acceptance: optional(Schema.String.check(Schema.isMaxLength(500))),
+  /** Lower runs first among tasks that are ready at the same time. Omitted means 0. */
+  priority: optional(NonNegativeInt),
   status: Status,
   access: Access,
   cost: optional(Cost),

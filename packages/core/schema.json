@@ -1,8 +1,8 @@
 {
   "version": "7",
   "dialect": "sqlite",
-  "id": "7bb576bd-a524-4891-a343-726824d59dfb",
-  "prevIds": ["7481682d-d9c9-4230-a0e9-dcc6fb57488b"],
+  "id": "6024e18a-469d-443a-a937-d509e3e31f3c",
+  "prevIds": ["7bb576bd-a524-4891-a343-726824d59dfb"],
   "ddl": [
     {
       "name": "project_approval",
@@ -118,6 +118,10 @@
     },
     {
       "name": "session_task_plan",
+      "entityType": "tables"
+    },
+    {
+      "name": "session_task_revision",
       "entityType": "tables"
     },
     {
@@ -2724,6 +2728,76 @@
     },
     {
       "type": "text",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "name": "plan_id",
+      "entityType": "columns",
+      "table": "session_task_revision"
+    },
+    {
+      "type": "integer",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "name": "revision",
+      "entityType": "columns",
+      "table": "session_task_revision"
+    },
+    {
+      "type": "integer",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "name": "previous_revision",
+      "entityType": "columns",
+      "table": "session_task_revision"
+    },
+    {
+      "type": "text",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "name": "actor",
+      "entityType": "columns",
+      "table": "session_task_revision"
+    },
+    {
+      "type": "text",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "name": "reason",
+      "entityType": "columns",
+      "table": "session_task_revision"
+    },
+    {
+      "type": "text",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "name": "operations",
+      "entityType": "columns",
+      "table": "session_task_revision"
+    },
+    {
+      "type": "integer",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "name": "time_created",
+      "entityType": "columns",
+      "table": "session_task_revision"
+    },
+    {
+      "type": "text",
       "notNull": false,
       "autoincrement": false,
       "default": null,
@@ -2859,6 +2933,16 @@
       "default": null,
       "generated": null,
       "name": "acceptance",
+      "entityType": "columns",
+      "table": "session_task"
+    },
+    {
+      "type": "integer",
+      "notNull": true,
+      "autoincrement": false,
+      "default": "0",
+      "generated": null,
+      "name": "priority",
       "entityType": "columns",
       "table": "session_task"
     },
@@ -3235,6 +3319,17 @@
       "onUpdate": "NO ACTION",
       "onDelete": "CASCADE",
       "nameExplicit": false,
+      "name": "fk_session_task_revision_plan_id_session_task_plan_id_fk",
+      "entityType": "fks",
+      "table": "session_task_revision"
+    },
+    {
+      "columns": ["plan_id"],
+      "tableTo": "session_task_plan",
+      "columnsTo": ["id"],
+      "onUpdate": "NO ACTION",
+      "onDelete": "CASCADE",
+      "nameExplicit": false,
       "name": "fk_session_task_plan_id_session_task_plan_id_fk",
       "entityType": "fks",
       "table": "session_task"
@@ -3305,6 +3400,13 @@
       "name": "session_task_edge_pk",
       "entityType": "pks",
       "table": "session_task_edge"
+    },
+    {
+      "columns": ["plan_id", "revision"],
+      "nameExplicit": false,
+      "name": "session_task_revision_pk",
+      "entityType": "pks",
+      "table": "session_task_revision"
     },
     {
       "columns": ["project_id", "directory"],
@@ -4089,6 +4191,24 @@
       "name": "session_task_plan_status_idx",
       "entityType": "indexes",
       "table": "session_task_plan"
+    },
+    {
+      "columns": [
+        {
+          "value": "plan_id",
+          "isExpression": false
+        },
+        {
+          "value": "revision",
+          "isExpression": false
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "origin": "manual",
+      "name": "session_task_revision_plan_idx",
+      "entityType": "indexes",
+      "table": "session_task_revision"
     },
     {
       "columns": [

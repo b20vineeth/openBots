@@ -4,13 +4,19 @@ import { and, asc, desc, eq } from "drizzle-orm"
 import { Context, Effect, Layer } from "effect"
 import { makeGlobalNode } from "@openbots/util/effect/app-node"
 import { TaskPlan } from "@openbots/schema/task-plan"
+import type { TaskPlanRevision } from "@openbots/schema/task-plan-revision"
 import { TaskPlanView } from "@openbots/schema/task-plan-view"
 import type { TaskResult } from "@openbots/schema/task-result"
 import { Bus } from "../bus.js"
 import { Database } from "../database/database.js"
 import { SessionEvent } from "./event.js"
 import type { SessionSchema } from "./schema.js"
-import { SessionTaskEdgeTable, SessionTaskPlanTable, SessionTaskTable } from "./sql.js"
+import {
+  SessionTaskEdgeTable,
+  SessionTaskPlanTable,
+  SessionTaskRevisionTable,
+  SessionTaskTable,
+} from "./sql.js"
 import type { TaskScheduler } from "./task-scheduler.js"
 
 /**
@@ -39,6 +45,16 @@ export interface Change {
   readonly result?: TaskResult.Result
 }
 
+/** One applied revision, with the operations that produced it. */
+export interface RevisionRecord {
+  readonly planID: TaskPlan.ID
+  readonly revision: number
+  readonly previousRevision: number
+  readonly actor: string
+  readonly reason?: string
+  readonly operations: readonly TaskPlanRevision.Operation[]
+}
+
 /** One control as it happened, accepted or refused. */
 export interface ControlRecord {
   readonly planID: TaskPlan.ID
@@ -56,6 +72,8 @@ export interface Stored {
   readonly plan: TaskPlan.Plan
   readonly status: TaskPlan.PlanStatus
   readonly paused: boolean
+  /** The latest applied revision; 0 means the plan as first planned. */
+  readonly revision: number
   readonly tasks: readonly TaskScheduler.TaskState[]
   readonly timeCreated: number
 }
@@ -70,6 +88,8 @@ export interface Interface {
   readonly record: (input: { readonly sessionID: SessionSchema.ID; readonly change: Change }) => Effect.Effect<void>
   /** Records one control, whether the scheduler accepted it. */
   readonly control: (input: { readonly sessionID: SessionSchema.ID; readonly control: ControlRecord }) => Effect.Effect<void>
+  /** Records one applied plan revision; the projector rewrites the task rows from its operations. */
+  readonly revise: (input: { readonly sessionID: SessionSchema.ID; readonly revise: RevisionRecord }) => Effect.Effect<void>
   /** One stored plan with its tasks and dependencies, or nothing when it was never persisted. */
   readonly stored: (input: {
     readonly sessionID: SessionSchema.ID
@@ -146,10 +166,20 @@ const layer = Layer.effect(
         }
       })
 
+      const revision = yield* db
+        .select({ revision: SessionTaskRevisionTable.revision })
+        .from(SessionTaskRevisionTable)
+        .where(eq(SessionTaskRevisionTable.plan_id, input.planID))
+        .orderBy(desc(SessionTaskRevisionTable.revision))
+        .limit(1)
+        .get()
+        .pipe(Effect.orDie)
+
       return {
         plan: { id: plan.id, request: plan.request, tasks: tasks.map((task) => task.task) },
         status: plan.status,
         paused: plan.paused,
+        revision: revision?.revision ?? 0,
         tasks,
         timeCreated: plan.time_created,
       }
@@ -176,6 +206,16 @@ const layer = Layer.effect(
       return found.toReversed()
     })
 
+    /** Applied revisions of one plan, newest first, so the panel can show and undo history. */
+    const revisions = (planID: TaskPlan.ID) =>
+      db
+        .select()
+        .from(SessionTaskRevisionTable)
+        .where(eq(SessionTaskRevisionTable.plan_id, planID))
+        .orderBy(desc(SessionTaskRevisionTable.revision))
+        .all()
+        .pipe(Effect.orDie)
+
     const plans: Interface["plans"] = Effect.fn("TaskStore.plans")(function* (sessionID) {
       const rows = yield* db
         .select({ id: SessionTaskPlanTable.id })
@@ -187,7 +227,20 @@ const layer = Layer.effect(
       const found: TaskPlanView.Plan[] = []
       for (const row of rows) {
         const value = yield* stored({ sessionID, planID: row.id })
-        if (value !== undefined) found.push(view(value))
+        if (value === undefined) continue
+        const history = yield* revisions(row.id)
+        found.push({
+          ...view(value),
+          revisions: history.map((entry) => ({
+            planID: entry.plan_id,
+            revision: entry.revision,
+            previousRevision: entry.previous_revision,
+            actor: entry.actor,
+            ...(entry.reason === null ? {} : { reason: entry.reason }),
+            changes: [],
+            timeCreated: entry.time_created,
+          })),
+        })
       }
       return found
     })
@@ -224,6 +277,18 @@ const layer = Layer.effect(
           ...(change.result === undefined ? {} : { result: change.result }),
         })
       }),
+      revise: Effect.fn("TaskStore.revise")(function* (input) {
+        const revise = input.revise
+        yield* bus.publish(SessionEvent.TaskPlanEvent.Revised, {
+          sessionID: input.sessionID,
+          planID: revise.planID,
+          revision: revise.revision,
+          previousRevision: revise.previousRevision,
+          actor: revise.actor,
+          ...(revise.reason === undefined ? {} : { reason: revise.reason }),
+          operations: revise.operations,
+        })
+      }),
       control: Effect.fn("TaskStore.control")(function* (input) {
         const control = input.control
         yield* bus.publish(SessionEvent.TaskPlanEvent.TaskControlled, {
@@ -251,7 +316,9 @@ function view(value: Stored): TaskPlanView.Plan {
     request: value.plan.request,
     status: value.status,
     paused: value.paused,
+    revision: value.revision,
     createdAt: value.timeCreated,
+    revisions: [],
     tasks: value.tasks.map((state) => ({
       id: state.task.id,
       description: state.task.description,
@@ -260,6 +327,7 @@ function view(value: Stored): TaskPlanView.Plan {
       agent: state.task.agent,
       access: state.task.access,
       ...(state.task.acceptance === undefined ? {} : { acceptance: state.task.acceptance }),
+      priority: state.task.priority ?? 0,
       status: state.status,
       dependencies: state.task.dependencies,
       attempts: state.attempts ?? 0,
@@ -269,6 +337,7 @@ function view(value: Stored): TaskPlanView.Plan {
       ...(state.completedAt === undefined ? {} : { completedAt: state.completedAt }),
       ...(state.result === undefined || state.result.summary.length === 0 ? {} : { summary: state.result.summary }),
       evidence: state.result?.evidence ?? [],
+      revisions: [],
       controls: TaskPlan.controlsFor(state.status),
     })),
   }

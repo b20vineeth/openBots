@@ -94,6 +94,7 @@ export function update(adapter: Adapter, event: SessionEvent.DurableEvent) {
       // Task plans are a projection of their own; they add no conversation message.
       "session.task.plan.created": () => Effect.void,
       "session.task.control": () => Effect.void,
+      "session.task.plan.revised": () => Effect.void,
       "session.task.changed": () => Effect.void,
       "session.agent.selected": (event) =>
         Effect.gen(function* () {

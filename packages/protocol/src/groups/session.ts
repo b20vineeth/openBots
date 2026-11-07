@@ -37,6 +37,7 @@ import { Permission } from "@openbots/schema/permission"
 import { Location } from "@openbots/schema/location"
 import { SessionEvent } from "@openbots/schema/session-event"
 import { TaskPlanView } from "@openbots/schema/task-plan-view"
+import { TaskPlanRevision } from "@openbots/schema/task-plan-revision"
 import { EventLog } from "@openbots/schema/event-log"
 import { FileDiff } from "@openbots/schema/file-diff"
 import { Form } from "@openbots/schema/form"
@@ -780,6 +781,23 @@ export const makeSessionGroup = <I extends HttpApiMiddleware.AnyId, S, FormI ext
             summary: "Control a task or plan",
             description:
               "Pause, resume, retry, cancel, skip, approve or deny one task, or pause, resume or cancel a plan. The scheduler validates the action, stops work cooperatively and records the status it actually reached; a refused action changes nothing.",
+          }),
+        ),
+    )
+    .add(
+      HttpApiEndpoint.post("session.task.revise", "/api/experimental/session/:sessionID/task-revise", {
+        params: { sessionID: Session.ID },
+        payload: TaskPlanRevision.Request,
+        success: TaskPlanRevision.Response,
+        error: [SessionNotFoundError, InvalidRequestError],
+      })
+        .middleware(sessionLocationMiddleware)
+        .annotateMerge(
+          OpenApi.annotations({
+            identifier: "session.task.revise",
+            summary: "Preview or apply a plan revision",
+            description:
+              "Add, edit, remove, skip, reorder, re-prioritise or re-wire a plan's tasks. A preview changes nothing; applying is validated against the live run, refuses to rewrite running or finished work, and records the revision.",
           }),
         ),
     )

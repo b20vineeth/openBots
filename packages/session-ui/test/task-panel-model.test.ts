@@ -12,6 +12,7 @@ const task = (overrides: Partial<TaskView> = {}): TaskView => ({
   dependencies: [],
   attempts: 0,
   controls: ["cancel"],
+  priority: 0,
   ...overrides,
 })
 
@@ -22,6 +23,8 @@ const plan = (tasks: TaskView[], overrides: Partial<PlanView> = {}): PlanView =>
   paused: false,
   createdAt: 0,
   tasks,
+  revision: 0,
+  revisions: [],
   ...overrides,
 })
 

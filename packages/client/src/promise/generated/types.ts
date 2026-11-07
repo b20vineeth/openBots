@@ -171,6 +171,8 @@ export type TaskResultEvidence = { kind: "session" | "file" | "command" | "url";
 
 export type TaskPlanControl = "pause" | "resume" | "retry" | "cancel" | "skip" | "approve" | "deny"
 
+export type TaskPlanRevisionPriority = number
+
 export type SessionMessageNative1 = { [x: string]: any }
 
 export type ToolFileContent1 = { type: "file"; uri: string; mime: string; name?: string | undefined }
@@ -184,6 +186,15 @@ export type SessionMessageToolStateRunning1 = {
 export type SessionInterruptResponse = { interrupted: boolean }
 
 export type TaskPlanPlanStatus = "pending" | "completed" | "failed" | "cancelled"
+
+export type TaskPlanIssueCode =
+  | "empty-plan"
+  | "too-many-tasks"
+  | "duplicate-task"
+  | "self-dependency"
+  | "unknown-dependency"
+  | "cyclic-dependency"
+  | "unknown-agent"
 
 export type FormID = string
 
@@ -707,6 +718,12 @@ export type LocationRef = { directory: AbsolutePath; workspaceID?: WorkspaceID }
 
 export type TaskResultConflict = { file: string; task: TaskPlanTaskID }
 
+export type TaskPlanRevisionChange = {
+  kind: "added" | "modified" | "removed" | "skipped" | "dependency" | "priority" | "reordered"
+  taskID?: TaskPlanTaskID
+  detail: string
+}
+
 export type TaskPlanTask = {
   id: TaskPlanTaskID
   parent?: TaskPlanTaskID
@@ -718,6 +735,7 @@ export type TaskPlanTask = {
   dependencies: Array<TaskPlanTaskID>
   expectedOutput: string
   acceptance?: string
+  priority?: number
   status: TaskPlanStatus
   access: TaskPlanAccess
   cost?: TaskPlanCost
@@ -738,6 +756,7 @@ export type TaskPlanViewTask = {
   startedAt?: number
   completedAt?: number
   acceptance?: string
+  priority: number
   summary?: string
   evidence: Array<TaskResultEvidence>
   controls: Array<TaskPlanControl>
@@ -760,6 +779,8 @@ export type SessionMessageAssistantReasoning1 = {
 }
 
 export type ToolContent1 = ToolTextContent | ToolFileContent1
+
+export type TaskPlanIssue = { code: TaskPlanIssueCode; task?: TaskPlanTaskID; message: string }
 
 export type FormNumberField = {
   key: string
@@ -2253,6 +2274,16 @@ export type TaskResultResult = {
   projectID?: ProjectID
 }
 
+export type TaskPlanRevisionRevision = {
+  planID: TaskPlanID
+  revision: number
+  previousRevision: number
+  actor: string
+  reason?: string
+  changes: Array<TaskPlanRevisionChange>
+  timeCreated: number
+}
+
 export type SessionTaskPlanCreated = {
   id: EventID
   created: number
@@ -2263,14 +2294,21 @@ export type SessionTaskPlanCreated = {
   data: { sessionID: SessionID; planID: TaskPlanID; request: string; tasks: Array<TaskPlanTask> }
 }
 
-export type TaskPlanViewPlan = {
-  id: TaskPlanID
-  request: string
-  status: TaskPlanPlanStatus
-  paused: boolean
-  createdAt: number
-  tasks: Array<TaskPlanViewTask>
-}
+export type TaskPlanRevisionOperation =
+  | { type: "add"; task: TaskPlanTask }
+  | {
+      type: "update"
+      taskID: TaskPlanTaskID
+      description?: string
+      objective?: string
+      acceptance?: string
+      agent?: AgentID
+    }
+  | { type: "remove"; taskID: TaskPlanTaskID }
+  | { type: "skip"; taskID: TaskPlanTaskID }
+  | { type: "priority"; taskID: TaskPlanTaskID; priority: TaskPlanRevisionPriority }
+  | { type: "dependencies"; taskID: TaskPlanTaskID; dependencies: Array<TaskPlanTaskID> }
+  | { type: "reorder"; order: Array<TaskPlanTaskID> }
 
 export type SessionToolSuccess = {
   id: EventID
@@ -2322,6 +2360,19 @@ export type SessionMessageToolStateError1 = {
   error: SessionStructuredError
   content?: [ToolContent1, ...Array<ToolContent1>]
   metadata?: { [x: string]: JsonValue }
+}
+
+export type TaskPlanRevisionPreview = {
+  planID: TaskPlanID
+  baseRevision: number
+  nextRevision: number
+  changes: Array<TaskPlanRevisionChange>
+  issues: Array<TaskPlanIssue>
+  affectedRunning: Array<TaskPlanTaskID>
+  unaffected: Array<TaskPlanTaskID>
+  valid: boolean
+  requiresConfirmation: boolean
+  summary: string
 }
 
 export type FormField =
@@ -2827,7 +2878,34 @@ export type SessionTaskChanged = {
   }
 }
 
-export type TaskPlanViewSnapshot = { plans: Array<TaskPlanViewPlan> }
+export type TaskPlanViewPlan = {
+  id: TaskPlanID
+  request: string
+  status: TaskPlanPlanStatus
+  paused: boolean
+  revision: number
+  createdAt: number
+  tasks: Array<TaskPlanViewTask>
+  revisions: Array<TaskPlanRevisionRevision>
+}
+
+export type SessionTaskPlanRevised = {
+  id: EventID
+  created: number
+  metadata?: { [x: string]: any }
+  type: "session.task.plan.revised"
+  durable: { aggregateID: string; seq: EventSeq; version: 1 }
+  location?: LocationRef
+  data: {
+    sessionID: SessionID
+    planID: TaskPlanID
+    revision: number
+    previousRevision: number
+    actor: string
+    reason?: string
+    operations: Array<TaskPlanRevisionOperation>
+  }
+}
 
 export type SessionMessageAssistantTool1 = {
   type: "tool"
@@ -2842,6 +2920,8 @@ export type SessionMessageAssistantTool1 = {
     | SessionMessageToolStateError1
   time: { created: number; ran?: number; completed?: number }
 }
+
+export type TaskPlanRevisionResponse = { applied: boolean; preview: TaskPlanRevisionPreview; message?: string }
 
 export type FormFields = [FormField, ...Array<FormField>]
 
@@ -2912,6 +2992,8 @@ export type SessionInboxEnqueued = {
   location?: LocationRef
   data: { sessionID: SessionID; inboxID: SessionMessageID; item: SessionInboxItem }
 }
+
+export type TaskPlanViewSnapshot = { plans: Array<TaskPlanViewPlan> }
 
 export type SessionMessageAssistantContentEncoded =
   | SessionMessageAssistantText1
@@ -3009,6 +3091,7 @@ export type SessionEventDurable =
   | SessionTaskPlanCreated
   | SessionTaskChanged
   | SessionTaskControl
+  | SessionTaskPlanRevised
   | SessionInstructionsUpdated
   | SessionSynthetic
   | SessionSkillActivated
@@ -3080,6 +3163,7 @@ export type V2Event =
   | SessionTaskPlanCreated
   | SessionTaskChanged
   | SessionTaskControl
+  | SessionTaskPlanRevised
   | SessionInstructionsUpdated
   | SessionSynthetic
   | SessionSkillActivated
@@ -4561,6 +4645,324 @@ export type SessionTaskControlInput = {
 }
 
 export type SessionTaskControlOutput = TaskPlanViewControlResponse
+
+export type SessionTaskReviseInput = {
+  readonly sessionID: { readonly sessionID: string }["sessionID"]
+  readonly planID: {
+    readonly planID: string
+    readonly baseRevision: number
+    readonly operations: ReadonlyArray<
+      | {
+          readonly type: "add"
+          readonly task: {
+            readonly id: string
+            readonly parent?: string
+            readonly description: string
+            readonly objective: string
+            readonly type: "investigation" | "review" | "implementation" | "documentation" | "verification" | "other"
+            readonly agent: string
+            readonly capabilities: ReadonlyArray<string>
+            readonly dependencies: ReadonlyArray<string>
+            readonly expectedOutput: string
+            readonly acceptance?: string
+            readonly priority?: number
+            readonly status:
+              | "pending"
+              | "ready"
+              | "waiting"
+              | "waiting_for_approval"
+              | "running"
+              | "paused"
+              | "completed"
+              | "failed"
+              | "cancelled"
+              | "skipped"
+              | "interrupted"
+            readonly access: "none" | "read" | "write"
+            readonly cost?: { readonly steps: number; readonly tokens: number }
+          }
+        }
+      | {
+          readonly type: "update"
+          readonly taskID: string
+          readonly description?: string
+          readonly objective?: string
+          readonly acceptance?: string
+          readonly agent?: string
+        }
+      | { readonly type: "remove"; readonly taskID: string }
+      | { readonly type: "skip"; readonly taskID: string }
+      | { readonly type: "priority"; readonly taskID: string; readonly priority: number }
+      | { readonly type: "dependencies"; readonly taskID: string; readonly dependencies: ReadonlyArray<string> }
+      | { readonly type: "reorder"; readonly order: ReadonlyArray<string> }
+    >
+    readonly apply?: boolean
+    readonly reason?: string
+    readonly actor?: string
+  }["planID"]
+  readonly baseRevision: {
+    readonly planID: string
+    readonly baseRevision: number
+    readonly operations: ReadonlyArray<
+      | {
+          readonly type: "add"
+          readonly task: {
+            readonly id: string
+            readonly parent?: string
+            readonly description: string
+            readonly objective: string
+            readonly type: "investigation" | "review" | "implementation" | "documentation" | "verification" | "other"
+            readonly agent: string
+            readonly capabilities: ReadonlyArray<string>
+            readonly dependencies: ReadonlyArray<string>
+            readonly expectedOutput: string
+            readonly acceptance?: string
+            readonly priority?: number
+            readonly status:
+              | "pending"
+              | "ready"
+              | "waiting"
+              | "waiting_for_approval"
+              | "running"
+              | "paused"
+              | "completed"
+              | "failed"
+              | "cancelled"
+              | "skipped"
+              | "interrupted"
+            readonly access: "none" | "read" | "write"
+            readonly cost?: { readonly steps: number; readonly tokens: number }
+          }
+        }
+      | {
+          readonly type: "update"
+          readonly taskID: string
+          readonly description?: string
+          readonly objective?: string
+          readonly acceptance?: string
+          readonly agent?: string
+        }
+      | { readonly type: "remove"; readonly taskID: string }
+      | { readonly type: "skip"; readonly taskID: string }
+      | { readonly type: "priority"; readonly taskID: string; readonly priority: number }
+      | { readonly type: "dependencies"; readonly taskID: string; readonly dependencies: ReadonlyArray<string> }
+      | { readonly type: "reorder"; readonly order: ReadonlyArray<string> }
+    >
+    readonly apply?: boolean
+    readonly reason?: string
+    readonly actor?: string
+  }["baseRevision"]
+  readonly operations: {
+    readonly planID: string
+    readonly baseRevision: number
+    readonly operations: ReadonlyArray<
+      | {
+          readonly type: "add"
+          readonly task: {
+            readonly id: string
+            readonly parent?: string
+            readonly description: string
+            readonly objective: string
+            readonly type: "investigation" | "review" | "implementation" | "documentation" | "verification" | "other"
+            readonly agent: string
+            readonly capabilities: ReadonlyArray<string>
+            readonly dependencies: ReadonlyArray<string>
+            readonly expectedOutput: string
+            readonly acceptance?: string
+            readonly priority?: number
+            readonly status:
+              | "pending"
+              | "ready"
+              | "waiting"
+              | "waiting_for_approval"
+              | "running"
+              | "paused"
+              | "completed"
+              | "failed"
+              | "cancelled"
+              | "skipped"
+              | "interrupted"
+            readonly access: "none" | "read" | "write"
+            readonly cost?: { readonly steps: number; readonly tokens: number }
+          }
+        }
+      | {
+          readonly type: "update"
+          readonly taskID: string
+          readonly description?: string
+          readonly objective?: string
+          readonly acceptance?: string
+          readonly agent?: string
+        }
+      | { readonly type: "remove"; readonly taskID: string }
+      | { readonly type: "skip"; readonly taskID: string }
+      | { readonly type: "priority"; readonly taskID: string; readonly priority: number }
+      | { readonly type: "dependencies"; readonly taskID: string; readonly dependencies: ReadonlyArray<string> }
+      | { readonly type: "reorder"; readonly order: ReadonlyArray<string> }
+    >
+    readonly apply?: boolean
+    readonly reason?: string
+    readonly actor?: string
+  }["operations"]
+  readonly apply?: {
+    readonly planID: string
+    readonly baseRevision: number
+    readonly operations: ReadonlyArray<
+      | {
+          readonly type: "add"
+          readonly task: {
+            readonly id: string
+            readonly parent?: string
+            readonly description: string
+            readonly objective: string
+            readonly type: "investigation" | "review" | "implementation" | "documentation" | "verification" | "other"
+            readonly agent: string
+            readonly capabilities: ReadonlyArray<string>
+            readonly dependencies: ReadonlyArray<string>
+            readonly expectedOutput: string
+            readonly acceptance?: string
+            readonly priority?: number
+            readonly status:
+              | "pending"
+              | "ready"
+              | "waiting"
+              | "waiting_for_approval"
+              | "running"
+              | "paused"
+              | "completed"
+              | "failed"
+              | "cancelled"
+              | "skipped"
+              | "interrupted"
+            readonly access: "none" | "read" | "write"
+            readonly cost?: { readonly steps: number; readonly tokens: number }
+          }
+        }
+      | {
+          readonly type: "update"
+          readonly taskID: string
+          readonly description?: string
+          readonly objective?: string
+          readonly acceptance?: string
+          readonly agent?: string
+        }
+      | { readonly type: "remove"; readonly taskID: string }
+      | { readonly type: "skip"; readonly taskID: string }
+      | { readonly type: "priority"; readonly taskID: string; readonly priority: number }
+      | { readonly type: "dependencies"; readonly taskID: string; readonly dependencies: ReadonlyArray<string> }
+      | { readonly type: "reorder"; readonly order: ReadonlyArray<string> }
+    >
+    readonly apply?: boolean
+    readonly reason?: string
+    readonly actor?: string
+  }["apply"]
+  readonly reason?: {
+    readonly planID: string
+    readonly baseRevision: number
+    readonly operations: ReadonlyArray<
+      | {
+          readonly type: "add"
+          readonly task: {
+            readonly id: string
+            readonly parent?: string
+            readonly description: string
+            readonly objective: string
+            readonly type: "investigation" | "review" | "implementation" | "documentation" | "verification" | "other"
+            readonly agent: string
+            readonly capabilities: ReadonlyArray<string>
+            readonly dependencies: ReadonlyArray<string>
+            readonly expectedOutput: string
+            readonly acceptance?: string
+            readonly priority?: number
+            readonly status:
+              | "pending"
+              | "ready"
+              | "waiting"
+              | "waiting_for_approval"
+              | "running"
+              | "paused"
+              | "completed"
+              | "failed"
+              | "cancelled"
+              | "skipped"
+              | "interrupted"
+            readonly access: "none" | "read" | "write"
+            readonly cost?: { readonly steps: number; readonly tokens: number }
+          }
+        }
+      | {
+          readonly type: "update"
+          readonly taskID: string
+          readonly description?: string
+          readonly objective?: string
+          readonly acceptance?: string
+          readonly agent?: string
+        }
+      | { readonly type: "remove"; readonly taskID: string }
+      | { readonly type: "skip"; readonly taskID: string }
+      | { readonly type: "priority"; readonly taskID: string; readonly priority: number }
+      | { readonly type: "dependencies"; readonly taskID: string; readonly dependencies: ReadonlyArray<string> }
+      | { readonly type: "reorder"; readonly order: ReadonlyArray<string> }
+    >
+    readonly apply?: boolean
+    readonly reason?: string
+    readonly actor?: string
+  }["reason"]
+  readonly actor?: {
+    readonly planID: string
+    readonly baseRevision: number
+    readonly operations: ReadonlyArray<
+      | {
+          readonly type: "add"
+          readonly task: {
+            readonly id: string
+            readonly parent?: string
+            readonly description: string
+            readonly objective: string
+            readonly type: "investigation" | "review" | "implementation" | "documentation" | "verification" | "other"
+            readonly agent: string
+            readonly capabilities: ReadonlyArray<string>
+            readonly dependencies: ReadonlyArray<string>
+            readonly expectedOutput: string
+            readonly acceptance?: string
+            readonly priority?: number
+            readonly status:
+              | "pending"
+              | "ready"
+              | "waiting"
+              | "waiting_for_approval"
+              | "running"
+              | "paused"
+              | "completed"
+              | "failed"
+              | "cancelled"
+              | "skipped"
+              | "interrupted"
+            readonly access: "none" | "read" | "write"
+            readonly cost?: { readonly steps: number; readonly tokens: number }
+          }
+        }
+      | {
+          readonly type: "update"
+          readonly taskID: string
+          readonly description?: string
+          readonly objective?: string
+          readonly acceptance?: string
+          readonly agent?: string
+        }
+      | { readonly type: "remove"; readonly taskID: string }
+      | { readonly type: "skip"; readonly taskID: string }
+      | { readonly type: "priority"; readonly taskID: string; readonly priority: number }
+      | { readonly type: "dependencies"; readonly taskID: string; readonly dependencies: ReadonlyArray<string> }
+      | { readonly type: "reorder"; readonly order: ReadonlyArray<string> }
+    >
+    readonly apply?: boolean
+    readonly reason?: string
+    readonly actor?: string
+  }["actor"]
+}
+
+export type SessionTaskReviseOutput = TaskPlanRevisionResponse
 
 export type SessionBackgroundInput = { readonly sessionID: { readonly sessionID: string }["sessionID"] }
 

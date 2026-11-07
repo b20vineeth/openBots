@@ -19,6 +19,7 @@ import {
   SessionTaskControlTable,
   SessionTaskEdgeTable,
   SessionTaskPlanTable,
+  SessionTaskRevisionTable,
   SessionTaskTable,
 } from "./sql.js"
 import { TaskPlan } from "@openbots/schema/task-plan"
@@ -612,6 +613,169 @@ const projectTaskControlled = Effect.fn("SessionProjector.projectTaskControlled"
     .pipe(Effect.orDie)
 })
 
+/**
+ * Applies one recorded revision to the task rows, then keeps the operations as history.
+ *
+ * The revision row is written first, so a graph rebuilt from the tables can always be read
+ * alongside the edit that produced it. Every statement is idempotent for the same revision, so
+ * re-delivering the event cannot apply an edit twice.
+ */
+const projectTaskRevised = Effect.fn("SessionProjector.projectTaskRevised")(function* (
+  db: DatabaseService,
+  event: typeof SessionEvent.TaskPlanEvent.Revised.Type,
+) {
+  const inserted = yield* db
+    .insert(SessionTaskRevisionTable)
+    .values({
+      plan_id: event.data.planID,
+      revision: event.data.revision,
+      previous_revision: event.data.previousRevision,
+      actor: event.data.actor,
+      reason: event.data.reason,
+      operations: event.data.operations,
+      time_created: event.created,
+    })
+    .onConflictDoNothing()
+    .returning({ revision: SessionTaskRevisionTable.revision })
+    .get()
+    .pipe(Effect.orDie)
+  // A revision that was already applied changes nothing the second time.
+  if (!inserted) return
+
+  const target = (taskID: TaskPlan.TaskID) =>
+    and(eq(SessionTaskTable.plan_id, event.data.planID), eq(SessionTaskTable.id, taskID))
+
+  for (const operation of event.data.operations) {
+    if (operation.type === "add") {
+      const last = yield* db
+        .select({ position: SessionTaskTable.position })
+        .from(SessionTaskTable)
+        .where(eq(SessionTaskTable.plan_id, event.data.planID))
+        .orderBy(desc(SessionTaskTable.position))
+        .limit(1)
+        .get()
+        .pipe(Effect.orDie)
+      yield* db
+        .insert(SessionTaskTable)
+        .values({
+          id: operation.task.id,
+          plan_id: event.data.planID,
+          parent_id: operation.task.parent,
+          position: (last?.position ?? -1) + 1,
+          description: operation.task.description,
+          objective: operation.task.objective,
+          type: operation.task.type,
+          status: operation.task.status,
+          agent: operation.task.agent,
+          mutation: TaskPlan.mutation(operation.task),
+          access: operation.task.access,
+          capabilities: operation.task.capabilities,
+          expected_output: operation.task.expectedOutput,
+          acceptance: operation.task.acceptance,
+          priority: operation.task.priority ?? 0,
+          cost: operation.task.cost,
+          time_created: event.created,
+          time_updated: event.created,
+        })
+        .onConflictDoNothing()
+        .run()
+        .pipe(Effect.orDie)
+      if (operation.task.dependencies.length > 0)
+        yield* db
+          .insert(SessionTaskEdgeTable)
+          .values(
+            operation.task.dependencies.map((dependency) => ({
+              plan_id: event.data.planID,
+              task_id: operation.task.id,
+              depends_on: dependency,
+            })),
+          )
+          .onConflictDoNothing()
+          .run()
+          .pipe(Effect.orDie)
+      continue
+    }
+    if (operation.type === "update") {
+      yield* db
+        .update(SessionTaskTable)
+        .set({
+          ...(operation.description === undefined ? {} : { description: operation.description }),
+          ...(operation.objective === undefined ? {} : { objective: operation.objective }),
+          ...(operation.acceptance === undefined ? {} : { acceptance: operation.acceptance }),
+          ...(operation.agent === undefined ? {} : { agent: operation.agent }),
+          time_updated: event.created,
+        })
+        .where(target(operation.taskID))
+        .run()
+        .pipe(Effect.orDie)
+      continue
+    }
+    if (operation.type === "remove") {
+      yield* db.delete(SessionTaskTable).where(target(operation.taskID)).run().pipe(Effect.orDie)
+      continue
+    }
+    if (operation.type === "skip") {
+      yield* db
+        .update(SessionTaskTable)
+        .set({ status: "skipped", time_updated: event.created })
+        .where(target(operation.taskID))
+        .run()
+        .pipe(Effect.orDie)
+      continue
+    }
+    if (operation.type === "priority") {
+      yield* db
+        .update(SessionTaskTable)
+        .set({ priority: operation.priority, time_updated: event.created })
+        .where(target(operation.taskID))
+        .run()
+        .pipe(Effect.orDie)
+      continue
+    }
+    if (operation.type === "dependencies") {
+      yield* db
+        .delete(SessionTaskEdgeTable)
+        .where(
+          and(
+            eq(SessionTaskEdgeTable.plan_id, event.data.planID),
+            eq(SessionTaskEdgeTable.task_id, operation.taskID),
+          ),
+        )
+        .run()
+        .pipe(Effect.orDie)
+      if (operation.dependencies.length > 0)
+        yield* db
+          .insert(SessionTaskEdgeTable)
+          .values(
+            operation.dependencies.map((dependency) => ({
+              plan_id: event.data.planID,
+              task_id: operation.taskID,
+              depends_on: dependency,
+            })),
+          )
+          .onConflictDoNothing()
+          .run()
+          .pipe(Effect.orDie)
+      continue
+    }
+    yield* Effect.forEach(operation.order.entries(), ([position, taskID]) =>
+      db
+        .update(SessionTaskTable)
+        .set({ position, time_updated: event.created })
+        .where(target(taskID))
+        .run()
+        .pipe(Effect.orDie),
+    )
+  }
+
+  yield* db
+    .update(SessionTaskPlanTable)
+    .set({ time_updated: event.created })
+    .where(eq(SessionTaskPlanTable.id, event.data.planID))
+    .run()
+    .pipe(Effect.orDie)
+})
+
 const layer = Layer.effectDiscard(
   Effect.gen(function* () {
     const bus = yield* Bus.Service
@@ -883,6 +1047,7 @@ const layer = Layer.effectDiscard(
     yield* bus.project(SessionEvent.TaskPlanEvent.Created, (event) => projectTaskPlanCreated(db, event))
     yield* bus.project(SessionEvent.TaskPlanEvent.TaskChanged, (event) => projectTaskChanged(db, event))
     yield* bus.project(SessionEvent.TaskPlanEvent.TaskControlled, (event) => projectTaskControlled(db, event))
+    yield* bus.project(SessionEvent.TaskPlanEvent.Revised, (event) => projectTaskRevised(db, event))
     yield* bus.project(SessionEvent.InstructionsUpdated, (event) =>
       Effect.gen(function* () {
         yield* run(db, event)

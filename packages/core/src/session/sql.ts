@@ -16,6 +16,7 @@ import { Timestamps } from "../database/schema.sql.js"
 import type { Instruction } from "@openbots/schema/instruction"
 import type { Session } from "@openbots/schema/session"
 import type { TaskPlan } from "@openbots/schema/task-plan"
+import type { TaskPlanRevision } from "@openbots/schema/task-plan-revision"
 import type { TaskResult } from "@openbots/schema/task-result"
 import type { CompactionPayload, MovePayload, SyntheticPayload, UserPayload } from "@openbots/schema/session-inbox"
 import type { RevertV1 } from "@openbots/schema/session-revert"
@@ -239,6 +240,8 @@ export const SessionTaskTable = sqliteTable(
     expected_output: text().notNull(),
     /** What makes the task verifiably done, as the plan stated it before running. */
     acceptance: text(),
+    /** Lower runs first among tasks that become ready together. */
+    priority: integer().notNull().default(0),
     cost: text({ mode: "json" }).$type<TaskPlan.Cost>(),
     attempts: integer().notNull().default(0),
     /** Why the task is where it is, e.g. the dependency that blocked it. */
@@ -308,5 +311,32 @@ export const SessionTaskControlTable = sqliteTable(
   (table) => [
     index("session_task_control_plan_idx").on(table.plan_id, table.time_created),
     index("session_task_control_task_idx").on(table.task_id),
+  ],
+)
+
+/**
+ * One applied revision of a plan, kept as history rather than overwriting the plan.
+ *
+ * Revisions are numbered per plan. A later revision names the one it was built on, so a stale
+ * edit is rejected instead of applying to a plan it never saw, and the panel can show what the
+ * plan looked like before each change.
+ */
+export const SessionTaskRevisionTable = sqliteTable(
+  "session_task_revision",
+  {
+    plan_id: text()
+      .$type<TaskPlan.ID>()
+      .notNull()
+      .references(() => SessionTaskPlanTable.id, { onDelete: "cascade" }),
+    revision: integer().notNull(),
+    previous_revision: integer().notNull(),
+    actor: text().notNull(),
+    reason: text(),
+    operations: text({ mode: "json" }).$type<readonly TaskPlanRevision.Operation[]>().notNull(),
+    time_created: integer().notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.plan_id, table.revision] }),
+    index("session_task_revision_plan_idx").on(table.plan_id, table.revision),
   ],
 )

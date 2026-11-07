@@ -404,6 +404,19 @@ const schema: Omit<DatabaseMigration.Migration, "id"> = {
         );
       `)
       yield* tx.run(`
+        CREATE TABLE \`session_task_revision\` (
+          \`plan_id\` text NOT NULL,
+          \`revision\` integer NOT NULL,
+          \`previous_revision\` integer NOT NULL,
+          \`actor\` text NOT NULL,
+          \`reason\` text,
+          \`operations\` text NOT NULL,
+          \`time_created\` integer NOT NULL,
+          CONSTRAINT \`session_task_revision_pk\` PRIMARY KEY(\`plan_id\`, \`revision\`),
+          CONSTRAINT \`fk_session_task_revision_plan_id_session_task_plan_id_fk\` FOREIGN KEY (\`plan_id\`) REFERENCES \`session_task_plan\`(\`id\`) ON DELETE CASCADE
+        );
+      `)
+      yield* tx.run(`
         CREATE TABLE \`session_task\` (
           \`id\` text PRIMARY KEY,
           \`plan_id\` text NOT NULL,
@@ -419,6 +432,7 @@ const schema: Omit<DatabaseMigration.Migration, "id"> = {
           \`capabilities\` text NOT NULL,
           \`expected_output\` text NOT NULL,
           \`acceptance\` text,
+          \`priority\` integer DEFAULT 0 NOT NULL,
           \`cost\` text,
           \`attempts\` integer DEFAULT 0 NOT NULL,
           \`reason\` text,
@@ -517,6 +531,9 @@ const schema: Omit<DatabaseMigration.Migration, "id"> = {
         `CREATE INDEX \`session_task_plan_session_idx\` ON \`session_task_plan\` (\`session_id\`,\`time_created\`);`,
       )
       yield* tx.run(`CREATE INDEX \`session_task_plan_status_idx\` ON \`session_task_plan\` (\`status\`);`)
+      yield* tx.run(
+        `CREATE INDEX \`session_task_revision_plan_idx\` ON \`session_task_revision\` (\`plan_id\`,\`revision\`);`,
+      )
       yield* tx.run(`CREATE INDEX \`session_task_plan_position_idx\` ON \`session_task\` (\`plan_id\`,\`position\`);`)
       yield* tx.run(`CREATE INDEX \`session_task_status_idx\` ON \`session_task\` (\`plan_id\`,\`status\`);`)
       yield* tx.run(`CREATE INDEX \`session_task_parent_idx\` ON \`session_task\` (\`parent_id\`);`)

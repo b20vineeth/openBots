@@ -2,6 +2,7 @@ export * as TaskControl from "./task-control.js"
 
 import { Data, Effect } from "effect"
 import type { TaskPlan } from "@openbots/schema/task-plan"
+import type { TaskPlanRevision } from "@openbots/schema/task-plan-revision"
 import type { TaskScheduler } from "./task-scheduler.js"
 
 /**
@@ -30,6 +31,13 @@ export const register = (run: TaskScheduler.Run) =>
     return Effect.sync(() => {
       if (runs.get(run.planID) === run) runs.delete(run.planID)
     })
+  })
+
+export const revise = (planID: TaskPlan.ID, operations: readonly TaskPlanRevision.Operation[]) =>
+  Effect.gen(function* () {
+    const run = runs.get(planID)
+    if (run === undefined) return yield* new NotActive({ planID })
+    return yield* run.revise(operations)
   })
 
 export const control = (planID: TaskPlan.ID, input: Omit<TaskScheduler.ControlInput, "planID">) =>
