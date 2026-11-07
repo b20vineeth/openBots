@@ -1,7 +1,9 @@
 export * as BrowserSession from "./manager.js"
 
 import { Effect, Schema } from "effect"
-import type { Driver, Handle } from "./driver.js"
+import { appendFile, mkdir, realpath, stat } from "node:fs/promises"
+import path from "node:path"
+import type { Driver, Handle, Tab } from "./driver.js"
 import { redactUrl } from "./driver.js"
 import type { Playwright } from "@openbots/schema/playwright"
 
@@ -20,6 +22,7 @@ export class BrowserError extends Schema.TaggedError<BrowserError>()("Playwright
     "forbidden",
     "cdp_denied",
     "timeout",
+    "crashed",
     "action_failed",
     "invalid",
   ]),
@@ -33,6 +36,8 @@ export interface Scope {
 
 export interface CreateInput extends Scope {
   readonly artifactsDir: string
+  /** Authorized project root; uploads may only name files inside it. */
+  readonly root?: string
   readonly engine?: Playwright.Engine
   readonly mode?: Playwright.Mode
   readonly headless?: boolean
@@ -48,7 +53,10 @@ export interface ActInput {
   readonly key?: string
   readonly dy?: number
   readonly text?: string
+  readonly path?: string
   readonly url?: string
+  readonly paths?: readonly string[]
+  readonly tab?: number
   readonly timeoutMs?: number
 }
 
@@ -75,9 +83,12 @@ export const DEFAULT_MAX_SESSIONS = 4
 
 /** A CDP endpoint must be a loopback debugging port, never a remote one. */
 const LOOPBACK = /^(ws|http):\/\/(127\.0\.0\.1|localhost|\[::1\])(:\d+)?(\/.*)?$/
+const ARTIFACT_LOG = "actions.ndjson"
 
 const invalid = (message: string) => new BrowserError({ code: "invalid", message })
 const failed = (message: string) => new BrowserError({ code: "action_failed", message })
+const crashed = () =>
+  new BrowserError({ code: "crashed", message: "The browser session closed or crashed before the action ran." })
 const notFound = (id: string) => new BrowserError({ code: "not_found", message: `Unknown browser session: ${id}` })
 const forbidden = () =>
   new BrowserError({ code: "forbidden", message: "This browser session belongs to another project or conversation." })
@@ -86,12 +97,14 @@ interface Entry {
   readonly session: Playwright.Session
   readonly handle: Handle
   readonly artifactsDir: string
+  readonly root: string
 }
 
 interface Outcome {
   readonly output?: string
   readonly url?: string
   readonly evidence: readonly Playwright.Evidence[]
+  readonly tabs?: readonly Tab[]
 }
 
 export function create(options: Options): Manager {
@@ -128,6 +141,7 @@ export function create(options: Options): Manager {
     Effect.gen(function* () {
       const mode = input.mode ?? "isolated"
       const engine = input.engine ?? "chromium"
+      const root = path.resolve(input.root ?? process.cwd())
       if (mode === "cdp") {
         if (engine !== "chromium") return yield* Effect.fail(invalid("CDP attachment only supports Chromium."))
         if (input.endpoint === undefined)
@@ -153,22 +167,23 @@ export function create(options: Options): Manager {
           }),
         )
 
-      if (!(yield* options.driver.available(engine)))
+      if (!(yield* options.driver.available(engine, root)))
         return yield* Effect.fail(
           new BrowserError({ code: "unavailable", message: `The ${engine} runtime is not available in this build.` }),
         )
 
+      const url = input.url === undefined ? undefined : yield* checkUrl(input.url)
       pending++
       const launched = yield* (mode === "cdp"
-        ? options.driver.connect(input.endpoint ?? "")
-        : options.driver.launch({ engine, headless: mode === "headed" ? false : (input.headless ?? true) })
+        ? options.driver.connect(input.endpoint ?? "", root)
+        : options.driver.launch({ engine, headless: mode === "headed" ? false : (input.headless ?? true), root })
       ).pipe(
         Effect.mapError((error) => failed(error.message)),
         Effect.ensuring(Effect.sync(() => pending--)),
       )
 
-      if (input.url !== undefined)
-        yield* launched.goto(input.url).pipe(
+      if (url !== undefined)
+        yield* launched.goto(url).pipe(
           Effect.mapError((error) => failed(error.message)),
           Effect.catch((error) =>
             Effect.gen(function* () {
@@ -177,6 +192,11 @@ export function create(options: Options): Manager {
             }),
           ),
         )
+
+      yield* Effect.tryPromise({
+        try: () => mkdir(input.artifactsDir, { recursive: true }),
+        catch: () => invalid("The Playwright artifacts directory could not be created."),
+      })
 
       const timestamp = now()
       const session: Playwright.Session = {
@@ -187,48 +207,162 @@ export function create(options: Options): Manager {
         mode,
         headless: mode === "headed" ? false : (input.headless ?? true),
         status: "ready",
-        ...(input.url === undefined ? {} : { url: redactUrl(input.url) }),
+        ...(url === undefined ? {} : { url: redactUrl(url) }),
         createdAt: timestamp,
         lastUsedAt: timestamp,
         actions: 0,
         timeoutMs: input.timeoutMs ?? timeout,
       }
-      entries.set(session.id, { session, handle: launched, artifactsDir: input.artifactsDir })
+      entries.set(session.id, {
+        session,
+        handle: launched,
+        artifactsDir: input.artifactsDir,
+        root: path.resolve(input.root ?? process.cwd()),
+      })
       return session
     })
 
-  const dispatch = (handle: Handle, input: ActInput): Effect.Effect<Outcome, Error> =>
+  const actionRecord = (
+    entry: Entry,
+    input: ActInput,
+    result: {
+      readonly id: string
+      readonly status: "ok" | "failed"
+      readonly startedAt: number
+      readonly completedAt: number
+      readonly output?: string
+      readonly error?: string
+      readonly url?: string
+      readonly evidence?: readonly Playwright.Evidence[]
+      readonly tabs?: readonly Tab[]
+    },
+  ): Playwright.ActionResult => ({
+    executionID: result.id,
+    projectID: entry.session.projectID,
+    sessionID: entry.session.id,
+    tool: `playwright.${input.action}`,
+    traceID: entry.session.sessionID,
+    action: input.action,
+    ok: result.status === "ok",
+    status: result.status,
+    ...(result.url === undefined ? {} : { url: result.url }),
+    ...(result.output === undefined ? {} : { output: result.output }),
+    ...(result.error === undefined ? {} : { error: result.error }),
+    console: [...entry.handle.console()],
+    network: [...entry.handle.network()],
+    evidence: [...(result.evidence ?? [])],
+    ...(result.tabs === undefined ? {} : { tabs: result.tabs }),
+    startedAt: result.startedAt,
+    completedAt: result.completedAt,
+    durationMs: Math.max(0, result.completedAt - result.startedAt),
+    at: result.startedAt,
+  })
+
+  // Interactive actions are evidence too. The append-only file survives the browser process and
+  // uses the same project/session identity as a generated test run; it never contains form values.
+  const record = (entry: Entry, result: Playwright.ActionResult): Effect.Effect<void> =>
+    Effect.tryPromise({
+      try: () => appendFile(path.join(entry.artifactsDir, ARTIFACT_LOG), `${JSON.stringify(result)}\n`),
+      catch: (error) => error as Error,
+    }).pipe(
+      Effect.catch((error) =>
+        Effect.logWarning("playwright action evidence was not persisted", {
+          sessionID: entry.session.id,
+          action: result.action,
+          error: error.message,
+        }),
+      ),
+      Effect.asVoid,
+    )
+
+  const dispatch = (entry: Entry, input: ActInput): Effect.Effect<Outcome, BrowserError> =>
     Effect.gen(function* () {
+      const handle = entry.handle
       switch (input.action) {
         case "navigate": {
           if (input.url === undefined) return yield* Effect.fail(invalid("Navigation requires a URL."))
-          yield* handle.goto(input.url)
-          return { url: redactUrl(input.url), output: `Navigated to ${redactUrl(input.url)}`, evidence: [] }
+          const url = yield* checkUrl(input.url)
+          yield* handle.goto(url).pipe(Effect.mapError((error) => failed(error.message)))
+          return { url: redactUrl(url), output: `Navigated to ${redactUrl(url)}`, evidence: [] }
+        }
+        case "new_tab": {
+          const url = input.url === undefined ? undefined : yield* checkUrl(input.url)
+          yield* handle.newTab(url).pipe(Effect.mapError((error) => failed(error.message)))
+          const tabs = yield* handle.tabs().pipe(Effect.mapError((error) => failed(error.message)))
+          return { ...(url === undefined ? {} : { url: redactUrl(url) }), output: "Opened a browser tab.", evidence: [], tabs }
+        }
+        case "tabs": {
+          const tabs = yield* handle.tabs().pipe(Effect.mapError((error) => failed(error.message)))
+          return {
+            output: tabs.map((tab) => `${tab.index}: ${tab.title} (${tab.url})${tab.active ? " [active]" : ""}`).join("\n"),
+            evidence: [],
+            tabs,
+          }
+        }
+        case "select_tab": {
+          yield* handle.selectTab(input.tab ?? 0).pipe(Effect.mapError((error) => failed(error.message)))
+          const tabs = yield* handle.tabs().pipe(Effect.mapError((error) => failed(error.message)))
+          return { output: `Selected tab ${input.tab ?? 0}.`, evidence: [], tabs }
+        }
+        case "close_tab": {
+          yield* handle.closeTab(input.tab ?? 0).pipe(Effect.mapError((error) => failed(error.message)))
+          const tabs = yield* handle.tabs().pipe(Effect.mapError((error) => failed(error.message)))
+          return { output: `Closed tab ${input.tab ?? 0}.`, evidence: [], tabs }
         }
         case "click":
-          yield* handle.click(requireLocator(input))
+          yield* handle.click(requireLocator(input)).pipe(Effect.mapError((error) => failed(error.message)))
           return { output: `Clicked ${requireLocator(input).value}`, evidence: [] }
         case "fill":
-          yield* handle.fill(requireLocator(input), requireValue(input, "text to enter"))
+          yield* handle
+            .fill(requireLocator(input), requireValue(input, "text to enter"))
+            .pipe(Effect.mapError((error) => failed(error.message)))
           return { output: `Filled ${requireLocator(input).value}`, evidence: [] }
+        case "type":
+          yield* handle
+            .type(requireLocator(input), requireValue(input, "text to type"))
+            .pipe(Effect.mapError((error) => failed(error.message)))
+          return { output: `Typed into ${requireLocator(input).value}`, evidence: [] }
         case "select":
-          yield* handle.select(requireLocator(input), requireValue(input, "value to select"))
+          yield* handle
+            .select(requireLocator(input), requireValue(input, "value to select"))
+            .pipe(Effect.mapError((error) => failed(error.message)))
           return { output: `Selected ${input.value ?? ""}`, evidence: [] }
+        case "upload": {
+          const paths = yield* uploadPaths(entry, input.paths)
+          yield* handle
+            .upload(requireLocator(input), paths)
+            .pipe(Effect.mapError((error) => failed(error.message)))
+          return { output: `Uploaded ${paths.length} file(s) to ${requireLocator(input).value}.`, evidence: [] }
+        }
+        case "download": {
+          const file = yield* artifactPath(entry, input.path ?? input.text, "download")
+          yield* handle
+            .download(requireLocator(input), file)
+            .pipe(Effect.mapError((error) => failed(error.message)))
+          return {
+            output: `Download saved to ${file}`,
+            evidence: [{ kind: "attachment", path: file, at: now() }],
+          }
+        }
         case "press":
-          yield* handle.press(requireValue(input, "key"))
-          return { output: `Pressed ${input.value ?? ""}`, evidence: [] }
+          yield* handle
+            .press(requireValue(input, "key"))
+            .pipe(Effect.mapError((error) => failed(error.message)))
+          return { output: `Pressed ${input.key ?? input.value ?? ""}`, evidence: [] }
         case "scroll":
-          yield* handle.scroll(input.dy ?? 0)
+          yield* handle.scroll(input.dy ?? 0).pipe(Effect.mapError((error) => failed(error.message)))
           return { output: `Scrolled ${input.dy ?? 0}px`, evidence: [] }
         case "wait":
-          yield* handle.wait({
-            ...(input.locator === undefined ? {} : { locator: input.locator }),
-            ...(input.text === undefined ? {} : { text: input.text }),
-            timeoutMs: input.timeoutMs ?? timeout,
-          })
+          yield* handle
+            .wait({
+              ...(input.locator === undefined ? {} : { locator: input.locator }),
+              ...(input.text === undefined ? {} : { text: input.text }),
+              timeoutMs: input.timeoutMs ?? timeout,
+            })
+            .pipe(Effect.mapError((error) => failed(error.message)))
           return { output: "Condition satisfied.", evidence: [] }
         case "inspect": {
-          const snapshot = yield* handle.inspect()
+          const snapshot = yield* handle.inspect().pipe(Effect.mapError((error) => failed(error.message)))
           return {
             url: snapshot.url,
             evidence: [],
@@ -244,7 +378,7 @@ export function create(options: Options): Manager {
           }
         }
         case "assert": {
-          const snapshot = yield* handle.inspect()
+          const snapshot = yield* handle.inspect().pipe(Effect.mapError((error) => failed(error.message)))
           const expected = requireValue(input, "expected text")
           if (!snapshot.text.includes(expected) && !snapshot.title.includes(expected))
             return yield* Effect.fail(failed(`Expected the page to contain ${JSON.stringify(expected)}.`))
@@ -256,29 +390,47 @@ export function create(options: Options): Manager {
       }
     })
 
-  const capture = (entry: Entry, first: number, input: ActInput): Effect.Effect<Outcome, Error> =>
+  const capture = (entry: Entry, first: number, input: ActInput): Effect.Effect<Outcome, BrowserError> =>
     Effect.gen(function* () {
       const timestamp = now()
       if (input.action === "screenshot") {
-        const path = input.text ?? `${entry.artifactsDir}/${entry.session.id}-${first}.png`
-        yield* entry.handle.screenshot(path)
-        return { output: `Screenshot saved to ${path}`, evidence: [{ kind: "screenshot", path, at: timestamp }] }
+        const file = yield* artifactPath(entry, input.text, "png", first)
+        yield* entry.handle.screenshot(file).pipe(Effect.mapError((error) => failed(error.message)))
+        return { output: `Screenshot saved to ${file}`, evidence: [{ kind: "screenshot", path: file, at: timestamp }] }
       }
-      const path = input.text ?? `${entry.artifactsDir}/${entry.session.id}-${first}.zip`
-      yield* entry.handle.startTrace()
-      yield* entry.handle.stopTrace(path)
-      return { output: `Trace saved to ${path}`, evidence: [{ kind: "trace", path, at: timestamp }] }
+      const file = yield* artifactPath(entry, input.text, "zip", first)
+      yield* entry.handle.startTrace().pipe(Effect.mapError((error) => failed(error.message)))
+      yield* entry.handle.stopTrace(file).pipe(Effect.mapError((error) => failed(error.message)))
+      return { output: `Trace saved to ${file}`, evidence: [{ kind: "trace", path: file, at: timestamp }] }
     })
 
   const act = (sessionID: string, scope: Scope, input: ActInput) =>
     Effect.gen(function* () {
       const entry = yield* owned(sessionID, scope)
-      const at = now()
+      const startedAt = now()
+      const actionID = crypto.randomUUID()
       const first = entry.session.actions + 1
+      // A crashed browser is a terminal condition for this session. Report it as a recorded failure
+      // instead of letting the next Playwright call surface as an opaque protocol error.
+      if (!entry.handle.alive()) {
+        const completedAt = now()
+        update(entry, { lastUsedAt: completedAt, error: crashed().message, status: "failed" })
+        yield* record(
+          entry,
+          actionRecord(entry, input, {
+            id: actionID,
+            status: "failed",
+            startedAt,
+            completedAt,
+            error: crashed().message,
+          }),
+        )
+        return yield* Effect.fail(crashed())
+      }
       const effect =
         input.action === "screenshot" || input.action === "trace"
           ? capture(entry, first, input)
-          : dispatch(entry.handle, input)
+          : dispatch(entry, input)
 
       const outcome = yield* bounded(
         effect,
@@ -290,29 +442,42 @@ export function create(options: Options): Manager {
         ),
         Effect.catch((error) =>
           Effect.gen(function* () {
-            update(entry, { lastUsedAt: at, error: error.message })
+            const completedAt = now()
+            update(entry, { lastUsedAt: completedAt, error: error.message })
+            yield* record(
+              entry,
+              actionRecord(entry, input, {
+                id: actionID,
+                status: "failed",
+                startedAt,
+                completedAt,
+                error: error.message,
+              }),
+            )
             return yield* Effect.fail(error)
           }),
         ),
       )
 
+      const completedAt = now()
       update(entry, {
-        lastUsedAt: at,
+        lastUsedAt: completedAt,
         actions: first,
         status: "ready",
         ...(outcome.url === undefined ? {} : { url: outcome.url }),
       })
-      return {
-        sessionID,
-        action: input.action,
-        ok: true,
-        ...(outcome.url === undefined ? {} : { url: outcome.url }),
+      const result = actionRecord(entry, input, {
+        id: actionID,
+        status: "ok",
+        startedAt,
+        completedAt,
         ...(outcome.output === undefined ? {} : { output: outcome.output }),
-        console: [...entry.handle.console()],
-        network: [...entry.handle.network()],
-        evidence: [...outcome.evidence],
-        at,
-      }
+        ...(outcome.url === undefined ? {} : { url: outcome.url }),
+        ...(outcome.evidence.length === 0 ? {} : { evidence: outcome.evidence }),
+        ...(outcome.tabs === undefined ? {} : { tabs: outcome.tabs }),
+      })
+      yield* record(entry, result)
+      return result
     })
 
   return {
@@ -346,6 +511,60 @@ export function create(options: Options): Manager {
       yield* Effect.forEach(live, (entry) => entry.handle.close(), { discard: true })
     }),
   }
+}
+
+function checkUrl(value: string): Effect.Effect<string, BrowserError> {
+  if (!URL.canParse(value)) return Effect.fail(invalid("The URL is not valid."))
+  const url = new URL(value)
+  if (url.protocol !== "http:" && url.protocol !== "https:")
+    return Effect.fail(invalid("Browser navigation only supports http and https URLs."))
+  if (url.username !== "" || url.password !== "")
+    return Effect.fail(invalid("Browser navigation must not contain URL credentials."))
+  return Effect.succeed(value)
+}
+
+function within(base: string, value: string) {
+  const root = path.resolve(base)
+  const target = path.resolve(value)
+  return target === root || target.startsWith(root + path.sep)
+}
+
+function artifactPath(
+  entry: Entry,
+  value: string | undefined,
+  extension: string,
+  sequence = entry.session.actions + 1,
+): Effect.Effect<string, BrowserError> {
+  if (value !== undefined && !within(entry.artifactsDir, path.resolve(entry.artifactsDir, value)))
+    return Effect.fail(invalid("Screenshots, traces and downloads must stay inside the session artifacts directory."))
+  return Effect.succeed(
+    value === undefined
+      ? path.join(entry.artifactsDir, `${entry.session.id}-${sequence}.${extension}`)
+      : path.resolve(entry.artifactsDir, value),
+  )
+}
+
+function uploadPaths(entry: Entry, values: readonly string[] | undefined): Effect.Effect<readonly string[], BrowserError> {
+  return Effect.gen(function* () {
+    if (values === undefined || values.length === 0)
+      return yield* Effect.fail(invalid("Upload requires at least one project-relative file path."))
+    return yield* Effect.forEach(values, (value) =>
+      Effect.gen(function* () {
+        const resolved = yield* Effect.tryPromise({
+          try: () => realpath(value),
+          catch: () => invalid(`The upload file does not exist: ${value}`),
+        })
+        const info = yield* Effect.tryPromise({
+          try: () => stat(resolved),
+          catch: () => invalid(`The upload file is not readable: ${value}`),
+        })
+        if (!info.isFile()) return yield* Effect.fail(invalid(`Uploads must be files: ${value}`))
+        if (!within(entry.root, resolved))
+          return yield* Effect.fail(invalid("Uploads must stay inside the project directory."))
+        return resolved
+      }),
+    )
+  })
 }
 
 function requireLocator(input: ActInput): Playwright.Locator {

@@ -28,9 +28,16 @@ export type SessionStatus = typeof SessionStatus.Type
 
 export const ActionName = Schema.Literals([
   "navigate",
+  "new_tab",
+  "tabs",
+  "select_tab",
+  "close_tab",
   "click",
   "fill",
+  "type",
   "select",
+  "upload",
+  "download",
   "press",
   "scroll",
   "wait",
@@ -71,22 +78,31 @@ export const Session = Schema.Struct({
 export type Session = typeof Session.Type
 
 export const Evidence = Schema.Struct({
-  kind: Schema.Literals(["screenshot", "trace", "report"]),
+  kind: Schema.Literals(["screenshot", "trace", "report", "attachment"]),
   path: Schema.String,
   at: NonNegativeInt,
 }).annotate({ identifier: "Playwright.Evidence" })
 export type Evidence = typeof Evidence.Type
 
 export const ActionResult = Schema.Struct({
+  executionID: Schema.String,
+  projectID: Schema.String,
   sessionID: Schema.String,
+  tool: Schema.String,
+  traceID: Schema.String,
   action: ActionName,
   ok: Schema.Boolean,
+  status: Schema.Literals(["ok", "failed"]),
   url: optional(Schema.String),
   output: optional(Schema.String),
   error: optional(Schema.String),
   console: Schema.Array(Schema.String),
   network: Schema.Array(Schema.String),
   evidence: Schema.Array(Evidence),
+  tabs: optional(Schema.Array(Schema.Struct({ index: NonNegativeInt, url: Schema.String, title: Schema.String, active: Schema.Boolean }))),
+  startedAt: NonNegativeInt,
+  completedAt: NonNegativeInt,
+  durationMs: NonNegativeInt,
   at: NonNegativeInt,
 }).annotate({ identifier: "Playwright.ActionResult" })
 export type ActionResult = typeof ActionResult.Type
