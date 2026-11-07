@@ -65,6 +65,17 @@ export const EXTERNAL_TYPES: ReadonlySet<string> = new Set([
   "ci",
 ])
 
+/** Timeline boundaries that the current task rows cannot derive on their own. */
+const TIMELINE_KIND: Readonly<Record<string, Replay.CheckpointKind>> = {
+  plan_created: "plan_created",
+  task_retried: "task_retried",
+  task_resumed: "approval",
+  approval_requested: "approval",
+  approval_granted: "approval",
+  approval_denied: "approval",
+  control: "approval",
+}
+
 const KIND: Record<string, Replay.CheckpointKind> = {
   running: "task_started",
   completed: "task_completed",
@@ -138,7 +149,12 @@ export function checkpoints(input: CheckpointInput): readonly Replay.Checkpoint[
       ...(input.fingerprint === undefined ? {} : { fingerprint: input.fingerprint }),
     })
   }
-  for (const entry of input.timeline ?? [])
+  for (const entry of input.timeline ?? []) {
+    // Task lifecycle rows are already derived from the task state above; converting them again
+    // would duplicate one boundary and mislabel a creation as a retry. Only boundaries the current
+    // task rows cannot express stay here: plan creation, retries and person-applied controls.
+    const kind = TIMELINE_KIND[entry.kind]
+    if (kind === undefined) continue
     found.push({
       id: `cp:${input.plan.id}:${entry.id}`,
       sessionID: input.sessionID,
@@ -147,7 +163,7 @@ export function checkpoints(input: CheckpointInput): readonly Replay.Checkpoint[
       ...(entry.taskID === undefined ? {} : { taskID: entry.taskID }),
       ...(entry.attempt === undefined ? {} : { attempt: entry.attempt }),
       sequence: sequence(),
-      kind: entry.kind === "verification" ? "verification" : entry.kind === "control" ? "approval" : "task_retried",
+      kind,
       status: entry.kind,
       at: entry.at,
       evidence: [],
@@ -155,6 +171,7 @@ export function checkpoints(input: CheckpointInput): readonly Replay.Checkpoint[
       external: [],
       ...(input.fingerprint === undefined ? {} : { fingerprint: input.fingerprint }),
     })
+  }
   return found.toSorted((left, right) => left.at - right.at || left.sequence - right.sequence)
 }
 
@@ -238,6 +255,54 @@ export function nextAttempt(input: {
     checkpointID: input.checkpoint.id,
     correlationID: `${input.planID}:${input.taskID}:${attempt}`,
   }
+}
+
+/**
+ * Whether a selected checkpoint may start a new attempt.
+ *
+ * Only a checkpoint the engine already classified as eligible can restart, and an external action
+ * additionally needs the caller's explicit approval. The scheduler's retry control is the one
+ * execution path: this decision never starts work by itself.
+ */
+export interface RestartIntent {
+  readonly ok: boolean
+  readonly eligibility: Replay.Eligibility
+  readonly reason: string
+  readonly taskID?: string
+  readonly needsApproval: boolean
+}
+
+export function restartIntent(input: {
+  preview: Replay.Preview
+  checkpoint: Replay.Checkpoint
+  approve?: boolean
+}): RestartIntent {
+  const base = { eligibility: input.preview.eligibility, reason: input.preview.reason }
+  if (input.preview.eligibility === "requires_approval" && input.approve !== true)
+    return {
+      ...base,
+      ok: false,
+      needsApproval: true,
+      ...(input.checkpoint.taskID === undefined ? {} : { taskID: input.checkpoint.taskID }),
+    }
+  if (input.preview.eligibility !== "restart_eligible" && input.preview.eligibility !== "requires_approval")
+    return {
+      ...base,
+      ok: false,
+      needsApproval: false,
+      ...(input.checkpoint.taskID === undefined ? {} : { taskID: input.checkpoint.taskID }),
+    }
+  if (input.checkpoint.taskID === undefined)
+    return { ...base, ok: false, needsApproval: false, reason: "The checkpoint does not name a task to restart." }
+  if (input.checkpoint.status !== "failed" && input.checkpoint.status !== "interrupted")
+    return {
+      ...base,
+      ok: false,
+      needsApproval: false,
+      taskID: input.checkpoint.taskID,
+      reason: "Only a failed or interrupted attempt can start a new attempt through the scheduler's retry control.",
+    }
+  return { ...base, ok: true, needsApproval: false, taskID: input.checkpoint.taskID }
 }
 
 /** Side-by-side attempt facts. A metric with no evidence is reported as unavailable, never guessed. */

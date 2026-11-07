@@ -97,6 +97,12 @@ import type {
   SessionTaskVerificationOutput,
   SessionTaskInvestigationsInput,
   SessionTaskInvestigationsOutput,
+  SessionTaskReplayInput,
+  SessionTaskReplayOutput,
+  SessionTaskRestartInput,
+  SessionTaskRestartOutput,
+  SessionTaskCorrectInput,
+  SessionTaskCorrectOutput,
   SessionTaskExportInput,
   SessionTaskExportOutput,
   SessionBackgroundInput,
@@ -1165,6 +1171,42 @@ export function make(options: ClientOptions) {
               method: "GET",
               path: `/api/experimental/session/${encodeURIComponent(input.sessionID)}/task-investigations`,
               query: { planID: input["planID"] },
+              successStatus: 200,
+              declaredStatuses: [400, 401, 404],
+              empty: false,
+            },
+            requestOptions,
+          ),
+        replay: (input: SessionTaskReplayInput, requestOptions?: RequestOptions) =>
+          request<SessionTaskReplayOutput>(
+            {
+              method: "GET",
+              path: `/api/experimental/session/${encodeURIComponent(input.sessionID)}/task-replay`,
+              query: { planID: input["planID"] },
+              successStatus: 200,
+              declaredStatuses: [400, 401, 404],
+              empty: false,
+            },
+            requestOptions,
+          ),
+        restart: (input: SessionTaskRestartInput, requestOptions?: RequestOptions) =>
+          request<SessionTaskRestartOutput>(
+            {
+              method: "POST",
+              path: `/api/experimental/session/${encodeURIComponent(input.sessionID)}/task-restart`,
+              body: { planID: input["planID"], checkpointID: input["checkpointID"], approve: input["approve"] },
+              successStatus: 200,
+              declaredStatuses: [400, 401, 404],
+              empty: false,
+            },
+            requestOptions,
+          ),
+        correct: (input: SessionTaskCorrectInput, requestOptions?: RequestOptions) =>
+          request<SessionTaskCorrectOutput>(
+            {
+              method: "POST",
+              path: `/api/experimental/session/${encodeURIComponent(input.sessionID)}/task-correct`,
+              body: { planID: input["planID"], taskID: input["taskID"] },
               successStatus: 200,
               declaredStatuses: [400, 401, 404],
               empty: false,

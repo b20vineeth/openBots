@@ -140,6 +140,26 @@ export function ConversationNavPanel(props: {
               class="rounded-[2px] px-2 py-1 text-[11px] text-v2-text-text-muted hover:bg-v2-overlay-simple-overlay-hover"
               onClick={() => {
                 const target = props.messages.at(-1)
+                if (target !== undefined) toggle(target.id, "bookmark")
+              }}
+            >
+              Bookmark latest
+            </button>
+            <button
+              type="button"
+              class="rounded-[2px] px-2 py-1 text-[11px] text-v2-text-text-muted hover:bg-v2-overlay-simple-overlay-hover"
+              onClick={() => {
+                const target = props.messages.at(-1)
+                if (target !== undefined) toggle(target.id, "pin")
+              }}
+            >
+              Pin latest
+            </button>
+            <button
+              type="button"
+              class="rounded-[2px] px-2 py-1 text-[11px] text-v2-text-text-muted hover:bg-v2-overlay-simple-overlay-hover"
+              onClick={() => {
+                const target = props.messages.at(-1)
                 if (target !== undefined) jump(target.id)
               }}
             >

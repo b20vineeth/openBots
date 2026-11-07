@@ -10,6 +10,8 @@ import { createServer } from "node:net"
  * needs a known port, such as a diagnostic run; an invalid value is ignored rather than making
  * the service unstartable.
  */
+export const DEFAULT_PORTS: Readonly<Record<string, undefined>> = {}
+
 export function parsePort(value: string | undefined) {
   if (value === undefined) return undefined
   const port = Number(value)

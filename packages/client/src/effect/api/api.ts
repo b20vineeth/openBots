@@ -1623,6 +1623,118 @@ export type SessionTaskInvestigationsOperation<E = never> = (
   input: SessionTaskInvestigationsInput,
 ) => Effect.Effect<SessionTaskInvestigationsOutput, E>
 
+export type SessionTaskReplayInput = { readonly sessionID: Session.ID; readonly planID: TaskPlan.ID }
+export type SessionTaskReplayOutput = {
+  readonly planID: TaskPlan.ID
+  readonly projectID: string
+  readonly checkpoints: ReadonlyArray<{
+    readonly id: string
+    readonly sessionID: string
+    readonly projectID: string
+    readonly planID: string
+    readonly taskID?: string | undefined
+    readonly attempt?: number | undefined
+    readonly sequence: number
+    readonly kind:
+      | "plan_created"
+      | "task_started"
+      | "task_completed"
+      | "task_failed"
+      | "task_stopped"
+      | "task_retried"
+      | "verification"
+      | "approval"
+    readonly status: string
+    readonly agent?: string | undefined
+    readonly at: number
+    readonly evidence: ReadonlyArray<string>
+    readonly toolRefs: ReadonlyArray<string>
+    readonly external: ReadonlyArray<string>
+    readonly fingerprint?:
+      | {
+          readonly head: string
+          readonly branch: string
+          readonly dirty: boolean
+          readonly paths: ReadonlyArray<string>
+          readonly attempt?: number | undefined
+          readonly config?: string | undefined
+          readonly toolVersion?: string | undefined
+          readonly digest: string
+        }
+      | undefined
+  }>
+  readonly previews: ReadonlyArray<{
+    readonly checkpointID: string
+    readonly originalAttempt?: number | undefined
+    readonly eligibility:
+      | "restart_eligible"
+      | "requires_approval"
+      | "workspace_mismatch"
+      | "external_state_unverified"
+      | "unsupported"
+      | "blocked"
+    readonly reason: string
+    readonly completedTasks: number
+    readonly rerunTasks: number
+    readonly externalActions: number
+    readonly mismatch: ReadonlyArray<string>
+  }>
+  readonly current?:
+    | {
+        readonly head: string
+        readonly branch: string
+        readonly dirty: boolean
+        readonly paths: ReadonlyArray<string>
+        readonly attempt?: number | undefined
+        readonly config?: string | undefined
+        readonly toolVersion?: string | undefined
+        readonly digest: string
+      }
+    | undefined
+}
+export type SessionTaskReplayOperation<E = never> = (
+  input: SessionTaskReplayInput,
+) => Effect.Effect<SessionTaskReplayOutput, E>
+
+export type SessionTaskRestartInput = {
+  readonly sessionID: Session.ID
+  readonly planID: TaskPlan.ID
+  readonly checkpointID: string
+  readonly approve?: boolean | undefined
+}
+export type SessionTaskRestartOutput = {
+  readonly accepted: boolean
+  readonly eligibility:
+    | "restart_eligible"
+    | "requires_approval"
+    | "workspace_mismatch"
+    | "external_state_unverified"
+    | "unsupported"
+    | "blocked"
+  readonly reason: string
+  readonly taskID?: string | undefined
+  readonly attempt?: number | undefined
+  readonly message?: string | undefined
+}
+export type SessionTaskRestartOperation<E = never> = (
+  input: SessionTaskRestartInput,
+) => Effect.Effect<SessionTaskRestartOutput, E>
+
+export type SessionTaskCorrectInput = {
+  readonly sessionID: Session.ID
+  readonly planID: TaskPlan.ID
+  readonly taskID?: TaskPlan.TaskID | undefined
+}
+export type SessionTaskCorrectOutput = {
+  readonly accepted: boolean
+  readonly taskID?: TaskPlan.TaskID | undefined
+  readonly reason: string
+  readonly message?: string | undefined
+}
+export type SessionTaskCorrectOperation<E = never> = (
+  input: SessionTaskCorrectInput,
+) => Effect.Effect<SessionTaskCorrectOutput, E>
+
 export type SessionTaskExportInput = {
   readonly sessionID: Session.ID
   readonly planID: TaskPlan.ID
@@ -1751,6 +1863,9 @@ export interface SessionApi<E = never> {
     readonly history: SessionTaskHistoryOperation<E>
     readonly verification: SessionTaskVerificationOperation<E>
     readonly investigations: SessionTaskInvestigationsOperation<E>
+    readonly replay: SessionTaskReplayOperation<E>
+    readonly restart: SessionTaskRestartOperation<E>
+    readonly correct: SessionTaskCorrectOperation<E>
     readonly export: SessionTaskExportOperation<E>
   }
   readonly background: SessionBackgroundOperation<E>

@@ -125,6 +125,22 @@ export const Request = Schema.Struct({
 }).annotate({ identifier: "TaskVerification.Request" })
 export type Request = typeof Request.Type
 
+/** A person asking the scheduler to execute the one correction the report allows. */
+export const CorrectionRequest = Schema.Struct({
+  planID: TaskPlan.ID,
+  /** Omitted means the first correction the report names. */
+  taskID: optional(TaskPlan.TaskID),
+}).annotate({ identifier: "TaskVerification.CorrectionRequest" })
+export type CorrectionRequest = typeof CorrectionRequest.Type
+
+export const CorrectionResponse = Schema.Struct({
+  accepted: Schema.Boolean,
+  taskID: optional(TaskPlan.TaskID),
+  reason: Schema.String,
+  message: optional(Schema.String),
+}).annotate({ identifier: "TaskVerification.CorrectionResponse" })
+export type CorrectionResponse = typeof CorrectionResponse.Type
+
 /** `true` only for a decision that may be reported as successful completion. */
 export function verified(report: Report) {
   return report.decision === "verified"

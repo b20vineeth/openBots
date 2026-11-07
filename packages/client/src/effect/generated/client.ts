@@ -103,6 +103,12 @@ import type {
   SessionTaskVerificationOutput,
   SessionTaskInvestigationsInput,
   SessionTaskInvestigationsOutput,
+  SessionTaskReplayInput,
+  SessionTaskReplayOutput,
+  SessionTaskRestartInput,
+  SessionTaskRestartOutput,
+  SessionTaskCorrectInput,
+  SessionTaskCorrectOutput,
   SessionTaskExportInput,
   SessionTaskExportOutput,
   SessionBackgroundInput,
@@ -848,6 +854,29 @@ const EndpointSessionTaskInvestigations =
       }).pipe(Effect.mapError(mapClientError)),
     )
 
+const EndpointSessionTaskReplay = (raw: RawClient["server.session"]) => (input: SessionTaskReplayInput) =>
+  preserveEffect<SessionTaskReplayOutput>()(
+    raw["session.task.replay"]({ params: { sessionID: input["sessionID"] }, query: { planID: input["planID"] } }).pipe(
+      Effect.mapError(mapClientError),
+    ),
+  )
+
+const EndpointSessionTaskRestart = (raw: RawClient["server.session"]) => (input: SessionTaskRestartInput) =>
+  preserveEffect<SessionTaskRestartOutput>()(
+    raw["session.task.restart"]({
+      params: { sessionID: input["sessionID"] },
+      payload: { planID: input["planID"], checkpointID: input["checkpointID"], approve: input["approve"] },
+    }).pipe(Effect.mapError(mapClientError)),
+  )
+
+const EndpointSessionTaskCorrect = (raw: RawClient["server.session"]) => (input: SessionTaskCorrectInput) =>
+  preserveEffect<SessionTaskCorrectOutput>()(
+    raw["session.task.correct"]({
+      params: { sessionID: input["sessionID"] },
+      payload: { planID: input["planID"], taskID: input["taskID"] },
+    }).pipe(Effect.mapError(mapClientError)),
+  )
+
 const EndpointSessionTaskExport = (raw: RawClient["server.session"]) => (input: SessionTaskExportInput) =>
   preserveEffect<SessionTaskExportOutput>()(
     raw["session.task.export"]({
@@ -978,6 +1007,9 @@ const adaptGroupSession = (raw: RawClient["server.session"]) => ({
     history: EndpointSessionTaskHistory(raw),
     verification: EndpointSessionTaskVerification(raw),
     investigations: EndpointSessionTaskInvestigations(raw),
+    replay: EndpointSessionTaskReplay(raw),
+    restart: EndpointSessionTaskRestart(raw),
+    correct: EndpointSessionTaskCorrect(raw),
     export: EndpointSessionTaskExport(raw),
   },
   background: EndpointSessionBackground(raw),

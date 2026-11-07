@@ -2,6 +2,7 @@ export * as Replay from "./replay.js"
 
 import { Schema } from "effect"
 import { optional, NonNegativeInt } from "./schema.js"
+import { TaskPlan } from "./task-plan.js"
 
 /**
  * Historical execution evidence for replay and time travel.
@@ -74,6 +75,33 @@ export const Preview = Schema.Struct({
   mismatch: Schema.Array(Schema.String),
 }).annotate({ identifier: "Replay.Preview" })
 export type Preview = typeof Preview.Type
+
+export const Snapshot = Schema.Struct({
+  planID: TaskPlan.ID,
+  projectID: Schema.String,
+  checkpoints: Schema.Array(Checkpoint),
+  previews: Schema.Array(Preview),
+  current: optional(Fingerprint),
+}).annotate({ identifier: "Replay.Snapshot" })
+export type Snapshot = typeof Snapshot.Type
+
+export const RestartRequest = Schema.Struct({
+  planID: TaskPlan.ID,
+  checkpointID: Schema.String,
+  /** An external action requires the caller to acknowledge it explicitly. */
+  approve: optional(Schema.Boolean),
+}).annotate({ identifier: "Replay.RestartRequest" })
+export type RestartRequest = typeof RestartRequest.Type
+
+export const RestartResponse = Schema.Struct({
+  accepted: Schema.Boolean,
+  eligibility: Eligibility,
+  reason: Schema.String,
+  taskID: optional(Schema.String),
+  attempt: optional(NonNegativeInt),
+  message: optional(Schema.String),
+}).annotate({ identifier: "Replay.RestartResponse" })
+export type RestartResponse = typeof RestartResponse.Type
 
 export const Comparison = Schema.Struct({
   metric: Schema.String,
