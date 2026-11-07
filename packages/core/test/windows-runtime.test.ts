@@ -390,3 +390,119 @@ describe.skipIf(!available)("python confinement", () => {
     300_000,
   )
 })
+
+describe.skipIf(!windows)("python discovery and virtual environments", () => {
+  const interpreter = (directory: string) => {
+    mkdirSync(directory, { recursive: true })
+    writeFileSync(join(directory, "python.exe"), "")
+    return join(directory, "python.exe")
+  }
+
+  test("reads the base interpreter recorded by pyvenv.cfg", () => {
+    const root = mkdtempSync(join(tmpdir(), "openbots-venv-config-"))
+    try {
+      const config = join(root, "pyvenv.cfg")
+      writeFileSync(config, "home = C:/Users/someone/AppData/Local/openbots/runtimes/python\ninclude-system-site-packages = false\n")
+      expect(Runtime.WindowsRuntime.venvHome(config)).toBe("C:/Users/someone/AppData/Local/openbots/runtimes/python")
+      expect(Runtime.WindowsRuntime.venvHome(join(root, "missing.cfg"))).toBeUndefined()
+    } finally {
+      rmSync(root, { recursive: true, force: true })
+    }
+  })
+
+  test("detects a project virtual environment and the interpreter it borrows", () => {
+    const project = mkdtempSync(join(tmpdir(), "openbots-venv-project-"))
+    try {
+      const base = join(project, "base")
+      interpreter(base)
+      const venv = join(project, ".venv")
+      interpreter(join(venv, "Scripts"))
+      writeFileSync(join(venv, "pyvenv.cfg"), "home = " + base + "\n")
+      const found = Runtime.WindowsRuntime.pythonVenv(project)
+      expect(found?.executable).toBe(join(venv, "Scripts", "python.exe"))
+      expect(found?.home).toBe(base)
+      expect(Runtime.WindowsRuntime.pythonVenv(mkdtempSync(join(tmpdir(), "openbots-empty-")))).toBeUndefined()
+    } finally {
+      rmSync(project, { recursive: true, force: true })
+    }
+  })
+
+  test("orders installed python versions newest first and ignores non-installs", () => {
+    const root = mkdtempSync(join(tmpdir(), "openbots-versions-"))
+    try {
+      const local = join(root, "local")
+      interpreter(join(local, "openbots", "runtimes", "python"))
+      interpreter(join(local, "openbots", "runtimes", "python3.12"))
+      interpreter(join(local, "Programs", "Python", "Python313"))
+      // A directory without python.exe is not an installation.
+      mkdirSync(join(local, "Programs", "Python", "Python314", "Lib"), { recursive: true })
+      expect(Runtime.WindowsRuntime.pythonCandidates({ LOCALAPPDATA: local })).toEqual([
+        join(local, "Programs", "Python", "Python313", "python.exe"),
+        join(local, "openbots", "runtimes", "python3.12", "python.exe"),
+        join(local, "openbots", "runtimes", "python", "python.exe"),
+      ])
+    } finally {
+      rmSync(root, { recursive: true, force: true })
+    }
+  })
+
+  test("grants a venv's base installation read-only and points the child at the environment", () => {
+    const root = mkdtempSync(join(tmpdir(), "openbots-venv-plan-"))
+    try {
+      const local = join(root, "local")
+      const project = join(root, "project")
+      mkdirSync(project, { recursive: true })
+      const base = join(local, "openbots", "runtimes", "python")
+      interpreter(base)
+      const venv = join(project, ".venv")
+      interpreter(join(venv, "Scripts"))
+      writeFileSync(join(venv, "pyvenv.cfg"), "home = " + base + "\n")
+      const plan = Runtime.plan({
+        command: 'python -c "print(1)"',
+        projectDirectory: project,
+        tempDirectory: join(root, "temp"),
+        host: { LOCALAPPDATA: local, USERPROFILE: root, PATH: "", SystemRoot: join(root, "Windows") },
+      })
+      expect(plan.effect).toBe("allow")
+      if (plan.effect !== "allow") return
+      expect(plan.grants).toContainEqual({ path: base, mode: "read-only" })
+      expect(plan.environment.VIRTUAL_ENV).toBe(venv)
+      expect(plan.pathDirectories).toContain(join(venv, "Scripts"))
+      expect(plan.environment.PYTHONNOUSERSITE).toBe("1")
+    } finally {
+      rmSync(root, { recursive: true, force: true })
+    }
+  })
+
+  test("refuses a venv created from an interpreter the sandbox cannot be granted", () => {
+    const root = mkdtempSync(join(tmpdir(), "openbots-venv-protected-"))
+    try {
+      const programFiles = join(root, "ProgramFiles")
+      const project = join(root, "project")
+      mkdirSync(project, { recursive: true })
+      const base = join(programFiles, "Python313")
+      interpreter(base)
+      const venv = join(project, ".venv")
+      interpreter(join(venv, "Scripts"))
+      writeFileSync(join(venv, "pyvenv.cfg"), "home = " + base + "\n")
+      const plan = Runtime.plan({
+        command: 'python -c "print(1)"',
+        projectDirectory: project,
+        tempDirectory: join(root, "temp"),
+        host: {
+          LOCALAPPDATA: join(root, "local"),
+          USERPROFILE: root,
+          ProgramFiles: programFiles,
+          PATH: "",
+          SystemRoot: join(root, "Windows"),
+        },
+      })
+      expect(plan.effect).toBe("refuse")
+      if (plan.effect !== "refuse") return
+      expect(plan.reason).toBe("venv_base_protected")
+      expect(plan.message).toContain("runtimes")
+    } finally {
+      rmSync(root, { recursive: true, force: true })
+    }
+  })
+})
