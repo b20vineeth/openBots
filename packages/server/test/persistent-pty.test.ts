@@ -12,8 +12,8 @@ import { OpenCode } from "../../client/src/promise/index"
 import { it } from "../../core/test/lib/effect"
 import { ServerProcess } from "../src/process"
 
-// opencode-pty does not support Windows, and its package resolves no binary on other unsupported platforms.
-const binary = process.platform === "win32" ? undefined : (process.env.OPENCODE_PTY_BIN ?? binaryPath)
+// openbots-pty does not support Windows, and its package resolves no binary on other unsupported platforms.
+const binary = process.platform === "win32" ? undefined : (process.env.OPENBOTS_PTY_BIN ?? binaryPath)
 const smoke = binary !== undefined && existsSync(binary) ? it.live : it.live.skip
 
 smoke(
@@ -468,9 +468,9 @@ smoke(
 function testDirectory() {
   return Effect.acquireRelease(
     Effect.promise(async () => {
-      const environment = { binary: process.env.OPENCODE_PTY_BIN, shell: process.env.SHELL }
-      const root = await fs.mkdtemp(path.join(os.tmpdir(), "opencode-pty-server-test-"))
-      process.env.OPENCODE_PTY_BIN = binary
+      const environment = { binary: process.env.OPENBOTS_PTY_BIN, shell: process.env.SHELL }
+      const root = await fs.mkdtemp(path.join(os.tmpdir(), "openbots-pty-server-test-"))
+      process.env.OPENBOTS_PTY_BIN = binary
       process.env.SHELL = "/bin/sh"
       return {
         database: path.join(root, "opencode.db"),
@@ -482,7 +482,7 @@ function testDirectory() {
     (fixture) =>
       Effect.promise(async () => {
         await fs.rm(fixture.root, { recursive: true, force: true })
-        restore("OPENCODE_PTY_BIN", fixture.environment.binary)
+        restore("OPENBOTS_PTY_BIN", fixture.environment.binary)
         restore("SHELL", fixture.environment.shell)
       }),
   )
@@ -639,8 +639,8 @@ async function verifySharedControl(base: string, ptyID: string) {
     second.socket.send(inputFrame(70, 20, "from-second\n"))
     await waitForSocketOutput([first, second], "from-second")
 
-    // opencode-pty v0.1.13 uses /proc on Linux and returns None on other platforms:
-    // https://github.com/anomalyco/opencode-pty/blob/v0.1.13/src/service.rs#L1091-L1128
+    // openbots-pty v0.1.13 uses /proc on Linux and returns None on other platforms:
+    // https://github.com/anomalyco/openbots-pty/blob/v0.1.13/src/service.rs#L1091-L1128
     if (process.platform === "linux") await waitForForegroundProcess([first, second], "cat")
     if (process.platform !== "linux") {
       expect(first.foregroundProcess).toBeNull()
