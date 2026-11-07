@@ -41,14 +41,14 @@ function browserSurfaceNotice(): Plugin {
 }
 
 export default defineConfig({
+  // SAFETY: the desktop, icon and service-worker helpers return plugin values whose types they do
+  // not export; every entry is a Vite plugin or `false`, which Vite accepts.
   plugins: [
     browserSurfaceNotice(),
     desktopPlugin,
     icons(channel),
     serviceWorker(fileURLToPath(new URL("./dist", import.meta.url))),
     sentry,
-    // SAFETY: the desktop, icon and service-worker helpers return plugin values whose types they do
-    // not export; every entry is a Vite plugin or `false`, which Vite accepts.
   ] as any,
   server: {
     host: "0.0.0.0",
