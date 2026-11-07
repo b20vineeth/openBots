@@ -17,8 +17,8 @@ export const LLMGatewayPlugin = define({
           provider.headers = {
             ...provider.headers,
             "HTTP-Referer": "https://opencode.ai/",
-            "X-Title": "opencode",
-            "X-Source": "opencode",
+            "X-Title": "openbots",
+            "X-Source": "openbots",
           }
         })
       }

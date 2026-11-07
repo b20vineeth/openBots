@@ -11,7 +11,7 @@ export const ZenmuxPlugin = define({
         evt.update(item.provider.id, (provider) => {
           provider.headers = {
             "HTTP-Referer": "https://opencode.ai/",
-            "X-Title": "opencode",
+            "X-Title": "openbots",
             ...provider.headers,
           }
         })

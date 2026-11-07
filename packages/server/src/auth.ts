@@ -18,7 +18,7 @@ export const SESSION_TTL_SECONDS = 30 * 24 * 60 * 60
 /** Version carried in the signed prefix. A two-part token is version 1, which never carried a scope. */
 const VERSION = "v2"
 /** Domain separator for the credential key, so a version 1 signature can never verify as version 2 or the reverse. */
-const KEY_DOMAIN = "opencode-session-v2"
+const KEY_DOMAIN = "openbots-session-v2"
 const OWNER_CREDENTIAL_ID = "owner"
 
 /**
@@ -42,12 +42,12 @@ export type AuthorizationContext = { readonly principal: Principal }
  * principal from a header, a query parameter, a cookie body or a session row.
  */
 export class RequestAuthorization extends Context.Service<RequestAuthorization, AuthorizationContext>()(
-  "@opencode/ServerAuthRequestAuthorization",
+  "@openbots/ServerAuthRequestAuthorization",
 ) {}
 
-export class Config extends Context.Service<Config, Info>()("@opencode/ServerAuthConfig") {
+export class Config extends Context.Service<Config, Info>()("@openbots/ServerAuthConfig") {
   static configLayer(input: Pick<Info, "password">) {
-    return Layer.succeed(this, this.of({ ...input, username: "opencode" }))
+    return Layer.succeed(this, this.of({ ...input, username: "openbots" }))
   }
 
   static get layer() {
@@ -158,7 +158,7 @@ export function verify(token: string, config: Info, now = Date.now()): Option.Op
 // Browsers share cookies across ports on the same host, so the name carries the port to keep local servers apart.
 export function sessionCookieName(host: string | undefined) {
   const port = URL.parse(`http://${host ?? ""}`)?.port
-  return port ? `opencode_session_${port}` : "opencode_session"
+  return port ? `openbots_session_${port}` : "openbots_session"
 }
 
 type Claim =

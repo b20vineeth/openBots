@@ -45,7 +45,7 @@ it.live("authenticates API requests behind the frontend transform while allowing
     const status = yield* Effect.promise(() =>
       fetch(new URL("/api/info", HttpServer.formatAddress(server.address)), {
         headers: {
-          authorization: `Basic ${btoa("opencode:secret")}`,
+          authorization: `Basic ${btoa("openbots:secret")}`,
           origin: "http://localhost:3000",
         },
       }),
@@ -75,7 +75,7 @@ it.live("authenticates API requests behind the frontend transform while allowing
 
           const status = yield* Effect.promise(() =>
             fetch(new URL("/api/info", HttpServer.formatAddress(server.address)), {
-              headers: { origin, authorization: `Basic ${btoa("opencode:secret")}` },
+              headers: { origin, authorization: `Basic ${btoa("openbots:secret")}` },
             }),
           )
           expect(status.status).toBe(200)
@@ -95,7 +95,7 @@ it.live("authenticates API requests behind the frontend transform while allowing
       fetch(new URL("/api/event", HttpServer.formatAddress(server.address)), {
         headers: {
           "accept-encoding": "br",
-          authorization: `Basic ${btoa("opencode:secret")}`,
+          authorization: `Basic ${btoa("openbots:secret")}`,
         },
       }),
     )
@@ -115,7 +115,7 @@ it.live("authenticates API requests behind the frontend transform while allowing
       fetch(new URL("/missing", HttpServer.formatAddress(server.address)), {
         headers: {
           "accept-encoding": "br",
-          authorization: `Basic ${btoa("opencode:secret")}`,
+          authorization: `Basic ${btoa("openbots:secret")}`,
         },
       }),
     )
@@ -140,7 +140,7 @@ it.live("authenticates API requests behind the frontend transform while allowing
       Effect.gen(function* () {
         yield* Effect.forEach(["GET", "HEAD"], (method) =>
           Effect.gen(function* () {
-            yield* Effect.forEach([undefined, `Basic ${btoa("opencode:wrong")}`], (authorization) =>
+            yield* Effect.forEach([undefined, `Basic ${btoa("openbots:wrong")}`], (authorization) =>
               Effect.gen(function* () {
                 const response = yield* Effect.promise(() =>
                   fetch(new URL(pathname, HttpServer.formatAddress(server.address)), {
@@ -156,7 +156,7 @@ it.live("authenticates API requests behind the frontend transform while allowing
             const response = yield* Effect.promise(() =>
               fetch(new URL(pathname, HttpServer.formatAddress(server.address)), {
                 method,
-                headers: { authorization: `Basic ${btoa("opencode:secret")}` },
+                headers: { authorization: `Basic ${btoa("openbots:secret")}` },
               }),
             )
             expect(response.status).toBe(200)
@@ -183,7 +183,7 @@ it.live("pairing issues no credential while per-device revocation is undecided",
     const pair = Effect.gen(function* () {
       const response = yield* request("/api/pair", {
         method: "POST",
-        headers: { authorization: `Basic ${btoa("opencode:secret")}` },
+        headers: { authorization: `Basic ${btoa("openbots:secret")}` },
       })
       expect(response.status).toBe(200)
       return (yield* Effect.promise(() => response.json())) as { code: string; expires_in: number }
@@ -214,15 +214,15 @@ it.live("pairing issues no credential while per-device revocation is undecided",
     expect((yield* request("/auth/connect/unknown")).status).toBe(401)
 
     // A credential that was issued directly still works over both transports, and the cookie stays same-origin only.
-    const token = ServerAuth.issue({ scope: { type: "owner" } }, { password: Option.some("secret"), username: "opencode" })
+    const token = ServerAuth.issue({ scope: { type: "owner" } }, { password: Option.some("secret"), username: "openbots" })
     if (token === undefined) throw new Error("expected a credential")
-    const cookie = `opencode_session_${new URL(base).port}=${token}`
+    const cookie = `openbots_session_${new URL(base).port}=${token}`
     expect((yield* request("/api/info", { headers: { cookie } })).status).toBe(200)
     expect((yield* request("/api/info", { headers: { cookie, origin: base } })).status).toBe(200)
     expect((yield* request("/api/info", { headers: { cookie, origin: "http://127.0.0.1:1" } })).status).toBe(401)
     expect((yield* request("/api/info", { headers: { cookie: `${cookie}x` } })).status).toBe(401)
     expect(
-      (yield* request("/api/info", { headers: { authorization: `Basic ${btoa(`opencode:${token}`)}` } })).status,
+      (yield* request("/api/info", { headers: { authorization: `Basic ${btoa(`openbots:${token}`)}` } })).status,
     ).toBe(200)
   }),
 )

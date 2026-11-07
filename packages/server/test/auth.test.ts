@@ -2,9 +2,9 @@ import { expect, test } from "bun:test"
 import { ServerAuth } from "@openbots/server/auth"
 import { Option, Redacted } from "effect"
 
-const config = { password: Option.some("secret"), username: "opencode" }
+const config = { password: Option.some("secret"), username: "openbots" }
 const now = 1_700_000_000_000
-const basic = (secret: string) => ({ username: "opencode", password: Redacted.make(secret) })
+const basic = (secret: string) => ({ username: "openbots", password: Redacted.make(secret) })
 const encode = (value: unknown) => Buffer.from(JSON.stringify(value)).toString("base64url")
 
 function principal(context: Option.Option<ServerAuth.AuthorizationContext>) {

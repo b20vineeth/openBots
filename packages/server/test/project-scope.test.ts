@@ -8,8 +8,8 @@ import { it } from "../../core/test/lib/effect"
 import { ServerFetch } from "../src/fetch"
 
 const PASSWORD = "synthetic-scope-password"
-const config = { password: Option.some(PASSWORD), username: "opencode" }
-const basic = (secret: string) => `Basic ${Buffer.from(`opencode:${secret}`).toString("base64")}`
+const config = { password: Option.some(PASSWORD), username: "openbots" }
+const basic = (secret: string) => `Basic ${Buffer.from(`openbots:${secret}`).toString("base64")}`
 const owner = basic(PASSWORD)
 
 /** What a paired device would present: the server password signs the claim, the claim decides the scope. */

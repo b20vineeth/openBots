@@ -157,8 +157,8 @@ it.live("answers a critical action once and refuses stale or foreign replies", (
 )
 
 const PASSWORD = "synthetic-approval-owner"
-const authConfig = { password: Option.some(PASSWORD), username: "opencode" }
-const basic = (secret: string) => `Basic ${Buffer.from(`opencode:${secret}`).toString("base64")}`
+const authConfig = { password: Option.some(PASSWORD), username: "openbots" }
+const basic = (secret: string) => `Basic ${Buffer.from(`openbots:${secret}`).toString("base64")}`
 
 it.live("lets the owner change a policy a paired device may only read", () =>
   Effect.gen(function* () {

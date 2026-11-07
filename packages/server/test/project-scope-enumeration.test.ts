@@ -13,8 +13,8 @@ import { ServerFetch } from "../src/fetch"
 setDefaultTimeout(60_000)
 
 const PASSWORD = "synthetic-enumeration-password"
-const config = { password: Option.some(PASSWORD), username: "opencode" }
-const basic = (secret: string) => `Basic ${Buffer.from(`opencode:${secret}`).toString("base64")}`
+const config = { password: Option.some(PASSWORD), username: "openbots" }
+const basic = (secret: string) => `Basic ${Buffer.from(`openbots:${secret}`).toString("base64")}`
 const owner = basic(PASSWORD)
 
 /** A paired device presents a claim the server password signed; the claim decides its scope. */
@@ -358,9 +358,9 @@ it.live(
       const forged =
         "Basic " +
         Buffer.from(
-          `opencode:${ServerAuth.issue(
+          `openbots:${ServerAuth.issue(
             { scope: { type: "project", projectID: alpha.id, credentialId: "cred_other" } },
-            { password: Option.some("another-password"), username: "opencode" },
+            { password: Option.some("another-password"), username: "openbots" },
           )}`,
         ).toString("base64")
 

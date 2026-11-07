@@ -4,8 +4,8 @@ import { authorization, ready } from "./sidecar-credentials"
 const sidecar = { url: "http://127.0.0.1:4096", password: "secret" }
 
 // The sidecar verifies the username as well as the password (ServerAuth.authenticate compares it with
-// the username its config layer pins to `opencode`), so this fixture must name that contract, not the brand.
-const expected = `Basic ${Buffer.from("opencode:secret").toString("base64")}`
+// the username its config layer pins to `openbots`), so this fixture must name that contract, not the brand.
+const expected = `Basic ${Buffer.from("openbots:secret").toString("base64")}`
 
 describe("sidecar authorization", () => {
   test("adds the Basic credential only for the sidecar origin", () => {

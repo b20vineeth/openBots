@@ -12,7 +12,7 @@ export const NvidiaPlugin = define({
           provider.headers = {
             ...provider.headers,
             "HTTP-Referer": "https://opencode.ai/",
-            "X-Title": "opencode",
+            "X-Title": "openbots",
             "X-BILLING-INVOKE-ORIGIN": provider.headers?.["X-BILLING-INVOKE-ORIGIN"] ?? "OpenCode",
           }
         })

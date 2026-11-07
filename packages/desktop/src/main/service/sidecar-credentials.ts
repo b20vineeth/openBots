@@ -29,6 +29,6 @@ export function authorization(sidecar: Data | undefined, url: string) {
   if (new URL(url).origin !== sidecar.url) return
 
   // The username is part of the sidecar's auth contract, not branding: the service
-  // accepts `opencode` (see Service.ensure/probe), so renaming this breaks auth.
-  return `Basic ${Buffer.from(`opencode:${sidecar.password}`).toString("base64")}`
+  // accepts `openbots` (see ServerAuth.Config), so renaming this breaks auth.
+  return `Basic ${Buffer.from(`openbots:${sidecar.password}`).toString("base64")}`
 }

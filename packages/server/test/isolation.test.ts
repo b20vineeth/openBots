@@ -22,7 +22,7 @@ const handlerOptions = {
   models: { fetch: false },
 } as const
 
-const basic = (password: string) => `Basic ${Buffer.from(`opencode:${password}`).toString("base64")}`
+const basic = (password: string) => `Basic ${Buffer.from(`openbots:${password}`).toString("base64")}`
 
 function harness(options: typeof handlerOptions & { password?: string } = handlerOptions) {
   return Effect.gen(function* () {

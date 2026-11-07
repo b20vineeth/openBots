@@ -5,8 +5,8 @@ import { it } from "../../core/test/lib/effect"
 import { ServerFetch } from "../src/fetch"
 
 const PASSWORD = "synthetic-test-password"
-const config = { password: Option.some(PASSWORD), username: "opencode" }
-const basic = (secret: string) => `Basic ${Buffer.from(`opencode:${secret}`).toString("base64")}`
+const config = { password: Option.some(PASSWORD), username: "openbots" }
+const basic = (secret: string) => `Basic ${Buffer.from(`openbots:${secret}`).toString("base64")}`
 const options = {
   app: { version: "test" },
   database: { path: ":memory:" },
@@ -101,7 +101,7 @@ it.live("concurrent requests never share a caller", () =>
 it.live("the session cookie is honored only for same-origin requests", () =>
   Effect.gen(function* () {
     const { call } = yield* harness()
-    const cookie = `opencode_session=${owner}`
+    const cookie = `openbots_session=${owner}`
     expect((yield* call({ headers: { cookie } })).status).toBe(200)
     expect((yield* call({ headers: { cookie, origin: "http://opencode.local" } })).status).toBe(200)
     // A sibling port on the same host still receives the cookie, so a foreign origin must not be able to use it.
