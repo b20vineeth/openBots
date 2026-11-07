@@ -142,6 +142,33 @@ export type InstructionHash = string
 
 export type SessionInboxSyntheticPayload1 = { text: string; description?: string; metadata?: { [x: string]: any } }
 
+export type TaskPlanID = string
+
+export type TaskPlanTaskID = string
+
+export type TaskPlanType = "investigation" | "review" | "implementation" | "documentation" | "verification" | "other"
+
+export type TaskPlanStatus =
+  | "pending"
+  | "ready"
+  | "waiting"
+  | "waiting_for_approval"
+  | "running"
+  | "paused"
+  | "completed"
+  | "failed"
+  | "cancelled"
+  | "skipped"
+  | "interrupted"
+
+export type TaskPlanAccess = "none" | "read" | "write"
+
+export type TaskPlanCost = { steps: number; tokens: number }
+
+export type TaskResultStatus = "completed" | "failed" | "cancelled" | "skipped" | "interrupted"
+
+export type TaskResultEvidence = { kind: "session" | "file" | "command" | "url"; reference: string; note?: string }
+
 export type SessionMessageNative1 = { [x: string]: any }
 
 export type ToolFileContent1 = { type: "file"; uri: string; mime: string; name?: string | undefined }
@@ -673,6 +700,23 @@ export type InstructionEntrySnapshot = Array<{ key: InstructionEntryKey; value: 
 export type EventLogSynced = { type: "log.synced"; aggregateID: string; seq?: EventSeq }
 
 export type LocationRef = { directory: AbsolutePath; workspaceID?: WorkspaceID }
+
+export type TaskResultConflict = { file: string; task: TaskPlanTaskID }
+
+export type TaskPlanTask = {
+  id: TaskPlanTaskID
+  parent?: TaskPlanTaskID
+  description: string
+  objective: string
+  type: TaskPlanType
+  agent: AgentID
+  capabilities: Array<string>
+  dependencies: Array<TaskPlanTaskID>
+  expectedOutput: string
+  status: TaskPlanStatus
+  access: TaskPlanAccess
+  cost?: TaskPlanCost
+}
 
 export type SessionMessageAssistantText1 = { type: "text"; text: string; native?: SessionMessageNative1 }
 
@@ -2143,6 +2187,31 @@ export type McpResourcesChanged = {
   data: { server: string }
 }
 
+export type TaskResultResult = {
+  planID: TaskPlanID
+  taskID: TaskPlanTaskID
+  agent: AgentID
+  status: TaskResultStatus
+  summary: string
+  evidence: Array<TaskResultEvidence>
+  changedFiles: Array<string>
+  warnings: Array<string>
+  conflicts: Array<TaskResultConflict>
+  error?: string
+  sessionID?: SessionID
+  projectID?: ProjectID
+}
+
+export type SessionTaskPlanCreated = {
+  id: EventID
+  created: number
+  metadata?: { [x: string]: any }
+  type: "session.task.plan.created"
+  durable: { aggregateID: string; seq: EventSeq; version: 1 }
+  location?: LocationRef
+  data: { sessionID: SessionID; planID: TaskPlanID; request: string; tasks: Array<TaskPlanTask> }
+}
+
 export type SessionToolSuccess = {
   id: EventID
   created: number
@@ -2676,6 +2745,28 @@ export type SessionInboxItem =
   | { type: "compaction"; payload: SessionInboxCompactionPayload; delivery: SessionInboxDelivery }
   | { type: "move"; payload: SessionInboxMovePayload1; delivery: SessionInboxDelivery }
 
+export type SessionTaskChanged = {
+  id: EventID
+  created: number
+  metadata?: { [x: string]: any }
+  type: "session.task.changed"
+  durable: { aggregateID: string; seq: EventSeq; version: 1 }
+  location?: LocationRef
+  data: {
+    sessionID: SessionID
+    planID: TaskPlanID
+    taskID: TaskPlanTaskID
+    status: TaskPlanStatus
+    reason?: string
+    error?: string
+    attempts?: number
+    startedAt?: number
+    completedAt?: number
+    taskSessionID?: SessionID
+    result?: TaskResultResult
+  }
+}
+
 export type SessionMessageAssistantTool1 = {
   type: "tool"
   id: string
@@ -2853,6 +2944,8 @@ export type SessionEventDurable =
   | SessionExecutionSucceeded
   | SessionExecutionFailed
   | SessionExecutionInterrupted
+  | SessionTaskPlanCreated
+  | SessionTaskChanged
   | SessionInstructionsUpdated
   | SessionSynthetic
   | SessionSkillActivated
@@ -2921,6 +3014,8 @@ export type V2Event =
   | SessionExecutionSucceeded
   | SessionExecutionFailed
   | SessionExecutionInterrupted
+  | SessionTaskPlanCreated
+  | SessionTaskChanged
   | SessionInstructionsUpdated
   | SessionSynthetic
   | SessionSkillActivated

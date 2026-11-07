@@ -67,6 +67,7 @@ import { WebSearch } from "../websearch.js"
 import { Ripgrep } from "../ripgrep.js"
 import { Session } from "../session.js"
 import { SessionStore } from "../session/store.js"
+import { TaskStore } from "../session/task-store.js"
 import { SessionCompaction } from "../session/compaction.js"
 import { SessionInstructions } from "../session/instructions.js"
 import { SubagentJob } from "../session/subagent-job.js"
@@ -160,6 +161,7 @@ const services = [
   Job.Service,
   WorkspaceGate.Service,
   SessionStore.Service,
+  TaskStore.Service,
   SessionCompaction.Service,
   SessionInstructions.Service,
   SubagentJob.Service,
@@ -222,6 +224,7 @@ export const requirements = LayerNode.group([
   Ripgrep.node,
   Session.node,
   SessionStore.node,
+  TaskStore.node,
   SessionCompaction.node,
   SessionInstructions.node,
   SubagentJob.node,

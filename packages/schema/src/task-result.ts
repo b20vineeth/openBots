@@ -4,7 +4,7 @@ import { Schema } from "effect"
 import { Agent } from "./agent.js"
 import { Project } from "./project.js"
 import { optional } from "./schema.js"
-import { Session } from "./session.js"
+import { SessionID } from "./session-id.js"
 import { TaskPlan } from "./task-plan.js"
 
 /**
@@ -52,7 +52,7 @@ export const Result = Schema.Struct({
   conflicts: Schema.Array(Conflict),
   error: optional(Schema.String),
   /** The child Session that produced the result, when the task ran in one. */
-  sessionID: optional(Session.ID),
+  sessionID: optional(SessionID),
   /** The project the result belongs to; a result never crosses into another project. */
   projectID: optional(Project.ID),
 }).annotate({ identifier: "TaskResult.Result" })

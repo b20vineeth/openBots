@@ -15,6 +15,8 @@ import type { Workspace } from "@openbots/schema/workspace"
 import { Timestamps } from "../database/schema.sql.js"
 import type { Instruction } from "@openbots/schema/instruction"
 import type { Session } from "@openbots/schema/session"
+import type { TaskPlan } from "@openbots/schema/task-plan"
+import type { TaskResult } from "@openbots/schema/task-result"
 import type { CompactionPayload, MovePayload, SyntheticPayload, UserPayload } from "@openbots/schema/session-inbox"
 import type { RevertV1 } from "@openbots/schema/session-revert"
 import type { Schema } from "effect"
@@ -181,3 +183,97 @@ export const InstructionStateTable = sqliteTable("instruction_state", {
   initial_values: text({ mode: "json" }).notNull().$type<Instruction.Values>(),
   current_values: text({ mode: "json" }).notNull().$type<Instruction.Values>(),
 })
+
+/**
+ * One persisted task plan. A plan belongs to the Session that asked for it and disappears with
+ * it, so no plan outlives the conversation it answers.
+ *
+ * `status` is folded from the plan's tasks by the projector, the only writer of these tables.
+ */
+export const SessionTaskPlanTable = sqliteTable(
+  "session_task_plan",
+  {
+    id: text().$type<TaskPlan.ID>().primaryKey(),
+    session_id: text()
+      .$type<SessionSchema.ID>()
+      .notNull()
+      .references(() => SessionTable.id, { onDelete: "cascade" }),
+    request: text().notNull(),
+    status: text().$type<TaskPlan.PlanStatus>().notNull(),
+    ...Timestamps,
+  },
+  (table) => [
+    index("session_task_plan_session_idx").on(table.session_id, table.time_created),
+    index("session_task_plan_status_idx").on(table.status),
+  ],
+)
+
+/**
+ * One task of a persisted plan. Identity, ordering, assignment and the last recorded state live
+ * here; dependencies live in `session_task_edge` so the graph can be rebuilt without parsing
+ * task rows.
+ */
+export const SessionTaskTable = sqliteTable(
+  "session_task",
+  {
+    id: text().$type<TaskPlan.TaskID>().primaryKey(),
+    plan_id: text()
+      .$type<TaskPlan.ID>()
+      .notNull()
+      .references(() => SessionTaskPlanTable.id, { onDelete: "cascade" }),
+    /** Set only when this task was split out of another task in the same plan. */
+    parent_id: text().$type<TaskPlan.TaskID>(),
+    /** Position in the plan's declared order, so a restored graph keeps its order. */
+    position: integer().notNull(),
+    description: text().notNull(),
+    objective: text().notNull(),
+    type: text().$type<TaskPlan.Type>().notNull(),
+    status: text().$type<TaskPlan.Status>().notNull(),
+    agent: text().$type<Agent.ID>().notNull(),
+    /** What the task does to the workspace, derived when the plan was persisted. */
+    mutation: text().$type<TaskPlan.Mutation>().notNull(),
+    access: text().$type<TaskPlan.Access>().notNull(),
+    capabilities: text({ mode: "json" }).$type<readonly string[]>().notNull(),
+    expected_output: text().notNull(),
+    cost: text({ mode: "json" }).$type<TaskPlan.Cost>(),
+    attempts: integer().notNull().default(0),
+    /** Why the task is where it is, e.g. the dependency that blocked it. */
+    reason: text(),
+    error: text(),
+    /** The bounded result envelope, including the child Session it points at. */
+    result: text({ mode: "json" }).$type<TaskResult.Result>(),
+    task_session_id: text().$type<SessionSchema.ID>(),
+    time_started: integer(),
+    time_completed: integer(),
+    ...Timestamps,
+  },
+  (table) => [
+    index("session_task_plan_position_idx").on(table.plan_id, table.position),
+    index("session_task_status_idx").on(table.plan_id, table.status),
+    index("session_task_parent_idx").on(table.parent_id),
+  ],
+)
+
+/** One dependency edge: `task_id` waits for `depends_on` to complete. */
+export const SessionTaskEdgeTable = sqliteTable(
+  "session_task_edge",
+  {
+    plan_id: text()
+      .$type<TaskPlan.ID>()
+      .notNull()
+      .references(() => SessionTaskPlanTable.id, { onDelete: "cascade" }),
+    task_id: text()
+      .$type<TaskPlan.TaskID>()
+      .notNull()
+      .references(() => SessionTaskTable.id, { onDelete: "cascade" }),
+    depends_on: text()
+      .$type<TaskPlan.TaskID>()
+      .notNull()
+      .references(() => SessionTaskTable.id, { onDelete: "cascade" }),
+  },
+  (table) => [
+    primaryKey({ columns: [table.task_id, table.depends_on] }),
+    index("session_task_edge_plan_idx").on(table.plan_id),
+    index("session_task_edge_depends_on_idx").on(table.depends_on),
+  ],
+)

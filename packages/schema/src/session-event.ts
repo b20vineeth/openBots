@@ -26,6 +26,8 @@ import { Project } from "./project.js"
 import { ProjectV2 } from "./project-v2.js"
 import { SessionFork } from "./session-fork.js"
 import { Permission } from "./permission.js"
+import { TaskPlan } from "./task-plan.js"
+import { TaskResult } from "./task-result.js"
 
 const Base = {
   sessionID: SessionID,
@@ -284,6 +286,49 @@ export namespace Execution {
     schema: { ...Base, reason: Schema.Literals(["user", "shutdown", "superseded", "inactivity"]) },
   })
   export type Interrupted = typeof Interrupted.Type
+}
+
+/**
+ * Task plan events. A plan is persisted before any task runs, and every task state change is
+ * recorded as one durable fact, so a restarted process rebuilds the graph instead of guessing
+ * what happened from child sessions alone. A plan's own status is folded from its tasks by the
+ * projector, so it is never a second, competing source of truth.
+ */
+export namespace TaskPlanEvent {
+  export const Created = Event.durable({
+    type: "session.task.plan.created",
+    ...options,
+    schema: {
+      ...Base,
+      planID: TaskPlan.ID,
+      /** The user request the plan answers, unchanged. */
+      request: TaskPlan.Plan.fields.request,
+      tasks: Schema.Array(TaskPlan.Task),
+    },
+  })
+  export type Created = typeof Created.Type
+
+  export const TaskChanged = Event.durable({
+    type: "session.task.changed",
+    ...options,
+    schema: {
+      ...Base,
+      planID: TaskPlan.ID,
+      taskID: TaskPlan.TaskID,
+      status: TaskPlan.Status,
+      /** Why the task is where it is, such as the dependency that blocked it. */
+      reason: Schema.String.pipe(optional),
+      error: Schema.String.pipe(optional),
+      attempts: NonNegativeInt.pipe(optional),
+      startedAt: NonNegativeInt.pipe(optional),
+      completedAt: NonNegativeInt.pipe(optional),
+      /** The child Session that ran the task, when the runner created one. */
+      taskSessionID: SessionID.pipe(optional),
+      /** The bounded envelope a dependent task reads; the task's stored result. */
+      result: TaskResult.Result.pipe(optional),
+    },
+  })
+  export type TaskChanged = typeof TaskChanged.Type
 }
 
 export const InstructionsUpdated = Event.durable({
@@ -698,6 +743,8 @@ export const Definitions = Event.inventory(
   Execution.Succeeded,
   Execution.Failed,
   Execution.Interrupted,
+  TaskPlanEvent.Created,
+  TaskPlanEvent.TaskChanged,
   InstructionsUpdated,
   Synthetic,
   Skill.Activated,

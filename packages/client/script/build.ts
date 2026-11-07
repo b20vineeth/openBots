@@ -39,6 +39,8 @@ import { SessionInbox } from "@openbots/schema/session-inbox"
 import { Shell } from "@openbots/schema/shell"
 import { Skill } from "@openbots/schema/skill"
 import { Snapshot } from "@openbots/schema/snapshot"
+import { TaskPlan } from "@openbots/schema/task-plan"
+import { TaskResult } from "@openbots/schema/task-result"
 import { Vcs } from "@openbots/schema/vcs"
 import { WebSearch } from "@openbots/schema/websearch"
 import { Workspace } from "@openbots/schema/workspace"
@@ -85,6 +87,8 @@ const effectTypeReferences = [
   ...namespaceTypes("Shell", "@openbots/schema/shell", Shell),
   ...namespaceTypes("Skill", "@openbots/schema/skill", Skill),
   ...namespaceTypes("Snapshot", "@openbots/schema/snapshot", Snapshot),
+  ...namespaceTypes("TaskPlan", "@openbots/schema/task-plan", TaskPlan),
+  ...namespaceTypes("TaskResult", "@openbots/schema/task-result", TaskResult),
   ...namespaceTypes("Vcs", "@openbots/schema/vcs", Vcs),
   ...namespaceTypes("WebSearch", "@openbots/schema/websearch", WebSearch),
   ...namespaceTypes("Workspace", "@openbots/schema/workspace", Workspace),

@@ -26,6 +26,7 @@ import { Slug } from "./util/slug.js"
 import path from "path"
 import { SessionRunner } from "./session/runner/index.js"
 import { SessionStore } from "./session/store.js"
+import { TaskStore } from "./session/task-store.js"
 import { SessionExecution } from "./session/execution.js"
 import {
   AttachmentError,
@@ -587,6 +588,7 @@ export const node: LayerNode.Provider<Service, never, typeof Node.tags.values.gl
     SessionInbox.node,
     SessionMove.node,
     SessionProjector.node,
+    TaskStore.node,
     LocationServiceMap.node,
     FSUtil.node,
     App.node,

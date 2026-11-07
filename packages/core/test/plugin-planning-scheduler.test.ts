@@ -17,6 +17,7 @@ import { SessionMessage } from "@openbots/core/session/message"
 import { SessionRunnerModel } from "@openbots/core/session/runner/model"
 import { SessionStore } from "@openbots/core/session/store"
 import { SubagentJob } from "@openbots/core/session/subagent-job"
+import { TaskStore } from "@openbots/core/session/task-store"
 import { WorkspaceGate } from "@openbots/core/session/workspace-gate"
 import { Money } from "@openbots/schema/money"
 import { Effect, Fiber, Layer, Ref } from "effect"
@@ -122,6 +123,7 @@ const it = testEffect(
       SessionExecution.node,
       LocationServiceMap.node,
       SubagentJob.node,
+      TaskStore.node,
     ]),
     [SessionExecution.node.replace(executionNode), Global.node.replace(tempGlobalLayer), offlineModels],
   ),

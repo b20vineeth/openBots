@@ -25,7 +25,9 @@ import type { EventLog } from "@openbots/schema/event-log"
 import type { Workspace } from "@openbots/schema/workspace"
 import type { Instruction } from "@openbots/schema/instruction"
 import type { Snapshot } from "@openbots/schema/snapshot"
+import type { TaskPlan } from "@openbots/schema/task-plan"
 import type { Shell } from "@openbots/schema/shell"
+import type { TaskResult } from "@openbots/schema/task-result"
 import type { Form } from "@openbots/schema/form"
 import type { Provider } from "@openbots/schema/provider"
 import type { Integration } from "@openbots/schema/integration"
@@ -740,6 +742,45 @@ export type SessionLogOutput =
           readonly data: {
             readonly sessionID: Session.ID
             readonly reason: "user" | "shutdown" | "superseded" | "inactivity"
+          }
+        }
+      | {
+          readonly id: Event.ID
+          readonly created: number
+          readonly metadata?: { readonly [x: string]: unknown } | undefined
+          readonly type: "session.task.plan.created"
+          readonly durable: { readonly aggregateID: string; readonly seq: Event.Seq; readonly version: Event.Version }
+          readonly location?:
+            | { readonly directory: AbsolutePath; readonly workspaceID?: Workspace.ID | undefined }
+            | undefined
+          readonly data: {
+            readonly sessionID: Session.ID
+            readonly planID: TaskPlan.ID
+            readonly request: string
+            readonly tasks: ReadonlyArray<TaskPlan.Task>
+          }
+        }
+      | {
+          readonly id: Event.ID
+          readonly created: number
+          readonly metadata?: { readonly [x: string]: unknown } | undefined
+          readonly type: "session.task.changed"
+          readonly durable: { readonly aggregateID: string; readonly seq: Event.Seq; readonly version: Event.Version }
+          readonly location?:
+            | { readonly directory: AbsolutePath; readonly workspaceID?: Workspace.ID | undefined }
+            | undefined
+          readonly data: {
+            readonly sessionID: Session.ID
+            readonly planID: TaskPlan.ID
+            readonly taskID: TaskPlan.TaskID
+            readonly status: TaskPlan.Status
+            readonly reason?: string | undefined
+            readonly error?: string | undefined
+            readonly attempts?: number | undefined
+            readonly startedAt?: number | undefined
+            readonly completedAt?: number | undefined
+            readonly taskSessionID?: Session.ID | undefined
+            readonly result?: TaskResult.Result | undefined
           }
         }
       | {

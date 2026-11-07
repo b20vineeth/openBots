@@ -2,6 +2,7 @@ export * as TodoTool from "./todo.js"
 
 import { ToolFailure } from "@openbots/ai"
 import type { Context } from "@openbots/plugin/effect/plugin"
+import { TaskPlan } from "@openbots/schema/task-plan"
 import { Effect, Schema } from "effect"
 import { Config } from "../../config.js"
 import { ConfigEntryObserver } from "../../config/plugin/entry-observer.js"
@@ -12,9 +13,10 @@ export const name = "todowrite"
 
 export const Info = Schema.Struct({
   content: Schema.String.annotate({ description: "Brief description of the task" }),
-  status: Schema.Literals(["pending", "in_progress", "completed", "failed", "blocked", "cancelled"]).annotate({
-    description:
-      "Current status of the task: pending, in_progress, completed, failed, blocked, cancelled",
+  // The checklist's own words; `TaskPlan.fromTodo` maps them onto the unified task status,
+  // where `blocked` is a pending task with a reason rather than a status of its own.
+  status: TaskPlan.TodoStatus.annotate({
+    description: "Current status of the task: pending, in_progress, completed, failed, blocked, cancelled",
   }),
 })
 export type Info = typeof Info.Type
