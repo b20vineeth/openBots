@@ -500,6 +500,7 @@ const projectTaskPlanCreated = Effect.fn("SessionProjector.projectTaskPlanCreate
         access: task.access,
         capabilities: task.capabilities,
         expected_output: task.expectedOutput,
+        acceptance: task.acceptance,
         cost: task.cost,
         time_created: event.created,
         time_updated: event.created,

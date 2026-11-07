@@ -418,6 +418,7 @@ const schema: Omit<DatabaseMigration.Migration, "id"> = {
           \`access\` text NOT NULL,
           \`capabilities\` text NOT NULL,
           \`expected_output\` text NOT NULL,
+          \`acceptance\` text,
           \`cost\` text,
           \`attempts\` integer DEFAULT 0 NOT NULL,
           \`reason\` text,

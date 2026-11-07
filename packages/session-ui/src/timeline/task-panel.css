@@ -239,6 +239,12 @@
     color: var(--v2-text-text-base);
   }
 
+  [data-slot="task-panel-acceptance"] {
+    margin: 0 0 4px;
+    overflow-wrap: anywhere;
+    color: var(--v2-text-text-muted);
+  }
+
   [data-slot="task-panel-facts"] {
     display: grid;
     grid-template-columns: max-content minmax(0, 1fr);

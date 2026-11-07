@@ -20,6 +20,13 @@ export type Status =
 
 export type Control = "pause" | "resume" | "retry" | "cancel" | "skip" | "approve" | "deny"
 
+/** One pointer a completed task recorded as proof of its work. */
+export type EvidenceView = {
+  readonly kind: string
+  readonly reference: string
+  readonly note?: string
+}
+
 export type TaskView = {
   readonly id: string
   readonly description: string
@@ -34,6 +41,9 @@ export type TaskView = {
   readonly startedAt?: number
   readonly completedAt?: number
   readonly summary?: string
+  /** What the plan said would make this task verifiably done. */
+  readonly acceptance?: string
+  readonly evidence?: readonly EvidenceView[]
   readonly controls: readonly Control[]
 }
 

@@ -237,6 +237,8 @@ export const SessionTaskTable = sqliteTable(
     access: text().$type<TaskPlan.Access>().notNull(),
     capabilities: text({ mode: "json" }).$type<readonly string[]>().notNull(),
     expected_output: text().notNull(),
+    /** What makes the task verifiably done, as the plan stated it before running. */
+    acceptance: text(),
     cost: text({ mode: "json" }).$type<TaskPlan.Cost>(),
     attempts: integer().notNull().default(0),
     /** Why the task is where it is, e.g. the dependency that blocked it. */

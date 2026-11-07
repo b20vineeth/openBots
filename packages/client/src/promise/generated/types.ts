@@ -717,6 +717,7 @@ export type TaskPlanTask = {
   capabilities: Array<string>
   dependencies: Array<TaskPlanTaskID>
   expectedOutput: string
+  acceptance?: string
   status: TaskPlanStatus
   access: TaskPlanAccess
   cost?: TaskPlanCost
@@ -736,7 +737,9 @@ export type TaskPlanViewTask = {
   error?: string
   startedAt?: number
   completedAt?: number
+  acceptance?: string
   summary?: string
+  evidence: Array<TaskResultEvidence>
   controls: Array<TaskPlanControl>
 }
 

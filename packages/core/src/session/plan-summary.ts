@@ -333,10 +333,29 @@ function verify(entries: readonly TaskReport.Entry[], input: Input): TaskReport.
               detail: "An implementation task did not report the files it changed.",
             }
 
+  // A completed task only counts as verified when its own stated criterion is backed by
+  // evidence. A read-only task's summary is its evidence; a task that was supposed to change
+  // something and pointed at nothing did not prove it.
+  const acceptance = entries.flatMap((entry): TaskReport.Check[] => {
+    if (entry.status !== "completed") return []
+    const task = input.plan.tasks.find((candidate) => candidate.id === entry.taskID)
+    if (task?.acceptance === undefined) return []
+    const confirmed = entry.evidence.length > 0 || entry.mutation === "read"
+    return [
+      {
+        name: "acceptance",
+        state: confirmed ? "verified" : "failed",
+        task: entry.taskID,
+        detail: confirmed ? task.acceptance : `No evidence recorded for: ${task.acceptance}`,
+      },
+    ]
+  })
+
   return [
     // Always stated: an answer that stays silent about tests reads as if they passed.
     ...(ran.length === 0 ? [{ name: "tests", state: "not-run" as const, detail: "No verification task ran." }] : ran),
     integration,
+    ...acceptance,
     {
       name: "permissions",
       state: permissionState(writes, input),

@@ -29,8 +29,12 @@ export const Task = Schema.Struct({
   error: optional(Schema.String),
   startedAt: optional(NonNegativeInt),
   completedAt: optional(NonNegativeInt),
+  /** What the plan said would make this task verifiably done. */
+  acceptance: optional(Schema.String),
   /** The task's own summary, from its stored result envelope. */
   summary: optional(Schema.String),
+  /** Pointers the task recorded as proof, so a reader can check the work itself. */
+  evidence: Schema.Array(TaskResult.Evidence),
   /** The controls this status accepts; a client shows only these. */
   controls: Schema.Array(TaskPlan.Control),
 }).annotate({ identifier: "TaskPlanView.Task" })

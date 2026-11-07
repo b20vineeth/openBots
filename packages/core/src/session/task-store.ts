@@ -127,6 +127,7 @@ const layer = Layer.effect(
           capabilities: row.capabilities,
           dependencies: dependencies.get(row.id) ?? [],
           expectedOutput: row.expected_output,
+          ...(row.acceptance === null ? {} : { acceptance: row.acceptance }),
           status: row.status,
           access: row.access,
           ...(row.cost === null ? {} : { cost: row.cost }),
@@ -258,6 +259,7 @@ function view(value: Stored): TaskPlanView.Plan {
       type: state.task.type,
       agent: state.task.agent,
       access: state.task.access,
+      ...(state.task.acceptance === undefined ? {} : { acceptance: state.task.acceptance }),
       status: state.status,
       dependencies: state.task.dependencies,
       attempts: state.attempts ?? 0,
@@ -266,6 +268,7 @@ function view(value: Stored): TaskPlanView.Plan {
       ...(state.startedAt === undefined ? {} : { startedAt: state.startedAt }),
       ...(state.completedAt === undefined ? {} : { completedAt: state.completedAt }),
       ...(state.result === undefined || state.result.summary.length === 0 ? {} : { summary: state.result.summary }),
+      evidence: state.result?.evidence ?? [],
       controls: TaskPlan.controlsFor(state.status),
     })),
   }

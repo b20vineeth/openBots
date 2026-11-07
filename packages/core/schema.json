@@ -1,8 +1,8 @@
 {
   "version": "7",
   "dialect": "sqlite",
-  "id": "7481682d-d9c9-4230-a0e9-dcc6fb57488b",
-  "prevIds": ["2be41c4b-3814-4099-8700-767313060543"],
+  "id": "7bb576bd-a524-4891-a343-726824d59dfb",
+  "prevIds": ["7481682d-d9c9-4230-a0e9-dcc6fb57488b"],
   "ddl": [
     {
       "name": "project_approval",
@@ -2849,6 +2849,16 @@
       "default": null,
       "generated": null,
       "name": "expected_output",
+      "entityType": "columns",
+      "table": "session_task"
+    },
+    {
+      "type": "text",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "name": "acceptance",
       "entityType": "columns",
       "table": "session_task"
     },

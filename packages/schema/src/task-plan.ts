@@ -128,6 +128,11 @@ export const Task = Schema.Struct({
   capabilities: Schema.Array(Schema.String),
   dependencies: Schema.Array(TaskID),
   expectedOutput: Schema.String.check(Schema.isMaxLength(500)),
+  /**
+   * What makes this task verifiably done. A plan states it up front so a finished task is
+   * checked against a criterion instead of being trusted because an agent answered.
+   */
+  acceptance: optional(Schema.String.check(Schema.isMaxLength(500))),
   status: Status,
   access: Access,
   cost: optional(Cost),

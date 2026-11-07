@@ -62,6 +62,11 @@ export interface Analysis {
   readonly independent: readonly TaskPlan.TaskID[]
   /** Whether the plan was split across agents that a subagent tool could host. */
   readonly delegatable: boolean
+  /**
+   * Capabilities a task cannot run without that this location does not provide. The plan is
+   * still shown, because the work is real; the user is asked to enable the tool first.
+   */
+  readonly missing: readonly { readonly task: TaskPlan.TaskID; readonly capability: string }[]
 }
 
 /** Analysis runs in request order, so the same input always produces the same plan. */
@@ -86,6 +91,7 @@ export function analyze(input: Input): Result.Result<Analysis, Failure> {
       capabilities: capabilities(item.type, input.tools),
       dependencies: dependencies(drafts, index),
       expectedOutput: profile.expectedOutput,
+      acceptance: profile.acceptance,
       status: "pending",
       access: profile.access,
       cost: profile.cost,
@@ -104,6 +110,9 @@ export function analyze(input: Input): Result.Result<Analysis, Failure> {
     independent: TaskPlan.ready(plan.tasks),
     // One subagent per task is enough to delegate: each task becomes its own child session.
     delegatable: input.delegation && tasks.some((task) => task.agent !== input.primary.id),
+    missing: tasks.flatMap((task) =>
+      unmet(task.type, input.tools).map((capability) => ({ task: task.id, capability })),
+    ),
   })
 }
 
@@ -116,6 +125,7 @@ export function render(analysis: Analysis): string {
     `  agent: ${task.agent} · access: ${task.access} · est. ${task.cost?.steps ?? 1} steps`,
     `  depends on: ${task.dependencies.length === 0 ? "none" : task.dependencies.join(", ")}`,
     `  expected output: ${task.expectedOutput}`,
+    ...(task.acceptance === undefined ? [] : [`  acceptance: ${task.acceptance}`]),
   ])
   return [
     `<task-plan id="${plan.id}" tasks="${plan.tasks.length}">`,
@@ -129,6 +139,12 @@ export function render(analysis: Analysis): string {
     ...(analysis.independent.length === plan.tasks.length
       ? []
       : [`Ready now: ${analysis.independent.join(", ")}`]),
+    ...(analysis.missing.length === 0
+      ? []
+      : [
+          "Missing capabilities: these tasks need a tool this location does not provide. Ask the user to enable or install it before they are run.",
+          ...analysis.missing.map((item) => `- ${item.task}: ${item.capability}`),
+        ]),
     "Keep the user's own instructions and scope; do not add work they did not ask for.",
     "</task-plan>",
   ].join("\n")
@@ -507,6 +523,7 @@ interface Profile {
   readonly access: TaskPlan.Access
   readonly cost: TaskPlan.Cost
   readonly expectedOutput: string
+  readonly acceptance: string
 }
 
 const profiles: Readonly<Record<TaskPlan.Type, Profile>> = {
@@ -514,32 +531,58 @@ const profiles: Readonly<Record<TaskPlan.Type, Profile>> = {
     access: "read",
     cost: { steps: 3, tokens: 20_000 },
     expectedOutput: "Findings and the files or references they came from.",
+    acceptance: "Every finding names the file or reference it came from.",
   },
   review: {
     access: "read",
     cost: { steps: 3, tokens: 16_000 },
     expectedOutput: "A review of the current state, with concrete issues and where they are.",
+    acceptance: "Each issue names where it is and why it matters.",
   },
   implementation: {
     access: "write",
     cost: { steps: 5, tokens: 36_000 },
     expectedOutput: "The requested change applied, with the affected checks passing.",
+    acceptance: "The change is applied and the affected checks pass.",
   },
   documentation: {
     access: "write",
     cost: { steps: 2, tokens: 10_000 },
     expectedOutput: "Documentation that describes the current behavior accurately.",
+    acceptance: "The documented behavior matches the code as it is now.",
   },
   verification: {
     access: "read",
     cost: { steps: 3, tokens: 18_000 },
     expectedOutput: "Check results, including failures and their causes.",
+    acceptance: "The checks ran and their results are reported, including failures.",
   },
   other: {
     access: "read",
     cost: { steps: 2, tokens: 12_000 },
     expectedOutput: "A report of what was done and anything left unresolved.",
+    acceptance: "The outcome is reported with anything unresolved called out.",
   },
+}
+
+/**
+ * The one capability a task type cannot do its work without, when no tool provides it.
+ * Optional extras never block a plan; only a task with no way to run is reported, so the
+ * user can act on a real missing prerequisite instead of a guess.
+ */
+function unmet(type: TaskPlan.Type, tools: readonly string[]): readonly string[] {
+  const anyOf = (names: readonly string[]) => names.some((name) => tools.includes(name))
+  switch (type) {
+    case "implementation":
+    case "documentation":
+      return anyOf(["edit", "patch", "write"]) ? [] : ["edit"]
+    case "verification":
+      return anyOf(["shell", "bash"]) ? [] : ["shell"]
+    case "investigation":
+    case "review":
+    case "other":
+      return anyOf(["read"]) ? [] : ["read"]
+  }
 }
 
 /**

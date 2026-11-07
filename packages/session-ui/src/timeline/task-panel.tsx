@@ -145,6 +145,9 @@ export function TaskPanel(props: TaskPanelProps) {
                   <Show when={open()}>
                     <div data-slot="task-panel-detail">
                       <p data-slot="task-panel-objective">{task.objective}</p>
+                      <Show when={task.acceptance}>
+                        <p data-slot="task-panel-acceptance">Acceptance: {task.acceptance}</p>
+                      </Show>
                       <dl data-slot="task-panel-facts">
                         <dt>Agent</dt>
                         <dd>{task.agent}</dd>
@@ -163,6 +166,12 @@ export function TaskPanel(props: TaskPanelProps) {
                         <Show when={task.summary}>
                           <dt>Result</dt>
                           <dd data-slot="task-panel-result">{task.summary}</dd>
+                        </Show>
+                        <Show when={task.evidence !== undefined && task.evidence.length > 0}>
+                          <dt>Evidence</dt>
+                          <dd data-slot="task-panel-evidence">
+                            {task.evidence!.map((item) => `${item.kind}: ${item.reference}`).join(", ")}
+                          </dd>
                         </Show>
                       </dl>
                     </div>
