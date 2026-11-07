@@ -11,7 +11,7 @@ import { safeWebContentsURL } from "../windows/state"
 import { getLastFocusedWindow, getWindowByID, makeMainWindows, setAppQuitting, setRelaunchHandler } from "../windows"
 import { marks } from "./marks"
 import { isolatedProfile, profileMigration } from "./configure"
-import { buildIdentity, diagnosticRequested } from "../diagnostic"
+import { buildIdentity, diagnosticRequested, startupIdentity } from "../diagnostic"
 import { initializeFirstLaunchOnboarding } from "./onboarding"
 import { Shutdown } from "./shutdown"
 import { consoleReturnWindow } from "./deep-link"
@@ -200,8 +200,10 @@ export const layer = Layer.unwrap(
     if (isolatedProfile)
       yield* scoped("profile", Effect.logInfo("development profile isolated for this checkout", buildIdentity()))
 
-    // Opt-in, and only ever a log line: the build the window is really running is otherwise invisible.
-    if (diagnosticRequested) yield* scoped("diagnostic", Effect.logInfo("build identity", buildIdentity()))
+    // The build and frontend the window is really running are otherwise invisible, so a development
+    // launch always states them; a packaged one only when asked.
+    if (diagnosticRequested || !app.isPackaged)
+      yield* scoped("diagnostic", Effect.logInfo("startup identity", startupIdentity()))
 
     // Decide first-launch state before the storage layer creates drafts.sqlite, which would
     // otherwise read as evidence of an earlier launch on a fresh install.

@@ -51,6 +51,19 @@ const clearAuthToken = () => {
 
 const web = createWebPlatform(pkg.version)
 
+// The browser surface is the one an editor preview, a bookmark or a second dev server can replace
+// without any visible sign, so a development launch names what it actually is and where it came from.
+if (import.meta.env.DEV) {
+  console.info("[openbots-startup]", {
+    surface: "web",
+    version: pkg.version,
+    mode: import.meta.env.MODE,
+    renderer: `${location.origin}${location.pathname}`,
+    server: web.currentServerUrl ?? null,
+    desktopBridge: "api" in window,
+  })
+}
+
 if (import.meta.env.PROD && "serviceWorker" in navigator) {
   window.addEventListener("load", () => void navigator.serviceWorker.register("/sw.js"), { once: true })
 }
