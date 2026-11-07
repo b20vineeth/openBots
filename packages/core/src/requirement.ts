@@ -164,6 +164,8 @@ function makeVersion(input: {
   openQuestions?: ReadonlyArray<Prompt>
   outOfScope?: ReadonlyArray<string>
   state?: Version["state"]
+  /** Bounded clarification round this version belongs to; omitted means the first round. */
+  round?: number
 }): Version {
   return {
     version: 1,
@@ -179,6 +181,7 @@ function makeVersion(input: {
     answers: [],
     decisions: [],
     outOfScope: input.outOfScope ?? [],
+    round: input.round ?? 0,
     time: Date.now(),
   }
 }
