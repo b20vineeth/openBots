@@ -9,7 +9,10 @@ describe("WP-URL-01 Baseline Security & Network Guardrails", () => {
     test("generates RFC 7617 Basic Authorization exclusively for sidecar origin", () => {
       const authHeader = authorization(sidecarSession, "http://127.0.0.1:4096/api/session")
       expect(authHeader).toBeDefined()
-      expect(authHeader).toBe(`Basic ${Buffer.from("openbots:mock-session-secret-password-xyz").toString("base64")}`)
+      // The sidecar authenticates the username as well as the password, and the server pins it to
+      // `opencode` (ServerAuth.authenticate compares it with the configured username), so this
+      // fixture must name that contract rather than the product brand.
+      expect(authHeader).toBe(`Basic ${Buffer.from("opencode:mock-session-secret-password-xyz").toString("base64")}`)
     })
 
     test("strictly denies Authorization header injection for external origins", () => {
