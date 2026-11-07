@@ -197,6 +197,57 @@ export function checkStatus(report: VerificationReportView | undefined, method: 
   return report?.checks.find((check) => check.method === method)?.status ?? "not_run"
 }
 
+/** One hypothesis of an investigation, with the evidence the engine actually found. */
+export type InvestigationHypothesisView = {
+  readonly cause: string
+  readonly confidence: string
+  readonly supporting: readonly string[]
+  readonly contradictory: readonly string[]
+  readonly checks: readonly string[]
+}
+
+export type InvestigationProposalView = {
+  readonly files: readonly string[]
+  readonly change: string
+  readonly expected: string
+  readonly risks: readonly string[]
+  readonly verification: readonly string[]
+  readonly permissions: readonly string[]
+}
+
+/** One read-only investigation derived from a failed task or check. */
+export type InvestigationView = {
+  readonly id: string
+  readonly taskID?: string
+  readonly attempt?: number
+  readonly signature: string
+  readonly category: string
+  readonly status: string
+  readonly title: string
+  readonly snapshot: {
+    readonly error: string
+    readonly stack?: string
+    readonly command?: string
+    /** The generated client preserves JSON's special numeric strings, so both are accepted. */
+    readonly exitCode?: number | string
+    readonly tool?: string
+    readonly agent?: string
+    readonly revision?: string
+    readonly changedFiles: readonly string[]
+  }
+  readonly hypotheses: readonly InvestigationHypothesisView[]
+  readonly reproduction: { readonly status: string; readonly command?: string; readonly reason?: string; readonly result?: string }
+  readonly proposal?: InvestigationProposalView
+  readonly corrections: readonly { readonly attempt: number; readonly action: string; readonly status: string; readonly detail?: string }[]
+  readonly related: readonly string[]
+  readonly createdAt: number
+}
+
+/** How many investigations are still open, for a compact header. */
+export function openInvestigations(investigations: readonly InvestigationView[] | undefined): number {
+  return (investigations ?? []).filter((entry) => entry.status === "open" || entry.status === "fix_proposed").length
+}
+
 /** Everything the server kept about a plan's execution, as the panel reads it. */
 export type PlanHistory = {
   readonly attempts: readonly AttemptView[]

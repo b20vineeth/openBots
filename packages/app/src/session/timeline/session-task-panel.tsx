@@ -3,6 +3,7 @@ import { TaskPanel } from "@openbots/session-ui/timeline/task-panel"
 import { inverse } from "@openbots/session-ui/timeline/task-panel-model"
 import type {
   Control,
+  InvestigationView,
   Operation,
   PlanHistory,
   PlanView,
@@ -30,6 +31,7 @@ export function SessionTaskPanel(props: { sessionID: string | undefined }) {
   const [notice, setNotice] = createSignal<string>()
   const [history, setHistory] = createSignal<PlanHistory>()
   const [verification, setVerification] = createSignal<VerificationReportView>()
+  const [investigations, setInvestigations] = createSignal<readonly InvestigationView[]>()
   const [exporting, setExporting] = createSignal(false)
 
   const loadHistory = async (sessionID: string, planID: string) => {
@@ -46,6 +48,13 @@ export function SessionTaskPanel(props: { sessionID: string | undefined }) {
     setVerification(result)
   }
 
+  const loadInvestigations = async (sessionID: string, planID: string) => {
+    const result = await sdk.api.session.task.investigations({ sessionID, planID })
+    // A response for a conversation the user already left must not replace the current panel.
+    if (sessionID !== props.sessionID) return
+    setInvestigations(result.investigations)
+  }
+
   const load = async (sessionID: string | undefined) => {
     if (!sessionID) {
       setPlans([])
@@ -59,9 +68,11 @@ export function SessionTaskPanel(props: { sessionID: string | undefined }) {
     if (current === undefined) {
       setHistory(undefined)
       setVerification(undefined)
+      setInvestigations(undefined)
     } else {
       void loadHistory(sessionID, current.id)
       void loadVerification(sessionID, current.id)
+      void loadInvestigations(sessionID, current.id)
     }
   }
 
@@ -188,6 +199,7 @@ export function SessionTaskPanel(props: { sessionID: string | undefined }) {
               onControl={(input) => void control(plan, input)}
               history={plan.id === plans()[0]?.id ? history() : undefined}
               verification={plan.id === plans()[0]?.id ? verification() : undefined}
+              investigations={plan.id === plans()[0]?.id ? investigations() : undefined}
               onHistory={() => {
                 const sessionID = props.sessionID
                 if (sessionID !== undefined) void loadHistory(sessionID, plan.id)

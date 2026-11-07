@@ -95,6 +95,8 @@ import type {
   SessionTaskHistoryOutput,
   SessionTaskVerificationInput,
   SessionTaskVerificationOutput,
+  SessionTaskInvestigationsInput,
+  SessionTaskInvestigationsOutput,
   SessionTaskExportInput,
   SessionTaskExportOutput,
   SessionBackgroundInput,
@@ -1150,6 +1152,18 @@ export function make(options: ClientOptions) {
             {
               method: "GET",
               path: `/api/experimental/session/${encodeURIComponent(input.sessionID)}/task-verification`,
+              query: { planID: input["planID"] },
+              successStatus: 200,
+              declaredStatuses: [400, 401, 404],
+              empty: false,
+            },
+            requestOptions,
+          ),
+        investigations: (input: SessionTaskInvestigationsInput, requestOptions?: RequestOptions) =>
+          request<SessionTaskInvestigationsOutput>(
+            {
+              method: "GET",
+              path: `/api/experimental/session/${encodeURIComponent(input.sessionID)}/task-investigations`,
               query: { planID: input["planID"] },
               successStatus: 200,
               declaredStatuses: [400, 401, 404],

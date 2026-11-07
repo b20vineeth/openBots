@@ -1520,6 +1520,109 @@ export type SessionTaskVerificationOperation<E = never> = (
   input: SessionTaskVerificationInput,
 ) => Effect.Effect<SessionTaskVerificationOutput, E>
 
+export type SessionTaskInvestigationsInput = { readonly sessionID: Session.ID; readonly planID: TaskPlan.ID }
+export type SessionTaskInvestigationsOutput = {
+  readonly planID: TaskPlan.ID
+  readonly investigations: ReadonlyArray<{
+    readonly id: string
+    readonly planID: TaskPlan.ID
+    readonly taskID?: TaskPlan.TaskID | undefined
+    readonly attempt?: number | undefined
+    readonly signature: string
+    readonly category:
+      | "compilation"
+      | "test_assertion"
+      | "dependency"
+      | "configuration"
+      | "runtime"
+      | "network"
+      | "auth"
+      | "database"
+      | "resource"
+      | "timeout"
+      | "filesystem"
+      | "git"
+      | "tool"
+      | "environment"
+      | "unknown"
+    readonly status: "open" | "fix_proposed" | "fix_applied" | "fix_verified" | "fix_failed" | "blocked" | "cancelled"
+    readonly title: string
+    readonly snapshot: {
+      readonly sessionID: string
+      readonly projectID?: string | undefined
+      readonly taskID?: TaskPlan.TaskID | undefined
+      readonly attempt?: number | undefined
+      readonly category:
+        | "compilation"
+        | "test_assertion"
+        | "dependency"
+        | "configuration"
+        | "runtime"
+        | "network"
+        | "auth"
+        | "database"
+        | "resource"
+        | "timeout"
+        | "filesystem"
+        | "git"
+        | "tool"
+        | "environment"
+        | "unknown"
+      readonly error: string
+      readonly stack?: string | undefined
+      readonly command?: string | undefined
+      readonly exitCode?: number | undefined
+      readonly tool?: string | undefined
+      readonly agent?: string | undefined
+      readonly revision?: string | undefined
+      readonly changedFiles: ReadonlyArray<string>
+      readonly checks: ReadonlyArray<{
+        readonly method: string
+        readonly status: string
+        readonly expected: string
+        readonly actual?: string | undefined
+      }>
+    }
+    readonly hypotheses: ReadonlyArray<{
+      readonly id: string
+      readonly cause: string
+      readonly confidence: "low" | "medium" | "high"
+      readonly supporting: ReadonlyArray<string>
+      readonly contradictory: ReadonlyArray<string>
+      readonly checks: ReadonlyArray<string>
+    }>
+    readonly reproduction: {
+      readonly status: "not_run" | "blocked" | "reproduced" | "not_reproduced"
+      readonly command?: string | undefined
+      readonly reason?: string | undefined
+      readonly result?: string | undefined
+    }
+    readonly proposal?:
+      | {
+          readonly files: ReadonlyArray<string>
+          readonly change: string
+          readonly expected: string
+          readonly risks: ReadonlyArray<string>
+          readonly verification: ReadonlyArray<string>
+          readonly permissions: ReadonlyArray<string>
+        }
+      | undefined
+    readonly corrections: ReadonlyArray<{
+      readonly attempt: number
+      readonly action: string
+      readonly status: "requested" | "applied" | "failed" | "blocked"
+      readonly detail?: string | undefined
+    }>
+    readonly related: ReadonlyArray<string>
+    readonly createdAt: number
+  }>
+  readonly detected: number
+  readonly duplicates: number
+}
+export type SessionTaskInvestigationsOperation<E = never> = (
+  input: SessionTaskInvestigationsInput,
+) => Effect.Effect<SessionTaskInvestigationsOutput, E>
+
 export type SessionTaskExportInput = {
   readonly sessionID: Session.ID
   readonly planID: TaskPlan.ID
@@ -1647,6 +1750,7 @@ export interface SessionApi<E = never> {
     readonly revise: SessionTaskReviseOperation<E>
     readonly history: SessionTaskHistoryOperation<E>
     readonly verification: SessionTaskVerificationOperation<E>
+    readonly investigations: SessionTaskInvestigationsOperation<E>
     readonly export: SessionTaskExportOperation<E>
   }
   readonly background: SessionBackgroundOperation<E>

@@ -413,6 +413,54 @@
     color: var(--v2-text-text-faint);
   }
 
+  [data-slot="task-panel-investigations"] {
+    flex-basis: 100%;
+    display: grid;
+    gap: 6px;
+    padding: 6px 8px;
+    border-top: 1px solid var(--v2-border-border-muted);
+  }
+
+  [data-slot="task-panel-investigations-title"],
+  [data-slot="task-panel-investigation-title"] {
+    margin: 0;
+    font-weight: var(--font-weight-medium);
+  }
+
+  [data-slot="task-panel-investigation"] {
+    display: grid;
+    gap: 3px;
+  }
+
+  [data-slot="task-panel-investigation"][data-status="blocked"] {
+    color: var(--v2-state-fg-warning);
+  }
+
+  [data-slot="task-panel-investigation"][data-status="fix_failed"] {
+    color: var(--v2-state-fg-danger);
+  }
+
+  [data-slot="task-panel-investigation"][data-status="fix_verified"] {
+    color: var(--v2-state-fg-success);
+  }
+
+  [data-slot="task-panel-investigation-error"],
+  [data-slot="task-panel-investigation-hypotheses"],
+  [data-slot="task-panel-investigation-reproduction"],
+  [data-slot="task-panel-investigation-proposal"],
+  [data-slot="task-panel-investigation-correction"] {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+
+  [data-slot="task-panel-investigation-hypotheses"] {
+    padding-left: 16px;
+  }
+
+  [data-slot="task-panel-investigation-hypotheses"] li[data-confidence="low"] {
+    color: var(--v2-text-text-muted);
+  }
+
   [data-slot="task-panel-verification"] {
     flex-basis: 100%;
     display: grid;

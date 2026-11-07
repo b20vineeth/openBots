@@ -39,6 +39,7 @@ import { SessionEvent } from "@openbots/schema/session-event"
 import { TaskPlan } from "@openbots/schema/task-plan"
 import { TaskHistory } from "@openbots/schema/task-history"
 import { TaskVerification } from "@openbots/schema/task-verification"
+import { Investigation } from "@openbots/schema/investigation"
 import { TaskPlanView } from "@openbots/schema/task-plan-view"
 import { TaskPlanRevision } from "@openbots/schema/task-plan-revision"
 import { EventLog } from "@openbots/schema/event-log"
@@ -835,6 +836,23 @@ export const makeSessionGroup = <I extends HttpApiMiddleware.AnyId, S, FormI ext
             description:
               "Requirement coverage, checks, findings and the verification decision for one plan, derived from its persisted tasks and evidence. A missing or failed mandatory check never reports the plan as verified.",
             summary: "Read a plan's AI verification report",
+          }),
+        ),
+    )
+    .add(
+      HttpApiEndpoint.get("session.task.investigations", "/api/experimental/session/:sessionID/task-investigations", {
+        params: { sessionID: Session.ID },
+        query: { planID: TaskPlan.ID },
+        success: Investigation.Report,
+        error: [SessionNotFoundError, InvalidRequestError],
+      })
+        .middleware(sessionLocationMiddleware)
+        .annotateMerge(
+          OpenApi.annotations({
+            identifier: "session.task.investigations",
+            description:
+              "Read-only investigations derived from a plan's failed tasks, failed checks and recorded commands. Each carries a bounded, redacted snapshot, evidence-backed hypotheses and one bounded correction request; nothing is executed and no failure is reopened twice.",
+            summary: "Read a plan's error investigations",
           }),
         ),
     )

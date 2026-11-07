@@ -20,6 +20,7 @@ import {
 import type {
   Control,
   Operation,
+  InvestigationView,
   PlanHistory,
   PlanView,
   ProposalView,
@@ -48,6 +49,8 @@ export type TaskPanelProps = {
   history?: PlanHistory
   /** The server-derived AI verification report for this plan. */
   verification?: VerificationReportView
+  /** Read-only investigations for failures in this plan. */
+  investigations?: readonly InvestigationView[]
   /** Asks the host for the plan's execution history; a client never invents one. */
   onHistory?: () => void
   /** Asks the host to download one exported report. */
@@ -705,6 +708,45 @@ export function TaskPanel(props: TaskPanelProps) {
                 </Show>
               </section>
             )}
+          </Show>
+          <Show when={execution() && (props.investigations?.length ?? 0) > 0}>
+            <section data-slot="task-panel-investigations" aria-label="Error investigations">
+              <p data-slot="task-panel-investigations-title">Error investigations</p>
+              <For each={props.investigations}>
+                {(item) => (
+                  <div data-slot="task-panel-investigation" data-status={item.status}>
+                    <p data-slot="task-panel-investigation-title">
+                      {`${item.title} · ${item.category} · ${item.status}`}
+                    </p>
+                    <p data-slot="task-panel-investigation-error">{item.snapshot.error}</p>
+                    <Show when={item.hypotheses.length > 0}>
+                      <ul data-slot="task-panel-investigation-hypotheses">
+                        <For each={item.hypotheses}>
+                          {(hypothesis) => (
+                            <li data-confidence={hypothesis.confidence}>{`[${hypothesis.confidence}] ${hypothesis.cause}`}</li>
+                          )}
+                        </For>
+                      </ul>
+                    </Show>
+                    <p data-slot="task-panel-investigation-reproduction">
+                      {`Reproduction: ${item.reproduction.status}${item.reproduction.reason === undefined ? "" : ` — ${item.reproduction.reason}`}`}
+                    </p>
+                    <Show when={item.proposal}>
+                      {(proposal) => (
+                        <p data-slot="task-panel-investigation-proposal">
+                          {`Proposed fix: ${proposal().change}${proposal().files.length === 0 ? "" : ` (${proposal().files.join(", ")})`}`}
+                        </p>
+                      )}
+                    </Show>
+                    <Show when={item.corrections.length > 0}>
+                      <p data-slot="task-panel-investigation-correction">
+                        {`Correction (${item.corrections[0]?.status}): ${item.corrections[0]?.action}`}
+                      </p>
+                    </Show>
+                  </div>
+                )}
+              </For>
+            </section>
           </Show>
         </div>
       </Show>

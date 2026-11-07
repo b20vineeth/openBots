@@ -9,6 +9,7 @@ import { TaskPlanView } from "@openbots/schema/task-plan-view"
 import type { TaskHistory } from "@openbots/schema/task-history"
 import type { TaskResult } from "@openbots/schema/task-result"
 import type { TaskVerification } from "@openbots/schema/task-verification"
+import type { Investigation } from "@openbots/schema/investigation"
 import { Bus } from "../bus.js"
 import { Database } from "../database/database.js"
 import { SessionEvent } from "./event.js"
@@ -25,6 +26,7 @@ import {
 import type { TaskScheduler } from "./task-scheduler.js"
 import { TaskHistoryReport } from "./task-history.js"
 import { VerificationReport } from "./verification.js"
+import { InvestigationReport } from "./investigation.js"
 
 /**
  * The durable side of a task plan.
@@ -126,6 +128,16 @@ export interface Interface {
     readonly sessionID: SessionSchema.ID
     readonly planID: TaskPlan.ID
   }) => Effect.Effect<TaskVerification.Report | undefined>
+  /**
+   * Investigations derived from the plan's failed tasks, failed checks and recorded commands.
+   *
+   * Nothing is executed: the report is read-only and recomputed from durable rows, so a restart
+   * cannot reopen the same signature or lose the evidence that produced it.
+   */
+  readonly investigations: (input: {
+    readonly sessionID: SessionSchema.ID
+    readonly planID: TaskPlan.ID
+  }) => Effect.Effect<Investigation.Report | undefined>
 }
 
 export class Service extends Context.Service<Service, Interface>()("@openbots/TaskStore") {}
@@ -371,6 +383,40 @@ const layer = Layer.effect(
       return VerificationReport.report({ plan: value.plan, tasks: value.tasks, evidence })
     })
 
+    const investigations: Interface["investigations"] = Effect.fn("TaskStore.investigations")(function* (input) {
+      const value = yield* stored(input)
+      if (value === undefined) return undefined
+      const evidence: TaskHistory.Evidence[] = yield* db
+        .select()
+        .from(SessionTaskEvidenceTable)
+        .where(eq(SessionTaskEvidenceTable.plan_id, input.planID))
+        .orderBy(asc(SessionTaskEvidenceTable.time_created), asc(SessionTaskEvidenceTable.id))
+        .all()
+        .pipe(
+          Effect.map((rows) =>
+            rows.map((row) => ({
+              planID: row.plan_id,
+              taskID: row.task_id,
+              ...(row.attempt === null ? {} : { attempt: row.attempt }),
+              type: row.type,
+              source: row.source,
+              reference: row.reference,
+              status: row.status,
+              timeCreated: row.time_created,
+            })),
+          ),
+          Effect.orDie,
+        )
+      const report = yield* verification(input)
+      return InvestigationReport.detect({
+        sessionID: input.sessionID,
+        plan: value.plan,
+        tasks: value.tasks,
+        evidence,
+        ...(report === undefined ? {} : { verification: report }),
+      })
+    })
+
     return Service.of({
       create: Effect.fn("TaskStore.create")(function* (input) {
         const existing = yield* db
@@ -433,6 +479,7 @@ const layer = Layer.effect(
       plans,
       history,
       verification,
+      investigations,
     })
   }),
 )

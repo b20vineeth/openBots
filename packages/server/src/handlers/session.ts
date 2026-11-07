@@ -881,6 +881,19 @@ export const SessionHandler = HttpApiBuilder.group(Api, "server.session", (handl
         }),
       )
       .handle(
+        "session.task.investigations",
+        Effect.fn(function* (ctx) {
+          yield* session.get(ctx.params.sessionID).pipe(Effect.catchTag("Session.NotFoundError", missingSession))
+          const report = yield* taskStore.investigations({
+            sessionID: ctx.params.sessionID,
+            planID: ctx.query.planID,
+          })
+          if (report === undefined)
+            return yield* new InvalidRequestError({ message: `Unknown task plan: ${ctx.query.planID}` })
+          return report
+        }),
+      )
+      .handle(
         "session.task.export",
         Effect.fn(function* (ctx) {
           yield* session.get(ctx.params.sessionID).pipe(Effect.catchTag("Session.NotFoundError", missingSession))

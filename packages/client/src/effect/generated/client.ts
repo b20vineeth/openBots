@@ -101,6 +101,8 @@ import type {
   SessionTaskHistoryOutput,
   SessionTaskVerificationInput,
   SessionTaskVerificationOutput,
+  SessionTaskInvestigationsInput,
+  SessionTaskInvestigationsOutput,
   SessionTaskExportInput,
   SessionTaskExportOutput,
   SessionBackgroundInput,
@@ -837,6 +839,15 @@ const EndpointSessionTaskVerification = (raw: RawClient["server.session"]) => (i
     }).pipe(Effect.mapError(mapClientError)),
   )
 
+const EndpointSessionTaskInvestigations =
+  (raw: RawClient["server.session"]) => (input: SessionTaskInvestigationsInput) =>
+    preserveEffect<SessionTaskInvestigationsOutput>()(
+      raw["session.task.investigations"]({
+        params: { sessionID: input["sessionID"] },
+        query: { planID: input["planID"] },
+      }).pipe(Effect.mapError(mapClientError)),
+    )
+
 const EndpointSessionTaskExport = (raw: RawClient["server.session"]) => (input: SessionTaskExportInput) =>
   preserveEffect<SessionTaskExportOutput>()(
     raw["session.task.export"]({
@@ -966,6 +977,7 @@ const adaptGroupSession = (raw: RawClient["server.session"]) => ({
     revise: EndpointSessionTaskRevise(raw),
     history: EndpointSessionTaskHistory(raw),
     verification: EndpointSessionTaskVerification(raw),
+    investigations: EndpointSessionTaskInvestigations(raw),
     export: EndpointSessionTaskExport(raw),
   },
   background: EndpointSessionBackground(raw),

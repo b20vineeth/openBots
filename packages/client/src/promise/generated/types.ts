@@ -270,6 +270,52 @@ export type TaskVerificationCoverage = { total: number; verified: number; failed
 
 export type TaskVerificationDecision = "verified" | "partially_verified" | "failed" | "blocked" | "cancelled"
 
+export type InvestigationCategory =
+  | "compilation"
+  | "test_assertion"
+  | "dependency"
+  | "configuration"
+  | "runtime"
+  | "network"
+  | "auth"
+  | "database"
+  | "resource"
+  | "timeout"
+  | "filesystem"
+  | "git"
+  | "tool"
+  | "environment"
+  | "unknown"
+
+export type InvestigationStatus =
+  | "open"
+  | "fix_proposed"
+  | "fix_applied"
+  | "fix_verified"
+  | "fix_failed"
+  | "blocked"
+  | "cancelled"
+
+export type InvestigationConfidence = "low" | "medium" | "high"
+
+export type InvestigationReproductionStatus = "not_run" | "blocked" | "reproduced" | "not_reproduced"
+
+export type InvestigationProposal = {
+  files: Array<string>
+  change: string
+  expected: string
+  risks: Array<string>
+  verification: Array<string>
+  permissions: Array<string>
+}
+
+export type InvestigationCorrection = {
+  attempt: number
+  action: string
+  status: "requested" | "applied" | "failed" | "blocked"
+  detail?: string
+}
+
 export type TaskHistoryFormat = "markdown" | "json"
 
 export type FormID = string
@@ -945,6 +991,39 @@ export type TaskVerificationCheck = {
   mandatory: boolean
   at: number
   error?: string
+}
+
+export type InvestigationSnapshot = {
+  sessionID: string
+  projectID?: string
+  taskID?: TaskPlanTaskID
+  attempt?: number
+  category: InvestigationCategory
+  error: string
+  stack?: string
+  command?: string
+  exitCode?: number | "Infinity" | "-Infinity" | "NaN"
+  tool?: string
+  agent?: string
+  revision?: string
+  changedFiles: Array<string>
+  checks: Array<{ method: string; status: string; expected: string; actual?: string }>
+}
+
+export type InvestigationHypothesis = {
+  id: string
+  cause: string
+  confidence: InvestigationConfidence
+  supporting: Array<string>
+  contradictory: Array<string>
+  checks: Array<string>
+}
+
+export type InvestigationReproduction = {
+  status: InvestigationReproductionStatus
+  command?: string
+  reason?: string
+  result?: string
 }
 
 export type TaskHistoryExport = { filename: string; format: TaskHistoryFormat; content: string }
@@ -2565,6 +2644,24 @@ export type TaskVerificationReport = {
   reviewedAt: number
 }
 
+export type InvestigationInvestigation = {
+  id: string
+  planID: TaskPlanID
+  taskID?: TaskPlanTaskID
+  attempt?: number
+  signature: string
+  category: InvestigationCategory
+  status: InvestigationStatus
+  title: string
+  snapshot: InvestigationSnapshot
+  hypotheses: Array<InvestigationHypothesis>
+  reproduction: InvestigationReproduction
+  proposal?: InvestigationProposal
+  corrections: Array<InvestigationCorrection>
+  related: Array<string>
+  createdAt: number
+}
+
 export type FormField =
   | FormStringField
   | FormNumberField
@@ -3120,6 +3217,13 @@ export type TaskHistoryHistory = {
   evidence: Array<TaskHistoryEvidence>
   verification: Array<TaskHistoryVerification>
   completion: TaskHistoryCompletion
+}
+
+export type InvestigationReport = {
+  planID: TaskPlanID
+  investigations: Array<InvestigationInvestigation>
+  detected: number
+  duplicates: number
 }
 
 export type FormFields = [FormField, ...Array<FormField>]
@@ -5176,6 +5280,13 @@ export type SessionTaskVerificationInput = {
 }
 
 export type SessionTaskVerificationOutput = TaskVerificationReport
+
+export type SessionTaskInvestigationsInput = {
+  readonly sessionID: { readonly sessionID: string }["sessionID"]
+  readonly planID: { readonly planID: string }["planID"]
+}
+
+export type SessionTaskInvestigationsOutput = InvestigationReport
 
 export type SessionTaskExportInput = {
   readonly sessionID: { readonly sessionID: string }["sessionID"]
