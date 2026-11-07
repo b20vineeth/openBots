@@ -1,14 +1,20 @@
 import { For, Show, createMemo, createSignal } from "solid-js"
 import { ConversationNav, type Annotation, type NavMessage } from "./conversation-nav.js"
-import { load, save } from "./conversation-nav-storage.js"
+import {
+  addCheckpoint,
+  annotations,
+  removeAnnotation,
+  toggleAnnotation,
+} from "./conversation-nav-store.js"
 
-type Tab = "outline" | "bookmarks" | "pins"
+type Tab = "outline" | "bookmarks" | "pins" | "checkpoints" | "summary"
 
 /**
- * Compact conversation navigation: outline, bookmarks and pins, with jump-to-message.
+ * Compact conversation navigation: outline, bookmarks, pins and checkpoints, with jump-to-message.
  *
- * It renders inside the existing timeline header and never creates a top-level screen. Annotations are
- * keyed by the active session, so switching conversations shows only that conversation's entries.
+ * It renders inside the existing timeline header and never creates a top-level screen. Every entry is
+ * keyed by the active session and stable message ID, so switching conversations shows only that
+ * conversation's entries and a virtualized message can still be revealed by ID.
  */
 export function ConversationNavPanel(props: {
   sessionID: string
@@ -17,11 +23,15 @@ export function ConversationNavPanel(props: {
 }) {
   const [open, setOpen] = createSignal(false)
   const [tab, setTab] = createSignal<Tab>("outline")
-  const [annotations, setAnnotations] = createSignal<readonly Annotation[]>(load(props.sessionID))
+  const [checkpointName, setCheckpointName] = createSignal("")
 
   const entries = createMemo(() => ConversationNav.outline(props.messages))
-  const bookmarks = createMemo(() => ConversationNav.list(annotations(), props.sessionID, "bookmark"))
-  const pins = createMemo(() => ConversationNav.list(annotations(), props.sessionID, "pin"))
+  const bookmarks = createMemo(() => ConversationNav.list(annotations(props.sessionID), props.sessionID, "bookmark"))
+  const pins = createMemo(() => ConversationNav.list(annotations(props.sessionID), props.sessionID, "pin"))
+  const checkpoints = createMemo(() =>
+    ConversationNav.list(annotations(props.sessionID), props.sessionID, "checkpoint"),
+  )
+  const summary = createMemo(() => ConversationNav.summary(props.messages))
   const titleOf = (messageID: string) => {
     const message = props.messages.find((item) => item.id === messageID)
     return message === undefined ? messageID : message.text.replace(/\s+/g, " ").slice(0, 80)
@@ -32,16 +42,29 @@ export function ConversationNavPanel(props: {
     setOpen(false)
   }
 
-  const toggle = (messageID: string, kind: "bookmark" | "pin") => {
-    const next = ConversationNav.toggle(annotations(), {
-      sessionID: props.sessionID,
-      messageID,
-      kind,
-      at: Date.now(),
-    })
-    setAnnotations(next)
-    save(props.sessionID, next)
+  const remove = (messageID: string, kind: "bookmark" | "pin" | "checkpoint" | "reaction") => {
+    removeAnnotation(props.sessionID, messageID, kind)
   }
+
+  const createCheckpoint = () => {
+    const target = props.messages.at(-1)
+    if (target === undefined) return
+    const fallback = `Checkpoint ${new Intl.DateTimeFormat(undefined, { timeStyle: "short" }).format(Date.now())}`
+    addCheckpoint(props.sessionID, target.id, checkpointName().trim() || fallback, Date.now())
+    setCheckpointName("")
+    setTab("checkpoints")
+  }
+
+  const tabLabel = (value: Tab) =>
+    value === "bookmarks"
+      ? `bookmarks (${bookmarks().length})`
+      : value === "pins"
+        ? `pins (${pins().length})`
+        : value === "checkpoints"
+          ? `checkpoints (${checkpoints().length})`
+          : value === "summary"
+            ? "summary"
+            : "outline"
 
   return (
     <div data-component="conversation-nav" class="relative shrink-0">
@@ -53,9 +76,9 @@ export function ConversationNavPanel(props: {
         onClick={() => setOpen((value) => !value)}
       >
         <span aria-hidden="true">☰</span>
-        <Show when={bookmarks().length + pins().length > 0}>
+        <Show when={bookmarks().length + pins().length + checkpoints().length > 0}>
           <span data-slot="conversation-nav-count" class="text-[11px] tabular-nums">
-            {bookmarks().length + pins().length}
+            {bookmarks().length + pins().length + checkpoints().length}
           </span>
         </Show>
       </button>
@@ -64,10 +87,10 @@ export function ConversationNavPanel(props: {
           data-slot="conversation-nav-panel"
           role="dialog"
           aria-label="Conversation navigation"
-          class="absolute right-0 top-8 z-20 grid w-[320px] max-w-[80vw] gap-2 rounded-md border border-v2-border-border-base bg-v2-background-background-base p-2 shadow-lg"
+          class="absolute right-0 top-8 z-20 grid w-[340px] max-w-[80vw] gap-2 rounded-md border border-v2-border-border-base bg-v2-background-background-base p-2 shadow-lg"
         >
-          <div role="tablist" class="flex gap-1">
-            <For each={["outline", "bookmarks", "pins"] as const}>
+          <div role="tablist" class="flex flex-wrap gap-1">
+            <For each={["outline", "bookmarks", "pins", "checkpoints", "summary"] as const}>
               {(value) => (
                 <button
                   type="button"
@@ -80,13 +103,16 @@ export function ConversationNavPanel(props: {
                   }}
                   onClick={() => setTab(value)}
                 >
-                  {value}
+                  {tabLabel(value)}
                 </button>
               )}
             </For>
           </div>
           <Show when={tab() === "outline"}>
-            <Show when={entries().length > 0} fallback={<p class="m-0 text-[11px] text-v2-text-text-muted">No headings in this conversation.</p>}>
+            <Show
+              when={entries().length > 0}
+              fallback={<p class="m-0 text-[11px] text-v2-text-text-muted">No headings or task results in this conversation.</p>}
+            >
               <ul class="m-0 grid max-h-[40vh] list-none gap-1 overflow-y-auto p-0">
                 <For each={entries()}>
                   {(entry) => (
@@ -96,6 +122,7 @@ export function ConversationNavPanel(props: {
                         class="w-full truncate rounded-[2px] px-1 py-0.5 text-left text-[12px] hover:bg-v2-overlay-simple-overlay-hover"
                         onClick={() => jump(entry.messageID)}
                       >
+                        <span class="me-1 text-[10px] uppercase text-v2-text-text-muted">{entry.kind}</span>
                         {entry.title}
                       </button>
                     </li>
@@ -104,7 +131,7 @@ export function ConversationNavPanel(props: {
               </ul>
             </Show>
           </Show>
-          <Show when={tab() !== "outline"}>
+          <Show when={tab() === "bookmarks" || tab() === "pins"}>
             <Show
               when={(tab() === "bookmarks" ? bookmarks() : pins()).length > 0}
               fallback={<p class="m-0 text-[11px] text-v2-text-text-muted">Nothing {tab() === "bookmarks" ? "bookmarked" : "pinned"} yet.</p>}
@@ -124,7 +151,7 @@ export function ConversationNavPanel(props: {
                         type="button"
                         class="shrink-0 rounded-[2px] px-1 text-[11px] text-v2-text-text-muted hover:bg-v2-overlay-simple-overlay-hover"
                         aria-label={`Remove ${annotation.kind}`}
-                        onClick={() => toggle(annotation.messageID, annotation.kind)}
+                        onClick={() => remove(annotation.messageID, annotation.kind)}
                       >
                         ✕
                       </button>
@@ -134,13 +161,113 @@ export function ConversationNavPanel(props: {
               </ul>
             </Show>
           </Show>
-          <div class="flex justify-between gap-1 border-t border-v2-border-border-muted pt-1">
+          <Show when={tab() === "summary"}>
+            <div class="grid gap-1 text-[11px] text-v2-text-text-muted">
+              <p class="m-0 text-[10px] uppercase tracking-wide text-v2-text-text-faint">
+                Generated from this conversation
+              </p>
+              <p class="m-0 text-v2-text-text-base">{summary().overview || "No content to summarize."}</p>
+              <For
+                each={[
+                  ["Decisions", summary().decisions] as const,
+                  ["Tasks", summary().tasks] as const,
+                  ["Unresolved", summary().unresolved] as const,
+                ]}
+              >
+                {([label, items]) => (
+                  <Show when={items.length > 0}>
+                    <div>
+                      <span class="font-[530] text-v2-text-text-base">{label}</span>
+                      <ul class="m-0 mt-0.5 grid list-none gap-0.5 p-0">
+                        <For each={items}>{(item) => <li class="truncate">{item}</li>}</For>
+                      </ul>
+                    </div>
+                  </Show>
+                )}
+              </For>
+              <Show when={summary().sources.length > 0}>
+                <div>
+                  <span class="font-[530] text-v2-text-text-base">Sources</span>
+                  <div class="mt-0.5 flex flex-wrap gap-1">
+                    <For each={summary().sources}>
+                      {(source) => (
+                        <button
+                          type="button"
+                          class="rounded-[2px] bg-v2-overlay-simple-overlay-hover px-1 py-0.5 text-[10px]"
+                          onClick={() => jump(source.messageID)}
+                        >
+                          {source.label}
+                        </button>
+                      )}
+                    </For>
+                  </div>
+                </div>
+              </Show>
+            </div>
+          </Show>
+          <Show when={tab() === "checkpoints"}>
+            <div class="grid gap-1">
+              <div class="flex gap-1">
+                <input
+                  type="text"
+                  value={checkpointName()}
+                  placeholder="Checkpoint name"
+                  aria-label="Checkpoint name"
+                  class="min-w-0 flex-1 rounded-[2px] border border-v2-border-border-base bg-transparent px-1.5 py-1 text-[12px] outline-none focus:border-v2-border-border-focus"
+                  onInput={(event) => setCheckpointName(event.currentTarget.value)}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter") {
+                      event.preventDefault()
+                      createCheckpoint()
+                    }
+                  }}
+                />
+                <button
+                  type="button"
+                  class="rounded-[2px] px-2 py-1 text-[11px] text-v2-text-text-muted hover:bg-v2-overlay-simple-overlay-hover"
+                  onClick={createCheckpoint}
+                >
+                  Add
+                </button>
+              </div>
+              <Show
+                when={checkpoints().length > 0}
+                fallback={<p class="m-0 text-[11px] text-v2-text-text-muted">No checkpoints yet.</p>}
+              >
+                <ul class="m-0 grid max-h-[34vh] list-none gap-1 overflow-y-auto p-0">
+                  <For each={checkpoints()}>
+                    {(annotation) => (
+                      <li class="flex items-center gap-1">
+                        <button
+                          type="button"
+                          class="min-w-0 flex-1 truncate rounded-[2px] px-1 py-0.5 text-left text-[12px] hover:bg-v2-overlay-simple-overlay-hover"
+                          title={`${annotation.value ?? "Checkpoint"} · ${new Date(annotation.at).toLocaleString()}`}
+                          onClick={() => jump(annotation.messageID)}
+                        >
+                          {annotation.value ?? "Checkpoint"}
+                        </button>
+                        <button
+                          type="button"
+                          class="shrink-0 rounded-[2px] px-1 text-[11px] text-v2-text-text-muted hover:bg-v2-overlay-simple-overlay-hover"
+                          aria-label="Remove checkpoint"
+                          onClick={() => remove(annotation.messageID, "checkpoint")}
+                        >
+                          ✕
+                        </button>
+                      </li>
+                    )}
+                  </For>
+                </ul>
+              </Show>
+            </div>
+          </Show>
+          <div class="flex flex-wrap justify-between gap-1 border-t border-v2-border-border-muted pt-1">
             <button
               type="button"
               class="rounded-[2px] px-2 py-1 text-[11px] text-v2-text-text-muted hover:bg-v2-overlay-simple-overlay-hover"
               onClick={() => {
                 const target = props.messages.at(-1)
-                if (target !== undefined) toggle(target.id, "bookmark")
+                if (target !== undefined) toggleAnnotation(props.sessionID, target.id, "bookmark")
               }}
             >
               Bookmark latest
@@ -150,7 +277,7 @@ export function ConversationNavPanel(props: {
               class="rounded-[2px] px-2 py-1 text-[11px] text-v2-text-text-muted hover:bg-v2-overlay-simple-overlay-hover"
               onClick={() => {
                 const target = props.messages.at(-1)
-                if (target !== undefined) toggle(target.id, "pin")
+                if (target !== undefined) toggleAnnotation(props.sessionID, target.id, "pin")
               }}
             >
               Pin latest
@@ -178,3 +305,5 @@ export function ConversationNavPanel(props: {
     </div>
   )
 }
+
+export type { Annotation }

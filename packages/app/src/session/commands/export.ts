@@ -1,6 +1,11 @@
 import type { SessionInfo, SessionMessageInfo } from "@openbots/client/promise"
 import type { ServerApi } from "@/runtime/server/api"
 import type { Platform } from "@/runtime/platform/platform"
+import {
+  ConversationNav,
+  type Annotation,
+  type NavMessage,
+} from "@openbots/session-ui/timeline/conversation-nav-model"
 
 export type SessionExportData = {
   info: SessionInfo
@@ -34,7 +39,10 @@ export async function fetchSessionExport(input: {
   }
 }
 
-export function sessionExportFilename(session: { id: string; title?: string; slug?: string }) {
+export function sessionExportFilename(
+  session: { id: string; title?: string; slug?: string },
+  extension: "json" | "md" = "json",
+) {
   const name = session.title || session.slug || session.id
 
   const clean = name
@@ -42,7 +50,35 @@ export function sessionExportFilename(session: { id: string; title?: string; slu
     .replace(/[^a-z0-9_-]+/gi, "-")
     .replace(/^-+|-+$/g, "")
 
-  return `${clean || session.id}.json`
+  return `${clean || session.id}.${extension}`
+}
+
+export function sessionNavMessages(messages: readonly SessionMessageInfo[]): readonly NavMessage[] {
+  return messages.flatMap((message): NavMessage[] => {
+    if (message.type === "user")
+      return [{ id: message.id, role: "user", text: message.text, at: message.time.created }]
+    if (message.type === "assistant")
+      return [
+        {
+          id: message.id,
+          role: "assistant",
+          text: message.content.flatMap((part) => (part.type === "text" ? [part.text] : [])).join("\n"),
+          at: message.time.created,
+        },
+      ]
+    if (message.type === "system" || message.type === "synthetic")
+      return [{ id: message.id, role: "system", text: message.description ?? message.text, at: message.time.created }]
+    return []
+  })
+}
+
+export function sessionMarkdown(data: SessionExportData, annotations: readonly Annotation[] = []) {
+  return ConversationNav.exportMarkdown({
+    sessionID: data.info.id,
+    title: data.info.title || data.info.id,
+    messages: sessionNavMessages(data.messages),
+    annotations,
+  })
 }
 
 export function downloadSessionExport(filename: string, data: unknown) {
@@ -63,11 +99,27 @@ export async function saveSessionExport(
   data: unknown,
   platform: Pick<Platform, "saveFile">,
 ) {
+  return saveSessionText(filename, JSON.stringify(data, null, 2), platform)
+}
+
+export async function saveSessionText(
+  filename: string,
+  content: string,
+  platform: Pick<Platform, "saveFile">,
+) {
   if (!platform.saveFile) {
-    downloadSessionExport(filename, data)
+    const blob = new Blob([content], { type: "text/plain" })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement("a")
+    a.href = url
+    a.download = filename
+    document.body.appendChild(a)
+    a.click()
+    document.body.removeChild(a)
+    URL.revokeObjectURL(url)
 
     return true
   }
 
-  return platform.saveFile({ defaultPath: filename }, JSON.stringify(data, null, 2))
+  return platform.saveFile({ defaultPath: filename }, content)
 }

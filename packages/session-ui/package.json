@@ -14,6 +14,8 @@
     "./timeline": "./src/timeline/session-timeline.tsx",
     "./timeline/task-panel": "./src/timeline/task-panel.tsx",
     "./timeline/conversation-nav": "./src/timeline/conversation-nav.tsx",
+    "./timeline/conversation-nav-model": "./src/timeline/conversation-nav.ts",
+    "./timeline/conversation-nav-store": "./src/timeline/conversation-nav-store.ts",
     "./timeline/task-panel-model": "./src/timeline/task-panel-model.ts",
     "./basic-tool": "./src/components/basic-tool.tsx",
     "./dock-prompt": "./src/components/dock-prompt.tsx",
