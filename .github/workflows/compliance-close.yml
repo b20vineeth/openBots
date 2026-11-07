@@ -40,7 +40,8 @@ jobs:
               owner: context.repo.owner,
               repo: context.repo.repo,
               path: '.github/TEAM_MEMBERS',
-              ref: 'dev',
+              // The roster lives on the default branch; this repository integrates on main.
+              ref: context.payload.repository.default_branch,
             });
             const teamMembers = new Set(
               Buffer.from(file.content, 'base64')
