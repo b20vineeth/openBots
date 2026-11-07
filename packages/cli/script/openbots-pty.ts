@@ -30,6 +30,8 @@ export async function resolveopenbotsPty(target: Target): Promise<openbotsPtyAss
   const local = process.env.openbots_PTY_BIN
   if (local && (target.platform !== process.platform || target.arch !== process.arch))
     throw new Error("openbots_PTY_BIN can only be embedded in a build for the current platform and architecture")
+  // The upstream package publishes this executable as opencode-pty. The runtime embeds the
+  // bytes under the openbots-pty name, so the upstream filename never reaches the user.
   const source = local
     ? path.resolve(local)
     : pty.resolve(`${name}/bin/${target.platform === "win32" ? "opencode-pty.exe" : "opencode-pty"}`)
