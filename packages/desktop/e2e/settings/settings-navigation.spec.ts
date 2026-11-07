@@ -1,10 +1,8 @@
 import { _electron as electron, expect, test, type ElectronApplication, type Page } from "@playwright/test"
 import electronPath from "electron"
-import { spawnSync } from "node:child_process"
-import { existsSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs"
-import { createServer } from "node:net"
-import { tmpdir } from "node:os"
+import { existsSync } from "node:fs"
 import path from "node:path"
+import { createIsolatedBackend } from "../support/backend"
 
 /**
  * The real desktop application, not a fixture: the built main process, the production renderer, and the
@@ -26,10 +24,9 @@ const cliDev = existsSync(bundledCli)
   ? undefined
   : (process.env.openbots_DESKTOP_CLI_DEV ?? path.join(import.meta.dirname, "..", "..", "..", "cli"))
 
-let app: ElectronApplication
+let app!: ElectronApplication
 let page: Page
-/** The throwaway profile's environment, which the backend it starts is stopped with. */
-let env: NodeJS.ProcessEnv = {}
+let backend!: ReturnType<typeof createIsolatedBackend>
 /** Every renderer error, so a context-provider failure is a test failure rather than a log line. */
 const rendererErrors: string[] = []
 
@@ -39,58 +36,17 @@ async function applicationWindow() {
   return app.windows().find((window) => window.url().startsWith("oc://"))
 }
 
-/**
- * Marks the throwaway profile as past first launch, so the suite tests the shell instead of the
- * welcome dialog. The flag lives in the main-process store under the profile's userData root.
- */
-function seedOnboarding(profile: string) {
-  const userData = path.join(profile, "desktop")
-  mkdirSync(userData, { recursive: true })
-  writeFileSync(path.join(userData, "openbots.settings"), JSON.stringify({ firstLaunchOnboardingComplete: true }))
-}
-
-const freePort = () =>
-  new Promise<number>((resolve) => {
-    const probe = createServer()
-    probe.listen(0, "127.0.0.1", () => {
-      const port = (probe.address() as { port: number }).port
-      probe.close(() => resolve(port))
-    })
-  })
-
 test.describe.configure({ mode: "serial" })
 
 test.beforeAll(async () => {
-  const root = mkdtempSync(path.join(tmpdir(), "openbots-settings-e2e-"))
-  seedOnboarding(root)
-  env = {
-    ...process.env,
-    // A development build opens the developer debugging port, which a previous run's orphaned
-    // process can still hold; an ephemeral port keeps each launch's connection its own.
-    openbots_DESKTOP_REMOTE_DEBUGGING_PORT: "0",
-    XDG_DATA_HOME: path.join(root, "data"),
-    XDG_CONFIG_HOME: path.join(root, "config"),
-    XDG_STATE_HOME: path.join(root, "state"),
-    openbots_DESKTOP_TEST_ROOT: root,
-    // The development CLI is its own channel, so it registers `service-local.json`; the application
-    // must look for that file instead of the released channel's `service.json`.
-    ...(cliDev ? { openbots_DESKTOP_CLI_DEV: cliDev, openbots_DESKTOP_SERVER_CHANNEL: "local" } : {}),
-  }
-
-  // This machine already runs an elected service on the default port, and a throwaway profile cannot
-  // see that registration, so its own backend would find the port taken and the application would
-  // stop on its start-up error. The profile's config names a free port instead, for the channel file
-  // a development CLI reads as well as the released one.
-  const port = await freePort()
-  const serviceConfig = path.join(root, "config", "opencode")
-  mkdirSync(serviceConfig, { recursive: true })
-  for (const name of ["service.json", "service-local.json"])
-    writeFileSync(path.join(serviceConfig, name), JSON.stringify({ port }))
+  backend = createIsolatedBackend(cliDev)
+  await backend.prepare()
 
   app = await electron.launch({
     executablePath: electronPath as unknown as string,
-    args: [main],
-    env,
+    args: [main, ...backend.args],
+    env: backend.env,
+    timeout: 60_000,
   })
 
   const collect = (window: Page) => {
@@ -107,6 +63,7 @@ test.beforeAll(async () => {
 
   // The shell, not just the window: the extension screens are reached from the application itself.
   await expect(page.locator("body")).toContainText(/Projects|Welcome|Settings/, { timeout: 90_000 })
+  await backend.capture()
   await page.bringToFront()
 
   // A keypress sent before the shell has bound its shortcuts is dropped, so the open is retried
@@ -118,17 +75,9 @@ test.beforeAll(async () => {
 })
 
 test.afterAll(async () => {
-  // A backend that never became ready can make the quit wait, which must not outlast the suite.
-  const child = app?.process()
-  await Promise.race([app?.close(), new Promise((resolve) => setTimeout(resolve, 20_000))]).catch(() => {})
-  if (child && child.exitCode === null) child.kill("SIGKILL")
-  // The backend belongs to this throwaway profile, so it is stopped here instead of being left
-  // running for the next launch of the machine's own service to trip over.
-  spawnSync(
-    cliDev ? "bun" : bundledCli,
-    [...(cliDev ? ["run", "--cwd", cliDev, "src/index.ts"] : []), "service", "stop"],
-    { env, stdio: "pipe" },
-  )
+  // The controller closes only this application, stops only the PID this profile registered, and
+  // proves the allocated port was released. It never runs a global service command.
+  if (backend) await backend.dispose(app)
 })
 
 test("MCP Servers, Plugins, and Skills each open and stay on the extensions page", async () => {

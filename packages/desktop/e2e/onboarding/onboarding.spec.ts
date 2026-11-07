@@ -1,10 +1,8 @@
 import { _electron as electron, expect, test, type ElectronApplication, type Page } from "@playwright/test"
 import electronPath from "electron"
-import { spawnSync } from "node:child_process"
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from "node:fs"
-import { createServer } from "node:net"
-import { tmpdir } from "node:os"
+import { existsSync, readFileSync, readdirSync } from "node:fs"
 import path from "node:path"
+import { createIsolatedBackend } from "../support/backend"
 
 /**
  * First-launch onboarding in the real application: the built main process, the production renderer, and the backend
@@ -26,38 +24,21 @@ const cliDev = existsSync(bundledCli)
 const COMPLETE_FLAG = "firstLaunchOnboardingComplete"
 
 type Session = {
+  backend: ReturnType<typeof createIsolatedBackend>
   root: string
   env: NodeJS.ProcessEnv
   app?: ElectronApplication
   page?: Page
 }
 
-const freePort = () =>
-  new Promise<number>((resolve) => {
-    const probe = createServer()
-    probe.listen(0, "127.0.0.1", () => {
-      const port = (probe.address() as { port: number }).port
-      probe.close(() => resolve(port))
-    })
-  })
+const sessions: Session[] = []
 
 /** The profile's own environment: its own XDG tree, its own userData root, no inherited openbots_* variable. */
 function profile(): Session {
-  const root = mkdtempSync(path.join(tmpdir(), "openbots-onboarding-e2e-"))
-  const inherited = Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith("openbots_")))
-
-  return {
-    root,
-    env: {
-      ...inherited,
-      openbots_DESKTOP_REMOTE_DEBUGGING_PORT: "0",
-      XDG_DATA_HOME: path.join(root, "data"),
-      XDG_CONFIG_HOME: path.join(root, "config"),
-      XDG_STATE_HOME: path.join(root, "state"),
-      openbots_DESKTOP_TEST_ROOT: root,
-      ...(cliDev ? { openbots_DESKTOP_CLI_DEV: cliDev, openbots_DESKTOP_SERVER_CHANNEL: "local" } : {}),
-    },
-  }
+  const backend = createIsolatedBackend(cliDev, { onboarding: false })
+  const session = { backend, root: backend.root, env: backend.env }
+  sessions.push(session)
+  return session
 }
 
 /** The main-process store, which owns the authoritative completion flag. */
@@ -67,21 +48,13 @@ function stored(session: Session): Record<string, unknown> {
   return existsSync(file) ? (JSON.parse(readFileSync(file, "utf8")) as Record<string, unknown>) : {}
 }
 
-/** A port this launch chose, so the backend never contends with the machine's own elected service. */
-async function writeServicePort(session: Session) {
-  const config = path.join(session.root, "config", "opencode")
-  mkdirSync(config, { recursive: true })
-
-  for (const name of ["service.json", "service-local.json"])
-    writeFileSync(path.join(config, name), JSON.stringify({ port: await freePort() }))
-}
-
 async function boot(session: Session) {
-  await writeServicePort(session)
+  await session.backend.prepare()
   session.app = await electron.launch({
     executablePath: electronPath as unknown as string,
-    args: [main, `--user-data-dir=${path.join(session.root, "userdata")}`],
+    args: [main, ...session.backend.args],
     env: session.env,
+    timeout: 60_000,
   })
 
   // The splash window opens first; the application lives on its own scheme.
@@ -91,16 +64,16 @@ async function boot(session: Session) {
 }
 
 async function stop(session: Session) {
-  const child = session.app?.process()
-  await Promise.race([session.app?.close(), new Promise((resolve) => setTimeout(resolve, 20_000))]).catch(() => {})
-  if (child && child.exitCode === null) child.kill("SIGKILL")
-  // Only this profile's backend is stopped; the machine's own service is never touched.
-  spawnSync(
-    cliDev ? "bun" : bundledCli,
-    [...(cliDev ? ["run", "--cwd", cliDev, "src/index.ts"] : []), "service", "stop"],
-    { env: session.env, stdio: "pipe" },
-  )
+  const app = session.app
+
+  session.app = undefined
+  session.page = undefined
+  await session.backend.close(app)
 }
+
+test.afterEach(async () => {
+  for (const session of sessions.splice(0)) await session.backend.dispose(session.app)
+})
 
 const dialog = (session: Session) => session.page!.getByRole("dialog")
 const nameField = (session: Session) => session.page!.locator('[data-action="onboarding-welcome-name"]')
