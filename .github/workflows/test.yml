@@ -161,6 +161,15 @@ jobs:
       - name: Setup Bun
         uses: ./.github/actions/setup-bun
 
+      - name: Install ripgrep
+        shell: bash
+        run: |
+          if [ "$RUNNER_OS" = "macOS" ]; then
+            brew install ripgrep
+          elif [ "$RUNNER_OS" = "Windows" ]; then
+            choco install ripgrep -y --no-progress
+          fi
+
       - name: Test managed ripgrep and ordered search
         working-directory: packages/core
         run: bun test test/ripgrep-binary.test.ts test/ripgrep.test.ts test/search-targets.test.ts
