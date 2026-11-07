@@ -207,18 +207,32 @@ export const analyze = Effect.fn("RequirementAnalysis.analyze")(function* (input
 // Normalisation
 
 function normalize(output: AnalysisOutput): AnalysisOutput {
-  const functional = unique(output.functional ?? [], (item) => text(item.statement))
-    .filter((item) => item.statement.trim().length > 0)
-    .map((item) => ({ ...item, id: stable("FR", item.statement), statement: item.statement.trim() }))
+  const proposed = unique(output.functional ?? [], (item) => text(item.statement)).filter(
+    (item) => item.statement.trim().length > 0,
+  )
+  const functional = proposed.map((item) => ({
+    ...item,
+    id: stable("FR", item.statement),
+    statement: item.statement.trim(),
+  }))
 
-  const known = new Map(functional.map((requirement) => [text(requirement.statement), requirement.id]))
+  // Criteria arrive naming the identifiers the model invented, which no longer exist once the
+  // identifiers above are replaced with stable ones. Both spellings are resolved, so an analysis is
+  // never stripped of the acceptance criteria it just produced.
+  const renamed = new Map(
+    proposed.flatMap((item) => [
+      [text(item.id), stable("FR", item.statement)] as const,
+      [text(item.statement), stable("FR", item.statement)] as const,
+    ]),
+  )
   const knownIDs = new Set(functional.map((requirement) => requirement.id))
   const criteria = unique(output.criteria ?? [], (criterion) => `${text(criterion.given)}|${text(criterion.when)}|${text(criterion.then)}`)
     .flatMap((criterion) => {
       // A criterion for a requirement the analysis never returned would describe invented work.
       const requirementID = knownIDs.has(criterion.requirementID)
         ? criterion.requirementID
-        : known.get(text(criterion.requirementID))
+        : renamed.get(text(criterion.requirementID))
+      // Nothing the analysis did not describe may be given a criterion of its own.
       if (requirementID === undefined) return []
       return [
         {

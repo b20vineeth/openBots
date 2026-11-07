@@ -75,16 +75,18 @@ describe("Requirement persistence across a restart", () => {
       expect(Requirement.current(restored).state).toBe("awaiting_user")
       expect(RequirementGate.gate(restored).allowed).toBe(false)
 
+      // The analysis normalises question identifiers, so the answer names the stored one.
+      const questionID = Requirement.current(restored).openQuestions[0]!.id
       const answered = RequirementGate.respond(reopened.read, {
         specID: restored.id,
         sessionID,
         expectedVersion: 1,
-        answers: [{ questionID: "q1", values: ["stripe"], skipped: false, answeredAt: Date.now() }],
+        answers: [{ questionID, values: ["stripe"], skipped: false, answeredAt: Date.now() }],
       })
       expect(answered.ok).toBe(true)
       if (!answered.ok) return
       expect(answered.value.view.executable).toBe(true)
-      expect(answered.value.view.decisions[0]).toMatchObject({ questionID: "q1", answer: "stripe" })
+      expect(answered.value.view.decisions[0]).toMatchObject({ questionID, answer: "stripe" })
 
       await Effect.runPromise(RequirementState.create({ write: reopened.write }).save(answered.value.document))
 

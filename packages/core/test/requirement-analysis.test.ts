@@ -61,6 +61,14 @@ describe("RequirementAnalysis", () => {
     expect(first.success.functional?.[0]?.id).toBe(second.success.functional?.[0]?.id)
     // A criterion that named its requirement by statement attaches to the normalised identifier.
     expect(first.success.criteria?.[0]?.requirementID).toBe(first.success.functional?.[0]?.id)
+    // The identifier the model invented is resolved as well, so its criteria are never discarded and
+    // the gate cannot be left unsatisfiable by a normalised identifier.
+    const invented = RequirementAnalysis.parse(
+      response({ criteria: [{ id: "c", requirementID: "x", given: "g", when: "w", then: "t" }] }),
+    )
+    if (!Result.isSuccess(invented)) return
+    expect(invented.success.criteria).toHaveLength(1)
+    expect(invented.success.criteria?.[0]?.requirementID).toBe(invented.success.functional?.[0]?.id)
   })
 
   it("rejects a malformed response, bounds the retries and discloses the fallback", () => {
