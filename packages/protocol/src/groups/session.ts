@@ -40,6 +40,7 @@ import { TaskPlan } from "@openbots/schema/task-plan"
 import { TaskHistory } from "@openbots/schema/task-history"
 import { TaskVerification } from "@openbots/schema/task-verification"
 import { Investigation } from "@openbots/schema/investigation"
+import { Replay } from "@openbots/schema/replay"
 import { TaskPlanView } from "@openbots/schema/task-plan-view"
 import { TaskPlanRevision } from "@openbots/schema/task-plan-revision"
 import { EventLog } from "@openbots/schema/event-log"
@@ -853,6 +854,57 @@ export const makeSessionGroup = <I extends HttpApiMiddleware.AnyId, S, FormI ext
             description:
               "Read-only investigations derived from a plan's failed tasks, failed checks and recorded commands. Each carries a bounded, redacted snapshot, evidence-backed hypotheses and one bounded correction request; nothing is executed and no failure is reopened twice.",
             summary: "Read a plan's error investigations",
+          }),
+        ),
+    )
+    .add(
+      HttpApiEndpoint.get("session.task.replay", "/api/experimental/session/:sessionID/task-replay", {
+        params: { sessionID: Session.ID },
+        query: { planID: TaskPlan.ID },
+        success: Replay.Snapshot,
+        error: [SessionNotFoundError, InvalidRequestError],
+      })
+        .middleware(sessionLocationMiddleware)
+        .annotateMerge(
+          OpenApi.annotations({
+            identifier: "session.task.replay",
+            description:
+              "Execution checkpoints derived from a plan's persisted tasks, evidence and timeline, with what a restart from each would preserve. The current workspace is fingerprinted without reading file contents, and an unproven workspace is never reported as restart eligible.",
+            summary: "Read a plan's replay checkpoints",
+          }),
+        ),
+    )
+    .add(
+      HttpApiEndpoint.post("session.task.restart", "/api/experimental/session/:sessionID/task-restart", {
+        params: { sessionID: Session.ID },
+        payload: Replay.RestartRequest,
+        success: Replay.RestartResponse,
+        error: [SessionNotFoundError, InvalidRequestError],
+      })
+        .middleware(sessionLocationMiddleware)
+        .annotateMerge(
+          OpenApi.annotations({
+            identifier: "session.task.restart",
+            description:
+              "Start a new attempt from a checkpoint through the scheduler's existing retry control. Only a failed or interrupted attempt with a matching workspace is eligible; an external action requires explicit approval, and the previous attempt is never rewritten.",
+            summary: "Restart a task from a checkpoint",
+          }),
+        ),
+    )
+    .add(
+      HttpApiEndpoint.post("session.task.correct", "/api/experimental/session/:sessionID/task-correct", {
+        params: { sessionID: Session.ID },
+        payload: TaskVerification.CorrectionRequest,
+        success: TaskVerification.CorrectionResponse,
+        error: [SessionNotFoundError, InvalidRequestError],
+      })
+        .middleware(sessionLocationMiddleware)
+        .annotateMerge(
+          OpenApi.annotations({
+            identifier: "session.task.correct",
+            description:
+              "Execute the one correction the verification report allows through the scheduler's retry control. The verification report is re-derived from settled rows afterwards, so the correction is never recorded as applied before the retry ran.",
+            summary: "Execute and re-verify a task correction",
           }),
         ),
     )

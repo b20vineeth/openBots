@@ -3,6 +3,7 @@ import { createStore } from "solid-js/store"
 import { Predicate } from "effect"
 import { createAnimatedPresence } from "@/runtime/animated-presence"
 import { SessionTaskPanel } from "./session-task-panel"
+import { ConversationNavPanel } from "@openbots/session-ui/timeline/conversation-nav"
 import type { SessionUserActions } from "@openbots/session-ui/actions"
 import { Button } from "@openbots/ui/button"
 import { Icon } from "@openbots/ui/icon"
@@ -194,6 +195,40 @@ function MessageTimelineView(
   const showHeader = createMemo(() => !props.hideHeader && (props.data.showHeader() || workspaceSession()))
   const pinned = createMemo(() => props.pinned)
   const messageByID = projection.messageByID
+
+  // The navigation panel reads the same projected messages the timeline renders, so a bookmark can
+  // never point at another conversation's message.
+  type NavEntry = { id: string; role: "user" | "assistant" | "system"; text: string; at: number }
+  const navMessages = createMemo((): NavEntry[] =>
+    [...messageByID().values()]
+      .flatMap((message): NavEntry[] => {
+        const at = message.time.created
+        if (message.type === "user") return [{ id: message.id, role: "user", text: message.text, at }]
+        if (message.type === "assistant")
+          return [
+            {
+              id: message.id,
+              role: "assistant",
+              text: message.content.flatMap((part) => (part.type === "text" ? [part.text] : [])).join("\n"),
+              at,
+            },
+          ]
+        if (message.type === "system" || message.type === "synthetic")
+          return [{ id: message.id, role: "system", text: message.text, at }]
+        return []
+      })
+      .filter((message) => message.text.trim().length > 0),
+  )
+
+  // Only user rows carry a stable DOM target, so an outline entry reveals the nearest earlier user
+  // message rather than pretending an off-screen assistant part can be scrolled to.
+  const jumpToMessage = (messageID: string) => {
+    const list = navMessages()
+    const index = list.findIndex((message) => message.id === messageID)
+    const target = list.slice(0, index + 1).reverse().find((message) => message.role === "user") ?? list[index]
+    if (target === undefined) return
+    document.querySelector<HTMLElement>(`[data-message-id="${CSS.escape(target.id)}"]`)?.scrollIntoView({ block: "center" })
+  }
 
   const virtualized = createTimelineVirtualizer({
     active: () => props.active !== false,
@@ -645,6 +680,7 @@ function MessageTimelineView(
               <Show when={sessionID()} keyed>
                 {(_id) => (
                   <div class="shrink-0 flex items-center gap-2">
+                    <ConversationNavPanel sessionID={_id} messages={navMessages()} onJump={jumpToMessage} />
                     {props.search}
                     <ExtensionSlot
                       at="session.header"

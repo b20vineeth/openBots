@@ -316,6 +316,35 @@ export type InvestigationCorrection = {
   detail?: string
 }
 
+export type ReplayCheckpointKind =
+  | "plan_created"
+  | "task_started"
+  | "task_completed"
+  | "task_failed"
+  | "task_stopped"
+  | "task_retried"
+  | "verification"
+  | "approval"
+
+export type ReplayFingerprint = {
+  head: string
+  branch: string
+  dirty: boolean
+  paths: Array<string>
+  attempt?: number
+  config?: string
+  toolVersion?: string
+  digest: string
+}
+
+export type ReplayEligibility =
+  | "restart_eligible"
+  | "requires_approval"
+  | "workspace_mismatch"
+  | "external_state_unverified"
+  | "unsupported"
+  | "blocked"
+
 export type TaskHistoryFormat = "markdown" | "json"
 
 export type FormID = string
@@ -876,6 +905,13 @@ export type TaskVerificationCorrection = {
   at: number
 }
 
+export type TaskVerificationCorrectionResponse = {
+  accepted: boolean
+  taskID?: TaskPlanTaskID
+  reason: string
+  message?: string
+}
+
 export type TaskPlanTask = {
   id: TaskPlanTaskID
   parent?: TaskPlanTaskID
@@ -1024,6 +1060,44 @@ export type InvestigationReproduction = {
   command?: string
   reason?: string
   result?: string
+}
+
+export type ReplayCheckpoint = {
+  id: string
+  sessionID: string
+  projectID: string
+  planID: string
+  taskID?: string
+  attempt?: number
+  sequence: number
+  kind: ReplayCheckpointKind
+  status: string
+  agent?: string
+  at: number
+  evidence: Array<string>
+  toolRefs: Array<string>
+  external: Array<string>
+  fingerprint?: ReplayFingerprint
+}
+
+export type ReplayPreview = {
+  checkpointID: string
+  originalAttempt?: number
+  eligibility: ReplayEligibility
+  reason: string
+  completedTasks: number
+  rerunTasks: number
+  externalActions: number
+  mismatch: Array<string>
+}
+
+export type ReplayRestartResponse = {
+  accepted: boolean
+  eligibility: ReplayEligibility
+  reason: string
+  taskID?: string
+  attempt?: number
+  message?: string
 }
 
 export type TaskHistoryExport = { filename: string; format: TaskHistoryFormat; content: string }
@@ -2660,6 +2734,14 @@ export type InvestigationInvestigation = {
   corrections: Array<InvestigationCorrection>
   related: Array<string>
   createdAt: number
+}
+
+export type ReplaySnapshot = {
+  planID: TaskPlanID
+  projectID: string
+  checkpoints: Array<ReplayCheckpoint>
+  previews: Array<ReplayPreview>
+  current?: ReplayFingerprint
 }
 
 export type FormField =
@@ -5287,6 +5369,34 @@ export type SessionTaskInvestigationsInput = {
 }
 
 export type SessionTaskInvestigationsOutput = InvestigationReport
+
+export type SessionTaskReplayInput = {
+  readonly sessionID: { readonly sessionID: string }["sessionID"]
+  readonly planID: { readonly planID: string }["planID"]
+}
+
+export type SessionTaskReplayOutput = ReplaySnapshot
+
+export type SessionTaskRestartInput = {
+  readonly sessionID: { readonly sessionID: string }["sessionID"]
+  readonly planID: { readonly planID: string; readonly checkpointID: string; readonly approve?: boolean }["planID"]
+  readonly checkpointID: {
+    readonly planID: string
+    readonly checkpointID: string
+    readonly approve?: boolean
+  }["checkpointID"]
+  readonly approve?: { readonly planID: string; readonly checkpointID: string; readonly approve?: boolean }["approve"]
+}
+
+export type SessionTaskRestartOutput = ReplayRestartResponse
+
+export type SessionTaskCorrectInput = {
+  readonly sessionID: { readonly sessionID: string }["sessionID"]
+  readonly planID: { readonly planID: string; readonly taskID?: string }["planID"]
+  readonly taskID?: { readonly planID: string; readonly taskID?: string }["taskID"]
+}
+
+export type SessionTaskCorrectOutput = TaskVerificationCorrectionResponse
 
 export type SessionTaskExportInput = {
   readonly sessionID: { readonly sessionID: string }["sessionID"]

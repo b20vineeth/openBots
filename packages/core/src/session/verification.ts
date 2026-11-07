@@ -265,6 +265,28 @@ export function render(report: TaskVerification.Report): string {
   return lines.join("\n")
 }
 
+/**
+ * The one task a correction may be executed for.
+ *
+ * A report that names a correction wins, because the engine already chose the most important
+ * failure. An explicit task is accepted only when a mandatory check for it failed or the report
+ * requested a correction for it, so a passing task can never be retried through this path.
+ */
+export function correctionTarget(report: TaskVerification.Report, taskID?: TaskPlan.TaskID) {
+  if (taskID !== undefined) {
+    const requested = report.corrections.some((correction) => correction.taskID === taskID)
+    const failed = report.checks.some(
+      (check) => check.taskID === taskID && check.mandatory && (check.status === "failed" || check.status === "blocked"),
+    )
+    return requested || failed ? taskID : undefined
+  }
+  const requested = report.corrections.find((correction) => correction.taskID !== undefined)?.taskID
+  if (requested !== undefined) return requested
+  return report.checks.find(
+    (check) => check.taskID !== undefined && check.mandatory && (check.status === "failed" || check.status === "blocked"),
+  )?.taskID
+}
+
 const gitStepNames: ReadonlySet<string> = new Set(["commit", "push", "pull_request", "ci", "merge"])
 
 const buildCommand = /\b(build|compile|typecheck|tsc|lint|bun run check|npm test|bun test)\b/i
