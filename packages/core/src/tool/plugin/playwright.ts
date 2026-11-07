@@ -34,13 +34,26 @@ const Locator = Schema.Struct({
 const Session = Schema.Struct({ session: Schema.String.annotate({ description: "Session ID from playwright.launch" }) })
 
 const Result = Schema.Struct({
+  executionID: Schema.String,
   session: Schema.String,
   ok: Schema.Boolean,
+  status: Schema.Literals(["ok", "failed"]),
   url: Schema.optionalKey(Schema.String),
   output: Schema.optionalKey(Schema.String),
   console: Schema.Array(Schema.String),
   network: Schema.Array(Schema.String),
   evidence: Schema.Array(Schema.String),
+  durationMs: Schema.Number,
+  tabs: Schema.optionalKey(
+    Schema.Array(
+      Schema.Struct({
+        index: Schema.Number,
+        url: Schema.String,
+        title: Schema.String,
+        active: Schema.Boolean,
+      }),
+    ),
+  ),
 })
 
 const SessionOutput = Schema.Struct({
@@ -61,7 +74,12 @@ function actInput(action: Playwright.ActionName, input: Record<string, unknown>)
     ...(typeof input.key === "string" ? { key: input.key } : {}),
     ...(typeof input.url === "string" ? { url: input.url } : {}),
     ...(typeof input.text === "string" ? { text: input.text } : {}),
+    ...(typeof input.path === "string" ? { path: input.path } : {}),
     ...(typeof input.dy === "number" ? { dy: input.dy } : {}),
+    ...(typeof input.tab === "number" ? { tab: input.tab } : {}),
+    ...(Array.isArray(input.paths)
+      ? { paths: input.paths.filter((value): value is string => typeof value === "string") }
+      : {}),
     ...(typeof input.timeoutMs === "number" ? { timeoutMs: input.timeoutMs } : {}),
   }
 }
@@ -115,13 +133,17 @@ export const Plugin = {
 
     const result = (value: Playwright.ActionResult) => ({
       output: {
+        executionID: value.executionID,
         session: value.sessionID,
         ok: value.ok,
+        status: value.status,
         ...(value.url === undefined ? {} : { url: value.url }),
         ...(value.output === undefined ? {} : { output: value.output }),
         console: value.console,
         network: value.network,
         evidence: value.evidence.map((item) => item.path),
+        durationMs: value.durationMs,
+        ...(value.tabs === undefined ? {} : { tabs: value.tabs }),
       },
       content: value.output ?? `${value.action} completed.`,
       metadata: { sessionID: value.sessionID, action: value.action },
@@ -171,6 +193,7 @@ export const Plugin = {
                   manager().create({
                     ...scope(context),
                     artifactsDir,
+                    root: location.directory,
                     ...(input.url === undefined ? {} : { url: input.url }),
                     ...(input.engine === undefined ? {} : { engine: input.engine }),
                     ...(input.mode === undefined ? {} : { mode: input.mode }),
@@ -208,6 +231,7 @@ export const Plugin = {
         for (const [name, action] of [
           ["click", "click"],
           ["fill", "fill"],
+          ["type", "type"],
           ["select", "select"],
           ["press", "press"],
           ["scroll", "scroll"],
@@ -260,6 +284,78 @@ export const Plugin = {
                   })
                   .pipe(Effect.map(result)),
               ).pipe(Effect.mapError((error) => new ToolFailure({ message: error.message, error }))),
+          })
+        }
+
+        editor.add({
+          name: "upload",
+          options: { namespace: "playwright", codemode: false },
+          description: describe(
+            "playwright.upload",
+            "upload",
+            "Upload one or more project files into a file input. Paths outside the project are refused.",
+          ),
+          input: Schema.Struct({ ...Session.fields, locator: Locator, paths: Schema.Array(Schema.String) }),
+          output: Result,
+          execute: (input, context) =>
+            act("upload", "upload", (value) => [
+              String(value.session),
+              ...(Array.isArray(value.paths) ? value.paths.map(String) : []),
+            ])(input, context).pipe(Effect.mapError((error) => new ToolFailure({ message: error.message, error }))),
+        })
+
+        editor.add({
+          name: "download",
+          options: { namespace: "playwright", codemode: false },
+          description: describe(
+            "playwright.download",
+            "download",
+            "Click a locator and save the resulting download inside the session artifacts directory.",
+          ),
+          input: Schema.Struct({ ...Session.fields, locator: Locator, path: Schema.optionalKey(Schema.String) }),
+          output: Result,
+          execute: (input, context) =>
+            act("download", "download", (value) => [
+              String(value.session),
+              String(value.path ?? "download"),
+            ])(input, context).pipe(Effect.mapError((error) => new ToolFailure({ message: error.message, error }))),
+        })
+
+        editor.add({
+          name: "tabs",
+          options: { namespace: "playwright", codemode: false },
+          description: describe("playwright.tabs", "tabs", "List the open tabs in the session."),
+          input: Session,
+          output: Result,
+          execute: (input, context) =>
+            act("tabs", "tabs")(input, context).pipe(
+              Effect.mapError((error) => new ToolFailure({ message: error.message, error })),
+            ),
+        })
+
+        editor.add({
+          name: "new_tab",
+          options: { namespace: "playwright", codemode: false },
+          description: describe("playwright.new_tab", "new_tab", "Open and select a new tab in the session."),
+          input: Schema.Struct({ ...Session.fields, url: Schema.optionalKey(Schema.String) }),
+          output: Result,
+          execute: (input, context) =>
+            act("new_tab", "new_tab", (value) => [String(value.url ?? value.session)])(input, context).pipe(
+              Effect.mapError((error) => new ToolFailure({ message: error.message, error })),
+            ),
+        })
+
+        for (const name of ["select_tab", "close_tab"] as const) {
+          editor.add({
+            name,
+            options: { namespace: "playwright", codemode: false },
+            description: describe(`playwright.${name}`, name, `${name === "select_tab" ? "Select" : "Close"} a tab by index.`),
+            input: Schema.Struct({ ...Session.fields, tab: Schema.Number }),
+            output: Result,
+            execute: (input, context) =>
+              act(name, name, (value) => [String(value.session), String(value.tab)])(input, context).pipe(
+                Effect.mapError((error) => new ToolFailure({ message: error.message, error })),
+              ),
           })
         }
 

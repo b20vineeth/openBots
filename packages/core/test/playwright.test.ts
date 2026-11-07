@@ -1,11 +1,19 @@
-import { describe, expect, test } from "bun:test"
+import { afterEach, describe, expect, test } from "bun:test"
 import { Effect } from "effect"
+import { mkdtemp, rm, writeFile } from "node:fs/promises"
+import os from "node:os"
+import path from "node:path"
 import type { Driver, Handle, Snapshot } from "../src/playwright/driver.js"
 import { create } from "../src/playwright/manager.js"
 import { check, generate, parse, signature } from "../src/playwright/tests.js"
 
 const scope = { projectID: "proj-1", sessionID: "ses-1" }
 const foreign = { projectID: "proj-2", sessionID: "ses-2" }
+const temporary: string[] = []
+
+afterEach(async () => {
+  await Promise.all(temporary.splice(0).map((directory) => rm(directory, { recursive: true, force: true })))
+})
 
 const snapshot: Snapshot = {
   url: "http://example.test/login",
@@ -16,7 +24,7 @@ const snapshot: Snapshot = {
   fields: ["email", "password"],
 }
 
-function fakeDriver(options: { slow?: boolean; available?: boolean } = {}) {
+function fakeDriver(options: { slow?: boolean; available?: boolean; crash?: boolean } = {}) {
   const closed: string[] = []
   const launched: string[] = []
   let page = "http://example.test/login"
@@ -25,9 +33,16 @@ function fakeDriver(options: { slow?: boolean; available?: boolean } = {}) {
       Effect.sync(() => {
         page = url
       }),
+    newTab: () => Effect.void,
+    tabs: () => Effect.succeed([]),
+    selectTab: () => Effect.void,
+    closeTab: () => Effect.void,
     click: () => (options.slow === true ? Effect.sleep("80 millis") : Effect.void),
     fill: () => Effect.void,
+    type: () => Effect.void,
     select: () => Effect.void,
+    upload: () => Effect.void,
+    download: () => Effect.void,
     press: () => Effect.void,
     scroll: () => Effect.void,
     wait: () => Effect.void,
@@ -41,6 +56,7 @@ function fakeDriver(options: { slow?: boolean; available?: boolean } = {}) {
     stopTrace: () => Effect.void,
     console: () => ["console error: boom"],
     network: () => ["GET http://example.test/api — failed"],
+    alive: () => options.crash !== true,
     close: () =>
       Effect.sync(() => {
         closed.push(name)
@@ -169,7 +185,7 @@ describe("browser session manager", () => {
     const result = await settle(manager.act(session.id, scope, { action: "screenshot" }))
     if ("value" in result) {
       expect(result.value.evidence[0]?.kind).toBe("screenshot")
-      expect(result.value.evidence[0]?.path).toBe(`/tmp/artifacts/${session.id}-1.png`)
+      expect(result.value.evidence[0]?.path).toBe(path.join("/tmp/artifacts", `${session.id}-1.png`))
     } else {
       throw new Error("screenshot failed")
     }
@@ -211,6 +227,85 @@ describe("browser session manager", () => {
     const session = await ready(manager, { mode: "cdp", endpoint: "http://127.0.0.1:9222" })
     expect(session.mode).toBe("cdp")
     expect(fake.launched).toEqual(["connect:http://127.0.0.1:9222"])
+  })
+
+  test("refuses file and credentialed navigation URLs", async () => {
+    const manager = create({ driver: fakeDriver().driver })
+    const session = await ready(manager)
+
+    const file = await settle(manager.act(session.id, scope, { action: "navigate", url: "file:///etc/passwd" }))
+    expect("failure" in file && file.failure.code).toBe("invalid")
+    const credentials = await settle(
+      manager.act(session.id, scope, { action: "navigate", url: "https://user:secret@example.test/" }),
+    )
+    expect("failure" in credentials && credentials.failure.code).toBe("invalid")
+  })
+
+  test("confines screenshots to the session artifacts directory", async () => {
+    const artifacts = await mkdtemp(path.join(os.tmpdir(), "ob09-artifacts-"))
+    temporary.push(artifacts)
+    const manager = create({ driver: fakeDriver().driver })
+    const session = await ready(manager, { artifactsDir: artifacts })
+
+    const result = await settle(
+      manager.act(session.id, scope, { action: "screenshot", text: "../../escape.png" }),
+    )
+    expect("failure" in result && result.failure.code).toBe("invalid")
+  })
+
+  test("refuses uploads outside the authorized project", async () => {
+    const root = await mkdtemp(path.join(os.tmpdir(), "ob09-project-"))
+    const artifacts = await mkdtemp(path.join(os.tmpdir(), "ob09-artifacts-"))
+    const outside = path.join(os.tmpdir(), `ob09-outside-${crypto.randomUUID()}.txt`)
+    temporary.push(root, artifacts, outside)
+    await writeFile(outside, "secret")
+    const manager = create({ driver: fakeDriver().driver })
+    const session = await ready(manager, { root, artifactsDir: artifacts })
+
+    const result = await settle(
+      manager.act(session.id, scope, {
+        action: "upload",
+        locator: { by: "label", value: "File" },
+        paths: [outside],
+      }),
+    )
+    expect("failure" in result && result.failure.code).toBe("invalid")
+  })
+
+  test("persists structured action evidence without form values", async () => {
+    const artifacts = await mkdtemp(path.join(os.tmpdir(), "ob09-artifacts-"))
+    temporary.push(artifacts)
+    const manager = create({ driver: fakeDriver().driver })
+    const session = await ready(manager, { artifactsDir: artifacts })
+
+    const result = await settle(
+      manager.act(session.id, scope, {
+        action: "fill",
+        locator: { by: "label", value: "Password" },
+        value: "supersecret",
+      }),
+    )
+    expect("value" in result && result.value.status).toBe("ok")
+    const log = await Bun.file(path.join(artifacts, "actions.ndjson")).text()
+    const record = JSON.parse(log.trim()) as Record<string, unknown>
+    expect(record).toMatchObject({
+      tool: "playwright.fill",
+      projectID: scope.projectID,
+      sessionID: session.id,
+      traceID: scope.sessionID,
+      status: "ok",
+    })
+    expect(typeof record.durationMs).toBe("number")
+    expect(log).not.toContain("supersecret")
+  })
+
+  test("reports a crashed browser instead of dispatching another action", async () => {
+    const manager = create({ driver: fakeDriver({ crash: true }).driver })
+    const session = await ready(manager)
+
+    const result = await settle(manager.act(session.id, scope, { action: "inspect" }))
+    expect("failure" in result && result.failure.code).toBe("crashed")
+    expect((await Effect.runPromise(manager.get(session.id, scope))).status).toBe("failed")
   })
 })
 
