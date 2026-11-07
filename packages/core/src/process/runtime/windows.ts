@@ -189,6 +189,13 @@ export function requirements(name: WindowsName, executable: string, tempDirector
       variables.npm_config_cache = path.join(tempDirectory, "cache", "npm")
       variables.npm_config_update_notifier = "false"
       variables.npm_config_fund = "false"
+      // Node resolves an absolute module path by canonicalising it from the volume root, and an
+      // AppContainer has no access control entry on that root, so npm dies with EPERM lstat on it
+      // before its own code runs. Preserving symlinks keeps resolution inside the tree that was
+      // granted instead of canonicalising every ancestor. This changes module resolution only;
+      // filesystem and network confinement are unchanged, because the operating system still
+      // checks every path the process opens. It is set for npm and npx, never for a bare node.
+      if (name !== "node") variables.NODE_OPTIONS = "--preserve-symlinks-main --preserve-symlinks"
       return { executable, directories: [directory], path: [directory], variables }
     case "python":
     case "python3":
