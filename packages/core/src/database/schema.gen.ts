@@ -367,6 +367,20 @@ const schema: Omit<DatabaseMigration.Migration, "id"> = {
         );
       `)
       yield* tx.run(`
+        CREATE TABLE \`session_task_control\` (
+          \`id\` integer PRIMARY KEY AUTOINCREMENT,
+          \`plan_id\` text NOT NULL,
+          \`task_id\` text,
+          \`action\` text NOT NULL,
+          \`actor\` text NOT NULL,
+          \`reason\` text,
+          \`attempt\` integer,
+          \`accepted\` integer NOT NULL,
+          \`time_created\` integer NOT NULL,
+          CONSTRAINT \`fk_session_task_control_plan_id_session_task_plan_id_fk\` FOREIGN KEY (\`plan_id\`) REFERENCES \`session_task_plan\`(\`id\`) ON DELETE CASCADE
+        );
+      `)
+      yield* tx.run(`
         CREATE TABLE \`session_task_edge\` (
           \`plan_id\` text NOT NULL,
           \`task_id\` text NOT NULL,
@@ -383,6 +397,7 @@ const schema: Omit<DatabaseMigration.Migration, "id"> = {
           \`session_id\` text NOT NULL,
           \`request\` text NOT NULL,
           \`status\` text NOT NULL,
+          \`paused\` integer DEFAULT false NOT NULL,
           \`time_created\` integer NOT NULL,
           \`time_updated\` integer NOT NULL,
           CONSTRAINT \`fk_session_task_plan_session_id_session_v2_id_fk\` FOREIGN KEY (\`session_id\`) REFERENCES \`session_v2\`(\`id\`) ON DELETE CASCADE
@@ -491,6 +506,10 @@ const schema: Omit<DatabaseMigration.Migration, "id"> = {
       yield* tx.run(
         `CREATE INDEX \`session_v2_time_suspended_idx\` ON \`session_v2\` (\`time_suspended\`) WHERE "session_v2"."time_suspended" is not null;`,
       )
+      yield* tx.run(
+        `CREATE INDEX \`session_task_control_plan_idx\` ON \`session_task_control\` (\`plan_id\`,\`time_created\`);`,
+      )
+      yield* tx.run(`CREATE INDEX \`session_task_control_task_idx\` ON \`session_task_control\` (\`task_id\`);`)
       yield* tx.run(`CREATE INDEX \`session_task_edge_plan_idx\` ON \`session_task_edge\` (\`plan_id\`);`)
       yield* tx.run(`CREATE INDEX \`session_task_edge_depends_on_idx\` ON \`session_task_edge\` (\`depends_on\`);`)
       yield* tx.run(

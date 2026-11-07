@@ -16,6 +16,7 @@ import {
   SessionInboxTable,
   SessionMessageTable,
   SessionTable,
+  SessionTaskControlTable,
   SessionTaskEdgeTable,
   SessionTaskPlanTable,
   SessionTaskTable,
@@ -575,6 +576,41 @@ const projectTaskChanged = Effect.fn("SessionProjector.projectTaskChanged")(func
     .pipe(Effect.orDie)
 })
 
+/**
+ * Keeps the control a person applied as history, and remembers plan-level pause intent.
+ *
+ * It changes no task status: the scheduler records the status it actually reached separately,
+ * so a refused or ignored control never makes a task look like it moved.
+ */
+const projectTaskControlled = Effect.fn("SessionProjector.projectTaskControlled")(function* (
+  db: DatabaseService,
+  event: typeof SessionEvent.TaskPlanEvent.TaskControlled.Type,
+) {
+  yield* db
+    .insert(SessionTaskControlTable)
+    .values({
+      plan_id: event.data.planID,
+      task_id: event.data.taskID,
+      action: event.data.action,
+      actor: event.data.actor,
+      reason: event.data.reason,
+      attempt: event.data.attempt,
+      accepted: event.data.accepted,
+      time_created: event.created,
+    })
+    .run()
+    .pipe(Effect.orDie)
+
+  if (event.data.taskID !== undefined) return
+  if (event.data.action !== "pause" && event.data.action !== "resume") return
+  yield* db
+    .update(SessionTaskPlanTable)
+    .set({ paused: event.data.action === "pause", time_updated: event.created })
+    .where(eq(SessionTaskPlanTable.id, event.data.planID))
+    .run()
+    .pipe(Effect.orDie)
+})
+
 const layer = Layer.effectDiscard(
   Effect.gen(function* () {
     const bus = yield* Bus.Service
@@ -845,6 +881,7 @@ const layer = Layer.effectDiscard(
     yield* bus.project(SessionEvent.Execution.Interrupted, (event) => projectIdle(db, event))
     yield* bus.project(SessionEvent.TaskPlanEvent.Created, (event) => projectTaskPlanCreated(db, event))
     yield* bus.project(SessionEvent.TaskPlanEvent.TaskChanged, (event) => projectTaskChanged(db, event))
+    yield* bus.project(SessionEvent.TaskPlanEvent.TaskControlled, (event) => projectTaskControlled(db, event))
     yield* bus.project(SessionEvent.InstructionsUpdated, (event) =>
       Effect.gen(function* () {
         yield* run(db, event)

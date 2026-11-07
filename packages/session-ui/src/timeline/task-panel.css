@@ -1,0 +1,282 @@
+[data-component="task-panel"] {
+  width: 100%;
+  max-width: 100%;
+  margin-block: 8px;
+  border: 1px solid var(--v2-border-border-muted);
+  border-radius: 10px;
+  background: var(--v2-background-bg-layer-01);
+  color: var(--v2-text-text-base);
+  overflow: hidden;
+  font-family: var(--font-family-sans);
+  font-size: 13px;
+  line-height: 1.45;
+
+  [data-slot="task-panel-header"] {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 10px;
+  }
+
+  [data-slot="task-panel-toggle"] {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 6px;
+    min-width: 0;
+    flex: 1 1 auto;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+
+    &:focus-visible {
+      outline: 2px solid var(--v2-border-border-focus);
+      outline-offset: 2px;
+      border-radius: 4px;
+    }
+  }
+
+  [data-slot="task-panel-chevron"] {
+    flex-shrink: 0;
+    color: var(--v2-icon-icon-faint);
+  }
+
+  [data-slot="task-panel-title"] {
+    flex-shrink: 0;
+    font-weight: var(--font-weight-medium);
+    white-space: nowrap;
+  }
+
+  [data-slot="task-panel-progress"],
+  [data-slot="task-panel-meta"],
+  [data-slot="task-panel-status"] {
+    min-width: 0;
+    color: var(--v2-text-text-muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  [data-slot="task-panel-progress"] {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  [data-slot="task-panel-paused"] {
+    color: var(--v2-state-fg-warning);
+  }
+
+  [data-slot="task-panel-actions"],
+  [data-slot="task-panel-controls"] {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    flex-shrink: 0;
+  }
+
+  [data-slot="task-panel-action"],
+  [data-slot="task-panel-control"] {
+    padding: 2px 7px;
+    border: 1px solid var(--v2-border-border-muted);
+    border-radius: 6px;
+    background: transparent;
+    color: var(--v2-text-text-base);
+    font: inherit;
+    font-size: 12px;
+    cursor: pointer;
+
+    &:hover:not(:disabled) {
+      background: var(--v2-background-bg-layer-02);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--v2-border-border-focus);
+      outline-offset: 1px;
+    }
+
+    &:disabled {
+      opacity: 0.5;
+      cursor: default;
+    }
+  }
+
+  [data-slot="task-panel-action"][data-tone="danger"],
+  [data-slot="task-panel-control"][data-action="cancel"],
+  [data-slot="task-panel-control"][data-action="deny"] {
+    color: var(--v2-state-fg-danger);
+  }
+
+  [data-slot="task-panel-bar"] {
+    height: 3px;
+    background: var(--v2-border-border-muted);
+    overflow: hidden;
+  }
+
+  [data-slot="task-panel-bar-fill"] {
+    display: block;
+    height: 100%;
+    background: var(--v2-text-text-accent);
+    transition: width 220ms ease;
+  }
+
+  [data-slot="task-panel-status"] {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  [data-slot="task-panel-list"] {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin: 0;
+    padding: 4px 10px 8px;
+    list-style: none;
+  }
+
+  [data-slot="task-panel-row"] {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  [data-slot="task-panel-marker"] {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 16px;
+    height: 20px;
+    flex-shrink: 0;
+    color: var(--v2-icon-icon-faint);
+  }
+
+  [data-slot="task-panel-task"] {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    min-width: 0;
+    flex: 1 1 auto;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+
+    &:focus-visible {
+      outline: 2px solid var(--v2-border-border-focus);
+      outline-offset: 1px;
+      border-radius: 4px;
+    }
+  }
+
+  [data-slot="task-panel-description"] {
+    overflow-wrap: anywhere;
+  }
+
+  [data-slot="task-panel-meta"] {
+    overflow-wrap: anywhere;
+  }
+
+  [data-slot="task-panel-item"][data-status="completed"] {
+    [data-slot="task-panel-marker"] {
+      color: var(--v2-state-fg-success);
+    }
+
+    [data-slot="task-panel-description"] {
+      color: var(--v2-text-text-faint);
+    }
+  }
+
+  [data-slot="task-panel-item"][data-status="running"] {
+    [data-slot="task-panel-marker"] {
+      color: var(--v2-text-text-accent);
+    }
+
+    [data-slot="task-panel-description"] {
+      font-weight: var(--font-weight-medium);
+    }
+  }
+
+  [data-slot="task-panel-item"][data-status="failed"],
+  [data-slot="task-panel-item"][data-status="interrupted"] {
+    [data-slot="task-panel-marker"],
+    [data-slot="task-panel-meta"] {
+      color: var(--v2-state-fg-danger);
+    }
+  }
+
+  [data-slot="task-panel-item"][data-status="waiting_for_approval"] {
+    [data-slot="task-panel-marker"],
+    [data-slot="task-panel-meta"] {
+      color: var(--v2-state-fg-warning);
+    }
+  }
+
+  [data-slot="task-panel-item"][data-status="paused"] [data-slot="task-panel-meta"] {
+    color: var(--v2-state-fg-warning);
+  }
+
+  [data-slot="task-panel-detail"] {
+    margin: 4px 0 6px 22px;
+    padding: 6px 8px;
+    border-inline-start: 2px solid var(--v2-border-border-muted);
+    color: var(--v2-text-text-muted);
+  }
+
+  [data-slot="task-panel-objective"] {
+    margin: 0 0 4px;
+    overflow-wrap: anywhere;
+    color: var(--v2-text-text-base);
+  }
+
+  [data-slot="task-panel-facts"] {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    gap: 2px 8px;
+    margin: 0;
+
+    dt {
+      color: var(--v2-text-text-faint);
+    }
+
+    dd {
+      margin: 0;
+      overflow-wrap: anywhere;
+    }
+  }
+
+  [data-slot="task-panel-error"],
+  [data-slot="task-panel-reason"] {
+    color: var(--v2-state-fg-danger);
+  }
+
+  @media (max-width: 480px) {
+    [data-slot="task-panel-header"] {
+      flex-wrap: wrap;
+    }
+
+    [data-slot="task-panel-row"] {
+      flex-wrap: wrap;
+    }
+
+    [data-slot="task-panel-controls"] {
+      margin-inline-start: 22px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    [data-slot="task-panel-bar-fill"] {
+      transition: none;
+    }
+  }
+}

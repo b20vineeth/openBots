@@ -107,6 +107,8 @@ export interface PlanState {
   }[]
   readonly startedAt: number
   readonly completedAt?: number
+  /** Whether a person paused the plan, so nothing new is admitted. */
+  readonly paused: boolean
 }
 
 export interface WaitOptions {
@@ -128,6 +130,14 @@ export class WaitTimeout extends Data.TaggedError("TaskScheduler.WaitTimeout")<{
   readonly planID: TaskPlan.ID
   /** Tasks that had not settled when the wait expired. */
   readonly waiting: readonly TaskPlan.TaskID[]
+}> {}
+
+export class ControlRejected extends Data.TaggedError("TaskScheduler.ControlRejected")<{
+  readonly planID: TaskPlan.ID
+  readonly task?: TaskPlan.TaskID
+  readonly action: TaskPlan.Control
+  readonly status?: TaskPlan.Status
+  readonly message: string
 }> {}
 
 export interface Run {
@@ -160,6 +170,27 @@ export interface Run {
   readonly result: Effect.Effect<PlanState>
   /** Every settled task folded into one answer, for the main agent to repeat. */
   readonly report: Effect.Effect<TaskReport.Report>
+  /**
+   * Applies one person control. Omitting `task` controls the whole plan. The scheduler is the
+   * only authority on whether an action applies; a rejected action changes nothing.
+   */
+  readonly control: (input: ControlInput) => Effect.Effect<ControlResult, UnknownTask | ControlRejected>
+}
+
+/** One control request, as a person or the server sent it. */
+export interface ControlInput {
+  readonly planID: TaskPlan.ID
+  readonly task?: TaskPlan.TaskID
+  readonly action: TaskPlan.Control
+  /** Who asked, kept in the audit trail. */
+  readonly actor: string
+  readonly reason?: string
+}
+
+export interface ControlResult {
+  readonly changed: boolean
+  /** The status the task is in after the action, when it named a task. */
+  readonly status?: TaskPlan.Status
 }
 
 /** One recorded task state change, handed to `StartInput.record`. */
@@ -276,6 +307,10 @@ export const start = <R>(
       ),
     )
     const handles = yield* Ref.make(new Map<TaskPlan.TaskID, Handle>())
+    /** Whether a person paused the plan; no new task is admitted while it is set. */
+    const planPaused = yield* Ref.make(false)
+    /** Tasks a control released, waiting for the supervisor to claim and dispatch them. */
+    const released = yield* Ref.make<readonly TaskPlan.TaskID[]>([])
     const ticks = yield* Queue.unbounded<void>()
     const finished = yield* Deferred.make<void>()
 
@@ -377,6 +412,40 @@ export const start = <R>(
             ? undefined
             : { ...entry, status, detail: { ...entry.detail, ...detail } },
         )
+        if (changed) yield* publish(task, status, detail)
+        return changed
+      })
+
+    /**
+     * Parks a task in a hold a person caused. The workspace is handed back and the runner is
+     * asked to stop, but the task does not settle: it is still owed work, and only an explicit
+     * release puts it back into the graph.
+     */
+    const hold = (task: TaskPlan.TaskID, status: "paused" | "waiting_for_approval", detail: Detail = {}) =>
+      Effect.gen(function* () {
+        const changed = yield* write(task, (entry) =>
+          TaskPlan.Terminal.has(entry.status) ? undefined : { ...entry, status, detail: { ...entry.detail, ...detail } },
+        )
+        if (!changed) return false
+        yield* gate.release({ workspace: input.workspace, owner: holder(task) }).pipe(Effect.asVoid)
+        yield* publish(task, status, detail)
+        // A pause is confirmed only after the attempt is actually stopped, so the persisted hold
+        // never describes a process that is still running.
+        const handle = (yield* Ref.get(handles)).get(task)
+        if (handle?.cancel !== undefined) yield* handle.cancel.pipe(Effect.ignore)
+        if (handle?.fiber !== undefined) yield* Fiber.interrupt(handle.fiber).pipe(Effect.asVoid)
+        yield* Queue.offer(ticks, undefined)
+        return true
+      })
+
+    /**
+     * Puts a held or settled task back into work as a fresh attempt. Only an accepted control
+     * calls this; the previous attempt's error, result and session are dropped, so a retry can
+     * never inherit an older attempt's outcome or approval.
+     */
+    const reopen = (task: TaskPlan.TaskID, status: "ready" | "waiting_for_approval", detail: Detail = {}) =>
+      Effect.gen(function* () {
+        const changed = yield* write(task, (entry) => ({ ...entry, status, detail }))
         if (changed) yield* publish(task, status, detail)
         return changed
       })
@@ -522,7 +591,8 @@ export const start = <R>(
               ...(spawned.value.projectID === undefined ? {} : { projectID: spawned.value.projectID }),
             })
             const started = yield* Clock.currentTimeMillis
-            yield* move(task, "running", { startedAt: started, startedOrder: yield* nextOrder, attempts: 1 })
+            const attempt = ((yield* read(task))?.detail.attempts ?? 0) + 1
+            yield* move(task, "running", { startedAt: started, startedOrder: yield* nextOrder, attempts: attempt })
             const handle: Handle = { cancel: spawned.value.cancel }
             yield* Ref.update(handles, (current) => new Map(current).set(task, handle))
             const current = yield* read(task)
@@ -571,7 +641,10 @@ export const start = <R>(
 
     /** Claims every task whose dependencies completed, so one dispatch pass starts each at most once. */
     const takeReady = Effect.gen(function* () {
-      const ready = yield* Ref.modify(entries, (current) => {
+      // A control that released a held task already recorded its `ready`; it is claimed here so
+      // the supervisor remains the only thing that starts work.
+      const releasedNow = yield* Ref.getAndSet(released, [])
+      const promoted = yield* Ref.modify(entries, (current) => {
         const ready = input.plan.tasks.filter((task) => {
           const entry = current.get(task.id)
           if (entry === undefined || entry.status !== "pending") return false
@@ -583,8 +656,8 @@ export const start = <R>(
         return [ready.map((task): TaskPlan.TaskID => task.id), next]
       })
       // Becoming ready is a durable fact too, recorded before the task is dispatched.
-      yield* Effect.forEach(ready, (task) => publish(task, "ready"), { discard: true })
-      return ready
+      yield* Effect.forEach(promoted, (task) => publish(task, "ready"), { discard: true })
+      return [...promoted, ...releasedNow.filter((task) => !promoted.includes(task))]
     })
 
     const unsettled = Ref.get(entries).pipe(
@@ -597,14 +670,29 @@ export const start = <R>(
       ),
     )
 
+    const held = Ref.get(entries).pipe(
+      Effect.map(
+        (current) =>
+          [...current.values()].filter(
+            (entry) => entry.status === "paused" || entry.status === "waiting_for_approval",
+          ).length,
+      ),
+    )
+
     const supervise = Effect.gen(function* () {
       for (;;) {
+        // A paused plan admits nothing new; its running work was held when the pause landed.
+        if (yield* Ref.get(planPaused)) {
+          yield* Queue.take(ticks)
+          continue
+        }
         while ((yield* skipBlocked) > 0) {}
         const ready = yield* takeReady
         yield* Effect.forEach(ready, dispatch, { discard: true })
         if ((yield* unsettled) === 0) break
         // Nothing runs and nothing can become ready: stop instead of waiting out a broken graph.
-        if (ready.length === 0 && (yield* inFlight) === 0) break
+        // A held task is still owed work, so it keeps the plan open until a person releases it.
+        if (ready.length === 0 && (yield* inFlight) === 0 && (yield* held) === 0) break
         yield* Queue.take(ticks)
       }
       Deferred.doneUnsafe(finished, Effect.void)
@@ -618,6 +706,7 @@ export const start = <R>(
       return {
         state: done ? verdict(tasks) : ("pending" as const),
         planID: input.plan.id,
+        paused: yield* Ref.get(planPaused),
         tasks,
         conflicts: tasks.flatMap((task) =>
           (task.conflicts ?? []).map((conflict) => ({ task: task.task.id, file: conflict.file, other: conflict.task })),
@@ -717,8 +806,116 @@ export const start = <R>(
         (entry) => registered.get(entry.task.id)?.cancel?.pipe(Effect.ignore) ?? Effect.void,
         { discard: true },
       )
+      yield* Queue.offer(ticks, undefined)
       return settled.some(Boolean)
     })
+
+    /** Releases one paused task into a fresh attempt and dispatches it. */
+    const release = (task: TaskPlan.TaskID, actor: string) =>
+      Effect.gen(function* () {
+        const entry = yield* read(task)
+        if (entry === undefined || entry.status !== "paused") return false
+        const reopened = yield* reopen(task, "ready", {
+          attempts: (entry.detail.attempts ?? 0) + 1,
+          reason: `Resumed by ${actor}.`,
+        })
+        if (reopened) {
+          yield* Ref.update(released, (list) => [...list, task])
+          yield* Queue.offer(ticks, undefined)
+        }
+        return reopened
+      })
+
+    /** Applies one control, validating the transition before it changes anything. */
+    const control = (request: ControlInput) =>
+      Effect.gen(function* () {
+        const current = yield* Ref.get(entries)
+        if (request.task === undefined) {
+          if (request.action === "pause") {
+            yield* Ref.set(planPaused, true)
+            const open = [...current.values()].filter(
+              (entry) => !TaskPlan.Terminal.has(entry.status) && entry.status !== "paused",
+            )
+            yield* Effect.forEach(
+              open,
+              (entry) =>
+                hold(entry.task.id, "paused", { reason: request.reason ?? `Plan paused by ${request.actor}.` }),
+              { discard: true },
+            )
+            return { changed: open.length > 0 }
+          }
+          if (request.action === "resume") {
+            yield* Ref.set(planPaused, false)
+            const paused = [...current.values()].filter((entry) => entry.status === "paused")
+            yield* Effect.forEach(paused, (entry) => release(entry.task.id, request.actor), { discard: true })
+            yield* Queue.offer(ticks, undefined)
+            return { changed: paused.length > 0 }
+          }
+          if (request.action === "cancel") return { changed: yield* cancelAll }
+          return yield* new ControlRejected({
+            planID: request.planID,
+            action: request.action,
+            message: `${request.action} needs a task, or is not a plan action.`,
+          })
+        }
+        const entry = current.get(request.task)
+        if (entry === undefined) return yield* new UnknownTask({ planID: request.planID, task: request.task })
+        if (!TaskPlan.controlAllowed(entry.status, request.action))
+          return yield* new ControlRejected({
+            planID: request.planID,
+            task: request.task,
+            action: request.action,
+            status: entry.status,
+            message: `${request.action} does not apply while the task is ${entry.status}.`,
+          })
+        const reason = request.reason ?? `${request.action} by ${request.actor}.`
+        switch (request.action) {
+          case "pause": {
+            const changed = yield* hold(entry.task.id, "paused", { reason })
+            return changed ? { changed, status: "paused" as const } : { changed }
+          }
+          case "resume": {
+            // Resuming one task also releases the plan, otherwise nothing would dispatch it.
+            yield* Ref.set(planPaused, false)
+            const changed = yield* release(entry.task.id, request.actor)
+            return changed ? { changed, status: "ready" as const } : { changed }
+          }
+          case "retry": {
+            const changed = yield* reopen(entry.task.id, "ready", {
+              attempts: (entry.detail.attempts ?? 0) + 1,
+              reason: `Retry by ${request.actor} after ${entry.status}.`,
+            })
+            if (changed) {
+              yield* Ref.update(released, (list) => [...list, entry.task.id])
+              yield* Queue.offer(ticks, undefined)
+            }
+            return changed ? { changed, status: "ready" as const } : { changed }
+          }
+          case "approve": {
+            const changed = yield* reopen(entry.task.id, "ready", {
+              attempts: (entry.detail.attempts ?? 0) + 1,
+              reason: `Approved by ${request.actor}.`,
+            })
+            if (changed) {
+              yield* Ref.update(released, (list) => [...list, entry.task.id])
+              yield* Queue.offer(ticks, undefined)
+            }
+            return changed ? { changed, status: "ready" as const } : { changed }
+          }
+          case "deny": {
+            const changed = yield* settle(entry.task.id, "cancelled", { reason: `Denied by ${request.actor}.` })
+            return changed ? { changed, status: "cancelled" as const } : { changed }
+          }
+          case "skip": {
+            const changed = yield* settle(entry.task.id, "skipped", { reason })
+            return changed ? { changed, status: "skipped" as const } : { changed }
+          }
+          case "cancel": {
+            const changed = yield* cancel(entry.task.id)
+            return changed ? { changed, status: "cancelled" as const } : { changed }
+          }
+        }
+      })
 
     yield* supervise.pipe(Effect.forkScoped)
 
@@ -769,6 +966,7 @@ export const start = <R>(
       cancelAgent,
       cancelAll,
       result: Deferred.await(finished).pipe(Effect.andThen(state)),
+      control,
       report: Deferred.await(finished).pipe(
         Effect.andThen(state),
         Effect.map((planState) => PlanSummary.aggregate({ plan: input.plan, state: planState })),

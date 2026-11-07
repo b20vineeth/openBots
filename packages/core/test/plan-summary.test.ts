@@ -92,6 +92,7 @@ const planState = (
   return {
     state: "completed",
     planID: value.id,
+    paused: false,
     tasks,
     conflicts,
     startedAt: 0,

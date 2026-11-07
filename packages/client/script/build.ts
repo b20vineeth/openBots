@@ -40,6 +40,7 @@ import { Shell } from "@openbots/schema/shell"
 import { Skill } from "@openbots/schema/skill"
 import { Snapshot } from "@openbots/schema/snapshot"
 import { TaskPlan } from "@openbots/schema/task-plan"
+import { TaskPlanView } from "@openbots/schema/task-plan-view"
 import { TaskResult } from "@openbots/schema/task-result"
 import { Vcs } from "@openbots/schema/vcs"
 import { WebSearch } from "@openbots/schema/websearch"
@@ -88,6 +89,7 @@ const effectTypeReferences = [
   ...namespaceTypes("Skill", "@openbots/schema/skill", Skill),
   ...namespaceTypes("Snapshot", "@openbots/schema/snapshot", Snapshot),
   ...namespaceTypes("TaskPlan", "@openbots/schema/task-plan", TaskPlan),
+  ...namespaceTypes("TaskPlanView", "@openbots/schema/task-plan-view", TaskPlanView),
   ...namespaceTypes("TaskResult", "@openbots/schema/task-result", TaskResult),
   ...namespaceTypes("Vcs", "@openbots/schema/vcs", Vcs),
   ...namespaceTypes("WebSearch", "@openbots/schema/websearch", WebSearch),

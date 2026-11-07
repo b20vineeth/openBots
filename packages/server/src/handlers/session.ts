@@ -4,6 +4,8 @@ import { SessionStats } from "@openbots/core/session/stats"
 import { SessionTitle } from "@openbots/core/session/title"
 import { SessionTransfer } from "@openbots/core/session/transfer"
 import { InstructionEntry } from "@openbots/core/session/instruction-entry"
+import { TaskControl } from "@openbots/core/session/task-control"
+import { TaskStore } from "@openbots/core/session/task-store"
 import { Form } from "@openbots/core/form"
 import { DateTime, Effect, Option, Stream } from "effect"
 import { HttpApiBuilder, HttpApiSchema } from "effect/http-api"
@@ -39,6 +41,7 @@ export const SessionHandler = HttpApiBuilder.group(Api, "server.session", (handl
     const session = yield* Session.Service
     const roots = yield* ProjectRoots.Service
     const transfer = yield* SessionTransfer.Service
+    const taskStore = yield* TaskStore.Service
     const requireOwnedForm = Effect.fnUntraced(function* (sessionID: Form.Info["sessionID"], formID: Form.ID) {
       const form = yield* Form.Service
       const info = yield* form.get(formID).pipe(Effect.catchTag("Form.NotFoundError", () => missingForm(formID)))
@@ -703,6 +706,61 @@ export const SessionHandler = HttpApiBuilder.group(Api, "server.session", (handl
         "session.interrupt",
         Effect.fn(function* (ctx) {
           return { interrupted: yield* session.interrupt(ctx.params.sessionID, { resume: ctx.query.resume }) }
+        }),
+      )
+      .handle(
+        "session.task.list",
+        Effect.fn(function* (ctx) {
+          yield* session.get(ctx.params.sessionID).pipe(Effect.catchTag("Session.NotFoundError", missingSession))
+          return { plans: yield* taskStore.plans(ctx.params.sessionID) }
+        }),
+      )
+      .handle(
+        "session.task.control",
+        Effect.fn(function* (ctx) {
+          yield* session.get(ctx.params.sessionID).pipe(Effect.catchTag("Session.NotFoundError", missingSession))
+          const request = ctx.payload
+          // The scheduler validates against the state it is actually in. Recording the control
+          // afterwards keeps the audit trail truthful: a refused request is stored as refused.
+          const applied = yield* TaskControl.control(request.planID, {
+            action: request.action,
+            actor: "user",
+            ...(request.taskID === undefined ? {} : { task: request.taskID }),
+            ...(request.reason === undefined ? {} : { reason: request.reason }),
+          }).pipe(
+            Effect.map((result) => ({ applied: true as const, result })),
+            Effect.catchTags({
+              "TaskControl.NotActive": () =>
+                Effect.succeed({ applied: false as const, message: "That plan is not running in this process." }),
+              "TaskScheduler.ControlRejected": (error) =>
+                Effect.succeed({ applied: false as const, message: error.message }),
+              "TaskScheduler.UnknownTask": () =>
+                Effect.succeed({ applied: false as const, message: "That task is not part of the plan." }),
+            }),
+          )
+          const stored = yield* taskStore.stored({ sessionID: ctx.params.sessionID, planID: request.planID })
+          const attempt = stored?.tasks.find((task) => task.task.id === request.taskID)?.attempts
+          yield* taskStore
+            .control({
+              sessionID: ctx.params.sessionID,
+              control: {
+                planID: request.planID,
+                ...(request.taskID === undefined ? {} : { taskID: request.taskID }),
+                action: request.action,
+                actor: "user",
+                ...(request.reason === undefined ? {} : { reason: request.reason }),
+                ...(attempt === undefined ? {} : { attempt }),
+                accepted: applied.applied,
+              },
+            })
+            .pipe(Effect.catchCause(() => Effect.void))
+          return {
+            accepted: applied.applied,
+            action: request.action,
+            ...(applied.applied && applied.result.status === undefined ? {} : {}),
+            ...(applied.applied && applied.result.status !== undefined ? { status: applied.result.status } : {}),
+            ...(applied.applied ? {} : { message: applied.message }),
+          }
         }),
       )
       .handle(

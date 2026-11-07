@@ -85,6 +85,10 @@ import type {
   SessionLogOutput,
   SessionInterruptInput,
   SessionInterruptOutput,
+  SessionTaskListInput,
+  SessionTaskListOutput,
+  SessionTaskControlInput,
+  SessionTaskControlOutput,
   SessionBackgroundInput,
   SessionBackgroundOutput,
   SessionMessageGetInput,
@@ -1073,6 +1077,36 @@ export function make(options: ClientOptions) {
           },
           requestOptions,
         ),
+      task: {
+        list: (input: SessionTaskListInput, requestOptions?: RequestOptions) =>
+          request<SessionTaskListOutput>(
+            {
+              method: "GET",
+              path: `/api/experimental/session/${encodeURIComponent(input.sessionID)}/task-plans`,
+              successStatus: 200,
+              declaredStatuses: [400, 401, 404],
+              empty: false,
+            },
+            requestOptions,
+          ),
+        control: (input: SessionTaskControlInput, requestOptions?: RequestOptions) =>
+          request<SessionTaskControlOutput>(
+            {
+              method: "POST",
+              path: `/api/experimental/session/${encodeURIComponent(input.sessionID)}/task-control`,
+              body: {
+                planID: input["planID"],
+                taskID: input["taskID"],
+                action: input["action"],
+                reason: input["reason"],
+              },
+              successStatus: 200,
+              declaredStatuses: [400, 401, 404],
+              empty: false,
+            },
+            requestOptions,
+          ),
+      },
       background: (input: SessionBackgroundInput, requestOptions?: RequestOptions) =>
         request<SessionBackgroundOutput>(
           {

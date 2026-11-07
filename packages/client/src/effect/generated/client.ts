@@ -91,6 +91,10 @@ import type {
   SessionLogOutput,
   SessionInterruptInput,
   SessionInterruptOutput,
+  SessionTaskListInput,
+  SessionTaskListOutput,
+  SessionTaskControlInput,
+  SessionTaskControlOutput,
   SessionBackgroundInput,
   SessionBackgroundOutput,
   SessionMessageGetInput,
@@ -782,6 +786,19 @@ const EndpointSessionInterrupt = (raw: RawClient["server.session"]) => (input: S
     ),
   )
 
+const EndpointSessionTaskList = (raw: RawClient["server.session"]) => (input: SessionTaskListInput) =>
+  preserveEffect<SessionTaskListOutput>()(
+    raw["session.task.list"]({ params: { sessionID: input["sessionID"] } }).pipe(Effect.mapError(mapClientError)),
+  )
+
+const EndpointSessionTaskControl = (raw: RawClient["server.session"]) => (input: SessionTaskControlInput) =>
+  preserveEffect<SessionTaskControlOutput>()(
+    raw["session.task.control"]({
+      params: { sessionID: input["sessionID"] },
+      payload: { planID: input["planID"], taskID: input["taskID"], action: input["action"], reason: input["reason"] },
+    }).pipe(Effect.mapError(mapClientError)),
+  )
+
 const EndpointSessionBackground = (raw: RawClient["server.session"]) => (input: SessionBackgroundInput) =>
   preserveEffect<SessionBackgroundOutput>()(
     raw["session.background"]({ params: { sessionID: input["sessionID"] } }).pipe(Effect.mapError(mapClientError)),
@@ -897,6 +914,7 @@ const adaptGroupSession = (raw: RawClient["server.session"]) => ({
   generate: EndpointSessionGenerate(raw),
   log: EndpointSessionLog(raw),
   interrupt: EndpointSessionInterrupt(raw),
+  task: { list: EndpointSessionTaskList(raw), control: EndpointSessionTaskControl(raw) },
   background: EndpointSessionBackground(raw),
   message: { get: EndpointSessionMessageGet(raw) },
   form: {

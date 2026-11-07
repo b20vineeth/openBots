@@ -1,9 +1,10 @@
 export * as TaskStore from "./task-store.js"
 
-import { and, asc, eq } from "drizzle-orm"
+import { and, asc, desc, eq } from "drizzle-orm"
 import { Context, Effect, Layer } from "effect"
 import { makeGlobalNode } from "@openbots/util/effect/app-node"
 import { TaskPlan } from "@openbots/schema/task-plan"
+import { TaskPlanView } from "@openbots/schema/task-plan-view"
 import type { TaskResult } from "@openbots/schema/task-result"
 import { Bus } from "../bus.js"
 import { Database } from "../database/database.js"
@@ -38,10 +39,23 @@ export interface Change {
   readonly result?: TaskResult.Result
 }
 
+/** One control as it happened, accepted or refused. */
+export interface ControlRecord {
+  readonly planID: TaskPlan.ID
+  readonly taskID?: TaskPlan.TaskID
+  readonly action: TaskPlan.Control
+  readonly actor: string
+  readonly reason?: string
+  /** The attempt the decision was bound to, so a stale approval cannot authorize a new one. */
+  readonly attempt?: number
+  readonly accepted: boolean
+}
+
 /** A plan as stored, folded back into the shapes the scheduler already understands. */
 export interface Stored {
   readonly plan: TaskPlan.Plan
   readonly status: TaskPlan.PlanStatus
+  readonly paused: boolean
   readonly tasks: readonly TaskScheduler.TaskState[]
   readonly timeCreated: number
 }
@@ -54,6 +68,8 @@ export interface Interface {
   readonly create: (input: { readonly sessionID: SessionSchema.ID; readonly plan: TaskPlan.Plan }) => Effect.Effect<void>
   /** Records one task state change through the durable event log. */
   readonly record: (input: { readonly sessionID: SessionSchema.ID; readonly change: Change }) => Effect.Effect<void>
+  /** Records one control, whether the scheduler accepted it. */
+  readonly control: (input: { readonly sessionID: SessionSchema.ID; readonly control: ControlRecord }) => Effect.Effect<void>
   /** One stored plan with its tasks and dependencies, or nothing when it was never persisted. */
   readonly stored: (input: {
     readonly sessionID: SessionSchema.ID
@@ -61,6 +77,8 @@ export interface Interface {
   }) => Effect.Effect<Stored | undefined>
   /** Plans of this Session that still have unsettled tasks, newest first. */
   readonly unfinished: (sessionID: SessionSchema.ID) => Effect.Effect<readonly Stored[]>
+  /** Every plan of this Session as a client reads it, newest first. */
+  readonly plans: (sessionID: SessionSchema.ID) => Effect.Effect<readonly TaskPlanView.Plan[]>
 }
 
 export class Service extends Context.Service<Service, Interface>()("@openbots/TaskStore") {}
@@ -130,6 +148,7 @@ const layer = Layer.effect(
       return {
         plan: { id: plan.id, request: plan.request, tasks: tasks.map((task) => task.task) },
         status: plan.status,
+        paused: plan.paused,
         tasks,
         timeCreated: plan.time_created,
       }
@@ -154,6 +173,22 @@ const layer = Layer.effect(
         if (value !== undefined) found.push(value)
       }
       return found.toReversed()
+    })
+
+    const plans: Interface["plans"] = Effect.fn("TaskStore.plans")(function* (sessionID) {
+      const rows = yield* db
+        .select({ id: SessionTaskPlanTable.id })
+        .from(SessionTaskPlanTable)
+        .where(eq(SessionTaskPlanTable.session_id, sessionID))
+        .orderBy(desc(SessionTaskPlanTable.time_created))
+        .all()
+        .pipe(Effect.orDie)
+      const found: TaskPlanView.Plan[] = []
+      for (const row of rows) {
+        const value = yield* stored({ sessionID, planID: row.id })
+        if (value !== undefined) found.push(view(value))
+      }
+      return found
     })
 
     return Service.of({
@@ -188,10 +223,52 @@ const layer = Layer.effect(
           ...(change.result === undefined ? {} : { result: change.result }),
         })
       }),
+      control: Effect.fn("TaskStore.control")(function* (input) {
+        const control = input.control
+        yield* bus.publish(SessionEvent.TaskPlanEvent.TaskControlled, {
+          sessionID: input.sessionID,
+          planID: control.planID,
+          ...(control.taskID === undefined ? {} : { taskID: control.taskID }),
+          action: control.action,
+          actor: control.actor,
+          ...(control.reason === undefined ? {} : { reason: control.reason }),
+          ...(control.attempt === undefined ? {} : { attempt: control.attempt }),
+          accepted: control.accepted,
+        })
+      }),
       stored,
       unfinished,
+      plans,
     })
   }),
 )
+
+/** The panel's read model: persisted state plus the controls each task currently accepts. */
+function view(value: Stored): TaskPlanView.Plan {
+  return {
+    id: value.plan.id,
+    request: value.plan.request,
+    status: value.status,
+    paused: value.paused,
+    createdAt: value.timeCreated,
+    tasks: value.tasks.map((state) => ({
+      id: state.task.id,
+      description: state.task.description,
+      objective: state.task.objective,
+      type: state.task.type,
+      agent: state.task.agent,
+      access: state.task.access,
+      status: state.status,
+      dependencies: state.task.dependencies,
+      attempts: state.attempts ?? 0,
+      ...(state.reason === undefined ? {} : { reason: state.reason }),
+      ...(state.error === undefined ? {} : { error: state.error }),
+      ...(state.startedAt === undefined ? {} : { startedAt: state.startedAt }),
+      ...(state.completedAt === undefined ? {} : { completedAt: state.completedAt }),
+      ...(state.result === undefined || state.result.summary.length === 0 ? {} : { summary: state.result.summary }),
+      controls: TaskPlan.controlsFor(state.status),
+    })),
+  }
+}
 
 export const node = makeGlobalNode({ service: Service, layer, deps: [Bus.node, Database.node] })

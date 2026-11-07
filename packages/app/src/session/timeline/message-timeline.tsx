@@ -2,6 +2,7 @@ import { createEffect, createMemo, createSignal, on, onCleanup, Show, type Acces
 import { createStore } from "solid-js/store"
 import { Predicate } from "effect"
 import { createAnimatedPresence } from "@/runtime/animated-presence"
+import { SessionTaskPanel } from "./session-task-panel"
 import type { SessionUserActions } from "@openbots/session-ui/actions"
 import { Button } from "@openbots/ui/button"
 import { Icon } from "@openbots/ui/icon"
@@ -481,7 +482,12 @@ function MessageTimelineView(
     <VirtualizedTimeline
       workspaceSession={workspaceSession}
       empty={<WelcomeScreen onSelectAction={handleSelectStarterAction} />}
-      bottomSpacer={<Show when={!activityRow()}>{activity()}</Show>}
+      bottomSpacer={
+        <>
+          <SessionTaskPanel sessionID={sessionID()} />
+          <Show when={!activityRow()}>{activity()}</Show>
+        </>
+      }
       deferred={(row) => {
         if (!Predicate.isTagged(row, "AssistantPart") || row.group.type !== "part") return false
         const content = Timeline.resolveContent(messageByID().get(row.group.ref.messageID), row.group.ref.partID)

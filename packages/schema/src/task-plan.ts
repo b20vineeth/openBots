@@ -206,6 +206,47 @@ export function next(from: Status): readonly Status[] {
 }
 
 /**
+ * What a person may ask a task to do from the task panel or the API.
+ *
+ * These are requests, never proof: a pause is acknowledged only once the scheduler has stopped
+ * the attempt, and a retry is only accepted for work that is not claimed to have finished. The
+ * scheduler is the only place that decides whether an action applies, and it records what it
+ * actually did.
+ */
+export const Control = Schema.Literals([
+  "pause",
+  "resume",
+  "retry",
+  "cancel",
+  "skip",
+  "approve",
+  "deny",
+]).annotate({ identifier: "TaskPlan.Control" })
+export type Control = typeof Control.Type
+
+/** Which controls a task in this status may accept. A control outside this set is rejected. */
+const controls: Readonly<Record<Control, readonly Status[]>> = {
+  pause: ["ready", "waiting", "running"],
+  resume: ["paused"],
+  retry: ["failed", "interrupted"],
+  cancel: ["pending", "ready", "waiting", "waiting_for_approval", "running", "paused"],
+  skip: ["pending", "ready", "paused", "waiting_for_approval"],
+  approve: ["waiting_for_approval"],
+  deny: ["waiting_for_approval"],
+}
+
+/** Whether this action applies to a task in `status`. */
+export function controlAllowed(status: Status, action: Control): boolean {
+  return controls[action].includes(status)
+}
+
+/** Every control a task in this status accepts, in a stable order for a menu. */
+export function controlsFor(status: Status): readonly Control[] {
+  const order: readonly Control[] = ["pause", "resume", "retry", "approve", "deny", "skip", "cancel"]
+  return order.filter((action) => controlAllowed(status, action))
+}
+
+/**
  * Why a task cannot start yet, derived from its dependencies rather than stored as another
  * status: dependency blocking is a reason a task is still `pending`, never a competing state.
  * `undefined` means nothing is blocking it.

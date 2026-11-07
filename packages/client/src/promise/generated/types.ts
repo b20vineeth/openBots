@@ -169,6 +169,8 @@ export type TaskResultStatus = "completed" | "failed" | "cancelled" | "skipped" 
 
 export type TaskResultEvidence = { kind: "session" | "file" | "command" | "url"; reference: string; note?: string }
 
+export type TaskPlanControl = "pause" | "resume" | "retry" | "cancel" | "skip" | "approve" | "deny"
+
 export type SessionMessageNative1 = { [x: string]: any }
 
 export type ToolFileContent1 = { type: "file"; uri: string; mime: string; name?: string | undefined }
@@ -180,6 +182,8 @@ export type SessionMessageToolStateRunning1 = {
 }
 
 export type SessionInterruptResponse = { interrupted: boolean }
+
+export type TaskPlanPlanStatus = "pending" | "completed" | "failed" | "cancelled"
 
 export type FormID = string
 
@@ -716,6 +720,31 @@ export type TaskPlanTask = {
   status: TaskPlanStatus
   access: TaskPlanAccess
   cost?: TaskPlanCost
+}
+
+export type TaskPlanViewTask = {
+  id: TaskPlanTaskID
+  description: string
+  objective: string
+  type: TaskPlanType
+  agent: AgentID
+  access: TaskPlanAccess
+  status: TaskPlanStatus
+  dependencies: Array<TaskPlanTaskID>
+  attempts: number
+  reason?: string
+  error?: string
+  startedAt?: number
+  completedAt?: number
+  summary?: string
+  controls: Array<TaskPlanControl>
+}
+
+export type TaskPlanViewControlResponse = {
+  accepted: boolean
+  action: TaskPlanControl
+  status?: TaskPlanStatus
+  message?: string
 }
 
 export type SessionMessageAssistantText1 = { type: "text"; text: string; native?: SessionMessageNative1 }
@@ -1419,6 +1448,25 @@ export type SessionExecutionInterrupted = {
   durable: { aggregateID: string; seq: EventSeq; version: 1 }
   location?: LocationRef
   data: { sessionID: SessionID; reason: "user" | "shutdown" | "superseded" | "inactivity" }
+}
+
+export type SessionTaskControl = {
+  id: EventID
+  created: number
+  metadata?: { [x: string]: any }
+  type: "session.task.control"
+  durable: { aggregateID: string; seq: EventSeq; version: 1 }
+  location?: LocationRef
+  data: {
+    sessionID: SessionID
+    planID: TaskPlanID
+    taskID?: TaskPlanTaskID
+    action: TaskPlanControl
+    actor: string
+    reason?: string
+    attempt?: number
+    accepted: boolean
+  }
 }
 
 export type SessionInstructionsUpdated = {
@@ -2212,6 +2260,15 @@ export type SessionTaskPlanCreated = {
   data: { sessionID: SessionID; planID: TaskPlanID; request: string; tasks: Array<TaskPlanTask> }
 }
 
+export type TaskPlanViewPlan = {
+  id: TaskPlanID
+  request: string
+  status: TaskPlanPlanStatus
+  paused: boolean
+  createdAt: number
+  tasks: Array<TaskPlanViewTask>
+}
+
 export type SessionToolSuccess = {
   id: EventID
   created: number
@@ -2767,6 +2824,8 @@ export type SessionTaskChanged = {
   }
 }
 
+export type TaskPlanViewSnapshot = { plans: Array<TaskPlanViewPlan> }
+
 export type SessionMessageAssistantTool1 = {
   type: "tool"
   id: string
@@ -2946,6 +3005,7 @@ export type SessionEventDurable =
   | SessionExecutionInterrupted
   | SessionTaskPlanCreated
   | SessionTaskChanged
+  | SessionTaskControl
   | SessionInstructionsUpdated
   | SessionSynthetic
   | SessionSkillActivated
@@ -3016,6 +3076,7 @@ export type V2Event =
   | SessionExecutionInterrupted
   | SessionTaskPlanCreated
   | SessionTaskChanged
+  | SessionTaskControl
   | SessionInstructionsUpdated
   | SessionSynthetic
   | SessionSkillActivated
@@ -4463,6 +4524,40 @@ export type SessionInterruptInput = {
 }
 
 export type SessionInterruptOutput = SessionInterruptResponse
+
+export type SessionTaskListInput = { readonly sessionID: { readonly sessionID: string }["sessionID"] }
+
+export type SessionTaskListOutput = TaskPlanViewSnapshot
+
+export type SessionTaskControlInput = {
+  readonly sessionID: { readonly sessionID: string }["sessionID"]
+  readonly planID: {
+    readonly planID: string
+    readonly taskID?: string
+    readonly action: "pause" | "resume" | "retry" | "cancel" | "skip" | "approve" | "deny"
+    readonly reason?: string
+  }["planID"]
+  readonly taskID?: {
+    readonly planID: string
+    readonly taskID?: string
+    readonly action: "pause" | "resume" | "retry" | "cancel" | "skip" | "approve" | "deny"
+    readonly reason?: string
+  }["taskID"]
+  readonly action: {
+    readonly planID: string
+    readonly taskID?: string
+    readonly action: "pause" | "resume" | "retry" | "cancel" | "skip" | "approve" | "deny"
+    readonly reason?: string
+  }["action"]
+  readonly reason?: {
+    readonly planID: string
+    readonly taskID?: string
+    readonly action: "pause" | "resume" | "retry" | "cancel" | "skip" | "approve" | "deny"
+    readonly reason?: string
+  }["reason"]
+}
+
+export type SessionTaskControlOutput = TaskPlanViewControlResponse
 
 export type SessionBackgroundInput = { readonly sessionID: { readonly sessionID: string }["sessionID"] }
 

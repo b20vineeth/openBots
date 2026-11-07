@@ -23,11 +23,12 @@ import type { Schema } from "effect"
 import type { Event } from "@openbots/schema/event"
 import type { EventLog } from "@openbots/schema/event-log"
 import type { Workspace } from "@openbots/schema/workspace"
+import type { TaskPlan } from "@openbots/schema/task-plan"
 import type { Instruction } from "@openbots/schema/instruction"
 import type { Snapshot } from "@openbots/schema/snapshot"
-import type { TaskPlan } from "@openbots/schema/task-plan"
 import type { Shell } from "@openbots/schema/shell"
 import type { TaskResult } from "@openbots/schema/task-result"
+import type { TaskPlanView } from "@openbots/schema/task-plan-view"
 import type { Form } from "@openbots/schema/form"
 import type { Provider } from "@openbots/schema/provider"
 import type { Integration } from "@openbots/schema/integration"
@@ -787,6 +788,26 @@ export type SessionLogOutput =
           readonly id: Event.ID
           readonly created: number
           readonly metadata?: { readonly [x: string]: unknown } | undefined
+          readonly type: "session.task.control"
+          readonly durable: { readonly aggregateID: string; readonly seq: Event.Seq; readonly version: Event.Version }
+          readonly location?:
+            | { readonly directory: AbsolutePath; readonly workspaceID?: Workspace.ID | undefined }
+            | undefined
+          readonly data: {
+            readonly sessionID: Session.ID
+            readonly planID: TaskPlan.ID
+            readonly taskID?: TaskPlan.TaskID | undefined
+            readonly action: TaskPlan.Control
+            readonly actor: string
+            readonly reason?: string | undefined
+            readonly attempt?: number | undefined
+            readonly accepted: boolean
+          }
+        }
+      | {
+          readonly id: Event.ID
+          readonly created: number
+          readonly metadata?: { readonly [x: string]: unknown } | undefined
           readonly type: "session.instructions.updated"
           readonly durable: { readonly aggregateID: string; readonly seq: Event.Seq; readonly version: Event.Version }
           readonly location?:
@@ -1325,6 +1346,24 @@ export type SessionInterruptOperation<E = never> = (
   input: SessionInterruptInput,
 ) => Effect.Effect<SessionInterruptOutput, E>
 
+export type SessionTaskListInput = { readonly sessionID: Session.ID }
+export type SessionTaskListOutput = TaskPlanView.Snapshot
+export type SessionTaskListOperation<E = never> = (
+  input: SessionTaskListInput,
+) => Effect.Effect<SessionTaskListOutput, E>
+
+export type SessionTaskControlInput = {
+  readonly sessionID: Session.ID
+  readonly planID: TaskPlan.ID
+  readonly taskID?: TaskPlan.TaskID | undefined
+  readonly action: TaskPlan.Control
+  readonly reason?: string | undefined
+}
+export type SessionTaskControlOutput = TaskPlanView.ControlResponse
+export type SessionTaskControlOperation<E = never> = (
+  input: SessionTaskControlInput,
+) => Effect.Effect<SessionTaskControlOutput, E>
+
 export type SessionBackgroundInput = { readonly sessionID: Session.ID }
 export type SessionBackgroundOutput = void
 export type SessionBackgroundOperation<E = never> = (
@@ -1436,6 +1475,7 @@ export interface SessionApi<E = never> {
   readonly generate: SessionGenerateOperation<E>
   readonly log: SessionLogOperation<E>
   readonly interrupt: SessionInterruptOperation<E>
+  readonly task: { readonly list: SessionTaskListOperation<E>; readonly control: SessionTaskControlOperation<E> }
   readonly background: SessionBackgroundOperation<E>
   readonly message: { readonly get: SessionMessageGetOperation<E> }
   readonly form: {

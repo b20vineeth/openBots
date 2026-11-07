@@ -329,6 +329,29 @@ export namespace TaskPlanEvent {
     },
   })
   export type TaskChanged = typeof TaskChanged.Type
+
+  /**
+   * One control a person applied to a task or plan, recorded whether the scheduler accepted it
+   * or not. The scheduler records the resulting status separately, so this row is the audit
+   * trail: who asked, for which attempt, and why.
+   */
+  export const TaskControlled = Event.durable({
+    type: "session.task.control",
+    ...options,
+    schema: {
+      ...Base,
+      planID: TaskPlan.ID,
+      taskID: TaskPlan.TaskID.pipe(optional),
+      action: TaskPlan.Control,
+      /** Who asked, such as `user` or an agent ID. */
+      actor: Schema.String,
+      reason: Schema.String.pipe(optional),
+      /** The attempt this control applied to, so an approval cannot authorize a later one. */
+      attempt: NonNegativeInt.pipe(optional),
+      accepted: Schema.Boolean,
+    },
+  })
+  export type TaskControlled = typeof TaskControlled.Type
 }
 
 export const InstructionsUpdated = Event.durable({
@@ -745,6 +768,7 @@ export const Definitions = Event.inventory(
   Execution.Interrupted,
   TaskPlanEvent.Created,
   TaskPlanEvent.TaskChanged,
+  TaskPlanEvent.TaskControlled,
   InstructionsUpdated,
   Synthetic,
   Skill.Activated,

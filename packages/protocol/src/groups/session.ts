@@ -36,6 +36,7 @@ import { Model } from "@openbots/schema/model"
 import { Permission } from "@openbots/schema/permission"
 import { Location } from "@openbots/schema/location"
 import { SessionEvent } from "@openbots/schema/session-event"
+import { TaskPlanView } from "@openbots/schema/task-plan-view"
 import { EventLog } from "@openbots/schema/event-log"
 import { FileDiff } from "@openbots/schema/file-diff"
 import { Form } from "@openbots/schema/form"
@@ -746,6 +747,39 @@ export const makeSessionGroup = <I extends HttpApiMiddleware.AnyId, S, FormI ext
             summary: "Interrupt session execution",
             description:
               "Interrupt active execution owned by this OpenCode process. Returns interrupted=true when an active execution was interrupted and false for the idle no-op. When resume=true, execution resumes pending steering input and next-in-line control items (manual compaction, moves) while queued prompts remain parked.",
+          }),
+        ),
+    )
+    .add(
+      HttpApiEndpoint.get("session.task.list", "/api/experimental/session/:sessionID/task-plans", {
+        params: { sessionID: Session.ID },
+        success: TaskPlanView.Snapshot,
+        error: SessionNotFoundError,
+      })
+        .middleware(sessionLocationMiddleware)
+        .annotateMerge(
+          OpenApi.annotations({
+            identifier: "session.task.list",
+            summary: "List session task plans",
+            description:
+              "Persisted task plans for one session, newest first, with the controls each task currently accepts. Reads the projected rows, so a client never has to infer execution from an event stream.",
+          }),
+        ),
+    )
+    .add(
+      HttpApiEndpoint.post("session.task.control", "/api/experimental/session/:sessionID/task-control", {
+        params: { sessionID: Session.ID },
+        payload: TaskPlanView.ControlRequest,
+        success: TaskPlanView.ControlResponse,
+        error: [SessionNotFoundError, InvalidRequestError],
+      })
+        .middleware(sessionLocationMiddleware)
+        .annotateMerge(
+          OpenApi.annotations({
+            identifier: "session.task.control",
+            summary: "Control a task or plan",
+            description:
+              "Pause, resume, retry, cancel, skip, approve or deny one task, or pause, resume or cancel a plan. The scheduler validates the action, stops work cooperatively and records the status it actually reached; a refused action changes nothing.",
           }),
         ),
     )

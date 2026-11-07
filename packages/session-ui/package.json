@@ -12,6 +12,8 @@
     "./timeline/detail": "./src/timeline/detail.ts",
     "./timeline/row": "./src/timeline/session-timeline-row.tsx",
     "./timeline": "./src/timeline/session-timeline.tsx",
+    "./timeline/task-panel": "./src/timeline/task-panel.tsx",
+    "./timeline/task-panel-model": "./src/timeline/task-panel-model.ts",
     "./basic-tool": "./src/components/basic-tool.tsx",
     "./dock-prompt": "./src/components/dock-prompt.tsx",
     "./file": "./src/components/file.tsx",

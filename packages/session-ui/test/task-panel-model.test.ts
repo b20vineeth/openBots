@@ -1,0 +1,104 @@
+import { describe, expect, test } from "bun:test"
+import { actionLabel, duration, meta, needsAttention, progress, statusGlyph, statusLabel } from "../src/timeline/task-panel-model"
+import type { Control, PlanView, Status, TaskView } from "../src/timeline/task-panel-model"
+
+const task = (overrides: Partial<TaskView> = {}): TaskView => ({
+  id: "design",
+  description: "Design the change",
+  objective: "Decide what to change",
+  agent: "build",
+  access: "read",
+  status: "pending",
+  dependencies: [],
+  attempts: 0,
+  controls: ["cancel"],
+  ...overrides,
+})
+
+const plan = (tasks: TaskView[], overrides: Partial<PlanView> = {}): PlanView => ({
+  id: "plan-1",
+  request: "Ship the feature",
+  status: "pending",
+  paused: false,
+  createdAt: 0,
+  tasks,
+  ...overrides,
+})
+
+describe("task panel model", () => {
+  test("counts only completed tasks toward progress", () => {
+    const value = progress(
+      plan([
+        task({ status: "completed" }),
+        task({ id: "build", status: "running" }),
+        task({ id: "test", status: "failed" }),
+        task({ id: "ship", status: "cancelled" }),
+      ]),
+    )
+
+    expect(value.completed).toBe(1)
+    expect(value.total).toBe(4)
+    expect(value.label).toBe("1/4")
+    expect(value.ratio).toBe(0.25)
+  })
+
+  test("an empty plan has no progress instead of dividing by zero", () => {
+    expect(progress(plan([]))).toMatchObject({ completed: 0, total: 0, ratio: 0 })
+  })
+
+  test("gives each status a distinct glyph and a human label", () => {
+    const statuses: Status[] = [
+      "pending",
+      "ready",
+      "waiting",
+      "waiting_for_approval",
+      "running",
+      "paused",
+      "completed",
+      "failed",
+      "cancelled",
+      "skipped",
+      "interrupted",
+    ]
+    // The distinctions a reader has to make: done, working, held, failed, approval, interrupted.
+    expect(
+      new Set(
+        (["completed", "running", "paused", "failed", "interrupted", "waiting_for_approval"] as Status[]).map(
+          statusGlyph,
+        ),
+      ).size,
+    ).toBe(6)
+    expect(statusGlyph("failed")).not.toBe(statusGlyph("interrupted"))
+    expect(statusGlyph("completed")).not.toBe(statusGlyph("running"))
+    expect(statusLabel("waiting_for_approval")).toBe("Waiting for approval")
+    expect(statusLabel("interrupted")).toBe("Interrupted")
+    for (const status of statuses) expect(statusLabel(status)).not.toBe("")
+  })
+
+  test("only failure, interruption and approval need a person", () => {
+    expect(needsAttention("failed")).toBe(true)
+    expect(needsAttention("interrupted")).toBe(true)
+    expect(needsAttention("waiting_for_approval")).toBe(true)
+    expect(needsAttention("running")).toBe(false)
+    expect(needsAttention("completed")).toBe(false)
+  })
+
+  test("describes durations from persisted timestamps", () => {
+    expect(duration(undefined, undefined, 5_000)).toBeUndefined()
+    expect(duration(1_000, 4_000, 9_000)).toBe("3s")
+    expect(duration(0, undefined, 90_000)).toBe("1m 30s")
+    expect(duration(0, 120_000, 999_000)).toBe("2m")
+  })
+
+  test("meta names the agent, access, dependencies and later attempts", () => {
+    expect(meta(task())).toBe("agent build · read")
+    expect(meta(task({ dependencies: ["design", "build"], attempts: 2 }))).toBe(
+      "agent build · read · after design, build · attempt 2",
+    )
+  })
+
+  test("labels every control the schema allows", () => {
+    for (const action of ["pause", "resume", "retry", "cancel", "skip", "approve", "deny"] as Control[])
+      expect(actionLabel(action)).not.toBe("")
+  })
+})

@@ -11,6 +11,7 @@ import { Session } from "../session.js"
 import { PlanSummary } from "../session/plan-summary.js"
 import { Planner } from "../session/planner.js"
 import { TaskScheduler } from "../session/task-scheduler.js"
+import { TaskControl } from "../session/task-control.js"
 import { TaskStore } from "../session/task-store.js"
 import { WorkspaceGate } from "../session/workspace-gate.js"
 import { Job } from "../job.js"
@@ -122,6 +123,10 @@ export const prepare = (
               ),
             ),
       }).pipe(Effect.orDie)
+      // Controls from the task panel or the API reach this run by plan ID. The registration ends
+      // with the run's scope, so a stopped plan stops accepting controls instead of acting on a
+      // handle nobody owns.
+      yield* Effect.addFinalizer(() => TaskControl.register(run))
       // A plan that outlives its barrier still has to report what settled; the scope then stops
       // whatever is left, so the caller never waits forever and nothing keeps running.
       const state = yield* run

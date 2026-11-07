@@ -200,6 +200,8 @@ export const SessionTaskPlanTable = sqliteTable(
       .references(() => SessionTable.id, { onDelete: "cascade" }),
     request: text().notNull(),
     status: text().$type<TaskPlan.PlanStatus>().notNull(),
+    /** Persisted pause intent, so a restart does not quietly resume a plan a person stopped. */
+    paused: integer({ mode: "boolean" }).notNull().default(false),
     ...Timestamps,
   },
   (table) => [
@@ -275,5 +277,34 @@ export const SessionTaskEdgeTable = sqliteTable(
     primaryKey({ columns: [table.task_id, table.depends_on] }),
     index("session_task_edge_plan_idx").on(table.plan_id),
     index("session_task_edge_depends_on_idx").on(table.depends_on),
+  ],
+)
+
+/**
+ * One accepted or refused control, kept as history rather than overwritten state.
+ *
+ * Retrying appends a row instead of replacing the failure, so the attempts a task went through
+ * and who authorized each one stay readable after a restart. `attempt` binds an approval to the
+ * attempt it was granted for; a later attempt needs its own decision.
+ */
+export const SessionTaskControlTable = sqliteTable(
+  "session_task_control",
+  {
+    id: integer().primaryKey({ autoIncrement: true }),
+    plan_id: text()
+      .$type<TaskPlan.ID>()
+      .notNull()
+      .references(() => SessionTaskPlanTable.id, { onDelete: "cascade" }),
+    task_id: text().$type<TaskPlan.TaskID>(),
+    action: text().$type<TaskPlan.Control>().notNull(),
+    actor: text().notNull(),
+    reason: text(),
+    attempt: integer(),
+    accepted: integer({ mode: "boolean" }).notNull(),
+    time_created: integer().notNull(),
+  },
+  (table) => [
+    index("session_task_control_plan_idx").on(table.plan_id, table.time_created),
+    index("session_task_control_task_idx").on(table.task_id),
   ],
 )
