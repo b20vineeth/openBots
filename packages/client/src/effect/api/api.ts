@@ -1639,11 +1639,20 @@ export type SessionTaskRemediateOperation<E = never> = (
   input: SessionTaskRemediateInput,
 ) => Effect.Effect<SessionTaskRemediateOutput, E>
 
-export type SessionTaskReplayInput = { readonly sessionID: Session.ID; readonly planID: TaskPlan.ID }
+export type SessionTaskReplayInput = {
+  readonly sessionID: Session.ID
+  readonly planID: TaskPlan.ID
+  readonly cursor?: string | undefined
+  readonly direction?: ("first" | "next" | "previous" | "last" | "jump") | undefined
+  readonly limit?: number | undefined
+  readonly left?: string | undefined
+  readonly right?: string | undefined
+}
 export type SessionTaskReplayOutput = {
   readonly planID: TaskPlan.ID
   readonly projectID: string
   readonly checkpoints: ReadonlyArray<{
+    readonly schemaVersion: number
     readonly id: string
     readonly sessionID: string
     readonly projectID: string
@@ -1705,6 +1714,86 @@ export type SessionTaskReplayOutput = {
         readonly config?: string | undefined
         readonly toolVersion?: string | undefined
         readonly digest: string
+      }
+    | undefined
+  readonly schemaVersion: number
+  readonly executionID: string
+  readonly lineage: ReadonlyArray<{
+    readonly executionID: string
+    readonly attempt: number
+    readonly parentExecutionID?: string | undefined
+    readonly checkpointID?: string | undefined
+    readonly createdAt: number
+    readonly status: string
+  }>
+  readonly events: ReadonlyArray<{
+    readonly id: string
+    readonly executionID: string
+    readonly projectID: string
+    readonly sessionID: string
+    readonly planID: string
+    readonly taskID?: string | undefined
+    readonly parentTaskID?: string | undefined
+    readonly agentID?: string | undefined
+    readonly attempt?: number | undefined
+    readonly type:
+      | "execution_started"
+      | "execution_completed"
+      | "task_created"
+      | "task_started"
+      | "task_retried"
+      | "task_resumed"
+      | "task_completed"
+      | "task_failed"
+      | "task_stopped"
+      | "agent_delegated"
+      | "tool_invoked"
+      | "tool_completed"
+      | "tool_failed"
+      | "approval_requested"
+      | "approval_granted"
+      | "approval_denied"
+      | "checkpoint_created"
+      | "verification_completed"
+      | "investigation_completed"
+      | "execution_failed"
+      | "execution_cancelled"
+      | "execution_interrupted"
+    readonly sequence: number
+    readonly at: number
+    readonly status: string
+    readonly tool?: string | undefined
+    readonly inputRef?: string | undefined
+    readonly outputRef?: string | undefined
+    readonly duration?: number | undefined
+    readonly error?: string | undefined
+    readonly checkpointID?: string | undefined
+    readonly evidence: ReadonlyArray<string>
+    readonly correlationID: string
+    readonly messageID?: string | undefined
+    readonly recorded: boolean
+  }>
+  readonly window: {
+    readonly start: number
+    readonly end: number
+    readonly total: number
+    readonly hasPrevious: boolean
+    readonly hasNext: boolean
+    readonly selected?: number | undefined
+  }
+  readonly integrity: {
+    readonly schemaVersion: number
+    readonly duplicateEvents: ReadonlyArray<string>
+    readonly outOfOrder: boolean
+    readonly corrupt: boolean
+    readonly issues: ReadonlyArray<string>
+  }
+  readonly comparison?:
+    | {
+        readonly planID: string
+        readonly left: string
+        readonly right: string
+        readonly rows: ReadonlyArray<{ readonly metric: string; readonly left: string; readonly right: string }>
       }
     | undefined
 }

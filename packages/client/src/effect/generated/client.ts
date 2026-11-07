@@ -866,9 +866,17 @@ const EndpointSessionTaskRemediate = (raw: RawClient["server.session"]) => (inpu
 
 const EndpointSessionTaskReplay = (raw: RawClient["server.session"]) => (input: SessionTaskReplayInput) =>
   preserveEffect<SessionTaskReplayOutput>()(
-    raw["session.task.replay"]({ params: { sessionID: input["sessionID"] }, query: { planID: input["planID"] } }).pipe(
-      Effect.mapError(mapClientError),
-    ),
+    raw["session.task.replay"]({
+      params: { sessionID: input["sessionID"] },
+      query: {
+        planID: input["planID"],
+        cursor: input["cursor"],
+        direction: input["direction"],
+        limit: input["limit"],
+        left: input["left"],
+        right: input["right"],
+      },
+    }).pipe(Effect.mapError(mapClientError)),
   )
 
 const EndpointSessionTaskRestart = (raw: RawClient["server.session"]) => (input: SessionTaskRestartInput) =>

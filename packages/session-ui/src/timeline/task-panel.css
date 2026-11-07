@@ -528,6 +528,132 @@
     color: var(--v2-state-fg-warning);
   }
 
+  [data-slot="task-panel-replay"] {
+    flex-basis: 100%;
+    display: grid;
+    gap: 4px;
+    padding: 6px 8px;
+    border-top: 1px solid var(--v2-border-border-muted);
+  }
+
+  [data-slot="task-panel-replay-title"] {
+    margin: 0;
+    font-weight: var(--font-weight-medium);
+  }
+
+  [data-slot="task-panel-replay-progress"] {
+    margin: 0;
+    color: var(--v2-text-text-muted);
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+  }
+
+  [data-slot="task-panel-replay-integrity"][data-state="corrupt"] {
+    margin: 0;
+    color: var(--v2-state-fg-danger);
+    overflow-wrap: anywhere;
+  }
+
+  [data-slot="task-panel-replay-steps"] {
+    display: grid;
+    gap: 2px;
+    margin: 0;
+    padding: 0;
+    max-height: 220px;
+    overflow: auto;
+    list-style: none;
+  }
+
+  [data-slot="task-panel-replay-steps"] li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 6px;
+    padding: 2px 4px;
+    border-radius: 4px;
+    overflow-wrap: anywhere;
+  }
+
+  [data-slot="task-panel-replay-steps"] li[data-selected="true"] {
+    background: var(--v2-background-bg-layer-02);
+  }
+
+  [data-slot="task-panel-replay-steps"] li[data-status="failed"],
+  [data-slot="task-panel-replay-steps"] li[data-status="blocked"],
+  [data-slot="task-panel-replay-steps"] li[data-status="interrupted"] {
+    color: var(--v2-state-fg-danger);
+  }
+
+  [data-slot="task-panel-replay-steps"] li[data-status="completed"],
+  [data-slot="task-panel-replay-steps"] li[data-status="verified"],
+  [data-slot="task-panel-replay-steps"] li[data-status="passed"] {
+    color: var(--v2-state-fg-success);
+  }
+
+  [data-slot="task-panel-replay-step"] {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+
+    &:focus-visible {
+      outline: 2px solid var(--v2-border-border-focus);
+      outline-offset: 1px;
+      border-radius: 4px;
+    }
+  }
+
+  [data-slot="task-panel-replay-step-status"] {
+    color: var(--v2-text-text-muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  [data-slot="task-panel-replay-detail"] {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    gap: 2px 8px;
+    margin: 2px 0;
+    padding: 6px 8px;
+    border-inline-start: 2px solid var(--v2-border-border-muted);
+
+    dt {
+      color: var(--v2-text-text-faint);
+    }
+
+    dd {
+      margin: 0;
+      overflow-wrap: anywhere;
+    }
+  }
+
+  [data-slot="task-panel-replay-controls"] {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+
+  [data-slot="task-panel-replay-comparison"] {
+    width: 100%;
+    border-collapse: collapse;
+    font-variant-numeric: tabular-nums;
+
+    th,
+    td {
+      padding: 2px 6px;
+      border-top: 1px solid var(--v2-border-border-muted);
+      text-align: start;
+      overflow-wrap: anywhere;
+    }
+
+    th {
+      color: var(--v2-text-text-muted);
+      font-weight: var(--font-weight-regular);
+    }
+  }
+
   @media (max-width: 480px) {
     [data-slot="task-panel-header"] {
       flex-wrap: wrap;

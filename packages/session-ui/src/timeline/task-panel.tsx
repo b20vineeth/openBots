@@ -11,9 +11,13 @@ import {
   meta,
   needsAttention,
   pendingOrder,
+  previousReplayEvent,
   progress,
   remediationAvailable,
+  replayEventGlyph,
+  replayEventLabel,
   requirementCheck,
+  selectedReplayEvent,
   statusGlyph,
   statusLabel,
   verificationOf,
@@ -59,6 +63,10 @@ export type TaskPanelProps = {
   replay?: ReplaySnapshotView
   /** Asks the host to restart one checkpoint; approval is only sent when the preview requires it. */
   onRestart?: (checkpointID: string, approve: boolean) => void
+  /** Moves the replay window one recorded boundary, or jumps to the first or last one. */
+  onReplayCursor?: (cursor: string, direction: "first" | "next" | "previous" | "last" | "jump") => void
+  /** Asks the host to compare the reconstructed state at two recorded events. */
+  onReplayCompare?: (left: string, right: string) => void
   /** Asks the host to execute the one correction the verification report allows. */
   onCorrect?: (taskID?: string) => void
   /** Asks the host for the plan's execution history; a client never invents one. */
@@ -809,45 +817,198 @@ export function TaskPanel(props: TaskPanelProps) {
             </section>
           </Show>
           <Show when={execution() ? props.replay : undefined}>
-            {(snapshot) => (
-              <section data-slot="task-panel-replay" aria-label="Replay checkpoints">
-                <p data-slot="task-panel-replay-title">Recovery checkpoints</p>
-                <ul data-slot="task-panel-replay-list">
-                  <For each={snapshot().checkpoints}>
-                    {(checkpoint) => {
-                      const preview = () => snapshot().previews.find((entry) => entry.checkpointID === checkpoint.id)
-                      const restartable = () =>
-                        preview()?.eligibility === "restart_eligible" || preview()?.eligibility === "requires_approval"
-                      return (
-                        <li data-status={preview()?.eligibility}>
-                          <span data-slot="task-panel-replay-checkpoint">
-                            {`${checkpoint.kind} · ${checkpoint.status}${checkpoint.taskID === undefined ? "" : ` · ${checkpoint.taskID}`}`}
-                          </span>
-                          <Show when={preview()}>
-                            {(value) => (
-                              <span data-slot="task-panel-replay-reason">{` — ${value().eligibility}: ${value().reason}`}</span>
-                            )}
-                          </Show>
-                          <Show when={props.onRestart !== undefined && restartable()}>
-                            <button
-                              type="button"
-                              data-slot="task-panel-action"
-                              disabled={props.pending}
-                              onClick={() => props.onRestart?.(checkpoint.id, preview()?.eligibility === "requires_approval")}
-                            >
-                              Restart
-                            </button>
-                          </Show>
-                        </li>
-                      )
-                    }}
-                  </For>
-                  <Show when={snapshot().checkpoints.length === 0}>
-                    <li>No execution checkpoints recorded yet.</li>
+            {(snapshot) => {
+              const selected = () => selectedReplayEvent(snapshot())
+              const earlier = () => previousReplayEvent(snapshot())
+              return (
+                <section data-slot="task-panel-replay" aria-label="Execution replay">
+                  <p data-slot="task-panel-replay-title">Execution Replay</p>
+                  <p data-slot="task-panel-replay-progress">
+                    {`Execution ${snapshot().executionID} · step ${(selected()?.sequence ?? 0) + 1} of ${snapshot().window.total} · schema v${snapshot().schemaVersion}`}
+                  </p>
+                  <Show when={snapshot().integrity.corrupt}>
+                    <p data-slot="task-panel-replay-integrity" data-state="corrupt">
+                      {`The recorded timeline is inconsistent (${snapshot().integrity.issues.join("; ")}); restart is blocked.`}
+                    </p>
                   </Show>
-                </ul>
-              </section>
-            )}
+                  <ol data-slot="task-panel-replay-steps">
+                    <For each={snapshot().events}>
+                      {(event) => (
+                        <li
+                          data-status={event.status}
+                          data-selected={event.id === selected()?.id ? "true" : undefined}
+                          data-recorded={event.recorded ? "true" : "false"}
+                        >
+                          <button
+                            type="button"
+                            data-slot="task-panel-replay-step"
+                            onClick={() => props.onReplayCursor?.(event.id, "jump")}
+                          >
+                            {`${replayEventGlyph(event.status)} Step ${event.sequence + 1}  ${replayEventLabel(event.type)}`}
+                          </button>
+                          <span data-slot="task-panel-replay-step-status">
+                            {`${event.status}${event.recorded ? "" : " · reconstructed"}${event.checkpointID === undefined ? "" : " · checkpoint"}`}
+                          </span>
+                          <Show when={event.error}>{(error) => <span data-slot="task-panel-error">{error()}</span>}</Show>
+                        </li>
+                      )}
+                    </For>
+                    <Show when={snapshot().events.length === 0}>
+                      <li>No execution events recorded yet.</li>
+                    </Show>
+                  </ol>
+                  <Show when={selected()}>
+                    {(event) => (
+                      <dl data-slot="task-panel-replay-detail">
+                        <dt>Task</dt>
+                        <dd>{event().taskID ?? "plan"}</dd>
+                        <Show when={event().parentTaskID}>
+                          {(parent) => (
+                            <>
+                              <dt>Parent task</dt>
+                              <dd>{parent()}</dd>
+                            </>
+                          )}
+                        </Show>
+                        <Show when={event().agentID}>
+                          {(agent) => (
+                            <>
+                              <dt>Agent</dt>
+                              <dd>{agent()}</dd>
+                            </>
+                          )}
+                        </Show>
+                        <Show when={event().tool}>
+                          {(tool) => (
+                            <>
+                              <dt>Tool</dt>
+                              <dd>{tool()}</dd>
+                            </>
+                          )}
+                        </Show>
+                        <Show when={event().outputRef}>
+                          {(result) => (
+                            <>
+                              <dt>Result</dt>
+                              <dd>{result()}</dd>
+                            </>
+                          )}
+                        </Show>
+                        <Show when={event().duration !== undefined}>
+                          <dt>Duration</dt>
+                          <dd>{`${event().duration} ms`}</dd>
+                        </Show>
+                        <dt>Evidence</dt>
+                        <dd>{event().evidence.length === 0 ? "none recorded" : event().evidence.join(", ")}</dd>
+                        <dt>Chat message</dt>
+                        <dd>{event().messageID ?? "not recorded for this event"}</dd>
+                      </dl>
+                    )}
+                  </Show>
+                  <div data-slot="task-panel-replay-controls">
+                    <button
+                      type="button"
+                      data-slot="task-panel-action"
+                      disabled={!snapshot().window.hasPrevious}
+                      onClick={() => props.onReplayCursor?.(selected()?.id ?? "", "previous")}
+                    >
+                      Previous
+                    </button>
+                    <button
+                      type="button"
+                      data-slot="task-panel-action"
+                      disabled={!snapshot().window.hasNext}
+                      onClick={() => props.onReplayCursor?.(selected()?.id ?? "", "next")}
+                    >
+                      Next
+                    </button>
+                    <button
+                      type="button"
+                      data-slot="task-panel-action"
+                      onClick={() => props.onReplayCursor?.(selected()?.id ?? "", "first")}
+                    >
+                      First
+                    </button>
+                    <button
+                      type="button"
+                      data-slot="task-panel-action"
+                      onClick={() => props.onReplayCursor?.(selected()?.id ?? "", "last")}
+                    >
+                      Last
+                    </button>
+                    <Show when={earlier() && selected()}>
+                      <button
+                        type="button"
+                        data-slot="task-panel-action"
+                        onClick={() => props.onReplayCompare?.(earlier()!.id, selected()!.id)}
+                      >
+                        Compare states
+                      </button>
+                    </Show>
+                  </div>
+                  <Show when={snapshot().comparison}>
+                    {(comparison) => (
+                      <table data-slot="task-panel-replay-comparison">
+                        <thead>
+                          <tr>
+                            <th>Metric</th>
+                            <th>Before</th>
+                            <th>After</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          <For each={comparison().rows}>
+                            {(row) => (
+                              <tr>
+                                <th>{row.metric}</th>
+                                <td>{row.left}</td>
+                                <td>{row.right}</td>
+                              </tr>
+                            )}
+                          </For>
+                        </tbody>
+                      </table>
+                    )}
+                  </Show>
+                  <p data-slot="task-panel-replay-title">Recovery checkpoints</p>
+                  <ul data-slot="task-panel-replay-list">
+                    <For each={snapshot().checkpoints}>
+                      {(checkpoint) => {
+                        const preview = () => snapshot().previews.find((entry) => entry.checkpointID === checkpoint.id)
+                        const restartable = () =>
+                          !snapshot().integrity.corrupt &&
+                          (preview()?.eligibility === "restart_eligible" || preview()?.eligibility === "requires_approval")
+                        return (
+                          <li data-status={preview()?.eligibility}>
+                            <span data-slot="task-panel-replay-checkpoint">
+                              {`${checkpoint.kind} · ${checkpoint.status}${checkpoint.taskID === undefined ? "" : ` · ${checkpoint.taskID}`}`}
+                            </span>
+                            <Show when={preview()}>
+                              {(value) => (
+                                <span data-slot="task-panel-replay-reason">{` — ${value().eligibility}: ${value().reason}`}</span>
+                              )}
+                            </Show>
+                            <Show when={props.onRestart !== undefined && restartable()}>
+                              <button
+                                type="button"
+                                data-slot="task-panel-action"
+                                disabled={props.pending}
+                                onClick={() => props.onRestart?.(checkpoint.id, preview()?.eligibility === "requires_approval")}
+                              >
+                                Restart
+                              </button>
+                            </Show>
+                          </li>
+                        )
+                      }}
+                    </For>
+                    <Show when={snapshot().checkpoints.length === 0}>
+                      <li>No execution checkpoints recorded yet.</li>
+                    </Show>
+                  </ul>
+                </section>
+              )
+            }}
           </Show>
         </div>
       </Show>

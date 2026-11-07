@@ -10,7 +10,7 @@ import type { TaskHistory } from "@openbots/schema/task-history"
 import type { TaskResult } from "@openbots/schema/task-result"
 import type { TaskVerification } from "@openbots/schema/task-verification"
 import type { Investigation } from "@openbots/schema/investigation"
-import type { Replay } from "@openbots/schema/replay"
+import { Replay } from "@openbots/schema/replay"
 import { Bus } from "../bus.js"
 import { Database } from "../database/database.js"
 import { SessionEvent } from "./event.js"
@@ -29,6 +29,7 @@ import { TaskHistoryReport } from "./task-history.js"
 import { VerificationReport } from "./verification.js"
 import { InvestigationReport } from "./investigation.js"
 import { ReplayHistory } from "./replay.js"
+import { ReplayTimeline } from "./replay-timeline.js"
 
 /**
  * The durable side of a task plan.
@@ -151,6 +152,13 @@ export interface Interface {
     readonly planID: TaskPlan.ID
     readonly projectID: string
     readonly current?: Replay.Fingerprint
+    /** A bounded window is selected here so a reader never fetches an entire large history. */
+    readonly cursor?: string
+    readonly direction?: Replay.Direction
+    readonly limit?: number
+    /** Two event IDs to compare reconstructed state between. */
+    readonly left?: string
+    readonly right?: string
   }) => Effect.Effect<Replay.Snapshot | undefined>
 }
 
@@ -470,25 +478,82 @@ const layer = Layer.effect(
           agent: state.task.agent,
           ...(state.startedAt === undefined ? {} : { startedAt: state.startedAt }),
           ...(state.completedAt === undefined ? {} : { completedAt: state.completedAt }),
+          ...(state.error === undefined ? {} : { error: state.error }),
         }),
       )
-      const replayPlan = { id: value.plan.id, tasks: value.plan.tasks.map((task) => task.id) }
+      const replayPlan = {
+        id: value.plan.id,
+        tasks: value.plan.tasks.map((task) => task.id),
+        entries: value.plan.tasks.map((task) => ({
+          id: task.id,
+          ...(task.parent === undefined ? {} : { parent: task.parent }),
+        })),
+      }
+      const timelineEntries = timeline.map((row) => ({
+        id: String(row.id),
+        ...(row.task_id === null ? {} : { taskID: row.task_id }),
+        ...(row.attempt === null ? {} : { attempt: row.attempt }),
+        kind: row.kind,
+        at: row.at,
+        initiator: row.initiator,
+        ...(row.detail === null ? {} : { detail: row.detail }),
+      }))
       const checkpoints = ReplayHistory.checkpoints({
         sessionID: input.sessionID,
         projectID: input.projectID,
         plan: replayPlan,
         tasks,
         evidence,
-        timeline: timeline.map((row) => ({
-          id: String(row.id),
-          ...(row.task_id === null ? {} : { taskID: row.task_id }),
-          ...(row.attempt === null ? {} : { attempt: row.attempt }),
-          kind: row.kind,
-          at: row.at,
-          initiator: row.initiator,
-          ...(row.detail === null ? {} : { detail: row.detail }),
-        })),
+        timeline: timelineEntries,
         ...(input.current === undefined ? {} : { fingerprint: input.current }),
+      })
+      const investigation = yield* investigations({ sessionID: input.sessionID, planID: input.planID })
+      const events = ReplayTimeline.events({
+        sessionID: input.sessionID,
+        projectID: input.projectID,
+        plan: replayPlan,
+        tasks,
+        evidence,
+        timeline: timelineEntries,
+        checkpoints,
+        verification: value.plan.tasks.map((task) => ({
+          taskID: task.id,
+          ...(value.tasks.find((state) => state.task.id === task.id)?.attempts === undefined
+            ? {}
+            : { attempt: value.tasks.find((state) => state.task.id === task.id)!.attempts }),
+          status: TaskHistoryReport.verificationOf(
+            value.plan.id,
+            task,
+            value.tasks.find((state) => state.task.id === task.id),
+            evidence,
+          ).status,
+          evidence: evidence
+            .filter((item) => item.taskID === task.id)
+            .map((item) => `${item.type}:${item.reference}`),
+        })),
+        investigations: (investigation?.investigations ?? []).flatMap((entry) =>
+          entry.taskID === undefined
+            ? []
+            : [
+                {
+                  taskID: entry.taskID,
+                  signature: entry.signature,
+                  findings: [entry.snapshot.error, ...entry.hypotheses.flatMap((item) => item.supporting)].slice(0, 8),
+                },
+              ],
+        ),
+      })
+      const attempts = yield* db
+        .select()
+        .from(SessionTaskAttemptTable)
+        .where(eq(SessionTaskAttemptTable.plan_id, input.planID))
+        .orderBy(asc(SessionTaskAttemptTable.attempt))
+        .all()
+        .pipe(Effect.orDie)
+      const selected = ReplayTimeline.windowOf(events, {
+        ...(input.cursor === undefined ? {} : { cursor: input.cursor }),
+        ...(input.direction === undefined ? {} : { direction: input.direction }),
+        ...(input.limit === undefined ? {} : { limit: input.limit }),
       })
       return {
         planID: value.plan.id,
@@ -503,6 +568,35 @@ const layer = Layer.effect(
           }),
         ),
         ...(input.current === undefined ? {} : { current: input.current }),
+        schemaVersion: Replay.SCHEMA_VERSION,
+        executionID: value.plan.id,
+        lineage: ReplayTimeline.lineage({
+          planID: value.plan.id,
+          attempts: attempts.map((row) => ({
+            attempt: row.attempt,
+            status: row.status,
+            ...(row.time_started === null ? {} : { startedAt: row.time_started }),
+            ...(checkpoints.find(
+              (checkpoint) => checkpoint.taskID === row.task_id && checkpoint.attempt === row.attempt,
+            ) === undefined
+              ? {}
+              : {
+                  checkpointID: checkpoints.find(
+                    (checkpoint) => checkpoint.taskID === row.task_id && checkpoint.attempt === row.attempt,
+                  )!.id,
+                }),
+          })),
+        }),
+        events: selected.events,
+        window: selected.window,
+        integrity: ReplayTimeline.integrity(events, {
+          projectID: input.projectID,
+          sessionID: input.sessionID,
+          planID: value.plan.id,
+        }),
+        ...(input.left === undefined || input.right === undefined
+          ? {}
+          : { comparison: ReplayTimeline.compare(events, value.plan.id, input.left, input.right) }),
       }
     })
 

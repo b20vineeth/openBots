@@ -1196,7 +1196,14 @@ export function make(options: ClientOptions) {
             {
               method: "GET",
               path: `/api/experimental/session/${encodeURIComponent(input.sessionID)}/task-replay`,
-              query: { planID: input["planID"] },
+              query: {
+                planID: input["planID"],
+                cursor: input["cursor"],
+                direction: input["direction"],
+                limit: input["limit"],
+                left: input["left"],
+                right: input["right"],
+              },
               successStatus: 200,
               declaredStatuses: [400, 401, 404],
               empty: false,

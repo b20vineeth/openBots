@@ -57,10 +57,42 @@ export function SessionTaskPanel(props: { sessionID: string | undefined }) {
     setInvestigations(result.investigations)
   }
 
-  const loadReplay = async (sessionID: string, planID: string) => {
-    const result = await sdk.api.session.task.replay({ sessionID, planID })
+  const loadReplay = async (
+    sessionID: string,
+    planID: string,
+    query: {
+      readonly cursor?: string
+      readonly direction?: "first" | "next" | "previous" | "last" | "jump"
+      readonly left?: string
+      readonly right?: string
+    } = {},
+  ) => {
+    const result = await sdk.api.session.task.replay({
+      sessionID,
+      planID,
+      ...(query.cursor === undefined ? {} : { cursor: query.cursor }),
+      ...(query.direction === undefined ? {} : { direction: query.direction }),
+      ...(query.left === undefined ? {} : { left: query.left }),
+      ...(query.right === undefined ? {} : { right: query.right }),
+    })
     if (sessionID !== props.sessionID) return
     setReplay(result)
+  }
+
+  const navigateReplay = (
+    plan: PlanView,
+    cursor: string,
+    direction: "first" | "next" | "previous" | "last" | "jump",
+  ) => {
+    const sessionID = props.sessionID
+    if (sessionID === undefined || cursor.length === 0) return
+    void loadReplay(sessionID, plan.id, { cursor, direction })
+  }
+
+  const compareReplay = (plan: PlanView, left: string, right: string) => {
+    const sessionID = props.sessionID
+    if (sessionID === undefined) return
+    void loadReplay(sessionID, plan.id, { cursor: right, left, right })
   }
 
   const load = async (sessionID: string | undefined) => {
@@ -258,6 +290,8 @@ export function SessionTaskPanel(props: { sessionID: string | undefined }) {
               investigations={plan.id === plans()[0]?.id ? investigations() : undefined}
               replay={plan.id === plans()[0]?.id ? replay() : undefined}
               onRestart={(checkpointID, approve) => void restart(plan, checkpointID, approve)}
+              onReplayCursor={(cursor, direction) => navigateReplay(plan, cursor, direction)}
+              onReplayCompare={(left, right) => compareReplay(plan, left, right)}
               onCorrect={(taskID) => void correct(plan, taskID)}
               onRemediate={(investigationID) => void remediate(plan, investigationID)}
               onHistory={() => {

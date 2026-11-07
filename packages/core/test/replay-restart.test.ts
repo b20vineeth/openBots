@@ -6,6 +6,7 @@ import { restartIntent } from "../src/session/replay.js"
 const planID = TaskPlan.ID.make("plan_restart")
 
 const checkpoint = (overrides: Partial<Replay.Checkpoint> = {}): Replay.Checkpoint => ({
+  schemaVersion: 2,
   id: "cp:plan_restart:t2:1:task_failed",
   sessionID: "ses-1",
   projectID: "proj-1",

@@ -877,7 +877,16 @@ export const makeSessionGroup = <I extends HttpApiMiddleware.AnyId, S, FormI ext
     .add(
       HttpApiEndpoint.get("session.task.replay", "/api/experimental/session/:sessionID/task-replay", {
         params: { sessionID: Session.ID },
-        query: { planID: TaskPlan.ID },
+        query: {
+          planID: TaskPlan.ID,
+          /** The event the window is centred on; absent selects the latest recorded event. */
+          cursor: Schema.optional(Schema.String),
+          direction: Schema.optional(Replay.Direction),
+          limit: Schema.optional(Schema.NumberFromString),
+          /** Two events whose reconstructed states are compared in this response. */
+          left: Schema.optional(Schema.String),
+          right: Schema.optional(Schema.String),
+        },
         success: Replay.Snapshot,
         error: [SessionNotFoundError, InvalidRequestError],
       })
@@ -886,8 +895,8 @@ export const makeSessionGroup = <I extends HttpApiMiddleware.AnyId, S, FormI ext
           OpenApi.annotations({
             identifier: "session.task.replay",
             description:
-              "Execution checkpoints derived from a plan's persisted tasks, evidence and timeline, with what a restart from each would preserve. The current workspace is fingerprinted without reading file contents, and an unproven workspace is never reported as restart eligible.",
-            summary: "Read a plan's replay checkpoints",
+              "A read-only execution timeline projected from a plan's persisted tasks, evidence and timeline, with a bounded window around one event, checkpoint markers, attempt lineage and integrity. Checkpoints carry what a restart from each would preserve. The current workspace is fingerprinted without reading file contents, an unproven workspace is never reported as restart eligible, and no projection runs a tool or repeats a side effect.",
+            summary: "Read a plan's execution replay",
           }),
         ),
     )
