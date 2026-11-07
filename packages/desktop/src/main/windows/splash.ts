@@ -84,11 +84,25 @@ export function closeSplashWindow(): void {
 
   const win = splashWindow
 
-  try {
-    win.close()
-  } catch {
-    // Window may already be closed or destroyed
+  const close = () => {
+    try {
+      win.close()
+    } catch {
+      // Window may already be closed or destroyed
+    }
   }
+
+  // The splash normally lives for a fraction of a second, which is too short for an automated
+  // measurement. A test may hold it open; production leaves this unset and closes immediately.
+  const holdMs = Number(process.env.openbots_DESKTOP_SPLASH_HOLD_MS ?? 0)
+
+  if (Number.isFinite(holdMs) && holdMs > 0) {
+    setTimeout(close, holdMs)
+
+    return
+  }
+
+  close()
 }
 
 export function showSplashError(errorDesc: string): void {
