@@ -93,6 +93,7 @@ import { SubagentTool } from "../tool/plugin/subagent.js"
 import { TodoTool } from "../tool/plugin/todo.js"
 import { Tool } from "../tool.js"
 import { ToolOutput } from "../tool-output.js"
+import { PlaywrightTool } from "../tool/plugin/playwright.js"
 import { WebFetchTool } from "../tool/plugin/webfetch.js"
 import { WebSearchTool } from "../tool/plugin/websearch.js"
 import { WellKnown } from "../wellknown.js"
@@ -276,6 +277,7 @@ const pre = [
   SubagentTool.Plugin,
   PlanningPlugin.Plugin,
   TodoTool.Plugin,
+  PlaywrightTool.Plugin,
   WebFetchTool.Plugin,
   WebSearchTool.Plugin,
   WriteTool.Plugin,
