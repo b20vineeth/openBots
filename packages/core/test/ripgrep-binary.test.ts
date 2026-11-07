@@ -6,6 +6,7 @@ import {
   mkdtempSync,
   readFileSync,
   readdirSync,
+  realpathSync,
   rmSync,
   writeFileSync,
 } from "node:fs"
@@ -147,7 +148,7 @@ describe("RipgrepBinary", () => {
     const restore = environment({ openbots_RIPGREP_PATH: file, PATH: "" })
     return Effect.gen(function* () {
       const binary = yield* RipgrepBinary.Service
-      expect(yield* binary.filepath).toBe(file)
+      expect(yield* binary.filepath).toBe(realpathSync(file))
     }).pipe(Effect.ensuring(restore()))
   })
 
@@ -565,7 +566,7 @@ describe("recovery after a failed resolution", () => {
           return { first, repeated }
         }),
       )
-      expect(result.first).toBe(file)
+      expect(result.first).toBe(realpathSync(file))
       expect(result.repeated).toBe(result.first)
     })
   })
@@ -599,7 +600,7 @@ describe("recovery after a failed resolution", () => {
         }),
       )
       expect(result.failed.reason).toBe("not_found")
-      expect(result.recovered).toBe(file)
+      expect(result.recovered).toBe(realpathSync(file))
     }))
 
   test("D. recovers when ripgrep is installed on PATH", () =>
@@ -616,7 +617,7 @@ describe("recovery after a failed resolution", () => {
         }),
       )
       expect(result.failed.reason).toBe("not_found")
-      expect(result.recovered).toBe(file)
+      expect(result.recovered).toBe(realpathSync(file))
     }))
 
   test("E. serves a cached success without resolving again", () => {
@@ -740,7 +741,7 @@ describe("recovery after a failed resolution", () => {
         )
         expect(result.failed.reason).toBe("not_found")
         expect(result.retried.reason).toBe("not_found")
-        expect(result.recovered).toBe(file)
+        expect(result.recovered).toBe(realpathSync(file))
         // The development download needs an explicit opt-in, which none of these resolutions had.
         expect(network.attempts).toEqual([])
       } finally {

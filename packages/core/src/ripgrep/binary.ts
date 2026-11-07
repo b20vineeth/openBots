@@ -204,7 +204,11 @@ export namespace RipgrepBinary {
     if (!path.isAbsolute(candidate)) return undefined
     if (process.platform === "win32" && path.extname(candidate).toLowerCase() !== ".exe") return undefined
     const resolved = await realpath(candidate).catch(() => undefined)
-    if (!resolved || inside(workspace, resolved)) return undefined
+    if (!resolved) return undefined
+    // Canonicalize the workspace too: on macOS /var is a symlink to /private/var, so comparing a
+    // resolved candidate with the raw workspace would let a repository-local binary through.
+    const root = await realpath(workspace).catch(() => workspace)
+    if (inside(root, resolved)) return undefined
     const info = await stat(resolved).catch(() => undefined)
     if (!info?.isFile()) return undefined
     if (process.platform !== "win32" && (info.mode & 0o111) === 0) return undefined
