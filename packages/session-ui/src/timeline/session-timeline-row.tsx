@@ -42,6 +42,7 @@ import {
   type PartRef,
   type ReasoningMode,
 } from "./projection"
+import { ConversationMessageActions } from "./conversation-message-actions"
 
 const emptyAssistantMessages: SessionMessageAssistant[] = []
 
@@ -366,6 +367,7 @@ export function createSessionTimelineRowRenderer(input: {
         {(message) => (
           <Show when={content()}>
             {(content) => (
+              <>
               <SessionAssistantContent
                 message={message()}
                 content={content()}
@@ -378,6 +380,24 @@ export function createSessionTimelineRowRenderer(input: {
                 onToolOpenChange={(open) => input.disclosure.set(disclosureKey(), open)}
                 onContentRendered={onSizeChange}
               />
+              <Show
+                when={
+                  content().type === "text" && copyContentID(row().userMessageID) === ref()!.partID
+                }
+              >
+                <ConversationMessageActions
+                  sessionID={input.sessionID()}
+                  message={{
+                    id: message().id,
+                    role: "assistant",
+                    text: message()
+                      .content.flatMap((part) => (part.type === "text" ? [part.text] : []))
+                      .join("\n"),
+                    at: message().time.created,
+                  }}
+                />
+              </Show>
+              </>
             )}
           </Show>
         )}
@@ -828,6 +848,15 @@ export function createSessionTimelineRowRenderer(input: {
                       historicalAgent={context()?.agent ?? ""}
                       historicalModel={context()?.model ?? { id: "", providerID: "" }}
                       actions={input.actions}
+                    />
+                    <ConversationMessageActions
+                      sessionID={input.sessionID()}
+                      message={{
+                        id: message().id,
+                        role: "user",
+                        text: presentation()?.displayText ?? message().text,
+                        at: message().time.created,
+                      }}
                     />
                   </div>
                 </div>

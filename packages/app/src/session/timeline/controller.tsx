@@ -15,7 +15,14 @@ import { sessionTreeIDs } from "@/session/requests/session-request-tree"
 import { useServerSDK } from "@/runtime/server/client"
 import { sessionHref } from "@/shell/routes/session"
 import { sessionTitle } from "@/session/title"
-import { fetchSessionExport, saveSessionExport, sessionExportFilename } from "@/session/commands/export"
+import {
+  fetchSessionExport,
+  saveSessionExport,
+  saveSessionText,
+  sessionExportFilename,
+  sessionMarkdown,
+} from "@/session/commands/export"
+import { ConversationNavStore } from "@openbots/session-ui/timeline/conversation-nav-store"
 import { showToast } from "@/shell/notifications/toast"
 import { usePlatform } from "@/runtime/platform/platform"
 import { applyTimelineMessageHandoff, timelineChildTitle, visibleTimelineMessages } from "./controller-projection"
@@ -251,6 +258,28 @@ export function createTimelineController(input: { session: TimelineSessionSource
     }
   }
 
+  const exportMarkdown = async (id: string) => {
+    try {
+      const data = await fetchSessionExport({ sessionID: id, api: serverSDK.api })
+      const filename = sessionExportFilename(data.info, "md")
+      const content = sessionMarkdown(data, ConversationNavStore.annotations(id))
+
+      if (!(await saveSessionText(filename, content, platform))) return
+      showToast({
+        variant: "success",
+        icon: "circle-check",
+        title: language.t("toast.session.export.success.title"),
+        description: language.t("toast.session.export.success.description", { filename }),
+      })
+    } catch (error) {
+      showToast({
+        variant: "error",
+        title: language.t("toast.session.export.failed.title"),
+        description: error instanceof Error ? error.message : language.t("toast.session.export.failed.description"),
+      })
+    }
+  }
+
   const remove = async (id: string) => {
     const session = data.session.get(id)
 
@@ -334,6 +363,7 @@ export function createTimelineController(input: { session: TimelineSessionSource
     action: {
       rename,
       export: exportSession,
+      exportMarkdown,
       showDelete: (id: string) => dialog.show(() => <DeleteDialog sessionID={id} />),
       navigateParent: () => {
         const id = input.session.data.parentID()

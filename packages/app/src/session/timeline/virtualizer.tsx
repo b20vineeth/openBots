@@ -72,6 +72,8 @@ type Input = {
   onSelectionInteraction: (event: MouseEvent) => void
   onUserScroll: (target?: EventTarget | null) => void
   onHistoryScroll: () => void
+  /** Assistant messages received while the reader is away from the end. */
+  unread?: Accessor<number>
   canRenderImmediately?: (
     row: TimelineRow.TimelineRow,
     disclosure: Readonly<Record<string, boolean | undefined>>,
@@ -866,7 +868,7 @@ export function createTimelineVirtualizer(input: Input) {
           <button
             type="button"
             aria-label={language.t("session.messages.jumpToLatest")}
-            class="pointer-events-auto flex items-center justify-center w-8 h-7 px-2 py-1.5 rounded-lg border-none cursor-pointer text-v2-text-text-base backdrop-blur-[2px]"
+            class="pointer-events-auto relative flex items-center justify-center w-8 h-7 px-2 py-1.5 rounded-lg border-none cursor-pointer text-v2-text-text-base backdrop-blur-[2px]"
             style={{
               background: "color-mix(in srgb, var(--v2-background-bg-base) 92%, transparent)",
               "box-shadow": "var(--v2-elevation-raised), 0px 2px 8px var(--v2-background-bg-base)",
@@ -880,6 +882,16 @@ export function createTimelineVirtualizer(input: Input) {
                 stroke-linecap="square"
               />
             </svg>
+            <Show when={input.unread?.() ?? 0}>
+              {(count) => (
+                <span
+                  data-slot="timeline-unread-count"
+                  class="absolute -right-1 -top-1 min-w-3 rounded-full bg-v2-background-bg-inverse px-1 text-center text-[10px] leading-3 text-v2-text-text-inverse tabular-nums"
+                >
+                  {count() > 99 ? "99+" : count()}
+                </span>
+              )}
+            </Show>
           </button>
         </div>
         <ScrollView

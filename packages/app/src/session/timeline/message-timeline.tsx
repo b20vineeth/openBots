@@ -4,6 +4,9 @@ import { Predicate } from "effect"
 import { createAnimatedPresence } from "@/runtime/animated-presence"
 import { SessionTaskPanel } from "./session-task-panel"
 import { ConversationNavPanel } from "@openbots/session-ui/timeline/conversation-nav"
+import { ConversationNav } from "@openbots/session-ui/timeline/conversation-nav-model"
+import { ConversationNavStore } from "@openbots/session-ui/timeline/conversation-nav-store"
+import { ConversationQuoteBar } from "./quote-bar"
 import type { SessionUserActions } from "@openbots/session-ui/actions"
 import { Button } from "@openbots/ui/button"
 import { Icon } from "@openbots/ui/icon"
@@ -220,13 +223,38 @@ function MessageTimelineView(
       .filter((message) => message.text.trim().length > 0),
   )
 
+  // Keep the unread boundary at the newest assistant message the user has followed. While the
+  // timeline is unpinned, newly projected assistant messages count as unread; streaming updates do
+  // not add a second count because the message keeps its stable ID and created time.
+  createEffect(() => {
+    const id = sessionID()
+    const latest = navMessages()
+      .filter((message) => message.role === "assistant")
+      .at(-1)?.at
+
+    if (id && latest !== undefined && props.pinned) ConversationNavStore.markRead(id, latest)
+  })
+
+  const unread = createMemo(() => {
+    const id = sessionID()
+
+    if (!id || props.pinned) return 0
+    return ConversationNav.unread(navMessages(), ConversationNavStore.readMark(id))
+  })
+
   // Only user rows carry a stable DOM target, so an outline entry reveals the nearest earlier user
-  // message rather than pretending an off-screen assistant part can be scrolled to.
+  // message. The virtualizer receives that stable ID and mounts the row when it is off-screen.
+  let revealByID: ((messageID: string, partID?: string) => void) | undefined
+
   const jumpToMessage = (messageID: string) => {
     const list = navMessages()
     const index = list.findIndex((message) => message.id === messageID)
     const target = list.slice(0, index + 1).reverse().find((message) => message.role === "user") ?? list[index]
     if (target === undefined) return
+    if (revealByID) {
+      revealByID(target.id)
+      return
+    }
     document.querySelector<HTMLElement>(`[data-message-id="${CSS.escape(target.id)}"]`)?.scrollIntoView({ block: "center" })
   }
 
@@ -295,7 +323,11 @@ function MessageTimelineView(
         !!getReadyMarkdown({ raw: content.text, src: content.text }, `${row.group.ref.partID}:0:full`)
       )
     },
-    setRevealMessage: props.setRevealMessage,
+    unread,
+    setRevealMessage: (reveal) => {
+      revealByID = reveal
+      props.setRevealMessage?.(reveal)
+    },
     setScrollToEnd: props.setScrollToEnd,
     reveal: props.reveal,
   })
@@ -660,7 +692,10 @@ function MessageTimelineView(
                                 {language.t("common.rename")}
                               </Menu.Item>
                               <Menu.Item onSelect={() => void props.action.export(id)}>
-                                {language.t("common.export")}…
+                                {language.t("common.export")} JSON…
+                              </Menu.Item>
+                              <Menu.Item onSelect={() => void props.action.exportMarkdown(id)}>
+                                {language.t("common.export")} Markdown…
                               </Menu.Item>
                             </Show>
                             <Show when={!parentID()}>
@@ -680,6 +715,7 @@ function MessageTimelineView(
               <Show when={sessionID()} keyed>
                 {(_id) => (
                   <div class="shrink-0 flex items-center gap-2">
+                    <ConversationQuoteBar sessionID={_id} messages={navMessages()} />
                     <ConversationNavPanel sessionID={_id} messages={navMessages()} onJump={jumpToMessage} />
                     {props.search}
                     <ExtensionSlot
