@@ -46,7 +46,9 @@ describe("Desktop Startup Splash Window", async () => {
     const html = splashHtml()
 
     expect(html).toContain("OpenBots Editor")
-    expect(html).toContain("Starting OpenBots...")
+    // The startup message is the ring's accessible name; the splash has never rendered it as copy.
+    expect(html).toContain('role="status"')
+    expect(html).toContain('aria-label="Starting OpenBots"')
     expect(html).toContain(OPENBOTS_LOGO_DATA_URI)
     expect(html).toContain("spinner")
     expect(html).toContain('data-tone="light"')
@@ -64,6 +66,18 @@ describe("Desktop Startup Splash Window", async () => {
     expect(html).toContain("width: 20px;")
     expect(html).toContain("height: 20px;")
     expect(html).toContain("border: 2px solid")
+  })
+
+  // The regression this guards: the ring was 40px with a 3px stroke, and the two values drifted
+  // independently in the component and this isolated document.
+  test("the native splash ring cannot regress to the old 40px / 3px values", () => {
+    const style = splashHtml().split("</style>")[0] ?? ""
+
+    expect(style).not.toContain("width: 40px")
+    expect(style).not.toContain("height: 40px")
+    expect(style).not.toContain("border: 3px")
+    expect(style).toContain("animation: spin 0.8s linear infinite")
+    expect(style).toContain("prefers-reduced-motion: reduce")
   })
 
   test("splashErrorHtml displays sanitized error description and action buttons", () => {
