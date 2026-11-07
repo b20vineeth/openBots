@@ -192,14 +192,16 @@ $cases = @(
     paths = $gitDirectory
   },
   @{
+    # npm needs the per-user Node, because a machine-wide installation cannot be granted to the
+    # container, plus symlink-preserving module resolution: Node canonicalises a module path from the
+    # volume root, which carries no AppContainer ACE.
     name = "npm"
     executable = (Join-Path $system32 "cmd.exe")
     arguments = @("/c", "npm --version > rt-npm.txt & exit 7")
     expected = 7
     marker = "rt-npm.txt"
-    paths = $nodeDirectory
-    blocked = $true
-    reason = "npm's node CLI resolves paths from the volume root, which carries no AppContainer ACE: EPERM lstat 'C:\'. Run script/windows-provision-volume-root.ps1 from an elevated shell (W-ROOT-1) to grant ReadAttributes+Synchronize on the volume root, then re-run this suite."
+    paths = @((Join-Path $env:LOCALAPPDATA "openbots/runtimes/node"))
+    environment = @{ NODE_OPTIONS = "--preserve-symlinks-main --preserve-symlinks"; npm_config_cache = (Join-Path $temp "cache/npm") }
   },
   @{
     name = "project-local"
@@ -225,6 +227,7 @@ try {
     $executionId = "rt-" + $case.name
     $extra = @{ paths = $case.paths }
     if ($case.workingDirectory) { $extra["workingDirectory"] = $case.workingDirectory }
+    if ($case.environment) { $extra["environment"] = $case.environment }
     $run = Invoke-Launcher (New-Job $executionId $case.executable $case.arguments $extra)
     $text = Read-Marker $markerPath
     $cwdOk = if ($case.expectedCwd) { $text -eq $case.expectedCwd } else { $text -match [regex]::Escape($alpha) }
