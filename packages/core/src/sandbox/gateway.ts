@@ -27,6 +27,8 @@ export interface ShellInput {
   readonly workingDirectory: string
   /** An agent-controlled command is confined or refused, never ordinary. */
   readonly agentControlled?: boolean
+  /** Directories the caller obtained approval for, beyond the project root. */
+  readonly authorizedRoots?: ReadonlyArray<string>
 }
 
 /** Admits or refuses one shell execution against the project policy and the verified driver. */
@@ -38,6 +40,7 @@ export function shell(input: ShellInput): Admission {
     projectDirectory: input.projectDirectory,
     workingDirectory: input.workingDirectory,
     agentControlled: input.agentControlled,
+    authorizedRoots: input.authorizedRoots,
   })
 }
 

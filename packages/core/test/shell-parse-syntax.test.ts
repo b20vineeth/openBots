@@ -7,13 +7,24 @@ describe("native shell syntax compatibility", () => {
   test("PowerShell invocation approvals include the operator instead of saving an ineffective prefix", async () => {
     const command = "& $Command value"
     expect(await Effect.runPromise(ShellParse.scan(command, "pwsh", "/workspace"))).toEqual({
-      commands: [{ resource: command, save: "$Command *" }],
+      commands: [{ resource: command, save: "& $Command *" }],
       directories: [],
     })
     expect(await Effect.runPromise(ShellParse.scan(command, "pwsh", "/workspace", { portable: true }))).toEqual({
       commands: [{ resource: command, save: "& $Command *" }],
       directories: [],
     })
+  })
+
+  // The legacy PowerShell AST does not treat a tab as a word separator. It dropped a command before
+  // it (`Write-Output<TAB>hello; Get-Location` classified only the second command), so the first one
+  // could run without ever being approved. Admission must see both in either scanner mode.
+  test("a tab-separated PowerShell command is never dropped from admission", async () => {
+    const command = "Write-Output\thello; Get-Location"
+    for (const portable of [false, true]) {
+      const admitted = await Effect.runPromise(ShellParse.scan(command, "pwsh", "/workspace", { portable }))
+      expect(admitted.commands.map((item) => item.resource)).toEqual(["Write-Output\thello", "Get-Location"])
+    }
   })
 
   test.each([
