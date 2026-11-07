@@ -571,15 +571,19 @@ describe("shell scanner permission impact", () => {
       deniedEffect: ["allow", "allow"],
     },
     {
+      // Both parsers now see the tab-separated command, so an approval written with a space no
+      // longer covers it: the resource keeps its source shape and the approval has to name it.
+      // The earlier legacy "allow" was the bypass this fixture used to encode - the command was
+      // dropped from admission entirely, so it ran without ever being approved.
       name: "tab-separated PowerShell command",
       shell: "pwsh",
       command: "git\tstatus; Write-Output done",
       approved: ["git status *", "Write-Output *"],
       exact: ["git status", "Write-Output done"],
       denied: "git\tstatus",
-      savedEffect: ["allow", "ask"],
-      exactEffect: ["allow", "ask"],
-      deniedEffect: ["allow", "deny"],
+      savedEffect: ["ask", "ask"],
+      exactEffect: ["ask", "ask"],
+      deniedEffect: ["deny", "deny"],
     },
     {
       name: "PowerShell equals-joined argument",
@@ -723,9 +727,14 @@ describe("shell scanner permission impact", () => {
       name: "PowerShell tab prefix",
       shell: "pwsh",
       command: "git\tstatus; Write-Output done",
-      grants: [["Write-Output *"], ["git\tstatus *", "Write-Output *"]],
+      // Both parsers save both approvals, because neither drops the tab-separated command, and
+      // either saved set re-admits it. A space-separated spelling is still a different resource.
+      grants: [
+        ["git\tstatus *", "Write-Output *"],
+        ["git\tstatus *", "Write-Output *"],
+      ],
       repeat: [
-        ["allow", "ask"],
+        ["allow", "allow"],
         ["allow", "allow"],
       ],
       next: "git status",
