@@ -167,21 +167,36 @@ export const scan = Effect.fnUntraced(function* (
   cwd: string,
   options?: { portable?: boolean; wasm?: typeof shellParserWasm },
 ) {
-  const result =
-    options?.portable || (options?.wasm ?? shellParserWasm).bash === ""
+  const usePortable =
+    options?.portable ||
+    (options?.wasm ?? shellParserWasm).bash === "" ||
+    // The legacy PowerShell grammar does not treat a tab as a word separator, so it drops a
+    // tab-separated command (`Write-Output<TAB>hello; Get-Location` was classified as `Get-Location`
+    // alone) and that command would run without approval. The portable scanner parses these
+    // commands, so a PowerShell command containing a tab is analysed there.
+    (ShellSelect.ps(shell) && command.includes("\t"))
+  const result = usePortable ? yield* scanPortable(command, shell, cwd) : yield* scanLegacy(command, shell, cwd)
+  // The legacy PowerShell grammar does not treat a tab as a word separator, so a command such as
+  // `Write-Output<TAB>hello` produced no commands at all. An empty command list means "nothing to
+  // approve", so that defect skipped the approval gate and let the command run unapproved. Re-analyse
+  // an empty PowerShell result with the portable scanner: it either classifies the command or reports
+  // the input as opaque, which fails closed above. A nonempty command is therefore never treated as
+  // needing no permission.
+  const confirmed =
+    !usePortable && ShellSelect.ps(shell) && command.trim() !== "" && result.commands.length === 0
       ? yield* scanPortable(command, shell, cwd)
-      : yield* scanLegacy(command, shell, cwd)
+      : result
   // The PowerShell call operator is part of the resource the user approves, so it belongs to the
   // saved wildcard too. Both scanners report the invoked name without it.
   return {
-    directories: result.directories,
-    commands: result.commands.map((item) =>
+    directories: confirmed.directories,
+    commands: confirmed.commands.map((item) =>
       /^&\s/.test(item.resource) && !/^&\s/.test(item.save) ? { ...item, save: `& ${item.save}` } : item,
     ),
   }
 })
 
-const scanLegacy = Effect.fnUntraced(function* (command: string, shell: string, cwd: string) {
+export const scanLegacy = Effect.fnUntraced(function* (command: string, shell: string, cwd: string) {
   const parsers = yield* Effect.promise(load)
   const powershell = ShellSelect.ps(shell)
   const tree = (powershell ? parsers.ps : parsers.bash).parse(command)

@@ -855,10 +855,7 @@ describe("ShellTool ordinary shell syntax", () => {
             })
           }),
         pwsh ?? "pwsh",
-      ),
-      // Two confined runs plus the permission round-trips exceed the default test budget.
-      { timeout: 30_000 },
-    )
+      ))
   }
 })
 

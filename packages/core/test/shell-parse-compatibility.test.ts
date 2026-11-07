@@ -233,9 +233,20 @@ describe("current native and legacy parity gaps", () => {
     test(fixture.name, async () => {
       const native = await Effect.runPromise(ShellParse.scanPortable(fixture.command, fixture.shell, "/workspace"))
       expect(native).toEqual(fixture.native)
-      expect(await Effect.runPromise(ShellParse.scan(fixture.command, fixture.shell, "/workspace"))).toEqual(
+      // The raw legacy AST still misses these commands. Admission no longer inherits the gap: a
+      // command the legacy scanner cannot classify is re-analysed instead of needing no approval.
+      expect(await Effect.runPromise(ShellParse.scanLegacy(fixture.command, fixture.shell, "/workspace"))).toEqual(
         fixture.legacy,
       )
+      // Admission keeps the legacy classification except for the gaps listed here, where a miss is
+      // re-analysed instead of being treated as needing no approval.
+      const reconciled = new Set([
+        "native recognizes PowerShell carriage-return separators omitted by the legacy AST",
+        "native recognizes tab-separated PowerShell commands omitted by the legacy AST",
+        "native does not split comma-separated PowerShell directory operands",
+      ])
+      const admitted = await Effect.runPromise(ShellParse.scan(fixture.command, fixture.shell, "/workspace"))
+      expect(admitted).toEqual(reconciled.has(fixture.name) ? fixture.native : fixture.legacy)
       expect(
         await Effect.runPromise(ShellParse.scan(fixture.command, fixture.shell, "/workspace", { portable: true })),
       ).toEqual(native)
