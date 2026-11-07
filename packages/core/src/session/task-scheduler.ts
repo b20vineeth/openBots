@@ -450,6 +450,37 @@ export const start = <R>(
         return changed
       })
 
+    /**
+     * Lifts the skips this task caused, transitively.
+     *
+     * A retried prerequisite gets another chance, so everything that was skipped solely because
+     * it waited on that task goes back to `pending`; the supervisor promotes it again once the
+     * dependency really completes.
+     */
+    const reopenDependents = (task: TaskPlan.TaskID) =>
+      Effect.gen(function* () {
+        const reason = `Waiting for ${task} again.`
+        const lifted = yield* Ref.modify(entries, (current) => {
+          const unlocked = new Set<TaskPlan.TaskID>([task])
+          const next = new Map(current)
+          const reopened: TaskPlan.TaskID[] = []
+          let grew = true
+          while (grew) {
+            grew = false
+            for (const entry of current.values()) {
+              if (entry.status !== "skipped") continue
+              if (!entry.task.dependencies.some((dependency) => unlocked.has(dependency))) continue
+              next.set(entry.task.id, { ...entry, status: "pending", detail: { ...entry.detail, reason } })
+              unlocked.add(entry.task.id)
+              reopened.push(entry.task.id)
+              grew = true
+            }
+          }
+          return [reopened, next]
+        })
+        yield* Effect.forEach(lifted, (id) => publish(id, "pending", { reason }), { discard: true })
+      })
+
     // Teardown stops the whole graph: the scope interrupts the running fibers, then every task
     // that never reached a terminal status is marked interrupted, because nobody asked it to
     // stop and its work may be half done. A barrier never waits on a run nobody advances.
@@ -604,7 +635,7 @@ export const start = <R>(
             }
             // The workspace stays held until the task settles, which is where it is handed
             // back, so the next writer starts from what this one actually left behind.
-            handle.fiber = yield* watch(spawned.value, 1, {
+            handle.fiber = yield* watch(spawned.value, attempt, {
               plan: input.plan,
               task: entry.task,
               parentSessionID: input.parentSessionID,
@@ -816,7 +847,7 @@ export const start = <R>(
         const entry = yield* read(task)
         if (entry === undefined || entry.status !== "paused") return false
         const reopened = yield* reopen(task, "ready", {
-          attempts: (entry.detail.attempts ?? 0) + 1,
+          attempts: entry.detail.attempts ?? 0,
           reason: `Resumed by ${actor}.`,
         })
         if (reopened) {
@@ -882,9 +913,12 @@ export const start = <R>(
           }
           case "retry": {
             const changed = yield* reopen(entry.task.id, "ready", {
-              attempts: (entry.detail.attempts ?? 0) + 1,
+              attempts: entry.detail.attempts ?? 0,
               reason: `Retry by ${request.actor} after ${entry.status}.`,
             })
+            // A retry is a fresh chance for everything that was blocked by this task, so the
+            // skip it caused is lifted instead of freezing the rest of the graph.
+            if (changed) yield* reopenDependents(entry.task.id)
             if (changed) {
               yield* Ref.update(released, (list) => [...list, entry.task.id])
               yield* Queue.offer(ticks, undefined)
@@ -893,7 +927,7 @@ export const start = <R>(
           }
           case "approve": {
             const changed = yield* reopen(entry.task.id, "ready", {
-              attempts: (entry.detail.attempts ?? 0) + 1,
+              attempts: entry.detail.attempts ?? 0,
               reason: `Approved by ${request.actor}.`,
             })
             if (changed) {

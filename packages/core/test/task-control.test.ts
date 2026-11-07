@@ -71,8 +71,6 @@ const fixture = (specs: readonly Spec[]) =>
       })
 
     const attemptCount = (task: string) => Effect.sync(() => counts.get(id(task)) ?? 0)
-    const status = (task: string) =>
-      Effect.map(Ref.get(Ref.unsafeMake<readonly string[]>([])), () => task)
 
     return {
       plan,
@@ -80,7 +78,6 @@ const fixture = (specs: readonly Spec[]) =>
       finish,
       started,
       attemptCount,
-      status,
       cancelled: Ref.get(cancelled),
     }
   })
@@ -140,7 +137,8 @@ describe("TaskScheduler controls", () => {
       expect(again._tag).toBe("TaskScheduler.ControlRejected")
 
       // A cancelled dependency is never treated as a success.
-      expect(yield* statuses(run)).toEqual([
+      const result = yield* run.awaitAll()
+      expect(result.tasks.map((task) => [task.task.id, task.status])).toEqual([
         [id("a"), "cancelled"],
         [id("after"), "skipped"],
       ])
@@ -168,8 +166,8 @@ describe("TaskScheduler controls", () => {
       yield* tasks.started("a", 2)
       yield* tasks.finish("a", { state: "completed", output: "Fixed." }, 2)
 
-      const after = yield* run.awaitTask(id("after"), { timeout: 2_000 })
-      expect(after.status).toBe("ready")
+      // The retry lifted the skip the failure caused, so the dependent runs again.
+      yield* tasks.started("after")
       yield* tasks.finish("after", { state: "completed", output: "Followed." }, 1)
       const result = yield* run.awaitAll()
       expect(result.state).toBe("completed")
