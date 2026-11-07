@@ -3197,6 +3197,315 @@ export interface TaskApi<E = never> {
   readonly list: TaskListOperation<E>
 }
 
+export type ServerRequirementGetInput = { readonly sessionID: Session.ID }
+export type ServerRequirementGetOutput = {
+  readonly location: Location.PublicRef
+  readonly data: {
+    readonly request: string
+    readonly version: number
+    readonly round: number
+    readonly maxRounds: number
+    readonly state:
+      | "not_required"
+      | "analysis_pending"
+      | "clarification_required"
+      | "awaiting_user"
+      | "partially_answered"
+      | "ready_for_review"
+      | "approved"
+      | "superseded"
+      | "cancelled"
+    readonly classification:
+      | "clear"
+      | "minor_ambiguity"
+      | "missing_information"
+      | "conflicting"
+      | "high_risk"
+      | "analysis_only"
+      | "informational"
+    readonly readiness: "READY" | "READY_WITH_ASSUMPTIONS" | "CLARIFICATION_REQUIRED" | "BLOCKED"
+    readonly objective: string
+    readonly functional: ReadonlyArray<{
+      readonly id: string
+      readonly statement: string
+      readonly origin: "explicit" | "project" | "proposed"
+    }>
+    readonly nonfunctional: ReadonlyArray<{
+      readonly id: string
+      readonly statement: string
+      readonly origin: "explicit" | "project" | "proposed"
+      readonly target?: string | undefined
+    }>
+    readonly constraints: ReadonlyArray<{
+      readonly kind:
+        | "read_only"
+        | "modifies_files"
+        | "requires_auth"
+        | "public_access"
+        | "local_only"
+        | "cloud_required"
+        | "offline_only"
+        | "network_required"
+      readonly statement: string
+    }>
+    readonly assumptions: ReadonlyArray<{
+      readonly id: string
+      readonly description: string
+      readonly source: "user" | "project" | "default" | "unverified"
+      readonly affected: ReadonlyArray<string>
+      readonly risk: "low" | "medium" | "high"
+      readonly validated: boolean
+    }>
+    readonly criteria: ReadonlyArray<{
+      readonly id: string
+      readonly requirementID: string
+      readonly given: string
+      readonly when: string
+      readonly then: string
+      readonly stale?: boolean | undefined
+    }>
+    readonly questions: ReadonlyArray<{
+      readonly id: string
+      readonly requirementID?: string | undefined
+      readonly text: string
+      readonly reason: string
+      readonly choices: ReadonlyArray<{
+        readonly value: string
+        readonly label: string
+        readonly recommended?: boolean | undefined
+      }>
+      readonly suggestedDefault?: string | undefined
+      readonly essential: boolean
+      readonly affects: ReadonlyArray<string>
+    }>
+    readonly decisions: ReadonlyArray<{
+      readonly questionID: string
+      readonly answer: string
+      readonly decidedAt: number
+    }>
+    readonly outOfScope: ReadonlyArray<string>
+    readonly reasons: ReadonlyArray<{ readonly kind: string; readonly detail: string }>
+    readonly executable: boolean
+    readonly specID: string
+    readonly sessionID: string
+    readonly projectID?: string | undefined
+  } | null
+}
+export type ServerRequirementGetOperation<E = never> = (
+  input: ServerRequirementGetInput,
+) => Effect.Effect<ServerRequirementGetOutput, E>
+
+export type ServerRequirementAnswerInput = {
+  readonly sessionID: Session.ID
+  readonly specID: string
+  readonly expectedVersion: number
+  readonly answers: ReadonlyArray<{
+    readonly questionID: string
+    readonly values: ReadonlyArray<string>
+    readonly skipped: boolean
+  }>
+}
+export type ServerRequirementAnswerOutput = {
+  readonly location: Location.PublicRef
+  readonly data: {
+    readonly request: string
+    readonly version: number
+    readonly round: number
+    readonly maxRounds: number
+    readonly state:
+      | "not_required"
+      | "analysis_pending"
+      | "clarification_required"
+      | "awaiting_user"
+      | "partially_answered"
+      | "ready_for_review"
+      | "approved"
+      | "superseded"
+      | "cancelled"
+    readonly classification:
+      | "clear"
+      | "minor_ambiguity"
+      | "missing_information"
+      | "conflicting"
+      | "high_risk"
+      | "analysis_only"
+      | "informational"
+    readonly readiness: "READY" | "READY_WITH_ASSUMPTIONS" | "CLARIFICATION_REQUIRED" | "BLOCKED"
+    readonly objective: string
+    readonly functional: ReadonlyArray<{
+      readonly id: string
+      readonly statement: string
+      readonly origin: "explicit" | "project" | "proposed"
+    }>
+    readonly nonfunctional: ReadonlyArray<{
+      readonly id: string
+      readonly statement: string
+      readonly origin: "explicit" | "project" | "proposed"
+      readonly target?: string | undefined
+    }>
+    readonly constraints: ReadonlyArray<{
+      readonly kind:
+        | "read_only"
+        | "modifies_files"
+        | "requires_auth"
+        | "public_access"
+        | "local_only"
+        | "cloud_required"
+        | "offline_only"
+        | "network_required"
+      readonly statement: string
+    }>
+    readonly assumptions: ReadonlyArray<{
+      readonly id: string
+      readonly description: string
+      readonly source: "user" | "project" | "default" | "unverified"
+      readonly affected: ReadonlyArray<string>
+      readonly risk: "low" | "medium" | "high"
+      readonly validated: boolean
+    }>
+    readonly criteria: ReadonlyArray<{
+      readonly id: string
+      readonly requirementID: string
+      readonly given: string
+      readonly when: string
+      readonly then: string
+      readonly stale?: boolean | undefined
+    }>
+    readonly questions: ReadonlyArray<{
+      readonly id: string
+      readonly requirementID?: string | undefined
+      readonly text: string
+      readonly reason: string
+      readonly choices: ReadonlyArray<{
+        readonly value: string
+        readonly label: string
+        readonly recommended?: boolean | undefined
+      }>
+      readonly suggestedDefault?: string | undefined
+      readonly essential: boolean
+      readonly affects: ReadonlyArray<string>
+    }>
+    readonly decisions: ReadonlyArray<{
+      readonly questionID: string
+      readonly answer: string
+      readonly decidedAt: number
+    }>
+    readonly outOfScope: ReadonlyArray<string>
+    readonly reasons: ReadonlyArray<{ readonly kind: string; readonly detail: string }>
+    readonly executable: boolean
+    readonly specID: string
+    readonly sessionID: string
+    readonly projectID?: string | undefined
+  }
+}
+export type ServerRequirementAnswerOperation<E = never> = (
+  input: ServerRequirementAnswerInput,
+) => Effect.Effect<ServerRequirementAnswerOutput, E>
+
+export type ServerRequirementCancelInput = { readonly sessionID: Session.ID; readonly specID: string }
+export type ServerRequirementCancelOutput = {
+  readonly location: Location.PublicRef
+  readonly data: {
+    readonly request: string
+    readonly version: number
+    readonly round: number
+    readonly maxRounds: number
+    readonly state:
+      | "not_required"
+      | "analysis_pending"
+      | "clarification_required"
+      | "awaiting_user"
+      | "partially_answered"
+      | "ready_for_review"
+      | "approved"
+      | "superseded"
+      | "cancelled"
+    readonly classification:
+      | "clear"
+      | "minor_ambiguity"
+      | "missing_information"
+      | "conflicting"
+      | "high_risk"
+      | "analysis_only"
+      | "informational"
+    readonly readiness: "READY" | "READY_WITH_ASSUMPTIONS" | "CLARIFICATION_REQUIRED" | "BLOCKED"
+    readonly objective: string
+    readonly functional: ReadonlyArray<{
+      readonly id: string
+      readonly statement: string
+      readonly origin: "explicit" | "project" | "proposed"
+    }>
+    readonly nonfunctional: ReadonlyArray<{
+      readonly id: string
+      readonly statement: string
+      readonly origin: "explicit" | "project" | "proposed"
+      readonly target?: string | undefined
+    }>
+    readonly constraints: ReadonlyArray<{
+      readonly kind:
+        | "read_only"
+        | "modifies_files"
+        | "requires_auth"
+        | "public_access"
+        | "local_only"
+        | "cloud_required"
+        | "offline_only"
+        | "network_required"
+      readonly statement: string
+    }>
+    readonly assumptions: ReadonlyArray<{
+      readonly id: string
+      readonly description: string
+      readonly source: "user" | "project" | "default" | "unverified"
+      readonly affected: ReadonlyArray<string>
+      readonly risk: "low" | "medium" | "high"
+      readonly validated: boolean
+    }>
+    readonly criteria: ReadonlyArray<{
+      readonly id: string
+      readonly requirementID: string
+      readonly given: string
+      readonly when: string
+      readonly then: string
+      readonly stale?: boolean | undefined
+    }>
+    readonly questions: ReadonlyArray<{
+      readonly id: string
+      readonly requirementID?: string | undefined
+      readonly text: string
+      readonly reason: string
+      readonly choices: ReadonlyArray<{
+        readonly value: string
+        readonly label: string
+        readonly recommended?: boolean | undefined
+      }>
+      readonly suggestedDefault?: string | undefined
+      readonly essential: boolean
+      readonly affects: ReadonlyArray<string>
+    }>
+    readonly decisions: ReadonlyArray<{
+      readonly questionID: string
+      readonly answer: string
+      readonly decidedAt: number
+    }>
+    readonly outOfScope: ReadonlyArray<string>
+    readonly reasons: ReadonlyArray<{ readonly kind: string; readonly detail: string }>
+    readonly executable: boolean
+    readonly specID: string
+    readonly sessionID: string
+    readonly projectID?: string | undefined
+  }
+}
+export type ServerRequirementCancelOperation<E = never> = (
+  input: ServerRequirementCancelInput,
+) => Effect.Effect<ServerRequirementCancelOutput, E>
+
+export interface ServerRequirementApi<E = never> {
+  readonly get: ServerRequirementGetOperation<E>
+  readonly answer: ServerRequirementAnswerOperation<E>
+  readonly cancel: ServerRequirementCancelOperation<E>
+}
+
 export type ReferenceListInput = { readonly location?: { readonly directory?: string | undefined } | undefined }
 export type ReferenceListOutput = {
   readonly location: Location.PublicRef
@@ -3419,6 +3728,7 @@ export interface AppApi<E = never> {
   readonly experimental: ExperimentalApi<E>
   readonly shell: ShellApi<E>
   readonly task: TaskApi<E>
+  readonly "server.requirement": ServerRequirementApi<E>
   readonly reference: ReferenceApi<E>
   readonly worktree: WorktreeApi<E>
   readonly vcs: VcsApi<E>

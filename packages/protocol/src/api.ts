@@ -10,6 +10,7 @@ import { makeSessionGroup } from "./groups/session.js"
 import { makePermissionGroup } from "./groups/permission.js"
 import { FileSystemGroup } from "./groups/fs.js"
 import { makeFormGroup } from "./groups/form.js"
+import { makeRequirementGroup } from "./groups/requirement.js"
 import { CommandGroup } from "./groups/command.js"
 import { SkillGroup } from "./groups/skill.js"
 import { RpcGroup } from "./groups/rpc.js"
@@ -110,6 +111,7 @@ type ApiGroups<
   | PtyGroups<LocationId, LocationService>
   | McpGroups<LocationId, LocationService>
   | FormGroups<LocationId, LocationService>
+  | ReturnType<typeof makeRequirementGroup<LocationId, LocationService>>
   | SessionGroups<SessionLocationId, SessionLocationService, FormLocationId, FormLocationService>
   | MixedMiddlewareGroups<LocationId, LocationService, SessionLocationId, SessionLocationService>
   | Event
@@ -193,6 +195,7 @@ const makeApiFromGroup = <
     .add(PersistentPtyGroup)
     .add(ShellGroup.middleware(locationMiddleware))
     .add(TaskGroup.middleware(locationMiddleware))
+    .add(makeRequirementGroup(locationMiddleware))
     .add(ReferenceGroup.middleware(locationMiddleware))
     .add(WorktreeGroup)
     .add(VcsGroup.middleware(locationMiddleware))

@@ -167,7 +167,12 @@ export type TaskPlanCost = { steps: number; tokens: number }
 
 export type TaskResultStatus = "completed" | "failed" | "cancelled" | "skipped" | "interrupted"
 
-export type TaskResultEvidence = { kind: "session" | "file" | "command" | "url"; reference: string; note?: string }
+export type TaskResultEvidence = {
+  kind: "session" | "file" | "command" | "url" | "e2e_test" | "browser"
+  reference: string
+  note?: string
+  status?: "recorded" | "failed"
+}
 
 export type TaskPlanControl = "pause" | "resume" | "retry" | "cancel" | "skip" | "approve" | "deny"
 
@@ -654,6 +659,57 @@ export type TaskProgress = { kind: "step" | "tool" | "queued"; label: string; at
 export type TaskError = { type: string; message: string; redacted: boolean }
 
 export type TaskActions = { open: boolean; cancel: boolean }
+
+export type RequirementState =
+  | "not_required"
+  | "analysis_pending"
+  | "clarification_required"
+  | "awaiting_user"
+  | "partially_answered"
+  | "ready_for_review"
+  | "approved"
+  | "superseded"
+  | "cancelled"
+
+export type RequirementClassification =
+  | "clear"
+  | "minor_ambiguity"
+  | "missing_information"
+  | "conflicting"
+  | "high_risk"
+  | "analysis_only"
+  | "informational"
+
+export type RequirementReadiness = "READY" | "READY_WITH_ASSUMPTIONS" | "CLARIFICATION_REQUIRED" | "BLOCKED"
+
+export type RequirementOrigin = "explicit" | "project" | "proposed"
+
+export type RequirementConstraintKind =
+  | "read_only"
+  | "modifies_files"
+  | "requires_auth"
+  | "public_access"
+  | "local_only"
+  | "cloud_required"
+  | "offline_only"
+  | "network_required"
+
+export type RequirementAssumptionSource = "user" | "project" | "default" | "unverified"
+
+export type RequirementCriterion = {
+  id: string
+  requirementID: string
+  given: string
+  when: string
+  then: string
+  stale?: boolean
+}
+
+export type RequirementChoice = { value: string; label: string; recommended?: boolean }
+
+export type RequirementDecision = { questionID: string; answer: string; decidedAt: number }
+
+export type RequirementReason = { kind: string; detail: string }
 
 export type ReferenceGitSource = { type: "git"; repository: string; branch?: string }
 
@@ -1550,6 +1606,32 @@ export type TaskTarget =
   | { kind: "session"; sessionID: TaskID }
   | { kind: "shell"; shellID: TaskID }
   | { kind: "terminal"; ptyID: TaskID }
+
+export type RequirementFunctional = { id: string; statement: string; origin: RequirementOrigin }
+
+export type RequirementNonfunctional = { id: string; statement: string; origin: RequirementOrigin; target?: string }
+
+export type RequirementConstraint = { kind: RequirementConstraintKind; statement: string }
+
+export type RequirementAssumption = {
+  id: string
+  description: string
+  source: RequirementAssumptionSource
+  affected: Array<string>
+  risk: "low" | "medium" | "high"
+  validated: boolean
+}
+
+export type RequirementPrompt = {
+  id: string
+  requirementID?: string
+  text: string
+  reason: string
+  choices: Array<RequirementChoice>
+  suggestedDefault?: string
+  essential: boolean
+  affects: Array<string>
+}
 
 export type VcsInfo = { provider?: string; branch: VcsBranch }
 
@@ -2960,6 +3042,30 @@ export type TaskRow = {
   error?: TaskError
   target: TaskTarget
   actions: TaskActions
+}
+
+export type RequirementClarification = {
+  request: string
+  version: number
+  round: number
+  maxRounds: number
+  state: RequirementState
+  classification: RequirementClassification
+  readiness: RequirementReadiness
+  objective: string
+  functional: Array<RequirementFunctional>
+  nonfunctional: Array<RequirementNonfunctional>
+  constraints: Array<RequirementConstraint>
+  assumptions: Array<RequirementAssumption>
+  criteria: Array<RequirementCriterion>
+  questions: Array<RequirementPrompt>
+  decisions: Array<RequirementDecision>
+  outOfScope: Array<string>
+  reasons: Array<RequirementReason>
+  executable: boolean
+  specID: string
+  sessionID: string
+  projectID?: string | null
 }
 
 export type SessionInboxMove = {
@@ -8487,6 +8593,50 @@ export type TaskListInput = {
 }
 
 export type TaskListOutput = { location: LocationPublicRef; data: TaskSnapshot }
+
+export type ServerRequirementGetInput = { readonly sessionID: { readonly sessionID: string }["sessionID"] }
+
+export type ServerRequirementGetOutput = { location: LocationPublicRef; data: RequirementClarification | null }
+
+export type ServerRequirementAnswerInput = {
+  readonly sessionID: { readonly sessionID: string }["sessionID"]
+  readonly specID: {
+    readonly specID: string
+    readonly expectedVersion: number
+    readonly answers: ReadonlyArray<{
+      readonly questionID: string
+      readonly values: ReadonlyArray<string>
+      readonly skipped: boolean
+    }>
+  }["specID"]
+  readonly expectedVersion: {
+    readonly specID: string
+    readonly expectedVersion: number
+    readonly answers: ReadonlyArray<{
+      readonly questionID: string
+      readonly values: ReadonlyArray<string>
+      readonly skipped: boolean
+    }>
+  }["expectedVersion"]
+  readonly answers: {
+    readonly specID: string
+    readonly expectedVersion: number
+    readonly answers: ReadonlyArray<{
+      readonly questionID: string
+      readonly values: ReadonlyArray<string>
+      readonly skipped: boolean
+    }>
+  }["answers"]
+}
+
+export type ServerRequirementAnswerOutput = { location: LocationPublicRef; data: RequirementClarification }
+
+export type ServerRequirementCancelInput = {
+  readonly sessionID: { readonly sessionID: string }["sessionID"]
+  readonly specID: { readonly specID: string }["specID"]
+}
+
+export type ServerRequirementCancelOutput = { location: LocationPublicRef; data: RequirementClarification }
 
 export type ReferenceListInput = {
   readonly location?: { readonly location?: { readonly directory?: string | undefined } | undefined }["location"]
