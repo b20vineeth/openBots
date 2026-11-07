@@ -506,3 +506,22 @@ describe.skipIf(!windows)("python discovery and virtual environments", () => {
     }
   })
 })
+
+describe.skipIf(!windows)("npm loader resolution", () => {
+  test("sets symlink-preserving resolution for npm and npx, not for node", () => {
+    // An AppContainer has no ACE on the volume root, and Node canonicalises a module path from
+    // that root. Preserving symlinks keeps resolution inside the granted tree.
+    for (const name of ["npm", "npx"] as const) {
+      const requirement = Runtime.WindowsRuntime.requirements(name, "C:/node/npm.cmd", "C:/temp/exec")
+      expect(requirement.variables.NODE_OPTIONS).toBe("--preserve-symlinks-main --preserve-symlinks")
+    }
+    const node = Runtime.WindowsRuntime.requirements("node", "C:/node/node.exe", "C:/temp/exec")
+    expect(node.variables.NODE_OPTIONS).toBeUndefined()
+  })
+
+  test("keeps the cache inside the execution temp tree", () => {
+    const temp = join("C:", "temp", "exec")
+    const requirement = Runtime.WindowsRuntime.requirements("npm", "C:/node/npm.cmd", temp)
+    expect(requirement.variables.npm_config_cache).toBe(join(temp, "cache", "npm"))
+  })
+})
