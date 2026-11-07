@@ -1245,17 +1245,54 @@ describe("ShellTool", () => {
         reset()
         const command = isWindows ? "Set-Location $HOME; (Get-Location).Path" : "cd ~ && pwd"
         return withSession(tmp.path, (registry) => executeTool(registry, call({ command }, "call-external-home"))).pipe(
-          Effect.andThen(
+          Effect.tap((settled) =>
             Effect.sync(() => {
               expect(assertions.map((item) => item.action)).toEqual(["external_directory", "shell"])
               expect(assertions[0]?.resources[0]).toStartWith(os.homedir().replaceAll("\\", "/"))
+              if (!isWindows) return
+              // The user profile is too broad to grant recursively, so the launcher refuses the
+              // grant with a clear capability result instead of widening it, and the command never
+              // runs. That is the fail-closed answer, not a slow one.
+              expect(settled.metadata?.exit).toBe(1)
+              const text = settled.content?.[0]?.type === "text" ? settled.content[0].text : ""
+              expect(text).toContain("GRANT_UNSUPPORTED")
             }),
           ),
         )
       },
       (tmp) => Effect.promise(() => tmp[Symbol.asyncDispose]().then(() => undefined)),
     ),
-    // The approved home directory is now a real grant, so this run pays a confined launch.
+    // The approval is a real grant attempt, so this run pays a confined launch attempt.
+    { timeout: 30_000 },
+  )
+
+  it.live(
+    "runs an approved bounded external directory with least-privilege grants",
+    () =>
+      Effect.acquireUseRelease(
+        Effect.promise(() => Promise.all([tmpdir(), tmpdir()])),
+        ([active, outside]) =>
+          Effect.gen(function* () {
+            reset()
+            yield* Effect.promise(() => fs.writeFile(path.join(outside.path, "marker.txt"), "EXTERNAL_MARKER"))
+            const settled = yield* withSession(active.path, (registry) =>
+              executeTool(
+                registry,
+                call({ command: `type "${path.join(outside.path, "marker.txt")}"`, workdir: outside.path }, "call-external-grant"),
+              ),
+            )
+            if (!isWindows) return
+            // A bounded external directory is granted, so the command reads it and reports the
+            // child's own exit code.
+            expect(settled.metadata?.exit).toBe(0)
+            const text = settled.content?.[0]?.type === "text" ? settled.content[0].text : ""
+            expect(text).toContain("EXTERNAL_MARKER")
+          }),
+        ([active, outside]) =>
+          Effect.promise(() =>
+            Promise.all([active[Symbol.asyncDispose](), outside[Symbol.asyncDispose]()]).then(() => undefined),
+          ),
+      ),
     { timeout: 30_000 },
   )
 
