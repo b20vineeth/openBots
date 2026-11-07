@@ -2,6 +2,7 @@ import { For, Show, createMemo, createSignal } from "solid-js"
 import {
   actionLabel,
   attemptsOf,
+  checkStatus,
   dependentsOf,
   duration,
   editable,
@@ -11,6 +12,7 @@ import {
   needsAttention,
   pendingOrder,
   progress,
+  requirementCheck,
   statusGlyph,
   statusLabel,
   verificationOf,
@@ -23,6 +25,7 @@ import type {
   ProposalView,
   TaskDraft,
   TaskView,
+  VerificationReportView,
 } from "./task-panel-model"
 import "./task-panel.css"
 
@@ -43,6 +46,8 @@ export type TaskPanelProps = {
   canUndo?: boolean
   /** The durable execution history of this plan, once the host has loaded it. */
   history?: PlanHistory
+  /** The server-derived AI verification report for this plan. */
+  verification?: VerificationReportView
   /** Asks the host for the plan's execution history; a client never invents one. */
   onHistory?: () => void
   /** Asks the host to download one exported report. */
@@ -653,6 +658,52 @@ export function TaskPanel(props: TaskPanelProps) {
                   </button>
                 </Show>
               </div>
+            )}
+          </Show>
+          <Show when={execution() ? props.verification : undefined}>
+            {(report) => (
+              <section data-slot="task-panel-verification" aria-label="AI verification report">
+                <p data-slot="task-panel-verification-title">AI Verification Report</p>
+                <p data-slot="task-panel-verification-coverage">
+                  {`Requirements: ${report().coverage.verified}/${report().coverage.total} verified · `}
+                  {`Build: ${checkStatus(report(), "build")} · Tests: ${checkStatus(report(), "tests")} · Security: ${checkStatus(report(), "security")}`}
+                </p>
+                <ul data-slot="task-panel-verification-requirements">
+                  <For each={report().requirements}>
+                    {(requirement) => (
+                      <li data-status={requirementCheck(report(), requirement.id)?.status ?? "not_run"}>
+                        {`${requirementCheck(report(), requirement.id)?.status === "passed" ? "✓" : requirementCheck(report(), requirement.id)?.status === "failed" ? "✗" : "○"} ${requirement.text}`}
+                      </li>
+                    )}
+                  </For>
+                </ul>
+                <ul data-slot="task-panel-verification-checks">
+                  <For each={report().checks.filter((check) => check.requirementID === undefined)}>
+                    {(check) => (
+                      <li data-status={check.status}>
+                        {`${check.method}: ${check.status}${check.actual === undefined ? "" : ` — ${check.actual}`}`}
+                      </li>
+                    )}
+                  </For>
+                </ul>
+                <p data-slot="task-panel-verification-decision" data-decision={report().decision}>
+                  {`Overall: ${report().decision === "verified" ? "VERIFIED" : "NOT VERIFIED"} (${report().decision})`}
+                </p>
+                <Show when={report().findings.length > 0}>
+                  <ul data-slot="task-panel-verification-findings">
+                    <For each={report().findings}>
+                      {(finding) => <li data-severity={finding.severity}>{finding.message}</li>}
+                    </For>
+                  </ul>
+                </Show>
+                <Show when={report().corrections.length > 0}>
+                  <ul data-slot="task-panel-verification-corrections">
+                    <For each={report().corrections}>
+                      {(correction) => <li>{`Correction (${correction.status}): ${correction.action}`}</li>}
+                    </For>
+                  </ul>
+                </Show>
+              </section>
             )}
           </Show>
         </div>

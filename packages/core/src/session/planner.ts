@@ -116,6 +116,16 @@ export function analyze(input: Input): Result.Result<Analysis, Failure> {
   })
 }
 
+/**
+ * The pieces of work a request asks for, in request order, without assigning or running them.
+ *
+ * Verification uses this to check the accepted plan against the request itself: a clause that
+ * produced no task stays an uncovered requirement instead of disappearing from the report.
+ */
+export function requirements(request: string): readonly string[] {
+  return split(request)
+}
+
 /** The model-facing form of an analysis. It states the proposal and starts nothing. */
 export function render(analysis: Analysis): string {
   const plan = analysis.plan

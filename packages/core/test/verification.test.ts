@@ -1,211 +1,188 @@
 import { describe, expect, test } from "bun:test"
-import { RuntimeVerification } from "../src/runtime/verification.js"
+import { Agent } from "@openbots/schema/agent"
+import { TaskHistory } from "@openbots/schema/task-history"
+import { TaskPlan } from "@openbots/schema/task-plan"
+import { VerificationReport } from "@openbots/core/session/verification"
+import type { TaskScheduler } from "@openbots/core/session/task-scheduler"
 
-const tool = (name: string) => ({ name, parameters: [] })
+const planID = TaskPlan.ID.make("plan_verify")
+const agent = Agent.ID.make("build")
 
-describe("MCP verification", () => {
-  test("reports a connected server with tools as verified", () => {
-    const report = RuntimeVerification.verifyMcp({
-      name: "filesystem",
-      status: { status: "connected" },
-      tools: [tool("read_file"), tool("write_file")],
-      resources: ["notes"],
-    })
-    expect(report).toMatchObject({
-      kind: "mcp",
-      installation: "configured",
-      runtime: "ready",
-      outcome: "verified",
-      authenticationRequired: false,
-    })
-    expect(report.capabilities.map((item) => item.name)).toEqual(["read_file", "write_file", "notes"])
-  })
-
-  test("does not call a tool-less connection verified", () => {
-    const report = RuntimeVerification.verifyMcp({ name: "empty", status: { status: "connected" } })
-    expect(report.outcome).toBe("needs-attention")
-    expect(report.errors[0]?.code).toBe("MCP_NO_TOOLS")
-  })
-
-  test("distinguishes authentication from failure and from being disabled", () => {
-    expect(
-      RuntimeVerification.verifyMcp({
-        name: "oauth",
-        status: { status: "needs_auth", error: "Authorize this server." },
-      }),
-    ).toMatchObject({ runtime: "auth-required", outcome: "needs-attention", authenticationRequired: true })
-
-    expect(
-      RuntimeVerification.verifyMcp({ name: "dead", status: { status: "failed", error: "Connection refused." } }),
-    ).toMatchObject({ runtime: "failed", outcome: "failed", errors: [{ code: "MCP_CONNECTION_FAILED" }] })
-
-    expect(RuntimeVerification.verifyMcp({ name: "off", status: { status: "disabled" } })).toMatchObject({
-      runtime: "disabled",
-      outcome: "not-run",
-    })
-  })
-
-  test("reports a missing configuration separately from a failed connection", () => {
-    const report = RuntimeVerification.verifyMcp({ name: "unset", status: { status: "disabled" }, configured: false })
-    expect(report.installation).toBe("missing")
-    expect(report.errors).toEqual([])
-  })
-
-  test("enforces runtime authorization", () => {
-    const report = RuntimeVerification.verifyMcp({
-      name: "filesystem",
-      status: { status: "connected" },
-      tools: [tool("read_file")],
-      authorized: false,
-    })
-    expect(report).toMatchObject({ outcome: "failed", errors: [{ code: "PERMISSION_DENIED" }] })
-    expect(report.capabilities).toEqual([])
-  })
+const task = (id: string, overrides: Partial<TaskPlan.Task> = {}): TaskPlan.Task => ({
+  id: TaskPlan.TaskID.make(id),
+  description: `Task ${id}`,
+  objective: `Complete ${id}.`,
+  type: "implementation",
+  agent,
+  capabilities: ["read", "edit"],
+  dependencies: [],
+  expectedOutput: "The change is applied.",
+  acceptance: `${id} works.`,
+  status: "pending",
+  access: "write",
+  ...overrides,
 })
 
-describe("skill verification", () => {
-  test("verifies a registered, enabled skill with instructions", () => {
-    expect(
-      RuntimeVerification.verifySkill({
-        id: "review",
-        name: "review",
-        registered: true,
-        enabled: true,
-        content: "Review the change.",
-      }),
-    ).toMatchObject({
-      runtime: "ready",
-      outcome: "verified",
-      capabilities: [{ kind: "skill", name: "review", available: true }],
-    })
+const verificationTask = (id: string, description: string, dependencies: readonly string[] = []) =>
+  task(id, {
+    description,
+    type: "verification",
+    access: "read",
+    capabilities: ["read", "shell"],
+    dependencies: dependencies.map((dependency) => TaskPlan.TaskID.make(dependency)),
+    acceptance: `${description} ran and reported its real result.`,
   })
 
-  test("does not verify a disabled or unregistered skill", () => {
-    expect(
-      RuntimeVerification.verifySkill({
-        id: "review",
-        name: "review",
-        registered: true,
-        enabled: false,
-        content: "Review.",
-      }),
-    ).toMatchObject({ runtime: "disabled", outcome: "not-run" })
-
-    expect(
-      RuntimeVerification.verifySkill({
-        id: "review",
-        name: "review",
-        registered: false,
-        enabled: true,
-        content: "Review.",
-      }),
-    ).toMatchObject({ outcome: "failed", errors: [{ code: "SKILL_NOT_REGISTERED" }] })
-  })
-
-  test("rejects an installed skill without instructions", () => {
-    const report = RuntimeVerification.verifySkill({
-      id: "empty",
-      name: "empty",
-      registered: true,
-      enabled: true,
-      content: "   ",
-    })
-    expect(report).toMatchObject({ outcome: "failed", runtime: "failed", errors: [{ code: "SKILL_INVALID" }] })
-  })
-
-  test("respects project authorization", () => {
-    const report = RuntimeVerification.verifySkill({
-      id: "review",
-      name: "review",
-      registered: true,
-      enabled: true,
-      content: "Review.",
-      authorized: false,
-    })
-    expect(report).toMatchObject({ outcome: "failed", errors: [{ code: "PERMISSION_DENIED" }] })
-  })
+const settled = (entry: TaskPlan.Task, status: TaskPlan.Status = "completed"): TaskScheduler.TaskState => ({
+  task: entry,
+  status,
+  mutation: TaskPlan.mutation(entry),
 })
 
-describe("plugin verification", () => {
-  const source = { type: "package" as const, target: "example-plugin", version: "1.0.0" }
-
-  test("verifies an active plugin and reports its registered runtime surfaces", () => {
-    const report = RuntimeVerification.verifyPlugin({
-      id: "example",
-      source,
-      state: { status: "active" },
-      features: { server: true, tui: true },
-    })
-    expect(report).toMatchObject({ runtime: "ready", outcome: "verified", installation: "installed" })
-    expect(report.capabilities.map((item) => item.name)).toEqual(["server", "tui"])
-  })
-
-  test("reports activation failure without claiming the plugin works", () => {
-    const report = RuntimeVerification.verifyPlugin({
-      id: "example",
-      source,
-      state: { status: "failed", error: "Boom", ref: "err_1" },
-    })
-    expect(report).toMatchObject({
-      runtime: "failed",
-      outcome: "failed",
-      errors: [{ code: "PLUGIN_ACTIVATION_FAILED", message: "Boom" }],
-    })
-  })
-
-  test("does not verify an active plugin whose expected capabilities are missing", () => {
-    const report = RuntimeVerification.verifyPlugin({
-      id: "example",
-      source,
-      state: { status: "active" },
-      expected: ["greet", "review"],
-      registered: ["greet"],
-    })
-    expect(report.outcome).toBe("needs-attention")
-    expect(report.errors[0]?.message).toContain("review")
-  })
-
-  test("surfaces updates without disabling the active plugin", () => {
-    const report = RuntimeVerification.verifyPlugin({
-      id: "example",
-      source,
-      state: { status: "active" },
-      outdated: true,
-    })
-    expect(report).toMatchObject({ runtime: "update-available", outcome: "needs-attention", restartRequired: false })
-  })
-
-  test("propagates a restart requirement instead of guessing hot reload support", () => {
-    const report = RuntimeVerification.verifyPlugin({
-      id: "example",
-      source,
-      state: { status: "active" },
-      restartRequired: true,
-    })
-    expect(report.restartRequired).toBe(true)
-  })
+const evidence = (
+  taskID: string,
+  type: TaskHistory.EvidenceType,
+  status: TaskHistory.EvidenceStatus = "recorded",
+  reference = `${type}:${taskID}`,
+): TaskHistory.Evidence => ({
+  planID,
+  taskID: TaskPlan.TaskID.make(taskID),
+  type,
+  source: "test",
+  reference,
+  status,
+  timeCreated: 1,
 })
 
-describe("verification summary", () => {
-  test("counts outcomes and restart requirements", () => {
-    const reports = [
-      RuntimeVerification.verifyMcp({ name: "filesystem", status: { status: "connected" }, tools: [tool("read")] }),
-      RuntimeVerification.verifyMcp({ name: "dead", status: { status: "failed", error: "No." } }),
-      RuntimeVerification.verifySkill({ id: "off", name: "off", registered: true, enabled: false, content: "x" }),
-      RuntimeVerification.verifyPlugin({
-        id: "example",
-        source: { type: "package", target: "example-plugin" },
-        state: { status: "active" },
-        restartRequired: true,
-      }),
-    ]
-    expect(RuntimeVerification.summarize(reports)).toEqual({
-      total: 4,
-      verified: 2,
-      attention: 0,
-      failed: 1,
-      notRun: 1,
-      restartRequired: 1,
+const assess = (input: {
+  request: string
+  tasks: readonly TaskPlan.Task[]
+  states: readonly TaskScheduler.TaskState[]
+  evidence: readonly TaskHistory.Evidence[]
+}) =>
+  VerificationReport.report({
+    plan: { id: planID, request: input.request, tasks: input.tasks },
+    tasks: input.states,
+    evidence: input.evidence,
+  })
+
+/** A change that really was implemented, tested and built. */
+const verifiedPlan = () => {
+  const implement = task("implement", { description: "Implement the profile page" })
+  const verify = verificationTask("verify", "Run the tests", ["implement"])
+  return {
+    request: "Implement the profile page and run the tests",
+    tasks: [implement, verify],
+    states: [settled(implement), settled(verify)],
+    evidence: [
+      evidence("implement", "file_changed"),
+      evidence("verify", "unit_test"),
+      evidence("verify", "command", "recorded", "bun run build"),
+    ],
+  }
+}
+
+describe("VerificationReport", () => {
+  test("verifies a finished plan whose requirements all have passing evidence", () => {
+    const report = assess(verifiedPlan())
+
+    expect(report.decision).toBe("verified")
+    expect(report.coverage).toEqual({ total: 2, verified: 2, failed: 0, not_run: 0 })
+    expect(report.checks.filter((check) => check.status === "failed")).toEqual([])
+    expect(report.corrections).toEqual([])
+    expect(VerificationReport.render(report)).toContain("Overall: VERIFIED")
+  })
+
+  test("does not verify an implementation that recorded no evidence", () => {
+    const plan = verifiedPlan()
+    const report = assess({ ...plan, evidence: [evidence("verify", "unit_test")] })
+
+    expect(report.decision).toBe("blocked")
+    expect(report.checks.find((check) => check.taskID === TaskPlan.TaskID.make("implement"))?.status).toBe("blocked")
+    expect(report.coverage.verified).toBe(1)
+    expect(report.findings.some((finding) => finding.taskID === TaskPlan.TaskID.make("implement"))).toBe(true)
+    expect(report.checks.some((check) => check.status === "passed" && check.taskID === TaskPlan.TaskID.make("implement"))).toBe(
+      false,
+    )
+  })
+
+  test("fails verification when a task failed and requests one bounded correction", () => {
+    const plan = verifiedPlan()
+    const implement = plan.tasks[0]!
+    const report = assess({
+      ...plan,
+      states: [settled(implement, "failed"), settled(plan.tasks[1]!)],
+      evidence: [],
     })
+
+    expect(report.decision).toBe("failed")
+    expect(report.corrections).toHaveLength(1)
+    expect(report.corrections[0]).toMatchObject({ attempt: 1, status: "requested", taskID: "implement" })
+    expect(report.findings.some((finding) => finding.severity === "error")).toBe(true)
+  })
+
+  test("reports a request clause no accepted task covers instead of dropping it", () => {
+    const implement = task("implement", { description: "Implement the profile page" })
+    const report = assess({
+      request: "Implement the profile page and commit the changes",
+      tasks: [implement],
+      states: [settled(implement)],
+      evidence: [evidence("implement", "file_changed")],
+    })
+
+    const uncovered = report.requirements.find((requirement) => requirement.source === "request")
+    expect(uncovered?.text).toContain("commit the changes")
+    expect(report.coverage.not_run).toBe(1)
+    expect(report.decision).not.toBe("verified")
+    expect(report.findings.some((finding) => finding.message.includes("No accepted task covers"))).toBe(true)
+  })
+
+  test("a failed security check prevents verification", () => {
+    const plan = verifiedPlan()
+    const report = assess({
+      ...plan,
+      evidence: [...plan.evidence, evidence("verify", "security", "failed", "sandbox-escape")],
+    })
+
+    expect(report.decision).toBe("failed")
+    expect(report.checks.find((check) => check.method === "security")?.status).toBe("failed")
+    expect(VerificationReport.render(report)).toContain("NOT VERIFIED")
+  })
+
+  test("a claimed commit without merge evidence stays unverified", () => {
+    const plan = verifiedPlan()
+    const report = assess({
+      ...plan,
+      evidence: [...plan.evidence, evidence("verify", "git_commit", "recorded", "abc123")],
+    })
+
+    expect(report.decision).not.toBe("verified")
+    expect(report.checks.find((check) => check.method === "git.commit")?.status).toBe("passed")
+    expect(report.checks.find((check) => check.method === "git.merge")).toMatchObject({
+      status: "not_run",
+      mandatory: true,
+    })
+  })
+
+  test("missing tests and build evidence are not run, never passed", () => {
+    const plan = verifiedPlan()
+    const report = assess({ ...plan, evidence: [evidence("implement", "file_changed")] })
+
+    for (const check of report.checks.filter((entry) => entry.status === "not_run")) expect(check.status).toBe("not_run")
+    expect(report.decision).not.toBe("verified")
+    expect(report.checks.find((check) => check.method === "tests")?.status).toBe("not_run")
+  })
+
+  test("a cancelled plan is reported cancelled, not verified", () => {
+    const implement = task("implement", { description: "Implement the profile page" })
+    const report = assess({
+      request: "Implement the profile page",
+      tasks: [implement],
+      states: [settled(implement, "cancelled")],
+      evidence: [],
+    })
+
+    expect(report.decision).toBe("cancelled")
+    expect(VerificationReport.render(report)).toContain("(cancelled)")
   })
 })

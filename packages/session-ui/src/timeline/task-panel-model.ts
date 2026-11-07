@@ -131,6 +131,72 @@ export type CompletionView = {
   readonly git: readonly GitStepView[]
 }
 
+/** One requirement the request or the accepted plan asks for. */
+export type VerificationRequirementView = {
+  readonly id: string
+  readonly text: string
+  readonly source: string
+  readonly taskID?: string
+  readonly mandatory: boolean
+}
+
+/** One check the verification engine answered from recorded evidence. */
+export type VerificationCheckView = {
+  readonly id: string
+  readonly method: string
+  readonly requirementID?: string
+  readonly taskID?: string
+  readonly expected: string
+  readonly actual?: string
+  readonly status: string
+  readonly evidence?: string
+  readonly mandatory: boolean
+  readonly error?: string
+}
+
+export type VerificationFindingView = {
+  readonly severity: string
+  readonly requirementID?: string
+  readonly taskID?: string
+  readonly message: string
+  readonly evidence?: string
+}
+
+export type VerificationCorrectionView = {
+  readonly attempt: number
+  readonly requirementID?: string
+  readonly taskID?: string
+  readonly action: string
+  readonly status: string
+  readonly detail?: string
+}
+
+/** The verification report the server derived for one plan. */
+export type VerificationReportView = {
+  readonly requirements: readonly VerificationRequirementView[]
+  readonly checks: readonly VerificationCheckView[]
+  readonly findings: readonly VerificationFindingView[]
+  readonly corrections: readonly VerificationCorrectionView[]
+  readonly coverage: { readonly total: number; readonly verified: number; readonly failed: number; readonly not_run: number }
+  readonly decision: string
+  readonly reasons: readonly string[]
+  readonly reviewer?: string
+  readonly reviewedAt: number
+}
+
+/** The check that answers one requirement; absent means it was never checked. */
+export function requirementCheck(
+  report: VerificationReportView | undefined,
+  requirementID: string,
+): VerificationCheckView | undefined {
+  return report?.checks.find((check) => check.requirementID === requirementID)
+}
+
+/** Global checks, keyed by the method the report names. */
+export function checkStatus(report: VerificationReportView | undefined, method: string): string {
+  return report?.checks.find((check) => check.method === method)?.status ?? "not_run"
+}
+
 /** Everything the server kept about a plan's execution, as the panel reads it. */
 export type PlanHistory = {
   readonly attempts: readonly AttemptView[]

@@ -1,7 +1,14 @@
 import { For, Show, createEffect, createSignal, onCleanup } from "solid-js"
 import { TaskPanel } from "@openbots/session-ui/timeline/task-panel"
 import { inverse } from "@openbots/session-ui/timeline/task-panel-model"
-import type { Control, Operation, PlanHistory, PlanView, ProposalView } from "@openbots/session-ui/timeline/task-panel-model"
+import type {
+  Control,
+  Operation,
+  PlanHistory,
+  PlanView,
+  ProposalView,
+  VerificationReportView,
+} from "@openbots/session-ui/timeline/task-panel-model"
 import type { TaskPlanRevision } from "@openbots/schema/task-plan-revision"
 import { useServerSDK } from "@/runtime/server/client"
 
@@ -22,6 +29,7 @@ export function SessionTaskPanel(props: { sessionID: string | undefined }) {
   const [undo, setUndo] = createSignal<readonly Operation[]>()
   const [notice, setNotice] = createSignal<string>()
   const [history, setHistory] = createSignal<PlanHistory>()
+  const [verification, setVerification] = createSignal<VerificationReportView>()
   const [exporting, setExporting] = createSignal(false)
 
   const loadHistory = async (sessionID: string, planID: string) => {
@@ -29,6 +37,13 @@ export function SessionTaskPanel(props: { sessionID: string | undefined }) {
     // A response for a conversation the user already left must not replace the current panel.
     if (sessionID !== props.sessionID) return
     setHistory(result)
+  }
+
+  const loadVerification = async (sessionID: string, planID: string) => {
+    const result = await sdk.api.session.task.verification({ sessionID, planID })
+    // A response for a conversation the user already left must not replace the current panel.
+    if (sessionID !== props.sessionID) return
+    setVerification(result)
   }
 
   const load = async (sessionID: string | undefined) => {
@@ -41,8 +56,13 @@ export function SessionTaskPanel(props: { sessionID: string | undefined }) {
     if (sessionID !== props.sessionID) return
     setPlans(result.plans)
     const current = result.plans[0]
-    if (current === undefined) setHistory(undefined)
-    else void loadHistory(sessionID, current.id)
+    if (current === undefined) {
+      setHistory(undefined)
+      setVerification(undefined)
+    } else {
+      void loadHistory(sessionID, current.id)
+      void loadVerification(sessionID, current.id)
+    }
   }
 
   createEffect(() => void load(props.sessionID))
@@ -167,6 +187,7 @@ export function SessionTaskPanel(props: { sessionID: string | undefined }) {
               }}
               onControl={(input) => void control(plan, input)}
               history={plan.id === plans()[0]?.id ? history() : undefined}
+              verification={plan.id === plans()[0]?.id ? verification() : undefined}
               onHistory={() => {
                 const sessionID = props.sessionID
                 if (sessionID !== undefined) void loadHistory(sessionID, plan.id)

@@ -264,6 +264,12 @@ export type TaskHistoryGitStepName =
 
 export type TaskHistoryStepState = "pass" | "fail" | "blocked" | "not_run"
 
+export type TaskVerificationStatus = "not_run" | "running" | "passed" | "failed" | "blocked" | "not_applicable"
+
+export type TaskVerificationCoverage = { total: number; verified: number; failed: number; not_run: number }
+
+export type TaskVerificationDecision = "verified" | "partially_verified" | "failed" | "blocked" | "cancelled"
+
 export type TaskHistoryFormat = "markdown" | "json"
 
 export type FormID = string
@@ -794,6 +800,36 @@ export type TaskPlanRevisionChange = {
   detail: string
 }
 
+export type TaskVerificationRequirement = {
+  planID: TaskPlanID
+  id: string
+  text: string
+  source: "request" | "task"
+  taskID?: TaskPlanTaskID
+  mandatory: boolean
+}
+
+export type TaskVerificationFinding = {
+  planID: TaskPlanID
+  id: string
+  severity: "error" | "warning" | "info"
+  requirementID?: string
+  taskID?: TaskPlanTaskID
+  message: string
+  evidence?: string
+}
+
+export type TaskVerificationCorrection = {
+  planID: TaskPlanID
+  attempt: number
+  requirementID?: string
+  taskID?: TaskPlanTaskID
+  action: string
+  status: "requested" | "applied" | "failed" | "blocked"
+  detail?: string
+  at: number
+}
+
 export type TaskPlanTask = {
   id: TaskPlanTaskID
   parent?: TaskPlanTaskID
@@ -895,6 +931,21 @@ export type TaskHistoryEvidence = {
 }
 
 export type TaskHistoryGitStep = { name: TaskHistoryGitStepName; state: TaskHistoryStepState; detail?: string }
+
+export type TaskVerificationCheck = {
+  planID: TaskPlanID
+  id: string
+  method: string
+  requirementID?: string
+  taskID?: TaskPlanTaskID
+  expected: string
+  actual?: string
+  status: TaskVerificationStatus
+  evidence?: string
+  mandatory: boolean
+  at: number
+  error?: string
+}
 
 export type TaskHistoryExport = { filename: string; format: TaskHistoryFormat; content: string }
 
@@ -2499,6 +2550,19 @@ export type TaskHistoryCompletion = {
   verification: { passed: number; failed: number; not_run: number }
   changes: { modified: number; created: number }
   git: Array<TaskHistoryGitStep>
+}
+
+export type TaskVerificationReport = {
+  planID: TaskPlanID
+  requirements: Array<TaskVerificationRequirement>
+  checks: Array<TaskVerificationCheck>
+  findings: Array<TaskVerificationFinding>
+  corrections: Array<TaskVerificationCorrection>
+  coverage: TaskVerificationCoverage
+  decision: TaskVerificationDecision
+  reasons: Array<string>
+  reviewer?: string
+  reviewedAt: number
 }
 
 export type FormField =
@@ -5105,6 +5169,13 @@ export type SessionTaskHistoryInput = {
 }
 
 export type SessionTaskHistoryOutput = TaskHistoryHistory
+
+export type SessionTaskVerificationInput = {
+  readonly sessionID: { readonly sessionID: string }["sessionID"]
+  readonly planID: { readonly planID: string }["planID"]
+}
+
+export type SessionTaskVerificationOutput = TaskVerificationReport
 
 export type SessionTaskExportInput = {
   readonly sessionID: { readonly sessionID: string }["sessionID"]

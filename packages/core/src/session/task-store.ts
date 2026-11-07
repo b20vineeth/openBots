@@ -8,6 +8,7 @@ import type { TaskPlanRevision } from "@openbots/schema/task-plan-revision"
 import { TaskPlanView } from "@openbots/schema/task-plan-view"
 import type { TaskHistory } from "@openbots/schema/task-history"
 import type { TaskResult } from "@openbots/schema/task-result"
+import type { TaskVerification } from "@openbots/schema/task-verification"
 import { Bus } from "../bus.js"
 import { Database } from "../database/database.js"
 import { SessionEvent } from "./event.js"
@@ -23,6 +24,7 @@ import {
 } from "./sql.js"
 import type { TaskScheduler } from "./task-scheduler.js"
 import { TaskHistoryReport } from "./task-history.js"
+import { VerificationReport } from "./verification.js"
 
 /**
  * The durable side of a task plan.
@@ -114,6 +116,16 @@ export interface Interface {
     readonly sessionID: SessionSchema.ID
     readonly planID: TaskPlan.ID
   }) => Effect.Effect<TaskHistory.History | undefined>
+  /**
+   * Requirement coverage, checks, findings and the verification decision for one plan.
+   *
+   * Derived from the persisted tasks and evidence, exactly like the history: no reviewer claim is
+   * stored, so a restart cannot turn an unproven requirement into a passed one.
+   */
+  readonly verification: (input: {
+    readonly sessionID: SessionSchema.ID
+    readonly planID: TaskPlan.ID
+  }) => Effect.Effect<TaskVerification.Report | undefined>
 }
 
 export class Service extends Context.Service<Service, Interface>()("@openbots/TaskStore") {}
@@ -332,6 +344,33 @@ const layer = Layer.effect(
       }
     })
 
+    const verification: Interface["verification"] = Effect.fn("TaskStore.verification")(function* (input) {
+      const value = yield* stored(input)
+      if (value === undefined) return undefined
+      const evidence: TaskHistory.Evidence[] = yield* db
+        .select()
+        .from(SessionTaskEvidenceTable)
+        .where(eq(SessionTaskEvidenceTable.plan_id, input.planID))
+        .orderBy(asc(SessionTaskEvidenceTable.time_created), asc(SessionTaskEvidenceTable.id))
+        .all()
+        .pipe(
+          Effect.map((rows) =>
+            rows.map((row) => ({
+              planID: row.plan_id,
+              taskID: row.task_id,
+              ...(row.attempt === null ? {} : { attempt: row.attempt }),
+              type: row.type,
+              source: row.source,
+              reference: row.reference,
+              status: row.status,
+              timeCreated: row.time_created,
+            })),
+          ),
+          Effect.orDie,
+        )
+      return VerificationReport.report({ plan: value.plan, tasks: value.tasks, evidence })
+    })
+
     return Service.of({
       create: Effect.fn("TaskStore.create")(function* (input) {
         const existing = yield* db
@@ -393,6 +432,7 @@ const layer = Layer.effect(
       unfinished,
       plans,
       history,
+      verification,
     })
   }),
 )

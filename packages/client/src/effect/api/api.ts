@@ -1461,6 +1461,65 @@ export type SessionTaskHistoryOperation<E = never> = (
   input: SessionTaskHistoryInput,
 ) => Effect.Effect<SessionTaskHistoryOutput, E>
 
+export type SessionTaskVerificationInput = { readonly sessionID: Session.ID; readonly planID: TaskPlan.ID }
+export type SessionTaskVerificationOutput = {
+  readonly planID: TaskPlan.ID
+  readonly requirements: ReadonlyArray<{
+    readonly planID: TaskPlan.ID
+    readonly id: string
+    readonly text: string
+    readonly source: "request" | "task"
+    readonly taskID?: TaskPlan.TaskID | undefined
+    readonly mandatory: boolean
+  }>
+  readonly checks: ReadonlyArray<{
+    readonly planID: TaskPlan.ID
+    readonly id: string
+    readonly method: string
+    readonly requirementID?: string | undefined
+    readonly taskID?: TaskPlan.TaskID | undefined
+    readonly expected: string
+    readonly actual?: string | undefined
+    readonly status: "not_run" | "running" | "passed" | "failed" | "blocked" | "not_applicable"
+    readonly evidence?: string | undefined
+    readonly mandatory: boolean
+    readonly at: number
+    readonly error?: string | undefined
+  }>
+  readonly findings: ReadonlyArray<{
+    readonly planID: TaskPlan.ID
+    readonly id: string
+    readonly severity: "error" | "warning" | "info"
+    readonly requirementID?: string | undefined
+    readonly taskID?: TaskPlan.TaskID | undefined
+    readonly message: string
+    readonly evidence?: string | undefined
+  }>
+  readonly corrections: ReadonlyArray<{
+    readonly planID: TaskPlan.ID
+    readonly attempt: number
+    readonly requirementID?: string | undefined
+    readonly taskID?: TaskPlan.TaskID | undefined
+    readonly action: string
+    readonly status: "requested" | "applied" | "failed" | "blocked"
+    readonly detail?: string | undefined
+    readonly at: number
+  }>
+  readonly coverage: {
+    readonly total: number
+    readonly verified: number
+    readonly failed: number
+    readonly not_run: number
+  }
+  readonly decision: "verified" | "partially_verified" | "failed" | "blocked" | "cancelled"
+  readonly reasons: ReadonlyArray<string>
+  readonly reviewer?: string | undefined
+  readonly reviewedAt: number
+}
+export type SessionTaskVerificationOperation<E = never> = (
+  input: SessionTaskVerificationInput,
+) => Effect.Effect<SessionTaskVerificationOutput, E>
+
 export type SessionTaskExportInput = {
   readonly sessionID: Session.ID
   readonly planID: TaskPlan.ID
@@ -1587,6 +1646,7 @@ export interface SessionApi<E = never> {
     readonly control: SessionTaskControlOperation<E>
     readonly revise: SessionTaskReviseOperation<E>
     readonly history: SessionTaskHistoryOperation<E>
+    readonly verification: SessionTaskVerificationOperation<E>
     readonly export: SessionTaskExportOperation<E>
   }
   readonly background: SessionBackgroundOperation<E>

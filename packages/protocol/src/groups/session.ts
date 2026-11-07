@@ -38,6 +38,7 @@ import { Location } from "@openbots/schema/location"
 import { SessionEvent } from "@openbots/schema/session-event"
 import { TaskPlan } from "@openbots/schema/task-plan"
 import { TaskHistory } from "@openbots/schema/task-history"
+import { TaskVerification } from "@openbots/schema/task-verification"
 import { TaskPlanView } from "@openbots/schema/task-plan-view"
 import { TaskPlanRevision } from "@openbots/schema/task-plan-revision"
 import { EventLog } from "@openbots/schema/event-log"
@@ -817,6 +818,23 @@ export const makeSessionGroup = <I extends HttpApiMiddleware.AnyId, S, FormI ext
             description:
               "The durable timeline, attempts, evidence and evidence-based completion decision of one plan. Verification is derived from what each task recorded, so a finished task without proof is never reported as verified.",
             summary: "Read a plan's execution history",
+          }),
+        ),
+    )
+    .add(
+      HttpApiEndpoint.get("session.task.verification", "/api/experimental/session/:sessionID/task-verification", {
+        params: { sessionID: Session.ID },
+        query: { planID: TaskPlan.ID },
+        success: TaskVerification.Report,
+        error: [SessionNotFoundError, InvalidRequestError],
+      })
+        .middleware(sessionLocationMiddleware)
+        .annotateMerge(
+          OpenApi.annotations({
+            identifier: "session.task.verification",
+            description:
+              "Requirement coverage, checks, findings and the verification decision for one plan, derived from its persisted tasks and evidence. A missing or failed mandatory check never reports the plan as verified.",
+            summary: "Read a plan's AI verification report",
           }),
         ),
     )
