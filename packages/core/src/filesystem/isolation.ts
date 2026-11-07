@@ -1,6 +1,7 @@
 export * as FilesystemIsolation from "./isolation.js"
 
 import { Effect, Schema } from "effect"
+import { MacosVmDriver } from "./macos-vm.js"
 import { WindowsSandboxDriver } from "./windows-driver.js"
 
 /**
@@ -8,7 +9,7 @@ import { WindowsSandboxDriver } from "./windows-driver.js"
  * cannot contain a process that calls native filesystem APIs itself, so a spawn that needs
  * confinement is only permitted when a driver here verifies one.
  */
-export type Driver = "none" | "windows-appcontainer" | "macos-app-sandbox"
+export type Driver = "none" | "windows-appcontainer" | "macos-vm"
 
 export interface Capabilities {
   readonly filesystem: true
@@ -85,13 +86,27 @@ export function probe(): Status {
       unsupported: ["cpuRate", "networkDestination"],
     }
   }
-  if (process.platform === "darwin")
+  if (process.platform === "darwin") {
+    const verified = MacosVmDriver.current()
+    if (!verified)
+      return {
+        platform: "darwin",
+        driver: "none",
+        enforced: false,
+        reason: `the macOS guest helper is not verified: ${MacosVmDriver.reason()}`,
+      }
     return {
       platform: "darwin",
-      driver: "none",
-      enforced: false,
-      reason: "sandbox-exec is deprecated and no signed sandbox profile is verified in this build",
+      driver: "macos-vm",
+      enforced: true,
+      verifiedAt: verified.verifiedAt,
+      launcherPath: verified.helperPath,
+      launcherVersion: verified.version,
+      protocolVersion: verified.protocolVersion,
+      capabilities: verified.capabilities,
+      unsupported: ["cpuRate", "networkDestination"],
     }
+  }
   return {
     platform: process.platform,
     driver: "none",
@@ -100,9 +115,47 @@ export function probe(): Status {
   }
 }
 
-/** Verifies the packaged driver and records the result for `probe()`. */
-export const verify = (options?: { readonly launcherPath?: string; readonly policyKey?: string }) =>
-  WindowsSandboxDriver.verify(options)
+/** The platform-neutral result of verifying whatever driver this host uses. */
+export type Verification =
+  | {
+      readonly enforced: true
+      readonly artifactPath: string
+      readonly version: string
+      readonly protocolVersion: number
+    }
+  | { readonly enforced: false; readonly reason: string }
+
+/**
+ * Verifies the packaged driver for this platform and records the result for `probe()`. macOS
+ * verification additionally pins the guest image and requires the guest to observe cgroup
+ * enforcement before any capability is reported.
+ */
+export async function verify(options?: {
+  readonly launcherPath?: string
+  readonly policyKey?: string
+}): Promise<Verification> {
+  if (process.platform === "darwin") {
+    const verified = await MacosVmDriver.verify({
+      ...(options?.launcherPath ? { helperPath: options.launcherPath } : {}),
+      ...(options?.policyKey ? { policyKey: options.policyKey } : {}),
+    })
+    if (!verified.enforced) return verified
+    return {
+      enforced: true,
+      artifactPath: verified.helperPath,
+      version: verified.version,
+      protocolVersion: verified.protocolVersion,
+    }
+  }
+  const verified = await WindowsSandboxDriver.verify(options)
+  if (!verified.enforced) return verified
+  return {
+    enforced: true,
+    artifactPath: verified.launcherPath,
+    version: verified.version,
+    protocolVersion: verified.protocolVersion,
+  }
+}
 
 /** Fails closed for an operation that requires verified confinement. */
 export const require: Effect.Effect<Status & { readonly enforced: true }, Unsupported> = Effect.suspend(() => {
