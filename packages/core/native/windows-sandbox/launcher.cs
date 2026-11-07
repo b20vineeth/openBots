@@ -109,6 +109,8 @@ public static class Launch
     static extern int DeleteAppContainerProfile(string name);
     [DllImport("advapi32.dll", SetLastError = true, CharSet = CharSet.Unicode)]
     static extern bool ConvertSidToStringSidW(IntPtr sid, out IntPtr value);
+    [DllImport("advapi32.dll")]
+    static extern IntPtr FreeSid(IntPtr sid);
     [DllImport("kernel32.dll")]
     static extern IntPtr LocalFree(IntPtr memory);
     [DllImport("kernel32.dll", SetLastError = true)]
@@ -160,11 +162,15 @@ public static class Launch
         public Failure(string code, string message) : base(message) { Code = code; }
     }
 
-    public static int Main()
+    public static int Main(string[] args)
     {
         var started = DateTime.UtcNow;
         startedAt = started;
         tracePath = Environment.GetEnvironmentVariable("OB40_TRACE");
+        // Recovery mode for a host that watched this launcher die: the process was killed before its
+        // own cleanup could run, so the ACEs it added and the profile it created are removed here for
+        // exactly the execution and paths it names. Nothing is created and nothing else is touched.
+        if (args.Length == 1 && string.Equals(args[0], "--cleanup", StringComparison.OrdinalIgnoreCase)) return Cleanup();
         try
         {
             Trace("read-request");
@@ -172,8 +178,50 @@ public static class Launch
             Trace("request-read");
             var response = Execute(request, started);
             Trace("execute-done");
-            Console.Out.Write(new JavaScriptSerializer().Serialize(response));
-            Console.Out.Flush();
+            Write(response);
+            return 0;
+        }
+        catch (Failure failure)
+        {
+            AppContainer.Cleanup();
+            WriteError(failure.Code, failure.Message);
+            return 3;
+        }
+        catch (Exception error)
+        {
+            AppContainer.Cleanup();
+            WriteError("LAUNCHER_INTERNAL", error.GetType().Name);
+            return 4;
+        }
+    }
+
+    static int Cleanup()
+    {
+        try
+        {
+            var request = ReadRequest();
+            var projectId = ReadIdentifier(request, "projectId");
+            var executionId = ReadIdentifier(request, "executionId");
+            currentExecutionId = executionId;
+            var paths = ReadOptionalAbsolutePaths(request, "paths");
+            var profile = AppContainer.Derive(projectId, executionId);
+            var revoked = 0;
+            var deleted = false;
+            if (profile != null)
+            {
+                revoked = AppContainer.Revoke(paths, profile.SidString);
+                deleted = AppContainer.Delete(profile);
+                AppContainer.Release(profile);
+            }
+            Trace("cleanup-done deleted=" + deleted + " revoked=" + revoked);
+            Write(new Dictionary<string, object>
+            {
+                { "protocolVersion", 2 },
+                { "status", "ok" },
+                { "driver", "windows-appcontainer" },
+                { "revoked", revoked },
+                { "profileDeleted", deleted }
+            });
             return 0;
         }
         catch (Failure failure)
@@ -188,6 +236,15 @@ public static class Launch
         }
     }
 
+    static void Write(Dictionary<string, object> payload)
+    {
+        Console.Out.Write(new JavaScriptSerializer().Serialize(payload));
+        Console.Out.Flush();
+    }
+
+    // A refusal carries the execution it belongs to whenever the request was readable. Without it the
+    // host can only report an anonymous launcher failure, and the reason a grant was refused - the part
+    // the caller has to act on - is lost.
     static void WriteError(string code, string message)
     {
         var payload = new Dictionary<string, object>
@@ -196,8 +253,8 @@ public static class Launch
             { "status", "error" },
             { "error", new Dictionary<string, object> { { "code", code }, { "message", message } } }
         };
-        Console.Out.Write(new JavaScriptSerializer().Serialize(payload));
-        Console.Out.Flush();
+        if (currentExecutionId != null) payload["executionId"] = currentExecutionId;
+        Write(payload);
     }
 
     static Dictionary<string, object> ReadRequest()
@@ -228,6 +285,7 @@ public static class Launch
             throw new Failure("PROTOCOL_VERSION_UNSUPPORTED", "The launcher only accepts protocol versions 1 and 2.");
         protocolVersion = (int)version;
         var executionId = ReadIdentifier(request, "executionId");
+        currentExecutionId = executionId;
         var projectId = ReadIdentifier(request, "projectId");
         var executable = ReadAbsolutePath(request, "executable");
         var workingDirectory = ReadAbsolutePath(request, "workingDirectory");
@@ -259,10 +317,19 @@ public static class Launch
             if (File.Exists(cancelFile)) throw new Failure("STALE_CANCEL_FILE", "The cancel file already exists.");
         }
 
+        // A profile older than the longest possible execution cannot belong to a live run, so a host
+        // crash is reconciled here instead of accumulating one profile per interrupted command.
+        AppContainer.Sweep(AppContainer.OrphanGraceHours);
         Trace("profile");
         var profile = AppContainer.EnsureProfile(projectId, executionId);
+        // From here every exit path - refusal, launch failure, timeout, cancellation, completion -
+        // removes the ACEs before the profile, so no execution outlives its grants or its profile.
+        AppContainer.Track(profile);
         Trace("profile-done");
-        var granted = AppContainer.Grant(roots, tempDirectory, executable, pathDirectories, profile.Sid);
+        // The project root is the first authorized root: the sandbox's own tree is the only one whose
+        // grants may inherit, so everything else is judged against it.
+        var projectRoot = roots[0].Path;
+        AppContainer.Grant(roots, projectRoot, tempDirectory, executable, pathDirectories, profile.Sid);
         Trace("grant-done");
 
         ApplyEnvironment(environment, tempDirectory, pathDirectories);
@@ -303,10 +370,8 @@ public static class Launch
         if (cancelFile != null) { try { File.Delete(cancelFile); } catch (Exception) { } }
         // Removed before the profile: a later execution must not inherit an ACE an earlier one
         // added, and the DACL must not accumulate one entry per run.
-        AppContainer.Revoke(granted, profile.SidString);
+        AppContainer.Cleanup();
         Trace("grant-revoked");
-        AppContainer.Delete(profile);
-        Trace("profile-deleted");
 
         Trace("respond");
         var response = new Dictionary<string, object>
@@ -332,6 +397,7 @@ public static class Launch
     }
 
     static int protocolVersion = 1;
+    static string currentExecutionId;
     static string tracePath;
     static DateTime startedAt;
 
@@ -654,6 +720,10 @@ public static class Launch
 
     static class AppContainer
     {
+        // A profile is execution-scoped, so one older than the longest possible execution cannot
+        // belong to a live run.
+        public const int OrphanGraceHours = 48;
+
         public sealed class Profile
         {
             public string Name;
@@ -661,67 +731,205 @@ public static class Launch
             public string SidString;
         }
 
-        // One profile per execution, deleted afterwards: a later execution cannot inherit an
-        // ACE that an earlier one added, because the SID itself is gone.
-        public static Profile EnsureProfile(string projectId, string executionId)
+        static Profile activeProfile;
+        static List<AclGrant> activeGrants = new List<AclGrant>();
+
+        // One profile per execution: the name is derived from the project and execution, so a retried
+        // attempt for the same execution reuses the profile it already owns, and no other execution
+        // can share its SID.
+        static string ProfileName(string projectId, string executionId)
         {
             using (var sha = SHA256.Create())
             {
                 var hash = sha.ComputeHash(Encoding.UTF8.GetBytes(projectId + ":" + executionId));
-                var name = "OpenBots.Job." + BitConverter.ToString(hash, 0, 10).Replace("-", string.Empty);
-                IntPtr sid;
-                Trace("profile-create");
-                var hr = CreateAppContainerProfile(name, name, "OpenBots project sandbox", IntPtr.Zero, 0, out sid);
-                Trace("profile-create-hr=" + hr.ToString("X8"));
-                if (hr != 0)
-                {
-                    var derive = DeriveAppContainerSidFromAppContainerName(name, out sid);
-                    Trace("profile-derived-hr=" + derive.ToString("X8"));
-                    if (derive != 0) throw new Failure("PROFILE_CREATE_FAILED", "AppContainer profile could not be created (0x" + hr.ToString("X8") + ").");
-                }
-                IntPtr text;
-                if (!ConvertSidToStringSidW(sid, out text)) throw new Failure("PROFILE_SID_FAILED", "The AppContainer SID could not be read.");
-                var sidString = Marshal.PtrToStringUni(text);
-                LocalFree(text);
-                return new Profile { Name = name, Sid = sid, SidString = sidString };
+                return "OpenBots.Job." + BitConverter.ToString(hash, 0, 10).Replace("-", string.Empty);
             }
         }
 
-        // Ancestor directories are deliberately not granted. An AppContainer token keeps
+        // Deriving works without creating anything, which is what recovery needs: the profile of an
+        // interrupted execution must be removable without first creating a replacement for it.
+        public static Profile Derive(string projectId, string executionId)
+        {
+            var name = ProfileName(projectId, executionId);
+            IntPtr sid;
+            if (DeriveAppContainerSidFromAppContainerName(name, out sid) != 0)
+            {
+                Trace("profile-derive-failed");
+                return null;
+            }
+            return Describe(name, sid);
+        }
+
+        // Creation doubles as the existence check: a first attempt creates the profile, while a retry
+        // of the same execution gets "already exists" and adopts the profile it already owns instead of
+        // creating a second one. Derivation alone is not enough, because it succeeds for a name whose
+        // profile does not exist, and a child launched under such a profile cannot start.
+        public static Profile EnsureProfile(string projectId, string executionId)
+        {
+            var name = ProfileName(projectId, executionId);
+            IntPtr sid;
+            Trace("profile-create");
+            var hr = CreateAppContainerProfile(name, name, "OpenBots project sandbox", IntPtr.Zero, 0, out sid);
+            Trace("profile-create-hr=" + hr.ToString("X8"));
+            if (hr != 0)
+            {
+                Trace("profile-derive");
+                var derive = DeriveAppContainerSidFromAppContainerName(name, out sid);
+                Trace("profile-derive-hr=" + derive.ToString("X8"));
+                if (derive != 0) throw new Failure("PROFILE_CREATE_FAILED", "AppContainer profile could not be created (0x" + hr.ToString("X8") + ").");
+            }
+            return Describe(name, sid);
+        }
+
+        static Profile Describe(string name, IntPtr sid)
+        {
+            IntPtr text;
+            if (!ConvertSidToStringSidW(sid, out text)) throw new Failure("PROFILE_SID_FAILED", "The AppContainer SID could not be read.");
+            var sidString = Marshal.PtrToStringUni(text);
+            LocalFree(text);
+            return new Profile { Name = name, Sid = sid, SidString = sidString };
+        }
+
+        public static void Release(Profile profile)
+        {
+            if (profile == null || profile.Sid == IntPtr.Zero) return;
+            try { FreeSid(profile.Sid); } catch (Exception) { }
+            profile.Sid = IntPtr.Zero;
+        }
+
+        public static void Track(Profile profile)
+        {
+            activeProfile = profile;
+        }
+
+        // Idempotent. It runs on the success path and, through the launcher's failure handlers, on
+        // every refusal, timeout, cancellation and launch failure. A process that is killed outright
+        // cannot run it, which is what the `--cleanup` mode and the orphan sweep exist for.
+        public static void Cleanup()
+        {
+            var profile = activeProfile;
+            var grants = activeGrants;
+            activeProfile = null;
+            activeGrants = new List<AclGrant>();
+            if (profile == null) return;
+            var paths = new List<string>();
+            foreach (var grant in grants)
+                if (grant != null) paths.Add(grant.Path);
+            Revoke(paths, profile.SidString);
+            Trace("grant-revoked");
+            Delete(profile);
+            Trace("profile-deleted");
+            Release(profile);
+        }
+
+        // Least privilege, per root. A root inside the project - or inside the session temp tree,
+        // which the host creates per execution - belongs to the sandbox, so container/object
+        // inheritance there is required and reviewed. Every other root is external: its own directory
+        // gets an object ACE, and its content rights are inherit-only, so a grant on an approved
+        // directory can never read as a grant on the directory itself. A root too broad to grant
+        // safely is refused before a single ACE is written.
+        //
+        // Ancestor directories are still deliberately not granted. An AppContainer token keeps
         // SeChangeNotifyPrivilege, so traversal is not checked, and a DACL write on an ancestor such
         // as %LOCALAPPDATA%\Temp makes Windows re-propagate inherited entries over that whole
-        // subtree - minutes of work for one command. The grants below are the only ones the child
-        // needs, and the targeted roots keep the reach at exactly the authorized paths.
-        public static List<string> Grant(List<Root> roots, string tempDirectory, string executable, List<string> pathDirectories, IntPtr sid)
+        // subtree - minutes of work for one command.
+        public static void Grant(List<Root> roots, string projectRoot, string tempDirectory, string executable, List<string> pathDirectories, IntPtr sid)
         {
             var sidString = ToString(sid);
-            var granted = new List<string>();
+            var granted = new List<AclGrant>();
+            activeGrants = granted;
             foreach (var root in roots)
             {
-                var rights = root.Mode == "read-only" ? "(OI)(CI)RX" : "(OI)(CI)M";
-                if (GrantPath(root.Path, sidString, rights)) granted.Add(root.Path);
+                var content = root.Mode == "read-only" ? FileSystemRights.ReadAndExecute : FileSystemRights.Modify;
+                if (IsInside(root.Path, projectRoot) || IsInside(root.Path, tempDirectory))
+                {
+                    granted.Add(GrantPath(root.Path, sidString, new[]
+                    {
+                        new Ace { Rights = content, Inheritance = InheritanceFlags.ContainerInherit | InheritanceFlags.ObjectInherit, Propagation = PropagationFlags.None },
+                    }, true));
+                    continue;
+                }
+                RequireGrantable(root.Path);
+                // Two ACEs, written together: the directory object itself, and the content its
+                // descendants need. They cannot be two calls, because each call rewrites the DACL and
+                // the second would drop the object ACE the first added.
+                granted.Add(GrantPath(root.Path, sidString, new[]
+                {
+                    new Ace { Rights = content, Inheritance = InheritanceFlags.None, Propagation = PropagationFlags.None },
+                    new Ace { Rights = content, Inheritance = InheritanceFlags.ContainerInherit | InheritanceFlags.ObjectInherit, Propagation = PropagationFlags.InheritOnly },
+                }, true));
             }
-            if (GrantPath(tempDirectory, sidString, "(OI)(CI)M")) granted.Add(tempDirectory);
-            // The executable's own directory needs read/execute so the runtime can load. This is
-            // the narrowest grant that lets a runtime outside the workspace start at all.
+            granted.Add(GrantPath(tempDirectory, sidString, new[]
+            {
+                new Ace { Rights = FileSystemRights.Modify, Inheritance = InheritanceFlags.ContainerInherit | InheritanceFlags.ObjectInherit, Propagation = PropagationFlags.None },
+            }, true));
+            // The executable's own directory needs read/execute so the runtime can load. This is the
+            // narrowest grant that lets a runtime outside the workspace start at all. A directory the
+            // user cannot modify (System32, Program Files) is skipped: the child reaches it through its
+            // own token, and a grant that cannot be written must not fail the execution.
+            var readOnly = new[]
+            {
+                new Ace { Rights = FileSystemRights.ReadAndExecute, Inheritance = InheritanceFlags.ContainerInherit | InheritanceFlags.ObjectInherit, Propagation = PropagationFlags.None },
+            };
             var directory = Path.GetDirectoryName(executable);
-            if (directory != null && !IsUnder(directory, roots) && GrantPathBestEffort(directory, sidString, "(OI)(CI)RX")) granted.Add(directory);
+            if (directory != null && !IsUnder(directory, roots)) granted.Add(GrantPath(directory, sidString, readOnly, false));
             // Runtime directories are read/execute only and never writable: an allowlisted toolchain
             // must not be able to modify its own installation.
-            foreach (var approved in pathDirectories)
-                if (GrantPathBestEffort(approved, sidString, "(OI)(CI)RX")) granted.Add(approved);
-            return granted;
+            foreach (var approved in pathDirectories) granted.Add(GrantPath(approved, sidString, readOnly, false));
         }
 
-        // Best-effort and never fatal: a grant that cannot be removed leaves an ACE that names a
-        // profile which no longer exists, so it grants nothing, but the DACL would still grow by one
-        // entry per execution.
-        public static void Revoke(List<string> paths, string sidString)
+        // Directories whose content a sandboxed command must never be granted: credential stores and
+        // the application's own state. Names are roles, never a particular account.
+        static readonly string[] deniedDirectories =
         {
+            ".ssh", ".aws", ".gnupg", ".azure", ".kube", ".docker", ".config",
+            "AppData\\Local\\Microsoft\\Credentials", "AppData\\Roaming\\Microsoft\\Credentials",
+            "AppData\\Roaming\\Microsoft\\Protect", "AppData\\Local\\Microsoft\\Vault",
+            "AppData\\Local\\openbots",
+        };
+
+        // A recursive grant on a shared tree is the overgrant this build must not perform. Every
+        // refusal happens before any ACL is touched, so the caller receives an unsupported-capability
+        // result instead of a widened permission.
+        static void RequireGrantable(string path)
+        {
+            if (path.Length <= 2 && (path.Length < 2 || path[1] == ':'))
+                throw Unsupported("A drive root cannot be granted to a sandboxed command.");
+            var profile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+            if (profile.Length > 0 && IsInside(profile, path))
+                throw Unsupported("The user profile and its ancestors cannot be granted to a sandboxed command; approve a directory inside it instead.");
+            foreach (var directory in new[]
+            {
+                Environment.GetFolderPath(Environment.SpecialFolder.Windows),
+                Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),
+                Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86),
+                Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData),
+            })
+                if (directory.Length > 0 && IsInside(directory, path))
+                    throw Unsupported("A system directory cannot be granted to a sandboxed command.");
+            foreach (var name in deniedDirectories)
+                if (IsInside(path, Path.Combine(profile, name)))
+                    throw Unsupported("A directory that holds credentials or application state cannot be granted to a sandboxed command.");
+        }
+
+        static Failure Unsupported(string message)
+        {
+            return new Failure("GRANT_UNSUPPORTED", message);
+        }
+
+        // Removes every ACE that names this execution's SID, on the paths this execution touched. The
+        // SID is unique to the execution and disappears with its profile, so removing it by identity -
+        // rather than by the rights it was granted - is both exact and idempotent: a rule recorded in a
+        // different shape can never survive, and a directory without the SID is not rewritten at all.
+        public static int Revoke(List<string> paths, string sidString)
+        {
+            if (paths == null || paths.Count == 0) return 0;
             var identifier = new SecurityIdentifier(sidString);
+            var removed = 0;
+            var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (var path in paths)
             {
-                if (!Directory.Exists(path)) continue;
+                if (path == null || !seen.Add(path) || !Directory.Exists(path)) continue;
                 var owned = false;
                 try
                 {
@@ -729,9 +937,14 @@ public static class Launch
                     catch (AbandonedMutexException) { owned = true; }
                     if (!owned) continue;
                     var security = Directory.GetAccessControl(path);
-                    security.RemoveAccessRuleSpecific(new FileSystemAccessRule(identifier, FileSystemRights.Modify, InheritanceFlags.ContainerInherit | InheritanceFlags.ObjectInherit, PropagationFlags.None, AccessControlType.Allow));
-                    security.RemoveAccessRuleSpecific(new FileSystemAccessRule(identifier, FileSystemRights.ReadAndExecute, InheritanceFlags.ContainerInherit | InheritanceFlags.ObjectInherit, PropagationFlags.None, AccessControlType.Allow));
+                    var existing = 0;
+                    foreach (FileSystemAccessRule rule in security.GetAccessRules(true, false, typeof(SecurityIdentifier)))
+                        if (rule.IdentityReference.Equals(identifier)) existing++;
+                    // An unchanged DACL costs no write, and therefore no inheritance re-propagation.
+                    if (existing == 0) continue;
+                    security.RemoveAccessRuleAll(new FileSystemAccessRule(identifier, FileSystemRights.FullControl, AccessControlType.Allow));
                     Directory.SetAccessControl(path, security);
+                    removed += existing;
                     Trace("revoked:" + path);
                 }
                 catch (Exception) { }
@@ -740,6 +953,7 @@ public static class Launch
                     if (owned) AclLock.ReleaseMutex();
                 }
             }
+            return removed;
         }
 
         static bool IsUnder(string directory, List<Root> roots)
@@ -750,20 +964,34 @@ public static class Launch
             return false;
         }
 
-        static bool GrantPathBestEffort(string path, string sidString, string rights)
-        {
-            try { return GrantPath(path, sidString, rights); } catch (Failure) { return false; }
-        }
-
         // Executions running at the same time grant their own SID to the same project root. A
         // read-modify-write of that directory's DACL without exclusion drops whichever ACE was
         // added in between, and the child that lost it is denied the write it was granted.
         static readonly Mutex AclLock = new Mutex(false, @"Local\OpenBots.Sandbox.Acl");
 
-        static bool GrantPath(string path, string sidString, string rights)
+        sealed class AclGrant
+        {
+            public string Path;
+        }
+
+        sealed class Ace
+        {
+            public FileSystemRights Rights;
+            public InheritanceFlags Inheritance;
+            public PropagationFlags Propagation;
+        }
+
+        // One DACL read and one DACL write, whatever the number of ACEs: propagation to descendants is
+        // the expensive part of an ACL change, so a path is rewritten exactly once and never
+        // accumulated across calls.
+        static AclGrant GrantPath(string path, string sidString, Ace[] aces, bool required)
         {
             Trace("grant:" + path);
-            if (path == null || !Directory.Exists(path)) return false;
+            if (path == null || !Directory.Exists(path))
+            {
+                if (required) throw new Failure("GRANT_FAILED", "An authorized path that must be granted does not exist.");
+                return null;
+            }
             var owned = false;
             try
             {
@@ -771,33 +999,72 @@ public static class Launch
                 catch (AbandonedMutexException) { owned = true; }
                 if (!owned) throw new Failure("GRANT_TIMEOUT", "The sandbox could not be granted access to an authorized path.");
                 var identifier = new SecurityIdentifier(sidString);
-                var access = rights.IndexOf("M", StringComparison.Ordinal) >= 0
-                    ? FileSystemRights.Modify
-                    : rights.IndexOf("RX", StringComparison.Ordinal) >= 0
-                        ? FileSystemRights.ReadAndExecute
-                        : FileSystemRights.Traverse;
-                // Traverse applies to the directory itself; content rights inherit to children.
-                var inherits = access == FileSystemRights.Traverse
-                    ? InheritanceFlags.None
-                    : InheritanceFlags.ContainerInherit | InheritanceFlags.ObjectInherit;
                 var security = Directory.GetAccessControl(path);
                 Trace("acl-read:" + path);
-                security.AddAccessRule(new FileSystemAccessRule(identifier, access, inherits, PropagationFlags.None, AccessControlType.Allow));
+                // The SID is derived from the execution, so a retried attempt can meet ACEs that an
+                // interrupted one left behind. Clearing them first keeps the grant exactly what this
+                // attempt asked for, never the union of both.
+                security.RemoveAccessRuleAll(new FileSystemAccessRule(identifier, FileSystemRights.FullControl, AccessControlType.Allow));
+                foreach (var ace in aces)
+                    security.AddAccessRule(new FileSystemAccessRule(identifier, ace.Rights, ace.Inheritance, ace.Propagation, AccessControlType.Allow));
                 Trace("acl-write:" + path);
                 try { Directory.SetAccessControl(path, security); }
                 catch (UnauthorizedAccessException) { throw new Failure("GRANT_FAILED", "The sandbox could not be granted access to " + path + ": the current user cannot modify its access control list."); }
                 catch (IOException error) { throw new Failure("GRANT_FAILED", "The sandbox could not be granted access to " + path + ": " + error.GetType().Name + "."); }
             }
+            catch (Failure)
+            {
+                if (required) throw;
+                return null;
+            }
+            catch (Exception error)
+            {
+                if (required) throw new Failure("GRANT_FAILED", "The sandbox could not be granted access to " + path + ": " + error.GetType().Name + ".");
+                return null;
+            }
             finally
             {
                 if (owned) AclLock.ReleaseMutex();
             }
-            return true;
+            return new AclGrant { Path = path };
         }
 
-        public static void Delete(Profile profile)
+        // Idempotent: a profile that is already gone is a no-op, and a profile a surviving process
+        // still uses is left alone rather than forced.
+        public static bool Delete(Profile profile)
         {
-            try { DeleteAppContainerProfile(profile.Name); } catch (Exception) { }
+            if (profile == null) return false;
+            return DeleteByName(profile.Name);
+        }
+
+        public static bool DeleteByName(string name)
+        {
+            try { return DeleteAppContainerProfile(name) == 0; }
+            catch (Exception) { return false; }
+        }
+
+        // A launcher that is killed cannot clean up after itself, so any execution-scoped profile
+        // older than the longest possible execution is orphaned by definition. Only names this build
+        // creates are considered, and nothing in use is forced.
+        public static int Sweep(int graceHours)
+        {
+            var packages = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Packages");
+            if (!Directory.Exists(packages)) return 0;
+            var removed = 0;
+            var cutoff = DateTime.UtcNow.AddHours(-graceHours);
+            try
+            {
+                foreach (var directory in Directory.GetDirectories(packages, "openbots.job.*"))
+                {
+                    var name = Path.GetFileName(directory);
+                    if (!name.StartsWith("OpenBots.Job.", StringComparison.OrdinalIgnoreCase)) continue;
+                    if (Directory.GetCreationTimeUtc(directory) > cutoff) continue;
+                    if (DeleteByName(name)) removed++;
+                }
+            }
+            catch (Exception) { }
+            if (removed > 0) Trace("swept=" + removed);
+            return removed;
         }
 
         static string ToString(IntPtr sid)
