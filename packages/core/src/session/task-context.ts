@@ -143,6 +143,44 @@ export function changes(messages: readonly SessionMessage.Info[]): readonly stri
   return [...new Set(paths)]
 }
 
+/**
+ * Durable Playwright evidence a task produced, from its own completed tool calls.
+ *
+ * A run counts as evidence only once its result file was written, so the pointer is the
+ * persisted `execution.json` rather than the browser session that produced it.
+ */
+export function executions(messages: readonly SessionMessage.Info[]): readonly TaskResult.Evidence[] {
+  const evidence = messages.flatMap((message) =>
+    message.type === "assistant" ? message.content.flatMap(executedBy) : [],
+  )
+  return [...new Map(evidence.map((item) => [`${item.kind}:${item.reference}`, item])).values()]
+}
+
+function executedBy(part: SessionMessage.AssistantContent): readonly TaskResult.Evidence[] {
+  if (part.type !== "tool" || part.state.status !== "completed") return []
+  const metadata = part.state.metadata
+  if (metadata === undefined || part.name !== "playwright_run_tests") return []
+  if (typeof metadata.runFile !== "string") return []
+  const note = describeRun(metadata)
+  return [{ kind: "e2e_test", reference: metadata.runFile, ...(note === undefined ? {} : { note }) }]
+}
+
+/** One line of run totals, so a reviewer can judge a result without opening the file. */
+function describeRun(metadata: Record<string, unknown>): string | undefined {
+  const facts = [
+    typeof metadata.status === "string" ? metadata.status : undefined,
+    typeof metadata.passed === "number" && typeof metadata.total === "number"
+      ? `${metadata.passed}/${metadata.total} passed`
+      : undefined,
+    typeof metadata.failed === "number" ? `${metadata.failed} failed` : undefined,
+    typeof metadata.skipped === "number" ? `${metadata.skipped} skipped` : undefined,
+    typeof metadata.artifacts === "number"
+      ? `${metadata.artifacts} artifact${metadata.artifacts === 1 ? "" : "s"}`
+      : undefined,
+  ].filter((fact) => fact !== undefined)
+  return facts.length === 0 ? undefined : facts.join(", ")
+}
+
 function changedBy(part: SessionMessage.AssistantContent): readonly string[] {
   if (part.type !== "tool" || part.state.status !== "completed") return []
   const input = part.state.input

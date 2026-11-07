@@ -22,8 +22,11 @@ export const Status = Schema.Literals(["completed", "failed", "cancelled", "skip
 export type Status = typeof Status.Type
 
 export const Evidence = Schema.Struct({
-  kind: Schema.Literals(["session", "file", "command", "url"]),
-  /** Where to look: a session ID, a workspace path, a command, or a URL. */
+  kind: Schema.Literals(["session", "file", "command", "url", "e2e_test", "browser"]),
+  /**
+   * Where to look: a session ID, a workspace path, a command, a URL, a Playwright result file
+   * for `e2e_test`, or an artifact path for `browser`.
+   */
   reference: Schema.String,
   note: optional(Schema.String),
 }).annotate({ identifier: "TaskResult.Evidence" })
