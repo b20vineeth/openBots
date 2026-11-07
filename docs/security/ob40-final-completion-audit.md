@@ -106,13 +106,14 @@ other dot-directories. This is residue of the pre-OB-40H recursive broad-root gr
 `docs/security/ob40h-safe-grants.md` replaced with a bounded two-ACE shape; the code no longer
 creates it, but the entries remain until revoked.
 
-Two facts must be established before any removal, and neither is done yet:
+**Source of the inherited entries (resolved):** `C:\` and `C:\Users` carry no AppContainer SID at
+all, and the profile root above them holds only the non-inheriting `ExecuteFile` entry. The four
+`Modify` entries are therefore *orphaned inherited* ACEs: whatever produced them is gone from every
+ancestor, so nothing upstream can be corrected and they persist until each child's own DACL is
+rewritten. Cleanup is per child, not a single fix at a parent.
 
-1. The four inherited entries come from an inheritable ACE on an ancestor **above** the profile root,
-   which this scan did not cover. The source must be identified, because removing a child entry
-   alone is undone by inheritance.
-2. No process is running under any of these SIDs at audit time (no `openbots-sandbox` process), but
-   that is a point-in-time check and is revalidated immediately before a write.
+No process is running under any of these SIDs at audit time (no `openbots-sandbox` process). That is
+a point-in-time check and is revalidated immediately before any write.
 
 Cleanup is withheld pending explicit approval. Rollback material: `.tmp/ob40-audit/acl-backup.json`
 holds the SDDL and owner of every affected path.
