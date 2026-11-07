@@ -8594,11 +8594,11 @@ export type TaskListInput = {
 
 export type TaskListOutput = { location: LocationPublicRef; data: TaskSnapshot }
 
-export type ServerRequirementGetInput = { readonly sessionID: { readonly sessionID: string }["sessionID"] }
+export type RequirementGetInput = { readonly sessionID: { readonly sessionID: string }["sessionID"] }
 
-export type ServerRequirementGetOutput = { location: LocationPublicRef; data: RequirementClarification | null }
+export type RequirementGetOutput = { location: LocationPublicRef; data: RequirementClarification | null }
 
-export type ServerRequirementAnswerInput = {
+export type RequirementAnswerInput = {
   readonly sessionID: { readonly sessionID: string }["sessionID"]
   readonly specID: {
     readonly specID: string
@@ -8629,14 +8629,14 @@ export type ServerRequirementAnswerInput = {
   }["answers"]
 }
 
-export type ServerRequirementAnswerOutput = { location: LocationPublicRef; data: RequirementClarification }
+export type RequirementAnswerOutput = { location: LocationPublicRef; data: RequirementClarification }
 
-export type ServerRequirementCancelInput = {
+export type RequirementCancelInput = {
   readonly sessionID: { readonly sessionID: string }["sessionID"]
   readonly specID: { readonly specID: string }["specID"]
 }
 
-export type ServerRequirementCancelOutput = { location: LocationPublicRef; data: RequirementClarification }
+export type RequirementCancelOutput = { location: LocationPublicRef; data: RequirementClarification }
 
 export type ReferenceListInput = {
   readonly location?: { readonly location?: { readonly directory?: string | undefined } | undefined }["location"]

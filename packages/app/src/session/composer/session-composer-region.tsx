@@ -4,6 +4,7 @@ import { MultiAgentPanel } from "@/session/multi-agent/multi-agent-panel"
 import { SessionElicitationDock } from "@/session/requests/session-elicitation-dock"
 import { SessionPermissionDock } from "@/session/requests/session-permission-dock"
 import { SessionQuestionDock } from "@/session/requests/session-question-dock"
+import { SessionRequirementDock } from "@/session/requests/session-requirement-dock"
 import { SessionWebSearchDock } from "@/session/requests/session-websearch-dock"
 import type { SessionComposerRegionController } from "./session-composer-region-controller"
 
@@ -11,6 +12,7 @@ type SessionComposerRegionState = Pick<
   SessionComposerRegionController["state"],
   | "questionRequest"
   | "elicitationRequest"
+  | "requirement"
   | "websearch"
   | "permissionRequest"
   | "permissionAgent"
@@ -54,6 +56,10 @@ export function SessionComposerRegion(props: {
       >
         <Show when={!controller.child()}>
           <MultiAgentPanel model={controller.state.agents} onOpenAgent={controller.openAgent} />
+        </Show>
+
+        <Show when={controller.state.requirement.pending()}>
+          <SessionRequirementDock model={controller.state.requirement} onSubmit={controller.onResponseSubmit} />
         </Show>
 
         <Show when={controller.state.websearch.request()}>

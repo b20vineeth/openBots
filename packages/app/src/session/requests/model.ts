@@ -10,6 +10,7 @@ import { useWorkspaceLocation } from "@/workspaces/location"
 import { sessionPermissionRequest, sessionFormRequest, sessionTreeIDs } from "@/session/requests/session-request-tree"
 import { createMultiAgentModel } from "@/session/multi-agent/model"
 import { createWebSearchRequest } from "./websearch"
+import { createRequirementRequest } from "./requirement"
 import { createSessionBackground } from "@/session/requests/background"
 import { permissionReply, type InlinePermissionDecision, type InlinePermissionEntry } from "./inline-permission-details"
 import { useData } from "@/runtime/server/current"
@@ -100,6 +101,12 @@ export function createSessionRequestModel() {
     if (!ref) return
 
     return data.session.form.list("global", ref)?.find((item) => item.metadata?.kind === "mcp-elicitation")
+  })
+
+  // A request the readiness gate withheld, so the panel can collect the decisions it needs.
+  const requirement = createRequirementRequest({
+    sessionID: () => params.id,
+    connected: () => serverSDK.connection.status() === "connected",
   })
 
   // Every assistant tool call in this session, with the provider that asked for it. A critical
@@ -318,6 +325,7 @@ export function createSessionRequestModel() {
     blocked,
     questionRequest,
     elicitationRequest,
+    requirement,
     websearch,
     permissionRequest,
     permissionAgent,

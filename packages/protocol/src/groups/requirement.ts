@@ -47,7 +47,7 @@ const PublicClarification = Schema.Struct({
 export const makeRequirementGroup = <LocationId extends HttpApiMiddleware.AnyId, LocationService>(
   locationMiddleware: Context.Key<LocationId, LocationService>,
 ) =>
-  HttpApiGroup.make("server.requirement")
+  HttpApiGroup.make("requirement")
     .add(
       HttpApiEndpoint.get("requirement.get", "/api/session/:sessionID/requirement", {
         params: { sessionID: Session.ID },

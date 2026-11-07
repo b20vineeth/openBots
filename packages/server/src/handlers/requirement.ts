@@ -19,7 +19,7 @@ import { response, sessionInfo } from "../location"
 const unavailable = () =>
   new InvalidRequestError({ message: "Requirement analysis is not active for this server", field: "requirement" })
 
-export const RequirementHandler = HttpApiBuilder.group(Api, "server.requirement", (handlers) =>
+export const RequirementHandler = HttpApiBuilder.group(Api, "requirement", (handlers) =>
   handlers
     .handle(
       "requirement.get",

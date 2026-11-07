@@ -3197,8 +3197,8 @@ export interface TaskApi<E = never> {
   readonly list: TaskListOperation<E>
 }
 
-export type ServerRequirementGetInput = { readonly sessionID: Session.ID }
-export type ServerRequirementGetOutput = {
+export type RequirementGetInput = { readonly sessionID: Session.ID }
+export type RequirementGetOutput = {
   readonly location: Location.PublicRef
   readonly data: {
     readonly request: string
@@ -3291,11 +3291,9 @@ export type ServerRequirementGetOutput = {
     readonly projectID?: string | undefined
   } | null
 }
-export type ServerRequirementGetOperation<E = never> = (
-  input: ServerRequirementGetInput,
-) => Effect.Effect<ServerRequirementGetOutput, E>
+export type RequirementGetOperation<E = never> = (input: RequirementGetInput) => Effect.Effect<RequirementGetOutput, E>
 
-export type ServerRequirementAnswerInput = {
+export type RequirementAnswerInput = {
   readonly sessionID: Session.ID
   readonly specID: string
   readonly expectedVersion: number
@@ -3305,7 +3303,7 @@ export type ServerRequirementAnswerInput = {
     readonly skipped: boolean
   }>
 }
-export type ServerRequirementAnswerOutput = {
+export type RequirementAnswerOutput = {
   readonly location: Location.PublicRef
   readonly data: {
     readonly request: string
@@ -3398,12 +3396,12 @@ export type ServerRequirementAnswerOutput = {
     readonly projectID?: string | undefined
   }
 }
-export type ServerRequirementAnswerOperation<E = never> = (
-  input: ServerRequirementAnswerInput,
-) => Effect.Effect<ServerRequirementAnswerOutput, E>
+export type RequirementAnswerOperation<E = never> = (
+  input: RequirementAnswerInput,
+) => Effect.Effect<RequirementAnswerOutput, E>
 
-export type ServerRequirementCancelInput = { readonly sessionID: Session.ID; readonly specID: string }
-export type ServerRequirementCancelOutput = {
+export type RequirementCancelInput = { readonly sessionID: Session.ID; readonly specID: string }
+export type RequirementCancelOutput = {
   readonly location: Location.PublicRef
   readonly data: {
     readonly request: string
@@ -3496,14 +3494,14 @@ export type ServerRequirementCancelOutput = {
     readonly projectID?: string | undefined
   }
 }
-export type ServerRequirementCancelOperation<E = never> = (
-  input: ServerRequirementCancelInput,
-) => Effect.Effect<ServerRequirementCancelOutput, E>
+export type RequirementCancelOperation<E = never> = (
+  input: RequirementCancelInput,
+) => Effect.Effect<RequirementCancelOutput, E>
 
-export interface ServerRequirementApi<E = never> {
-  readonly get: ServerRequirementGetOperation<E>
-  readonly answer: ServerRequirementAnswerOperation<E>
-  readonly cancel: ServerRequirementCancelOperation<E>
+export interface RequirementApi<E = never> {
+  readonly get: RequirementGetOperation<E>
+  readonly answer: RequirementAnswerOperation<E>
+  readonly cancel: RequirementCancelOperation<E>
 }
 
 export type ReferenceListInput = { readonly location?: { readonly directory?: string | undefined } | undefined }
@@ -3728,7 +3726,7 @@ export interface AppApi<E = never> {
   readonly experimental: ExperimentalApi<E>
   readonly shell: ShellApi<E>
   readonly task: TaskApi<E>
-  readonly "server.requirement": ServerRequirementApi<E>
+  readonly requirement: RequirementApi<E>
   readonly reference: ReferenceApi<E>
   readonly worktree: WorktreeApi<E>
   readonly vcs: VcsApi<E>

@@ -316,12 +316,12 @@ import type {
   ShellRemoveOutput,
   TaskListInput,
   TaskListOutput,
-  ServerRequirementGetInput,
-  ServerRequirementGetOutput,
-  ServerRequirementAnswerInput,
-  ServerRequirementAnswerOutput,
-  ServerRequirementCancelInput,
-  ServerRequirementCancelOutput,
+  RequirementGetInput,
+  RequirementGetOutput,
+  RequirementAnswerInput,
+  RequirementAnswerOutput,
+  RequirementCancelInput,
+  RequirementCancelOutput,
   ReferenceListInput,
   ReferenceListOutput,
   WorktreeListInput,
@@ -2679,9 +2679,9 @@ export function make(options: ClientOptions) {
           requestOptions,
         ),
     },
-    "server.requirement": {
-      get: (input: ServerRequirementGetInput, requestOptions?: RequestOptions) =>
-        request<ServerRequirementGetOutput>(
+    requirement: {
+      get: (input: RequirementGetInput, requestOptions?: RequestOptions) =>
+        request<RequirementGetOutput>(
           {
             method: "GET",
             path: `/api/session/${encodeURIComponent(input.sessionID)}/requirement`,
@@ -2691,8 +2691,8 @@ export function make(options: ClientOptions) {
           },
           requestOptions,
         ),
-      answer: (input: ServerRequirementAnswerInput, requestOptions?: RequestOptions) =>
-        request<ServerRequirementAnswerOutput>(
+      answer: (input: RequirementAnswerInput, requestOptions?: RequestOptions) =>
+        request<RequirementAnswerOutput>(
           {
             method: "POST",
             path: `/api/session/${encodeURIComponent(input.sessionID)}/requirement/answer`,
@@ -2703,8 +2703,8 @@ export function make(options: ClientOptions) {
           },
           requestOptions,
         ),
-      cancel: (input: ServerRequirementCancelInput, requestOptions?: RequestOptions) =>
-        request<ServerRequirementCancelOutput>(
+      cancel: (input: RequirementCancelInput, requestOptions?: RequestOptions) =>
+        request<RequirementCancelOutput>(
           {
             method: "POST",
             path: `/api/session/${encodeURIComponent(input.sessionID)}/requirement/cancel`,
