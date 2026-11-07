@@ -905,6 +905,14 @@ export type TaskVerificationCorrection = {
   at: number
 }
 
+export type InvestigationRemediationResponse = {
+  accepted: boolean
+  investigationID: string
+  taskID?: TaskPlanTaskID
+  reason: string
+  message?: string
+}
+
 export type TaskVerificationCorrectionResponse = {
   accepted: boolean
   taskID?: TaskPlanTaskID
@@ -5369,6 +5377,14 @@ export type SessionTaskInvestigationsInput = {
 }
 
 export type SessionTaskInvestigationsOutput = InvestigationReport
+
+export type SessionTaskRemediateInput = {
+  readonly sessionID: { readonly sessionID: string }["sessionID"]
+  readonly planID: { readonly planID: string; readonly investigationID: string }["planID"]
+  readonly investigationID: { readonly planID: string; readonly investigationID: string }["investigationID"]
+}
+
+export type SessionTaskRemediateOutput = InvestigationRemediationResponse
 
 export type SessionTaskReplayInput = {
   readonly sessionID: { readonly sessionID: string }["sessionID"]

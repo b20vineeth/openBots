@@ -12,6 +12,7 @@ import {
   needsAttention,
   pendingOrder,
   progress,
+  remediationAvailable,
   requirementCheck,
   statusGlyph,
   statusLabel,
@@ -52,6 +53,8 @@ export type TaskPanelProps = {
   verification?: VerificationReportView
   /** Read-only investigations for failures in this plan. */
   investigations?: readonly InvestigationView[]
+  /** Approves the one correction an investigation proposed, through the server. */
+  onRemediate?: (investigationID: string) => void
   /** Checkpoints the server derived for this plan, with restart eligibility. */
   replay?: ReplaySnapshotView
   /** Asks the host to restart one checkpoint; approval is only sent when the preview requires it. */
@@ -735,16 +738,34 @@ export function TaskPanel(props: TaskPanelProps) {
               <p data-slot="task-panel-investigations-title">Error investigations</p>
               <For each={props.investigations}>
                 {(item) => (
-                  <div data-slot="task-panel-investigation" data-status={item.status}>
-                    <p data-slot="task-panel-investigation-title">
+                  <details data-slot="task-panel-investigation" data-status={item.status}>
+                    <summary data-slot="task-panel-investigation-title">
                       {`${item.title} · ${item.category} · ${item.status}`}
-                    </p>
+                    </summary>
                     <p data-slot="task-panel-investigation-error">{item.snapshot.error}</p>
+                    <Show when={item.snapshot.command}>
+                      {(command) => <p data-slot="task-panel-investigation-error">{`Command: ${command()}`}</p>}
+                    </Show>
+                    <Show when={item.snapshot.stack}>
+                      {(stack) => <pre data-slot="task-panel-investigation-stack">{stack()}</pre>}
+                    </Show>
                     <Show when={item.hypotheses.length > 0}>
                       <ul data-slot="task-panel-investigation-hypotheses">
                         <For each={item.hypotheses}>
                           {(hypothesis) => (
-                            <li data-confidence={hypothesis.confidence}>{`[${hypothesis.confidence}] ${hypothesis.cause}`}</li>
+                            <li data-confidence={hypothesis.confidence}>
+                              <span>{`[${hypothesis.confidence}] ${hypothesis.cause}`}</span>
+                              <Show when={hypothesis.supporting.length > 0}>
+                                <span data-slot="task-panel-investigation-evidence">
+                                  {` Supporting: ${hypothesis.supporting.join("; ")}`}
+                                </span>
+                              </Show>
+                              <Show when={hypothesis.contradictory.length > 0}>
+                                <span data-slot="task-panel-investigation-evidence">
+                                  {` Contradicting: ${hypothesis.contradictory.join("; ")}`}
+                                </span>
+                              </Show>
+                            </li>
                           )}
                         </For>
                       </ul>
@@ -754,9 +775,27 @@ export function TaskPanel(props: TaskPanelProps) {
                     </p>
                     <Show when={item.proposal}>
                       {(proposal) => (
-                        <p data-slot="task-panel-investigation-proposal">
-                          {`Proposed fix: ${proposal().change}${proposal().files.length === 0 ? "" : ` (${proposal().files.join(", ")})`}`}
-                        </p>
+                        <div data-slot="task-panel-investigation-proposal">
+                          <p>{`Proposed fix: ${proposal().change}${proposal().files.length === 0 ? "" : ` (${proposal().files.join(", ")})`}`}</p>
+                          <p>{`Expected: ${proposal().expected}`}</p>
+                          <p>{`Verification: ${proposal().verification.join("; ")}`}</p>
+                          <Show
+                            when={
+                              props.onRemediate !== undefined &&
+                              remediationAvailable(item) &&
+                              props.plan.tasks.some((task) => task.id === item.taskID && task.status === "failed")
+                            }
+                          >
+                            <button
+                              type="button"
+                              data-slot="task-panel-action"
+                              disabled={props.pending}
+                              onClick={() => props.onRemediate?.(item.id)}
+                            >
+                              Approve fix
+                            </button>
+                          </Show>
+                        </div>
                       )}
                     </Show>
                     <Show when={item.corrections.length > 0}>
@@ -764,7 +803,7 @@ export function TaskPanel(props: TaskPanelProps) {
                         {`Correction (${item.corrections[0]?.status}): ${item.corrections[0]?.action}`}
                       </p>
                     </Show>
-                  </div>
+                  </details>
                 )}
               </For>
             </section>

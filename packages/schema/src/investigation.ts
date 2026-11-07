@@ -154,3 +154,19 @@ export const Report = Schema.Struct({
   duplicates: NonNegativeInt,
 }).annotate({ identifier: "Investigation.Report" })
 export type Report = typeof Report.Type
+
+/** A person approving the one correction an investigation proposed. */
+export const RemediationRequest = Schema.Struct({
+  planID: TaskPlan.ID,
+  investigationID: Schema.String,
+}).annotate({ identifier: "Investigation.RemediationRequest" })
+export type RemediationRequest = typeof RemediationRequest.Type
+
+export const RemediationResponse = Schema.Struct({
+  accepted: Schema.Boolean,
+  investigationID: Schema.String,
+  taskID: optional(TaskPlan.TaskID),
+  reason: Schema.String,
+  message: optional(Schema.String),
+}).annotate({ identifier: "Investigation.RemediationResponse" })
+export type RemediationResponse = typeof RemediationResponse.Type

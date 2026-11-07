@@ -54,6 +54,8 @@ export interface SpawnInput {
   readonly dependencies: readonly TaskResult.Result[]
   /** The workspace hold this task's child runs inside, so its tools do not wait on it. */
   readonly owner: string
+  /** An approved investigation correction that applies only to this attempt. */
+  readonly correction?: string
 }
 
 export interface Spawned {
@@ -202,6 +204,8 @@ export interface ControlInput {
   /** Who asked, kept in the audit trail. */
   readonly actor: string
   readonly reason?: string
+  /** An approved investigation correction for this one retry; never applied to another action. */
+  readonly correction?: string
 }
 
 export interface ControlResult {
@@ -327,6 +331,8 @@ export const start = <R>(
     // so applying an edit and starting work cannot disagree about which tasks exist.
     const graph = yield* Ref.make<readonly TaskPlan.Task[]>(input.plan.tasks)
     const handles = yield* Ref.make(new Map<TaskPlan.TaskID, Handle>())
+    /** Approved corrections waiting for their one retry attempt. */
+    const corrections = yield* Ref.make(new Map<TaskPlan.TaskID, string>())
     /** Whether a person paused the plan; no new task is admitted while it is set. */
     const planPaused = yield* Ref.make(false)
     /** Tasks a control released, waiting for the supervisor to claim and dispatch them. */
@@ -583,8 +589,17 @@ export const start = <R>(
         const total = TaskPlan.retryable(attemptInput.task) ? Math.max(1, input.retry?.attempts ?? 1) : 1
         const current = yield* read(attemptInput.task.id)
         if (value.state === "failed" && attempt < total && current?.status === "running") {
-          // The failed attempt's session is abandoned, not resumed: a retry starts clean.
-          const retried = yield* input.spawn(attemptInput).pipe(Effect.exit)
+          // The failed attempt's session is abandoned, not resumed: a retry starts clean. An
+          // approved correction is never reused by this automatic retry.
+          const retried = yield* input
+            .spawn({
+              plan: attemptInput.plan,
+              task: attemptInput.task,
+              parentSessionID: attemptInput.parentSessionID,
+              dependencies: attemptInput.dependencies,
+              owner: attemptInput.owner,
+            })
+            .pipe(Effect.exit)
           if (Exit.isFailure(retried)) {
             yield* settle(attemptInput.task.id, "failed", { error: Cause.pretty(retried.cause), attempts: attempt })
             return
@@ -614,6 +629,23 @@ export const start = <R>(
           const result = graph.get(dependency)?.detail.result
           return result === undefined ? [] : [result]
         })
+        // The correction belongs to this attempt. Taking it here means a failed automatic retry
+        // cannot silently repeat an instruction that was approved only once.
+        const correction = yield* Ref.modify(corrections, (current) => {
+          const value = current.get(task)
+          if (value === undefined) return [undefined, current]
+          const next = new Map(current)
+          next.delete(task)
+          return [value, next]
+        })
+        const attemptInput: SpawnInput = {
+          plan: input.plan,
+          task: entry.task,
+          parentSessionID: input.parentSessionID,
+          dependencies,
+          owner: holder(task),
+          ...(correction === undefined ? {} : { correction }),
+        }
         // Every task holds the workspace while it runs. A reader's hold never waits, so reads
         // overlap freely. A writer's hold waits for the readers already inside and for the
         // previous writer, so it always starts from the tree that was actually left behind.
@@ -630,15 +662,7 @@ export const start = <R>(
             const spawned = yield* restore(
               hold.pipe(
                 Effect.andThen(Effect.suspend(() => stillOpen(task))),
-                Effect.andThen(
-                  input.spawn({
-                    plan: input.plan,
-                    task: entry.task,
-                    parentSessionID: input.parentSessionID,
-                    dependencies,
-                    owner: holder(task),
-                  }),
-                ),
+                Effect.andThen(input.spawn(attemptInput)),
                 // Interrupted between taking the workspace and owning a runner: hand the
                 // workspace back instead of leaving it held by work that never started.
                 Effect.onInterrupt(() => release),
@@ -670,13 +694,7 @@ export const start = <R>(
             }
             // The workspace stays held until the task settles, which is where it is handed
             // back, so the next writer starts from what this one actually left behind.
-            handle.fiber = yield* watch(spawned.value, attempt, {
-              plan: input.plan,
-              task: entry.task,
-              parentSessionID: input.parentSessionID,
-              dependencies,
-              owner: holder(task),
-            }).pipe(Effect.forkScoped)
+            handle.fiber = yield* watch(spawned.value, attempt, attemptInput).pipe(Effect.forkScoped)
           }),
         )
       })
@@ -955,6 +973,9 @@ export const start = <R>(
               attempts: entry.detail.attempts ?? 0,
               reason: `Retry by ${request.actor} after ${entry.status}.`,
             })
+            const correction = request.correction
+            if (changed && correction !== undefined)
+              yield* Ref.update(corrections, (current) => new Map(current).set(entry.task.id, correction))
             // A retry is a fresh chance for everything that was blocked by this task, so the
             // skip it caused is lifted instead of freezing the rest of the graph.
             if (changed) yield* reopenDependents(entry.task.id)
@@ -1307,6 +1328,7 @@ export const spawnSession = (input: SpawnInput) =>
         workspace: { projectID: child.projectID, directory: parent.location.directory },
         dependencies: input.dependencies,
         ...(receiver === undefined ? {} : { permissions: receiver.permissions }),
+        ...(input.correction === undefined ? {} : { correction: input.correction }),
       }),
       resume: false,
     })

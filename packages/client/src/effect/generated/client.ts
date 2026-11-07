@@ -103,6 +103,8 @@ import type {
   SessionTaskVerificationOutput,
   SessionTaskInvestigationsInput,
   SessionTaskInvestigationsOutput,
+  SessionTaskRemediateInput,
+  SessionTaskRemediateOutput,
   SessionTaskReplayInput,
   SessionTaskReplayOutput,
   SessionTaskRestartInput,
@@ -854,6 +856,14 @@ const EndpointSessionTaskInvestigations =
       }).pipe(Effect.mapError(mapClientError)),
     )
 
+const EndpointSessionTaskRemediate = (raw: RawClient["server.session"]) => (input: SessionTaskRemediateInput) =>
+  preserveEffect<SessionTaskRemediateOutput>()(
+    raw["session.task.remediate"]({
+      params: { sessionID: input["sessionID"] },
+      payload: { planID: input["planID"], investigationID: input["investigationID"] },
+    }).pipe(Effect.mapError(mapClientError)),
+  )
+
 const EndpointSessionTaskReplay = (raw: RawClient["server.session"]) => (input: SessionTaskReplayInput) =>
   preserveEffect<SessionTaskReplayOutput>()(
     raw["session.task.replay"]({ params: { sessionID: input["sessionID"] }, query: { planID: input["planID"] } }).pipe(
@@ -1007,6 +1017,7 @@ const adaptGroupSession = (raw: RawClient["server.session"]) => ({
     history: EndpointSessionTaskHistory(raw),
     verification: EndpointSessionTaskVerification(raw),
     investigations: EndpointSessionTaskInvestigations(raw),
+    remediate: EndpointSessionTaskRemediate(raw),
     replay: EndpointSessionTaskReplay(raw),
     restart: EndpointSessionTaskRestart(raw),
     correct: EndpointSessionTaskCorrect(raw),

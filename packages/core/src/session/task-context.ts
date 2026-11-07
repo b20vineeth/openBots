@@ -33,6 +33,8 @@ export interface Input {
   readonly dependencies?: readonly TaskResult.Result[]
   /** The receiving agent's rules. File references it may not read stay out of its prompt. */
   readonly permissions?: Permission.Ruleset
+  /** An approved investigation correction for this retry, bounded and redacted. */
+  readonly correction?: string
 }
 
 export function render(input: Input): string {
@@ -42,6 +44,15 @@ export function render(input: Input): string {
     "",
     input.task.objective,
     "",
+    ...(input.correction === undefined
+      ? []
+      : [
+          "Approved correction from an error investigation:",
+          TaskResult.truncate(TaskResult.redact(input.correction), 2_000),
+          "",
+          "This retry is limited to that correction. Do not make unrelated changes.",
+          "",
+        ]),
     "User request this task belongs to:",
     TaskResult.truncate(input.plan.request, REQUEST),
     "",

@@ -277,6 +277,15 @@ export function openInvestigations(investigations: readonly InvestigationView[] 
   return (investigations ?? []).filter((entry) => entry.status === "open" || entry.status === "fix_proposed").length
 }
 
+/** Whether a person can approve this investigation's one proposed correction. */
+export function remediationAvailable(investigation: InvestigationView): boolean {
+  return (
+    investigation.status === "fix_proposed" &&
+    investigation.taskID !== undefined &&
+    investigation.proposal !== undefined
+  )
+}
+
 /** Everything the server kept about a plan's execution, as the panel reads it. */
 export type PlanHistory = {
   readonly attempts: readonly AttemptView[]

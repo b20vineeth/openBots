@@ -432,6 +432,23 @@
     gap: 3px;
   }
 
+  [data-slot="task-panel-investigation"] > summary {
+    cursor: pointer;
+  }
+
+  [data-slot="task-panel-investigation-stack"] {
+    margin: 0;
+    max-height: 180px;
+    overflow: auto;
+    white-space: pre-wrap;
+    font-family: var(--font-family-mono);
+    font-size: var(--font-size-small);
+  }
+
+  [data-slot="task-panel-investigation-evidence"] {
+    color: var(--v2-text-text-muted);
+  }
+
   [data-slot="task-panel-investigation"][data-status="blocked"] {
     color: var(--v2-state-fg-warning);
   }

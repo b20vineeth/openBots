@@ -40,6 +40,7 @@ const fixture = (specs: readonly Spec[]) =>
     const starts = new Map(plan.tasks.map((task) => [task.id, [Deferred.makeUnsafe<void>()]]))
     const counts = new Map<TaskPlan.TaskID, number>()
     const cancelled = yield* Ref.make<readonly string[]>([])
+    const corrections = yield* Ref.make<readonly (string | undefined)[]>([])
 
     const spawn = (input: TaskScheduler.SpawnInput) =>
       Effect.gen(function* () {
@@ -49,6 +50,7 @@ const fixture = (specs: readonly Spec[]) =>
         const started = starts.get(input.task.id)![index] ?? Deferred.makeUnsafe<void>()
         attempts.get(input.task.id)![index] = waiting
         starts.get(input.task.id)![index] = started
+        yield* Ref.update(corrections, (current) => [...current, input.correction])
         Deferred.doneUnsafe(started, Effect.void)
         return {
           sessionID: Session.ID.make(`ses_${input.task.id}_${index + 1}`),
@@ -79,6 +81,7 @@ const fixture = (specs: readonly Spec[]) =>
       started,
       attemptCount,
       cancelled: Ref.get(cancelled),
+      corrections: Ref.get(corrections),
     }
   })
 
@@ -143,6 +146,36 @@ describe("TaskScheduler controls", () => {
         [id("after"), "skipped"],
       ])
       expect(yield* tasks.attemptCount("after")).toBe(0)
+    }),
+  )
+
+  it.effect("carries an approved correction only into the retry that requested it", () =>
+    Effect.gen(function* () {
+      const tasks = yield* fixture([{ id: "a" }, { id: "after", deps: ["a"] }])
+      const run = yield* TaskScheduler.start({
+        plan: tasks.plan,
+        parentSessionID: parent,
+        spawn: tasks.spawn,
+        workspace,
+      })
+      yield* tasks.started("a")
+      yield* tasks.finish("a", { state: "failed", error: "boom" })
+      yield* run.awaitTask(id("a"))
+
+      yield* run.control({
+        planID: tasks.plan.id,
+        task: id("a"),
+        action: "retry",
+        actor: "user",
+        correction: "Correct the failing branch in src/server.ts.",
+      })
+      yield* tasks.started("a", 2)
+      expect(yield* tasks.corrections).toEqual([undefined, "Correct the failing branch in src/server.ts."])
+
+      yield* tasks.finish("a", { state: "completed", output: "Fixed." }, 2)
+      yield* tasks.started("after")
+      yield* tasks.finish("after", { state: "completed", output: "Followed." })
+      expect((yield* run.awaitAll()).state).toBe("completed")
     }),
   )
 

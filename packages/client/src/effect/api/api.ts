@@ -1623,6 +1623,22 @@ export type SessionTaskInvestigationsOperation<E = never> = (
   input: SessionTaskInvestigationsInput,
 ) => Effect.Effect<SessionTaskInvestigationsOutput, E>
 
+export type SessionTaskRemediateInput = {
+  readonly sessionID: Session.ID
+  readonly planID: TaskPlan.ID
+  readonly investigationID: string
+}
+export type SessionTaskRemediateOutput = {
+  readonly accepted: boolean
+  readonly investigationID: string
+  readonly taskID?: TaskPlan.TaskID | undefined
+  readonly reason: string
+  readonly message?: string | undefined
+}
+export type SessionTaskRemediateOperation<E = never> = (
+  input: SessionTaskRemediateInput,
+) => Effect.Effect<SessionTaskRemediateOutput, E>
+
 export type SessionTaskReplayInput = { readonly sessionID: Session.ID; readonly planID: TaskPlan.ID }
 export type SessionTaskReplayOutput = {
   readonly planID: TaskPlan.ID
@@ -1863,6 +1879,7 @@ export interface SessionApi<E = never> {
     readonly history: SessionTaskHistoryOperation<E>
     readonly verification: SessionTaskVerificationOperation<E>
     readonly investigations: SessionTaskInvestigationsOperation<E>
+    readonly remediate: SessionTaskRemediateOperation<E>
     readonly replay: SessionTaskReplayOperation<E>
     readonly restart: SessionTaskRestartOperation<E>
     readonly correct: SessionTaskCorrectOperation<E>

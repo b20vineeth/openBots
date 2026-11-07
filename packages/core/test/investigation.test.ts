@@ -204,6 +204,43 @@ describe("autonomous error investigation", () => {
     expect(report.investigations.some((entry) => entry.related.length <= 1)).toBe(true)
   })
 
+  test("offers an approved correction only for a proposed fix and bounds its instruction", () => {
+    const verify = task("verify")
+    const report = detect({
+      tasks: [verify],
+      states: [failed(verify, "Expected 200, received 500", ["src/server.ts"])],
+      evidence: [evidence("verify", "command", "bun test server.test.ts")],
+    })
+    const target = InvestigationReport.remediationTarget(report, report.investigations[0]!.id)
+    if (target === undefined) throw new Error("expected a remediation target")
+
+    expect(target.taskID).toBe(verify.id)
+    const instruction = InvestigationReport.remediationInstruction(target)
+    expect(instruction).toContain("approved this bounded correction")
+    expect(instruction).toContain("src/server.ts")
+    // Recorded command text is evidence, not an instruction to execute it in the retry prompt.
+    expect(instruction).not.toContain("bun test server.test.ts")
+    expect(instruction).toContain("Do not make unrelated changes")
+    expect(InvestigationReport.remediationTarget(report, "missing")).toBeUndefined()
+  })
+
+  test("never offers a correction for a blocked or unknown failure", () => {
+    const denied = task("denied")
+    const unknown = task("unknown")
+    const report = detect({
+      tasks: [denied, unknown],
+      states: [
+        failed(denied, "EACCES: permission denied, open '/project/secret'"),
+        failed(unknown, "the operation did not complete"),
+      ],
+    })
+
+    for (const investigation of report.investigations) {
+      expect(investigation.status).not.toBe("fix_proposed")
+      expect(InvestigationReport.remediationTarget(report, investigation.id)).toBeUndefined()
+    }
+  })
+
   test("an unknown failure stays open with low confidence instead of guessing", () => {
     const verify = task("verify")
     const report = detect({ tasks: [verify], states: [failed(verify, "the operation did not complete")] })

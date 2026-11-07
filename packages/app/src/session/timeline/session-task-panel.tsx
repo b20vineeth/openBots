@@ -136,6 +136,20 @@ export function SessionTaskPanel(props: { sessionID: string | undefined }) {
     }
   }
 
+  const remediate = async (plan: PlanView, investigationID: string) => {
+    const sessionID = props.sessionID
+    if (sessionID === undefined || pending()) return
+    setPending(true)
+    setNotice(undefined)
+    try {
+      const response = await sdk.api.session.task.remediate({ sessionID, planID: plan.id, investigationID })
+      setNotice(response.accepted ? response.reason : `Fix not applied: ${response.reason}`)
+    } finally {
+      setPending(false)
+      if (sessionID === props.sessionID) void load(sessionID)
+    }
+  }
+
   const correct = async (plan: PlanView, taskID?: string) => {
     const sessionID = props.sessionID
     if (sessionID === undefined || pending()) return
@@ -245,6 +259,7 @@ export function SessionTaskPanel(props: { sessionID: string | undefined }) {
               replay={plan.id === plans()[0]?.id ? replay() : undefined}
               onRestart={(checkpointID, approve) => void restart(plan, checkpointID, approve)}
               onCorrect={(taskID) => void correct(plan, taskID)}
+              onRemediate={(investigationID) => void remediate(plan, investigationID)}
               onHistory={() => {
                 const sessionID = props.sessionID
                 if (sessionID !== undefined) void loadHistory(sessionID, plan.id)
