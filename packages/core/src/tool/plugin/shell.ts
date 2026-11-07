@@ -139,6 +139,9 @@ export const Plugin = {
         ),
       )
       yield* access.authorizeExternal([target, ...directories], context)
+      // The gate above has approved these directories for this command, so a confined run is granted
+      // exactly them in addition to the project root instead of being refused for leaving it.
+      invocation.roots = [target.absolute, ...directories.map((directory) => directory.absolute)]
       if (parsed.commands.length > 0)
         yield* permission.assert({
           action: name,

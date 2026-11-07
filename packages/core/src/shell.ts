@@ -301,6 +301,9 @@ const layer = () =>
           status: FilesystemIsolation.probe(),
           projectDirectory: location.project.directory,
           workingDirectory: invocation.cwd,
+          // Directories the caller already obtained approval for, such as an allowed external
+          // working directory, are granted as they were before confinement: exactly those paths.
+          authorizedRoots: invocation.roots,
           // Every shell a Session asks for is agent-controlled, so it is confined or refused; the
           // project policy decides what it may do inside that confinement.
           agentControlled: true,
@@ -360,6 +363,12 @@ const layer = () =>
         if (runtime.effect === "refuse")
           return yield* new SandboxLaunch.RefusedError({ reason: runtime.reason, message: runtime.message })
         const cancelFile = path.join(temp, "cancel.flag")
+        // PowerShell cannot adopt a working directory whose ancestors the container cannot read, so a
+        // mapped root stands in for the authorized directory while the grants themselves stay as they
+        // are. cmd.exe follows the process working directory and keeps the authorized path.
+        const mapped = ShellSelect.ps(input.invocation.shell)
+          ? SandboxShell.mapWorkingDirectory(input.invocation.cwd)
+          : undefined
         const request = SandboxRequest.build({
           decision: { effect: "allow", capability: "shell.execute", enforcement: "os" },
           capabilities: input.plan.capabilities,
@@ -368,7 +377,7 @@ const layer = () =>
           execution: "shell.execute",
           executable: input.invocation.shell,
           arguments: input.args,
-          workingDirectory: input.invocation.cwd,
+          workingDirectory: mapped?.directory ?? input.invocation.cwd,
           tempDirectory: temp,
           roots: [...input.plan.roots, ...runtime.grants],
           // Zero means no timeout in the shell API; the launcher requires a positive bound, so the
@@ -447,12 +456,19 @@ const layer = () =>
         runFork(
           Effect.gen(function* () {
             const outcome = yield* Effect.promise(() => started.run.exited)
-            yield* Effect.promise(() => started.drained.done)
             started.unregister()
             // A launcher failure is reported as the command's own failure, with the reason in its
-            // captured output; it never turns into a direct spawn.
-            if (outcome.status === "failed")
-              yield* Effect.promise(() => appendFile(input.file, `\n[sandbox] ${outcome.reason}\n`).catch(() => {}))
+            // captured output; it never turns into a direct spawn. The follower is stopped and joined
+            // first: a capture is bounded by the tracked byte count, so appending while it could still
+            // read would either double-count the reason or hide it behind an already-finished drain.
+            if (outcome.status === "failed") {
+              started.drained.stop()
+              yield* Effect.promise(() => started.drained.done)
+              const notice = `\n[sandbox] ${outcome.reason}\n`
+              yield* Effect.promise(() => appendFile(input.file, notice).catch(() => {}))
+              started.command.size += Buffer.byteLength(notice)
+            }
+            yield* Effect.promise(() => started.drained.done)
             // A removed command already failed its waiters and published its exit and deletion.
             if (commands.get(input.id) !== started.command) return
             const status =
@@ -486,7 +502,7 @@ const layer = () =>
               if (!oldest) break
               yield* removeCommand(oldest)
             }
-          }),
+          }).pipe(Effect.ensuring(Effect.sync(() => mapped?.release()))),
         )
         return started.command.info
       })

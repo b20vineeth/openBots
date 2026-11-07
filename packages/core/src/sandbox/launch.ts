@@ -13,6 +13,10 @@ import type { Sandbox } from "@openbots/schema/sandbox"
  * A project's policy owns shell execution when it names `shell.execute` explicitly, or when its mode
  * confines every command (read-only). A standard project that never wrote a sandbox policy keeps the
  * behavior it had before this layer existed, which is why existing shell usage is unchanged.
+ *
+ * `authorizedRoots` are directories the caller has already obtained approval for, such as an
+ * external working directory the user allowed for this command. They widen the grant the same way
+ * they widened the ordinary path: to exactly those directories, never to the tree above them.
  */
 export type Plan =
   | { readonly effect: "ordinary" }
@@ -46,6 +50,8 @@ export function plan(input: {
    * policy-only rule below.
    */
   readonly agentControlled?: boolean
+  /** Directories the caller obtained approval for, beyond the project root. */
+  readonly authorizedRoots?: ReadonlyArray<string>
 }): Plan {
   if (input.agentControlled !== true && !owns(input.policy)) return { effect: "ordinary" }
   if (!input.enforced)
@@ -53,7 +59,8 @@ export function plan(input: {
       "isolation_unsupported",
       "This project's sandbox policy owns shell execution and no verified confinement driver is available, so the command is refused rather than run unrestricted.",
     )
-  if (!inside(input.workingDirectory, input.projectDirectory))
+  const extra = authorized(input.authorizedRoots ?? [], input.projectDirectory)
+  if (![input.projectDirectory, ...extra].some((root) => inside(input.workingDirectory, root)))
     return deny(
       "outside_project",
       "The working directory is outside the project root, and a sandboxed command is never granted a path the project policy did not authorize.",
@@ -77,13 +84,29 @@ export function plan(input: {
       "A read-write grant includes deleting, and the confinement driver cannot grant writes while denying deletes.",
     )
 
+  const mode: "read-only" | "read-write" = writable ? "read-write" : "read-only"
   return {
     effect: "sandbox",
-    roots: [{ path: input.projectDirectory, mode: writable ? "read-write" : "read-only" }],
+    roots: [{ path: input.projectDirectory, mode }, ...extra.map((path) => ({ path, mode }))],
     capabilities: writable
       ? ["shell.execute", "filesystem.read", "filesystem.write", "filesystem.delete"]
       : ["shell.execute", "filesystem.read"],
   }
+}
+
+/** Authorized directories that add a grant: absolute, outside the project, and not nested in it. */
+function authorized(roots: ReadonlyArray<string>, projectDirectory: string) {
+  const seen = new Set<string>()
+  return roots.filter((root) => {
+    if (!path.isAbsolute(root)) return false
+    if (inside(root, projectDirectory)) return false
+    // The launcher compares root paths case-insensitively, so two spellings of one directory must
+    // not become two grants.
+    const key = path.resolve(root).replace(/[\\/]+$/, "").toLowerCase()
+    if (seen.has(key)) return false
+    seen.add(key)
+    return true
+  })
 }
 
 function deny(reason: string, message: string): Plan {

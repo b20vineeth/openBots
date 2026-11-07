@@ -10,9 +10,11 @@ import { SandboxLaunch } from "./launch.js"
  * run, and under what confinement" is answered once instead of at each call site. A refusal never
  * becomes an unconfined spawn: the alternatives are a confined execution or no execution.
  *
- * Default-on confinement for agent shell execution is NOT enabled yet; switching admission from
- * "the project owns shell execution" to "the session is an agent" changed the output of confined
- * commands and hung two shell integration cases. See docs/security/ob40t/README.md.
+ * Admission is default-on for shell commands: every shell a Session asks for is agent-controlled, so
+ * it is confined or refused even when the project never stored a sandbox policy. The confined path's
+ * output and metadata still differ from the ordinary path in the cases recorded by
+ * docs/security/ob40t/README.md and the OB-40 Pre-T-08 acceptance report, which is why default-on is
+ * implemented but the acceptance gate is not passed.
  */
 
 export type Admission = SandboxLaunch.Plan
@@ -25,6 +27,8 @@ export interface ShellInput {
   readonly workingDirectory: string
   /** An agent-controlled command is confined or refused, never ordinary. */
   readonly agentControlled?: boolean
+  /** Directories the caller obtained approval for, beyond the project root. */
+  readonly authorizedRoots?: ReadonlyArray<string>
 }
 
 /** Admits or refuses one shell execution against the project policy and the verified driver. */
@@ -36,6 +40,7 @@ export function shell(input: ShellInput): Admission {
     projectDirectory: input.projectDirectory,
     workingDirectory: input.workingDirectory,
     agentControlled: input.agentControlled,
+    authorizedRoots: input.authorizedRoots,
   })
 }
 

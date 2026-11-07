@@ -6,6 +6,8 @@ export interface ShellCreateBefore {
   timeout: number
   shell: string
   env: Record<string, string | undefined>
+  /** Absolute directories this command was approved to use beyond the project root. */
+  roots?: string[]
 }
 
 export interface ShellHooks {
