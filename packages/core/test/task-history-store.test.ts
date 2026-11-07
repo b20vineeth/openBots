@@ -260,4 +260,85 @@ describe("TaskStore.history", () => {
       expect(rows.every((row) => row.plan_id === planID)).toBe(true)
     }),
   )
+
+  it.effect("persists a Playwright run as attempt-scoped e2e evidence", () =>
+    Effect.gen(function* () {
+      const db = yield* seed()
+      const store = yield* TaskStore.Service
+      const planID = TaskPlan.ID.make("plan_e2e")
+      const run = (name: string) => `.openbots/playwright/runs/${name}/execution.json`
+      yield* store.create({
+        sessionID,
+        plan: planOf(planID, [
+          task("e2e", { type: "verification", capabilities: ["read", "shell"], acceptance: "The login spec passes." }),
+        ]),
+      })
+
+      yield* record(store, planID, "e2e", "ready")
+      yield* record(store, planID, "e2e", "running", { attempts: 1, startedAt: 10 })
+      const failed = resultOf(planID, "e2e", "completed", {
+        evidence: [
+          {
+            kind: "e2e_test",
+            reference: run("exec_failed"),
+            note: "failed, 3/4 passed, 1 failed, 0 skipped, 2 artifacts",
+            status: "failed",
+          },
+        ],
+      })
+      yield* record(store, planID, "e2e", "completed", { attempts: 1, completedAt: 20, result: failed })
+      // A re-delivered completion is one run, not two.
+      yield* record(store, planID, "e2e", "completed", { attempts: 1, completedAt: 20, result: failed })
+
+      const rows = (yield* db.select().from(SessionTaskEvidenceTable).all()).filter(
+        (row) => row.type === "e2e_test",
+      )
+      expect(rows).toHaveLength(1)
+      expect(rows[0]).toMatchObject({
+        plan_id: planID,
+        task_id: TaskPlan.TaskID.make("e2e"),
+        attempt: 1,
+        reference: run("exec_failed"),
+        status: "failed",
+      })
+
+      // OB-70 reads the persisted run as a failed mandatory test, not as an agent's claim.
+      const before = yield* store.verification({ sessionID, planID })
+      expect(before?.checks.find((check) => check.id === "check-tests")?.status).toBe("failed")
+      expect(before?.checks.find((check) => check.id === "check-tests")?.evidence).toBe(run("exec_failed"))
+
+      // The retry opens a second attempt; the failed run stays in the history.
+      yield* record(store, planID, "e2e", "ready", { attempts: 1 })
+      yield* record(store, planID, "e2e", "running", { attempts: 2, startedAt: 30 })
+      yield* record(store, planID, "e2e", "completed", {
+        attempts: 2,
+        completedAt: 40,
+        result: resultOf(planID, "e2e", "completed", {
+          evidence: [
+            { kind: "e2e_test", reference: run("exec_passed"), note: "passed, 4/4 passed", status: "recorded" },
+          ],
+        }),
+      })
+
+      const history = yield* store.history({ sessionID, planID })
+      expect(
+        (history?.evidence ?? [])
+          .filter((item) => item.type === "e2e_test")
+          .map((item) => [item.reference, item.attempt, item.status]),
+      ).toEqual([
+        [run("exec_failed"), 1, "failed"],
+        [run("exec_passed"), 2, "recorded"],
+      ])
+
+      // Only the current attempt decides, so the retry can pass without erasing the failure.
+      const after = yield* store.verification({ sessionID, planID })
+      expect(after?.checks.find((check) => check.id === "check-tests")?.status).toBe("passed")
+      expect(after?.checks.find((check) => check.id === "check-tests")?.evidence).toBe(run("exec_passed"))
+
+      // Evidence never leaks into another plan of the same Session.
+      const other = TaskPlan.ID.make("plan_e2e_other")
+      yield* store.create({ sessionID, plan: planOf(other, [task("e2e")]) })
+      expect((yield* store.history({ sessionID, planID: other }))?.evidence).toEqual([])
+    }),
+  )
 })

@@ -82,7 +82,7 @@ export function report(input: Input): TaskVerification.Report {
     }
     const state = stateOf(task.id)
     const verification = TaskHistoryReport.verificationOf(input.plan.id, task, state, input.evidence)
-    const own = input.evidence.filter((item) => item.taskID === task.id)
+    const own = currentAttempt(input).filter((item) => item.taskID === task.id)
     // A task that failed is a failed requirement even though it produced no check result; a task
     // that never got to run is blocked. Only a finished-and-unproven task stays merely unverified.
     const status =
@@ -109,7 +109,7 @@ export function report(input: Input): TaskVerification.Report {
   }
 
   const evidenceOf = (types: readonly TaskHistory.EvidenceType[]) =>
-    input.evidence.filter((item) => types.includes(item.type))
+    currentAttempt(input).filter((item) => types.includes(item.type))
   const writes = input.plan.tasks.filter((task) => TaskPlan.mutation(task) !== "read")
   const tests = evidenceOf(["unit_test", "integration_test", "e2e_test"])
   const build = evidenceOf(["command"]).filter((item) => buildCommand.test(item.reference))
@@ -308,6 +308,15 @@ function verificationStatus(status: TaskHistory.VerificationStatus): TaskVerific
     default:
       return "not_run"
   }
+}
+
+/** Evidence decides the attempt that produced it, so a retry is not failed by the run it replaced. */
+function currentAttempt(input: Input): readonly TaskHistory.Evidence[] {
+  const attempts = new Map(input.tasks.map((entry) => [entry.task.id, entry.attempts]))
+  return input.evidence.filter((item) => {
+    const attempt = attempts.get(item.taskID)
+    return item.attempt === undefined || attempt === undefined || item.attempt === attempt
+  })
 }
 
 function aggregateStatus(found: readonly TaskHistory.Evidence[]): TaskVerification.Status {

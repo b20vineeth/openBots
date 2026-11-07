@@ -32,7 +32,13 @@ export function verificationOf(
   state: TaskScheduler.TaskState | undefined,
   evidence: readonly TaskHistory.Evidence[],
 ): TaskHistory.Verification {
-  const own = evidence.filter((item) => item.taskID === task.id)
+  // Only the current attempt decides the criterion: a retry that passed must not be failed by the
+  // run it replaced, while every earlier attempt stays in the history.
+  const own = evidence.filter(
+    (item) =>
+      item.taskID === task.id &&
+      (item.attempt === undefined || state?.attempts === undefined || item.attempt === state.attempts),
+  )
   const base = { planID, taskID: task.id, evidence: own.length }
   if (task.acceptance === undefined) return { ...base, status: "not_required" }
   if (state === undefined)
