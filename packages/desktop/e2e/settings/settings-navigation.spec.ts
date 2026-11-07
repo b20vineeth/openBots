@@ -39,6 +39,16 @@ async function applicationWindow() {
   return app.windows().find((window) => window.url().startsWith("oc://"))
 }
 
+/**
+ * Marks the throwaway profile as past first launch, so the suite tests the shell instead of the
+ * welcome dialog. The flag lives in the main-process store under the profile's userData root.
+ */
+function seedOnboarding(profile: string) {
+  const userData = path.join(profile, "desktop")
+  mkdirSync(userData, { recursive: true })
+  writeFileSync(path.join(userData, "openbots.settings"), JSON.stringify({ firstLaunchOnboardingComplete: true }))
+}
+
 const freePort = () =>
   new Promise<number>((resolve) => {
     const probe = createServer()
@@ -52,7 +62,7 @@ test.describe.configure({ mode: "serial" })
 
 test.beforeAll(async () => {
   const root = mkdtempSync(path.join(tmpdir(), "openbots-settings-e2e-"))
-  const config = path.join(root, "config", "openbots")
+  seedOnboarding(root)
   env = {
     ...process.env,
     // A development build opens the developer debugging port, which a previous run's orphaned
@@ -72,9 +82,10 @@ test.beforeAll(async () => {
   // stop on its start-up error. The profile's config names a free port instead, for the channel file
   // a development CLI reads as well as the released one.
   const port = await freePort()
-  mkdirSync(config, { recursive: true })
+  const serviceConfig = path.join(root, "config", "opencode")
+  mkdirSync(serviceConfig, { recursive: true })
   for (const name of ["service.json", "service-local.json"])
-    writeFileSync(path.join(config, name), JSON.stringify({ port }))
+    writeFileSync(path.join(serviceConfig, name), JSON.stringify({ port }))
 
   app = await electron.launch({
     executablePath: electronPath as unknown as string,
