@@ -7,7 +7,7 @@ import {
   toggleAnnotation,
 } from "./conversation-nav-store.js"
 
-type Tab = "outline" | "bookmarks" | "pins" | "checkpoints" | "summary"
+type Tab = "search" | "outline" | "bookmarks" | "pins" | "checkpoints" | "summary"
 
 /**
  * Compact conversation navigation: outline, bookmarks, pins and checkpoints, with jump-to-message.
@@ -32,6 +32,18 @@ export function ConversationNavPanel(props: {
     ConversationNav.list(annotations(props.sessionID), props.sessionID, "checkpoint"),
   )
   const summary = createMemo(() => ConversationNav.summary(props.messages))
+  const [query, setQuery] = createSignal("")
+  const [matchIndex, setMatchIndex] = createSignal(0)
+  const found = createMemo(() => ConversationNav.search(props.sessionID, props.messages, query()))
+  /** Cycles matches and reveals each one, so Enter walks the conversation without closing the panel. */
+  const move = (delta: number) => {
+    const matches = found().matches
+    if (matches.length === 0) return
+    const next = (matchIndex() + delta + matches.length) % matches.length
+    setMatchIndex(next)
+    const target = matches[next]
+    if (target !== undefined) props.onJump(target.messageID)
+  }
   const titleOf = (messageID: string) => {
     const message = props.messages.find((item) => item.id === messageID)
     return message === undefined ? messageID : message.text.replace(/\s+/g, " ").slice(0, 80)
@@ -64,7 +76,9 @@ export function ConversationNavPanel(props: {
           ? `checkpoints (${checkpoints().length})`
           : value === "summary"
             ? "summary"
-            : "outline"
+            : value === "search"
+              ? `search${found().matches.length === 0 ? "" : ` (${found().matches.length})`}`
+              : "outline"
 
   return (
     <div data-component="conversation-nav" class="relative shrink-0">
@@ -90,7 +104,7 @@ export function ConversationNavPanel(props: {
           class="absolute right-0 top-8 z-20 grid w-[340px] max-w-[80vw] gap-2 rounded-md border border-v2-border-border-base bg-v2-background-background-base p-2 shadow-lg"
         >
           <div role="tablist" class="flex flex-wrap gap-1">
-            <For each={["outline", "bookmarks", "pins", "checkpoints", "summary"] as const}>
+            <For each={["search", "outline", "bookmarks", "pins", "checkpoints", "summary"] as const}>
               {(value) => (
                 <button
                   type="button"
@@ -108,6 +122,76 @@ export function ConversationNavPanel(props: {
               )}
             </For>
           </div>
+          <Show when={tab() === "search"}>
+            <div class="grid gap-1.5">
+              <input
+                type="search"
+                value={query()}
+                placeholder="Search this conversation"
+                aria-label="Search this conversation"
+                class="w-full rounded-[2px] border border-v2-border-border-base bg-transparent px-1.5 py-1 text-[12px] outline-none focus:border-v2-border-border-focus"
+                onInput={(event) => {
+                  setQuery(event.currentTarget.value)
+                  setMatchIndex(0)
+                }}
+                onKeyDown={(event) => {
+                  if (event.key !== "Enter") return
+                  event.preventDefault()
+                  move(event.shiftKey ? -1 : 1)
+                }}
+              />
+              <div class="flex items-center justify-between text-[11px] text-v2-text-text-muted">
+                <span data-slot="conversation-nav-match-count">
+                  <Show
+                    when={found().matches.length > 0}
+                    fallback={query().trim().length === 0 ? "Type to search this conversation" : "No matches"}
+                  >
+                    {`${matchIndex() + 1} of ${found().matches.length}${found().truncated ? "+" : ""}`}
+                  </Show>
+                </span>
+                <span class="flex gap-1">
+                  <button
+                    type="button"
+                    aria-label="Previous match"
+                    class="rounded-[2px] px-1 hover:bg-v2-overlay-simple-overlay-hover"
+                    onClick={() => move(-1)}
+                  >
+                    ↑
+                  </button>
+                  <button
+                    type="button"
+                    aria-label="Next match"
+                    class="rounded-[2px] px-1 hover:bg-v2-overlay-simple-overlay-hover"
+                    onClick={() => move(1)}
+                  >
+                    ↓
+                  </button>
+                </span>
+              </div>
+              <ul class="m-0 grid max-h-[40vh] list-none gap-1 overflow-y-auto p-0">
+                <For each={found().matches}>
+                  {(match) => (
+                    <li>
+                      <button
+                        type="button"
+                        class="w-full rounded-[2px] px-1 py-0.5 text-left text-[12px] hover:bg-v2-overlay-simple-overlay-hover"
+                        onClick={() => jump(match.messageID)}
+                      >
+                        <span class="me-1 text-[10px] uppercase text-v2-text-text-muted">{match.role}</span>
+                        <span>
+                          {match.snippet.slice(0, match.start)}
+                          <mark class="bg-transparent font-semibold text-v2-text-text-base underline">
+                            {match.snippet.slice(match.start, match.end)}
+                          </mark>
+                          {match.snippet.slice(match.end)}
+                        </span>
+                      </button>
+                    </li>
+                  )}
+                </For>
+              </ul>
+            </div>
+          </Show>
           <Show when={tab() === "outline"}>
             <Show
               when={entries().length > 0}
