@@ -11,6 +11,7 @@ import { Session } from "../session.js"
 import { PlanSummary } from "../session/plan-summary.js"
 import { Planner } from "../session/planner.js"
 import { TaskScheduler } from "../session/task-scheduler.js"
+import { TaskStore } from "../session/task-store.js"
 import { WorkspaceGate } from "../session/workspace-gate.js"
 import { Job } from "../job.js"
 import { SubagentJob } from "../session/subagent-job.js"
@@ -54,7 +55,7 @@ export const prepare = (
 ): Effect.Effect<
   Prepared | undefined,
   never,
-  Session.Service | WorkspaceGate.Service | Job.Service | SubagentJob.Service | Agent.Service
+  Session.Service | WorkspaceGate.Service | Job.Service | SubagentJob.Service | Agent.Service | TaskStore.Service
 > =>
   Effect.gen(function* () {
   const sessions = yield* Session.Service
@@ -83,12 +84,43 @@ export const prepare = (
 
   return yield* Effect.scoped(
     Effect.gen(function* () {
+      const store = yield* TaskStore.Service
+      // The plan is durable before the first task is dispatched, so a process that dies here
+      // leaves a graph to restore instead of work nobody can account for. A plan that already
+      // ran in this conversation is returned above, so this only stores a new run.
+      yield* store.create({ sessionID: input.sessionID, plan: analysis.success.plan })
+      // A plan this Session already began resumes from what it recorded: settled tasks are not
+      // repeated, and a task that had started comes back interrupted rather than running twice.
+      const stored = yield* store.stored({ sessionID: input.sessionID, planID: analysis.success.plan.id })
       const run = yield* TaskScheduler.start({
         plan: analysis.success.plan,
         parentSessionID: input.sessionID,
         workspace: session.location.directory,
         spawn: TaskScheduler.spawnSession,
         maxTasks: input.maxTasks,
+        ...(stored === undefined ? {} : { resume: stored.tasks }),
+        record: (change) =>
+          store
+            .record({
+              sessionID: input.sessionID,
+              change: {
+                planID: analysis.success.plan.id,
+                taskID: change.task,
+                status: change.status,
+                ...(change.reason === undefined ? {} : { reason: change.reason }),
+                ...(change.error === undefined ? {} : { error: change.error }),
+                ...(change.attempts === undefined ? {} : { attempts: change.attempts }),
+                ...(change.startedAt === undefined ? {} : { startedAt: change.startedAt }),
+                ...(change.completedAt === undefined ? {} : { completedAt: change.completedAt }),
+                ...(change.sessionID === undefined ? {} : { taskSessionID: change.sessionID }),
+                ...(change.result === undefined ? {} : { result: change.result }),
+              },
+            })
+            .pipe(
+              Effect.catchCause((cause) =>
+                Effect.logWarning("failed to persist task state", { sessionID: input.sessionID, cause }),
+              ),
+            ),
       }).pipe(Effect.orDie)
       // A plan that outlives its barrier still has to report what settled; the scope then stops
       // whatever is left, so the caller never waits forever and nothing keeps running.
@@ -127,7 +159,7 @@ export const Plugin = define({
     // Hooks run in a narrower context than the plugin effect, so the scheduling services are
     // captured here and supplied to the run explicitly.
     const runtime = yield* Effect.context<
-      Session.Service | WorkspaceGate.Service | Job.Service | SubagentJob.Service | Agent.Service
+      Session.Service | WorkspaceGate.Service | Job.Service | SubagentJob.Service | Agent.Service | TaskStore.Service
     >()
 
     yield* ctx.session.hook("context", (event) =>

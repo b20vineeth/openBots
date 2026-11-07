@@ -91,6 +91,9 @@ export function update(adapter: Adapter, event: SessionEvent.DurableEvent) {
           draft.content = castDraft(decodeAssistantContent(event.data.content))
         }),
       "session.usage.recorded": () => Effect.void,
+      // Task plans are a projection of their own; they add no conversation message.
+      "session.task.plan.created": () => Effect.void,
+      "session.task.changed": () => Effect.void,
       "session.agent.selected": (event) =>
         Effect.gen(function* () {
           const previous = event.data.previous ?? (yield* adapter.getAgent())

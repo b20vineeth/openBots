@@ -33,20 +33,25 @@ export const Type = Schema.Literals([
 export type Type = typeof Type.Type
 
 /**
- * Execution status of one task.
+ * Execution status of one task; the one vocabulary the scheduler, the durable store and the
+ * task center share.
  *
  * A fresh plan only holds `pending` tasks. A scheduler moves a task through `ready`
  * (dependencies satisfied, admitted) and `waiting` (admitted, agent not started yet) to
- * `running`, then settles it as `completed`, `failed`, or `cancelled`. `skipped` records a
+ * `running`, then settles it as `completed`, `failed`, or `cancelled`. `waiting_for_approval`
+ * and `paused` are the two non-running holds a person can put a task in. `skipped` records a
  * task that never ran because a dependency did not complete; it is terminal, not a failure
  * of the task itself. `interrupted` records a task the process stopped without being asked
- * to, such as an application shutdown; it cannot be assumed to have finished its work.
+ * to, such as an application shutdown; it cannot be assumed to have finished its work, so it
+ * is never treated as a failure and never repeated without authorization.
  */
 export const Status = Schema.Literals([
   "pending",
   "ready",
   "waiting",
+  "waiting_for_approval",
   "running",
+  "paused",
   "completed",
   "failed",
   "cancelled",
@@ -107,6 +112,11 @@ export type Cost = typeof Cost.Type
 
 export const Task = Schema.Struct({
   id: TaskID,
+  /**
+   * The task this one was split out of, when a plan nests work one level below another task.
+   * Omitted by a flat plan, which is every plan the current planner produces.
+   */
+  parent: optional(TaskID),
   /** Short label for the task, shown as written without adding requirements. */
   description: Schema.String.check(Schema.isMaxLength(200)),
   /** What the task has to accomplish. */
@@ -160,6 +170,102 @@ export const Terminal: ReadonlySet<Status> = new Set(["completed", "failed", "ca
  */
 export function retryable(task: Task): boolean {
   return mutation(task) === "read"
+}
+
+/**
+ * Every status a task may move to from each status. Re-applying the status a task already has
+ * is allowed and idempotent, so a repeated durable event never changes anything; a terminal
+ * status has no outgoing transition, so late or duplicated completions can never revive work.
+ *
+ * `waiting_for_approval` and `paused` are holds: a held task goes back to `ready` (or straight
+ * to `running` when a person releases it into work that was already admitted) before it can
+ * settle, and a hold may itself be cancelled, interrupted or rejected.
+ */
+const transitions: Readonly<Record<Status, readonly Status[]>> = {
+  pending: ["ready", "waiting_for_approval", "paused", "cancelled", "skipped", "interrupted"],
+  ready: ["waiting", "waiting_for_approval", "running", "paused", "failed", "cancelled", "skipped", "interrupted"],
+  waiting: ["waiting_for_approval", "running", "paused", "failed", "cancelled", "skipped", "interrupted"],
+  waiting_for_approval: ["ready", "waiting", "running", "paused", "cancelled", "skipped", "interrupted"],
+  running: ["completed", "failed", "cancelled", "paused", "waiting_for_approval", "interrupted"],
+  paused: ["ready", "waiting", "running", "waiting_for_approval", "cancelled", "interrupted"],
+  completed: [],
+  failed: [],
+  cancelled: [],
+  skipped: [],
+  interrupted: [],
+}
+
+/** Whether a task may hold this status after holding `from`. Same-status writes are idempotent. */
+export function canTransition(from: Status, to: Status): boolean {
+  return from === to || transitions[from].includes(to)
+}
+
+/** Every status this one may move to. */
+export function next(from: Status): readonly Status[] {
+  return transitions[from]
+}
+
+/**
+ * Why a task cannot start yet, derived from its dependencies rather than stored as another
+ * status: dependency blocking is a reason a task is still `pending`, never a competing state.
+ * `undefined` means nothing is blocking it.
+ */
+export function blocked(task: Task, statuses: ReadonlyMap<TaskID, Status>): string | undefined {
+  if (task.status !== "pending") return undefined
+  const unmet = task.dependencies.filter((dependency) => statuses.get(dependency) !== "completed")
+  if (unmet.length === 0) return undefined
+  return unmet.length === 1 ? `Waiting for ${unmet[0]}.` : `Waiting for ${unmet.join(", ")}.`
+}
+
+/**
+ * The status of a whole plan, folded from its tasks. A plan with any unsettled task is still
+ * pending; a plan that was cancelled or interrupted is cancelled, never failed.
+ */
+export const PlanStatus = Schema.Literals(["pending", "completed", "failed", "cancelled"]).annotate({
+  identifier: "TaskPlan.PlanStatus",
+})
+export type PlanStatus = typeof PlanStatus.Type
+
+export function planStatus(statuses: readonly Status[]): PlanStatus {
+  if (statuses.some((status) => !Terminal.has(status))) return "pending"
+  if (statuses.some((status) => status === "cancelled" || status === "interrupted")) return "cancelled"
+  return statuses.every((status) => status === "completed") ? "completed" : "failed"
+}
+
+/**
+ * The statuses the `todowrite` tool has always used, kept as its own vocabulary and mapped
+ * here so an interactive checklist and a scheduled task graph agree on what a task is doing.
+ */
+export const TodoStatus = Schema.Literals(["pending", "in_progress", "completed", "failed", "blocked", "cancelled"])
+export type TodoStatus = typeof TodoStatus.Type
+
+/**
+ * Maps one checklist item onto the unified model. `blocked` is a pending task with a reason,
+ * not a status of its own, and the two "doing something now" names collapse into `running`.
+ */
+export function fromTodo(status: TodoStatus): { readonly status: Status; readonly reason?: string } {
+  switch (status) {
+    case "pending":
+      return { status: "pending" }
+    case "in_progress":
+      return { status: "running" }
+    case "completed":
+      return { status: "completed" }
+    case "failed":
+      return { status: "failed" }
+    case "blocked":
+      return { status: "pending", reason: "Blocked by an unmet dependency." }
+    case "cancelled":
+      return { status: "cancelled" }
+  }
+}
+
+/**
+ * Maps a task result onto the unified model. Every result status already exists in it; the
+ * mapping is named so a reader never has to assume the two vocabularies happen to agree.
+ */
+export function fromResult(status: "completed" | "failed" | "cancelled" | "skipped" | "interrupted"): Status {
+  return status
 }
 
 /** Statuses that satisfy a dependency. `skipped` and `cancelled` never do. */

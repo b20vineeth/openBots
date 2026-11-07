@@ -79,6 +79,8 @@ export interface TaskState {
   readonly sessionID?: Session.ID
   readonly output?: string
   readonly error?: string
+  /** Why the task is where it is, such as the dependency that blocked it. */
+  readonly reason?: string
   readonly startedAt?: number
   readonly completedAt?: number
   /** Which attempt was running, or the last one that ran. */
@@ -160,6 +162,21 @@ export interface Run {
   readonly report: Effect.Effect<TaskReport.Report>
 }
 
+/** One recorded task state change, handed to `StartInput.record`. */
+export interface Recorded {
+  readonly task: TaskPlan.TaskID
+  readonly status: TaskPlan.Status
+  /** Why the task is where it is, such as the dependency that blocked it. */
+  readonly reason?: string
+  readonly error?: string
+  /** The child Session running the task, when the runner created one. */
+  readonly sessionID?: Session.ID
+  readonly attempts?: number
+  readonly startedAt?: number
+  readonly completedAt?: number
+  readonly result?: TaskResult.Result
+}
+
 export interface StartInput<R> {
   readonly plan: TaskPlan.Plan
   readonly parentSessionID: Session.ID
@@ -187,6 +204,12 @@ export interface StartInput<R> {
    */
   readonly resume?: readonly TaskState[]
   /**
+   * Persists each task state change. The scheduler owns ordering and lifecycle, never storage:
+   * the caller decides how a change is recorded, and a recording failure is logged rather than
+   * allowed to stop work that already happened.
+   */
+  readonly record?: (change: Recorded) => Effect.Effect<void>
+  /**
    * Total attempts for a read-only task whose run failed, including the first. Tasks that
    * write, build, run Git, or call outside the workspace are never retried: their first
    * attempt may already have had an effect nobody verified.
@@ -201,6 +224,7 @@ type Detail = {
   readonly projectID?: Project.ID
   readonly output?: string
   readonly error?: string
+  readonly reason?: string
   readonly evidence?: readonly TaskResult.Evidence[]
   readonly changedFiles?: readonly string[]
   readonly warnings?: readonly string[]
@@ -257,6 +281,35 @@ export const start = <R>(
 
     const read = (task: TaskPlan.TaskID) => Ref.get(entries).pipe(Effect.map((current) => current.get(task)))
 
+    /**
+     * Hands one recorded change to the caller's writer. Recording is advisory: a failure is
+     * logged and never stops or re-settles a task, because the work has already happened.
+     */
+    const publish = (task: TaskPlan.TaskID, status: TaskPlan.Status, detail: Detail = {}) =>
+      Effect.gen(function* () {
+        if (input.record === undefined) return
+        const entry = yield* read(task)
+        if (entry === undefined) return
+        yield* input
+          .record({
+            task,
+            status,
+            ...(entry.detail.reason === undefined ? {} : { reason: entry.detail.reason }),
+            ...(detail.reason === undefined ? {} : { reason: detail.reason }),
+            ...(entry.detail.error === undefined ? {} : { error: entry.detail.error }),
+            ...(entry.detail.sessionID === undefined ? {} : { sessionID: entry.detail.sessionID }),
+            ...(entry.detail.attempts === undefined ? {} : { attempts: entry.detail.attempts }),
+            ...(entry.detail.startedAt === undefined ? {} : { startedAt: entry.detail.startedAt }),
+            ...(entry.detail.completedAt === undefined ? {} : { completedAt: entry.detail.completedAt }),
+            ...(entry.detail.result === undefined ? {} : { result: entry.detail.result }),
+          })
+          .pipe(
+            Effect.catchCause((cause) =>
+              Effect.logWarning("task state was not recorded", { planID: input.plan.id, task, status, cause }),
+            ),
+          )
+      })
+
     // Everything a previous process settled is seeded before the first dispatch, so a
     // restarted run continues the graph instead of repeating work that already happened.
     for (const previous of input.resume ?? []) {
@@ -266,6 +319,9 @@ export const start = <R>(
       if (status === "pending") continue
       const detail = carried(input.plan, previous, status)
       yield* Ref.update(entries, (current) => new Map(current).set(previous.task.id, { ...entry, status, detail }))
+      // A task that came back in a different state is a new durable fact too, so the store ends
+      // up agreeing with what the resumed run reports instead of keeping a stale "running" row.
+      if (status !== previous.status) yield* publish(previous.task.id, status, detail)
       // A seeded task is already terminal, so no barrier waits on work nobody will do.
       Deferred.doneUnsafe(entry.settled, Effect.void)
     }
@@ -305,6 +361,9 @@ export const start = <R>(
         // Hand the workspace back before anything else can observe the settlement, so a task
         // that becomes ready now is not held up by work that already finished.
         yield* gate.release({ workspace: input.workspace, owner: holder(task) }).pipe(Effect.asVoid)
+        // Record before waking barriers, so a resumed run and anyone who saw the task settle
+        // agree on the state that survived.
+        yield* publish(task, status, detail)
         const entry = yield* read(task)
         if (entry !== undefined) Deferred.doneUnsafe(entry.settled, Effect.void)
         yield* Queue.offer(ticks, undefined)
@@ -312,9 +371,15 @@ export const start = <R>(
       })
 
     const move = (task: TaskPlan.TaskID, status: TaskPlan.Status, detail: Detail = {}) =>
-      write(task, (entry) =>
-        TaskPlan.Terminal.has(entry.status) ? undefined : { ...entry, status, detail: { ...entry.detail, ...detail } },
-      )
+      Effect.gen(function* () {
+        const changed = yield* write(task, (entry) =>
+          TaskPlan.Terminal.has(entry.status)
+            ? undefined
+            : { ...entry, status, detail: { ...entry.detail, ...detail } },
+        )
+        if (changed) yield* publish(task, status, detail)
+        return changed
+      })
 
     // Teardown stops the whole graph: the scope interrupts the running fibers, then every task
     // that never reached a terminal status is marked interrupted, because nobody asked it to
@@ -493,23 +558,33 @@ export const start = <R>(
       })
       yield* Effect.forEach(
         blocked,
-        ([task, dependency]) => settle(task, "skipped", { error: `Dependency ${dependency} did not complete.` }),
+        ([task, dependency]) =>
+          settle(task, "skipped", {
+            error: `Dependency ${dependency} did not complete.`,
+            // Blocked is a reason a task never ran, not a status competing with `skipped`.
+            reason: `Waiting for ${dependency}, which did not complete.`,
+          }),
         { discard: true },
       )
       return blocked.length
     })
 
     /** Claims every task whose dependencies completed, so one dispatch pass starts each at most once. */
-    const takeReady: Effect.Effect<readonly TaskPlan.TaskID[]> = Ref.modify(entries, (current) => {
-      const ready = input.plan.tasks.filter((task) => {
-        const entry = current.get(task.id)
-        if (entry === undefined || entry.status !== "pending") return false
-        return task.dependencies.every((dependency) => current.get(dependency)?.status === "completed")
+    const takeReady = Effect.gen(function* () {
+      const ready = yield* Ref.modify(entries, (current) => {
+        const ready = input.plan.tasks.filter((task) => {
+          const entry = current.get(task.id)
+          if (entry === undefined || entry.status !== "pending") return false
+          return task.dependencies.every((dependency) => current.get(dependency)?.status === "completed")
+        })
+        if (ready.length === 0) return [[] as TaskPlan.TaskID[], current]
+        const next = new Map(current)
+        for (const task of ready) next.set(task.id, { ...next.get(task.id)!, status: "ready" })
+        return [ready.map((task): TaskPlan.TaskID => task.id), next]
       })
-      if (ready.length === 0) return [[] as TaskPlan.TaskID[], current]
-      const next = new Map(current)
-      for (const task of ready) next.set(task.id, { ...next.get(task.id)!, status: "ready" })
-      return [ready.map((task): TaskPlan.TaskID => task.id), next]
+      // Becoming ready is a durable fact too, recorded before the task is dispatched.
+      yield* Effect.forEach(ready, (task) => publish(task, "ready"), { discard: true })
+      return ready
     })
 
     const unsettled = Ref.get(entries).pipe(
@@ -704,7 +779,9 @@ export const start = <R>(
 /**
  * What a restart may keep from a previous snapshot. Finished work stays finished; work that
  * had started is never repeated, so it is reported as interrupted; a task that never started
- * has no effects to preserve and is still safe to run.
+ * has no effects to preserve and is still safe to run. A task held for approval or paused by a
+ * person is not "never started" either: it comes back interrupted, so only authorization can
+ * put it back into work.
  */
 function resumed(status: TaskPlan.Status): Settlement | "pending" {
   if (status === "pending") return "pending"
@@ -723,6 +800,7 @@ function carried(plan: TaskPlan.Plan, previous: TaskState, status: Settlement): 
     ...(previous.sessionID === undefined ? {} : { sessionID: previous.sessionID }),
     ...(previous.output === undefined ? {} : { output: previous.output }),
     ...(error === undefined ? {} : { error }),
+    ...(previous.reason === undefined ? {} : { reason: previous.reason }),
     ...(previous.attempts === undefined ? {} : { attempts: previous.attempts }),
     ...(previous.startedAt === undefined ? {} : { startedAt: previous.startedAt }),
     ...(previous.completedAt === undefined ? {} : { completedAt: previous.completedAt }),
@@ -759,6 +837,7 @@ function toState(entry: Entry): TaskState {
     ...(entry.detail.sessionID === undefined ? {} : { sessionID: entry.detail.sessionID }),
     ...(entry.detail.output === undefined ? {} : { output: entry.detail.output }),
     ...(entry.detail.error === undefined ? {} : { error: entry.detail.error }),
+    ...(entry.detail.reason === undefined ? {} : { reason: entry.detail.reason }),
     ...(entry.detail.startedAt === undefined ? {} : { startedAt: entry.detail.startedAt }),
     ...(entry.detail.attempts === undefined ? {} : { attempts: entry.detail.attempts }),
     ...(entry.detail.completedAt === undefined ? {} : { completedAt: entry.detail.completedAt }),

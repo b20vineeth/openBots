@@ -22,6 +22,7 @@ import { ProjectV2 } from "@openbots/core/project-v2"
 import { Worktree } from "@openbots/core/worktree"
 import { Session } from "@openbots/core/session"
 import { SessionStore } from "@openbots/core/session/store"
+import { TaskStore } from "@openbots/core/session/task-store"
 import { Instance } from "@openbots/core/instance/service"
 import { SessionTransfer } from "@openbots/core/session/transfer"
 import { ShellSelect } from "@openbots/core/shell/select"
@@ -65,6 +66,7 @@ const applicationServiceNodes = [
   httpClient,
   Job.node,
   TaskProjection.node,
+  TaskStore.node,
   Project.node,
   ProjectV2.node,
   // Exposed to handlers directly: the session move check reads the caller's authorized folder set.

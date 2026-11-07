@@ -12,7 +12,15 @@ import { SessionMessage } from "./message.js"
 import { SessionMessageUpdater } from "./message-updater.js"
 import { SessionInbox } from "./inbox.js"
 import { InstructionState } from "./instruction-state.js"
-import { SessionInboxTable, SessionMessageTable, SessionTable } from "./sql.js"
+import {
+  SessionInboxTable,
+  SessionMessageTable,
+  SessionTable,
+  SessionTaskEdgeTable,
+  SessionTaskPlanTable,
+  SessionTaskTable,
+} from "./sql.js"
+import { TaskPlan } from "@openbots/schema/task-plan"
 import { InstructionEntry } from "./instruction-entry.js"
 import { Slug } from "../util/slug.js"
 import { FSUtil } from "@openbots/util/fs-util"
@@ -447,6 +455,126 @@ function projectIdle(
   })
 }
 
+/**
+ * Stores a plan and its graph in one transaction. A plan ID is derived from the request it
+ * answers, so the same plan can be admitted more than once: the first stored graph wins and a
+ * repeat writes nothing, which keeps restoration free of duplicates.
+ */
+const projectTaskPlanCreated = Effect.fn("SessionProjector.projectTaskPlanCreated")(function* (
+  db: DatabaseService,
+  event: typeof SessionEvent.TaskPlanEvent.Created.Type,
+) {
+  const inserted = yield* db
+    .insert(SessionTaskPlanTable)
+    .values({
+      id: event.data.planID,
+      session_id: event.data.sessionID,
+      request: event.data.request,
+      status: TaskPlan.planStatus(event.data.tasks.map((task) => task.status)),
+      time_created: event.created,
+      time_updated: event.created,
+    })
+    .onConflictDoNothing()
+    .returning({ id: SessionTaskPlanTable.id })
+    .get()
+    .pipe(Effect.orDie)
+  if (!inserted) return
+
+  yield* db
+    .insert(SessionTaskTable)
+    .values(
+      event.data.tasks.map((task, position) => ({
+        id: task.id,
+        plan_id: event.data.planID,
+        parent_id: task.parent,
+        position,
+        description: task.description,
+        objective: task.objective,
+        type: task.type,
+        status: task.status,
+        agent: task.agent,
+        // Classified once, when the plan is stored, so a restored graph keeps the same
+        // exclusivity and retry decisions the original run made.
+        mutation: TaskPlan.mutation(task),
+        access: task.access,
+        capabilities: task.capabilities,
+        expected_output: task.expectedOutput,
+        cost: task.cost,
+        time_created: event.created,
+        time_updated: event.created,
+      })),
+    )
+    .onConflictDoNothing()
+    .run()
+    .pipe(Effect.orDie)
+
+  const edges = event.data.tasks.flatMap((task) =>
+    task.dependencies.map((dependency) => ({
+      plan_id: event.data.planID,
+      task_id: task.id,
+      depends_on: dependency,
+    })),
+  )
+  if (edges.length === 0) return
+  yield* db.insert(SessionTaskEdgeTable).values(edges).onConflictDoNothing().run().pipe(Effect.orDie)
+})
+
+/**
+ * Applies one recorded task state change and re-folds the plan's status.
+ *
+ * A settled task is final: a replayed or late event cannot move it. Any other transition must be
+ * one the unified status model allows, so the stored graph can never claim a state the
+ * scheduler could not have reached.
+ */
+const projectTaskChanged = Effect.fn("SessionProjector.projectTaskChanged")(function* (
+  db: DatabaseService,
+  event: typeof SessionEvent.TaskPlanEvent.TaskChanged.Type,
+) {
+  const current = yield* db
+    .select({ planID: SessionTaskTable.plan_id, status: SessionTaskTable.status })
+    .from(SessionTaskTable)
+    .where(eq(SessionTaskTable.id, event.data.taskID))
+    .get()
+    .pipe(Effect.orDie)
+  if (!current || current.planID !== event.data.planID)
+    return yield* Effect.die(new Error(`Task row not found: ${event.data.taskID}`))
+  if (TaskPlan.Terminal.has(current.status) && current.status !== event.data.status) return
+  if (!TaskPlan.canTransition(current.status, event.data.status))
+    return yield* Effect.die(
+      new Error(`Invalid task transition for ${event.data.taskID}: ${current.status} -> ${event.data.status}`),
+    )
+
+  yield* db
+    .update(SessionTaskTable)
+    .set({
+      status: event.data.status,
+      ...(event.data.reason === undefined ? {} : { reason: event.data.reason }),
+      ...(event.data.error === undefined ? {} : { error: event.data.error }),
+      ...(event.data.attempts === undefined ? {} : { attempts: event.data.attempts }),
+      ...(event.data.taskSessionID === undefined ? {} : { task_session_id: event.data.taskSessionID }),
+      ...(event.data.result === undefined ? {} : { result: event.data.result }),
+      ...(event.data.startedAt === undefined ? {} : { time_started: event.data.startedAt }),
+      ...(event.data.completedAt === undefined ? {} : { time_completed: event.data.completedAt }),
+      time_updated: event.created,
+    })
+    .where(eq(SessionTaskTable.id, event.data.taskID))
+    .run()
+    .pipe(Effect.orDie)
+
+  const statuses = yield* db
+    .select({ status: SessionTaskTable.status })
+    .from(SessionTaskTable)
+    .where(eq(SessionTaskTable.plan_id, event.data.planID))
+    .all()
+    .pipe(Effect.orDie)
+  yield* db
+    .update(SessionTaskPlanTable)
+    .set({ status: TaskPlan.planStatus(statuses.map((row) => row.status)), time_updated: event.created })
+    .where(eq(SessionTaskPlanTable.id, event.data.planID))
+    .run()
+    .pipe(Effect.orDie)
+})
+
 const layer = Layer.effectDiscard(
   Effect.gen(function* () {
     const bus = yield* Bus.Service
@@ -715,6 +843,8 @@ const layer = Layer.effectDiscard(
     yield* bus.project(SessionEvent.Execution.Succeeded, (event) => projectIdle(db, event))
     yield* bus.project(SessionEvent.Execution.Failed, (event) => projectIdle(db, event))
     yield* bus.project(SessionEvent.Execution.Interrupted, (event) => projectIdle(db, event))
+    yield* bus.project(SessionEvent.TaskPlanEvent.Created, (event) => projectTaskPlanCreated(db, event))
+    yield* bus.project(SessionEvent.TaskPlanEvent.TaskChanged, (event) => projectTaskChanged(db, event))
     yield* bus.project(SessionEvent.InstructionsUpdated, (event) =>
       Effect.gen(function* () {
         yield* run(db, event)

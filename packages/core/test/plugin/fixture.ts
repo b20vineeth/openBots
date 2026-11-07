@@ -27,6 +27,7 @@ import { PluginHooks } from "@openbots/core/plugin/hooks"
 import { Provider } from "@openbots/core/provider"
 import { Session } from "@openbots/core/session"
 import { SubagentJob } from "@openbots/core/session/subagent-job"
+import { TaskStore } from "@openbots/core/session/task-store"
 import { WorkspaceGate } from "@openbots/core/session/workspace-gate"
 import { PersistentPty } from "@openbots/core/persistent-pty"
 import { LocationServiceMap } from "@openbots/core/location-service-map"
@@ -105,6 +106,7 @@ export const makePluginTestLayer = (permission = permissionLayer) =>
       Session.node,
       Job.node,
       SubagentJob.node,
+      TaskStore.node,
       WorkspaceGate.node,
       PersistentPty.node,
       LocationServiceMap.node,
