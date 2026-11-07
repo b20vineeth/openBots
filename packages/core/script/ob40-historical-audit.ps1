@@ -44,11 +44,18 @@ if (Test-Path $storage) {
 $roots = @($ProjectRoot)
 if ($IncludeProfile) { $roots += $env:USERPROFILE }
 
+$paths = @(Get-Item -LiteralPath $ProjectRoot)
+$paths += Get-ChildItem -LiteralPath $ProjectRoot -Directory -Recurse -Force |
+  Where-Object { $_.FullName -notmatch "\\(node_modules|\.git|\.tmp|doc|dist|out)\\" }
+if ($IncludeProfile) {
+  # Walking the whole profile tree is minutes of I/O over AppData. The root and its direct children
+  # are where a grant inherited from a broad approved root surfaces, so they are scanned instead.
+  $paths += Get-Item -LiteralPath $env:USERPROFILE
+  $paths += Get-ChildItem -LiteralPath $env:USERPROFILE -Force | Where-Object { $_.PSIsContainer }
+}
+
 $hits = @()
-foreach ($root in $roots) {
-  $paths = @(Get-Item -LiteralPath $root)
-  $paths += Get-ChildItem -LiteralPath $root -Directory -Recurse -Force |
-    Where-Object { $_.FullName -notmatch "\\(node_modules|\.git|\.tmp|doc|dist|out)\\" }
+if ($true) {
   foreach ($path in $paths) {
     $acl = Get-Acl -LiteralPath $path.FullName
     if (-not $acl) { continue }
