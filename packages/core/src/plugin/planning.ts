@@ -13,6 +13,7 @@ import { Planner } from "../session/planner.js"
 import { TaskScheduler } from "../session/task-scheduler.js"
 import { TaskControl } from "../session/task-control.js"
 import { TaskStore } from "../session/task-store.js"
+import { VerificationReport } from "../session/verification.js"
 import { WorkspaceGate } from "../session/workspace-gate.js"
 import { Job } from "../job.js"
 import { SubagentJob } from "../session/subagent-job.js"
@@ -134,6 +135,13 @@ export const prepare = (
         .awaitAll()
         .pipe(Effect.catchTag("TaskScheduler.WaitTimeout", () => run.snapshot))
       const report = PlanSummary.aggregate({ plan: analysis.success.plan, state })
+      // Completion is gated by the durable verification report, not by a child task saying it
+      // finished. The primary agent reads this before answering, so a plan without passing
+      // mandatory evidence cannot be described as successfully completed.
+      const verification = yield* store.verification({
+        sessionID: input.sessionID,
+        planID: analysis.success.plan.id,
+      })
       return {
         plan: analysis.success.plan,
         state,
@@ -142,6 +150,11 @@ export const prepare = (
           Planner.render(analysis.success),
           "",
           PlanSummary.render(report),
+          ...(verification === undefined ? [] : ["", VerificationReport.render(verification)]),
+          "",
+          verification?.decision === "verified"
+            ? "The verification decision is `verified`; every mandatory check has passing evidence."
+            : "Do not report this work as successfully completed. State the failed, blocked, or missing evidence from the verification report above.",
           "</task-plan-result>",
         ].join("\n"),
       }
