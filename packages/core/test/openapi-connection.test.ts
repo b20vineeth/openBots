@@ -66,10 +66,13 @@ const mcpLayer = Layer.mock(Mcp.Service, {
   tools: () => Effect.succeed([]),
   servers: () => Effect.succeed([]),
 })
+// Agents have their own suite; the catalog only needs the registered list to project them.
+const agentLayer = Layer.mock(Agent.Service, { list: () => Effect.succeed([]) })
 
 const openapiLayer = AppNodeBuilder.build(
   LayerNode.group([OpenApiConnection.node, CapabilityCatalog.node, CapabilitySelection.node, Tool.node]),
   [
+    Agent.node.replace(agentLayer),
     Credential.node.replace(credentialLayer),
     Image.node.replace(imageLayer),
     Mcp.node.replace(mcpLayer),

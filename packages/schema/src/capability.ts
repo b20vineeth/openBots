@@ -10,13 +10,13 @@ export type ID = typeof ID.Type
  * What a capability can do for the model. Executable kinds resolve to a Tool.Service entry through `target`;
  * instructional kinds are loaded as text through their own service and never executed here.
  */
-export const Kind = Schema.Literals(["tool", "skill", "mcp-resource", "manual", "operation"]).annotate({
+export const Kind = Schema.Literals(["tool", "skill", "agent", "mcp-resource", "manual", "operation"]).annotate({
   identifier: "Capability.Kind",
 })
 export type Kind = typeof Kind.Type
 
 /** Where a capability came from, so colliding names stay attributable without a second registry. */
-export const SourceType = Schema.Literals(["registry", "mcp", "skill", "openapi", "utcp"]).annotate({
+export const SourceType = Schema.Literals(["registry", "mcp", "skill", "openapi", "utcp", "agent"]).annotate({
   identifier: "Capability.SourceType",
 })
 export type SourceType = typeof SourceType.Type
@@ -83,6 +83,11 @@ export const Info = Schema.Struct({
   scope: Scope,
   permission: Permission,
   availability: Availability,
+  /**
+   * Why an available-by-policy capability still cannot run: its connection dropped, for example.
+   * Present only when `availability` is `unavailable`. Never carries configuration or credentials.
+   */
+  unavailableReason: optional(Schema.String),
   /** The capability's instructions can be loaded, as with a skill. */
   loadable: Schema.Boolean,
   /** The capability can be executed through Tool.Service. */
