@@ -184,6 +184,35 @@ export type VerificationReportView = {
   readonly reviewedAt: number
 }
 
+/** One durable checkpoint a restart can start from. */
+export type ReplayCheckpointView = {
+  readonly id: string
+  readonly taskID?: string
+  readonly attempt?: number
+  readonly kind: string
+  readonly status: string
+  readonly at: number
+  readonly external: readonly string[]
+}
+
+/** What a restart from one checkpoint would preserve, re-run and require approval for. */
+export type ReplayPreviewView = {
+  readonly checkpointID: string
+  readonly eligibility: string
+  readonly reason: string
+  readonly completedTasks: number
+  readonly rerunTasks: number
+  readonly externalActions: number
+  readonly mismatch: readonly string[]
+}
+
+export type ReplaySnapshotView = {
+  readonly planID: string
+  readonly checkpoints: readonly ReplayCheckpointView[]
+  readonly previews: readonly ReplayPreviewView[]
+  readonly current?: { readonly digest: string }
+}
+
 /** The check that answers one requirement; absent means it was never checked. */
 export function requirementCheck(
   report: VerificationReportView | undefined,

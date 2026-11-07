@@ -18,7 +18,14 @@ import { AbsolutePath } from "@openbots/core/schema"
 import { Session } from "@openbots/core/session"
 import { SessionEvent } from "@openbots/core/session/event"
 import { SessionProjector } from "@openbots/core/session/projector"
-import { SessionTable, SessionTaskEdgeTable, SessionTaskPlanTable, SessionTaskTable } from "@openbots/core/session/sql"
+import {
+  SessionTable,
+  SessionTaskEdgeTable,
+  SessionTaskEvidenceTable,
+  SessionTaskPlanTable,
+  SessionTaskTable,
+} from "@openbots/core/session/sql"
+import { ReplayHistory } from "@openbots/core/session/replay"
 import { TaskScheduler } from "@openbots/core/session/task-scheduler"
 import { TaskStore } from "@openbots/core/session/task-store"
 import { WorkspaceGate } from "@openbots/core/session/workspace-gate"
@@ -397,6 +404,53 @@ describe("TaskStore", () => {
       expect(restored?.tasks.map((state) => state.status)).toEqual(["running", "ready", "pending"])
       // Nothing is lost: the plan is unsettled because one task still waits for its dependency.
       expect(restored?.status).toBe("pending")
+    }),
+  )
+
+  it.effect("derives replay checkpoints and restart eligibility from durable rows", () =>
+    Effect.gen(function* () {
+      const db = yield* seed()
+      const store = yield* TaskStore.Service
+      yield* store.create({ sessionID, plan: plan() })
+      yield* record(store, "analyze", "ready")
+      yield* record(store, "analyze", "running", { startedAt: 10, attempts: 1 })
+      yield* record(store, "analyze", "completed", {
+        completedAt: 20,
+        attempts: 1,
+        result: result("analyze", "completed"),
+      })
+      yield* record(store, "fix", "ready")
+      yield* record(store, "fix", "running", { startedAt: 30, attempts: 1 })
+      yield* record(store, "fix", "failed", { completedAt: 40, attempts: 1, error: "test failed" })
+      yield* db
+        .insert(SessionTaskEvidenceTable)
+        .values({
+          plan_id: planID,
+          task_id: TaskPlan.TaskID.make("fix"),
+          attempt: 1,
+          type: "command",
+          source: "tool",
+          reference: "bun test",
+          status: "failed",
+          time_created: 41,
+        })
+        .run()
+
+      const current = ReplayHistory.fingerprint({ head: "abc", branch: "dev", dirty: false, paths: [] })
+      const snapshot = yield* store.replay({ sessionID, planID, projectID: "proj-1", current })
+      const failed = snapshot?.checkpoints.find(
+        (checkpoint) => checkpoint.taskID === "fix" && checkpoint.kind === "task_failed",
+      )
+      expect(failed).toBeDefined()
+      expect(snapshot?.previews.find((entry) => entry.checkpointID === failed?.id)?.eligibility).toBe(
+        "restart_eligible",
+      )
+
+      // Without a current fingerprint the same checkpoint is unverified, never automatically eligible.
+      const unverified = yield* store.replay({ sessionID, planID, projectID: "proj-1" })
+      expect(unverified?.previews.find((entry) => entry.checkpointID === failed?.id)?.eligibility).toBe(
+        "external_state_unverified",
+      )
     }),
   )
 

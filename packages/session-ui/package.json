@@ -13,6 +13,7 @@
     "./timeline/row": "./src/timeline/session-timeline-row.tsx",
     "./timeline": "./src/timeline/session-timeline.tsx",
     "./timeline/task-panel": "./src/timeline/task-panel.tsx",
+    "./timeline/conversation-nav": "./src/timeline/conversation-nav.tsx",
     "./timeline/task-panel-model": "./src/timeline/task-panel-model.ts",
     "./basic-tool": "./src/components/basic-tool.tsx",
     "./dock-prompt": "./src/components/dock-prompt.tsx",

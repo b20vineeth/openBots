@@ -9,6 +9,9 @@ import { TaskPlan } from "@openbots/schema/task-plan"
 import { TaskPlanRevision } from "@openbots/schema/task-plan-revision"
 import { TaskStore } from "@openbots/core/session/task-store"
 import { TaskHistoryReport } from "@openbots/core/session/task-history"
+import { ReplayHistory } from "@openbots/core/session/replay"
+import { ReplayWorkspace } from "@openbots/core/session/replay-workspace"
+import { VerificationReport } from "@openbots/core/session/verification"
 import { Form } from "@openbots/core/form"
 import { DateTime, Effect, Option, Stream } from "effect"
 import { HttpApiBuilder, HttpApiSchema } from "effect/http-api"
@@ -891,6 +894,170 @@ export const SessionHandler = HttpApiBuilder.group(Api, "server.session", (handl
           if (report === undefined)
             return yield* new InvalidRequestError({ message: `Unknown task plan: ${ctx.query.planID}` })
           return report
+        }),
+      )
+      .handle(
+        "session.task.replay",
+        Effect.fn(function* (ctx) {
+          const info = yield* session
+            .get(ctx.params.sessionID)
+            .pipe(Effect.catchTag("Session.NotFoundError", missingSession))
+          // The workspace is read here, not by the store: only the request's location knows which
+          // directory the plan ran in, and an unreadable workspace stays unverified.
+          const current = yield* Effect.promise(() => ReplayWorkspace.fingerprint(info.location.directory))
+          const snapshot = yield* taskStore.replay({
+            sessionID: ctx.params.sessionID,
+            planID: ctx.query.planID,
+            projectID: info.projectID,
+            ...(current === undefined ? {} : { current }),
+          })
+          if (snapshot === undefined)
+            return yield* new InvalidRequestError({ message: `Unknown task plan: ${ctx.query.planID}` })
+          return snapshot
+        }),
+      )
+      .handle(
+        "session.task.restart",
+        Effect.fn(function* (ctx) {
+          const info = yield* session
+            .get(ctx.params.sessionID)
+            .pipe(Effect.catchTag("Session.NotFoundError", missingSession))
+          const request = ctx.payload
+          const current = yield* Effect.promise(() => ReplayWorkspace.fingerprint(info.location.directory))
+          const snapshot = yield* taskStore.replay({
+            sessionID: ctx.params.sessionID,
+            planID: request.planID,
+            projectID: info.projectID,
+            ...(current === undefined ? {} : { current }),
+          })
+          if (snapshot === undefined)
+            return yield* new InvalidRequestError({ message: `Unknown task plan: ${request.planID}` })
+          const checkpoint = snapshot.checkpoints.find((entry) => entry.id === request.checkpointID)
+          const preview = snapshot.previews.find((entry) => entry.checkpointID === request.checkpointID)
+          if (checkpoint === undefined || preview === undefined)
+            return yield* new InvalidRequestError({ message: `Unknown checkpoint: ${request.checkpointID}` })
+          const intent = ReplayHistory.restartIntent({
+            preview,
+            checkpoint,
+            ...(request.approve === undefined ? {} : { approve: request.approve }),
+          })
+          const stored = yield* taskStore.stored({ sessionID: ctx.params.sessionID, planID: request.planID })
+          const attempt = intent.taskID === undefined
+            ? undefined
+            : stored?.tasks.find((task) => task.task.id === intent.taskID)?.attempts
+          if (!intent.ok) {
+            yield* taskStore.control({
+              sessionID: ctx.params.sessionID,
+              control: {
+                planID: request.planID,
+                ...(intent.taskID === undefined ? {} : { taskID: TaskPlan.TaskID.make(intent.taskID) }),
+                action: "retry",
+                actor: "user",
+                reason: intent.reason,
+                ...(attempt === undefined ? {} : { attempt }),
+                accepted: false,
+              },
+            })
+            return {
+              accepted: false,
+              eligibility: intent.eligibility,
+              reason: intent.reason,
+              ...(intent.taskID === undefined ? {} : { taskID: intent.taskID }),
+            }
+          }
+          const taskID = TaskPlan.TaskID.make(intent.taskID!)
+          const applied = yield* TaskControl.control(request.planID, {
+            action: "retry",
+            actor: "user",
+            task: taskID,
+            reason: `Restart from checkpoint ${checkpoint.id}.`,
+          }).pipe(
+            Effect.map(() => ({ ok: true as const })),
+            Effect.catchTags({
+              "TaskControl.NotActive": () =>
+                Effect.succeed({ ok: false as const, message: "That plan is not running in this process." }),
+              "TaskScheduler.ControlRejected": (error) => Effect.succeed({ ok: false as const, message: error.message }),
+              "TaskScheduler.UnknownTask": () =>
+                Effect.succeed({ ok: false as const, message: "That task is not part of the plan." }),
+            }),
+          )
+          yield* taskStore.control({
+            sessionID: ctx.params.sessionID,
+            control: {
+              planID: request.planID,
+              taskID,
+              action: "retry",
+              actor: "user",
+              reason: `Restart from checkpoint ${checkpoint.id}.`,
+              ...(attempt === undefined ? {} : { attempt }),
+              accepted: applied.ok,
+            },
+          })
+          return {
+            accepted: applied.ok,
+            eligibility: intent.eligibility,
+            reason: intent.reason,
+            taskID,
+            ...(attempt === undefined ? {} : { attempt: attempt + 1 }),
+            ...(applied.ok ? {} : { message: applied.message }),
+          }
+        }),
+      )
+      .handle(
+        "session.task.correct",
+        Effect.fn(function* (ctx) {
+          yield* session.get(ctx.params.sessionID).pipe(Effect.catchTag("Session.NotFoundError", missingSession))
+          const report = yield* taskStore.verification({
+            sessionID: ctx.params.sessionID,
+            planID: ctx.payload.planID,
+          })
+          if (report === undefined)
+            return yield* new InvalidRequestError({ message: `Unknown task plan: ${ctx.payload.planID}` })
+          // A passing task is never retried through this path: the report must name a failure or a
+          // request for this task.
+          const taskID = VerificationReport.correctionTarget(
+            report,
+            ctx.payload.taskID === undefined ? undefined : ctx.payload.taskID,
+          )
+          if (taskID === undefined)
+            return yield* new InvalidRequestError({ message: "This report has no correction to execute." })
+          const stored = yield* taskStore.stored({ sessionID: ctx.params.sessionID, planID: ctx.payload.planID })
+          const attempt = stored?.tasks.find((task) => task.task.id === taskID)?.attempts
+          const applied = yield* TaskControl.control(ctx.payload.planID, {
+            action: "retry",
+            actor: "user",
+            task: taskID,
+            reason: "Execute the requested verification correction.",
+          }).pipe(
+            Effect.map(() => ({ ok: true as const })),
+            Effect.catchTags({
+              "TaskControl.NotActive": () =>
+                Effect.succeed({ ok: false as const, message: "That plan is not running in this process." }),
+              "TaskScheduler.ControlRejected": (error) => Effect.succeed({ ok: false as const, message: error.message }),
+              "TaskScheduler.UnknownTask": () =>
+                Effect.succeed({ ok: false as const, message: "That task is not part of the plan." }),
+            }),
+          )
+          yield* taskStore.control({
+            sessionID: ctx.params.sessionID,
+            control: {
+              planID: ctx.payload.planID,
+              taskID,
+              action: "retry",
+              actor: "user",
+              reason: "Execute the requested verification correction.",
+              ...(attempt === undefined ? {} : { attempt }),
+              accepted: applied.ok,
+            },
+          })
+          return {
+            accepted: applied.ok,
+            taskID,
+            reason: applied.ok
+              ? "The correction was applied and the affected check will be re-derived from the new attempt."
+              : (applied.message ?? "The correction could not be applied."),
+            ...(applied.ok ? {} : { message: applied.message }),
+          }
         }),
       )
       .handle(

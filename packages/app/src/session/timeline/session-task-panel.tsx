@@ -8,6 +8,7 @@ import type {
   PlanHistory,
   PlanView,
   ProposalView,
+  ReplaySnapshotView,
   VerificationReportView,
 } from "@openbots/session-ui/timeline/task-panel-model"
 import type { TaskPlanRevision } from "@openbots/schema/task-plan-revision"
@@ -32,6 +33,7 @@ export function SessionTaskPanel(props: { sessionID: string | undefined }) {
   const [history, setHistory] = createSignal<PlanHistory>()
   const [verification, setVerification] = createSignal<VerificationReportView>()
   const [investigations, setInvestigations] = createSignal<readonly InvestigationView[]>()
+  const [replay, setReplay] = createSignal<ReplaySnapshotView>()
   const [exporting, setExporting] = createSignal(false)
 
   const loadHistory = async (sessionID: string, planID: string) => {
@@ -55,6 +57,12 @@ export function SessionTaskPanel(props: { sessionID: string | undefined }) {
     setInvestigations(result.investigations)
   }
 
+  const loadReplay = async (sessionID: string, planID: string) => {
+    const result = await sdk.api.session.task.replay({ sessionID, planID })
+    if (sessionID !== props.sessionID) return
+    setReplay(result)
+  }
+
   const load = async (sessionID: string | undefined) => {
     if (!sessionID) {
       setPlans([])
@@ -69,10 +77,12 @@ export function SessionTaskPanel(props: { sessionID: string | undefined }) {
       setHistory(undefined)
       setVerification(undefined)
       setInvestigations(undefined)
+      setReplay(undefined)
     } else {
       void loadHistory(sessionID, current.id)
       void loadVerification(sessionID, current.id)
       void loadInvestigations(sessionID, current.id)
+      void loadReplay(sessionID, current.id)
     }
   }
 
@@ -109,6 +119,38 @@ export function SessionTaskPanel(props: { sessionID: string | undefined }) {
     } finally {
       setPending(false)
       void load(sessionID)
+    }
+  }
+
+  const restart = async (plan: PlanView, checkpointID: string, approve: boolean) => {
+    const sessionID = props.sessionID
+    if (sessionID === undefined || pending()) return
+    setPending(true)
+    setNotice(undefined)
+    try {
+      const response = await sdk.api.session.task.restart({ sessionID, planID: plan.id, checkpointID, approve })
+      setNotice(response.accepted ? `Restarting: ${response.reason}` : `Restart not applied: ${response.reason}`)
+    } finally {
+      setPending(false)
+      if (sessionID === props.sessionID) void load(sessionID)
+    }
+  }
+
+  const correct = async (plan: PlanView, taskID?: string) => {
+    const sessionID = props.sessionID
+    if (sessionID === undefined || pending()) return
+    setPending(true)
+    setNotice(undefined)
+    try {
+      const response = await sdk.api.session.task.correct({
+        sessionID,
+        planID: plan.id,
+        ...(taskID === undefined ? {} : { taskID }),
+      })
+      setNotice(response.reason)
+    } finally {
+      setPending(false)
+      if (sessionID === props.sessionID) void load(sessionID)
     }
   }
 
@@ -200,6 +242,9 @@ export function SessionTaskPanel(props: { sessionID: string | undefined }) {
               history={plan.id === plans()[0]?.id ? history() : undefined}
               verification={plan.id === plans()[0]?.id ? verification() : undefined}
               investigations={plan.id === plans()[0]?.id ? investigations() : undefined}
+              replay={plan.id === plans()[0]?.id ? replay() : undefined}
+              onRestart={(checkpointID, approve) => void restart(plan, checkpointID, approve)}
+              onCorrect={(taskID) => void correct(plan, taskID)}
               onHistory={() => {
                 const sessionID = props.sessionID
                 if (sessionID !== undefined) void loadHistory(sessionID, plan.id)

@@ -10,6 +10,7 @@ import type { TaskHistory } from "@openbots/schema/task-history"
 import type { TaskResult } from "@openbots/schema/task-result"
 import type { TaskVerification } from "@openbots/schema/task-verification"
 import type { Investigation } from "@openbots/schema/investigation"
+import type { Replay } from "@openbots/schema/replay"
 import { Bus } from "../bus.js"
 import { Database } from "../database/database.js"
 import { SessionEvent } from "./event.js"
@@ -27,6 +28,7 @@ import type { TaskScheduler } from "./task-scheduler.js"
 import { TaskHistoryReport } from "./task-history.js"
 import { VerificationReport } from "./verification.js"
 import { InvestigationReport } from "./investigation.js"
+import { ReplayHistory } from "./replay.js"
 
 /**
  * The durable side of a task plan.
@@ -138,6 +140,18 @@ export interface Interface {
     readonly sessionID: SessionSchema.ID
     readonly planID: TaskPlan.ID
   }) => Effect.Effect<Investigation.Report | undefined>
+  /**
+   * Checkpoints derived from the plan's durable rows, plus what a restart from each would preserve.
+   *
+   * The current workspace fingerprint is supplied by the caller, because only it knows the
+   * directory; the store never reads the workspace itself and never starts an attempt.
+   */
+  readonly replay: (input: {
+    readonly sessionID: SessionSchema.ID
+    readonly planID: TaskPlan.ID
+    readonly projectID: string
+    readonly current?: Replay.Fingerprint
+  }) => Effect.Effect<Replay.Snapshot | undefined>
 }
 
 export class Service extends Context.Service<Service, Interface>()("@openbots/TaskStore") {}
@@ -417,6 +431,81 @@ const layer = Layer.effect(
       })
     })
 
+    const replay: Interface["replay"] = Effect.fn("TaskStore.replay")(function* (input) {
+      const value = yield* stored({ sessionID: input.sessionID, planID: input.planID })
+      if (value === undefined) return undefined
+      const timeline = yield* db
+        .select()
+        .from(SessionTaskTimelineTable)
+        .where(eq(SessionTaskTimelineTable.plan_id, input.planID))
+        .orderBy(asc(SessionTaskTimelineTable.at), asc(SessionTaskTimelineTable.id))
+        .all()
+        .pipe(Effect.orDie)
+      const evidence: TaskHistory.Evidence[] = yield* db
+        .select()
+        .from(SessionTaskEvidenceTable)
+        .where(eq(SessionTaskEvidenceTable.plan_id, input.planID))
+        .orderBy(asc(SessionTaskEvidenceTable.time_created), asc(SessionTaskEvidenceTable.id))
+        .all()
+        .pipe(
+          Effect.map((rows) =>
+            rows.map((row) => ({
+              planID: row.plan_id,
+              taskID: row.task_id,
+              ...(row.attempt === null ? {} : { attempt: row.attempt }),
+              type: row.type,
+              source: row.source,
+              reference: row.reference,
+              status: row.status,
+              timeCreated: row.time_created,
+            })),
+          ),
+          Effect.orDie,
+        )
+      const tasks = value.tasks.map(
+        (state): ReplayHistory.TaskState => ({
+          taskID: state.task.id,
+          status: state.status,
+          ...(state.attempts === undefined ? {} : { attempt: state.attempts }),
+          agent: state.task.agent,
+          ...(state.startedAt === undefined ? {} : { startedAt: state.startedAt }),
+          ...(state.completedAt === undefined ? {} : { completedAt: state.completedAt }),
+        }),
+      )
+      const replayPlan = { id: value.plan.id, tasks: value.plan.tasks.map((task) => task.id) }
+      const checkpoints = ReplayHistory.checkpoints({
+        sessionID: input.sessionID,
+        projectID: input.projectID,
+        plan: replayPlan,
+        tasks,
+        evidence,
+        timeline: timeline.map((row) => ({
+          id: String(row.id),
+          ...(row.task_id === null ? {} : { taskID: row.task_id }),
+          ...(row.attempt === null ? {} : { attempt: row.attempt }),
+          kind: row.kind,
+          at: row.at,
+          initiator: row.initiator,
+          ...(row.detail === null ? {} : { detail: row.detail }),
+        })),
+        ...(input.current === undefined ? {} : { fingerprint: input.current }),
+      })
+      return {
+        planID: value.plan.id,
+        projectID: input.projectID,
+        checkpoints,
+        previews: checkpoints.map((checkpoint) =>
+          ReplayHistory.preview({
+            checkpoint,
+            plan: replayPlan,
+            tasks,
+            ...(input.current === undefined ? {} : { current: input.current }),
+          }),
+        ),
+        ...(input.current === undefined ? {} : { current: input.current }),
+      }
+    })
+
     return Service.of({
       create: Effect.fn("TaskStore.create")(function* (input) {
         const existing = yield* db
@@ -480,6 +569,7 @@ const layer = Layer.effect(
       history,
       verification,
       investigations,
+      replay,
     })
   }),
 )

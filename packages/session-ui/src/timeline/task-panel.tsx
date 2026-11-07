@@ -24,6 +24,7 @@ import type {
   PlanHistory,
   PlanView,
   ProposalView,
+  ReplaySnapshotView,
   TaskDraft,
   TaskView,
   VerificationReportView,
@@ -51,6 +52,12 @@ export type TaskPanelProps = {
   verification?: VerificationReportView
   /** Read-only investigations for failures in this plan. */
   investigations?: readonly InvestigationView[]
+  /** Checkpoints the server derived for this plan, with restart eligibility. */
+  replay?: ReplaySnapshotView
+  /** Asks the host to restart one checkpoint; approval is only sent when the preview requires it. */
+  onRestart?: (checkpointID: string, approve: boolean) => void
+  /** Asks the host to execute the one correction the verification report allows. */
+  onCorrect?: (taskID?: string) => void
   /** Asks the host for the plan's execution history; a client never invents one. */
   onHistory?: () => void
   /** Asks the host to download one exported report. */
@@ -702,7 +709,21 @@ export function TaskPanel(props: TaskPanelProps) {
                 <Show when={report().corrections.length > 0}>
                   <ul data-slot="task-panel-verification-corrections">
                     <For each={report().corrections}>
-                      {(correction) => <li>{`Correction (${correction.status}): ${correction.action}`}</li>}
+                      {(correction) => (
+                        <li>
+                          {`Correction (${correction.status}): ${correction.action}`}
+                          <Show when={props.onCorrect !== undefined && correction.taskID !== undefined}>
+                            <button
+                              type="button"
+                              data-slot="task-panel-action"
+                              disabled={props.pending}
+                              onClick={() => props.onCorrect?.(correction.taskID)}
+                            >
+                              Run correction
+                            </button>
+                          </Show>
+                        </li>
+                      )}
                     </For>
                   </ul>
                 </Show>
@@ -747,6 +768,47 @@ export function TaskPanel(props: TaskPanelProps) {
                 )}
               </For>
             </section>
+          </Show>
+          <Show when={execution() ? props.replay : undefined}>
+            {(snapshot) => (
+              <section data-slot="task-panel-replay" aria-label="Replay checkpoints">
+                <p data-slot="task-panel-replay-title">Recovery checkpoints</p>
+                <ul data-slot="task-panel-replay-list">
+                  <For each={snapshot().checkpoints}>
+                    {(checkpoint) => {
+                      const preview = () => snapshot().previews.find((entry) => entry.checkpointID === checkpoint.id)
+                      const restartable = () =>
+                        preview()?.eligibility === "restart_eligible" || preview()?.eligibility === "requires_approval"
+                      return (
+                        <li data-status={preview()?.eligibility}>
+                          <span data-slot="task-panel-replay-checkpoint">
+                            {`${checkpoint.kind} · ${checkpoint.status}${checkpoint.taskID === undefined ? "" : ` · ${checkpoint.taskID}`}`}
+                          </span>
+                          <Show when={preview()}>
+                            {(value) => (
+                              <span data-slot="task-panel-replay-reason">{` — ${value().eligibility}: ${value().reason}`}</span>
+                            )}
+                          </Show>
+                          <Show when={props.onRestart !== undefined && restartable()}>
+                            <button
+                              type="button"
+                              data-slot="task-panel-action"
+                              disabled={props.pending}
+                              onClick={() => props.onRestart?.(checkpoint.id, preview()?.eligibility === "requires_approval")}
+                            >
+                              Restart
+                            </button>
+                          </Show>
+                        </li>
+                      )
+                    }}
+                  </For>
+                  <Show when={snapshot().checkpoints.length === 0}>
+                    <li>No execution checkpoints recorded yet.</li>
+                  </Show>
+                </ul>
+              </section>
+            )}
           </Show>
         </div>
       </Show>
