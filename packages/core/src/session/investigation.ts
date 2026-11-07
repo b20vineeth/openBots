@@ -79,7 +79,39 @@ export function detect(input: Input): Investigation.Report {
   }
 }
 
-/** One investigation as the panel reads it; states observed before and after the fix. */
+/** The one investigation whose proposed correction may be retried. */
+export type Remediation = Investigation.Entry & {
+  readonly taskID: TaskPlan.TaskID
+  readonly proposal: Investigation.Proposal
+}
+
+/**
+ * Selects an investigation that has an actionable proposal. A blocked, unknown or already-open
+ * failure has no approved correction, so it can never be retried through this path.
+ */
+export function remediationTarget(report: Investigation.Report, investigationID: string): Remediation | undefined {
+  const investigation = report.investigations.find((entry) => entry.id === investigationID)
+  if (investigation === undefined || investigation.status !== "fix_proposed") return undefined
+  if (investigation.taskID === undefined || investigation.proposal === undefined) return undefined
+  return { ...investigation, taskID: investigation.taskID, proposal: investigation.proposal }
+}
+
+/** The bounded instruction a retried task receives after a person approved its correction. */
+export function remediationInstruction(investigation: Remediation) {
+  const proposal = investigation.proposal
+  return [
+    "An error investigation approved this bounded correction.",
+    `Failure category: ${investigation.category}`,
+    `Change: ${TaskResult.truncate(TaskResult.redact(proposal.change), 1_000)}`,
+    `Expected: ${TaskResult.truncate(TaskResult.redact(proposal.expected), 1_000)}`,
+    ...(proposal.files.length === 0
+      ? []
+      : [`Files: ${proposal.files.slice(0, 10).map(TaskResult.redact).join(", ")}`]),
+    "Apply only this correction. Do not make unrelated changes, push, merge, deploy, delete files, or change external systems.",
+    "Run the affected checks and report the commands, results, and files changed as evidence.",
+  ].join("\n")
+}
+
 export function render(investigation: Investigation.Entry): string {
   const lines = [
     `## Autonomous Error Investigation — ${investigation.title}`,

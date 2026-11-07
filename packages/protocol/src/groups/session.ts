@@ -858,6 +858,23 @@ export const makeSessionGroup = <I extends HttpApiMiddleware.AnyId, S, FormI ext
         ),
     )
     .add(
+      HttpApiEndpoint.post("session.task.remediate", "/api/experimental/session/:sessionID/task-remediate", {
+        params: { sessionID: Session.ID },
+        payload: Investigation.RemediationRequest,
+        success: Investigation.RemediationResponse,
+        error: [SessionNotFoundError, InvalidRequestError],
+      })
+        .middleware(sessionLocationMiddleware)
+        .annotateMerge(
+          OpenApi.annotations({
+            identifier: "session.task.remediate",
+            description:
+              "Approve the one correction an investigation proposed and start a new attempt through the scheduler's existing retry control. The approved correction is bounded and redacted, and the resulting verification is re-derived from the new attempt.",
+            summary: "Apply an approved investigation remediation",
+          }),
+        ),
+    )
+    .add(
       HttpApiEndpoint.get("session.task.replay", "/api/experimental/session/:sessionID/task-replay", {
         params: { sessionID: Session.ID },
         query: { planID: TaskPlan.ID },

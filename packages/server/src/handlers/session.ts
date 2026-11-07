@@ -12,6 +12,7 @@ import { TaskHistoryReport } from "@openbots/core/session/task-history"
 import { ReplayHistory } from "@openbots/core/session/replay"
 import { ReplayWorkspace } from "@openbots/core/session/replay-workspace"
 import { VerificationReport } from "@openbots/core/session/verification"
+import { InvestigationReport } from "@openbots/core/session/investigation"
 import { Form } from "@openbots/core/form"
 import { DateTime, Effect, Option, Stream } from "effect"
 import { HttpApiBuilder, HttpApiSchema } from "effect/http-api"
@@ -894,6 +895,61 @@ export const SessionHandler = HttpApiBuilder.group(Api, "server.session", (handl
           if (report === undefined)
             return yield* new InvalidRequestError({ message: `Unknown task plan: ${ctx.query.planID}` })
           return report
+        }),
+      )
+      .handle(
+        "session.task.remediate",
+        Effect.fn(function* (ctx) {
+          yield* session.get(ctx.params.sessionID).pipe(Effect.catchTag("Session.NotFoundError", missingSession))
+          const report = yield* taskStore.investigations({
+            sessionID: ctx.params.sessionID,
+            planID: ctx.payload.planID,
+          })
+          if (report === undefined)
+            return yield* new InvalidRequestError({ message: `Unknown task plan: ${ctx.payload.planID}` })
+          const target = InvestigationReport.remediationTarget(report, ctx.payload.investigationID)
+          if (target === undefined)
+            return yield* new InvalidRequestError({ message: "This investigation has no remediation to apply." })
+          const reason = `Approved investigation remediation: ${target.proposal.change}`
+          const applied = yield* TaskControl.control(ctx.payload.planID, {
+            action: "retry",
+            actor: "user",
+            task: target.taskID,
+            reason,
+            correction: InvestigationReport.remediationInstruction(target),
+          }).pipe(
+            Effect.map(() => ({ ok: true as const })),
+            Effect.catchTags({
+              "TaskControl.NotActive": () =>
+                Effect.succeed({ ok: false as const, message: "That plan is not running in this process." }),
+              "TaskScheduler.ControlRejected": (error) => Effect.succeed({ ok: false as const, message: error.message }),
+              "TaskScheduler.UnknownTask": () =>
+                Effect.succeed({ ok: false as const, message: "That task is not part of the plan." }),
+            }),
+          )
+          const stored = yield* taskStore.stored({ sessionID: ctx.params.sessionID, planID: ctx.payload.planID })
+          const attempt = stored?.tasks.find((task) => task.task.id === target.taskID)?.attempts
+          yield* taskStore.control({
+            sessionID: ctx.params.sessionID,
+            control: {
+              planID: ctx.payload.planID,
+              taskID: target.taskID,
+              action: "retry",
+              actor: "user",
+              reason,
+              ...(attempt === undefined ? {} : { attempt }),
+              accepted: applied.ok,
+            },
+          })
+          return {
+            accepted: applied.ok,
+            investigationID: target.id,
+            taskID: target.taskID,
+            reason: applied.ok
+              ? "The approved correction was applied to a new attempt; verification will re-derive the result."
+              : (applied.message ?? "The approved correction could not be applied."),
+            ...(applied.ok ? {} : { message: applied.message }),
+          }
         }),
       )
       .handle(

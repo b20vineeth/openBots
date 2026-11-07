@@ -97,6 +97,8 @@ import type {
   SessionTaskVerificationOutput,
   SessionTaskInvestigationsInput,
   SessionTaskInvestigationsOutput,
+  SessionTaskRemediateInput,
+  SessionTaskRemediateOutput,
   SessionTaskReplayInput,
   SessionTaskReplayOutput,
   SessionTaskRestartInput,
@@ -1171,6 +1173,18 @@ export function make(options: ClientOptions) {
               method: "GET",
               path: `/api/experimental/session/${encodeURIComponent(input.sessionID)}/task-investigations`,
               query: { planID: input["planID"] },
+              successStatus: 200,
+              declaredStatuses: [400, 401, 404],
+              empty: false,
+            },
+            requestOptions,
+          ),
+        remediate: (input: SessionTaskRemediateInput, requestOptions?: RequestOptions) =>
+          request<SessionTaskRemediateOutput>(
+            {
+              method: "POST",
+              path: `/api/experimental/session/${encodeURIComponent(input.sessionID)}/task-remediate`,
+              body: { planID: input["planID"], investigationID: input["investigationID"] },
               successStatus: 200,
               declaredStatuses: [400, 401, 404],
               empty: false,

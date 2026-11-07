@@ -1,6 +1,15 @@
 import { describe, expect, test } from "bun:test"
-import { actionLabel, duration, meta, needsAttention, progress, statusGlyph, statusLabel } from "../src/timeline/task-panel-model"
-import type { Control, PlanView, Status, TaskView } from "../src/timeline/task-panel-model"
+import {
+  actionLabel,
+  duration,
+  meta,
+  needsAttention,
+  progress,
+  remediationAvailable,
+  statusGlyph,
+  statusLabel,
+} from "../src/timeline/task-panel-model"
+import type { Control, InvestigationView, PlanView, Status, TaskView } from "../src/timeline/task-panel-model"
 
 const task = (overrides: Partial<TaskView> = {}): TaskView => ({
   id: "design",
@@ -103,5 +112,36 @@ describe("task panel model", () => {
   test("labels every control the schema allows", () => {
     for (const action of ["pause", "resume", "retry", "cancel", "skip", "approve", "deny"] as Control[])
       expect(actionLabel(action)).not.toBe("")
+  })
+
+  test("offers approval only when an investigation has a task and a proposed fix", () => {
+    const investigation = (overrides: Partial<InvestigationView> = {}): InvestigationView => ({
+      id: "investigation-1",
+      taskID: "test",
+      signature: "signature",
+      category: "test_assertion",
+      status: "fix_proposed",
+      title: "Test failure",
+      snapshot: { error: "expected 200, received 500", changedFiles: ["src/server.ts"] },
+      hypotheses: [],
+      reproduction: { status: "not_run" },
+      proposal: {
+        files: ["src/server.ts"],
+        change: "Correct the failing branch.",
+        expected: "The test passes.",
+        risks: [],
+        verification: ["bun test server.test.ts"],
+        permissions: ["read", "edit"],
+      },
+      corrections: [],
+      related: [],
+      createdAt: 1,
+      ...overrides,
+    })
+
+    expect(remediationAvailable(investigation())).toBe(true)
+    expect(remediationAvailable(investigation({ status: "blocked" }))).toBe(false)
+    expect(remediationAvailable(investigation({ taskID: undefined }))).toBe(false)
+    expect(remediationAvailable(investigation({ proposal: undefined }))).toBe(false)
   })
 })

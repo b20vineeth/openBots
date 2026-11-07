@@ -156,6 +156,24 @@ describe("TaskContext", () => {
     expect(prompt).toContain("[redacted]")
   })
 
+  test("carries one approved correction into a retry prompt, bounded and redacted", () => {
+    const value = plan([task("fix")])
+    const prompt = TaskContext.render({
+      plan: value,
+      task: value.tasks[0]!,
+      workspace,
+      correction: `Change src/server.ts. token ghp_abcdefghijklmnopqrstuvwxyz0123456789 ${"x".repeat(4_000)}`,
+    })
+
+    expect(prompt).toContain("Approved correction from an error investigation")
+    expect(prompt).toContain("Change src/server.ts")
+    expect(prompt).toContain("limited to that correction")
+    expect(prompt).not.toContain("ghp_abcdefghijklmnopqrstuvwxyz0123456789")
+    expect(prompt).toContain("[redacted]")
+    // The correction is capped independently of its source.
+    expect(prompt.length).toBeLessThan(4_000)
+  })
+
   test("withholds file references the receiving agent may not read", () => {
     const value = plan([task("scan"), task("report", ["scan"])])
     const prompt = render(
