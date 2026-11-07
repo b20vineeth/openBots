@@ -79,6 +79,25 @@ describe("PlanningPlugin", () => {
     }),
   )
 
+  it.effect("plans the full delivery request without dropping Git steps", () =>
+    Effect.gen(function* () {
+      const hooks = yield* setup
+      const event = context(
+        "Fetch and inspect latest main, investigate the Settings issue, implement a verified fix, run relevant tests, review the changes, commit and push, verify the PR checks, merge into main, and verify the final main.",
+      )
+
+      yield* hooks.trigger("session", "context", event)
+
+      const plan = texts(event)[0] ?? ""
+      expect(plan).toContain("<task-plan")
+      expect(plan).toContain("Commit")
+      expect(plan).toContain("Push")
+      expect(plan).toContain("Merge into main")
+      expect(plan).toContain("task-11")
+      expect(event.messages).toHaveLength(2)
+    }),
+  )
+
   it.effect("leaves a single-task request on the existing path", () =>
     Effect.gen(function* () {
       const hooks = yield* setup
