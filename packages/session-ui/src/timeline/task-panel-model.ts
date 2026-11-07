@@ -70,6 +70,93 @@ export type PlanView = {
   readonly revisions: readonly RevisionView[]
 }
 
+/** One attempt the server kept, as the panel shows it. */
+export type AttemptView = {
+  readonly taskID: string
+  readonly attempt: number
+  readonly agent: string
+  readonly status: Status
+  readonly startedAt?: number
+  readonly completedAt?: number
+  readonly error?: string
+  readonly verification: string
+}
+
+/** One durable line of the plan timeline. */
+export type TimelineView = {
+  readonly id: number
+  readonly kind: string
+  readonly at: number
+  readonly initiator: string
+  readonly taskID?: string
+  readonly detail?: string
+}
+
+/** One evidence pointer an attempt recorded. */
+export type HistoryEvidenceView = {
+  readonly taskID: string
+  readonly type: string
+  readonly status: string
+  readonly source: string
+  readonly reference: string
+  readonly attempt?: number
+  readonly timeCreated: number
+}
+
+/** The derived verification state of one task, never an execution status. */
+export type VerificationView = {
+  readonly taskID: string
+  readonly status: string
+  readonly detail?: string
+  readonly evidence: number
+}
+
+/** One git step, as far as evidence proves it. */
+export type GitStepView = { readonly name: string; readonly state: string; readonly detail?: string }
+
+/** The evidence-based decision for a plan. */
+export type CompletionView = {
+  readonly decision: string
+  readonly reasons: readonly string[]
+  readonly tasks: {
+    readonly total: number
+    readonly completed: number
+    readonly failed: number
+    readonly blocked: number
+    readonly cancelled: number
+    readonly pending: number
+  }
+  readonly verification: { readonly passed: number; readonly failed: number; readonly not_run: number }
+  readonly changes: { readonly modified: number; readonly created: number }
+  readonly git: readonly GitStepView[]
+}
+
+/** Everything the server kept about a plan's execution, as the panel reads it. */
+export type PlanHistory = {
+  readonly attempts: readonly AttemptView[]
+  readonly timeline: readonly TimelineView[]
+  readonly evidence: readonly HistoryEvidenceView[]
+  readonly verification: readonly VerificationView[]
+  readonly completion: CompletionView
+}
+
+export function verificationOf(history: PlanHistory | undefined, taskID: string): VerificationView | undefined {
+  return history?.verification.find((entry) => entry.taskID === taskID)
+}
+
+export function attemptsOf(history: PlanHistory | undefined, taskID: string): readonly AttemptView[] {
+  return (history?.attempts ?? []).filter((attempt) => attempt.taskID === taskID)
+}
+
+export function evidenceOf(history: PlanHistory | undefined, taskID: string): readonly HistoryEvidenceView[] {
+  return (history?.evidence ?? []).filter((item) => item.taskID === taskID)
+}
+
+/** A wall-clock time for a timeline line; the date is the reader's own. */
+export function formatTime(at: number): string {
+  return new Date(at).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit", second: "2-digit" })
+}
+
 /** How far a plan has come, for the header counter and the progress bar. */
 export function progress(plan: PlanView) {
   const completed = plan.tasks.filter((task) => task.status === "completed").length

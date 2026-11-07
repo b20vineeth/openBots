@@ -348,6 +348,71 @@
     color: var(--v2-state-fg-danger);
   }
 
+  [data-slot="task-panel-attempts"],
+  [data-slot="task-panel-evidence-list"],
+  [data-slot="task-panel-events"],
+  [data-slot="task-panel-git"],
+  [data-slot="task-panel-reasons"] {
+    margin: 4px 0 0;
+    padding-left: 16px;
+    overflow-wrap: anywhere;
+  }
+
+  [data-slot="task-panel-attempts"] li[data-status="failed"],
+  [data-slot="task-panel-evidence-list"] li[data-state="failed"] {
+    color: var(--v2-state-fg-danger);
+  }
+
+  [data-slot="task-panel-verification"][data-state="passed"] {
+    color: var(--v2-state-fg-success);
+  }
+
+  [data-slot="task-panel-verification"][data-state="failed"],
+  [data-slot="task-panel-verification"][data-state="blocked"] {
+    color: var(--v2-state-fg-danger);
+  }
+
+  [data-slot="task-panel-verification"][data-state="not_required"],
+  [data-slot="task-panel-verification"][data-state="not_run"] {
+    color: var(--v2-text-text-muted);
+  }
+
+  [data-slot="task-panel-execution"] {
+    flex-basis: 100%;
+    display: grid;
+    gap: 4px;
+    padding: 6px 8px;
+    border-top: 1px solid var(--v2-border-border-muted);
+  }
+
+  [data-slot="task-panel-decision"] {
+    margin: 0;
+    font-weight: var(--font-weight-medium);
+  }
+
+  [data-slot="task-panel-decision"][data-decision="GO"] {
+    color: var(--v2-state-fg-success);
+  }
+
+  [data-slot="task-panel-decision"][data-decision="NO-GO"] {
+    color: var(--v2-state-fg-danger);
+  }
+
+  [data-slot="task-panel-decision"][data-decision="BLOCKED"],
+  [data-slot="task-panel-decision"][data-decision="CANCELLED"] {
+    color: var(--v2-state-fg-warning);
+  }
+
+  [data-slot="task-panel-counts"],
+  [data-slot="task-panel-events"] {
+    color: var(--v2-text-text-muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  [data-slot="task-panel-event-time"] {
+    color: var(--v2-text-text-faint);
+  }
+
   @media (max-width: 480px) {
     [data-slot="task-panel-header"] {
       flex-wrap: wrap;

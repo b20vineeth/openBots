@@ -1,7 +1,7 @@
 import { For, Show, createEffect, createSignal, onCleanup } from "solid-js"
 import { TaskPanel } from "@openbots/session-ui/timeline/task-panel"
 import { inverse } from "@openbots/session-ui/timeline/task-panel-model"
-import type { Control, Operation, PlanView, ProposalView } from "@openbots/session-ui/timeline/task-panel-model"
+import type { Control, Operation, PlanHistory, PlanView, ProposalView } from "@openbots/session-ui/timeline/task-panel-model"
 import type { TaskPlanRevision } from "@openbots/schema/task-plan-revision"
 import { useServerSDK } from "@/runtime/server/client"
 
@@ -21,6 +21,15 @@ export function SessionTaskPanel(props: { sessionID: string | undefined }) {
   const [staged, setStaged] = createSignal<readonly Operation[]>([])
   const [undo, setUndo] = createSignal<readonly Operation[]>()
   const [notice, setNotice] = createSignal<string>()
+  const [history, setHistory] = createSignal<PlanHistory>()
+  const [exporting, setExporting] = createSignal(false)
+
+  const loadHistory = async (sessionID: string, planID: string) => {
+    const result = await sdk.api.session.task.history({ sessionID, planID })
+    // A response for a conversation the user already left must not replace the current panel.
+    if (sessionID !== props.sessionID) return
+    setHistory(result)
+  }
 
   const load = async (sessionID: string | undefined) => {
     if (!sessionID) {
@@ -31,6 +40,9 @@ export function SessionTaskPanel(props: { sessionID: string | undefined }) {
     // A response for a conversation the user already left must not replace the current panel.
     if (sessionID !== props.sessionID) return
     setPlans(result.plans)
+    const current = result.plans[0]
+    if (current === undefined) setHistory(undefined)
+    else void loadHistory(sessionID, current.id)
   }
 
   createEffect(() => void load(props.sessionID))
@@ -100,6 +112,26 @@ export function SessionTaskPanel(props: { sessionID: string | undefined }) {
     }
   }
 
+  const exportReport = async (plan: PlanView, format: "markdown" | "json") => {
+    const sessionID = props.sessionID
+    if (sessionID === undefined || exporting()) return
+    setExporting(true)
+    try {
+      const file = await sdk.api.session.task.export({ sessionID, planID: plan.id, format })
+      const blob = new Blob([file.content], {
+        type: format === "json" ? "application/json" : "text/markdown",
+      })
+      const url = URL.createObjectURL(blob)
+      const anchor = document.createElement("a")
+      anchor.href = url
+      anchor.download = file.filename
+      anchor.click()
+      URL.revokeObjectURL(url)
+    } finally {
+      setExporting(false)
+    }
+  }
+
   const toggle = (planID: string) =>
     setCollapsed((current) =>
       current.includes(planID) ? current.filter((id) => id !== planID) : [...current, planID],
@@ -128,6 +160,12 @@ export function SessionTaskPanel(props: { sessionID: string | undefined }) {
                 void revise(operations, false)
               }}
               onControl={(input) => void control(plan, input)}
+              history={plan.id === plans()[0]?.id ? history() : undefined}
+              onHistory={() => {
+                const sessionID = props.sessionID
+                if (sessionID !== undefined) void loadHistory(sessionID, plan.id)
+              }}
+              onExport={(format) => void exportReport(plan, format)}
             />
           )}
         </For>

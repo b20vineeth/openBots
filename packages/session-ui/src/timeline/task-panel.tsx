@@ -1,17 +1,29 @@
 import { For, Show, createMemo, createSignal } from "solid-js"
 import {
   actionLabel,
+  attemptsOf,
   dependentsOf,
   duration,
   editable,
+  evidenceOf,
+  formatTime,
   meta,
   needsAttention,
   pendingOrder,
   progress,
   statusGlyph,
   statusLabel,
+  verificationOf,
 } from "./task-panel-model"
-import type { Control, Operation, PlanView, ProposalView, TaskDraft, TaskView } from "./task-panel-model"
+import type {
+  Control,
+  Operation,
+  PlanHistory,
+  PlanView,
+  ProposalView,
+  TaskDraft,
+  TaskView,
+} from "./task-panel-model"
 import "./task-panel.css"
 
 export type TaskPanelProps = {
@@ -29,6 +41,12 @@ export type TaskPanelProps = {
   /** The edit that would restore the plan before the last applied revision. */
   onUndo?: () => void
   canUndo?: boolean
+  /** The durable execution history of this plan, once the host has loaded it. */
+  history?: PlanHistory
+  /** Asks the host for the plan's execution history; a client never invents one. */
+  onHistory?: () => void
+  /** Asks the host to download one exported report. */
+  onExport?: (format: "markdown" | "json") => void
   now?: number
 }
 
@@ -65,7 +83,9 @@ const draftOf = (task: TaskView): Editor => ({
 export function TaskPanel(props: TaskPanelProps) {
   const [detailID, setDetailID] = createSignal<string>()
   const [editor, setEditor] = createSignal<Editor>()
-  const [history, setHistory] = createSignal(false)
+  const [revisions, setRevisions] = createSignal(false)
+  const [execution, setExecution] = createSignal(false)
+  const [allLines, setAllLines] = createSignal(false)
   const counts = createMemo(() => progress(props.plan))
   const now = () => props.now ?? Date.now()
 
@@ -469,7 +489,44 @@ export function TaskPanel(props: TaskPanelProps) {
                             {task.evidence!.map((item) => `${item.kind}: ${item.reference}`).join(", ")}
                           </dd>
                         </Show>
+                        <Show when={verificationOf(props.history, task.id)}>
+                          {(verification) => (
+                            <>
+                              <dt>Verification</dt>
+                              <dd data-slot="task-panel-verification" data-state={verification().status}>
+                                {verification().status}
+                                {verification().detail === undefined ? "" : `: ${verification().detail}`}
+                              </dd>
+                            </>
+                          )}
+                        </Show>
                       </dl>
+                      <Show when={attemptsOf(props.history, task.id).length > 0}>
+                        <ol data-slot="task-panel-attempts" aria-label={`Attempts of ${task.description}`}>
+                          <For each={attemptsOf(props.history, task.id)}>
+                            {(attempt) => (
+                              <li data-status={attempt.status}>
+                                <span data-slot="task-panel-attempt-number">Attempt {attempt.attempt}</span>
+                                {` · ${attempt.status} · verification ${attempt.verification}`}
+                                {attempt.startedAt === undefined ? "" : ` · ${formatTime(attempt.startedAt)}`}
+                                {attempt.completedAt === undefined ? "" : ` → ${formatTime(attempt.completedAt)}`}
+                                <Show when={attempt.error}>
+                                  <span data-slot="task-panel-error">{` · ${attempt.error}`}</span>
+                                </Show>
+                              </li>
+                            )}
+                          </For>
+                        </ol>
+                      </Show>
+                      <Show when={evidenceOf(props.history, task.id).length > 0}>
+                        <ul data-slot="task-panel-evidence-list" aria-label={`Evidence for ${task.description}`}>
+                          <For each={evidenceOf(props.history, task.id)}>
+                            {(item) => (
+                              <li data-state={item.status}>{`${item.type} (${item.status}): ${item.reference}`}</li>
+                            )}
+                          </For>
+                        </ul>
+                      </Show>
                     </div>
                   </Show>
                 </li>
@@ -482,8 +539,8 @@ export function TaskPanel(props: TaskPanelProps) {
           <button
             type="button"
             data-slot="task-panel-action"
-            aria-expanded={history()}
-            onClick={() => setHistory(!history())}
+            aria-expanded={revisions()}
+            onClick={() => setRevisions(!revisions())}
           >
             Revision history ({props.plan.revisions.length})
           </button>
@@ -492,7 +549,7 @@ export function TaskPanel(props: TaskPanelProps) {
               Undo last edit
             </button>
           </Show>
-          <Show when={history()}>
+          <Show when={revisions()}>
             <ol data-slot="task-panel-revisions">
               <For each={props.plan.revisions}>
                 {(revision) => (
@@ -507,6 +564,96 @@ export function TaskPanel(props: TaskPanelProps) {
                 <li>No edits yet.</li>
               </Show>
             </ol>
+          </Show>
+          <Show when={props.onHistory !== undefined}>
+            <button
+              type="button"
+              data-slot="task-panel-action"
+              aria-expanded={execution()}
+              onClick={() => {
+                const next = !execution()
+                setExecution(next)
+                if (next) props.onHistory?.()
+              }}
+            >
+              Execution history
+            </button>
+          </Show>
+          <Show when={props.history !== undefined && props.onExport !== undefined}>
+            <button
+              type="button"
+              data-slot="task-panel-action"
+              disabled={props.pending}
+              onClick={() => props.onExport?.("markdown")}
+            >
+              Export Markdown
+            </button>
+            <button
+              type="button"
+              data-slot="task-panel-action"
+              disabled={props.pending}
+              onClick={() => props.onExport?.("json")}
+            >
+              Export JSON
+            </button>
+          </Show>
+          <Show when={execution() ? props.history : undefined}>
+            {(value) => (
+              <div data-slot="task-panel-execution">
+                <p data-slot="task-panel-decision" data-decision={value().completion.decision}>
+                  {value().completion.decision}
+                </p>
+                <Show when={value().completion.reasons.length > 0}>
+                  <ul data-slot="task-panel-reasons">
+                    <For each={value().completion.reasons}>{(reason) => <li>{reason}</li>}</For>
+                  </ul>
+                </Show>
+                <p data-slot="task-panel-counts">
+                  {`${value().completion.tasks.completed} of ${value().completion.tasks.total} completed · `}
+                  {`verification ${value().completion.verification.passed} passed, ${value().completion.verification.failed} failed, ${value().completion.verification.not_run} not run`}
+                  {value().completion.changes.modified + value().completion.changes.created === 0
+                    ? ""
+                    : ` · ${value().completion.changes.modified} modified, ${value().completion.changes.created} created`}
+                </p>
+                <Show when={value().completion.git.length > 0}>
+                  <ul data-slot="task-panel-git">
+                    <For each={value().completion.git}>
+                      {(step) => (
+                        <li data-state={step.state}>
+                          {step.name}: {step.state}
+                        </li>
+                      )}
+                    </For>
+                  </ul>
+                </Show>
+                <ol data-slot="task-panel-events">
+                  <For each={allLines() ? value().timeline : value().timeline.slice(-20)}>
+                    {(line) => (
+                      <li>
+                        <span data-slot="task-panel-event-time">{formatTime(line.at)}</span>
+                        {` · ${line.kind}`}
+                        {line.taskID === undefined ? "" : ` · ${line.taskID}`}
+                        {line.detail === undefined ? "" : ` · ${line.detail}`}
+                        {line.initiator === "scheduler" ? "" : ` · by ${line.initiator}`}
+                      </li>
+                    )}
+                  </For>
+                  <Show when={value().timeline.length === 0}>
+                    <li>No execution recorded yet.</li>
+                  </Show>
+                </ol>
+                <Show when={value().timeline.length > 20}>
+                  <button
+                    type="button"
+                    data-slot="task-panel-action"
+                    aria-expanded={allLines()}
+                    onClick={() => setAllLines(!allLines())}
+                  >
+                    {allLines() ? "Show recent" : `Show all ${value().timeline.length}`}
+                  </button>
+                </Show>
+              </div>
+            )}
           </Show>
         </div>
       </Show>
