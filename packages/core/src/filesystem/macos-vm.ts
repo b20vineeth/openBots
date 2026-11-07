@@ -52,6 +52,13 @@ export interface Capabilities {
   readonly timeout: boolean
   readonly cancellation: boolean
   readonly treeTermination: boolean
+  // The helper runs one request per execution: it hosts neither an interactive terminal nor a
+  // long-running stdio server.
+  readonly terminal: false
+  readonly streaming: false
+  // Denial is structural - the guest is created with no network device - and the self-test has to
+  // observe it before this is reported.
+  readonly networkDeny: boolean
   readonly cpuRate: false
   readonly networkDestination: false
 }
@@ -342,6 +349,9 @@ async function runSelfTest(helperPath: string, guestImageSha256: string): Promis
       timeout: probe["cgroupKill"] === true,
       cancellation: probe["cgroupKill"] === true,
       treeTermination: probe["cgroupKill"] === true,
+      terminal: false,
+      streaming: false,
+      networkDeny: probe["networkDeny"] === true,
       cpuRate: false,
       networkDestination: false,
     },
