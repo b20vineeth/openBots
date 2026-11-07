@@ -305,7 +305,8 @@ describe("Permission", () => {
         resources: ["/project"],
         metadata: { root: "/project", path: undefined, hidden: undefined, limit: undefined },
       })
-      expect(request.metadata).toStrictEqual({ root: "/project" })
+      // The backend also records the risk it derived for the request, which the prompt renders.
+      expect(request.metadata).toStrictEqual({ root: "/project", risk: "low" })
       expect(yield* service.forSession(request.sessionID)).toEqual([request])
       // HttpApi encodes JSON success bodies through Schema.toCodecJson, which rejects undefined values in Unknown.
       const encode = Schema.encodeEffect(Schema.toCodecJson(Schema.Struct({ data: Schema.Array(Permission.Request) })))
@@ -316,7 +317,7 @@ describe("Permission", () => {
             sessionID: request.sessionID,
             action: "glob",
             resources: ["/project"],
-            metadata: { root: "/project" },
+            metadata: { root: "/project", risk: "low" },
           },
         ],
       })

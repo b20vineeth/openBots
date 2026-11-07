@@ -54,6 +54,16 @@ export const CategoryPermission = Schema.Literals(["ask", "allow", "deny"]).anno
 })
 export type CategoryPermission = typeof CategoryPermission.Type
 
+/**
+ * How consequential one operation is. Risk is deterministic and backend-owned: it is shown to the user,
+ * audited with the decision it led to, and it caps what an approval may store. It never replaces a
+ * permission rule or the sandbox, and no model output can raise or lower it.
+ */
+export const Risk = Schema.Literals(["low", "medium", "high", "critical"]).annotate({
+  identifier: "Permission.Risk",
+})
+export type Risk = typeof Risk.Type
+
 export const CriticalCategories = [
   "file_delete",
   "folder_delete",
