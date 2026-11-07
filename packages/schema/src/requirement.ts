@@ -172,6 +172,11 @@ export const Version = Schema.Struct({
   answers: Schema.Array(Answer),
   decisions: Schema.Array(Decision),
   outOfScope: Schema.Array(Schema.String),
+  /**
+   * Bounded clarification round this version belongs to. Optional so documents written before
+   * rounds existed still decode; a missing value reads as the first round.
+   */
+  round: optional(NonNegativeInt),
   time: NonNegativeInt,
 }).annotate({ identifier: "Requirement.Version" })
 export interface Version extends Schema.Schema.Type<typeof Version> {}
@@ -192,6 +197,95 @@ export const Document = Schema.Struct({
   specs: Schema.Array(Spec),
 }).annotate({ identifier: "Requirement.Document" })
 export interface Document extends Schema.Schema.Type<typeof Document> {}
+
+/**
+ * What a provider analysis must return for one request.
+ *
+ * Every collection is optional so a provider that omits an empty list is still readable, and the
+ * classification is optional because it is a recommendation: readiness is always derived from the
+ * specification this becomes, never from the model's opinion. There is deliberately no field that
+ * could carry a permission, an approval or a tool grant.
+ */
+export const AnalysisOutput = Schema.Struct({
+  objective: Schema.Trim.pipe(Schema.check(Schema.isNonEmpty())),
+  classification: optional(Classification),
+  functional: optional(Schema.Array(Functional)),
+  nonfunctional: optional(Schema.Array(Nonfunctional)),
+  constraints: optional(Schema.Array(Constraint)),
+  assumptions: optional(Schema.Array(Assumption)),
+  criteria: optional(Schema.Array(Criterion)),
+  questions: optional(Schema.Array(Prompt)),
+  conflicts: optional(Schema.Array(Schema.String)),
+  outOfScope: optional(Schema.Array(Schema.String)),
+}).annotate({ identifier: "Requirement.AnalysisOutput" })
+export interface AnalysisOutput extends Schema.Schema.Type<typeof AnalysisOutput> {}
+
+/** One reason the readiness decision was reached, in the user's language. */
+export const Reason = Schema.Struct({
+  kind: Schema.String,
+  detail: Schema.String,
+}).annotate({ identifier: "Requirement.Reason" })
+export interface Reason extends Schema.Schema.Type<typeof Reason> {}
+
+/**
+ * The clarification surface for one request.
+ *
+ * It carries what the user may review and answer, and it only claims `executable` after a validated
+ * readiness evaluation admitted the request. A view is derived from the stored version, so a stale
+ * client cannot present an old decision as current.
+ */
+export const Clarification = Schema.Struct({
+  specID: ID,
+  sessionID: SessionID,
+  projectID: optional(ProjectV2ID),
+  request: Schema.String,
+  version: NonNegativeInt,
+  round: NonNegativeInt,
+  maxRounds: NonNegativeInt,
+  state: State,
+  classification: Classification,
+  readiness: Readiness,
+  objective: Schema.String,
+  functional: Schema.Array(Functional),
+  nonfunctional: Schema.Array(Nonfunctional),
+  constraints: Schema.Array(Constraint),
+  assumptions: Schema.Array(Assumption),
+  criteria: Schema.Array(Criterion),
+  /** Every question of this version, so the UI can show what was already settled. */
+  questions: Schema.Array(Prompt),
+  decisions: Schema.Array(Decision),
+  outOfScope: Schema.Array(Schema.String),
+  reasons: Schema.Array(Reason),
+  /** True only when planning may run for this version. */
+  executable: Schema.Boolean,
+}).annotate({ identifier: "Requirement.Clarification" })
+export interface Clarification extends Schema.Schema.Type<typeof Clarification> {}
+
+/** The gate's decision for one version. Never inferred from model prose. */
+export const GateDecision = Schema.Struct({
+  allowed: Schema.Boolean,
+  readiness: Readiness,
+  reasons: Schema.Array(Reason),
+  /** Why execution is withheld, when it is. */
+  message: optional(Schema.String),
+}).annotate({ identifier: "Requirement.GateDecision" })
+export interface GateDecision extends Schema.Schema.Type<typeof GateDecision> {}
+
+/** Requirement-to-task traceability for one execution plan. */
+export const Trace = Schema.Struct({
+  specID: ID,
+  /** The requirement version the plan was built from. */
+  version: NonNegativeInt,
+  planID: Schema.String,
+  links: Schema.Array(
+    Schema.Struct({
+      requirementID: Schema.String,
+      criterionIDs: Schema.Array(Schema.String),
+      taskIDs: Schema.Array(Schema.String),
+    }),
+  ),
+}).annotate({ identifier: "Requirement.Trace" })
+export interface Trace extends Schema.Schema.Type<typeof Trace> {}
 
 export const CreateInput = Schema.Struct({
   originalRequest: Schema.String,

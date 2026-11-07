@@ -10,6 +10,7 @@ import { Model } from "../model.js"
 import { Session } from "../session.js"
 import { PlanSummary } from "../session/plan-summary.js"
 import { Planner } from "../session/planner.js"
+import { RequirementState } from "../requirement-state.js"
 import { TaskScheduler } from "../session/task-scheduler.js"
 import { TaskControl } from "../session/task-control.js"
 import { TaskStore } from "../session/task-store.js"
@@ -188,6 +189,11 @@ export const Plugin = define({
         if (planning?.enabled === false) return
         const request = latestRequest(event.messages)
         if (request === undefined) return
+        // A request whose requirements are unresolved is never decomposed into tasks: a plan would
+        // schedule work the user has not decided yet. The requirement gate owns that decision and is
+        // derived from the stored specification, not from anything a model said.
+        const requirement = RequirementState.current()?.decision(event.sessionID)
+        if (requirement !== undefined && !requirement.allowed) return
         const selected = yield* agents.get(event.agent)
         // A subagent already works on one delegated task; planning its prompt again only adds noise.
         if (selected === undefined || selected.mode === "subagent") return
