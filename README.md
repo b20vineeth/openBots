@@ -57,9 +57,19 @@ Or connect to an active local background service:
 bun run dev:live
 ```
 
-### 3. Web UI / Storybook
+### 3. Desktop app, Web UI / Storybook
 
-- **Web App**: `bun run dev:web`
+Start the OpenBots desktop application (the canonical local UI):
+
+```bash
+bun run start
+```
+
+`start.cmd` on Windows runs this same command, and an editor or agent launch should too.
+See [doc/startup/launch-surfaces.md](doc/startup/launch-surfaces.md) for the surface table, ports
+and the development-only startup identity log.
+
+- **Browser app** (web development only, no local backend): `bun run dev:web`
 - **Component Storybook**: `bun run dev:storybook`
 
 ---
