@@ -17,6 +17,7 @@ import type { Instruction } from "@openbots/schema/instruction"
 import type { Session } from "@openbots/schema/session"
 import type { TaskPlan } from "@openbots/schema/task-plan"
 import type { TaskPlanRevision } from "@openbots/schema/task-plan-revision"
+import type { TaskHistory } from "@openbots/schema/task-history"
 import type { TaskResult } from "@openbots/schema/task-result"
 import type { CompactionPayload, MovePayload, SyntheticPayload, UserPayload } from "@openbots/schema/session-inbox"
 import type { RevertV1 } from "@openbots/schema/session-revert"
@@ -311,6 +312,101 @@ export const SessionTaskControlTable = sqliteTable(
   (table) => [
     index("session_task_control_plan_idx").on(table.plan_id, table.time_created),
     index("session_task_control_task_idx").on(table.task_id),
+  ],
+)
+
+/**
+ * One execution attempt of a task.
+ *
+ * Attempts are keyed by their number, so a retry opens a new row and the failed attempt stays
+ * readable. Only the projector writes here, from the same durable change that moved the task.
+ */
+export const SessionTaskAttemptTable = sqliteTable(
+  "session_task_attempt",
+  {
+    id: integer().primaryKey({ autoIncrement: true }),
+    plan_id: text()
+      .$type<TaskPlan.ID>()
+      .notNull()
+      .references(() => SessionTaskPlanTable.id, { onDelete: "cascade" }),
+    task_id: text()
+      .$type<TaskPlan.TaskID>()
+      .notNull()
+      .references(() => SessionTaskTable.id, { onDelete: "cascade" }),
+    attempt: integer().notNull(),
+    agent: text().$type<Agent.ID>().notNull(),
+    status: text().$type<TaskPlan.Status>().notNull(),
+    error: text(),
+    time_started: integer(),
+    time_completed: integer(),
+    time_created: integer().notNull(),
+    time_updated: integer().notNull(),
+  },
+  (table) => [
+    // One row per attempt: a retry opens a new number instead of rewriting the failure.
+    uniqueIndex("session_task_attempt_key_idx").on(table.task_id, table.attempt),
+    index("session_task_attempt_plan_idx").on(table.plan_id, table.attempt),
+  ],
+)
+
+/**
+ * One thing that happened to a plan, in order.
+ *
+ * `event_id` is the durable event's identity, so re-delivering an event cannot insert the same
+ * timeline line twice. The timeline is a projection of the existing task events, not a second
+ * event stream.
+ */
+export const SessionTaskTimelineTable = sqliteTable(
+  "session_task_timeline",
+  {
+    id: integer().primaryKey({ autoIncrement: true }),
+    event_id: text().notNull(),
+    plan_id: text()
+      .$type<TaskPlan.ID>()
+      .notNull()
+      .references(() => SessionTaskPlanTable.id, { onDelete: "cascade" }),
+    task_id: text().$type<TaskPlan.TaskID>(),
+    attempt: integer(),
+    kind: text().$type<TaskHistory.TimelineKind>().notNull(),
+    initiator: text().notNull(),
+    detail: text(),
+    at: integer().notNull(),
+  },
+  (table) => [
+    uniqueIndex("session_task_timeline_event_idx").on(table.event_id),
+    index("session_task_timeline_plan_idx").on(table.plan_id, table.at),
+    index("session_task_timeline_task_idx").on(table.task_id, table.at),
+  ],
+)
+
+/**
+ * One evidence reference a task recorded.
+ *
+ * Only pointers and short metadata live here; logs and screenshots stay in their own artifacts,
+ * so a task row never grows with a payload nobody can page through.
+ */
+export const SessionTaskEvidenceTable = sqliteTable(
+  "session_task_evidence",
+  {
+    id: integer().primaryKey({ autoIncrement: true }),
+    plan_id: text()
+      .$type<TaskPlan.ID>()
+      .notNull()
+      .references(() => SessionTaskPlanTable.id, { onDelete: "cascade" }),
+    task_id: text()
+      .$type<TaskPlan.TaskID>()
+      .notNull()
+      .references(() => SessionTaskTable.id, { onDelete: "cascade" }),
+    attempt: integer(),
+    type: text().$type<TaskHistory.EvidenceType>().notNull(),
+    source: text().notNull(),
+    reference: text().notNull(),
+    status: text().$type<TaskHistory.EvidenceStatus>().notNull(),
+    time_created: integer().notNull(),
+  },
+  (table) => [
+    uniqueIndex("session_task_evidence_key_idx").on(table.task_id, table.type, table.reference),
+    index("session_task_evidence_plan_idx").on(table.plan_id, table.time_created),
   ],
 )
 

@@ -181,8 +181,10 @@ export function retryable(task: Task): boolean {
 
 /**
  * Every status a task may move to from each status. Re-applying the status a task already has
- * is allowed and idempotent, so a repeated durable event never changes anything; a terminal
- * status has no outgoing transition, so late or duplicated completions can never revive work.
+ * is allowed and idempotent, so a repeated durable event never changes anything; a finished task
+ * has no outgoing transition, so late or duplicated completions can never revive work. The one
+ * exception is a person's retry: a failed or interrupted task may be reopened as `ready`, which
+ * is the only way the scheduler records a fresh attempt.
  *
  * `waiting_for_approval` and `paused` are holds: a held task goes back to `ready` (or straight
  * to `running` when a person releases it into work that was already admitted) before it can
@@ -196,10 +198,10 @@ const transitions: Readonly<Record<Status, readonly Status[]>> = {
   running: ["completed", "failed", "cancelled", "paused", "waiting_for_approval", "interrupted"],
   paused: ["ready", "waiting", "running", "waiting_for_approval", "cancelled", "interrupted"],
   completed: [],
-  failed: [],
+  failed: ["ready"],
   cancelled: [],
   skipped: [],
-  interrupted: [],
+  interrupted: ["ready"],
 }
 
 /** Whether a task may hold this status after holding `from`. Same-status writes are idempotent. */

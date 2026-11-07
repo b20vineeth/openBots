@@ -36,6 +36,8 @@ import { Model } from "@openbots/schema/model"
 import { Permission } from "@openbots/schema/permission"
 import { Location } from "@openbots/schema/location"
 import { SessionEvent } from "@openbots/schema/session-event"
+import { TaskPlan } from "@openbots/schema/task-plan"
+import { TaskHistory } from "@openbots/schema/task-history"
 import { TaskPlanView } from "@openbots/schema/task-plan-view"
 import { TaskPlanRevision } from "@openbots/schema/task-plan-revision"
 import { EventLog } from "@openbots/schema/event-log"
@@ -798,6 +800,40 @@ export const makeSessionGroup = <I extends HttpApiMiddleware.AnyId, S, FormI ext
             summary: "Preview or apply a plan revision",
             description:
               "Add, edit, remove, skip, reorder, re-prioritise or re-wire a plan's tasks. A preview changes nothing; applying is validated against the live run, refuses to rewrite running or finished work, and records the revision.",
+          }),
+        ),
+    )
+    .add(
+      HttpApiEndpoint.get("session.task.history", "/api/experimental/session/:sessionID/task-history", {
+        params: { sessionID: Session.ID },
+        query: { planID: TaskPlan.ID },
+        success: TaskHistory.History,
+        error: [SessionNotFoundError, InvalidRequestError],
+      })
+        .middleware(sessionLocationMiddleware)
+        .annotateMerge(
+          OpenApi.annotations({
+            identifier: "session.task.history",
+            description:
+              "The durable timeline, attempts, evidence and evidence-based completion decision of one plan. Verification is derived from what each task recorded, so a finished task without proof is never reported as verified.",
+            summary: "Read a plan's execution history",
+          }),
+        ),
+    )
+    .add(
+      HttpApiEndpoint.post("session.task.export", "/api/experimental/session/:sessionID/task-export", {
+        params: { sessionID: Session.ID },
+        payload: TaskHistory.ExportRequest,
+        success: TaskHistory.Export,
+        error: [SessionNotFoundError, InvalidRequestError],
+      })
+        .middleware(sessionLocationMiddleware)
+        .annotateMerge(
+          OpenApi.annotations({
+            identifier: "session.task.export",
+            description:
+              "Render one plan's execution report as Markdown or JSON. The report is built from the persisted history, with secret-shaped text redacted, and only for this session's own plan.",
+            summary: "Export a plan's execution report",
           }),
         ),
     )

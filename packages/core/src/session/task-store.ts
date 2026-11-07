@@ -6,18 +6,23 @@ import { makeGlobalNode } from "@openbots/util/effect/app-node"
 import { TaskPlan } from "@openbots/schema/task-plan"
 import type { TaskPlanRevision } from "@openbots/schema/task-plan-revision"
 import { TaskPlanView } from "@openbots/schema/task-plan-view"
+import type { TaskHistory } from "@openbots/schema/task-history"
 import type { TaskResult } from "@openbots/schema/task-result"
 import { Bus } from "../bus.js"
 import { Database } from "../database/database.js"
 import { SessionEvent } from "./event.js"
 import type { SessionSchema } from "./schema.js"
 import {
+  SessionTaskAttemptTable,
   SessionTaskEdgeTable,
+  SessionTaskEvidenceTable,
   SessionTaskPlanTable,
   SessionTaskRevisionTable,
   SessionTaskTable,
+  SessionTaskTimelineTable,
 } from "./sql.js"
 import type { TaskScheduler } from "./task-scheduler.js"
+import { TaskHistoryReport } from "./task-history.js"
 
 /**
  * The durable side of a task plan.
@@ -99,6 +104,16 @@ export interface Interface {
   readonly unfinished: (sessionID: SessionSchema.ID) => Effect.Effect<readonly Stored[]>
   /** Every plan of this Session as a client reads it, newest first. */
   readonly plans: (sessionID: SessionSchema.ID) => Effect.Effect<readonly TaskPlanView.Plan[]>
+  /**
+   * Durable attempts, timeline, evidence and the evidence-based decision for one plan.
+   *
+   * Verification is derived here rather than stored: it is a function of the task rows and the
+   * evidence a task left, so two stores can never disagree about whether something was proven.
+   */
+  readonly history: (input: {
+    readonly sessionID: SessionSchema.ID
+    readonly planID: TaskPlan.ID
+  }) => Effect.Effect<TaskHistory.History | undefined>
 }
 
 export class Service extends Context.Service<Service, Interface>()("@openbots/TaskStore") {}
@@ -245,6 +260,78 @@ const layer = Layer.effect(
       return found
     })
 
+    const history: Interface["history"] = Effect.fn("TaskStore.history")(function* (input) {
+      const value = yield* stored(input)
+      if (value === undefined) return undefined
+      const attempts = yield* db
+        .select()
+        .from(SessionTaskAttemptTable)
+        .where(eq(SessionTaskAttemptTable.plan_id, input.planID))
+        .orderBy(asc(SessionTaskAttemptTable.task_id), asc(SessionTaskAttemptTable.attempt))
+        .all()
+        .pipe(Effect.orDie)
+      const timeline = yield* db
+        .select()
+        .from(SessionTaskTimelineTable)
+        .where(eq(SessionTaskTimelineTable.plan_id, input.planID))
+        .orderBy(asc(SessionTaskTimelineTable.at), asc(SessionTaskTimelineTable.id))
+        .all()
+        .pipe(Effect.orDie)
+      const evidence: TaskHistory.Evidence[] = yield* db
+        .select()
+        .from(SessionTaskEvidenceTable)
+        .where(eq(SessionTaskEvidenceTable.plan_id, input.planID))
+        .orderBy(asc(SessionTaskEvidenceTable.time_created), asc(SessionTaskEvidenceTable.id))
+        .all()
+        .pipe(
+          Effect.map((rows) =>
+            rows.map((row) => ({
+              planID: row.plan_id,
+              taskID: row.task_id,
+              ...(row.attempt === null ? {} : { attempt: row.attempt }),
+              type: row.type,
+              source: row.source,
+              reference: row.reference,
+              status: row.status,
+              timeCreated: row.time_created,
+            })),
+          ),
+          Effect.orDie,
+        )
+
+      const report = { plan: value.plan, state: { tasks: value.tasks }, evidence }
+      const verification = value.plan.tasks.map((task) =>
+        TaskHistoryReport.verificationOf(value.plan.id, task, value.tasks.find((entry) => entry.task.id === task.id), evidence),
+      )
+      return {
+        planID: value.plan.id,
+        attempts: attempts.map((row) => ({
+          planID: row.plan_id,
+          taskID: row.task_id,
+          attempt: row.attempt,
+          agent: row.agent,
+          status: row.status,
+          ...(row.time_started === null ? {} : { startedAt: row.time_started }),
+          ...(row.time_completed === null ? {} : { completedAt: row.time_completed }),
+          ...(row.error === null ? {} : { error: row.error }),
+          verification: verification.find((entry) => entry.taskID === row.task_id)?.status ?? "not_run",
+        })),
+        timeline: timeline.map((row) => ({
+          id: row.id,
+          planID: row.plan_id,
+          ...(row.task_id === null ? {} : { taskID: row.task_id }),
+          ...(row.attempt === null ? {} : { attempt: row.attempt }),
+          kind: row.kind,
+          at: row.at,
+          initiator: row.initiator,
+          ...(row.detail === null ? {} : { detail: row.detail }),
+        })),
+        evidence,
+        verification,
+        completion: TaskHistoryReport.completion(report),
+      }
+    })
+
     return Service.of({
       create: Effect.fn("TaskStore.create")(function* (input) {
         const existing = yield* db
@@ -305,6 +392,7 @@ const layer = Layer.effect(
       stored,
       unfinished,
       plans,
+      history,
     })
   }),
 )

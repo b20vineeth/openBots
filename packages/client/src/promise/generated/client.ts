@@ -91,6 +91,10 @@ import type {
   SessionTaskControlOutput,
   SessionTaskReviseInput,
   SessionTaskReviseOutput,
+  SessionTaskHistoryInput,
+  SessionTaskHistoryOutput,
+  SessionTaskExportInput,
+  SessionTaskExportOutput,
   SessionBackgroundInput,
   SessionBackgroundOutput,
   SessionMessageGetInput,
@@ -1121,6 +1125,30 @@ export function make(options: ClientOptions) {
                 reason: input["reason"],
                 actor: input["actor"],
               },
+              successStatus: 200,
+              declaredStatuses: [400, 401, 404],
+              empty: false,
+            },
+            requestOptions,
+          ),
+        history: (input: SessionTaskHistoryInput, requestOptions?: RequestOptions) =>
+          request<SessionTaskHistoryOutput>(
+            {
+              method: "GET",
+              path: `/api/experimental/session/${encodeURIComponent(input.sessionID)}/task-history`,
+              query: { planID: input["planID"] },
+              successStatus: 200,
+              declaredStatuses: [400, 401, 404],
+              empty: false,
+            },
+            requestOptions,
+          ),
+        export: (input: SessionTaskExportInput, requestOptions?: RequestOptions) =>
+          request<SessionTaskExportOutput>(
+            {
+              method: "POST",
+              path: `/api/experimental/session/${encodeURIComponent(input.sessionID)}/task-export`,
+              body: { planID: input["planID"], format: input["format"] },
               successStatus: 200,
               declaredStatuses: [400, 401, 404],
               empty: false,

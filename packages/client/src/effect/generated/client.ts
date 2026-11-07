@@ -97,6 +97,10 @@ import type {
   SessionTaskControlOutput,
   SessionTaskReviseInput,
   SessionTaskReviseOutput,
+  SessionTaskHistoryInput,
+  SessionTaskHistoryOutput,
+  SessionTaskExportInput,
+  SessionTaskExportOutput,
   SessionBackgroundInput,
   SessionBackgroundOutput,
   SessionMessageGetInput,
@@ -816,6 +820,21 @@ const EndpointSessionTaskRevise = (raw: RawClient["server.session"]) => (input: 
     }).pipe(Effect.mapError(mapClientError)),
   )
 
+const EndpointSessionTaskHistory = (raw: RawClient["server.session"]) => (input: SessionTaskHistoryInput) =>
+  preserveEffect<SessionTaskHistoryOutput>()(
+    raw["session.task.history"]({ params: { sessionID: input["sessionID"] }, query: { planID: input["planID"] } }).pipe(
+      Effect.mapError(mapClientError),
+    ),
+  )
+
+const EndpointSessionTaskExport = (raw: RawClient["server.session"]) => (input: SessionTaskExportInput) =>
+  preserveEffect<SessionTaskExportOutput>()(
+    raw["session.task.export"]({
+      params: { sessionID: input["sessionID"] },
+      payload: { planID: input["planID"], format: input["format"] },
+    }).pipe(Effect.mapError(mapClientError)),
+  )
+
 const EndpointSessionBackground = (raw: RawClient["server.session"]) => (input: SessionBackgroundInput) =>
   preserveEffect<SessionBackgroundOutput>()(
     raw["session.background"]({ params: { sessionID: input["sessionID"] } }).pipe(Effect.mapError(mapClientError)),
@@ -935,6 +954,8 @@ const adaptGroupSession = (raw: RawClient["server.session"]) => ({
     list: EndpointSessionTaskList(raw),
     control: EndpointSessionTaskControl(raw),
     revise: EndpointSessionTaskRevise(raw),
+    history: EndpointSessionTaskHistory(raw),
+    export: EndpointSessionTaskExport(raw),
   },
   background: EndpointSessionBackground(raw),
   message: { get: EndpointSessionMessageGet(raw) },

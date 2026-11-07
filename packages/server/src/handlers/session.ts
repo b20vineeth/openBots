@@ -8,6 +8,7 @@ import { TaskControl } from "@openbots/core/session/task-control"
 import { TaskPlan } from "@openbots/schema/task-plan"
 import { TaskPlanRevision } from "@openbots/schema/task-plan-revision"
 import { TaskStore } from "@openbots/core/session/task-store"
+import { TaskHistoryReport } from "@openbots/core/session/task-history"
 import { Form } from "@openbots/core/form"
 import { DateTime, Effect, Option, Stream } from "effect"
 import { HttpApiBuilder, HttpApiSchema } from "effect/http-api"
@@ -851,6 +852,39 @@ export const SessionHandler = HttpApiBuilder.group(Api, "server.session", (handl
         Effect.fn(function* (ctx) {
           yield* session.get(ctx.params.sessionID).pipe(Effect.catchTag("Session.NotFoundError", missingSession))
           return { plans: yield* taskStore.plans(ctx.params.sessionID) }
+        }),
+      )
+      .handle(
+        "session.task.history",
+        Effect.fn(function* (ctx) {
+          yield* session.get(ctx.params.sessionID).pipe(Effect.catchTag("Session.NotFoundError", missingSession))
+          const history = yield* taskStore.history({
+            sessionID: ctx.params.sessionID,
+            planID: ctx.query.planID,
+          })
+          if (history === undefined)
+            return yield* new InvalidRequestError({ message: `Unknown task plan: ${ctx.query.planID}` })
+          return history
+        }),
+      )
+      .handle(
+        "session.task.export",
+        Effect.fn(function* (ctx) {
+          yield* session.get(ctx.params.sessionID).pipe(Effect.catchTag("Session.NotFoundError", missingSession))
+          const stored = yield* taskStore.stored({ sessionID: ctx.params.sessionID, planID: ctx.payload.planID })
+          const history = yield* taskStore.history({ sessionID: ctx.params.sessionID, planID: ctx.payload.planID })
+          if (stored === undefined || history === undefined)
+            return yield* new InvalidRequestError({ message: `Unknown task plan: ${ctx.payload.planID}` })
+          const input = { plan: stored.plan, state: { tasks: stored.tasks }, evidence: history.evidence }
+          const content =
+            ctx.payload.format === "json"
+              ? TaskHistoryReport.json(history)
+              : TaskHistoryReport.render(input, history.attempts, history.completion)
+          return {
+            filename: `execution-${stored.plan.id}.${ctx.payload.format === "json" ? "json" : "md"}`,
+            format: ctx.payload.format,
+            content,
+          }
         }),
       )
       .handle(

@@ -367,6 +367,23 @@ const schema: Omit<DatabaseMigration.Migration, "id"> = {
         );
       `)
       yield* tx.run(`
+        CREATE TABLE \`session_task_attempt\` (
+          \`id\` integer PRIMARY KEY AUTOINCREMENT,
+          \`plan_id\` text NOT NULL,
+          \`task_id\` text NOT NULL,
+          \`attempt\` integer NOT NULL,
+          \`agent\` text NOT NULL,
+          \`status\` text NOT NULL,
+          \`error\` text,
+          \`time_started\` integer,
+          \`time_completed\` integer,
+          \`time_created\` integer NOT NULL,
+          \`time_updated\` integer NOT NULL,
+          CONSTRAINT \`fk_session_task_attempt_plan_id_session_task_plan_id_fk\` FOREIGN KEY (\`plan_id\`) REFERENCES \`session_task_plan\`(\`id\`) ON DELETE CASCADE,
+          CONSTRAINT \`fk_session_task_attempt_task_id_session_task_id_fk\` FOREIGN KEY (\`task_id\`) REFERENCES \`session_task\`(\`id\`) ON DELETE CASCADE
+        );
+      `)
+      yield* tx.run(`
         CREATE TABLE \`session_task_control\` (
           \`id\` integer PRIMARY KEY AUTOINCREMENT,
           \`plan_id\` text NOT NULL,
@@ -389,6 +406,21 @@ const schema: Omit<DatabaseMigration.Migration, "id"> = {
           CONSTRAINT \`fk_session_task_edge_plan_id_session_task_plan_id_fk\` FOREIGN KEY (\`plan_id\`) REFERENCES \`session_task_plan\`(\`id\`) ON DELETE CASCADE,
           CONSTRAINT \`fk_session_task_edge_task_id_session_task_id_fk\` FOREIGN KEY (\`task_id\`) REFERENCES \`session_task\`(\`id\`) ON DELETE CASCADE,
           CONSTRAINT \`fk_session_task_edge_depends_on_session_task_id_fk\` FOREIGN KEY (\`depends_on\`) REFERENCES \`session_task\`(\`id\`) ON DELETE CASCADE
+        );
+      `)
+      yield* tx.run(`
+        CREATE TABLE \`session_task_evidence\` (
+          \`id\` integer PRIMARY KEY AUTOINCREMENT,
+          \`plan_id\` text NOT NULL,
+          \`task_id\` text NOT NULL,
+          \`attempt\` integer,
+          \`type\` text NOT NULL,
+          \`source\` text NOT NULL,
+          \`reference\` text NOT NULL,
+          \`status\` text NOT NULL,
+          \`time_created\` integer NOT NULL,
+          CONSTRAINT \`fk_session_task_evidence_plan_id_session_task_plan_id_fk\` FOREIGN KEY (\`plan_id\`) REFERENCES \`session_task_plan\`(\`id\`) ON DELETE CASCADE,
+          CONSTRAINT \`fk_session_task_evidence_task_id_session_task_id_fk\` FOREIGN KEY (\`task_id\`) REFERENCES \`session_task\`(\`id\`) ON DELETE CASCADE
         );
       `)
       yield* tx.run(`
@@ -444,6 +476,20 @@ const schema: Omit<DatabaseMigration.Migration, "id"> = {
           \`time_created\` integer NOT NULL,
           \`time_updated\` integer NOT NULL,
           CONSTRAINT \`fk_session_task_plan_id_session_task_plan_id_fk\` FOREIGN KEY (\`plan_id\`) REFERENCES \`session_task_plan\`(\`id\`) ON DELETE CASCADE
+        );
+      `)
+      yield* tx.run(`
+        CREATE TABLE \`session_task_timeline\` (
+          \`id\` integer PRIMARY KEY AUTOINCREMENT,
+          \`event_id\` text NOT NULL,
+          \`plan_id\` text NOT NULL,
+          \`task_id\` text,
+          \`attempt\` integer,
+          \`kind\` text NOT NULL,
+          \`initiator\` text NOT NULL,
+          \`detail\` text,
+          \`at\` integer NOT NULL,
+          CONSTRAINT \`fk_session_task_timeline_plan_id_session_task_plan_id_fk\` FOREIGN KEY (\`plan_id\`) REFERENCES \`session_task_plan\`(\`id\`) ON DELETE CASCADE
         );
       `)
       yield* tx.run(`
@@ -522,11 +568,23 @@ const schema: Omit<DatabaseMigration.Migration, "id"> = {
         `CREATE INDEX \`session_v2_time_suspended_idx\` ON \`session_v2\` (\`time_suspended\`) WHERE "session_v2"."time_suspended" is not null;`,
       )
       yield* tx.run(
+        `CREATE UNIQUE INDEX \`session_task_attempt_key_idx\` ON \`session_task_attempt\` (\`task_id\`,\`attempt\`);`,
+      )
+      yield* tx.run(
+        `CREATE INDEX \`session_task_attempt_plan_idx\` ON \`session_task_attempt\` (\`plan_id\`,\`attempt\`);`,
+      )
+      yield* tx.run(
         `CREATE INDEX \`session_task_control_plan_idx\` ON \`session_task_control\` (\`plan_id\`,\`time_created\`);`,
       )
       yield* tx.run(`CREATE INDEX \`session_task_control_task_idx\` ON \`session_task_control\` (\`task_id\`);`)
       yield* tx.run(`CREATE INDEX \`session_task_edge_plan_idx\` ON \`session_task_edge\` (\`plan_id\`);`)
       yield* tx.run(`CREATE INDEX \`session_task_edge_depends_on_idx\` ON \`session_task_edge\` (\`depends_on\`);`)
+      yield* tx.run(
+        `CREATE UNIQUE INDEX \`session_task_evidence_key_idx\` ON \`session_task_evidence\` (\`task_id\`,\`type\`,\`reference\`);`,
+      )
+      yield* tx.run(
+        `CREATE INDEX \`session_task_evidence_plan_idx\` ON \`session_task_evidence\` (\`plan_id\`,\`time_created\`);`,
+      )
       yield* tx.run(
         `CREATE INDEX \`session_task_plan_session_idx\` ON \`session_task_plan\` (\`session_id\`,\`time_created\`);`,
       )
@@ -537,6 +595,15 @@ const schema: Omit<DatabaseMigration.Migration, "id"> = {
       yield* tx.run(`CREATE INDEX \`session_task_plan_position_idx\` ON \`session_task\` (\`plan_id\`,\`position\`);`)
       yield* tx.run(`CREATE INDEX \`session_task_status_idx\` ON \`session_task\` (\`plan_id\`,\`status\`);`)
       yield* tx.run(`CREATE INDEX \`session_task_parent_idx\` ON \`session_task\` (\`parent_id\`);`)
+      yield* tx.run(
+        `CREATE UNIQUE INDEX \`session_task_timeline_event_idx\` ON \`session_task_timeline\` (\`event_id\`);`,
+      )
+      yield* tx.run(
+        `CREATE INDEX \`session_task_timeline_plan_idx\` ON \`session_task_timeline\` (\`plan_id\`,\`at\`);`,
+      )
+      yield* tx.run(
+        `CREATE INDEX \`session_task_timeline_task_idx\` ON \`session_task_timeline\` (\`task_id\`,\`at\`);`,
+      )
     })
   },
 }

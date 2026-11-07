@@ -196,6 +196,76 @@ export type TaskPlanIssueCode =
   | "cyclic-dependency"
   | "unknown-agent"
 
+export type TaskHistoryVerificationStatus =
+  | "not_required"
+  | "pending"
+  | "running"
+  | "passed"
+  | "failed"
+  | "blocked"
+  | "not_run"
+
+export type TaskHistoryTimelineKind =
+  | "plan_created"
+  | "plan_revised"
+  | "plan_completed"
+  | "task_created"
+  | "task_ready"
+  | "task_started"
+  | "task_waiting"
+  | "approval_requested"
+  | "approval_granted"
+  | "approval_denied"
+  | "task_paused"
+  | "task_resumed"
+  | "task_retried"
+  | "task_skipped"
+  | "task_cancelled"
+  | "task_failed"
+  | "task_completed"
+  | "task_interrupted"
+  | "control"
+
+export type TaskHistoryEvidenceType =
+  | "file_changed"
+  | "file_created"
+  | "command"
+  | "unit_test"
+  | "integration_test"
+  | "e2e_test"
+  | "browser"
+  | "git_commit"
+  | "git_push"
+  | "git_merge"
+  | "pull_request"
+  | "ci"
+  | "api"
+  | "migration"
+  | "security"
+  | "screenshot"
+  | "subagent"
+  | "session"
+
+export type TaskHistoryEvidenceStatus = "recorded" | "verified" | "failed" | "not_run"
+
+export type TaskHistoryDecision = "GO" | "PARTIAL" | "BLOCKED" | "NO-GO" | "CANCELLED"
+
+export type TaskHistoryGitStepName =
+  | "implementation"
+  | "tests"
+  | "commit"
+  | "push"
+  | "pull_request"
+  | "ci"
+  | "approvals"
+  | "merge"
+  | "remote_main"
+  | "post_merge"
+
+export type TaskHistoryStepState = "pass" | "fail" | "blocked" | "not_run"
+
+export type TaskHistoryFormat = "markdown" | "json"
+
 export type FormID = string
 
 export type FormMetadata = { [x: string]: JsonValue }
@@ -781,6 +851,52 @@ export type SessionMessageAssistantReasoning1 = {
 export type ToolContent1 = ToolTextContent | ToolFileContent1
 
 export type TaskPlanIssue = { code: TaskPlanIssueCode; task?: TaskPlanTaskID; message: string }
+
+export type TaskHistoryAttempt = {
+  planID: TaskPlanID
+  taskID: TaskPlanTaskID
+  attempt: number
+  agent: AgentID
+  status: TaskPlanStatus
+  startedAt?: number
+  completedAt?: number
+  error?: string
+  verification: TaskHistoryVerificationStatus
+}
+
+export type TaskHistoryVerification = {
+  planID: TaskPlanID
+  taskID: TaskPlanTaskID
+  status: TaskHistoryVerificationStatus
+  detail?: string
+  evidence: number
+}
+
+export type TaskHistoryTimeline = {
+  id: number
+  planID: TaskPlanID
+  taskID?: TaskPlanTaskID
+  attempt?: number
+  kind: TaskHistoryTimelineKind
+  at: number
+  initiator: string
+  detail?: string
+}
+
+export type TaskHistoryEvidence = {
+  planID: TaskPlanID
+  taskID: TaskPlanTaskID
+  attempt?: number
+  type: TaskHistoryEvidenceType
+  source: string
+  reference: string
+  status: TaskHistoryEvidenceStatus
+  timeCreated: number
+}
+
+export type TaskHistoryGitStep = { name: TaskHistoryGitStepName; state: TaskHistoryStepState; detail?: string }
+
+export type TaskHistoryExport = { filename: string; format: TaskHistoryFormat; content: string }
 
 export type FormNumberField = {
   key: string
@@ -2375,6 +2491,16 @@ export type TaskPlanRevisionPreview = {
   summary: string
 }
 
+export type TaskHistoryCompletion = {
+  planID: TaskPlanID
+  decision: TaskHistoryDecision
+  reasons: Array<string>
+  tasks: { total: number; completed: number; failed: number; blocked: number; cancelled: number; pending: number }
+  verification: { passed: number; failed: number; not_run: number }
+  changes: { modified: number; created: number }
+  git: Array<TaskHistoryGitStep>
+}
+
 export type FormField =
   | FormStringField
   | FormNumberField
@@ -2922,6 +3048,15 @@ export type SessionMessageAssistantTool1 = {
 }
 
 export type TaskPlanRevisionResponse = { applied: boolean; preview: TaskPlanRevisionPreview; message?: string }
+
+export type TaskHistoryHistory = {
+  planID: TaskPlanID
+  attempts: Array<TaskHistoryAttempt>
+  timeline: Array<TaskHistoryTimeline>
+  evidence: Array<TaskHistoryEvidence>
+  verification: Array<TaskHistoryVerification>
+  completion: TaskHistoryCompletion
+}
 
 export type FormFields = [FormField, ...Array<FormField>]
 
@@ -4963,6 +5098,21 @@ export type SessionTaskReviseInput = {
 }
 
 export type SessionTaskReviseOutput = TaskPlanRevisionResponse
+
+export type SessionTaskHistoryInput = {
+  readonly sessionID: { readonly sessionID: string }["sessionID"]
+  readonly planID: { readonly planID: string }["planID"]
+}
+
+export type SessionTaskHistoryOutput = TaskHistoryHistory
+
+export type SessionTaskExportInput = {
+  readonly sessionID: { readonly sessionID: string }["sessionID"]
+  readonly planID: { readonly planID: string; readonly format: "markdown" | "json" }["planID"]
+  readonly format: { readonly planID: string; readonly format: "markdown" | "json" }["format"]
+}
+
+export type SessionTaskExportOutput = TaskHistoryExport
 
 export type SessionBackgroundInput = { readonly sessionID: { readonly sessionID: string }["sessionID"] }
 

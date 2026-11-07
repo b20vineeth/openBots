@@ -16,13 +16,19 @@ import {
   SessionInboxTable,
   SessionMessageTable,
   SessionTable,
+  SessionTaskAttemptTable,
   SessionTaskControlTable,
   SessionTaskEdgeTable,
+  SessionTaskEvidenceTable,
   SessionTaskPlanTable,
   SessionTaskRevisionTable,
   SessionTaskTable,
+  SessionTaskTimelineTable,
 } from "./sql.js"
 import { TaskPlan } from "@openbots/schema/task-plan"
+import type { Agent } from "@openbots/schema/agent"
+import type { TaskHistory } from "@openbots/schema/task-history"
+import type { TaskResult } from "@openbots/schema/task-result"
 import { InstructionEntry } from "./instruction-entry.js"
 import { Slug } from "../util/slug.js"
 import { FSUtil } from "@openbots/util/fs-util"
@@ -518,9 +524,235 @@ const projectTaskPlanCreated = Effect.fn("SessionProjector.projectTaskPlanCreate
       depends_on: dependency,
     })),
   )
-  if (edges.length === 0) return
-  yield* db.insert(SessionTaskEdgeTable).values(edges).onConflictDoNothing().run().pipe(Effect.orDie)
+  if (edges.length > 0)
+    yield* db.insert(SessionTaskEdgeTable).values(edges).onConflictDoNothing().run().pipe(Effect.orDie)
+
+  yield* timeline(db, event, { planID: event.data.planID, kind: "plan_created", initiator: "planner" })
+  yield* Effect.forEach(
+    event.data.tasks,
+    (task) =>
+      timeline(db, event, {
+        planID: event.data.planID,
+        taskID: task.id,
+        kind: "task_created",
+        initiator: "planner",
+        suffix: `:task:${task.id}`,
+      }),
+    { discard: true },
+  )
 })
+
+/** The durable identity of one event, plus a suffix when one event records several lines. */
+const eventID = (event: { readonly durable: { readonly aggregateID: string; readonly seq: number } }, suffix = "") =>
+  `${event.durable.aggregateID}:${event.durable.seq}${suffix}`
+
+/**
+ * Appends one line to the plan timeline.
+ *
+ * A timeline line is not its own event stream: it is projected from a durable task event, and the
+ * event's identity is the row's identity, so re-delivering an event writes nothing.
+ */
+const timeline = (
+  db: DatabaseService,
+  event: { readonly durable: { readonly aggregateID: string; readonly seq: number }; readonly created: number },
+  input: {
+    readonly planID: TaskPlan.ID
+    readonly kind: TaskHistory.TimelineKind
+    readonly initiator: string
+    readonly taskID?: TaskPlan.TaskID
+    readonly attempt?: number
+    readonly detail?: string
+    readonly suffix?: string
+  },
+) =>
+  db
+    .insert(SessionTaskTimelineTable)
+    .values({
+      event_id: eventID(event, input.suffix),
+      plan_id: input.planID,
+      task_id: input.taskID,
+      attempt: input.attempt,
+      kind: input.kind,
+      initiator: input.initiator,
+      detail: input.detail,
+      at: event.created,
+    })
+    .onConflictDoNothing()
+    .run()
+    .pipe(Effect.orDie)
+
+/** The timeline line one task status change means, or nothing for an internal promotion. */
+const timelineKind = (status: TaskPlan.Status): TaskHistory.TimelineKind | undefined => {
+  switch (status) {
+    case "pending":
+      return undefined
+    case "ready":
+      return "task_ready"
+    case "waiting":
+      return "task_waiting"
+    case "waiting_for_approval":
+      return "approval_requested"
+    case "running":
+      return "task_started"
+    case "paused":
+      return "task_paused"
+    case "completed":
+      return "task_completed"
+    case "failed":
+      return "task_failed"
+    case "cancelled":
+      return "task_cancelled"
+    case "skipped":
+      return "task_skipped"
+    case "interrupted":
+      return "task_interrupted"
+  }
+}
+
+/** The control a person applied, as a timeline line. */
+const controlKind = (action: TaskPlan.Control): TaskHistory.TimelineKind => {
+  switch (action) {
+    case "pause":
+      return "task_paused"
+    case "resume":
+      return "task_resumed"
+    case "retry":
+      return "task_retried"
+    case "cancel":
+      return "task_cancelled"
+    case "skip":
+      return "task_skipped"
+    case "approve":
+      return "approval_granted"
+    case "deny":
+      return "approval_denied"
+  }
+}
+
+/** How a result pointer is classified as evidence. Nothing is inferred beyond what it names. */
+const evidenceKind = (kind: TaskResult.Evidence["kind"]): TaskHistory.EvidenceType => {
+  switch (kind) {
+    case "session":
+      return "session"
+    case "file":
+      return "file_changed"
+    case "command":
+      return "command"
+    case "url":
+      return "api"
+  }
+}
+
+/**
+ * Keeps the pointers a finished attempt reported, without copying their payloads.
+ *
+ * Changed files are evidence too: a task that says it edited a file is only believed when the
+ * file is named, and the row carries the pointer rather than the diff.
+ */
+const recordEvidence = (
+  db: DatabaseService,
+  event: { readonly created: number },
+  input: {
+    readonly planID: TaskPlan.ID
+    readonly taskID: TaskPlan.TaskID
+    readonly attempt?: number
+    readonly result: TaskResult.Result
+  },
+) => {
+  const rows = [
+    ...input.result.evidence.map((item) => ({
+      type: evidenceKind(item.kind),
+      source: input.result.agent,
+      reference: item.reference,
+    })),
+    ...input.result.changedFiles.map((file) => ({
+      type: "file_changed" as const,
+      source: input.result.agent,
+      reference: file,
+    })),
+  ]
+  if (rows.length === 0) return Effect.void
+  return db
+    .insert(SessionTaskEvidenceTable)
+    .values(
+      rows.map((row) => ({
+        plan_id: input.planID,
+        task_id: input.taskID,
+        ...(input.attempt === undefined ? {} : { attempt: input.attempt }),
+        type: row.type,
+        source: row.source,
+        reference: row.reference,
+        status: "recorded" as const,
+        time_created: event.created,
+      })),
+    )
+    .onConflictDoNothing()
+    .run()
+    .pipe(Effect.orDie)
+}
+
+/**
+ * Keeps one attempt as its own row.
+ *
+ * A retry opens a new attempt number, so the failed one it replaced is never overwritten. The
+ * upsert only refreshes the attempt it names, which makes a replayed event harmless.
+ */
+const recordAttempt = (
+  db: DatabaseService,
+  event: {
+    readonly created: number
+    readonly data: {
+      readonly planID: TaskPlan.ID
+      readonly taskID: TaskPlan.TaskID
+      readonly status: TaskPlan.Status
+      readonly attempts?: number
+      readonly error?: string
+      readonly startedAt?: number
+      readonly completedAt?: number
+    }
+  },
+  agent: Agent.ID,
+) => {
+  const attempt = event.data.attempts
+  if (attempt === undefined) return Effect.void
+  // Only a status that describes an attempt opens or advances one. A retry reopens the task as
+  // `ready` while naming the attempt it replaces, and that must not rewrite the failed attempt.
+  if (event.data.status !== "waiting" && event.data.status !== "running" && !TaskPlan.Terminal.has(event.data.status))
+    return Effect.void
+  return Effect.gen(function* () {
+    // Open the attempt row once; a replay cannot introduce a second row for the same attempt.
+    yield* db
+      .insert(SessionTaskAttemptTable)
+      .values({
+        plan_id: event.data.planID,
+        task_id: event.data.taskID,
+        attempt,
+        agent,
+        status: event.data.status,
+        ...(event.data.startedAt === undefined ? {} : { time_started: event.data.startedAt }),
+        time_created: event.created,
+        time_updated: event.created,
+      })
+      .onConflictDoNothing()
+      .run()
+      .pipe(Effect.orDie)
+    // Then advance it. Retrying uses a new number, so an older attempt is never rewritten.
+    yield* db
+      .update(SessionTaskAttemptTable)
+      .set({
+        status: event.data.status,
+        ...(event.data.error === undefined ? {} : { error: event.data.error }),
+        ...(event.data.startedAt === undefined ? {} : { time_started: event.data.startedAt }),
+        ...(event.data.completedAt === undefined ? {} : { time_completed: event.data.completedAt }),
+        time_updated: event.created,
+      })
+      .where(
+        and(eq(SessionTaskAttemptTable.task_id, event.data.taskID), eq(SessionTaskAttemptTable.attempt, attempt)),
+      )
+      .run()
+      .pipe(Effect.orDie)
+  })
+}
 
 /**
  * Applies one recorded task state change and re-folds the plan's status.
@@ -534,18 +766,21 @@ const projectTaskChanged = Effect.fn("SessionProjector.projectTaskChanged")(func
   event: typeof SessionEvent.TaskPlanEvent.TaskChanged.Type,
 ) {
   const current = yield* db
-    .select({ planID: SessionTaskTable.plan_id, status: SessionTaskTable.status })
+    .select({ planID: SessionTaskTable.plan_id, status: SessionTaskTable.status, agent: SessionTaskTable.agent })
     .from(SessionTaskTable)
     .where(eq(SessionTaskTable.id, event.data.taskID))
     .get()
     .pipe(Effect.orDie)
   if (!current || current.planID !== event.data.planID)
     return yield* Effect.die(new Error(`Task row not found: ${event.data.taskID}`))
-  if (TaskPlan.Terminal.has(current.status) && current.status !== event.data.status) return
-  if (!TaskPlan.canTransition(current.status, event.data.status))
+  // A settled task is final for every late or duplicated observation. The only transition that
+  // may leave one is a person's retry, which the status model allows explicitly.
+  if (current.status !== event.data.status && !TaskPlan.canTransition(current.status, event.data.status)) {
+    if (TaskPlan.Terminal.has(current.status)) return
     return yield* Effect.die(
       new Error(`Invalid task transition for ${event.data.taskID}: ${current.status} -> ${event.data.status}`),
     )
+  }
 
   yield* db
     .update(SessionTaskTable)
@@ -576,6 +811,37 @@ const projectTaskChanged = Effect.fn("SessionProjector.projectTaskChanged")(func
     .where(eq(SessionTaskPlanTable.id, event.data.planID))
     .run()
     .pipe(Effect.orDie)
+
+  const kind = timelineKind(event.data.status)
+  if (kind !== undefined)
+    yield* timeline(db, event, {
+      planID: event.data.planID,
+      taskID: event.data.taskID,
+      kind,
+      initiator: "scheduler",
+      ...(event.data.attempts === undefined ? {} : { attempt: event.data.attempts }),
+      ...(event.data.reason === undefined && event.data.error === undefined
+        ? {}
+        : { detail: event.data.reason ?? event.data.error }),
+    })
+  yield* recordAttempt(db, event, current.agent)
+  if (event.data.result !== undefined)
+    yield* recordEvidence(db, event, {
+      planID: event.data.planID,
+      taskID: event.data.taskID,
+      ...(event.data.attempts === undefined ? {} : { attempt: event.data.attempts }),
+      result: event.data.result,
+    })
+
+  const plan = TaskPlan.planStatus(statuses.map((row) => row.status))
+  if (plan !== "pending")
+    yield* timeline(db, event, {
+      planID: event.data.planID,
+      kind: "plan_completed",
+      initiator: "scheduler",
+      detail: plan,
+      suffix: ":plan",
+    })
 })
 
 /**
@@ -602,6 +868,17 @@ const projectTaskControlled = Effect.fn("SessionProjector.projectTaskControlled"
     })
     .run()
     .pipe(Effect.orDie)
+
+  yield* timeline(db, event, {
+    planID: event.data.planID,
+    ...(event.data.taskID === undefined ? {} : { taskID: event.data.taskID }),
+    kind: event.data.taskID === undefined ? "control" : controlKind(event.data.action),
+    initiator: event.data.actor,
+    ...(event.data.attempt === undefined ? {} : { attempt: event.data.attempt }),
+    detail: `${event.data.action} ${event.data.accepted ? "accepted" : "refused"}${
+      event.data.reason === undefined ? "" : `: ${event.data.reason}`
+    }`,
+  })
 
   if (event.data.taskID !== undefined) return
   if (event.data.action !== "pause" && event.data.action !== "resume") return
@@ -641,6 +918,15 @@ const projectTaskRevised = Effect.fn("SessionProjector.projectTaskRevised")(func
     .pipe(Effect.orDie)
   // A revision that was already applied changes nothing the second time.
   if (!inserted) return
+
+  yield* timeline(db, event, {
+    planID: event.data.planID,
+    kind: "plan_revised",
+    initiator: event.data.actor,
+    detail: `revision ${event.data.revision}: ${event.data.operations.length} change${
+      event.data.operations.length === 1 ? "" : "s"
+    }`,
+  })
 
   const target = (taskID: TaskPlan.TaskID) =>
     and(eq(SessionTaskTable.plan_id, event.data.planID), eq(SessionTaskTable.id, taskID))

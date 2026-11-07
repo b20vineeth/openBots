@@ -29,6 +29,7 @@ import type { Snapshot } from "@openbots/schema/snapshot"
 import type { Shell } from "@openbots/schema/shell"
 import type { TaskResult } from "@openbots/schema/task-result"
 import type { TaskPlanView } from "@openbots/schema/task-plan-view"
+import type { TaskHistory } from "@openbots/schema/task-history"
 import type { Form } from "@openbots/schema/form"
 import type { Provider } from "@openbots/schema/provider"
 import type { Integration } from "@openbots/schema/integration"
@@ -1454,6 +1455,22 @@ export type SessionTaskReviseOperation<E = never> = (
   input: SessionTaskReviseInput,
 ) => Effect.Effect<SessionTaskReviseOutput, E>
 
+export type SessionTaskHistoryInput = { readonly sessionID: Session.ID; readonly planID: TaskPlan.ID }
+export type SessionTaskHistoryOutput = TaskHistory.History
+export type SessionTaskHistoryOperation<E = never> = (
+  input: SessionTaskHistoryInput,
+) => Effect.Effect<SessionTaskHistoryOutput, E>
+
+export type SessionTaskExportInput = {
+  readonly sessionID: Session.ID
+  readonly planID: TaskPlan.ID
+  readonly format: TaskHistory.Format
+}
+export type SessionTaskExportOutput = TaskHistory.Export
+export type SessionTaskExportOperation<E = never> = (
+  input: SessionTaskExportInput,
+) => Effect.Effect<SessionTaskExportOutput, E>
+
 export type SessionBackgroundInput = { readonly sessionID: Session.ID }
 export type SessionBackgroundOutput = void
 export type SessionBackgroundOperation<E = never> = (
@@ -1569,6 +1586,8 @@ export interface SessionApi<E = never> {
     readonly list: SessionTaskListOperation<E>
     readonly control: SessionTaskControlOperation<E>
     readonly revise: SessionTaskReviseOperation<E>
+    readonly history: SessionTaskHistoryOperation<E>
+    readonly export: SessionTaskExportOperation<E>
   }
   readonly background: SessionBackgroundOperation<E>
   readonly message: { readonly get: SessionMessageGetOperation<E> }
