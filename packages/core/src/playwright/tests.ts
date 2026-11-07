@@ -122,6 +122,7 @@ export interface ParseInput {
 
 interface ReporterResult {
   readonly status?: string
+  readonly duration?: number
   readonly error?: { readonly message?: string }
 }
 
@@ -183,9 +184,17 @@ function collect(json: unknown): readonly Playwright.Assertion[] {
       const result = spec.tests?.flatMap((test) => test.results ?? [])[0]
       found.push({
         name: [...prefix, ...(suite.title ? [suite.title] : []), spec.title ?? "unnamed"].join(" › "),
-        status: result?.status === "passed" ? "passed" : result?.status === "skipped" ? "skipped" : "failed",
+        status:
+          result?.status === "passed"
+            ? "passed"
+            : result?.status === "skipped"
+              ? "skipped"
+              : result?.status === "timedOut" || result?.status === "interrupted"
+                ? "timed_out"
+                : "failed",
         ...(result === undefined ? { expected: "The test ran and produced a result." } : {}),
         ...(result?.error?.message === undefined ? {} : { error: redact(result.error.message) }),
+        ...(result?.duration === undefined ? {} : { durationMs: Math.max(0, Math.round(result.duration)) }),
         ...(spec.ok === undefined ? {} : { actual: spec.ok ? "passed" : "failed" }),
       })
     }
@@ -195,7 +204,7 @@ function collect(json: unknown): readonly Playwright.Assertion[] {
 }
 
 /** Strips credentials and session tokens a page error may quote back. */
-function redact(text: string) {
+export function redact(text: string) {
   return text
     .replace(/((?:bearer|token|password|secret|api[_-]?key)\s*[:=]\s*)\S+/gi, "$1[redacted]")
     .replace(/\/\/[^/@\s]+:[^/@\s]+@/g, "//[redacted]@")
@@ -207,9 +216,9 @@ export function check(run: Playwright.TestRun, planID: string, requirementID?: s
   const status: TaskVerification.Status =
     run.status === "passed"
       ? "passed"
-      : run.status === "failed"
+      : run.status === "failed" || run.status === "timed_out"
         ? "failed"
-        : run.status === "blocked" || run.status === "not_run"
+        : run.status === "blocked" || run.status === "not_run" || run.status === "cancelled"
           ? "blocked"
           : "running"
   const first = run.assertions.find((assertion) => assertion.status === "failed")

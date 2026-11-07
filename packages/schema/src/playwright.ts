@@ -93,17 +93,100 @@ export type ActionResult = typeof ActionResult.Type
 
 export const Assertion = Schema.Struct({
   name: Schema.String,
-  status: Schema.Literals(["passed", "failed", "skipped"]),
+  status: Schema.Literals(["passed", "failed", "skipped", "timed_out"]),
   expected: optional(Schema.String),
   actual: optional(Schema.String),
   error: optional(Schema.String),
+  durationMs: optional(NonNegativeInt),
 }).annotate({ identifier: "Playwright.Assertion" })
 export type Assertion = typeof Assertion.Type
 
-export const TestStatus = Schema.Literals(["not_run", "running", "passed", "failed", "blocked", "skipped"]).annotate({
-  identifier: "Playwright.TestStatus",
-})
+export const TestStatus = Schema.Literals([
+  "not_run",
+  "running",
+  "passed",
+  "failed",
+  "blocked",
+  "skipped",
+  "timed_out",
+  "cancelled",
+]).annotate({ identifier: "Playwright.TestStatus" })
 export type TestStatus = typeof TestStatus.Type
+
+/** The lifecycle of one invocation of the Playwright runner, not of one test inside it. */
+export const RunStatus = Schema.Literals([
+  "QUEUED",
+  "RUNNING",
+  "PASSED",
+  "FAILED",
+  "CANCELLED",
+  "TIMED_OUT",
+  "BLOCKED",
+]).annotate({ identifier: "Playwright.RunStatus" })
+export type RunStatus = typeof RunStatus.Type
+
+export const ArtifactKind = Schema.Literals(["report", "screenshot", "trace", "log", "attachment"]).annotate({
+  identifier: "Playwright.ArtifactKind",
+})
+export type ArtifactKind = typeof ArtifactKind.Type
+
+export const Artifact = Schema.Struct({
+  kind: ArtifactKind,
+  path: Schema.String,
+  bytes: NonNegativeInt,
+  at: NonNegativeInt,
+}).annotate({ identifier: "Playwright.Artifact" })
+export type Artifact = typeof Artifact.Type
+
+export const Totals = Schema.Struct({
+  total: NonNegativeInt,
+  passed: NonNegativeInt,
+  failed: NonNegativeInt,
+  skipped: NonNegativeInt,
+  timedOut: NonNegativeInt,
+}).annotate({ identifier: "Playwright.Totals" })
+export type Totals = typeof Totals.Type
+
+/** Everything a failure needs for OB-74, bounded and stripped of credentials. */
+export const Diagnostic = Schema.Struct({
+  test: Schema.String,
+  message: Schema.String,
+  engine: Engine,
+  stack: optional(Schema.String),
+  screenshot: optional(Schema.String),
+  trace: optional(Schema.String),
+  console: Schema.Array(Schema.String),
+}).annotate({ identifier: "Playwright.Diagnostic" })
+export type Diagnostic = typeof Diagnostic.Type
+
+/**
+ * One persisted test execution. `status` is decided from the reporter result and the process
+ * outcome together; neither a zero exit code nor a present report can turn a failed test green.
+ */
+export const Execution = Schema.Struct({
+  executionID: Schema.String,
+  testRunID: Schema.String,
+  projectID: Schema.String,
+  sessionID: Schema.String,
+  planID: optional(Schema.String),
+  taskID: optional(Schema.String),
+  engine: Engine,
+  mode: Mode,
+  headless: Schema.Boolean,
+  tests: Schema.String,
+  status: RunStatus,
+  exitCode: optional(Schema.Int),
+  totals: Totals,
+  assertions: Schema.Array(Assertion),
+  artifacts: Schema.Array(Artifact),
+  diagnostics: Schema.Array(Diagnostic),
+  error: optional(Schema.String),
+  startedAt: NonNegativeInt,
+  completedAt: NonNegativeInt,
+  durationMs: NonNegativeInt,
+  runDirectory: Schema.String,
+}).annotate({ identifier: "Playwright.Execution" })
+export type Execution = typeof Execution.Type
 
 export const TestRun = Schema.Struct({
   id: Schema.String,

@@ -3,6 +3,7 @@ import { Context, Effect, FileSystem, Layer, Path } from "effect"
 import { BackgroundServiceState } from "./background-service-state"
 import { cleanStages } from "./cli-stages"
 import { DesktopCli } from "./desktop-cli"
+import { Ports } from "./ports.js"
 import { SidecarCredentials } from "./sidecar-credentials"
 import { sidecarProbe } from "./sidecar-probe"
 
@@ -35,6 +36,9 @@ const connect = Effect.fn("BackgroundService.connect")(function* (mode: "initial
   const desktopCli = yield* DesktopCli.Service
   const runFork = Effect.runForkWith(yield* Effect.context<FileSystem.FileSystem | Path.Path>())
   const isolated = !app.isPackaged && process.env.openbots_DESKTOP_ISOLATED_SERVER === "1"
+  // An isolated profile owns its own listener. A fixed port would make two profiles collide, so
+  // each launch asks the kernel for a free port unless the caller pinned one explicitly.
+  const isolatedPort = isolated ? yield* Effect.promise(() => Ports.isolatedPort()) : undefined
   const cli = yield* desktopCli.resolve
   const version = mode === "initial" ? cli.version : undefined
 
@@ -54,13 +58,11 @@ const connect = Effect.fn("BackgroundService.connect")(function* (mode: "initial
             )
           : undefined,
       version,
-      // A fixed port makes a second contender fail to bind and back off; port 0 never collides, so two
-      // services could boot against the same database.
       command: [
         ...cli.command,
         "serve",
         "--service",
-        ...(isolated ? ["--hostname", "0.0.0.0", "--port", String(0x0c0c)] : []),
+        ...(isolatedPort === undefined ? [] : ["--hostname", "0.0.0.0", "--port", String(isolatedPort)]),
       ],
       onStart: (reason, previousVersion) =>
         runFork(Effect.logInfo("v2 CLI background service starting", { reason, previousVersion })),

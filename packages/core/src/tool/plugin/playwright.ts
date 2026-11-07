@@ -2,15 +2,20 @@ export * as PlaywrightTool from "./playwright.js"
 
 import { ToolFailure } from "@openbots/ai"
 import type { Context } from "@openbots/plugin/effect/plugin"
-import type { Playwright } from "@openbots/schema/playwright"
+import { Playwright } from "@openbots/schema/playwright"
+import { TaskVerification } from "@openbots/schema/task-verification"
 import { Effect, Schema } from "effect"
 import { mkdir } from "node:fs/promises"
 import path from "node:path"
 import { Location } from "../../location.js"
 import { Permission } from "../../permission.js"
 import { BrowserSession } from "../../playwright/manager.js"
+import { PlaywrightRunner } from "../../playwright/runner.js"
 import { manager } from "../../playwright/runtime.js"
 import { BrowserTests } from "../../playwright/tests.js"
+import { NonNegativeInt } from "../../schema.js"
+import { Shell } from "../../shell.js"
+import { ShellResult } from "../../shell/result.js"
 
 /**
  * Authorized browser automation.
@@ -67,14 +72,24 @@ function isLocator(value: unknown): value is Playwright.Locator {
   return typeof candidate.by === "string" && typeof candidate.value === "string"
 }
 
+const RunOutput = Schema.Struct({
+  execution: Playwright.Execution,
+  runFile: Schema.String,
+  verification: Schema.optionalKey(TaskVerification.Check),
+  signature: Schema.optionalKey(Schema.String),
+})
+
 const describe = (name: string, action: Playwright.ActionName, detail: string) =>
   `${name}: ${detail}\n\nRuns in the browser session identified by \`session\`. A session is isolated and owned by this conversation; an action that needs a locator uses role, label or test ID where possible.`
+
+const FAILURE_LINES = 10
 
 export const Plugin = {
   id: "tool.playwright",
   effect: Effect.fn("PlaywrightTool.Plugin")(function* (ctx: Context) {
     const permission = yield* Permission.Service
     const location = yield* Location.Service
+    const shell = yield* Shell.Service
 
     const scope = (context: { sessionID: string }) => ({
       projectID: location.project.id,
@@ -269,7 +284,7 @@ export const Plugin = {
           name: "generate_tests",
           options: { namespace: "playwright", codemode: false },
           description:
-            "playwright.generate_tests: write a Playwright spec into the project from named scenarios. Generation does not run the tests; use the shell tool to execute the file when the request authorizes it.",
+            "playwright.generate_tests: write a Playwright spec into the project from named scenarios. Generation does not run the tests; call playwright.run_tests when the request authorizes execution.",
           input: Schema.Struct({
             file: Schema.String.annotate({ description: "Project-relative path of the spec to write" }),
             title: Schema.String,
@@ -290,6 +305,100 @@ export const Plugin = {
                 content: `Wrote ${input.scenarios.length} scenario(s) to ${path.relative(location.directory, target)}.`,
               }
             }).pipe(Effect.mapError((error) => new ToolFailure({ message: error.message, error }))),
+        })
+
+        editor.add({
+          name: "run_tests",
+          options: { namespace: "playwright", codemode: false },
+          description:
+            "playwright.run_tests: execute an existing Playwright spec file or test directory inside the project and return structured results. Runs through the project's sandboxed shell; required browsers must already be installed. Generation and execution stay separate so a caller without execution permission can still generate.",
+          input: Schema.Struct({
+            path: Schema.String.annotate({ description: "Project-relative spec file or test directory to execute" }),
+            engine: Schema.optionalKey(Schema.Literals(["chromium", "firefox", "webkit"])),
+            headless: Schema.optionalKey(Schema.Boolean),
+            grep: Schema.optionalKey(Schema.String).annotate({ description: "Only run tests whose title matches this regex" }),
+            timeout: Schema.optionalKey(NonNegativeInt).annotate({ description: "Overall execution timeout in milliseconds" }),
+            retries: Schema.optionalKey(NonNegativeInt),
+            executionID: Schema.optionalKey(Schema.String),
+            plan: Schema.optionalKey(Schema.String).annotate({ description: "Plan ID this run supports, for OB-70" }),
+            task: Schema.optionalKey(Schema.String).annotate({ description: "Task ID this run supports" }),
+            requirement: Schema.optionalKey(Schema.String),
+          }),
+          output: RunOutput,
+          execute: (input, context) =>
+            call("run_tests", context, [input.path, input.engine ?? "chromium"], () =>
+              Effect.gen(function* () {
+                const prepared = yield* PlaywrightRunner.prepare({
+                  root: location.directory,
+                  projectID: location.project.id,
+                  sessionID: context.sessionID,
+                  tests: input.path,
+                  ...(input.engine === undefined ? {} : { engine: input.engine }),
+                  ...(input.headless === undefined ? {} : { headless: input.headless }),
+                  ...(input.grep === undefined ? {} : { grep: input.grep }),
+                  ...(input.timeout === undefined ? {} : { timeoutMs: input.timeout }),
+                  ...(input.retries === undefined ? {} : { retries: input.retries }),
+                  ...(input.executionID === undefined ? {} : { executionID: input.executionID }),
+                  ...(input.plan === undefined ? {} : { planID: input.plan }),
+                  ...(input.task === undefined ? {} : { taskID: input.task }),
+                })
+                yield* context.progress({
+                  executionID: prepared.executionID,
+                  status: "RUNNING" as const,
+                  phase: "execute" as const,
+                })
+                // The command is launched by the existing shell service, so the project's sandbox
+                // policy and resource limits apply; this tool only prepares and interprets the run.
+                const info = yield* shell.create({
+                  command: prepared.command,
+                  cwd: prepared.root,
+                  timeout: prepared.timeoutMs,
+                  metadata: { sessionID: context.sessionID },
+                })
+                const settled = yield* shell.result(info).pipe(
+                  Effect.onInterrupt(() =>
+                    Effect.gen(function* () {
+                      yield* shell.remove(info.id).pipe(Effect.ignore)
+                      yield* PlaywrightRunner.finish(prepared, { cancelled: true }).pipe(Effect.ignore)
+                    }),
+                  ),
+                )
+                if (!settled.capture)
+                  return yield* Effect.fail(new Error("The Playwright command produced no captured output."))
+                const output = ShellResult.output(settled)
+                const execution = yield* PlaywrightRunner.finish(prepared, {
+                  ...(output.exit === undefined ? {} : { exitCode: output.exit }),
+                  timedOut: output.timeout === true,
+                  output: output.output,
+                })
+                const verification =
+                  input.plan === undefined
+                    ? undefined
+                    : PlaywrightRunner.check(execution, input.plan, input.requirement)
+                const signature = PlaywrightRunner.signature(execution)
+                const failed = execution.assertions.filter((assertion) => assertion.status !== "passed")
+                return {
+                  output: {
+                    execution,
+                    runFile: path.join(execution.runDirectory, "execution.json"),
+                    ...(verification === undefined ? {} : { verification }),
+                    ...(signature === undefined ? {} : { signature }),
+                  },
+                  content: [
+                    `Playwright ${execution.status}: ${execution.totals.passed}/${execution.totals.total} passed, ${execution.totals.failed} failed, ${execution.totals.timedOut} timed out, ${execution.totals.skipped} skipped (${execution.durationMs} ms).`,
+                    ...(failed.slice(0, FAILURE_LINES).map((assertion) => `- ${assertion.name}: ${assertion.status}`)),
+                    ...(execution.error === undefined ? [] : [execution.error]),
+                    `Result: ${path.join(execution.runDirectory, "execution.json")}`,
+                  ].join("\n"),
+                  metadata: {
+                    executionID: execution.executionID,
+                    status: execution.status,
+                    passed: execution.totals.passed,
+                    failed: execution.totals.failed,
+                  },
+                }
+              }),
+            ).pipe(Effect.mapError((error) => new ToolFailure({ message: error.message, error }))),
         })
       })
       .pipe(Effect.orDie)

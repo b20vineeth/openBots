@@ -75,6 +75,16 @@ async function launch() {
 }
 
 /**
+ * Marks the throwaway profile as past first launch, so the suite tests the shell instead of the
+ * welcome dialog. The flag lives in the main-process store under the profile's userData root.
+ */
+function seedOnboarding(profile: string) {
+  const userData = path.join(profile, "desktop")
+  mkdirSync(userData, { recursive: true })
+  writeFileSync(path.join(userData, "openbots.settings"), JSON.stringify({ firstLaunchOnboardingComplete: true }))
+}
+
+/**
  * The profile's own service config, so its backend binds a port this run chose instead of the channel's
  * default port, which the machine's long-running service already holds.
  *
@@ -134,6 +144,7 @@ test.describe.configure({ mode: "serial" })
 
 test.beforeAll(async () => {
   root = mkdtempSync(path.join(tmpdir(), "openbots-project-settings-"))
+  seedOnboarding(root)
   // An inherited `openbots_*` variable (a port, a channel) points the application at another service, which
   // is what makes a throwaway profile fail on a port this run never chose.
   const inherited = Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith("openbots_")))
