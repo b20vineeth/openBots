@@ -316,3 +316,77 @@ describe.skipIf(!windows)("runtime install policy", () => {
     expect(Runtime.select("echo hi & git init", tmpdir()).required).toContain("git")
   })
 })
+
+describe.skipIf(!windows)("runtime install protection", () => {
+  test("refuses a toolchain installed directly under a volume root", () => {
+    // C:\Python314 is created by a machine-wide installer: the directory belongs to an
+    // administrator, so the AppContainer grant cannot be written and the child would start without
+    // its DLLs. It is refused by name instead.
+    expect(Runtime.WindowsRuntime.grantable("C:/Python314/python.exe")).toBe(false)
+  })
+
+  test("allows a toolchain installed in the per-user runtime directory", () => {
+    expect(Runtime.WindowsRuntime.grantable("C:/Users/someone/AppData/Local/openbots/runtimes/python/python.exe")).toBe(true)
+  })
+})
+
+describe.skipIf(!available)("python confinement", () => {
+  const python = join(process.env.LOCALAPPDATA ?? "", "openbots", "runtimes", "python", "python.exe")
+  test.skipIf(!existsSync(python))(
+    "runs a script from the per-user runtime directory and writes into the project",
+    async () => {
+      const project = await mkdtemp(join(tmpdir(), "openbots-python-"))
+      const temp = join(project, ".sandbox-temp")
+      await mkdir(temp, { recursive: true })
+      const request = {
+        protocolVersion: 2,
+        executionId: "python_test",
+        projectId: "python_test",
+        executable: python,
+        arguments: ["-c", "import sys;open('py.txt','w').write(sys.version.split()[0]);print('PY_OK')"],
+        workingDirectory: project,
+        tempDirectory: temp,
+        // The production shape: the runtime directory is an authorized read-only root, not a PATH entry.
+        filesystemRoots: [
+          { path: project, mode: "read-write" },
+          { path: join(process.env.LOCALAPPDATA ?? "", "openbots", "runtimes", "python"), mode: "read-only" },
+        ],
+        pathDirectories: [join(process.env.LOCALAPPDATA ?? "", "openbots", "runtimes", "python")],
+        environment: {},
+        timeoutMs: 240_000,
+        outputRoot: project,
+        outputFile: join(project, "sandbox.out"),
+        budget: { maxProcesses: 24 },
+      }
+      const result = await new Promise<{ readonly response: Record<string, unknown> | undefined; readonly stdout: string }>(
+        (resolve, reject) => {
+          const child = spawn(launcher, [], { stdio: ["pipe", "pipe", "pipe"], windowsHide: true })
+          let stdout = ""
+          child.stdout.on("data", (chunk: Buffer) => (stdout += chunk.toString()))
+          child.on("error", reject)
+          child.on("close", () => {
+            let response: Record<string, unknown> | undefined
+            try {
+              const parsed: unknown = JSON.parse(stdout)
+              if (typeof parsed === "object" && parsed !== null) response = parsed as Record<string, unknown>
+            } catch {
+              response = undefined
+            }
+            resolve({ response, stdout })
+          })
+          child.stdin.end(JSON.stringify(request))
+        },
+      )
+      const output = await readFile(join(project, "sandbox.out"), "utf8").catch(() => "")
+      try {
+        expect(result.response?.status).toBe("ok")
+        expect(result.response?.exitCode).toBe(0)
+        expect(result.stdout + output).toContain("PY_OK")
+        expect(await readFile(join(project, "py.txt"), "utf8")).toMatch(/^3\.\d+\.\d+$/)
+      } finally {
+        await rm(project, { recursive: true, force: true })
+      }
+    },
+    300_000,
+  )
+})
