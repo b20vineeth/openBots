@@ -170,6 +170,7 @@ const verbs: Readonly<Record<string, TaskPlan.Type>> = {
   research: "investigation",
   explore: "investigation",
   inspect: "investigation",
+  fetch: "investigation",
   profile: "investigation",
   benchmark: "investigation",
   audit: "review",
@@ -178,6 +179,9 @@ const verbs: Readonly<Record<string, TaskPlan.Type>> = {
   evaluate: "review",
   implement: "implementation",
   fix: "implementation",
+  commit: "implementation",
+  push: "implementation",
+  merge: "implementation",
   add: "implementation",
   update: "implementation",
   change: "implementation",
@@ -311,6 +315,9 @@ const stopwords = new Set([
   "again",
 ])
 
+/** Delivery steps act on the work immediately before them, not on an earlier investigation. */
+const sequence = new Set(["commit", "push", "merge"])
+
 const clauses = new RegExp(
   [
     `\\s+(?:and then|and also|then|also|and|plus)\\s+(?=(?:${filler.join("|")}\\s+)*(?:${Object.keys(verbs).join("|")})\\b)`,
@@ -423,6 +430,7 @@ interface Draft {
   readonly id: TaskPlan.TaskID
   readonly text: string
   readonly type: TaskPlan.Type
+  readonly sequence: boolean
   readonly subject: readonly string[]
 }
 
@@ -432,6 +440,7 @@ function draft(clause: string, index: number): Draft {
     id: TaskPlan.TaskID.make(`task-${index + 1}`),
     text,
     type: op(verbs, clause) ?? "other",
+    sequence: sequence.has(strip(clause).split(/\s+/)[0]?.toLowerCase().replace(/[^a-z]/g, "") ?? ""),
     subject: tokens(text),
   }
 }
@@ -466,6 +475,11 @@ function dependencies(drafts: readonly Draft[], index: number): readonly TaskPla
   const shared = earlier
     .filter((earlier) => rank[earlier.type] !== rank[current.type] && sharesSubject(earlier.subject, current.subject))
     .map((earlier) => earlier.id)
+  // Commit, push and merge must never overtake the work they publish or its checks.
+  if (current.sequence) {
+    const previous = earlier.at(-1)
+    return previous === undefined || shared.includes(previous.id) ? shared : [...shared, previous.id]
+  }
   if (!elided(current.subject)) return shared
   const source = earlier.findLast((earlier) => predecessor[current.type].includes(earlier.type))
   return source === undefined || shared.includes(source.id) ? shared : [...shared, source.id]

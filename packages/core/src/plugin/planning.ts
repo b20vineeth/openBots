@@ -18,7 +18,7 @@ import { Job } from "../job.js"
 import { SubagentJob } from "../session/subagent-job.js"
 import { Tool } from "../tool.js"
 
-const DEFAULT_MAX_TASKS = 6
+const DEFAULT_MAX_TASKS = 12
 
 export interface PrepareInput {
   readonly sessionID: Session.ID

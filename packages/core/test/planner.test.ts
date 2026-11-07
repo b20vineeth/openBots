@@ -72,6 +72,35 @@ describe("Planner.analyze", () => {
     expect(analysis.delegatable).toBe(false)
   })
 
+  test("keeps the Git lifecycle steps in a multi-step delivery request", () => {
+    const analysis = plan(
+      "Analyze the latest main, fix the Settings bug, run tests, commit, push and merge.",
+      { maxTasks: 12 },
+    )
+
+    expect(analysis.plan.tasks.map((task) => task.description)).toEqual([
+      "Analyze the latest main",
+      "Fix the Settings bug",
+      "Run tests",
+      "Commit",
+      "Push",
+      "Merge",
+    ])
+    expect(types(analysis)).toEqual([
+      "investigation",
+      "implementation",
+      "verification",
+      "implementation",
+      "implementation",
+      "implementation",
+    ])
+    // Tests follow the fix; each Git step follows the work immediately before it.
+    expect(dependencies(analysis)[2]).toEqual(["task-2"])
+    expect(dependencies(analysis)[3]).toEqual(["task-3"])
+    expect(dependencies(analysis)[4]).toEqual(["task-4"])
+    expect(dependencies(analysis)[5]).toEqual(["task-5"])
+  })
+
   test("splits a request into independent tasks matched to capable agents", () => {
     const analysis = plan(
       "Investigate authentication security, fix the settings UI, analyze database performance, and review unit tests.",

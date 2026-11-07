@@ -9,6 +9,6 @@ export class Info extends Schema.Class<Info>("ConfigPlanning.Info")({
   }),
   max_tasks: PositiveInt.pipe(optional).annotate({
     description:
-      "Maximum number of tasks one request may be planned into. Requests that need more fall back to the single-agent path. Defaults to 6.",
+      "Maximum number of tasks one request may be planned into. Requests that need more fall back to the single-agent path. Defaults to 12.",
   }),
 }) {}
