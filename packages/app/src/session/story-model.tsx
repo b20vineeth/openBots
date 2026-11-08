@@ -228,6 +228,17 @@ function SessionSurfaceState(props: SessionPreviewProps & { onReset: () => void 
           setState("activity", `Web search selection (local only): ${value}`)
         },
       } satisfies WebSearchRequestModel,
+      // A story never owes the server a clarification, so the panel stays closed and every action is local.
+      requirement: {
+        state: () => undefined,
+        loading: () => false,
+        failed: () => false,
+        busy: () => false,
+        load: async () => {},
+        answer: async () => undefined,
+        cancel: async () => {},
+        pending: () => false,
+      },
       permissionRequest: () => (state.request?.type === "permission" ? state.request.value : undefined),
       permissionAgent: () => {
         const request = state.request?.type === "permission" ? state.request.value : undefined

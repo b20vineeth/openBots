@@ -20,6 +20,7 @@ import { PtyHandler } from "./handlers/pty"
 import { PersistentPtyHandler } from "./handlers/persistent-pty"
 import { ShellHandler } from "./handlers/shell"
 import { TaskHandler } from "./handlers/task"
+import { RequirementHandler } from "./handlers/requirement"
 import { ReferenceHandler } from "./handlers/reference"
 import { LocationHandler } from "./handlers/location"
 import { IntegrationHandler } from "./handlers/integration"
@@ -63,6 +64,7 @@ export const handlers = Layer.mergeAll(
   PersistentPtyHandler,
   ShellHandler,
   TaskHandler,
+  RequirementHandler,
   ReferenceHandler,
   WorktreeHandler,
   VcsHandler,

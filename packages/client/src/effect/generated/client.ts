@@ -318,6 +318,12 @@ import type {
   ShellRemoveOutput,
   TaskListInput,
   TaskListOutput,
+  RequirementGetInput,
+  RequirementGetOutput,
+  RequirementAnswerInput,
+  RequirementAnswerOutput,
+  RequirementCancelInput,
+  RequirementCancelOutput,
   ReferenceListInput,
   ReferenceListOutput,
   WorktreeListInput,
@@ -1988,6 +1994,32 @@ const EndpointTaskList = (raw: RawClient["server.task"]) => (input?: TaskListInp
 
 const adaptGroupTask = (raw: RawClient["server.task"]) => ({ list: EndpointTaskList(raw) })
 
+const EndpointRequirementGet = (raw: RawClient["requirement"]) => (input: RequirementGetInput) =>
+  preserveEffect<RequirementGetOutput>()(
+    raw["requirement.get"]({ params: { sessionID: input["sessionID"] } }).pipe(Effect.mapError(mapClientError)),
+  )
+
+const EndpointRequirementAnswer = (raw: RawClient["requirement"]) => (input: RequirementAnswerInput) =>
+  preserveEffect<RequirementAnswerOutput>()(
+    raw["requirement.answer"]({
+      params: { sessionID: input["sessionID"] },
+      payload: { specID: input["specID"], expectedVersion: input["expectedVersion"], answers: input["answers"] },
+    }).pipe(Effect.mapError(mapClientError)),
+  )
+
+const EndpointRequirementCancel = (raw: RawClient["requirement"]) => (input: RequirementCancelInput) =>
+  preserveEffect<RequirementCancelOutput>()(
+    raw["requirement.cancel"]({ params: { sessionID: input["sessionID"] }, payload: { specID: input["specID"] } }).pipe(
+      Effect.mapError(mapClientError),
+    ),
+  )
+
+const adaptGroupRequirement = (raw: RawClient["requirement"]) => ({
+  get: EndpointRequirementGet(raw),
+  answer: EndpointRequirementAnswer(raw),
+  cancel: EndpointRequirementCancel(raw),
+})
+
 const EndpointReferenceList = (raw: RawClient["server.reference"]) => (input?: ReferenceListInput) =>
   preserveEffect<ReferenceListOutput>()(
     raw["reference.list"]({ query: { location: input?.["location"] } }).pipe(Effect.mapError(mapClientError)),
@@ -2168,6 +2200,7 @@ const adaptClient = (raw: RawClient) => ({
   experimental: adaptGroupExperimental(raw["server.experimental"]),
   shell: adaptGroupShell(raw["server.shell"]),
   task: adaptGroupTask(raw["server.task"]),
+  requirement: adaptGroupRequirement(raw["requirement"]),
   reference: adaptGroupReference(raw["server.reference"]),
   worktree: adaptGroupWorktree(raw["server.worktree"]),
   vcs: adaptGroupVcs(raw["server.vcs"]),

@@ -316,6 +316,12 @@ import type {
   ShellRemoveOutput,
   TaskListInput,
   TaskListOutput,
+  RequirementGetInput,
+  RequirementGetOutput,
+  RequirementAnswerInput,
+  RequirementAnswerOutput,
+  RequirementCancelInput,
+  RequirementCancelOutput,
   ReferenceListInput,
   ReferenceListOutput,
   WorktreeListInput,
@@ -2666,6 +2672,43 @@ export function make(options: ClientOptions) {
             method: "GET",
             path: `/api/task`,
             query: { location: input?.["location"] },
+            successStatus: 200,
+            declaredStatuses: [400, 401, 404],
+            empty: false,
+          },
+          requestOptions,
+        ),
+    },
+    requirement: {
+      get: (input: RequirementGetInput, requestOptions?: RequestOptions) =>
+        request<RequirementGetOutput>(
+          {
+            method: "GET",
+            path: `/api/session/${encodeURIComponent(input.sessionID)}/requirement`,
+            successStatus: 200,
+            declaredStatuses: [400, 401, 404],
+            empty: false,
+          },
+          requestOptions,
+        ),
+      answer: (input: RequirementAnswerInput, requestOptions?: RequestOptions) =>
+        request<RequirementAnswerOutput>(
+          {
+            method: "POST",
+            path: `/api/session/${encodeURIComponent(input.sessionID)}/requirement/answer`,
+            body: { specID: input["specID"], expectedVersion: input["expectedVersion"], answers: input["answers"] },
+            successStatus: 200,
+            declaredStatuses: [400, 401, 404],
+            empty: false,
+          },
+          requestOptions,
+        ),
+      cancel: (input: RequirementCancelInput, requestOptions?: RequestOptions) =>
+        request<RequirementCancelOutput>(
+          {
+            method: "POST",
+            path: `/api/session/${encodeURIComponent(input.sessionID)}/requirement/cancel`,
+            body: { specID: input["specID"] },
             successStatus: 200,
             declaredStatuses: [400, 401, 404],
             empty: false,
