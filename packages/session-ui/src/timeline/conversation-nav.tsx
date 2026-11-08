@@ -1,5 +1,7 @@
-import { For, Show, createMemo, createSignal } from "solid-js"
+import { For, Show, createEffect, createMemo, createSignal, onCleanup } from "solid-js"
+import { Portal } from "solid-js/web"
 import { ConversationNav, type Annotation, type NavMessage } from "./conversation-nav.js"
+import { positionConversationNav, type NavPlacement } from "./conversation-nav-position.js"
 import {
   addCheckpoint,
   annotations,
@@ -24,6 +26,67 @@ export function ConversationNavPanel(props: {
   const [open, setOpen] = createSignal(false)
   const [tab, setTab] = createSignal<Tab>("outline")
   const [checkpointName, setCheckpointName] = createSignal("")
+  const [placement, setPlacement] = createSignal<NavPlacement>()
+  let triggerRef: HTMLButtonElement | undefined
+  let panelRef: HTMLDivElement | undefined
+
+  // The panel is fixed to the viewport so it can be clamped and flipped without clipping by the
+  // timeline header. Measuring after mount keeps the clamp honest for wrapped tab labels.
+  const measure = () => {
+    if (!triggerRef || !panelRef) return
+    const anchor = triggerRef.getBoundingClientRect()
+    const panel = panelRef.getBoundingClientRect()
+
+    setPlacement(
+      positionConversationNav({
+        anchor: { top: anchor.top, bottom: anchor.bottom, left: anchor.left, right: anchor.right },
+        panel: { width: panel.width, height: panel.height },
+        viewport: {
+          width: document.documentElement.clientWidth || window.innerWidth,
+          height: document.documentElement.clientHeight || window.innerHeight,
+        },
+      }),
+    )
+  }
+
+  createEffect(() => {
+    if (!open()) {
+      setPlacement(undefined)
+      return
+    }
+
+    const frame = requestAnimationFrame(measure)
+    window.addEventListener("resize", measure)
+    window.addEventListener("scroll", measure, true)
+    onCleanup(() => {
+      cancelAnimationFrame(frame)
+      window.removeEventListener("resize", measure)
+      window.removeEventListener("scroll", measure, true)
+    })
+  })
+
+  createEffect(() => {
+    if (!open()) return
+
+    const dismiss = (event: PointerEvent) => {
+      if (!(event.target instanceof Node)) return
+      if (triggerRef?.contains(event.target) || panelRef?.contains(event.target)) return
+      setOpen(false)
+    }
+    const escape = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return
+      event.preventDefault()
+      setOpen(false)
+      triggerRef?.focus()
+    }
+
+    document.addEventListener("pointerdown", dismiss)
+    document.addEventListener("keydown", escape)
+    onCleanup(() => {
+      document.removeEventListener("pointerdown", dismiss)
+      document.removeEventListener("keydown", escape)
+    })
+  })
 
   const entries = createMemo(() => ConversationNav.outline(props.messages))
   const bookmarks = createMemo(() => ConversationNav.list(annotations(props.sessionID), props.sessionID, "bookmark"))
@@ -83,8 +146,9 @@ export function ConversationNavPanel(props: {
   return (
     <div data-component="conversation-nav" class="relative shrink-0">
       <button
+        ref={(element) => (triggerRef = element)}
         type="button"
-        class="flex h-7 items-center gap-1 rounded-[2px] border-0 bg-transparent px-2 text-v2-text-text-muted hover:bg-v2-overlay-simple-overlay-hover focus-visible:outline focus-visible:outline-v2-border-border-focus"
+        class="flex h-7 items-center gap-1 rounded-[4px] border-0 bg-transparent px-2 text-v2-text-text-muted hover:bg-v2-overlay-simple-overlay-hover focus-visible:outline focus-visible:outline-v2-border-border-focus"
         aria-expanded={open()}
         aria-label="Conversation navigation"
         onClick={() => setOpen((value) => !value)}
@@ -97,11 +161,19 @@ export function ConversationNavPanel(props: {
         </Show>
       </button>
       <Show when={open()}>
+        <Portal>
         <div
+          ref={(element) => (panelRef = element)}
           data-slot="conversation-nav-panel"
           role="dialog"
           aria-label="Conversation navigation"
-          class="absolute right-0 top-8 z-20 grid w-[340px] max-w-[80vw] gap-2 rounded-md border border-v2-border-border-base bg-v2-background-bg-layer-01 p-2 shadow-lg"
+          class="fixed z-50 grid w-[340px] max-w-[calc(100vw-16px)] gap-2 overflow-y-auto rounded-[8px] border border-v2-border-border-base bg-v2-background-bg-base p-2 shadow-[0_16px_40px_-12px_rgb(0_0_0_/_0.35)]"
+          style={{
+            top: `${placement()?.top ?? 0}px`,
+            left: `${placement()?.left ?? 0}px`,
+            "max-height": `${placement()?.maxHeight ?? 0}px`,
+            visibility: placement() ? "visible" : "hidden",
+          }}
         >
           <div role="tablist" class="flex flex-wrap gap-1">
             <For each={["search", "outline", "bookmarks", "pins", "checkpoints", "summary"] as const}>
@@ -385,6 +457,7 @@ export function ConversationNavPanel(props: {
             </button>
           </div>
         </div>
+        </Portal>
       </Show>
     </div>
   )

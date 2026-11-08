@@ -589,13 +589,13 @@ export function ProjectFirstSidebar() {
 
     return (
       <div
-        class={`group relative flex h-7 items-center rounded-md pe-1 ps-2 transition-colors duration-150 ${
-          active ? "bg-v2-background-bg-accent/10 text-text-strong font-medium" : "text-text-base hover:bg-background-base"
+        class={`group relative flex h-[30px] items-center rounded-[6px] pe-1 ps-2.5 transition-colors duration-150 ${
+          active ? "bg-v2-background-bg-layer-03 text-text-strong font-medium" : "text-text-base hover:bg-v2-background-bg-layer-01"
         }`}
       >
         <Show when={active}>
           <span
-            class="absolute inset-y-1 left-0 w-[3px] rounded-r bg-v2-background-bg-accent"
+            class="absolute inset-y-[7px] left-0 w-[2px] rounded-r bg-v2-background-bg-accent"
             aria-hidden="true"
           />
         </Show>
@@ -604,7 +604,7 @@ export function ProjectFirstSidebar() {
           fallback={
             <button
               type="button"
-              class={`flex min-w-0 flex-1 cursor-default items-center gap-1.5 rounded-md text-left ${ROW_FOCUS}`}
+              class={`flex min-w-0 flex-1 cursor-default items-center gap-2 rounded-[5px] text-left ${ROW_FOCUS}`}
               title={conversationTitle(session)}
               onClick={() => openConversation(session)}
             >
@@ -623,8 +623,8 @@ export function ProjectFirstSidebar() {
                 {conversationTitle(session)}
               </span>
               <span
-                class={`shrink-0 text-[11px] font-medium ${
-                  active ? "text-v2-text-text-accent/80" : "text-text-muted/80"
+                class={`shrink-0 text-[10.5px] tabular-nums ${
+                  active ? "text-text-muted" : "text-text-muted/70"
                 }`}
               >
                 {relativeTime(session)}
@@ -736,10 +736,10 @@ export function ProjectFirstSidebar() {
       <div class="mb-1">
         <div
           data-project-row={project.id}
-          class={`group flex h-8 items-center gap-0.5 rounded-md pe-1 ps-1.5 transition-all duration-150 ${
+          class={`group flex h-9 items-center gap-0.5 rounded-[6px] pe-1 ps-2 transition-all duration-150 ${
             location.pathname.includes(project.id)
-              ? "bg-accent-soft/70 dark:bg-accent-soft/20 border-l-2 border-accent text-text-strong font-semibold shadow-2xs"
-              : "border-l-2 border-transparent hover:bg-background-base text-text-strong"
+              ? "bg-v2-background-bg-layer-01 border-l-2 border-accent text-text-strong"
+              : "border-l-2 border-transparent hover:bg-v2-background-bg-layer-01 text-text-strong"
           }`}
           onContextMenu={(event) => {
             event.preventDefault()
@@ -748,7 +748,7 @@ export function ProjectFirstSidebar() {
         >
           <button
             type="button"
-            class={`flex h-7 min-w-0 flex-1 items-center gap-2 rounded-md text-left ${ROW_FOCUS}`}
+            class={`flex h-8 min-w-0 flex-1 items-center gap-2 rounded-[5px] text-left ${ROW_FOCUS}`}
             aria-expanded={isExpanded(project.id)}
             aria-label={language.t(isExpanded(project.id) ? "sidebar.project.collapse" : "sidebar.project.expand", {
               project: project.name,
@@ -767,7 +767,7 @@ export function ProjectFirstSidebar() {
               aria-hidden="true"
             />
             <Icon name="folder" size="small" class="shrink-0 text-accent" aria-hidden="true" />
-            <span class="min-w-0 flex-1 truncate text-[13px] font-semibold text-text-strong tracking-tight">{project.name}</span>
+            <span class="min-w-0 flex-1 truncate text-[12.5px] font-medium text-text-strong tracking-tight">{project.name}</span>
           </button>
           <Menu gutter={6} modal={false} placement="bottom-end" open={menuOpen()} onOpenChange={(open) => setProjectMenuKey(open ? project.id : undefined)}>
             <Menu.Trigger
@@ -824,7 +824,7 @@ export function ProjectFirstSidebar() {
           </Tooltip>
         </div>
         <Show when={isExpanded(project.id)}>
-          <div class="ms-5 flex flex-col gap-0.5 border-l border-border-weak-base/40 ps-1.5 pt-0.5">{conversationListRows(project.id, entry.preview)}</div>
+          <div class="ms-4 flex flex-col gap-px border-l border-border-weak-base/50 ps-2 pt-0.5">{conversationListRows(project.id, entry.preview)}</div>
         </Show>
       </div>
     )
@@ -906,7 +906,7 @@ export function ProjectFirstSidebar() {
     <aside
       data-component="projects-sidebar"
       class={`flex h-full shrink-0 flex-col border-r border-border-weak-base bg-background-stronger transition-all duration-200 ease-in-out text-text-base ${
-        sidebarCollapse.collapsed() ? "w-[68px] p-0" : "w-[308px] px-2.5 pb-2 pt-1"
+        sidebarCollapse.collapsed() ? "w-[68px] p-0" : "w-[292px] px-2 pb-2 pt-1"
       }`}
     >
       <Show when={!sidebarCollapse.collapsed()} fallback={rail}>
@@ -914,8 +914,8 @@ export function ProjectFirstSidebar() {
         <BrandLockup variant="icon" imageClass="size-7" label="" />
         <span class="text-base font-bold tracking-tight text-text-strong">OpenBots</span>
       </div>
-      <div class="flex h-8 shrink-0 items-center justify-between gap-1 px-2">
-        <span class="text-[13px] font-semibold tracking-tight text-text-strong">
+      <div class="flex h-7 shrink-0 items-center justify-between gap-1 px-2">
+        <span class="text-[11px] font-semibold uppercase tracking-[0.08em] text-text-muted">
           {language.t("sidebar.project.title")}
         </span>
         <div class="flex items-center gap-0.5">
@@ -964,7 +964,7 @@ export function ProjectFirstSidebar() {
       <nav class="min-h-0 flex-1 overflow-y-auto" aria-label={language.t("sidebar.project.title")}>
         <For each={pinnedFirst()}>{(entry: ProjectEntry) => projectRow(entry)}</For>
         <Show when={unassigned().sessions.length > 0}>
-          <div class="mt-4 px-2 pb-1 text-[11px] font-semibold uppercase tracking-wider text-text-muted">
+          <div class="mt-5 px-2 pb-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-text-muted">
             {language.t("sidebar.project.unassigned")}
           </div>
           <div class="flex flex-col gap-0.5">{conversationListRows(UNASSIGNED, unassigned())}</div>
@@ -1194,7 +1194,7 @@ export function ProjectFirstSidebar() {
         }}
       </Show>
       {/* Settings Navigation Footer */}
-      <div class="mt-auto shrink-0 border-t border-border-weak-base/60 pt-2 px-1">
+      <div class="mt-auto shrink-0 border-t border-border-weak-base/60 px-1 pt-2">
         <Button
           variant="ghost"
           class="w-full justify-start"

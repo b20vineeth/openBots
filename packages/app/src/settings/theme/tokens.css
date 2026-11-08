@@ -18,7 +18,7 @@
   --settings-text-muted: var(--ob-text-muted);
   --settings-accent-primary: var(--ob-accent-primary);
   --settings-accent-blue: var(--ob-accent-blue);
-  --settings-accent-purple: var(--ob-accent-purple);
+  --settings-accent-purple: var(--ob-accent-primary);
   --settings-accent-emerald: var(--ob-accent-emerald);
   --settings-state-error: var(--ob-state-error);
   --settings-state-error-bg: var(--ob-state-error-bg);

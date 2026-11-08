@@ -1,94 +1,94 @@
 /* OpenBots Dark Theme Palette & Semantic Tokens
- * Canonical values are sourced from OpenBots Design System (OpenBots Dark).
+ * Brand: #dc2626 primary with lighter accent for text on dark surfaces.
  */
 
 :root[data-theme="openbots"][data-color-scheme="dark"],
 :root[data-color-scheme="dark"] {
   /* Canvas & Surfaces */
-  --ob-canvas: #101118;
-  --ob-sidebar: #161821;
-  --ob-canvas-sidebar: #161821;
-  --ob-surface: #1b1e29;
-  --ob-surface-card: #1b1e29;
-  --ob-surface-elevated: #242735;
-  --ob-surface-highest: #2e3344;
-  --ob-surface-control: #1d212d;
-  --ob-surface-hover: #292d3b;
-  --ob-surface-selected: #33191c;
-  --ob-surface-soft: #241a1d;
-  --ob-surface-active: #3f2023;
+  --ob-canvas: #0f1012;
+  --ob-sidebar: #141518;
+  --ob-canvas-sidebar: #141518;
+  --ob-surface: #181a1e;
+  --ob-surface-card: #181a1e;
+  --ob-surface-elevated: #202226;
+  --ob-surface-highest: #292c31;
+  --ob-surface-control: #1b1d21;
+  --ob-surface-hover: #232529;
+  --ob-surface-selected: #2a1619;
+  --ob-surface-soft: #1a1416;
+  --ob-surface-active: #34191c;
   --ob-overlay-scrim: rgba(0, 0, 0, 0.68);
 
   /* Borders */
-  --ob-border: #323646;
-  --ob-border-subtle: #272a38;
-  --ob-border-muted: #202330;
-  --ob-border-strong: #3f4559;
+  --ob-border: #2e3137;
+  --ob-border-subtle: #232529;
+  --ob-border-muted: #1e2024;
+  --ob-border-strong: #3d414a;
   --ob-border-focus: #f87171;
 
   /* Typography / Text */
-  --ob-text: #f4f5fa;
-  --ob-text-primary: #f4f5fa;
-  --ob-text-secondary: #a2a7ba;
-  --ob-text-muted: #858ba0;
-  --ob-text-disabled: #585d73;
-  --ob-text-inverse: #101118;
+  --ob-text: #f4f4f5;
+  --ob-text-primary: #f4f4f5;
+  --ob-text-secondary: #a1a1aa;
+  --ob-text-muted: #85858f;
+  --ob-text-disabled: #5b5b64;
+  --ob-text-inverse: #0f1012;
 
   /* Primary Brand & Accents */
   --ob-primary: #dc2626;
-  --ob-primary-hover: #b91c1c;
-  --ob-primary-pressed: #991b1b;
+  --ob-primary-hover: #ef4444;
+  --ob-primary-pressed: #b91c1c;
   --ob-primary-text: #ffffff;
-  --ob-accent-primary: #dc2626;
+  --ob-accent-primary: #ef4444;
   --ob-accent-blue: #60a5fa;
-  --ob-accent-purple: #a78bfa;
-  --ob-accent-ai: #f87171;
-  --ob-accent-emerald: #40b58b;
+  --ob-accent-purple: #ef4444;
+  --ob-accent-ai: #ef4444;
+  --ob-accent-emerald: #4ade80;
   --ob-accent-teal: #2dd4bf;
 
   /* Form & Interactive Controls */
-  --ob-input-bg: #161821;
-  --ob-input-border: #323646;
-  --ob-input-border-hover: #3f4559;
+  --ob-input-bg: #141518;
+  --ob-input-border: #2e3137;
+  --ob-input-border-hover: #3d414a;
   --ob-input-border-focus: #f87171;
-  --ob-input-text: #f4f5fa;
-  --ob-input-placeholder: #858ba0;
-  --ob-input-disabled-bg: #1b1e29;
+  --ob-input-text: #f4f4f5;
+  --ob-input-placeholder: #85858f;
+  --ob-input-disabled-bg: #181a1e;
 
   /* Status & Feedback */
-  --ob-success: #16a34a;
-  --ob-state-success: #16a34a;
-  --ob-state-success-bg: rgba(22, 163, 74, 0.2);
+  --ob-success: #4ade80;
+  --ob-state-success: #4ade80;
+  --ob-state-success-bg: rgba(22, 163, 74, 0.16);
   --ob-state-success-border: #166534;
-  --ob-state-success-text: #4ade80;
+  --ob-state-success-text: #86efac;
 
-  --ob-warning: #d97706;
-  --ob-state-warning: #d97706;
-  --ob-state-warning-bg: rgba(217, 119, 6, 0.2);
+  --ob-warning: #fbbf24;
+  --ob-state-warning: #fbbf24;
+  --ob-state-warning-bg: rgba(217, 119, 6, 0.16);
   --ob-state-warning-border: #92400e;
-  --ob-state-warning-text: #fbbf24;
+  --ob-state-warning-text: #fcd34d;
 
-  --ob-danger: #dc2626;
-  --ob-state-error: #dc2626;
-  --ob-state-error-bg: rgba(220, 38, 38, 0.2);
-  --ob-state-error-border: #991b1b;
-  --ob-state-error-text: #f87171;
+  --ob-danger: #f87171;
+  --ob-state-error: #f87171;
+  --ob-state-error-bg: rgba(220, 38, 38, 0.16);
+  --ob-state-error-border: #7f1d1d;
+  --ob-state-error-text: #fca5a5;
 
-  --ob-info: #2563eb;
-  --ob-state-info: #2563eb;
-  --ob-state-info-bg: rgba(37, 99, 235, 0.2);
-  --ob-state-info-border: #1d4ed8;
-  --ob-state-info-text: #60a5fa;
+  --ob-info: #60a5fa;
+  --ob-state-info: #60a5fa;
+  --ob-state-info-bg: rgba(37, 99, 235, 0.18);
+  --ob-state-info-border: #1e40af;
+  --ob-state-info-text: #93c5fd;
 
   /* Code & Syntax */
-  --ob-code-bg: #161821;
-  --ob-code-text: #f4f5fa;
-  --ob-code-selection: #4a2024;
+  --ob-code-bg: #141518;
+  --ob-code-text: #f4f4f5;
+  --ob-code-selection: #3f3f46;
 
   /* Elevation & Shadows */
-  --ob-shadow-card: 0 1px 2px rgba(0, 0, 0, 0.35), inset 0 0 0 1px var(--ob-border-subtle);
-  --ob-shadow-card-hover: 0 4px 16px -2px rgba(0, 0, 0, 0.5), inset 0 0 0 1px var(--ob-border-subtle);
+  --ob-shadow-card: 0 1px 2px rgba(0, 0, 0, 0.4), inset 0 0 0 1px var(--ob-border-subtle);
+  --ob-shadow-card-hover: 0 6px 18px -4px rgba(0, 0, 0, 0.55), inset 0 0 0 1px var(--ob-border-subtle);
   --ob-shadow-control: 0 1px 2px rgba(0, 0, 0, 0.3);
-  --ob-shadow-dropdown: 0 12px 32px -6px rgba(0, 0, 0, 0.65), inset 0 0 0 1px var(--ob-border-subtle);
-  --ob-shadow-modal: 0 20px 48px -8px rgba(0, 0, 0, 0.75), inset 0 0 0 1px var(--ob-border-subtle);
+  --ob-shadow-dropdown: 0 16px 36px -8px rgba(0, 0, 0, 0.7), inset 0 0 0 1px var(--ob-border-subtle);
+  --ob-shadow-modal: 0 24px 56px -10px rgba(0, 0, 0, 0.8), inset 0 0 0 1px var(--ob-border-subtle);
 }
