@@ -91,6 +91,11 @@ export function SessionTaskPanel(props: { sessionID: string | undefined }) {
     const result = await sdk.api.session.task.list({ sessionID })
     if (sessionID !== props.sessionID) return
     setPlans(result.plans)
+    // Only the newest plan starts open: earlier plans stay available as history without pushing the
+    // current one out of view. A plan the user opened or closed stays the way they left it.
+    setCollapsed((current) =>
+      current.length > 0 || result.plans.length < 2 ? current : result.plans.slice(1).map((plan) => plan.id),
+    )
     const current = result.plans[0]
     if (current === undefined) {
       setHistory(undefined)

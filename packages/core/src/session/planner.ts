@@ -33,6 +33,8 @@ export interface ModelRef {
 
 export interface Input {
   readonly request: string
+  /** The Session that owns the plan; scopes plan identity so equal requests cannot share a row. */
+  readonly sessionID?: string
   readonly primary: Candidate
   readonly agents: readonly Candidate[]
   /** Names of the tools registered for this location. */
@@ -69,14 +71,62 @@ export interface Analysis {
   readonly missing: readonly { readonly task: TaskPlan.TaskID; readonly capability: string }[]
 }
 
-/** Analysis runs in request order, so the same input always produces the same plan. */
+/** One task someone else proposed, before the planner assigns agents and capabilities. */
+export interface Proposed {
+  readonly description: string
+  readonly type: TaskPlan.Type
+  /** Earlier task positions this task waits for. A forward, self or unknown reference is ignored. */
+  readonly dependsOn?: readonly number[]
+  readonly acceptance?: string
+}
+
+/** Analysis runs in request order, so the same input always produces the same plan for its Session. */
 export function analyze(input: Input): Result.Result<Analysis, Failure> {
   const clauses = split(input.request)
   if (clauses.length === 0) return Result.fail(Failure.EmptyRequest({ request: input.request }))
   if (clauses.length > input.maxTasks)
     return Result.fail(Failure.TooManyTasks({ count: clauses.length, limit: input.maxTasks }))
+  return shape(
+    input,
+    clauses.map((clause, index) => draft(clause, index)),
+  )
+}
 
-  const drafts = clauses.map((clause, index) => draft(clause, index))
+/**
+ * The same plan, built from tasks a caller proposed (the model, or a client) instead of from the
+ * request text. Identity, agent assignment, capabilities and validation stay here, so a proposed
+ * plan is indistinguishable from a deterministic one once it is stored.
+ */
+export function proposal(input: Input, tasks: readonly Proposed[]): Result.Result<Analysis, Failure> {
+  if (tasks.length === 0) return Result.fail(Failure.EmptyRequest({ request: input.request }))
+  if (tasks.length > input.maxTasks)
+    return Result.fail(Failure.TooManyTasks({ count: tasks.length, limit: input.maxTasks }))
+  return shape(
+    input,
+    tasks.map((task, index) => ({
+      id: TaskPlan.TaskID.make(`task-${index + 1}`),
+      text: task.description,
+      type: task.type,
+      sequence: false,
+      subject: tokens(task.description),
+      ...(task.acceptance === undefined ? {} : { acceptance: task.acceptance }),
+    })),
+    // Only earlier positions are honoured, so a proposal can never describe a cycle.
+    tasks.map((task) => task.dependsOn ?? []),
+  )
+}
+
+function shape(
+  input: Input,
+  raw: readonly Draft[],
+  proposed?: readonly (readonly number[])[],
+): Result.Result<Analysis, Failure> {
+  const id = planIDFor(input)
+  const drafts = raw.map((item) =>
+    // Task IDs are globally keyed by the durable store, just like the plan. Scope them to this
+    // plan so equal task positions in another conversation cannot overwrite these rows.
+    input.sessionID === undefined ? item : { ...item, id: TaskPlan.TaskID.make(`${id}_${item.id}`) },
+  )
   const tasks: TaskPlan.Task[] = []
   for (const [index, item] of drafts.entries()) {
     const agent = assign(item, input, drafts.length > 1)
@@ -89,16 +139,23 @@ export function analyze(input: Input): Result.Result<Analysis, Failure> {
       type: item.type,
       agent: agent.success,
       capabilities: capabilities(item.type, input.tools),
-      dependencies: dependencies(drafts, index),
+      dependencies:
+        proposed === undefined
+          ? dependencies(drafts, index)
+          : [
+              ...new Set(
+                (proposed[index] ?? []).flatMap((at) => (at >= 0 && at < index ? [drafts[at]!.id] : [])),
+              ),
+            ],
       expectedOutput: profile.expectedOutput,
-      acceptance: profile.acceptance,
+      acceptance: item.acceptance ?? profile.acceptance,
       status: "pending",
       access: profile.access,
       cost: profile.cost,
     })
   }
 
-  const plan: TaskPlan.Plan = { id: planID(input), request: input.request, tasks }
+  const plan: TaskPlan.Plan = { id, request: input.request, tasks }
   const issues = TaskPlan.validate(plan, {
     agents: [input.primary.id, ...input.agents.filter((agent) => agent.mode !== "primary").map((agent) => agent.id)],
     maxTasks: input.maxTasks,
@@ -156,6 +213,7 @@ export function render(analysis: Analysis): string {
           ...analysis.missing.map((item) => `- ${item.task}: ${item.capability}`),
         ]),
     "Keep the user's own instructions and scope; do not add work they did not ask for.",
+    "The plan panel in the conversation is the authoritative progress view, so do not repeat this plan as a Markdown checklist; report only what changed.",
     "</task-plan>",
   ].join("\n")
 }
@@ -413,7 +471,7 @@ function op(verbs: Record<string, TaskPlan.Type>, clause: string): TaskPlan.Type
 function clean(clause: string): string {
   return clause
     .replace(/^[\s"'([]+/, "")
-    .replace(/[\s"')[\]]+$/, "")
+    .replace(/[\s"')[\] ]+$/, "")
     .replace(/[.;,]+$/, "")
     .trim()
 }
@@ -432,6 +490,8 @@ interface Draft {
   readonly type: TaskPlan.Type
   readonly sequence: boolean
   readonly subject: readonly string[]
+  /** What makes this task verifiably done, when the proposal stated it instead of the profile. */
+  readonly acceptance?: string
 }
 
 function draft(clause: string, index: number): Draft {
@@ -677,6 +737,17 @@ const hash = (value: string) =>
     .toString(16)
     .padStart(8, "0")
 
-function planID(input: Input): TaskPlan.ID {
-  return TaskPlan.ID.make(`plan_${hash(`${input.primary.id}\u0000${input.request}`)}`)
+/**
+ * The identity of the plan one request produces. It is derived before any model runs, so a retry, a
+ * repeated Step or a second call in the same conversation names the same plan instead of a new one.
+ */
+export function planIDFor(input: {
+  readonly sessionID?: string
+  readonly primary: Candidate
+  readonly request: string
+}): TaskPlan.ID {
+  // A plan is durable and identified globally, so the Session is part of its identity. Without
+  // this, two conversations asking the same request would collide on one plan row.
+  const scope = input.sessionID === undefined ? input.primary.id : `${input.primary.id}\u0000${input.sessionID}`
+  return TaskPlan.ID.make(`plan_${hash(`${scope}\u0000${input.request}`)}`)
 }

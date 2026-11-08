@@ -27,7 +27,7 @@ const cliDev = existsSync(bundledCli)
   ? undefined
   : (process.env.openbots_DESKTOP_CLI_DEV ?? path.join(import.meta.dirname, "..", "..", "..", "cli"))
 
-const artifacts = path.join(import.meta.dirname, "artifacts")
+const defaultArtifacts = path.join(import.meta.dirname, "artifacts")
 
 type Reply<T = unknown> = { readonly status: number; readonly body: T | undefined }
 
@@ -44,7 +44,9 @@ export type SessionMessageView = {
   }>
 }
 
-export function createQuoteHarness(provider: QuoteProvider) {
+export function createQuoteHarness(provider: QuoteProvider, options: { readonly artifacts?: string } = {}) {
+  const artifacts = options.artifacts ?? defaultArtifacts
+
   const backend = createIsolatedBackend(cliDev, { fixture: { baseURL: provider.url() } })
   const logs: string[] = []
   let application: ElectronApplication | undefined

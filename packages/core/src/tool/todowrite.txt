@@ -9,3 +9,5 @@ Plan before you start when the request carries several distinct requirements, to
 - Use `cancelled` for an item you drop, and say why in the reply so the user's request is never silently lost.
 - Add items you discover while investigating, and split an item that turns out to be several steps.
 - Only call it when the list changes.
+- The list is the only place the checklist is shown. Report progress in short sentences instead of repeating the whole list as a Markdown checklist.
+- When the conversation already carries an Implementation Plan, that plan is the authoritative progress surface and this tool is not offered.

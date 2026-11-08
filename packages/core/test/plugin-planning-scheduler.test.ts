@@ -226,10 +226,11 @@ describe("planning plugin runs the live scheduler", () => {
           request: "Investigate an auth defect, implement the fix, and run tests.",
         })
         expect(prepared?.state?.state).toBe("completed")
-        const byID = new Map(prepared!.state!.tasks.map((task) => [task.task.id, task]))
-        const investigate = byID.get("task-1" as never)!
-        const fix = byID.get("task-2" as never)!
-        const verify = byID.get("task-3" as never)!
+        // Task identity is scoped to the plan, so select the tasks by the work they do.
+        const tasks = prepared!.state!.tasks
+        const investigate = tasks.find((task) => task.task.type === "investigation")!
+        const fix = tasks.find((task) => task.task.type === "implementation")!
+        const verify = tasks.find((task) => task.task.type === "verification")!
         expect(fix.task.dependencies).toContain(investigate.task.id)
         expect(fix.startedAt!).toBeGreaterThanOrEqual(investigate.completedAt!)
         expect(verify.startedAt!).toBeGreaterThanOrEqual(fix.completedAt!)
