@@ -1,4 +1,4 @@
-import type { FileAttachmentPart, ImageAttachmentPart, PathAttachmentPart, Prompt } from "@/composer/state"
+import type { FileAttachmentPart, ImageAttachmentPart, PathAttachmentPart, Prompt, QuotePart } from "@/composer/state"
 import { createLegacyBlobReference } from "@/runtime/persistence/drafts"
 import type { SessionMessageUser } from "@openbots/client/promise"
 import { commentContextItem, readPromptPresentation } from "./comment-note"
@@ -60,7 +60,10 @@ function selectionFromFileUrl(url: string): Extract<Inline, { type: "file" }>["s
 }
 
 // A user message or a pending inbox item: the materialized transcript row shares the inbox payload's shape.
-export type PromptSource = Pick<SessionMessageUser, "id" | "text" | "files" | "agents" | "skills" | "metadata">
+export type PromptSource = Pick<
+  SessionMessageUser,
+  "id" | "text" | "files" | "agents" | "skills" | "quotes" | "metadata"
+>
 
 // Restores the composer content that produced a prompt, losing nothing it carried. File references
 // without a mention return as context through extractPromptContext; unmentioned agents and skills
@@ -86,6 +89,14 @@ export function extractPromptFromMessage(
   const inline: Inline[] = []
   const trailing: Inline[] = []
   const attachments: (ImageAttachmentPart | PathAttachmentPart)[] = []
+  const quotes: QuotePart[] = (message.quotes ?? []).map((quote) => ({
+    type: "quote",
+    sessionID: quote.sessionID,
+    messageID: quote.messageID,
+    role: quote.role,
+    text: quote.text,
+    ...(quote.truncated ? { truncated: true } : {}),
+  }))
 
   for (const file of message.files ?? []) {
     const mention = file.mention
@@ -161,7 +172,7 @@ export function extractPromptFromMessage(
     ),
   )
 
-  return buildPrompt(text, inline, trailing, attachments)
+  return buildPrompt(text, inline, trailing, attachments, quotes)
 }
 
 /**
@@ -212,6 +223,7 @@ function buildPrompt(
   inline: Inline[],
   trailing: Inline[],
   attachments: (ImageAttachmentPart | PathAttachmentPart)[],
+  quotes: QuotePart[],
 ): Prompt {
   inline.sort((a, b) => {
     if (a.start !== b.start) return a.start - b.start
@@ -298,5 +310,5 @@ function buildPrompt(
     result.push({ type: "text", content: "", start: 0, end: 0 })
   }
 
-  return [...result, ...attachments]
+  return [...result, ...attachments, ...quotes]
 }

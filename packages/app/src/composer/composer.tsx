@@ -7,6 +7,7 @@ import { Keybind } from "@openbots/ui/keybind"
 import { ProviderModelIcon } from "@/providers/models/provider-group"
 import { Tooltip } from "@openbots/ui/tooltip"
 import { ComposerEditor } from "./editor/editor"
+import { ComposerQuotes } from "./quotes"
 import { ModelSelectorPopover } from "@/providers/models/select-dialog"
 import { DialogSelectModelUnpaid } from "@/providers/models/unpaid"
 import { formatKeybind, useCommand } from "@/shell/commands/command"
@@ -26,6 +27,7 @@ export function Composer(props: {
 
   return (
     <div class="flex flex-col gap-3">
+      <ComposerQuotes />
       <ComposerEditor
         controller={props.model}
         borderUnderlay={props.borderUnderlay}

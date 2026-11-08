@@ -44,7 +44,7 @@ import type {
   ComposerSuggestion,
 } from "../types"
 import type { ComposerEditorModel, ComposerSelectControl } from "./interaction"
-import { isAttachment } from "../prompt-parts"
+import { isBesideText } from "../prompt-parts"
 import "../attachments/attachments.css"
 import "./editor.css"
 
@@ -250,9 +250,13 @@ export function ComposerEditor(props: ComposerEditorProps) {
             onInput={(event) => {
               const cursor = composerCursor(event.currentTarget)
               const prompt = parseComposerEditor(event.currentTarget)
-              const attachments = props.controller.parts().filter(isAttachment)
+              const attachments = props.controller.parts().filter(isBesideText)
               localInput = true
-              props.controller.onInput(prompt.map((part) => part.content).join(""), [...prompt, ...attachments], cursor)
+              props.controller.onInput(
+                prompt.map((part) => ("content" in part ? part.content : "")).join(""),
+                [...prompt, ...attachments],
+                cursor,
+              )
             }}
             onKeyDown={(event) => {
               if (!view.draftOnly && props.controller.onKeyDown(event)) return
@@ -411,13 +415,13 @@ export function ComposerEditor(props: ComposerEditorProps) {
   )
 }
 
-const mentionParts = new WeakMap<HTMLElement, Exclude<ComposerPrompt[number], ComposerAttachment | { type: "text" }>>()
+const mentionParts = new WeakMap<HTMLElement, ComposerPrompt[number]>()
 
 function renderComposerEditor(editor: HTMLDivElement, prompt: ComposerPrompt) {
   const active = document.activeElement === editor
   editor.replaceChildren(
     ...prompt.flatMap<Node>((part) => {
-      if (isAttachment(part)) return []
+      if (isBesideText(part)) return []
 
       if (part.type === "text") return [document.createTextNode(part.content)]
       const mention = document.createElement("span")

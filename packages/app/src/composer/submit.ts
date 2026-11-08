@@ -10,7 +10,7 @@ import { createComposerSubmission } from "./submission-state"
 import { buildPromptRequest, noteComment } from "./request"
 import { setCursorPosition } from "./editor/dom"
 import { blobDataUrl, resolveBlobUrl } from "@/runtime/persistence/drafts"
-import { isAttachment } from "./prompt-parts"
+import { isBesideText } from "./prompt-parts"
 import type { ModelSelection } from "@/providers/models/selection"
 import { parseSlashCommand } from "./client-slash-command"
 
@@ -217,7 +217,7 @@ export function createComposerSubmit(input: ComposerSubmitInput) {
 }
 
 function clearClientCommand(input: ComposerSubmitInput, prompt: Prompt) {
-  input.adapter.state.set([{ type: "text", content: "", start: 0, end: 0 }, ...prompt.filter(isAttachment)], 0)
+  input.adapter.state.set([{ type: "text", content: "", start: 0, end: 0 }, ...prompt.filter(isBesideText)], 0)
   input.adapter.state.mode.set("normal")
   input.setMode("normal")
   input.closePopover()
@@ -246,6 +246,19 @@ function handoffMessage(value: ComposerSubmission): SessionMessageUser {
       source: { type: "uri", uri: image.blob.url },
       name: image.sourcePath ?? image.filename,
     })),
+    quotes: value.prompt.flatMap((part) =>
+      part.type === "quote"
+        ? [
+            {
+              sessionID: part.sessionID,
+              messageID: part.messageID,
+              role: part.role,
+              text: part.text,
+              ...(part.truncated ? { truncated: true } : {}),
+            },
+          ]
+        : [],
+    ),
     metadata: {
       displayText: value.text,
       attachments: value.prompt.flatMap((part) =>
@@ -289,7 +302,7 @@ function readSubmission(
   // Like the TUI's blank Enter, file chips alone send nothing; they wait for text.
   const comments = context.filter((item) => !!item.comment?.trim()).length
 
-  if (!text.trim() && !prompt.some(isAttachment) && comments === 0) return
+  if (!text.trim() && !prompt.some(isBesideText) && comments === 0) return
 
   const selection = currentSelection(input)
 
@@ -532,6 +545,7 @@ async function sendPrompt(
     })),
     agents: request.agents,
     skills: request.skills,
+    quotes: request.quotes,
     metadata: {
       displayText: request.displayText,
       comments: request.comments,

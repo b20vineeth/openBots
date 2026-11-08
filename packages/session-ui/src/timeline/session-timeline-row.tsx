@@ -43,6 +43,7 @@ import {
   type ReasoningMode,
 } from "./projection"
 import { ConversationMessageActions } from "./conversation-message-actions"
+import type { NavMessage } from "./conversation-nav.js"
 
 const emptyAssistantMessages: SessionMessageAssistant[] = []
 
@@ -69,6 +70,7 @@ export function createSessionTimelineRowRenderer(input: {
   projection: Projection
   presentation: (message: SessionMessageUser) => SessionUserPresentation | undefined
   actions?: SessionUserActions
+  onQuote?: (message: NavMessage) => void
   reasoningMode: Accessor<ReasoningMode>
   shellToolDefaultOpen: Accessor<boolean>
   editToolDefaultOpen: Accessor<boolean>
@@ -395,6 +397,7 @@ export function createSessionTimelineRowRenderer(input: {
                       .join("\n"),
                     at: message().time.created,
                   }}
+                  onQuote={input.onQuote}
                 />
               </Show>
               </>
@@ -857,6 +860,7 @@ export function createSessionTimelineRowRenderer(input: {
                         text: presentation()?.displayText ?? message().text,
                         at: message().time.created,
                       }}
+                      onQuote={input.onQuote}
                     />
                   </div>
                 </div>

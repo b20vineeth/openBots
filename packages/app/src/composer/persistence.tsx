@@ -35,6 +35,7 @@ export type {
   ImageAttachmentPart,
   Prompt,
   PromptModel,
+  QuotePart,
   ComposerStore,
   PromptScope,
   ComposerState,

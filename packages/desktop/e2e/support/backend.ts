@@ -17,6 +17,11 @@ type OwnedProcess = {
   readonly url: string
 }
 
+export type FixtureProvider = {
+  readonly baseURL: string
+  readonly model?: string
+}
+
 export type StopResult = {
   readonly pid?: number
   readonly stopped: boolean
@@ -31,7 +36,10 @@ export type StopResult = {
  * the PID captured while the backend was ready, but a foreign registration or an occupied port is a
  * failure, never a reason to stop whatever owns it.
  */
-export function createIsolatedBackend(cliDev: string | undefined, options: { readonly onboarding?: boolean } = {}) {
+export function createIsolatedBackend(
+  cliDev: string | undefined,
+  options: { readonly onboarding?: boolean; readonly fixture?: FixtureProvider } = {},
+) {
   const root = mkdtempSync(path.join(tmpdir(), "openbots-settings-e2e-"))
   const testId = randomUUID()
   const userData = path.join(root, "desktop")
@@ -47,6 +55,8 @@ export function createIsolatedBackend(cliDev: string | undefined, options: { rea
     XDG_DATA_HOME: path.join(root, "data"),
     XDG_CONFIG_HOME: path.join(root, "config"),
     XDG_STATE_HOME: path.join(root, "state"),
+    // A custom provider authenticates through this variable; the value is a fixture, not a secret.
+    ...(options.fixture === undefined ? {} : { OPENBOTS_FIXTURE_API_KEY: "fixture-key" }),
     ...(cliDev ? { openbots_DESKTOP_CLI_DEV: cliDev } : {}),
   }
   let port = 0
@@ -79,6 +89,7 @@ export function createIsolatedBackend(cliDev: string | undefined, options: { rea
       env.openbots_DESKTOP_SERVER_PORT = String(port)
       if (options.onboarding !== false) seedOnboarding()
       writeServiceConfig()
+      if (options.fixture !== undefined) writeFixtureProvider(options.fixture)
       console.log(`[e2e-backend] launch id=${testId} port=${port} profile=${root}`)
     },
 
@@ -138,6 +149,40 @@ export function createIsolatedBackend(cliDev: string | undefined, options: { rea
     mkdirSync(config, { recursive: true })
     for (const name of ["service.json", "service-local.json"])
       writeFileSync(path.join(config, name), JSON.stringify({ port }))
+  }
+
+  /**
+   * A deterministic provider the real backend calls. The application and its composer are unchanged;
+   * only the model behind them is scripted, so a scenario decides what the assistant says.
+   */
+  function writeFixtureProvider(fixture: FixtureProvider) {
+    const model = fixture.model ?? "fixture-1"
+    const config = path.join(root, "config", "opencode", "opencode.json")
+    mkdirSync(path.dirname(config), { recursive: true })
+    writeFileSync(
+      config,
+      JSON.stringify(
+        {
+          model: `fixture/${model}`,
+          providers: {
+            fixture: {
+              name: "Fixture",
+              package: "aisdk:@ai-sdk/openai-compatible",
+              env: ["OPENBOTS_FIXTURE_API_KEY"],
+              settings: { baseURL: fixture.baseURL },
+              models: {
+                [model]: {
+                  name: "Fixture",
+                  capabilities: { tools: true, input: ["text"], output: ["text"], temperature: false },
+                },
+              },
+            },
+          },
+        },
+        null,
+        2,
+      ),
+    )
   }
 
   return backend

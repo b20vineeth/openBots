@@ -1641,6 +1641,7 @@ export function createData(config: CreateDataInput) {
           const payload: Extract<SessionInboxInfo, { type: "user" }>["payload"] = {
             text: request.text,
             agents: request.agents?.map((agent) => ({ ...agent })),
+            quotes: request.quotes?.map((quote) => ({ ...quote, text: quote.text ?? "" })),
             metadata: request.metadata,
           }
           if (files) payload.files = files

@@ -1289,6 +1289,7 @@ const layer = Layer.effectDiscard(
                 files: input.payload.files,
                 agents: input.payload.agents,
                 skills: input.payload.skills,
+                quotes: input.payload.quotes,
                 time: { created: DateTime.makeUnsafe(event.created) },
               }
             : {

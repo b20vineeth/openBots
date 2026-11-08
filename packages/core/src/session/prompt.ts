@@ -2,6 +2,7 @@ export * as SessionPrompt from "./prompt.js"
 
 import { Base64, FileAttachment } from "@openbots/schema/prompt"
 import { PromptInput } from "@openbots/schema/prompt-input"
+import type { Quote } from "@openbots/schema/quote"
 import { SessionInbox } from "@openbots/schema/session-inbox"
 import type { Session } from "@openbots/schema/session"
 import type { SessionMessage } from "@openbots/schema/session-message"
@@ -22,14 +23,19 @@ export type Input = {
   files?: PromptInput.Prompt["files"]
   agents?: PromptInput.Prompt["agents"]
   skills?: PromptInput.Prompt["skills"]
+  quotes?: PromptInput.Prompt["quotes"]
   metadata?: Record<string, unknown>
   delivery?: SessionInbox.Delivery
 }
 
+// Admission resolves references to bounded snapshots first, so preparation only sees
+// authorized quote content.
+export type PreparedInput = Omit<Input, "quotes"> & { quotes?: Quote.Resolved[] }
+
 export const prepare = Effect.fn("SessionPrompt.prepare")(function* (request: {
   session: Session.Info
   messageID: SessionMessage.ID
-  input: Input
+  input: PreparedInput
 }) {
   const fs = yield* FSUtil.Service
   const instances = yield* Instance.Service
@@ -45,6 +51,7 @@ export const prepare = Effect.fn("SessionPrompt.prepare")(function* (request: {
         files: request.input.files?.slice(),
         agents: request.input.agents?.slice(),
         skills: request.input.skills?.slice(),
+        quotes: request.input.quotes?.slice(),
       }),
       metadata: structuredClone(request.input.metadata),
       delivery: request.input.delivery ?? "steer",
@@ -81,6 +88,7 @@ export const prepare = Effect.fn("SessionPrompt.prepare")(function* (request: {
         agents: input.agents,
         files,
         skills: selected?.length ? selected : undefined,
+        quotes: request.input.quotes,
         metadata: event.metadata,
       }),
       delivery: event.delivery,

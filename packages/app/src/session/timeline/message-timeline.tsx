@@ -4,9 +4,8 @@ import { Predicate } from "effect"
 import { createAnimatedPresence } from "@/runtime/animated-presence"
 import { SessionTaskPanel } from "./session-task-panel"
 import { ConversationNavPanel } from "@openbots/session-ui/timeline/conversation-nav"
-import { ConversationNav } from "@openbots/session-ui/timeline/conversation-nav-model"
+import { ConversationNav, type NavMessage } from "@openbots/session-ui/timeline/conversation-nav-model"
 import { ConversationNavStore } from "@openbots/session-ui/timeline/conversation-nav-store"
-import { ConversationQuoteBar } from "./quote-bar"
 import type { SessionUserActions } from "@openbots/session-ui/actions"
 import { Button } from "@openbots/ui/button"
 import { Icon } from "@openbots/ui/icon"
@@ -35,6 +34,8 @@ import { SessionHeaderSpacer } from "@/session/header/session-header"
 import { SessionRunningMenu } from "@/session/header/session-running-menu"
 import { WelcomeScreen } from "./welcome-screen"
 import { useComposerState } from "@/composer/persistence"
+import type { QuotePart } from "@/composer/state"
+import { showToast } from "@/shell/notifications/toast"
 
 type BlockingTask = { type: "shell" | "subagent"; partID: string; id?: string; label?: string }
 
@@ -223,6 +224,53 @@ function MessageTimelineView(
       .filter((message) => message.text.trim().length > 0),
   )
 
+  const prompt = useComposerState()
+
+  const QUOTE_LIMIT = 8
+  const QUOTE_CHARS = 6_000
+  const quoteMessage = (message: NavMessage) => {
+    const id = sessionID()
+
+    if (!id || (message.role !== "user" && message.role !== "assistant")) return
+    const target = prompt.capture()
+    const current = target.current()
+    const quotes = current.filter((part): part is QuotePart => part.type === "quote")
+    const focus = () =>
+      requestAnimationFrame(() => document.querySelector<HTMLElement>('[data-component="composer-editor"]')?.focus())
+
+    // A reference is identified by its source message, so quoting the same message twice is a no-op.
+    if (quotes.some((quote) => quote.sessionID === id && quote.messageID === message.id)) {
+      focus()
+      return
+    }
+    if (quotes.length >= QUOTE_LIMIT) {
+      showToast({ title: `You can quote up to ${QUOTE_LIMIT} messages at once.` })
+      return
+    }
+    const text = message.text.trim()
+
+    if (!text) return
+    const clipped = text.slice(0, QUOTE_CHARS)
+
+    target.set(
+      [
+        ...current,
+        {
+          type: "quote",
+          sessionID: id,
+          messageID: message.id,
+          role: message.role,
+          text: clipped,
+          ...(clipped.length < text.length ? { truncated: true } : {}),
+        },
+      ],
+      prompt.cursor(),
+    )
+    if (clipped.length < text.length)
+      showToast({ title: "The quoted message was truncated to fit the context limit." })
+    focus()
+  }
+
   // Keep the unread boundary at the newest assistant message the user has followed. While the
   // timeline is unpinned, newly projected assistant messages count as unread; streaming updates do
   // not add a second count because the message keeps its stable ID and created time.
@@ -296,7 +344,13 @@ function MessageTimelineView(
       if (Predicate.isTagged(row, "UserMessage")) {
         const message = messageByID().get(row.userMessageID)
 
-        if (message?.type !== "user" || message.text.length > 1024 || message.files?.length || message.agents?.length)
+        if (
+          message?.type !== "user" ||
+          message.text.length > 1024 ||
+          message.files?.length ||
+          message.agents?.length ||
+          message.quotes?.length
+        )
           return false
         const presentation = readPromptPresentation(message.metadata)
 
@@ -400,6 +454,7 @@ function MessageTimelineView(
       }
     },
     actions: props.actions,
+    onQuote: quoteMessage,
     reasoningMode: props.data.reasoningMode,
     shellToolDefaultOpen: props.data.shellToolPartsExpanded,
     editToolDefaultOpen: props.data.editToolPartsExpanded,
@@ -538,7 +593,6 @@ function MessageTimelineView(
     />
   )
 
-  const prompt = useComposerState()
   const handleSelectStarterAction = (starterText: string) => {
     prompt.set([{ type: "text", content: starterText, start: 0, end: starterText.length }])
     const inputEl = document.querySelector<HTMLDivElement>('[data-component="composer-editor"]')
@@ -715,7 +769,6 @@ function MessageTimelineView(
               <Show when={sessionID()} keyed>
                 {(_id) => (
                   <div class="shrink-0 flex items-center gap-2">
-                    <ConversationQuoteBar sessionID={_id} messages={navMessages()} />
                     <ConversationNavPanel sessionID={_id} messages={navMessages()} onJump={jumpToMessage} />
                     {props.search}
                     <ExtensionSlot

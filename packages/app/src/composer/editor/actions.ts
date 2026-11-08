@@ -7,7 +7,7 @@ import type {
   ComposerPersistedState,
   ComposerPrompt,
 } from "../types"
-import { isAttachment, promptLength } from "../prompt-parts"
+import { isAttachment, isBesideText, promptLength } from "../prompt-parts"
 
 export type ComposerStateStore = [
   Store<ComposerPersistedState> | Accessor<Store<ComposerPersistedState>>,
@@ -52,7 +52,7 @@ export function createComposerEditorActions(input: ComposerStateStoreInput) {
         setStore()((state) => ({
           prompt: [
             { type: "text", content, start: 0, end: content.length },
-            ...state.prompt.filter(isAttachment),
+            ...state.prompt.filter(isBesideText),
           ],
           cursor: content.length,
           retry: undefined,
@@ -99,7 +99,7 @@ function insertText(prompt: ComposerPrompt, cursor: number, content: string): Co
   let inserted = false
 
   const parts = prompt.flatMap<ComposerPrompt[number]>((part) => {
-    if (isAttachment(part)) return [part]
+    if (isBesideText(part)) return [part]
     const start = position
     position += part.content.length
 
@@ -136,7 +136,7 @@ function insertMention(
   let position = 0
 
   const parts = prompt.flatMap<ComposerPrompt[number]>((part) => {
-    if (isAttachment(part)) return [part]
+    if (isBesideText(part)) return [part]
     const partStart = position
     position += part.content.length
 
@@ -158,7 +158,7 @@ function withOffsets(prompt: ComposerPrompt): ComposerPrompt {
   let offset = 0
 
   return prompt.map((part) => {
-    if (isAttachment(part)) return part
+    if (isBesideText(part)) return part
     const next = { ...part, start: offset, end: offset + part.content.length }
     offset = next.end
 

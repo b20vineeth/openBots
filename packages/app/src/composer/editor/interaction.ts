@@ -79,6 +79,12 @@ export function createComposerEditor(input: {
   function addPart(part: ComposerPersistedState["prompt"][number]) {
     if (isAttachment(part)) return false
 
+    if (part.type === "quote") {
+      draft.setPrompt([...draft.state.prompt, part])
+
+      return true
+    }
+
     if (part.type === "file" || part.type === "agent") {
       draft.addMention(part)
 

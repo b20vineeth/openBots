@@ -5,6 +5,7 @@ import type { Agent } from "@openbots/schema/agent"
 import type { Model } from "@openbots/schema/model"
 import type { Permission } from "@openbots/schema/permission"
 import { Event } from "@openbots/schema/event"
+import type { Quote } from "@openbots/schema/quote"
 import { FSUtil } from "@openbots/util/fs-util"
 import { Bus } from "../bus.js"
 import { Database } from "../database/database.js"
@@ -15,6 +16,7 @@ import {
   BusyError,
   CompactionConflictError,
   InboxConflictError,
+  InvalidQuoteError,
   NotFoundError,
   PromptConflictError,
   QueueOrderConflictError,
@@ -58,6 +60,58 @@ export const make = Effect.fn("Session.make")(function* () {
   const message = Effect.fn("Session.message")(function* (sessionID: SessionSchema.ID, messageID: SessionMessage.ID) {
     const stored = yield* store.message(messageID)
     return stored?.sessionID === sessionID ? stored.message : undefined
+  })
+  const resolveQuotes = Effect.fn("Session.resolveQuotes")(function* (
+    session: SessionSchema.Info,
+    references: readonly Quote.Reference[] | undefined,
+  ) {
+    if (!references?.length) return []
+    if (references.length > MAX_QUOTES)
+      return yield* new InvalidQuoteError({ message: `A prompt can quote at most ${MAX_QUOTES} messages` })
+
+    const unique = [
+      ...new Map(references.map((reference) => [`${reference.sessionID}:${reference.messageID}`, reference])).values(),
+    ]
+    const resolved = yield* Effect.forEach(
+      unique,
+      (reference) =>
+        Effect.gen(function* () {
+          const source = yield* store.get(reference.sessionID)
+          // Session lookup is the authorization boundary: a quote may only reference a
+          // message in the submitting session's project.
+          if (!source || !sameProject(source, session))
+            return yield* new InvalidQuoteError({ message: `Quoted message is not available: ${reference.messageID}` })
+          const stored = yield* store.message(SessionMessage.ID.make(reference.messageID))
+          if (!stored || stored.sessionID !== reference.sessionID)
+            return yield* new InvalidQuoteError({ message: `Quoted message is not available: ${reference.messageID}` })
+          const role =
+            stored.message.type === "user"
+              ? ("user" as const)
+              : stored.message.type === "assistant"
+                ? ("assistant" as const)
+                : undefined
+          const text = quoteText(stored.message)
+          if (!text?.trim() || !role)
+            return yield* new InvalidQuoteError({ message: `Quoted message has no text: ${reference.messageID}` })
+          if (reference.role !== role)
+            return yield* new InvalidQuoteError({ message: `Quoted message role does not match: ${reference.messageID}` })
+          const redacted = redactQuote(text.trim())
+          return {
+            sessionID: reference.sessionID,
+            messageID: reference.messageID,
+            role,
+            text: redacted.slice(0, MAX_QUOTE_CHARS),
+            ...(redacted.length > MAX_QUOTE_CHARS ? { truncated: true } : {}),
+          }
+        }),
+      { concurrency: 1 },
+    )
+    const total = resolved.reduce((length, quote) => length + quote.text.length, 0)
+    if (total > MAX_TOTAL_QUOTE_CHARS)
+      return yield* new InvalidQuoteError({
+        message: `Quoted messages exceed the ${MAX_TOTAL_QUOTE_CHARS.toLocaleString()} character limit`,
+      })
+    return resolved
   })
   const view = Effect.fn("Session.view")(function* (sessionID: SessionSchema.ID, input: { idle: number }) {
     const session = yield* get(sessionID)
@@ -177,8 +231,9 @@ export const make = Effect.fn("Session.make")(function* () {
             delivery: input.delivery ?? "steer",
           })
           if (existing) return existing
+          const quotes = yield* resolveQuotes(session, input.quotes)
           const item = yield* restore(
-            SessionPrompt.prepare({ session, messageID, input }).pipe(
+            SessionPrompt.prepare({ session, messageID, input: { ...input, quotes } }).pipe(
               Effect.provideService(Instance.Service, instances),
               Effect.provideService(FSUtil.Service, fs),
             ),
@@ -451,6 +506,33 @@ export const make = Effect.fn("Session.make")(function* () {
   }
   return { forSession }
 })
+
+const MAX_QUOTES = 8
+const MAX_QUOTE_CHARS = 6_000
+const MAX_TOTAL_QUOTE_CHARS = 24_000
+
+/**
+ * Sessions belong to the same project only when they share its stored grouping or, for sessions
+ * without one, the directory that owns them. A quote can never widen this boundary.
+ */
+function sameProject(a: SessionSchema.Info, b: SessionSchema.Info) {
+  if (a.projectV2ID !== undefined || b.projectV2ID !== undefined)
+    return a.projectV2ID !== undefined && a.projectV2ID === b.projectV2ID
+  return a.location.directory === b.location.directory
+}
+
+function quoteText(message: SessionMessage.Info) {
+  if (message.type === "user") return message.text
+  if (message.type === "assistant")
+    return message.content.flatMap((part) => (part.type === "text" ? [part.text] : [])).join("\n")
+  return undefined
+}
+
+function redactQuote(text: string) {
+  return text
+    .replace(/\b(?:sk-|gh[pousr]_)[A-Za-z0-9_-]{16,}\b/g, "[redacted secret]")
+    .replace(/\bBearer\s+[A-Za-z0-9._~+/=-]{16,}/gi, "Bearer [redacted]")
+}
 
 export type Handle = ReturnType<Effect.Success<ReturnType<typeof make>>["forSession"]>
 

@@ -1,6 +1,6 @@
 import type { Prompt } from "@/composer/state"
 import type { SelectedLineRange } from "@/workspaces/files/model"
-import { clonePrompt, isAttachment } from "../prompt-parts"
+import { clonePrompt, isAttachment, isBesideText } from "../prompt-parts"
 import type { PromptHistoryComment, PromptHistoryEntry } from "../schema"
 
 export type { PromptHistoryComment, PromptHistoryEntry } from "../schema"
@@ -36,10 +36,10 @@ export function prependHistoryEntry(
     .join("")
     .trim()
 
-  const hasAttachments = prompt.some(isAttachment)
+  const hasReferences = prompt.some(isBesideText)
   const hasComments = comments.some((comment) => !!comment.comment.trim())
 
-  if (!text && !hasAttachments && !hasComments) return entries
+  if (!text && !hasReferences && !hasComments) return entries
 
   const entry = {
     prompt: clonePrompt(prompt),
@@ -114,6 +114,16 @@ function isPromptEqual(entryA: PromptHistoryStoredEntry, entryB: PromptHistorySt
     }
 
     if (isAttachment(partA) && partA.id !== (isAttachment(partB) ? partB.id : "")) return false
+
+    // Two drafts with the same text but different sources are different prompts.
+    if (partA.type === "quote") {
+      if (
+        partB.type !== "quote" ||
+        partA.sessionID !== partB.sessionID ||
+        partA.messageID !== partB.messageID
+      )
+        return false
+    }
   }
 
   if (entryA.comments.length !== entryB.comments.length) return false

@@ -27,6 +27,8 @@ export type SessionUserAttachmentReference = {
 
 export type SessionUserActions = {
   openAttachment?: (file: PromptFileAttachment) => void
+  /** Reveal a quoted message, navigating to its conversation when it belongs to another session. */
+  jumpToQuote?: (input: { sessionID: string; messageID: string }) => void
   revert?: (input: { sessionID: string; messageID: string }) => Promise<void> | void
   /**
    * Replaces a sent prompt with edited text and runs it again. The host rewinds to that prompt first,

@@ -1,0 +1,322 @@
+import { _electron as electron, expect, type ElectronApplication, type Page } from "@playwright/test"
+import electronPath from "electron"
+import { existsSync, mkdirSync, readFileSync } from "node:fs"
+import path from "node:path"
+import { createIsolatedBackend } from "../support/backend"
+import type { QuoteProvider } from "../support/quote-provider"
+
+/**
+ * The real Electron application for message-quote scenarios.
+ *
+ * Each harness owns a throwaway profile, one isolated backend and the deterministic provider the
+ * profile's configuration names. Nothing reads the machine's own project, session or credential
+ * state. Screenshots and renderer errors stay under `artifacts/` as evidence.
+ */
+
+const main = path.join(import.meta.dirname, "..", "..", "out", "main", "index.js")
+
+const bundledCli = path.join(
+  import.meta.dirname,
+  "..",
+  "..",
+  "resources",
+  process.platform === "win32" ? "openbots-cli.exe" : "openbots-cli",
+)
+
+const cliDev = existsSync(bundledCli)
+  ? undefined
+  : (process.env.openbots_DESKTOP_CLI_DEV ?? path.join(import.meta.dirname, "..", "..", "..", "cli"))
+
+const artifacts = path.join(import.meta.dirname, "artifacts")
+
+type Reply<T = unknown> = { readonly status: number; readonly body: T | undefined }
+
+export type SessionMessageView = {
+  readonly id: string
+  readonly type: string
+  readonly text?: string
+  readonly content?: ReadonlyArray<{ readonly type: string; readonly text?: string }>
+  readonly quotes?: ReadonlyArray<{
+    readonly sessionID: string
+    readonly messageID: string
+    readonly role: string
+    readonly text: string
+  }>
+}
+
+export function createQuoteHarness(provider: QuoteProvider) {
+  const backend = createIsolatedBackend(cliDev, { fixture: { baseURL: provider.url() } })
+  const logs: string[] = []
+  let application: ElectronApplication | undefined
+  let page: Page | undefined
+
+  const window = () => application?.windows().find((candidate) => candidate.url().startsWith("oc://"))
+
+  async function launch() {
+    await backend.prepare()
+    application = await electron.launch({
+      executablePath: String(electronPath),
+      args: [main, ...backend.args],
+      env: backend.env,
+      timeout: 60_000,
+    })
+
+    const collect = (candidate: Page) => {
+      candidate.on("pageerror", (error) => logs.push(`[pageerror] ${error.message}`))
+      candidate.on("console", (message) => {
+        if (message.type() === "error") logs.push(`[console] ${message.text()}`)
+      })
+    }
+
+    await expect.poll(window, { timeout: 180_000 }).toBeTruthy()
+    page = window()!
+    application.on("window", collect)
+    application.windows().forEach(collect)
+    await page.bringToFront()
+    await expect(page.locator("body")).toContainText(/Projects|Welcome|Settings/, { timeout: 120_000 })
+    await backend.capture()
+  }
+
+  function client() {
+    const registration = JSON.parse(readFileSync(backend.stateFile, "utf8")) as {
+      readonly url: string
+      readonly password?: string
+    }
+    const authorization = registration.password
+      ? `Basic ${Buffer.from(`openbots:${registration.password}`).toString("base64")}`
+      : undefined
+    const endpoint = new URL(registration.url)
+    if (endpoint.hostname === "0.0.0.0") endpoint.hostname = "127.0.0.1"
+
+    const call = async (method: string, route: string, body?: unknown): Promise<Reply> => {
+      const response = await fetch(endpoint.origin + route, {
+        method,
+        headers: {
+          ...(authorization === undefined ? {} : { authorization }),
+          ...(body === undefined ? {} : { "content-type": "application/json" }),
+        },
+        ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+      })
+      return { status: response.status, body: await response.json().catch(() => undefined) }
+    }
+
+    return {
+      url: endpoint.origin,
+      get: (route: string) => call("GET", route),
+      post: (route: string, body: unknown) => call("POST", route, body),
+    }
+  }
+
+  /** Every session the isolated backend knows about, newest first. */
+  async function sessionIDs() {
+    const reply = await client().get("/api/session?limit=50")
+    const body = reply.body as { data?: ReadonlyArray<{ id: string }> } | undefined
+    return body?.data?.map((session) => session.id) ?? []
+  }
+
+  async function messages(sessionID: string) {
+    const reply = await client().get(`/api/session/${sessionID}/message`)
+    const body = reply.body as { data?: ReadonlyArray<SessionMessageView> } | undefined
+    return body?.data ?? []
+  }
+
+  /** The stored title the sidebar shows for a conversation. */
+  async function title(sessionID: string) {
+    const reply = await client().get(`/api/session/${sessionID}`)
+    const body = reply.body as { data?: { title?: string } } | undefined
+    return body?.data?.title ?? ""
+  }
+
+  async function createProject(name: string) {
+    const shell = page!
+    await expect(async () => {
+      await shell.getByRole("button", { name: "Create Project", exact: true }).click()
+      await expect(shell.getByRole("menuitem", { name: "New Project", exact: true })).toBeVisible({ timeout: 2_000 })
+    }).toPass({ timeout: 60_000 })
+
+    await shell.getByRole("menuitem", { name: "New Project", exact: true }).click()
+    const dialog = shell.getByRole("dialog", { name: "Create Project" })
+    await expect(dialog).toBeVisible()
+    await shell.getByLabel("Project name").fill(name)
+    await dialog.getByRole("button", { name: "Create Project", exact: true }).click()
+    await expect(dialog).toBeHidden()
+  }
+
+  /** Opens a project's draft composer and returns the session the new-chat action created. */
+  async function openNewSession(project: string) {
+    const shell = page!
+    const row = shell.locator("[data-project-row]").filter({ hasText: project })
+
+    await row.waitFor({ state: "visible", timeout: 10_000 }).catch(async () => {
+      await shell.reload()
+      await expect(shell.locator("body")).toContainText(/Projects|Welcome|Settings/, { timeout: 120_000 })
+    })
+    await expect(row).toBeVisible({ timeout: 60_000 })
+    const before = new Set(await sessionIDs())
+    await row.getByRole("button", { name: `New chat in ${project}`, exact: true }).click()
+    await expect(shell.locator('[data-component="composer-editor"]')).toBeVisible({ timeout: 60_000 })
+
+    let created: string | undefined
+    await expect
+      .poll(
+        async () => {
+          created = (await sessionIDs()).find((id) => !before.has(id))
+          return created
+        },
+        { timeout: 60_000 },
+      )
+      .toBeTruthy()
+    await expect(shell.getByRole("heading", { name: "Welcome to OpenBots", exact: true })).toBeVisible({
+      timeout: 60_000,
+    })
+    return created!
+  }
+
+  const editor = () => page!.locator('[data-component="composer-editor"]')
+
+  /** Types into the real composer, preserving whatever the draft already holds. */
+  async function type(text: string) {
+    await expect(editor()).toBeVisible({ timeout: 60_000 })
+    await editor().click()
+    await page!.keyboard.type(text)
+    await expect(editor()).toHaveText(text)
+  }
+
+  /** Submits the current draft with the composer's own send control. */
+  async function send() {
+    const shell = page!
+    await expect(shell.locator('[data-action="composer-model"]').first()).toBeVisible({ timeout: 120_000 })
+    const submit = shell.locator('[data-action="composer-submit"]')
+    await expect(submit).toBeEnabled({ timeout: 120_000 })
+    await submit.click()
+    try {
+      await expect(editor()).toHaveText("", { timeout: 120_000 })
+    } catch (error) {
+      console.log(`[e2e-harness] send did not clear the composer\n${logs.join("\n")}`)
+      throw error
+    }
+  }
+
+  const messageText = (message: SessionMessageView) =>
+    message.text ??
+    (message.content ?? []).flatMap((part) => (part.type === "text" && part.text ? [part.text] : [])).join("\n")
+
+  /** Waits until the deterministic assistant reply is recorded for this session. */
+  async function settle(sessionID: string, reply: string) {
+    await expect
+      .poll(
+        async () =>
+          (await messages(sessionID)).some((message) => message.type === "assistant" && messageText(message).includes(reply)),
+        { timeout: 120_000 },
+      )
+      .toBe(true)
+  }
+
+  /** Opens a project and asks one request, returning the session that owns the prompt. */
+  async function ask(project: string, request: string) {
+    const before = new Set(await sessionIDs())
+    const draft = await openNewSession(project)
+    await type(request)
+    await send()
+    let owner = draft
+    await expect
+      .poll(
+        async () => {
+          for (const id of (await sessionIDs()).filter((candidate) => !before.has(candidate))) {
+            if ((await messages(id)).some((message) => message.type === "user" && message.text === request)) {
+              owner = id
+              return true
+            }
+          }
+          return false
+        },
+        { timeout: 120_000 },
+      )
+      .toBe(true)
+    await settle(owner, provider.reply)
+    return owner
+  }
+
+  /** Reopens a conversation by the title the sidebar gives it. */
+  async function openConversation(name: string) {
+    const shell = page!
+    const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
+    const row = shell.getByRole("button", { name: new RegExp(`^${escaped}`) })
+
+    await expect(row).toBeVisible({ timeout: 60_000 })
+    await row.click()
+    await expect(shell.locator('[data-component="composer-editor"]')).toBeVisible({ timeout: 60_000 })
+  }
+
+  async function openAppearance() {
+    const shell = page!
+    await shell.getByRole("button", { name: "Settings", exact: true }).click()
+    await shell.getByRole("tab", { name: "Appearance", exact: true }).click()
+    await expect(shell.locator('[data-scheme="light"]')).toBeVisible({ timeout: 30_000 })
+  }
+
+  async function selectScheme(scheme: "light" | "dark") {
+    const shell = page!
+    await shell.locator(`[data-scheme="${scheme}"]`).click()
+    await expect.poll(() => shell.evaluate(() => document.documentElement.dataset.colorScheme)).toBe(scheme)
+  }
+
+  async function closeSettings() {
+    const shell = page!
+    await shell.getByRole("button", { name: "Back to app", exact: true }).click()
+    await expect(shell.locator('[data-component="composer-editor"]')).toBeVisible({ timeout: 60_000 })
+  }
+
+  async function capture(name: string) {
+    mkdirSync(artifacts, { recursive: true })
+    const file = path.join(artifacts, `${name}.png`)
+    await page!.screenshot({ path: file })
+    return file
+  }
+
+  /** Restarts the application and its backend against the same profile, as a person would. */
+  async function restart() {
+    const current = application
+    application = undefined
+    page = undefined
+    if (current !== undefined) await backend.close(current)
+    await launch()
+  }
+
+  async function close() {
+    const current = application
+    application = undefined
+    page = undefined
+    await backend.dispose(current)
+  }
+
+  return {
+    backend,
+    provider,
+    get page() {
+      return page
+    },
+    get logs() {
+      return logs
+    },
+    launch,
+    close,
+    restart,
+    client,
+    sessionIDs,
+    messages,
+    title,
+    createProject,
+    openNewSession,
+    type,
+    send,
+    ask,
+    openConversation,
+    openAppearance,
+    selectScheme,
+    closeSettings,
+    capture,
+  }
+}
+
+export type QuoteHarness = ReturnType<typeof createQuoteHarness>

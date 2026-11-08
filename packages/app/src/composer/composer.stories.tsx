@@ -180,7 +180,11 @@ function ComposerStory(props: {
             }
           : undefined,
         onSubmit: () => {
-          const value = draft.prompt.map((part) => ("content" in part ? part.content : `[${part.filename}]`)).join("")
+          const value = draft.prompt
+            .map((part) =>
+              "content" in part ? part.content : part.type === "quote" ? `[${part.text}]` : `[${part.filename}]`,
+            )
+            .join("")
 
           const request = props.inspectRequest
             ? buildPromptRequest({

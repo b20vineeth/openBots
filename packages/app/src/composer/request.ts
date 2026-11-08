@@ -9,6 +9,7 @@ import type {
   NoteContextItem,
   PathAttachmentPart,
   Prompt,
+  QuotePart,
   SkillPart,
 } from "@/composer/state"
 import {
@@ -32,6 +33,7 @@ type PromptRequest = {
   }[]
   agents: { name: string; mention?: { start: number; end: number; text: string } }[]
   skills: { id: string; name: string; mention?: { start: number; end: number; text: string } }[]
+  quotes: { sessionID: string; messageID: string; role: "user" | "assistant"; text: string }[]
   comments: PromptComment[]
   attachments: PromptAttachmentReference[]
 }
@@ -77,6 +79,8 @@ const isSkillAttachment = (part: Prompt[number]): part is SkillPart => part.type
 
 const isPathAttachment = (part: Prompt[number]): part is PathAttachmentPart => part.type === "path"
 
+const isQuote = (part: Prompt[number]): part is QuotePart => part.type === "quote"
+
 /** The sent form of a note: its optional link and live subject travel only when present. */
 export function noteComment(item: NoteContextItem, comment: string) {
   const note: NoteComment = {
@@ -117,6 +121,13 @@ export function buildPromptRequest(input: BuildPromptRequestInput): PromptReques
   const agents = input.prompt.filter(isAgentAttachment).map((attachment) => ({
     name: attachment.name,
     mention: { start: attachment.start, end: attachment.end, text: attachment.content },
+  }))
+
+  const quotes = input.prompt.filter(isQuote).map((quote) => ({
+    sessionID: quote.sessionID,
+    messageID: quote.messageID,
+    role: quote.role,
+    text: quote.text,
   }))
 
   const used = new Set(files.map((file) => file.uri))
@@ -185,6 +196,7 @@ export function buildPromptRequest(input: BuildPromptRequestInput): PromptReques
     files: [...files, ...context, ...inline],
     agents,
     skills,
+    quotes,
     comments,
     attachments,
   }
