@@ -11,7 +11,14 @@ import {
   statusLabel,
   taskMeta,
 } from "../src/timeline/task-panel-model"
-import type { Control, InvestigationView, PlanView, Status, TaskView } from "../src/timeline/task-panel-model"
+import type {
+  Control,
+  InvestigationView,
+  PlanView,
+  Status,
+  TaskView,
+  VerificationReportView,
+} from "../src/timeline/task-panel-model"
 
 const task = (overrides: Partial<TaskView> = {}): TaskView => ({
   id: "design",
@@ -133,6 +140,20 @@ describe("task panel model", () => {
     expect(planStatus(plan([task({ status: "completed" })], { paused: true })).label).toBe("Paused")
     // Plan creation is not execution success.
     expect(planStatus(plan([task({ status: "pending" })], { status: "completed" })).label).toBe("Completed")
+  })
+
+  test("a settled plan is only completed once the durable report verifies it", () => {
+    const settled = plan([task({ status: "completed" })])
+    const report = (decision: string) => ({ decision }) as VerificationReportView
+
+    // Without a report the header keeps its previous state instead of warning while it loads.
+    expect(planStatus(settled)).toEqual({ label: "Completed", tone: "success" })
+    expect(planStatus(settled, report("verified"))).toEqual({ label: "Completed", tone: "success" })
+    expect(planStatus(settled, report("blocked"))).toEqual({ label: "Needs verification", tone: "warning" })
+    expect(planStatus(settled, report("failed"))).toEqual({ label: "Verification failed", tone: "danger" })
+    // A report never promotes work that has not settled.
+    expect(planStatus(plan([task({ status: "running" })]), report("verified")).label).toBe("Running")
+    expect(planStatus(plan([task({ status: "pending" })]), report("blocked")).label).toBe("Pending")
   })
 
   test("labels every control the schema allows", () => {

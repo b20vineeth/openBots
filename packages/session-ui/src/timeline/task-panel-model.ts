@@ -510,8 +510,10 @@ export function taskMeta(task: TaskView): string {
 export type PlanTone = "neutral" | "progress" | "success" | "warning" | "danger"
 
 /** A plan's presentation state, derived from task state rather than from its creation. */
-export function planStatus(plan: PlanView): { readonly label: string; readonly tone: PlanTone } {
-  if (plan.status === "completed") return { label: "Completed", tone: "success" }
+export function planStatus(
+  plan: PlanView,
+  verification?: VerificationReportView,
+): { readonly label: string; readonly tone: PlanTone } {
   if (plan.status === "cancelled") return { label: "Cancelled", tone: "neutral" }
   if (plan.status === "failed") return { label: "Failed", tone: "danger" }
   if (plan.paused) return { label: "Paused", tone: "warning" }
@@ -521,10 +523,18 @@ export function planStatus(plan: PlanView): { readonly label: string; readonly t
   if (plan.tasks.some((task) => task.status === "failed")) return { label: "Failed", tone: "danger" }
   if (plan.tasks.some((task) => task.status === "interrupted")) return { label: "Interrupted", tone: "danger" }
   if (plan.tasks.some((task) => task.status === "paused")) return { label: "Paused", tone: "warning" }
-  // Creation alone is not success: only every task settling as done makes a plan completed.
-  if (plan.tasks.length > 0 && plan.tasks.every((task) => task.status === "completed" || task.status === "skipped"))
+  // Creation alone is not success, and neither is every task finishing: the durable verification
+  // report decides whether the work was actually verified.
+  const settled =
+    plan.status === "completed" ||
+    (plan.tasks.length > 0 && plan.tasks.every((task) => task.status === "completed" || task.status === "skipped"))
+  if (!settled) return { label: "Pending", tone: "neutral" }
+  // A report is only available once the server derived it; without one this stays as it was, so the
+  // header never flickers to a warning while the report is still loading.
+  if (verification === undefined || verification.decision === "verified")
     return { label: "Completed", tone: "success" }
-  return { label: "Pending", tone: "neutral" }
+  if (verification.decision === "failed") return { label: "Verification failed", tone: "danger" }
+  return { label: "Needs verification", tone: "warning" }
 }
 
 /** Controls that must not appear twice in a row's menu, e.g. deny replaces cancel. */

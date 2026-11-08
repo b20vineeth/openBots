@@ -69,7 +69,7 @@ export function TaskPanel(props: TaskPanelProps) {
   const [menu, setMenu] = createSignal(false)
   const [allLines, setAllLines] = createSignal(false)
   const counts = createMemo(() => progress(props.plan))
-  const status = createMemo(() => planStatus(props.plan))
+  const status = createMemo(() => planStatus(props.plan, props.verification))
   const now = () => props.now ?? Date.now()
 
   onMount(() => {

@@ -110,6 +110,12 @@ test("PLAN-E2E-02 the panel reports the persisted task state", async () => {
   for (const [index, task] of plan!.tasks.entries()) {
     await expect(items().nth(index)).toHaveAttribute("data-status", task.status)
   }
+
+  // Every task finishing is not verification: the durable report decides the headline.
+  const headline = panel().locator('[data-slot="task-panel-state"]')
+  await expect(headline).not.toHaveText("Completed")
+  await expect(headline).toHaveText(/verification/i)
+  await expect(headline).toHaveAttribute("data-tone", /warning|danger/)
 })
 
 test("PLAN-E2E-03 the panel is read-only and no checklist duplicates the plan", async () => {
