@@ -101,7 +101,7 @@ export function ConversationNavPanel(props: {
           data-slot="conversation-nav-panel"
           role="dialog"
           aria-label="Conversation navigation"
-          class="absolute right-0 top-8 z-20 grid w-[340px] max-w-[80vw] gap-2 rounded-md border border-v2-border-border-base bg-v2-background-background-base p-2 shadow-lg"
+          class="absolute right-0 top-8 z-20 grid w-[340px] max-w-[80vw] gap-2 rounded-md border border-v2-border-border-base bg-v2-background-bg-layer-01 p-2 shadow-lg"
         >
           <div role="tablist" class="flex flex-wrap gap-1">
             <For each={["search", "outline", "bookmarks", "pins", "checkpoints", "summary"] as const}>
