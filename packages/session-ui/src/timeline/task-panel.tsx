@@ -1,37 +1,30 @@
-import { For, Show, createMemo, createSignal } from "solid-js"
+import { For, Show, createMemo, createSignal, onCleanup, onMount } from "solid-js"
+import { Icon } from "@openbots/ui/icon"
 import {
-  actionLabel,
-  attemptsOf,
   checkStatus,
   dependentsOf,
   duration,
-  editable,
   evidenceOf,
   formatTime,
-  meta,
   needsAttention,
-  pendingOrder,
-  previousReplayEvent,
+  planStatus,
   progress,
-  remediationAvailable,
+  previousReplayEvent,
   replayEventGlyph,
   replayEventLabel,
   requirementCheck,
   selectedReplayEvent,
   statusGlyph,
   statusLabel,
+  taskMeta,
+  attemptsOf,
   verificationOf,
 } from "./task-panel-model"
 import type {
-  Control,
-  Operation,
   InvestigationView,
   PlanHistory,
   PlanView,
-  ProposalView,
   ReplaySnapshotView,
-  TaskDraft,
-  TaskView,
   VerificationReportView,
 } from "./task-panel-model"
 import "./task-panel.css"
@@ -41,34 +34,18 @@ export type TaskPanelProps = {
   /** Expansion is host-owned so it survives navigation and restarts. */
   expanded: boolean
   onToggle: () => void
-  /** Disables every control while one request is in flight, so a click cannot be doubled. */
-  pending?: boolean
-  onControl?: (input: { readonly action: Control; readonly taskID?: string }) => void
-  /** Asks for a preview (`apply: false`) or applies an edit the server already previewed. */
-  onRevise?: (input: { readonly operations: readonly Operation[]; readonly apply: boolean }) => void
-  /** The last server-computed proposal, shown until it is applied or dismissed. */
-  proposal?: ProposalView
-  /** The edit that would restore the plan before the last applied revision. */
-  onUndo?: () => void
-  canUndo?: boolean
   /** The durable execution history of this plan, once the host has loaded it. */
   history?: PlanHistory
   /** The server-derived AI verification report for this plan. */
   verification?: VerificationReportView
   /** Read-only investigations for failures in this plan. */
   investigations?: readonly InvestigationView[]
-  /** Approves the one correction an investigation proposed, through the server. */
-  onRemediate?: (investigationID: string) => void
   /** Checkpoints the server derived for this plan, with restart eligibility. */
   replay?: ReplaySnapshotView
-  /** Asks the host to restart one checkpoint; approval is only sent when the preview requires it. */
-  onRestart?: (checkpointID: string, approve: boolean) => void
   /** Moves the replay window one recorded boundary, or jumps to the first or last one. */
   onReplayCursor?: (cursor: string, direction: "first" | "next" | "previous" | "last" | "jump") => void
   /** Asks the host to compare the reconstructed state at two recorded events. */
   onReplayCompare?: (left: string, right: string) => void
-  /** Asks the host to execute the one correction the verification report allows. */
-  onCorrect?: (taskID?: string) => void
   /** Asks the host for the plan's execution history; a client never invents one. */
   onHistory?: () => void
   /** Asks the host to download one exported report. */
@@ -76,130 +53,50 @@ export type TaskPanelProps = {
   now?: number
 }
 
-type Editor = {
-  readonly mode: "add" | "edit"
-  readonly taskID?: string
-  readonly description: string
-  readonly objective: string
-  readonly acceptance: string
-  readonly agent: string
-  readonly priority: string
-  readonly dependencies: string
-}
-
-const draftOf = (task: TaskView): Editor => ({
-  mode: "edit",
-  taskID: task.id,
-  description: task.description,
-  objective: task.objective,
-  acceptance: task.acceptance ?? "",
-  agent: task.agent,
-  priority: String(task.priority),
-  dependencies: task.dependencies.join(", "),
-})
-
 /**
- * The plan as it exists in the conversation: a collapsible list of tasks with the controls their
- * current status accepts, plus an editor and a revision history.
+ * The plan as it exists in the conversation: a collapsible, read-only list of tasks with the
+ * execution history the server recorded.
  *
- * Nothing here decides state or validates a graph. An edit only asks the server; the panel
- * renders the proposal the server computed and re-renders from the persisted plan, so a change
- * appears once it was recorded, never because a button was pressed.
+ * The panel intentionally offers no control over task execution. Starting, pausing, retrying or
+ * cancelling work belongs to the dedicated task surface that owns the scheduler and approvals;
+ * showing those controls here would present the same work twice, with two different sources of
+ * truth. Everything rendered below is derived from persisted plan state.
  */
 export function TaskPanel(props: TaskPanelProps) {
   const [detailID, setDetailID] = createSignal<string>()
-  const [editor, setEditor] = createSignal<Editor>()
   const [revisions, setRevisions] = createSignal(false)
   const [execution, setExecution] = createSignal(false)
+  const [menu, setMenu] = createSignal(false)
   const [allLines, setAllLines] = createSignal(false)
   const counts = createMemo(() => progress(props.plan))
+  const status = createMemo(() => planStatus(props.plan))
   const now = () => props.now ?? Date.now()
 
-  const control = (action: Control, taskID?: string) => {
-    if (props.pending) return
-    props.onControl?.({ action, ...(taskID === undefined ? {} : { taskID }) })
-  }
-
-  const revise = (operations: readonly Operation[], apply: boolean) => {
-    if (props.pending) return
-    props.onRevise?.({ operations, apply })
-  }
-
-  const startAdd = () =>
-    setEditor({
-      mode: "add",
-      description: "",
-      objective: "",
-      acceptance: "",
-      agent: props.plan.tasks[0]?.agent ?? "build",
-      priority: "0",
-      dependencies: "",
-    })
-
-  const submit = () => {
-    const value = editor()
-    if (value === undefined) return
-    if (value.description.trim().length === 0) return
-    const dependencies = value.dependencies
-      .split(",")
-      .map((dependency) => dependency.trim())
-      .filter((dependency) => dependency.length > 0)
-    if (value.mode === "add") {
-      const task: TaskDraft = {
-        id: `task-${Date.now()}`,
-        description: value.description.trim(),
-        objective: value.objective.trim().length === 0 ? value.description.trim() : value.objective.trim(),
-        agent: value.agent.trim(),
-        ...(value.acceptance.trim().length === 0 ? {} : { acceptance: value.acceptance.trim() }),
-        priority: Number(value.priority) || 0,
-        dependencies,
-      }
-      revise([{ type: "add", task }], false)
-      setEditor(undefined)
-      return
+  onMount(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || !menu()) return
+      event.stopPropagation()
+      setMenu(false)
     }
-    revise(
-      [
-        {
-          type: "update",
-          taskID: value.taskID!,
-          description: value.description.trim(),
-          objective: value.objective.trim(),
-          ...(value.acceptance.trim().length === 0 ? {} : { acceptance: value.acceptance.trim() }),
-          agent: value.agent.trim(),
-        },
-        ...(Number(value.priority) === (props.plan.tasks.find((task) => task.id === value.taskID)?.priority ?? 0)
-          ? []
-          : [
-              {
-                type: "priority" as const,
-                taskID: value.taskID!,
-                priority: Number(value.priority) || 0,
-              },
-            ]),
-        ...(dependencies.join("\u0000") ===
-        (props.plan.tasks.find((task) => task.id === value.taskID)?.dependencies ?? []).join("\u0000")
-          ? []
-          : [{ type: "dependencies" as const, taskID: value.taskID!, dependencies }]),
-      ],
-      false,
-    )
-    setEditor(undefined)
-  }
-
-  const move = (task: TaskView, direction: -1 | 1) => {
-    const order = [...pendingOrder(props.plan)]
-    const index = order.indexOf(task.id)
-    const target = index + direction
-    if (index < 0 || target < 0 || target >= order.length) return
-    ;[order[index], order[target]] = [order[target]!, order[index]!]
-    revise([{ type: "reorder", order }], false)
-  }
+    const onPointerDown = (event: PointerEvent) => {
+      if (!menu()) return
+      const target = event.target
+      if (target instanceof Element && target.closest("[data-slot='task-panel-menu']")) return
+      setMenu(false)
+    }
+    document.addEventListener("keydown", onKeyDown)
+    document.addEventListener("pointerdown", onPointerDown)
+    onCleanup(() => {
+      document.removeEventListener("keydown", onKeyDown)
+      document.removeEventListener("pointerdown", onPointerDown)
+    })
+  })
 
   return (
     <section
       data-component="task-panel"
       data-open={props.expanded ? "true" : "false"}
+      data-state={status().tone}
       aria-label={`${props.plan.request} task plan`}
     >
       <div data-slot="task-panel-header">
@@ -207,193 +104,36 @@ export function TaskPanel(props: TaskPanelProps) {
           type="button"
           data-slot="task-panel-toggle"
           aria-expanded={props.expanded}
-          aria-label={props.expanded ? "Collapse task plan" : "Expand task plan"}
+          aria-label={props.expanded ? "Collapse plan" : "Expand plan"}
           onClick={() => props.onToggle()}
         >
           <span data-slot="task-panel-chevron" aria-hidden="true">
-            {props.expanded ? "▾" : "▸"}
+            <Icon name="chevron-down" size="small" />
           </span>
           <span data-slot="task-panel-title">Implementation Plan</span>
-          <span data-slot="task-panel-progress">
-            {counts().label} completed
-            <Show when={props.plan.paused}>
-              <span data-slot="task-panel-paused"> · paused</span>
-            </Show>
-            <Show when={props.plan.revision > 0}>
-              <span data-slot="task-panel-revision"> · rev {props.plan.revision}</span>
-            </Show>
+          <span data-slot="task-panel-count" aria-hidden="true">
+            {counts().total === 0 ? "No tasks" : `${counts().completed} of ${counts().total} tasks`}
+          </span>
+          <span data-slot="task-panel-state" data-tone={status().tone}>
+            {status().label}
           </span>
         </button>
-        <div data-slot="task-panel-actions">
-          <Show when={props.onRevise !== undefined}>
-            <button type="button" data-slot="task-panel-action" disabled={props.pending} onClick={startAdd}>
-              + Add
-            </button>
-          </Show>
-          <Show when={!props.plan.paused}>
-            <button
-              type="button"
-              data-slot="task-panel-action"
-              disabled={props.pending}
-              onClick={() => control("pause")}
-            >
-              Pause
-            </button>
-          </Show>
-          <Show when={props.plan.paused}>
-            <button
-              type="button"
-              data-slot="task-panel-action"
-              disabled={props.pending}
-              onClick={() => control("resume")}
-            >
-              Resume
-            </button>
-          </Show>
-          <button
-            type="button"
-            data-slot="task-panel-action"
-            data-tone="danger"
-            disabled={props.pending}
-            onClick={() => control("cancel")}
-          >
-            Cancel
-          </button>
-        </div>
       </div>
 
-      <div data-slot="task-panel-bar" aria-hidden="true">
+      <div
+        data-slot="task-panel-bar"
+        data-indeterminate={counts().total === 0 ? "true" : undefined}
+        role="progressbar"
+        aria-label="Implementation plan progress"
+        aria-valuemin={0}
+        aria-valuemax={Math.max(counts().total, 0)}
+        aria-valuenow={counts().total === 0 ? undefined : counts().completed}
+        aria-valuetext={
+          counts().total === 0 ? "Progress unavailable" : `${counts().completed} of ${counts().total} tasks completed`
+        }
+      >
         <span data-slot="task-panel-bar-fill" style={{ width: `${Math.round(counts().ratio * 100)}%` }} />
       </div>
-      <p role="status" data-slot="task-panel-status">
-        {counts().completed} of {counts().total} tasks completed
-        {props.plan.paused ? ", plan paused" : ""}
-      </p>
-
-      <Show when={props.proposal}>
-        {(proposal) => (
-          <div data-slot="task-panel-proposal" role="group" aria-label="Proposed plan changes">
-            <p data-slot="task-panel-proposal-summary">{proposal().summary}</p>
-            <ul data-slot="task-panel-proposal-list">
-              <For each={proposal().changes}>
-                {(change) => (
-                  <li data-kind={change.kind}>
-                    <span data-slot="task-panel-proposal-kind">{change.kind}</span> {change.detail}
-                  </li>
-                )}
-              </For>
-            </ul>
-            <Show when={proposal().issues.length > 0}>
-              <ul data-slot="task-panel-proposal-issues">
-                <For each={proposal().issues}>{(issue) => <li>{issue.message}</li>}</For>
-              </ul>
-            </Show>
-            <Show when={proposal().affectedRunning.length > 0}>
-              <p data-slot="task-panel-proposal-warning">
-                Pause these running tasks first: {proposal().affectedRunning.join(", ")}
-              </p>
-            </Show>
-            <Show when={proposal().unaffected.length > 0}>
-              <p data-slot="task-panel-proposal-note">
-                {proposal().unaffected.join(", ")} keeps running unaffected.
-              </p>
-            </Show>
-            <div data-slot="task-panel-proposal-actions">
-              <button
-                type="button"
-                data-slot="task-panel-action"
-                disabled={props.pending || !proposal().valid || proposal().applied}
-                onClick={() => props.onRevise?.({ operations: [], apply: true })}
-              >
-                Apply changes
-              </button>
-              <button
-                type="button"
-                data-slot="task-panel-action"
-                disabled={props.pending}
-                onClick={() => props.onRevise?.({ operations: [], apply: false })}
-              >
-                Cancel
-              </button>
-            </div>
-          </div>
-        )}
-      </Show>
-
-      <Show when={editor()}>
-        {(value) => (
-          <form
-            data-slot="task-panel-editor"
-            onSubmit={(event) => {
-              event.preventDefault()
-              submit()
-            }}
-          >
-            <label>
-              Title
-              <input
-                value={value().description}
-                aria-label="Task title"
-                onInput={(event) => setEditor({ ...value(), description: event.currentTarget.value })}
-              />
-            </label>
-            <label>
-              Instructions
-              <input
-                value={value().objective}
-                aria-label="Task instructions"
-                onInput={(event) => setEditor({ ...value(), objective: event.currentTarget.value })}
-              />
-            </label>
-            <label>
-              Acceptance
-              <input
-                value={value().acceptance}
-                aria-label="Acceptance criterion"
-                onInput={(event) => setEditor({ ...value(), acceptance: event.currentTarget.value })}
-              />
-            </label>
-            <label>
-              Agent
-              <input
-                value={value().agent}
-                aria-label="Task agent"
-                onInput={(event) => setEditor({ ...value(), agent: event.currentTarget.value })}
-              />
-            </label>
-            <label>
-              Priority
-              <input
-                type="number"
-                min="0"
-                value={value().priority}
-                aria-label="Task priority, lower runs first"
-                onInput={(event) => setEditor({ ...value(), priority: event.currentTarget.value })}
-              />
-            </label>
-            <label>
-              Depends on
-              <input
-                value={value().dependencies}
-                aria-label="Dependencies, comma separated task IDs"
-                onInput={(event) => setEditor({ ...value(), dependencies: event.currentTarget.value })}
-              />
-            </label>
-            <div data-slot="task-panel-proposal-actions">
-              <button type="submit" data-slot="task-panel-action" disabled={props.pending}>
-                Preview
-              </button>
-              <button
-                type="button"
-                data-slot="task-panel-action"
-                onClick={() => setEditor(undefined)}
-              >
-                Close
-              </button>
-            </div>
-          </form>
-        )}
-      </Show>
 
       <Show when={props.expanded}>
         <ol data-slot="task-panel-list">
@@ -403,82 +143,37 @@ export function TaskPanel(props: TaskPanelProps) {
               const elapsed = createMemo(() => duration(task.startedAt, task.completedAt, now()))
               return (
                 <li data-slot="task-panel-item" data-status={task.status} data-attention={needsAttention(task.status)}>
-                  <div data-slot="task-panel-row">
+                  <button
+                    type="button"
+                    data-slot="task-panel-task"
+                    aria-expanded={open()}
+                    aria-label={`${task.description}, ${statusLabel(task.status)}`}
+                    onClick={() => setDetailID(open() ? undefined : task.id)}
+                  >
                     <span data-slot="task-panel-marker" aria-hidden="true">
                       {statusGlyph(task.status)}
                     </span>
-                    <button
-                      type="button"
-                      data-slot="task-panel-task"
-                      aria-expanded={open()}
-                      aria-label={`${task.description}, ${statusLabel(task.status)}`}
-                      onClick={() => setDetailID(open() ? undefined : task.id)}
-                    >
+                    <span data-slot="task-panel-task-text">
                       <span data-slot="task-panel-description">{task.description}</span>
                       <span data-slot="task-panel-meta">
-                        {statusLabel(task.status)}
+                        {taskMeta(task)}
                         {elapsed() === undefined ? "" : ` · ${elapsed()}`}
-                        {` · ${meta(task)}`}
                       </span>
-                    </button>
-                    <span data-slot="task-panel-controls">
-                      <For each={task.controls}>
-                        {(action) => (
-                          <button
-                            type="button"
-                            data-slot="task-panel-control"
-                            data-action={action}
-                            disabled={props.pending}
-                            aria-label={`${actionLabel(action)} ${task.description}`}
-                            onClick={() => control(action, task.id)}
-                          >
-                            {actionLabel(action)}
-                          </button>
-                        )}
-                      </For>
-                      <Show when={props.onRevise !== undefined && editable(task.status)}>
-                        <button
-                          type="button"
-                          data-slot="task-panel-control"
-                          aria-label={`Edit ${task.description}`}
-                          disabled={props.pending}
-                          onClick={() => setEditor(draftOf(task))}
-                        >
-                          Edit
-                        </button>
-                      </Show>
-                      <Show when={task.status === "pending"}>
-                        <button
-                          type="button"
-                          data-slot="task-panel-control"
-                          aria-label={`Move ${task.description} earlier`}
-                          disabled={props.pending}
-                          onClick={() => move(task, -1)}
-                        >
-                          ↑
-                        </button>
-                        <button
-                          type="button"
-                          data-slot="task-panel-control"
-                          aria-label={`Move ${task.description} later`}
-                          disabled={props.pending}
-                          onClick={() => move(task, 1)}
-                        >
-                          ↓
-                        </button>
-                        <button
-                          type="button"
-                          data-slot="task-panel-control"
-                          data-action="cancel"
-                          aria-label={`Delete ${task.description}`}
-                          disabled={props.pending}
-                          onClick={() => revise([{ type: "remove", taskID: task.id }], false)}
-                        >
-                          Delete
-                        </button>
-                      </Show>
                     </span>
-                  </div>
+                  </button>
+
+                  <Show when={task.status === "waiting_for_approval"}>
+                    <p data-slot="task-panel-attention" data-tone="warning">
+                      Waiting for approval in the task surface
+                    </p>
+                  </Show>
+                  <Show when={task.status === "failed" && task.error}>
+                    {(error) => (
+                      <p data-slot="task-panel-attention" data-tone="danger">
+                        {error()}
+                      </p>
+                    )}
+                  </Show>
 
                   <Show when={open()}>
                     <div data-slot="task-panel-detail">
@@ -559,6 +254,9 @@ export function TaskPanel(props: TaskPanelProps) {
               )
             }}
           </For>
+          <Show when={props.plan.tasks.length === 0}>
+            <li data-slot="task-panel-empty">No tasks recorded for this plan.</li>
+          </Show>
         </ol>
 
         <div data-slot="task-panel-history">
@@ -566,31 +264,11 @@ export function TaskPanel(props: TaskPanelProps) {
             type="button"
             data-slot="task-panel-action"
             aria-expanded={revisions()}
+            title="Edits recorded for this task plan"
             onClick={() => setRevisions(!revisions())}
           >
-            Revision history ({props.plan.revisions.length})
+            Plan revisions ({props.plan.revisions.length})
           </button>
-          <Show when={props.canUndo}>
-            <button type="button" data-slot="task-panel-action" disabled={props.pending} onClick={() => props.onUndo?.()}>
-              Undo last edit
-            </button>
-          </Show>
-          <Show when={revisions()}>
-            <ol data-slot="task-panel-revisions">
-              <For each={props.plan.revisions}>
-                {(revision) => (
-                  <li>
-                    <span data-slot="task-panel-revision-number">rev {revision.revision}</span>
-                    {` · ${revision.actor}`}
-                    {revision.reason === undefined ? "" : ` · ${revision.reason}`}
-                  </li>
-                )}
-              </For>
-              <Show when={props.plan.revisions.length === 0}>
-                <li>No edits yet.</li>
-              </Show>
-            </ol>
-          </Show>
           <Show when={props.onHistory !== undefined}>
             <button
               type="button"
@@ -606,22 +284,58 @@ export function TaskPanel(props: TaskPanelProps) {
             </button>
           </Show>
           <Show when={props.history !== undefined && props.onExport !== undefined}>
-            <button
-              type="button"
-              data-slot="task-panel-action"
-              disabled={props.pending}
-              onClick={() => props.onExport?.("markdown")}
-            >
-              Export Markdown
-            </button>
-            <button
-              type="button"
-              data-slot="task-panel-action"
-              disabled={props.pending}
-              onClick={() => props.onExport?.("json")}
-            >
-              Export JSON
-            </button>
+            <div data-slot="task-panel-menu">
+              <button
+                type="button"
+                data-slot="task-panel-menu-trigger"
+                aria-haspopup="menu"
+                aria-expanded={menu()}
+                aria-label="Plan actions"
+                onClick={() => setMenu(!menu())}
+              >
+                <Icon name="outline-dots" size="small" />
+              </button>
+              <Show when={menu()}>
+                <div data-slot="task-panel-menu-content" role="menu" aria-label="Plan actions">
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setMenu(false)
+                      props.onExport?.("markdown")
+                    }}
+                  >
+                    Export Markdown
+                  </button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setMenu(false)
+                      props.onExport?.("json")
+                    }}
+                  >
+                    Export JSON
+                  </button>
+                </div>
+              </Show>
+            </div>
+          </Show>
+          <Show when={revisions()}>
+            <ol data-slot="task-panel-revisions">
+              <For each={props.plan.revisions}>
+                {(revision) => (
+                  <li>
+                    <span data-slot="task-panel-revision-number">rev {revision.revision}</span>
+                    {` · ${revision.actor}`}
+                    {revision.reason === undefined ? "" : ` · ${revision.reason}`}
+                  </li>
+                )}
+              </For>
+              <Show when={props.plan.revisions.length === 0}>
+                <li>No plan edits recorded.</li>
+              </Show>
+            </ol>
           </Show>
           <Show when={execution() ? props.history : undefined}>
             {(value) => (
@@ -721,19 +435,7 @@ export function TaskPanel(props: TaskPanelProps) {
                   <ul data-slot="task-panel-verification-corrections">
                     <For each={report().corrections}>
                       {(correction) => (
-                        <li>
-                          {`Correction (${correction.status}): ${correction.action}`}
-                          <Show when={props.onCorrect !== undefined && correction.taskID !== undefined}>
-                            <button
-                              type="button"
-                              data-slot="task-panel-action"
-                              disabled={props.pending}
-                              onClick={() => props.onCorrect?.(correction.taskID)}
-                            >
-                              Run correction
-                            </button>
-                          </Show>
-                        </li>
+                        <li>{`Correction (${correction.status}): ${correction.action}`}</li>
                       )}
                     </For>
                   </ul>
@@ -787,22 +489,6 @@ export function TaskPanel(props: TaskPanelProps) {
                           <p>{`Proposed fix: ${proposal().change}${proposal().files.length === 0 ? "" : ` (${proposal().files.join(", ")})`}`}</p>
                           <p>{`Expected: ${proposal().expected}`}</p>
                           <p>{`Verification: ${proposal().verification.join("; ")}`}</p>
-                          <Show
-                            when={
-                              props.onRemediate !== undefined &&
-                              remediationAvailable(item) &&
-                              props.plan.tasks.some((task) => task.id === item.taskID && task.status === "failed")
-                            }
-                          >
-                            <button
-                              type="button"
-                              data-slot="task-panel-action"
-                              disabled={props.pending}
-                              onClick={() => props.onRemediate?.(item.id)}
-                            >
-                              Approve fix
-                            </button>
-                          </Show>
                         </div>
                       )}
                     </Show>
@@ -828,7 +514,7 @@ export function TaskPanel(props: TaskPanelProps) {
                   </p>
                   <Show when={snapshot().integrity.corrupt}>
                     <p data-slot="task-panel-replay-integrity" data-state="corrupt">
-                      {`The recorded timeline is inconsistent (${snapshot().integrity.issues.join("; ")}); restart is blocked.`}
+                      {`The recorded timeline is inconsistent (${snapshot().integrity.issues.join("; ")}).`}
                     </p>
                   </Show>
                   <ol data-slot="task-panel-replay-steps">
@@ -862,14 +548,6 @@ export function TaskPanel(props: TaskPanelProps) {
                       <dl data-slot="task-panel-replay-detail">
                         <dt>Task</dt>
                         <dd>{event().taskID ?? "plan"}</dd>
-                        <Show when={event().parentTaskID}>
-                          {(parent) => (
-                            <>
-                              <dt>Parent task</dt>
-                              <dd>{parent()}</dd>
-                            </>
-                          )}
-                        </Show>
                         <Show when={event().agentID}>
                           {(agent) => (
                             <>
@@ -886,22 +564,12 @@ export function TaskPanel(props: TaskPanelProps) {
                             </>
                           )}
                         </Show>
-                        <Show when={event().outputRef}>
-                          {(result) => (
-                            <>
-                              <dt>Result</dt>
-                              <dd>{result()}</dd>
-                            </>
-                          )}
-                        </Show>
                         <Show when={event().duration !== undefined}>
                           <dt>Duration</dt>
                           <dd>{`${event().duration} ms`}</dd>
                         </Show>
                         <dt>Evidence</dt>
                         <dd>{event().evidence.length === 0 ? "none recorded" : event().evidence.join(", ")}</dd>
-                        <dt>Chat message</dt>
-                        <dd>{event().messageID ?? "not recorded for this event"}</dd>
                       </dl>
                     )}
                   </Show>
@@ -921,20 +589,6 @@ export function TaskPanel(props: TaskPanelProps) {
                       onClick={() => props.onReplayCursor?.(selected()?.id ?? "", "next")}
                     >
                       Next
-                    </button>
-                    <button
-                      type="button"
-                      data-slot="task-panel-action"
-                      onClick={() => props.onReplayCursor?.(selected()?.id ?? "", "first")}
-                    >
-                      First
-                    </button>
-                    <button
-                      type="button"
-                      data-slot="task-panel-action"
-                      onClick={() => props.onReplayCursor?.(selected()?.id ?? "", "last")}
-                    >
-                      Last
                     </button>
                     <Show when={earlier() && selected()}>
                       <button
@@ -975,9 +629,6 @@ export function TaskPanel(props: TaskPanelProps) {
                     <For each={snapshot().checkpoints}>
                       {(checkpoint) => {
                         const preview = () => snapshot().previews.find((entry) => entry.checkpointID === checkpoint.id)
-                        const restartable = () =>
-                          !snapshot().integrity.corrupt &&
-                          (preview()?.eligibility === "restart_eligible" || preview()?.eligibility === "requires_approval")
                         return (
                           <li data-status={preview()?.eligibility}>
                             <span data-slot="task-panel-replay-checkpoint">
@@ -987,16 +638,6 @@ export function TaskPanel(props: TaskPanelProps) {
                               {(value) => (
                                 <span data-slot="task-panel-replay-reason">{` — ${value().eligibility}: ${value().reason}`}</span>
                               )}
-                            </Show>
-                            <Show when={props.onRestart !== undefined && restartable()}>
-                              <button
-                                type="button"
-                                data-slot="task-panel-action"
-                                disabled={props.pending}
-                                onClick={() => props.onRestart?.(checkpoint.id, preview()?.eligibility === "requires_approval")}
-                              >
-                                Restart
-                              </button>
                             </Show>
                           </li>
                         )

@@ -43,7 +43,6 @@ import {
   type ReasoningMode,
 } from "./projection"
 import { ConversationMessageActions } from "./conversation-message-actions"
-import type { NavMessage } from "./conversation-nav.js"
 
 const emptyAssistantMessages: SessionMessageAssistant[] = []
 
@@ -70,7 +69,6 @@ export function createSessionTimelineRowRenderer(input: {
   projection: Projection
   presentation: (message: SessionMessageUser) => SessionUserPresentation | undefined
   actions?: SessionUserActions
-  onQuote?: (message: NavMessage) => void
   reasoningMode: Accessor<ReasoningMode>
   shellToolDefaultOpen: Accessor<boolean>
   editToolDefaultOpen: Accessor<boolean>
@@ -369,7 +367,11 @@ export function createSessionTimelineRowRenderer(input: {
         {(message) => (
           <Show when={content()}>
             {(content) => (
-              <>
+              <div
+                style={{ display: "contents" }}
+                data-quote-message-id={message().id}
+                data-quote-role="assistant"
+              >
               <SessionAssistantContent
                 message={message()}
                 content={content()}
@@ -397,10 +399,9 @@ export function createSessionTimelineRowRenderer(input: {
                       .join("\n"),
                     at: message().time.created,
                   }}
-                  onQuote={input.onQuote}
                 />
               </Show>
-              </>
+              </div>
             )}
           </Show>
         )}
@@ -789,7 +790,7 @@ export function createSessionTimelineRowRenderer(input: {
   }
 
   const render = (row: Accessor<TimelineRow.TimelineRow>, onSizeChange?: () => void) => {
-    if (Predicate.isTagged(row(), "TurnGap")) return <div data-timeline-row="TurnGap" aria-hidden="true" class="h-5" />
+    if (Predicate.isTagged(row(), "TurnGap")) return <div data-timeline-row="TurnGap" aria-hidden="true" class="h-4" />
 
     if (Predicate.isTagged(row(), "Activity")) {
       const current = () => {
@@ -840,7 +841,12 @@ export function createSessionTimelineRowRenderer(input: {
 
               return (
                 <div data-slot="session-turn-message-container" class={`w-full ${padding()}`}>
-                  <div data-slot="session-turn-message-content" aria-live="off">
+                  <div
+                    data-slot="session-turn-message-content"
+                    data-quote-message-id={message().id}
+                    data-quote-role="user"
+                    aria-live="off"
+                  >
                     <SessionUserMessage
                       sessionID={input.sessionID()}
                       message={message()}
@@ -860,7 +866,6 @@ export function createSessionTimelineRowRenderer(input: {
                         text: presentation()?.displayText ?? message().text,
                         at: message().time.created,
                       }}
-                      onQuote={input.onQuote}
                     />
                   </div>
                 </div>

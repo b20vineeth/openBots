@@ -31,10 +31,41 @@ const page = () => harness.page!
 const editor = () => page().locator('[data-component="composer-editor"]')
 const quoteGroup = () => page().locator('[data-component="composer-quotes"]')
 const quoteCards = () => page().locator('[data-slot="composer-quote"]')
-const actions = () => page().locator('[data-component="conversation-message-actions"]')
+const quoteControl = () => page().locator('[data-component="selection-quote"] [data-slot="selection-quote-trigger"]')
 const userMessage = (text: string) => page().locator('[data-component="user-message"]').filter({ hasText: text })
-/** The turn that owns a message; its per-message actions render beside the message body. */
-const turn = (messageID: string) => page().locator(`[data-message-id="${messageID}"]`)
+
+/** Selects an exact span inside a message through the real Selection API. */
+async function selectIn(messageID: string, needle: string) {
+  await page().evaluate(
+    ({ id, needle }) => {
+      const host = document.querySelector(`[data-quote-message-id="${id}"]`)
+      if (!host) throw new Error(`no message anchor for ${id}`)
+      const walker = document.createTreeWalker(host, NodeFilter.SHOW_TEXT)
+      for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
+        const text = node.textContent ?? ""
+        const index = text.indexOf(needle)
+        if (index < 0) continue
+        const range = document.createRange()
+        range.setStart(node, index)
+        range.setEnd(node, index + needle.length)
+        const selection = window.getSelection()
+        if (!selection) throw new Error("no selection")
+        selection.removeAllRanges()
+        selection.addRange(range)
+        document.dispatchEvent(new Event("selectionchange"))
+        return
+      }
+      throw new Error(`no text ${needle} in ${id}`)
+    },
+    { id: messageID, needle },
+  )
+  await expect(quoteControl()).toBeVisible()
+}
+
+async function quoteText(messageID: string, needle: string) {
+  await selectIn(messageID, needle)
+  await quoteControl().click()
+}
 const sendButton = () => page().locator('[data-action="composer-submit"]')
 
 const activeComponent = () => page().evaluate(() => document.activeElement?.getAttribute("data-component") ?? "")
@@ -74,7 +105,7 @@ test("OB33-E2E-01 Quote adds a composer reference without sending", async () => 
   const before = (await harness.messages(sourceSession)).length
 
   await expect(userMessage(sourceText)).toBeVisible({ timeout: 60_000 })
-  await turn(sourceMessageID).getByRole("button", { name: /Quote/ }).first().click()
+  await quoteText(sourceMessageID, sourceText)
 
   await expect(quoteGroup()).toBeVisible()
   await expect(quoteGroup()).toHaveAttribute("aria-label", "Quoted messages")
@@ -100,17 +131,20 @@ test("OB33-E2E-01 Quote adds a composer reference without sending", async () => 
 test("OB33-E2E-02 multiple quotes keep order, reject duplicates and clear", async () => {
   await clearComposer()
 
-  await turn(sourceMessageID).getByRole("button", { name: /Quote/ }).first().click()
+  const assistantSource = (await harness.messages(sourceSession)).find(
+    (message) => message.type === "assistant",
+  )!
+  await quoteText(sourceMessageID, sourceText)
   await expect(quoteCards()).toHaveCount(1)
-  await turn(sourceMessageID).getByRole("button", { name: /Quote/ }).last().click()
+  await quoteText(assistantSource.id, "Quote source recorded.")
   await expect(quoteCards()).toHaveCount(2)
   await expect(quoteCards().nth(0)).toContainText("You")
   await expect(quoteCards().nth(0)).toContainText(sourceText)
   await expect(quoteCards().nth(1)).toContainText("Assistant")
   await expect(quoteCards().nth(1)).toContainText("Quote source recorded.")
 
-  // A reference is identified by its source message, so selecting it twice is a no-op.
-  await turn(sourceMessageID).getByRole("button", { name: /Quote/ }).first().click()
+  // The same source and excerpt are one reference, so quoting it twice is a no-op.
+  await quoteText(sourceMessageID, sourceText)
   await expect(quoteCards()).toHaveCount(2)
 
   await quoteCards().nth(1).getByRole("button", { name: "Remove quote from assistant" }).click()
@@ -134,7 +168,7 @@ test("OB33-E2E-03 sent quotes render and reach the model as untrusted escaped co
   injectionMessageID = source!.id
 
   await clearComposer()
-  await turn(source!.id).getByRole("button", { name: /Quote/ }).first().click()
+  await quoteText(source!.id, injectionText)
   await expect(quoteCards()).toHaveCount(1)
   await harness.type("Use Stripe and Spring Boot.")
   await expect(quoteCards()).toHaveCount(1)
@@ -190,7 +224,7 @@ test("OB33-E2E-04 a sent reference jumps to and highlights its source", async ()
 test("OB33-E2E-05 a quoted draft survives chat switching and restart", async () => {
   await clearComposer()
   const quotedSource = (await userMessages(injectionSession)).find((message) => message.text === injectionText)!
-  await turn(quotedSource.id).getByRole("button", { name: /Quote/ }).first().click()
+  await quoteText(quotedSource.id, injectionText)
   await harness.type("Draft with quote")
 
   const sourceTitle = await harness.title(sourceSession)
@@ -219,8 +253,8 @@ test("OB33-E2E-06 Quote is keyboard operable and returns focus to the composer",
   await clearComposer()
 
   const quotedSource = (await userMessages(injectionSession)).find((message) => message.text === injectionText)!
-  const trigger = turn(quotedSource.id).getByRole("button", { name: /Quote/ }).first()
-  await trigger.focus()
+  await selectIn(quotedSource.id, injectionText)
+  await quoteControl().focus()
   await page().keyboard.press("Enter")
   await expect(quoteCards()).toHaveCount(1)
   await expect.poll(activeComponent).toBe("composer-editor")
@@ -268,10 +302,14 @@ test("OB33-E2E-07 quotes are authorized per project and allowed across sessions 
 test("OB33-E2E-08 long quotes expand and the composer renders in both themes", async () => {
   const long = "A detailed answer about the payment API. ".repeat(12).trim()
   provider.setChat(long)
-  await harness.ask(project, "Explain the payment API")
+  const explainSession = await harness.ask(project, "Explain the payment API")
   await clearComposer()
 
-  await actions().nth(1).getByRole("button", { name: /Quote/ }).click()
+  const answer = (await harness.messages(explainSession)).find(
+    (message) => message.type === "assistant" && messageText(message).includes("payment API"),
+  )!
+  // The card only clamps past its 220-character preview, so select a genuinely long excerpt.
+  await quoteText(answer.id, long.slice(0, 300))
   const card = quoteCards().first()
   await expect(card).toContainText("Assistant")
   // The control's accessible name changes when it expands, so match either label from here on.
@@ -303,5 +341,54 @@ test("OB33-E2E-08 long quotes expand and the composer renders in both themes", a
 
 test("OB33-E2E-09 composer submission control remains the only send path", async () => {
   await expect(sendButton()).toBeVisible()
+  expect(harness.logs.filter((log) => log.startsWith("[pageerror]"))).toEqual([])
+})
+
+test("OB33-E2E-10 message actions stay hidden until hover and the selection quote floats alone", async () => {
+  await clearComposer()
+  await harness.openConversation(await harness.title(injectionSession))
+
+  // Both the composer and the actions are absent by default, so nothing reserves vertical space.
+  await expect(editor()).toHaveText("")
+  const anchor = page().locator(`[data-quote-message-id="${injectionMessageID}"]`)
+  const toolbar = anchor.locator('[data-component="conversation-message-actions"]')
+  await expect(anchor).toBeVisible({ timeout: 60_000 })
+  await expect(toolbar).toBeHidden()
+  const gap = page().locator('[data-timeline-row="TurnGap"]').first()
+  await expect(gap).toHaveCount(1)
+  expect(await gap.evaluate((element) => getComputedStyle(element).height)).toBe("16px")
+  await harness.capture("ui-redesign-chat-default-dark")
+
+  await anchor.hover()
+  await expect(toolbar).toBeVisible()
+  await expect(toolbar.getByRole("button")).toHaveCount(4)
+  await expect(toolbar.getByRole("button", { name: /quote/i })).toHaveCount(0)
+  // Moving from the message into the toolbar keeps it reachable.
+  await toolbar.getByRole("button", { name: "Bookmark message" }).hover()
+  await expect(toolbar).toBeVisible()
+  await harness.capture("ui-redesign-hover-toolbar-dark")
+
+  await page().mouse.move(2, 2)
+  await selectIn(injectionMessageID, injectionText)
+  await expect(toolbar).toBeHidden()
+
+  const quote = quoteControl()
+  const background = await quote.evaluate((element) => getComputedStyle(element).backgroundColor)
+  expect(background).not.toMatch(/rgba\(.*,\s*0\)$/)
+  const popup = (await quote.boundingBox())!
+  const selected = (await page().evaluate(() => {
+    const rect = window.getSelection()?.getRangeAt(0).getBoundingClientRect()
+    return rect ? { top: rect.top, bottom: rect.bottom, left: rect.left, width: rect.width } : undefined
+  }))!
+  expect(selected).toBeTruthy()
+  // The control never covers the text it quotes, whichever side it flips to.
+  expect(popup.y + popup.height <= selected.top + 1 || popup.y >= selected.bottom - 1).toBe(true)
+  expect(popup.x + popup.width / 2).toBeGreaterThan(selected.left)
+  expect(popup.x + popup.width / 2).toBeLessThan(selected.left + selected.width)
+  await harness.capture("ui-redesign-selection-quote-dark")
+
+  await page().keyboard.press("Escape")
+  await expect(quote).toHaveCount(0)
+  expect(await page().evaluate(() => window.getSelection()?.toString() ?? "")).toBe("")
   expect(harness.logs.filter((log) => log.startsWith("[pageerror]"))).toEqual([])
 })

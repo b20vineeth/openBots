@@ -494,6 +494,39 @@ export function meta(task: TaskView): string {
   return parts.join(" · ")
 }
 
+/**
+ * The compact line under a task title: its state, who runs it, and what it waits for.
+ *
+ * The panel never repeats generic metadata it does not have, so a task without dependencies or
+ * retries reads as just its state and agent.
+ */
+export function taskMeta(task: TaskView): string {
+  const parts = [statusLabel(task.status), `agent ${task.agent}`]
+  if (task.dependencies.length > 0) parts.push(`after ${task.dependencies.join(", ")}`)
+  if (task.attempts > 1) parts.push(`attempt ${task.attempts}`)
+  return parts.join(" · ")
+}
+
+export type PlanTone = "neutral" | "progress" | "success" | "warning" | "danger"
+
+/** A plan's presentation state, derived from task state rather than from its creation. */
+export function planStatus(plan: PlanView): { readonly label: string; readonly tone: PlanTone } {
+  if (plan.status === "completed") return { label: "Completed", tone: "success" }
+  if (plan.status === "cancelled") return { label: "Cancelled", tone: "neutral" }
+  if (plan.status === "failed") return { label: "Failed", tone: "danger" }
+  if (plan.paused) return { label: "Paused", tone: "warning" }
+  if (plan.tasks.some((task) => task.status === "running")) return { label: "Running", tone: "progress" }
+  if (plan.tasks.some((task) => task.status === "waiting_for_approval"))
+    return { label: "Awaiting approval", tone: "warning" }
+  if (plan.tasks.some((task) => task.status === "failed")) return { label: "Failed", tone: "danger" }
+  if (plan.tasks.some((task) => task.status === "interrupted")) return { label: "Interrupted", tone: "danger" }
+  if (plan.tasks.some((task) => task.status === "paused")) return { label: "Paused", tone: "warning" }
+  // Creation alone is not success: only every task settling as done makes a plan completed.
+  if (plan.tasks.length > 0 && plan.tasks.every((task) => task.status === "completed" || task.status === "skipped"))
+    return { label: "Completed", tone: "success" }
+  return { label: "Pending", tone: "neutral" }
+}
+
 /** Controls that must not appear twice in a row's menu, e.g. deny replaces cancel. */
 export function visibleControls(task: TaskView): readonly Control[] {
   return task.controls

@@ -13,10 +13,10 @@
   --ob-surface-elevated: #f0f2f8;
   --ob-surface-highest: #e8ebf4;
   --ob-surface-control: #ffffff;
-  --ob-surface-hover: #f2f1fd;
-  --ob-surface-selected: #efedff;
-  --ob-surface-soft: #f4f3ff;
-  --ob-surface-active: #e5e3fc;
+  --ob-surface-hover: #f6f4f4;
+  --ob-surface-selected: #fee2e2;
+  --ob-surface-soft: #fef2f2;
+  --ob-surface-active: #fecaca;
   --ob-overlay-scrim: rgba(28, 32, 48, 0.45);
 
   /* Borders */
@@ -24,7 +24,7 @@
   --ob-border-subtle: #edf0f7;
   --ob-border-muted: #e4e7f0;
   --ob-border-strong: #cbd0e0;
-  --ob-border-focus: #6558dc;
+  --ob-border-focus: #dc2626;
 
   /* Typography / Text */
   --ob-text: #1c2030;
@@ -35,14 +35,14 @@
   --ob-text-inverse: #ffffff;
 
   /* Primary Brand & Accents */
-  --ob-primary: #6558dc;
-  --ob-primary-hover: #5346d1;
-  --ob-primary-pressed: #4537c2;
+  --ob-primary: #dc2626;
+  --ob-primary-hover: #b91c1c;
+  --ob-primary-pressed: #991b1b;
   --ob-primary-text: #ffffff;
-  --ob-accent-primary: #6558dc;
+  --ob-accent-primary: #dc2626;
   --ob-accent-blue: #2563eb;
   --ob-accent-purple: #7c3aed;
-  --ob-accent-ai: #6558dc;
+  --ob-accent-ai: #dc2626;
   --ob-accent-emerald: #168b63;
   --ob-accent-teal: #0d9488;
 
@@ -50,29 +50,29 @@
   --ob-input-bg: #ffffff;
   --ob-input-border: #e2e5ee;
   --ob-input-border-hover: #cbd0e0;
-  --ob-input-border-focus: #6558dc;
+  --ob-input-border-focus: #dc2626;
   --ob-input-text: #1c2030;
   --ob-input-placeholder: #8991a3;
   --ob-input-disabled-bg: #f0f2f8;
 
   /* Status & Feedback */
-  --ob-success: #168b63;
-  --ob-state-success: #168b63;
-  --ob-state-success-bg: #e8f7f1;
-  --ob-state-success-border: #bcecd8;
-  --ob-state-success-text: #0e6749;
+  --ob-success: #16a34a;
+  --ob-state-success: #16a34a;
+  --ob-state-success-bg: #dcfce7;
+  --ob-state-success-border: #bbf7d0;
+  --ob-state-success-text: #15803d;
 
-  --ob-warning: #b7791f;
-  --ob-state-warning: #b7791f;
-  --ob-state-warning-bg: #fdf6e9;
-  --ob-state-warning-border: #fae0b5;
-  --ob-state-warning-text: #8c5910;
+  --ob-warning: #d97706;
+  --ob-state-warning: #d97706;
+  --ob-state-warning-bg: #fef3c7;
+  --ob-state-warning-border: #fde68a;
+  --ob-state-warning-text: #b45309;
 
-  --ob-danger: #d74757;
-  --ob-state-error: #d74757;
-  --ob-state-error-bg: #fdf0f1;
-  --ob-state-error-border: #f9cacf;
-  --ob-state-error-text: #ab2c3b;
+  --ob-danger: #dc2626;
+  --ob-state-error: #dc2626;
+  --ob-state-error-bg: #fee2e2;
+  --ob-state-error-border: #fecaca;
+  --ob-state-error-text: #b91c1c;
 
   --ob-info: #2563eb;
   --ob-state-info: #2563eb;
@@ -83,7 +83,7 @@
   /* Code & Syntax */
   --ob-code-bg: #f0f2f8;
   --ob-code-text: #1c2030;
-  --ob-code-selection: #ded8fc;
+  --ob-code-selection: #fecaca;
 
   /* Elevation & Shadows */
   --ob-shadow-card: 0 1px 3px rgba(28, 32, 48, 0.05);

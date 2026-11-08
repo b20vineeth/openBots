@@ -4,7 +4,7 @@ import { Predicate } from "effect"
 import { createAnimatedPresence } from "@/runtime/animated-presence"
 import { SessionTaskPanel } from "./session-task-panel"
 import { ConversationNavPanel } from "@openbots/session-ui/timeline/conversation-nav"
-import { ConversationNav, type NavMessage } from "@openbots/session-ui/timeline/conversation-nav-model"
+import { ConversationNav } from "@openbots/session-ui/timeline/conversation-nav-model"
 import { ConversationNavStore } from "@openbots/session-ui/timeline/conversation-nav-store"
 import type { SessionUserActions } from "@openbots/session-ui/actions"
 import { Button } from "@openbots/ui/button"
@@ -33,6 +33,7 @@ import { SessionAncestorTrail, SessionProjectMenu, SessionTitleHeader } from "..
 import { SessionHeaderSpacer } from "@/session/header/session-header"
 import { SessionRunningMenu } from "@/session/header/session-running-menu"
 import { WelcomeScreen } from "./welcome-screen"
+import { SelectionQuote } from "./selection-quote"
 import { useComposerState } from "@/composer/persistence"
 import type { QuotePart } from "@/composer/state"
 import { showToast } from "@/shell/notifications/toast"
@@ -228,18 +229,22 @@ function MessageTimelineView(
 
   const QUOTE_LIMIT = 8
   const QUOTE_CHARS = 6_000
-  const quoteMessage = (message: NavMessage) => {
+  // A whole message and a text selection share one quote list; both keep the exact source text and
+  // append to the existing draft instead of replacing it.
+  const addQuote = (source: { id: string; role: "user" | "assistant"; text: string }) => {
     const id = sessionID()
 
-    if (!id || (message.role !== "user" && message.role !== "assistant")) return
+    if (!id) return
     const target = prompt.capture()
     const current = target.current()
     const quotes = current.filter((part): part is QuotePart => part.type === "quote")
     const focus = () =>
       requestAnimationFrame(() => document.querySelector<HTMLElement>('[data-component="composer-editor"]')?.focus())
+    const text = source.text.trim()
 
-    // A reference is identified by its source message, so quoting the same message twice is a no-op.
-    if (quotes.some((quote) => quote.sessionID === id && quote.messageID === message.id)) {
+    if (!text) return
+    // The same source and the same text are one reference; a different excerpt is a new one.
+    if (quotes.some((quote) => quote.sessionID === id && quote.messageID === source.id && quote.text === text)) {
       focus()
       return
     }
@@ -247,9 +252,6 @@ function MessageTimelineView(
       showToast({ title: `You can quote up to ${QUOTE_LIMIT} messages at once.` })
       return
     }
-    const text = message.text.trim()
-
-    if (!text) return
     const clipped = text.slice(0, QUOTE_CHARS)
 
     target.set(
@@ -258,8 +260,8 @@ function MessageTimelineView(
         {
           type: "quote",
           sessionID: id,
-          messageID: message.id,
-          role: message.role,
+          messageID: source.id,
+          role: source.role,
           text: clipped,
           ...(clipped.length < text.length ? { truncated: true } : {}),
         },
@@ -270,6 +272,9 @@ function MessageTimelineView(
       showToast({ title: "The quoted message was truncated to fit the context limit." })
     focus()
   }
+
+  const quoteSelection = (selection: { messageID: string; role: "user" | "assistant"; text: string }) =>
+    addQuote({ id: selection.messageID, role: selection.role, text: selection.text })
 
   // Keep the unread boundary at the newest assistant message the user has followed. While the
   // timeline is unpinned, newly projected assistant messages count as unread; streaming updates do
@@ -454,7 +459,6 @@ function MessageTimelineView(
       }
     },
     actions: props.actions,
-    onQuote: quoteMessage,
     reasoningMode: props.data.reasoningMode,
     shellToolDefaultOpen: props.data.shellToolPartsExpanded,
     editToolDefaultOpen: props.data.editToolPartsExpanded,
@@ -607,6 +611,7 @@ function MessageTimelineView(
         <>
           <SessionTaskPanel sessionID={sessionID()} />
           <Show when={!activityRow()}>{activity()}</Show>
+          <SelectionQuote onQuote={quoteSelection} />
         </>
       }
       deferred={(row) => {

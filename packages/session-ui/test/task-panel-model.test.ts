@@ -4,10 +4,12 @@ import {
   duration,
   meta,
   needsAttention,
+  planStatus,
   progress,
   remediationAvailable,
   statusGlyph,
   statusLabel,
+  taskMeta,
 } from "../src/timeline/task-panel-model"
 import type { Control, InvestigationView, PlanView, Status, TaskView } from "../src/timeline/task-panel-model"
 
@@ -107,6 +109,30 @@ describe("task panel model", () => {
     expect(meta(task({ dependencies: ["design", "build"], attempts: 2 }))).toBe(
       "agent build · read · after design, build · attempt 2",
     )
+  })
+
+  test("the compact task line avoids repeating generic metadata", () => {
+    expect(taskMeta(task())).toBe("Pending · agent build")
+    expect(taskMeta(task({ status: "completed" }))).toBe("Completed · agent build")
+    expect(taskMeta(task({ status: "running", dependencies: ["design"], attempts: 2 }))).toBe(
+      "Running · agent build · after design · attempt 2",
+    )
+  })
+
+  test("a plan is only completed once every task settled as done", () => {
+    expect(planStatus(plan([task(), task({ id: "build", status: "pending" })])).label).toBe("Pending")
+    expect(planStatus(plan([task({ status: "completed" }), task({ id: "build", status: "skipped" })])).label).toBe(
+      "Completed",
+    )
+    expect(planStatus(plan([task({ status: "completed" }), task({ id: "build", status: "running" })])).label).toBe(
+      "Running",
+    )
+    expect(planStatus(plan([task({ status: "failed" })])).label).toBe("Failed")
+    expect(planStatus(plan([task({ status: "waiting_for_approval" })])).label).toBe("Awaiting approval")
+    expect(planStatus(plan([task({ status: "paused" })])).label).toBe("Paused")
+    expect(planStatus(plan([task({ status: "completed" })], { paused: true })).label).toBe("Paused")
+    // Plan creation is not execution success.
+    expect(planStatus(plan([task({ status: "pending" })], { status: "completed" })).label).toBe("Completed")
   })
 
   test("labels every control the schema allows", () => {

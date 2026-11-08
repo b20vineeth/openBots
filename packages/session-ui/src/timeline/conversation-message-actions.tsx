@@ -1,26 +1,18 @@
 import { Show, createSignal } from "solid-js"
+import { Icon } from "@openbots/ui/icon"
 import { ConversationNav, type NavMessage } from "./conversation-nav.js"
-import {
-  isAnnotated,
-  isSelected,
-  toggleAnnotation,
-  toggleReaction,
-  toggleSelected,
-} from "./conversation-nav-store.js"
+import { isAnnotated, toggleAnnotation, toggleReaction } from "./conversation-nav-store.js"
 import { writeClipboard } from "../message/message-content"
+import "./conversation-message-actions.css"
 
 /**
- * Compact per-message navigation actions. These are the same actions the header panel lists, so a
- * bookmark or pin made here appears there without a second store.
+ * Compact per-message actions, shown only while the message is hovered or holds keyboard focus.
+ *
+ * The toolbar floats above the message rather than sitting in its flow, so hiding it by default
+ * reserves no height and revealing it never shifts the conversation. Quoting a message is a
+ * selection action (`SelectionQuote`), not a message action, so it is deliberately absent here.
  */
-export function ConversationMessageActions(props: {
-  sessionID: string
-  message: NavMessage
-  /** Render the quote control only where a composer is available to receive it. */
-  quote?: boolean
-  /** Add a structured quote reference; falls back to the legacy selection store. */
-  onQuote?: (message: NavMessage) => void
-}) {
+export function ConversationMessageActions(props: { sessionID: string; message: NavMessage }) {
   const [copied, setCopied] = createSignal(false)
 
   const copy = async () => {
@@ -29,59 +21,56 @@ export function ConversationMessageActions(props: {
     setTimeout(() => setCopied(false), 1500)
   }
 
-  const button =
-    "rounded-[2px] px-1.5 py-0.5 text-[11px] leading-4 text-v2-text-text-muted hover:bg-v2-overlay-simple-overlay-hover focus-visible:outline focus-visible:outline-v2-border-border-focus"
+  const button = "conversation-message-action"
 
   return (
     <div
       data-component="conversation-message-actions"
-      class="mt-1 flex flex-wrap items-center gap-0.5"
       role="toolbar"
-      aria-label="Message navigation"
+      aria-label="Message actions"
     >
       <button
         type="button"
         class={button}
         aria-pressed={isAnnotated(props.sessionID, props.message.id, "bookmark")}
+        aria-label="Bookmark message"
         title="Bookmark message"
         onClick={() => toggleAnnotation(props.sessionID, props.message.id, "bookmark", Date.now())}
       >
-        {isAnnotated(props.sessionID, props.message.id, "bookmark") ? "★" : "☆"} Bookmark
+        <Icon name="bookmark" />
       </button>
       <button
         type="button"
         class={button}
         aria-pressed={isAnnotated(props.sessionID, props.message.id, "pin")}
+        aria-label="Pin message"
         title="Pin message"
         onClick={() => toggleAnnotation(props.sessionID, props.message.id, "pin", Date.now())}
       >
-        {isAnnotated(props.sessionID, props.message.id, "pin") ? "●" : "○"} Pin
+        <Icon name="pin" />
       </button>
-      <Show when={props.quote !== false}>
-        <button
-          type="button"
-          class={button}
-          aria-pressed={props.onQuote ? undefined : isSelected(props.sessionID, props.message.id)}
-          title="Add message to the composer quote"
-          onClick={() =>
-            props.onQuote ? props.onQuote(props.message) : toggleSelected(props.sessionID, props.message.id)
-          }
-        >
-          ❝ Quote
-        </button>
-      </Show>
       <button
         type="button"
         class={button}
         aria-pressed={isAnnotated(props.sessionID, props.message.id, "reaction")}
+        aria-label="React to message"
         title="React to message"
         onClick={() => toggleReaction(props.sessionID, props.message.id)}
       >
-        👍
+        <Icon name="thumbs-up" />
       </button>
-      <button type="button" class={button} title="Copy message as Markdown" onClick={() => void copy()}>
-        {copied() ? "Copied" : "Copy"}
+      <button
+        type="button"
+        class={button}
+        aria-label={copied() ? "Copied message as Markdown" : "Copy message as Markdown"}
+        title="Copy as Markdown"
+        onClick={() => void copy()}
+      >
+        <Icon name={copied() ? "check" : "copy"} />
       </button>
+      <span data-slot="conversation-message-actions-status" role="status" aria-live="polite">
+        <Show when={copied()}>Copied</Show>
+      </span>
     </div>
   )
 }

@@ -118,6 +118,10 @@ export const additionalIcons = {
   "post-skill": `<rect x="2.5" y="3.5" width="15" height="13" rx="1.5" stroke="currentColor"/><path d="M5.5 7.5H10.5M5.5 10.5H14.5" stroke="currentColor"/>`,
   "arrow-undo-down": `<path d="M4.08333 11.0859L1.75 8.7526L4.08333 6.41927M2.33333 8.7526L12.5417 8.7526L12.5417 3.21094L7 3.21094" stroke="currentColor" stroke-width="1" stroke-linecap="square"/>`,
   user: `<circle cx="10" cy="6" r="3.25" stroke="currentColor"/><path d="M3.75 17C3.75 13.5482 6.54822 10.75 10 10.75C13.4518 10.75 16.25 13.5482 16.25 17" stroke="currentColor" stroke-linecap="square"/>`,
+  bookmark: `<path d="M5 2.5H15V17.5L10 13.75L5 17.5V2.5Z" stroke="currentColor" stroke-linejoin="round"/>`,
+  pin: `<path d="M12.5 2.5L17.5 7.5L14.5 8.5L10.5 12.5L7.5 12.5L6 16L4 14L7.5 12.5L7.5 9.5L11.5 5.5L12.5 2.5Z" stroke="currentColor" stroke-linejoin="round"/>`,
+  "thumbs-up": `<path d="M6.5 9V17.5H3.5V9H6.5ZM6.5 9L10 2.5C11.5 2.5 12.5 3.5 12.5 5V8H16.5C17.5 8 18 9 17.75 10L16 16.5C15.75 17.25 15.25 17.5 14.5 17.5H6.5" stroke="currentColor" stroke-linejoin="round"/>`,
+  quote: `<path d="M2.5 6.5C2.5 4.5 4 3 6 3V5.5C5.5 5.5 5 6 5 6.5H6V11H2.5V6.5ZM10 6.5C10 4.5 11.5 3 13.5 3V5.5C13 5.5 12.5 6 12.5 6.5H13.5V11H10V6.5Z" stroke="currentColor" stroke-linejoin="round"/>`,
 }
 
 export function additionalIconViewBox(name: keyof typeof additionalIcons) {

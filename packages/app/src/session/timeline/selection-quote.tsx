@@ -1,0 +1,167 @@
+import { Show, createSignal, onCleanup, onMount } from "solid-js"
+import { Portal } from "solid-js/web"
+import { quoteBox } from "./selection-quote-position"
+import "./selection-quote.css"
+
+export type QuoteSelection = {
+  readonly messageID: string
+  readonly role: "user" | "assistant"
+  readonly text: string
+  readonly top: number
+  readonly bottom: number
+  readonly left: number
+  readonly width: number
+}
+
+const elementOf = (node: Node | null): Element | undefined => {
+  if (node === null) return undefined
+
+  // SAFETY: the node type was checked above, so an element node is an Element.
+  return node.nodeType === Node.ELEMENT_NODE ? (node as Element) : node.parentElement ?? undefined
+}
+
+const editable = (element: Element): boolean =>
+  element.closest("input, textarea, select, [contenteditable='true'], [data-component='composer-editor']") !== null
+
+/**
+ * Quotes the text a person selected inside a message.
+ *
+ * A whole-message quote and a text-selection quote share the composer's one quote list; this only
+ * decides which message the selection belongs to and keeps the exact selected text. It never
+ * appears for empty selections, for selections inside editable controls, or across messages.
+ */
+export function SelectionQuote(props: {
+  onQuote: (selection: { messageID: string; role: "user" | "assistant"; text: string }) => void
+}) {
+  const [target, setTarget] = createSignal<QuoteSelection>()
+  let frame = 0
+  // Every mounted conversation keeps its own popup, but they all observe one document selection.
+  // This marker ties the popup to the timeline that contains the selected message, so switching
+  // chats cannot leave a second Quote control from the previous conversation on screen.
+  let owner: HTMLSpanElement | undefined
+
+  const hide = () => {
+    cancelAnimationFrame(frame)
+    frame = 0
+    setTarget(undefined)
+  }
+
+  const read = () => {
+    const selection = window.getSelection()
+
+    if (!selection || selection.isCollapsed || selection.rangeCount === 0) return hide()
+    const range = selection.getRangeAt(0)
+    const start = elementOf(range.startContainer)
+    const end = elementOf(range.endContainer)
+    const host = start?.closest("[data-quote-message-id]")
+    const role = host?.getAttribute("data-quote-role")
+
+    if (!host || host !== end?.closest("[data-quote-message-id]")) return hide()
+
+    if (host.closest('[data-slot="session-timeline-scroll"]') !== owner?.closest('[data-slot="session-timeline-scroll"]'))
+      return hide()
+
+    if (role !== "user" && role !== "assistant") return hide()
+
+    if (editable(host)) return hide()
+    const text = selection.toString().trim()
+
+    if (text.length === 0) return hide()
+    const rect = range.getBoundingClientRect()
+
+    if (rect.width === 0 && rect.height === 0) return hide()
+    setTarget({
+      messageID: host.getAttribute("data-quote-message-id") ?? "",
+      role,
+      text,
+      top: rect.top,
+      bottom: rect.bottom,
+      left: rect.left,
+      width: rect.width,
+    })
+  }
+
+  const schedule = () => {
+    cancelAnimationFrame(frame)
+    frame = requestAnimationFrame(read)
+  }
+
+  const quote = () => {
+    const current = target()
+
+    if (current === undefined) return
+    props.onQuote({ messageID: current.messageID, role: current.role, text: current.text })
+    window.getSelection()?.removeAllRanges()
+    setTarget(undefined)
+  }
+
+  const onKeyDown = (event: KeyboardEvent) => {
+    if (event.key !== "Escape" || target() === undefined) return
+    event.stopPropagation()
+    window.getSelection()?.removeAllRanges()
+    hide()
+  }
+
+  const onPointerDown = (event: PointerEvent) => {
+    const current = target()
+
+    if (current === undefined) return
+    const element = event.target instanceof Element ? event.target : undefined
+
+    if (element?.closest("[data-component='selection-quote']")) return
+    hide()
+  }
+
+  onMount(() => {
+    document.addEventListener("selectionchange", schedule)
+    document.addEventListener("pointerup", schedule)
+    document.addEventListener("keyup", schedule)
+    document.addEventListener("keydown", onKeyDown)
+    document.addEventListener("pointerdown", onPointerDown, true)
+    window.addEventListener("resize", schedule)
+    window.addEventListener("scroll", schedule, true)
+    onCleanup(() => {
+      cancelAnimationFrame(frame)
+      document.removeEventListener("selectionchange", schedule)
+      document.removeEventListener("pointerup", schedule)
+      document.removeEventListener("keyup", schedule)
+      document.removeEventListener("keydown", onKeyDown)
+      document.removeEventListener("pointerdown", onPointerDown, true)
+      window.removeEventListener("resize", schedule)
+      window.removeEventListener("scroll", schedule, true)
+    })
+  })
+
+  const box = () => {
+    const current = target()
+
+    if (current === undefined) return { left: 0, top: 0 }
+
+    return quoteBox({
+      top: current.top,
+      bottom: current.bottom,
+      left: current.left,
+      width: current.width,
+      viewportWidth: window.innerWidth,
+      viewportHeight: window.innerHeight,
+    })
+  }
+
+  return (
+    <>
+      <span ref={(element) => (owner = element)} data-slot="selection-quote-owner" hidden aria-hidden="true" />
+      <Show when={target()}>
+        <Portal>
+          <div
+            data-component="selection-quote"
+            style={{ left: `${box().left}px`, top: `${box().top}px` }}
+          >
+            <button type="button" data-slot="selection-quote-trigger" aria-label="Quote selected text" onClick={quote}>
+              <span aria-hidden="true">❝</span> Quote
+            </button>
+          </div>
+        </Portal>
+      </Show>
+    </>
+  )
+}
