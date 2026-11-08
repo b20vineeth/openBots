@@ -7,6 +7,11 @@ describe("settings route", () => {
     expect(parseSettingsView("", false)).toEqual({ type: "root", tab: "general", subtab: undefined })
   })
 
+  test("round trips the Browser page", () => {
+    expect(parseSettingsView("?tab=browser", false)).toEqual({ type: "root", tab: "browser", subtab: undefined })
+    expect(settingsViewUrl({ type: "root", tab: "browser" })).toBe("/settings?tab=browser")
+  })
+
   test("round trips root, server, and project pages", () => {
     const root: SettingsView = { type: "root", tab: "appearance" }
     const server: SettingsView = { type: "server", server: "wsl:Debian", tab: "providers" }

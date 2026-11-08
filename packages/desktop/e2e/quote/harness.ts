@@ -274,6 +274,25 @@ export function createQuoteHarness(provider: QuoteProvider) {
     return file
   }
 
+  /** Replaces the OS browser launch with a recorded call, so a test never opens a real window. */
+  async function interceptExternal() {
+    await application!.evaluate(({ shell }) => {
+      const state = globalThis as typeof globalThis & { __e2eExternal?: string[] }
+
+      if (state.__e2eExternal) return
+      state.__e2eExternal = []
+      shell.openExternal = async (url) => {
+        state.__e2eExternal!.push(url)
+      }
+    })
+  }
+
+  async function externalOpens() {
+    return application!.evaluate(
+      () => (globalThis as typeof globalThis & { __e2eExternal?: string[] }).__e2eExternal ?? [],
+    )
+  }
+
   /** Restarts the application and its backend against the same profile, as a person would. */
   async function restart() {
     const current = application
@@ -316,6 +335,8 @@ export function createQuoteHarness(provider: QuoteProvider) {
     selectScheme,
     closeSettings,
     capture,
+    interceptExternal,
+    externalOpens,
   }
 }
 

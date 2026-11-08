@@ -11,6 +11,8 @@ import { ScopedKey, type ServerScope } from "@/runtime/server/scope"
 
 export type Settings = typeof settingsSchema.Type
 
+export type BrowserMode = Settings["browser"]["mode"]
+
 export type WorkspaceDefaultDestination = Settings["workspaces"]["defaultDestination"]
 
 export type WorkspaceLastUsed = Settings["workspaces"]["lastUsed"][string]
@@ -175,6 +177,11 @@ const profileSchema = Persistence.struct({
   name: Schema.String,
 })
 
+const browserSchema = Persistence.struct({
+  // A link to a website opens in the existing side browser unless the user chooses the system browser.
+  mode: Schema.Literals(["built-in", "external"]),
+})
+
 // The schema lives in its own module so desktop onboarding can decode names without loading the settings store.
 export { preferredNameMaxLength, preferredNameSchema } from "./preferred-name"
 
@@ -191,6 +198,7 @@ export const settingsSchema = Persistence.struct({
   notifications: notificationsSchema,
   sounds: soundsSchema,
   profile: profileSchema,
+  browser: browserSchema,
 })
 
 function storedTimelineCategory(category: TimelineCategory) {
@@ -314,6 +322,7 @@ export const defaultSettings: Settings = {
     errors: "nope-03",
   },
   profile: { name: "" },
+  browser: { mode: "built-in" },
 }
 
 function withFallback<T>(read: () => T | undefined, fallback: T) {
@@ -520,6 +529,12 @@ export const { use: useSettings, provider: SettingsProvider } = createSimpleCont
         errors: withFallback(() => store.notifications?.errors, defaultSettings.notifications.errors),
         setErrors(value: boolean) {
           setStore("notifications", "errors", value)
+        },
+      },
+      browser: {
+        mode: withFallback(() => store.browser?.mode, defaultSettings.browser.mode),
+        setMode(value: BrowserMode) {
+          setStore("browser", "mode", value)
         },
       },
       sounds: {

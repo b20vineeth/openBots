@@ -39,6 +39,7 @@ import { renderMermaidSvg } from "./markdown-mermaid"
 import { createMarkdownRenderer } from "./markdown-solid"
 import {
   useMarkdown,
+  type OpenMarkdownExternalLink,
   type OpenMarkdownLocalFile,
   type ReadMarkdownImage,
   type MarkdownLocalFileExists,
@@ -457,6 +458,28 @@ function setupLocalLinks(root: HTMLDivElement, open: () => OpenMarkdownLocalFile
   }
 }
 
+function setupExternalLinks(root: HTMLDivElement, open: () => OpenMarkdownExternalLink | undefined) {
+  const handleClick = (event: MouseEvent) => {
+    // Modified clicks keep their native behavior: a new window belongs to the user, not the browser setting.
+    if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
+      return
+
+    if (!(event.target instanceof Element)) return
+    const link = event.target.closest("a.external-link[href]:not([data-local-link])")
+
+    if (!(link instanceof HTMLAnchorElement) || !link.href) return
+    const handler = open()
+
+    if (!handler) return
+    event.preventDefault()
+    handler(link.href)
+  }
+
+  root.addEventListener("click", handleClick)
+
+  return () => root.removeEventListener("click", handleClick)
+}
+
 function setupCodeCopy(root: HTMLDivElement, getLabels: () => CopyLabels) {
   const timeouts = new Map<HTMLElement, ReturnType<typeof setTimeout>>()
 
@@ -711,6 +734,7 @@ export function Markdown(
 
   let copyCleanup: (() => void) | undefined
   let linkCleanup: (() => void) | undefined
+  let externalLinkCleanup: (() => void) | undefined
   let faviconCleanup: (() => void) | undefined
   let sessionLinkCleanup: (() => void) | undefined
   let readImage: ReadMarkdownImage | undefined
@@ -788,6 +812,8 @@ export function Markdown(
 
     if (!sessionLinkCleanup) sessionLinkCleanup = setupSessionLinks(container, () => markdown?.openSession)
 
+    if (!externalLinkCleanup) externalLinkCleanup = setupExternalLinks(container, () => markdown?.openExternalLink)
+
     if (!faviconCleanup) faviconCleanup = setupExternalLinkFavicons(container)
     container.toggleAttribute("data-local-links", !!markdown?.openLocalFile)
 
@@ -803,6 +829,8 @@ export function Markdown(
     if (linkCleanup) linkCleanup()
 
     if (sessionLinkCleanup) sessionLinkCleanup()
+
+    if (externalLinkCleanup) externalLinkCleanup()
 
     if (faviconCleanup) faviconCleanup()
     const container = root()

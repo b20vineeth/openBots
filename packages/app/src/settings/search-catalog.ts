@@ -18,6 +18,12 @@ type Entry<Tab> = {
 export const clientSettings: Entry<SettingsRootTab>[] = [
   { tab: "general", label: "settings.tab.preferences" },
   { tab: "appearance", label: "settings.general.section.appearance" },
+  {
+    tab: "browser",
+    label: "settings.browser.title",
+    description: "settings.browser.description",
+    keywords: "browser built-in external links websites side panel system default",
+  },
   { tab: "notifications", label: "settings.tab.notifications" },
   { tab: "shortcuts", label: "settings.shortcuts.title", keywords: "keybind keyboard hotkey" },
   { tab: "general", label: "settings.general.row.language.title", target: "settings-language" },

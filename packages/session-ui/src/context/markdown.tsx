@@ -5,6 +5,9 @@ export type ReadMarkdownImage = (path: string, signal: AbortSignal) => Promise<B
 /** Open a local file path linked from markdown. The path is decoded and may be relative or absolute. */
 export type OpenMarkdownLocalFile = (path: string) => void
 
+/** Open a website linked from markdown through the user's configured browser. */
+export type OpenMarkdownExternalLink = (url: string) => void
+
 /**
  * Whether an inline-code path names a file that exists. Inline code is styled as a file link only when this says yes;
  * without it, inline code stays plain.
@@ -16,6 +19,7 @@ const context = createContext<{
   readonly openLocalFile?: OpenMarkdownLocalFile
   readonly localFileExists?: MarkdownLocalFileExists
   readonly openSession?: (sessionID: string) => void
+  readonly openExternalLink?: OpenMarkdownExternalLink
 }>()
 
 export function MarkdownProvider(
@@ -24,6 +28,7 @@ export function MarkdownProvider(
     openLocalFile?: OpenMarkdownLocalFile
     localFileExists?: MarkdownLocalFileExists
     openSession?: (id: string) => void
+    openExternalLink?: OpenMarkdownExternalLink
   }>,
 ) {
   const parent = useMarkdown()
@@ -42,6 +47,9 @@ export function MarkdownProvider(
         },
         get openSession() {
           return props.openSession ?? parent?.openSession
+        },
+        get openExternalLink() {
+          return props.openExternalLink ?? parent?.openExternalLink
         },
       }}
     >

@@ -120,7 +120,19 @@ describe("settings schema", () => {
         errors: "nope-03",
       },
       profile: { name: "" },
+      browser: { mode: "built-in" },
     })
+  })
+
+  test("keeps stored settings when the browser preference is absent and saves an explicit choice", () => {
+    const migrated = decode({ general: { showFileTree: true } })
+
+    expect(migrated.general.showFileTree).toBe(true)
+    expect(migrated.browser.mode).toBe("built-in")
+
+    const external = decode({ ...migrated, browser: { mode: "external" } })
+    expect(external.browser.mode).toBe("external")
+    expect(decode(encode(external))).toEqual(external)
   })
 
   test("defaults invalid preferences locally while retaining valid siblings", () => {

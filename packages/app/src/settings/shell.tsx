@@ -24,6 +24,7 @@ import { LocationProvider } from "@/workspaces/location"
 import { SettingsProfile } from "./profile/profile"
 import { SettingsGeneral } from "./general/general"
 import { SettingsAppearance } from "./appearance/appearance"
+import { SettingsBrowser } from "./browser/browser"
 import { experimentalSettingsAvailable, SettingsExperimental } from "./experimental/experimental"
 import { SettingsKeybinds } from "./keybinds/keybinds"
 import { SettingsNotifications } from "./notifications/notifications"
@@ -58,6 +59,7 @@ const rootClientTabs = [
   { value: "profile", icon: pageIcons.profile, label: "settings.tab.profile" },
   { value: "general", icon: pageIcons.general, label: "settings.general.section.general" },
   { value: "appearance", icon: pageIcons.appearance, label: "settings.general.section.appearance" },
+  { value: "browser", icon: pageIcons.browser, label: "settings.browser.title" },
   { value: "notifications", icon: pageIcons.notifications, label: "settings.tab.notifications" },
   { value: "shortcuts", icon: pageIcons.shortcuts, label: "settings.tab.shortcuts" },
 ] as const
@@ -359,6 +361,9 @@ function RootSettings() {
       </Tabs.Content>
       <Tabs.Content value="appearance" class="settings-panel">
         <SettingsAppearance />
+      </Tabs.Content>
+      <Tabs.Content value="browser" class="settings-panel">
+        <SettingsBrowser />
       </Tabs.Content>
       <Tabs.Content value="notifications" class="settings-panel">
         <SettingsNotifications />

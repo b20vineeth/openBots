@@ -890,6 +890,12 @@ function createHost(input: HostInput) {
     ready,
     list,
     items,
+    /** The active implementation of a contract, or undefined while it has no active provider. */
+    contract<T>(token: Contract<T>): T | undefined {
+      const current = contractLive(token)
+      // SAFETY: `provide` stores the implementation declared for the token's type under that token.
+      return current.status === "active" ? (current.value as T) : undefined
+    },
     links,
     definitions: () => input.definitions.map(latest),
     context: (id: string): Context | undefined => instances.get(id)?.context,

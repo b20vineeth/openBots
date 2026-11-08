@@ -30,6 +30,7 @@ const navIconMap: Record<string, { icon: LucideIconName; tint: IconColorTint }> 
   profile: { icon: "user", tint: "purple" },
   general: { icon: "sliders-horizontal", tint: "purple" },
   appearance: { icon: "palette", tint: "orange" },
+  browser: { icon: "globe", tint: "blue" },
   notifications: { icon: "bell", tint: "blue" },
   shortcuts: { icon: "keyboard", tint: "teal" },
   projects: { icon: "folder", tint: "amber" },

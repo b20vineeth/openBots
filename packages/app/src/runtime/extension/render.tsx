@@ -1,7 +1,12 @@
 import { createMemo, ErrorBoundary, For, onMount, Show, untrack, type JSX, type ParentProps } from "solid-js"
 import { Portal } from "solid-js/web"
 import { MarkdownProvider, useMarkdown } from "@openbots/session-ui/context/markdown"
+import { Browser } from "@openbots/gui-extensions/browser/contract"
 import { ExtensionContext, Slot, Style, type MountedSession, type SlotMap } from "@openbots/gui-extensions/sdk"
+import { useLanguage } from "@/runtime/i18n/language"
+import { usePlatform } from "@/runtime/platform/platform"
+import { useSettings } from "@/settings/model"
+import { showToast } from "@/shell/notifications/toast"
 import { useExtensionHost } from "./host"
 
 /**
@@ -68,11 +73,49 @@ export function ExtensionStyles() {
 export function ExtensionLinks(props: ParentProps<{ session: MountedSession }>) {
   const host = useExtensionHost()
   const markdown = useMarkdown()
+  const settings = useSettings()
+  const platform = usePlatform()
+  const language = useLanguage()
+
+  const openExternalLink = (href: string) => {
+    if (!URL.canParse(href)) {
+      showToast({ title: language.t("settings.browser.error.unsupported") })
+
+      return
+    }
+
+    const url = new URL(href)
+
+    if (settings.browser.mode() === "built-in" && (url.protocol === "http:" || url.protocol === "https:")) {
+      const browser = host.contract(Browser)
+
+      // Never fall through to the system browser: a built-in failure is reported as one.
+      if (!browser || !browser.canOpen(props.session)) {
+        showToast({ title: language.t("settings.browser.error.unavailable") })
+
+        return
+      }
+
+      browser.open(props.session, url.href)
+
+      return
+    }
+
+    // Mail links and other non-website links have no side-panel page; external browsers own them.
+    if (url.protocol !== "http:" && url.protocol !== "https:" && url.protocol !== "mailto:") {
+      showToast({ title: language.t("settings.browser.error.unsupported") })
+
+      return
+    }
+
+    platform.openExternal(url.href)
+  }
 
   return (
     <MarkdownProvider
       readImage={markdown?.readImage}
       openLocalFile={(href) => void host.links.open({ href, session: props.session })}
+      openExternalLink={openExternalLink}
       // Untracked: markdown calls this inside its render effect, which must not follow the routed session.
       localFileExists={(href) => untrack(() => host.links.exists({ href, session: props.session }))}
     >
