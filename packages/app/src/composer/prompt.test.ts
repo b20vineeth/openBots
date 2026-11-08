@@ -194,4 +194,36 @@ describe("extractPromptFromMessage", () => {
       },
     ])
   })
+
+  test("restores quote references for editing and resending", () => {
+    const message = {
+      id: "msg_1",
+      type: "user",
+      text: "Use Stripe",
+      quotes: [
+        {
+          sessionID: "ses_source",
+          messageID: "msg_source",
+          role: "assistant",
+          text: "Create a payment API",
+          truncated: true,
+        },
+      ],
+      time: { created: 1 },
+    } satisfies SessionMessageUser
+
+    const prompt = extractPromptFromMessage(message)
+
+    expect(prompt.at(-1)).toEqual({
+      type: "quote",
+      sessionID: "ses_source",
+      messageID: "msg_source",
+      role: "assistant",
+      text: "Create a payment API",
+      truncated: true,
+    })
+    expect(
+      buildPromptRequest({ prompt, context: [], images: [], text: "Use Stripe", sessionDirectory: "/repo" }).quotes,
+    ).toEqual([{ sessionID: "ses_source", messageID: "msg_source", role: "assistant", text: "Create a payment API" }])
+  })
 })
