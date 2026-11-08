@@ -22,6 +22,8 @@ import sessionInboxMigration from "@openbots/core/database/migration/20260812181
 import sessionViewedStateMigration from "@openbots/core/database/migration/20260819222447_session_viewed_state"
 import azureCliCredentialMigration from "@openbots/core/database/migration/20261007190000_azure_cli_external_credential"
 import policyRevisionMigration from "@openbots/core/database/migration/20261101165202_project_policy_revision"
+import taskAttemptMigration from "@openbots/core/database/migration/20261107045100_task_attempt"
+import taskHistoryMigration from "@openbots/core/database/migration/20261107045243_task_history"
 import { Global } from "@openbots/util/global"
 
 const run = <A, E>(
@@ -700,6 +702,33 @@ describe("DatabaseMigration", () => {
         yield* db.run(sql`UPDATE __drizzle_migrations SET name = 'ignored'`)
         yield* DatabaseMigration.applyOnly(db, [])
         expect(yield* db.all(sql`SELECT id FROM migration ORDER BY id`)).toEqual([{ id: "existing" }, { id: "legacy" }])
+      }),
+    )
+  })
+
+  test("creates task attempts for a database that migrated before the table existed", async () => {
+    await run(
+      Effect.gen(function* () {
+        const db = yield* makeDb
+        yield* db.run(sql`CREATE TABLE session_task_plan (id text PRIMARY KEY)`)
+        yield* db.run(sql`CREATE TABLE session_task (id text PRIMARY KEY)`)
+
+        // The history migration rebuilt session_task_attempt, so a database created before the table
+        // entered the bootstrap schema failed its service boot with "no such table: session_task_attempt".
+        expect((yield* Effect.exit(DatabaseMigration.applyOnly(db, [taskHistoryMigration])))._tag).toBe("Failure")
+
+        yield* DatabaseMigration.applyOnly(db, [taskAttemptMigration, taskHistoryMigration])
+
+        const columns = (yield* db.all<{ name: string }>(sql`SELECT name FROM pragma_table_info('session_task_attempt')`)).map(
+          (column) => column.name,
+        )
+        expect(columns).toContain("id")
+        expect(columns).toContain("attempt")
+        expect(
+          yield* db.get(
+            sql`SELECT name FROM sqlite_master WHERE type = 'index' AND name = 'session_task_attempt_key_idx'`,
+          ),
+        ).toEqual({ name: "session_task_attempt_key_idx" })
       }),
     )
   })
