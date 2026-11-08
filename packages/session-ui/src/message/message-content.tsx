@@ -259,6 +259,57 @@ function UserMessageComments(props: { comments: SessionUserComment[]; bounded: b
   )
 }
 
+const [expandedQuotes, setExpandedQuotes] = createStore<Record<string, boolean | undefined>>({})
+
+function UserMessageQuotes(props: {
+  quotes: NonNullable<SessionMessageUser["quotes"]>
+  actions?: SessionUserActions
+}) {
+  return (
+    <div data-slot="user-message-quotes" role="list" aria-label="Quoted messages">
+      <For each={props.quotes}>
+        {(quote) => {
+          const key = `${quote.sessionID}:${quote.messageID}`
+          const jump = () => props.actions?.jumpToQuote?.({ sessionID: quote.sessionID, messageID: quote.messageID })
+
+          return (
+            <div data-slot="user-message-quote" data-role={quote.role} role="listitem">
+              <button
+                type="button"
+                data-slot="user-message-quote-jump"
+                dir="auto"
+                title={quote.text}
+                aria-label={`Jump to quoted ${quote.role === "user" ? "user" : "assistant"} message`}
+                onClick={jump}
+              >
+                <span data-slot="user-message-quote-label">
+                  {quote.role === "user" ? "You" : "Assistant"}
+                </span>
+                <span data-slot="user-message-quote-text" classList={{ "line-clamp-2": !expandedQuotes[key] }}>
+                  {quote.text}
+                </span>
+              </button>
+              <Show when={quote.text.length > 180}>
+                <button
+                  type="button"
+                  data-slot="user-message-quote-disclosure"
+                  aria-expanded={!!expandedQuotes[key]}
+                  onClick={() => setExpandedQuotes(key, !expandedQuotes[key])}
+                >
+                  {expandedQuotes[key] ? "Show less" : "Show more"}
+                </button>
+              </Show>
+              <Show when={quote.truncated}>
+                <span data-slot="user-message-quote-truncated">Truncated to fit context limits</span>
+              </Show>
+            </div>
+          )
+        }}
+      </For>
+    </div>
+  )
+}
+
 /** Lines a collapsed prompt keeps before offering its disclosure. */
 const COLLAPSED_LINES = 4
 
@@ -474,6 +525,7 @@ export function CurrentUserMessageDisplay(props: {
       data-timeline-part-id={props.text ? `${props.message.id}:text:0` : undefined}
     >
       {renderAttachments()}
+      <Show when={props.message.quotes}>{(quotes) => <UserMessageQuotes quotes={quotes()} actions={props.actions} />}</Show>
       <Show
         when={props.text}
         fallback={

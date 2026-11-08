@@ -4,13 +4,14 @@ import { useLocation } from "@solidjs/router"
 import { createEffect, on, onCleanup } from "solid-js"
 import { createStore } from "solid-js/store"
 import { useLayout } from "@/shell/state/layout"
+import { showToast } from "@/shell/notifications/toast"
 import type { SessionModel } from "../model"
 import { useSessionHashScroll } from "../use-session-hash-scroll"
 import { createTimelineModel } from "./model"
 
 export function createSessionTimelineInteraction(session: SessionModel) {
   const layout = useLayout()
-  const location = useLocation<{ reveal?: string }>()
+  const location = useLocation<{ reveal?: string; revealMessage?: string }>()
   const timeline = createTimelineModel({ session })
 
   const [state, setState] = createStore<{
@@ -168,6 +169,47 @@ export function createSessionTimelineInteraction(session: SessionModel) {
 
     if (scroller) scheduleScrollState(scroller)
   }
+
+  const jumpToMessage = (messageID: string) => {
+    // A quote can outlive its source; the snapshot stays readable, but there is nothing to reveal.
+    if (!timeline.messages().some((message) => message.id === messageID)) {
+      showToast({ title: "That message is no longer available." })
+      return
+    }
+    unpin()
+    revealMessage(messageID)
+    // The virtualizer mounts the target asynchronously; highlight it once its rows exist. Every row
+    // of a turn carries its user message ID, so the whole turn flashes rather than one inner part.
+    requestAnimationFrame(() => {
+      const rows = [...document.querySelectorAll<HTMLElement>(`[data-message-id="${CSS.escape(messageID)}"]`)]
+      const targets = rows.length
+        ? rows
+        : [...document.querySelectorAll<HTMLElement>(`[data-timeline-part-id="${CSS.escape(`${messageID}:text:0`)}"]`)]
+      for (const element of targets)
+        element.animate?.(
+          [
+            { backgroundColor: "color-mix(in srgb, var(--v2-border-border-focus) 22%, transparent)" },
+            { backgroundColor: "transparent" },
+          ],
+          { duration: 1_400, easing: "ease-out" },
+        )
+    })
+  }
+
+  // A quote in another conversation navigates with `revealMessage`; reveal it once that timeline
+  // has loaded, and only once per history entry.
+  let revealedMessage = ""
+  createEffect(
+    on(
+      () => [timeline.ready(), location.state?.revealMessage] as const,
+      ([ready, messageID]) => {
+        if (!ready || !messageID || revealedMessage === location.key) return
+        revealedMessage = location.key
+        jumpToMessage(messageID)
+      },
+      { defer: true },
+    ),
+  )
 
   const navigateMessage = (offset: number) => {
     const messages = visibleUserMessages()
@@ -360,6 +402,7 @@ export function createSessionTimelineInteraction(session: SessionModel) {
 
   return {
     actions: {
+      jumpToMessage,
       navigateMessage,
       revealMessage: (id: string, partID?: string) => revealMessage(id, partID),
       resume,

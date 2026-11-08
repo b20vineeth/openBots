@@ -118,6 +118,20 @@ export function createActiveSessionRegion(input: {
     if (id) navigate(sessionHref(requireServerKey(input.session.identity.params.serverKey), id))
   }
 
+  const jumpToQuote: NonNullable<SessionUserActions["jumpToQuote"]> = ({ sessionID, messageID }) => {
+    const current = input.session.identity.params.id
+
+    if (!current) return
+    if (current !== sessionID) {
+      const serverKey = input.session.identity.params.serverKey
+
+      if (serverKey)
+        navigate(sessionHref(requireServerKey(serverKey), sessionID), { state: { revealMessage: messageID } })
+      return
+    }
+    input.timeline.actions.jumpToMessage(messageID)
+  }
+
   const editable = (target: EventTarget | null | undefined) => {
     if (!(target instanceof HTMLElement)) return false
 
@@ -350,6 +364,7 @@ export function createActiveSessionRegion(input: {
           return pendingSteer
         },
         openAttachment,
+        jumpToQuote,
       } satisfies SessionUserActions,
     },
     requests: state,

@@ -1,8 +1,13 @@
-import type { ContentPart, ImageAttachmentPart, PathAttachmentPart, Prompt } from "./state"
+import type { ContentPart, ImageAttachmentPart, PathAttachmentPart, Prompt, QuotePart } from "./state"
 
-/** Parts that sit beside the text rather than inside it. */
+/** File and image parts that carry attachment identity. */
 export function isAttachment(part: ContentPart): part is ImageAttachmentPart | PathAttachmentPart {
   return part.type === "image" || part.type === "path"
+}
+
+/** Parts that sit beside the text rather than inside it, including structured quotes. */
+export function isBesideText(part: ContentPart): part is ImageAttachmentPart | PathAttachmentPart | QuotePart {
+  return isAttachment(part) || part.type === "quote"
 }
 
 export function clonePrompt(prompt: Prompt): Prompt {
@@ -23,7 +28,7 @@ export function appendPrompt(prompt: Prompt, following: Prompt): Prompt {
     ...clonePrompt(prompt),
     { type: "text", content: "\n\n", start, end: offset },
     ...clonePrompt(following).map((part) =>
-      isAttachment(part) ? part : { ...part, start: part.start + offset, end: part.end + offset },
+      isBesideText(part) ? part : { ...part, start: part.start + offset, end: part.end + offset },
     ),
   ]
 }

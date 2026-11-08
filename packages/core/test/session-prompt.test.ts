@@ -151,6 +151,24 @@ const eventCount = (type: string) =>
   )
 
 const encodeMessage = Schema.encodeSync(SessionMessage.Info)
+const assistantTextRow = (id: SessionMessage.ID, seq: number, text: string) => {
+  const {
+    id: _,
+    type,
+    ...data
+  } = encodeMessage(
+    SessionMessage.Assistant.make({
+      id,
+      type: "assistant",
+      agent: Agent.ID.make("build"),
+      model: { id: Model.ID.make("model"), providerID: Provider.ID.make("provider") },
+      content: [SessionMessage.AssistantText.make({ type: "text", text })],
+      time: { created: DateTime.makeUnsafe(0) },
+    }),
+  )
+  return { id, session_id: sessionID, type, seq, time_created: 0, data }
+}
+
 const assistantRow = (id: SessionMessage.ID, seq: number) => {
   const {
     id: _,
@@ -1212,6 +1230,176 @@ describe("Session.inbox", () => {
       expect(wakeCalls).toEqual([])
       expect(yield* eventCount(Bus.versionedType(SessionEvent.InboxDeliveryChanged.type, 1))).toBe(2)
       expect(yield* eventCount(Bus.versionedType(SessionEvent.InboxCancelled.type, 1))).toBe(1)
+    }),
+  )
+
+  it.effect("resolves, deduplicates, and persists quoted messages", () =>
+    Effect.gen(function* () {
+      yield* setup
+      const session = yield* Session.Service
+      const { db } = yield* Database.Service
+      const sourceID = SessionMessage.ID.make("msg_quote_source")
+      yield* db
+        .insert(SessionMessageTable)
+        .values(assistantTextRow(sourceID, 0, "Quoted source text"))
+        .run()
+        .pipe(Effect.orDie)
+
+      const admittedMessage = yield* session.prompt({
+        sessionID,
+        text: "Use the quoted requirement",
+        quotes: [
+          { sessionID, messageID: sourceID, role: "assistant" },
+          { sessionID, messageID: sourceID, role: "assistant" },
+        ],
+        resume: false,
+      })
+
+      expect(admittedMessage.payload.quotes).toEqual([
+        { sessionID, messageID: sourceID, role: "assistant", text: "Quoted source text" },
+      ])
+      yield* SessionInbox.promote(db, yield* Bus.Service, sessionID, "steer")
+      expect((yield* session.messages({ sessionID })).find((message) => message.type === "user")).toMatchObject({
+        text: "Use the quoted requirement",
+        quotes: [{ sessionID, messageID: sourceID, role: "assistant", text: "Quoted source text" }],
+      })
+    }),
+  )
+
+  it.effect("rejects a quote from another project", () =>
+    Effect.gen(function* () {
+      yield* setup
+      const session = yield* Session.Service
+      const { db } = yield* Database.Service
+      const otherProjectID = Project.ID.make("prj_quote_other")
+      const otherSessionID = Session.ID.make("ses_quote_other")
+      const sourceID = SessionMessage.ID.make("msg_quote_other")
+      yield* db
+        .insert(ProjectTable)
+        .values({ id: otherProjectID, worktree: AbsolutePath.make("/other"), sandboxes: [] })
+        .run()
+        .pipe(Effect.orDie)
+      yield* db
+        .insert(SessionTable)
+        .values({
+          id: otherSessionID,
+          project_id: otherProjectID,
+          slug: "other",
+          directory: "/other",
+          title: "other",
+          version: "test",
+        })
+        .run()
+        .pipe(Effect.orDie)
+      yield* db
+        .insert(SessionMessageTable)
+        .values({ ...assistantTextRow(sourceID, 0, "Private other-project text"), session_id: otherSessionID })
+        .run()
+        .pipe(Effect.orDie)
+
+      expect(
+        yield* session
+          .prompt({
+            sessionID,
+            text: "Use that quote",
+            quotes: [{ sessionID: otherSessionID, messageID: sourceID, role: "assistant" }],
+            resume: false,
+          })
+          .pipe(Effect.flip),
+      ).toMatchObject({ _tag: "Session.InvalidQuoteError" })
+    }),
+  )
+
+  it.effect("rejects a quote whose role does not match its source", () =>
+    Effect.gen(function* () {
+      yield* setup
+      const session = yield* Session.Service
+      const { db } = yield* Database.Service
+      const sourceID = SessionMessage.ID.make("msg_quote_role")
+      yield* db
+        .insert(SessionMessageTable)
+        .values(assistantTextRow(sourceID, 0, "Assistant text"))
+        .run()
+        .pipe(Effect.orDie)
+
+      expect(
+        yield* session
+          .prompt({
+            sessionID,
+            text: "Use that quote",
+            quotes: [{ sessionID, messageID: sourceID, role: "user" }],
+            resume: false,
+          })
+          .pipe(Effect.flip),
+      ).toMatchObject({ _tag: "Session.InvalidQuoteError", message: `Quoted message role does not match: ${sourceID}` })
+    }),
+  )
+
+  it.effect("rejects a quote for a missing message", () =>
+    Effect.gen(function* () {
+      yield* setup
+      const session = yield* Session.Service
+
+      expect(
+        yield* session
+          .prompt({
+            sessionID,
+            text: "Use that quote",
+            quotes: [{ sessionID, messageID: "msg_quote_missing", role: "user" }],
+            resume: false,
+          })
+          .pipe(Effect.flip),
+      ).toMatchObject({ _tag: "Session.InvalidQuoteError", message: "Quoted message is not available: msg_quote_missing" })
+    }),
+  )
+
+  it.effect("rejects more references than the quote limit", () =>
+    Effect.gen(function* () {
+      yield* setup
+      const session = yield* Session.Service
+      const { db } = yield* Database.Service
+      const sourceID = SessionMessage.ID.make("msg_quote_limit")
+      yield* db
+        .insert(SessionMessageTable)
+        .values(assistantTextRow(sourceID, 0, "Assistant text"))
+        .run()
+        .pipe(Effect.orDie)
+
+      expect(
+        yield* session
+          .prompt({
+            sessionID,
+            text: "Use those quotes",
+            quotes: Array.from({ length: 9 }, () => ({ sessionID, messageID: sourceID, role: "assistant" as const })),
+            resume: false,
+          })
+          .pipe(Effect.flip),
+      ).toMatchObject({ _tag: "Session.InvalidQuoteError", message: "A prompt can quote at most 8 messages" })
+    }),
+  )
+
+  it.effect("rejects quotes over the total character limit", () =>
+    Effect.gen(function* () {
+      yield* setup
+      const session = yield* Session.Service
+      const { db } = yield* Database.Service
+      const ids = Array.from({ length: 5 }, (_, index) => SessionMessage.ID.make(`msg_quote_bulk_${index}`))
+      yield* db
+        .insert(SessionMessageTable)
+        .values(ids.map((id, index) => assistantTextRow(id, index, "x".repeat(6_000))))
+        .run()
+        .pipe(Effect.orDie)
+
+      expect(
+        yield* session
+          .prompt({
+            sessionID,
+            text: "Use those quotes",
+            quotes: ids.map((messageID) => ({ sessionID, messageID, role: "assistant" as const })),
+            resume: false,
+          })
+          .pipe(Effect.flip),
+      ).toMatchObject({ _tag: "Session.InvalidQuoteError", message: "Quoted messages exceed the 24,000 character limit" })
     }),
   )
 })

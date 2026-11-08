@@ -18,6 +18,8 @@ export function ConversationMessageActions(props: {
   message: NavMessage
   /** Render the quote control only where a composer is available to receive it. */
   quote?: boolean
+  /** Add a structured quote reference; falls back to the legacy selection store. */
+  onQuote?: (message: NavMessage) => void
 }) {
   const [copied, setCopied] = createSignal(false)
 
@@ -59,9 +61,11 @@ export function ConversationMessageActions(props: {
         <button
           type="button"
           class={button}
-          aria-pressed={isSelected(props.sessionID, props.message.id)}
+          aria-pressed={props.onQuote ? undefined : isSelected(props.sessionID, props.message.id)}
           title="Add message to the composer quote"
-          onClick={() => toggleSelected(props.sessionID, props.message.id)}
+          onClick={() =>
+            props.onQuote ? props.onQuote(props.message) : toggleSelected(props.sessionID, props.message.id)
+          }
         >
           ❝ Quote
         </button>

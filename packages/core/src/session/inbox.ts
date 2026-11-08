@@ -145,6 +145,7 @@ const promotedFromMessage = Effect.fn("SessionInbox.promotedFromMessage")(functi
         files: message.files,
         agents: message.agents,
         skills: message.skills,
+        quotes: message.quotes,
         metadata: message.metadata,
       }),
     })

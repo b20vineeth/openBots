@@ -20,6 +20,10 @@ export class InvalidListCursorError extends Schema.TaggedError<InvalidListCursor
   }
 }
 
+export class InvalidQuoteError extends Schema.TaggedError<InvalidQuoteError>()("Session.InvalidQuoteError", {
+  message: Schema.String,
+}) {}
+
 export class MessageNotFoundError extends Schema.TaggedError<MessageNotFoundError>()("Session.MessageNotFoundError", {
   sessionID: SessionSchema.ID,
   messageID: SessionMessage.ID,

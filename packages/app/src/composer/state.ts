@@ -28,6 +28,7 @@ export type {
   PathAttachmentPart,
   Prompt,
   PromptModel,
+  QuotePart,
   SkillPart,
   TextPart,
 } from "./schema"

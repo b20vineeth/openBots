@@ -35,6 +35,71 @@
     margin-inline-start: auto;
   }
 
+  [data-slot="user-message-quotes"] {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 4px;
+    width: fit-content;
+    max-width: 82%;
+    margin-inline-start: auto;
+    margin-bottom: 6px;
+  }
+
+  [data-slot="user-message-quote"] {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 2px 8px;
+    max-width: 100%;
+    padding: 6px 8px;
+    border: 0.5px solid var(--v2-border-border-base);
+    border-radius: 6px;
+    background: var(--v2-background-bg-layer-02);
+    color: var(--v2-text-text-base);
+    font-size: var(--font-size-small);
+    line-height: var(--line-height-large);
+  }
+
+  [data-slot="user-message-quote-jump"] {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    min-width: 0;
+    max-width: 100%;
+    text-align: start;
+    cursor: pointer;
+    color: inherit;
+  }
+
+  [data-slot="user-message-quote-label"] {
+    color: var(--v2-text-text-muted);
+    font-weight: 530;
+  }
+
+  [data-slot="user-message-quote-text"] {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  [data-slot="user-message-quote-text"].line-clamp-2 {
+    display: -webkit-box;
+  }
+
+  [data-slot="user-message-quote-disclosure"] {
+    color: var(--v2-text-text-muted);
+    font-size: var(--font-size-small);
+  }
+
+  [data-slot="user-message-quote-truncated"] {
+    color: var(--v2-text-text-faint);
+    font-size: var(--font-size-small);
+  }
+
   [data-slot="user-message-attachment"] {
     display: flex;
     flex-direction: column;

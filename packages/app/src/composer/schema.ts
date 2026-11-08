@@ -59,6 +59,17 @@ export const SkillPart = Persistence.struct({
 
 export type SkillPart = typeof SkillPart.Type
 
+export const QuotePart = Persistence.struct({
+  type: Schema.Literal("quote"),
+  sessionID: Schema.String,
+  messageID: Schema.String,
+  role: Schema.Literals(["user", "assistant"]),
+  text: Schema.String,
+  truncated: Persistence.optional(Schema.Boolean),
+})
+
+export type QuotePart = typeof QuotePart.Type
+
 const ImageFields = {
   type: Schema.Literal("image"),
   id: Schema.String,
@@ -123,6 +134,7 @@ export const ContentPart = Schema.Union([
   SkillPart,
   ImageAttachmentPart,
   PathAttachmentPart,
+  QuotePart,
 ])
 
 export type ContentPart = typeof ContentPart.Type

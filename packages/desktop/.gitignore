@@ -31,3 +31,7 @@ resources/*.metainfo.xml
 # Playwright
 .test-results/
 test-results/
+
+# Playwright evidence
+.e2e-artifacts/
+e2e/*/artifacts/
