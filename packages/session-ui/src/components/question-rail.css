@@ -1,65 +1,87 @@
+/**
+ * Compact floating question rail.
+ *
+ * The rail is a fixed-width column pinned to the right edge of the conversation and centred in the
+ * available height. Markers are a tight vertical stack with a constant gap, so their distance never
+ * depends on the conversation length or the scroll position. A conversation with more questions than
+ * fit scrolls inside the rail instead of compressing the points.
+ */
 [data-component="question-rail"] {
   position: absolute;
   inset-block: 0;
-  inset-inline-end: 0;
+  inset-inline-end: 12px;
   z-index: 20;
   display: flex;
-  justify-content: center;
-  width: 32px;
-  padding-block: 56px 96px;
+  align-items: center;
+  box-sizing: border-box;
+  width: auto;
+  max-height: 100%;
   pointer-events: none;
 }
 
-.question-rail-markers {
+[data-slot="question-rail-markers"] {
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  min-height: 0;
-  max-height: 100%;
+  box-sizing: border-box;
+  max-height: calc(100% - 16px);
+  padding: 10px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--v2-border-border-muted, var(--v2-border-border-base));
+  border-radius: 999px;
+  background: var(--v2-background-bg-layer-02);
+  box-shadow:
+    0 0 0 1px var(--v2-border-border-muted, transparent),
+    0 8px 24px -16px rgb(0 0 0 / 0.4);
+  scrollbar-width: none;
   pointer-events: auto;
+}
+
+[data-slot="question-rail-markers"]::-webkit-scrollbar {
+  display: none;
 }
 
 .question-rail-marker {
   display: flex;
   align-items: center;
   justify-content: center;
-  flex: 1 1 0;
-  min-height: 6px;
-  width: 24px;
+  flex: 0 0 auto;
+  width: 8px;
+  height: 8px;
   padding: 0;
   border: none;
-  border-radius: 2px;
+  border-radius: 50%;
   background: transparent;
   cursor: pointer;
 }
 
 .question-rail-tick {
   display: block;
-  width: 12px;
-  height: 2px;
-  border-radius: 1px;
-  background-color: var(--icon-base);
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background-color: var(--v2-icon-icon-muted, var(--icon-base));
   transition:
-    width 120ms ease,
-    background-color 120ms ease;
+    background-color 120ms ease,
+    transform 120ms ease;
 }
 
 .question-rail-marker:hover .question-rail-tick,
 .question-rail-marker:focus-visible .question-rail-tick {
-  width: 18px;
-  background-color: var(--icon-strong-base);
+  background-color: var(--v2-icon-icon-strong, var(--icon-strong-base));
+  transform: scale(1.25);
 }
 
 .question-rail-marker[data-active] .question-rail-tick {
-  width: 20px;
-  height: 3px;
-  background-color: var(--v2-text-text-accent);
+  background-color: var(--ob-primary, var(--v2-text-text-accent));
+  transform: scale(1.25);
 }
 
 .question-rail-marker:focus-visible {
   outline: 1px solid var(--v2-border-border-focus, var(--v2-text-text-accent));
-  outline-offset: 1px;
+  outline-offset: 3px;
 }
 
 .question-rail-tooltip {
@@ -67,8 +89,9 @@
   z-index: 1000;
   display: grid;
   gap: 4px;
-  width: 248px;
-  max-width: calc(100vw - 16px);
+  box-sizing: border-box;
+  width: 240px;
+  max-width: calc(100vw - 24px);
   padding: 8px 10px;
   border: 1px solid var(--v2-border-border-base);
   border-radius: 8px;
@@ -76,7 +99,6 @@
   box-shadow:
     0 0 0 1px var(--v2-border-border-muted, transparent),
     0 8px 24px -12px rgb(0 0 0 / 0.35);
-  transform: translateY(-50%);
   pointer-events: none;
 }
 
