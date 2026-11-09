@@ -4,6 +4,7 @@ import { Predicate } from "effect"
 import { createAnimatedPresence } from "@/runtime/animated-presence"
 import { SessionTaskPanel } from "./session-task-panel"
 import { ConversationNavPanel } from "@openbots/session-ui/timeline/conversation-nav"
+import { QuestionRail } from "@openbots/session-ui/components/question-rail"
 import { ConversationNav } from "@openbots/session-ui/timeline/conversation-nav-model"
 import { ConversationNavStore } from "@openbots/session-ui/timeline/conversation-nav-store"
 import type { SessionUserActions } from "@openbots/session-ui/actions"
@@ -591,8 +592,15 @@ function MessageTimelineView(
     inputEl?.focus()
   }
 
+  const questions = createMemo(() =>
+    navMessages()
+      .filter((message) => message.role === "user")
+      .map((message) => ({ id: message.id, text: message.text })),
+  )
+
   return (
     <VirtualizedTimeline
+      overlay={<QuestionRail questions={questions()} onJump={jumpToMessage} />}
       workspaceSession={workspaceSession}
       empty={<WelcomeScreen onSelectAction={handleSelectStarterAction} />}
       bottomSpacer={

@@ -29,6 +29,7 @@
     "./markdown": "./src/components/markdown.tsx",
     "./message-part": "./src/components/message-part.tsx",
     "./message-nav": "./src/components/message-nav.tsx",
+    "./components/question-rail": "./src/components/question-rail.tsx",
     "./session-review": "./src/components/session-review.tsx",
     "./session-retry": "./src/components/session-retry.tsx",
     "./tool-count-label": "./src/components/tool-count-label.tsx",

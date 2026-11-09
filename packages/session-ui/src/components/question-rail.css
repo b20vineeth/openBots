@@ -1,0 +1,109 @@
+[data-component="question-rail"] {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 0;
+  z-index: 20;
+  display: flex;
+  justify-content: center;
+  width: 32px;
+  padding-block: 56px 96px;
+  pointer-events: none;
+}
+
+.question-rail-markers {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+  max-height: 100%;
+  pointer-events: auto;
+}
+
+.question-rail-marker {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 1 1 0;
+  min-height: 6px;
+  width: 24px;
+  padding: 0;
+  border: none;
+  border-radius: 2px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.question-rail-tick {
+  display: block;
+  width: 12px;
+  height: 2px;
+  border-radius: 1px;
+  background-color: var(--icon-base);
+  transition:
+    width 120ms ease,
+    background-color 120ms ease;
+}
+
+.question-rail-marker:hover .question-rail-tick,
+.question-rail-marker:focus-visible .question-rail-tick {
+  width: 18px;
+  background-color: var(--icon-strong-base);
+}
+
+.question-rail-marker[data-active] .question-rail-tick {
+  width: 20px;
+  height: 3px;
+  background-color: var(--v2-text-text-accent);
+}
+
+.question-rail-marker:focus-visible {
+  outline: 1px solid var(--v2-border-border-focus, var(--v2-text-text-accent));
+  outline-offset: 1px;
+}
+
+.question-rail-tooltip {
+  position: fixed;
+  z-index: 1000;
+  display: grid;
+  gap: 4px;
+  width: 248px;
+  max-width: calc(100vw - 16px);
+  padding: 8px 10px;
+  border: 1px solid var(--v2-border-border-base);
+  border-radius: 8px;
+  background: var(--surface-raised-stronger-non-alpha);
+  box-shadow:
+    0 0 0 1px var(--v2-border-border-muted, transparent),
+    0 8px 24px -12px rgb(0 0 0 / 0.35);
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.question-rail-tooltip p {
+  margin: 0;
+}
+
+.question-rail-tooltip-title {
+  overflow: hidden;
+  color: var(--v2-text-text-base);
+  font-size: 12px;
+  font-weight: 530;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.question-rail-tooltip-preview {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--v2-text-text-muted);
+  font-size: 12px;
+  line-height: 1.45;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.question-rail-tooltip-position {
+  color: var(--v2-text-text-faint);
+  font-size: 11px;
+}

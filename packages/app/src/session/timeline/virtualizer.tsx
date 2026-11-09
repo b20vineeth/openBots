@@ -88,6 +88,7 @@ type ViewProps = {
   header: JSX.Element
   empty?: JSX.Element
   bottomSpacer?: JSX.Element
+  overlay?: JSX.Element
   workspaceSession: Accessor<boolean>
   deferred: (row: TimelineRow.TimelineRow) => boolean
   renderRow: (row: Accessor<TimelineRow.TimelineRow>, onSizeChange?: () => void) => JSX.Element
@@ -937,6 +938,7 @@ export function createTimelineVirtualizer(input: Input) {
             </div>
           </div>
         </ScrollView>
+        {props.overlay}
       </div>
     )
   }
