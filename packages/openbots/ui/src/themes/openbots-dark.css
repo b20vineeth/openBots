@@ -91,4 +91,17 @@
   --ob-shadow-control: 0 1px 2px rgba(0, 0, 0, 0.3);
   --ob-shadow-dropdown: 0 16px 36px -8px rgba(0, 0, 0, 0.7), inset 0 0 0 1px var(--ob-border-subtle);
   --ob-shadow-modal: 0 24px 56px -10px rgba(0, 0, 0, 0.8), inset 0 0 0 1px var(--ob-border-subtle);
+
+  /* Sidebar navigation */
+  --ob-sidebar-rail: #121420;
+  --ob-sidebar-panel: #161821;
+  --ob-nav-text: #f4f5fa;
+  --ob-nav-text-secondary: #a2a7ba;
+  --ob-nav-text-muted: #858ba0;
+  --ob-nav-icon: #9aa0ad;
+  --ob-nav-brand: #ff5a5a;
+  --ob-nav-hover: #242735;
+  --ob-nav-active: rgba(208, 0, 0, 0.26);
+  --ob-nav-active-text: #ff8a8a;
+  --ob-nav-divider: #2a2e3a;
 }

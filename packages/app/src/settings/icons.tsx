@@ -34,6 +34,9 @@ export type LucideIconName =
   | "copy"
   | "settings"
   | "globe"
+  | "home"
+  | "calendar"
+  | "box"
 
 export interface LucideIconProps extends ComponentProps<"svg"> {
   name: LucideIconName
@@ -315,6 +318,30 @@ export function LucideIcon(props: LucideIconProps) {
             <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" />
             <line x1="10" x2="10" y1="11" y2="17" />
             <line x1="14" x2="14" y1="11" y2="17" />
+          </>
+        )
+      case "home":
+        return (
+          <>
+            <path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8" />
+            <path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+          </>
+        )
+      case "calendar":
+        return (
+          <>
+            <path d="M8 2v4" />
+            <path d="M16 2v4" />
+            <rect width="18" height="18" x="3" y="4" rx="2" />
+            <path d="M3 10h18" />
+          </>
+        )
+      case "box":
+        return (
+          <>
+            <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z" />
+            <path d="m3.3 7 8.7 5 8.7-5" />
+            <path d="M12 22V12" />
           </>
         )
       default:
