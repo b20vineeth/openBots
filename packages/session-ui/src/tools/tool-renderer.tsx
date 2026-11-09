@@ -861,7 +861,29 @@ export function CurrentContextToolGroup(props: {
           </Index>
         </div>
       </BasicTool>
+      {/* A collapsed group still owes its host the card it would show inside the tool body. */}
+      <Show when={!props.open}>
+        <For each={tools()}>{(tool) => <ToolPermissionSlot tool={tool} />}</For>
+      </Show>
     </div>
+  )
+}
+
+function ToolPermissionSlot(props: { tool: SessionMessageAssistantTool }) {
+  const slot = useToolCardSlot()
+
+  return (
+    <Show
+      when={slot?.({
+        callID: props.tool.id,
+        tool: props.tool.name,
+        input: currentToolInput(props.tool),
+        status: props.tool.state.status,
+        error: currentToolError(props.tool),
+      })}
+    >
+      {(content) => content()}
+    </Show>
   )
 }
 
@@ -1079,6 +1101,7 @@ export function CurrentFileToolGroup(props: {
         virtualizeDiff={false}
         onContentRendered={props.onSizeChange}
       />
+      <For each={props.tools}>{(tool) => <ToolPermissionSlot tool={tool} />}</For>
     </div>
   )
 }

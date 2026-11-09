@@ -93,6 +93,7 @@ describe("describeOperation", () => {
 describe("permissionReply", () => {
   test("only an approval grants this request", () => {
     expect(permissionReply("allow")).toBe("once")
+    expect(permissionReply("always")).toBe("always")
     expect(permissionReply("deny")).toBe("reject")
     // Cancelling refuses the request in the backend's terms: nothing here can grant permission.
     expect(permissionReply("cancel")).toBe("reject")
@@ -106,6 +107,7 @@ describe("permissionStatus", () => {
 
   test("reports the decision before the request leaves the pending list", () => {
     expect(permissionStatus(entry({ decision: "allow" }), { status: "running" })).toBe("approved")
+    expect(permissionStatus(entry({ decision: "always" }), { status: "running" })).toBe("approved")
     expect(permissionStatus(entry({ decision: "deny" }), { status: "running" })).toBe("denied")
     expect(permissionStatus(entry({ decision: "cancel" }), { status: "running" })).toBe("cancelled")
   })

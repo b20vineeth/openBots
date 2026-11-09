@@ -144,6 +144,19 @@ export function createQuoteHarness(provider: QuoteProvider, options: { readonly 
     await expect(dialog).toBeHidden()
   }
 
+  /**
+   * Creates a project with a real source folder before the UI reloads it. A session in a project
+   * without a root falls back to the user's home, whose Git snapshot can take minutes to build.
+   */
+  async function createProjectAt(name: string, directory: string) {
+    mkdirSync(directory, { recursive: true })
+    const reply = await client().post("/api/project-v2", { name, roots: [directory], defaultRoot: directory })
+    if (reply.status !== 200) throw new Error(`Could not create the fixture project: ${reply.status}`)
+    await page!.reload()
+    await expect(page!.locator("body")).toContainText(/Projects|Welcome|Settings/, { timeout: 120_000 })
+    return reply.body
+  }
+
   /** Opens a project's draft composer and returns the session the new-chat action created. */
   async function openNewSession(project: string) {
     const shell = page!
@@ -213,8 +226,8 @@ export function createQuoteHarness(provider: QuoteProvider, options: { readonly 
       .toBe(true)
   }
 
-  /** Opens a project and asks one request, returning the session that owns the prompt. */
-  async function ask(project: string, request: string) {
+  /** Opens a project and submits one request, returning the session that owns the prompt. */
+  async function prompt(project: string, request: string) {
     const before = new Set(await sessionIDs())
     const draft = await openNewSession(project)
     await type(request)
@@ -234,6 +247,12 @@ export function createQuoteHarness(provider: QuoteProvider, options: { readonly 
         { timeout: 120_000 },
       )
       .toBe(true)
+    return owner
+  }
+
+  /** Opens a project and asks one request, returning after the assistant reply is recorded. */
+  async function ask(project: string, request: string) {
+    const owner = await prompt(project, request)
     await settle(owner, provider.reply)
     return owner
   }
@@ -247,7 +266,8 @@ export function createQuoteHarness(provider: QuoteProvider, options: { readonly 
 
     await expect(row).toBeVisible({ timeout: 60_000 })
     await row.click()
-    await expect(shell.locator('[data-component="composer-editor"]')).toBeVisible({ timeout: 60_000 })
+    // A pending approval replaces the composer with its dock, so wait for the session header.
+    await expect(shell.locator("[data-session-title]")).toBeVisible({ timeout: 60_000 })
   }
 
   async function openAppearance() {
@@ -266,7 +286,21 @@ export function createQuoteHarness(provider: QuoteProvider, options: { readonly 
   async function closeSettings() {
     const shell = page!
     await shell.getByRole("button", { name: "Back to app", exact: true }).click()
-    await expect(shell.locator('[data-component="composer-editor"]')).toBeVisible({ timeout: 60_000 })
+    // A pending approval replaces the composer with its dock, so wait for the shell instead.
+    await expect(shell.getByRole("button", { name: "Toggle sidebar" })).toBeVisible({ timeout: 60_000 })
+  }
+
+  /** Resizes the real application window for narrow-layout coverage. */
+  async function resize(width: number, height: number) {
+    if (application === undefined) throw new Error("The application is not running")
+    await application.evaluate(({ BrowserWindow }, size) => {
+      const target =
+        BrowserWindow.getAllWindows().find((window) => window.webContents.getURL().startsWith("oc://")) ??
+        BrowserWindow.getAllWindows()[0]
+      if (!target) throw new Error("No application window")
+      target.setSize(size.width, size.height)
+    }, { width, height })
+    await page!.waitForTimeout(300)
   }
 
   async function capture(name: string) {
@@ -308,7 +342,7 @@ export function createQuoteHarness(provider: QuoteProvider, options: { readonly 
     const current = application
     application = undefined
     page = undefined
-    await backend.dispose(current)
+    await backend.close(current)
   }
 
   return {
@@ -328,14 +362,17 @@ export function createQuoteHarness(provider: QuoteProvider, options: { readonly 
     messages,
     title,
     createProject,
+    createProjectAt,
     openNewSession,
     type,
     send,
+    prompt,
     ask,
     openConversation,
     openAppearance,
     selectScheme,
     closeSettings,
+    resize,
     capture,
     interceptExternal,
     externalOpens,

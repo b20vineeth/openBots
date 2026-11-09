@@ -32,7 +32,7 @@ import { SideRegion } from "@/runtime/extension/side-region"
 import { createSessionTimelineInteraction } from "./timeline/interaction"
 import { createTimelineSearchController } from "./timeline/search-controller"
 import { TimelineSearchBar } from "./timeline/search-bar"
-import { ToolCardProvider } from "@openbots/session-ui/context"
+import { ApprovalPendingProvider, ToolCardProvider } from "@openbots/session-ui/context"
 import { InlinePermissionCard } from "./requests/inline-permission-card"
 import { ActiveSessionComposerRegion, createActiveSessionRegion } from "./composer/region"
 import { SessionIdentityHeader } from "./session-identity-header"
@@ -248,10 +248,15 @@ function SessionScreenContent(props: {
       // The provider sits here because the timeline runs in its own root, under this owner: a
       // provider in the returned panel would not be an ancestor of the tool cards it serves.
       return (
-        <ToolCardProvider
-          value={(card) => <InlinePermissionCard card={card} session={session} requests={composer.requests} />}
-        >
-          <MessageTimeline
+        <ApprovalPendingProvider value={composer.requests.inlinePending}>
+          <ToolCardProvider
+            value={(card) =>
+              active() ? (
+                <InlinePermissionCard card={card} session={session} requests={composer.requests} />
+              ) : undefined
+            }
+          >
+            <MessageTimeline
           active={active()}
           hideHeader={!isDesktop()}
           session={source}
@@ -281,8 +286,9 @@ function SessionScreenContent(props: {
               <TimelineSearchBar controller={timelineSearch} />
             </Show>
           }
-          />
-        </ToolCardProvider>
+            />
+          </ToolCardProvider>
+        </ApprovalPendingProvider>
       )
     },
     () => conversationVisible() && messagesReady(),

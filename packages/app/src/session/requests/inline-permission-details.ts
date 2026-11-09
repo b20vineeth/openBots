@@ -2,7 +2,7 @@ import type { PermissionRequest } from "@openbots/client/promise"
 import { Permission } from "@openbots/schema/permission"
 
 /** This client's answer to a critical action, before the backend records it. */
-export type InlinePermissionDecision = "allow" | "deny" | "cancel"
+export type InlinePermissionDecision = "allow" | "always" | "deny" | "cancel"
 
 /** A critical action that renders under its tool call, with this client's answer when it has one. */
 export type InlinePermissionEntry = {
@@ -103,8 +103,10 @@ export function describeOperation(
  * The reply the backend accepts for a decision. Neither denying nor cancelling grants anything, and
  * approving answers this one request only: saving a rule stays with the project's settings.
  */
-export function permissionReply(decision: InlinePermissionDecision): "once" | "reject" {
-  return decision === "allow" ? "once" : "reject"
+export function permissionReply(decision: InlinePermissionDecision): "once" | "always" | "reject" {
+  if (decision === "allow") return "once"
+  if (decision === "always") return "always"
+  return "reject"
 }
 
 /** Approval answers for the request; execution only answers after the tool itself finished. */
@@ -114,7 +116,7 @@ export function permissionStatus(
 ): InlinePermissionStatus {
   if (entry.decision === "deny") return "denied"
   if (entry.decision === "cancel") return "cancelled"
-  if (entry.decision === "allow") {
+  if (entry.decision === "allow" || entry.decision === "always") {
     if (tool.status === "error" || tool.error) return "failed"
     if (tool.status === "completed") return "completed"
     return entry.pending ? "approved" : "executing"

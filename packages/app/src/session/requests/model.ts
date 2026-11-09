@@ -264,6 +264,8 @@ export function createSessionRequestModel() {
     }
   }
 
+  const inlinePending = createMemo(() => inlineRequests().size > 0)
+
   const deciding = (requestID: string) => store.responding === requestID
 
   const permissionResponding = createMemo(() => {
@@ -331,6 +333,7 @@ export function createSessionRequestModel() {
     permissionAgent,
     permissionResponding,
     inline,
+    inlinePending,
     deciding,
     decideInline,
     background: {

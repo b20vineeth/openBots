@@ -1170,6 +1170,136 @@ export const dict = {
     "This changes the page or leaves data behind that you cannot undo from OpenBots.",
   "session.permission.inline.warning.security_credential_change":
     "This changes credentials or security configuration for this machine or project.",
+  "session.permission.card.title.terminal": "Terminal execution",
+  "session.permission.card.title.file_read": "File access",
+  "session.permission.card.title.file_write": "File modification",
+  "session.permission.card.title.file_delete": "File deletion",
+  "session.permission.card.title.external_directory": "External folder access",
+  "session.permission.card.title.git": "Git operation",
+  "session.permission.card.title.browser": "Browser automation",
+  "session.permission.card.title.mcp": "MCP tool execution",
+  "session.permission.card.title.utcp": "UTCP integration",
+  "session.permission.card.title.openapi": "External API request",
+  "session.permission.card.title.plugin": "Plugin execution",
+  "session.permission.card.title.skill": "Skill execution",
+  "session.permission.card.title.subagent": "Agent delegation",
+  "session.permission.card.title.network": "Network request",
+  "session.permission.card.title.environment": "Credential file access",
+  "session.permission.card.title.database": "Database operation",
+  "session.permission.card.title.cloud": "Cloud deployment",
+  "session.permission.card.title.container": "Container operation",
+  "session.permission.card.title.security": "Security configuration change",
+  "session.permission.card.title.question": "Question permission",
+  "session.permission.card.title.todo": "Task list update",
+  "session.permission.card.title.search": "File search",
+  "session.permission.card.title.code": "Code index access",
+  "session.permission.card.title.generic": "Tool permission",
+  "session.permission.card.description.terminal":
+    "OpenBots is requesting permission to run a terminal command.",
+  "session.permission.card.description.file_read": "OpenBots is requesting permission to read a file.",
+  "session.permission.card.description.file_write": "OpenBots is requesting permission to modify a file.",
+  "session.permission.card.description.file_delete":
+    "OpenBots is requesting permission to delete a file or folder.",
+  "session.permission.card.description.external_directory":
+    "OpenBots is requesting permission to access a folder outside this project.",
+  "session.permission.card.description.git": "OpenBots is requesting permission to run a Git operation.",
+  "session.permission.card.description.browser":
+    "OpenBots is requesting permission to automate a browser session.",
+  "session.permission.card.description.mcp": "OpenBots is requesting permission to call an MCP tool.",
+  "session.permission.card.description.utcp":
+    "OpenBots is requesting permission to call a UTCP integration.",
+  "session.permission.card.description.openapi":
+    "OpenBots is requesting permission to call an external API.",
+  "session.permission.card.description.plugin":
+    "OpenBots is requesting permission to execute a plugin action.",
+  "session.permission.card.description.extension":
+    "OpenBots is requesting permission to run an extension action.",
+  "session.permission.card.description.skill": "OpenBots is requesting permission to load a skill.",
+  "session.permission.card.description.subagent":
+    "OpenBots is requesting permission to delegate work to an agent.",
+  "session.permission.card.description.network":
+    "OpenBots is requesting permission to make a network request.",
+  "session.permission.card.description.environment":
+    "OpenBots is requesting permission to access a file that can contain credentials.",
+  "session.permission.card.description.database":
+    "OpenBots is requesting permission to run a database operation.",
+  "session.permission.card.description.cloud":
+    "OpenBots is requesting permission to run a cloud or deployment command.",
+  "session.permission.card.description.container":
+    "OpenBots is requesting permission to run a container or cluster command.",
+  "session.permission.card.description.security":
+    "OpenBots is requesting permission to change security configuration.",
+  "session.permission.card.description.question":
+    "OpenBots is requesting permission to ask a question.",
+  "session.permission.card.description.todo":
+    "OpenBots is requesting permission to update the task list.",
+  "session.permission.card.description.search":
+    "OpenBots is requesting permission to search project files.",
+  "session.permission.card.description.code":
+    "OpenBots is requesting permission to inspect the code index.",
+  "session.permission.card.description.generic":
+    "OpenBots is requesting permission to run this tool.",
+  "session.permission.card.label.operation": "Operation",
+  "session.permission.card.label.command": "Command",
+  "session.permission.card.label.workingDirectory": "Working directory",
+  "session.permission.card.label.path": "Path",
+  "session.permission.card.label.target": "Target",
+  "session.permission.card.label.project": "Project",
+  "session.permission.card.label.browserContext": "Browser context",
+  "session.permission.card.label.integration": "Integration",
+  "session.permission.card.label.tool": "Tool",
+  "session.permission.card.label.transport": "Transport",
+  "session.permission.card.label.connection": "Connection",
+  "session.permission.card.label.method": "Method and path",
+  "session.permission.card.label.scope": "Scope",
+  "session.permission.card.label.skill": "Skill",
+  "session.permission.card.label.agent": "Agent",
+  "session.permission.card.label.query": "Query",
+  "session.permission.card.operation.readFile": "Read file",
+  "session.permission.card.operation.modifyFile": "Modify file",
+  "session.permission.card.operation.delete": "Delete",
+  "session.permission.card.operation.accessFolder": "Access folder",
+  "session.permission.card.operation.gitCommand": "Run Git command",
+  "session.permission.card.operation.browserAction": "Run browser action",
+  "session.permission.card.operation.callTool": "Call tool",
+  "session.permission.card.operation.callIntegration": "Call integration",
+  "session.permission.card.operation.loadSkill": "Load skill",
+  "session.permission.card.operation.delegate": "Delegate task",
+  "session.permission.card.operation.fetch": "Fetch content",
+  "session.permission.card.operation.search": "Search",
+  "session.permission.card.operation.accessCredentials": "Access credentials",
+  "session.permission.card.operation.queryDatabase": "Run database operation",
+  "session.permission.card.operation.cloudOperation": "Run cloud operation",
+  "session.permission.card.operation.containerOperation": "Run container operation",
+  "session.permission.card.operation.askQuestion": "Ask question",
+  "session.permission.card.operation.updateTodos": "Update tasks",
+  "session.permission.card.operation.searchFiles": "Search files",
+  "session.permission.card.hint":
+    "OpenBots will continue only after you decide. Your project permission rules still apply.",
+  "session.permission.card.warning.git":
+    "This changes repository history or working files. Some of those changes may not be recoverable.",
+  "session.permission.card.warning.extension":
+    "An extension can run code and change files. OpenBots cannot fully undo what it does.",
+  "session.permission.card.warning.environment":
+    "This grants access to credentials or security configuration. Secret values are not shown here.",
+  "session.permission.card.warning.database":
+    "This changes database structure or data. Dropped data cannot be recovered from this project.",
+  "session.permission.card.warning.cloud":
+    "This changes cloud resources or deploys code. OpenBots cannot undo changes outside this project.",
+  "session.permission.card.warning.container":
+    "This changes containers or cluster resources. OpenBots cannot undo changes outside this project.",
+  "session.permission.card.warning.security":
+    "This changes credentials or security configuration for this machine or project.",
+  "session.permission.card.status.pending": "Approval needed",
+  "session.permission.card.status.approved": "Approved",
+  "session.permission.card.status.rejected": "Rejected",
+  "session.permission.card.status.cancelled": "Cancelled",
+  "session.permission.card.status.expired": "Expired",
+  "session.permission.card.status.processing": "Processing",
+  "session.permission.card.status.failed": "Failed",
+  "session.permission.card.reject": "Reject",
+  "session.permission.card.allowAlways": "Always allow",
+  "session.permission.card.allowOnce": "Allow once",
 
   "project.settings.permissions.tab": "Permissions",
   "project.settings.permissions.title": "AI Action Permissions",

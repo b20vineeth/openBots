@@ -13,6 +13,7 @@ import { BrandLockup } from "@openbots/ui/brand"
 import { Dynamic } from "solid-js/web"
 import type { SessionUserActions, SessionUserAttachmentReference, SessionUserComment } from "../actions"
 import { useData } from "../context"
+import { useApprovalPending } from "../context/approval"
 import { TimelineSeparator } from "../components/timeline-separator"
 import {
   SessionAssistantContent,
@@ -102,6 +103,7 @@ export function createSessionTimelineRowRenderer(input: {
 }) {
   const i18n = useI18n()
   const data = useData()
+  const approvalPending = useApprovalPending()
   // Cached timelines retain file-change subgroup identities alongside their disclosure choices.
   const patchGroupKeys = input.disclosure.patchGroupKeys ?? new Map<string, string>()
   const patchPartKeys = new WeakMap<SessionMessageAssistant["content"][number], string>()
@@ -1145,7 +1147,10 @@ export function createSessionTimelineRowRenderer(input: {
       return (
         <Frame row={current()} joined={joined()}>
           <div data-slot="session-turn-message-container" class={`w-full ${padding()}`}>
-            <div data-slot="session-turn-assistant-content" aria-hidden={workingTurn(current().userMessageID)}>
+            <div
+              data-slot="session-turn-assistant-content"
+              aria-hidden={workingTurn(current().userMessageID) && !approvalPending()}
+            >
               <Show when={!joined() && createdAt()}>
                 {(at) => <MessageHeading role="assistant" at={at()} />}
               </Show>

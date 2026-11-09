@@ -181,8 +181,8 @@ test("shows a pending permission dock", async ({ page }) => {
           sessionID,
           permission: "shell",
           patterns: ["git status", "git diff"],
-          metadata: {},
-          always: [],
+          metadata: { risk: "low" },
+          always: ["git status"],
         },
       ],
     },
@@ -193,8 +193,8 @@ test("shows a pending permission dock", async ({ page }) => {
 
   const permission = page.locator('[data-component="dock-prompt"][data-kind="permission"]')
   await expect(permission).toBeVisible()
-  await expect(permission.getByText("git status")).toBeVisible()
-  await expect(permission.getByText("git diff")).toBeVisible()
+  await expect(permission.getByText("git status", { exact: true })).toBeVisible()
+  await expect(permission.locator("code")).toContainText("git diff")
   await expect(permission.locator('[data-slot="permission-footer-actions"] button')).toHaveCount(3)
   await expect(page.locator('[data-component="composer"]')).toHaveCount(0)
 

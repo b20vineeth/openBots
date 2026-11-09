@@ -28,6 +28,7 @@
     "test:e2e:onboarding": "node node_modules/electron-vite/bin/electron-vite.js build && playwright test --config e2e/onboarding/playwright.config.ts",
     "test:e2e:splash": "node node_modules/electron-vite/bin/electron-vite.js build && playwright test --config e2e/splash/playwright.config.ts",
     "test:e2e:quote": "node node_modules/electron-vite/bin/electron-vite.js build && playwright test --config e2e/quote/playwright.config.ts",
+    "test:e2e:permission": "node node_modules/electron-vite/bin/electron-vite.js build && playwright test --config e2e/permission/playwright.config.ts",
     "test:e2e:plan": "node node_modules/electron-vite/bin/electron-vite.js build && playwright test --config e2e/plan/playwright.config.ts",
     "test:e2e:execution": "node node_modules/electron-vite/bin/electron-vite.js build && playwright test --config e2e/execution/playwright.config.ts",
     "test:e2e:nav": "node node_modules/electron-vite/bin/electron-vite.js build && playwright test --config e2e/navigation/playwright.config.ts",

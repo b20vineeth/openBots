@@ -1,10 +1,8 @@
-import { For, Show } from "solid-js"
 import { Option, Schema } from "effect"
 import type { PermissionRequest } from "@openbots/client/promise"
-import { Button } from "@openbots/ui/button"
-import { DockPrompt } from "@openbots/session-ui/dock-prompt"
-import { Icon } from "@openbots/ui/icon"
 import { useLanguage } from "@/runtime/i18n/language"
+import { InlinePermissionCardView } from "./inline-permission-card"
+import { permissionCardModel } from "./permission-card-model"
 
 export function SessionPermissionDock(props: {
   request: PermissionRequest
@@ -14,10 +12,11 @@ export function SessionPermissionDock(props: {
   onDecide: (response: "once" | "always" | "reject") => void
 }) {
   const language = useLanguage()
+  const translate = (key: string) => language.t(key as Parameters<typeof language.t>[0])
 
   const toolDescription = () => {
     const key = `settings.permissions.tool.${props.request.action}.description`
-    const value = language.t(key as Parameters<typeof language.t>[0])
+    const value = translate(key)
 
     if (value === key) return ""
 
@@ -31,82 +30,40 @@ export function SessionPermissionDock(props: {
       Option.getOrElse((): ReadonlyArray<string> => []),
     )
 
+  const notes = () => {
+    const agent = props.agent
+    const requester =
+      agent === undefined
+        ? undefined
+        : agent.title
+          ? language.t("session.permission.requester", {
+              agent: agent.agent ?? language.t("ui.tool.agent.default"),
+              task: agent.title,
+            })
+          : language.t("session.permission.requesterOnly", {
+              agent: agent.agent ?? language.t("ui.tool.agent.default"),
+            })
+
+    return [requester, toolDescription(), ...summary()].filter(
+      (value): value is string => value !== undefined && value !== "",
+    )
+  }
+
   return (
-    <DockPrompt
-      kind="permission"
-      header={
-        <div data-slot="permission-row" data-variant="header">
-          <span data-slot="permission-icon">
-            <Icon name="warning" size="normal" />
-          </span>
-          <div data-slot="permission-header-title">{language.t("notification.permission.title")}</div>
-        </div>
-      }
-      footer={
-        <>
-          <div />
-          <div data-slot="permission-footer-actions">
-            <Button variant="ghost" size="normal" onClick={() => props.onDecide("reject")} disabled={props.responding}>
-              {language.t("ui.permission.deny")}
-            </Button>
-            <Button
-              variant="neutral"
-              size="normal"
-              onClick={() => props.onDecide("always")}
-              disabled={props.responding}
-            >
-              {language.t("ui.permission.allowAlways")}
-            </Button>
-            <Button variant="submit" size="normal" onClick={() => props.onDecide("once")} disabled={props.responding}>
-              {language.t("ui.permission.allowOnce")}
-            </Button>
-          </div>
-        </>
-      }
-    >
-      <Show when={props.agent} keyed>
-        {(agent) => {
-          const name = agent.agent ?? language.t("ui.tool.agent.default")
-
-          return (
-            <div data-slot="permission-row">
-              <span data-slot="permission-spacer" aria-hidden="true" />
-              <div data-slot="permission-hint">
-                {agent.title
-                  ? language.t("session.permission.requester", { agent: name, task: agent.title })
-                  : language.t("session.permission.requesterOnly", { agent: name })}
-              </div>
-            </div>
-          )
-        }}
-      </Show>
-
-      <Show when={toolDescription()}>
-        <div data-slot="permission-row">
-          <span data-slot="permission-spacer" aria-hidden="true" />
-          <div data-slot="permission-hint">{toolDescription()}</div>
-        </div>
-      </Show>
-
-      <Show when={summary().length > 0}>
-        <div data-slot="permission-row">
-          <span data-slot="permission-spacer" aria-hidden="true" />
-          <div data-slot="permission-hint">
-            <For each={summary()}>{(line) => <div>{line}</div>}</For>
-          </div>
-        </div>
-      </Show>
-
-      <Show when={props.request.resources.length > 0}>
-        <div data-slot="permission-row">
-          <span data-slot="permission-spacer" aria-hidden="true" />
-          <div data-slot="permission-patterns">
-            <For each={props.request.resources}>
-              {(pattern) => <code class="text-12-regular text-text-base break-all">{pattern}</code>}
-            </For>
-          </div>
-        </div>
-      </Show>
-    </DockPrompt>
+    <div data-component="dock-prompt" data-kind="permission">
+      <div data-slot="permission-body">
+        <InlinePermissionCardView
+          model={permissionCardModel(props.request, {}, { notes: notes() })}
+          status="pending"
+          deciding={props.responding}
+          t={translate}
+          onDecide={(decision) => {
+            if (decision === "allow") props.onDecide("once")
+            else if (decision === "always") props.onDecide("always")
+            else props.onDecide("reject")
+          }}
+        />
+      </div>
+    </div>
   )
 }
