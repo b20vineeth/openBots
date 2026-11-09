@@ -299,6 +299,7 @@ export function createSessionTimelineRowRenderer(input: {
       const key = () => `context:${row().group.key}`
 
       return (
+        <Show when={parts().length > 0}>
         <div class="contents" data-notices-only={parts().every((part) => part.type === "notice") ? "" : undefined}>
           <SessionContextToolGroup
             parts={parts()}
@@ -339,6 +340,7 @@ export function createSessionTimelineRowRenderer(input: {
             onSizeChange={onSizeChange}
           />
         </div>
+        </Show>
       )
     }
 
