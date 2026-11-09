@@ -49,37 +49,74 @@ const proposal = (request: string) =>
 
 export function createProviderFixture() {
   let chat = "Recorded."
+  let script: readonly Step[] = []
+  let step = 0
   let server: Server | undefined
   let origin = ""
   const requests: FixtureRequest[] = []
 
-  const completion = (model: string) => ({
+  const completion = (model: string, calls?: Step["toolCalls"]) => ({
     id: `chatcmpl-fixture-${requests.length}`,
     object: "chat.completion",
     created: Math.floor(Date.now() / 1000),
     model,
-    choices: [{ index: 0, message: { role: "assistant", content: chat }, finish_reason: "stop" }],
+    choices: [
+      calls === undefined
+        ? { index: 0, message: { role: "assistant", content: chat }, finish_reason: "stop" }
+        : {
+            index: 0,
+            message: {
+              role: "assistant",
+              content: null,
+              tool_calls: calls.map((call, index) => ({
+                id: `call_${index + 1}`,
+                type: "function",
+                function: { name: call.name, arguments: JSON.stringify(call.args) },
+              })),
+            },
+            finish_reason: "tool_calls",
+          },
+    ],
     usage: { prompt_tokens: 32, completion_tokens: 16, total_tokens: 48 },
   })
 
-  const stream = (model: string, content: string) => {
-    const head = JSON.stringify({
-      id: `chatcmpl-fixture-${requests.length}`,
-      object: "chat.completion.chunk",
-      created: Math.floor(Date.now() / 1000),
-      model,
-      choices: [{ index: 0, delta: { role: "assistant", content }, finish_reason: null }],
-    })
+  const stream = (model: string, content: string, calls?: Step["toolCalls"]) => {
+    const chunk = (delta: Record<string, unknown>, finish: string | null) =>
+      JSON.stringify({
+        id: `chatcmpl-fixture-${requests.length}`,
+        object: "chat.completion.chunk",
+        created: Math.floor(Date.now() / 1000),
+        model,
+        choices: [{ index: 0, delta, finish_reason: finish }],
+      })
+    const head = chunk(calls === undefined ? { role: "assistant", content } : { role: "assistant" }, null)
+    // OpenAI streams one tool call per delta; the provider reassembles them by index.
+    const tool = (calls ?? []).map((call, index) =>
+      chunk(
+        {
+          tool_calls: [
+            {
+              index,
+              id: `call_${index + 1}`,
+              type: "function",
+              function: { name: call.name, arguments: JSON.stringify(call.args) },
+            },
+          ],
+        },
+        null,
+      ),
+    )
     const tail = JSON.stringify({
       id: `chatcmpl-fixture-${requests.length}`,
       object: "chat.completion.chunk",
       created: Math.floor(Date.now() / 1000),
       model,
-      choices: [{ index: 0, delta: {}, finish_reason: "stop" }],
+      choices: [{ index: 0, delta: {}, finish_reason: calls === undefined ? "stop" : "tool_calls" }],
       usage: { prompt_tokens: 32, completion_tokens: 16, total_tokens: 48 },
     })
 
-    return `data: ${head}\n\ndata: ${tail}\n\ndata: [DONE]\n\n`
+    // SSE events are separated by a blank line; merging them would deliver one malformed event.
+    return [...[head, ...tool, tail, "[DONE]"].map((entry) => `data: ${entry}`), "", ""].join("\n\n")
   }
 
   const messageText = (messages: unknown) =>
@@ -108,6 +145,11 @@ export function createProviderFixture() {
     },
     setChat(next: string) {
       chat = next
+    },
+    /** Scripts what the model asks to run, one step per chat request; each step runs once. */
+    setScript(next: readonly Step[]) {
+      script = next
+      step = 0
     },
     /** The joined message text of every chat request received so far, excluding planning calls. */
     chatTexts() {
@@ -146,15 +188,19 @@ export function createProviderFixture() {
             : proposalRequest
               ? proposal(analysisOf(requestText))
               : chat
+          // Only a chat that advertises tools can run one. Title and other auxiliary requests omit
+          // them, so a scripted step is never consumed by a call the tools cannot reach.
+          const call = Array.isArray(parsed.tools) && parsed.tools.length > 0 ? script[step++] : undefined
+          const calls = call?.toolCalls
           if (parsed.stream === false) {
             response.setHeader("content-type", "application/json")
-            response.end(JSON.stringify(completion(model)))
+            response.end(JSON.stringify(completion(model, calls)))
             return
           }
 
           response.setHeader("content-type", "text/event-stream")
           response.setHeader("cache-control", "no-cache")
-          response.end(stream(model, content))
+          response.end(stream(model, content, calls))
         } catch (error) {
           response.statusCode = 500
           response.end(error instanceof Error ? error.message : String(error))
@@ -180,6 +226,11 @@ export function createProviderFixture() {
 }
 
 export type QuoteProvider = ReturnType<typeof createProviderFixture>
+
+export type Step = {
+  /** Real tool calls the model asks for on this turn; the next request sees their results. */
+  readonly toolCalls?: ReadonlyArray<{ readonly name: string; readonly args: Record<string, unknown> }>
+}
 
 function analysisOf(request: string) {
   const match = request.match(/<request>\n([\s\S]*?)\n<\/request>/)

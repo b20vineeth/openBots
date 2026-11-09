@@ -1403,7 +1403,13 @@ export function ToolDisplay(
 
   return (
     <Show when={!hideQuestion()}>
-      <div data-component="tool-part-wrapper" data-timeline-part-id={props.id}>
+      <div
+        data-component="tool-part-wrapper"
+        data-timeline-part-id={props.id}
+        data-tool={props.tool}
+        // One state vocabulary per row, so every surface reads the same execution state.
+        data-state={error() ? "failed" : props.status}
+      >
         <Switch>
           <Match when={error()}>
             {(error) => {
