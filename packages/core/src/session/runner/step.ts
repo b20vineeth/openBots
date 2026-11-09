@@ -26,6 +26,7 @@ import { SessionSchema } from "../schema.js"
 import { toSessionError } from "../to-session-error.js"
 import { SessionUsage } from "../usage.js"
 import { SessionRunnerModel } from "./model.js"
+import { SessionProviderTimeout } from "./provider-timeout.js"
 import { createLLMEventPublisher } from "./publish-llm-event.js"
 import { SessionRunnerRetry } from "./retry.js"
 
@@ -112,7 +113,12 @@ export const make = Effect.gen(function* () {
     // Read to the end, not just the finish event, so the next request can reuse this response.
     const providerStarted = yield* Clock.currentTimeNanos
     let providerFirstEvent = false
-    const providerStream = llm.stream(input.prepared.request, input.prepared.options).pipe(
+    // HTTP and CLI providers otherwise wait forever for data. Reuse the provider's chunk policy
+    // so a stalled request fails with a visible timeout instead of a permanent Working state.
+    const providerStream = SessionProviderTimeout.apply(
+      llm.stream(input.prepared.request, input.prepared.options),
+      input.model.chunkTimeout,
+    ).pipe(
       Stream.runForEach((event) =>
         Effect.gen(function* () {
           if (!providerFirstEvent) {

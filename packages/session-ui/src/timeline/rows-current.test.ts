@@ -1495,6 +1495,22 @@ describe("current session timeline rows", () => {
     )
   })
 
+  test("surfaces an interrupted turn so a stopped response never stays silent", () => {
+    const messages = [
+      { id: "msg_user", type: "user", text: "hi", time: { created: 1 } },
+      { id: "msg_idle", type: "idle", outcome: "interrupted", time: { created: 2 } },
+    ] satisfies SessionMessageInfo[]
+
+    const rows = Timeline.constructSessionMessageRows(messages, true, { type: "idle" }).rows
+    expect(rows.map((row) => row._tag)).toEqual(["UserMessage", "Error"])
+    expect(rows[1]).toEqual(
+      new TimelineRow.Error({
+        userMessageID: "msg_user",
+        text: "The assistant response was interrupted. Retry the request.",
+      }),
+    )
+  })
+
   test("marks the free usage limit and its reset time, whichever message records the failure", () => {
     const error = { type: "provider.free-limit", message: "Free usage limit reached.", retryAfterMs: 60_000 }
     const user = { id: "msg_user", type: "user", text: "prompt", time: { created: 1 } } satisfies SessionMessageInfo
