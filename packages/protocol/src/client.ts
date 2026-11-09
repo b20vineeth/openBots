@@ -49,6 +49,7 @@ export const groupNames = {
   "server.integration": "integration",
   "server.websearch": "websearch",
   "server.credential": "credential",
+  "server.environment": "environment",
   "server.cli": "cli",
   "server.form": "form",
   "server.permission": "permission",

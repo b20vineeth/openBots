@@ -25,6 +25,7 @@ import { SettingsProfile } from "./profile/profile"
 import { SettingsGeneral } from "./general/general"
 import { SettingsAppearance } from "./appearance/appearance"
 import { SettingsBrowser } from "./browser/browser"
+import { SettingsEnvironments } from "./environments/environments"
 import { experimentalSettingsAvailable, SettingsExperimental } from "./experimental/experimental"
 import { SettingsKeybinds } from "./keybinds/keybinds"
 import { SettingsNotifications } from "./notifications/notifications"
@@ -60,6 +61,7 @@ const rootClientTabs = [
   { value: "general", icon: pageIcons.general, label: "settings.general.section.general" },
   { value: "appearance", icon: pageIcons.appearance, label: "settings.general.section.appearance" },
   { value: "browser", icon: pageIcons.browser, label: "settings.browser.title" },
+  { value: "environments", icon: pageIcons.environments, label: "settings.environments.nav" },
   { value: "notifications", icon: pageIcons.notifications, label: "settings.tab.notifications" },
   { value: "shortcuts", icon: pageIcons.shortcuts, label: "settings.tab.shortcuts" },
 ] as const
@@ -246,6 +248,8 @@ function RootSettings() {
     // The extensions page reads one connected server. Without it there is no panel to render, so the page
     // would sit empty; General is where the nav item is disabled from.
     if (view.tab === "extensions" && !single()) surface.open("general")
+
+    if (view.tab === "environments" && !single()) surface.open("general")
   })
 
   const addServer = () =>
@@ -257,7 +261,11 @@ function RootSettings() {
     {
       label: language.t("settings.group.general"),
       items: [
-        ...rootClientTabs.map((item) => ({ ...item, label: language.t(item.label) })),
+        ...rootClientTabs.map((item) => ({
+          ...item,
+          label: language.t(item.label),
+          disabled: item.value === "environments" && !single(),
+        })),
         ...surface.extensions.pages().map((item) => ({
           value: item.value.id,
           icon: item.value.icon ?? pageIcons.extensions,
@@ -388,6 +396,9 @@ function RootSettings() {
       <Show when={single()} keyed>
         {(server) => (
           <SettingsServerDataScope server={server}>
+            <Tabs.Content value="environments" class="settings-panel">
+              <SettingsEnvironments />
+            </Tabs.Content>
             <Tabs.Content value="providers" class="settings-panel">
               <SettingsProviders directory={undefined} />
             </Tabs.Content>

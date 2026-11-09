@@ -166,6 +166,34 @@ const schema: Omit<DatabaseMigration.Migration, "id"> = {
         );
       `)
       yield* tx.run(`
+        CREATE TABLE \`environment_access_audit\` (
+          \`id\` text PRIMARY KEY,
+          \`variable_id\` text NOT NULL,
+          \`project_id\` text DEFAULT '' NOT NULL,
+          \`integration_id\` text,
+          \`operation\` text NOT NULL,
+          \`decision\` text NOT NULL,
+          \`time_created\` integer NOT NULL,
+          \`time_updated\` integer NOT NULL
+        );
+      `)
+      yield* tx.run(`
+        CREATE TABLE \`environment_variable\` (
+          \`id\` text PRIMARY KEY,
+          \`key\` text NOT NULL,
+          \`type\` text NOT NULL,
+          \`description\` text,
+          \`is_secret\` integer NOT NULL,
+          \`scope\` text NOT NULL,
+          \`project_id\` text DEFAULT '' NOT NULL,
+          \`profile\` text DEFAULT 'default' NOT NULL,
+          \`value_text\` text,
+          \`value_secret\` text,
+          \`time_created\` integer NOT NULL,
+          \`time_updated\` integer NOT NULL
+        );
+      `)
+      yield* tx.run(`
         CREATE TABLE \`event_sequence\` (
           \`aggregate_id\` text PRIMARY KEY,
           \`seq\` integer NOT NULL,
@@ -527,6 +555,16 @@ const schema: Omit<DatabaseMigration.Migration, "id"> = {
       yield* tx.run(`CREATE INDEX \`code_symbol_project_name_idx\` ON \`code_symbol\` (\`project_id\`,\`name\`);`)
       yield* tx.run(`CREATE INDEX \`code_symbol_project_path_idx\` ON \`code_symbol\` (\`project_id\`,\`path\`);`)
       yield* tx.run(`CREATE INDEX \`code_symbol_project_kind_idx\` ON \`code_symbol\` (\`project_id\`,\`kind\`);`)
+      yield* tx.run(
+        `CREATE INDEX \`environment_access_audit_variable_idx\` ON \`environment_access_audit\` (\`variable_id\`,\`time_created\`);`,
+      )
+      yield* tx.run(
+        `CREATE UNIQUE INDEX \`environment_variable_scope_key_idx\` ON \`environment_variable\` (\`scope\`,\`project_id\`,\`profile\`,\`key\`);`,
+      )
+      yield* tx.run(
+        `CREATE INDEX \`environment_variable_lookup_idx\` ON \`environment_variable\` (\`scope\`,\`project_id\`,\`profile\`,\`key\`);`,
+      )
+      yield* tx.run(`CREATE INDEX \`environment_variable_updated_idx\` ON \`environment_variable\` (\`time_updated\`);`)
       yield* tx.run(`CREATE UNIQUE INDEX \`event_aggregate_seq_idx\` ON \`event\` (\`aggregate_id\`,\`seq\`);`)
       yield* tx.run(`CREATE INDEX \`event_aggregate_type_seq_idx\` ON \`event\` (\`aggregate_id\`,\`type\`,\`seq\`);`)
       yield* tx.run(

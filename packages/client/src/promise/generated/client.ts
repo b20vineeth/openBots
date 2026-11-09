@@ -193,6 +193,20 @@ import type {
   CredentialActivateOutput,
   CredentialRemoveInput,
   CredentialRemoveOutput,
+  EnvironmentListInput,
+  EnvironmentListOutput,
+  EnvironmentCreateInput,
+  EnvironmentCreateOutput,
+  EnvironmentUpdateInput,
+  EnvironmentUpdateOutput,
+  EnvironmentRemoveInput,
+  EnvironmentRemoveOutput,
+  EnvironmentExportInput,
+  EnvironmentExportOutput,
+  EnvironmentImportInput,
+  EnvironmentImportOutput,
+  EnvironmentRevealInput,
+  EnvironmentRevealOutput,
   CliListInput,
   CliListOutput,
   CliConfigureInput,
@@ -1816,6 +1830,121 @@ export function make(options: ClientOptions) {
           },
           requestOptions,
         ),
+    },
+    environment: {
+      list: (input?: EnvironmentListInput, requestOptions?: RequestOptions) =>
+        request<{ readonly data: EnvironmentListOutput }>(
+          {
+            method: "GET",
+            path: `/api/environment`,
+            query: {
+              search: input?.["search"],
+              type: input?.["type"],
+              filter: input?.["filter"],
+              projectID: input?.["projectID"],
+              profile: input?.["profile"],
+              page: input?.["page"],
+              pageSize: input?.["pageSize"],
+            },
+            successStatus: 200,
+            declaredStatuses: [400, 401],
+            empty: false,
+          },
+          requestOptions,
+        ).then((value) => value.data),
+      create: (input: EnvironmentCreateInput, requestOptions?: RequestOptions) =>
+        request<{ readonly data: EnvironmentCreateOutput }>(
+          {
+            method: "POST",
+            path: `/api/environment`,
+            body: {
+              id: input["id"],
+              key: input["key"],
+              type: input["type"],
+              value: input["value"],
+              description: input["description"],
+              scope: input["scope"],
+              projectID: input["projectID"],
+              profile: input["profile"],
+            },
+            successStatus: 200,
+            declaredStatuses: [400, 401],
+            empty: false,
+          },
+          requestOptions,
+        ).then((value) => value.data),
+      update: (input: EnvironmentUpdateInput, requestOptions?: RequestOptions) =>
+        request<{ readonly data: EnvironmentUpdateOutput }>(
+          {
+            method: "PATCH",
+            path: `/api/environment/${encodeURIComponent(input.variableID)}`,
+            body: {
+              type: input["type"],
+              value: input["value"],
+              description: input["description"],
+              scope: input["scope"],
+              projectID: input["projectID"],
+              profile: input["profile"],
+            },
+            successStatus: 200,
+            declaredStatuses: [400, 401],
+            empty: false,
+          },
+          requestOptions,
+        ).then((value) => value.data),
+      remove: (input: EnvironmentRemoveInput, requestOptions?: RequestOptions) =>
+        request<EnvironmentRemoveOutput>(
+          {
+            method: "DELETE",
+            path: `/api/environment/${encodeURIComponent(input.variableID)}`,
+            successStatus: 204,
+            declaredStatuses: [400, 401],
+            empty: true,
+          },
+          requestOptions,
+        ),
+      export: (input?: EnvironmentExportInput, requestOptions?: RequestOptions) =>
+        request<{ readonly data: EnvironmentExportOutput }>(
+          {
+            method: "POST",
+            path: `/api/environment/export`,
+            body: { projectID: input?.["projectID"], profile: input?.["profile"] },
+            successStatus: 200,
+            declaredStatuses: [400, 401],
+            empty: false,
+          },
+          requestOptions,
+        ).then((value) => value.data),
+      import: (input: EnvironmentImportInput, requestOptions?: RequestOptions) =>
+        request<{ readonly data: EnvironmentImportOutput }>(
+          {
+            method: "POST",
+            path: `/api/environment/import`,
+            body: {
+              content: input["content"],
+              format: input["format"],
+              scope: input["scope"],
+              projectID: input["projectID"],
+              profile: input["profile"],
+              overwrite: input["overwrite"],
+            },
+            successStatus: 200,
+            declaredStatuses: [400, 401],
+            empty: false,
+          },
+          requestOptions,
+        ).then((value) => value.data),
+      reveal: (input: EnvironmentRevealInput, requestOptions?: RequestOptions) =>
+        request<{ readonly data: EnvironmentRevealOutput }>(
+          {
+            method: "POST",
+            path: `/api/environment/${encodeURIComponent(input.variableID)}/reveal`,
+            successStatus: 200,
+            declaredStatuses: [400, 401],
+            empty: false,
+          },
+          requestOptions,
+        ).then((value) => value.data),
     },
     cli: {
       list: (input?: CliListInput, requestOptions?: RequestOptions) =>
