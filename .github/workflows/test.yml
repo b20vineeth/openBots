@@ -386,6 +386,60 @@ jobs:
         working-directory: packages/desktop
         run: bun test test/startup-splash.test.ts --timeout 30000
 
+  # The desktop dependency graph is installed on every desktop platform from the vendored
+  # ghostty-web archive, without reaching GitHub for it or resolving the console/stats packages.
+  desktop-vendor:
+    name: desktop vendor (${{ matrix.settings.name }})
+    strategy:
+      fail-fast: false
+      matrix:
+        settings:
+          - name: windows
+            host: blacksmith-4vcpu-windows-2025
+          - name: macos-arm64
+            host: macos-26
+          - name: macos-x64
+            host: macos-26-intel
+    runs-on: ${{ matrix.settings.host }}
+    env:
+      BUN_INSTALL_CACHE_DIR: ${{ runner.temp }}/bun-desktop-only
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+
+      - name: Verify vendored ghostty-web archive
+        run: bun run verify:vendor
+
+      - name: Install desktop dependencies
+        run: bun run install:desktop
+
+      - name: Assert desktop-only dependency isolation
+        run: |
+          test ! -e node_modules/@solidjs/start
+          test ! -e "$BUN_INSTALL_CACHE_DIR/@solidjs/start"
+          test ! -d packages/console/app/node_modules
+          test ! -d packages/stats/app/node_modules
+
+      - name: Test terminal
+        working-directory: packages/gui-extensions
+        timeout-minutes: 10
+        run: bun test src/terminal --timeout 60000
+
+      - name: Build desktop application
+        working-directory: packages/desktop
+        timeout-minutes: 20
+        env:
+          NODE_OPTIONS: --max-old-space-size=4096
+        run: bun run build
+
   # Branch rules require one e2e check per OS. These keep those names and pass only when every
   # leg above passed, or when no leg was needed; a failing leg on either OS fails both checks.
   e2e:

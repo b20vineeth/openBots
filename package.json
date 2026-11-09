@@ -12,6 +12,8 @@
     "dev:vite": "bun run --cwd packages/cli --conditions=browser dev/vite.ts",
     "dev:vite:live": "sh -c 'openbots_TUI_CHANNEL=dev openbots_PASSWORD=\"$(openbots service get password)\" exec bun run dev:vite \"$@\" --server \"$(openbots service status)\"' --",
     "dev:desktop": "bun --cwd packages/desktop dev",
+    "install:desktop": "bun install --filter openbots --filter @openbots/desktop --frozen-lockfile",
+    "verify:vendor": "bun script/verify-vendor.ts",
     "dev:web": "bun --cwd packages/app dev",
     "start": "bun run dev:desktop",
     "dev:console": "ulimit -n 10240 2>/dev/null; bun run --cwd packages/console/app dev",
@@ -182,7 +184,7 @@
     "@pierre/trees@1.0.0-beta.4": "patches/@pierre%2Ftrees@1.0.0-beta.4.patch",
     "@tanstack/virtual-core@3.17.8": "patches/@tanstack%2Fvirtual-core@3.17.8.patch",
     "@ff-labs/fff-bun@0.10.5": "patches/@ff-labs%2Ffff-bun@0.10.5.patch",
-    "ghostty-web@github:anomalyco/ghostty-web#83c0a07": "patches/ghostty-web@0.3.0.patch",
+    "ghostty-web@../../vendor/ghostty-web/ghostty-web-0.3.0-83c0a07.tgz": "patches/ghostty-web@0.3.0.patch",
     "vite@8.2.2": "patches/vite@8.2.2.patch",
     "@modelcontextprotocol/client@2.3.1": "patches/@modelcontextprotocol%2Fclient@2.3.1.patch",
     "@corvu/drawer@0.2.4": "patches/@corvu%2Fdrawer@0.2.4.patch"
