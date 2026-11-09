@@ -119,7 +119,9 @@ export function createQuoteHarness(provider: QuoteProvider, options: { readonly 
   async function messages(sessionID: string) {
     const reply = await client().get(`/api/session/${sessionID}/message`)
     const body = reply.body as { data?: ReadonlyArray<SessionMessageView> } | undefined
-    return body?.data ?? []
+    // An assistant message keeps its prose in content parts, so every scenario that compares text
+    // reads one normalized value; otherwise `text` is undefined for exactly those messages.
+    return (body?.data ?? []).map((message) => ({ ...message, text: messageText(message) }))
   }
 
   /** The stored title the sidebar shows for a conversation. */
@@ -215,15 +217,58 @@ export function createQuoteHarness(provider: QuoteProvider, options: { readonly 
     message.text ??
     (message.content ?? []).flatMap((part) => (part.type === "text" && part.text ? [part.text] : [])).join("\n")
 
-  /** Waits until the deterministic assistant reply is recorded for this session. */
+  /**
+   * Waits until the deterministic assistant reply is recorded for this session.
+   *
+   * Persistence is the terminal state a scenario needs, and polling it cannot miss an event that a
+   * late listener would: the backend is the source of truth, not a renderer spinner. A failure
+   * reports every stage the turn did reach instead of only asserting that something did not arrive.
+   */
   async function settle(sessionID: string, reply: string) {
-    await expect
-      .poll(
-        async () =>
-          (await messages(sessionID)).some((message) => message.type === "assistant" && messageText(message).includes(reply)),
-        { timeout: 120_000 },
+    const started = Date.now()
+    const recorded = () =>
+      messages(sessionID).then((list) =>
+        list.some((message) => message.type === "assistant" && messageText(message).includes(reply)),
       )
-      .toBe(true)
+    if (await waitFor(recorded, 120_000)) return
+    throw new Error(await settlementFailure(sessionID, reply, Date.now() - started))
+  }
+
+  /** The evidence a failed settlement needs, none of it inferred from an idle renderer. */
+  async function settlementFailure(sessionID: string, reply: string, elapsed: number) {
+    const recorded = await messages(sessionID).catch(() => [] as ReadonlyArray<SessionMessageView>)
+    const persisted = recorded.map((message) => {
+      const text = messageText(message).split(String.fromCharCode(10)).join(" ").slice(0, 160)
+      return `  ${message.type}: ${text || "(no text)"}`
+    })
+    const requests = provider.requests.map((request) =>
+      request.analysis ? "analysis" : request.proposal ? "proposal" : "chat",
+    )
+    const rendered = page
+      ? await page
+          .evaluate(() => (document.body.innerText ?? "").slice(0, 600))
+          .catch(() => "(unavailable)")
+      : "(no page)"
+    return [
+      `The fixture reply was not recorded for ${sessionID} after ${Math.round(elapsed / 1000)}s.`,
+      `Expected: ${reply.slice(0, 160)}`,
+      `Fixture requests: ${requests.length} [${requests.join(", ") || "none"}]`,
+      `Session title: ${await title(sessionID).catch(() => "")}`,
+      `Persisted messages (${recorded.length}):`,
+      ...(persisted.length === 0 ? ["  (none)"] : persisted),
+      `Renderer text: ${rendered}`,
+      `Renderer errors: ${logs.join(" | ") || "(none)"}`,
+    ].join(String.fromCharCode(10))
+  }
+
+  /** Polls an asynchronous condition and answers false at the deadline instead of throwing. */
+  async function waitFor(check: () => Promise<boolean>, timeout: number) {
+    const deadline = Date.now() + timeout
+    while (Date.now() < deadline) {
+      if (await check()) return true
+      await new Promise((resolve) => setTimeout(resolve, 250))
+    }
+    return check()
   }
 
   /** Opens a project and submits one request, returning the session that owns the prompt. */
@@ -260,9 +305,9 @@ export function createQuoteHarness(provider: QuoteProvider, options: { readonly 
   /** Reopens a conversation by the title the sidebar gives it. */
   async function openConversation(name: string) {
     const shell = page!
-    // Sidebar rows truncate long titles, so identify the conversation by its leading text.
-    const escaped = name.slice(0, 40).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
-    const row = shell.getByRole("button", { name: new RegExp(`^${escaped}`) })
+    // The row carries the stored title verbatim; a leading-text match collides as soon as two
+    // conversations share their first words, which real titles do.
+    const row = shell.getByTitle(name, { exact: true })
 
     await expect(row).toBeVisible({ timeout: 60_000 })
     await row.click()

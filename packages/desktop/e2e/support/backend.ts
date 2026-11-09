@@ -43,6 +43,10 @@ export function createIsolatedBackend(
   const root = mkdtempSync(path.join(tmpdir(), "openbots-settings-e2e-"))
   const testId = randomUUID()
   const userData = path.join(root, "desktop")
+  // Sessions in a project without a root fall back to the session home. Point that inside the
+  // throwaway profile: the developer's real home can hold a large Git tree whose snapshot stalls
+  // the first turn, and a test must never read or write a person's own files.
+  const home = path.join(root, "home")
   const stateFile = path.join(userData, "opencode", "service-local.json")
   const inherited = Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith("openbots_")))
   const env: NodeJS.ProcessEnv = {
@@ -52,6 +56,7 @@ export function createIsolatedBackend(
     openbots_DESKTOP_REMOTE_DEBUGGING_PORT: "0",
     openbots_DESKTOP_TEST_ROOT: root,
     openbots_DESKTOP_TEST_ID: testId,
+    OPENCODE_TEST_HOME: home,
     XDG_DATA_HOME: path.join(root, "data"),
     XDG_CONFIG_HOME: path.join(root, "config"),
     XDG_STATE_HOME: path.join(root, "state"),
@@ -65,6 +70,7 @@ export function createIsolatedBackend(
   const backend = {
     root,
     userData,
+    home,
     stateFile,
     testId,
     env,
@@ -85,6 +91,7 @@ export function createIsolatedBackend(
         await stopOwnedService({ stateFile, root, expectedPort: registrationPort(registration) })
       }
 
+      mkdirSync(home, { recursive: true })
       port = await freePort()
       env.openbots_DESKTOP_SERVER_PORT = String(port)
       if (options.onboarding !== false) seedOnboarding()
