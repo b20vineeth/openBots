@@ -512,6 +512,13 @@ export function CurrentContextToolGroup(props: {
   )
 
   const label = createMemo(() => {
+    // A notices-only group is execution activity, so it counts its updates instead of claiming tool use.
+    if (props.parts.every((part) => part.type === "notice")) {
+      const text = i18n.plural("ui.messagePart.context.executionUpdate", props.parts.length)
+
+      return { text, title: "", before: text, count: undefined, between: "", after: "" }
+    }
+
     const thoughts = props.parts.filter((part) => part.type === "reasoning").length
     const title = names() || i18n.plural("ui.messagePart.context.thought", thoughts)
     const count = props.parts.filter((part) => part.type === "tool" || part.type === "shell").length || thoughts
@@ -613,14 +620,35 @@ export function CurrentContextToolGroup(props: {
   if (props.parts.length === 0) return null
   if (!props.parts.some((part) => part.type === "tool" || part.type === "shell" || part.type === "reasoning"))
     return (
-      <div data-component="context-notice-list" data-timeline-part-ids={props.parts.map((part) => part.id).join(",")}>
-        <For each={props.parts}>
-          {(part) => (
-            <Show when={part.type === "notice" || part.type === "shell" ? part : undefined}>
-              {(notice) => notice().render()}
-            </Show>
-          )}
-        </For>
+      <div
+        ref={root}
+        data-component="context-notice-list"
+        data-timeline-part-ids={props.parts.map((part) => part.id).join(",")}
+      >
+        <BasicTool
+          icon="glasses"
+          status={pending() ? "running" : "completed"}
+          compact
+          hasContent
+          allowOpenWhilePending
+          open={props.open}
+          onOpenChange={change}
+          trigger={
+            <div data-component="context-tool-group-trigger" aria-label={label().text}>
+              <span data-slot="context-tool-group-title">{label().text}</span>
+            </div>
+          }
+        >
+          <div data-component="context-tool-group-list">
+            <For each={props.parts}>
+              {(part) => (
+                <Show when={part.type === "notice" || part.type === "shell" ? part : undefined}>
+                  {(notice) => notice().render()}
+                </Show>
+              )}
+            </For>
+          </div>
+        </BasicTool>
       </div>
     )
 

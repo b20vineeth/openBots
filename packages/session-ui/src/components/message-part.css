@@ -927,6 +927,16 @@
   --tool-content-gap: 0px;
 }
 
+/* A notice-only row that opens a turn is compact activity, not an empty reply card: it keeps no brand
+   header and no outline of its own. A joined one continues the card it belongs to. */
+[data-timeline-row="AssistantPart"][data-assistant-notices-only]:not([data-assistant-joined])
+  [data-slot="session-turn-assistant-content"] {
+  padding-block: 0;
+  border: none;
+  border-radius: 0;
+  background-color: transparent;
+}
+
 [data-component="context-tool-group-list"] {
   padding: 0;
   display: flex;
