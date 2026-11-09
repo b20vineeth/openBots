@@ -68,17 +68,17 @@ export function NewSessionView(props: {
           active={props.composer.state.drag === "active"}
           input={props.composer.model.selection.current()?.capabilities.input}
         />
-        <div class="relative z-10 flex flex-col items-center justify-start px-6 pt-10 pb-16">
-          <div class={NEW_SESSION_CONTENT_WIDTH}>
+        <div class="relative z-10 flex min-h-full flex-col items-center justify-center px-6 py-10 pb-14">
+          <div class={`${NEW_SESSION_CONTENT_WIDTH} flex flex-col gap-6`}>
             {/* Centered Welcome Experience Banner */}
-            <div class="text-center select-none mb-6">
+            <div class="text-center select-none">
               <div class="inline-flex p-2.5 rounded-xl bg-ob-surface-card border border-ob-border-subtle shadow-xs mb-3">
                 <Icon name="prompt" class="w-8 h-8 text-ob-primary" />
               </div>
-              <h1 class="text-[22px] font-semibold tracking-tight text-ob-text-primary mb-1">
+              <h1 class="text-[26px] leading-[32px] font-semibold tracking-tight text-ob-text-primary mb-1">
                 Welcome to OpenBots Editor
               </h1>
-              <p class="text-[13px] text-ob-text-secondary">
+              <p class="text-[13px] leading-5 text-ob-text-secondary">
                 Build, investigate, and automate with AI.
               </p>
             </div>
@@ -87,6 +87,7 @@ export function NewSessionView(props: {
             <div class="ob-bento-grid">
               <button
                 type="button"
+                data-action="quick-new-session"
                 onClick={() => props.composer.restoreFocus()}
                 class="ob-bento-card group"
               >
@@ -104,6 +105,7 @@ export function NewSessionView(props: {
 
               <button
                 type="button"
+                data-action="quick-deep-research"
                 onClick={() => setPromptText("Conduct a deep research on: ")}
                 class="ob-bento-card group"
               >
@@ -121,6 +123,7 @@ export function NewSessionView(props: {
 
               <button
                 type="button"
+                data-action="quick-browser-agent"
                 onClick={() => setPromptText("Automate browser task: ")}
                 class="ob-bento-card group"
               >
@@ -138,6 +141,7 @@ export function NewSessionView(props: {
 
               <button
                 type="button"
+                data-action="quick-analyze-files"
                 onClick={() => setPromptText("Analyze files: ")}
                 class="ob-bento-card group"
               >
@@ -154,15 +158,16 @@ export function NewSessionView(props: {
               </button>
             </div>
 
-            <div class="flex flex-col gap-5">
+            <div class="flex flex-col gap-4" data-slot="welcome-lower">
               <div class="ob-composer-container">
                 <Composer model={props.composer} />
               </div>
 
               {/* Quick Suggestion Chips */}
-              <div class="flex items-center justify-center gap-2 flex-wrap">
+              <div data-slot="suggested-prompts" class="flex flex-wrap items-center justify-center gap-2">
                 <button
                   type="button"
+                  data-suggested-prompt="explain-code"
                   onClick={() => setPromptText("Explain this code in detail and suggest improvements:")}
                   class="ob-chip"
                 >
@@ -170,6 +175,7 @@ export function NewSessionView(props: {
                 </button>
                 <button
                   type="button"
+                  data-suggested-prompt="analyze-logs"
                   onClick={() => setPromptText("Analyze these application logs and find the root cause:")}
                   class="ob-chip"
                 >
@@ -177,6 +183,7 @@ export function NewSessionView(props: {
                 </button>
                 <button
                   type="button"
+                  data-suggested-prompt="summarize-file"
                   onClick={() => setPromptText("Summarize the structure and key exports of this file:")}
                   class="ob-chip"
                 >
@@ -184,6 +191,7 @@ export function NewSessionView(props: {
                 </button>
                 <button
                   type="button"
+                  data-suggested-prompt="find-issues"
                   onClick={() => setPromptText("Find potential bugs, edge cases, and performance issues:")}
                   class="ob-chip"
                 >

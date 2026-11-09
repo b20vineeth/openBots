@@ -75,7 +75,7 @@ export function createQuoteHarness(provider: QuoteProvider, options: { readonly 
     application.on("window", collect)
     application.windows().forEach(collect)
     await page.bringToFront()
-    await expect(page.locator("body")).toContainText(/Projects|Welcome|Settings/, { timeout: 120_000 })
+    await expect(page.locator("body")).toContainText(/Projects|Welcome|Settings|Choose a project/, { timeout: 120_000 })
     await backend.capture()
   }
 
@@ -155,7 +155,7 @@ export function createQuoteHarness(provider: QuoteProvider, options: { readonly 
     const reply = await client().post("/api/project-v2", { name, roots: [directory], defaultRoot: directory })
     if (reply.status !== 200) throw new Error(`Could not create the fixture project: ${reply.status}`)
     await page!.reload()
-    await expect(page!.locator("body")).toContainText(/Projects|Welcome|Settings/, { timeout: 120_000 })
+    await expect(page!.locator("body")).toContainText(/Projects|Welcome|Settings|Choose a project/, { timeout: 120_000 })
     return reply.body
   }
 
@@ -166,7 +166,7 @@ export function createQuoteHarness(provider: QuoteProvider, options: { readonly 
 
     await row.waitFor({ state: "visible", timeout: 10_000 }).catch(async () => {
       await shell.reload()
-      await expect(shell.locator("body")).toContainText(/Projects|Welcome|Settings/, { timeout: 120_000 })
+      await expect(shell.locator("body")).toContainText(/Projects|Welcome|Settings|Choose a project/, { timeout: 120_000 })
     })
     await expect(row).toBeVisible({ timeout: 60_000 })
     const before = new Set(await sessionIDs())
@@ -393,6 +393,9 @@ export function createQuoteHarness(provider: QuoteProvider, options: { readonly 
   return {
     backend,
     provider,
+    get application() {
+      return application
+    },
     get page() {
       return page
     },

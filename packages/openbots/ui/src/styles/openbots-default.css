@@ -87,42 +87,63 @@
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 0.75rem;
   width: 100%;
-  max-width: 48rem;
-  margin: 0 auto 1.25rem;
-  padding: 0 0.5rem;
+}
+
+/* Four actions while the workspace is wide, two once the pane can no longer fit them evenly. */
+@container (max-width: 880px) {
+  .ob-bento-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@container (max-width: 460px) {
+  .ob-bento-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .ob-bento-card {
-  text-align: left;
-  padding: 0.875rem;
-  border-radius: 8px;
-  background-color: var(--ob-surface-card);
-  border: 1px solid var(--ob-border-subtle);
-  box-shadow: var(--ob-shadow-xs);
   display: flex;
+  min-height: 104px;
   flex-direction: column;
   justify-content: space-between;
-  min-height: 92px;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid var(--ob-border-subtle);
+  border-radius: 10px;
+  background-color: var(--ob-surface-card);
+  box-shadow: var(--ob-shadow-xs);
+  text-align: left;
   cursor: pointer;
-  transition: all 150ms cubic-bezier(0.4, 0, 0.2, 1);
+  transition:
+    background-color 140ms ease,
+    border-color 140ms ease,
+    box-shadow 140ms ease;
 
   &:hover {
     background-color: var(--ob-surface-hover);
     border-color: var(--ob-border);
-    transform: translateY(-1px);
     box-shadow: var(--ob-shadow-sm);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--ob-border-focus);
+    outline-offset: 2px;
   }
 
   .ob-bento-icon {
     width: 28px;
     height: 28px;
+    flex: none;
     border-radius: 6px;
     background-color: var(--ob-surface-elevated);
     color: var(--ob-primary);
     display: flex;
     align-items: center;
     justify-content: center;
-    transition: background-color 150ms ease, color 150ms ease;
+    transition:
+      background-color 140ms ease,
+      color 140ms ease;
   }
 
   &:hover .ob-bento-icon {
@@ -133,8 +154,10 @@
   .ob-bento-shortcut {
     font-family: var(--ob-font-mono);
     font-size: 11px;
+    line-height: 14px;
     color: var(--ob-text-muted);
-    transition: color 150ms ease;
+    font-variant-numeric: tabular-nums;
+    transition: color 140ms ease;
   }
 
   &:hover .ob-bento-shortcut {
@@ -142,22 +165,25 @@
   }
 
   .ob-bento-title {
-    font-size: 13px;
-    font-weight: 500;
+    font-size: 13.5px;
+    font-weight: 550;
+    line-height: 18px;
     color: var(--ob-text-primary);
-    transition: color 150ms ease;
-  }
-
-  &:hover .ob-bento-title {
-    color: var(--ob-primary);
   }
 
   .ob-bento-desc {
+    margin-top: 2px;
     font-size: 12px;
+    line-height: 17px;
     color: var(--ob-text-secondary);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ob-bento-card,
+  .ob-bento-card .ob-bento-icon,
+  .ob-bento-card .ob-bento-shortcut {
+    transition: none;
   }
 }
 
@@ -167,8 +193,10 @@
   border: 1px solid var(--ob-border-subtle);
   border-radius: 12px;
   box-shadow: var(--ob-shadow-md);
-  padding: 0.875rem;
-  transition: all 180ms ease;
+  padding: 14px;
+  transition:
+    border-color 160ms ease,
+    box-shadow 160ms ease;
 
   &:focus-within {
     box-shadow: var(--ob-shadow-lg);
@@ -180,19 +208,28 @@
 .ob-chip {
   display: inline-flex;
   align-items: center;
-  padding: 0.25rem 0.75rem;
+  padding: 5px 11px;
   border-radius: 9999px;
-  background-color: var(--ob-surface-card);
   border: 1px solid var(--ob-border-subtle);
-  color: var(--ob-text-primary);
+  background-color: var(--ob-surface-card);
+  color: var(--ob-text-secondary);
   font-size: 12px;
-  box-shadow: var(--ob-shadow-xs);
+  line-height: 16px;
   cursor: pointer;
-  transition: all 150ms ease;
+  transition:
+    background-color 140ms ease,
+    border-color 140ms ease,
+    color 140ms ease;
 
   &:hover {
     background-color: var(--ob-surface-hover);
     border-color: var(--ob-border);
-    color: var(--ob-primary);
+    color: var(--ob-text-primary);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--ob-border-focus);
+    outline-offset: 2px;
+    color: var(--ob-text-primary);
   }
 }

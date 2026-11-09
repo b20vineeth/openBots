@@ -18,6 +18,7 @@ import { fileManagerApp } from "@/home/projects/file-manager"
 import { useDirectoryPicker } from "@/workspaces/selection/picker"
 import { useSidebarCollapse } from "./collapse-context"
 import { NavigationRail, sidebarSectionForPath, unavailableSections, type SidebarSection } from "./nav-rail"
+import { MAC_TRAFFIC_LIGHTS_TOP_INSET } from "@/shell/titlebar/mac-window-controls"
 import { useSettingsCommand } from "@/settings/command"
 import { settingsViewUrl } from "@/settings/route"
 import { useSettingsSurface } from "@/settings/surface"
@@ -882,6 +883,14 @@ export function ProjectFirstSidebar() {
     navigate("/")
   }
 
+  const macTrafficLights = createMemo(
+    () => platform.platform === "desktop" && platform.os === "macos" && !platform.windowFullscreen?.(),
+  )
+  // The macOS controls float over the sidebar's top edge, so their reserved height comes from the
+  // Electron window options rather than from measuring one screenshot.
+  const macTopInset = () =>
+    macTrafficLights() ? MAC_TRAFFIC_LIGHTS_TOP_INSET / (platform.webviewZoom?.() ?? 1) : undefined
+
   const createProject = () => {
     sidebarCollapse.set(false)
     dialogReturnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : undefined
@@ -898,13 +907,15 @@ export function ProjectFirstSidebar() {
       <NavigationRail
         active={section()}
         collapsed={sidebarCollapse.collapsed()}
+        topInset={macTopInset()}
         onSelect={selectSection}
         onExpand={() => sidebarCollapse.set(false)}
       />
       <Show when={!sidebarCollapse.collapsed()}>
         <div
           data-slot="sidebar-panel"
-          class="flex h-full w-[300px] min-w-0 flex-col bg-[var(--ob-sidebar-panel)] px-2.5 pb-2 pt-2"
+          class="flex h-full w-[268px] min-w-0 flex-col bg-[var(--ob-sidebar-panel)] px-2.5 pb-2 pt-2"
+          style={macTopInset() === undefined ? undefined : { "padding-top": `${macTopInset()}px` }}
         >
           <div class="flex h-10 shrink-0 items-center gap-1.5 px-1 select-none">
             <BrandLockup variant="icon" imageClass="size-7" label="" />
@@ -980,7 +991,9 @@ export function ProjectFirstSidebar() {
         </div>
         <For each={pinnedProjects()}>{(entry: ProjectEntry) => projectRow(entry)}</For>
         <Show when={pinnedProjects().length === 0}>
-          <div class="px-2 pb-1 text-[12px] text-[var(--ob-nav-text-muted)]">{language.t("sidebar.panel.emptyPinned")}</div>
+          <div class="px-2 pb-1 text-[12px] text-[var(--ob-nav-text-muted)]">
+            {language.t("sidebar.panel.emptyPinned")}
+          </div>
         </Show>
         <div class="px-2 pb-1 pt-4 text-[12px] font-medium text-[var(--ob-nav-text-muted)]">
           {language.t("sidebar.panel.projects")}
@@ -993,7 +1006,35 @@ export function ProjectFirstSidebar() {
           <div class="flex flex-col gap-0.5">{conversationListRows(UNASSIGNED, unassigned())}</div>
         </Show>
         <Show when={entries().length === 0 && unassigned().sessions.length === 0}>
-          <div class="px-2 py-4 text-xs text-text-weaker">{language.t("sidebar.project.empty")}</div>
+          <div
+            data-slot="sidebar-empty"
+            class="mx-1 mt-3 rounded-[10px] border border-[var(--ob-nav-divider)] bg-[var(--ob-surface-card)] p-3"
+          >
+            <div class="text-[13px] font-semibold text-[var(--ob-nav-text)]">
+              {language.t("settings.projects.empty.title")}
+            </div>
+            <p class="mt-1 text-[12px] leading-[17px] text-[var(--ob-nav-text-secondary)]">
+              {language.t("sidebar.project.empty")}
+            </p>
+            <div class="mt-3 flex flex-col gap-1.5">
+              <button
+                type="button"
+                onClick={createProject}
+                class="flex h-8 items-center gap-2 rounded-[8px] bg-[var(--ob-primary)] px-2.5 text-[12.5px] font-medium text-[var(--ob-primary-text)] hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--ob-border-focus)]"
+              >
+                <Icon name="plus" />
+                {language.t("sidebar.project.newProject")}
+              </button>
+              <button
+                type="button"
+                onClick={openFolder}
+                class="flex h-8 items-center gap-2 rounded-[8px] border border-[var(--ob-nav-divider)] px-2.5 text-[12.5px] font-medium text-[var(--ob-nav-text)] hover:bg-[var(--ob-nav-hover)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--ob-border-focus)]"
+              >
+                <LucideIcon name="folder" size={15} />
+                {language.t("sidebar.project.openFolder")}
+              </button>
+            </div>
+          </div>
         </Show>
       </nav>
       <Show when={error()}>{(message) => <div class="mt-1 rounded-md bg-background-feedback-error px-2 py-1.5 text-xs text-text-feedback-error">{message()}</div>}</Show>

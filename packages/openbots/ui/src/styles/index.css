@@ -2,7 +2,8 @@
 
 @import "./colors.css" layer(theme);
 @import "./theme.css" layer(theme);
-@import "./openbots-default.css" layer(theme);
+/* Component styles, not theme tokens: they must win over the base button/input reset. */
+@import "./openbots-default.css" layer(components);
 
 @import "./base.css" layer(base);
 @import "katex/dist/katex.min.css" layer(base);

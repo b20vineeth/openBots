@@ -36,6 +36,7 @@ const icons: Record<SidebarSection, LucideIconName> = {
 export function NavigationRail(props: {
   active: SidebarSection
   collapsed: boolean
+  topInset?: number
   onSelect: (section: SidebarSection) => void
   onExpand: () => void
 }) {
@@ -62,6 +63,7 @@ export function NavigationRail(props: {
       data-slot="sidebar-rail"
       aria-label={language.t("sidebar.nav.group")}
       class="flex h-full w-[52px] shrink-0 flex-col items-center gap-1.5 overflow-y-auto bg-[var(--ob-sidebar-rail)] py-3"
+      style={props.topInset === undefined ? undefined : { "padding-top": `${props.topInset}px` }}
     >
       <Show when={props.collapsed}>
         <Tooltip placement="right" value={language.t("sidebar.expand")}>

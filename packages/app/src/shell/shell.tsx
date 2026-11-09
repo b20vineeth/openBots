@@ -80,7 +80,10 @@ export default function Layout(props: ParentProps) {
             </aside>
           </Show>
           <div class="flex flex-1 min-h-0 min-w-0 flex-col">
-            <Titlebar verticalTabs={verticalTabs() ? { mount: state.tabsMount } : undefined} />
+            <Titlebar
+              verticalTabs={verticalTabs() ? { mount: state.tabsMount } : undefined}
+              sidebarVisible={!mobile() && !settings.active()}
+            />
           {/* Size containment collapses percentage-height descendants in WebKit. */}
           <main
             class="flex-1 min-h-0 min-w-0 overflow-x-hidden flex flex-col items-start contain-content"

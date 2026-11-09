@@ -25,6 +25,11 @@ import "./titlebar.css"
 import { TitlebarRightMount } from "@/shell/titlebar/right-slot"
 import { MobileDrawer, MobileDrawerContent, MobileDrawerLabel, MobileDrawerTrigger } from "@/shell/mobile-drawer"
 import { sessionTabTitle } from "./tab-title"
+import {
+  MAC_TRAFFIC_LIGHTS_OVERHANG,
+  MAC_TRAFFIC_LIGHTS_TOP_CLEARANCE,
+  MAC_TRAFFIC_LIGHTS_WIDTH,
+} from "./mac-window-controls"
 import { SessionTabAvatar } from "@/shell/layout/session-tab-avatar"
 import { SessionProgressIndicatorV2 } from "@openbots/session-ui/v2/session-progress-indicator-v2"
 import { RecentlyClosedTabsMenu } from "./recently-closed-tabs-menu"
@@ -45,16 +50,11 @@ const minTitlebarZoom = 0.25
 
 const windowsControlsBaseWidth = 138 // 3 native Windows caption buttons at 46px each.
 
-// Native controls: 14px left inset, two 20px button pitches, and a 14px button.
-const macTrafficLightsBaseWidth = 68
-
-const macTrafficLightsTopClearance = 28
-
 // iOS blurs page content just below the status bar in Home Screen web apps, so with a top safe area the phone
 // titlebar row stays 16px clear of it, as ChatGPT's phone header does. Without one, 8px matches the content gap below.
 const mobileTopClearance = "max(8px, min(16px, env(safe-area-inset-top, 0px) * 1000))"
 
-export function Titlebar(props: { verticalTabs?: { mount?: HTMLElement } }) {
+export function Titlebar(props: { verticalTabs?: { mount?: HTMLElement }; sidebarVisible?: boolean }) {
   const sidebarCollapse = useSidebarCollapse()
   const platform = usePlatform()
   const command = useCommand()
@@ -71,6 +71,14 @@ export function Titlebar(props: { verticalTabs?: { mount?: HTMLElement } }) {
   const windows = createMemo(() => platform.platform === "desktop" && platform.os === "windows")
   const macTrafficLights = createMemo(() => mac() && !platform.windowFullscreen?.())
   const macVerticalTabs = createMemo(() => mac() && !!props.verticalTabs)
+  // The sidebar owns the left edge when it is visible, so the titlebar only clears the part of the
+  // controls that overhangs the rail, or the whole group once the sidebar is hidden.
+  const macLeadingInset = createMemo(() => {
+    if (!macTrafficLights()) return 0
+    if (props.sidebarVisible === false) return MAC_TRAFFIC_LIGHTS_WIDTH / zoom()
+    if (sidebarCollapse.collapsed()) return MAC_TRAFFIC_LIGHTS_OVERHANG / zoom()
+    return 0
+  })
   const zoom = () => platform.webviewZoom?.() ?? 1
   const titlebarZoom = () => (windows() ? Math.max(zoom(), minTitlebarZoom) : zoom())
 
@@ -168,7 +176,7 @@ export function Titlebar(props: { verticalTabs?: { mount?: HTMLElement } }) {
         "padding-bottom": bottom() ? "var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px))" : "0px",
         "min-height": minHeight(),
         // Keep native macOS traffic lights clear even when the desktop window is narrow.
-        "padding-left": macTrafficLights() ? `${macTrafficLightsBaseWidth / zoom()}px` : 0,
+        "padding-left": macLeadingInset() === 0 ? 0 : `${macLeadingInset()}px`,
         width: "100%",
         "max-width": "100%",
         // The strip starts at the sidebar edge, so reserve the native caption controls inside it.
@@ -531,7 +539,6 @@ export function Titlebar(props: { verticalTabs?: { mount?: HTMLElement } }) {
                 classList={{
                   "pt-[max(0px,calc(8px-env(safe-area-inset-top,0px)))]": !bottom() && !windows() && !mobileTop(),
                   "pb-[max(0px,calc(8px-var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px))))]": bottom(),
-                  "pl-4": macTrafficLights(),
                   // Center the 20px app icon over the sidebar's 16px icon column.
                   "ps-3.5": windows(),
                 }}
@@ -729,7 +736,7 @@ export function Titlebar(props: { verticalTabs?: { mount?: HTMLElement } }) {
                             <Show when={macVerticalTabs()}>
                               <div
                                 class="mb-4 min-h-7 w-full shrink-0"
-                                style={{ height: `${macTrafficLightsTopClearance / zoom()}px` }}
+                                style={{ height: `${MAC_TRAFFIC_LIGHTS_TOP_CLEARANCE / zoom()}px` }}
                                 data-tauri-drag-region
                               />
                             </Show>

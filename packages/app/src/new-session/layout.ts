@@ -1,2 +1,2 @@
-/** Allows the prompt to extend 80px beyond each side of the 720px wordmark. */
-export const NEW_SESSION_CONTENT_WIDTH = "w-full max-w-[880px] px-0"
+/** Wide enough for four quick actions while keeping the welcome column centered and readable. */
+export const NEW_SESSION_CONTENT_WIDTH = "w-full max-w-[960px] px-0"
