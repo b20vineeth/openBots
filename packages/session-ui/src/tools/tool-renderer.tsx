@@ -513,13 +513,6 @@ export function CurrentContextToolGroup(props: {
 
   const label = createMemo(() => {
     const thoughts = props.parts.filter((part) => part.type === "reasoning").length
-
-    if (!names() && !thoughts) {
-      const text = i18n.t("ui.messagePart.context.updates")
-
-      return { text, title: "", before: text, count: undefined, between: "", after: "" }
-    }
-
     const title = names() || i18n.plural("ui.messagePart.context.thought", thoughts)
     const count = props.parts.filter((part) => part.type === "tool" || part.type === "shell").length || thoughts
     const text = i18n.plural("ui.messagePart.tools.used", count, { tools: title })
@@ -613,6 +606,23 @@ export function CurrentContextToolGroup(props: {
     props.onOpenChange(open)
     props.onSizeChange?.()
   }
+
+  // A context row can collect refs that render nothing, and a group of only notices has no tool
+  // activity to summarize. Neither should become a card: an empty collapsible would leave a blank
+  // assistant container showing only a generic section label.
+  if (props.parts.length === 0) return null
+  if (!props.parts.some((part) => part.type === "tool" || part.type === "shell" || part.type === "reasoning"))
+    return (
+      <div data-component="context-notice-list" data-timeline-part-ids={props.parts.map((part) => part.id).join(",")}>
+        <For each={props.parts}>
+          {(part) => (
+            <Show when={part.type === "notice" || part.type === "shell" ? part : undefined}>
+              {(notice) => notice().render()}
+            </Show>
+          )}
+        </For>
+      </div>
+    )
 
   return (
     <div
