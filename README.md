@@ -31,6 +31,10 @@ cd openBots
 bun install
 ```
 
+Dependencies that have no compatible registry release are checked into `vendor/`
+(see `vendor/ghostty-web` and `vendor/solidjs-start`), so installation does not
+contact an external preview package host.
+
 ---
 
 ## Running openBots
