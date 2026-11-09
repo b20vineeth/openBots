@@ -95,7 +95,12 @@ export const make = Effect.fn("Session.make")(function* () {
             return yield* new InvalidQuoteError({ message: `Quoted message has no text: ${reference.messageID}` })
           if (reference.role !== role)
             return yield* new InvalidQuoteError({ message: `Quoted message role does not match: ${reference.messageID}` })
-          const redacted = redactQuote(text.trim())
+          // The reference carries the excerpt the user selected. Keep it only when it is a verbatim
+          // part of the authoritative message; otherwise quote the whole message rather than invent
+          // or reconstruct text the source never contained.
+          const selected = reference.text?.trim()
+          const excerpt = selected && selected.length < text.trim().length && text.includes(selected) ? selected : undefined
+          const redacted = redactQuote((excerpt ?? text).trim())
           return {
             sessionID: reference.sessionID,
             messageID: reference.messageID,

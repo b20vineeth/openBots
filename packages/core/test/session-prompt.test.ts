@@ -1266,6 +1266,59 @@ describe("Session.inbox", () => {
     }),
   )
 
+  it.effect("keeps the exact selected excerpt when it is part of the source message", () =>
+    Effect.gen(function* () {
+      yield* setup
+      const session = yield* Session.Service
+      const { db } = yield* Database.Service
+      const sourceID = SessionMessage.ID.make("msg_quote_excerpt")
+      yield* db
+        .insert(SessionMessageTable)
+        .values(assistantTextRow(sourceID, 0, "The API validates every request. Validation rejects blank names."))
+        .run()
+        .pipe(Effect.orDie)
+
+      const admitted = yield* session.prompt({
+        sessionID,
+        text: "Please explain",
+        quotes: [{ sessionID, messageID: sourceID, role: "assistant", text: "Validation rejects blank names." }],
+        resume: false,
+      })
+
+      expect(admitted.payload.quotes).toEqual([
+        {
+          sessionID,
+          messageID: sourceID,
+          role: "assistant",
+          text: "Validation rejects blank names.",
+        },
+      ])
+    }),
+  )
+
+  it.effect("falls back to the whole message when the excerpt is not verbatim", () =>
+    Effect.gen(function* () {
+      yield* setup
+      const session = yield* Session.Service
+      const { db } = yield* Database.Service
+      const sourceID = SessionMessage.ID.make("msg_quote_forged")
+      yield* db
+        .insert(SessionMessageTable)
+        .values(assistantTextRow(sourceID, 0, "Authoritative source text."))
+        .run()
+        .pipe(Effect.orDie)
+
+      const admitted = yield* session.prompt({
+        sessionID,
+        text: "Please explain",
+        quotes: [{ sessionID, messageID: sourceID, role: "assistant", text: "Invented sentence." }],
+        resume: false,
+      })
+
+      expect(admitted.payload.quotes?.[0]?.text).toBe("Authoritative source text.")
+    }),
+  )
+
   it.effect("rejects a quote from another project", () =>
     Effect.gen(function* () {
       yield* setup
