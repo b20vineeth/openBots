@@ -1,6 +1,6 @@
 import { _electron as electron, expect, test, type ElectronApplication, type Page } from "@playwright/test"
 import electronPath from "electron"
-import { existsSync } from "node:fs"
+import { existsSync, mkdirSync } from "node:fs"
 import path from "node:path"
 import { createIsolatedBackend } from "../support/backend"
 
@@ -113,6 +113,52 @@ test("the installed inventory renders its empty states instead of a blank panel"
   // A throwaway profile has no plugins of its own, but skills can come from this machine's home
   // directory, so this asserts the catalog the panel states rather than an inventory of none.
   await expect(page.getByText("Available to all projects", { exact: true })).toBeVisible()
+})
+
+test("the plugins screen lists every supported integration category and navigates through real surfaces", async () => {
+  await navItem("Plugins").click()
+
+  for (const id of ["mcp", "utcp", "installed", "available", "connected", "settings"])
+    await expect(page.locator(`[data-slot="plugins-category-${id}"]`)).toBeVisible()
+
+  await expect(page.locator('[data-slot="plugins-category-utcp"]')).toContainText("Unavailable")
+  await expect(page.locator('[data-slot="plugins-category-utcp"]')).toContainText("No UTCP settings endpoint")
+  await expect(page.locator('[data-slot="plugins-category-installed"]')).toContainText("No plugins installed")
+  await expect(page.locator('[data-slot="plugins-category-mcp"]')).toContainText("No servers configured")
+
+  // The screenshot is the real Electron renderer. The settings theme reads the root attribute, so both
+  // schemes can be captured without changing the profile's saved preference.
+  const artifacts = path.join(import.meta.dirname, "artifacts")
+  mkdirSync(artifacts, { recursive: true })
+  await page.locator('[data-slot="plugins-category-mcp"]').scrollIntoViewIfNeeded()
+
+  for (const scheme of ["dark", "light"] as const) {
+    await page.evaluate((value) => {
+      document.documentElement.dataset.colorScheme = value
+      document.documentElement.style.colorScheme = value
+    }, scheme)
+    await page.waitForTimeout(150)
+    await page.screenshot({ path: path.join(artifacts, `plugins-overview-${scheme}.png`) })
+  }
+
+  await page.evaluate(() => {
+    document.documentElement.dataset.colorScheme = "dark"
+    document.documentElement.style.colorScheme = "dark"
+  })
+
+  await page.locator('[data-slot="plugins-category-mcp"]').getByRole("button", { name: "Manage" }).click()
+  await expect(navItem("MCP Servers")).toHaveAttribute("aria-selected", "true")
+  await expect(page.locator(".settings-extensions-tabs").getByRole("tab", { name: "MCPs" })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  )
+
+  await navItem("Plugins").click()
+  await page
+    .locator('[data-slot="plugins-category-connected"]')
+    .getByRole("button", { name: "Open Providers" })
+    .click()
+  await expect(page.locator(".settings-tab-title").filter({ hasText: "Providers" })).toBeVisible()
 })
 
 test("leaving Settings returns to the app, and reopening keeps the extension screens reachable", async () => {
