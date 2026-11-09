@@ -27,8 +27,8 @@ export type ReasoningMode = "hidden" | "compact" | "full"
 type Notice = Exclude<SessionMessageInfo, { type: "user" | "assistant" | "shell" | "idle" }>
 
 type FailedIdle = SessionMessageIdle & {
-  outcome: "failed"
-  error: NonNullable<SessionMessageIdle["error"]>
+  outcome: "failed" | "interrupted"
+  error?: NonNullable<SessionMessageIdle["error"]>
 }
 
 type Entry =
@@ -615,7 +615,9 @@ export namespace Timeline {
             rows.push(
               new TimelineRow.Error({
                 userMessageID: turnID,
-                text: unwrapErrorMessage(entry.message.error.message),
+                text: unwrapErrorMessage(
+                  entry.message.error?.message ?? "The assistant response was interrupted. Retry the request.",
+                ),
                 ...freeLimit(entry.message),
               }),
             )
@@ -697,7 +699,10 @@ function isInterrupted(error: SessionMessageAssistant["error"]) {
 }
 
 function isFailedIdle(message: SessionMessageInfo): message is FailedIdle {
-  return message.type === "idle" && message.outcome === "failed" && !!message.error
+  if (message.type !== "idle") return false
+  // A stopped turn that produced no assistant output must still explain itself; failures
+  // without an error have nothing to show, so they are not projected.
+  return message.outcome === "interrupted" || (message.outcome === "failed" && !!message.error)
 }
 
 function shellFailed(message: SessionMessageShell) {
