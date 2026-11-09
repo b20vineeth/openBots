@@ -3,11 +3,19 @@ import { questionPreview, questionTitle, activeQuestionIndex, type QuestionItem 
 import "./question-rail.css"
 
 /**
- * Slim navigation rail for the questions in the open conversation.
+ * Constant gap between markers. Points never compress for long conversations: the marker column
+ * scrolls instead, so every point keeps a consistent, selectable spacing.
+ */
+const markerGap = 8
+
+/**
+ * Compact floating navigation rail for the questions in the open conversation.
  *
- * One marker per user turn; assistant streams, tools and task updates never create markers. Markers
- * carry no labels, counter or export control. Hovering or focusing a marker opens a single tooltip
- * for the whole rail, so a conversation with hundreds of questions still has one tooltip mounted.
+ * One marker per user turn; assistant streams, tools and task updates never create markers. The
+ * markers are a tight vertical stack with a fixed gap, pinned to the right edge and centred in the
+ * available height, so their distance never depends on the conversation length. Hovering or focusing
+ * a marker opens a single tooltip for the whole rail, so a conversation with hundreds of questions
+ * still has one tooltip mounted.
  */
 export function QuestionRail(props: {
   questions: readonly QuestionItem[]
@@ -19,6 +27,8 @@ export function QuestionRail(props: {
   const [active, setActive] = createSignal(-1)
   const [hovered, setHovered] = createSignal<number>()
   let rail: HTMLDivElement | undefined
+  let markers: HTMLDivElement | undefined
+  let tooltip: HTMLDivElement | undefined
   let host: HTMLElement | undefined
   let frame: number | undefined
   const [anchor, setAnchor] = createSignal<{ top: number; right: number }>()
@@ -26,17 +36,46 @@ export function QuestionRail(props: {
   const top = () => props.top ?? 56
   const bottom = () => props.bottom ?? 96
   const items = createMemo(() => props.questions)
+  const currentIndex = () => (hovered() ?? active())
   const current = createMemo(() => {
-    const index = hovered() ?? active()
+    const index = currentIndex()
     return index >= 0 ? items()[index] : undefined
   })
-  const currentIndex = () => (hovered() ?? active())
 
+  /**
+   * Opens the tooltip to the left of the hovered point and clamps it into the window. The point's
+   * own position is the anchor, so the bubble follows the compact rail instead of the conversation
+   * scroll offset.
+   */
   const place = () => {
-    const target = rail?.querySelector<HTMLElement>(`[data-question-index="${currentIndex()}"]`)
+    const index = currentIndex()
+    if (index < 0) return
+    const target = rail?.querySelector<HTMLElement>(`[data-question-index="${index}"]`)
     if (!target) return
+
     const rect = target.getBoundingClientRect()
-    setAnchor({ top: Math.min(Math.max(rect.top + rect.height / 2, top() + 48), window.innerHeight - bottom()), right: window.innerWidth - rect.left + 10 })
+    const height = tooltip?.offsetHeight ?? 0
+    const minimum = top() + 8
+    const maximum = window.innerHeight - bottom() - height - 8
+    const centred = rect.top + rect.height / 2 - height / 2
+
+    setAnchor({
+      top: Math.min(Math.max(centred, minimum), Math.max(minimum, maximum)),
+      // The rail's right offset (12px) plus the gap keeps the bubble clear of the point column.
+      right: window.innerWidth - rect.left + 10,
+    })
+  }
+
+  /** Keeps the active point reachable when the marker column scrolls for a long conversation. */
+  const keepVisible = (index: number) => {
+    if (!markers || index < 0) return
+    const marker = markers.querySelector<HTMLElement>(`[data-question-index="${index}"]`)
+    if (!marker) return
+
+    const view = markers.getBoundingClientRect()
+    const box = marker.getBoundingClientRect()
+    if (box.top < view.top + markerGap) markers.scrollTop -= view.top + markerGap - box.top
+    else if (box.bottom > view.bottom - markerGap) markers.scrollTop += box.bottom - (view.bottom - markerGap)
   }
 
   const measure = () => {
@@ -50,6 +89,7 @@ export function QuestionRail(props: {
     })
 
     setActive(activeQuestionIndex(items(), mounted, threshold))
+    keepVisible(active())
     place()
   }
 
@@ -83,7 +123,7 @@ export function QuestionRail(props: {
 
   const show = (index: number) => {
     setHovered(index)
-    place()
+    schedule()
   }
 
   const move = (event: KeyboardEvent) => {
@@ -95,7 +135,7 @@ export function QuestionRail(props: {
       return
     }
     const count = items().length
-    const index = hovered() ?? active()
+    const index = currentIndex()
     const next =
       event.key === "Home"
         ? 0
@@ -105,11 +145,6 @@ export function QuestionRail(props: {
 
     show(next)
     rail?.querySelector<HTMLElement>(`[data-question-index="${next}"]`)?.focus()
-  }
-
-  const gap = () => {
-    const count = items().length
-    return count > 80 ? 1 : count > 40 ? 2 : count > 20 ? 3 : 6
   }
 
   return (
@@ -123,7 +158,12 @@ export function QuestionRail(props: {
         onMouseLeave={dismiss}
         onKeyDown={move}
       >
-        <div class="question-rail-markers" style={{ gap: `${gap()}px` }}>
+        <div
+          ref={(element) => (markers = element)}
+          data-slot="question-rail-markers"
+          class="question-rail-markers"
+          style={{ gap: `${markerGap}px` }}
+        >
           <For each={items()}>
             {(question, index) => (
               <button
@@ -149,6 +189,7 @@ export function QuestionRail(props: {
         <Show when={current()}>
           {(question) => (
             <div
+              ref={(element) => (tooltip = element)}
               data-slot="question-rail-tooltip"
               class="question-rail-tooltip"
               role="tooltip"

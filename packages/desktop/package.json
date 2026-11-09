@@ -33,7 +33,8 @@
     "test:e2e:execution": "node node_modules/electron-vite/bin/electron-vite.js build && playwright test --config e2e/execution/playwright.config.ts",
     "test:e2e:nav": "node node_modules/electron-vite/bin/electron-vite.js build && playwright test --config e2e/navigation/playwright.config.ts",
     "test:e2e:tabs": "node node_modules/electron-vite/bin/electron-vite.js build && playwright test --config e2e/tabs/playwright.config.ts",
-    "test:e2e:file-activity": "node node_modules/electron-vite/bin/electron-vite.js build && playwright test --config e2e/file-activity/playwright.config.ts"
+    "test:e2e:file-activity": "node node_modules/electron-vite/bin/electron-vite.js build && playwright test --config e2e/file-activity/playwright.config.ts",
+    "test:e2e:question-rail": "node node_modules/electron-vite/bin/electron-vite.js build && playwright test --config e2e/question-rail/playwright.config.ts"
   },
   "main": "./out/main/index.js",
   "dependencies": {
