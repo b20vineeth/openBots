@@ -25,7 +25,7 @@ export function QuestionRail(props: {
   bottom?: number
 }) {
   const [active, setActive] = createSignal(-1)
-  const [hovered, setHovered] = createSignal<number>()
+  const [opened, setOpened] = createSignal<number>()
   let rail: HTMLDivElement | undefined
   let markers: HTMLDivElement | undefined
   let tooltip: HTMLDivElement | undefined
@@ -36,7 +36,8 @@ export function QuestionRail(props: {
   const top = () => props.top ?? 56
   const bottom = () => props.bottom ?? 96
   const items = createMemo(() => props.questions)
-  const currentIndex = () => (hovered() ?? active())
+  // Only an intentional hover or keyboard focus opens the tooltip; the active point never does.
+  const currentIndex = () => opened() ?? -1
   const current = createMemo(() => {
     const index = currentIndex()
     return index >= 0 ? items()[index] : undefined
@@ -119,12 +120,20 @@ export function QuestionRail(props: {
     })
   })
 
-  const dismiss = () => setHovered(undefined)
+  const dismiss = () => setOpened(undefined)
 
   const show = (index: number) => {
-    setHovered(index)
+    setOpened(index)
     schedule()
   }
+
+  // A tooltip belongs to the conversation it was opened in, so a different question list starts closed.
+  let signature: string | undefined
+  createEffect(() => {
+    const next = items().map((question) => question.id).join("|")
+    if (signature !== undefined && signature !== next) dismiss()
+    signature = next
+  })
 
   const move = (event: KeyboardEvent) => {
     if (!["ArrowUp", "ArrowDown", "Home", "End", "Escape"].includes(event.key)) return
@@ -135,7 +144,10 @@ export function QuestionRail(props: {
       return
     }
     const count = items().length
-    const index = currentIndex()
+    // Keyboard navigation continues from the point that actually holds focus, so a rail whose
+    // reading position is not established still moves one point at a time.
+    const focused = Number((document.activeElement as HTMLElement | null)?.dataset.questionIndex)
+    const index = Number.isInteger(focused) && focused >= 0 ? focused : (opened() ?? active())
     const next =
       event.key === "Home"
         ? 0
@@ -163,6 +175,7 @@ export function QuestionRail(props: {
           data-slot="question-rail-markers"
           class="question-rail-markers"
           style={{ gap: `${markerGap}px` }}
+          onMouseLeave={dismiss}
         >
           <For each={items()}>
             {(question, index) => (
@@ -179,6 +192,7 @@ export function QuestionRail(props: {
                 onClick={() => {
                   setActive(index())
                   props.onJump(question.id)
+                  dismiss()
                 }}
               >
                 <span class="question-rail-tick" />
