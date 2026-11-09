@@ -431,6 +431,12 @@ function MessageTimelineView(
     setTitle({ draft: "", editing: false, menuOpen: false, pendingRename: false })
   })
 
+  // The task plan belongs to the newest request, so its checklist renders inside that assistant
+  // turn instead of floating at the bottom of the timeline.
+  const checklistTurn = createMemo(
+    () => projection.rows().findLast((row) => Predicate.isTagged(row, "UserMessage"))?.userMessageID,
+  )
+
   const rowRenderer = createSessionTimelineRowRenderer({
     sessionID: () => sessionID()!,
     status: sessionStatus,
@@ -456,6 +462,8 @@ function MessageTimelineView(
     centered: () => props.centered,
     padding: turnPadding,
     anchor: props.anchor,
+    taskPanel: (userMessageID) =>
+      userMessageID === checklistTurn() ? <SessionTaskPanel sessionID={sessionID()} /> : undefined,
   })
 
   const backgroundHintPartID = createMemo(() => {
@@ -605,7 +613,6 @@ function MessageTimelineView(
       empty={<WelcomeScreen onSelectAction={handleSelectStarterAction} />}
       bottomSpacer={
         <>
-          <SessionTaskPanel sessionID={sessionID()} />
           <Show when={!activityRow()}>{activity()}</Show>
           <SelectionQuote onQuote={quoteSelection} />
         </>

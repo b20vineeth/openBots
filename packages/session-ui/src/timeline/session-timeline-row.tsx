@@ -6,7 +6,7 @@ import type {
 } from "@openbots/client/promise"
 import { useI18n } from "@openbots/ui/context/i18n"
 import { Option, Predicate, Schema } from "effect"
-import { For, Show, createEffect, createMemo, type Accessor, type JSX } from "solid-js"
+import { For, Show, createEffect, createMemo, onCleanup, onMount, type Accessor, type JSX } from "solid-js"
 import { DiffChanges } from "@openbots/ui/diff-changes"
 import { Dynamic } from "solid-js/web"
 import type { SessionUserActions, SessionUserAttachmentReference, SessionUserComment } from "../actions"
@@ -81,6 +81,8 @@ export function createSessionTimelineRowRenderer(input: {
   centered?: Accessor<boolean>
   padding?: Accessor<string>
   anchor?: (messageID: string) => string | undefined
+  /** The read-only task checklist for a turn, rendered with the assistant's reply. */
+  taskPanel?: (userMessageID: string) => JSX.Element | undefined
 }) {
   const i18n = useI18n()
   const data = useData()
@@ -151,6 +153,20 @@ export function createSessionTimelineRowRenderer(input: {
   }
 
   const padding = () => input.padding?.() ?? "px-4 md:px-6"
+
+  // The panel belongs to the turn's last text part, whether the turn is still streaming or done.
+  const lastTextContentID = (userMessageID: string) => {
+    const message = input.projection
+      .assistantMessagesByParent()
+      .get(userMessageID)
+      ?.findLast((message) => message.content.some((content) => content.type === "text" && !!content.text.trim()))
+
+    return message
+      ? Timeline.contentEntries(message).findLast(
+          (entry) => entry.content.type === "text" && !!entry.content.text.trim(),
+        )?.id
+      : undefined
+  }
 
   const indexGroupContents = (refs: PartRef[]) => {
     const result = new Map<string, Map<string, SessionMessageAssistant["content"][number]>>()
@@ -377,7 +393,9 @@ export function createSessionTimelineRowRenderer(input: {
                 content={content()}
                 contentID={ref()!.partID}
                 sessionID={input.sessionID()}
-                showAssistantCopyPartID={copyContentID(row().userMessageID)}
+                // The floating message toolbar owns Copy; the legacy inline copy row reserved height
+                // after every reply and pushed attached content (like the checklist) away from it.
+                showAssistantCopyPartID={undefined}
                 turnDurationMs={duration(row().userMessageID)}
                 defaultOpen={defaultOpen()}
                 toolOpen={input.disclosure.value(disclosureKey()) ?? defaultOpen()}
@@ -401,11 +419,38 @@ export function createSessionTimelineRowRenderer(input: {
                   }}
                 />
               </Show>
+              <Show
+                when={
+                  content().type === "text" &&
+                  lastTextContentID(row().userMessageID) === ref()!.partID &&
+                  input.taskPanel
+                }
+              >
+                <TaskPanelSlot userMessageID={row().userMessageID} onSizeChange={onSizeChange} />
+              </Show>
               </div>
             )}
           </Show>
         )}
       </Show>
+    )
+  }
+
+  /** The panel loads persisted plan state after mount, so it reports its grown height back. */
+  function TaskPanelSlot(props: { userMessageID: string; onSizeChange?: () => void }) {
+    let element: HTMLDivElement | undefined
+
+    onMount(() => {
+      if (!element) return
+      const observer = new ResizeObserver(() => props.onSizeChange?.())
+      observer.observe(element)
+      onCleanup(() => observer.disconnect())
+    })
+
+    return (
+      <div ref={(value) => (element = value)} data-slot="session-turn-task-panel" class={`w-full pt-1 ${padding()}`}>
+        {input.taskPanel?.(props.userMessageID)}
+      </div>
     )
   }
 
@@ -506,9 +551,9 @@ export function createSessionTimelineRowRenderer(input: {
       classList={{
         "min-w-0 w-full max-w-full": true,
         "md:max-w-session md:mx-auto": input.centered?.(),
-        "pt-2": Predicate.isTagged(props.row, "AssistantPart") && props.row.spacing === "tool",
-        "pt-4": Predicate.isTagged(props.row, "AssistantPart") && props.row.spacing === "content",
-        "pt-6": Predicate.isTagged(props.row, "Error"),
+        "pt-1.5": Predicate.isTagged(props.row, "AssistantPart") && props.row.spacing === "tool",
+        "pt-2.5": Predicate.isTagged(props.row, "AssistantPart") && props.row.spacing === "content",
+        "pt-4": Predicate.isTagged(props.row, "Error"),
       }}
     >
       <div data-component="session-turn" class="min-w-0 w-full relative" style={{ height: "auto" }}>
@@ -790,7 +835,7 @@ export function createSessionTimelineRowRenderer(input: {
   }
 
   const render = (row: Accessor<TimelineRow.TimelineRow>, onSizeChange?: () => void) => {
-    if (Predicate.isTagged(row(), "TurnGap")) return <div data-timeline-row="TurnGap" aria-hidden="true" class="h-4" />
+    if (Predicate.isTagged(row(), "TurnGap")) return <div data-timeline-row="TurnGap" aria-hidden="true" class="h-2" />
 
     if (Predicate.isTagged(row(), "Activity")) {
       const current = () => {

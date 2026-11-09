@@ -106,6 +106,36 @@ test("TODO-E2E-01 a complex request generates one automatic checklist", async ()
   await harness.capture("todo-01-generated-dark")
 })
 
+test("TODO-E2E-10 the checklist stays inside the assistant turn below its reply", async () => {
+  const inlineProject = `Todo inline ${++sequence}`
+  await harness.createProject(inlineProject)
+  provider.setChat("Inline checklist recorded.")
+  await harness.ask(inlineProject, employeeRequest)
+  await expect(checklist()).toBeVisible({ timeout: 120_000 })
+  await revealChecklist()
+  const turn = page().locator('[data-timeline-row="AssistantPart"]').filter({ has: checklist() })
+  await expect(turn).toHaveCount(1)
+  await expect(checklist()).toBeVisible()
+
+  // The panel is part of the reply, not a footer row pinned to the bottom of the timeline.
+  const inFooter = await checklist().evaluate(
+    (element) => element.closest('[data-timeline-row="bottom-spacer"]') !== null,
+  )
+  expect(inFooter).toBe(false)
+
+  const reply = turn.locator("p").filter({ hasText: "Inline checklist recorded." }).first()
+  await expect(reply).toBeVisible()
+  const replyBox = await reply.boundingBox()
+  const checklistBox = await checklist().boundingBox()
+  expect(replyBox).not.toBeNull()
+  expect(checklistBox).not.toBeNull()
+  const gap = checklistBox!.y - (replyBox!.y + replyBox!.height)
+  expect(gap).toBeGreaterThanOrEqual(0)
+  expect(gap, `checklist gap was ${gap}px`).toBeLessThan(48)
+
+  await harness.capture("todo-10-inline-checklist")
+})
+
 test("TODO-E2E-02 the checklist reports persisted progress and collapses", async () => {
   const [plan] = await plans(planSession)
   expect(plan).toBeTruthy()

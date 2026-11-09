@@ -48,7 +48,13 @@ const proposal = (request: string) =>
   })
 
 export function createProviderFixture() {
-  let chat = "Recorded."
+  let chat = [
+    "I'll implement the Employee REST API with Java 17 and Spring Boot.",
+    "",
+    "1. Inspect the existing project layout.",
+    "2. Add the controller and service layers.",
+    "3. Run the tests and report the results.",
+  ].join("\n")
   let script: readonly Step[] = []
   let step = 0
   let server: Server | undefined

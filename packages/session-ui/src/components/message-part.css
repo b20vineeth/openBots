@@ -4,7 +4,23 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 12px;
+  gap: 8px;
+
+  /* An attached checklist follows the reply directly; the last block keeps no trailing margin. */
+  :where(p, ul, ol, pre, blockquote, table):last-child {
+    margin-bottom: 0;
+  }
+}
+
+/* The checklist is the last sibling of the reply inside the assistant content column. */
+[data-slot="session-turn-assistant-content"]:has([data-slot="session-turn-task-panel"]) {
+  gap: 8px;
+}
+
+[data-slot="session-turn-assistant-content"]
+  > :has(+ [data-slot="session-turn-task-panel"])
+  :where(p, ul, ol, pre, blockquote, table):last-child {
+  margin-bottom: 0;
 }
 
 [data-component="user-message"] {
