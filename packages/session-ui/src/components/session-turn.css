@@ -224,14 +224,6 @@
     background-color: color-mix(in srgb, var(--ob-primary) 2%, var(--v2-background-bg-base));
   }
 
-  /* A later slice of the same answer continues its card instead of opening a new one. */
-  [data-timeline-row="AssistantPart"][data-assistant-joined]
-    [data-slot="session-turn-assistant-content"] {
-    padding-top: 0;
-    border-top-color: transparent;
-    border-start-start-radius: 0;
-    border-start-end-radius: 0;
-  }
 
   /* The checklist and file activity are separate response sections, not more reply text. */
   [data-slot="session-turn-task-panel"],
@@ -462,4 +454,14 @@
   [data-slot="session-turn-assistant-content"] {
   border-color: color-mix(in srgb, var(--ob-primary) 20%, var(--v2-border-border-base));
   background-color: color-mix(in srgb, var(--ob-primary) 5%, var(--v2-background-bg-base));
+}
+
+/* A later slice of the same answer continues its card instead of opening a new one. This selector
+   starts at the row, which is the parent of the turn component, so it must live outside that block. */
+[data-timeline-row="AssistantPart"][data-assistant-joined]
+  [data-slot="session-turn-assistant-content"] {
+  padding-top: 0;
+  border-top-color: transparent;
+  border-start-start-radius: 0;
+  border-start-end-radius: 0;
 }

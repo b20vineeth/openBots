@@ -69,7 +69,7 @@ export function InlinePermissionCard(props: {
         )
 
         return (
-          <div class="mt-1.5">
+          <div style={{ "margin-top": "var(--openbots-chat-gap-related, 12px)" }}>
             <InlinePermissionCardView
               model={model()}
               status={permissionStatus(current(), props.card)}

@@ -271,6 +271,12 @@ const Group = HttpApiGroup.make("mock")
   .add(HttpApiEndpoint.get("location", "/api/location", { success: Json }))
   .add(HttpApiEndpoint.get("taskList", "/api/task", { success: Json }))
   .add(
+    HttpApiEndpoint.get("sessionTaskList", "/api/experimental/session/:sessionID/task-plans", {
+      params: SessionParams,
+      success: Json,
+    }),
+  )
+  .add(
     HttpApiEndpoint.get("permissionRequests", "/api/permission/request", {
       success: Json,
       error: MockInternal.pipe(HttpApiSchema.status(500)),

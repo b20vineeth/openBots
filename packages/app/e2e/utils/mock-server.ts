@@ -1110,6 +1110,8 @@ function mockHandlers(
         // The Task Center reads a projection of work the scenarios already drive through sessions and PTYs, so the
         // empty snapshot keeps its read-only fetch from failing every spec that opens the chat screen.
         taskList: () => Effect.succeed({ location: location(config), data: { at: Date.now(), rows: [], truncated: false } }),
+        // The conversation's task panel is read-only; an empty plan snapshot keeps its fetch from failing.
+        sessionTaskList: () => Effect.succeed({ plans: [] }),
         permissionRequests: () =>
           Effect.suspend(() =>
             config.permissionListFailures?.()

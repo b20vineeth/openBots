@@ -181,6 +181,13 @@ export function createSessionTimelineRowRenderer(input: {
     const startedTurns = new Set<string>()
 
     input.projection.rows().forEach((row) => {
+      // A grouped notice can open a card above its user prompt. The prompt starts a fresh card, so
+      // the reply below it is not marked as a continuation of that notice.
+      if (Predicate.isTagged(row, "UserMessage")) {
+        startedTurns.delete(row.userMessageID)
+        return
+      }
+
       if (!Predicate.isTagged(row, "AssistantPart")) return
       cards.set(TimelineRow.key(row), startedTurns.has(row.userMessageID))
       startedTurns.add(row.userMessageID)
