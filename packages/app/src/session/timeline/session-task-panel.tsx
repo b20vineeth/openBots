@@ -1,4 +1,4 @@
-import { For, Show, createEffect, createSignal, onCleanup } from "solid-js"
+import { For, Show, createEffect, createSignal, on, onCleanup, onMount } from "solid-js"
 import { TaskPanel } from "@openbots/session-ui/timeline/task-panel"
 import type {
   InvestigationView,
@@ -8,6 +8,19 @@ import type {
   VerificationReportView,
 } from "@openbots/session-ui/timeline/task-panel-model"
 import { useServerSDK } from "@/runtime/server/client"
+import { createTaskStateReconciler } from "./task-state-reconciler"
+
+/** Everything the panel renders, read from persisted state in one consistent pass. */
+type TaskState = {
+  readonly plans: readonly PlanView[]
+  readonly history?: PlanHistory
+  readonly verification?: VerificationReportView
+  readonly investigations?: readonly InvestigationView[]
+  readonly replay?: ReplaySnapshotView
+}
+
+/** A foreground return older than this re-reads state; quick focus blips reuse what is shown. */
+const catchUpAgeMs = 1_000
 
 /**
  * The task plans of one conversation.
@@ -15,6 +28,10 @@ import { useServerSDK } from "@/runtime/server/client"
  * This surface is a read-only projection of persisted plan state: it never starts, pauses or
  * cancels work. Execution controls stay on the dedicated task surface that owns the scheduler,
  * queue and approvals, so this panel cannot present a second source of truth for the same work.
+ *
+ * State is re-read as one snapshot whenever a plan event arrives, the conversation changes, the
+ * connection returns, or the window comes back to the foreground. A missed event therefore costs
+ * at most one stale render instead of leaving the panel stale until the next event.
  */
 export function SessionTaskPanel(props: { sessionID: string | undefined }) {
   const sdk = useServerSDK()
@@ -26,24 +43,113 @@ export function SessionTaskPanel(props: { sessionID: string | undefined }) {
   const [replay, setReplay] = createSignal<ReplaySnapshotView>()
   const [exporting, setExporting] = createSignal(false)
 
-  const loadHistory = async (sessionID: string, planID: string) => {
-    const result = await sdk.api.session.task.history({ sessionID, planID })
-    // A response for a conversation the user already left must not replace the current panel.
-    if (sessionID !== props.sessionID) return
-    setHistory(result)
+  const load = async (sessionID: string): Promise<TaskState> => {
+    const list = await sdk.api.session.task.list({ sessionID })
+    const current = list.plans[0]
+    if (current === undefined) return { plans: list.plans }
+
+    // Read the plan's derived state in parallel, once: the badge, history and replay window then
+    // describe the same persisted revision instead of a mix of responses from different moments.
+    const [planHistory, report, found, snapshot] = await Promise.all([
+      sdk.api.session.task.history({ sessionID, planID: current.id }),
+      sdk.api.session.task.verification({ sessionID, planID: current.id }),
+      sdk.api.session.task.investigations({ sessionID, planID: current.id }),
+      sdk.api.session.task.replay({ sessionID, planID: current.id }),
+    ])
+    return {
+      plans: list.plans,
+      history: planHistory,
+      verification: report,
+      investigations: found.investigations,
+      replay: snapshot,
+    }
   }
 
-  const loadVerification = async (sessionID: string, planID: string) => {
-    const result = await sdk.api.session.task.verification({ sessionID, planID })
-    if (sessionID !== props.sessionID) return
-    setVerification(result)
+  const apply = (state: TaskState) => {
+    setPlans(state.plans)
+    // Only the newest plan starts open: earlier plans stay available as history without pushing the
+    // current one out of view. A plan the user opened or closed stays the way they left it.
+    setCollapsed((current) =>
+      current.length > 0 || state.plans.length < 2 ? current : state.plans.slice(1).map((plan) => plan.id),
+    )
+    setHistory(state.history)
+    setVerification(state.verification)
+    setInvestigations(state.investigations)
+    setReplay(state.replay)
   }
 
-  const loadInvestigations = async (sessionID: string, planID: string) => {
-    const result = await sdk.api.session.task.investigations({ sessionID, planID })
-    if (sessionID !== props.sessionID) return
-    setInvestigations(result.investigations)
+  const reconciler = createTaskStateReconciler<TaskState>({
+    load,
+    apply: (snapshot) => {
+      if (snapshot.sessionID !== props.sessionID) return
+      apply(snapshot.value)
+    },
+    onError: (error) => console.warn("[task-panel] refresh failed", error),
+    coalesceMs: 16,
+  })
+
+  const clear = () => {
+    setPlans([])
+    setHistory(undefined)
+    setVerification(undefined)
+    setInvestigations(undefined)
+    setReplay(undefined)
   }
+
+  createEffect(() => {
+    const sessionID = props.sessionID
+    if (sessionID === undefined) clear()
+    reconciler.request(sessionID)
+  })
+
+  // A reconnected event stream may have missed plan events while it was down, so the first
+  // connection after a drop re-reads the persisted state.
+  createEffect(
+    on(
+      () => sdk.connection.status(),
+      (status, previous) => {
+        if (status === "connected" && previous !== "connected") reconciler.refreshIfStale(props.sessionID, catchUpAgeMs)
+      },
+      { defer: true },
+    ),
+  )
+
+  // Suspension, backgrounding and network loss all look like "the page was away". Each return
+  // re-reads once, and the age guard keeps a rapid series of focus events from re-fetching.
+  onMount(() => {
+    const catchUp = () => reconciler.refreshIfStale(props.sessionID, catchUpAgeMs)
+    const onVisibility = () => {
+      if (document.visibilityState === "visible") catchUp()
+    }
+    document.addEventListener("visibilitychange", onVisibility)
+    window.addEventListener("focus", catchUp)
+    window.addEventListener("online", catchUp)
+    onCleanup(() => {
+      document.removeEventListener("visibilitychange", onVisibility)
+      window.removeEventListener("focus", catchUp)
+      window.removeEventListener("online", catchUp)
+    })
+  })
+
+  // Subscriptions live for the panel's lifetime; registering their cleanup inside onCleanup would
+  // drop them, leaving a disposed panel reloading plans for a conversation nobody is showing.
+  const stops = (
+    [
+      "session.task.plan.created",
+      "session.task.changed",
+      "session.task.control",
+      "session.task.plan.revised",
+    ] as const
+  ).map((name) =>
+    sdk.event.on(name, (event) => {
+      if (event.data.sessionID !== props.sessionID) return
+      reconciler.request(props.sessionID)
+    }),
+  )
+  onCleanup(() => {
+    stops.forEach((stop) => stop())
+    reconciler.dispose()
+  })
 
   const loadReplay = async (
     sessionID: string,
@@ -82,52 +188,6 @@ export function SessionTaskPanel(props: { sessionID: string | undefined }) {
     if (sessionID === undefined) return
     void loadReplay(sessionID, plan.id, { cursor: right, left, right })
   }
-
-  const load = async (sessionID: string | undefined) => {
-    if (!sessionID) {
-      setPlans([])
-      return
-    }
-    const result = await sdk.api.session.task.list({ sessionID })
-    if (sessionID !== props.sessionID) return
-    setPlans(result.plans)
-    // Only the newest plan starts open: earlier plans stay available as history without pushing the
-    // current one out of view. A plan the user opened or closed stays the way they left it.
-    setCollapsed((current) =>
-      current.length > 0 || result.plans.length < 2 ? current : result.plans.slice(1).map((plan) => plan.id),
-    )
-    const current = result.plans[0]
-    if (current === undefined) {
-      setHistory(undefined)
-      setVerification(undefined)
-      setInvestigations(undefined)
-      setReplay(undefined)
-    } else {
-      void loadHistory(sessionID, current.id)
-      void loadVerification(sessionID, current.id)
-      void loadInvestigations(sessionID, current.id)
-      void loadReplay(sessionID, current.id)
-    }
-  }
-
-  createEffect(() => void load(props.sessionID))
-
-  // Subscriptions live for the panel's lifetime; registering their cleanup inside onCleanup would
-  // drop them, leaving a disposed panel reloading plans for a conversation nobody is showing.
-  const stops = (
-    [
-      "session.task.plan.created",
-      "session.task.changed",
-      "session.task.control",
-      "session.task.plan.revised",
-    ] as const
-  ).map((name) =>
-    sdk.event.on(name, (event) => {
-      if (event.data.sessionID !== props.sessionID) return
-      void load(props.sessionID)
-    }),
-  )
-  onCleanup(() => stops.forEach((stop) => stop()))
 
   const exportReport = async (plan: PlanView, format: "markdown" | "json") => {
     const sessionID = props.sessionID
@@ -169,10 +229,7 @@ export function SessionTaskPanel(props: { sessionID: string | undefined }) {
               replay={plan.id === plans()[0]?.id ? replay() : undefined}
               onReplayCursor={(cursor, direction) => navigateReplay(plan, cursor, direction)}
               onReplayCompare={(left, right) => compareReplay(plan, left, right)}
-              onHistory={() => {
-                const sessionID = props.sessionID
-                if (sessionID !== undefined) void loadHistory(sessionID, plan.id)
-              }}
+              onHistory={() => reconciler.request(props.sessionID)}
               onExport={(format) => void exportReport(plan, format)}
             />
           )}

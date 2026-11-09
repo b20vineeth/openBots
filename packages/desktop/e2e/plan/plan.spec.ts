@@ -187,5 +187,48 @@ test("PLAN-E2E-06 the plan is recovered after an application restart", async () 
   await expect(panel()).toBeVisible()
   await revealPlan()
   await harness.capture("plan-06-restored-light")
+
+  await harness.openAppearance()
+  await harness.selectScheme("dark")
+  await harness.closeSettings()
+  await expect(panel()).toBeVisible()
+  await revealPlan()
+  await harness.capture("plan-06-restored-dark")
   expect(harness.logs.filter((log) => log.startsWith("[pageerror]"))).toEqual([])
+})
+
+test("PLAN-E2E-07 returning to the window re-reads persisted plan state", async () => {
+  await harness.openConversation(await harness.title(planSession))
+  await expect(items()).toHaveCount(4)
+
+  const reads: string[] = []
+  page().on("request", (request) => {
+    if (request.url().includes("/task-plans")) reads.push(request.url())
+  })
+
+  // The renderer was away long enough that a plan event could have been missed.
+  await page().waitForTimeout(1_200)
+  await page().evaluate(() => window.dispatchEvent(new Event("focus")))
+
+  await expect.poll(() => reads.length, { timeout: 30_000 }).toBeGreaterThan(0)
+  // The catch-up replaced the panel with the authoritative snapshot, without duplicating it.
+  await expect(panel()).toHaveCount(1)
+  await expect(items()).toHaveCount(4)
+})
+
+test("PLAN-E2E-08 rapid conversation switches never mix plans", async () => {
+  const planTitle = await harness.title(planSession)
+  const questionTitle = await harness.title(questionSession)
+
+  for (let index = 0; index < 3; index++) {
+    await harness.openConversation(questionTitle)
+    await harness.openConversation(planTitle)
+  }
+
+  await expect(panel()).toBeVisible({ timeout: 60_000 })
+  await expect(items()).toHaveCount(4)
+  await expect(items().first()).toHaveAttribute("data-status", /pending|completed/)
+
+  await harness.openConversation(questionTitle)
+  await expect(panel()).toHaveCount(0)
 })
