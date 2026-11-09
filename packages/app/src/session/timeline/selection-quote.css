@@ -5,29 +5,46 @@
   [data-slot="selection-quote-trigger"] {
     display: inline-flex;
     align-items: center;
-    gap: 4px;
-    height: 32px;
-    padding: 0 10px;
+    gap: 6px;
+    height: 34px;
+    padding: 0 12px;
     border: 1px solid var(--v2-border-border-base);
-    border-radius: 8px;
-    background: var(--v2-background-bg-layer-02);
+    border-radius: 10px;
+    /* Opaque by design: the control must never blend into the text it floats above. */
+    background: var(--v2-background-bg-base, #ffffff);
     color: var(--v2-text-text-base);
-    box-shadow: var(--v2-elevation-floating);
+    box-shadow: 0 6px 20px rgb(0 0 0 / 14%), 0 1px 3px rgb(0 0 0 / 10%);
     font-family: var(--font-family-sans);
     font-size: 12px;
     font-weight: var(--font-weight-medium);
     line-height: 1;
     white-space: nowrap;
     cursor: pointer;
+    transition: background-color 120ms ease, box-shadow 120ms ease;
 
     &:hover {
-      background: var(--v2-background-bg-layer-03);
-      color: var(--v2-text-text-accent);
+      background: var(--v2-background-bg-layer-02, #f5f5f5);
+    }
+
+    &:active {
+      background: var(--v2-background-bg-layer-03, #ededed);
     }
 
     &:focus-visible {
       outline: 2px solid var(--v2-border-border-focus);
       outline-offset: 2px;
     }
+  }
+
+  [data-slot="selection-quote-icon"] {
+    font-size: 10px;
+    line-height: 1;
+    color: #dc2626;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-component="selection-quote"] [data-slot="selection-quote-trigger"] {
+    transition: none;
   }
 }

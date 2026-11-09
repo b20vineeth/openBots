@@ -64,6 +64,7 @@ export function SelectionQuote(props: {
     if (role !== "user" && role !== "assistant") return hide()
 
     if (editable(host)) return hide()
+    // Only the selection's own edges are trimmed; its line breaks, spacing and Unicode stay exact.
     const text = selection.toString().trim()
 
     if (text.length === 0) return hide()
@@ -157,7 +158,13 @@ export function SelectionQuote(props: {
             style={{ left: `${box().left}px`, top: `${box().top}px` }}
           >
             <button type="button" data-slot="selection-quote-trigger" aria-label="Quote selected text" onClick={quote}>
-              <span aria-hidden="true">❝</span> Quote
+              <span data-slot="selection-quote-icon" aria-hidden="true" style={{ display: "inline-flex", "align-items": "center" }}>
+                <svg width="13" height="13" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true">
+                  <path d="M5.4 2.5C3.5 3.4 2.4 5 2.4 7.1c0 1.6 1 2.7 2.4 2.7 1.3 0 2.2-.9 2.2-2.2 0-1.2-.8-2.1-2-2.2.2-.9.8-1.6 1.7-2.1l-1.3-.8Z" />
+                  <path d="M10.4 2.5C8.5 3.4 7.4 5 7.4 7.1c0 1.6 1 2.7 2.4 2.7 1.3 0 2.2-.9 2.2-2.2 0-1.2-.8-2.1-2-2.2.2-.9.8-1.6 1.7-2.1l-1.3-.8Z" />
+                </svg>
+              </span>
+              Quote
             </button>
           </div>
         </Portal>

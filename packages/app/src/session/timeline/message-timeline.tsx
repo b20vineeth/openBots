@@ -34,8 +34,8 @@ import { SessionHeaderSpacer } from "@/session/header/session-header"
 import { SessionRunningMenu } from "@/session/header/session-running-menu"
 import { WelcomeScreen } from "./welcome-screen"
 import { SelectionQuote } from "./selection-quote"
+import { appendQuote } from "@/composer/quote-model"
 import { useComposerState } from "@/composer/persistence"
-import type { QuotePart } from "@/composer/state"
 import { showToast } from "@/shell/notifications/toast"
 
 type BlockingTask = { type: "shell" | "subagent"; partID: string; id?: string; label?: string }
@@ -236,39 +236,27 @@ function MessageTimelineView(
 
     if (!id) return
     const target = prompt.capture()
-    const current = target.current()
-    const quotes = current.filter((part): part is QuotePart => part.type === "quote")
+    const result = appendQuote(
+      target.current(),
+      { sessionID: id, messageID: source.id, role: source.role, text: source.text },
+      { limit: QUOTE_LIMIT, chars: QUOTE_CHARS },
+    )
     const focus = () =>
       requestAnimationFrame(() => document.querySelector<HTMLElement>('[data-component="composer-editor"]')?.focus())
-    const text = source.text.trim()
 
-    if (!text) return
-    // The same source and the same text are one reference; a different excerpt is a new one.
-    if (quotes.some((quote) => quote.sessionID === id && quote.messageID === source.id && quote.text === text)) {
+    if (result.outcome === "empty") return
+
+    if (result.outcome === "duplicate") {
       focus()
       return
     }
-    if (quotes.length >= QUOTE_LIMIT) {
+
+    if (result.outcome === "limit") {
       showToast({ title: `You can quote up to ${QUOTE_LIMIT} messages at once.` })
       return
     }
-    const clipped = text.slice(0, QUOTE_CHARS)
-
-    target.set(
-      [
-        ...current,
-        {
-          type: "quote",
-          sessionID: id,
-          messageID: source.id,
-          role: source.role,
-          text: clipped,
-          ...(clipped.length < text.length ? { truncated: true } : {}),
-        },
-      ],
-      prompt.cursor(),
-    )
-    if (clipped.length < text.length)
+    target.set(result.prompt, prompt.cursor())
+    if (result.truncated)
       showToast({ title: "The quoted message was truncated to fit the context limit." })
     focus()
   }

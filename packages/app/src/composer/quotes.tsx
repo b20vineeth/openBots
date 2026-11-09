@@ -1,24 +1,28 @@
 import { For, Show, createMemo, createSignal } from "solid-js"
 import { useComposerState } from "./persistence"
+import { quoteAuthor, quoteKey, removeQuote } from "./quote-model"
 import type { QuotePart } from "./state"
+import "./quotes.css"
 
 const QUOTE_PREVIEW_CHARS = 220
 
+/**
+ * The quotes a draft carries, one compact card each, above the message input.
+ *
+ * A card is a preview, not an attachment: it reads its own plain-text excerpt and source metadata,
+ * so it renders even when the message it came from has files that are no longer available. Each card
+ * is removable on its own; the rest of the draft is never touched.
+ */
 export function ComposerQuotes() {
   const composer = useComposerState()
   const [expanded, setExpanded] = createSignal<Record<string, boolean>>({})
   const quotes = createMemo(() => composer.current().filter((part): part is QuotePart => part.type === "quote"))
 
-  const key = (quote: QuotePart) => `${quote.sessionID}:${quote.messageID}`
-
   const focusEditor = () =>
     requestAnimationFrame(() => document.querySelector<HTMLElement>('[data-component="composer-editor"]')?.focus())
 
   const remove = (quote: QuotePart) => {
-    composer.set(
-      composer.current().filter((part) => part.type !== "quote" || key(part) !== key(quote)),
-      composer.cursor(),
-    )
+    composer.set(removeQuote(composer.current(), quote), composer.cursor())
     focusEditor()
   }
 
@@ -31,66 +35,71 @@ export function ComposerQuotes() {
   }
 
   const toggle = (quote: QuotePart) =>
-    setExpanded((current) => ({ ...current, [key(quote)]: !current[key(quote)] }))
+    setExpanded((current) => ({ ...current, [quoteKey(quote)]: !current[quoteKey(quote)] }))
 
   return (
     <Show when={quotes().length > 0}>
-      <div data-component="composer-quotes" role="group" aria-label="Quoted messages" class="flex flex-col gap-1.5">
-        <div class="flex items-center justify-between gap-2 px-0.5">
-          <span class="text-[11px] font-[530] text-v2-text-text-muted">
-            Quoted {quotes().length === 1 ? "message" : `${quotes().length} messages`}
-          </span>
-          <button
-            type="button"
-            class="text-[11px] font-[530] text-v2-text-text-muted hover:text-v2-text-text-base"
-            aria-label="Clear all quoted messages"
-            onClick={clear}
-          >
-            Clear all
-          </button>
-        </div>
+      <div data-component="composer-quotes" role="group" aria-label="Quoted messages">
         <For each={quotes()}>
           {(quote) => {
-            const isExpanded = () => !!expanded()[key(quote)]
+            const isExpanded = () => !!expanded()[quoteKey(quote)]
             const long = () => quote.text.length > QUOTE_PREVIEW_CHARS
+            const author = () => quoteAuthor(quote.role)
             return (
-              <div
+              <article
                 data-slot="composer-quote"
                 data-role={quote.role}
-                class="group flex items-start gap-2 rounded-[4px] border border-v2-border-border-base bg-v2-background-bg-base px-2.5 py-2"
+                aria-label={`Quote from ${author()}`}
               >
-                <span class="mt-0.5 shrink-0 text-[11px] font-[530] text-v2-text-text-muted">
-                  {quote.role === "user" ? "You" : "Assistant"}
-                </span>
-                <div class="min-w-0 flex-1">
-                  <p classList={{ "line-clamp-2": long() && !isExpanded() }} class="whitespace-pre-wrap break-words text-[12px] leading-text-compact text-v2-text-text-base">
-                    {quote.text}
-                  </p>
-                  <div class="mt-1 flex items-center gap-2">
-                    <Show when={long()}>
-                      <button
-                        type="button"
-                        class="text-[11px] font-[530] text-v2-text-text-muted hover:text-v2-text-text-base"
-                        aria-expanded={isExpanded()}
-                        onClick={() => toggle(quote)}
-                      >
-                        {isExpanded() ? "Show less" : "Show more"}
-                      </button>
-                    </Show>
-                    <Show when={quote.truncated}>
-                      <span class="text-[11px] text-v2-text-text-faint">Truncated to fit context limits</span>
-                    </Show>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  class="shrink-0 rounded-[2px] px-1 text-v2-text-text-muted hover:bg-v2-overlay-simple-overlay-hover hover:text-v2-text-text-base focus-visible:outline focus-visible:outline-v2-border-border-focus"
-                  aria-label={`Remove quote from ${quote.role === "user" ? "you" : "assistant"}`}
-                  onClick={() => remove(quote)}
+                <header data-slot="composer-quote-header">
+                  <span data-slot="composer-quote-icon" aria-hidden="true">
+                    <svg width="12" height="12" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true">
+                      <path d="M5.4 2.5C3.5 3.4 2.4 5 2.4 7.1c0 1.6 1 2.7 2.4 2.7 1.3 0 2.2-.9 2.2-2.2 0-1.2-.8-2.1-2-2.2.2-.9.8-1.6 1.7-2.1l-1.3-.8Z" />
+                      <path d="M10.4 2.5C8.5 3.4 7.4 5 7.4 7.1c0 1.6 1 2.7 2.4 2.7 1.3 0 2.2-.9 2.2-2.2 0-1.2-.8-2.1-2-2.2.2-.9.8-1.6 1.7-2.1l-1.3-.8Z" />
+                    </svg>
+                  </span>
+                  <span data-slot="composer-quote-source">{`Quoted from ${author()}`}</span>
+                  <button
+                    type="button"
+                    data-slot="composer-quote-remove"
+                    aria-label={`Remove quote from ${quote.role === "user" ? "you" : "assistant"}`}
+                    title="Remove quote"
+                    onClick={() => remove(quote)}
+                  >
+                    ×
+                  </button>
+                </header>
+                <blockquote
+                  data-slot="composer-quote-text"
+                  dir="auto"
+                  data-clamped={long() && !isExpanded() ? "true" : undefined}
                 >
-                  ×
-                </button>
-              </div>
+                  {quote.text}
+                </blockquote>
+                <footer data-slot="composer-quote-footer">
+                  <Show when={long()}>
+                    <button
+                      type="button"
+                      data-slot="composer-quote-disclosure"
+                      aria-expanded={isExpanded()}
+                      onClick={() => toggle(quote)}
+                    >
+                      {isExpanded() ? "Collapse" : "Expand"}
+                    </button>
+                  </Show>
+                  <Show when={quote.truncated}>
+                    <span data-slot="composer-quote-truncated">Truncated to fit context limits</span>
+                  </Show>
+                  <button
+                    type="button"
+                    data-slot="composer-quote-action"
+                    aria-label="Clear all quoted messages"
+                    onClick={clear}
+                  >
+                    Clear all
+                  </button>
+                </footer>
+              </article>
             )
           }}
         </For>

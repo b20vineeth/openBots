@@ -99,6 +99,9 @@ export function createComposerModel(adapter: ComposerAdapter, options?: { queue?
   const placeholder = () => {
     if (mode() === "shell") return language.t("prompt.placeholder.shell", { example: "git status" })
 
+    // A draft that carries a quote is answered, not started, so its placeholder asks for that answer.
+    if (prompt.current().some((part) => part.type === "quote")) return "Ask a follow-up about this quote..."
+
     if (adapter.working() || (options?.queue?.count() ?? 0) > 0)
       return language.t("ui.promptInput.placeholder.followUp", { slash: "/", at: "@" })
 

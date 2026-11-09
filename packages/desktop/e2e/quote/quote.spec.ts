@@ -112,8 +112,12 @@ test("OB33-E2E-01 Quote adds a composer reference without sending", async () => 
   await expect(quoteCards()).toHaveCount(1)
   await expect(quoteCards().first()).toContainText("You")
   await expect(quoteCards().first()).toContainText(sourceText)
+  // A quoted selection is plain text: it never depends on a file staying available.
+  expect(await page().locator('[data-component="composer-quotes"]').innerText()).not.toMatch(/unavailable/i)
   // The composer takes focus so the user can add instructions immediately.
   await expect.poll(activeComponent).toBe("composer-editor")
+  // An empty draft that carries a quote invites an answer to it, not a new topic.
+  await expect(page().getByText("Ask a follow-up about this quote...")).toBeVisible()
 
   await harness.type("Use Stripe and Spring Boot.")
   await expect(editor()).toHaveText("Use Stripe and Spring Boot.")
@@ -146,10 +150,12 @@ test("OB33-E2E-02 multiple quotes keep order, reject duplicates and clear", asyn
   // The same source and excerpt are one reference, so quoting it twice is a no-op.
   await quoteText(sourceMessageID, sourceText)
   await expect(quoteCards()).toHaveCount(2)
+  await harness.capture("ob33-02-multiple-quotes")
 
   await quoteCards().nth(1).getByRole("button", { name: "Remove quote from assistant" }).click()
   await expect(quoteCards()).toHaveCount(1)
   await expect(quoteCards().first()).toContainText("You")
+  await harness.capture("ob33-02-one-quote-removed")
 
   await page().getByRole("button", { name: "Clear all quoted messages" }).click()
   await expect(quoteGroup()).toHaveCount(0)
@@ -308,20 +314,22 @@ test("OB33-E2E-08 long quotes expand and the composer renders in both themes", a
   const answer = (await harness.messages(explainSession)).find(
     (message) => message.type === "assistant" && messageText(message).includes("payment API"),
   )!
-  // The card only clamps past its 220-character preview, so select a genuinely long excerpt.
-  await quoteText(answer.id, long.slice(0, 300))
+  // The card only clamps past its 220-character preview, so select the whole long answer.
+  await quoteText(answer.id, long)
   const card = quoteCards().first()
   await expect(card).toContainText("Assistant")
   // The control's accessible name changes when it expands, so match either label from here on.
-  const expandToggle = card.getByRole("button", { name: /Show (more|less)/ })
+  const expandToggle = card.getByRole("button", { name: /Expand|Collapse/ })
   await expect(expandToggle).toBeVisible()
   await expect(expandToggle).toHaveAttribute("aria-expanded", "false")
 
-  const collapsed = await card.locator("p").evaluate((element) => element.getBoundingClientRect().height)
+  const body = card.locator('[data-slot="composer-quote-text"]')
+  await expect(card.locator('[data-slot="composer-quote-source"]')).toHaveText("Quoted from Assistant")
+  const collapsed = await body.evaluate((element) => element.getBoundingClientRect().height)
   await expandToggle.click()
   await expect(expandToggle).toHaveAttribute("aria-expanded", "true")
   await expect
-    .poll(() => card.locator("p").evaluate((element) => element.getBoundingClientRect().height))
+    .poll(() => body.evaluate((element) => element.getBoundingClientRect().height))
     .toBeGreaterThan(collapsed)
 
   await harness.openAppearance()
@@ -337,6 +345,16 @@ test("OB33-E2E-08 long quotes expand and the composer renders in both themes", a
   await expect(quoteGroup()).toBeVisible()
   expect(await page().evaluate(() => document.documentElement.dataset.colorScheme)).toBe("dark")
   await harness.capture("ob33-08-quote-dark")
+
+  // The reference layout at a small window: the card wraps and never covers the send control.
+  await page().setViewportSize({ width: 760, height: 560 })
+  await expect(quoteGroup()).toBeVisible()
+  const cardBox = (await card.boundingBox())!
+  const sendBox = (await sendButton().boundingBox())!
+  expect(cardBox.width).toBeLessThanOrEqual(760)
+  expect(cardBox.y + cardBox.height).toBeLessThan(sendBox.y)
+  await harness.capture("ob33-08-quote-small-window-dark")
+  await page().setViewportSize({ width: 1280, height: 860 })
 })
 
 test("OB33-E2E-09 composer submission control remains the only send path", async () => {
