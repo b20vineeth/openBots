@@ -117,6 +117,15 @@ test.afterAll(async () => {
 })
 
 test("OB-FILE-01 the turn's change is a compact section below its reply", async () => {
+  const assistant = page().locator('[data-slot="session-turn-message-header"][data-role="assistant"]').last()
+  const user = page().locator('[data-slot="session-turn-message-header"][data-role="user"]').last()
+
+  await expect(assistant).toContainText("OpenBots")
+  await expect(assistant.locator('[data-slot="brand-icon"]')).toBeVisible()
+  await expect(assistant.locator('[data-slot="brand-icon"]')).toHaveCSS("width", "20px")
+  await expect(assistant.locator('[data-slot="brand-icon"]')).toHaveCSS("height", "20px")
+  await expect(user).toContainText("You")
+
   await expect(section().getByText("File Activity", { exact: true })).toBeVisible()
   await expect(section()).toHaveAttribute("data-tab", "changed")
 

@@ -181,10 +181,10 @@
     color: color-mix(in srgb, var(--v2-blue-500) 72%, var(--v2-text-text-base));
   }
 
+  /* The brand asset carries its own approved colour and shape, so it needs no decorative ring. */
   [data-slot="session-turn-message-header"][data-role="assistant"] [data-slot="session-turn-avatar"] {
-    border-color: color-mix(in srgb, var(--ob-primary) 26%, transparent);
-    background-color: color-mix(in srgb, var(--ob-primary) 12%, transparent);
-    color: var(--ob-primary);
+    border-color: transparent;
+    background-color: transparent;
   }
 
   [data-slot="session-turn-author"] {

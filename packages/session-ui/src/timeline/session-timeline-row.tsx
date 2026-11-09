@@ -194,12 +194,12 @@ export function createSessionTimelineRowRenderer(input: {
         <span data-slot="session-turn-avatar" aria-hidden="true">
           <Show
             when={props.role === "user"}
-            fallback={<BrandLockup variant="icon" imageClass="size-3.5" class="gap-0" />}
+            fallback={<BrandLockup variant="icon" imageClass="size-5" class="gap-0" />}
           >
             <Icon name="user" size="small" />
           </Show>
         </span>
-        <span data-slot="session-turn-author">{props.role === "user" ? "You" : "Assistant"}</span>
+        <span data-slot="session-turn-author">{props.role === "user" ? "You" : "OpenBots"}</span>
         <span data-slot="session-turn-time">{timeFormat().format(props.at)}</span>
       </div>
     )
