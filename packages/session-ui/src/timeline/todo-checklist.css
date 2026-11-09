@@ -1,0 +1,474 @@
+[data-component="todo-checklist"] {
+  /* The brand accent comes from the theme, so the checklist follows the product, not a literal. */
+  --todo-accent: var(--v2-background-bg-accent, #dc2626);
+  width: 100%;
+  max-width: 100%;
+  margin-block: 8px;
+  border: 1px solid var(--v2-border-border-muted);
+  border-radius: 12px;
+  background: var(--v2-background-bg-layer-01);
+  color: var(--v2-text-text-base);
+  overflow: hidden;
+  font-family: var(--font-family-sans);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+[data-slot="todo-checklist-header"] {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 12px 14px;
+}
+
+[data-slot="todo-checklist-icon"] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  flex: none;
+  color: var(--todo-accent);
+}
+
+[data-slot="todo-checklist-title"] {
+  flex: none;
+  font-size: 15px;
+  font-weight: var(--font-weight-medium);
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+
+[data-slot="todo-checklist-count"] {
+  flex: none;
+  color: var(--v2-text-text-muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+[data-slot="todo-checklist-progress"] {
+  display: flex;
+  align-items: center;
+  flex: 1 1 auto;
+  min-width: 64px;
+  max-width: 220px;
+  height: 16px;
+}
+
+[data-slot="todo-checklist-bar"] {
+  display: block;
+  width: 100%;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--v2-border-border-muted);
+  overflow: hidden;
+}
+
+/* No tasks yet: a neutral track instead of an invented fraction. */
+[data-slot="todo-checklist-progress"][data-indeterminate="true"] [data-slot="todo-checklist-bar"] {
+  background: repeating-linear-gradient(
+    90deg,
+    var(--v2-border-border-muted) 0,
+    var(--v2-border-border-muted) 6px,
+    transparent 6px,
+    transparent 12px
+  );
+}
+
+[data-slot="todo-checklist-bar-fill"] {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--todo-accent);
+  transition: width 220ms ease;
+}
+
+[data-slot="todo-checklist-percent"] {
+  flex: none;
+  min-width: 34px;
+  color: var(--v2-text-text-muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+
+[data-slot="todo-checklist-overall"] {
+  flex: none;
+  padding: 1px 8px;
+  border: 1px solid var(--v2-border-border-base);
+  border-radius: 999px;
+  color: var(--v2-text-text-muted);
+  font-size: 11px;
+  font-weight: var(--font-weight-medium);
+  line-height: 18px;
+  white-space: nowrap;
+}
+
+[data-slot="todo-checklist-overall"][data-tone="success"] {
+  border-color: var(--v2-state-border-success);
+  background: var(--v2-state-bg-success);
+  color: var(--v2-state-fg-success);
+}
+
+[data-slot="todo-checklist-overall"][data-tone="warning"] {
+  border-color: var(--v2-state-border-warning);
+  background: var(--v2-state-bg-warning);
+  color: var(--v2-state-fg-warning);
+}
+
+[data-slot="todo-checklist-overall"][data-tone="danger"] {
+  border-color: var(--v2-state-border-danger);
+  background: var(--v2-state-bg-danger);
+  color: var(--v2-state-fg-danger);
+}
+
+[data-slot="todo-checklist-overall"][data-tone="progress"] {
+  color: var(--v2-text-text-accent);
+}
+
+[data-slot="todo-checklist-toggle"] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  flex: none;
+  margin-inline-start: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--v2-icon-icon-faint);
+  cursor: pointer;
+
+  &:hover {
+    background: var(--v2-overlay-simple-overlay-hover);
+    color: var(--v2-icon-icon-base);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--v2-border-border-focus);
+    outline-offset: 1px;
+  }
+}
+
+[data-slot="todo-checklist-chevron"] {
+  display: inline-flex;
+  align-items: center;
+  transition: transform 140ms ease;
+}
+
+[data-component="todo-checklist"][data-open="false"] [data-slot="todo-checklist-chevron"] {
+  transform: rotate(-90deg);
+}
+
+[data-slot="todo-checklist-list"] {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0 6px 4px;
+  list-style: none;
+}
+
+[data-slot="todo-checklist-item"] {
+  border-top: 1px solid var(--v2-border-border-muted);
+
+  &:first-child {
+    border-top: 0;
+  }
+}
+
+[data-slot="todo-checklist-task"] {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--v2-overlay-simple-overlay-hover);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--v2-border-border-focus);
+    outline-offset: -2px;
+  }
+}
+
+[data-slot="todo-checklist-marker"] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border: 1px solid var(--v2-border-border-base);
+  border-radius: 999px;
+  color: var(--v2-text-text-muted);
+  font-size: 10px;
+  line-height: 1;
+}
+
+[data-slot="todo-checklist-text"] {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+[data-slot="todo-checklist-description"] {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+[data-slot="todo-checklist-activity"],
+[data-slot="todo-checklist-reason"] {
+  overflow: hidden;
+  color: var(--v2-text-text-muted);
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+[data-slot="todo-checklist-reason"] {
+  color: var(--v2-state-fg-danger);
+}
+
+[data-slot="todo-checklist-badge"] {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 8px;
+  border: 1px solid var(--v2-border-border-base);
+  border-radius: 999px;
+  background: var(--v2-background-bg-layer-02);
+  color: var(--v2-text-text-muted);
+  font-size: 11px;
+  font-weight: var(--font-weight-medium);
+  line-height: 18px;
+  white-space: nowrap;
+}
+
+[data-slot="todo-checklist-badge"][data-tone="success"] {
+  border-color: var(--v2-state-border-success);
+  background: var(--v2-state-bg-success);
+  color: var(--v2-state-fg-success);
+}
+
+[data-slot="todo-checklist-badge"][data-tone="warning"] {
+  border-color: var(--v2-state-border-warning);
+  background: var(--v2-state-bg-warning);
+  color: var(--v2-state-fg-warning);
+}
+
+[data-slot="todo-checklist-badge"][data-tone="danger"] {
+  border-color: var(--v2-state-border-danger);
+  background: var(--v2-state-bg-danger);
+  color: var(--v2-state-fg-danger);
+}
+
+[data-slot="todo-checklist-badge"][data-tone="progress"] {
+  border-color: var(--v2-state-border-info, var(--v2-border-border-base));
+  background: var(--v2-state-bg-info, transparent);
+  color: var(--v2-state-fg-info, var(--v2-text-text-accent));
+}
+
+[data-slot="todo-checklist-time"] {
+  flex: none;
+  min-width: 62px;
+  color: var(--v2-text-text-faint);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+  white-space: nowrap;
+}
+
+[data-slot="todo-checklist-item"][data-state="completed"] {
+  [data-slot="todo-checklist-marker"] {
+    border-color: var(--v2-state-fg-success);
+    background: var(--v2-state-fg-success);
+    color: var(--v2-background-bg-layer-01);
+  }
+
+  [data-slot="todo-checklist-description"] {
+    color: var(--v2-text-text-muted);
+    text-decoration: line-through;
+    text-decoration-color: var(--v2-border-border-base);
+  }
+}
+
+[data-slot="todo-checklist-item"][data-state="running"] {
+  border-inline-start: 3px solid var(--todo-accent);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--todo-accent) 5%, transparent);
+
+  [data-slot="todo-checklist-marker"] {
+    border-color: transparent;
+    background: var(--v2-state-fg-info, var(--v2-text-text-accent));
+    color: var(--v2-background-bg-layer-01);
+  }
+
+  [data-slot="todo-checklist-description"] {
+    font-weight: var(--font-weight-medium);
+  }
+}
+
+[data-slot="todo-checklist-item"][data-state="failed"],
+[data-slot="todo-checklist-item"][data-state="interrupted"] {
+  [data-slot="todo-checklist-marker"] {
+    border-color: var(--v2-state-fg-danger);
+    color: var(--v2-state-fg-danger);
+  }
+}
+
+[data-slot="todo-checklist-item"][data-state="waiting"],
+[data-slot="todo-checklist-item"][data-state="paused"] {
+  [data-slot="todo-checklist-marker"] {
+    border-color: var(--v2-state-fg-warning);
+    color: var(--v2-state-fg-warning);
+  }
+}
+
+[data-slot="todo-checklist-detail"] {
+  display: grid;
+  gap: 6px;
+  margin: 0 8px 10px 36px;
+  padding: 8px 10px;
+  border-inline-start: 2px solid var(--v2-border-border-muted);
+  color: var(--v2-text-text-muted);
+}
+
+[data-slot="todo-checklist-objective"] {
+  margin: 0;
+  overflow-wrap: anywhere;
+  color: var(--v2-text-text-base);
+}
+
+[data-slot="todo-checklist-facts"] {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 2px 10px;
+  margin: 0;
+
+  dt {
+    color: var(--v2-text-text-faint);
+  }
+
+  dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+}
+
+[data-slot="todo-checklist-activity-list"] {
+  margin: 0;
+  padding-left: 16px;
+  overflow-wrap: anywhere;
+  font-size: 12px;
+}
+
+[data-slot="todo-checklist-activity-time"] {
+  color: var(--v2-text-text-faint);
+  font-variant-numeric: tabular-nums;
+}
+
+[data-slot="todo-checklist-empty"] {
+  padding: 10px 8px;
+  color: var(--v2-text-text-muted);
+}
+
+[data-slot="todo-checklist-footer"] {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0;
+  padding: 10px 14px;
+  border-top: 1px solid var(--v2-border-border-muted);
+  color: var(--v2-text-text-muted);
+  font-size: 12px;
+}
+
+[data-slot="todo-checklist-footer-icon"] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: 14px;
+  flex: none;
+  margin-top: 1px;
+  border: 1px solid var(--v2-border-border-base);
+  border-radius: 999px;
+  color: var(--v2-text-text-faint);
+  font-size: 9px;
+  font-style: italic;
+  line-height: 1;
+}
+
+@media (max-width: 560px) {
+  [data-slot="todo-checklist-header"] {
+    flex-wrap: wrap;
+    row-gap: 6px;
+  }
+
+  [data-slot="todo-checklist-title"] {
+    white-space: normal;
+  }
+
+  [data-slot="todo-checklist-progress"] {
+    order: 5;
+    max-width: none;
+    flex-basis: 100%;
+  }
+
+  [data-slot="todo-checklist-task"] {
+    grid-template-columns: 18px minmax(0, 1fr);
+    grid-template-areas:
+      "marker text"
+      ". meta";
+    row-gap: 4px;
+  }
+
+  [data-slot="todo-checklist-marker"] {
+    grid-area: marker;
+    align-self: start;
+    margin-top: 2px;
+  }
+
+  [data-slot="todo-checklist-text"] {
+    grid-area: text;
+  }
+
+  [data-slot="todo-checklist-badge"] {
+    grid-area: meta;
+    justify-self: start;
+  }
+
+  [data-slot="todo-checklist-time"] {
+    grid-area: meta;
+    justify-self: end;
+    text-align: end;
+  }
+
+  [data-slot="todo-checklist-description"] {
+    white-space: normal;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-slot="todo-checklist-bar-fill"],
+  [data-slot="todo-checklist-chevron"] {
+    transition: none;
+  }
+}

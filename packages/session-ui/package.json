@@ -13,6 +13,7 @@
     "./timeline/row": "./src/timeline/session-timeline-row.tsx",
     "./timeline": "./src/timeline/session-timeline.tsx",
     "./timeline/task-panel": "./src/timeline/task-panel.tsx",
+    "./timeline/todo-checklist": "./src/timeline/todo-checklist.tsx",
     "./timeline/conversation-nav": "./src/timeline/conversation-nav.tsx",
     "./timeline/conversation-nav-model": "./src/timeline/conversation-nav.ts",
     "./timeline/conversation-nav-store": "./src/timeline/conversation-nav-store.ts",

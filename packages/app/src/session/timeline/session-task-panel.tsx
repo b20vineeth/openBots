@@ -1,5 +1,6 @@
 import { For, Show, createEffect, createSignal, on, onCleanup, onMount } from "solid-js"
 import { TaskPanel } from "@openbots/session-ui/timeline/task-panel"
+import { TodoChecklist } from "@openbots/session-ui/timeline/todo-checklist"
 import type {
   InvestigationView,
   PlanHistory,
@@ -37,6 +38,8 @@ export function SessionTaskPanel(props: { sessionID: string | undefined }) {
   const sdk = useServerSDK()
   const [plans, setPlans] = createSignal<readonly PlanView[]>([])
   const [collapsed, setCollapsed] = createSignal<readonly string[]>([])
+  // The compact checklist is the plan in the conversation; the advanced panel is opened on request.
+  const [advanced, setAdvanced] = createSignal<readonly string[]>([])
   const [history, setHistory] = createSignal<PlanHistory>()
   const [verification, setVerification] = createSignal<VerificationReportView>()
   const [investigations, setInvestigations] = createSignal<readonly InvestigationView[]>()
@@ -214,24 +217,49 @@ export function SessionTaskPanel(props: { sessionID: string | undefined }) {
       current.includes(planID) ? current.filter((id) => id !== planID) : [...current, planID],
     )
 
+  const toggleAdvanced = (planID: string) =>
+    setAdvanced((current) =>
+      current.includes(planID) ? current.filter((id) => id !== planID) : [...current, planID],
+    )
+
   return (
     <Show when={plans().length > 0}>
       <div class="flex flex-col gap-1 w-full min-w-0 max-w-full">
         <For each={plans()}>
           {(plan) => (
-            <TaskPanel
-              plan={plan}
-              expanded={!collapsed().includes(plan.id)}
-              onToggle={() => toggle(plan.id)}
-              history={plan.id === plans()[0]?.id ? history() : undefined}
-              verification={plan.id === plans()[0]?.id ? verification() : undefined}
-              investigations={plan.id === plans()[0]?.id ? investigations() : undefined}
-              replay={plan.id === plans()[0]?.id ? replay() : undefined}
-              onReplayCursor={(cursor, direction) => navigateReplay(plan, cursor, direction)}
-              onReplayCompare={(left, right) => compareReplay(plan, left, right)}
-              onHistory={() => reconciler.request(props.sessionID)}
-              onExport={(format) => void exportReport(plan, format)}
-            />
+            <div data-slot="task-plan-surface" class="flex flex-col gap-1 w-full min-w-0 max-w-full">
+              <TodoChecklist
+                plan={plan}
+                open={!collapsed().includes(plan.id)}
+                onToggle={() => toggle(plan.id)}
+                history={plan.id === plans()[0]?.id ? history() : undefined}
+                verification={plan.id === plans()[0]?.id ? verification() : undefined}
+              />
+              <button
+                type="button"
+                data-slot="todo-checklist-advanced"
+                class="self-start rounded-md px-1.5 py-0.5 text-[11px] font-[530] text-v2-text-text-muted hover:text-v2-text-text-base focus-visible:outline-2 focus-visible:outline-v2-border-border-focus"
+                aria-expanded={advanced().includes(plan.id)}
+                onClick={() => toggleAdvanced(plan.id)}
+              >
+                {advanced().includes(plan.id) ? "Hide advanced plan details" : "Advanced plan details"}
+              </button>
+              <Show when={advanced().includes(plan.id)}>
+                <TaskPanel
+                  plan={plan}
+                  expanded={true}
+                  onToggle={() => toggleAdvanced(plan.id)}
+                  history={plan.id === plans()[0]?.id ? history() : undefined}
+                  verification={plan.id === plans()[0]?.id ? verification() : undefined}
+                  investigations={plan.id === plans()[0]?.id ? investigations() : undefined}
+                  replay={plan.id === plans()[0]?.id ? replay() : undefined}
+                  onReplayCursor={(cursor, direction) => navigateReplay(plan, cursor, direction)}
+                  onReplayCompare={(left, right) => compareReplay(plan, left, right)}
+                  onHistory={() => reconciler.request(props.sessionID)}
+                  onExport={(format) => void exportReport(plan, format)}
+                />
+              </Show>
+            </div>
           )}
         </For>
       </div>

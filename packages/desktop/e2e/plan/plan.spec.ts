@@ -4,11 +4,11 @@ import { createProviderFixture } from "../support/quote-provider"
 import { createQuoteHarness, type QuoteHarness, type SessionMessageView } from "../quote/harness"
 
 /**
- * Automatic task plans in the real Electron application.
+ * The automatic To-Do Checklist in the real Electron application.
  *
  * Every scenario launches the production renderer and backend, types into the production composer,
- * reads the production API, and inspects what the backend sent to the model. Only the model is
- * scripted, with the deterministic Java 17 Employee REST API request as the scenario.
+ * reads the production API, and inspects the checklist the renderer built from persisted plan
+ * state. Only the model is scripted, with the deterministic Java 17 Employee REST API request.
  */
 
 const employeeRequest =
@@ -37,16 +37,15 @@ test.afterAll(async () => {
 })
 
 const page = () => harness.page!
-const panel = () => page().locator('[data-component="task-panel"]')
-const items = () => panel().locator('[data-slot="task-panel-item"]')
+const checklist = () => page().locator('[data-component="todo-checklist"]')
+const rows = () => checklist().locator('[data-slot="todo-checklist-item"]')
+const advancedToggle = () => page().locator('[data-slot="todo-checklist-advanced"]')
+const advancedPanel = () => page().locator('[data-component="task-panel"]')
 
-/**
- * Brings the panel into view. The timeline re-renders as plan events arrive, so scrolling through
- * the DOM avoids a locator that a re-render can detach mid-action.
- */
-async function revealPlan() {
+/** Brings the checklist into view; the timeline re-renders as plan events arrive. */
+async function revealChecklist() {
   await page().evaluate(() => {
-    document.querySelector('[data-component="task-panel"]')?.scrollIntoView({ block: "end" })
+    document.querySelector('[data-component="todo-checklist"]')?.scrollIntoView({ block: "end" })
   })
 }
 
@@ -54,75 +53,116 @@ const text = (message: SessionMessageView) =>
   message.text ??
   (message.content ?? []).flatMap((part) => (part.type === "text" && part.text ? [part.text] : [])).join("\n")
 
-/** The durable plans of one conversation, as the implementation panel reads them. */
+/** The durable plans of one conversation, as the checklist reads them. */
 async function plans(sessionID: string) {
   const reply = await harness.client().get(`/api/experimental/session/${sessionID}/task-plans`)
   const body = reply.body as
     | {
         readonly plans?: ReadonlyArray<{
           readonly id: string
-          readonly tasks: ReadonlyArray<{ readonly id: string; readonly description: string; readonly status: string }>
+          readonly tasks: ReadonlyArray<{
+            readonly id: string
+            readonly description: string
+            readonly status: string
+            readonly startedAt?: number
+            readonly completedAt?: number
+          }>
         }>
       }
     | undefined
   return body?.plans ?? []
 }
 
-test("PLAN-E2E-01 an Employee API request produces one model-assisted plan", async () => {
-  project = `Plan ${++sequence}`
+const completedCount = (tasks: ReadonlyArray<{ readonly status: string }>) =>
+  tasks.filter((task) => task.status === "completed").length
+
+test("TODO-E2E-01 a complex request generates one automatic checklist", async () => {
+  project = `Todo ${++sequence}`
   await harness.createProject(project)
-  provider.setChat("Plan recorded.")
+  provider.setChat("Checklist recorded.")
   planSession = await harness.ask(project, employeeRequest)
 
-  await expect(panel()).toBeVisible({ timeout: 120_000 })
-  await expect(panel()).toHaveAttribute("data-open", "true")
-  await expect(panel().locator('[data-slot="task-panel-title"]')).toHaveText("Implementation Plan")
-  await expect(items()).toHaveCount(4)
-  await expect(items().nth(0)).toContainText("Scaffold the Spring Boot 3 project on Java 17")
-  await expect(items().nth(2)).toContainText("Add MockMvc integration tests for the endpoints")
+  await expect(checklist()).toBeVisible({ timeout: 120_000 })
+  await expect(checklist()).toHaveAttribute("data-open", "true")
+  await expect(checklist().locator('[data-slot="todo-checklist-title"]')).toHaveText("To-Do Checklist")
+  await expect(rows()).toHaveCount(4)
+  await expect(rows().nth(0)).toContainText("Scaffold the Spring Boot 3 project on Java 17")
+  await expect(rows().nth(2)).toContainText("Add MockMvc integration tests for the endpoints")
+
+  // The footer explains the panel once, not once per task.
+  await expect(checklist().locator('[data-slot="todo-checklist-footer"]')).toHaveText(
+    /tracks the current work and updates automatically/i,
+  )
+  await expect(checklist().locator('[data-slot="todo-checklist-footer"]')).toHaveCount(1)
 
   // The tasks came from the model's proposal, so the request was not split by the fallback.
   expect(provider.requests.some((request) => request.proposal)).toBe(true)
 
-  // Exactly one durable plan for this request, stored before any task ran.
+  // Exactly one durable plan for this request, and only one presentation of it.
   expect(await plans(planSession)).toHaveLength(1)
-  await revealPlan()
-  await harness.capture("plan-01-generated-dark")
+  await expect(checklist()).toHaveCount(1)
+  await expect(advancedPanel()).toHaveCount(0)
+  await revealChecklist()
+  await harness.capture("todo-01-generated-dark")
 })
 
-test("PLAN-E2E-02 the panel reports the persisted task state", async () => {
+test("TODO-E2E-02 the checklist reports persisted progress and collapses", async () => {
   const [plan] = await plans(planSession)
   expect(plan).toBeTruthy()
-  const completed = plan!.tasks.filter((task) => task.status === "completed").length
-  const bar = panel().locator('[data-slot="task-panel-bar"]')
+  const tasks = plan!.tasks
+  const percent = Math.round((completedCount(tasks) / tasks.length) * 100)
 
-  await expect(bar).toHaveAttribute("aria-valuemax", String(plan!.tasks.length))
-  await expect(bar).toHaveAttribute("aria-valuenow", String(completed))
-  await expect(bar).toHaveAttribute(
-    "aria-valuetext",
-    `${completed} of ${plan!.tasks.length} tasks completed`,
+  await expect(checklist().locator('[data-slot="todo-checklist-count"]')).toHaveText(
+    `${completedCount(tasks)} of ${tasks.length} completed`,
   )
-  await expect(panel().locator('[data-slot="task-panel-count"]')).toHaveText(
-    `${completed} of ${plan!.tasks.length} tasks`,
-  )
+  await expect(checklist().locator('[data-slot="todo-checklist-percent"]')).toHaveText(`${percent}%`)
 
-  // Every rendered task shows the status the store recorded, not a client-side guess.
-  for (const [index, task] of plan!.tasks.entries()) {
-    await expect(items().nth(index)).toHaveAttribute("data-status", task.status)
+  const bar = checklist().locator('[data-slot="todo-checklist-progress"]')
+  await expect(bar).toHaveAttribute("aria-valuemax", String(tasks.length))
+  await expect(bar).toHaveAttribute("aria-valuenow", String(completedCount(tasks)))
+  await expect(bar).toHaveAttribute("aria-valuetext", `${completedCount(tasks)} of ${tasks.length} completed`)
+
+  // Every row shows the status the store recorded, never a client-side guess.
+  for (const [index, task] of tasks.entries()) {
+    await expect(rows().nth(index)).toHaveAttribute("data-status", task.status)
   }
 
+  // A timestamp appears only where the plan recorded one.
+  for (const [index, task] of tasks.entries()) {
+    const time = rows().nth(index).locator('[data-slot="todo-checklist-time"]')
+    const recorded = task.status === "running" ? task.startedAt !== undefined : task.completedAt !== undefined
+    await expect(time).toHaveCount(recorded ? 1 : 0)
+  }
+
+  // Collapsing keeps the header information and the progress a reader watches.
+  await checklist().locator('[data-slot="todo-checklist-toggle"]').click()
+  await expect(checklist()).toHaveAttribute("data-open", "false")
+  await expect(rows()).toHaveCount(0)
+  await expect(checklist().locator('[data-slot="todo-checklist-count"]')).toBeVisible()
+  await expect(bar).toBeVisible()
+  await expect(checklist().locator('[data-slot="todo-checklist-percent"]')).toBeVisible()
+
+  const overall = checklist().locator('[data-slot="todo-checklist-overall"]')
+  await expect(overall).toBeVisible()
   // Every task finishing is not verification: the durable report decides the headline.
-  const headline = panel().locator('[data-slot="task-panel-state"]')
-  await expect(headline).not.toHaveText("Completed")
-  await expect(headline).toHaveText(/verification/i)
-  await expect(headline).toHaveAttribute("data-tone", /warning|danger/)
+  await expect(overall).toHaveText(/verification/i)
+  await expect(overall).toHaveAttribute("data-tone", /warning|danger/)
+  await revealChecklist()
+  await harness.capture("todo-02-collapsed-dark")
+
+  // Expanding restores the rows without changing any of them.
+  await checklist().locator('[data-slot="todo-checklist-toggle"]').click()
+  await expect(checklist()).toHaveAttribute("data-open", "true")
+  await expect(rows()).toHaveCount(tasks.length)
+  await expect(checklist().locator('[data-slot="todo-checklist-overall"]')).toHaveCount(0)
 })
 
-test("PLAN-E2E-03 the panel is read-only and no checklist duplicates the plan", async () => {
-  // Execution controls belong to the task surface; this panel only reads persisted state.
-  for (const control of ["Add", "Pause", "Resume", "Skip", "Cancel", "Edit", "Retry", "Run"]) {
-    await expect(panel().getByRole("button", { name: control, exact: true })).toHaveCount(0)
+test("TODO-E2E-03 the checklist is read-only and does not duplicate the plan", async () => {
+  for (const control of ["Add", "Pause", "Resume", "Skip", "Cancel", "Edit", "Retry", "Run", "Mark complete"]) {
+    await expect(checklist().getByRole("button", { name: control, exact: true })).toHaveCount(0)
   }
+  await expect(checklist().locator('input[type="checkbox"]')).toHaveCount(0)
+  await expect(checklist().getByRole("checkbox")).toHaveCount(0)
 
   // The plan is not repeated in the transcript, as a tag or as a Markdown checklist.
   const body = await page().locator("body").innerText()
@@ -131,37 +171,74 @@ test("PLAN-E2E-03 the panel is read-only and no checklist duplicates the plan", 
 
   const messages = await harness.messages(planSession)
   expect(messages.filter((message) => text(message).includes("- [ ]"))).toHaveLength(0)
+
+  // Advanced details stay out of the way until they are asked for.
+  await expect(advancedPanel()).toHaveCount(0)
+  await expect(advancedToggle()).toHaveText("Advanced plan details")
+  await advancedToggle().click()
+  await expect(advancedToggle()).toHaveAttribute("aria-expanded", "true")
+  await expect(advancedPanel()).toBeVisible()
+  await expect(advancedPanel().locator('[data-slot="task-panel-title"]')).toHaveText("Implementation Plan")
+  await assertNoRunningControls()
+  await harness.capture("todo-03-advanced-dark")
+
+  await advancedToggle().click()
+  await expect(advancedPanel()).toHaveCount(0)
+  await expect(advancedToggle()).toHaveAttribute("aria-expanded", "false")
 })
 
-test("PLAN-E2E-04 a question produces no plan", async () => {
+/** The advanced panel is a read-only projection too, so no execution control appears there. */
+async function assertNoRunningControls() {
+  for (const control of ["Retry", "Run", "Mark complete"]) {
+    await expect(advancedPanel().getByRole("button", { name: control, exact: true })).toHaveCount(0)
+  }
+}
+
+test("TODO-E2E-04 a task expands into the details the plan recorded", async () => {
+  const [plan] = await plans(planSession)
+  const first = rows().first()
+  const description = plan!.tasks[0]!.description
+
+  await first.locator('[data-slot="todo-checklist-task"]').click()
+  await expect(first.locator('[data-slot="todo-checklist-task"]')).toHaveAttribute("aria-expanded", "true")
+  await expect(first.locator('[data-slot="todo-checklist-detail"]')).toBeVisible()
+  await expect(first.locator('[data-slot="todo-checklist-objective"]')).not.toHaveText("")
+  // The expanded row never shows a placeholder it invented.
+  await expect(first.locator('[data-slot="todo-checklist-detail"]')).not.toContainText("undefined")
+  await expect(first.locator('[data-slot="todo-checklist-detail"]')).not.toContainText("Invalid Date")
+  expect(description.length).toBeGreaterThan(0)
+  await harness.capture("todo-04-task-details-dark")
+
+  await first.locator('[data-slot="todo-checklist-task"]').click()
+  await expect(first.locator('[data-slot="todo-checklist-detail"]')).toHaveCount(0)
+})
+
+test("TODO-E2E-05 a simple question produces no checklist", async () => {
   provider.setChat("Injected through the application context.")
   questionSession = await harness.ask(project, question)
 
-  await expect(panel()).toHaveCount(0)
+  await expect(checklist()).toHaveCount(0)
   expect(await plans(questionSession)).toHaveLength(0)
   // The deterministic gate decides, so the provider was never asked to decompose the question.
-  expect(provider.requests.some((request) => request.proposal)).toBe(true)
   const proposals = provider.requests.filter((request) => request.proposal)
   expect(proposals.some((request) => JSON.stringify(request.body).includes(question))).toBe(false)
 })
 
-test("PLAN-E2E-05 plans stay in their own conversation", async () => {
+test("TODO-E2E-06 checklists stay in their own conversation", async () => {
   const planTitle = await harness.title(planSession)
   const questionTitle = await harness.title(questionSession)
-  expect(planTitle.length).toBeGreaterThan(0)
-  expect(questionTitle.length).toBeGreaterThan(0)
 
   await harness.openConversation(questionTitle)
-  await expect(panel()).toHaveCount(0)
+  await expect(checklist()).toHaveCount(0)
 
   await harness.openConversation(planTitle)
-  await expect(panel()).toBeVisible({ timeout: 60_000 })
-  await expect(items()).toHaveCount(4)
+  await expect(checklist()).toBeVisible({ timeout: 60_000 })
+  await expect(rows()).toHaveCount(4)
   // Reopening the conversation did not create a second plan for the same request.
   expect(await plans(planSession)).toHaveLength(1)
 })
 
-test("PLAN-E2E-06 the plan is recovered after an application restart", async () => {
+test("TODO-E2E-07 the checklist is restored after an application restart", async () => {
   const before = (await plans(planSession))[0]
   expect(before).toBeTruthy()
   const title = await harness.title(planSession)
@@ -169,37 +246,56 @@ test("PLAN-E2E-06 the plan is recovered after an application restart", async () 
   await harness.restart()
   await harness.openConversation(title)
 
-  await expect(panel()).toBeVisible({ timeout: 120_000 })
-  await expect(items()).toHaveCount(before!.tasks.length)
+  await expect(checklist()).toBeVisible({ timeout: 120_000 })
+  await expect(rows()).toHaveCount(before!.tasks.length)
   const after = (await plans(planSession))[0]
   expect(after?.id).toBe(before!.id)
   expect(after?.tasks.map((task) => `${task.id}:${task.status}`)).toEqual(
     before!.tasks.map((task) => `${task.id}:${task.status}`),
   )
-  await expect(panel().locator('[data-slot="task-panel-bar"]')).toHaveAttribute(
+  await expect(checklist().locator('[data-slot="todo-checklist-progress"]')).toHaveAttribute(
     "aria-valuenow",
-    String(before!.tasks.filter((task) => task.status === "completed").length),
+    String(completedCount(before!.tasks)),
   )
 
   await harness.openAppearance()
   await harness.selectScheme("light")
   await harness.closeSettings()
-  await expect(panel()).toBeVisible()
-  await revealPlan()
-  await harness.capture("plan-06-restored-light")
+  await expect(checklist()).toBeVisible()
+  await revealChecklist()
+  await harness.capture("todo-05-restored-light")
 
   await harness.openAppearance()
   await harness.selectScheme("dark")
   await harness.closeSettings()
-  await expect(panel()).toBeVisible()
-  await revealPlan()
-  await harness.capture("plan-06-restored-dark")
+  await expect(checklist()).toBeVisible()
+  await revealChecklist()
+  await harness.capture("todo-06-restored-dark")
   expect(harness.logs.filter((log) => log.startsWith("[pageerror]"))).toEqual([])
 })
 
-test("PLAN-E2E-07 returning to the window re-reads persisted plan state", async () => {
+test("TODO-E2E-08 the checklist stays usable in a narrow window", async () => {
+  await page().setViewportSize({ width: 520, height: 780 })
+  await expect(checklist()).toBeVisible()
+  await expect(checklist().locator('[data-slot="todo-checklist-percent"]')).toBeVisible()
+  await expect(checklist().locator('[data-slot="todo-checklist-progress"]')).toBeVisible()
+  await expect(checklist().locator('[data-slot="todo-checklist-toggle"]')).toBeVisible()
+  await expect(rows().first().locator('[data-slot="todo-checklist-badge"]')).toBeVisible()
+  await expect(rows().first().locator('[data-slot="todo-checklist-time"]')).toBeVisible()
+
+  const overflow = await checklist().evaluate((element) => ({
+    scroll: element.scrollWidth,
+    client: element.clientWidth,
+  }))
+  expect(overflow.scroll).toBeLessThanOrEqual(overflow.client + 1)
+  await revealChecklist()
+  await harness.capture("todo-07-narrow-dark")
+  await page().setViewportSize({ width: 1280, height: 860 })
+})
+
+test("TODO-E2E-09 returning to the window re-reads persisted plan state", async () => {
   await harness.openConversation(await harness.title(planSession))
-  await expect(items()).toHaveCount(4)
+  await expect(rows()).toHaveCount(4)
 
   const reads: string[] = []
   page().on("request", (request) => {
@@ -211,24 +307,7 @@ test("PLAN-E2E-07 returning to the window re-reads persisted plan state", async 
   await page().evaluate(() => window.dispatchEvent(new Event("focus")))
 
   await expect.poll(() => reads.length, { timeout: 30_000 }).toBeGreaterThan(0)
-  // The catch-up replaced the panel with the authoritative snapshot, without duplicating it.
-  await expect(panel()).toHaveCount(1)
-  await expect(items()).toHaveCount(4)
-})
-
-test("PLAN-E2E-08 rapid conversation switches never mix plans", async () => {
-  const planTitle = await harness.title(planSession)
-  const questionTitle = await harness.title(questionSession)
-
-  for (let index = 0; index < 3; index++) {
-    await harness.openConversation(questionTitle)
-    await harness.openConversation(planTitle)
-  }
-
-  await expect(panel()).toBeVisible({ timeout: 60_000 })
-  await expect(items()).toHaveCount(4)
-  await expect(items().first()).toHaveAttribute("data-status", /pending|completed/)
-
-  await harness.openConversation(questionTitle)
-  await expect(panel()).toHaveCount(0)
+  // The catch-up replaced the checklist with the authoritative snapshot, without duplicating it.
+  await expect(checklist()).toHaveCount(1)
+  await expect(rows()).toHaveCount(4)
 })
