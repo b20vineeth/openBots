@@ -43,7 +43,18 @@ test.afterAll(async () => {
 })
 
 test("shows one brand header, the approved rail order, and Home selected", async () => {
-  const expected = ["home", "projects", "history", "agents", "skills", "scheduler", "plugins", "environments", "settings"]
+  const expected = [
+    "home",
+    "projects",
+    "history",
+    "agents",
+    "skills",
+    "scheduler",
+    "plugins",
+    "environments",
+    "settings",
+    "profile",
+  ]
   await expect(rail().locator("[data-nav-section]")).toHaveCount(expected.length)
   const order = await rail()
     .locator("[data-nav-section]")
@@ -56,7 +67,8 @@ test("shows one brand header, the approved rail order, and Home selected", async
   await expect(panel()).toContainText("OpenBots")
   await expect(navItem("home")).toHaveAttribute("aria-current", "page")
   await expect(panel().getByRole("button", { name: "New chat", exact: true })).toBeVisible()
-  await expect(panel()).toContainText("Pinned")
+  // Pinned is conditional: this project is not pinned yet, so the heading must not be present.
+  await expect(panel().getByText("Pinned", { exact: true })).toHaveCount(0)
   await expect(panel()).toContainText("Projects")
   await harness.capture("sidebar-home-light")
 })
@@ -139,7 +151,7 @@ test("moves focus with the keyboard inside the rail", async () => {
   await shell().keyboard.press("End")
   await expect
     .poll(async () => shell().evaluate(() => document.activeElement?.getAttribute("data-nav-section")))
-    .toBe("settings")
+    .toBe("profile")
 })
 
 test("collapses to the rail, restores from the rail, and stays collapsed after reload", async () => {

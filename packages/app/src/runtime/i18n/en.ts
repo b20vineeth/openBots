@@ -733,7 +733,7 @@ export const dict = {
   "sidebar.project.title": "Projects",
   "sidebar.project.filter": "Search chats",
   "sidebar.project.filterPlaceholder": "Filter chats",
-  "sidebar.project.empty": "No chats anywhere yet. New Project creates one, or Open Folder picks one up.",
+  "sidebar.project.empty": "Create a new project or open an existing folder to get started.",
   "sidebar.project.expand": "Expand project {{project}}",
   "sidebar.project.collapse": "Collapse project {{project}}",
   "sidebar.project.newProjectMenu": "New project",
