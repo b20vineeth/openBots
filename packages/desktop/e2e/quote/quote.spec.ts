@@ -424,7 +424,7 @@ test("OB33-E2E-10 message actions stay hidden until hover and the selection quot
   await expect(toolbar).toBeHidden()
   const gap = page().locator('[data-timeline-row="TurnGap"]').first()
   await expect(gap).toHaveCount(1)
-  expect(await gap.evaluate((element) => getComputedStyle(element).height)).toBe("16px")
+  expect(await gap.evaluate((element) => getComputedStyle(element).height)).toBe("20px")
   await harness.capture("ui-redesign-chat-default-dark")
 
   await anchor.hover()

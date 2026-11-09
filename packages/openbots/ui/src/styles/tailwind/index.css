@@ -49,8 +49,8 @@
   --container-6xl: 72rem;
   --container-7xl: 80rem;
   /* Shared by the session timeline, composer dock, and drop target so their edges stay aligned.
-     The composer dock's 12px gutter leaves the design's 720px composer. */
-  --container-session: 744px;
+     The 1080px column keeps long answers readable while filling a maximized desktop window. */
+  --container-session: 1080px;
 
   --font-sans: var(--font-family-sans);
   --font-sans--font-feature-settings: var(--font-family-sans--font-feature-settings);

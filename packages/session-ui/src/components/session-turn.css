@@ -134,6 +134,81 @@
     gap: 12px;
   }
 
+  /* A question is a light-blue card that hugs its content and sits toward the right edge. */
+  [data-slot="session-turn-message-container"]
+    > [data-slot="session-turn-message-content"]:has([data-component="user-message"]) {
+    position: relative;
+    width: fit-content;
+    max-width: 88%;
+    margin-inline-start: auto;
+    padding: 12px 14px;
+    border: 1px solid color-mix(in srgb, var(--v2-blue-500) 30%, var(--v2-border-border-base));
+    border-radius: 14px;
+    background-color: color-mix(in srgb, var(--v2-blue-500) 7%, var(--v2-background-bg-base));
+  }
+
+  /* Who said it: a labelled avatar row opens both cards. */
+  [data-slot="session-turn-message-header"] {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+    font-family: var(--font-family-sans);
+    font-size: 13px;
+    line-height: 18px;
+    color: var(--v2-text-text-muted);
+  }
+
+  [data-slot="session-turn-avatar"] {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    width: 22px;
+    height: 22px;
+    border-radius: 9999px;
+    border: 1px solid transparent;
+
+    [data-slot="icon-svg"] {
+      width: 13px;
+      height: 13px;
+    }
+  }
+
+  [data-slot="session-turn-message-header"][data-role="user"] [data-slot="session-turn-avatar"] {
+    border-color: color-mix(in srgb, var(--v2-blue-500) 32%, transparent);
+    background-color: color-mix(in srgb, var(--v2-blue-500) 14%, transparent);
+    color: color-mix(in srgb, var(--v2-blue-500) 72%, var(--v2-text-text-base));
+  }
+
+  [data-slot="session-turn-message-header"][data-role="assistant"] [data-slot="session-turn-avatar"] {
+    border-color: color-mix(in srgb, var(--ob-primary) 26%, transparent);
+    background-color: color-mix(in srgb, var(--ob-primary) 12%, transparent);
+    color: var(--ob-primary);
+  }
+
+  [data-slot="session-turn-author"] {
+    font-weight: 600;
+    color: var(--v2-text-text-base);
+  }
+
+  [data-slot="session-turn-message-container"]
+    > [data-slot="session-turn-assistant-content"] {
+    padding: 12px 14px;
+    border: 1px solid color-mix(in srgb, var(--ob-primary) 20%, var(--v2-border-border-base));
+    border-radius: 14px;
+    background-color: color-mix(in srgb, var(--ob-primary) 4%, var(--v2-background-bg-base));
+  }
+
+  /* A later slice of the same answer continues its card instead of opening a new one. */
+  [data-timeline-row="AssistantPart"][data-assistant-joined]
+    [data-slot="session-turn-assistant-content"] {
+    padding-top: 0;
+    border-top-color: transparent;
+    border-start-start-radius: 0;
+    border-start-end-radius: 0;
+  }
+
   [data-slot="session-turn-diffs"] {
     width: 100%;
     min-width: 0;
@@ -275,4 +350,81 @@
   [data-slot="session-turn-diff-view"]::-webkit-scrollbar {
     display: none;
   }
+}
+
+/* The author line carries the sender and time, so the prompt body adds no surface of its own. The
+   rules sit outside the component block because they reach past it to the document root. */
+:root
+  body
+  [data-component="session-turn"]
+  [data-slot="session-turn-message-content"]
+  [data-component="user-message"]
+  [data-slot="user-message-text"] {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+/* The card hugs a short prompt: the prompt stops claiming the full row and starts at the card's
+   leading edge, while a long one still wraps inside the card's max width. */
+:root
+  body
+  [data-component="session-turn"]
+  [data-slot="session-turn-message-content"]
+  [data-component="user-message"] {
+  width: auto;
+  max-width: 100%;
+  align-items: flex-start;
+}
+
+:root
+  body
+  [data-component="session-turn"]
+  [data-slot="session-turn-message-content"]
+  [data-component="user-message"]
+  [data-slot="user-message-body"] {
+  width: auto;
+  max-width: 100%;
+  align-items: flex-start;
+  text-align: start;
+}
+
+/* Prompt actions float over the card instead of reserving a row under the text. */
+:root
+  body
+  [data-component="session-turn"]
+  [data-slot="session-turn-message-content"]
+  [data-component="user-message"]
+  [data-slot="user-message-copy-wrapper"] {
+  position: absolute;
+  inset-inline-end: 10px;
+  bottom: 4px;
+  width: auto;
+  min-height: 0;
+  margin-top: 0;
+}
+
+:root
+  body
+  [data-component="session-turn"]
+  [data-slot="session-turn-message-content"]
+  [data-component="user-message"]
+  [data-slot="user-message-meta-wrap"] {
+  display: none;
+}
+
+/* Dark cards keep their tint against the near-black canvas instead of fading into it. */
+:root[data-color-scheme="dark"]
+  [data-component="session-turn"]
+  [data-slot="session-turn-message-content"]:has([data-component="user-message"]) {
+  border-color: color-mix(in srgb, var(--v2-blue-500) 26%, var(--v2-border-border-base));
+  background-color: color-mix(in srgb, var(--v2-blue-500) 15%, var(--v2-background-bg-base));
+}
+
+:root[data-color-scheme="dark"]
+  [data-component="session-turn"]
+  [data-slot="session-turn-assistant-content"] {
+  border-color: color-mix(in srgb, var(--ob-primary) 26%, var(--v2-border-border-base));
+  background-color: color-mix(in srgb, var(--ob-primary) 7%, var(--v2-background-bg-base));
 }

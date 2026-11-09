@@ -8,6 +8,7 @@ import { useI18n } from "@openbots/ui/context/i18n"
 import { Option, Predicate, Schema } from "effect"
 import { For, Show, createEffect, createMemo, onCleanup, onMount, type Accessor, type JSX } from "solid-js"
 import { DiffChanges } from "@openbots/ui/diff-changes"
+import { Icon } from "@openbots/ui/icon"
 import { Dynamic } from "solid-js/web"
 import type { SessionUserActions, SessionUserAttachmentReference, SessionUserComment } from "../actions"
 import { useData } from "../context"
@@ -153,6 +154,40 @@ export function createSessionTimelineRowRenderer(input: {
   }
 
   const padding = () => input.padding?.() ?? "px-4 md:px-6"
+
+  const timeFormat = createMemo(() => new Intl.DateTimeFormat(i18n.locale(), { timeStyle: "short" }))
+
+  // The first row of an assistant message opens its card and author line; later parts of the same
+  // message continue that card. A following assistant message starts a new one.
+  const assistantCards = createMemo(() => {
+    const cards = new Map<string, boolean>()
+    const currentMessage = new Map<string, string>()
+
+    input.projection.rows().forEach((row) => {
+      if (!Predicate.isTagged(row, "AssistantPart")) return
+      const messageID = row.group.type === "part" ? row.group.ref.messageID : row.group.refs[0]?.messageID
+
+      if (!messageID) return
+      const joined = currentMessage.get(row.userMessageID) === messageID
+      cards.set(TimelineRow.key(row), joined)
+      currentMessage.set(row.userMessageID, messageID)
+    })
+
+    return cards
+  })
+
+  /** The author line that opens a message card: avatar, name, and the time it was sent. */
+  function MessageHeading(props: { role: "user" | "assistant"; at: number }) {
+    return (
+      <div data-slot="session-turn-message-header" data-role={props.role}>
+        <span data-slot="session-turn-avatar" aria-hidden="true">
+          <Icon name={props.role === "user" ? "user" : "sparkles"} size="small" />
+        </span>
+        <span data-slot="session-turn-author">{props.role === "user" ? "You" : "Assistant"}</span>
+        <span data-slot="session-turn-time">{timeFormat().format(props.at)}</span>
+      </div>
+    )
+  }
 
   // The panel belongs to the turn's last text part, whether the turn is still streaming or done.
   const lastTextContentID = (userMessageID: string) => {
@@ -448,7 +483,7 @@ export function createSessionTimelineRowRenderer(input: {
     })
 
     return (
-      <div ref={(value) => (element = value)} data-slot="session-turn-task-panel" class={`w-full pt-1 ${padding()}`}>
+      <div ref={(value) => (element = value)} data-slot="session-turn-task-panel" class="w-full pt-1">
         {input.taskPanel?.(props.userMessageID)}
       </div>
     )
@@ -542,17 +577,20 @@ export function createSessionTimelineRowRenderer(input: {
     return { label: message.description ?? message.text }
   }
 
-  const Frame = (props: { row: FramedTimelineRow; children: JSX.Element }) => (
+  const Frame = (props: { row: FramedTimelineRow; joined?: boolean; children: JSX.Element }) => (
     <div
       id={Predicate.isTagged(props.row, "UserMessage") ? input.anchor?.(props.row.userMessageID) : undefined}
       data-message-id={props.row.userMessageID}
       data-timeline-row={props.row._tag}
+      data-assistant-joined={props.joined ? "" : undefined}
       data-timeline-spacing={Predicate.isTagged(props.row, "AssistantPart") ? props.row.spacing : undefined}
       classList={{
         "min-w-0 w-full max-w-full": true,
         "md:max-w-session md:mx-auto": input.centered?.(),
-        "pt-1.5": Predicate.isTagged(props.row, "AssistantPart") && props.row.spacing === "tool",
-        "pt-2.5": Predicate.isTagged(props.row, "AssistantPart") && props.row.spacing === "content",
+        "pt-1.5":
+          Predicate.isTagged(props.row, "AssistantPart") && props.row.spacing === "tool" && !props.joined,
+        "pt-2.5":
+          Predicate.isTagged(props.row, "AssistantPart") && props.row.spacing === "content" && !props.joined,
         "pt-4": Predicate.isTagged(props.row, "Error"),
       }}
     >
@@ -835,7 +873,7 @@ export function createSessionTimelineRowRenderer(input: {
   }
 
   const render = (row: Accessor<TimelineRow.TimelineRow>, onSizeChange?: () => void) => {
-    if (Predicate.isTagged(row(), "TurnGap")) return <div data-timeline-row="TurnGap" aria-hidden="true" class="h-2" />
+    if (Predicate.isTagged(row(), "TurnGap")) return <div data-timeline-row="TurnGap" aria-hidden="true" class="h-5" />
 
     if (Predicate.isTagged(row(), "Activity")) {
       const current = () => {
@@ -892,6 +930,7 @@ export function createSessionTimelineRowRenderer(input: {
                     data-quote-role="user"
                     aria-live="off"
                   >
+                    <MessageHeading role="user" at={message().time.created} />
                     <SessionUserMessage
                       sessionID={input.sessionID()}
                       message={message()}
@@ -1006,11 +1045,22 @@ export function createSessionTimelineRowRenderer(input: {
 
       // Construct once per row key, not inside JSX that reruns when group refs change.
       const content = renderAssistant(current, onSizeChange)
+      const joined = () => assistantCards().get(TimelineRow.key(current())) ?? false
+      const createdAt = createMemo(() => {
+        const group = current().group
+        const messageID = group.type === "part" ? group.ref.messageID : group.refs[0]?.messageID
+        const message = messageID ? input.projection.messageByID().get(messageID) : undefined
+
+        return message?.time.created
+      })
 
       return (
-        <Frame row={current()}>
+        <Frame row={current()} joined={joined()}>
           <div data-slot="session-turn-message-container" class={`w-full ${padding()}`}>
             <div data-slot="session-turn-assistant-content" aria-hidden={workingTurn(current().userMessageID)}>
+              <Show when={!joined() && createdAt()}>
+                {(at) => <MessageHeading role="assistant" at={at()} />}
+              </Show>
               {content}
             </div>
           </div>
