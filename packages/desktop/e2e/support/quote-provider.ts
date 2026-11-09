@@ -54,6 +54,9 @@ export function createProviderFixture() {
   let server: Server | undefined
   let origin = ""
   const requests: FixtureRequest[] = []
+  // A held reply keeps the running turn open so a scenario can queue prompts behind it.
+  let gate: Promise<void> | undefined
+  let openGate: (() => void) | undefined
 
   const completion = (model: string, calls?: Step["toolCalls"]) => ({
     id: `chatcmpl-fixture-${requests.length}`,
@@ -151,6 +154,18 @@ export function createProviderFixture() {
       script = next
       step = 0
     },
+    /** Holds every assistant reply open until `releaseChat`, keeping the turn running. */
+    holdChat() {
+      if (gate !== undefined) return
+      gate = new Promise<void>((resolve) => {
+        openGate = resolve
+      })
+    },
+    releaseChat() {
+      openGate?.()
+      gate = undefined
+      openGate = undefined
+    },
     /** The joined message text of every chat request received so far, excluding planning calls. */
     chatTexts() {
       return requests
@@ -181,6 +196,9 @@ export function createProviderFixture() {
             "You are decomposing one software request into the tasks that carry it out.",
           )
           requests.push({ body: parsed, analysis: analysisRequest, proposal: proposalRequest })
+          // Only the assistant turn waits; analysis and plan proposals stay responsive so the request
+          // is admitted and its plan can be proposed while the reply is held.
+          if (!analysisRequest && !proposalRequest && gate !== undefined) await gate
 
           const model = typeof parsed.model === "string" ? parsed.model : "fixture-1"
           const content = analysisRequest

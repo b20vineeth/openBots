@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test"
 import type { SessionInboxInfo } from "@openbots/client/promise"
-import { queuedPromptAttachments, queuedPromptRows, withReplacement } from "./queue"
+import { queuedPromptAttachments, queuedPromptRows, runningPromptRow, withReplacement } from "./queue"
 
 const queued = [
   {
@@ -50,6 +50,31 @@ describe("withReplacement", () => {
 
   test("leaves the order alone when the original is not queued any more", () => {
     expect(withReplacement(["a", "c"], "b", "b2")).toEqual(["a", "c"])
+  })
+})
+
+describe("runningPromptRow", () => {
+  test("reads the display text and counts stored files and presentation attachments", () => {
+    expect(
+      runningPromptRow({
+        id: "msg_running",
+        text: "raw prompt with review notes",
+        metadata: {
+          displayText: "Review the Java Code Reviewer skill",
+          comments: [],
+          attachments: [{ name: "notes.md", mime: "text/markdown", path: "notes.md" }],
+        },
+        files: [{ data: "aGk=", mime: "image/png", source: { type: "inline" } }],
+      }),
+    ).toEqual({ id: "msg_running", text: "Review the Java Code Reviewer skill", attachments: 2 })
+  })
+
+  test("falls back to the stored text when the prompt has no presentation metadata", () => {
+    expect(runningPromptRow({ id: "msg_running", text: "Plain prompt" })).toEqual({
+      id: "msg_running",
+      text: "Plain prompt",
+      attachments: 0,
+    })
   })
 })
 

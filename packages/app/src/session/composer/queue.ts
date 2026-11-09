@@ -2,7 +2,7 @@ import { createEffect, createMemo, onCleanup, type Accessor } from "solid-js"
 import { createStore } from "solid-js/store"
 import { useMutation } from "@tanstack/solid-query"
 import { Option, Schema } from "effect"
-import type { SessionInboxInfo } from "@openbots/client/promise"
+import type { SessionInboxInfo, SessionMessageUser } from "@openbots/client/promise"
 import { SessionMessage } from "@openbots/schema/session-message"
 import type { ComposerDelivery } from "@/composer/adapter"
 import type { ComposerStateTarget } from "@/composer/submission-state"
@@ -11,7 +11,7 @@ import { appendPrompt, clonePrompt, isAttachment, promptLength } from "@/compose
 import { buildPromptRequest } from "@/composer/request"
 import { blobDataUrl, createLegacyBlobReference } from "@/runtime/persistence/drafts"
 import { readPromptPresentation } from "@/composer/comment-note"
-import { extractPromptContext, extractPromptFromMessage } from "@/composer/prompt"
+import { extractPromptContext, extractPromptFromMessage, type PromptSource } from "@/composer/prompt"
 import { useData } from "@/runtime/server/current"
 import { useServerSDK } from "@/runtime/server/client"
 import { useWorkspaceLocation } from "@/workspaces/location"
@@ -151,6 +151,22 @@ export function createSessionQueue(input: {
     )
   })
 
+  // The prompt the conversation is working on, read from the transcript: session_inbox holds only
+  // work that is still pending, so the running turn comes from the delivered user message rather
+  // than from a second queue.
+  const running = createMemo(() => {
+    if (!input.working()) return
+
+    // Pending inbox items also project into the transcript; the running prompt is the last user
+    // message the conversation has actually delivered.
+    const pending = new Set(data.session.pending.list(input.sessionID).map((item) => item.id))
+    const message = data.session.message
+      .list(input.sessionID)
+      .findLast((item): item is SessionMessageUser => item.type === "user" && !pending.has(item.id))
+
+    return message && runningPromptRow(message)
+  })
+
   createEffect(() => {
     const editing = state.editing
 
@@ -172,6 +188,14 @@ export function createSessionQueue(input: {
 
     return server.api.session.inbox.cancel({ sessionID: input.sessionID, inboxID: id }).catch(() => notify())
   }
+
+  // Stopping the running prompt uses the composer's interruption path. Queued prompts stay parked,
+  // and the first row then offers Send, so a stopped run never silently starts what waits behind it.
+  const stop = () =>
+    server.api.session
+      .interrupt({ sessionID: input.sessionID, resume: true })
+      .then(() => undefined)
+      .catch(() => notify())
 
   // Withdraw every queued prompt at once. The running turn is untouched: only pending rows go.
   const clear = async () => {
@@ -328,9 +352,11 @@ export function createSessionQueue(input: {
     cancelEdit,
     editFirst,
     rows,
+    running,
     busy: () => mutation.isPending,
     undoing: () => mutation.isPending && mutation.variables?.type === "undo",
     working: input.working,
+    stop,
     steer,
     remove,
     clear,
@@ -345,7 +371,18 @@ export type SessionQueue = ReturnType<typeof createSessionQueue>
 // The slice of the queue the panel renders and drives.
 export type SessionQueueView = Pick<
   SessionQueue,
-  "rows" | "editing" | "working" | "busy" | "steer" | "remove" | "clear" | "undo" | "edit" | "reorder"
+  | "rows"
+  | "running"
+  | "editing"
+  | "working"
+  | "busy"
+  | "stop"
+  | "steer"
+  | "remove"
+  | "clear"
+  | "undo"
+  | "edit"
+  | "reorder"
 >
 
 export function queuedPromptRows(items: QueuedPrompt[], replacement?: { original: string; replacement: string }) {
@@ -364,6 +401,20 @@ export function queuedPromptRows(items: QueuedPrompt[], replacement?: { original
           },
         ],
   )
+}
+
+export type RunningPromptRow = ReturnType<typeof runningPromptRow>
+
+// The running prompt's text and attachment count, read from the delivered user message. Presentation
+// metadata carries the display text for prompts whose stored text has review-comment notes appended.
+export function runningPromptRow(message: PromptSource) {
+  const presentation = readPromptPresentation(message.metadata)
+
+  return {
+    id: message.id,
+    text: presentation?.displayText ?? message.text,
+    attachments: (message.files?.length ?? 0) + (presentation?.attachments.length ?? 0),
+  }
 }
 
 /**
