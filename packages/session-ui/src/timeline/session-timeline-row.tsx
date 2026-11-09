@@ -31,6 +31,8 @@ import { ToolRegistry, type ContextGroupPart } from "../tools/tool-renderer"
 import { GenericTool } from "../components/basic-tool"
 import { AgentActivityTimeline } from "./agent-activity-timeline"
 import { projectActivities } from "./activity-projection"
+import { FileActivitySection } from "./file-activity"
+import { projectFileActivity, type FileActivityTool } from "./file-activity-model"
 import { SessionRetry } from "../components/session-retry"
 import { SessionError } from "../components/session-error"
 import { timelineCategory, type TimelineDetail } from "./detail"
@@ -51,6 +53,18 @@ const emptyAssistantMessages: SessionMessageAssistant[] = []
 const turnDiffFileLimit = 5
 
 const decodeMetadataFile = Schema.decodeUnknownOption(Schema.Struct({ file: Schema.String }))
+const decodeMetadataFiles = Schema.decodeUnknownOption(
+  Schema.Struct({
+    files: Schema.Array(
+      Schema.Struct({
+        file: Schema.String,
+        additions: Schema.optional(Schema.Number),
+        deletions: Schema.optional(Schema.Number),
+        status: Schema.optional(Schema.String),
+      }),
+    ),
+  }),
+)
 
 type Projection = ReturnType<typeof createReactiveTimelineProjection>
 
@@ -463,10 +477,83 @@ export function createSessionTimelineRowRenderer(input: {
               >
                 <TaskPanelSlot userMessageID={row().userMessageID} onSizeChange={onSizeChange} />
               </Show>
+              <Show when={content().type === "text" && lastTextContentID(row().userMessageID) === ref()!.partID}>
+                <FileActivitySlot userMessageID={row().userMessageID} onSizeChange={onSizeChange} />
+              </Show>
               </div>
             )}
           </Show>
         )}
+      </Show>
+    )
+  }
+
+  /**
+   * The files this turn read and changed, below its checklist. It reads the turn's own tool parts and
+   * the host's turn-diff cache, so nothing is inferred from the assistant's prose.
+   */
+  function FileActivitySlot(props: { userMessageID: string; onSizeChange?: () => void }) {
+    let element: HTMLDivElement | undefined
+    const turn = () => ({ sessionID: input.sessionID(), from: props.userMessageID })
+    const tools = createMemo<FileActivityTool[]>(() =>
+      (input.projection.assistantMessagesByParent().get(props.userMessageID) ?? []).flatMap((message) =>
+        message.content.flatMap((part): FileActivityTool[] => {
+          if (part.type !== "tool") return []
+          const metadata =
+            part.state && typeof part.state === "object" && "metadata" in part.state
+              ? part.state.metadata
+              : undefined
+          const files = Option.getOrUndefined(decodeMetadataFiles(metadata))?.files
+
+          return [
+            {
+              name: part.name,
+              input:
+                part.state && typeof part.state === "object" && "input" in part.state && typeof part.state.input === "object" && part.state.input
+                  ? (part.state.input as Record<string, unknown>)
+                  : {},
+              status: part.state.status === "streaming" ? "running" : part.state.status,
+              files,
+            },
+          ]
+        }),
+      ),
+    )
+    const activity = createMemo(() => projectFileActivity(tools(), data.turnDiff?.get(turn())))
+    const openKey = () => `file-activity:${props.userMessageID}`
+    const analyzedKey = () => `file-activity:${props.userMessageID}:analyzed`
+    const allKey = () => `file-activity:${props.userMessageID}:all`
+    const tab = () =>
+      input.disclosure.value(allKey()) ? "all" : input.disclosure.value(analyzedKey()) ? "analyzed" : "changed"
+
+    // A running turn's snapshot is empty, and the cache keeps the first answer: wait for the turn to finish.
+    createEffect(() => {
+      if (activity().operations > 0 && input.status().type === "idle") data.turnDiff?.load(turn())
+    })
+
+    onMount(() => {
+      if (!element) return
+      const observer = new ResizeObserver(() => props.onSizeChange?.())
+      observer.observe(element)
+      onCleanup(() => observer.disconnect())
+    })
+
+    return (
+      <Show when={activity().operations > 0}>
+        <div ref={(value) => (element = value)} data-slot="session-turn-file-activity" class="w-full">
+          <FileActivitySection
+            activity={activity()}
+            open={input.disclosure.value(openKey()) === true}
+            onToggle={() => input.disclosure.set(openKey(), input.disclosure.value(openKey()) !== true)}
+            tab={tab()}
+            onTabChange={(next) => {
+              input.disclosure.set(analyzedKey(), next === "analyzed")
+              input.disclosure.set(allKey(), next === "all")
+            }}
+            onOpenDiff={(path) => data.fileActivity?.openDiff(path)}
+            onOpenFile={(path, range) => data.fileActivity?.openFile(path, range)}
+          />
+        </div>
       </Show>
     )
   }

@@ -544,6 +544,12 @@ export function createTimelineVirtualizer(input: Input) {
   let settleQueued = false
   let contentObserver: MutationObserver | undefined
   let viewportObserver: ResizeObserver | undefined
+  // A narrower transcript reflows its text, changing heights that TanStack cannot map back to the row the
+  // reader was holding. Remember that row's viewport offset across the width change and put it back.
+  let widthObserver: ResizeObserver | undefined
+  let anchorWidth = 0
+  let viewportAnchor: { index: number; offset: number } | undefined
+  let adjustingWidth = false
 
   const pinColdBottom = () => {
     if (!active()) return
@@ -648,6 +654,11 @@ export function createTimelineVirtualizer(input: Input) {
 
     if (active()) input.setScrollRef(root)
     viewportObserver?.observe(root)
+    widthObserver?.disconnect()
+    anchorWidth = root.clientWidth
+    widthObserver = new ResizeObserver(() => adjustForWidth())
+    widthObserver.observe(root)
+    requestAnimationFrame(captureViewportAnchor)
     settleColdBottom()
     // The scrollbar thumb sits beside the viewport and stops its pointerdown from propagating, so
     // listen on the ScrollView root in the capture phase: thumb drags are user scrolls too.
@@ -656,6 +667,44 @@ export function createTimelineVirtualizer(input: Input) {
     if (!scrollView) return
     scrollView.addEventListener("pointerdown", handleListPointerDown, { capture: true })
     onCleanup(() => scrollView.removeEventListener("pointerdown", handleListPointerDown, { capture: true }))
+  }
+
+  function captureViewportAnchor() {
+    const root = listRoot()
+
+    if (!root || !virtualContent || adjustingWidth) return
+    const top = root.getBoundingClientRect().top
+    const node = [...virtualContent.querySelectorAll<HTMLElement>("[data-index]")].find(
+      (element) => element.getBoundingClientRect().bottom > top + 1,
+    )
+
+    if (!node) return
+    viewportAnchor = { index: Number(node.dataset.index), offset: node.getBoundingClientRect().top - top }
+  }
+
+  function adjustForWidth() {
+    const root = listRoot()
+
+    if (!root) return
+    const width = root.clientWidth
+
+    if (!anchorWidth) return
+    if (width === anchorWidth) return
+    anchorWidth = width
+
+    // Following the end is a different position to hold: it re-pins below.
+    if (input.pinned() || !viewportAnchor) return
+    const element = virtualContent?.querySelector<HTMLElement>(`[data-index="${viewportAnchor.index}"]`)
+
+    if (!element) return
+    const delta = element.getBoundingClientRect().top - root.getBoundingClientRect().top - viewportAnchor.offset
+
+    if (Math.abs(delta) <= 1) return
+    adjustingWidth = true
+    elementScroll(root.scrollTop + delta, {}, virtualizer)
+    requestAnimationFrame(() => {
+      adjustingWidth = false
+    })
   }
 
   // Upward input is the one intent geometry cannot recover: nudging up while still a pixel from
@@ -775,6 +824,7 @@ export function createTimelineVirtualizer(input: Input) {
     if (maxScroll <= 1 || (atEnd && arrived && !rendering.anchor)) input.onPin()
     else if ((pointerHeld || touchScrolling) && scrollTop < previousTop - endEpsilon) input.onUnpin()
     settleColdBottom()
+    captureViewportAnchor()
     input.onScheduleScrollState(root)
     input.onHistoryScroll()
   }
@@ -956,6 +1006,7 @@ export function createTimelineVirtualizer(input: Input) {
     coldPending = false
     contentObserver?.disconnect()
     viewportObserver?.disconnect()
+    widthObserver?.disconnect()
 
     if (active()) {
       input.setScrollRef(undefined)

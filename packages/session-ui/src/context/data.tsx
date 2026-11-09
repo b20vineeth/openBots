@@ -39,6 +39,17 @@ type Data = {
 /** Names a finished turn by its Session and the user message that opened it. */
 export type TurnDiffInput = { sessionID: string; from: string }
 
+/** A line range the host can reveal in its file preview, 1-based and inclusive. */
+export type FileActivityRange = { start: number; end?: number }
+
+/** What a turn's file activity asks the host to show; both open the existing side panels. */
+export type FileActivityActions = {
+  /** Opens the changed file's diff in the review panel. */
+  openDiff: (file: string) => void
+  /** Opens the analyzed file's preview, revealing the first inspected range. */
+  openFile: (file: string, range?: FileActivityRange) => void
+}
+
 /** The host's cache of the files each finished turn changed. */
 export type TurnDiffSource = {
   /** The turn's diffs, or undefined until they load. */
@@ -151,6 +162,8 @@ export const { use: useData, provider: DataProvider } = createSimpleContext({
     shellRunning?: (id: string) => boolean
     shellOutput?: (input: ShellOutputInput) => Promise<ShellOutputOutput>
     turnDiff?: TurnDiffSource
+    /** The side panels that show a turn's changed and analyzed files. */
+    fileActivity?: FileActivityActions
     /** Absent on web, where no desktop browser exists to hand over. */
     browser?: BrowserControl
     onNavigateToSession?: NavigateToSessionFn
@@ -171,6 +184,7 @@ export const { use: useData, provider: DataProvider } = createSimpleContext({
       shellRunning: props.shellRunning,
       shellOutput: props.shellOutput,
       turnDiff: props.turnDiff,
+      fileActivity: props.fileActivity,
       browser: props.browser,
     }
   },
