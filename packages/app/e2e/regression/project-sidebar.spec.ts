@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test"
-import { SERVER, seed, session, provider } from "../utils/app"
+import { SERVER, holdRoute, seed, session, provider } from "../utils/app"
 import { mockOpenCodeServer, type MockSession } from "../utils/mock-server"
 
 test.use({ viewport: { width: 1440, height: 900 } })
@@ -317,4 +317,71 @@ test("filter narrows every project's conversations and unassigned stays out of p
   await expect(sidebar.getByRole("button", { name: /^Conversation alpha/ })).toHaveCount(2)
   await expect(sidebar.getByRole("button", { name: "Conversation beta 01" })).toHaveCount(0)
   await expect(sidebar.getByRole("button", { name: "Conversation stray 01" })).toHaveCount(0)
+})
+
+test("zero projects shows the compact empty state without chat controls", async ({ page }) => {
+  await mockOpenCodeServer(page, {
+    provider: provider(),
+    pageMessages: () => ({ items: [] }),
+    directory: DIRECTORY,
+    project: { id: "proj_sidebar_legacy", directory: DIRECTORY, name: "SidebarQa" },
+    sessions: [],
+    projectV2s: [],
+  })
+  await seed(page, { servers: [SERVER] })
+  await page.goto("/")
+
+  const sidebar = page.locator('[data-component="projects-sidebar"]')
+  await expect(sidebar.getByRole("heading", { name: "No projects yet", exact: true })).toBeVisible()
+  await expect(
+    sidebar.getByText("Create a new project or open an existing folder to get started.", { exact: true }),
+  ).toBeVisible()
+  await expect(sidebar.getByRole("button", { name: "New Project", exact: true })).toBeVisible()
+  await expect(sidebar.getByRole("button", { name: "Open Folder", exact: true })).toBeVisible()
+  await expect(sidebar.getByRole("button", { name: "New chat", exact: true })).toHaveCount(0)
+  await expect(sidebar.getByText("Pinned", { exact: true })).toHaveCount(0)
+  await expect(sidebar.getByText("Pin a project to keep it here.", { exact: true })).toHaveCount(0)
+  await expect(sidebar.locator('[data-slot="sidebar-loading"]')).toHaveCount(0)
+})
+
+test("project loading keeps New chat and Pinned hidden until the inventory resolves", async ({ page }) => {
+  await mockOpenCodeServer(page, {
+    provider: provider(),
+    pageMessages: () => ({ items: [] }),
+    directory: DIRECTORY,
+    project: { id: "proj_sidebar_legacy", directory: DIRECTORY, name: "SidebarQa" },
+    sessions: [],
+    projectV2s: [v2Project(ALPHA, "Alpha project", { isPinned: true })],
+  })
+  const held = await holdRoute(page, "**/api/project-v2")
+  await seed(page, { servers: [SERVER] })
+  await page.goto("/")
+  await held.arrived
+
+  const sidebar = page.locator('[data-component="projects-sidebar"]')
+  await expect(sidebar.locator('[data-slot="sidebar-loading"]')).toBeVisible()
+  await expect(sidebar.getByRole("button", { name: "New chat", exact: true })).toHaveCount(0)
+  await expect(sidebar.getByText("Pinned", { exact: true })).toHaveCount(0)
+
+  held.release()
+  await expect(sidebar.getByRole("button", { name: "New chat", exact: true })).toBeVisible()
+  await expect(sidebar.getByText("Pinned", { exact: true })).toBeVisible()
+})
+
+test("Profile opens the existing profile screen and is reachable from Settings by keyboard", async ({ page }) => {
+  await bootSidebar(page, {
+    primary: "Alpha project",
+    projectV2s: [v2Project(ALPHA, "Alpha project")],
+    sessions: conversations(1, "alpha", ALPHA),
+  })
+
+  const profile = page.getByRole("button", { name: "Profile", exact: true })
+  const settings = page.getByRole("button", { name: "Settings", exact: true })
+  await settings.focus()
+  await page.keyboard.press("ArrowDown")
+  await expect(profile).toBeFocused()
+
+  await page.keyboard.press("Enter")
+  await expect(page).toHaveURL(/\/settings\?tab=profile/)
+  await expect(page.getByText("Manage how OpenBots addresses you.", { exact: true })).toBeVisible()
 })

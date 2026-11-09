@@ -82,6 +82,7 @@ export function ProjectFirstSidebar() {
   )
 
   const [entries, setEntries] = createSignal<ProjectEntry[]>([])
+  const [loading, setLoading] = createSignal(true)
   const [unassigned, setUnassigned] = createSignal<Preview>({ sessions: [], total: 0 })
   const [expanded, setExpanded] = createSignal<Record<string, boolean>>(readSidebarMap(PROJECT_EXPANDED_KEY))
   /** Full per-project conversation lists loaded behind "See all", kept until "Show less". */
@@ -209,6 +210,8 @@ export function ProjectFirstSidebar() {
       setError(undefined)
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : language.t("common.requestFailed"))
+    } finally {
+      setLoading(false)
     }
   }
 
@@ -225,6 +228,12 @@ export function ProjectFirstSidebar() {
     writeSidebarMap(PROJECT_EXPANDED_KEY, next)
   }
 
+  // A project the user just created or opened should reveal its conversations instead of inheriting
+  // a collapsed preference from an earlier project with the same ID.
+  const ensureExpanded = (projectID: string) => {
+    if (!isExpanded(projectID)) toggle(projectID)
+  }
+
   const openConversation = (session: SessionInfo) => {
     const key = serverKey()
     if (!key) return
@@ -236,9 +245,7 @@ export function ProjectFirstSidebar() {
     if (!ctx || busy()) return
     setBusy(true)
     setError(undefined)
-    if (!isExpanded(project.id)) {
-      toggle(project.id)
-    }
+    ensureExpanded(project.id)
     try {
       const session = await ctx.sdk.api.session.create(buildNewConversationInput(project))
       await refresh()
@@ -429,7 +436,7 @@ export function ProjectFirstSidebar() {
         const project = await ctx.sdk.api.project.projectV2.create({ name: value, roots: [], defaultRoot: null })
         closeDialog()
         await refresh()
-        toggle(project.id)
+        ensureExpanded(project.id)
       } catch (cause) {
         setError(cause instanceof Error ? cause.message : language.t("common.requestFailed"))
       } finally {
@@ -501,7 +508,7 @@ export function ProjectFirstSidebar() {
       (item) => item.project.defaultRoot === directory || item.project.roots.includes(directory),
     )
     if (existing) {
-      if (!isExpanded(existing.project.id)) toggle(existing.project.id)
+      ensureExpanded(existing.project.id)
       return
     }
     const ctx = context()
@@ -515,7 +522,7 @@ export function ProjectFirstSidebar() {
         defaultRoot: directory,
       })
       await refresh()
-      toggle(project.id)
+      ensureExpanded(project.id)
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : language.t("common.requestFailed"))
     } finally {
@@ -861,10 +868,15 @@ export function ProjectFirstSidebar() {
     navigate(settingsViewUrl({ type: "root", tab: "extensions", subtab: tab }))
   }
 
-  const openActivity = () => {
-    const current = servers.visible[0]
-    if (!current) return
-    navigate(`/server/${encodeURIComponent(ServerConnection.key(current))}/tasks`)
+  const profileActive = createMemo(() => {
+    const view = settingsSurface.view()
+    return settingsSurface.active() && view.type === "root" && view.tab === "profile"
+  })
+
+  const openProfile = () => {
+    sidebarCollapse.set(false)
+    setSection("settings")
+    navigate(settingsViewUrl({ type: "root", tab: "profile" }))
   }
 
   const selectSection = (next: SidebarSection) => {
@@ -898,6 +910,52 @@ export function ProjectFirstSidebar() {
     setDialog({ mode: "create" })
   }
 
+  const emptyProjects = (): JSX.Element => (
+    <div
+      data-slot="sidebar-empty"
+      class="flex min-h-0 flex-1 flex-col items-center justify-center px-3 pb-6 text-center"
+    >
+      <div
+        class="flex size-[76px] shrink-0 items-center justify-center rounded-full bg-[var(--ob-nav-active)] text-[var(--ob-nav-brand)]"
+        aria-hidden="true"
+      >
+        <LucideIcon name="folder" size={36} />
+      </div>
+      <h2 class="mt-5 text-[16px] font-semibold leading-6 text-[var(--ob-nav-text)]">
+        {language.t("settings.projects.empty.title")}
+      </h2>
+      <p class="mt-2 max-w-[218px] text-[12.5px] leading-[18px] text-[var(--ob-nav-text-secondary)]">
+        {language.t("sidebar.project.empty")}
+      </p>
+      <div class="mt-6 flex w-full flex-col gap-2">
+        <button
+          type="button"
+          onClick={createProject}
+          class="flex h-10 w-full items-center justify-center gap-2 rounded-[9px] bg-[var(--ob-primary)] px-3 text-[13px] font-semibold text-[var(--ob-primary-text)] transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--ob-border-focus)]"
+        >
+          <Icon name="plus" />
+          {language.t("sidebar.project.newProject")}
+        </button>
+        <button
+          type="button"
+          onClick={openFolder}
+          class="flex h-10 w-full items-center justify-center gap-2 rounded-[9px] border border-[var(--ob-nav-divider)] bg-transparent px-3 text-[13px] font-medium text-[var(--ob-nav-text)] transition-colors hover:bg-[var(--ob-nav-hover)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--ob-border-focus)]"
+        >
+          <LucideIcon name="folder" size={16} />
+          {language.t("sidebar.project.openFolder")}
+        </button>
+      </div>
+    </div>
+  )
+
+  const sidebarLoading = (): JSX.Element => (
+    <div data-slot="sidebar-loading" class="flex min-h-0 flex-1 flex-col gap-2 px-2 pt-2" aria-hidden="true">
+      <div class="h-9 animate-pulse rounded-[8px] bg-[var(--ob-nav-hover)]" />
+      <div class="h-7 w-4/5 animate-pulse rounded-[6px] bg-[var(--ob-nav-hover)]" />
+      <div class="h-7 w-3/5 animate-pulse rounded-[6px] bg-[var(--ob-nav-hover)]" />
+    </div>
+  )
+
   return (
     <aside
       data-component="projects-sidebar"
@@ -906,9 +964,11 @@ export function ProjectFirstSidebar() {
     >
       <NavigationRail
         active={section()}
+        profileActive={profileActive()}
         collapsed={sidebarCollapse.collapsed()}
         topInset={macTopInset()}
         onSelect={selectSection}
+        onProfile={openProfile}
         onExpand={() => sidebarCollapse.set(false)}
       />
       <Show when={!sidebarCollapse.collapsed()}>
@@ -930,7 +990,9 @@ export function ProjectFirstSidebar() {
               />
               <Menu.Portal>
                 <Menu.Content aria-label={language.t("sidebar.panel.menu")}>
-                  <Menu.Item onSelect={() => navigate("/new-session")}>{language.t("sidebar.panel.newChat")}</Menu.Item>
+                  <Show when={entries().length > 0}>
+                    <Menu.Item onSelect={() => navigate("/new-session")}>{language.t("sidebar.panel.newChat")}</Menu.Item>
+                  </Show>
                   <Menu.Item onSelect={createProject}>{language.t("sidebar.project.newProject")}</Menu.Item>
                   <Menu.Item onSelect={openFolder}>{language.t("sidebar.project.openFolder")}</Menu.Item>
                   <Menu.Separator />
@@ -942,15 +1004,6 @@ export function ProjectFirstSidebar() {
               </Menu.Portal>
             </Menu>
             <div class="ms-auto flex items-center gap-0.5">
-              <Tooltip placement="bottom" value={language.t("sidebar.panel.activity")}>
-                <IconButton
-                  variant="ghost-muted"
-                  size="small"
-                  icon={<LucideIcon name="bell" size={16} />}
-                  aria-label={language.t("sidebar.panel.activity")}
-                  onClick={openActivity}
-                />
-              </Tooltip>
               <Tooltip placement="bottom" value={language.t("sidebar.panel.searchChats")}>
                 <IconButton
                   variant="ghost-muted"
@@ -963,6 +1016,8 @@ export function ProjectFirstSidebar() {
               </Tooltip>
             </div>
           </div>
+          <Show when={!loading()} fallback={sidebarLoading()}>
+            <Show when={entries().length > 0} fallback={emptyProjects()}>
           <button
             type="button"
             class="mb-1 flex h-9 shrink-0 items-center gap-2 rounded-[10px] px-2 text-left text-[14px] font-medium text-[var(--ob-nav-brand)] hover:bg-[var(--ob-nav-hover)] focus-visible:outline-2 focus-visible:outline-[var(--ob-border-focus)]"
@@ -986,16 +1041,13 @@ export function ProjectFirstSidebar() {
         </div>
       </Show>
       <nav class="min-h-0 flex-1 overflow-y-auto overflow-x-hidden" aria-label={language.t("sidebar.panel.projects")}>
-        <div class="px-2 pb-1 pt-2 text-[12px] font-medium text-[var(--ob-nav-text-muted)]">
-          {language.t("sidebar.panel.pinned")}
-        </div>
-        <For each={pinnedProjects()}>{(entry: ProjectEntry) => projectRow(entry)}</For>
-        <Show when={pinnedProjects().length === 0}>
-          <div class="px-2 pb-1 text-[12px] text-[var(--ob-nav-text-muted)]">
-            {language.t("sidebar.panel.emptyPinned")}
+        <Show when={pinnedProjects().length > 0}>
+          <div class="px-2 pb-1 pt-2 text-[12px] font-medium text-[var(--ob-nav-text-muted)]">
+            {language.t("sidebar.panel.pinned")}
           </div>
+          <For each={pinnedProjects()}>{(entry: ProjectEntry) => projectRow(entry)}</For>
         </Show>
-        <div class="px-2 pb-1 pt-4 text-[12px] font-medium text-[var(--ob-nav-text-muted)]">
+        <div class="px-2 pb-1 pt-2 text-[12px] font-medium text-[var(--ob-nav-text-muted)]">
           {language.t("sidebar.panel.projects")}
         </div>
         <For each={unpinnedProjects()}>{(entry: ProjectEntry) => projectRow(entry)}</For>
@@ -1005,38 +1057,9 @@ export function ProjectFirstSidebar() {
           </div>
           <div class="flex flex-col gap-0.5">{conversationListRows(UNASSIGNED, unassigned())}</div>
         </Show>
-        <Show when={entries().length === 0 && unassigned().sessions.length === 0}>
-          <div
-            data-slot="sidebar-empty"
-            class="mx-1 mt-3 rounded-[10px] border border-[var(--ob-nav-divider)] bg-[var(--ob-surface-card)] p-3"
-          >
-            <div class="text-[13px] font-semibold text-[var(--ob-nav-text)]">
-              {language.t("settings.projects.empty.title")}
-            </div>
-            <p class="mt-1 text-[12px] leading-[17px] text-[var(--ob-nav-text-secondary)]">
-              {language.t("sidebar.project.empty")}
-            </p>
-            <div class="mt-3 flex flex-col gap-1.5">
-              <button
-                type="button"
-                onClick={createProject}
-                class="flex h-8 items-center gap-2 rounded-[8px] bg-[var(--ob-primary)] px-2.5 text-[12.5px] font-medium text-[var(--ob-primary-text)] hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--ob-border-focus)]"
-              >
-                <Icon name="plus" />
-                {language.t("sidebar.project.newProject")}
-              </button>
-              <button
-                type="button"
-                onClick={openFolder}
-                class="flex h-8 items-center gap-2 rounded-[8px] border border-[var(--ob-nav-divider)] px-2.5 text-[12.5px] font-medium text-[var(--ob-nav-text)] hover:bg-[var(--ob-nav-hover)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--ob-border-focus)]"
-              >
-                <LucideIcon name="folder" size={15} />
-                {language.t("sidebar.project.openFolder")}
-              </button>
-            </div>
-          </div>
-        </Show>
       </nav>
+            </Show>
+          </Show>
       <Show when={error()}>{(message) => <div class="mt-1 rounded-md bg-background-feedback-error px-2 py-1.5 text-xs text-text-feedback-error">{message()}</div>}</Show>
       <Show when={dialog()}>
         {(currentAccessor) => {
