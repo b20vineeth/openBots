@@ -2377,6 +2377,156 @@ export interface CredentialApi<E = never> {
   readonly remove: CredentialRemoveOperation<E>
 }
 
+export type EnvironmentListInput = {
+  readonly search?: string | undefined
+  readonly type?: ("text" | "password" | "api_key" | "token" | "secret" | "json" | "boolean" | "number") | undefined
+  readonly filter?: ("all" | "secret" | "nonsecret" | "global" | "project") | undefined
+  readonly projectID?: ProjectV2.ID | undefined
+  readonly profile?: string | undefined
+  readonly page?: string | undefined
+  readonly pageSize?: string | undefined
+}
+export type EnvironmentListOutput = {
+  readonly items: ReadonlyArray<{
+    readonly id: string
+    readonly key: string
+    readonly type: "text" | "password" | "api_key" | "token" | "secret" | "json" | "boolean" | "number"
+    readonly description?: string | undefined
+    readonly isSecret: boolean
+    readonly scope: "global" | "project"
+    readonly projectID?: ProjectV2.ID | undefined
+    readonly profile: string
+    readonly value: string | null
+    readonly hasValue: boolean
+    readonly time: { readonly created: number; readonly updated: number }
+  }>
+  readonly total: number
+  readonly page: number
+  readonly pageSize: number
+}
+export type EnvironmentListOperation<E = never> = (
+  input?: EnvironmentListInput,
+) => Effect.Effect<EnvironmentListOutput, E>
+
+export type EnvironmentCreateInput = {
+  readonly id?: string | undefined
+  readonly key: string
+  readonly type: "text" | "password" | "api_key" | "token" | "secret" | "json" | "boolean" | "number"
+  readonly value: string
+  readonly description?: string | undefined
+  readonly scope?: ("global" | "project") | undefined
+  readonly projectID?: ProjectV2.ID | undefined
+  readonly profile?: string | undefined
+}
+export type EnvironmentCreateOutput = {
+  readonly id: string
+  readonly key: string
+  readonly type: "text" | "password" | "api_key" | "token" | "secret" | "json" | "boolean" | "number"
+  readonly description?: string | undefined
+  readonly isSecret: boolean
+  readonly scope: "global" | "project"
+  readonly projectID?: ProjectV2.ID | undefined
+  readonly profile: string
+  readonly value: string | null
+  readonly hasValue: boolean
+  readonly time: { readonly created: number; readonly updated: number }
+}
+export type EnvironmentCreateOperation<E = never> = (
+  input: EnvironmentCreateInput,
+) => Effect.Effect<EnvironmentCreateOutput, E>
+
+export type EnvironmentUpdateInput = {
+  readonly variableID: string
+  readonly type?: ("text" | "password" | "api_key" | "token" | "secret" | "json" | "boolean" | "number") | undefined
+  readonly value?: string | undefined
+  readonly description?: string | null | undefined
+  readonly scope?: ("global" | "project") | undefined
+  readonly projectID?: ProjectV2.ID | null | undefined
+  readonly profile?: string | undefined
+}
+export type EnvironmentUpdateOutput = {
+  readonly id: string
+  readonly key: string
+  readonly type: "text" | "password" | "api_key" | "token" | "secret" | "json" | "boolean" | "number"
+  readonly description?: string | undefined
+  readonly isSecret: boolean
+  readonly scope: "global" | "project"
+  readonly projectID?: ProjectV2.ID | undefined
+  readonly profile: string
+  readonly value: string | null
+  readonly hasValue: boolean
+  readonly time: { readonly created: number; readonly updated: number }
+}
+export type EnvironmentUpdateOperation<E = never> = (
+  input: EnvironmentUpdateInput,
+) => Effect.Effect<EnvironmentUpdateOutput, E>
+
+export type EnvironmentRemoveInput = { readonly variableID: string }
+export type EnvironmentRemoveOutput = void
+export type EnvironmentRemoveOperation<E = never> = (
+  input: EnvironmentRemoveInput,
+) => Effect.Effect<EnvironmentRemoveOutput, E>
+
+export type EnvironmentExportInput = {
+  readonly projectID?: ProjectV2.ID | undefined
+  readonly profile?: string | undefined
+}
+export type EnvironmentExportOutput = {
+  readonly version: 1
+  readonly variables: ReadonlyArray<{
+    readonly key: string
+    readonly type: "text" | "password" | "api_key" | "token" | "secret" | "json" | "boolean" | "number"
+    readonly description?: string | undefined
+    readonly isSecret: boolean
+    readonly scope: "global" | "project"
+    readonly projectID?: ProjectV2.ID | undefined
+    readonly profile: string
+    readonly value: string | null
+  }>
+}
+export type EnvironmentExportOperation<E = never> = (
+  input?: EnvironmentExportInput,
+) => Effect.Effect<EnvironmentExportOutput, E>
+
+export type EnvironmentImportInput = {
+  readonly content: string
+  readonly format: "dotenv" | "json"
+  readonly scope?: ("global" | "project") | undefined
+  readonly projectID?: ProjectV2.ID | undefined
+  readonly profile?: string | undefined
+  readonly overwrite?: boolean | undefined
+}
+export type EnvironmentImportOutput = {
+  readonly results: ReadonlyArray<{
+    readonly key: string
+    readonly action: "created" | "updated" | "skipped" | "failed"
+    readonly message?: string | undefined
+  }>
+  readonly created: number
+  readonly updated: number
+  readonly skipped: number
+  readonly failed: number
+}
+export type EnvironmentImportOperation<E = never> = (
+  input: EnvironmentImportInput,
+) => Effect.Effect<EnvironmentImportOutput, E>
+
+export type EnvironmentRevealInput = { readonly variableID: string }
+export type EnvironmentRevealOutput = { readonly value: string }
+export type EnvironmentRevealOperation<E = never> = (
+  input: EnvironmentRevealInput,
+) => Effect.Effect<EnvironmentRevealOutput, E>
+
+export interface EnvironmentApi<E = never> {
+  readonly list: EnvironmentListOperation<E>
+  readonly create: EnvironmentCreateOperation<E>
+  readonly update: EnvironmentUpdateOperation<E>
+  readonly remove: EnvironmentRemoveOperation<E>
+  readonly export: EnvironmentExportOperation<E>
+  readonly import: EnvironmentImportOperation<E>
+  readonly reveal: EnvironmentRevealOperation<E>
+}
+
 export type CliListInput = { readonly refresh?: "1" | undefined }
 export type CliListOutput = ReadonlyArray<{
   readonly id: string
@@ -3729,6 +3879,7 @@ export interface AppApi<E = never> {
   readonly integration: IntegrationApi<E>
   readonly mcp: McpApi<E>
   readonly credential: CredentialApi<E>
+  readonly environment: EnvironmentApi<E>
   readonly cli: CliApi<E>
   readonly project: ProjectApi<E>
   readonly form: FormApi<E>

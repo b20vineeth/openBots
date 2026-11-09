@@ -506,6 +506,28 @@ export type PtyTicketConnectToken = { ticket: string; expires_in: number }
 
 export type CredentialKey = { type: "key"; key: string; metadata?: { [x: string]: JsonValue } }
 
+export type EnvironmentVariableID = string
+
+export type EnvironmentKey = string
+
+export type EnvironmentVariableType =
+  | "text"
+  | "password"
+  | "api_key"
+  | "token"
+  | "secret"
+  | "json"
+  | "boolean"
+  | "number"
+
+export type EnvironmentScope = "global" | "project"
+
+export type EnvironmentProfile = string
+
+export type EnvironmentImportAction = "created" | "updated" | "skipped" | "failed"
+
+export type EnvironmentRevealOutput2 = { value: string }
+
 export type CliAttemptID = string
 
 export type CliAttemptStatus =
@@ -1417,6 +1439,33 @@ export type McpServer = {
 export type McpToolInfo = { name: string; description?: string; parameters: Array<McpToolParameter> }
 
 export type McpResourceCatalog = { resources: Array<McpResource>; templates: Array<McpResourceTemplate> }
+
+export type EnvironmentEntry = {
+  id: EnvironmentVariableID
+  key: EnvironmentKey
+  type: EnvironmentVariableType
+  description?: string
+  isSecret: boolean
+  scope: EnvironmentScope
+  projectID?: ProjectV2ID
+  profile: EnvironmentProfile
+  value: string | null
+  hasValue: boolean
+  time: { created: number; updated: number }
+}
+
+export type EnvironmentExportVariable = {
+  key: EnvironmentKey
+  type: EnvironmentVariableType
+  description?: string
+  isSecret: boolean
+  scope: EnvironmentScope
+  projectID?: ProjectV2ID
+  profile: EnvironmentProfile
+  value: string | null
+}
+
+export type EnvironmentImportResult = { key: string; action: EnvironmentImportAction; message?: string }
 
 export type Project = {
   id: ProjectID
@@ -2972,6 +3021,18 @@ export type CredentialValue = CredentialOAuth | CredentialKey | CredentialExtern
 export type ConnectionInfo = ConnectionCredentialInfo | ConnectionEnvInfo
 
 export type McpServerTools = { server: string; tools: Array<McpToolInfo> }
+
+export type EnvironmentPage = { items: Array<EnvironmentEntry>; total: number; page: number; pageSize: number }
+
+export type EnvironmentExportOutput2 = { version: 1; variables: Array<EnvironmentExportVariable> }
+
+export type EnvironmentImportOutput2 = {
+  results: Array<EnvironmentImportResult>
+  created: number
+  updated: number
+  skipped: number
+  failed: number
+}
 
 export type PermissionApprovalPolicy = {
   mode: PermissionApprovalMode
@@ -7303,6 +7364,281 @@ export type CredentialActivateOutput = void
 export type CredentialRemoveInput = { readonly credentialID: { readonly credentialID: string }["credentialID"] }
 
 export type CredentialRemoveOutput = void
+
+export type EnvironmentListInput = {
+  readonly search?: {
+    readonly search?: string | undefined
+    readonly type?: ("text" | "password" | "api_key" | "token" | "secret" | "json" | "boolean" | "number") | undefined
+    readonly filter?: ("all" | "secret" | "nonsecret" | "global" | "project") | undefined
+    readonly projectID?: string | undefined
+    readonly profile?: string | undefined
+    readonly page?: string | undefined
+    readonly pageSize?: string | undefined
+  }["search"]
+  readonly type?: {
+    readonly search?: string | undefined
+    readonly type?: ("text" | "password" | "api_key" | "token" | "secret" | "json" | "boolean" | "number") | undefined
+    readonly filter?: ("all" | "secret" | "nonsecret" | "global" | "project") | undefined
+    readonly projectID?: string | undefined
+    readonly profile?: string | undefined
+    readonly page?: string | undefined
+    readonly pageSize?: string | undefined
+  }["type"]
+  readonly filter?: {
+    readonly search?: string | undefined
+    readonly type?: ("text" | "password" | "api_key" | "token" | "secret" | "json" | "boolean" | "number") | undefined
+    readonly filter?: ("all" | "secret" | "nonsecret" | "global" | "project") | undefined
+    readonly projectID?: string | undefined
+    readonly profile?: string | undefined
+    readonly page?: string | undefined
+    readonly pageSize?: string | undefined
+  }["filter"]
+  readonly projectID?: {
+    readonly search?: string | undefined
+    readonly type?: ("text" | "password" | "api_key" | "token" | "secret" | "json" | "boolean" | "number") | undefined
+    readonly filter?: ("all" | "secret" | "nonsecret" | "global" | "project") | undefined
+    readonly projectID?: string | undefined
+    readonly profile?: string | undefined
+    readonly page?: string | undefined
+    readonly pageSize?: string | undefined
+  }["projectID"]
+  readonly profile?: {
+    readonly search?: string | undefined
+    readonly type?: ("text" | "password" | "api_key" | "token" | "secret" | "json" | "boolean" | "number") | undefined
+    readonly filter?: ("all" | "secret" | "nonsecret" | "global" | "project") | undefined
+    readonly projectID?: string | undefined
+    readonly profile?: string | undefined
+    readonly page?: string | undefined
+    readonly pageSize?: string | undefined
+  }["profile"]
+  readonly page?: {
+    readonly search?: string | undefined
+    readonly type?: ("text" | "password" | "api_key" | "token" | "secret" | "json" | "boolean" | "number") | undefined
+    readonly filter?: ("all" | "secret" | "nonsecret" | "global" | "project") | undefined
+    readonly projectID?: string | undefined
+    readonly profile?: string | undefined
+    readonly page?: string | undefined
+    readonly pageSize?: string | undefined
+  }["page"]
+  readonly pageSize?: {
+    readonly search?: string | undefined
+    readonly type?: ("text" | "password" | "api_key" | "token" | "secret" | "json" | "boolean" | "number") | undefined
+    readonly filter?: ("all" | "secret" | "nonsecret" | "global" | "project") | undefined
+    readonly projectID?: string | undefined
+    readonly profile?: string | undefined
+    readonly page?: string | undefined
+    readonly pageSize?: string | undefined
+  }["pageSize"]
+}
+
+export type EnvironmentListOutput = { data: EnvironmentPage }["data"]
+
+export type EnvironmentCreateInput = {
+  readonly id?: {
+    readonly id?: string
+    readonly key: string
+    readonly type: "text" | "password" | "api_key" | "token" | "secret" | "json" | "boolean" | "number"
+    readonly value: string
+    readonly description?: string
+    readonly scope?: "global" | "project"
+    readonly projectID?: string
+    readonly profile?: string
+  }["id"]
+  readonly key: {
+    readonly id?: string
+    readonly key: string
+    readonly type: "text" | "password" | "api_key" | "token" | "secret" | "json" | "boolean" | "number"
+    readonly value: string
+    readonly description?: string
+    readonly scope?: "global" | "project"
+    readonly projectID?: string
+    readonly profile?: string
+  }["key"]
+  readonly type: {
+    readonly id?: string
+    readonly key: string
+    readonly type: "text" | "password" | "api_key" | "token" | "secret" | "json" | "boolean" | "number"
+    readonly value: string
+    readonly description?: string
+    readonly scope?: "global" | "project"
+    readonly projectID?: string
+    readonly profile?: string
+  }["type"]
+  readonly value: {
+    readonly id?: string
+    readonly key: string
+    readonly type: "text" | "password" | "api_key" | "token" | "secret" | "json" | "boolean" | "number"
+    readonly value: string
+    readonly description?: string
+    readonly scope?: "global" | "project"
+    readonly projectID?: string
+    readonly profile?: string
+  }["value"]
+  readonly description?: {
+    readonly id?: string
+    readonly key: string
+    readonly type: "text" | "password" | "api_key" | "token" | "secret" | "json" | "boolean" | "number"
+    readonly value: string
+    readonly description?: string
+    readonly scope?: "global" | "project"
+    readonly projectID?: string
+    readonly profile?: string
+  }["description"]
+  readonly scope?: {
+    readonly id?: string
+    readonly key: string
+    readonly type: "text" | "password" | "api_key" | "token" | "secret" | "json" | "boolean" | "number"
+    readonly value: string
+    readonly description?: string
+    readonly scope?: "global" | "project"
+    readonly projectID?: string
+    readonly profile?: string
+  }["scope"]
+  readonly projectID?: {
+    readonly id?: string
+    readonly key: string
+    readonly type: "text" | "password" | "api_key" | "token" | "secret" | "json" | "boolean" | "number"
+    readonly value: string
+    readonly description?: string
+    readonly scope?: "global" | "project"
+    readonly projectID?: string
+    readonly profile?: string
+  }["projectID"]
+  readonly profile?: {
+    readonly id?: string
+    readonly key: string
+    readonly type: "text" | "password" | "api_key" | "token" | "secret" | "json" | "boolean" | "number"
+    readonly value: string
+    readonly description?: string
+    readonly scope?: "global" | "project"
+    readonly projectID?: string
+    readonly profile?: string
+  }["profile"]
+}
+
+export type EnvironmentCreateOutput = { data: EnvironmentEntry }["data"]
+
+export type EnvironmentUpdateInput = {
+  readonly variableID: { readonly variableID: string }["variableID"]
+  readonly type?: {
+    readonly type?: "text" | "password" | "api_key" | "token" | "secret" | "json" | "boolean" | "number"
+    readonly value?: string
+    readonly description?: string | null
+    readonly scope?: "global" | "project"
+    readonly projectID?: string | null
+    readonly profile?: string
+  }["type"]
+  readonly value?: {
+    readonly type?: "text" | "password" | "api_key" | "token" | "secret" | "json" | "boolean" | "number"
+    readonly value?: string
+    readonly description?: string | null
+    readonly scope?: "global" | "project"
+    readonly projectID?: string | null
+    readonly profile?: string
+  }["value"]
+  readonly description?: {
+    readonly type?: "text" | "password" | "api_key" | "token" | "secret" | "json" | "boolean" | "number"
+    readonly value?: string
+    readonly description?: string | null
+    readonly scope?: "global" | "project"
+    readonly projectID?: string | null
+    readonly profile?: string
+  }["description"]
+  readonly scope?: {
+    readonly type?: "text" | "password" | "api_key" | "token" | "secret" | "json" | "boolean" | "number"
+    readonly value?: string
+    readonly description?: string | null
+    readonly scope?: "global" | "project"
+    readonly projectID?: string | null
+    readonly profile?: string
+  }["scope"]
+  readonly projectID?: {
+    readonly type?: "text" | "password" | "api_key" | "token" | "secret" | "json" | "boolean" | "number"
+    readonly value?: string
+    readonly description?: string | null
+    readonly scope?: "global" | "project"
+    readonly projectID?: string | null
+    readonly profile?: string
+  }["projectID"]
+  readonly profile?: {
+    readonly type?: "text" | "password" | "api_key" | "token" | "secret" | "json" | "boolean" | "number"
+    readonly value?: string
+    readonly description?: string | null
+    readonly scope?: "global" | "project"
+    readonly projectID?: string | null
+    readonly profile?: string
+  }["profile"]
+}
+
+export type EnvironmentUpdateOutput = { data: EnvironmentEntry }["data"]
+
+export type EnvironmentRemoveInput = { readonly variableID: { readonly variableID: string }["variableID"] }
+
+export type EnvironmentRemoveOutput = void
+
+export type EnvironmentExportInput = {
+  readonly projectID?: { readonly projectID?: string; readonly profile?: string }["projectID"]
+  readonly profile?: { readonly projectID?: string; readonly profile?: string }["profile"]
+}
+
+export type EnvironmentExportOutput = { data: EnvironmentExportOutput2 }["data"]
+
+export type EnvironmentImportInput = {
+  readonly content: {
+    readonly content: string
+    readonly format: "dotenv" | "json"
+    readonly scope?: "global" | "project"
+    readonly projectID?: string
+    readonly profile?: string
+    readonly overwrite?: boolean
+  }["content"]
+  readonly format: {
+    readonly content: string
+    readonly format: "dotenv" | "json"
+    readonly scope?: "global" | "project"
+    readonly projectID?: string
+    readonly profile?: string
+    readonly overwrite?: boolean
+  }["format"]
+  readonly scope?: {
+    readonly content: string
+    readonly format: "dotenv" | "json"
+    readonly scope?: "global" | "project"
+    readonly projectID?: string
+    readonly profile?: string
+    readonly overwrite?: boolean
+  }["scope"]
+  readonly projectID?: {
+    readonly content: string
+    readonly format: "dotenv" | "json"
+    readonly scope?: "global" | "project"
+    readonly projectID?: string
+    readonly profile?: string
+    readonly overwrite?: boolean
+  }["projectID"]
+  readonly profile?: {
+    readonly content: string
+    readonly format: "dotenv" | "json"
+    readonly scope?: "global" | "project"
+    readonly projectID?: string
+    readonly profile?: string
+    readonly overwrite?: boolean
+  }["profile"]
+  readonly overwrite?: {
+    readonly content: string
+    readonly format: "dotenv" | "json"
+    readonly scope?: "global" | "project"
+    readonly projectID?: string
+    readonly profile?: string
+    readonly overwrite?: boolean
+  }["overwrite"]
+}
+
+export type EnvironmentImportOutput = { data: EnvironmentImportOutput2 }["data"]
+
+export type EnvironmentRevealInput = { readonly variableID: { readonly variableID: string }["variableID"] }
+
+export type EnvironmentRevealOutput = { data: EnvironmentRevealOutput2 }["data"]
 
 export type CliListInput = { readonly refresh?: { readonly refresh?: "1" | undefined }["refresh"] }
 

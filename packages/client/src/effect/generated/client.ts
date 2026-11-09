@@ -199,6 +199,20 @@ import type {
   CredentialActivateOutput,
   CredentialRemoveInput,
   CredentialRemoveOutput,
+  EnvironmentListInput,
+  EnvironmentListOutput,
+  EnvironmentCreateInput,
+  EnvironmentCreateOutput,
+  EnvironmentUpdateInput,
+  EnvironmentUpdateOutput,
+  EnvironmentRemoveInput,
+  EnvironmentRemoveOutput,
+  EnvironmentExportInput,
+  EnvironmentExportOutput,
+  EnvironmentImportInput,
+  EnvironmentImportOutput,
+  EnvironmentRevealInput,
+  EnvironmentRevealOutput,
   CliListInput,
   CliListOutput,
   CliConfigureInput,
@@ -1384,6 +1398,109 @@ const adaptGroupCredential = (raw: RawClient["server.credential"]) => ({
   remove: EndpointCredentialRemove(raw),
 })
 
+const EndpointEnvironmentList = (raw: RawClient["server.environment"]) => (input?: EnvironmentListInput) =>
+  preserveEffect<EnvironmentListOutput>()(
+    raw["environment.list"]({
+      query: {
+        search: input?.["search"],
+        type: input?.["type"],
+        filter: input?.["filter"],
+        projectID: input?.["projectID"],
+        profile: input?.["profile"],
+        page: input?.["page"],
+        pageSize: input?.["pageSize"],
+      },
+    }).pipe(
+      Effect.mapError(mapClientError),
+      Effect.map((value) => value.data),
+    ),
+  )
+
+const EndpointEnvironmentCreate = (raw: RawClient["server.environment"]) => (input: EnvironmentCreateInput) =>
+  preserveEffect<EnvironmentCreateOutput>()(
+    raw["environment.create"]({
+      payload: {
+        id: input["id"],
+        key: input["key"],
+        type: input["type"],
+        value: input["value"],
+        description: input["description"],
+        scope: input["scope"],
+        projectID: input["projectID"],
+        profile: input["profile"],
+      },
+    }).pipe(
+      Effect.mapError(mapClientError),
+      Effect.map((value) => value.data),
+    ),
+  )
+
+const EndpointEnvironmentUpdate = (raw: RawClient["server.environment"]) => (input: EnvironmentUpdateInput) =>
+  preserveEffect<EnvironmentUpdateOutput>()(
+    raw["environment.update"]({
+      params: { variableID: input["variableID"] },
+      payload: {
+        type: input["type"],
+        value: input["value"],
+        description: input["description"],
+        scope: input["scope"],
+        projectID: input["projectID"],
+        profile: input["profile"],
+      },
+    }).pipe(
+      Effect.mapError(mapClientError),
+      Effect.map((value) => value.data),
+    ),
+  )
+
+const EndpointEnvironmentRemove = (raw: RawClient["server.environment"]) => (input: EnvironmentRemoveInput) =>
+  preserveEffect<EnvironmentRemoveOutput>()(
+    raw["environment.remove"]({ params: { variableID: input["variableID"] } }).pipe(Effect.mapError(mapClientError)),
+  )
+
+const EndpointEnvironmentExport = (raw: RawClient["server.environment"]) => (input?: EnvironmentExportInput) =>
+  preserveEffect<EnvironmentExportOutput>()(
+    raw["environment.export"]({ payload: { projectID: input?.["projectID"], profile: input?.["profile"] } }).pipe(
+      Effect.mapError(mapClientError),
+      Effect.map((value) => value.data),
+    ),
+  )
+
+const EndpointEnvironmentImport = (raw: RawClient["server.environment"]) => (input: EnvironmentImportInput) =>
+  preserveEffect<EnvironmentImportOutput>()(
+    raw["environment.import"]({
+      payload: {
+        content: input["content"],
+        format: input["format"],
+        scope: input["scope"],
+        projectID: input["projectID"],
+        profile: input["profile"],
+        overwrite: input["overwrite"],
+      },
+    }).pipe(
+      Effect.mapError(mapClientError),
+      Effect.map((value) => value.data),
+    ),
+  )
+
+const EndpointEnvironmentReveal = (raw: RawClient["server.environment"]) => (input: EnvironmentRevealInput) =>
+  preserveEffect<EnvironmentRevealOutput>()(
+    raw["environment.reveal"]({ params: { variableID: input["variableID"] } }).pipe(
+      Effect.mapError(mapClientError),
+      Effect.map((value) => value.data),
+    ),
+  )
+
+const adaptGroupEnvironment = (raw: RawClient["server.environment"]) => ({
+  list: EndpointEnvironmentList(raw),
+  create: EndpointEnvironmentCreate(raw),
+  update: EndpointEnvironmentUpdate(raw),
+  remove: EndpointEnvironmentRemove(raw),
+  export: EndpointEnvironmentExport(raw),
+  import: EndpointEnvironmentImport(raw),
+  reveal: EndpointEnvironmentReveal(raw),
+})
+
 const EndpointCliList = (raw: RawClient["server.cli"]) => (input?: CliListInput) =>
   preserveEffect<CliListOutput>()(
     raw["cli.list"]({ query: { refresh: input?.["refresh"] } }).pipe(
@@ -2189,6 +2306,7 @@ const adaptClient = (raw: RawClient) => ({
   integration: adaptGroupIntegration(raw["server.integration"]),
   mcp: adaptGroupMcp(raw["server.mcp"]),
   credential: adaptGroupCredential(raw["server.credential"]),
+  environment: adaptGroupEnvironment(raw["server.environment"]),
   cli: adaptGroupCli(raw["server.cli"]),
   project: adaptGroupProject(raw["server.project"]),
   form: adaptGroupForm(raw["server.form"]),
