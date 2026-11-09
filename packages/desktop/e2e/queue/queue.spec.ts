@@ -124,7 +124,7 @@ test("keeps the queued prompts, and their order, across a restart", async () => 
   await enqueue("First after restart")
   await enqueue("Second after restart")
   await expect(rows()).toHaveCount(2)
-  await expect(rows().locator('[data-slot="session-queue-position"]')).toHaveText(["1", "2"])
+  await expect(rows().locator('[data-slot="session-queue-position"]')).toHaveText(["#1", "#2"])
 
   await app.restart()
   // The restart returns to the project view; this profile holds one conversation to reopen. The
@@ -166,10 +166,13 @@ test("runs two queued prompts FIFO behind a running turn and reports their statu
   await expect(runningRow()).toContainText("First running request")
   await expect(page().locator('[data-slot="session-queue-running-badge"]')).toHaveText("Running")
   await expect(rows()).toHaveCount(2)
-  await expect(rows().locator('[data-slot="session-queue-position"]')).toHaveText(["1", "2"])
+  await expect(rows().locator('[data-slot="session-queue-position"]')).toHaveText(["#1", "#2"])
   await expect(rows().locator('[data-slot="session-queue-queued-badge"]')).toHaveText(["Queued", "Queued"])
-  await app.capture("queue-02-running-and-two-queued-dark")
 
+  await app.openAppearance()
+  await app.selectScheme("dark")
+  await app.closeSettings()
+  await app.capture("queue-02-running-and-two-queued-dark")
   await app.openAppearance()
   await app.selectScheme("light")
   await app.closeSettings()

@@ -320,10 +320,10 @@ function SessionQueueRow(props: {
               ref={sortable.handleRef}
               type="button"
               data-slot="session-queue-position"
-              class="mt-[3px] grid size-5 shrink-0 cursor-grab touch-none place-items-center rounded-sm text-[11px] font-[530] tabular-nums leading-none text-v2-text-text-faint before:content-['#'] hover:text-v2-text-text-muted"
+              class="mt-[3px] flex size-5 shrink-0 cursor-grab touch-none items-center justify-center rounded-sm text-[11px] font-[530] tabular-nums leading-none text-v2-text-text-faint hover:text-v2-text-text-muted"
               aria-label={language.t("session.queue.reorder")}
             >
-              {props.index + 1}
+              {`#${props.index + 1}`}
             </button>
             <div class="min-w-0 flex-1">
               <button

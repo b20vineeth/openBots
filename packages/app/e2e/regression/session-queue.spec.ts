@@ -343,7 +343,7 @@ test("moves a queued prompt with its buttons", async ({ page }) => {
   const mock = createQueueMock(["first queued prompt", "second queued prompt", "third queued prompt"])
   const view = await openQueue(page, mock)
   await expect(view.rows).toHaveCount(3)
-  await expect(view.rows.locator('[data-slot="session-queue-position"]')).toHaveText(["1", "2", "3"])
+  await expect(view.rows.locator('[data-slot="session-queue-position"]')).toHaveText(["#1", "#2", "#3"])
 
   const first = view.rows.filter({ hasText: "first queued prompt" })
   // The outermost rows cannot move past the bounds of the queue.
