@@ -12,11 +12,6 @@
   }
 }
 
-/* The checklist is the last sibling of the reply inside the assistant content column. */
-[data-slot="session-turn-assistant-content"]:has([data-slot="session-turn-task-panel"]) {
-  gap: 8px;
-}
-
 [data-slot="session-turn-assistant-content"]
   > :has(+ [data-slot="session-turn-task-panel"])
   :where(p, ul, ol, pre, blockquote, table):last-child {

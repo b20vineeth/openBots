@@ -1,3 +1,27 @@
+/* Shared chat spacing. Turn associations choose which gap applies; no row overrides them ad hoc. */
+:root {
+  --openbots-chat-gap-related: 12px;
+  --openbots-chat-gap-turn: 24px;
+  --openbots-chat-gap-card: 12px;
+  --openbots-chat-card-padding-block: 12px;
+  --openbots-chat-card-padding-inline: 14px;
+  --openbots-chat-header-gap: 8px;
+  --openbots-chat-section-gap: 12px;
+}
+
+[data-timeline-row="TurnGap"] {
+  height: var(--openbots-chat-gap-turn);
+}
+
+[data-timeline-row="AssistantPart"]:not([data-assistant-joined]) {
+  padding-top: var(--openbots-chat-gap-related);
+}
+
+/* A separate assistant card, rather than the first reply to a prompt, keeps the card-to-card gap. */
+[data-timeline-row="AssistantPart"][data-previous-assistant-part]:not([data-assistant-joined]) {
+  padding-top: var(--openbots-chat-gap-card);
+}
+
 [data-component="session-turn"] {
   --sticky-header-height: calc(var(--session-title-height, 0px) + 24px);
   height: 100%;
@@ -131,7 +155,7 @@
     display: flex;
     flex-direction: column;
     align-self: stretch;
-    gap: 12px;
+    gap: 0;
   }
 
   /* A question is a light-blue card that hugs its content and sits toward the right edge. */
@@ -141,7 +165,7 @@
     width: fit-content;
     max-width: 88%;
     margin-inline-start: auto;
-    padding: 12px 14px;
+    padding: var(--openbots-chat-card-padding-block) var(--openbots-chat-card-padding-inline);
     border: 1px solid color-mix(in srgb, var(--v2-blue-500) 30%, var(--v2-border-border-base));
     border-radius: 14px;
     background-color: color-mix(in srgb, var(--v2-blue-500) 7%, var(--v2-background-bg-base));
@@ -152,7 +176,7 @@
     display: flex;
     align-items: center;
     gap: 8px;
-    margin-bottom: 8px;
+    margin-bottom: var(--openbots-chat-header-gap);
     font-family: var(--font-family-sans);
     font-size: 13px;
     line-height: 18px;
@@ -194,7 +218,7 @@
 
   [data-slot="session-turn-message-container"]
     > [data-slot="session-turn-assistant-content"] {
-    padding: 12px 14px;
+    padding: var(--openbots-chat-card-padding-block) var(--openbots-chat-card-padding-inline);
     border: 1px solid color-mix(in srgb, var(--ob-primary) 16%, var(--v2-border-border-base));
     border-radius: 14px;
     background-color: color-mix(in srgb, var(--ob-primary) 2%, var(--v2-background-bg-base));
@@ -207,6 +231,17 @@
     border-top-color: transparent;
     border-start-start-radius: 0;
     border-start-end-radius: 0;
+  }
+
+  /* The checklist and file activity are separate response sections, not more reply text. */
+  [data-slot="session-turn-task-panel"],
+  [data-slot="session-turn-file-activity"] {
+    margin-top: var(--openbots-chat-section-gap);
+  }
+
+  /* The section owns the spacing; the component must not add its standalone margins inside a turn. */
+  [data-slot="session-turn-file-activity"] > [data-component="file-activity"] {
+    margin-block: 0;
   }
 
   [data-slot="session-turn-diffs"] {

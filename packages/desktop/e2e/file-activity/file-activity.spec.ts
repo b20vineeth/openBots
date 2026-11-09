@@ -126,6 +126,19 @@ test("OB-FILE-01 the turn's change is a compact section below its reply", async 
   await expect(assistant.locator('[data-slot="brand-icon"]')).toHaveCSS("height", "20px")
   await expect(user).toContainText("You")
 
+  const card = page()
+    .locator('[data-timeline-row="AssistantPart"]:not([data-assistant-joined]) [data-slot="session-turn-assistant-content"]')
+    .first()
+  await expect(card).toHaveCSS("padding-top", "12px")
+  await expect(card).toHaveCSS("padding-left", "14px")
+  await expect(card.locator('[data-slot="session-turn-message-header"]')).toHaveCSS("margin-bottom", "8px")
+  await expect(page().locator('[data-slot="session-turn-file-activity"]').last()).toHaveCSS("margin-top", "12px")
+  await expect(section()).toHaveCSS("margin-top", "0px")
+
+  const finalCard = await page().locator('[data-slot="session-turn-assistant-content"]').last().boundingBox()
+  const composer = await page().locator('[data-component="composer-editor"]').boundingBox()
+  if (finalCard && composer) expect(finalCard.y + finalCard.height).toBeLessThanOrEqual(composer.y)
+
   await expect(section().getByText("File Activity", { exact: true })).toBeVisible()
   await expect(section()).toHaveAttribute("data-tab", "changed")
 
@@ -158,7 +171,10 @@ test("OB-FILE-02 a changed file opens its real diff in the side panel without mo
   const box = await scroller.boundingBox()
   if (box) {
     await page().mouse.move(box.x + box.width / 2, box.y + box.height / 2)
-    await page().mouse.wheel(0, -160)
+    // Establish the reader's own position with real input; the shortened cards can fit the normal
+    // window, so the test must not depend on the transcript already being scrolled to the end.
+    await page().mouse.wheel(0, 400)
+    await page().mouse.wheel(0, -350)
     await expect
       .poll(() => scroller.evaluate((element) => element.scrollTop), { timeout: 10_000 })
       .toBeGreaterThan(0)
@@ -214,6 +230,7 @@ test("OB-FILE-03 a second turn divides changed from analyzed and opens the file 
     .poll(() => page().locator('[data-component="file-activity"]').count(), { timeout: 120_000 })
     .toBe(2)
   await expand()
+  await expect(page().locator('[data-timeline-row="TurnGap"]').first()).toHaveCSS("height", "24px")
   await expect(section()).toHaveAttribute("data-tab", "changed")
   await expect.poll(counts, { timeout: 120_000 }).toEqual([
     { label: "Changed", count: 1 },
@@ -246,6 +263,24 @@ test("OB-FILE-04 the section follows the light and dark themes", async () => {
   await harness.closeSettings()
   await expand()
   await harness.capture("file-activity-dark")
+
+  await page().evaluate(() => window.resizeTo(1100, 700))
+  await page().waitForTimeout(500)
+  const narrow = await page().evaluate(() => {
+    const viewport = document.querySelector('[data-slot="session-timeline-scroll"] .scroll-view__viewport')
+    const composer = document.querySelector('[data-component="session-composer-dock"]')
+
+    return {
+      viewportBottom: viewport?.getBoundingClientRect().bottom,
+      composerTop: composer?.getBoundingClientRect().top,
+      width: window.innerWidth,
+      height: window.innerHeight,
+    }
+  })
+  expect(Math.round(narrow.viewportBottom ?? 0)).toBeLessThanOrEqual(Math.round(narrow.composerTop ?? -1))
+  await harness.capture("file-activity-narrow")
+  await expect(page().locator('[data-timeline-row="AssistantPart"]').first()).toBeVisible()
+  await page().evaluate(() => window.resizeTo(1280, 800))
 
   const dark = await section().evaluate((element) => ({
     background: getComputedStyle(element).backgroundColor,

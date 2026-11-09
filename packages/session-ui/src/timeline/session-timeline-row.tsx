@@ -572,7 +572,7 @@ export function createSessionTimelineRowRenderer(input: {
     })
 
     return (
-      <div ref={(value) => (element = value)} data-slot="session-turn-task-panel" class="w-full pt-1">
+      <div ref={(value) => (element = value)} data-slot="session-turn-task-panel" class="w-full">
         {input.taskPanel?.(props.userMessageID)}
       </div>
     )
@@ -672,14 +672,13 @@ export function createSessionTimelineRowRenderer(input: {
       data-message-id={props.row.userMessageID}
       data-timeline-row={props.row._tag}
       data-assistant-joined={props.joined ? "" : undefined}
+      data-previous-assistant-part={
+        Predicate.isTagged(props.row, "AssistantPart") && props.row.previousAssistantPart ? "" : undefined
+      }
       data-timeline-spacing={Predicate.isTagged(props.row, "AssistantPart") ? props.row.spacing : undefined}
       classList={{
         "min-w-0 w-full max-w-full": true,
         "md:max-w-session md:mx-auto": input.centered?.(),
-        "pt-1.5":
-          Predicate.isTagged(props.row, "AssistantPart") && props.row.spacing === "tool" && !props.joined,
-        "pt-2.5":
-          Predicate.isTagged(props.row, "AssistantPart") && props.row.spacing === "content" && !props.joined,
         "pt-4": Predicate.isTagged(props.row, "Error"),
       }}
     >
@@ -962,7 +961,7 @@ export function createSessionTimelineRowRenderer(input: {
   }
 
   const render = (row: Accessor<TimelineRow.TimelineRow>, onSizeChange?: () => void) => {
-    if (Predicate.isTagged(row(), "TurnGap")) return <div data-timeline-row="TurnGap" aria-hidden="true" class="h-5" />
+    if (Predicate.isTagged(row(), "TurnGap")) return <div data-timeline-row="TurnGap" aria-hidden="true" />
 
     if (Predicate.isTagged(row(), "Activity")) {
       const current = () => {
