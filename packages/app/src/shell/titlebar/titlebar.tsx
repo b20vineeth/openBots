@@ -169,9 +169,10 @@ export function Titlebar(props: { verticalTabs?: { mount?: HTMLElement } }) {
         "min-height": minHeight(),
         // Keep native macOS traffic lights clear even when the desktop window is narrow.
         "padding-left": macTrafficLights() ? `${macTrafficLightsBaseWidth / zoom()}px` : 0,
-        width: windows() ? `env(titlebar-area-width, calc(100vw - ${windowsControlsWidth()}))` : undefined,
-        "max-width": windows() ? `env(titlebar-area-width, calc(100vw - ${windowsControlsWidth()}))` : undefined,
-        // Native Windows caption controls remain on the physical right in both writing directions.
+        width: "100%",
+        "max-width": "100%",
+        // The strip starts at the sidebar edge, so reserve the native caption controls inside it.
+        "padding-right": windows() ? windowsControlsWidth() : undefined,
         "margin-right": windows() ? "auto" : undefined,
       }}
       data-tauri-drag-region
@@ -693,6 +694,17 @@ export function Titlebar(props: { verticalTabs?: { mount?: HTMLElement } }) {
                         <TitlebarTabStrip
                           tabs={tabsStore}
                           currentTab={currentTab()}
+                          trailing={
+                            <RecentlyClosedTabsMenu
+                              onNewTab={openNewTab}
+                              tooltip={
+                                <>
+                                  {language.t("command.session.new")}
+                                  <Keybind keys={command.keybindParts("tab.new")} variant="neutral" />
+                                </>
+                              }
+                            />
+                          }
                           onNavigate={(tab, el) => {
                             tabs.select(tab)
                             el?.scrollIntoView({ behavior: "instant" })
@@ -703,15 +715,6 @@ export function Titlebar(props: { verticalTabs?: { mount?: HTMLElement } }) {
                             if (index !== -1) tabsStoreActions.closeTab(index)
                           }}
                           onReorder={(keys) => tabsStoreActions.reorder(keys)}
-                        />
-                        <RecentlyClosedTabsMenu
-                          onNewTab={openNewTab}
-                          tooltip={
-                            <>
-                              {language.t("command.session.new")}
-                              <Keybind keys={command.keybindParts("tab.new")} variant="neutral" />
-                            </>
-                          }
                         />
                       </>
                     }

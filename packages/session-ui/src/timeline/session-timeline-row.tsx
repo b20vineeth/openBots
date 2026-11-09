@@ -9,6 +9,7 @@ import { Option, Predicate, Schema } from "effect"
 import { For, Show, createEffect, createMemo, onCleanup, onMount, type Accessor, type JSX } from "solid-js"
 import { DiffChanges } from "@openbots/ui/diff-changes"
 import { Icon } from "@openbots/ui/icon"
+import { BrandLockup } from "@openbots/ui/brand"
 import { Dynamic } from "solid-js/web"
 import type { SessionUserActions, SessionUserAttachmentReference, SessionUserComment } from "../actions"
 import { useData } from "../context"
@@ -171,20 +172,16 @@ export function createSessionTimelineRowRenderer(input: {
 
   const timeFormat = createMemo(() => new Intl.DateTimeFormat(i18n.locale(), { timeStyle: "short" }))
 
-  // The first row of an assistant message opens its card and author line; later parts of the same
-  // message continue that card. A following assistant message starts a new one.
+  // One reply is one card even when the turn ran as several model steps, so only its first row opens
+  // the card and author line. A new user prompt starts a new turn and therefore a new card.
   const assistantCards = createMemo(() => {
     const cards = new Map<string, boolean>()
-    const currentMessage = new Map<string, string>()
+    const startedTurns = new Set<string>()
 
     input.projection.rows().forEach((row) => {
       if (!Predicate.isTagged(row, "AssistantPart")) return
-      const messageID = row.group.type === "part" ? row.group.ref.messageID : row.group.refs[0]?.messageID
-
-      if (!messageID) return
-      const joined = currentMessage.get(row.userMessageID) === messageID
-      cards.set(TimelineRow.key(row), joined)
-      currentMessage.set(row.userMessageID, messageID)
+      cards.set(TimelineRow.key(row), startedTurns.has(row.userMessageID))
+      startedTurns.add(row.userMessageID)
     })
 
     return cards
@@ -195,7 +192,12 @@ export function createSessionTimelineRowRenderer(input: {
     return (
       <div data-slot="session-turn-message-header" data-role={props.role}>
         <span data-slot="session-turn-avatar" aria-hidden="true">
-          <Icon name={props.role === "user" ? "user" : "sparkles"} size="small" />
+          <Show
+            when={props.role === "user"}
+            fallback={<BrandLockup variant="icon" imageClass="size-3.5" class="gap-0" />}
+          >
+            <Icon name="user" size="small" />
+          </Show>
         </span>
         <span data-slot="session-turn-author">{props.role === "user" ? "You" : "Assistant"}</span>
         <span data-slot="session-turn-time">{timeFormat().format(props.at)}</span>

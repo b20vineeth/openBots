@@ -252,7 +252,7 @@ test("OB-FILE-04 the section follows the light and dark themes", async () => {
 
 test("OB-FILE-05 activity is rebuilt from persisted tool evidence after a restart", async () => {
   await harness.restart()
-  if ((await section().count()) === 0) await harness.openConversation("I'll implement the Employee REST API")
+  if ((await section().count()) === 0) await harness.openConversation(await harness.title(sessionID))
   await expand()
 
   await expect.poll(counts, { timeout: 120_000 }).toEqual([

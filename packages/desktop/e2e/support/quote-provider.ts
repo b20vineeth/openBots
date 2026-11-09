@@ -201,6 +201,7 @@ export function createProviderFixture() {
           const proposalRequest = requestText.includes(
             "You are decomposing one software request into the tasks that carry it out.",
           )
+          const titleRequest = requestText.includes("Reply with only the title.")
           requests.push({ body: parsed, analysis: analysisRequest, proposal: proposalRequest })
           // Only the assistant turn waits; analysis and plan proposals stay responsive so the request
           // is admitted and its plan can be proposed while the reply is held.
@@ -211,7 +212,9 @@ export function createProviderFixture() {
             ? analysis(analysisOf(requestText))
             : proposalRequest
               ? proposal(analysisOf(requestText))
-              : chat
+              : titleRequest
+                ? titleOf(requestText)
+                : chat
           // Only a chat that advertises tools can run one. Title and other auxiliary requests omit
           // them, so a scripted step is never consumed by a call the tools cannot reach.
           const call = Array.isArray(parsed.tools) && parsed.tools.length > 0 ? script[step++] : undefined
@@ -259,4 +262,11 @@ export type Step = {
 function analysisOf(request: string) {
   const match = request.match(/<request>\n([\s\S]*?)\n<\/request>/)
   return (match?.[1] ?? request).trim()
+}
+
+/** A short conversation name for title-generation calls, never the assistant reply. */
+function titleOf(request: string) {
+  const message = request.match(/<message>\n([\s\S]*?)\n<\/message>/)?.[1] ?? request
+  const line = message.split("\n").find((entry) => entry.trim())?.trim() ?? "New chat"
+  return line.replace(/^I'll implement (the )?/i, "").replace(/\s+with .*$/i, "").slice(0, 100)
 }

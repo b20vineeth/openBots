@@ -55,7 +55,6 @@ export default function Layout(props: ParentProps) {
             : "max(0px, calc(8px - var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px))))",
         }}
       >
-        <Titlebar verticalTabs={verticalTabs() ? { mount: state.tabsMount } : undefined} />
         <div class="flex flex-1 min-h-0 min-w-0 flex-row">
           <Show when={!mobile() && !settings.active()}>
             <ProjectFirstSidebar />
@@ -80,6 +79,8 @@ export default function Layout(props: ParentProps) {
               />
             </aside>
           </Show>
+          <div class="flex flex-1 min-h-0 min-w-0 flex-col">
+            <Titlebar verticalTabs={verticalTabs() ? { mount: state.tabsMount } : undefined} />
           {/* Size containment collapses percentage-height descendants in WebKit. */}
           <main
             class="flex-1 min-h-0 min-w-0 overflow-x-hidden flex flex-col items-start contain-content"
@@ -106,6 +107,7 @@ export default function Layout(props: ParentProps) {
               </Show>
             </ExtensionServerCover>
           </main>
+          </div>
         </div>
         <ExtensionSlot at="window.bottom" input={{}} />
         <ToastRegion />

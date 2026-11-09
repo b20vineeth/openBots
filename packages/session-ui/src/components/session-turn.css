@@ -195,9 +195,9 @@
   [data-slot="session-turn-message-container"]
     > [data-slot="session-turn-assistant-content"] {
     padding: 12px 14px;
-    border: 1px solid color-mix(in srgb, var(--ob-primary) 20%, var(--v2-border-border-base));
+    border: 1px solid color-mix(in srgb, var(--ob-primary) 16%, var(--v2-border-border-base));
     border-radius: 14px;
-    background-color: color-mix(in srgb, var(--ob-primary) 4%, var(--v2-background-bg-base));
+    background-color: color-mix(in srgb, var(--ob-primary) 2%, var(--v2-background-bg-base));
   }
 
   /* A later slice of the same answer continues its card instead of opening a new one. */
@@ -425,6 +425,6 @@
 :root[data-color-scheme="dark"]
   [data-component="session-turn"]
   [data-slot="session-turn-assistant-content"] {
-  border-color: color-mix(in srgb, var(--ob-primary) 26%, var(--v2-border-border-base));
-  background-color: color-mix(in srgb, var(--ob-primary) 7%, var(--v2-background-bg-base));
+  border-color: color-mix(in srgb, var(--ob-primary) 20%, var(--v2-border-border-base));
+  background-color: color-mix(in srgb, var(--ob-primary) 5%, var(--v2-background-bg-base));
 }

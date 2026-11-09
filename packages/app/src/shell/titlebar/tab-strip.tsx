@@ -1,4 +1,4 @@
-import { createEffect, createMemo, createResource, For, onCleanup, Show } from "solid-js"
+import { createEffect, createMemo, createResource, For, onCleanup, Show, type JSX } from "solid-js"
 import { createStore } from "solid-js/store"
 import { DragDropProvider, PointerSensor } from "@dnd-kit/solid"
 import { isSortable, useSortable } from "@dnd-kit/solid/sortable"
@@ -271,6 +271,8 @@ export function TitlebarTabStrip(props: {
   orientation?: "horizontal" | "vertical"
   tabs: Tab[]
   currentTab: Tab | undefined
+  /** Rendered directly after the last tab, so the new-tab action never drifts to the far edge. */
+  trailing?: JSX.Element
   onNavigate: (tab: Tab, el?: HTMLDivElement) => void
   onClose: (tab: Tab) => void
   onReorder: (keys: string[]) => void
@@ -464,6 +466,7 @@ export function TitlebarTabStrip(props: {
                 )
               }}
             </For>
+            {props.trailing}
           </div>
         </DragDropProvider>
       </div>
