@@ -631,14 +631,14 @@ export function ProjectFirstSidebar() {
               </span>
               <span
                 class={`min-w-0 flex-1 truncate text-[13px] leading-tight ${
-                  active ? "text-[var(--ob-nav-active-text)] font-medium" : "text-text-base"
+                  active ? "text-[var(--ob-nav-active-text)] font-medium" : "text-[var(--ob-nav-text)]"
                 }`}
               >
                 {conversationTitle(session)}
               </span>
               <span
                 class={`shrink-0 text-[10.5px] tabular-nums ${
-                  active ? "text-text-muted" : "text-text-muted/70"
+                  active ? "text-[var(--ob-nav-active-text)] opacity-80" : "text-[var(--ob-nav-text-muted)]"
                 }`}
               >
                 {relativeTime(session)}
@@ -781,7 +781,9 @@ export function ProjectFirstSidebar() {
               aria-hidden="true"
             />
             <Icon name="folder" size="small" class="shrink-0 text-[var(--ob-nav-brand)]" aria-hidden="true" />
-            <span class="min-w-0 flex-1 truncate text-[12.5px] font-medium text-text-strong tracking-tight">{project.name}</span>
+            <span class="min-w-0 flex-1 truncate text-[13px] font-medium text-[var(--ob-nav-text)] tracking-tight">
+              {project.name}
+            </span>
           </button>
           <Menu gutter={6} modal={false} placement="bottom-end" open={menuOpen()} onOpenChange={(open) => setProjectMenuKey(open ? project.id : undefined)}>
             <Menu.Trigger
@@ -985,7 +987,7 @@ export function ProjectFirstSidebar() {
         </div>
         <For each={unpinnedProjects()}>{(entry: ProjectEntry) => projectRow(entry)}</For>
         <Show when={unassigned().sessions.length > 0}>
-          <div class="mt-5 px-2 pb-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-text-muted">
+          <div class="mt-5 px-2 pb-1 text-[12px] font-medium text-[var(--ob-nav-text-muted)]">
             {language.t("sidebar.project.unassigned")}
           </div>
           <div class="flex flex-col gap-0.5">{conversationListRows(UNASSIGNED, unassigned())}</div>
