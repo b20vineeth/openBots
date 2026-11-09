@@ -1,7 +1,8 @@
 import { $ } from "bun"
 import { constants, setPriority } from "node:os"
-import { join } from "node:path"
+import { dirname, join } from "node:path"
 import { fileURLToPath } from "node:url"
+import { electronInstallArgs, prepareElectronBinary } from "./electron-binary"
 import { prepareDevElectron } from "./dev-electron"
 import { electronArgs } from "./electron-args"
 import { rendererDevPort, rendererPortTaken } from "./renderer-port"
@@ -37,8 +38,18 @@ async function main() {
 }
 
 async function prepareDesktop() {
+  const electron = dirname(fileURLToPath(import.meta.resolve("electron/package.json")))
+
   await Promise.all([
-    $`node node_modules/electron/install.js`,
+    prepareElectronBinary({
+      packageDir: electron,
+      install: async () => {
+        // Electron 44's CommonJS installer requires the ESM-only @electron/get, which Node before
+        // 22.12 cannot require; the project's pinned Bun executes the same installer.
+        const [runtime, script] = electronInstallArgs(electron)
+        return (await $`${runtime} ${script}`.nothrow()).exitCode
+      },
+    }),
     $`bun ./scripts/copy-icons.ts ${process.env.openbots_CHANNEL ?? "dev"}`,
   ])
 
