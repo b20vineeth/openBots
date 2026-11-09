@@ -34,28 +34,45 @@ const quoteCards = () => page().locator('[data-slot="composer-quote"]')
 const quoteControl = () => page().locator('[data-component="selection-quote"] [data-slot="selection-quote-trigger"]')
 const userMessage = (text: string) => page().locator('[data-component="user-message"]').filter({ hasText: text })
 
-/** Selects an exact span inside a message through the real Selection API. */
+/**
+ * Selects an exact span inside a message through the real Selection API.
+ *
+ * One paragraph can arrive as several text nodes, so the span is located in the message's text and
+ * its offsets are mapped back onto the nodes a person would drag across.
+ */
 async function selectIn(messageID: string, needle: string) {
   await page().evaluate(
     ({ id, needle }) => {
       const host = document.querySelector(`[data-quote-message-id="${id}"]`)
       if (!host) throw new Error(`no message anchor for ${id}`)
+      const start = (host.textContent ?? "").indexOf(needle)
+      if (start < 0) throw new Error(`no text ${needle} in ${id}`)
+
       const walker = document.createTreeWalker(host, NodeFilter.SHOW_TEXT)
-      for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
-        const text = node.textContent ?? ""
-        const index = text.indexOf(needle)
-        if (index < 0) continue
-        const range = document.createRange()
-        range.setStart(node, index)
-        range.setEnd(node, index + needle.length)
-        const selection = window.getSelection()
-        if (!selection) throw new Error("no selection")
-        selection.removeAllRanges()
-        selection.addRange(range)
-        document.dispatchEvent(new Event("selectionchange"))
-        return
+      const nodes: Text[] = []
+      for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) nodes.push(node as Text)
+      const locate = (offset: number) => {
+        let consumed = 0
+        for (const node of nodes) {
+          const length = node.textContent?.length ?? 0
+          if (offset < consumed + length) return { node, offset: offset - consumed }
+          consumed += length
+        }
+        const last = nodes[nodes.length - 1]
+        if (last === undefined) throw new Error(`no text nodes in ${id}`)
+        return { node: last, offset: last.textContent?.length ?? 0 }
       }
-      throw new Error(`no text ${needle} in ${id}`)
+
+      const range = document.createRange()
+      const from = locate(start)
+      const to = locate(start + needle.length)
+      range.setStart(from.node, from.offset)
+      range.setEnd(to.node, to.offset)
+      const selection = window.getSelection()
+      if (!selection) throw new Error("no selection")
+      selection.removeAllRanges()
+      selection.addRange(range)
+      document.dispatchEvent(new Event("selectionchange"))
     },
     { id: messageID, needle },
   )
