@@ -464,6 +464,18 @@ export namespace Timeline {
                   : [],
               ),
             ),
+            // Execution notices belong to the reply they describe, so they become part of its
+            // activity section even where a preset keeps separators such as a model switch apart.
+            new Set(
+              messages.flatMap((message) =>
+                isNotice(message) &&
+                message.type !== "compaction" &&
+                message.type !== "model-switched" &&
+                message.type !== "location-switched"
+                  ? [message.id]
+                  : [],
+              ),
+            ),
           )
         : rows,
     }
@@ -694,14 +706,20 @@ function shellFailed(message: SessionMessageShell) {
   )
 }
 
-function groupMessages(rows: TimelineRow.TimelineRow[], detail: TimelineDetail, separate: ReadonlySet<string>) {
+function groupMessages(
+  rows: TimelineRow.TimelineRow[],
+  detail: TimelineDetail,
+  separate: ReadonlySet<string>,
+  activity: ReadonlySet<string>,
+) {
   return rows.reduce<TimelineRow.TimelineRow[]>((result, row) => {
     const previous = result.at(-1)
     // Live status renders nothing while other feedback shows, so a group below it spaces from the content above it.
     const above = Predicate.isTagged(previous, "Activity") ? result.at(-2) : previous
 
     const current =
-      ((Predicate.isTagged(row, "Notice") && detail.notices.placement === "grouped") ||
+      ((Predicate.isTagged(row, "Notice") &&
+        (detail.notices.placement === "grouped" || activity.has(row.messageID))) ||
         (Predicate.isTagged(row, "Shell") && detail.shell.placement === "grouped")) &&
       !separate.has(row.messageID)
         ? new TimelineRow.AssistantPart({

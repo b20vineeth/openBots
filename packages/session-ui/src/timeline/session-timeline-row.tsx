@@ -174,6 +174,16 @@ export function createSessionTimelineRowRenderer(input: {
 
   const timeFormat = createMemo(() => new Intl.DateTimeFormat(i18n.locale(), { timeStyle: "short" }))
 
+  // A row that only carries execution notices is activity, never a reply: it neither opens a card
+  // nor claims the author line that belongs to the reply it describes.
+  const noticesOnly = (row: TimelineRow.AssistantPart) =>
+    row.group.type === "context" &&
+    row.group.refs.every((ref) => {
+      const message = input.projection.messageByID().get(ref.messageID)
+
+      return !!message && message.type !== "assistant" && message.type !== "user" && message.type !== "shell"
+    })
+
   // One reply is one card even when the turn ran as several model steps, so only its first row opens
   // the card and author line. A new user prompt starts a new turn and therefore a new card.
   const assistantCards = createMemo(() => {
@@ -190,6 +200,7 @@ export function createSessionTimelineRowRenderer(input: {
 
       if (!Predicate.isTagged(row, "AssistantPart")) return
       cards.set(TimelineRow.key(row), startedTurns.has(row.userMessageID))
+      if (noticesOnly(row)) return
       startedTurns.add(row.userMessageID)
     })
 
@@ -677,12 +688,18 @@ export function createSessionTimelineRowRenderer(input: {
     return { label: message.description ?? message.text }
   }
 
-  const Frame = (props: { row: FramedTimelineRow; joined?: boolean; children: JSX.Element }) => (
+  const Frame = (props: {
+    row: FramedTimelineRow
+    joined?: boolean
+    noticesOnly?: boolean
+    children: JSX.Element
+  }) => (
     <div
       id={Predicate.isTagged(props.row, "UserMessage") ? input.anchor?.(props.row.userMessageID) : undefined}
       data-message-id={props.row.userMessageID}
       data-timeline-row={props.row._tag}
       data-assistant-joined={props.joined ? "" : undefined}
+      data-assistant-notices-only={props.noticesOnly ? "" : undefined}
       data-previous-assistant-part={
         Predicate.isTagged(props.row, "AssistantPart") && props.row.previousAssistantPart ? "" : undefined
       }
@@ -1145,6 +1162,7 @@ export function createSessionTimelineRowRenderer(input: {
       // Construct once per row key, not inside JSX that reruns when group refs change.
       const content = renderAssistant(current, onSizeChange)
       const joined = () => assistantCards().get(TimelineRow.key(current())) ?? false
+      const activity = () => noticesOnly(current())
       const createdAt = createMemo(() => {
         const group = current().group
         const messageID = group.type === "part" ? group.ref.messageID : group.refs[0]?.messageID
@@ -1154,13 +1172,13 @@ export function createSessionTimelineRowRenderer(input: {
       })
 
       return (
-        <Frame row={current()} joined={joined()}>
+        <Frame row={current()} joined={joined()} noticesOnly={activity()}>
           <div data-slot="session-turn-message-container" class={`w-full ${padding()}`}>
             <div
               data-slot="session-turn-assistant-content"
               aria-hidden={workingTurn(current().userMessageID) && !approvalPending()}
             >
-              <Show when={!joined() && createdAt()}>
+              <Show when={!joined() && !activity() && createdAt()}>
                 {(at) => <MessageHeading role="assistant" at={at()} />}
               </Show>
               {content}

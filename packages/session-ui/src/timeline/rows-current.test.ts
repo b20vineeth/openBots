@@ -536,7 +536,15 @@ describe("current session timeline rows", () => {
       timelinePresets[0].value,
     )
 
-    expect(result.rows.map((row) => row._tag)).toEqual(["UserMessage", "Thinking", "Notice"])
+    // The notice joins the reply's activity section, but the live thought still renders above it.
+    expect(result.rows.map((row) => row._tag)).toEqual(["UserMessage", "Thinking", "AssistantPart"])
+    expect(
+      result.rows.flatMap((row) =>
+        Predicate.isTagged(row, "AssistantPart") && row.group.type === "context"
+          ? row.group.refs.map((ref) => ref.messageID)
+          : [],
+      ),
+    ).toEqual(["notice"])
   })
 
   test.each(["shell", "execute", "subagent"])("does not hide active %s behind a preceding thought", (name) => {

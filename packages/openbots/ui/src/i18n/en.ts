@@ -127,6 +127,8 @@ const source = {
   "ui.messagePart.context.list.other": "{{count}} lists",
   "ui.messagePart.context.notice.one": "{{count}} Notice",
   "ui.messagePart.context.notice.other": "{{count}} Notices",
+  "ui.messagePart.context.executionUpdate.one": "{{count}} execution update",
+  "ui.messagePart.context.executionUpdate.other": "{{count}} execution updates",
   "ui.messagePart.context.thought.one": "Thought",
   "ui.messagePart.context.thought.other": "Thoughts",
   "ui.messagePart.context.match.one": "({{count}} match)",
