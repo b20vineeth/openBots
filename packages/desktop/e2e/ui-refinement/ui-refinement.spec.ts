@@ -304,6 +304,8 @@ test("window chrome keeps a drag region, protects controls and leaves native spa
       maximizable: window.isMaximizable(),
       fullscreenable: window.isFullScreenable(),
       fullscreen: window.isFullScreen(),
+      // macOS uses the native hiddenInset margin instead of a custom traffic-light position.
+      windowButtonPosition: window.getWindowButtonPosition?.() ?? null,
     }
   })
   expect(chrome).toEqual({
@@ -313,6 +315,7 @@ test("window chrome keeps a drag region, protects controls and leaves native spa
     maximizable: true,
     fullscreenable: true,
     fullscreen: false,
+    windowButtonPosition: null,
   })
 
   const metrics = await shell().evaluate(() => {
