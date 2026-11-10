@@ -10,7 +10,8 @@ configuration values belong here.
 - Settings → **Environments** (the root tab named `environments`).
 - API group `server.environment` (`/api/environment`).
 - Service `EnvironmentVariables` in `@openbots/core/environment-variables`.
-- Tables `environment_variable` and `environment_access_audit`.
+- Tables `environment_variable`, `environment_default`, `environment_access_grant`, and
+  `environment_access_audit`.
 
 ## Variable types
 
@@ -26,7 +27,30 @@ configuration values belong here.
 | `number` | no | finite number |
 
 Keys must match `^[A-Za-z_][A-Za-z0-9_]*$` and may not exceed 128 characters. Keys are
-case-sensitive and unique within one scope, project, and profile.
+case-sensitive and unique within one scope, project, environment, and integration.
+
+## Environment-specific integrations
+
+A variable's canonical identity is `scope | project | environment | integration | key`.
+Environment and integration names are user-defined; no fixed list of environments is built in.
+The same integration key can therefore hold different values in Alpha, Beta, QA, and Production
+without duplicating storage:
+
+| Environment | Integration | Key | Value |
+| --- | --- | --- | --- |
+| `alpha` | `kibana` | `url` | `https://alpha-kibana.example.com` |
+| `beta` | `kibana` | `url` | `https://beta-kibana.example.com` |
+| `production` | `kibana` | `api_key` | sealed secret |
+
+`alpha.kibana.url` is an alternate spelling of that same structured record. A dotted key is only
+interpreted on explicit creation when it has exactly three segments and no integration is supplied;
+the service splits it into environment, integration, and key, then applies the normal uniqueness
+rule. Existing flat keys such as `JIRA_URL` are never reinterpreted and remain available to callers
+that request no integration.
+
+Secrets continue to use the existing envelope AAD, `id | scope:project:profile | v1`. Integration
+is a structured column rather than part of the AAD, so existing ciphertext remains readable and a
+secret shared by two environments is still stored twice, each under its own environment's identity.
 
 ## Add, edit, and delete
 
@@ -66,21 +90,53 @@ requirement on its next run; it never silently falls back to a different value.
 - `profile`: a named environment (`default`, `development`, `staging`, `production`, or a custom
   name). Profiles keep credentials for different environments from colliding.
 
-Resolution order is: project value in the requested profile, then global value in the same
-profile. A missing project value falls back to global only when a global value exists for that
-profile; there is no fallback from `production` to `development`. A project match that cannot be
+Resolution order is: project value in the requested environment, then global value in the same
+environment. A missing project value falls back to global only when a global value exists for that
+environment; there is no fallback from `production` to `development`. A project match that cannot be
 decrypted fails instead of falling through to a global value.
 
 ```ts
 const { values, missing } = yield* EnvironmentVariables.Service.resolve({
   projectID,
-  profile: "production",
-  keys: ["JIRA_URL", "JIRA_API_TOKEN"],
+  environment: "production",
+  integration: "kibana",
+  keys: ["url", "api_key"],
 })
 ```
 
 `requirements()` checks presence using metadata only and returns `{ ok, found, missing }` without
 any value. Call it before an integration runs and report missing names to the user.
+
+## Environment defaults
+
+Defaults are stored in `environment_default` as one row per scope, project, and integration. An
+integration of `""` is the project-wide default. Resolution is deterministic:
+
+1. Explicit selection for the current execution.
+2. Integration-specific project default.
+3. Project default.
+4. Global integration default, then global project default.
+5. The only eligible environment, when exactly one has configuration for the integration.
+6. Otherwise report `ambiguous` with the eligible candidates so the caller can ask the user.
+
+An explicit selection is validated against the requested integration and never silently falls back
+to another environment. A configured default that no longer has configuration returns `missing`
+with the source that failed; it does not skip to the next default. Defaults can be read and written
+through `environment.defaults` / `environment.setDefaults`, and both reject environment names with
+no matching configuration. A default is configuration, not authorization: it never grants access to
+the secrets it names.
+
+## Credential grants
+
+`environment_access_grant` records explicit decisions with a project, environment, integration,
+optional variable, operation (`use` or `reveal`), decision (`deny`, `ask`, `allow`), scope (`once`,
+`session`, `project`), execution identity, and optional expiry. The absence of a row is not a grant:
+`authorize` returns `{ allowed: false, decision: "ask" }` so the caller must obtain approval. A
+`once` grant is consumed when it authorizes a use. Expired, revoked, execution-mismatched, and
+denied rows never authorize. `resolveIntegration` is the trusted boundary: it resolves the
+environment, enforces the grant, and only then opens the requested keys. Direct `resolve` remains a
+trusted service call for settings and diagnostics, and reveal remains a separate operation with its
+own confirmation and audit entry.
 
 ## Integrations
 
@@ -95,10 +151,11 @@ literal secrets. A resolved value goes only to the operation that needs it, neve
 prompt. Subprocess MCP servers necessarily receive the environment variables they are started with,
 so only start trusted servers and grant them the names they declare.
 
-> Current status: the storage, CRUD, scopes, resolution, requirement-check, and audit layer is
-> implemented and tested. The MCP, UTCP, Skill, Plugin, and agent runtimes do not yet call the
-> broker automatically; they must be wired to `resolve`/`requirements` before this feature can be
-> considered integration-complete.
+> Current status: the environment-specific storage, CRUD, dotted references, defaults,
+> environment resolution, grants, requirement checks, and audit layer are implemented and tested.
+> The MCP, UTCP, Skill, Plugin, and agent runtimes do not yet call `resolveIntegration`
+> automatically; they must be wired to it before this feature is integration-complete. Until then,
+> no runtime should treat a stored environment binding as applied.
 
 ## Import and export
 
@@ -128,6 +185,13 @@ user at the credential store. Notes may reference a stored credential by ID usin
 it. OB-ENV does not read or write Knowledge Base tables.
 
 ## Troubleshooting
+
+- **The default environment has no configuration**: the environment was renamed or its variables
+  were deleted. Open **Defaults** and choose an environment that still has variables for that
+  integration; OpenBots does not silently fall through to another environment.
+- **Approval is required to use an integration**: no grant exists for that environment and
+  integration. Create an `allow` grant for the execution, or answer the approval prompt when the
+  calling runtime supports it.
 
 - **Secure credential storage is unavailable**: the OS key store could not produce a key. Unlock
   the Keychain or check that the data directory's `credential-key.json` is readable, then retry.

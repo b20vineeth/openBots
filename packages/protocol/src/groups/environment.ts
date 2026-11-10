@@ -10,8 +10,13 @@ const ListQuery = Schema.Struct({
   filter: Schema.optional(Environment.VariableFilter),
   projectID: Schema.optional(ProjectV2ID),
   profile: Schema.optional(Environment.Profile),
+  integration: Schema.optional(Environment.Integration),
   page: Schema.optional(Schema.String),
   pageSize: Schema.optional(Schema.String),
+})
+
+const ProjectQuery = Schema.Struct({
+  projectID: Schema.optional(ProjectV2ID),
 })
 
 export const EnvironmentGroup = HttpApiGroup.make("server.environment")
@@ -65,6 +70,46 @@ export const EnvironmentGroup = HttpApiGroup.make("server.environment")
         identifier: "environment.remove",
         summary: "Delete environment variable",
         description: "Delete a variable and its encrypted value.",
+      }),
+    ),
+  )
+  .add(
+    HttpApiEndpoint.get("environment.options", "/api/environment/options", {
+      query: ProjectQuery,
+      success: Schema.Struct({ data: Environment.OptionsOutput }),
+      error: InvalidRequestError,
+    }).annotateMerge(
+      OpenApi.annotations({
+        identifier: "environment.options",
+        summary: "List environment names",
+        description: "List the distinct environment and integration names visible to the requested project.",
+      }),
+    ),
+  )
+  .add(
+    HttpApiEndpoint.get("environment.defaults", "/api/environment/defaults", {
+      query: ProjectQuery,
+      success: Schema.Struct({ data: Environment.DefaultsOutput }),
+      error: InvalidRequestError,
+    }).annotateMerge(
+      OpenApi.annotations({
+        identifier: "environment.defaults",
+        summary: "Read environment defaults",
+        description: "Read the project and integration defaults, or the global defaults when no project is named.",
+      }),
+    ),
+  )
+  .add(
+    HttpApiEndpoint.put("environment.setDefaults", "/api/environment/defaults", {
+      payload: Environment.DefaultsInput,
+      success: Schema.Struct({ data: Environment.DefaultsOutput }),
+      error: InvalidRequestError,
+    }).annotateMerge(
+      OpenApi.annotations({
+        identifier: "environment.setDefaults",
+        summary: "Write environment defaults",
+        description:
+          "Set or clear the project default and integration-specific defaults. A default never grants access to its secrets.",
       }),
     ),
   )

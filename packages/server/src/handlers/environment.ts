@@ -26,6 +26,7 @@ export const EnvironmentHandler = HttpApiBuilder.group(Api, "server.environment"
             filter: ctx.query.filter,
             projectID: ctx.query.projectID,
             profile: ctx.query.profile,
+            integration: ctx.query.integration,
             page: parsePage(ctx.query.page),
             pageSize: parsePage(ctx.query.pageSize),
           }),
@@ -58,6 +59,27 @@ export const EnvironmentHandler = HttpApiBuilder.group(Api, "server.environment"
         const environment = yield* EnvironmentVariables.Service
         yield* environment.remove(ctx.params.variableID).pipe(Effect.mapError(invalid))
         return HttpApiSchema.NoContent.make()
+      }),
+    )
+    .handle(
+      "environment.options",
+      Effect.fn(function* (ctx) {
+        const environment = yield* EnvironmentVariables.Service
+        return { data: yield* environment.options({ projectID: ctx.query.projectID }) }
+      }),
+    )
+    .handle(
+      "environment.defaults",
+      Effect.fn(function* (ctx) {
+        const environment = yield* EnvironmentVariables.Service
+        return { data: yield* environment.defaults({ projectID: ctx.query.projectID }) }
+      }),
+    )
+    .handle(
+      "environment.setDefaults",
+      Effect.fn(function* (ctx) {
+        const environment = yield* EnvironmentVariables.Service
+        return { data: yield* environment.setDefaults(ctx.payload).pipe(Effect.mapError(invalid)) }
       }),
     )
     .handle(

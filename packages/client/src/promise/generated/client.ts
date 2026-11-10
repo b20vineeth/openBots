@@ -201,6 +201,12 @@ import type {
   EnvironmentUpdateOutput,
   EnvironmentRemoveInput,
   EnvironmentRemoveOutput,
+  EnvironmentOptionsInput,
+  EnvironmentOptionsOutput,
+  EnvironmentDefaultsInput,
+  EnvironmentDefaultsOutput,
+  EnvironmentSetDefaultsInput,
+  EnvironmentSetDefaultsOutput,
   EnvironmentExportInput,
   EnvironmentExportOutput,
   EnvironmentImportInput,
@@ -1843,6 +1849,7 @@ export function make(options: ClientOptions) {
               filter: input?.["filter"],
               projectID: input?.["projectID"],
               profile: input?.["profile"],
+              integration: input?.["integration"],
               page: input?.["page"],
               pageSize: input?.["pageSize"],
             },
@@ -1866,6 +1873,7 @@ export function make(options: ClientOptions) {
               scope: input["scope"],
               projectID: input["projectID"],
               profile: input["profile"],
+              integration: input["integration"],
             },
             successStatus: 200,
             declaredStatuses: [400, 401],
@@ -1885,6 +1893,7 @@ export function make(options: ClientOptions) {
               scope: input["scope"],
               projectID: input["projectID"],
               profile: input["profile"],
+              integration: input["integration"],
             },
             successStatus: 200,
             declaredStatuses: [400, 401],
@@ -1903,6 +1912,46 @@ export function make(options: ClientOptions) {
           },
           requestOptions,
         ),
+      options: (input?: EnvironmentOptionsInput, requestOptions?: RequestOptions) =>
+        request<{ readonly data: EnvironmentOptionsOutput }>(
+          {
+            method: "GET",
+            path: `/api/environment/options`,
+            query: { projectID: input?.["projectID"] },
+            successStatus: 200,
+            declaredStatuses: [400, 401],
+            empty: false,
+          },
+          requestOptions,
+        ).then((value) => value.data),
+      defaults: (input?: EnvironmentDefaultsInput, requestOptions?: RequestOptions) =>
+        request<{ readonly data: EnvironmentDefaultsOutput }>(
+          {
+            method: "GET",
+            path: `/api/environment/defaults`,
+            query: { projectID: input?.["projectID"] },
+            successStatus: 200,
+            declaredStatuses: [400, 401],
+            empty: false,
+          },
+          requestOptions,
+        ).then((value) => value.data),
+      setDefaults: (input?: EnvironmentSetDefaultsInput, requestOptions?: RequestOptions) =>
+        request<{ readonly data: EnvironmentSetDefaultsOutput }>(
+          {
+            method: "PUT",
+            path: `/api/environment/defaults`,
+            body: {
+              projectID: input?.["projectID"],
+              environment: input?.["environment"],
+              integrations: input?.["integrations"],
+            },
+            successStatus: 200,
+            declaredStatuses: [400, 401],
+            empty: false,
+          },
+          requestOptions,
+        ).then((value) => value.data),
       export: (input?: EnvironmentExportInput, requestOptions?: RequestOptions) =>
         request<{ readonly data: EnvironmentExportOutput }>(
           {
@@ -1926,6 +1975,7 @@ export function make(options: ClientOptions) {
               scope: input["scope"],
               projectID: input["projectID"],
               profile: input["profile"],
+              integration: input["integration"],
               overwrite: input["overwrite"],
             },
             successStatus: 200,

@@ -102,12 +102,21 @@ async function addVariable(input: {
   readonly value: string
   readonly type?: string
   readonly description?: string
+  readonly environment?: string
+  readonly integration?: string
 }) {
   await addVariableButton().click()
   const dialog = page.getByRole("dialog", { name: "Add Variable", exact: true })
   await expect(dialog).toBeVisible()
 
   await dialog.getByLabel("Variable Key", { exact: true }).fill(input.key)
+  if (input.environment) await dialog.getByLabel("Environment", { exact: true }).fill(input.environment)
+  if (input.integration)
+    await dialog
+      .locator(".settings-environments-field")
+      .filter({ hasText: "Integration (optional)" })
+      .locator("input")
+      .fill(input.integration)
   if (input.type) {
     await fieldSelect(dialog, "Variable Type").click()
     await dialog.getByRole("listbox").getByRole("option", { name: input.type, exact: true }).click()
@@ -122,7 +131,11 @@ async function addVariable(input: {
 
   await dialog.getByRole("button", { name: "Save Variable", exact: true }).click()
   await expect(dialog).toBeHidden()
-  await expect(row(input.key)).toBeVisible()
+  const display =
+    input.environment && input.integration
+      ? `${input.environment}.${input.integration}.${input.key}`
+      : input.key
+  await expect(row(display)).toBeVisible()
 }
 
 test.describe.configure({ mode: "serial", timeout: 300_000 })
@@ -217,7 +230,7 @@ test("search and type filters narrow the table and keep the count in step", asyn
   await page.getByPlaceholder("Search variables...").fill("DATABASE")
   await expect(row("DATABASE_PASSWORD")).toBeVisible()
   await expect(row("JIRA_URL")).toHaveCount(0)
-  await expect(page.getByText("1 variables", { exact: true })).toBeVisible()
+  await expect(page.getByText("1 variable", { exact: true })).toBeVisible()
 
   await page.getByPlaceholder("Search variables...").fill("")
   await expect(row("JIRA_URL")).toBeVisible()
@@ -240,7 +253,76 @@ test("Delete asks for confirmation, names the variable, and removes the row", as
   await dialog.getByRole("button", { name: "Delete Variable", exact: true }).click()
   await expect(dialog).toBeHidden()
   await expect(row("JIRA_URL")).toHaveCount(0)
-  await expect(page.getByText("1 variables", { exact: true })).toBeVisible()
+  await expect(page.getByText("1 variable", { exact: true })).toBeVisible()
+})
+
+test("Alpha and Beta configurations stay separate, filter by environment, and persist defaults", async () => {
+  await openEnvironments()
+  await addVariable({
+    key: "url",
+    value: "https://alpha-kibana.example.com",
+    environment: "alpha",
+    integration: "kibana",
+    description: "Alpha Kibana endpoint",
+  })
+  await addVariable({
+    key: "password",
+    value: "alpha-kibana-secret",
+    type: "Secret",
+    environment: "alpha",
+    integration: "kibana",
+  })
+  await addVariable({
+    key: "url",
+    value: "https://beta-kibana.example.com",
+    environment: "beta",
+    integration: "kibana",
+    description: "Beta Kibana endpoint",
+  })
+
+  await expect(page.getByText("4 variables", { exact: true })).toBeVisible()
+  await expect(row("alpha.kibana.url")).toContainText("https://alpha-kibana.example.com")
+  await expect(row("beta.kibana.url")).toContainText("https://beta-kibana.example.com")
+  await expect(row("alpha.kibana.password")).toContainText("••••••••••••••••")
+  await page.screenshot({ path: path.join(artifacts, "environments-environment-configs.png") })
+
+  // The compact environment filter narrows the table without adding a second navigation surface.
+  await toolbarSelect(2).click()
+  await page.getByRole("listbox").getByRole("option", { name: "alpha", exact: true }).click()
+  await expect(row("alpha.kibana.url")).toBeVisible()
+  await expect(row("beta.kibana.url")).toHaveCount(0)
+  await expect(page.getByText("2 variables", { exact: true })).toBeVisible()
+  await toolbarSelect(2).click()
+  await page.getByRole("listbox").getByRole("option", { name: "All Environments", exact: true }).click()
+  await expect(row("beta.kibana.url")).toBeVisible()
+
+  await page.getByRole("button", { name: "Defaults", exact: true }).click()
+  const dialog = page.getByRole("dialog", { name: "Environment defaults", exact: true })
+  await expect(dialog).toBeVisible()
+  await fieldSelect(dialog, "Default environment").click()
+  await page.keyboard.press("ArrowDown")
+  await page.keyboard.press("ArrowDown")
+  await page.keyboard.press("Enter")
+  const kibanaDefault = dialog.locator(".settings-environments-default-row").filter({ hasText: "kibana" })
+  await kibanaDefault.locator("[data-slot='settings-select-trigger']").click()
+  await page.keyboard.press("ArrowDown")
+  await page.keyboard.press("ArrowDown")
+  await page.keyboard.press("ArrowDown")
+  await page.keyboard.press("Enter")
+  await page.screenshot({ path: path.join(artifacts, "environments-defaults.png") })
+  await dialog.getByRole("button", { name: "Save Defaults", exact: true }).click()
+  await expect(dialog).toBeHidden()
+  await expect(page.getByText("Environment defaults saved.", { exact: true })).toBeVisible()
+
+  await page.getByRole("button", { name: "Defaults", exact: true }).click()
+  const reopened = page.getByRole("dialog", { name: "Environment defaults", exact: true })
+  await expect(reopened).toBeVisible()
+  await expect(fieldSelect(reopened, "Default environment")).toContainText("alpha")
+  await expect(
+    reopened.locator(".settings-environments-default-row").filter({ hasText: "kibana" }),
+  ).toContainText("beta")
+  await expect(reopened.getByRole("button", { name: "Save Defaults", exact: true })).toBeVisible()
+  await reopened.getByRole("button", { name: "Cancel", exact: true }).click()
 })
 
 test("the page renders in light and dark schemes without horizontal overflow", async () => {
@@ -272,7 +354,9 @@ test("variables survive an application restart", async () => {
   await openEnvironments()
 
   await expect(row("DATABASE_PASSWORD")).toBeVisible({ timeout: 90_000 })
-  await expect(page.getByText("1 variables", { exact: true })).toBeVisible()
+  await expect(row("alpha.kibana.url")).toBeVisible()
+  await expect(row("beta.kibana.url")).toBeVisible()
+  await expect(page.getByText("4 variables", { exact: true })).toBeVisible()
   await expect(page.getByText("s3cret-db-password", { exact: true })).toHaveCount(0)
 })
 

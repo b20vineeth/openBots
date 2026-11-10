@@ -1,6 +1,6 @@
 export * as EnvironmentVariables from "./environment-variables.js"
 
-import { and, eq } from "drizzle-orm"
+import { and, asc, count, eq, like, or, type SQL } from "drizzle-orm"
 import { Context, Effect, Layer, Option, Schema } from "effect"
 import { Environment } from "@openbots/schema/environment"
 import { ProjectV2ID } from "@openbots/schema/project-v2-id"
@@ -8,7 +8,12 @@ import { makeGlobalNode } from "@openbots/util/effect/app-node"
 import { Database } from "./database/database.js"
 import { CredentialEnvelope } from "./credential/envelope.js"
 import { CredentialKeyStore } from "./credential/keystore.js"
-import { EnvironmentAccessAuditTable, EnvironmentVariableTable } from "./environment/sql.js"
+import {
+  EnvironmentAccessAuditTable,
+  EnvironmentAccessGrantTable,
+  EnvironmentDefaultTable,
+  EnvironmentVariableTable,
+} from "./environment/sql.js"
 
 export const ID = Environment.ID
 export type ID = Environment.ID
@@ -20,6 +25,8 @@ export const Scope = Environment.Scope
 export type Scope = Environment.Scope
 export const VariableFilter = Environment.VariableFilter
 export type VariableFilter = Environment.VariableFilter
+export const Integration = Environment.Integration
+export type Integration = Environment.Integration
 export const Entry = Environment.Entry
 export type Entry = Environment.Entry
 export const Page = Environment.Page
@@ -46,15 +53,49 @@ export const ImportInput = Environment.ImportInput
 export type ImportInput = Environment.ImportInput
 export const ImportOutput = Environment.ImportOutput
 export type ImportOutput = Environment.ImportOutput
+export const OptionsInput = Environment.OptionsInput
+export type OptionsInput = Environment.OptionsInput
+export const OptionsOutput = Environment.OptionsOutput
+export type OptionsOutput = Environment.OptionsOutput
+export const DefaultsInput = Environment.DefaultsInput
+export type DefaultsInput = Environment.DefaultsInput
+export const DefaultsOutput = Environment.DefaultsOutput
+export type DefaultsOutput = Environment.DefaultsOutput
+export const ResolutionInput = Environment.ResolutionInput
+export type ResolutionInput = Environment.ResolutionInput
+export const ResolutionOutput = Environment.ResolutionOutput
+export type ResolutionOutput = Environment.ResolutionOutput
+export const GrantInput = Environment.GrantInput
+export type GrantInput = Environment.GrantInput
+export const GrantEntry = Environment.GrantEntry
+export type GrantEntry = Environment.GrantEntry
+export const GrantListInput = Environment.GrantListInput
+export type GrantListInput = Environment.GrantListInput
+export const GrantAuthorizationInput = Environment.GrantAuthorizationInput
+export type GrantAuthorizationInput = Environment.GrantAuthorizationInput
+export const GrantAuthorization = Environment.GrantAuthorization
+export type GrantAuthorization = Environment.GrantAuthorization
+export const IntegrationResolveInput = Environment.IntegrationResolveInput
+export type IntegrationResolveInput = Environment.IntegrationResolveInput
+export const IntegrationResolveOutput = Environment.IntegrationResolveOutput
+export type IntegrationResolveOutput = Environment.IntegrationResolveOutput
+export const IntegrationRequirementsInput = Environment.IntegrationRequirementsInput
+export type IntegrationRequirementsInput = Environment.IntegrationRequirementsInput
+export const IntegrationRequirementsOutput = Environment.IntegrationRequirementsOutput
+export type IntegrationRequirementsOutput = Environment.IntegrationRequirementsOutput
 
 export const FailureCode = Schema.Literals([
   "invalid_key",
   "invalid_value",
   "invalid_scope",
+  "invalid_reference",
   "duplicate",
   "not_found",
   "vault_unavailable",
   "concurrent_update",
+  "ambiguous_environment",
+  "missing_environment",
+  "unauthorized",
 ])
 export type FailureCode = typeof FailureCode.Type
 
@@ -71,7 +112,7 @@ export class Failure extends Schema.TaggedError<Failure>()("Environment.Failure"
 const secretTypes = new Set<Environment.VariableType>(["password", "api_key", "token", "secret"])
 const allTypes = new Set<Environment.VariableType>(["text", "password", "api_key", "token", "secret", "json", "boolean", "number"])
 const keyPattern = /^[A-Za-z_][A-Za-z0-9_]*$/
-const profilePattern = /^[A-Za-z0-9][A-Za-z0-9_-]*$/
+const namePattern = /^[A-Za-z0-9][A-Za-z0-9_-]*$/
 const json = Schema.decodeUnknownOption(Schema.fromJsonString(Schema.Unknown))
 
 export function isSecretType(type: Environment.VariableType) {
@@ -101,13 +142,16 @@ function validateScope(scope: Environment.Scope, projectID: string | undefined):
   return
 }
 
-function profileOf(input: string | undefined) {
-  return input ?? "default"
+function validEnvironment(environment: string): Failure | undefined {
+  if (!namePattern.test(environment) || environment.length > 64)
+    return new Failure("invalid_scope", "Environment names use letters, numbers, underscores, and hyphens", "environment")
+  return
 }
 
-function validProfile(profile: string): Failure | undefined {
-  if (!profilePattern.test(profile) || profile.length > 64)
-    return new Failure("invalid_scope", "Profile names use letters, numbers, underscores, and hyphens", "profile")
+function validIntegration(integration: string): Failure | undefined {
+  if (integration.length === 0) return
+  if (!namePattern.test(integration) || integration.length > 64)
+    return new Failure("invalid_value", "Integration names use letters, numbers, underscores, and hyphens", "integration")
   return
 }
 
@@ -126,10 +170,33 @@ function fromRow(row: typeof EnvironmentVariableTable.$inferSelect): Environment
     scope: row.scope,
     projectID: row.scope === "project" && row.project_id ? ProjectV2ID.ascending(row.project_id) : undefined,
     profile: row.profile,
+    integration: row.integration || undefined,
     value: row.is_secret ? null : row.value_text,
     hasValue: row.is_secret ? row.value_secret !== null : row.value_text !== null,
     time: { created: row.time_created, updated: row.time_updated },
   }
+}
+
+/** `environment.integration.key` is an alternate spelling of the structured identity, never a secret name. */
+export function parseReference(
+  reference: string,
+  environment: string,
+  integration: string,
+): { readonly environment: string; readonly integration: string; readonly key: string } | { readonly failure: Failure } {
+  if (!reference.includes(".")) return { environment, integration, key: reference }
+  if (integration) return { failure: new Failure("invalid_reference", "Use a plain key when an integration is selected", "key") }
+  const parts = reference.split(".")
+  if (parts.length !== 3)
+    return { failure: new Failure("invalid_reference", "Environment references use environment.integration.key", "key") }
+  const [referenceEnvironment, referenceIntegration, referenceKey] = parts as [string, string, string]
+  const environmentFailure = validEnvironment(referenceEnvironment)
+  if (environmentFailure) return { failure: environmentFailure }
+  const integrationFailure = validIntegration(referenceIntegration)
+  if (integrationFailure || referenceIntegration === "")
+    return { failure: new Failure("invalid_reference", "The integration segment must be a name", "key") }
+  const keyFailure = validateKey(referenceKey)
+  if (keyFailure) return { failure: keyFailure }
+  return { environment: referenceEnvironment, integration: referenceIntegration, key: referenceKey }
 }
 
 export interface Interface {
@@ -143,6 +210,18 @@ export interface Interface {
   readonly requirements: (input: Environment.RequirementsInput) => Effect.Effect<Environment.RequirementsOutput>
   readonly exportVariables: (input?: Environment.ExportInput) => Effect.Effect<Environment.ExportOutput>
   readonly importVariables: (input: Environment.ImportInput) => Effect.Effect<Environment.ImportOutput, Failure>
+  readonly options: (input?: Environment.OptionsInput) => Effect.Effect<Environment.OptionsOutput>
+  readonly defaults: (input?: Environment.OptionsInput) => Effect.Effect<Environment.DefaultsOutput>
+  readonly setDefaults: (input: Environment.DefaultsInput) => Effect.Effect<Environment.DefaultsOutput, Failure>
+  readonly resolveEnvironment: (input: Environment.ResolutionInput) => Effect.Effect<Environment.ResolutionOutput>
+  readonly resolveIntegration: (input: Environment.IntegrationResolveInput) => Effect.Effect<Environment.IntegrationResolveOutput, Failure>
+  readonly validateIntegrationRequirements: (
+    input: Environment.IntegrationRequirementsInput,
+  ) => Effect.Effect<Environment.IntegrationRequirementsOutput>
+  readonly grant: (input: Environment.GrantInput) => Effect.Effect<Environment.GrantEntry, Failure>
+  readonly grants: (input?: Environment.GrantListInput) => Effect.Effect<ReadonlyArray<Environment.GrantEntry>>
+  readonly revokeGrant: (id: string) => Effect.Effect<void, Failure>
+  readonly authorize: (input: Environment.GrantAuthorizationInput) => Effect.Effect<Environment.GrantAuthorization>
 }
 
 export class Service extends Context.Service<Service, Interface>()("@openbots/EnvironmentVariables") {}
@@ -221,6 +300,7 @@ export const layer = Layer.effect(
       scope: Environment.Scope
       projectID: string
       profile: string
+      integration: string
       except?: string
     }) =>
       db
@@ -232,43 +312,81 @@ export const layer = Layer.effect(
             eq(EnvironmentVariableTable.scope, input.scope),
             eq(EnvironmentVariableTable.project_id, input.projectID),
             eq(EnvironmentVariableTable.profile, input.profile),
+            eq(EnvironmentVariableTable.integration, input.integration),
           ),
         )
         .all()
         .pipe(Effect.orDie, Effect.map((matches) => matches.find((row) => row.id !== input.except)))
 
+    const defaultsRows = (projectID: string | undefined) =>
+      db
+        .select()
+        .from(EnvironmentDefaultTable)
+        .all()
+        .pipe(
+          Effect.orDie,
+          Effect.map((all) =>
+            all.filter(
+              (row) =>
+                row.scope === "global" || (projectID !== undefined && row.scope === "project" && row.project_id === projectID),
+            ),
+          ),
+        )
+
     const list = (input?: Environment.ListInput): Effect.Effect<Environment.Page> =>
-      rows().pipe(
-        Effect.map((all) => {
-          const search = input?.search?.trim().toLowerCase()
-          const pageSize = [10, 25, 50, 100].includes(input?.pageSize ?? 10) ? (input?.pageSize ?? 10) : 10
-          const page = Math.max(1, input?.page ?? 1)
-          const filtered = all.filter((row) => {
-            if (input?.type && row.type !== input.type) return false
-            if (input?.filter === "secret" && !row.is_secret) return false
-            if (input?.filter === "nonsecret" && row.is_secret) return false
-            if (input?.filter === "global" && row.scope !== "global") return false
-            if (input?.filter === "project" && row.scope !== "project") return false
-            if (input?.projectID && row.scope === "project" && row.project_id !== input.projectID) return false
-            if (input?.profile && row.profile !== input.profile) return false
-            if (!search) return true
-            return [row.key, row.description ?? "", row.type, row.scope, row.project_id, row.profile]
-              .join(" ")
-              .toLowerCase()
-              .includes(search)
-          })
-          const sorted = filtered.toSorted((left, right) =>
-            left.key.localeCompare(right.key) || left.id.localeCompare(right.id),
+      Effect.gen(function* () {
+        const pageSize = [10, 25, 50, 100].includes(input?.pageSize ?? 10) ? (input?.pageSize ?? 10) : 10
+        const page = Math.max(1, input?.page ?? 1)
+        const search = input?.search?.trim()
+        const conditions: SQL[] = []
+
+        if (input?.type) conditions.push(eq(EnvironmentVariableTable.type, input.type))
+        if (input?.filter === "secret") conditions.push(eq(EnvironmentVariableTable.is_secret, true))
+        if (input?.filter === "nonsecret") conditions.push(eq(EnvironmentVariableTable.is_secret, false))
+        if (input?.filter === "global") conditions.push(eq(EnvironmentVariableTable.scope, "global"))
+        if (input?.filter === "project") conditions.push(eq(EnvironmentVariableTable.scope, "project"))
+        if (input?.projectID)
+          conditions.push(
+            or(
+              eq(EnvironmentVariableTable.scope, "global"),
+              and(eq(EnvironmentVariableTable.scope, "project"), eq(EnvironmentVariableTable.project_id, input.projectID)),
+            )!,
           )
-          const start = (page - 1) * pageSize
-          return {
-            items: sorted.slice(start, start + pageSize).map(fromRow),
-            total: sorted.length,
-            page,
-            pageSize,
-          }
-        }),
-      )
+        if (input?.profile) conditions.push(eq(EnvironmentVariableTable.profile, input.profile))
+        if (input?.integration) conditions.push(eq(EnvironmentVariableTable.integration, input.integration))
+        if (search) {
+          const pattern = `%${search}%`
+          conditions.push(
+            or(
+              like(EnvironmentVariableTable.key, pattern),
+              like(EnvironmentVariableTable.description, pattern),
+              like(EnvironmentVariableTable.type, pattern),
+              like(EnvironmentVariableTable.scope, pattern),
+              like(EnvironmentVariableTable.project_id, pattern),
+              like(EnvironmentVariableTable.profile, pattern),
+              like(EnvironmentVariableTable.integration, pattern),
+            )!,
+          )
+        }
+
+        const where = conditions.length > 0 ? and(...conditions) : undefined
+        const totalRow = yield* db
+          .select({ value: count() })
+          .from(EnvironmentVariableTable)
+          .where(where)
+          .get()
+          .pipe(Effect.orDie)
+        const matched = yield* db
+          .select()
+          .from(EnvironmentVariableTable)
+          .where(where)
+          .orderBy(asc(EnvironmentVariableTable.key), asc(EnvironmentVariableTable.id))
+          .limit(pageSize)
+          .offset((page - 1) * pageSize)
+          .all()
+          .pipe(Effect.orDie)
+        return { items: matched.map(fromRow), total: totalRow?.value ?? 0, page, pageSize }
+      })
 
     const get = (id: Environment.ID): Effect.Effect<Environment.Entry, Failure> =>
       db
@@ -285,19 +403,33 @@ export const layer = Layer.effect(
 
     const create = (input: Environment.CreateInput): Effect.Effect<Environment.Entry, Failure> =>
       Effect.gen(function* () {
-        const keyFailure = validateKey(input.key)
+        const environment = input.profile ?? "default"
+        const environmentFailure = validEnvironment(environment)
+        if (environmentFailure) return yield* environmentFailure
+
+        let key = input.key as string
+        let integration = input.integration ?? ""
+        let profile = environment
+        if (key.includes(".")) {
+          const parsed = parseReference(key, environment, integration)
+          if ("failure" in parsed) return yield* parsed.failure
+          key = parsed.key
+          integration = parsed.integration
+          profile = parsed.environment
+        }
+        const keyFailure = validateKey(key)
         if (keyFailure) return yield* keyFailure
+        const integrationFailure = validIntegration(integration)
+        if (integrationFailure) return yield* integrationFailure
         const valueFailure = validateValue(input.type, input.value)
         if (valueFailure) return yield* valueFailure
+
         const scope = input.scope ?? "global"
         const projectID = input.projectID ?? ""
-        const profile = profileOf(input.profile)
-        const profileFailure = validProfile(profile)
-        if (profileFailure) return yield* profileFailure
         const scopeFailure = validateScope(scope, projectID || undefined)
         if (scopeFailure) return yield* scopeFailure
-        if (yield* findDuplicate({ key: input.key, scope, projectID, profile }))
-          return yield* new Failure("duplicate", `${input.key} already exists in this scope`, "key")
+        if (yield* findDuplicate({ key, scope, projectID, profile, integration }))
+          return yield* new Failure("duplicate", `${key} already exists in this scope`, "key")
 
         const id = input.id ?? Environment.ID.create()
         const isSecret = isSecretType(input.type)
@@ -307,13 +439,14 @@ export const layer = Layer.effect(
           .insert(EnvironmentVariableTable)
           .values({
             id,
-            key: input.key,
+            key: key as Environment.Key,
             type: input.type,
             description: trimDescription(input.description) ?? null,
             is_secret: isSecret,
             scope,
             project_id: projectID,
-            profile,
+            profile: profile as Environment.Profile,
+            integration: integration as Environment.Integration,
             value_text: isSecret ? null : input.value,
             value_secret: secret,
             time_created: now,
@@ -339,8 +472,11 @@ export const layer = Layer.effect(
         const scope = input.scope ?? current.scope
         const projectID = input.projectID === null ? "" : (input.projectID ?? current.project_id)
         const profile = input.profile ?? current.profile
-        const profileFailure = validProfile(profile)
-        if (profileFailure) return yield* profileFailure
+        const integration = input.integration === null ? "" : (input.integration ?? current.integration)
+        const environmentFailure = validEnvironment(profile)
+        if (environmentFailure) return yield* environmentFailure
+        const integrationFailure = validIntegration(integration)
+        if (integrationFailure) return yield* integrationFailure
         const scopeFailure = validateScope(scope, projectID || undefined)
         if (scopeFailure) return yield* scopeFailure
 
@@ -353,14 +489,12 @@ export const layer = Layer.effect(
           if (valueFailure) return yield* valueFailure
         }
 
-        if (yield* findDuplicate({ key: current.key, scope, projectID, profile, except: current.id }))
+        if (yield* findDuplicate({ key: current.key, scope, projectID, profile, integration, except: current.id }))
           return yield* new Failure("duplicate", `${current.key} already exists in this scope`, "key")
 
         const isSecret = isSecretType(type)
-        // The envelope binds scope, project and profile through its AAD, so a move must reseal the
-        // secret under the new identity or the stored value becomes unreadable.
-        const identityChanged =
-          scope !== current.scope || projectID !== current.project_id || profile !== current.profile
+        // The envelope binds scope, project and environment through its AAD, so a move must reseal.
+        const identityChanged = scope !== current.scope || projectID !== current.project_id || profile !== current.profile
         const secret = !isSecret
           ? null
           : input.value !== undefined
@@ -377,7 +511,8 @@ export const layer = Layer.effect(
             is_secret: isSecret,
             scope,
             project_id: projectID,
-            profile,
+            profile: profile as Environment.Profile,
+            integration: integration as Environment.Integration,
             value_text: isSecret ? null : (input.value ?? current.value_text),
             value_secret: secret,
             time_updated: now,
@@ -399,7 +534,7 @@ export const layer = Layer.effect(
           .pipe(Effect.orDie)
         if (!row) return yield* new Failure("not_found", "Variable not found", "variableID")
         yield* db.delete(EnvironmentVariableTable).where(eq(EnvironmentVariableTable.id, id)).run().pipe(Effect.orDie)
-        yield* audit({ variableID: id, projectID: row.project_id, operation: "delete" })
+        yield* audit({ variableID: id, projectID: row.project_id, operation: "delete", integrationID: row.integration })
       })
 
     const reveal = (id: Environment.ID): Effect.Effect<string, Failure> =>
@@ -413,33 +548,53 @@ export const layer = Layer.effect(
         if (!row) return yield* new Failure("not_found", "Variable not found", "variableID")
         if (!row.is_secret) return row.value_text ?? ""
         const value = yield* open(row)
-        yield* audit({ variableID: row.id, projectID: row.project_id, operation: "reveal" })
+        yield* audit({ variableID: row.id, projectID: row.project_id, operation: "reveal", integrationID: row.integration })
         return value
       })
 
     const resolve = (input: Environment.ResolveInput): Effect.Effect<Environment.ResolveOutput, Failure> =>
       Effect.gen(function* () {
-        const profile = profileOf(input.profile)
-        const profileFailure = validProfile(profile)
-        if (profileFailure) return yield* profileFailure
+        const environment = input.environment ?? input.profile ?? "default"
+        const environmentFailure = validEnvironment(environment)
+        if (environmentFailure) return yield* environmentFailure
+        const integration = input.integration ?? ""
+        const integrationFailure = validIntegration(integration)
+        if (integrationFailure) return yield* integrationFailure
         const all = yield* rows()
         const keys = input.keys.length > 0 ? new Set(input.keys) : new Set(all.map((row) => row.key))
-        const project = input.projectID
-          ? all.filter((row) => row.scope === "project" && row.project_id === input.projectID && row.profile === profile)
-          : []
-        const global = all.filter((row) => row.scope === "global" && row.profile === profile)
         const values: Record<string, string> = {}
         const missing: Environment.Key[] = []
-        for (const key of keys) {
-          const row = project.find((item) => item.key === key) ?? global.find((item) => item.key === key)
-          if (!row) {
-            missing.push(key)
+
+        for (const requested of keys) {
+          const reference = parseReference(requested, environment, integration)
+          if ("failure" in reference) {
+            missing.push(requested)
             continue
           }
-          // A project match that cannot be opened fails instead of falling through to a global value.
-          values[key] = yield* open(row)
+          const candidates = all.filter(
+            (row) =>
+              row.profile === reference.environment &&
+              row.key === reference.key &&
+              (row.scope === "global" ||
+                (input.projectID !== undefined && row.scope === "project" && row.project_id === input.projectID)),
+          )
+          const row =
+            candidates.find((item) => item.scope === "project" && item.integration === reference.integration) ??
+            candidates.find((item) => item.scope === "project" && item.integration === "") ??
+            candidates.find((item) => item.scope === "global" && item.integration === reference.integration) ??
+            candidates.find((item) => item.scope === "global" && item.integration === "")
+          if (!row) {
+            missing.push(requested)
+            continue
+          }
+          values[requested] = yield* open(row)
           if (row.is_secret)
-            yield* audit({ variableID: row.id, projectID: row.project_id, operation: "use" })
+            yield* audit({
+              variableID: row.id,
+              projectID: row.project_id,
+              operation: "use",
+              integrationID: row.integration || reference.integration,
+            })
         }
         return { values, missing }
       })
@@ -447,15 +602,22 @@ export const layer = Layer.effect(
     const requirements = (input: Environment.RequirementsInput): Effect.Effect<Environment.RequirementsOutput> =>
       rows().pipe(
         Effect.map((all) => {
-          const profile = profileOf(input.profile)
+          const environment = input.environment ?? input.profile ?? "default"
+          const integration = input.integration ?? ""
           const keys = new Set([...input.required, ...input.optional])
-          const project = input.projectID
-            ? all.filter((row) => row.scope === "project" && row.project_id === input.projectID && row.profile === profile)
-            : []
-          const global = all.filter((row) => row.scope === "global" && row.profile === profile)
-          const found = [...keys].filter((key) =>
-            [...project, ...global].some((row) => row.key === key && (row.is_secret ? row.value_secret !== null : row.value_text !== null)),
-          )
+          const found = [...keys].filter((requested) => {
+            const reference = parseReference(requested, environment, integration)
+            if ("failure" in reference) return false
+            return all.some(
+              (row) =>
+                row.profile === reference.environment &&
+                row.key === reference.key &&
+                (row.integration === reference.integration || row.integration === "") &&
+                (row.scope === "global" ||
+                  (input.projectID !== undefined && row.scope === "project" && row.project_id === input.projectID)) &&
+                (row.is_secret ? row.value_secret !== null : row.value_text !== null),
+            )
+          })
           return {
             ok: input.required.every((key) => found.includes(key)),
             found,
@@ -480,6 +642,7 @@ export const layer = Layer.effect(
               scope: row.scope,
               projectID: row.scope === "project" && row.project_id ? ProjectV2ID.ascending(row.project_id) : undefined,
               profile: row.profile,
+              integration: row.integration || undefined,
               // A secret is never exported in plaintext; the portable copy keeps only its name.
               value: row.is_secret ? null : row.value_text,
             })),
@@ -492,26 +655,40 @@ export const layer = Layer.effect(
         if ("error" in parsed) return yield* parsed.error
         const scope = input.scope ?? "global"
         const projectID = input.projectID ?? ""
-        const profile = profileOf(input.profile)
+        const parsedEnvironment = input.profile ?? "default"
         const scopeFailure = validateScope(scope, projectID || undefined)
         if (scopeFailure) return yield* scopeFailure
-        const profileFailure = validProfile(profile)
-        if (profileFailure) return yield* profileFailure
+        const environmentFailure = validEnvironment(parsedEnvironment)
+        if (environmentFailure) return yield* environmentFailure
+        const defaultIntegration = input.integration ?? ""
+        const integrationFailure = validIntegration(defaultIntegration)
+        if (integrationFailure) return yield* integrationFailure
 
         const results: Array<Environment.ImportOutput["results"][number]> = []
         for (const entry of parsed.entries) {
-          const keyFailure = validateKey(entry.key)
-          if (keyFailure) {
-            results.push({ key: entry.key, action: "failed", message: keyFailure.message })
+          const reference = parseReference(entry.key, parsedEnvironment, defaultIntegration)
+          if ("failure" in reference) {
+            results.push({ key: entry.key, action: "failed", message: reference.failure.message })
             continue
           }
-          const type = entry.type ?? inferType(entry.key, entry.value)
+          const referenceKeyFailure = validateKey(reference.key)
+          if (referenceKeyFailure) {
+            results.push({ key: entry.key, action: "failed", message: referenceKeyFailure.message })
+            continue
+          }
+          const type = entry.type ?? inferType(reference.key, entry.value)
           const valueFailure = validateValue(type, entry.value)
           if (valueFailure) {
             results.push({ key: entry.key, action: "failed", message: valueFailure.message })
             continue
           }
-          const existing = yield* findDuplicate({ key: entry.key, scope, projectID, profile })
+          const existing = yield* findDuplicate({
+            key: reference.key,
+            scope,
+            projectID,
+            profile: reference.environment,
+            integration: reference.integration,
+          })
           if (existing) {
             if (!input.overwrite) {
               results.push({ key: entry.key, action: "skipped", message: "Already exists in this scope" })
@@ -524,28 +701,505 @@ export const layer = Layer.effect(
               description: entry.description ?? null,
               scope,
               projectID: projectID || null,
-              profile,
+              profile: reference.environment,
+              integration: reference.integration || null,
             })
             results.push({ key: entry.key, action: "updated" })
             continue
           }
-          yield* create({ key: entry.key, type, value: entry.value, description: entry.description, scope, projectID: projectID || undefined, profile })
+          yield* create({
+            key: reference.key as Environment.Key,
+            type,
+            value: entry.value,
+            description: entry.description,
+            scope,
+            projectID: projectID || undefined,
+            profile: reference.environment,
+            integration: reference.integration || undefined,
+          })
           results.push({ key: entry.key, action: "created" })
         }
-        const count = (action: Environment.ImportOutput["results"][number]["action"]) =>
+        const total = (action: Environment.ImportOutput["results"][number]["action"]) =>
           results.filter((result) => result.action === action).length
         return {
           results,
-          created: count("created"),
-          updated: count("updated"),
-          skipped: count("skipped"),
-          failed: count("failed"),
+          created: total("created"),
+          updated: total("updated"),
+          skipped: total("skipped"),
+          failed: total("failed"),
         }
       })
 
-    return Service.of({ list, get, create, update, remove, reveal, resolve, requirements, exportVariables, importVariables })
+    const visible = (projectID: string | undefined) =>
+      rows().pipe(
+        Effect.map((all) =>
+          all.filter(
+            (row) =>
+              row.scope === "global" ||
+              (projectID !== undefined && row.scope === "project" && row.project_id === projectID) ||
+              projectID === undefined,
+          ),
+        ),
+      )
+
+    const options = (input?: Environment.OptionsInput): Effect.Effect<Environment.OptionsOutput> =>
+      visible(input?.projectID).pipe(
+        Effect.map((all) => ({
+          environments: [...new Set(all.map((row) => row.profile))].toSorted((left, right) => left.localeCompare(right)),
+          integrations: [...new Set(all.flatMap((row) => (row.integration ? [row.integration] : [])))].toSorted((left, right) =>
+            left.localeCompare(right),
+          ),
+        })),
+      )
+
+    const defaults = (input?: Environment.OptionsInput): Effect.Effect<Environment.DefaultsOutput> =>
+      defaultsRows(input?.projectID).pipe(
+        Effect.map((all) => {
+          const projectID = input?.projectID
+          const inScope = all.filter((row) =>
+            projectID === undefined
+              ? row.scope === "global"
+              : row.scope === "global" || (row.scope === "project" && row.project_id === projectID),
+          )
+          const projectDefault = projectID
+            ? inScope.find((row) => row.scope === "project" && row.project_id === projectID && row.integration === "")
+            : inScope.find((row) => row.scope === "global" && row.integration === "")
+          const integrationDefaults = inScope.filter(
+            (row) =>
+              row.integration !== "" &&
+              (projectID ? row.scope === "project" && row.project_id === projectID : row.scope === "global"),
+          )
+          return {
+            projectID: projectID ? ProjectV2ID.ascending(projectID) : undefined,
+            environment: projectDefault?.environment,
+            integrations: integrationDefaults
+              .map((row) => ({ integration: row.integration, environment: row.environment }))
+              .toSorted((left, right) => left.integration.localeCompare(right.integration)),
+          }
+        }),
+      )
+
+    const putDefault = (scope: Environment.Scope, projectID: string, integration: string, environment: string | null) =>
+      Effect.gen(function* () {
+        const existing = yield* db
+          .select()
+          .from(EnvironmentDefaultTable)
+          .where(
+            and(
+              eq(EnvironmentDefaultTable.scope, scope),
+              eq(EnvironmentDefaultTable.project_id, projectID),
+              eq(EnvironmentDefaultTable.integration, integration),
+            ),
+          )
+          .get()
+          .pipe(Effect.orDie)
+        if (environment === null) {
+          if (existing) yield* db.delete(EnvironmentDefaultTable).where(eq(EnvironmentDefaultTable.id, existing.id)).run().pipe(Effect.orDie)
+          return
+        }
+        const now = Date.now()
+        if (existing) {
+          yield* db
+            .update(EnvironmentDefaultTable)
+            .set({ environment: environment as Environment.Profile, time_updated: now })
+            .where(eq(EnvironmentDefaultTable.id, existing.id))
+            .run()
+            .pipe(Effect.orDie)
+          return
+        }
+        yield* db
+          .insert(EnvironmentDefaultTable)
+          .values({
+            id: `envd_${crypto.randomUUID()}`,
+            scope,
+            project_id: projectID,
+            integration: integration as Environment.Integration,
+            environment: environment as Environment.Profile,
+            time_created: now,
+            time_updated: now,
+          })
+          .run()
+          .pipe(Effect.orDie)
+      })
+
+    const setDefaults = (input: Environment.DefaultsInput): Effect.Effect<Environment.DefaultsOutput, Failure> =>
+      Effect.gen(function* () {
+        const projectID = input.projectID ?? ""
+        const scope: Environment.Scope = projectID ? "project" : "global"
+        const all = yield* rows()
+
+        if (input.environment !== undefined && input.environment !== null) {
+          const environmentFailure = validEnvironment(input.environment)
+          if (environmentFailure) return yield* environmentFailure
+          const configured = all.some(
+            (row) =>
+              row.profile === input.environment &&
+              (row.scope === "global" || (projectID !== "" && row.project_id === projectID)),
+          )
+          if (!configured)
+            return yield* new Failure("missing_environment", `Environment "${input.environment}" has no configuration`, "environment")
+        }
+        if (input.environment !== undefined) yield* putDefault(scope, projectID, "", input.environment)
+
+        for (const [integration, environment] of Object.entries(input.integrations ?? {})) {
+          const integrationFailure = validIntegration(integration)
+          if (integrationFailure || integration === "")
+            return yield* new Failure("invalid_value", `Invalid integration name "${integration}"`, "integrations")
+          if (environment !== null) {
+            const environmentFailure = validEnvironment(environment)
+            if (environmentFailure) return yield* environmentFailure
+            const configured = all.some(
+              (row) =>
+                row.profile === environment &&
+                row.integration === integration &&
+                (row.scope === "global" || (projectID !== "" && row.project_id === projectID)),
+            )
+            if (!configured)
+              return yield* new Failure(
+                "missing_environment",
+                `Integration "${integration}" has no configuration in "${environment}"`,
+                "integrations",
+              )
+          }
+          yield* putDefault(scope, projectID, integration, environment)
+        }
+        return yield* defaults({ projectID: projectID ? ProjectV2ID.ascending(projectID) : undefined })
+      })
+
+    const eligible = (
+      availableRows: ReadonlyArray<typeof EnvironmentVariableTable.$inferSelect>,
+      projectID: string | undefined,
+      integration: string,
+    ): ReadonlyArray<Environment.EnvironmentOption> => {
+      const grouped = new Map<string, { variables: number; integrations: Set<string> }>()
+      for (const row of availableRows) {
+        if (!row.is_secret && row.value_text === null) continue
+        if (row.is_secret && row.value_secret === null) continue
+        if (row.integration !== integration) continue
+        if (!(row.scope === "global" || (projectID !== undefined && row.scope === "project" && row.project_id === projectID)))
+          continue
+        const entry = grouped.get(row.profile) ?? { variables: 0, integrations: new Set<string>() }
+        entry.variables += 1
+        if (row.integration) entry.integrations.add(row.integration)
+        grouped.set(row.profile, entry)
+      }
+      return [...grouped.entries()]
+        .map(([environment, value]) => ({
+          environment: environment as Environment.Profile,
+          variables: value.variables,
+          integrations: [...value.integrations],
+        }))
+        .toSorted((left, right) => left.environment.localeCompare(right.environment))
+    }
+
+    const resolveEnvironment = (input: Environment.ResolutionInput): Effect.Effect<Environment.ResolutionOutput> =>
+      Effect.gen(function* () {
+        const allRows = yield* rows()
+        const projectID = input.projectID
+        const candidates = eligible(allRows, projectID, input.integration)
+        const available = (environment: string) => candidates.some((candidate) => candidate.environment === environment)
+
+        if (input.environment) {
+          const environmentFailure = validEnvironment(input.environment)
+          if (environmentFailure)
+            return {
+              status: "missing" as const,
+              source: "explicit" as const,
+              candidates,
+              message: environmentFailure.message,
+            }
+          if (!available(input.environment))
+            return {
+              status: "missing" as const,
+              source: "explicit" as const,
+              candidates,
+              message: `No "${input.integration}" configuration in environment "${input.environment}"`,
+            }
+          return {
+            status: "resolved" as const,
+            source: "explicit" as const,
+            environment: input.environment as Environment.Profile,
+            candidates,
+          }
+        }
+
+        const defaultsFor = yield* defaultsRows(projectID)
+        const configuredDefault = (integration: string) =>
+          projectID
+            ? defaultsFor.find(
+                (row) => row.scope === "project" && row.project_id === projectID && row.integration === integration,
+              )
+            : undefined
+        const globalDefault = (integration: string) =>
+          defaultsFor.find((row) => row.scope === "global" && row.integration === integration)
+
+        const ordered = [
+          { row: configuredDefault(input.integration), source: "integration-default" as const },
+          { row: configuredDefault(""), source: "project-default" as const },
+          { row: globalDefault(input.integration), source: "global-default" as const },
+          { row: globalDefault(""), source: "global-default" as const },
+        ]
+        for (const item of ordered) {
+          if (!item.row) continue
+          if (!available(item.row.environment))
+            return {
+              status: "missing" as const,
+              source: item.source,
+              candidates,
+              message: `The configured default "${item.row.environment}" has no "${input.integration}" configuration`,
+            }
+          return {
+            status: "resolved" as const,
+            source: item.source,
+            environment: item.row.environment,
+            candidates,
+          }
+        }
+
+        if (candidates.length === 1)
+          return {
+            status: "resolved" as const,
+            source: "unique" as const,
+            environment: candidates[0]!.environment,
+            candidates,
+          }
+        if (candidates.length === 0)
+          return {
+            status: "missing" as const,
+            source: "none" as const,
+            candidates,
+            message: `No environment configures "${input.integration}"`,
+          }
+        return {
+          status: "ambiguous" as const,
+          source: "none" as const,
+          candidates,
+          message: `Choose an environment for "${input.integration}"`,
+        }
+      })
+
+    const grant = (input: Environment.GrantInput): Effect.Effect<Environment.GrantEntry, Failure> =>
+      Effect.gen(function* () {
+        const environmentFailure = validEnvironment(input.environment)
+        if (environmentFailure) return yield* environmentFailure
+        if (input.decision === "allow" && input.scope === "project" && !input.projectID)
+          return yield* new Failure("invalid_scope", "A project grant requires a project", "projectID")
+        const now = Date.now()
+        if (input.expiresAt !== undefined && input.expiresAt <= now)
+          return yield* new Failure("invalid_value", "The grant expiry must be in the future", "expiresAt")
+        const row = yield* db
+          .insert(EnvironmentAccessGrantTable)
+          .values({
+            id: `envg_${crypto.randomUUID()}`,
+            project_id: input.projectID ?? "",
+            environment: input.environment,
+            integration: input.integration,
+            variable_id: input.variableID ?? "",
+            operation: input.operation,
+            decision: input.decision,
+            scope: input.scope,
+            execution_id: input.executionID ?? "",
+            expires_at: input.expiresAt ?? null,
+            time_created: now,
+            time_updated: now,
+          })
+          .returning()
+          .get()
+          .pipe(Effect.orDie)
+        return fromGrant(row)
+      })
+
+    const grants = (input?: Environment.GrantListInput): Effect.Effect<ReadonlyArray<Environment.GrantEntry>> =>
+      db
+        .select()
+        .from(EnvironmentAccessGrantTable)
+        .all()
+        .pipe(
+          Effect.orDie,
+          Effect.map((all) =>
+            all
+              .filter((row) => (input?.projectID ? row.project_id === input.projectID || row.project_id === "" : true))
+              .toSorted((left, right) => right.time_created - left.time_created)
+              .map(fromGrant),
+          ),
+        )
+
+    const revokeGrant = (id: string): Effect.Effect<void, Failure> =>
+      Effect.gen(function* () {
+        const row = yield* db
+          .select()
+          .from(EnvironmentAccessGrantTable)
+          .where(eq(EnvironmentAccessGrantTable.id, id))
+          .get()
+          .pipe(Effect.orDie)
+        if (!row) return yield* new Failure("not_found", "Grant not found", "grantID")
+        yield* db.delete(EnvironmentAccessGrantTable).where(eq(EnvironmentAccessGrantTable.id, id)).run().pipe(Effect.orDie)
+      })
+
+    const authorize = (input: Environment.GrantAuthorizationInput): Effect.Effect<Environment.GrantAuthorization> =>
+      Effect.gen(function* () {
+        const now = Date.now()
+        const all = yield* db.select().from(EnvironmentAccessGrantTable).all().pipe(Effect.orDie)
+        const matching = all
+          .filter(
+            (row) =>
+              row.integration === input.integration &&
+              row.environment === input.environment &&
+              row.operation === input.operation &&
+              (row.project_id === "" || row.project_id === (input.projectID ?? "")) &&
+              (row.variable_id === "" || row.variable_id === (input.variableID ?? "")) &&
+              (row.expires_at === null || row.expires_at > now) &&
+              (row.scope !== "session" || row.execution_id === "" || row.execution_id === (input.executionID ?? "")),
+          )
+          .toSorted((left, right) => right.time_created - left.time_created)
+        const grant = matching[0]
+        if (!grant) return { allowed: false, decision: "ask" as const }
+        if (grant.decision === "allow" && grant.scope === "once")
+          yield* db
+            .delete(EnvironmentAccessGrantTable)
+            .where(eq(EnvironmentAccessGrantTable.id, grant.id))
+            .run()
+            .pipe(Effect.orDie)
+        return {
+          allowed: grant.decision === "allow",
+          decision: grant.decision,
+          grantID: grant.id,
+        }
+      })
+
+    const resolveIntegration = (
+      input: Environment.IntegrationResolveInput,
+    ): Effect.Effect<Environment.IntegrationResolveOutput, Failure> =>
+      Effect.gen(function* () {
+        const resolution = yield* resolveEnvironment({
+          projectID: input.projectID,
+          integration: input.integration,
+          environment: input.environment,
+        })
+        if (resolution.status === "ambiguous")
+          return yield* new Failure("ambiguous_environment", resolution.message ?? "Choose an environment", "environment")
+        if (resolution.status === "missing" || !resolution.environment)
+          return yield* new Failure("missing_environment", resolution.message ?? "No environment configuration", "environment")
+        const authorization = yield* authorize({
+          projectID: input.projectID,
+          environment: resolution.environment,
+          integration: input.integration,
+          operation: "use",
+          executionID: input.executionID,
+        })
+        if (!authorization.allowed) {
+          const requested = new Set(input.keys)
+          const integrationRows = yield* rows()
+          for (const row of integrationRows.filter(
+            (item) =>
+              item.profile === resolution.environment &&
+              item.integration === input.integration &&
+              requested.has(item.key) &&
+              item.is_secret,
+          ))
+            yield* audit({
+              variableID: row.id,
+              projectID: row.project_id,
+              operation: "use",
+              decision: "denied",
+              integrationID: input.integration,
+            })
+          return yield* new Failure(
+            "unauthorized",
+            authorization.decision === "ask"
+              ? `Approval is required to use "${input.integration}" in "${resolution.environment}"`
+              : `Access to "${input.integration}" in "${resolution.environment}" is denied`,
+            "integration",
+          )
+        }
+        const resolved = yield* resolve({
+          projectID: input.projectID,
+          environment: resolution.environment,
+          integration: input.integration,
+          keys: input.keys,
+        })
+        return {
+          environment: resolution.environment,
+          source: resolution.source,
+          values: resolved.values,
+          missing: resolved.missing,
+        }
+      })
+
+    const validateIntegrationRequirements = (
+      input: Environment.IntegrationRequirementsInput,
+    ): Effect.Effect<Environment.IntegrationRequirementsOutput> =>
+      Effect.gen(function* () {
+        const resolution = yield* resolveEnvironment({
+          projectID: input.projectID,
+          integration: input.integration,
+          environment: input.environment,
+        })
+        if (resolution.status !== "resolved" || !resolution.environment)
+          return {
+            ok: false,
+            status: resolution.status,
+            missing: input.keys,
+            candidates: resolution.candidates,
+            message: resolution.message,
+          }
+        const checked = yield* requirements({
+          projectID: input.projectID,
+          environment: resolution.environment,
+          integration: input.integration,
+          required: input.keys,
+          optional: [],
+        })
+        return {
+          ok: checked.ok,
+          status: "resolved" as const,
+          environment: resolution.environment,
+          missing: checked.missing,
+          candidates: resolution.candidates,
+          message: checked.ok ? undefined : `Missing required variables: ${checked.missing.join(", ")}`,
+        }
+      })
+
+    return Service.of({
+      list,
+      get,
+      create,
+      update,
+      remove,
+      reveal,
+      resolve,
+      requirements,
+      exportVariables,
+      importVariables,
+      options,
+      defaults,
+      setDefaults,
+      resolveEnvironment,
+      resolveIntegration,
+      validateIntegrationRequirements,
+      grant,
+      grants,
+      revokeGrant,
+      authorize,
+    })
   }),
 )
+
+function fromGrant(row: typeof EnvironmentAccessGrantTable.$inferSelect): Environment.GrantEntry {
+  return {
+    id: row.id,
+    projectID: row.project_id ? ProjectV2ID.ascending(row.project_id) : undefined,
+    environment: row.environment,
+    integration: row.integration,
+    variableID: row.variable_id ? (row.variable_id as Environment.ID) : undefined,
+    operation: row.operation,
+    decision: row.decision,
+    scope: row.scope,
+    executionID: row.execution_id || undefined,
+    expiresAt: row.expires_at ?? undefined,
+    time: { created: row.time_created, updated: row.time_updated },
+  }
+}
 
 interface ParsedEntry {
   readonly key: string
@@ -580,7 +1234,7 @@ function parseDotenvImport(content: string):
   for (const line of content.split(/\r?\n/)) {
     const trimmed = line.trim()
     if (trimmed === "" || trimmed.startsWith("#")) continue
-    const match = /^(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)$/.exec(trimmed)
+    const match = /^(?:export\s+)?([A-Za-z_][A-Za-z0-9_.]*)\s*=\s*(.*)$/.exec(trimmed)
     if (!match) return { error: new Failure("invalid_key", `Unreadable import line: ${trimmed.slice(0, 40)}`, "content") }
     entries.push({ key: match[1]!, value: unquote(match[2]!) })
   }
@@ -602,9 +1256,10 @@ function parseJsonImport(content: string):
       entries.push({
         key: record.key,
         value: record.value,
-        type: typeof record.type === "string" && allTypes.has(record.type as Environment.VariableType)
-          ? (record.type as Environment.VariableType)
-          : undefined,
+        type:
+          typeof record.type === "string" && allTypes.has(record.type as Environment.VariableType)
+            ? (record.type as Environment.VariableType)
+            : undefined,
         description: typeof record.description === "string" ? record.description : undefined,
       })
     }

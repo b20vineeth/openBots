@@ -1,8 +1,8 @@
 {
   "version": "7",
   "dialect": "sqlite",
-  "id": "241356d6-7c58-4bf0-ba9b-695cd48bec7d",
-  "prevIds": ["2a787e5c-064d-4c00-8214-799b84acf2f5"],
+  "id": "f9aad689-537b-4222-bb84-aa5247aa270f",
+  "prevIds": ["241356d6-7c58-4bf0-ba9b-695cd48bec7d"],
   "ddl": [
     {
       "name": "project_approval",
@@ -50,6 +50,14 @@
     },
     {
       "name": "environment_access_audit",
+      "entityType": "tables"
+    },
+    {
+      "name": "environment_access_grant",
+      "entityType": "tables"
+    },
+    {
+      "name": "environment_default",
       "entityType": "tables"
     },
     {
@@ -1354,6 +1362,196 @@
       "generated": null,
       "name": "id",
       "entityType": "columns",
+      "table": "environment_access_grant"
+    },
+    {
+      "type": "text",
+      "notNull": true,
+      "autoincrement": false,
+      "default": "''",
+      "generated": null,
+      "name": "project_id",
+      "entityType": "columns",
+      "table": "environment_access_grant"
+    },
+    {
+      "type": "text",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "name": "environment",
+      "entityType": "columns",
+      "table": "environment_access_grant"
+    },
+    {
+      "type": "text",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "name": "integration",
+      "entityType": "columns",
+      "table": "environment_access_grant"
+    },
+    {
+      "type": "text",
+      "notNull": true,
+      "autoincrement": false,
+      "default": "''",
+      "generated": null,
+      "name": "variable_id",
+      "entityType": "columns",
+      "table": "environment_access_grant"
+    },
+    {
+      "type": "text",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "name": "operation",
+      "entityType": "columns",
+      "table": "environment_access_grant"
+    },
+    {
+      "type": "text",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "name": "decision",
+      "entityType": "columns",
+      "table": "environment_access_grant"
+    },
+    {
+      "type": "text",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "name": "scope",
+      "entityType": "columns",
+      "table": "environment_access_grant"
+    },
+    {
+      "type": "text",
+      "notNull": true,
+      "autoincrement": false,
+      "default": "''",
+      "generated": null,
+      "name": "execution_id",
+      "entityType": "columns",
+      "table": "environment_access_grant"
+    },
+    {
+      "type": "integer",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "name": "expires_at",
+      "entityType": "columns",
+      "table": "environment_access_grant"
+    },
+    {
+      "type": "integer",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "name": "time_created",
+      "entityType": "columns",
+      "table": "environment_access_grant"
+    },
+    {
+      "type": "integer",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "name": "time_updated",
+      "entityType": "columns",
+      "table": "environment_access_grant"
+    },
+    {
+      "type": "text",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "name": "id",
+      "entityType": "columns",
+      "table": "environment_default"
+    },
+    {
+      "type": "text",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "name": "scope",
+      "entityType": "columns",
+      "table": "environment_default"
+    },
+    {
+      "type": "text",
+      "notNull": true,
+      "autoincrement": false,
+      "default": "''",
+      "generated": null,
+      "name": "project_id",
+      "entityType": "columns",
+      "table": "environment_default"
+    },
+    {
+      "type": "text",
+      "notNull": true,
+      "autoincrement": false,
+      "default": "''",
+      "generated": null,
+      "name": "integration",
+      "entityType": "columns",
+      "table": "environment_default"
+    },
+    {
+      "type": "text",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "name": "environment",
+      "entityType": "columns",
+      "table": "environment_default"
+    },
+    {
+      "type": "integer",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "name": "time_created",
+      "entityType": "columns",
+      "table": "environment_default"
+    },
+    {
+      "type": "integer",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "name": "time_updated",
+      "entityType": "columns",
+      "table": "environment_default"
+    },
+    {
+      "type": "text",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "name": "id",
+      "entityType": "columns",
       "table": "environment_variable"
     },
     {
@@ -1423,6 +1621,16 @@
       "default": "'default'",
       "generated": null,
       "name": "profile",
+      "entityType": "columns",
+      "table": "environment_variable"
+    },
+    {
+      "type": "text",
+      "notNull": true,
+      "autoincrement": false,
+      "default": "''",
+      "generated": null,
+      "name": "integration",
       "entityType": "columns",
       "table": "environment_variable"
     },
@@ -4032,6 +4240,20 @@
     {
       "columns": ["id"],
       "nameExplicit": false,
+      "name": "environment_access_grant_pk",
+      "table": "environment_access_grant",
+      "entityType": "pks"
+    },
+    {
+      "columns": ["id"],
+      "nameExplicit": false,
+      "name": "environment_default_pk",
+      "table": "environment_default",
+      "entityType": "pks"
+    },
+    {
+      "columns": ["id"],
+      "nameExplicit": false,
       "name": "environment_variable_pk",
       "table": "environment_variable",
       "entityType": "pks"
@@ -4377,6 +4599,82 @@
     {
       "columns": [
         {
+          "value": "project_id",
+          "isExpression": false
+        },
+        {
+          "value": "environment",
+          "isExpression": false
+        },
+        {
+          "value": "integration",
+          "isExpression": false
+        },
+        {
+          "value": "operation",
+          "isExpression": false
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "origin": "manual",
+      "name": "environment_access_grant_lookup_idx",
+      "entityType": "indexes",
+      "table": "environment_access_grant"
+    },
+    {
+      "columns": [
+        {
+          "value": "execution_id",
+          "isExpression": false
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "origin": "manual",
+      "name": "environment_access_grant_execution_idx",
+      "entityType": "indexes",
+      "table": "environment_access_grant"
+    },
+    {
+      "columns": [
+        {
+          "value": "scope",
+          "isExpression": false
+        },
+        {
+          "value": "project_id",
+          "isExpression": false
+        },
+        {
+          "value": "integration",
+          "isExpression": false
+        }
+      ],
+      "isUnique": true,
+      "where": null,
+      "origin": "manual",
+      "name": "environment_default_scope_idx",
+      "entityType": "indexes",
+      "table": "environment_default"
+    },
+    {
+      "columns": [
+        {
+          "value": "project_id",
+          "isExpression": false
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "origin": "manual",
+      "name": "environment_default_project_idx",
+      "entityType": "indexes",
+      "table": "environment_default"
+    },
+    {
+      "columns": [
+        {
           "value": "scope",
           "isExpression": false
         },
@@ -4386,6 +4684,10 @@
         },
         {
           "value": "profile",
+          "isExpression": false
+        },
+        {
+          "value": "integration",
           "isExpression": false
         },
         {
@@ -4415,6 +4717,10 @@
           "isExpression": false
         },
         {
+          "value": "integration",
+          "isExpression": false
+        },
+        {
           "value": "key",
           "isExpression": false
         }
@@ -4423,6 +4729,34 @@
       "where": null,
       "origin": "manual",
       "name": "environment_variable_lookup_idx",
+      "entityType": "indexes",
+      "table": "environment_variable"
+    },
+    {
+      "columns": [
+        {
+          "value": "profile",
+          "isExpression": false
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "origin": "manual",
+      "name": "environment_variable_environment_idx",
+      "entityType": "indexes",
+      "table": "environment_variable"
+    },
+    {
+      "columns": [
+        {
+          "value": "integration",
+          "isExpression": false
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "origin": "manual",
+      "name": "environment_variable_integration_idx",
       "entityType": "indexes",
       "table": "environment_variable"
     },
