@@ -6,7 +6,11 @@ import { CredentialKeyStore } from "@openbots/core/credential/keystore"
 import { Database } from "@openbots/core/database/database"
 import { AppNodeBuilder } from "@openbots/core/effect/app-node-builder"
 import { EnvironmentVariables } from "@openbots/core/environment-variables"
-import { EnvironmentAccessAuditTable, EnvironmentVariableTable } from "@openbots/core/environment/sql"
+import {
+  EnvironmentAccessAuditTable,
+  EnvironmentAccessGrantTable,
+  EnvironmentVariableTable,
+} from "@openbots/core/environment/sql"
 import { ProjectV2ID } from "@openbots/schema/project-v2-id"
 import { Environment } from "@openbots/schema/environment"
 import { LayerNode } from "@openbots/util/effect/layer-node"
@@ -549,3 +553,389 @@ describe("listing", () => {
     }),
   )
 })
+
+const profile = (value: string) => Environment.Profile.make(value)
+const integration = (value: string) => Environment.Integration.make(value)
+
+const createKibana = (
+  environment: EnvironmentVariables.Interface,
+  environmentName: string,
+  integrationName: string,
+  values: Readonly<Record<string, string>>,
+) =>
+  Effect.forEach(
+    Object.entries(values),
+    ([key, value]) =>
+      environment.create({
+        key: Environment.Key.make(key),
+        type: key === "password" || key === "api_key" ? "api_key" : "text",
+        value,
+        scope: "project",
+        projectID: projectA,
+        profile: profile(environmentName),
+        integration: integration(integrationName),
+      }),
+    { concurrency: 1 },
+  )
+
+describe("environment-specific configuration", () => {
+  it.effect("stores the same integration key independently in Alpha and Beta", () =>
+    Effect.gen(function* () {
+      const environment = yield* EnvironmentVariables.Service
+      yield* createKibana(environment, "alpha", "kibana", {
+        url: "https://alpha-kibana.example.com",
+        password: "alpha-secret",
+      })
+      yield* createKibana(environment, "beta", "kibana", {
+        url: "https://beta-kibana.example.com",
+        password: "beta-secret",
+      })
+
+      const alpha = yield* environment.resolve({
+        projectID: projectA,
+        environment: profile("alpha"),
+        integration: integration("kibana"),
+        keys: [Environment.Key.make("url"), Environment.Key.make("password")],
+      })
+      const beta = yield* environment.resolve({
+        projectID: projectA,
+        environment: profile("beta"),
+        integration: integration("kibana"),
+        keys: [Environment.Key.make("url"), Environment.Key.make("password")],
+      })
+      expect(alpha.values.url).toBe("https://alpha-kibana.example.com")
+      expect(alpha.values.password).toBe("alpha-secret")
+      expect(beta.values.url).toBe("https://beta-kibana.example.com")
+      expect(beta.values.password).toBe("beta-secret")
+
+      const betaList = yield* environment.list({
+        projectID: projectA,
+        profile: profile("beta"),
+        integration: integration("kibana"),
+      })
+      expect(betaList.total).toBe(2)
+      expect(betaList.items.map((item) => item.key)).toEqual(["password", "url"])
+
+      const references = yield* environment.resolve({
+        projectID: projectA,
+        keys: ["alpha.kibana.url" as Environment.Key, "beta.kibana.url" as Environment.Key],
+      })
+      expect(references.values).toEqual({
+        "alpha.kibana.url": "https://alpha-kibana.example.com",
+        "beta.kibana.url": "https://beta-kibana.example.com",
+      })
+    }),
+  )
+
+  it.effect("creates a dotted reference as the same canonical record and rejects a duplicate", () =>
+    Effect.gen(function* () {
+      const environment = yield* EnvironmentVariables.Service
+      const created = yield* environment.create({
+        key: "alpha.kibana.url" as Environment.Key,
+        type: "text",
+        value: "https://alpha-kibana.example.com",
+        scope: "project",
+        projectID: projectA,
+      })
+      expect(created).toMatchObject({ key: "url", profile: "alpha", integration: "kibana" })
+      const duplicate = yield* environment
+        .create({
+          key: Environment.Key.make("url"),
+          type: "text",
+          value: "again",
+          scope: "project",
+          projectID: projectA,
+          profile: profile("alpha"),
+          integration: integration("kibana"),
+        })
+        .pipe(Effect.exit)
+      expect(duplicate._tag).toBe("Failure")
+      expect((yield* environment.list({ projectID: projectA })).total).toBe(1)
+    }),
+  )
+
+  it.effect("keeps legacy flat keys working and does not reinterpret them", () =>
+    Effect.gen(function* () {
+      const environment = yield* EnvironmentVariables.Service
+      yield* environment.create({ key: Environment.Key.make("JIRA_URL"), type: "text", value: "https://jira" })
+      yield* environment.create({ key: Environment.Key.make("JIRA_API_TOKEN"), type: "token", value: "legacy" })
+      const resolved = yield* environment.resolve({ keys: [Environment.Key.make("JIRA_URL")] })
+      expect(resolved.values.JIRA_URL).toBe("https://jira")
+      expect((yield* environment.list()).items.map((item) => item.integration)).toEqual([undefined, undefined])
+    }),
+  )
+
+  it.effect("resolves explicit selection before integration, project, and global defaults", () =>
+    Effect.gen(function* () {
+      const environment = yield* EnvironmentVariables.Service
+      yield* createKibana(environment, "alpha", "kibana", { url: "https://alpha" })
+      yield* createKibana(environment, "beta", "kibana", { url: "https://beta" })
+      yield* createKibana(environment, "alpha", "jira", { url: "https://jira-alpha" })
+
+      expect((yield* environment.resolveEnvironment({ projectID: projectA, integration: integration("kibana") })).status).toBe(
+        "ambiguous",
+      )
+
+      yield* environment.setDefaults({ projectID: projectA, environment: profile("alpha") })
+      const project = yield* environment.resolveEnvironment({ projectID: projectA, integration: integration("kibana") })
+      expect(project).toMatchObject({ status: "resolved", source: "project-default", environment: "alpha" })
+
+      yield* environment.setDefaults({ projectID: projectA, integrations: { kibana: profile("beta") } })
+      const integrationDefault = yield* environment.resolveEnvironment({
+        projectID: projectA,
+        integration: integration("kibana"),
+      })
+      expect(integrationDefault).toMatchObject({ status: "resolved", source: "integration-default", environment: "beta" })
+
+      const explicit = yield* environment.resolveEnvironment({
+        projectID: projectA,
+        integration: integration("kibana"),
+        environment: profile("alpha"),
+      })
+      expect(explicit).toMatchObject({ status: "resolved", source: "explicit", environment: "alpha" })
+
+      const jira = yield* environment.resolveEnvironment({ projectID: projectA, integration: integration("jira") })
+      expect(jira).toMatchObject({ status: "resolved", source: "project-default", environment: "alpha" })
+
+      yield* environment.create({
+        key: Environment.Key.make("url"),
+        type: "text",
+        value: "https://beta-global",
+        profile: profile("beta"),
+        integration: integration("kibana"),
+      })
+      yield* environment.setDefaults({ environment: profile("beta") })
+      const global = yield* environment.resolveEnvironment({ integration: integration("kibana") })
+      expect(global).toMatchObject({ status: "resolved", source: "global-default", environment: "beta" })
+    }),
+  )
+
+  it.effect("uses a unique environment and reports a deleted default without falling back", () =>
+    Effect.gen(function* () {
+      const environment = yield* EnvironmentVariables.Service
+      const only = yield* createKibana(environment, "alpha", "kibana", { url: "https://alpha" })
+      const unique = yield* environment.resolveEnvironment({ projectID: projectA, integration: integration("kibana") })
+      expect(unique).toMatchObject({ status: "resolved", source: "unique", environment: "alpha" })
+
+      yield* environment.setDefaults({ projectID: projectA, environment: profile("alpha") })
+      for (const entry of only) yield* environment.remove(entry.id)
+      const deleted = yield* environment.resolveEnvironment({ projectID: projectA, integration: integration("kibana") })
+      expect(deleted).toMatchObject({ status: "missing", source: "project-default" })
+
+      const invalid = yield* environment.setDefaults({ projectID: projectA, environment: profile("missing") }).pipe(Effect.exit)
+      expect(invalid._tag).toBe("Failure")
+    }),
+  )
+
+  it.effect("never falls back to another environment when a required value is absent", () =>
+    Effect.gen(function* () {
+      const environment = yield* EnvironmentVariables.Service
+      yield* createKibana(environment, "alpha", "kibana", { url: "https://alpha" })
+      yield* createKibana(environment, "beta", "kibana", { url: "https://beta", password: "beta-secret" })
+      const resolved = yield* environment.resolve({
+        projectID: projectA,
+        environment: profile("alpha"),
+        integration: integration("kibana"),
+        keys: [Environment.Key.make("url"), Environment.Key.make("password")],
+      })
+      expect(resolved.values.url).toBe("https://alpha")
+      expect(resolved.values.password).toBeUndefined()
+      expect(resolved.missing).toEqual(["password"])
+    }),
+  )
+
+  it.effect("requires a grant before integration values are resolved and enforces deny, once, expiry, and revocation", () =>
+    Effect.gen(function* () {
+      const environment = yield* EnvironmentVariables.Service
+      yield* createKibana(environment, "alpha", "kibana", { url: "https://alpha", password: "alpha-secret" })
+      const keys = [Environment.Key.make("url"), Environment.Key.make("password")]
+      const request = { projectID: projectA, integration: integration("kibana"), environment: profile("alpha"), keys }
+
+      const denied = yield* environment.resolveIntegration(request).pipe(Effect.flip)
+      expect(denied.code).toBe("unauthorized")
+
+      const denyGrant = yield* environment.grant({
+        projectID: projectA,
+        environment: profile("alpha"),
+        integration: integration("kibana"),
+        operation: "use",
+        decision: "deny",
+        scope: "project",
+      })
+      expect((yield* environment.resolveIntegration(request).pipe(Effect.exit))._tag).toBe("Failure")
+      yield* environment.revokeGrant(denyGrant.id)
+
+      yield* environment.grant({
+        projectID: projectA,
+        environment: profile("alpha"),
+        integration: integration("kibana"),
+        operation: "use",
+        decision: "allow",
+        scope: "once",
+      })
+      const allowed = yield* environment.resolveIntegration(request)
+      expect(allowed.values.password).toBe("alpha-secret")
+      const reused = yield* environment.resolveIntegration(request).pipe(Effect.exit)
+      expect(reused._tag).toBe("Failure")
+
+      const projectGrant = yield* environment.grant({
+        projectID: projectA,
+        environment: profile("alpha"),
+        integration: integration("kibana"),
+        operation: "use",
+        decision: "allow",
+        scope: "project",
+      })
+      expect((yield* environment.resolveIntegration(request)).values.url).toBe("https://alpha")
+      yield* environment.revokeGrant(projectGrant.id)
+      expect((yield* environment.resolveIntegration(request).pipe(Effect.exit))._tag).toBe("Failure")
+
+      const { db } = yield* Database.Service
+      yield* db
+        .insert(EnvironmentAccessGrantTable)
+        .values({
+          id: "envg_expired",
+          project_id: projectA,
+          environment: profile("alpha"),
+          integration: integration("kibana"),
+          variable_id: "",
+          operation: "use",
+          decision: "allow",
+          scope: "project",
+          execution_id: "",
+          expires_at: Date.now() - 1_000,
+          time_created: Date.now() - 2_000,
+          time_updated: Date.now() - 2_000,
+        })
+        .run()
+        .pipe(Effect.orDie)
+      expect(
+        yield* environment.authorize({
+          projectID: projectA,
+          environment: profile("alpha"),
+          integration: integration("kibana"),
+          operation: "use",
+        }),
+      ).toMatchObject({ allowed: false, decision: "ask" })
+
+      yield* environment.grant({
+        projectID: projectA,
+        environment: profile("alpha"),
+        integration: integration("kibana"),
+        operation: "use",
+        decision: "allow",
+        scope: "session",
+        executionID: "execution-1",
+      })
+      expect(
+        yield* environment.authorize({
+          projectID: projectA,
+          environment: profile("alpha"),
+          integration: integration("kibana"),
+          operation: "use",
+          executionID: "execution-2",
+        }),
+      ).toMatchObject({ allowed: false, decision: "ask" })
+      expect(
+        yield* environment.authorize({
+          projectID: projectA,
+          environment: profile("alpha"),
+          integration: integration("kibana"),
+          operation: "use",
+          executionID: "execution-1",
+        }),
+      ).toMatchObject({ allowed: true, decision: "allow" })
+    }),
+  )
+
+  it.effect("keeps concurrent runs on different environments isolated", () =>
+    Effect.gen(function* () {
+      const environment = yield* EnvironmentVariables.Service
+      yield* createKibana(environment, "alpha", "kibana", { url: "https://alpha" })
+      yield* createKibana(environment, "beta", "kibana", { url: "https://beta" })
+      for (const name of ["alpha", "beta"])
+        yield* environment.grant({
+          projectID: projectA,
+          environment: profile(name),
+          integration: integration("kibana"),
+          operation: "use",
+          decision: "allow",
+          scope: "project",
+        })
+      const [alpha, beta] = yield* Effect.all(
+        ["alpha", "beta"].map((name) =>
+          environment.resolveIntegration({
+            projectID: projectA,
+            integration: integration("kibana"),
+            environment: profile(name),
+            keys: [Environment.Key.make("url")],
+          }),
+        ),
+        { concurrency: "unbounded" },
+      )
+      expect(alpha?.values.url).toBe("https://alpha")
+      expect(beta?.values.url).toBe("https://beta")
+    }),
+  )
+
+  it.effect("keeps default persistence and integration metadata in exports while redacting secrets", () =>
+    Effect.gen(function* () {
+      const environment = yield* EnvironmentVariables.Service
+      yield* createKibana(environment, "alpha", "kibana", { url: "https://alpha", password: "never-export-me" })
+      yield* environment.setDefaults({ projectID: projectA, environment: profile("alpha"), integrations: { kibana: profile("alpha") } })
+      expect(yield* environment.defaults({ projectID: projectA })).toMatchObject({
+        environment: "alpha",
+        integrations: [{ integration: "kibana", environment: "alpha" }],
+      })
+      expect(yield* environment.options({ projectID: projectA })).toEqual({
+        environments: ["alpha"],
+        integrations: ["kibana"],
+      })
+      const exported = yield* environment.exportVariables({ projectID: projectA })
+      expect(exported.variables).toEqual([
+        {
+          key: "password",
+          type: "api_key",
+          isSecret: true,
+          scope: "project",
+          projectID: projectA,
+          profile: "alpha",
+          integration: "kibana",
+          value: null,
+        },
+        {
+          key: "url",
+          type: "text",
+          isSecret: false,
+          scope: "project",
+          projectID: projectA,
+          profile: "alpha",
+          integration: "kibana",
+          value: "https://alpha",
+        },
+      ])
+      expect(JSON.stringify(exported)).not.toContain("never-export-me")
+      expect((yield* environment.defaults({ projectID: projectA })).integrations).toHaveLength(1)
+    }),
+  )
+
+  it.effect("imports integration-scoped values from a dotted key without duplicating storage", () =>
+    Effect.gen(function* () {
+      const environment = yield* EnvironmentVariables.Service
+      const imported = yield* environment.importVariables({
+        format: "dotenv",
+        content: "beta.kibana.url=https://beta-kibana.example.com\nKIBANA_TOKEN=plain-token",
+        scope: "project",
+        projectID: projectA,
+      })
+      expect(imported).toMatchObject({ created: 2, failed: 0 })
+      const listed = yield* environment.list({ projectID: projectA })
+      expect(listed.items.map((item) => [item.key, item.profile, item.integration])).toEqual([
+        ["KIBANA_TOKEN", "default", undefined],
+        ["url", "beta", "kibana"],
+      ])
+      expect(listed.items[1]).toMatchObject({ value: "https://beta-kibana.example.com" })
+    }),
+  )
+})
+

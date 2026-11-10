@@ -116,7 +116,10 @@ export const SessionRequirementDock: Component<{
                     })
                   }
                   return (
-                    <div class="flex flex-col gap-2 rounded-[8px] border border-border-weak-base p-2">
+                    <div
+                      data-question={question.id}
+                      class="flex flex-col gap-2 rounded-[8px] border border-border-weak-base p-2"
+                    >
                       <div class="flex flex-col gap-1">
                         <span class="text-13-medium text-text-base">
                           {question.text}

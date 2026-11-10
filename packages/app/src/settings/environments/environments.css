@@ -429,6 +429,30 @@
   color: var(--settings-accent-emerald);
 }
 
+.settings-environments-defaults-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+}
+
+.settings-environments-default-row {
+  display: grid;
+  grid-template-columns: minmax(120px, 1fr) minmax(160px, 220px);
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+}
+
+.settings-environments-default-row > span {
+  overflow: hidden;
+  color: var(--settings-text-primary);
+  font-family: var(--settings-font-mono);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .settings-environments-form-error {
   display: flex;
   grid-column: 1 / -1;

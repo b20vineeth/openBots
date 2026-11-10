@@ -33,8 +33,14 @@ if (!args.values.check) {
   process.exit(0)
 }
 
-if ((await Bun.file(output).text()) !== rendered) {
+if (normalizeNewlines(await Bun.file(output).text()) !== normalizeNewlines(rendered)) {
   throw new Error("Desktop storage migrations are stale. Run `bun run migration` from packages/desktop.")
+}
+
+// A Windows checkout can carry CRLF. The rendered registry is LF, so comparing raw text would
+// report a stale registry that differs only in line endings. Every statement is still compared.
+function normalizeNewlines(text: string) {
+  return text.replaceAll("\r\n", "\n").replaceAll("\r", "\n")
 }
 
 async function render() {
@@ -48,6 +54,7 @@ async function render() {
       // Normalize so a CRLF checkout renders the same registry as an LF one.
       statements: (await Bun.file(path.join(directory, id, "migration.sql")).text())
         .replaceAll("\r\n", "\n")
+        .replaceAll("\r", "\n")
         .split("--> statement-breakpoint")
         .map((statement) => statement.trim())
         .filter((statement) => statement.length > 0),

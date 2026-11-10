@@ -207,6 +207,12 @@ import type {
   EnvironmentUpdateOutput,
   EnvironmentRemoveInput,
   EnvironmentRemoveOutput,
+  EnvironmentOptionsInput,
+  EnvironmentOptionsOutput,
+  EnvironmentDefaultsInput,
+  EnvironmentDefaultsOutput,
+  EnvironmentSetDefaultsInput,
+  EnvironmentSetDefaultsOutput,
   EnvironmentExportInput,
   EnvironmentExportOutput,
   EnvironmentImportInput,
@@ -1407,6 +1413,7 @@ const EndpointEnvironmentList = (raw: RawClient["server.environment"]) => (input
         filter: input?.["filter"],
         projectID: input?.["projectID"],
         profile: input?.["profile"],
+        integration: input?.["integration"],
         page: input?.["page"],
         pageSize: input?.["pageSize"],
       },
@@ -1428,6 +1435,7 @@ const EndpointEnvironmentCreate = (raw: RawClient["server.environment"]) => (inp
         scope: input["scope"],
         projectID: input["projectID"],
         profile: input["profile"],
+        integration: input["integration"],
       },
     }).pipe(
       Effect.mapError(mapClientError),
@@ -1446,6 +1454,7 @@ const EndpointEnvironmentUpdate = (raw: RawClient["server.environment"]) => (inp
         scope: input["scope"],
         projectID: input["projectID"],
         profile: input["profile"],
+        integration: input["integration"],
       },
     }).pipe(
       Effect.mapError(mapClientError),
@@ -1457,6 +1466,37 @@ const EndpointEnvironmentRemove = (raw: RawClient["server.environment"]) => (inp
   preserveEffect<EnvironmentRemoveOutput>()(
     raw["environment.remove"]({ params: { variableID: input["variableID"] } }).pipe(Effect.mapError(mapClientError)),
   )
+
+const EndpointEnvironmentOptions = (raw: RawClient["server.environment"]) => (input?: EnvironmentOptionsInput) =>
+  preserveEffect<EnvironmentOptionsOutput>()(
+    raw["environment.options"]({ query: { projectID: input?.["projectID"] } }).pipe(
+      Effect.mapError(mapClientError),
+      Effect.map((value) => value.data),
+    ),
+  )
+
+const EndpointEnvironmentDefaults = (raw: RawClient["server.environment"]) => (input?: EnvironmentDefaultsInput) =>
+  preserveEffect<EnvironmentDefaultsOutput>()(
+    raw["environment.defaults"]({ query: { projectID: input?.["projectID"] } }).pipe(
+      Effect.mapError(mapClientError),
+      Effect.map((value) => value.data),
+    ),
+  )
+
+const EndpointEnvironmentSetDefaults =
+  (raw: RawClient["server.environment"]) => (input?: EnvironmentSetDefaultsInput) =>
+    preserveEffect<EnvironmentSetDefaultsOutput>()(
+      raw["environment.setDefaults"]({
+        payload: {
+          projectID: input?.["projectID"],
+          environment: input?.["environment"],
+          integrations: input?.["integrations"],
+        },
+      }).pipe(
+        Effect.mapError(mapClientError),
+        Effect.map((value) => value.data),
+      ),
+    )
 
 const EndpointEnvironmentExport = (raw: RawClient["server.environment"]) => (input?: EnvironmentExportInput) =>
   preserveEffect<EnvironmentExportOutput>()(
@@ -1475,6 +1515,7 @@ const EndpointEnvironmentImport = (raw: RawClient["server.environment"]) => (inp
         scope: input["scope"],
         projectID: input["projectID"],
         profile: input["profile"],
+        integration: input["integration"],
         overwrite: input["overwrite"],
       },
     }).pipe(
@@ -1496,6 +1537,9 @@ const adaptGroupEnvironment = (raw: RawClient["server.environment"]) => ({
   create: EndpointEnvironmentCreate(raw),
   update: EndpointEnvironmentUpdate(raw),
   remove: EndpointEnvironmentRemove(raw),
+  options: EndpointEnvironmentOptions(raw),
+  defaults: EndpointEnvironmentDefaults(raw),
+  setDefaults: EndpointEnvironmentSetDefaults(raw),
   export: EndpointEnvironmentExport(raw),
   import: EndpointEnvironmentImport(raw),
   reveal: EndpointEnvironmentReveal(raw),

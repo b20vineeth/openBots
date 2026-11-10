@@ -109,6 +109,19 @@ export function createSessionRequestModel() {
     connected: () => serverSDK.connection.status() === "connected",
   })
 
+  // The server owns the requirement document, so the panel cannot be derived from the transcript.
+  // Re-read it when the newest message changes: an analysed request records a reminder, and a
+  // resumed turn advances the version, so that is when the panel may have something new to show.
+  createEffect(() => {
+    const id = params.id
+
+    if (!id || serverSDK.connection.status() !== "connected") return
+
+    data.session.message.list(id).at(-1)?.id
+
+    void requirement.load()
+  })
+
   // Every assistant tool call in this session, with the provider that asked for it. A critical
   // action request names its call, so the prompt can render under that call and name its provider.
   const toolCalls = createMemo(() => {

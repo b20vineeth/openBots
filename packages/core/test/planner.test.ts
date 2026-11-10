@@ -256,6 +256,14 @@ describe("Planner.analyze", () => {
     ).toMatchObject({ _tag: "Unassignable", task: "task-1" })
   })
 
+  test("scopes identical requests to their owning Session", () => {
+    const first = plan("Create a payment API and add integration tests.", { sessionID: "ses_first" })
+    const second = plan("Create a payment API and add integration tests.", { sessionID: "ses_second" })
+
+    expect(first.plan.id).not.toBe(second.plan.id)
+    expect(first.plan.tasks[0]!.id).not.toBe(second.plan.tasks[0]!.id)
+  })
+
   test("renders a proposal that starts nothing", () => {
     const text = Planner.render(
       plan("Investigate authentication security, fix the settings UI, analyze database performance, and review unit tests."),

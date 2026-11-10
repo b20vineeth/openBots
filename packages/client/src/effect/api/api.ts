@@ -2383,6 +2383,7 @@ export type EnvironmentListInput = {
   readonly filter?: ("all" | "secret" | "nonsecret" | "global" | "project") | undefined
   readonly projectID?: ProjectV2.ID | undefined
   readonly profile?: string | undefined
+  readonly integration?: string | undefined
   readonly page?: string | undefined
   readonly pageSize?: string | undefined
 }
@@ -2396,6 +2397,7 @@ export type EnvironmentListOutput = {
     readonly scope: "global" | "project"
     readonly projectID?: ProjectV2.ID | undefined
     readonly profile: string
+    readonly integration?: string | undefined
     readonly value: string | null
     readonly hasValue: boolean
     readonly time: { readonly created: number; readonly updated: number }
@@ -2417,6 +2419,7 @@ export type EnvironmentCreateInput = {
   readonly scope?: ("global" | "project") | undefined
   readonly projectID?: ProjectV2.ID | undefined
   readonly profile?: string | undefined
+  readonly integration?: string | undefined
 }
 export type EnvironmentCreateOutput = {
   readonly id: string
@@ -2427,6 +2430,7 @@ export type EnvironmentCreateOutput = {
   readonly scope: "global" | "project"
   readonly projectID?: ProjectV2.ID | undefined
   readonly profile: string
+  readonly integration?: string | undefined
   readonly value: string | null
   readonly hasValue: boolean
   readonly time: { readonly created: number; readonly updated: number }
@@ -2443,6 +2447,7 @@ export type EnvironmentUpdateInput = {
   readonly scope?: ("global" | "project") | undefined
   readonly projectID?: ProjectV2.ID | null | undefined
   readonly profile?: string | undefined
+  readonly integration?: string | null | undefined
 }
 export type EnvironmentUpdateOutput = {
   readonly id: string
@@ -2453,6 +2458,7 @@ export type EnvironmentUpdateOutput = {
   readonly scope: "global" | "project"
   readonly projectID?: ProjectV2.ID | undefined
   readonly profile: string
+  readonly integration?: string | undefined
   readonly value: string | null
   readonly hasValue: boolean
   readonly time: { readonly created: number; readonly updated: number }
@@ -2466,6 +2472,39 @@ export type EnvironmentRemoveOutput = void
 export type EnvironmentRemoveOperation<E = never> = (
   input: EnvironmentRemoveInput,
 ) => Effect.Effect<EnvironmentRemoveOutput, E>
+
+export type EnvironmentOptionsInput = { readonly projectID?: ProjectV2.ID | undefined }
+export type EnvironmentOptionsOutput = {
+  readonly environments: ReadonlyArray<string>
+  readonly integrations: ReadonlyArray<string>
+}
+export type EnvironmentOptionsOperation<E = never> = (
+  input?: EnvironmentOptionsInput,
+) => Effect.Effect<EnvironmentOptionsOutput, E>
+
+export type EnvironmentDefaultsInput = { readonly projectID?: ProjectV2.ID | undefined }
+export type EnvironmentDefaultsOutput = {
+  readonly projectID?: ProjectV2.ID | undefined
+  readonly environment?: string | undefined
+  readonly integrations: ReadonlyArray<{ readonly integration: string; readonly environment: string }>
+}
+export type EnvironmentDefaultsOperation<E = never> = (
+  input?: EnvironmentDefaultsInput,
+) => Effect.Effect<EnvironmentDefaultsOutput, E>
+
+export type EnvironmentSetDefaultsInput = {
+  readonly projectID?: ProjectV2.ID | undefined
+  readonly environment?: string | null | undefined
+  readonly integrations?: { readonly [x: string]: string | null } | undefined
+}
+export type EnvironmentSetDefaultsOutput = {
+  readonly projectID?: ProjectV2.ID | undefined
+  readonly environment?: string | undefined
+  readonly integrations: ReadonlyArray<{ readonly integration: string; readonly environment: string }>
+}
+export type EnvironmentSetDefaultsOperation<E = never> = (
+  input?: EnvironmentSetDefaultsInput,
+) => Effect.Effect<EnvironmentSetDefaultsOutput, E>
 
 export type EnvironmentExportInput = {
   readonly projectID?: ProjectV2.ID | undefined
@@ -2481,6 +2520,7 @@ export type EnvironmentExportOutput = {
     readonly scope: "global" | "project"
     readonly projectID?: ProjectV2.ID | undefined
     readonly profile: string
+    readonly integration?: string | undefined
     readonly value: string | null
   }>
 }
@@ -2494,6 +2534,7 @@ export type EnvironmentImportInput = {
   readonly scope?: ("global" | "project") | undefined
   readonly projectID?: ProjectV2.ID | undefined
   readonly profile?: string | undefined
+  readonly integration?: string | undefined
   readonly overwrite?: boolean | undefined
 }
 export type EnvironmentImportOutput = {
@@ -2522,6 +2563,9 @@ export interface EnvironmentApi<E = never> {
   readonly create: EnvironmentCreateOperation<E>
   readonly update: EnvironmentUpdateOperation<E>
   readonly remove: EnvironmentRemoveOperation<E>
+  readonly options: EnvironmentOptionsOperation<E>
+  readonly defaults: EnvironmentDefaultsOperation<E>
+  readonly setDefaults: EnvironmentSetDefaultsOperation<E>
   readonly export: EnvironmentExportOperation<E>
   readonly import: EnvironmentImportOperation<E>
   readonly reveal: EnvironmentRevealOperation<E>

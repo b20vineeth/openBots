@@ -34,6 +34,7 @@ type Draft = {
   description: string
   scope: Environment.Scope
   profile: string
+  integration: string
   projectID: string
   configuredSecret: boolean
   replaceSecret: boolean
@@ -47,6 +48,7 @@ const initialDraft = (): Draft => ({
   description: "",
   scope: "global",
   profile: "default",
+  integration: "",
   projectID: "",
   configuredSecret: false,
   replaceSecret: false,
@@ -55,6 +57,7 @@ const initialDraft = (): Draft => ({
 const secretTypes = new Set<Environment.VariableType>(["password", "api_key", "token", "secret"])
 const keyPattern = /^[A-Za-z_][A-Za-z0-9_]*$/
 const profilePattern = /^[A-Za-z0-9][A-Za-z0-9_-]*$/
+const integrationPattern = /^[A-Za-z0-9][A-Za-z0-9_-]*$/
 const mask = "••••••••••••••••"
 const bannerKey = "openbots.environments.banner-dismissed"
 const json = Schema.decodeUnknownOption(Schema.fromJsonString(Schema.Unknown))
@@ -85,6 +88,9 @@ export const SettingsEnvironments: Component = () => {
   const [search, setSearch] = createSignal("")
   const [typeFilter, setTypeFilter] = createSignal<Environment.VariableType | "all">("all")
   const [variableFilter, setVariableFilter] = createSignal<Environment.VariableFilter>("all")
+  const [environmentFilter, setEnvironmentFilter] = createSignal<string>("all")
+  const [environments, setEnvironments] = createSignal<ReadonlyArray<string>>([])
+  const [integrations, setIntegrations] = createSignal<ReadonlyArray<string>>([])
   const [loading, setLoading] = createSignal(true)
   const [error, setError] = createSignal<string>()
   const [selected, setSelected] = createSignal<ReadonlySet<string>>(new Set<string>())
@@ -104,6 +110,13 @@ export const SettingsEnvironments: Component = () => {
   const [revealTarget, setRevealTarget] = createSignal<EnvironmentEntry>()
   const [revealing, setRevealing] = createSignal(false)
   const [revealed, setRevealed] = createSignal<{ id: string; value: string }>()
+
+  const [defaultsOpen, setDefaultsOpen] = createSignal(false)
+  const [defaultsProjectID, setDefaultsProjectID] = createSignal("")
+  const [defaultsEnvironment, setDefaultsEnvironment] = createSignal("")
+  const [defaultsIntegrations, setDefaultsIntegrations] = createSignal<Record<string, string>>({})
+  const [defaultsSaving, setDefaultsSaving] = createSignal(false)
+  const [defaultsError, setDefaultsError] = createSignal<string>()
 
   let searchTimer: number | undefined
   let revealTimer: number | undefined
@@ -128,6 +141,11 @@ export const SettingsEnvironments: Component = () => {
     { value: "global" as const, label: language.t("settings.environments.scope.global") },
     { value: "project" as const, label: language.t("settings.environments.scope.project") },
   ]
+  const environmentOptions = () => environments().map((environment) => ({ value: environment, label: environment }))
+  const environmentFilterOptions = () => [
+    { value: "all", label: language.t("settings.environments.allEnvironments") },
+    ...environmentOptions(),
+  ]
 
   const load = async () => {
     setLoading(true)
@@ -139,6 +157,7 @@ export const SettingsEnvironments: Component = () => {
         search: search().trim() || undefined,
         type: selectedType === "all" ? undefined : selectedType,
         filter: variableFilter(),
+        profile: environmentFilter() === "all" ? undefined : environmentFilter(),
         page: String(pageNumber()),
         pageSize: String(pageSize()),
       })
@@ -161,8 +180,19 @@ export const SettingsEnvironments: Component = () => {
       .catch(() => undefined)
   }
 
+  const loadOptions = async () => {
+    try {
+      const options = await sdk.api.environment.options({})
+      setEnvironments(options.environments)
+      setIntegrations(options.integrations)
+    } catch {
+      // Options only drive filters and defaults; the table itself still loads.
+    }
+  }
+
   onMount(() => {
     loadProjects()
+    void loadOptions()
     void load()
     window.addEventListener("blur", hideRevealed)
     document.addEventListener("visibilitychange", hideWhenHidden)
@@ -176,7 +206,7 @@ export const SettingsEnvironments: Component = () => {
 
   createEffect(
     on(
-      [typeFilter, variableFilter, pageSize],
+      [typeFilter, variableFilter, environmentFilter, pageSize],
       () => {
         if (pageNumber() !== 1) setPageNumber(1)
         else void load()
@@ -233,6 +263,7 @@ export const SettingsEnvironments: Component = () => {
         description: entry.description ?? "",
         scope: entry.scope,
         profile: entry.profile,
+        integration: entry.integration ?? "",
         projectID: entry.projectID ?? "",
         configuredSecret: entry.isSecret,
         replaceSecret: false,
@@ -256,6 +287,8 @@ export const SettingsEnvironments: Component = () => {
       next.key = language.t("settings.environments.editor.keyInvalid")
     if (!profilePattern.test(draft.profile) || draft.profile.length > 64)
       next.profile = language.t("settings.environments.editor.profileInvalid")
+    if (draft.integration && (!integrationPattern.test(draft.integration) || draft.integration.length > 64))
+      next.integration = language.t("settings.environments.editor.integrationInvalid")
     if (draft.scope === "project" && !draft.projectID)
       next.projectID = language.t("settings.environments.editor.projectRequired")
     if (needsValue()) {
@@ -287,6 +320,7 @@ export const SettingsEnvironments: Component = () => {
           scope: draft.scope,
           projectID,
           profile: draft.profile,
+          integration: draft.integration.trim() || undefined,
         })
       } else {
         await sdk.api.environment.update({
@@ -296,11 +330,13 @@ export const SettingsEnvironments: Component = () => {
           scope: draft.scope,
           projectID: projectID ?? null,
           profile: draft.profile,
+          integration: draft.integration.trim() || null,
         })
       }
       setEditorOpen(false)
       hideRevealed()
       await load()
+      await loadOptions()
       showToast({
         variant: "success",
         title: language.t(
@@ -356,6 +392,48 @@ export const SettingsEnvironments: Component = () => {
       })
     } finally {
       setRevealing(false)
+    }
+  }
+
+  const openDefaults = () => {
+    setDefaultsOpen(true)
+    setDefaultsProjectID("")
+    setDefaultsError(undefined)
+    void loadDefaults("")
+  }
+
+  const loadDefaults = async (projectID: string) => {
+    try {
+      const [current, options] = await Promise.all([
+        sdk.api.environment.defaults({ projectID: projectID ? ProjectV2ID.ascending(projectID) : undefined }),
+        sdk.api.environment.options({ projectID: projectID ? ProjectV2ID.ascending(projectID) : undefined }),
+      ])
+      setEnvironments(options.environments)
+      setIntegrations(options.integrations)
+      setDefaultsEnvironment(current.environment ?? "")
+      setDefaultsIntegrations(Object.fromEntries(current.integrations.map((item) => [item.integration, item.environment])))
+    } catch (cause) {
+      setDefaultsError(formatServerError(cause, language.t, language.t("settings.environments.defaults.failed")))
+    }
+  }
+
+  const saveDefaults = async () => {
+    setDefaultsSaving(true)
+    setDefaultsError(undefined)
+    try {
+      await sdk.api.environment.setDefaults({
+        projectID: defaultsProjectID() ? ProjectV2ID.ascending(defaultsProjectID()) : undefined,
+        environment: defaultsEnvironment() || null,
+        integrations: Object.fromEntries(
+          integrations().map((integration) => [integration, defaultsIntegrations()[integration] || null]),
+        ),
+      })
+      setDefaultsOpen(false)
+      showToast({ variant: "success", title: language.t("settings.environments.defaults.saved") })
+    } catch (cause) {
+      setDefaultsError(formatServerError(cause, language.t, language.t("settings.environments.defaults.failed")))
+    } finally {
+      setDefaultsSaving(false)
     }
   }
 
@@ -443,6 +521,17 @@ export const SettingsEnvironments: Component = () => {
             onSelect={(value) => setVariableFilter(value)}
             aria-label={language.t("settings.environments.allVariables")}
           />
+          <SettingsSelect<string>
+            class="settings-environments-filter"
+            options={environmentFilterOptions()}
+            current={environmentFilter()}
+            onSelect={(value) => setEnvironmentFilter(value)}
+            aria-label={language.t("settings.environments.allEnvironments")}
+          />
+          <SettingsButton type="button" variant="secondary" onClick={openDefaults}>
+            <SettingsIcon name="sliders" size="small" />
+            {language.t("settings.environments.defaults.button")}
+          </SettingsButton>
           <SettingsButton type="button" variant="primary" onClick={openAdd}>
             <SettingsIcon name="plus" size="small" />
             {language.t("settings.environments.add")}
@@ -499,7 +588,9 @@ export const SettingsEnvironments: Component = () => {
                             onChange={() => toggleSelected(entry.id)}
                           />
                         </td>
-                        <td class="settings-environments-key">{entry.key}</td>
+                        <td class="settings-environments-key">
+                          {entry.integration ? `${entry.profile}.${entry.integration}.${entry.key}` : entry.key}
+                        </td>
                         <td>
                           <span class={`settings-environments-type settings-environments-type--${entry.type}`}>
                             {language.t(typeLabelKeys[entry.type])}
@@ -584,7 +675,12 @@ export const SettingsEnvironments: Component = () => {
             </Show>
 
             <div class="settings-environments-pagination">
-              <span>{language.t("settings.environments.count", { count: total() })}</span>
+              <span>
+                {language.t(
+                  total() === 1 ? "settings.environments.countOne" : "settings.environments.count",
+                  { count: total() },
+                )}
+              </span>
               <div class="settings-environments-pagination-controls">
                 <SettingsIconButton
                   label={language.t("settings.environments.page.previous")}
@@ -780,6 +876,7 @@ export const SettingsEnvironments: Component = () => {
             <SettingsTextInput
               value={draft.profile}
               error={!!errors().profile}
+              placeholder="Alpha"
               onInput={(event) => {
                 setDraft("profile", event.currentTarget.value)
                 setErrors({ ...errors(), profile: undefined })
@@ -790,10 +887,125 @@ export const SettingsEnvironments: Component = () => {
             </Show>
           </label>
 
+          <label class="settings-environments-field">
+            <span>{language.t("settings.environments.editor.integration")}</span>
+            <SettingsTextInput
+              value={draft.integration}
+              error={!!errors().integration}
+              placeholder="kibana"
+              onInput={(event) => {
+                setDraft("integration", event.currentTarget.value)
+                setErrors({ ...errors(), integration: undefined })
+              }}
+            />
+            <Show when={errors().integration}>
+              <small class="settings-environments-field-error">{errors().integration}</small>
+            </Show>
+            <small class="settings-environments-field-hint">
+              {language.t("settings.environments.editor.integrationHint")}
+            </small>
+          </label>
+
           <Show when={formError()}>
             <div class="settings-environments-form-error">
               <SettingsIcon name="circle-exclamation" size="small" />
               <span>{formError()}</span>
+            </div>
+          </Show>
+        </div>
+      </SettingsDialog>
+
+      <SettingsDialog
+        open={defaultsOpen()}
+        onClose={() => (defaultsSaving() ? undefined : setDefaultsOpen(false))}
+        title={language.t("settings.environments.defaults.title")}
+        description={language.t("settings.environments.defaults.description")}
+        maxWidth="md"
+        footer={
+          <div class="settings-environments-dialog-footer">
+            <SettingsButton type="button" variant="secondary" disabled={defaultsSaving()} onClick={() => setDefaultsOpen(false)}>
+              {language.t("settings.environments.editor.cancel")}
+            </SettingsButton>
+            <SettingsButton type="button" variant="primary" loading={defaultsSaving()} onClick={() => void saveDefaults()}>
+              {language.t("settings.environments.defaults.save")}
+            </SettingsButton>
+          </div>
+        }
+      >
+        <div class="settings-environments-form">
+          <label class="settings-environments-field settings-environments-field--wide">
+            <span>{language.t("settings.environments.defaults.project")}</span>
+            <SettingsSelect<string>
+              options={[
+                { value: "", label: language.t("settings.environments.defaults.global") },
+                ...projects().map((project) => ({ value: project.id, label: project.name })),
+              ]}
+              current={defaultsProjectID()}
+              onSelect={(value) => {
+                setDefaultsProjectID(value)
+                void loadDefaults(value)
+              }}
+            />
+          </label>
+
+          <label class="settings-environments-field settings-environments-field--wide">
+            <span>{language.t("settings.environments.defaults.defaultEnvironment")}</span>
+            <Show
+              when={environments().length > 0}
+              fallback={
+                <small class="settings-environments-field-hint">
+                  {language.t("settings.environments.defaults.noEnvironments")}
+                </small>
+              }
+            >
+              <SettingsSelect<string>
+                options={[
+                  { value: "", label: language.t("settings.environments.defaults.none") },
+                  ...environmentOptions(),
+                ]}
+                current={defaultsEnvironment()}
+                onSelect={(value) => setDefaultsEnvironment(value)}
+              />
+            </Show>
+          </label>
+
+          <div class="settings-environments-field settings-environments-field--wide">
+            <span>{language.t("settings.environments.defaults.integrationDefaults")}</span>
+            <Show
+              when={integrations().length > 0}
+              fallback={
+                <small class="settings-environments-field-hint">
+                  {language.t("settings.environments.defaults.noIntegrations")}
+                </small>
+              }
+            >
+              <div class="settings-environments-defaults-list">
+                <For each={integrations()}>
+                  {(integration) => (
+                    <div class="settings-environments-default-row">
+                      <span>{integration}</span>
+                      <SettingsSelect<string>
+                        options={[
+                          { value: "", label: language.t("settings.environments.defaults.none") },
+                          ...environmentOptions(),
+                        ]}
+                        current={defaultsIntegrations()[integration] ?? ""}
+                        onSelect={(value) =>
+                          setDefaultsIntegrations({ ...defaultsIntegrations(), [integration]: value })
+                        }
+                        aria-label={language.t("settings.environments.defaults.integrationDefault", { integration })}
+                      />
+                    </div>
+                  )}
+                </For>
+              </div>
+            </Show>
+          </div>
+
+          <Show when={defaultsError()}>
+            <div class="settings-environments-form-error">
+              <SettingsIcon name="circle-exclamation" size="small" />
+              <span>{defaultsError()}</span>
             </div>
           </Show>
         </div>

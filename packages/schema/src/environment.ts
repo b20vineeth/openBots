@@ -38,6 +38,14 @@ export const Profile = Schema.String.pipe(
 )
 export type Profile = typeof Profile.Type
 
+/** A logical integration (kibana, jira, database); names are user-defined and not a fixed list. */
+export const Integration = Schema.String.pipe(
+  Schema.check(Schema.isPattern(/^[A-Za-z0-9][A-Za-z0-9_-]*$/)),
+  Schema.check(Schema.isMaxLength(64)),
+  Schema.annotate({ identifier: "Environment.Integration" }),
+)
+export type Integration = typeof Integration.Type
+
 export const Entry = Schema.Struct({
   id: ID,
   key: Key,
@@ -47,6 +55,8 @@ export const Entry = Schema.Struct({
   scope: Scope,
   projectID: optional(ProjectV2ID),
   profile: Profile,
+  /** Empty means a legacy flat variable that is not bound to one integration. */
+  integration: optional(Integration),
   /** Present for ordinary values. A secret is never returned here. */
   value: Schema.NullOr(Schema.String),
   hasValue: Schema.Boolean,
@@ -68,6 +78,7 @@ export const ListInput = Schema.Struct({
   filter: optional(VariableFilter),
   projectID: optional(ProjectV2ID),
   profile: optional(Profile),
+  integration: optional(Integration),
   page: optional(NonNegativeInt),
   pageSize: optional(NonNegativeInt),
 }).annotate({ identifier: "Environment.ListInput" })
@@ -82,6 +93,7 @@ export const CreateInput = Schema.Struct({
   scope: optional(Scope),
   projectID: optional(ProjectV2ID),
   profile: optional(Profile),
+  integration: optional(Integration),
 }).annotate({ identifier: "Environment.CreateInput" })
 export interface CreateInput extends Schema.Schema.Type<typeof CreateInput> {}
 
@@ -92,6 +104,7 @@ export const UpdatePayload = Schema.Struct({
   scope: optional(Scope),
   projectID: optional(Schema.NullOr(ProjectV2ID)),
   profile: optional(Profile),
+  integration: optional(Schema.NullOr(Integration)),
 }).annotate({ identifier: "Environment.UpdatePayload" })
 export interface UpdatePayload extends Schema.Schema.Type<typeof UpdatePayload> {}
 
@@ -103,6 +116,7 @@ export const UpdateInput = Schema.Struct({
   scope: optional(Scope),
   projectID: optional(Schema.NullOr(ProjectV2ID)),
   profile: optional(Profile),
+  integration: optional(Schema.NullOr(Integration)),
 }).annotate({ identifier: "Environment.UpdateInput" })
 export interface UpdateInput extends Schema.Schema.Type<typeof UpdateInput> {}
 
@@ -114,6 +128,8 @@ export interface RevealOutput extends Schema.Schema.Type<typeof RevealOutput> {}
 export const ResolveInput = Schema.Struct({
   projectID: optional(ProjectV2ID),
   profile: optional(Profile),
+  environment: optional(Profile),
+  integration: optional(Integration),
   keys: Schema.Array(Key),
 }).annotate({ identifier: "Environment.ResolveInput" })
 export interface ResolveInput extends Schema.Schema.Type<typeof ResolveInput> {}
@@ -128,6 +144,8 @@ export interface ResolveOutput extends Schema.Schema.Type<typeof ResolveOutput> 
 export const RequirementsInput = Schema.Struct({
   projectID: optional(ProjectV2ID),
   profile: optional(Profile),
+  environment: optional(Profile),
+  integration: optional(Integration),
   required: Schema.Array(Key),
   optional: Schema.Array(Key),
 }).annotate({ identifier: "Environment.RequirementsInput" })
@@ -155,6 +173,7 @@ export const ExportVariable = Schema.Struct({
   scope: Scope,
   projectID: optional(ProjectV2ID),
   profile: Profile,
+  integration: optional(Integration),
   value: Schema.NullOr(Schema.String),
 }).annotate({ identifier: "Environment.ExportVariable" })
 export interface ExportVariable extends Schema.Schema.Type<typeof ExportVariable> {}
@@ -174,6 +193,7 @@ export const ImportInput = Schema.Struct({
   scope: optional(Scope),
   projectID: optional(ProjectV2ID),
   profile: optional(Profile),
+  integration: optional(Integration),
   /** Replace an existing value in the same scope instead of reporting it as skipped. */
   overwrite: optional(Schema.Boolean),
 }).annotate({ identifier: "Environment.ImportInput" })
@@ -199,3 +219,179 @@ export const ImportOutput = Schema.Struct({
   failed: NonNegativeInt,
 }).annotate({ identifier: "Environment.ImportOutput" })
 export interface ImportOutput extends Schema.Schema.Type<typeof ImportOutput> {}
+
+/** Distinct environment and integration names available for filtering and default controls. */
+export const OptionsInput = Schema.Struct({
+  projectID: optional(ProjectV2ID),
+}).annotate({ identifier: "Environment.OptionsInput" })
+export interface OptionsInput extends Schema.Schema.Type<typeof OptionsInput> {}
+
+export const OptionsOutput = Schema.Struct({
+  environments: Schema.Array(Profile),
+  integrations: Schema.Array(Integration),
+}).annotate({ identifier: "Environment.OptionsOutput" })
+export interface OptionsOutput extends Schema.Schema.Type<typeof OptionsOutput> {}
+
+/**
+ * Defaults are scoped: a project default is one environment; an integration default overrides it
+ * for one integration. Omitting a projectID reads or writes the global defaults.
+ */
+export const DefaultsInput = Schema.Struct({
+  projectID: optional(ProjectV2ID),
+  /** `null` clears the default; omitting it leaves the current value alone. */
+  environment: optional(Schema.NullOr(Profile)),
+  integrations: optional(Schema.Record(Schema.String, Schema.NullOr(Profile))),
+}).annotate({ identifier: "Environment.DefaultsInput" })
+export interface DefaultsInput extends Schema.Schema.Type<typeof DefaultsInput> {}
+
+export const DefaultsOutput = Schema.Struct({
+  projectID: optional(ProjectV2ID),
+  environment: optional(Profile),
+  integrations: Schema.Array(
+    Schema.Struct({ integration: Integration, environment: Profile }).annotate({
+      identifier: "Environment.DefaultBinding",
+    }),
+  ),
+}).annotate({ identifier: "Environment.DefaultsOutput" })
+export interface DefaultsOutput extends Schema.Schema.Type<typeof DefaultsOutput> {}
+
+export const EnvironmentOption = Schema.Struct({
+  environment: Profile,
+  variables: NonNegativeInt,
+  integrations: Schema.Array(Integration),
+}).annotate({ identifier: "Environment.Option" })
+export interface EnvironmentOption extends Schema.Schema.Type<typeof EnvironmentOption> {}
+
+export const ResolutionSource = Schema.Literals([
+  "explicit",
+  "integration-default",
+  "project-default",
+  "global-default",
+  "unique",
+  "none",
+]).annotate({ identifier: "Environment.ResolutionSource" })
+export type ResolutionSource = typeof ResolutionSource.Type
+
+export const ResolutionStatus = Schema.Literals(["resolved", "ambiguous", "missing"]).annotate({
+  identifier: "Environment.ResolutionStatus",
+})
+export type ResolutionStatus = typeof ResolutionStatus.Type
+
+/** Metadata only: choosing an environment never exposes a secret. */
+export const ResolutionInput = Schema.Struct({
+  projectID: optional(ProjectV2ID),
+  integration: Integration,
+  environment: optional(Profile),
+}).annotate({ identifier: "Environment.ResolutionInput" })
+export interface ResolutionInput extends Schema.Schema.Type<typeof ResolutionInput> {}
+
+export const ResolutionOutput = Schema.Struct({
+  status: ResolutionStatus,
+  source: ResolutionSource,
+  environment: optional(Profile),
+  candidates: Schema.Array(EnvironmentOption),
+  /** Set when a configured default or explicit selection has no configuration. */
+  message: optional(Schema.String),
+}).annotate({ identifier: "Environment.ResolutionOutput" })
+export interface ResolutionOutput extends Schema.Schema.Type<typeof ResolutionOutput> {}
+
+export const GrantOperation = Schema.Literals(["use", "reveal"]).annotate({
+  identifier: "Environment.GrantOperation",
+})
+export type GrantOperation = typeof GrantOperation.Type
+
+export const GrantDecision = Schema.Literals(["deny", "ask", "allow"]).annotate({
+  identifier: "Environment.GrantDecision",
+})
+export type GrantDecision = typeof GrantDecision.Type
+
+export const GrantScope = Schema.Literals(["once", "session", "project"]).annotate({
+  identifier: "Environment.GrantScope",
+})
+export type GrantScope = typeof GrantScope.Type
+
+export const GrantInput = Schema.Struct({
+  projectID: optional(ProjectV2ID),
+  environment: Profile,
+  integration: Integration,
+  variableID: optional(ID),
+  operation: GrantOperation,
+  decision: GrantDecision,
+  scope: GrantScope,
+  executionID: optional(Schema.String),
+  expiresAt: optional(NonNegativeInt),
+}).annotate({ identifier: "Environment.GrantInput" })
+export interface GrantInput extends Schema.Schema.Type<typeof GrantInput> {}
+
+export const GrantEntry = Schema.Struct({
+  id: Schema.String,
+  projectID: optional(ProjectV2ID),
+  environment: Profile,
+  integration: Integration,
+  variableID: optional(ID),
+  operation: GrantOperation,
+  decision: GrantDecision,
+  scope: GrantScope,
+  executionID: optional(Schema.String),
+  expiresAt: optional(NonNegativeInt),
+  time: Schema.Struct({ created: NonNegativeInt, updated: NonNegativeInt }),
+}).annotate({ identifier: "Environment.GrantEntry" })
+export interface GrantEntry extends Schema.Schema.Type<typeof GrantEntry> {}
+
+export const GrantListInput = Schema.Struct({
+  projectID: optional(ProjectV2ID),
+}).annotate({ identifier: "Environment.GrantListInput" })
+export interface GrantListInput extends Schema.Schema.Type<typeof GrantListInput> {}
+
+export const GrantAuthorizationInput = Schema.Struct({
+  projectID: optional(ProjectV2ID),
+  environment: Profile,
+  integration: Integration,
+  variableID: optional(ID),
+  operation: GrantOperation,
+  executionID: optional(Schema.String),
+}).annotate({ identifier: "Environment.GrantAuthorizationInput" })
+export interface GrantAuthorizationInput extends Schema.Schema.Type<typeof GrantAuthorizationInput> {}
+
+export const GrantAuthorization = Schema.Struct({
+  allowed: Schema.Boolean,
+  decision: GrantDecision,
+  grantID: optional(Schema.String),
+}).annotate({ identifier: "Environment.GrantAuthorization" })
+export interface GrantAuthorization extends Schema.Schema.Type<typeof GrantAuthorization> {}
+
+/** Resolves one integration inside the environment chosen for the current execution. */
+export const IntegrationResolveInput = Schema.Struct({
+  projectID: optional(ProjectV2ID),
+  integration: Integration,
+  environment: optional(Profile),
+  keys: Schema.Array(Key),
+  executionID: optional(Schema.String),
+}).annotate({ identifier: "Environment.IntegrationResolveInput" })
+export interface IntegrationResolveInput extends Schema.Schema.Type<typeof IntegrationResolveInput> {}
+
+export const IntegrationResolveOutput = Schema.Struct({
+  environment: Profile,
+  source: ResolutionSource,
+  values: Schema.Record(Schema.String, Schema.String),
+  missing: Schema.Array(Key),
+}).annotate({ identifier: "Environment.IntegrationResolveOutput" })
+export interface IntegrationResolveOutput extends Schema.Schema.Type<typeof IntegrationResolveOutput> {}
+
+export const IntegrationRequirementsInput = Schema.Struct({
+  projectID: optional(ProjectV2ID),
+  integration: Integration,
+  environment: optional(Profile),
+  keys: Schema.Array(Key),
+}).annotate({ identifier: "Environment.IntegrationRequirementsInput" })
+export interface IntegrationRequirementsInput extends Schema.Schema.Type<typeof IntegrationRequirementsInput> {}
+
+export const IntegrationRequirementsOutput = Schema.Struct({
+  ok: Schema.Boolean,
+  status: ResolutionStatus,
+  environment: optional(Profile),
+  missing: Schema.Array(Key),
+  candidates: Schema.Array(EnvironmentOption),
+  message: optional(Schema.String),
+}).annotate({ identifier: "Environment.IntegrationRequirementsOutput" })
+export interface IntegrationRequirementsOutput extends Schema.Schema.Type<typeof IntegrationRequirementsOutput> {}

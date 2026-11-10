@@ -5,6 +5,7 @@ import os from "os"
 import path from "path"
 import { pathToFileURL } from "url"
 import { parseArgs } from "util"
+import { normalizeNewlines, renderStatements } from "./migration-text.js"
 
 const root = path.resolve(import.meta.dirname, "../../..")
 const snapshot = path.join(root, "packages/core/schema.json")
@@ -77,12 +78,18 @@ async function check() {
 
     await fs.mkdir(full)
     await drizzle(temporary, full, "schema")
-    if ((await Bun.file(schema).text()) !== (await formatTypescript(renderSchema(await generatedSql(full))))) {
+    if (
+      normalizeNewlines(await Bun.file(schema).text()) !==
+      normalizeNewlines(await formatTypescript(renderSchema(await generatedSql(full))))
+    ) {
       throw new Error("Current database schema is stale. Run `bun script/migration.ts` from packages/core.")
     }
 
     const migrations = await typescriptMigrations()
-    if ((await Bun.file(registry).text()) !== (await formatTypescript(renderRegistry(migrations)))) {
+    if (
+      normalizeNewlines(await Bun.file(registry).text()) !==
+      normalizeNewlines(await formatTypescript(renderRegistry(migrations)))
+    ) {
       throw new Error("Database migration registry is stale. Run `bun script/migration.ts` from packages/core.")
     }
   } finally {
@@ -159,25 +166,6 @@ ${renderStatements(sql)}
 
 export default schema
 `
-}
-
-function renderStatements(sql: string) {
-  return sql
-    .split("--> statement-breakpoint")
-    .map((statement) => statement.trim())
-    .filter((statement) => statement.length > 0)
-    .map(renderRun)
-    .join("\n")
-}
-
-function renderRun(statement: string) {
-  const lines = statement.replaceAll("\t", "  ").split("\n")
-  if (lines.length === 1) return `      yield* tx.run(\`${escapeTemplate(lines[0])}\`)`
-  return `      yield* tx.run(\`\n${lines.map((line) => `        ${escapeTemplate(line)}`).join("\n")}\n      \`)`
-}
-
-function escapeTemplate(line: string) {
-  return line.replaceAll("\\", "\\\\").replaceAll("`", "\\`").replaceAll("${", "\\${")
 }
 
 async function formatTypescript(input: string) {

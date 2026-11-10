@@ -28,9 +28,14 @@ let active: Store | undefined
  * Publishes the store the process is using, so a plugin that did not create it — planning, for
  * example — can read the same gate. Process-global on purpose: one location owns one requirement
  * document, and clustering is not implemented yet.
+ *
+ * Every Location boots the requirement plugin against the same home, so the first activation owns
+ * the store and later ones reuse it. Replacing it would publish whatever snapshot a concurrent boot
+ * read before an analysis was written, hiding a specification the earlier activation already holds.
  */
 export function publish(store: Store) {
-  active = store
+  active ??= store
+  return active
 }
 
 /** The published store, if a requirement plugin is active in this process. */

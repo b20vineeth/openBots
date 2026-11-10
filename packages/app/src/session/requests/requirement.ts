@@ -26,24 +26,32 @@ export function createRequirementRequest(input: {
   const [failed, setFailed] = createSignal(false)
   const [busy, setBusy] = createSignal(false)
 
+  // Every read and write takes a generation. A slower read that started before an answer must not
+  // publish the version the user just replaced, or the panel would show an answer as still open.
+  let generation = 0
+
   const load = async () => {
     const sessionID = input.sessionID()
     if (!sessionID || !input.connected()) return
+    const current = ++generation
     setLoading(true)
     setFailed(false)
     try {
       const result = await serverSDK.api.requirement.get({ sessionID })
+      if (current !== generation) return
       setState(result.data ?? undefined)
     } catch {
+      if (current !== generation) return
       setFailed(true)
     } finally {
-      setLoading(false)
+      if (current === generation) setLoading(false)
     }
   }
 
   const answer = async (answers: ReadonlyArray<ClarificationAnswer>) => {
     const current = state()
     if (current === undefined || busy()) return
+    const request = ++generation
     setBusy(true)
     try {
       const result = await serverSDK.api.requirement.answer({
@@ -52,7 +60,7 @@ export function createRequirementRequest(input: {
         expectedVersion: current.version,
         answers: answers.map((item) => ({ ...item, values: [...item.values] })),
       })
-      setState(result.data)
+      if (request === generation) setState(result.data)
       return result.data
     } catch (error) {
       // A stale version is refused rather than overwriting a newer decision; reloading is what tells
@@ -63,6 +71,9 @@ export function createRequirementRequest(input: {
         description: error instanceof Error ? error.message : String(error),
       })
     } finally {
+      // A reload may start while the answer is in flight. It makes the returned view stale, but it
+      // does not mean an answer is still being saved; leaving busy set would disable every later
+      // clarification in the shared request model.
       setBusy(false)
     }
   }
@@ -70,10 +81,11 @@ export function createRequirementRequest(input: {
   const cancel = async () => {
     const current = state()
     if (current === undefined || busy()) return
+    const request = ++generation
     setBusy(true)
     try {
       const result = await serverSDK.api.requirement.cancel({ sessionID: current.sessionID, specID: current.specID })
-      setState(result.data)
+      if (request === generation) setState(result.data)
     } catch (error) {
       showToast({
         title: "Clarification could not be cancelled",
@@ -87,7 +99,7 @@ export function createRequirementRequest(input: {
   /** A cancelled specification stays visible for review but never asks anything again. */
   const pending = () => {
     const view = state()
-    return view !== undefined && view.state !== "cancelled" && !view.executable
+    return view !== undefined && !view.executable
   }
 
   return { state, loading, failed, busy, load, answer, cancel, pending }
