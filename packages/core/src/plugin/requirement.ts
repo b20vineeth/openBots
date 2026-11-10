@@ -56,8 +56,7 @@ export const Plugin = define({
       await mkdir(directory, { recursive: true })
       return Requirement.open(directory)
     })
-    const state = RequirementState.create({ document: store.read, write: store.write })
-    RequirementState.publish(state)
+    const state = RequirementState.publish(RequirementState.create({ document: store.read, write: store.write }))
 
     yield* ctx.session.hook("context", (event) =>
       Effect.gen(function* () {
@@ -69,6 +68,7 @@ export const Plugin = define({
         // cannot ask the same question again or forget an answer already recorded.
         if (existing !== undefined && existing.originalRequest === request && !cancelled(existing)) {
           if (!RequirementGate.gate(existing).allowed) yield* withhold(ctx.session, event, existing)
+          else resolve(event, existing)
           return
         }
 
@@ -172,6 +172,35 @@ function withhold(
         Effect.logWarning("failed to persist requirement gate reminder", { sessionID: event.sessionID, cause }),
       ),
     )
+}
+
+/**
+ * Replaces the stale "do not implement" reminder once the user has resolved the gate.
+ *
+ * The reminder is durable, so it is still in the loaded history on the resumed step. Rewriting it
+ * in the model's context carries the recorded decisions forward without admitting another prompt
+ * and without pretending the answers are permissions.
+ */
+function resolve(event: { readonly messages: Array<Message> }, spec: Spec) {
+  const view = RequirementGate.view(spec)
+  const questions = new Map(Requirement.current(spec).openQuestions.map((question) => [question.id, question.text]))
+  const answers = view.decisions.map(
+    (decision) => `- ${questions.get(decision.questionID) ?? decision.questionID}: ${decision.answer}`,
+  )
+  const text = [
+    `<requirement-gate spec="${spec.id}" version="${view.version}" readiness="${view.readiness}" resolved="true">`,
+    `Request: ${spec.originalRequest}`,
+    answers.length > 0 ? `The user answered:\n${answers.join("\n")}` : "The user resolved the requirement questions.",
+    "Proceed with the original request. The answers are decisions, not permissions; the execution boundary still applies.",
+    "</requirement-gate>",
+  ].join("\n")
+
+  for (const [index, message] of event.messages.entries()) {
+    if (message.role !== "user") continue
+    if (!message.content.some((part) => part.type === "text" && part.text.startsWith(`<requirement-gate spec="${spec.id}"`)))
+      continue
+    event.messages[index] = Message.user(text)
+  }
 }
 
 function cancelled(spec: Spec) {

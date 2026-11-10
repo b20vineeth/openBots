@@ -10,6 +10,7 @@ type Registration = {
   readonly url: string
   readonly id?: string
   readonly version?: string
+  readonly password?: string
 }
 
 type OwnedProcess = {
@@ -274,6 +275,7 @@ export function readRegistration(file: string): Registration | undefined {
       url: value.url,
       ...("id" in value && typeof value.id === "string" ? { id: value.id } : {}),
       ...("version" in value && typeof value.version === "string" ? { version: value.version } : {}),
+      ...("password" in value && typeof value.password === "string" ? { password: value.password } : {}),
     }
   } catch {
     return undefined

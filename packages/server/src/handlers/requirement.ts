@@ -58,6 +58,22 @@ export const RequirementHandler = HttpApiBuilder.group(Api, "requirement", (hand
           return yield* Effect.fail(new InvalidRequestError({ message: answered.message, field: answered.field }))
 
         yield* store.save(answered.value.document)
+        // The original prompt is already admitted; answering only removes the gate. Only a
+        // multi-part request needs a continuation through the planner: one requirement has no
+        // automatic To-Do to schedule, and starting a resumed turn there can hold the answer
+        // request behind the still-active initial turn. The detached fiber keeps this response
+        // immediate.
+        if (answered.value.view.executable && answered.value.view.functional.length > 1)
+          yield* Effect.forkDetach(
+            sessions
+              .synthetic({
+                sessionID: info.id,
+                text: answered.value.view.request,
+                description: "Resume the request after its clarification was answered",
+                resume: true,
+              })
+              .pipe(Effect.ignore),
+          )
         return yield* response(Effect.succeed(answered.value.view))
       }),
     )
