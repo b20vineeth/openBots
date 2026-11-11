@@ -275,8 +275,6 @@ function RootSettings() {
     },
     {
       label: language.t("settings.group.ai"),
-      // Adding a server belongs to the server inventory, which the AI group owns on desktop.
-      action: <AddServerMenu compact onAddServer={addServer} />,
       items: [
         { value: "providers", icon: pageIcons.providers, label: language.t("settings.providers.title"), disabled: !single() },
       ],

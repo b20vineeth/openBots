@@ -22,7 +22,6 @@ export type SettingsNavItem = {
 
 export type SettingsNavGroup = {
   label?: string
-  action?: JSX.Element
   items: readonly SettingsNavItem[]
 }
 
@@ -162,10 +161,9 @@ export function SettingsNavigation(props: {
               <For each={props.groups}>
                 {(group) => (
                   <div class="settings-nav-group">
-                    <Show when={group.label || group.action}>
+                    <Show when={group.label}>
                       <div class="settings-nav-group-header" data-component="settings-nav-group-header">
                         <span>{group.label}</span>
-                        {group.action}
                       </div>
                     </Show>
                     <For each={group.items}>
