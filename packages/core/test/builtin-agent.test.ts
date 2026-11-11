@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test"
 import { Effect, Layer } from "effect"
 import { Agent } from "@openbots/core/agent"
 import { AgentSelection } from "@openbots/core/agent-selection"
+import { Permission } from "@openbots/core/permission"
 import { BuiltinAgent } from "@openbots/core/builtin-agent"
 import { Delegation } from "@openbots/core/delegation"
 import { AppNodeBuilder } from "@openbots/core/effect/app-node-builder"
@@ -107,7 +108,7 @@ const info = (definition: BuiltinAgent.Definition) =>
     request: { settings: {}, headers: {}, body: {} },
     mode: definition.mode,
     hidden: false,
-    permissions: [],
+    permissions: [...definition.permissions],
     capabilities: [...definition.capabilities],
     tools: [...definition.tools],
     skills: [...definition.skills],
@@ -150,6 +151,21 @@ describe("delegation policy", () => {
     expect(Delegation.authorize(coding, testing)).toBeUndefined()
     expect(Delegation.authorize(coding, security)).toContain("not authorized")
     expect(Delegation.authorize(undefined, security)).toBeUndefined()
+  })
+
+  test("permits every declared delegation target", () => {
+    for (const definition of BuiltinAgent.definitions) {
+      const source = info(definition)
+      for (const target of definition.delegation.allow)
+        expect({
+          agent: definition.id,
+          target,
+          effect: Permission.evaluate("subagent", target, source.permissions).effect,
+        }).toEqual({ agent: definition.id, target, effect: "allow" })
+    }
+    expect(Permission.evaluate("subagent", "coding", info(BuiltinAgent.get("research")!).permissions).effect).toBe(
+      "deny",
+    )
   })
 
   test("narrows the runtime depth limit", () => {

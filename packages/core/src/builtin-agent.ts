@@ -45,7 +45,6 @@ const readOnly = [
   { action: "webfetch", resource: "*", effect: "allow" },
   { action: "websearch", resource: "*", effect: "allow" },
   ...env,
-  { action: "subagent", resource: "*", effect: "deny" },
 ] as const
 
 const readWrite = [
@@ -58,7 +57,6 @@ const readWrite = [
   { action: "webfetch", resource: "*", effect: "allow" },
   { action: "websearch", resource: "*", effect: "allow" },
   ...env,
-  { action: "subagent", resource: "*", effect: "deny" },
 ] as const
 
 const fullAccess = [
@@ -143,7 +141,7 @@ Rules:
   keywords: ["test", "tests", "junit", "jest", "vitest", "pytest", "playwright", "selenium", "coverage", "regression", "mock"],
   mode: "all",
   routing: automatic,
-  permissions: [...fullAccess, { action: "subagent", resource: "*", effect: "deny" }],
+  permissions: fullAccess,
   delegation: { maxDepth: 1, allow: ["coding"] },
 }
 
@@ -175,7 +173,7 @@ Default to read-only analysis. Make code changes only when the caller explicitly
   keywords: ["review", "pull request", "pr", "quality", "best practice", "maintainability", "diff"],
   mode: "all",
   routing: automatic,
-  permissions: readOnly,
+  permissions: [...readOnly, { action: "subagent", resource: "*", effect: "allow" }],
   delegation: { maxDepth: 1, allow: ["coding"] },
 }
 
@@ -211,7 +209,11 @@ Workflow:
   keywords: ["debug", "exception", "stack trace", "error", "failure", "logs", "production", "root cause", "regression", "deadlock"],
   mode: "all",
   routing: automatic,
-  permissions: [...readOnly.filter((rule) => rule.action !== "subagent"), { action: "shell", resource: "*", effect: "ask" }],
+  permissions: [
+    ...readOnly,
+    { action: "shell", resource: "*", effect: "ask" },
+    { action: "subagent", resource: "*", effect: "allow" },
+  ],
   delegation: { maxDepth: 2, allow: ["coding", "testing"] },
 }
 
@@ -246,7 +248,7 @@ Rules:
   keywords: ["security", "vulnerability", "owasp", "secret", "auth", "injection", "xss", "csrf", "cve", "scan"],
   mode: "all",
   routing: automatic,
-  permissions: readOnly,
+  permissions: [...readOnly, { action: "subagent", resource: "*", effect: "allow" }],
   delegation: { maxDepth: 1, allow: ["coding", "devops"] },
 }
 
@@ -283,7 +285,7 @@ Rules:
   keywords: ["pipeline", "jenkins", "deploy", "deployment", "docker", "kubernetes", "ci", "cd", "github actions", "azure devops", "release", "build", "rollback"],
   mode: "all",
   routing: automatic,
-  permissions: [...fullAccess, { action: "subagent", resource: "*", effect: "deny" }],
+  permissions: fullAccess,
   delegation: { maxDepth: 1, allow: ["coding", "testing"] },
 }
 
@@ -328,7 +330,7 @@ Rules:
     { action: "glob", resource: "*", effect: "allow" },
     { action: "shell", resource: "*", effect: "ask" },
     ...env,
-    { action: "subagent", resource: "*", effect: "deny" },
+    { action: "subagent", resource: "*", effect: "allow" },
   ],
   delegation: { maxDepth: 1, allow: ["coding"] },
 }
@@ -374,7 +376,7 @@ Rules:
     { action: "websearch", resource: "*", effect: "allow" },
     { action: "shell", resource: "*", effect: "ask" },
     ...env,
-    { action: "subagent", resource: "*", effect: "deny" },
+    { action: "subagent", resource: "*", effect: "allow" },
   ],
   delegation: { maxDepth: 1, allow: ["testing"] },
 }
@@ -410,7 +412,7 @@ Rules:
   keywords: ["excel", "spreadsheet", "xlsx", "csv", "word", "pdf", "report", "chart", "document", "template"],
   mode: "all",
   routing: automatic,
-  permissions: readWrite,
+  permissions: [...readWrite, { action: "subagent", resource: "*", effect: "allow" }],
   delegation: { maxDepth: 1, allow: ["research", "business-analyst"] },
 }
 
@@ -443,7 +445,7 @@ Never invent requirements. Label assumptions as assumptions and keep confirmed f
   keywords: ["requirements", "jira", "user story", "acceptance criteria", "specification", "business", "workflow", "stakeholder", "traceability"],
   mode: "all",
   routing: automatic,
-  permissions: readWrite,
+  permissions: [...readWrite, { action: "subagent", resource: "*", effect: "allow" }],
   delegation: { maxDepth: 1, allow: ["research", "document-excel"] },
 }
 
@@ -476,7 +478,7 @@ Rules:
   keywords: ["research", "compare", "comparison", "documentation", "evaluate", "which library", "framework", "alternatives", "cite", "sources"],
   mode: "all",
   routing: automatic,
-  permissions: readOnly,
+  permissions: [...readOnly, { action: "subagent", resource: "*", effect: "deny" }],
   delegation: { maxDepth: 1, allow: [] },
 }
 
