@@ -277,52 +277,6 @@ export const PluginManager: Component = () => {
         </div>
       </div>
 
-      <div class="settings-section" data-component="integration-configuration-references">
-        <div class="flex flex-col gap-1">
-          <span class="settings-extension-heading text-13-medium">{language.t("settings.plugins.config.title")}</span>
-          <span class="text-11-regular text-settings-text-muted">{language.t("settings.plugins.config.description")}</span>
-        </div>
-
-        <Show
-          when={integrationSummary().environment.length > 0}
-          fallback={
-            <div class="flex flex-col gap-1 py-3">
-              <span class="text-13-regular text-settings-text-secondary">{language.t("settings.plugins.config.empty")}</span>
-              <span class="text-11-regular text-settings-text-muted">
-                {language.t("settings.plugins.config.emptyDescription")}
-              </span>
-            </div>
-          }
-        >
-          <SettingsList variant="catalog">
-            <For each={integrationSummary().environment}>
-              {(entry) => (
-                <div class="settings-extension-row" data-slot="integration-config-row">
-                  <div class="settings-extension-lead">
-                    <div class="settings-extension-icon-wrap">
-                      <Icon name="providers" class="text-v2-icon-icon-base shrink-0" />
-                    </div>
-                    <div class="flex min-w-0 flex-col gap-1">
-                      <span class="settings-extension-name truncate">{entry.name}</span>
-                      <span class="text-11-regular text-settings-text-muted break-all">{entry.id}</span>
-                    </div>
-                  </div>
-                  <div class="flex flex-wrap items-center justify-end gap-1.5">
-                    <For each={entry.names}>
-                      {(name) => (
-                        <SettingsBadge size="sm" variant="outline">
-                          {name}
-                        </SettingsBadge>
-                      )}
-                    </For>
-                  </div>
-                </div>
-              )}
-            </For>
-          </SettingsList>
-        </Show>
-      </div>
-
       <div
         class="settings-section"
         data-component="installed-plugins"
