@@ -31,9 +31,9 @@ import { SessionTabAvatar } from "@/shell/layout/session-tab-avatar"
 import { SessionProgressIndicatorV2 } from "@openbots/session-ui/v2/session-progress-indicator-v2"
 import { RecentlyClosedTabsMenu } from "./recently-closed-tabs-menu"
 import { useSettingsDialog } from "@/settings/command"
-import { showToast } from "@/shell/notifications/toast"
 import { rootSession } from "@/shell/routes/session"
 import { useSidebarCollapse } from "@/project-first/collapse-context"
+import { tabStripLeadingWidth } from "./tab-strip-offset"
 import { TitlebarItem } from "@openbots/gui-extensions/sdk"
 import { useExtensionHost } from "@/runtime/extension/host"
 import { TitlebarItems, useTitlebarItems } from "@/runtime/extension/titlebar-items"
@@ -148,7 +148,7 @@ export function Titlebar(props: { verticalTabs?: { mount?: HTMLElement } }) {
       data-slot="titlebar-v2"
       hidden={hideVerticalTitlebar()}
       classList={{
-        "shrink-0 relative flex flex-row h-9 bg-v2-background-bg-deep border-b border-v2-border-border-muted overflow-visible": true,
+        "shrink-0 relative flex flex-row h-10 bg-v2-background-bg-deep border-b border-v2-border-border-muted overflow-visible": true,
         "order-last": bottom(),
       }}
       style={{
@@ -388,7 +388,9 @@ export function Titlebar(props: { verticalTabs?: { mount?: HTMLElement } }) {
                     : undefined
 
                   if (!conn || !project) {
-                    showToast(language.t("session.new.projectRequired"))
+                    // The plus button and the new-session shortcut are project entry points too: without a
+                    // project they open the project-required screen instead of inventing a chat.
+                    navigate("/")
 
                     return
                   }
@@ -532,7 +534,7 @@ export function Titlebar(props: { verticalTabs?: { mount?: HTMLElement } }) {
 
             return (
               <div
-                class="h-full flex-1 overflow-hidden flex flex-row items-center gap-1.5 px-2 md:pe-3"
+                class="h-full flex-1 overflow-hidden flex flex-row items-center gap-1.5 px-3"
                 classList={{
                   "pt-[max(0px,calc(8px-env(safe-area-inset-top,0px)))]": !bottom() && !windows() && !mobileTop(),
                   "pb-[max(0px,calc(8px-var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px))))]": bottom(),
@@ -541,27 +543,32 @@ export function Titlebar(props: { verticalTabs?: { mount?: HTMLElement } }) {
                 }}
               >
                 <Show when={!mobile()}>
-                  <BrandLockup
-                    variant="compact"
-                    text="OpenBots"
-                    imageClass="size-4"
-                    class="shrink-0 pe-1.5 text-v2-text-text-base"
-                  />
-                </Show>
-
-                <Show when={!mobile()}>
-                  <Tooltip placement="bottom" value={language.t("sidebar.toggle")}>
-                    <IconButton
-                      type="button"
-                      variant="ghost-muted"
-                      size="small"
-                      class="me-1.5 size-6 text-text-muted hover:text-text-strong [app-region:no-drag]"
-                      icon={<Icon name={sidebarCollapse.collapsed() ? "sidebar" : "sidebar-active"} />}
-                      aria-label={language.t("sidebar.toggle")}
-                      aria-pressed={!sidebarCollapse.collapsed()}
-                      onClick={() => sidebarCollapse.toggle()}
+                  {/* Branding is reserved to exactly the rail and contextual sidebar width, so the tab strip
+                      starts at the main workspace boundary and follows the sidebar as it resizes. */}
+                  <div
+                    data-slot="titlebar-leading"
+                    class="flex h-full shrink-0 items-center gap-1.5 overflow-hidden"
+                    style={{ width: tabStripLeadingWidth(sidebarCollapse.collapsed()) }}
+                  >
+                    <BrandLockup
+                      variant="compact"
+                      text="OpenBots"
+                      imageClass="size-5"
+                      class="shrink-0 pe-0.5 text-[13px] font-semibold text-v2-text-text-base"
                     />
-                  </Tooltip>
+                    <Tooltip placement="bottom" value={language.t("sidebar.toggle")}>
+                      <IconButton
+                        type="button"
+                        variant="ghost-muted"
+                        size="small"
+                        class="size-7 shrink-0 text-text-muted hover:text-text-strong [app-region:no-drag]"
+                        icon={<Icon name={sidebarCollapse.collapsed() ? "sidebar" : "sidebar-active"} />}
+                        aria-label={language.t("sidebar.toggle")}
+                        aria-pressed={!sidebarCollapse.collapsed()}
+                        onClick={() => sidebarCollapse.toggle()}
+                      />
+                    </Tooltip>
+                  </div>
                 </Show>
 
                 <Show
@@ -708,15 +715,28 @@ export function Titlebar(props: { verticalTabs?: { mount?: HTMLElement } }) {
                           tabs={tabsStore}
                           currentTab={currentTab()}
                           trailing={
-                            <RecentlyClosedTabsMenu
-                              onNewTab={openNewTab}
-                              tooltip={
-                                <>
-                                  {language.t("command.session.new")}
-                                  <Keybind keys={command.keybindParts("tab.new")} variant="neutral" />
-                                </>
-                              }
-                            />
+                            <>
+                              <Tooltip placement="bottom" value={language.t("command.session.new")}>
+                                <IconButton
+                                  type="button"
+                                  variant="ghost-muted"
+                                  size="small"
+                                  class="size-7 shrink-0 [app-region:no-drag]"
+                                  icon={<Icon name="plus" />}
+                                  onClick={openNewTab}
+                                  aria-label={language.t("command.session.new")}
+                                />
+                              </Tooltip>
+                              <RecentlyClosedTabsMenu
+                                onNewTab={openNewTab}
+                                tooltip={
+                                  <>
+                                    {language.t("command.session.new")}
+                                    <Keybind keys={command.keybindParts("tab.new")} variant="neutral" />
+                                  </>
+                                }
+                              />
+                            </>
                           }
                           onNavigate={(tab, el) => {
                             tabs.select(tab)

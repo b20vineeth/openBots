@@ -55,7 +55,7 @@ function SessionTabSlot(props: {
       data-orientation={props.orientation}
       class="relative flex"
       classList={{
-        "w-60 min-w-8 max-w-60 flex-shrink": props.orientation === "horizontal",
+        "w-[200px] min-w-[120px] max-w-[240px] flex-shrink": props.orientation === "horizontal",
         "w-full shrink-0": props.orientation === "vertical",
       }}
     >
@@ -247,7 +247,7 @@ function DraftTabSlot(props: {
       data-orientation={props.orientation}
       class="relative flex"
       classList={{
-        "w-60 min-w-8 max-w-60 flex-shrink": props.orientation === "horizontal",
+        "w-[200px] min-w-[120px] max-w-[240px] flex-shrink": props.orientation === "horizontal",
         "w-full shrink-0": props.orientation === "vertical",
       }}
     >
@@ -353,7 +353,7 @@ export function TitlebarTabStrip(props: {
         data-slot={vertical() ? "vertical-tabs-scroll" : "titlebar-tabs-scroll"}
         class="flex min-w-0 no-scrollbar [app-region:no-drag]"
         classList={{
-          "flex-row items-center gap-1.5 overflow-x-auto": !vertical(),
+          "flex-row items-center gap-1 overflow-x-auto": !vertical(),
           "max-h-full flex-col overflow-y-auto overflow-x-hidden": vertical(),
         }}
       >

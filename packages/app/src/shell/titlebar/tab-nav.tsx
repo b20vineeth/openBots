@@ -233,7 +233,7 @@ export function TabNavItem(props: {
       data-orientation={props.orientation ?? "horizontal"}
       data-title-overflow={titleOverflowing()}
       data-editing={editing()}
-      class="group relative flex h-7 w-full min-w-0 select-none flex-row items-center gap-1.5 overflow-hidden whitespace-nowrap rounded-[6px] px-1.5 [container-type:inline-size]"
+      class="group relative flex h-8 w-full min-w-0 select-none flex-row items-center gap-1 overflow-hidden whitespace-nowrap rounded-[7px] px-2 transition-colors duration-150 [container-type:inline-size] data-[active=true]:bg-[var(--ob-nav-active)] after:pointer-events-none after:absolute after:inset-x-2 after:bottom-0 after:h-0.5 after:rounded-full after:bg-[var(--ob-nav-brand)] after:opacity-0 data-[active=true]:after:opacity-100"
       classList={{ invisible: props.hidden }}
       data-active={props.active}
       data-unread={unread()}
@@ -454,7 +454,7 @@ export function DraftTabItem(props: {
       data-active={props.active}
       data-dragging={props.dragging}
       data-state={props.active || props.pressed ? "pressed" : undefined}
-      class="group relative flex h-7 w-full min-w-0 flex-row items-center gap-1.5 overflow-hidden rounded-[6px] px-1.5 [container-type:inline-size] whitespace-nowrap"
+      class="group relative flex h-8 w-full min-w-0 flex-row items-center gap-1 overflow-hidden rounded-[7px] px-2 transition-colors duration-150 [container-type:inline-size] whitespace-nowrap data-[active=true]:bg-[var(--ob-nav-active)] after:pointer-events-none after:absolute after:inset-x-2 after:bottom-0 after:h-0.5 after:rounded-full after:bg-[var(--ob-nav-brand)] after:opacity-0 data-[active=true]:after:opacity-100"
       classList={{ invisible: props.hidden }}
       onMouseDown={(event) => {
         if (event.button !== MIDDLE_MOUSE_BUTTON) return
