@@ -1,5 +1,5 @@
-import { Component } from "solid-js"
-import { Tabs } from "@openbots/ui/tabs"
+import { type Component, Show } from "solid-js"
+import { Icon, type IconProps } from "@openbots/ui/icon"
 import { useLanguage } from "@/runtime/i18n/language"
 import { useData } from "@/runtime/server/current"
 import { McpServersManager } from "@/settings/extensions/mcp-manager"
@@ -8,54 +8,94 @@ import { SkillManager } from "@/settings/extensions/skill-manager"
 import type { SettingsView } from "@/settings/surface"
 import "@/settings/settings.css"
 
-export const SettingsExtensions: Component<{
-  subtab?: SettingsView["subtab"]
-  onSubtab: (value: SettingsView["subtab"]) => void
-}> = (props) => {
-  const language = useLanguage()
+/**
+ * MCP Servers, Plugins and Skills are three settings screens rather than tabs of one page: each sidebar item
+ * renders its own heading and its own manager, so there is no shared Extensions page, no horizontal tab bar and
+ * no overview card layer above the real inventory.
+ */
+export const SettingsExtensions: Component<{ subtab?: SettingsView["subtab"] }> = (props) => {
   const data = useData()
+  const page = () => props.subtab ?? "mcps"
 
   return (
-    <>
-      <div class="settings-tab-header">
-        <div class="settings-tab-header-row">
-          <div class="flex flex-col gap-1">
-            <h2 class="settings-tab-title">{language.t("settings.tab.extensions")}</h2>
-            <span class="text-11-regular text-v2-text-text-muted">{language.t("settings.extensions.description")}</span>
+    <Show
+      when={page() === "mcps"}
+      fallback={
+        <Show when={page() === "plugins"} fallback={<SkillsPage />}>
+          <PluginsPage />
+        </Show>
+      }
+    >
+      <McpServersPage directory={() => data.location.default().directory || undefined} />
+    </Show>
+  )
+}
+
+/** One heading treatment for all three extension screens, so their layout cannot drift apart. */
+function ExtensionPageHeader(props: { icon: IconProps["name"]; title: string; description: string }) {
+  return (
+    <div class="settings-tab-header" data-component="settings-page-header">
+      <div class="settings-tab-header-row">
+        <div class="flex min-w-0 items-center gap-3">
+          <div class="settings-extension-icon-wrap flex size-10 shrink-0 items-center justify-center rounded-[10px] bg-[var(--settings-surface-control)]">
+            <Icon name={props.icon} class="size-5 shrink-0 text-v2-icon-icon-base" />
+          </div>
+          <div class="flex min-w-0 flex-col gap-1">
+            <h2 class="settings-tab-title truncate">{props.title}</h2>
+            <span class="text-11-regular text-v2-text-text-muted">{props.description}</span>
           </div>
         </div>
       </div>
+    </div>
+  )
+}
 
+function McpServersPage(props: { directory: () => string | undefined }) {
+  const language = useLanguage()
+
+  return (
+    <>
+      <ExtensionPageHeader
+        icon="mcp"
+        title={language.t("settings.extensions.mcps.title")}
+        description={language.t("settings.extensions.mcps.description")}
+      />
       <div class="settings-tab-body">
-        <Tabs
-          variant="pill"
-          value={props.subtab ?? "mcps"}
-          onChange={(value) => {
-            if (value === "mcps" || value === "plugins" || value === "skills") props.onSubtab(value)
-          }}
-          class="settings-extensions-tabs settings-subtabs"
-        >
-          <Tabs.List>
-            <Tabs.Trigger value="mcps">{language.t("settings.extensions.tab.mcps")}</Tabs.Trigger>
-            <Tabs.Trigger value="plugins">{language.t("settings.extensions.tab.plugins")}</Tabs.Trigger>
-            <Tabs.Trigger value="skills">{language.t("settings.extensions.tab.skills")}</Tabs.Trigger>
-          </Tabs.List>
+        <McpServersManager defaultScope="global" directory={props.directory} />
+      </div>
+    </>
+  )
+}
 
-          <Tabs.Content value="mcps">
-            <McpServersManager
-              defaultScope="global"
-              directory={() => data.location.default().directory || undefined}
-            />
-          </Tabs.Content>
+function PluginsPage() {
+  const language = useLanguage()
 
-          <Tabs.Content value="plugins">
-            <PluginManager />
-          </Tabs.Content>
+  return (
+    <>
+      <ExtensionPageHeader
+        icon="cube"
+        title={language.t("settings.extensions.plugins.title")}
+        description={language.t("settings.extensions.plugins.description")}
+      />
+      <div class="settings-tab-body">
+        <PluginManager />
+      </div>
+    </>
+  )
+}
 
-          <Tabs.Content value="skills">
-            <SkillManager />
-          </Tabs.Content>
-        </Tabs>
+function SkillsPage() {
+  const language = useLanguage()
+
+  return (
+    <>
+      <ExtensionPageHeader
+        icon="post-skill"
+        title={language.t("settings.extensions.skills.title")}
+        description={language.t("settings.extensions.skills.description")}
+      />
+      <div class="settings-tab-body">
+        <SkillManager />
       </div>
     </>
   )

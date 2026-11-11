@@ -171,13 +171,6 @@ export const PluginManager: Component = () => {
   return (
     <>
       <div class="settings-section" data-component="plugins-overview">
-        <div class="flex items-center justify-between gap-3">
-          <div class="flex min-w-0 flex-col gap-1">
-            <span class="settings-extension-heading text-13-medium">{language.t("settings.plugins.title")}</span>
-            <span class="text-11-regular text-settings-text-muted">{language.t("settings.plugins.description")}</span>
-          </div>
-        </div>
-
         <div class="settings-plugin-categories">
           <CategoryCard
             id="mcp"
