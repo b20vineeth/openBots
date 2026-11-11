@@ -47,6 +47,7 @@ export function host(overrides: Overrides = {}): Plugin.Context {
     },
     provider: overrides.provider ?? {
       list: () => Effect.die("unused provider.list"),
+      health: () => Effect.die("unused provider.health"),
       get: () => Effect.die("unused provider.get"),
       transform: () => Effect.die("unused provider.transform"),
       reload: () => Effect.die("unused provider.reload"),
@@ -236,6 +237,7 @@ export function agentHost(agent: Agent.Interface): Plugin.Context["agent"] {
 export function providerHost(providers: Provider.Interface): Plugin.Context["provider"] {
   return {
     list: () => providers.available().pipe(Effect.map(located)),
+    health: () => Effect.succeed(located([])),
     get: (input) =>
       providers
         .get(Provider.ID.make(input.providerID))
@@ -269,6 +271,7 @@ export function providerHost(providers: Provider.Interface): Plugin.Context["pro
 /** Empty catalog for hosts that only need provider lookups to fall back. */
 export const noProviders: Plugin.Context["provider"] = {
   list: () => Effect.succeed(located([])),
+  health: () => Effect.succeed(located([])),
   get: () => Effect.die("unused provider.get"),
   transform: () => Effect.die("unused provider.transform"),
   reload: () => Effect.die("unused provider.reload"),

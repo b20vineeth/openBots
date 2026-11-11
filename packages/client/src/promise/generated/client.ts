@@ -158,6 +158,8 @@ import type {
   VoiceSessionOutput,
   ProviderListInput,
   ProviderListOutput,
+  ProviderHealthInput,
+  ProviderHealthOutput,
   ProviderGetInput,
   ProviderGetOutput,
   IntegrationListInput,
@@ -1648,6 +1650,18 @@ export function make(options: ClientOptions) {
           {
             method: "GET",
             path: `/api/provider`,
+            query: { location: input?.["location"] },
+            successStatus: 200,
+            declaredStatuses: [400, 401, 404, 503],
+            empty: false,
+          },
+          requestOptions,
+        ),
+      health: (input?: ProviderHealthInput, requestOptions?: RequestOptions) =>
+        request<ProviderHealthOutput>(
+          {
+            method: "GET",
+            path: `/api/provider/health`,
             query: { location: input?.["location"] },
             successStatus: 200,
             declaredStatuses: [400, 401, 404, 503],

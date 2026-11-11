@@ -8,6 +8,7 @@ import { Context, Effect, Layer, Schema } from "effect"
 import { Agent } from "../../agent.js"
 import { ModelResolver } from "../../model-resolver.js"
 import { ModelRouting } from "../../model-routing.js"
+import { ProviderHealth } from "../../provider-health.js"
 import { SessionSchema } from "../schema.js"
 
 export class ModelNotSelectedError extends Schema.TaggedError<ModelNotSelectedError>()(
@@ -93,6 +94,7 @@ const layer = Layer.effect(
   Effect.gen(function* () {
     const resolver = yield* ModelResolver.Service
     const agents = yield* Agent.Service
+    const providerHealth = yield* ProviderHealth.Service
     return Service.of({
       resolve: Effect.fn("SessionRunnerModel.resolve")(function* (session, available) {
         // Location plugins populate and filter the catalog asynchronously during layer startup.
@@ -102,7 +104,13 @@ const layer = Layer.effect(
           // A routing policy replaces the agent's fixed reference, but never the session's own
           // selection: an explicit model chosen for this conversation always wins.
           if (agent?.routing) {
-            const decision = ModelRouting.select(agent.routing, models)
+            // Fixed policies are explicit user choices and bypass cached health. Automatic and
+            // preferred routing only excludes providers whose cached probe already failed.
+            const decision = ModelRouting.select(
+              agent.routing,
+              models,
+              agent.routing.mode === "fixed" ? {} : yield* providerHealth.routing(models),
+            )
             if (decision instanceof ModelRouting.NoEligibleModelError)
               return yield* new ModelRoutingFailedError({
                 sessionID: session.id,
@@ -147,6 +155,7 @@ const layer = Layer.effect(
             denyModels: [...(input.policy.denyModels ?? []), ...input.exclude],
           },
           input.models,
+          input.policy.mode === "fixed" ? {} : yield* providerHealth.routing(input.models),
         )
         if (decision instanceof ModelRouting.NoEligibleModelError) return undefined
         const selected = input.models.find(
@@ -159,4 +168,8 @@ const layer = Layer.effect(
   }),
 )
 
-export const node = makeLocationNode({ service: Service, layer, deps: [ModelResolver.node, Agent.node] })
+export const node = makeLocationNode({
+  service: Service,
+  layer,
+  deps: [ModelResolver.node, Agent.node, ProviderHealth.node],
+})

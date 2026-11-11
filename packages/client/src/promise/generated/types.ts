@@ -452,6 +452,8 @@ export type VoiceWebSocketTransport = { type: "websocket"; url: string; token: s
 
 export type IntegrationID = string
 
+export type ProviderHealthStatus = "configured" | "available" | "unavailable" | "authentication_required" | "unknown"
+
 export type IntegrationMethodID = string
 
 export type IntegrationEnvMethod = { type: "env"; names: Array<string> }
@@ -1397,6 +1399,15 @@ export type ModelCost = {
 export type VoiceModel = { model: string; provider: string; transports: Array<VoiceTransportType>; available: boolean }
 
 export type VoiceTransport = VoiceWebRTCTransport | VoiceWebSocketTransport
+
+export type ProviderHealthInfo = {
+  providerID: ProviderID
+  status: ProviderHealthStatus
+  checkedAt?: number | undefined
+  message?: string | undefined
+  latencyMs?: number | undefined
+  verified: boolean
+}
 
 export type IntegrationCommandMethod = {
   id: IntegrationMethodID
@@ -8229,6 +8240,12 @@ export type ProviderListInput = {
 }
 
 export type ProviderListOutput = { location: LocationPublicRef; data: Array<ProviderInfo> }
+
+export type ProviderHealthInput = {
+  readonly location?: { readonly location?: { readonly directory?: string | undefined } | undefined }["location"]
+}
+
+export type ProviderHealthOutput = { location: LocationPublicRef; data: Array<ProviderHealthInfo> }
 
 export type ProviderGetInput = {
   readonly providerID: { readonly providerID: string }["providerID"]

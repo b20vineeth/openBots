@@ -22,6 +22,7 @@ import type {
   PermissionReplyInput,
   Project,
   ProviderInfo,
+  ProviderHealthInfo,
   ReferenceInfo,
   SessionMessageInfo,
   SessionMessageAssistant,
@@ -101,6 +102,7 @@ type LocationData = {
   mcpResource?: McpResource[]
   model?: ModelInfo[]
   provider?: ProviderInfo[]
+  providerHealth?: ProviderHealthInfo[]
   reference?: ReferenceInfo[]
   websearch?: WebSearchProvider[]
   // Currently running shell commands for this location, keyed by shell id. Entries are removed
@@ -1261,6 +1263,7 @@ export function createData(config: CreateDataInput) {
         }))
         result.location.model.invalidate(location)
         result.location.provider.invalidate(location)
+        result.location.providerHealth.invalidate(location)
         refresh(() => Promise.all([result.location.model.sync(location), result.location.provider.sync(location)]))
       })
       return
@@ -1271,6 +1274,7 @@ export function createData(config: CreateDataInput) {
     switch (event.type) {
       case "provider.updated":
         result.location.provider.invalidate(location)
+        result.location.providerHealth.invalidate(location)
         refresh(() => result.location.provider.sync(location))
         break
       case "model.updated":
@@ -2004,6 +2008,9 @@ export function createData(config: CreateDataInput) {
       },
       model: locationResource("model", (location) => api().model.list({ location }), { alias: true }),
       provider: locationResource("provider", (location) => api().provider.list({ location }), { alias: true }),
+      providerHealth: locationResource("providerHealth", (location) => api().provider.health({ location }), {
+        alias: true,
+      }),
       reference: locationResource("reference", (location) => api().reference.list({ location })),
       websearch: {
         list(location?: LocationRef) {

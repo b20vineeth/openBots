@@ -12,6 +12,8 @@ import { createEffect, createMemo, type Component, For, Show } from "solid-js"
 import { createStore } from "solid-js/store"
 import { useLanguage } from "@/runtime/i18n/language"
 import { useServerSDK } from "@/runtime/server/client"
+import { useData } from "@/runtime/server/current"
+import type { ProviderHealthInfo } from "@openbots/client/promise"
 import { formatServerError } from "@/runtime/server/errors"
 import { DialogConnectProvider, useProviderConnectController } from "@/providers/connect/dialog"
 import { providerDescriptionKey } from "@/providers/catalog/descriptions"
@@ -36,17 +38,52 @@ type ProviderSource = "env" | "api" | "account" | "config" | "custom"
 
 type ProviderItem = ReturnType<ReturnType<typeof useProviders>["connected"]>[number]
 
+const healthLabel = {
+  configured: "settings.providers.health.configured",
+  available: "settings.providers.health.available",
+  unavailable: "settings.providers.health.unavailable",
+  authentication_required: "settings.providers.health.authentication_required",
+  unknown: "settings.providers.health.unknown",
+} as const
+
+const healthIcon = {
+  configured: "help",
+  available: "check-circle-2",
+  unavailable: "circle-xmark",
+  authentication_required: "alert-circle",
+  unknown: "help",
+} as const
+
 export const SettingsProviders: Component<{
   directory: string | undefined
 }> = (props) => {
   const dialog = useDialog()
   const language = useLanguage()
   const serverSdk = useServerSDK()
+  const data = useData()
   const providers = useProviders(() => props.directory)
   const integrations = useIntegrations(() => props.directory)
   const providerConnect = useProviderConnectController()
   const accountActions = useProviderAccountActions(() => props.directory)
   const cli = useCliProviders()
+
+  const location = () => (props.directory ? { directory: props.directory } : undefined)
+  const healthList = () => data.location.providerHealth.list(location()) ?? []
+  const healthFor = (item: ProviderItem) => healthList().find((entry) => entry.providerID === item.id)
+
+  // Health is a separate, cached read: it never gates the provider page and a failure leaves the
+  // existing connection state visible.
+  createEffect(() => {
+    if (serverSdk.connection.status() !== "connected") return
+    void data.location.providerHealth.sync(location()).catch(() => undefined)
+  })
+
+  const checkedAt = (info: ProviderHealthInfo) =>
+    info.checkedAt === undefined
+      ? language.t("settings.providers.health.never")
+      : language.t("settings.providers.health.checked", {
+          time: new Date(info.checkedAt).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" }),
+        })
 
   const [state, setState] = createStore<{
     disconnecting: Record<string, "removing" | "removed" | "absent" | undefined>
@@ -414,9 +451,15 @@ export const SettingsProviders: Component<{
                           {item.name}
                         </span>
                         <Badge>{type(item)}</Badge>
-                        <span class="settings-provider-status">
-                          <Icon name="check-circle-2" size="small" />
-                          {language.t("settings.providers.connected.status")}
+                        <span
+                          class={`settings-provider-status settings-provider-health settings-provider-health--${healthFor(item)?.status ?? "unknown"}`}
+                          title={healthFor(item)?.message ?? checkedAt(healthFor(item) ?? { status: "unknown", providerID: item.id, verified: false })}
+                        >
+                          <Icon name={healthIcon[healthFor(item)?.status ?? "unknown"]} size="small" />
+                          {language.t(healthLabel[healthFor(item)?.status ?? "unknown"])}
+                          <span class="settings-provider-health-time">
+                            {checkedAt(healthFor(item) ?? { status: "unknown", providerID: item.id, verified: false })}
+                          </span>
                         </span>
                       </div>
                     </div>

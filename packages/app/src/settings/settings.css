@@ -4006,6 +4006,29 @@
   color: var(--settings-text-muted);
 }
 
+.settings-provider-health {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.settings-provider-health--available {
+  color: var(--v2-state-fg-success);
+}
+
+.settings-provider-health--authentication_required {
+  color: var(--v2-state-fg-warning);
+}
+
+.settings-provider-health--unavailable {
+  color: var(--v2-state-fg-danger);
+}
+
+.settings-provider-health-time {
+  color: var(--settings-text-muted);
+  font-size: 11px;
+}
+
 .settings-provider-connect {
   min-width: 104px;
   border-radius: 8px;

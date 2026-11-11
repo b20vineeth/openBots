@@ -2266,6 +2266,20 @@ export type ProviderListInput = { readonly location?: { readonly directory?: str
 export type ProviderListOutput = { readonly location: Location.PublicRef; readonly data: ReadonlyArray<Provider.Info> }
 export type ProviderListOperation<E = never> = (input?: ProviderListInput) => Effect.Effect<ProviderListOutput, E>
 
+export type ProviderHealthInput = { readonly location?: { readonly directory?: string | undefined } | undefined }
+export type ProviderHealthOutput = {
+  readonly location: Location.PublicRef
+  readonly data: ReadonlyArray<{
+    readonly providerID: Provider.ID
+    readonly status: "configured" | "available" | "unavailable" | "authentication_required" | "unknown"
+    readonly checkedAt?: number | undefined
+    readonly message?: string | undefined
+    readonly latencyMs?: number | undefined
+    readonly verified: boolean
+  }>
+}
+export type ProviderHealthOperation<E = never> = (input?: ProviderHealthInput) => Effect.Effect<ProviderHealthOutput, E>
+
 export type ProviderGetInput = {
   readonly providerID: Provider.ID
   readonly location?: { readonly directory?: string | undefined } | undefined
@@ -2275,6 +2289,7 @@ export type ProviderGetOperation<E = never> = (input: ProviderGetInput) => Effec
 
 export interface ProviderApi<E = never> {
   readonly list: ProviderListOperation<E>
+  readonly health: ProviderHealthOperation<E>
   readonly get: ProviderGetOperation<E>
 }
 

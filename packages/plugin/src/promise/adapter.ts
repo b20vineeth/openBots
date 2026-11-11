@@ -354,6 +354,7 @@ export function fromPromise(plugin: Plugin) {
           },
           provider: {
             list: adaptApiMethod(ProviderEndpoints["provider.list"], host.provider.list),
+            health: adaptApiMethod(ProviderEndpoints["provider.health"], host.provider.health),
             get: adaptApiMethod(ProviderEndpoints["provider.get"], host.provider.get),
             transform: transform(host.provider),
             reload: () => run(host.provider.reload()),

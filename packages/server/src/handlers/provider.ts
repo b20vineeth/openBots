@@ -1,4 +1,5 @@
 import { Provider } from "@openbots/core/provider"
+import { ProviderHealth } from "@openbots/core/provider-health"
 import { ProviderNotFoundError } from "@openbots/protocol/errors"
 import { Effect } from "effect"
 import { HttpApiBuilder } from "effect/http-api"
@@ -13,6 +14,13 @@ export const ProviderHandler = HttpApiBuilder.group(Api, "server.provider", (han
         Effect.fn(function* () {
           const providers = yield* Provider.Service
           return yield* response(providers.available())
+        }),
+      )
+      .handle(
+        "provider.health",
+        Effect.fn(function* () {
+          const health = yield* ProviderHealth.Service
+          return yield* response(health.list())
         }),
       )
       .handle(

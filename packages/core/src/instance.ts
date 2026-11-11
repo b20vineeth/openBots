@@ -4,6 +4,7 @@ import { AgentManagement } from "./agent-management.js"
 import { AISDK } from "./aisdk.js"
 import { Model } from "./model.js"
 import { Provider } from "./provider.js"
+import { ProviderHealth } from "./provider-health.js"
 import { Command } from "./command.js"
 import { Config } from "./config.js"
 import { LayerNode } from "@openbots/util/effect/layer-node"
@@ -71,6 +72,7 @@ const nodes = [
   WebSearch.node,
   Integration.node,
   Provider.node,
+  ProviderHealth.node,
   Model.node,
   ModelResolver.node,
   AISDK.node,

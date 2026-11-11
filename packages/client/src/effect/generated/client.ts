@@ -164,6 +164,8 @@ import type {
   VoiceSessionOutput,
   ProviderListInput,
   ProviderListOutput,
+  ProviderHealthInput,
+  ProviderHealthOutput,
   ProviderGetInput,
   ProviderGetOutput,
   IntegrationListInput,
@@ -1282,6 +1284,11 @@ const EndpointProviderList = (raw: RawClient["server.provider"]) => (input?: Pro
     raw["provider.list"]({ query: { location: input?.["location"] } }).pipe(Effect.mapError(mapClientError)),
   )
 
+const EndpointProviderHealth = (raw: RawClient["server.provider"]) => (input?: ProviderHealthInput) =>
+  preserveEffect<ProviderHealthOutput>()(
+    raw["provider.health"]({ query: { location: input?.["location"] } }).pipe(Effect.mapError(mapClientError)),
+  )
+
 const EndpointProviderGet = (raw: RawClient["server.provider"]) => (input: ProviderGetInput) =>
   preserveEffect<ProviderGetOutput>()(
     raw["provider.get"]({ params: { providerID: input["providerID"] }, query: { location: input["location"] } }).pipe(
@@ -1291,6 +1298,7 @@ const EndpointProviderGet = (raw: RawClient["server.provider"]) => (input: Provi
 
 const adaptGroupProvider = (raw: RawClient["server.provider"]) => ({
   list: EndpointProviderList(raw),
+  health: EndpointProviderHealth(raw),
   get: EndpointProviderGet(raw),
 })
 

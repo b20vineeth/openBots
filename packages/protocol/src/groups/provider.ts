@@ -1,4 +1,5 @@
 import { Provider } from "@openbots/schema/provider"
+import { ProviderHealth } from "@openbots/schema/provider-health"
 import { Location } from "@openbots/schema/location"
 import { Schema } from "effect"
 import { HttpApiEndpoint, HttpApiGroup, OpenApi } from "effect/http-api"
@@ -18,6 +19,22 @@ export const ProviderGroup = HttpApiGroup.make("server.provider")
           identifier: "provider.list",
           summary: "List providers",
           description: "Retrieve active AI providers so clients can show provider availability and configuration.",
+        }),
+      ),
+  )
+  .add(
+    HttpApiEndpoint.get("provider.health", "/api/provider/health", {
+      query: LocationQuery,
+      success: Location.response(Schema.Array(ProviderHealth.Info)),
+      error: ServiceUnavailableError,
+    })
+      .annotateMerge(locationQueryOpenApi)
+      .annotateMerge(
+        OpenApi.annotations({
+          identifier: "provider.health",
+          summary: "List provider health",
+          description:
+            "Check configured providers with cached, lightweight authenticated probes and report their last known health.",
         }),
       ),
   )

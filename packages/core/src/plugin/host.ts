@@ -6,7 +6,7 @@ import { EventManifest } from "@openbots/schema/event-manifest"
 import type { Event } from "@openbots/schema/event"
 import { ServerConfig } from "@openbots/schema/mcp"
 import { App } from "../app.js"
-import { Effect, Schema, Stream } from "effect"
+import { Effect, Option, Schema, Stream } from "effect"
 import { Agent } from "../agent.js"
 import { AISDK } from "../aisdk.js"
 import { Command } from "../command.js"
@@ -22,6 +22,7 @@ import { Session } from "../session.js"
 import { ProjectV2 } from "../project-v2.js"
 import { PersistentPty } from "../persistent-pty.js"
 import { Provider } from "../provider.js"
+import { ProviderHealth } from "../provider-health.js"
 import { Reference } from "../reference.js"
 import { Rpc } from "../rpc.js"
 import { AbsolutePath, type DeepMutable } from "../schema.js"
@@ -53,6 +54,7 @@ export const make = Effect.fn("PluginHost.make")(function* (
   const agents = yield* Agent.Service
   const aisdk = yield* AISDK.Service
   const providers = yield* Provider.Service
+  const health = Option.getOrUndefined(yield* Effect.serviceOption(ProviderHealth.Service))
   const models = yield* Model.Service
   const commands = yield* Command.Service
   const bus = yield* Bus.Service
@@ -190,6 +192,7 @@ export const make = Effect.fn("PluginHost.make")(function* (
     },
     provider: {
       list: () => response(providers.available()),
+      health: () => response(health ? health.list() : Effect.succeed([])),
       get: (input) =>
         providers
           .get(Provider.ID.make(input.providerID))
