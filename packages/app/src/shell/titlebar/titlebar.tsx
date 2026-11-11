@@ -31,6 +31,7 @@ import { SessionTabAvatar } from "@/shell/layout/session-tab-avatar"
 import { SessionProgressIndicatorV2 } from "@openbots/session-ui/v2/session-progress-indicator-v2"
 import { RecentlyClosedTabsMenu } from "./recently-closed-tabs-menu"
 import { useSettingsDialog } from "@/settings/command"
+import { showToast } from "@/shell/notifications/toast"
 import { rootSession } from "@/shell/routes/session"
 import { useSidebarCollapse } from "@/project-first/collapse-context"
 import { TitlebarItem } from "@openbots/gui-extensions/sdk"
@@ -380,16 +381,21 @@ export function Titlebar(props: { verticalTabs?: { mount?: HTMLElement } }) {
 
                   const projects = conn ? global.ensureServerCtx(conn).projects : undefined
 
-                  const project =
-                    projects?.list().find((item) => item.worktree === selection.directory) ??
-                    projects?.list().find((item) => item.worktree === projects.last()) ??
-                    projects?.list()[0]
+                  // A new chat belongs to the project the user selected. Falling back to another project's
+                  // directory is how a chat could appear under a project the sidebar never selected.
+                  const project = selection.directory
+                    ? projects?.list().find((item) => item.worktree === selection.directory)
+                    : undefined
 
-                  if (conn && project) {
-                    void tabs.newDraft({ server: ServerConnection.key(conn), directory: project.worktree }, "")
+                  if (!conn || !project) {
+                    showToast(language.t("session.new.projectRequired"))
 
                     return
                   }
+
+                  void tabs.newDraft({ server: ServerConnection.key(conn), directory: project.worktree }, "")
+
+                  return
                 }
               }
             }
