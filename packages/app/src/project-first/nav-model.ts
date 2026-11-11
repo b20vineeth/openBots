@@ -1,33 +1,28 @@
 /** Pure navigation model for the compact rail, kept free of JSX so it can be unit tested directly. */
 
-export type SidebarSection =
-  | "home"
-  | "projects"
-  | "history"
-  | "agents"
-  | "skills"
-  | "scheduler"
-  | "plugins"
-  | "environments"
-  | "settings"
+export type SidebarSection = "home" | "projects" | "tasks" | "extensions" | "settings"
 
-export const sidebarSections: readonly SidebarSection[] = [
-  "home",
-  "projects",
-  "history",
-  "agents",
-  "skills",
-  "scheduler",
-  "plugins",
-  "environments",
-  "settings",
+/**
+ * Destinations the application actually implements, in rail order. A group is separated from the next
+ * by a rule, so the rail reads as short task groups instead of one undifferentiated stack.
+ */
+export const sidebarGroups: readonly (readonly SidebarSection[])[] = [
+  ["home", "projects"],
+  ["tasks", "extensions"],
 ]
 
-/** Sections whose screen does not exist in this build. They stay visible and explain themselves. */
-export const unavailableSections: ReadonlySet<SidebarSection> = new Set(["agents", "scheduler", "environments"])
+export const sidebarSections: readonly SidebarSection[] = [...sidebarGroups.flat(), "settings"]
 
-export function sidebarSectionForPath(pathname: string, settings: boolean): SidebarSection {
-  if (settings) return "settings"
+/** The tab that makes the Extensions destination active; every other Settings page is Settings. */
+export const EXTENSIONS_TAB = "extensions"
+
+/**
+ * The section that owns a route. Settings is a surface over whatever screen opened it, so it wins
+ * whenever it is open, except on Extensions, which the rail addresses as its own destination.
+ */
+export function sidebarSectionForPath(pathname: string, settingsTab?: string): SidebarSection {
+  if (settingsTab) return settingsTab === EXTENSIONS_TAB ? "extensions" : "settings"
+  if (/^\/server\/[^/]+\/tasks$/.test(pathname)) return "tasks"
   // A chat or project screen keeps Projects selected; everything else is the Home screen.
-  return /^\/server\/[^/]+\/(session|project)\//.test(pathname) || pathname === "/new-session" ? "projects" : "home"
+  return pathname === "/new-session" || /^\/server\/[^/]+\/(session|project)\//.test(pathname) ? "projects" : "home"
 }

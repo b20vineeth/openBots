@@ -4,38 +4,29 @@ import { Icon } from "@openbots/ui/icon"
 import { Tooltip } from "@openbots/ui/tooltip"
 import { useLanguage } from "@/runtime/i18n/language"
 import { LucideIcon, type LucideIconName } from "@/settings/icons"
-import { sidebarSections, unavailableSections, type SidebarSection } from "./nav-model"
+import { sidebarGroups, sidebarSections, type SidebarSection } from "./nav-model"
 
 export type { SidebarSection } from "./nav-model"
-export { sidebarSectionForPath, sidebarSections, unavailableSections } from "./nav-model"
+export { sidebarSectionForPath, sidebarSections } from "./nav-model"
 
 const labels: Record<SidebarSection, string> = {
   home: "sidebar.nav.home",
   projects: "sidebar.nav.projects",
-  history: "sidebar.nav.history",
-  agents: "sidebar.nav.agents",
-  skills: "sidebar.nav.skills",
-  scheduler: "sidebar.nav.scheduler",
-  plugins: "sidebar.nav.plugins",
-  environments: "sidebar.nav.environments",
+  tasks: "sidebar.nav.tasks",
+  extensions: "sidebar.nav.extensions",
   settings: "sidebar.nav.settings",
 }
 
 const icons: Record<SidebarSection, LucideIconName> = {
   home: "home",
   projects: "folder",
-  history: "history",
-  agents: "bot",
-  skills: "book-open",
-  scheduler: "calendar",
-  plugins: "plug",
-  environments: "box",
+  tasks: "calendar",
+  extensions: "blocks",
   settings: "settings",
 }
 
-const topSections = sidebarSections.filter((item) => item !== "settings")
 type RailItem = SidebarSection | "profile"
-const railItems: readonly RailItem[] = [...topSections, "settings", "profile"]
+const railItems: readonly RailItem[] = [...sidebarSections, "profile"]
 
 /**
  * The one navigation rail the application shell renders, on every main screen including Settings.
@@ -70,14 +61,10 @@ export function NavigationRail(props: {
   const itemButton = (item: RailItem): JSX.Element => {
     const index = railItems.indexOf(item)
     const label = item === "profile" ? language.t("settings.tab.profile") : language.t(labels[item])
-    const unavailable = item !== "profile" && unavailableSections.has(item)
     const active = () => (item === "profile" ? props.profileActive : !props.profileActive && props.active === item)
 
     return (
-      <Tooltip
-        placement="right"
-        value={unavailable ? language.t("sidebar.nav.unavailable", { name: label }) : label}
-      >
+      <Tooltip placement="right" value={label}>
         <button
           ref={(element) => {
             buttons[index] = element
@@ -85,18 +72,17 @@ export function NavigationRail(props: {
           type="button"
           data-nav-section={item}
           data-active={active() ? "" : undefined}
-          data-unavailable={unavailable ? "" : undefined}
           aria-current={active() ? "page" : undefined}
           aria-label={label}
           class={`flex size-[var(--ob-rail-item-size)] shrink-0 items-center justify-center rounded-[6px] transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--ob-border-focus)] ${
             active()
               ? "bg-[var(--ob-nav-active)] text-[var(--ob-nav-brand)]"
               : "text-[var(--ob-nav-icon)] hover:bg-[var(--ob-nav-hover)] hover:text-[var(--ob-nav-text)]"
-          } ${unavailable ? "opacity-55" : ""}`}
+          }`}
           onClick={item === "profile" ? props.onProfile : () => props.onSelect(item)}
           onKeyDown={(event) => move(event, index)}
         >
-          <LucideIcon name={item === "profile" ? "user" : icons[item]} size={18} />
+          <LucideIcon name={item === "profile" ? "user" : icons[item]} size={19} />
         </button>
       </Tooltip>
     )
@@ -121,7 +107,18 @@ export function NavigationRail(props: {
             />
           </Tooltip>
         </Show>
-        <For each={topSections}>{(item) => itemButton(item)}</For>
+        <For each={sidebarGroups}>
+          {(group, index) => (
+            <>
+              <Show when={index() > 0}>
+                <div class="h-px w-6 shrink-0 bg-[var(--ob-nav-divider)]" aria-hidden="true" />
+              </Show>
+              <div class="flex w-full flex-col items-center gap-2">
+                <For each={group}>{(item) => itemButton(item)}</For>
+              </div>
+            </>
+          )}
+        </For>
       </div>
       <div class="mt-2 flex w-full shrink-0 flex-col items-center gap-2 pt-1">
         <div class="h-px w-6 shrink-0 bg-[var(--ob-nav-divider)]" aria-hidden="true" />

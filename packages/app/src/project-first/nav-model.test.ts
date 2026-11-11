@@ -1,33 +1,24 @@
 import { describe, expect, test } from "bun:test"
-import { sidebarSectionForPath, sidebarSections, unavailableSections } from "./nav-model"
+import { sidebarGroups, sidebarSectionForPath, sidebarSections } from "./nav-model"
 
 describe("sidebar navigation model", () => {
-  test("keeps the approved rail order", () => {
-    expect(sidebarSections).toEqual([
-      "home",
-      "projects",
-      "history",
-      "agents",
-      "skills",
-      "scheduler",
-      "plugins",
-      "environments",
-      "settings",
+  test("keeps only implemented destinations in the approved rail order", () => {
+    expect(sidebarGroups).toEqual([
+      ["home", "projects"],
+      ["tasks", "extensions"],
     ])
-  })
-
-  test("marks only screens this build lacks as unavailable", () => {
-    expect([...unavailableSections].sort()).toEqual(["agents", "environments", "scheduler"])
+    expect(sidebarSections).toEqual(["home", "projects", "tasks", "extensions", "settings"])
   })
 
   test("selects the section that owns the current path", () => {
-    expect(sidebarSectionForPath("/", false)).toBe("home")
-    expect(sidebarSectionForPath("/new-session", false)).toBe("projects")
-    expect(sidebarSectionForPath("/server/local/session/abc", false)).toBe("projects")
-    expect(sidebarSectionForPath("/server/local/project/p1", false)).toBe("projects")
-    expect(sidebarSectionForPath("/server/local/tasks", false)).toBe("home")
-    // Settings is a surface over whatever screen opened it, so it always wins.
-    expect(sidebarSectionForPath("/server/local/session/abc", true)).toBe("settings")
-    expect(sidebarSectionForPath("/", true)).toBe("settings")
+    expect(sidebarSectionForPath("/")).toBe("home")
+    expect(sidebarSectionForPath("/new-session")).toBe("projects")
+    expect(sidebarSectionForPath("/server/local/session/abc")).toBe("projects")
+    expect(sidebarSectionForPath("/server/local/project/p1")).toBe("projects")
+    expect(sidebarSectionForPath("/server/local/tasks")).toBe("tasks")
+    // Extensions is addressed as its own destination; every other Settings page is Settings.
+    expect(sidebarSectionForPath("/", "extensions")).toBe("extensions")
+    expect(sidebarSectionForPath("/", "general")).toBe("settings")
+    expect(sidebarSectionForPath("/server/local/session/abc", "profile")).toBe("settings")
   })
 })

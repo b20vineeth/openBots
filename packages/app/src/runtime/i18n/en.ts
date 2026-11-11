@@ -715,6 +715,8 @@ export const dict = {
   "sidebar.nav.scheduler": "Scheduler",
   "sidebar.nav.plugins": "Plugins",
   "sidebar.nav.environments": "Environments",
+  "sidebar.nav.tasks": "Tasks",
+  "sidebar.nav.extensions": "Extensions",
   "sidebar.nav.settings": "Settings",
   "sidebar.nav.unavailable": "{{name}} is not available in this build",
   "sidebar.panel.newChat": "New chat",

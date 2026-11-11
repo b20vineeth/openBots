@@ -10,6 +10,10 @@ export function tasksHref(server: ServerConnection.Key) {
   return `/server/${base64Encode(server)}/tasks`
 }
 
+export function projectHref(server: ServerConnection.Key, projectID: string) {
+  return `/server/${base64Encode(server)}/project/${projectID}`
+}
+
 export function requireServerKey(segment: string | undefined) {
   const key = decode64(segment)
 

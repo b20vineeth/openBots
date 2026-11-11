@@ -1,26 +1,23 @@
 import { useLocation, useNavigate } from "@solidjs/router"
 import { createEffect, createSignal } from "solid-js"
 import { createSimpleContext } from "@openbots/ui/context"
-import { useLanguage } from "@/runtime/i18n/language"
-import { showToast } from "@/shell/notifications/toast"
+import { ServerConnection, useServers } from "@/runtime/server/registry"
+import { useGlobal } from "@/runtime/server/runtime"
+import { useLayout } from "@/shell/state/layout"
+import { projectHref, tasksHref } from "@/shell/routes/session"
 import { useSettingsCommand } from "@/settings/command"
 import { settingsViewUrl } from "@/settings/route"
 import { useSettingsSurface } from "@/settings/surface"
+import { taskCenterServerKey } from "@/task-center/target"
 import { useSidebarCollapse } from "./collapse-context"
 import { NavigationRail } from "./nav-rail"
-import { sidebarSectionForPath, unavailableSections, type SidebarSection } from "./nav-model"
-
-const unavailableNames = {
-  agents: "sidebar.nav.agents",
-  scheduler: "sidebar.nav.scheduler",
-  environments: "sidebar.nav.environments",
-} as const
+import { sidebarSectionForPath, type SidebarSection } from "./nav-model"
 
 /**
  * Route-derived navigation shared by the shell's rail.
  *
  * The rail belongs to the shell rather than to any one sidebar, so the selection has exactly one owner:
- * Settings is a surface over whatever screen opened it and always wins.
+ * Settings is a surface over whatever screen opened it and always wins, except on Extensions.
  */
 export const { use: useAppNavigation, provider: AppNavigationProvider } = createSimpleContext({
   name: "AppNavigation",
@@ -28,31 +25,59 @@ export const { use: useAppNavigation, provider: AppNavigationProvider } = create
   init: () => {
     const navigate = useNavigate()
     const location = useLocation()
-    const language = useLanguage()
     const collapse = useSidebarCollapse()
     const openSettings = useSettingsCommand()
     const settings = useSettingsSurface()
-    const [section, setSection] = createSignal<SidebarSection>(
-      sidebarSectionForPath(location.pathname, settings.active()),
-    )
+    const layout = useLayout()
+    const global = useGlobal()
+    const servers = useServers()
+    const sectionOf = () => sidebarSectionForPath(location.pathname, settings.active() ? settings.view().tab : undefined)
+    const [section, setSection] = createSignal<SidebarSection>(sectionOf())
 
-    createEffect(() => setSection(sidebarSectionForPath(location.pathname, settings.active())))
+    createEffect(() => setSection(sectionOf()))
+
+    // Projects opens the focused server's last selected project, else its first, so the icon leads to a
+    // screen rather than repeating Home. Without a project the landing screen already lists them.
+    const openProjects = async () => {
+      const selection = layout.home.selection()
+      const connection =
+        servers.visible.find((item) => ServerConnection.key(item) === selection.server) ?? servers.visible[0]
+
+      if (!connection) return navigate("/")
+      const projects = await global
+        .ensureServerCtx(connection)
+        .sdk.api.project.projectV2.list()
+        .catch(() => [])
+      const project =
+        projects.find(
+          (item) =>
+            (!!selection.directory && item.defaultRoot === selection.directory) ||
+            (!!selection.directory && item.roots.includes(selection.directory)),
+        ) ?? projects[0]
+
+      if (!project) return navigate("/")
+      navigate(projectHref(ServerConnection.key(connection), project.id))
+    }
 
     const select = (next: SidebarSection) => {
-      if (unavailableSections.has(next)) {
-        showToast(
-          language.t("sidebar.nav.unavailable", {
-            name: language.t(unavailableNames[next as keyof typeof unavailableNames]),
-          }),
-        )
-        return
-      }
+      // The icon for the screen already on show must not push a duplicate history entry.
+      if (next === sectionOf()) return
       collapse.set(false)
       setSection(next)
       if (next === "settings") return openSettings()
-      // Skills and Plugins are Settings surfaces in this build, opened at their own subtab.
-      if (next === "skills" || next === "plugins")
-        return navigate(settingsViewUrl({ type: "root", tab: "extensions", subtab: next }))
+      // Extensions is a Settings surface; the rail addresses its tab directly.
+      if (next === "extensions") return navigate(settingsViewUrl({ type: "root", tab: "extensions" }))
+      if (next === "tasks") {
+        const server = taskCenterServerKey({
+          route: layout.route(),
+          selection: layout.home.selection().server,
+          visible: servers.visible.map(ServerConnection.key),
+        })
+
+        if (server) navigate(tasksHref(server))
+        return
+      }
+      if (next === "projects") return void openProjects()
       navigate("/")
     }
 
@@ -62,6 +87,7 @@ export const { use: useAppNavigation, provider: AppNavigationProvider } = create
     }
 
     const openProfile = () => {
+      if (profileActive()) return
       collapse.set(false)
       setSection("settings")
       navigate(settingsViewUrl({ type: "root", tab: "profile" }))

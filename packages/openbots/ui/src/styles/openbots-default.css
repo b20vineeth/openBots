@@ -21,8 +21,8 @@
   --ob-tabbar-height: 36px;
   --ob-sidebar-width: 240px;
   /* One application shell: the rail, the contextual sidebar and the workspace share these. */
-  --ob-rail-width: 48px;
-  --ob-rail-item-size: 34px;
+  --ob-rail-width: 52px;
+  --ob-rail-item-size: 36px;
   --ob-sidebar-panel-width: 248px;
   --ob-sidebar-panel-min-width: 220px;
   --ob-sidebar-item-height: 32px;
