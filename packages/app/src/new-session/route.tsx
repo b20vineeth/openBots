@@ -55,7 +55,10 @@ function ResolvedDraftContent(props: { draft: DraftTab }) {
   const [projects] = createResource(() => server.ctx.sdk.api.project.projectV2.list())
   // A draft opened for a directory no project owns has no chat to show. The project-first screen replaces the
   // composer, its model selector and its quick actions instead of letting the session be created unowned.
+  // A project list that failed to load proves nothing about this directory, so the draft stays usable rather
+  // than being replaced by a state it cannot verify.
   const hasProject = () =>
+    projects.error !== undefined ||
     projects()?.some((project) => project.roots.some((root) => containsDirectory(root, props.draft.directory)))
   const unowned = () => (
     <SessionRouteFrame padded>
