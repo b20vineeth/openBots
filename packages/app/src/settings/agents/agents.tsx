@@ -26,7 +26,7 @@ const modeLabels = {
   all: "Primary and subagent",
 } as const
 
-/** Agent Management: list, create, edit, duplicate, enable/disable, delete, and execution history. */
+/** Agent Management: built-in and custom agents, overrides, enable/disable, reset, and history. */
 export const SettingsAgents: Component = () => {
   const sdk = useServerSDK()
   const data = useData()
@@ -59,6 +59,9 @@ export const SettingsAgents: Component = () => {
   const [runs] = createResource(history, (row) =>
     sdk.api.agent.history({ agentID: String(row.id), limit: 25, ...location() }),
   )
+
+  const builtin = () => (agents() ?? []).filter((row) => row.origin.kind === "builtin")
+  const custom = () => (agents() ?? []).filter((row) => row.origin.kind !== "builtin")
 
   const report = (cause: unknown) => setError(cause instanceof Error ? cause.message : String(cause))
 
@@ -118,6 +121,20 @@ export const SettingsAgents: Component = () => {
     }
   }
 
+  const reset = async (row: AgentRow) => {
+    if (!row.revision) return
+    setBusy(String(row.id))
+    setError(undefined)
+    try {
+      await sdk.api.agent.reset({ agentID: String(row.id), revision: row.revision, ...location() })
+      await refresh()
+    } catch (cause) {
+      report(cause)
+    } finally {
+      setBusy()
+    }
+  }
+
   const remove = async (row: AgentRow) => {
     if (!row.revision) return
     setBusy(String(row.id))
@@ -140,6 +157,155 @@ export const SettingsAgents: Component = () => {
     setDuplicating(row)
   }
 
+  const rowView = (row: AgentRow) => (
+    <div class="settings-extension-row" data-slot="agent-row">
+      <div class="settings-extension-lead">
+        <div class="settings-extension-icon-wrap">
+          <Icon name={row.icon ?? "workspace"} class="text-v2-icon-icon-base shrink-0" />
+        </div>
+        <div class="flex min-w-0 flex-col gap-1">
+          <div class="flex min-w-0 flex-wrap items-center gap-2">
+            <span class="settings-extension-name truncate">{row.name}</span>
+            <SettingsBadge size="sm" variant={row.enabled ? "success" : "outline"}>
+              {row.enabled ? "Enabled" : "Disabled"}
+            </SettingsBadge>
+            <SettingsBadge size="sm" variant="outline">
+              {originLabels[row.origin.kind]}
+            </SettingsBadge>
+            <SettingsBadge size="sm" variant="outline">
+              {modeLabels[row.mode]}
+            </SettingsBadge>
+            <Show when={row.overridden}>
+              <SettingsBadge size="sm" variant="outline">
+                Overridden
+              </SettingsBadge>
+            </Show>
+            <Show when={row.protected}>
+              <SettingsBadge size="sm">System</SettingsBadge>
+            </Show>
+          </div>
+          <Show when={row.description}>
+            {(description) => (
+              <span class="text-11-regular text-settings-text-muted break-words">{description()}</span>
+            )}
+          </Show>
+          <Show when={(row.capabilities ?? []).length > 0}>
+            <div class="flex flex-wrap items-center gap-1">
+              <For each={(row.capabilities ?? []).slice(0, 4)}>
+                {(capability) => (
+                  <span class="rounded-md bg-settings-surface-elevated px-1.5 py-0.5 text-10-regular text-settings-text-muted">
+                    {capability}
+                  </span>
+                )}
+              </For>
+              <Show when={(row.capabilities ?? []).length > 4}>
+                <span class="text-10-regular text-settings-text-muted">
+                  +{(row.capabilities ?? []).length - 4} more
+                </span>
+              </Show>
+            </div>
+          </Show>
+          <div class="flex flex-wrap items-center gap-2 text-10-regular text-settings-text-muted">
+            <span>{String(row.id)}</span>
+            <span>·</span>
+            <span>
+              {row.routing?.mode ?? (row.model ? "fixed" : "automatic")}
+              {row.routing?.preferred
+                ? ` ${row.routing.preferred.providerID}/${row.routing.preferred.id}`
+                : row.model
+                  ? ` ${row.model.providerID}/${row.model.id}`
+                  : ""}
+            </span>
+            <span>·</span>
+            <span>{row.permissions.length} permission rules</span>
+            <Show when={row.tools}>
+              {(tools) => (
+                <>
+                  <span>·</span>
+                  <span>{tools().length} tools</span>
+                </>
+              )}
+            </Show>
+            <Show when={row.skills}>
+              {(skills) => (
+                <>
+                  <span>·</span>
+                  <span>{skills().length} skills</span>
+                </>
+              )}
+            </Show>
+            <Show when={row.delegation?.maxDepth}>
+              {(depth) => (
+                <>
+                  <span>·</span>
+                  <span>delegates to depth {depth()}</span>
+                </>
+              )}
+            </Show>
+            <Show when={row.steps}>
+              {(steps) => (
+                <>
+                  <span>·</span>
+                  <span>{steps()} step limit</span>
+                </>
+              )}
+            </Show>
+          </div>
+          <span class="text-10-regular text-settings-text-muted">
+            {row.last
+              ? `Last run ${new Date(row.last.at).toLocaleString()}${row.last.outcome ? ` · ${row.last.outcome}` : ""}`
+              : "Never run"}
+          </span>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-end gap-2">
+        <SettingsButton size="sm" variant="ghost" onClick={() => setHistory(row)}>
+          History
+        </SettingsButton>
+        <Show when={row.editable}>
+          <SettingsButton size="sm" variant="secondary" onClick={() => setEditing({ kind: "edit", row })}>
+            Edit
+          </SettingsButton>
+        </Show>
+        <Show when={row.origin.kind === "builtin" && row.overridden && row.revision}>
+          <SettingsButton
+            size="sm"
+            variant="ghost"
+            loading={busy() === String(row.id)}
+            onClick={() => void reset(row)}
+          >
+            Reset to default
+          </SettingsButton>
+        </Show>
+        <SettingsButton size="sm" variant="ghost" onClick={() => openDuplicate(row)}>
+          Duplicate
+        </SettingsButton>
+        <Show when={row.revision && (!row.protected || !row.enabled)}>
+          <SettingsButton
+            size="sm"
+            variant="ghost"
+            loading={busy() === String(row.id)}
+            onClick={() => void toggle(row)}
+          >
+            {row.enabled ? "Disable" : "Enable"}
+          </SettingsButton>
+        </Show>
+        <Show when={row.deletable}>
+          <SettingsIconButton
+            label={`Delete ${row.name}`}
+            size="sm"
+            variant="ghost"
+            disabled={busy() === String(row.id)}
+            onClick={() => setRemoving(row)}
+          >
+            <SettingsIcon name="outline-trash" size="small" />
+          </SettingsIconButton>
+        </Show>
+      </div>
+    </div>
+  )
+
   return (
     <div class="settings-section settings-general-sections">
       <div class="settings-tab-header">
@@ -149,7 +315,7 @@ export const SettingsAgents: Component = () => {
               <h2 class="settings-tab-title">Agents</h2>
             </div>
             <span class="settings-general-subtitle">
-              Routing, instructions, permissions, and Step limits for primary agents and subagents.
+              Specialized built-in agents and custom agents, with routing, instructions, tools, permissions, and delegation.
             </span>
           </div>
           <SettingsButton
@@ -185,107 +351,28 @@ export const SettingsAgents: Component = () => {
               </div>
             }
           >
-            <SettingsList variant="catalog">
-              <For each={agents() ?? []}>
-                {(row) => (
-                  <div class="settings-extension-row" data-slot="agent-row">
-                    <div class="settings-extension-lead">
-                      <div class="settings-extension-icon-wrap">
-                        <Icon name="user" class="text-v2-icon-icon-base shrink-0" />
-                      </div>
-                      <div class="flex min-w-0 flex-col gap-1">
-                        <div class="flex min-w-0 flex-wrap items-center gap-2">
-                          <span class="settings-extension-name truncate">{row.name}</span>
-                          <SettingsBadge size="sm" variant={row.enabled ? "success" : "outline"}>
-                            {row.enabled ? "Enabled" : "Disabled"}
-                          </SettingsBadge>
-                          <SettingsBadge size="sm" variant="outline">
-                            {originLabels[row.origin.kind]}
-                          </SettingsBadge>
-                          <SettingsBadge size="sm" variant="outline">
-                            {modeLabels[row.mode]}
-                          </SettingsBadge>
-                          <Show when={!row.editable}>
-                            <SettingsBadge size="sm">Read only</SettingsBadge>
-                          </Show>
-                        </div>
-                        <Show when={row.description}>
-                          {(description) => (
-                            <span class="text-11-regular text-settings-text-muted break-words">{description()}</span>
-                          )}
-                        </Show>
-                        <div class="flex flex-wrap items-center gap-2 text-10-regular text-settings-text-muted">
-                          <span>{String(row.id)}</span>
-                          <span>·</span>
-                          <span>
-                            {row.routing?.mode ?? (row.model ? "fixed" : "automatic")}
-                            {row.routing?.preferred
-                              ? ` ${row.routing.preferred.providerID}/${row.routing.preferred.id}`
-                              : row.model
-                                ? ` ${row.model.providerID}/${row.model.id}`
-                                : ""}
-                          </span>
-                          <span>·</span>
-                          <span>{row.permissions.length} permission rules</span>
-                          <Show when={row.steps}>
-                            {(steps) => (
-                              <>
-                                <span>·</span>
-                                <span>{steps()} step limit</span>
-                              </>
-                            )}
-                          </Show>
-                        </div>
-                        <span class="text-10-regular text-settings-text-muted">
-                          {row.last
-                            ? `Last run ${new Date(row.last.at).toLocaleString()}${row.last.outcome ? ` · ${row.last.outcome}` : ""}`
-                            : "Never run"}
-                        </span>
-                      </div>
-                    </div>
-
-                    <div class="flex flex-wrap items-center justify-end gap-2">
-                      <SettingsButton size="sm" variant="ghost" onClick={() => setHistory(row)}>
-                        History
-                      </SettingsButton>
-                      <Show when={row.editable}>
-                        <SettingsButton
-                          size="sm"
-                          variant="secondary"
-                          onClick={() => setEditing({ kind: "edit", row })}
-                        >
-                          Edit
-                        </SettingsButton>
-                      </Show>
-                      <SettingsButton size="sm" variant="ghost" onClick={() => openDuplicate(row)}>
-                        Duplicate
-                      </SettingsButton>
-                      <Show when={row.revision && row.origin.scope}>
-                        <SettingsButton
-                          size="sm"
-                          variant="ghost"
-                          loading={busy() === String(row.id)}
-                          onClick={() => void toggle(row)}
-                        >
-                          {row.enabled ? "Disable" : "Enable"}
-                        </SettingsButton>
-                      </Show>
-                      <Show when={row.deletable}>
-                        <SettingsIconButton
-                          label={`Delete ${row.name}`}
-                          size="sm"
-                          variant="ghost"
-                          disabled={busy() === String(row.id)}
-                          onClick={() => setRemoving(row)}
-                        >
-                          <SettingsIcon name="outline-trash" size="small" />
-                        </SettingsIconButton>
-                      </Show>
-                    </div>
-                  </div>
-                )}
-              </For>
-            </SettingsList>
+            <Show when={builtin().length > 0}>
+              <div class="flex flex-col gap-2 py-2">
+                <h3 class="text-13-medium">Built-in agents</h3>
+                <span class="text-10-regular text-settings-text-muted">
+                  Product defaults. Configure overrides, disable optional agents, or restore the defaults at any time.
+                </span>
+                <SettingsList variant="catalog">
+                  <For each={builtin()}>{(row) => rowView(row)}</For>
+                </SettingsList>
+              </div>
+            </Show>
+            <Show when={custom().length > 0}>
+              <div class="flex flex-col gap-2 py-2">
+                <h3 class="text-13-medium">Custom agents</h3>
+                <span class="text-10-regular text-settings-text-muted">
+                  Agents from configuration, Markdown, or installed plugins.
+                </span>
+                <SettingsList variant="catalog">
+                  <For each={custom()}>{(row) => rowView(row)}</For>
+                </SettingsList>
+              </div>
+            </Show>
           </Show>
         </Show>
       </Show>
@@ -311,7 +398,7 @@ export const SettingsAgents: Component = () => {
             maxWidth="sm"
             onClose={() => setDuplicating(undefined)}
             title={`Duplicate ${row().name}`}
-            description="The copy keeps this agent's routing, instructions, and permissions."
+            description="The copy keeps this agent's routing, instructions, tools, skills, delegation, and permissions."
             footer={
               <>
                 <SettingsButton variant="ghost" disabled={busy() === String(row().id)} onClick={() => setDuplicating(undefined)}>

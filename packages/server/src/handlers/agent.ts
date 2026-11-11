@@ -149,6 +149,17 @@ export const AgentHandler = HttpApiBuilder.group(Api, "server.agent", (handlers)
       }),
     )
     .handle(
+      "agent.reset",
+      Effect.fn(function* (ctx) {
+        return yield* AgentManagement.Service.use((service) =>
+          attempt(
+            ctx.params.agentID,
+            service.reset({ id: ctx.params.agentID, revision: ctx.payload.revision }),
+          ),
+        )
+      }),
+    )
+    .handle(
       "agent.delete",
       Effect.fn(function* (ctx) {
         yield* AgentManagement.Service.use((service) =>

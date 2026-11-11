@@ -25,6 +25,15 @@ export type AgentDraft = {
     readonly maxInputCostPerMillionTokens?: number
   }
   readonly permissions?: ReadonlyArray<{ readonly action: string; readonly resource: string; readonly effect: "allow" | "deny" | "ask" }>
+  readonly icon?: string
+  readonly capabilities?: ReadonlyArray<string>
+  readonly tools?: ReadonlyArray<string>
+  readonly skills?: ReadonlyArray<string>
+  readonly delegation?: {
+    readonly maxDepth?: number
+    readonly allow?: ReadonlyArray<string>
+    readonly auto?: boolean
+  }
 }
 
 export type AgentSave = {

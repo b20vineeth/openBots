@@ -5,7 +5,9 @@ import type { Context } from "@openbots/plugin/effect/plugin"
 import type { SessionHooks } from "@openbots/plugin/effect/session"
 import { Effect, Predicate, Schema } from "effect"
 import { Agent } from "../../agent.js"
+import { AgentSelection } from "../../agent-selection.js"
 import { Config } from "../../config.js"
+import { Delegation } from "../../delegation.js"
 import { Job } from "../../job.js"
 import { Model } from "../../model.js"
 import { Permission } from "../../permission.js"
@@ -126,13 +128,32 @@ export const Plugin = {
                     ),
                   )
               }
-              const limit = Config.latest(yield* config.entries(), "experimental")?.subagent_depth ?? 1
+              // Delegation policy narrows the runtime limit; it never widens the configured one.
+              const configuredLimit = Config.latest(yield* config.entries(), "experimental")?.subagent_depth ?? 1
+              const parentAgent = yield* agents.get(context.agent)
+              const limit = Delegation.depthLimit(parentAgent, configuredLimit)
               if (depth >= limit)
                 return yield* new ToolFailure({
-                  message: `Subagent depth limit reached (${limit}). Increase "experimental.subagent_depth" to allow nested subagents.`,
+                  message: `Subagent depth limit reached (${limit}). Increase "experimental.subagent_depth" or the agent's delegation depth to allow nested subagents.`,
                 })
-              const agent = yield* agents.resolve(input.agent)
-              if (agent === undefined) return yield* new ToolFailure({ message: `Unknown agent: ${input.agent}` })
+              const requested = input.agent.trim()
+              const agent =
+                requested.toLowerCase() === "auto"
+                  ? AgentSelection.select({
+                      text: `${input.description}\n${input.prompt}`,
+                      agents: yield* agents.list(),
+                      exclude: String(context.agent),
+                    })?.agent
+                  : yield* agents.resolve(requested)
+              if (agent === undefined)
+                return yield* new ToolFailure({
+                  message:
+                    requested.toLowerCase() === "auto"
+                      ? "No enabled specialized agent matches this task. Pass an agent id explicitly."
+                      : `Unknown agent: ${input.agent}`,
+                })
+              const denial = Delegation.authorize(parentAgent, agent)
+              if (denial !== undefined) return yield* new ToolFailure({ message: denial })
               if (agent.mode === "primary")
                 return yield* new ToolFailure({ message: `Agent ${input.agent} cannot run as a subagent` })
               yield* permission

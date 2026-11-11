@@ -100,7 +100,10 @@ it.live(
         overrides: [
           llmClient.replace(Layer.succeed(LLMClient.Service, llm)),
           SessionRunnerModel.node.replace(
-            Layer.succeed(SessionRunnerModel.Service, { resolve: () => Effect.succeed(model) }),
+            Layer.succeed(SessionRunnerModel.Service, {
+              resolve: () => Effect.succeed(model),
+              selectFallback: () => Effect.succeed(undefined),
+            }),
           ),
         ],
       }
@@ -193,7 +196,10 @@ it.live(
           overrides: [
             llmClient.replace(Layer.succeed(LLMClient.Service, llm)),
             SessionRunnerModel.node.replace(
-              Layer.succeed(SessionRunnerModel.Service, { resolve: () => Effect.succeed(model) }),
+              Layer.succeed(SessionRunnerModel.Service, {
+                resolve: () => Effect.succeed(model),
+                selectFallback: () => Effect.succeed(undefined),
+              }),
             ),
           ],
         },

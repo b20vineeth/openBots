@@ -503,6 +503,13 @@ function agentInfo(value: Agent.Info) {
       body: { ...value.request.body },
     },
     permissions: value.permissions.map((permission) => ({ ...permission })),
+    capabilities: value.capabilities && [...value.capabilities],
+    tools: value.tools && [...value.tools],
+    skills: value.skills && [...value.skills],
+    delegation: value.delegation && {
+      ...value.delegation,
+      allow: value.delegation.allow && [...value.delegation.allow],
+    },
   }
 }
 

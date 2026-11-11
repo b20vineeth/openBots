@@ -3,6 +3,8 @@ export * as AgentPlugin from "./agent.js"
 import { define } from "@openbots/plugin/effect/plugin"
 import { Effect } from "effect"
 import { Agent } from "../agent.js"
+import { BuiltinAgent, type Definition } from "../builtin-agent.js"
+import { ModelRouting } from "../model-routing.js"
 
 const PROMPT_EXPLORE = `You are a file search specialist. You excel at thoroughly navigating and exploring codebases.
 
@@ -49,6 +51,18 @@ Rules:
 - If the conversation ends with an unanswered question to the user, preserve that exact question
 - If the conversation ends with an imperative statement or request to the user (e.g. "Now please run the command and paste the console output"), always include that exact request in the summary`
 
+/** The catalog prompt plus the recommended profile, which is only guidance; permissions gate execution. */
+function withGuidance(definition: Definition) {
+  return [
+    definition.prompt,
+    "",
+    `Capabilities: ${definition.capabilities.join(", ")}.`,
+    `Recommended tools: ${definition.tools.join(", ")}.`,
+    `Recommended skills: ${definition.skills.length > 0 ? definition.skills.join(", ") : "none"}.`,
+    "Recommended tools are not permissions. The tool registry, integrations, and project permissions decide what you may run.",
+  ].join("\n")
+}
+
 export const Plugin = define({
   id: "tool.agent",
   effect: Effect.fn(function* (ctx) {
@@ -59,6 +73,24 @@ export const Plugin = define({
       editor.origin(Agent.ID.make("compaction"), { kind: "builtin" })
       editor.origin(Agent.ID.make("title"), { kind: "builtin" })
       editor.origin(Agent.ID.make("summary"), { kind: "builtin" })
+
+      for (const definition of BuiltinAgent.definitions) {
+        const id = Agent.ID.make(definition.id)
+        editor.origin(id, { kind: "builtin" })
+        editor.update(id, (item) => {
+          item.name = Agent.Name.make(definition.name)
+          item.description = definition.description
+          item.icon = definition.icon
+          item.capabilities = [...definition.capabilities]
+          item.tools = [...definition.tools]
+          item.skills = [...definition.skills]
+          item.delegation = { ...definition.delegation, allow: [...definition.delegation.allow] }
+          item.mode = definition.mode
+          item.routing = ModelRouting.mutablePolicy(definition.routing)
+          item.system = withGuidance(definition)
+          item.permissions.push(...definition.permissions.map((rule) => ({ ...rule })))
+        })
+      }
 
       editor.update(Agent.defaultID, (item) => {
         item.name = Agent.Name.make("Build")

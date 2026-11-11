@@ -30,6 +30,8 @@ import type {
   AgentEnableOutput,
   AgentDisableInput,
   AgentDisableOutput,
+  AgentResetInput,
+  AgentResetOutput,
   AgentDeleteInput,
   AgentDeleteOutput,
   AgentHistoryInput,
@@ -500,6 +502,11 @@ const EndpointAgentCreate = (raw: RawClient["server.agent"]) => (input: AgentCre
         steps: input["steps"],
         routing: input["routing"],
         permissions: input["permissions"],
+        icon: input["icon"],
+        capabilities: input["capabilities"],
+        tools: input["tools"],
+        skills: input["skills"],
+        delegation: input["delegation"],
       },
     }).pipe(Effect.mapError(mapClientError)),
   )
@@ -518,6 +525,11 @@ const EndpointAgentUpdate = (raw: RawClient["server.agent"]) => (input: AgentUpd
         steps: input["steps"],
         routing: input["routing"],
         permissions: input["permissions"],
+        icon: input["icon"],
+        capabilities: input["capabilities"],
+        tools: input["tools"],
+        skills: input["skills"],
+        delegation: input["delegation"],
         revision: input["revision"],
       },
     }).pipe(Effect.mapError(mapClientError)),
@@ -544,6 +556,15 @@ const EndpointAgentEnable = (raw: RawClient["server.agent"]) => (input: AgentEna
 const EndpointAgentDisable = (raw: RawClient["server.agent"]) => (input: AgentDisableInput) =>
   preserveEffect<AgentDisableOutput>()(
     raw["agent.disable"]({
+      params: { agentID: input["agentID"] },
+      query: { location: input["location"] },
+      payload: { revision: input["revision"] },
+    }).pipe(Effect.mapError(mapClientError)),
+  )
+
+const EndpointAgentReset = (raw: RawClient["server.agent"]) => (input: AgentResetInput) =>
+  preserveEffect<AgentResetOutput>()(
+    raw["agent.reset"]({
       params: { agentID: input["agentID"] },
       query: { location: input["location"] },
       payload: { revision: input["revision"] },
@@ -579,6 +600,7 @@ const adaptGroupAgent = (raw: RawClient["server.agent"]) => ({
   duplicate: EndpointAgentDuplicate(raw),
   enable: EndpointAgentEnable(raw),
   disable: EndpointAgentDisable(raw),
+  reset: EndpointAgentReset(raw),
   delete: EndpointAgentDelete(raw),
   history: EndpointAgentHistory(raw),
 })

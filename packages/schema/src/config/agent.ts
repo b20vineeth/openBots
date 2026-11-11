@@ -1,6 +1,7 @@
 export * as ConfigAgent from "./agent.js"
 
 import { Effect, Schema } from "effect"
+import { Agent } from "../agent.js"
 import { Permission } from "../permission.js"
 import { optional, PositiveInt } from "../schema.js"
 import { ModelRouting } from "../model-routing.js"
@@ -25,4 +26,9 @@ export class Info extends Schema.Class<Info>("Config.Agent")({
   steps: PositiveInt.pipe(optional),
   disabled: Schema.Boolean.pipe(optional),
   permissions: Permission.Ruleset.pipe(optional),
+  icon: Schema.String.pipe(optional),
+  capabilities: Schema.Array(Schema.String).pipe(optional),
+  tools: Schema.Array(Schema.String).pipe(optional),
+  skills: Schema.Array(Schema.String).pipe(optional),
+  delegation: Agent.Delegation.pipe(optional),
 }) {}

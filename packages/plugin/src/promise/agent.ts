@@ -21,6 +21,7 @@ type ManagementMethods =
   | "duplicate"
   | "enable"
   | "disable"
+  | "reset"
   | "delete"
   | "history"
 

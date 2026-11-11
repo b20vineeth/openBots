@@ -20,6 +20,15 @@ export type Name = typeof Name.Type
 export const Color = Schema.String.annotate({ identifier: "Agent.Color" })
 export type Color = typeof Color.Type
 
+/** What a specialist may hand to another agent, and how deep that chain may go. */
+export const Delegation = Schema.Struct({
+  maxDepth: PositiveInt.pipe(optional),
+  /** Delegation targets; an empty list forbids delegation entirely. Absent means unrestricted. */
+  allow: Schema.Array(Schema.String).pipe(optional),
+  auto: Schema.Boolean.pipe(optional),
+}).annotate({ identifier: "Agent.Delegation" })
+export type Delegation = typeof Delegation.Type
+
 export interface Info extends Schema.Schema.Type<typeof Info> {}
 export const Info = Schema.Struct({
   id: ID,
@@ -35,6 +44,14 @@ export const Info = Schema.Struct({
   color: Color.pipe(optional),
   steps: PositiveInt.pipe(optional),
   permissions: Permission.Ruleset,
+  /** Icon name from the UI catalog, shown in Agent Management. */
+  icon: Schema.String.pipe(optional),
+  /** Task categories this agent is meant to handle; automatic selection ranks them. */
+  capabilities: Schema.Array(Schema.String).pipe(optional),
+  /** Recommended tools. These are metadata, not grants: the tool registry and permissions decide. */
+  tools: Schema.Array(Schema.String).pipe(optional),
+  skills: Schema.Array(Schema.String).pipe(optional),
+  delegation: Delegation.pipe(optional),
 })
   .annotate({ identifier: "Agent.Info" })
   .pipe(
@@ -87,6 +104,15 @@ export const Managed = Schema.Struct({
   system: Schema.String.pipe(optional),
   steps: PositiveInt.pipe(optional),
   color: Color.pipe(optional),
+  icon: Schema.String.pipe(optional),
+  capabilities: Schema.Array(Schema.String).pipe(optional),
+  tools: Schema.Array(Schema.String).pipe(optional),
+  skills: Schema.Array(Schema.String).pipe(optional),
+  delegation: Delegation.pipe(optional),
+  /** A runtime-critical built-in that cannot be disabled. */
+  protected: Schema.Boolean,
+  /** True when a configuration document overrides this built-in's defaults. */
+  overridden: Schema.Boolean,
   /** The newest session this agent ran, for the list's last-execution column. */
   last: Schema.Struct({
     at: Schema.Number,

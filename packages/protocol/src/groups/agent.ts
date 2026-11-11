@@ -24,6 +24,11 @@ const Draft = Schema.Struct({
   steps: PositiveInt.pipe(Schema.optional),
   routing: ModelRouting.Policy.pipe(Schema.optional),
   permissions: Permission.Ruleset.pipe(Schema.optional),
+  icon: Schema.String.pipe(Schema.optional),
+  capabilities: Schema.Array(Schema.String).pipe(Schema.optional),
+  tools: Schema.Array(Schema.String).pipe(Schema.optional),
+  skills: Schema.Array(Schema.String).pipe(Schema.optional),
+  delegation: Agent.Delegation.pipe(Schema.optional),
 }).annotate({ identifier: "Agent.Draft" })
 
 const CreatePayload = Schema.Struct({
@@ -214,6 +219,23 @@ export const AgentGroup = HttpApiGroup.make("server.agent")
         identifier: "agent.disable",
         summary: "Disable an agent",
         description: "Write a disabled override so the agent no longer registers; its definition is kept.",
+      }),
+    ),
+  )
+  .add(
+    HttpApiEndpoint.post("agent.reset", "/api/agent/:agentID/reset", {
+      params: { agentID: Agent.ID },
+      query: LocationQuery,
+      payload: RevisionPayload,
+      success: Agent.Managed,
+      error: errors,
+    })
+      .annotateMerge(locationQueryOpenApi)
+      .annotateMerge(
+      OpenApi.annotations({
+        identifier: "agent.reset",
+        summary: "Reset a built-in agent",
+        description: "Delete the built-in agent's configuration override so its immutable defaults return.",
       }),
     ),
   )

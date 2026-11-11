@@ -131,6 +131,11 @@ export type AgentCreateInput = {
       }
     | undefined
   readonly permissions?: Permission.Ruleset | undefined
+  readonly icon?: string | undefined
+  readonly capabilities?: ReadonlyArray<string> | undefined
+  readonly tools?: ReadonlyArray<string> | undefined
+  readonly skills?: ReadonlyArray<string> | undefined
+  readonly delegation?: Agent.Delegation | undefined
 }
 export type AgentCreateOutput = Agent.Managed
 export type AgentCreateOperation<E = never> = (input: AgentCreateInput) => Effect.Effect<AgentCreateOutput, E>
@@ -158,6 +163,11 @@ export type AgentUpdateInput = {
       }
     | undefined
   readonly permissions?: Permission.Ruleset | undefined
+  readonly icon?: string | undefined
+  readonly capabilities?: ReadonlyArray<string> | undefined
+  readonly tools?: ReadonlyArray<string> | undefined
+  readonly skills?: ReadonlyArray<string> | undefined
+  readonly delegation?: Agent.Delegation | undefined
   readonly revision: string
 }
 export type AgentUpdateOutput = Agent.Managed
@@ -187,6 +197,14 @@ export type AgentDisableInput = {
 }
 export type AgentDisableOutput = Agent.Managed
 export type AgentDisableOperation<E = never> = (input: AgentDisableInput) => Effect.Effect<AgentDisableOutput, E>
+
+export type AgentResetInput = {
+  readonly agentID: Agent.ID
+  readonly location?: { readonly directory?: string | undefined } | undefined
+  readonly revision: string
+}
+export type AgentResetOutput = Agent.Managed
+export type AgentResetOperation<E = never> = (input: AgentResetInput) => Effect.Effect<AgentResetOutput, E>
 
 export type AgentDeleteInput = {
   readonly agentID: Agent.ID
@@ -229,6 +247,7 @@ export interface AgentApi<E = never> {
   readonly duplicate: AgentDuplicateOperation<E>
   readonly enable: AgentEnableOperation<E>
   readonly disable: AgentDisableOperation<E>
+  readonly reset: AgentResetOperation<E>
   readonly delete: AgentDeleteOperation<E>
   readonly history: AgentHistoryOperation<E>
 }

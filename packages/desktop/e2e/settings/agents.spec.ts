@@ -160,17 +160,56 @@ test.afterAll(async () => {
 test("Agents opens from the AI navigation group and lists built-in and custom agents", async () => {
   await openAgents()
 
+  await expect(page.getByRole("heading", { name: "Built-in agents", exact: true })).toBeVisible()
   await expect(agentRow("build")).toBeVisible()
   await expect(agentRow("build")).toContainText("Built-in")
-  await expect(agentRow("build")).toContainText("Read only")
-  await expect(agentRow("build").getByRole("button", { name: "Edit", exact: true })).toHaveCount(0)
+  await expect(agentRow("build")).toContainText("System")
+  await expect(agentRow("build")).not.toContainText("Read only")
+  await expect(agentRow("build").getByRole("button", { name: "Edit", exact: true })).toHaveCount(1)
   await expect(agentRow("build").getByRole("button", { name: `Delete build`, exact: true })).toHaveCount(0)
+  for (const id of ["coding", "testing", "code-review", "debugging", "security", "devops", "database"])
+    await expect(agentRow(id)).toBeVisible()
+  for (const id of ["browser-automation", "document-excel", "business-analyst", "research", "orchestrator"])
+    await expect(agentRow(id)).toBeVisible()
 
   await setScheme("dark")
   await page.screenshot({ path: path.join(artifacts, "agents-list-dark.png") })
   await setScheme("light")
   await page.screenshot({ path: path.join(artifacts, "agents-list-light.png") })
   await setScheme("dark")
+})
+
+test("a built-in agent exposes its detail tabs, keeps an override, and resets to its defaults", async () => {
+  await agentRow("coding").getByRole("button", { name: "Edit", exact: true }).click()
+  const form = dialog("Edit agent")
+  await expect(form).toBeVisible()
+  for (const name of ["General", "AI Model", "Instructions", "Tools", "Skills", "Permissions", "Delegation", "Execution"])
+    await expect(form.getByRole("button", { name, exact: true })).toBeVisible()
+  await expect(form.locator('input[placeholder="release-reviewer"]')).toHaveValue("coding")
+  await expect(form.locator('input[placeholder="release-reviewer"]')).toBeDisabled()
+
+  await form.getByRole("button", { name: "Tools", exact: true }).click()
+  await expect(form.locator('input[placeholder="read, edit, grep, shell, subagent"]')).toHaveValue(/read/)
+  await form.getByRole("button", { name: "Skills", exact: true }).click()
+  await expect(form.locator('input[placeholder="unit-tests, app-e2e-tests"]')).toHaveValue(/unit-tests/)
+  await form.getByRole("button", { name: "Delegation", exact: true }).click()
+  await expect(form.locator('input[placeholder="testing, code-review, debugging"]')).toHaveValue(/testing/)
+  await expect(form.locator('input[placeholder="1"]')).toHaveValue("2")
+  await page.screenshot({ path: path.join(artifacts, "agents-builtin-delegation.png") })
+
+  await form.getByRole("button", { name: "General", exact: true }).click()
+  await form.locator('input[placeholder="When this agent should be used"]').fill("Overridden coding description")
+  await page.screenshot({ path: path.join(artifacts, "agents-builtin-detail.png") })
+  await form.getByRole("button", { name: "Save changes", exact: true }).click()
+  await expect(form).toBeHidden()
+
+  await expect(agentRow("coding")).toContainText("Overridden")
+  await expect(agentRow("coding")).toContainText("Overridden coding description")
+  await page.screenshot({ path: path.join(artifacts, "agents-builtin-overridden.png") })
+
+  await agentRow("coding").getByRole("button", { name: "Reset to default", exact: true }).click()
+  await expect(agentRow("coding")).not.toContainText("Overridden coding description")
+  await expect(agentRow("coding")).not.toContainText("Overridden")
 })
 
 test("the create form validates names and protects unsaved changes", async () => {
@@ -198,10 +237,13 @@ test("creating an agent persists routing, instructions, permissions, and executi
 
   await form.locator('input[placeholder="release-reviewer"]').fill(agentName)
   await form.locator('input[placeholder="When this agent should be used"]').fill("Reviews release notes.")
+  await form.getByRole("button", { name: "Instructions", exact: true }).click()
   await form
     .locator('textarea[placeholder="How this agent should behave"]')
     .fill("Review release notes for missing migrations and risky changes.")
+  await form.getByRole("button", { name: "General", exact: true }).click()
   await choose(form, "Role", "Subagent")
+  await form.getByRole("button", { name: "AI Model", exact: true }).click()
   await choose(form, "Routing mode", "Preferred with fallback")
   await form.locator('input[placeholder="anthropic"]').fill("fixture")
   await form.locator('input[placeholder="claude-sonnet-4-5"]').fill("fixture-1")
@@ -211,21 +253,29 @@ test("creating an agent persists routing, instructions, permissions, and executi
   await form.locator('input[placeholder="128000"]').fill("128000")
   await form.locator('input[placeholder="3"]').fill("1.5")
   await form.getByRole("switch", { name: "Require tool calling" }).click()
-  await form.locator('input[placeholder="Default"]').fill("8")
+  await page.screenshot({ path: path.join(artifacts, "agents-provider-configuration.png") })
 
+  await form.getByRole("button", { name: "Tools", exact: true }).click()
+  await form.locator('input[placeholder="read, edit, grep, shell, subagent"]').fill("read, edit, shell")
+  await form.getByRole("button", { name: "Skills", exact: true }).click()
+  await form.locator('input[placeholder="unit-tests, app-e2e-tests"]').fill("unit-tests")
+  await form.getByRole("button", { name: "Delegation", exact: true }).click()
+  await form.locator('input[placeholder="1"]').fill("2")
+  await form.locator('input[placeholder="testing, code-review, debugging"]').fill("testing, code-review")
+  await page.screenshot({ path: path.join(artifacts, "agents-delegation.png") })
+
+  await form.getByRole("button", { name: "Permissions", exact: true }).click()
   await form.getByRole("button", { name: "Add rule", exact: true }).click()
   const rule = form.locator('input[placeholder="read"]')
   await rule.fill("edit")
   await form.locator('input[placeholder="src/**"]').fill("docs/**")
-
-  await form.getByRole("heading", { name: "General", exact: true }).scrollIntoViewIfNeeded()
-  await page.screenshot({ path: path.join(artifacts, "agents-create-form.png") })
-  await form.getByRole("heading", { name: "AI provider", exact: true }).scrollIntoViewIfNeeded()
-  await page.screenshot({ path: path.join(artifacts, "agents-provider-configuration.png") })
-  await form.locator('input[placeholder="read"]').scrollIntoViewIfNeeded()
   await page.screenshot({ path: path.join(artifacts, "agents-security.png") })
-  await form.locator('input[placeholder="Default"]').scrollIntoViewIfNeeded()
+
+  await form.getByRole("button", { name: "Execution", exact: true }).click()
+  await form.locator('input[placeholder="Default"]').fill("8")
   await page.screenshot({ path: path.join(artifacts, "agents-execution.png") })
+  await form.getByRole("button", { name: "General", exact: true }).click()
+  await page.screenshot({ path: path.join(artifacts, "agents-create-form.png") })
 
   await form.getByRole("button", { name: "Create agent", exact: true }).click()
   await expect(form).toBeHidden()
@@ -245,18 +295,22 @@ test("editing keeps the same identity and the saved values reload into the form"
   const form = await openEdit(agentName)
   await page.screenshot({ path: path.join(artifacts, "agents-edit-form.png") })
   await expect(form.locator('input[placeholder="release-reviewer"]')).toHaveValue(agentName)
+  await form.getByRole("button", { name: "Instructions", exact: true }).click()
   await expect(form.locator("textarea")).toHaveValue(
     "Review release notes for missing migrations and risky changes.",
   )
+  await form.getByRole("button", { name: "AI Model", exact: true }).click()
   await expect(form.locator('input[placeholder="anthropic"]')).toHaveValue("fixture")
   await expect(form.locator('input[placeholder="claude-sonnet-4-5"]')).toHaveValue("fixture-1")
 
+  await form.getByRole("button", { name: "General", exact: true }).click()
   await form.locator('input[placeholder="When this agent should be used"]').fill("Updated release review.")
   await form.getByRole("button", { name: "Save changes", exact: true }).click()
   await expect(form).toBeHidden()
   await expect(agentRow(agentName)).toContainText("Updated release review.")
 
   const reopened = await openEdit(agentName)
+  await reopened.getByRole("button", { name: "AI Model", exact: true }).click()
   await expect(selectIn(reopened, "Routing mode")).toContainText("Preferred with fallback")
   await expect(reopened.locator('input[placeholder="anthropic"]')).toHaveValue("fixture")
   await expect(reopened.locator('input[placeholder="3"]')).toHaveValue("1.5")

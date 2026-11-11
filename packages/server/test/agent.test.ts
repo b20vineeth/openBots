@@ -132,7 +132,8 @@ it.live(
 
       const listed = decodeManagedList((yield* call("GET", "/api/agent/managed")).body)
       expect(listed.some((row) => String(row.id) === "release-reviewer")).toBe(true)
-      expect(listed.some((row) => String(row.id) === "build" && row.editable === false)).toBe(true)
+      const builtinRow = listed.find((row) => String(row.id) === "build")
+      expect(builtinRow).toMatchObject({ editable: true, deletable: false, protected: true, overridden: false })
 
       const updated = yield* call("PATCH", "/api/agent/release-reviewer", {
         mode: "subagent",
@@ -169,12 +170,28 @@ it.live(
       expect(copied.status).toBe(200)
       expect(String(decodeManaged(copied.body).id)).toBe("release-copy")
 
-      // Built-in definitions are owned by plugins and cannot be edited.
-      const builtin = yield* call("PATCH", "/api/agent/build", {
+      // Built-in definitions accept stored overrides, but their defaults and delete action stay protected.
+      const currentBuiltin = decodeManaged((yield* call("GET", "/api/agent/build/managed")).body)
+      const overridden = yield* call("PATCH", "/api/agent/build", {
         mode: "subagent",
-        revision: next.revision,
+        description: "Overridden build",
+        revision: currentBuiltin.revision,
       })
-      expect(builtin.status).toBe(403)
+      expect(overridden.status).toBe(200)
+      const custom = decodeManaged(overridden.body)
+      expect(custom).toMatchObject({ overridden: true, deletable: false, editable: true })
+      expect(custom.description).toBe("Overridden build")
+
+      const restored = yield* call("POST", "/api/agent/build/reset", { revision: custom.revision })
+      expect(restored.status).toBe(200)
+      const defaults = decodeManaged(restored.body)
+      expect(defaults.overridden).toBe(false)
+      expect(defaults.mode).toBe("primary")
+      expect(defaults.description).toContain("default agent")
+
+      // The runtime-critical build agent cannot be disabled.
+      const protectedDisable = yield* call("POST", "/api/agent/build/disable", { revision: defaults.revision })
+      expect(protectedDisable.status).toBe(403)
 
       // Duplicating wrote the same global document, so read the current row before the next edit.
       const beforeDisable = decodeManaged((yield* call("GET", "/api/agent/release-reviewer/managed")).body)
