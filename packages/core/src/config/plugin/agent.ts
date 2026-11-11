@@ -4,7 +4,8 @@ import { define } from "@openbots/plugin/effect/plugin"
 import { Document, Info, type Entry } from "@openbots/schema/config"
 import { ConfigAgent } from "@openbots/schema/config/agent"
 import path from "path"
-import { Effect, Option, PubSub, Schema, Stream } from "effect"
+import { Effect, Option, PubSub, Schema, Stream, Types } from "effect"
+import { ModelRouting } from "@openbots/schema/model-routing"
 import { Agent } from "../../agent.js"
 import { Config } from "../../config.js"
 import { ConfigMarkdown } from "../markdown.js"
@@ -109,6 +110,7 @@ export const Plugin = define({
                 providerID: item.model.providerID,
                 ...(item.model.variant === undefined ? {} : { variant: item.model.variant }),
               }
+            if (item.routing !== undefined) agent.routing = mutableRouting(item.routing)
             if (item.request !== undefined) {
               Object.assign(agent.request.headers, item.request.headers ?? {})
               Object.assign(agent.request.body, item.request.body ?? {})
@@ -131,6 +133,31 @@ export const Plugin = define({
 
 // Matches anything at or under <root>/{agent,agents,mode,modes}. No file-suffix
 // check: directory-level events such as renames carry no per-file paths.
+// Agent state is edited in place, so a routed policy is copied out of the config's readonly shape.
+function mutableRouting(policy: ModelRouting.Policy): Types.DeepMutable<ModelRouting.Policy> {
+  return {
+    mode: policy.mode,
+    ...(policy.preferred === undefined
+      ? {}
+      : {
+          preferred: {
+            id: policy.preferred.id,
+            providerID: policy.preferred.providerID,
+            ...(policy.preferred.variant === undefined ? {} : { variant: policy.preferred.variant }),
+          },
+        }),
+    ...(policy.allowProviders === undefined ? {} : { allowProviders: [...policy.allowProviders] }),
+    ...(policy.denyProviders === undefined ? {} : { denyProviders: [...policy.denyProviders] }),
+    ...(policy.denyModels === undefined ? {} : { denyModels: policy.denyModels.map((model) => ({ ...model })) }),
+    ...(policy.requireTools === undefined ? {} : { requireTools: policy.requireTools }),
+    ...(policy.requireInput === undefined ? {} : { requireInput: [...policy.requireInput] }),
+    ...(policy.minContext === undefined ? {} : { minContext: policy.minContext }),
+    ...(policy.maxInputCostPerMillionTokens === undefined
+      ? {}
+      : { maxInputCostPerMillionTokens: policy.maxInputCostPerMillionTokens }),
+  }
+}
+
 function isAgentSource(entries: Entry[], file: string) {
   return entries.some(
     (entry) =>

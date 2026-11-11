@@ -236,13 +236,15 @@ export function providerHost(providers: Provider.Interface): Plugin.Context["pro
   return {
     list: () => providers.available().pipe(Effect.map(located)),
     get: (input) =>
-      providers.get(Provider.ID.make(input.providerID)).pipe(
-        Effect.flatMap((provider) =>
-          provider === undefined
-            ? Effect.fail(new Error(`Provider not found: ${input.providerID}`))
-            : Effect.succeed(located(provider)),
+      providers
+        .get(Provider.ID.make(input.providerID))
+        .pipe(
+          Effect.flatMap((provider) =>
+            provider === undefined
+              ? Effect.fail(new Error(`Provider not found: ${input.providerID}`))
+              : Effect.succeed(located(provider)),
+          ),
         ),
-      ),
     reload: providers.reload,
     transform: (callback) =>
       providers.transform((editor) =>
@@ -486,6 +488,14 @@ function agentInfo(value: Agent.Info) {
   return {
     ...value,
     model: value.model && { ...value.model },
+    routing: value.routing && {
+      ...value.routing,
+      preferred: value.routing.preferred && { ...value.routing.preferred },
+      allowProviders: value.routing.allowProviders && [...value.routing.allowProviders],
+      denyProviders: value.routing.denyProviders && [...value.routing.denyProviders],
+      denyModels: value.routing.denyModels && value.routing.denyModels.map((model) => ({ ...model })),
+      requireInput: value.routing.requireInput && [...value.routing.requireInput],
+    },
     request: {
       settings: { ...value.request.settings },
       headers: { ...value.request.headers },

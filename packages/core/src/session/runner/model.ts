@@ -7,6 +7,7 @@ import { Provider } from "@openbots/schema/provider"
 import { Context, Effect, Layer, Schema } from "effect"
 import { Agent } from "../../agent.js"
 import { ModelResolver } from "../../model-resolver.js"
+import { ModelRouting } from "../../model-routing.js"
 import { SessionSchema } from "../schema.js"
 
 export class ModelNotSelectedError extends Schema.TaggedError<ModelNotSelectedError>()(
@@ -32,7 +33,15 @@ export class ModelUnavailableError extends Schema.TaggedError<ModelUnavailableEr
     return `Model unavailable: ${this.providerID}/${this.modelID}`
   }
 }
-export type Error = ModelNotSelectedError | ModelUnavailableError | ModelResolver.Error
+export class ModelRoutingFailedError extends Schema.TaggedError<ModelRoutingFailedError>()(
+  "SessionRunnerModel.ModelRoutingFailedError",
+  { sessionID: SessionSchema.ID, mode: ModelRouting.Mode, reason: Schema.String },
+) {
+  override get message() {
+    return `No model is eligible for ${this.mode} routing in session ${this.sessionID}: ${this.reason}`
+  }
+}
+export type Error = ModelNotSelectedError | ModelUnavailableError | ModelRoutingFailedError | ModelResolver.Error
 export type Resolved = ModelResolver.Resolved
 
 export interface Interface {
@@ -79,12 +88,33 @@ const layer = Layer.effect(
       resolve: Effect.fn("SessionRunnerModel.resolve")(function* (session, available) {
         // Location plugins populate and filter the catalog asynchronously during layer startup.
         if (!session.model) {
-          const agent = (yield* agents.select(session.agent)).info?.model
+          const agent = (yield* agents.select(session.agent)).info
+          const models = yield* available()
+          // A routing policy replaces the agent's fixed reference, but never the session's own
+          // selection: an explicit model chosen for this conversation always wins.
+          if (agent?.routing) {
+            const decision = ModelRouting.select(agent.routing, models)
+            if (decision instanceof ModelRouting.NoEligibleModelError)
+              return yield* new ModelRoutingFailedError({
+                sessionID: session.id,
+                mode: decision.mode,
+                reason: decision.reason,
+              })
+            const selected = models.find(
+              (model) => model.providerID === decision.selection.providerID && model.id === decision.selection.id,
+            )
+            if (!selected)
+              return yield* new ModelUnavailableError({
+                providerID: decision.selection.providerID,
+                modelID: decision.selection.id,
+              })
+            return yield* resolver.resolveModel(selected, decision.selection.variant)
+          }
           const preferred =
-            agent &&
-            (yield* available()).find((model) => model.providerID === agent.providerID && model.id === agent.id)
+            agent?.model &&
+            models.find((model) => model.providerID === agent.model!.providerID && model.id === agent.model!.id)
           const resolved = preferred
-            ? yield* resolver.resolveModel(preferred, agent.variant)
+            ? yield* resolver.resolveModel(preferred, agent?.model?.variant)
             : yield* resolver.resolve()
           if (resolved) return resolved
           return yield* new ModelNotSelectedError({ sessionID: session.id })
