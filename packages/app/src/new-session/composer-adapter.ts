@@ -15,6 +15,7 @@ import { useWorkspaceLocation } from "@/workspaces/location"
 import { createWorktree } from "@/workspaces/create"
 import { showToast } from "@/shell/notifications/toast"
 import { SessionRouteKey, SessionStateKey } from "@/runtime/server/scope"
+import { containsDirectory } from "@/project-first/sidebar-state"
 import { createSessionMessageHandoff } from "@/session/handoff"
 import type { DraftMcpControls } from "./mcp"
 
@@ -78,6 +79,20 @@ export function createNewSessionComposerAdapter(props: {
         return
       }
 
+      // The session this draft is about to create belongs to the project that owns its directory. Without
+      // one there is nothing to attach it to, so the send is refused rather than producing an unowned chat.
+      const projectV2 = await resolveProjectV2(serverSDK, sessionDirectory)
+
+      if (!projectV2) {
+        showToast({
+          title: language.t("session.new.projectRequired"),
+          description: language.t("sidebar.panel.selectProject"),
+        })
+        await pending?.rollback()
+
+        return
+      }
+
       const rollback = async () => {
         if (!pending) return
         data.project.invalidate()
@@ -95,6 +110,7 @@ export function createNewSessionComposerAdapter(props: {
 
       const created = data.session.create({
         id,
+        projectV2ID: projectV2.id,
         agent: selection.agent,
         model: {
           id: selection.model.modelID,
@@ -219,6 +235,12 @@ async function resolveSessionDirectory(input: {
       description: errorMessage(input.language, error),
     })
   })
+}
+
+async function resolveProjectV2(serverSDK: ReturnType<typeof useServerSDK>, directory: string) {
+  const projects = await serverSDK.api.project.projectV2.list().catch(() => undefined)
+
+  return projects?.find((project) => project.roots.some((root) => containsDirectory(root, directory)))
 }
 
 function errorMessage(language: ReturnType<typeof useLanguage>, cause: unknown) {

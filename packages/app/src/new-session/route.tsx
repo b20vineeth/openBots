@@ -1,5 +1,5 @@
 import { Navigate, useSearchParams } from "@solidjs/router"
-import { createMemo, ErrorBoundary, Show, type ParentProps } from "solid-js"
+import { createMemo, createResource, ErrorBoundary, Show, type ParentProps } from "solid-js"
 import { CommentsProvider } from "@/composer/comments"
 import { FileProvider } from "@/workspaces/files/model"
 import { useGlobal } from "@/runtime/server/runtime"
@@ -11,6 +11,8 @@ import { ServerConnection } from "@/runtime/server/registry"
 import { useTabs, type DraftTab } from "@/shell/tabs/tabs"
 import { SessionUIProvider } from "@/shell/routes/session-ui-provider"
 import NewSession from "@/new-session/screen"
+import { ProjectLanding } from "@/project-first/overview"
+import { containsDirectory } from "@/project-first/sidebar-state"
 import { IncompatibleServerPanel } from "@/session/incompatible-server-panel"
 import { ErrorPage } from "@/shell/errors/error"
 import { SessionPanelFrame, SessionRouteFrame } from "@/session/session-frame"
@@ -50,6 +52,21 @@ function ResolvedDraftRoute(props: { draft: DraftTab }) {
 function ResolvedDraftContent(props: { draft: DraftTab }) {
   const server = useServer()
   const tabs = useTabs()
+  const [projects] = createResource(() => server.ctx.sdk.api.project.projectV2.list())
+  // A draft opened for a directory no project owns has no chat to show. The project-first screen replaces the
+  // composer, its model selector and its quick actions instead of letting the session be created unowned.
+  // A project list that failed to load proves nothing about this directory, so the draft stays usable rather
+  // than being replaced by a state it cannot verify.
+  const hasProject = () =>
+    projects.error !== undefined ||
+    projects()?.some((project) => project.roots.some((root) => containsDirectory(root, props.draft.directory)))
+  const unowned = () => (
+    <SessionRouteFrame padded>
+      <SessionPanelFrame raised>
+        <ProjectLanding />
+      </SessionPanelFrame>
+    </SessionRouteFrame>
+  )
 
   return (
     <Show
@@ -77,15 +94,23 @@ function ResolvedDraftContent(props: { draft: DraftTab }) {
           </SessionRouteFrame>
         )}
       >
-        <ModelsProvider directory={props.draft.directory}>
-          <LocationProvider directory={props.draft.directory}>
-            <SessionUIProvider directory={props.draft.directory} server={props.draft.server}>
-              <DraftProviders>
-                <NewSession draftId={props.draft.draftID} />
-              </DraftProviders>
-            </SessionUIProvider>
-          </LocationProvider>
-        </ModelsProvider>
+        <Show when={projects.loading} fallback={<Show when={hasProject()} fallback={unowned()}>
+          <ModelsProvider directory={props.draft.directory}>
+            <LocationProvider directory={props.draft.directory}>
+              <SessionUIProvider directory={props.draft.directory} server={props.draft.server}>
+                <DraftProviders>
+                  <NewSession draftId={props.draft.draftID} />
+                </DraftProviders>
+              </SessionUIProvider>
+            </LocationProvider>
+          </ModelsProvider>
+        </Show>}>
+          <SessionRouteFrame padded>
+            <SessionPanelFrame raised>
+              <div class="p-8 text-[13px] text-v2-text-text-faint">Loading projects…</div>
+            </SessionPanelFrame>
+          </SessionRouteFrame>
+        </Show>
       </ErrorBoundary>
     </Show>
   )

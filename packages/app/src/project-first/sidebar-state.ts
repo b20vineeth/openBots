@@ -93,6 +93,15 @@ export function projectNameFromDirectory(directory: string) {
   return parts.length ? (parts[parts.length - 1]! ?? directory) : directory
 }
 
+/** Whether a directory sits inside a project root. Both sides come from the server as absolute paths, so the
+ * comparison is path-boundary aware and tolerates either separator. */
+export function containsDirectory(root: string, directory: string) {
+  const trim = (value: string) => value.replace(/\\/g, "/").replace(/\/+$/, "")
+  const base = trim(root)
+  const target = trim(directory)
+  return target === base || target.startsWith(`${base}/`)
+}
+
 export function buildNewConversationInput(project: Pick<ProjectV2Info, "id" | "defaultRoot">) {
   return {
     projectV2ID: project.id,
