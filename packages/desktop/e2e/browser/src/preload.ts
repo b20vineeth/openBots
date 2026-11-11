@@ -51,4 +51,27 @@ contextBridge.exposeInMainWorld("harness", {
   zoomOf: (id: string) => invoke<{ zoom: number; url: string; auto: boolean } | undefined>("harness:zoom-of", id),
   zoomDo: (id: string, action: string) => invoke<{ zoom: number; auto: boolean }>("harness:zoom-do", id, action),
   zoomChoices: () => invoke<Record<string, number>>("harness:zoom-choices"),
+  popupOpen: (url: string) => invoke<string>("harness:popup-open", url),
+  popupInfo: () =>
+    invoke<
+      Array<{
+        id: number
+        title: string
+        visible: boolean
+        url: string
+        toolbar: {
+          title: string
+          address: string
+          error: boolean
+          loading: boolean
+          canGoBack: boolean
+          canGoForward: boolean
+        }
+      }>
+    >("harness:popup-info"),
+  popupAct: (action: string) => invoke<void>("harness:popup-act", action),
+  popupNavigate: (url: string) => invoke<void>("harness:popup-navigate", url),
+  popupShot: () => invoke<string | undefined>("harness:popup-shot"),
+  popupPageShot: () => invoke<string | undefined>("harness:popup-page-shot"),
+  popupCloseAll: () => invoke<void>("harness:popup-close-all"),
 })
