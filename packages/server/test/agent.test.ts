@@ -221,6 +221,11 @@ it.live(
       // Duplicating kept an independent definition.
       expect(after.some((row) => String(row.id) === "release-copy")).toBe(true)
 
+      // A deleted definition can no longer disclose the sessions that ran under it.
+      const deletedHistory = yield* call("GET", "/api/agent/release-reviewer/history")
+      expect(deletedHistory.status).toBe(404)
+      expect(deletedHistory.body).toMatchObject({ _tag: "AgentNotFoundError", agentID: "release-reviewer" })
+
       const invalid = yield* call("POST", "/api/agent", { id: "Not Valid", scope: "global", mode: "primary" })
       expect(invalid.status).toBe(400)
 
