@@ -873,6 +873,18 @@ export const dict = {
   "settings.environments.filter.global": "Global Variables",
   "settings.environments.filter.project": "Project Variables",
   "settings.environments.add": "Add Variable",
+  "settings.environments.row.open": "View {{key}}",
+  "settings.environments.details.title": "Environment variable",
+  "settings.environments.details.back": "Back to environments",
+  "settings.environments.details.backToList": "Back to list",
+  "settings.environments.details.loadFailed": "Could not load this environment variable",
+  "settings.environments.details.notFound.title": "Environment variable not found",
+  "settings.environments.details.notFound.description":
+    "It may have been deleted. Go back to the list to choose another variable.",
+  "settings.environments.details.noIntegration": "Not bound to an integration",
+  "settings.environments.details.created": "Created",
+  "settings.environments.details.security":
+    "Secret values stay encrypted on the server. Revealing one is a separate, logged action and hides again after 10 seconds.",
   "settings.environments.empty.title": "No environment variables yet",
   "settings.environments.empty.description":
     "Add a variable to make configuration and credentials available to authorized Skills, Plugins, MCP, UTCP, and Agents.",

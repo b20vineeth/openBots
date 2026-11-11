@@ -7467,6 +7467,10 @@ export type EnvironmentListInput = {
 
 export type EnvironmentListOutput = { data: EnvironmentPage }["data"]
 
+export type EnvironmentGetInput = { readonly variableID: { readonly variableID: string }["variableID"] }
+
+export type EnvironmentGetOutput = { data: EnvironmentEntry }["data"]
+
 export type EnvironmentCreateInput = {
   readonly id?: {
     readonly id?: string

@@ -27,6 +27,8 @@ type SettingsViewState = {
   target?: string
   subtab?: "mcps" | "plugins" | "skills" | "lsps"
   searchActivation?: number
+  /** The environment variable whose details the Environments page shows. */
+  variable?: string
 }
 
 type SettingsNestedView =
@@ -101,6 +103,7 @@ export function parseSettingsView(
   const server = params.get("server")
   const project = params.get("project")
   const projectID = params.get("projectID")
+  const variable = params.get("variable") ?? undefined
   const subtab = params.get("subtab")
   // The canonical `subtab` wins when both forms are present; otherwise the composite value names it.
   const requestedSubtab = subtab ?? composite
@@ -131,6 +134,10 @@ export function parseSettingsView(
   if (!project && server && isServerTab(tab))
     return { type: "server", server, tab, subtab: nested === "lsps" ? undefined : nested, ...transient }
 
+  // Only the Environments page has a details screen, so a stray parameter on another page is ignored.
+  if (!project && !server && tab === "environments")
+    return { type: "root", tab, subtab: undefined, variable, ...transient }
+
   if (!project && !server && isRootTab(tab))
     return { type: "root", tab, subtab: nested === "lsps" ? undefined : nested, ...transient }
 
@@ -152,6 +159,8 @@ export function settingsViewUrl(view: SettingsView) {
   if (view.tab !== "general") params.set("tab", view.tab)
 
   if (view.tab === "extensions" && view.subtab) params.set("subtab", view.subtab)
+
+  if (view.type === "root" && view.tab === "environments" && view.variable) params.set("variable", view.variable)
   const search = params.toString()
 
   return search ? `/settings?${search}` : "/settings"

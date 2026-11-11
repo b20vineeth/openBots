@@ -2410,6 +2410,23 @@ export type EnvironmentListOperation<E = never> = (
   input?: EnvironmentListInput,
 ) => Effect.Effect<EnvironmentListOutput, E>
 
+export type EnvironmentGetInput = { readonly variableID: string }
+export type EnvironmentGetOutput = {
+  readonly id: string
+  readonly key: string
+  readonly type: "text" | "password" | "api_key" | "token" | "secret" | "json" | "boolean" | "number"
+  readonly description?: string | undefined
+  readonly isSecret: boolean
+  readonly scope: "global" | "project"
+  readonly projectID?: ProjectV2.ID | undefined
+  readonly profile: string
+  readonly integration?: string | undefined
+  readonly value: string | null
+  readonly hasValue: boolean
+  readonly time: { readonly created: number; readonly updated: number }
+}
+export type EnvironmentGetOperation<E = never> = (input: EnvironmentGetInput) => Effect.Effect<EnvironmentGetOutput, E>
+
 export type EnvironmentCreateInput = {
   readonly id?: string | undefined
   readonly key: string
@@ -2560,6 +2577,7 @@ export type EnvironmentRevealOperation<E = never> = (
 
 export interface EnvironmentApi<E = never> {
   readonly list: EnvironmentListOperation<E>
+  readonly get: EnvironmentGetOperation<E>
   readonly create: EnvironmentCreateOperation<E>
   readonly update: EnvironmentUpdateOperation<E>
   readonly remove: EnvironmentRemoveOperation<E>

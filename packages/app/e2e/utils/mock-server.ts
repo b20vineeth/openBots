@@ -123,6 +123,9 @@ export interface MockServerConfig {
   onSkillCreate?: (body: unknown) => void
   // Served by `/api/cli`; the settings providers page lists one row per detected CLI.
   cli?: Resolvable<unknown[]>
+  // Environment variables served by `/api/environment*`. A seed's `plain` is its revealable value, so a scenario can
+  // assert a revealed secret without the fixture carrying it in `value`; creates, updates, and deletes mutate this list.
+  environment?: Resolvable<unknown[]>
   // Replaces the `/api/worktree` inventory, which defaults to the directory plus project sandboxes.
   worktrees?: Resolvable<unknown[]>
   // Without them, creating or removing a worktree answers 501 MockUnsupported. `onWorktreeCreate` may hold the request
@@ -775,6 +778,87 @@ function mockHandlers(
       ),
     )
 
+  // Environment variables live for the server's lifetime, like the vault rows behind the real endpoints.
+  const environmentVariables = new Map<string, Record<string, unknown>>()
+  const environmentValues = new Map<string, string>()
+  const environmentSequence = { count: 0 }
+  const secretTypes = new Set(["password", "api_key", "token", "secret"])
+
+  const nextEnvironmentID = () => {
+    do environmentSequence.count += 1
+    while (environmentVariables.has(`envv_mock_${environmentSequence.count}`))
+
+    return `envv_mock_${environmentSequence.count}`
+  }
+
+  const seedEnvironment = (item: unknown) => {
+    if (!Predicate.isObject(item)) return
+    const id = Predicate.isString(item.id) ? item.id : nextEnvironmentID()
+    const type = Predicate.isString(item.type) ? item.type : "text"
+    const value = Predicate.isString(item.value) ? item.value : ""
+    const plain = Predicate.isString(item.plain) ? item.plain : value
+
+    if (plain) environmentValues.set(id, plain)
+    environmentVariables.set(id, {
+      key: Predicate.isString(item.key) ? item.key : "VARIABLE",
+      type,
+      isSecret: secretTypes.has(type),
+      scope: item.scope === "project" ? "project" : "global",
+      profile: Predicate.isString(item.profile) ? item.profile : "default",
+      hasValue: plain.length > 0,
+      time: { created: Date.now(), updated: Date.now() },
+      ...item,
+      id,
+      description: Predicate.isString(item.description) ? item.description : undefined,
+      projectID: Predicate.isString(item.projectID) ? item.projectID : undefined,
+      integration: Predicate.isString(item.integration) ? item.integration : undefined,
+      value: secretTypes.has(type) ? null : value,
+    })
+  }
+
+  // A create merges its payload over nothing; an update over the stored entry, treating null as "clear this field".
+  const environmentEntry = (id: string, payload: Record<string, unknown>, existing?: Record<string, unknown>) => {
+    const type = (Predicate.isString(payload.type) ? payload.type : (existing?.type as string)) ?? "text"
+    const value = Predicate.isString(payload.value) ? payload.value : undefined
+
+    if (value !== undefined) environmentValues.set(id, value)
+    const plain = environmentValues.get(id) ?? ""
+
+    return {
+      id,
+      key: (Predicate.isString(payload.key) ? payload.key : (existing?.key as string)) ?? "VARIABLE",
+      type,
+      description:
+        payload.description === null
+          ? undefined
+          : (Predicate.isString(payload.description) ? payload.description : (existing?.description as string)),
+      isSecret: secretTypes.has(type),
+      scope:
+        payload.scope === "project" || payload.scope === "global"
+          ? payload.scope
+          : ((existing?.scope as string) ?? "global"),
+      projectID:
+        payload.projectID === null
+          ? undefined
+          : (Predicate.isString(payload.projectID) ? payload.projectID : (existing?.projectID as string)),
+      profile: (Predicate.isString(payload.profile) ? payload.profile : (existing?.profile as string)) ?? "default",
+      integration:
+        payload.integration === null
+          ? undefined
+          : (Predicate.isString(payload.integration)
+              ? payload.integration
+              : (existing?.integration as string)),
+      value: secretTypes.has(type) ? null : plain,
+      hasValue: plain.length > 0,
+      time: { created: (existing?.time as { created: number })?.created ?? Date.now(), updated: Date.now() },
+    }
+  }
+
+  const missingEnvironment = (variableID: string) =>
+    new MockNotFound({ message: `Environment variable not found: ${variableID}` })
+
+  for (const item of config.environment ? resolve(config.environment) : []) seedEnvironment(item)
+
   // Configured servers plus definitions written through this dialog; a saved definition wins over a configured one.
   const mcpServers = (directory: string) => {
     const saved = [...state.mcpSaved.entries()]
@@ -913,6 +997,92 @@ function mockHandlers(
             ],
           }),
         cliList: () => Effect.sync(() => ({ data: resolve(config.cli ?? []) })),
+        environmentList: (ctx) =>
+          Effect.sync(() => {
+            const query = ctx.query
+            const page = Math.max(1, Number(query.page ?? "1") || 1)
+            const pageSize = Math.max(1, Number(query.pageSize ?? "25") || 25)
+            const items = [...environmentVariables.values()]
+              .filter((item) => {
+                const key = String(item.key).toLowerCase()
+
+                if (query.search && !key.includes(query.search.toLowerCase())) return false
+                if (query.type && item.type !== query.type) return false
+                if (query.filter === "secret" && !item.isSecret) return false
+                if (query.filter === "nonsecret" && item.isSecret) return false
+                if ((query.filter === "global" || query.filter === "project") && item.scope !== query.filter) return false
+                if (query.profile && item.profile !== query.profile) return false
+                if (query.integration && item.integration !== query.integration) return false
+
+                return true
+              })
+              .toSorted((left, right) => String(left.key).localeCompare(String(right.key)))
+
+            return {
+              data: {
+                items: items.slice((page - 1) * pageSize, page * pageSize),
+                total: items.length,
+                page,
+                pageSize,
+              },
+            }
+          }),
+        environmentGet: (ctx) =>
+          Effect.suspend(() => {
+            const found = environmentVariables.get(ctx.params.variableID)
+
+            return found
+              ? Effect.succeed({ data: found })
+              : Effect.fail(missingEnvironment(ctx.params.variableID))
+          }),
+        environmentCreate: (ctx) =>
+          Effect.sync(() => {
+            const payload = Option.getOrElse(decodeJsonObject(ctx.payload), () => ({}))
+            const id = nextEnvironmentID()
+            const created = environmentEntry(id, payload)
+            environmentVariables.set(id, created)
+
+            return { data: created }
+          }),
+        environmentUpdate: (ctx) =>
+          Effect.suspend(() => {
+            const existing = environmentVariables.get(ctx.params.variableID)
+
+            if (!existing) return Effect.fail(missingEnvironment(ctx.params.variableID))
+            const payload = Option.getOrElse(decodeJsonObject(ctx.payload), () => ({}))
+            const updated = environmentEntry(ctx.params.variableID, payload, existing)
+            environmentVariables.set(ctx.params.variableID, updated)
+
+            return Effect.succeed({ data: updated })
+          }),
+        environmentRemove: (ctx) =>
+          Effect.suspend(() => {
+            if (!environmentVariables.delete(ctx.params.variableID))
+              return Effect.fail(missingEnvironment(ctx.params.variableID))
+            environmentValues.delete(ctx.params.variableID)
+
+            return noContent
+          }),
+        environmentOptions: () =>
+          Effect.sync(() => {
+            const items = [...environmentVariables.values()]
+
+            return {
+              data: {
+                environments: [...new Set(items.map((item) => String(item.profile)))].toSorted(),
+                integrations: [...new Set(items.flatMap((item) => (item.integration ? [String(item.integration)] : [])))].toSorted(),
+              },
+            }
+          }),
+        environmentDefaults: (ctx) =>
+          Effect.succeed({ data: { projectID: ctx.query.projectID, integrations: [] } }),
+        environmentReveal: (ctx) =>
+          Effect.suspend(() => {
+            if (!environmentVariables.has(ctx.params.variableID))
+              return Effect.fail(missingEnvironment(ctx.params.variableID))
+
+            return Effect.succeed({ data: { value: environmentValues.get(ctx.params.variableID) ?? "" } })
+          }),
         provider: () =>
           Effect.succeed({ location: location(config), data: currentProviders(resolve(config.provider)) }),
         model: () => Effect.succeed({ location: location(config), data: currentModels(resolve(config.provider)) }),

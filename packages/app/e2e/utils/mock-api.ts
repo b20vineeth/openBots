@@ -103,6 +103,53 @@ const Group = HttpApiGroup.make("mock")
   .add(HttpApiEndpoint.get("model", "/api/model", { success: Json }))
   .add(HttpApiEndpoint.get("modelDefault", "/api/model/default", { success: Json }))
   .add(HttpApiEndpoint.get("cliList", "/api/cli", { success: Json }))
+  .add(
+    HttpApiEndpoint.get("environmentList", "/api/environment", {
+      query: Schema.Struct({
+        search: Schema.optional(Schema.String),
+        type: Schema.optional(Schema.String),
+        filter: Schema.optional(Schema.String),
+        projectID: Schema.optional(Schema.String),
+        profile: Schema.optional(Schema.String),
+        integration: Schema.optional(Schema.String),
+        page: Schema.optional(Schema.String),
+        pageSize: Schema.optional(Schema.String),
+      }),
+      success: Json,
+    }),
+  )
+  .add(
+    HttpApiEndpoint.get("environmentGet", "/api/environment/:variableID", {
+      params: { variableID: Schema.String },
+      success: Json,
+      error: MockNotFound.pipe(HttpApiSchema.status(404)),
+    }),
+  )
+  .add(HttpApiEndpoint.post("environmentCreate", "/api/environment", { payload: JsonPayload, success: Json }))
+  .add(
+    HttpApiEndpoint.patch("environmentUpdate", "/api/environment/:variableID", {
+      params: { variableID: Schema.String },
+      payload: JsonPayload,
+      success: Json,
+      error: MockNotFound.pipe(HttpApiSchema.status(404)),
+    }),
+  )
+  .add(
+    HttpApiEndpoint.delete("environmentRemove", "/api/environment/:variableID", {
+      params: { variableID: Schema.String },
+      success: NoContent,
+      error: MockNotFound.pipe(HttpApiSchema.status(404)),
+    }),
+  )
+  .add(HttpApiEndpoint.get("environmentOptions", "/api/environment/options", { success: Json }))
+  .add(HttpApiEndpoint.get("environmentDefaults", "/api/environment/defaults", { success: Json }))
+  .add(
+    HttpApiEndpoint.post("environmentReveal", "/api/environment/:variableID/reveal", {
+      params: { variableID: Schema.String },
+      success: Json,
+      error: MockNotFound.pipe(HttpApiSchema.status(404)),
+    }),
+  )
   .add(HttpApiEndpoint.get("integrationList", "/api/integration", { success: Json }))
   .add(
     HttpApiEndpoint.get("integrationGet", "/api/integration/:integrationID", {

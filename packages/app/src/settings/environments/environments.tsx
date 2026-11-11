@@ -23,6 +23,9 @@ import { SettingsDialog } from "../components/SettingsDialog"
 import { SettingsIcon } from "../components/SettingsIcon"
 import { SettingsTextarea, SettingsTextInput } from "../components/SettingsInput"
 import { SettingsSelect } from "../components/SettingsSelect"
+import { useSettingsSurface } from "../surface"
+import { EnvironmentDetails } from "./environment-details"
+import { mask, secret, typeLabelKeys } from "./environment-format"
 import "./environments.css"
 
 type Draft = {
@@ -54,32 +57,21 @@ const initialDraft = (): Draft => ({
   replaceSecret: false,
 })
 
-const secretTypes = new Set<Environment.VariableType>(["password", "api_key", "token", "secret"])
 const keyPattern = /^[A-Za-z_][A-Za-z0-9_]*$/
 const profilePattern = /^[A-Za-z0-9][A-Za-z0-9_-]*$/
 const integrationPattern = /^[A-Za-z0-9][A-Za-z0-9_-]*$/
-const mask = "••••••••••••••••"
 const bannerKey = "openbots.environments.banner-dismissed"
 const json = Schema.decodeUnknownOption(Schema.fromJsonString(Schema.Unknown))
-
-const typeLabelKeys = {
-  text: "settings.environments.type.text",
-  password: "settings.environments.type.password",
-  api_key: "settings.environments.type.api_key",
-  token: "settings.environments.type.token",
-  secret: "settings.environments.type.secret",
-  json: "settings.environments.type.json",
-  boolean: "settings.environments.type.boolean",
-  number: "settings.environments.type.number",
-} as const
-
-function secret(type: Environment.VariableType) {
-  return secretTypes.has(type)
-}
 
 export const SettingsEnvironments: Component = () => {
   const language = useLanguage()
   const sdk = useServerSDK()
+  const surface = useSettingsSurface()
+  // The route owns the selection, so refreshing or reopening the app restores the same details.
+  const selectedID = () => surface.view().variable
+  const [detailRevision, setDetailRevision] = createSignal(0)
+  const openDetails = (entry: EnvironmentEntry) => surface.variable(entry.id)
+  const closeDetails = () => surface.variable(undefined)
 
   const [items, setItems] = createSignal<ReadonlyArray<EnvironmentEntry>>([])
   const [total, setTotal] = createSignal(0)
@@ -311,32 +303,34 @@ export const SettingsEnvironments: Component = () => {
     const projectID = draft.scope === "project" ? ProjectV2ID.ascending(draft.projectID) : undefined
     const description = draft.description.trim() || undefined
     try {
-      if (draft.mode === "add") {
-        await sdk.api.environment.create({
-          key: draft.key,
-          type: draft.type,
-          value: draft.value,
-          description,
-          scope: draft.scope,
-          projectID,
-          profile: draft.profile,
-          integration: draft.integration.trim() || undefined,
-        })
-      } else {
-        await sdk.api.environment.update({
-          variableID: draft.id!,
-          ...(needsValue() ? { value: draft.value } : {}),
-          description: description ?? null,
-          scope: draft.scope,
-          projectID: projectID ?? null,
-          profile: draft.profile,
-          integration: draft.integration.trim() || null,
-        })
-      }
+      const saved =
+        draft.mode === "add"
+          ? await sdk.api.environment.create({
+              key: draft.key,
+              type: draft.type,
+              value: draft.value,
+              description,
+              scope: draft.scope,
+              projectID,
+              profile: draft.profile,
+              integration: draft.integration.trim() || undefined,
+            })
+          : await sdk.api.environment.update({
+              variableID: draft.id!,
+              ...(needsValue() ? { value: draft.value } : {}),
+              description: description ?? null,
+              scope: draft.scope,
+              projectID: projectID ?? null,
+              profile: draft.profile,
+              integration: draft.integration.trim() || null,
+            })
       setEditorOpen(false)
       hideRevealed()
       await load()
       await loadOptions()
+      // A new variable opens its own details; an edited one refreshes the screen already open.
+      if (draft.mode === "add") openDetails(saved)
+      else setDetailRevision((value) => value + 1)
       showToast({
         variant: "success",
         title: language.t(
@@ -362,7 +356,10 @@ export const SettingsEnvironments: Component = () => {
       await sdk.api.environment.remove({ variableID: target.id })
       setDeleteTarget(undefined)
       if (revealed()?.id === target.id) hideRevealed()
+      // The open details screen no longer exists, so return to the list instead of showing a missing row.
+      if (selectedID() === target.id) closeDetails()
       await load()
+      setDetailRevision((value) => value + 1)
       showToast({ variant: "success", title: language.t("settings.environments.delete.done") })
     } catch (cause) {
       showToast({
@@ -464,6 +461,24 @@ export const SettingsEnvironments: Component = () => {
 
   return (
     <>
+      <Show when={selectedID()}>
+        {(variableID) => (
+          <EnvironmentDetails
+            variableID={variableID()}
+            revision={detailRevision()}
+            initial={items().find((item) => item.id === variableID())}
+            revealed={revealed()?.id === variableID() ? revealed()!.value : undefined}
+            projectName={(projectID) => projects().find((project) => project.id === projectID)?.name}
+            onReveal={(entry) => setRevealTarget(entry)}
+            onHide={hideRevealed}
+            onBack={closeDetails}
+            onEdit={openEdit}
+            onDelete={(entry) => setDeleteTarget(entry)}
+          />
+        )}
+      </Show>
+
+      <Show when={!selectedID()}>
       <div class="settings-tab-header settings-environments-header">
         <div class="settings-tab-header-row">
           <div class="settings-environments-heading">
@@ -579,7 +594,15 @@ export const SettingsEnvironments: Component = () => {
                 <tbody>
                   <For each={items()}>
                     {(entry) => (
-                      <tr>
+                      <tr
+                        class="settings-environments-row"
+                        data-component="environment-row"
+                        data-environment={entry.id}
+                        onClick={(event) => {
+                          if (event.target instanceof Element && event.target.closest("input, button, a")) return
+                          openDetails(entry)
+                        }}
+                      >
                         <td class="settings-environments-check">
                           <input
                             type="checkbox"
@@ -589,7 +612,14 @@ export const SettingsEnvironments: Component = () => {
                           />
                         </td>
                         <td class="settings-environments-key">
-                          {entry.integration ? `${entry.profile}.${entry.integration}.${entry.key}` : entry.key}
+                          <button
+                            type="button"
+                            class="settings-environments-key-link"
+                            aria-label={language.t("settings.environments.row.open", { key: entry.key })}
+                            onClick={() => openDetails(entry)}
+                          >
+                            {entry.integration ? `${entry.profile}.${entry.integration}.${entry.key}` : entry.key}
+                          </button>
                         </td>
                         <td>
                           <span class={`settings-environments-type settings-environments-type--${entry.type}`}>
@@ -713,6 +743,7 @@ export const SettingsEnvironments: Component = () => {
           </div>
         </Show>
       </div>
+      </Show>
 
       <SettingsDialog
         open={editorOpen()}

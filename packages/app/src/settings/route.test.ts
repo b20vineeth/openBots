@@ -7,6 +7,16 @@ describe("settings route", () => {
     expect(parseSettingsView("", false)).toEqual({ type: "root", tab: "general", subtab: undefined })
   })
 
+  test("round trips one environment's details and drops the id on other pages", () => {
+    const view: SettingsView = { type: "root", tab: "environments", variable: "envv_123" }
+
+    expect(settingsViewUrl(view)).toBe("/settings?tab=environments&variable=envv_123")
+    expect(parseSettingsView(new URL(settingsViewUrl(view), "http://localhost").search, false)).toEqual(view)
+    // The parameter only addresses details on the Environments page.
+    expect(parseSettingsView("?tab=general&variable=envv_123", false)).toEqual({ type: "root", tab: "general" })
+    expect(parseSettingsView("?tab=environments", false)).toEqual({ type: "root", tab: "environments" })
+  })
+
   test("round trips the Browser page", () => {
     expect(parseSettingsView("?tab=browser", false)).toEqual({ type: "root", tab: "browser", subtab: undefined })
     expect(settingsViewUrl({ type: "root", tab: "browser" })).toBe("/settings?tab=browser")

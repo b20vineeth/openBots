@@ -201,6 +201,8 @@ import type {
   CredentialRemoveOutput,
   EnvironmentListInput,
   EnvironmentListOutput,
+  EnvironmentGetInput,
+  EnvironmentGetOutput,
   EnvironmentCreateInput,
   EnvironmentCreateOutput,
   EnvironmentUpdateInput,
@@ -1423,6 +1425,14 @@ const EndpointEnvironmentList = (raw: RawClient["server.environment"]) => (input
     ),
   )
 
+const EndpointEnvironmentGet = (raw: RawClient["server.environment"]) => (input: EnvironmentGetInput) =>
+  preserveEffect<EnvironmentGetOutput>()(
+    raw["environment.get"]({ params: { variableID: input["variableID"] } }).pipe(
+      Effect.mapError(mapClientError),
+      Effect.map((value) => value.data),
+    ),
+  )
+
 const EndpointEnvironmentCreate = (raw: RawClient["server.environment"]) => (input: EnvironmentCreateInput) =>
   preserveEffect<EnvironmentCreateOutput>()(
     raw["environment.create"]({
@@ -1534,6 +1544,7 @@ const EndpointEnvironmentReveal = (raw: RawClient["server.environment"]) => (inp
 
 const adaptGroupEnvironment = (raw: RawClient["server.environment"]) => ({
   list: EndpointEnvironmentList(raw),
+  get: EndpointEnvironmentGet(raw),
   create: EndpointEnvironmentCreate(raw),
   update: EndpointEnvironmentUpdate(raw),
   remove: EndpointEnvironmentRemove(raw),

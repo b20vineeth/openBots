@@ -195,6 +195,8 @@ import type {
   CredentialRemoveOutput,
   EnvironmentListInput,
   EnvironmentListOutput,
+  EnvironmentGetInput,
+  EnvironmentGetOutput,
   EnvironmentCreateInput,
   EnvironmentCreateOutput,
   EnvironmentUpdateInput,
@@ -1853,6 +1855,17 @@ export function make(options: ClientOptions) {
               page: input?.["page"],
               pageSize: input?.["pageSize"],
             },
+            successStatus: 200,
+            declaredStatuses: [400, 401],
+            empty: false,
+          },
+          requestOptions,
+        ).then((value) => value.data),
+      get: (input: EnvironmentGetInput, requestOptions?: RequestOptions) =>
+        request<{ readonly data: EnvironmentGetOutput }>(
+          {
+            method: "GET",
+            path: `/api/environment/${encodeURIComponent(input.variableID)}`,
             successStatus: 200,
             declaredStatuses: [400, 401],
             empty: false,

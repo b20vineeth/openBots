@@ -34,6 +34,15 @@ export const EnvironmentHandler = HttpApiBuilder.group(Api, "server.environment"
       }),
     )
     .handle(
+      "environment.get",
+      Effect.fn(function* (ctx) {
+        const environment = yield* EnvironmentVariables.Service
+        return {
+          data: yield* environment.get(ctx.params.variableID).pipe(Effect.mapError(invalid)),
+        }
+      }),
+    )
+    .handle(
       "environment.create",
       Effect.fn(function* (ctx) {
         const environment = yield* EnvironmentVariables.Service

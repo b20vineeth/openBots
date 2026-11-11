@@ -34,6 +34,19 @@ export const EnvironmentGroup = HttpApiGroup.make("server.environment")
     ),
   )
   .add(
+    HttpApiEndpoint.get("environment.get", "/api/environment/:variableID", {
+      params: { variableID: Environment.ID },
+      success: Schema.Struct({ data: Environment.Entry }),
+      error: InvalidRequestError,
+    }).annotateMerge(
+      OpenApi.annotations({
+        identifier: "environment.get",
+        summary: "Get environment variable",
+        description: "Read one variable's metadata by ID. A secret value is never returned.",
+      }),
+    ),
+  )
+  .add(
     HttpApiEndpoint.post("environment.create", "/api/environment", {
       payload: Environment.CreateInput,
       success: Schema.Struct({ data: Environment.Entry }),

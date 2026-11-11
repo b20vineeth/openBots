@@ -200,6 +200,13 @@ export function SettingsScreen() {
           return
         }
 
+        // An open environment's details are one step above the list, so Escape leaves them first.
+        if (surface.view().variable) {
+          surface.variable(undefined)
+
+          return
+        }
+
         surface.back()
       }}
     >

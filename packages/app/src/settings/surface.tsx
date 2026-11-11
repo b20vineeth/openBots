@@ -183,10 +183,14 @@ export const { use: useSettingsSurface, provider: SettingsSurfaceProvider } = cr
                 ? { ...current, tab }
                 : current
 
-        show({ ...next, target: undefined, subtab: next.tab === "extensions" ? subtab : undefined })
+        show({ ...next, target: undefined, variable: undefined, subtab: next.tab === "extensions" ? subtab : undefined })
       },
       subtab(subtab: SettingsView["subtab"]) {
-        show({ ...view(), subtab, target: undefined })
+        show({ ...view(), subtab, target: undefined, variable: undefined })
+      },
+      /** Opens one environment's details, or returns to the list when no id is given. */
+      variable(variable?: string) {
+        show({ ...view(), variable, target: undefined })
       },
       back() {
         const current = view()
