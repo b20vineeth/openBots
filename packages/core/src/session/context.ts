@@ -14,6 +14,7 @@ import { InstructionDiscovery } from "../instruction-discovery.js"
 import { Instructions } from "../instructions/index.js"
 import { InstructionBuiltIns } from "../instructions/builtins.js"
 import { Location } from "../location.js"
+import { ModelRouting } from "../model-routing.js"
 import { McpInstructions } from "../mcp/instructions.js"
 import { McpTool } from "../tool/mcp.js"
 import { ProjectV2 } from "../project-v2.js"
@@ -65,6 +66,14 @@ export interface Interface {
   readonly resolveModel: (
     session: SessionSchema.Info,
   ) => Effect.Effect<SessionRunnerModel.Resolved, SessionRunnerModel.Error>
+  /** Selects the next model for a routing policy after excluding models this Step already failed. */
+  readonly fallbackModel: (
+    policy: ModelRouting.Policy,
+    exclude: ReadonlyArray<Model.Ref>,
+  ) => Effect.Effect<
+    { readonly model: SessionRunnerModel.Resolved; readonly decision: ModelRouting.Decision } | undefined,
+    SessionRunnerModel.Error
+  >
   /** Selects auxiliary title capabilities without instruction or tool preflight. */
   readonly selectTitle: (session: SessionSchema.Info) => Effect.Effect<
     | {
@@ -103,6 +112,14 @@ const layer = Layer.effect(
     const registry = yield* Tool.Service
 
     const resolveModel = (session: SessionSchema.Info) => models.resolve(session, model.available)
+
+    const fallbackModel = Effect.fn("SessionContext.fallbackModel")(function* (
+      policy: ModelRouting.Policy,
+      exclude: ReadonlyArray<Model.Ref>,
+    ) {
+      const available = yield* model.available()
+      return yield* models.selectFallback({ policy, models: available, exclude })
+    })
 
     // A session outside a project keeps the location's full skill list; inside one, its assignments decide.
     const projectSkills = (
@@ -225,7 +242,7 @@ const layer = Layer.effect(
       }
     })
 
-    return Service.of({ select, load, resolveModel, selectTitle, request })
+    return Service.of({ select, load, resolveModel, fallbackModel, selectTitle, request })
   }),
 )
 

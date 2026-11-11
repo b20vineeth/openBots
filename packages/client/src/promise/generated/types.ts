@@ -1757,6 +1757,18 @@ export type ReferenceSource = ReferenceLocalSource | ReferenceGitSource
 
 export type WorktreeList = Array<WorktreeDirectory>
 
+export type ModelRoutingPolicy = {
+  mode: "automatic" | "preferred" | "fixed"
+  preferred?: ModelRef
+  allowProviders?: Array<ProviderID>
+  denyProviders?: Array<ProviderID>
+  denyModels?: Array<ModelRef>
+  requireTools?: boolean
+  requireInput?: Array<string>
+  minContext?: number
+  maxInputCostPerMillionTokens?: number
+}
+
 export type SessionStatsModelUsage = { model: ModelRef; steps: number; tokens: TokenUsageInfo; cost: MoneyUSD }
 
 export type SessionMessageModelSelected = {
@@ -2283,6 +2295,25 @@ export type SessionRetryScheduled = {
     attempt: number
     at: number
     error: SessionStructuredError
+  }
+}
+
+export type SessionModelFallback = {
+  id: EventID
+  created: number
+  metadata?: { [x: string]: any }
+  type: "session.model.fallback"
+  durable: { aggregateID: string; seq: EventSeq; version: 1 }
+  location?: LocationRef
+  data: {
+    sessionID: SessionID
+    assistantMessageID: SessionMessageID
+    from: ModelRef
+    attempt: number
+    error: SessionStructuredError
+    outcome: "switched" | "exhausted"
+    to?: ModelRef
+    reason?: "fixed" | "preferred" | "preferred_fallback" | "ranked"
   }
 }
 
@@ -3223,6 +3254,7 @@ export type AgentInfo = {
   id: AgentID
   name: string
   model?: ModelRef
+  routing?: ModelRoutingPolicy
   request: ProviderRequest
   system?: string
   description?: string
@@ -3330,6 +3362,7 @@ export type ConfigEntry =
         agents?: {
           [x: string]: {
             model?: string | { providerID: string; model: string; variant?: string }
+            routing?: ModelRoutingPolicy
             request?: { headers?: { [x: string]: string }; body?: { [x: string]: JsonValue } }
             system?: string
             description?: string
@@ -3791,6 +3824,7 @@ export type SessionEventDurable =
   | SessionToolSuccess
   | SessionToolFailed
   | SessionRetryScheduled
+  | SessionModelFallback
   | SessionCompactionStarted
   | SessionCompactionEnded
   | SessionCompactionFailed
@@ -3867,6 +3901,7 @@ export type V2Event =
   | SessionToolSuccess
   | SessionToolFailed
   | SessionRetryScheduled
+  | SessionModelFallback
   | SessionCompactionStarted
   | SessionCompactionDelta
   | SessionCompactionEnded

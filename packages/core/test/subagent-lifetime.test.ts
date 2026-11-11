@@ -35,6 +35,7 @@ const it = testEffect(
       LayerNodePlatform.llmClient.replace(llmLayer),
       SessionRunnerModel.node.replace(
         Layer.succeed(SessionRunnerModel.Service, {
+          selectFallback: () => Effect.succeed(undefined),
           resolve: () =>
             Effect.succeed(
               SessionRunnerModel.resolved(

@@ -50,6 +50,15 @@ export interface Interface {
     session: SessionSchema.Info,
     available: () => Effect.Effect<ReadonlyArray<Model.Info>>,
   ) => Effect.Effect<Resolved, Error>
+  /**
+   * The next model the policy selects once models this Step already failed are excluded. Returns
+   * undefined when no candidate remains, so the caller keeps the failed model's own retry path.
+   */
+  readonly selectFallback: (input: {
+    readonly policy: ModelRouting.Policy
+    readonly models: ReadonlyArray<Model.Info>
+    readonly exclude: ReadonlyArray<Model.Ref>
+  }) => Effect.Effect<{ readonly model: Resolved; readonly decision: ModelRouting.Decision } | undefined, Error>
 }
 
 export class Service extends Context.Service<Service, Interface>()("@openbots/SessionRunnerModel") {}
@@ -128,6 +137,23 @@ const layer = Layer.effect(
             modelID: session.model.id,
           })
         return yield* resolver.resolveModel(selected, session.model.variant)
+      }),
+      selectFallback: Effect.fn("SessionRunnerModel.selectFallback")(function* (input) {
+        // The routing engine owns eligibility; the exclusions re-apply capability, privacy,
+        // provider and cost checks instead of a second policy implementation here.
+        const decision = ModelRouting.select(
+          {
+            ...input.policy,
+            denyModels: [...(input.policy.denyModels ?? []), ...input.exclude],
+          },
+          input.models,
+        )
+        if (decision instanceof ModelRouting.NoEligibleModelError) return undefined
+        const selected = input.models.find(
+          (model) => model.providerID === decision.selection.providerID && model.id === decision.selection.id,
+        )
+        if (!selected) return undefined
+        return { model: yield* resolver.resolveModel(selected, decision.selection.variant), decision }
       }),
     })
   }),

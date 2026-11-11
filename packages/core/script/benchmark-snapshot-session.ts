@@ -145,6 +145,7 @@ const run = (snapshots: Layer.Layer<Snapshot.Service>) =>
           assistantMessageID: SessionMessage.ID.create(),
           agent: Agent.defaultID,
           model,
+          fallback: () => Effect.succeed(undefined),
           prepared: {
             retry: () => Effect.void,
             request: LLM.request({ model: model.model, prompt: "bench" }),
