@@ -170,6 +170,13 @@ const Group = HttpApiGroup.make("mock")
       error: MockNotFound.pipe(HttpApiSchema.status(404)),
     }),
   )
+  .add(
+    HttpApiEndpoint.put("mcpSave", "/api/mcp/:server", {
+      params: { server: Schema.String },
+      payload: JsonPayload,
+      success: NoContent,
+    }),
+  )
   .add(HttpApiEndpoint.get("mcpResource", "/api/mcp/resource", { success: Json }))
   .add(HttpApiEndpoint.get("mcpTools", "/api/mcp/tools", { success: Json }))
   .add(HttpApiEndpoint.get("projectList", "/api/project", { success: Json }))

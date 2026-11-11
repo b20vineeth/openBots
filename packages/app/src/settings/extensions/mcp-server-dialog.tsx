@@ -1,6 +1,8 @@
 import { For, Show, createMemo, createSignal, type Component } from "solid-js"
 import type { Mcp } from "@openbots/schema/mcp"
 import { useLanguage } from "@/runtime/i18n/language"
+import { usePlatform } from "@/runtime/platform/platform"
+import { showToast } from "@/shell/notifications/toast"
 import { SettingsButton, SettingsIconButton } from "@/settings/components/SettingsButton"
 import { SettingsDialog } from "@/settings/components/SettingsDialog"
 import { SettingsIcon } from "@/settings/components/SettingsIcon"
@@ -25,6 +27,9 @@ export type McpServerSave = {
   connect: boolean
 }
 
+/** What the backend reported after a connect attempt; a failure arrives as a rejected save instead. */
+export type McpServerSaveResult = { status?: Mcp.Status["status"] }
+
 /**
  * Add and edit form for one MCP server. Editing keeps everything the form does not show, and stored secrets stay
  * masked: an untouched row keeps the value already written to the configuration document.
@@ -36,9 +41,10 @@ export const McpServerDialog: Component<{
   scope: McpConfigScope
   taken: (scope: McpConfigScope) => readonly string[]
   onClose: () => void
-  onSave: (input: McpServerSave) => Promise<void>
+  onSave: (input: McpServerSave) => Promise<McpServerSaveResult | void>
 }> = (props) => {
   const language = useLanguage()
+  const platform = usePlatform()
   const local = () => (props.server?.config.type === "local" ? props.server.config : undefined)
   const remote = () => (props.server?.config.type === "remote" ? props.server.config : undefined)
 
@@ -59,6 +65,8 @@ export const McpServerDialog: Component<{
   const errors = createMemo<McpDraftErrors>(() =>
     validateMcpDraft({
       name: name(),
+      scope: scope(),
+      directory: props.directory,
       transport: transport(),
       command: command(),
       url: url(),
@@ -97,7 +105,20 @@ export const McpServerDialog: Component<{
     return false
   })
 
+  const chooseDirectory = async () => {
+    if (platform.platform !== "desktop") return
+    const picked = await platform.openDirectoryPickerDialog({
+      title: language.t("settings.mcp.field.chooseDirectory"),
+      multiple: false,
+    })
+    const path = Array.isArray(picked) ? picked[0] : picked
+
+    if (path) setCwd(path)
+  }
+
   const submit = async (connect: boolean) => {
+    // Both footer actions share one busy state, so a second click cannot write or connect twice.
+    if (busy()) return
     setSubmitted(true)
     if (Object.keys(errors()).length > 0) return
 
@@ -117,7 +138,7 @@ export const McpServerDialog: Component<{
         original: props.server?.config,
       })
 
-      await props.onSave({
+      const outcome = await props.onSave({
         name: name().trim(),
         scope: scope(),
         connect,
@@ -125,6 +146,14 @@ export const McpServerDialog: Component<{
         // existing one keeps the enabled or disabled state it already had.
         config: { ...config, disabled: connect ? undefined : props.mode === "add" ? true : config.disabled },
       })
+
+      // A refused connection rejects the save, so only a confirmed status is reported as success.
+      if (connect && outcome?.status === "connected") {
+        showToast({
+          variant: "success",
+          title: language.t("settings.mcp.connect.success", { name: name().trim() }),
+        })
+      }
       props.onClose()
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : String(cause))
@@ -137,7 +166,9 @@ export const McpServerDialog: Component<{
     <SettingsDialog
       open
       onClose={props.onClose}
+      class="mcp-dialog"
       maxWidth="lg"
+      icon={<SettingsIcon name="mcp" />}
       title={language.t(props.mode === "add" ? "settings.mcp.dialog.add" : "settings.mcp.dialog.edit", {
         name: props.server?.name ?? "",
       })}
@@ -147,23 +178,46 @@ export const McpServerDialog: Component<{
           <SettingsButton variant="ghost" onClick={props.onClose} disabled={!!busy()}>
             {language.t("common.cancel")}
           </SettingsButton>
-          <SettingsButton variant="secondary" loading={busy() === "save"} onClick={() => void submit(false)}>
+          <SettingsButton
+            variant="secondary"
+            disabled={!!busy()}
+            loading={busy() === "save"}
+            onClick={() => void submit(false)}
+          >
             {language.t("settings.mcp.action.save")}
           </SettingsButton>
-          <SettingsButton variant="primary" loading={busy() === "connect"} onClick={() => void submit(true)}>
+          <SettingsButton
+            variant="primary"
+            disabled={!!busy()}
+            loading={busy() === "connect"}
+            onClick={() => void submit(true)}
+          >
             {language.t("settings.mcp.action.saveConnect")}
           </SettingsButton>
         </>
       }
     >
-      {/* The provider dialog trap: fields must scroll on a short window so every control stays reachable. */}
-      <div class="flex max-h-[60vh] flex-col gap-3 overflow-y-auto pe-1">
+      {/* The dialog body owns scrolling, so the header and footer stay visible on a short window. */}
+      <div class="flex flex-col gap-4">
+        <Show when={error()}>
+          {(message) => (
+            <p
+              role="alert"
+              class="rounded-lg border border-current px-3 py-2 text-11-regular text-settings-state-error break-words"
+            >
+              {message()}
+            </p>
+          )}
+        </Show>
+
         <label class="flex flex-col gap-1">
-          <span class="text-11-medium text-settings-text-secondary">{language.t("settings.mcp.field.name")}</span>
+          <FieldLabel label={language.t("settings.mcp.field.name")} required />
           <SettingsTextInput
             size="md"
+            autofocus={props.mode === "add"}
             value={name()}
             disabled={props.mode === "edit"}
+            aria-required="true"
             error={!!fieldError("name")}
             onInput={(event) => setName(event.currentTarget.value)}
           />
@@ -177,7 +231,7 @@ export const McpServerDialog: Component<{
         </label>
 
         <div class="flex flex-col gap-1">
-          <span class="text-11-medium text-settings-text-secondary">{language.t("settings.mcp.field.scope")}</span>
+          <FieldLabel label={language.t("settings.mcp.field.scope")} required />
           <Show
             when={props.mode === "add"}
             fallback={
@@ -189,6 +243,7 @@ export const McpServerDialog: Component<{
             }
           >
             <SettingsSelect
+              aria-label={language.t("settings.mcp.field.scope")}
               options={[
                 { value: "global" as const, label: language.t("settings.mcp.scope.global") },
                 ...(props.directory
@@ -198,17 +253,25 @@ export const McpServerDialog: Component<{
               current={scope()}
               onSelect={(value) => setScope(value)}
             />
-            <Show when={scope() === "project"}>
+            <Show when={scope() === "project" && props.directory}>
               <span class="text-11-regular text-settings-text-muted">
                 {language.t("settings.mcp.scope.projectHint")}
               </span>
             </Show>
           </Show>
+          <Show when={fieldError("scope")}>
+            {(message) => (
+              <span role="alert" class="text-11-regular text-settings-state-error">
+                {message()}
+              </span>
+            )}
+          </Show>
         </div>
 
         <div class="flex flex-col gap-1">
-          <span class="text-11-medium text-settings-text-secondary">{language.t("settings.mcp.field.transport")}</span>
+          <FieldLabel label={language.t("settings.mcp.field.transport")} required />
           <SettingsSelect
+            aria-label={language.t("settings.mcp.field.transport")}
             options={[
               { value: "local" as const, label: language.t("settings.mcp.transport.local") },
               { value: "remote" as const, label: language.t("settings.mcp.transport.remote") },
@@ -220,11 +283,12 @@ export const McpServerDialog: Component<{
 
         <Show when={transport() === "local"}>
           <label class="flex flex-col gap-1">
-            <span class="text-11-medium text-settings-text-secondary">{language.t("settings.mcp.field.command")}</span>
+            <FieldLabel label={language.t("settings.mcp.field.command")} required />
             <SettingsTextInput
               size="md"
               value={command()}
               placeholder="npx"
+              aria-required="true"
               error={!!fieldError("command")}
               onInput={(event) => setCommand(event.currentTarget.value)}
             />
@@ -238,7 +302,7 @@ export const McpServerDialog: Component<{
           </label>
 
           <label class="flex flex-col gap-1">
-            <span class="text-11-medium text-settings-text-secondary">{language.t("settings.mcp.field.arguments")}</span>
+            <FieldLabel label={language.t("settings.mcp.field.arguments")} />
             <SettingsTextInput
               size="md"
               value={args()}
@@ -248,17 +312,28 @@ export const McpServerDialog: Component<{
             <span class="text-11-regular text-settings-text-muted">{language.t("settings.mcp.field.argumentsHint")}</span>
           </label>
 
-          <label class="flex flex-col gap-1">
-            <span class="text-11-medium text-settings-text-secondary">
-              {language.t("settings.mcp.field.directory")}
+          <div class="flex flex-col gap-1">
+            <FieldLabel label={language.t("settings.mcp.field.directory")} />
+            <div class="flex items-center gap-2">
+              <SettingsTextInput
+                size="md"
+                class="flex-1"
+                value={cwd()}
+                placeholder={props.directory}
+                aria-label={language.t("settings.mcp.field.directory")}
+                onInput={(event) => setCwd(event.currentTarget.value)}
+              />
+              {/* Only the desktop renderer can open a native folder picker; the web build keeps typed paths. */}
+              <Show when={platform.platform === "desktop"}>
+                <SettingsButton size="md" variant="secondary" class="h-10" onClick={() => void chooseDirectory()}>
+                  {language.t("settings.mcp.field.browse")}
+                </SettingsButton>
+              </Show>
+            </div>
+            <span class="text-11-regular text-settings-text-muted">
+              {language.t("settings.mcp.field.directoryHint")}
             </span>
-            <SettingsTextInput
-              size="md"
-              value={cwd()}
-              placeholder={props.directory}
-              onInput={(event) => setCwd(event.currentTarget.value)}
-            />
-          </label>
+          </div>
 
           <SecretRows
             label={language.t("settings.mcp.field.environment")}
@@ -270,11 +345,12 @@ export const McpServerDialog: Component<{
 
         <Show when={transport() === "remote"}>
           <label class="flex flex-col gap-1">
-            <span class="text-11-medium text-settings-text-secondary">{language.t("settings.mcp.field.url")}</span>
+            <FieldLabel label={language.t("settings.mcp.field.url")} required />
             <SettingsTextInput
               size="md"
               value={url()}
               placeholder="https://example.com/mcp"
+              aria-required="true"
               error={!!fieldError("url")}
               onInput={(event) => setUrl(event.currentTarget.value)}
             />
@@ -296,7 +372,7 @@ export const McpServerDialog: Component<{
         </Show>
 
         <label class="flex flex-col gap-1">
-          <span class="text-11-medium text-settings-text-secondary">{language.t("settings.mcp.field.timeout")}</span>
+          <FieldLabel label={language.t("settings.mcp.field.timeout")} />
           <SettingsTextInput
             size="md"
             value={startup()}
@@ -319,16 +395,25 @@ export const McpServerDialog: Component<{
             {language.t("settings.mcp.dialog.reconnectRequired")}
           </p>
         </Show>
-
-        <Show when={error()}>
-          {(message) => (
-            <p role="alert" class="text-11-regular text-settings-state-error">
-              {message()}
-            </p>
-          )}
-        </Show>
       </div>
     </SettingsDialog>
+  )
+}
+
+/** Field captions mark required inputs for sighted and screen-reader users without changing the value. */
+const FieldLabel: Component<{ label: string; required?: boolean }> = (props) => {
+  const language = useLanguage()
+
+  return (
+    <span class="flex items-center gap-1 text-11-medium text-settings-text-secondary">
+      {props.label}
+      <Show when={props.required}>
+        <span aria-hidden="true" class="text-settings-state-error">
+          *
+        </span>
+        <span class="sr-only">{language.t("settings.mcp.field.required")}</span>
+      </Show>
+    </span>
   )
 }
 

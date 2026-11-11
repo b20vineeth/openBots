@@ -256,6 +256,8 @@ describe("MCP server configuration", () => {
 describe("MCP form validation", () => {
   const valid = {
     name: "filesystem",
+    scope: "global" as const,
+    directory: "/repo" as string | undefined,
     transport: "local" as const,
     command: "npx",
     url: "",
@@ -296,6 +298,14 @@ describe("MCP form validation", () => {
     expect(validateMcpDraft({ ...remoteDraft, url: "https://example.com/mcp" })).toEqual({})
     expect(isSupportedUrl("http://localhost:3000/mcp")).toBe(true)
     expect(isSupportedUrl("file:///etc/passwd")).toBe(false)
+  })
+
+  test("requires a project for project scope", () => {
+    expect(validateMcpDraft({ ...valid, scope: "project", directory: undefined })).toEqual({
+      scope: "settings.mcp.error.scopeUnavailable",
+    })
+    expect(validateMcpDraft({ ...valid, scope: "project", directory: "/repo" })).toEqual({})
+    expect(validateMcpDraft({ ...valid, scope: "global", directory: undefined })).toEqual({})
   })
 
   test("rejects a timeout that is not a positive integer", () => {

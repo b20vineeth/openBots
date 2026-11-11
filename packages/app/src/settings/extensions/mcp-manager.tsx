@@ -141,6 +141,12 @@ export const McpServersManager: Component<{
     setError(cause instanceof Error ? cause.message : String(cause))
   }
 
+  // The form dialog has no trigger for Kobalte to restore, so closing it returns focus to the action that opened it.
+  const closeEditor = () => {
+    setEditing(undefined)
+    requestAnimationFrame(() => document.querySelector<HTMLElement>('[data-action="settings-mcp-add"]')?.focus())
+  }
+
   const save = async (input: McpServerSave) => {
     await sdk.api.mcp.save({
       server: input.name,
@@ -150,7 +156,12 @@ export const McpServersManager: Component<{
     })
     setError(undefined)
     await refresh()
-    if (input.connect) await toggle.mutateAsync({ name: input.name, enabled: true, directory: directory() })
+    if (!input.connect) return
+
+    // Connect raises the failure the server reports; the resolved status is what the dialog reports on success.
+    const status = await toggle.mutateAsync({ name: input.name, enabled: true, directory: directory() })
+
+    return { status }
   }
 
   const remove = async (row: ServerRow) => {
@@ -196,6 +207,7 @@ export const McpServersManager: Component<{
           <SettingsButton
             size="sm"
             variant="primary"
+            data-action="settings-mcp-add"
             disabled={!connected()}
             onClick={() => setEditing({ mode: "add" })}
           >
@@ -361,7 +373,7 @@ export const McpServersManager: Component<{
             directory={directory()}
             scope={dialog().server?.scope ?? props.defaultScope}
             taken={takenNames}
-            onClose={() => setEditing(undefined)}
+            onClose={closeEditor}
             onSave={save}
           />
         )}

@@ -44,7 +44,10 @@ export function useMcpToggle(directory?: Accessor<string | undefined>, onSuccess
 
       data.location.mcp.server.invalidate(ref)
       await data.location.mcp.server.sync(ref)
-      const current = data.location.mcp.server.list(ref)?.find((item) => item.name === name)
+      // The server's listing is authoritative for the outcome; the child store may still be reconciling.
+      const current =
+        (await serverSDK.api.mcp.list({ location: ref })).data.find((item) => item.name === name) ??
+        data.location.mcp.server.list(ref)?.find((item) => item.name === name)
 
       if (enabled && current?.status.status === "needs_auth" && current.integrationID) {
         const integration = await serverSDK.api.integration.get({ integrationID: current.integrationID, location: ref })
@@ -67,6 +70,9 @@ export function useMcpToggle(directory?: Accessor<string | undefined>, onSuccess
       const status = current?.status
 
       if (status?.status === "failed") throw new Error(`${name}: ${status.error}`)
+
+      // Callers that report the outcome read it from here rather than a store that may still be reconciling.
+      return status?.status
     },
     onError: (error) =>
       showToast({

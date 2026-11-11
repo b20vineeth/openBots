@@ -178,11 +178,14 @@ export function buildTimeout(original: TimeoutConfig | undefined, startup: strin
   return { ...original, startup: Number(value) }
 }
 
-export type McpDraftErrors = Partial<Record<"name" | "command" | "url" | "timeout", string>>
+export type McpDraftErrors = Partial<Record<"name" | "scope" | "command" | "url" | "timeout", string>>
 
 /** Validation messages are translation keys so the dialog stays the only place that formats text. */
 export function validateMcpDraft(input: {
   name: string
+  scope: McpConfigScope
+  /** The project whose configuration would receive a project-scope definition. */
+  directory: string | undefined
   transport: McpTransport
   command: string
   url: string
@@ -196,6 +199,9 @@ export function validateMcpDraft(input: {
   if (!name) errors.name = "settings.mcp.error.nameRequired"
   else if (!isMcpServerName(name)) errors.name = "settings.mcp.error.nameInvalid"
   else if (input.taken.includes(name)) errors.name = "settings.mcp.error.nameTaken"
+
+  // Project scope writes the nearest project document, so the form needs a project to target.
+  if (input.scope === "project" && !input.directory) errors.scope = "settings.mcp.error.scopeUnavailable"
 
   if (input.transport === "local") {
     if (!input.command.trim()) errors.command = "settings.mcp.error.commandRequired"

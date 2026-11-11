@@ -108,6 +108,9 @@ export interface MockServerConfig {
   // Connect/disconnect record the server's new status in that workspace (`connected`/`disabled`); the hook may return
   // another status (for example `{ status: "failed", error }`). Unknown servers answer 404.
   onMcpAction?: (input: { server: string; action: "connect" | "disconnect"; directory: string }) => void | MockMcpStatus
+  // Records a configuration write (`PUT /api/mcp/:server`); the saved definition joins the list afterwards, so a
+  // following connect behaves like the real configuration reload.
+  onMcpSave?: (input: { server: string; payload: unknown }) => void
   // Starts an OAuth attempt (POST .../connect/oauth) and returns its authorization URL; the attempt then stays pending.
   // Without it, OAuth connects answer 501 MockUnsupported.
   onIntegrationOAuth?: (input: { integrationID: string; directory: string; body: unknown }) => { url: string }
@@ -542,6 +545,7 @@ export function createMockServerHandler(config: MockServerConfig, emit: (events:
           pty,
           emit,
           mcp: new Map<string, MockMcpStatus>(),
+          mcpSaved: new Map(),
           attempts: new Map<string, number>(),
         }),
       ),
@@ -726,8 +730,10 @@ function mockHandlers(
     inboxSequence: number
     pty: ReturnType<typeof createPty>
     emit: (events: OpenCodeEvent[]) => void
-    // MCP status overrides by `<directory>\n<server>`, and OAuth attempt creation times by attempt ID.
+    // MCP status overrides by `<directory>\n<server>`, definitions written through the dialog, and OAuth attempt
+    // creation times by attempt ID.
     mcp: Map<string, MockMcpStatus>
+    mcpSaved: Map<string, { name: string; status: MockMcpStatus; config: unknown; scope: unknown }>
     attempts: Map<string, number>
   },
 ) {
@@ -767,13 +773,23 @@ function mockHandlers(
       ),
     )
 
-  const mcpServers = (directory: string) =>
-    (Predicate.isFunction(config.mcp) ? config.mcp(directory) : (config.mcp ?? [])).map((server) => {
+  // Configured servers plus definitions written through this dialog; a saved definition wins over a configured one.
+  const mcpServers = (directory: string) => {
+    const saved = [...state.mcpSaved.entries()]
+      .filter(([key]) => key.startsWith(`${directory}\n`))
+      .map(([, server]) => server)
+    const savedNames = new Set(saved.map((server) => server.name))
+    const configured = (Predicate.isFunction(config.mcp) ? config.mcp(directory) : (config.mcp ?? [])).filter(
+      (server) => !Predicate.isObject(server) || !savedNames.has(String(server.name)),
+    )
+
+    return [...configured, ...saved].map((server) => {
       if (!Predicate.isObject(server)) return server
       const status = state.mcp.get(`${directory}\n${String(server.name)}`)
 
       return status ? { ...server, status } : server
     })
+  }
 
   const mcpAction = (server: string, action: "connect" | "disconnect", request: { url: string }) =>
     Effect.suspend(() => {
@@ -980,6 +996,20 @@ function mockHandlers(
           }),
         mcpConnect: (ctx) => mcpAction(ctx.params.server, "connect", ctx.request),
         mcpDisconnect: (ctx) => mcpAction(ctx.params.server, "disconnect", ctx.request),
+        mcpSave: (ctx) =>
+          Effect.sync(() => {
+            const directory = requestDirectory(config, ctx.request)
+            const payload = Predicate.isObject(ctx.payload) ? ctx.payload : {}
+
+            state.mcpSaved.set(`${directory}\n${ctx.params.server}`, {
+              name: ctx.params.server,
+              // A saved definition is inert until it is connected, like the real configuration reload.
+              status: { status: "disabled" },
+              config: payload.config,
+              scope: payload.scope,
+            })
+            config.onMcpSave?.({ server: ctx.params.server, payload: ctx.payload })
+          }).pipe(Effect.andThen(noContent)),
         mcpResource: (ctx) =>
           Effect.succeed({
             location: location(config, requestDirectory(config, ctx.request)),
