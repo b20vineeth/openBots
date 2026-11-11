@@ -715,28 +715,15 @@ export function Titlebar(props: { verticalTabs?: { mount?: HTMLElement } }) {
                           tabs={tabsStore}
                           currentTab={currentTab()}
                           trailing={
-                            <>
-                              <Tooltip placement="bottom" value={language.t("command.session.new")}>
-                                <IconButton
-                                  type="button"
-                                  variant="ghost-muted"
-                                  size="small"
-                                  class="size-7 shrink-0 [app-region:no-drag]"
-                                  icon={<Icon name="plus" />}
-                                  onClick={openNewTab}
-                                  aria-label={language.t("command.session.new")}
-                                />
-                              </Tooltip>
-                              <RecentlyClosedTabsMenu
-                                onNewTab={openNewTab}
-                                tooltip={
-                                  <>
-                                    {language.t("command.session.new")}
-                                    <Keybind keys={command.keybindParts("tab.new")} variant="neutral" />
-                                  </>
-                                }
-                              />
-                            </>
+                            <RecentlyClosedTabsMenu
+                              onNewTab={openNewTab}
+                              tooltip={
+                                <>
+                                  {language.t("command.session.new")}
+                                  <Keybind keys={command.keybindParts("tab.new")} variant="neutral" />
+                                </>
+                              }
+                            />
                           }
                           onNavigate={(tab, el) => {
                             tabs.select(tab)
