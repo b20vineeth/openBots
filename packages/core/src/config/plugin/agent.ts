@@ -5,6 +5,7 @@ import { Document, Info, type Entry } from "@openbots/schema/config"
 import { ConfigAgent } from "@openbots/schema/config/agent"
 import path from "path"
 import { Effect, Option, PubSub, Schema, Stream } from "effect"
+import { ModelRouting } from "../../model-routing.js"
 import { Agent } from "../../agent.js"
 import { Config } from "../../config.js"
 import { ConfigMarkdown } from "../markdown.js"
@@ -109,6 +110,7 @@ export const Plugin = define({
                 providerID: item.model.providerID,
                 ...(item.model.variant === undefined ? {} : { variant: item.model.variant }),
               }
+            if (item.routing !== undefined) agent.routing = ModelRouting.mutablePolicy(item.routing)
             if (item.request !== undefined) {
               Object.assign(agent.request.headers, item.request.headers ?? {})
               Object.assign(agent.request.body, item.request.body ?? {})
@@ -123,11 +125,20 @@ export const Plugin = define({
               agent.permissions.push(...expandPermissions(item.permissions, global.home))
             }
           })
+          editor.origin(agentID, sourceOf(document, global.config))
         }
       }
     })
   }),
 })
+
+/** The file an agent was declared in: a Markdown agent file or a configuration document. */
+function sourceOf(document: Document, globalConfig: string) {
+  if (!document.path) return { kind: "external" } as const
+  const scope = FSUtil.contains(globalConfig, document.path) ? ("global" as const) : ("project" as const)
+  if (document.path.endsWith(".md")) return { kind: "markdown", scope, path: document.path } as const
+  return { kind: "config", scope, path: document.path } as const
+}
 
 // Matches anything at or under <root>/{agent,agents,mode,modes}. No file-suffix
 // check: directory-level events such as renames carry no per-file paths.

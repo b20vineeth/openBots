@@ -25,10 +25,15 @@ import { Snapshot } from "../../snapshot.js"
 import { makeLocationNode } from "@openbots/util/effect/app-node"
 import { llmClient } from "../../effect/app-node-platform.js"
 import { StepFailedError } from "../error.js"
+import { SessionRunnerFallback } from "./fallback.js"
+import { SessionRunnerModel } from "./model.js"
 import { SessionRunnerRetry } from "./retry.js"
 import { SessionStep } from "./step.js"
 import { ToolOutput } from "../../tool-output.js"
 import { Plugin } from "../../plugin.js"
+import type { AIError } from "@openbots/ai"
+import type { Model } from "@openbots/schema/model"
+import type { SessionError } from "@openbots/schema/session-error"
 import { MAX_STEPS_PROMPT } from "./max-steps.js"
 import { ProjectV2 } from "../../project-v2.js"
 import { projectFolderParts } from "./project-folders-prompt.js"
@@ -202,6 +207,46 @@ const layer = Layer.effect(
       return selected
     })
 
+    /**
+     * Builds every model-dependent request value for one attempt. A fallback calls this again with
+     * the new model instead of reusing another provider's prepared request: output limits, input
+     * modality handling, tool lowering, system prompt and provider options all follow the model.
+     */
+    const prepareForModel = Effect.fn("SessionRunner.prepareForModel")(function* (input: {
+      readonly loaded: SessionContext.Loaded
+      readonly project?: ProjectV2.Info
+      readonly stepLimitReached: boolean
+    }) {
+      const transcript = SessionModelRequest.baseTranscript({
+        agent: input.loaded.agent.info,
+        model: input.loaded.model,
+        tools: input.loaded.tools,
+        initial: input.loaded.initial,
+        messages: input.loaded.messages,
+      })
+      const projectInstructions = input.project?.instructions?.slice(0, 8_000)
+      return yield* context.request.primary({
+        session: input.loaded.session,
+        agent: input.loaded.agent.id,
+        model: input.loaded.model,
+        tools: input.loaded.tools,
+        system: [
+          ...transcript.system,
+          ...(projectInstructions
+            ? [SystemPart.make(`<project_instructions>\n${projectInstructions}\n</project_instructions>`)]
+            : []),
+          ...(input.project ? projectFolderParts(input.project) : []),
+        ],
+        messages: input.stepLimitReached
+          ? [...transcript.messages, Message.assistant(MAX_STEPS_PROMPT)]
+          : transcript.messages,
+        // Keep tool definitions on the final Step to preserve the provider's cached prefix.
+        toolChoice: input.stepLimitReached ? "none" : undefined,
+        webSocket: "session",
+        inputTokens: SessionCompaction.estimatePrompt(input.loaded),
+      })
+    })
+
     /** Owns logical Step policy; each attempt owns its streaming, tools, and durable settlement. */
     const runStep = Effect.fn("SessionRunner.runStep")(function* (first: SessionContext.Loaded, step: number) {
       const sessionID = first.session.id
@@ -210,10 +255,16 @@ const layer = Layer.effect(
       let initial: SessionContext.Loaded | undefined = first
       let recoverOverflow = true
       let recoverContinuation = true
+      // A switch replaces only the model. Everything else stays scoped to this Step, so the retry
+      // schedule and the fallback budget are shared across every model the Step tries.
+      let switched: SessionRunnerModel.Resolved | undefined
+      let failed: ReadonlyArray<Model.Ref> = [first.model.ref]
+      let exhaustedReported = false
       while (true) {
         // Reuse boundary preparation once; retries refresh context without delivering more input.
-        const loaded = initial ?? (yield* prepareContext(sessionID).pipe(Effect.flatMap(context.load)))
+        const selected = initial ?? (yield* prepareContext(sessionID).pipe(Effect.flatMap(context.load)))
         initial = undefined
+        const loaded: SessionContext.Loaded = switched === undefined ? selected : { ...selected, model: switched }
         const compacted = yield* compaction.compact({ reason: "auto", context: loaded })
         if (compacted.status === "failed") return yield* new StepFailedError({ error: compacted.error })
         if (compacted.status === "completed") {
@@ -222,37 +273,55 @@ const layer = Layer.effect(
         }
         yield* compaction.precompute(Effect.succeed(loaded))
         const stepLimitReached = loaded.agent.info.steps !== undefined && step >= loaded.agent.info.steps
-        const transcript = SessionModelRequest.baseTranscript({
-          agent: loaded.agent.info,
-          model: loaded.model,
-          tools: loaded.tools,
-          initial: loaded.initial,
-          messages: loaded.messages,
-        })
         const project = loaded.session.projectV2ID
           ? yield* projects.get(loaded.session.projectV2ID).pipe(Effect.option)
           : undefined
-        const projectRecord = project?._tag === "Some" ? project.value : undefined
-        const projectInstructions = projectRecord?.instructions?.slice(0, 8_000)
-        const prepared = yield* context.request.primary({
-          session: loaded.session,
-          agent: loaded.agent.id,
-          model: loaded.model,
-          tools: loaded.tools,
-          system: [
-            ...transcript.system,
-            ...(projectInstructions
-              ? [SystemPart.make(`<project_instructions>\n${projectInstructions}\n</project_instructions>`)]
-              : []),
-            ...(projectRecord ? projectFolderParts(projectRecord) : []),
-          ],
-          messages: stepLimitReached
-            ? [...transcript.messages, Message.assistant(MAX_STEPS_PROMPT)]
-            : transcript.messages,
-          // Keep tool definitions on the final Step to preserve the provider's cached prefix.
-          toolChoice: stepLimitReached ? "none" : undefined,
-          webSocket: "session",
-          inputTokens: SessionCompaction.estimatePrompt(loaded),
+        const prepared = yield* prepareForModel({
+          loaded,
+          project: project?._tag === "Some" ? project.value : undefined,
+          stepLimitReached,
+        })
+        // Re-enters routing with the failed models excluded, so capability, privacy, provider and
+        // cost restrictions apply again to the replacement.
+        const fallback = Effect.fn("SessionRunner.fallback")(function* (failure: {
+          readonly cause: AIError
+          readonly error: SessionError.Error
+        }) {
+          const policy = loaded.agent.info.routing
+          if (loaded.session.model !== undefined || policy === undefined) return
+          if (!SessionRunnerFallback.permitted(policy)) return
+          const attempted = SessionRunnerFallback.attempted(failed, loaded.model.ref)
+          failed = attempted
+          const attempt = attempted.length
+          const next =
+            attempt >= SessionRunnerFallback.MAX_ATTEMPTS
+              ? undefined
+              : yield* context.fallbackModel(policy, attempted).pipe(Effect.orElseSucceed(() => undefined))
+          if (!next) {
+            // One audit fact per Step, even though every failed attempt can reach this decision.
+            if (exhaustedReported) return
+            exhaustedReported = true
+            yield* bus.publish(SessionEvent.ModelFallback, {
+              sessionID,
+              assistantMessageID,
+              from: loaded.model.ref,
+              attempt,
+              error: failure.error,
+              outcome: "exhausted",
+            })
+            return
+          }
+          yield* bus.publish(SessionEvent.ModelFallback, {
+            sessionID,
+            assistantMessageID,
+            from: loaded.model.ref,
+            to: next.model.ref,
+            attempt,
+            reason: next.decision.reason,
+            error: failure.error,
+            outcome: "switched",
+          })
+          return { model: next.model }
         })
         const outcome = yield* steps.attempt({
           isLocationClosed: lifecycle.isClosed,
@@ -261,6 +330,7 @@ const layer = Layer.effect(
           agent: loaded.agent.id,
           model: loaded.model,
           prepared,
+          fallback,
           retry: (cause, error, proposed) =>
             retry.decide({
               cause,
@@ -294,6 +364,9 @@ const layer = Layer.effect(
               error: outcome.error,
               assistantMessageID,
             }),
+          Fallback: Effect.fnUntraced(function* (outcome) {
+            switched = outcome.next.model
+          }),
           Continue: Effect.fnUntraced(function* (outcome) {
             yield* retry.wait({
               decision: outcome.decision,

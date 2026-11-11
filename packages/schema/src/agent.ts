@@ -4,6 +4,7 @@ import { Schema } from "effect"
 import { ephemeral, inventory } from "./event.js"
 import { optional } from "./schema.js"
 import { Model } from "./model.js"
+import { ModelRouting } from "./model-routing.js"
 import { Permission } from "./permission.js"
 import { Provider } from "./provider.js"
 import { PositiveInt, statics } from "./schema.js"
@@ -24,6 +25,8 @@ export const Info = Schema.Struct({
   id: ID,
   name: Name,
   model: Model.Ref.pipe(optional),
+  /** When set, the agent's model is chosen by routing instead of a fixed reference. */
+  routing: ModelRouting.Policy.pipe(optional),
   request: Provider.Request,
   system: Schema.String.pipe(optional),
   description: Schema.String.pipe(optional),
@@ -52,6 +55,46 @@ export const Info = Schema.Struct({
         }) satisfies Info,
     })),
   )
+
+/**
+ * Where an agent definition came from. Only `config` agents are authored by Agent Management;
+ * built-in and Markdown agents are read-only here so an edit cannot silently shadow them.
+ */
+export const Origin = Schema.Struct({
+  kind: Schema.Literals(["builtin", "config", "markdown", "external"]),
+  scope: Schema.Literals(["global", "project"]).pipe(optional),
+  /** The configuration or Markdown file that declared the agent, when there is one. */
+  path: Schema.String.pipe(optional),
+}).annotate({ identifier: "Agent.Origin" })
+export type Origin = typeof Origin.Type
+
+/** One Agent Management row: the registered agent plus where it came from and what may change it. */
+export const Managed = Schema.Struct({
+  id: ID,
+  name: Name,
+  description: Schema.String.pipe(optional),
+  mode: Schema.Literals(["subagent", "primary", "all"]),
+  hidden: Schema.Boolean,
+  enabled: Schema.Boolean,
+  origin: Origin,
+  editable: Schema.Boolean,
+  deletable: Schema.Boolean,
+  duplicateable: Schema.Boolean,
+  /** Hash of the configuration document the last load read, required for a later write. */
+  revision: Schema.String.pipe(optional),
+  model: Model.Ref.pipe(optional),
+  routing: ModelRouting.Policy.pipe(optional),
+  system: Schema.String.pipe(optional),
+  steps: PositiveInt.pipe(optional),
+  color: Color.pipe(optional),
+  /** The newest session this agent ran, for the list's last-execution column. */
+  last: Schema.Struct({
+    at: Schema.Number,
+    outcome: Schema.Literals(["succeeded", "failed", "interrupted"]).pipe(optional),
+  }).pipe(optional),
+  permissions: Permission.Ruleset,
+}).annotate({ identifier: "Agent.Managed" })
+export type Managed = typeof Managed.Type
 
 export const Event = {
   Updated,

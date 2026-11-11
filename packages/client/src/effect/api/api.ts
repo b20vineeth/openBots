@@ -2,16 +2,17 @@
 import type { Effect, Stream } from "effect"
 import type { Location } from "@openbots/schema/location"
 import type { Agent } from "@openbots/schema/agent"
+import type { Provider } from "@openbots/schema/provider"
+import type { Model } from "@openbots/schema/model"
+import type { Permission } from "@openbots/schema/permission"
+import type { Money } from "@openbots/schema/money"
 import type { Plugin } from "@openbots/schema/plugin"
 import type { Session } from "@openbots/schema/session"
 import type { ProjectV2 } from "@openbots/schema/project-v2"
 import type { AbsolutePath } from "@openbots/schema/schema"
 import type { Project } from "@openbots/schema/project"
 import type { RelativePath } from "@openbots/schema/schema"
-import type { Money } from "@openbots/schema/money"
-import type { Model } from "@openbots/schema/model"
 import type { DateTime } from "effect"
-import type { Permission } from "@openbots/schema/permission"
 import type { SessionMessage } from "@openbots/schema/session-message"
 import type { SessionInbox } from "@openbots/schema/session-inbox"
 import type { PromptInput } from "@openbots/schema/prompt-input"
@@ -31,7 +32,6 @@ import type { TaskResult } from "@openbots/schema/task-result"
 import type { TaskPlanView } from "@openbots/schema/task-plan-view"
 import type { TaskHistory } from "@openbots/schema/task-history"
 import type { Form } from "@openbots/schema/form"
-import type { Provider } from "@openbots/schema/provider"
 import type { Integration } from "@openbots/schema/integration"
 import type { Mcp } from "@openbots/schema/mcp"
 import type { PtyTicket } from "@openbots/schema/pty-ticket"
@@ -87,6 +87,10 @@ export type AgentListInput = { readonly location?: { readonly directory?: string
 export type AgentListOutput = { readonly location: Location.PublicRef; readonly data: ReadonlyArray<Agent.Info> }
 export type AgentListOperation<E = never> = (input?: AgentListInput) => Effect.Effect<AgentListOutput, E>
 
+export type AgentManagedInput = { readonly location?: { readonly directory?: string | undefined } | undefined }
+export type AgentManagedOutput = ReadonlyArray<Agent.Managed>
+export type AgentManagedOperation<E = never> = (input?: AgentManagedInput) => Effect.Effect<AgentManagedOutput, E>
+
 export type AgentGetInput = {
   readonly agentID: Agent.ID
   readonly location?: { readonly directory?: string | undefined } | undefined
@@ -94,9 +98,139 @@ export type AgentGetInput = {
 export type AgentGetOutput = { readonly location: Location.PublicRef; readonly data: Agent.Info }
 export type AgentGetOperation<E = never> = (input: AgentGetInput) => Effect.Effect<AgentGetOutput, E>
 
+export type AgentManagedGetInput = {
+  readonly agentID: Agent.ID
+  readonly location?: { readonly directory?: string | undefined } | undefined
+}
+export type AgentManagedGetOutput = Agent.Managed
+export type AgentManagedGetOperation<E = never> = (
+  input: AgentManagedGetInput,
+) => Effect.Effect<AgentManagedGetOutput, E>
+
+export type AgentCreateInput = {
+  readonly location?: { readonly directory?: string | undefined } | undefined
+  readonly id: string
+  readonly scope: "global" | "project"
+  readonly description?: string | undefined
+  readonly mode: "subagent" | "primary" | "all"
+  readonly system?: string | undefined
+  readonly hidden?: boolean | undefined
+  readonly color?: string | undefined
+  readonly steps?: number | undefined
+  readonly routing?:
+    | {
+        readonly mode: "automatic" | "preferred" | "fixed"
+        readonly preferred?: Model.Ref | undefined
+        readonly allowProviders?: ReadonlyArray<Provider.ID> | undefined
+        readonly denyProviders?: ReadonlyArray<Provider.ID> | undefined
+        readonly denyModels?: ReadonlyArray<Model.Ref> | undefined
+        readonly requireTools?: boolean | undefined
+        readonly requireInput?: ReadonlyArray<string> | undefined
+        readonly minContext?: number | undefined
+        readonly maxInputCostPerMillionTokens?: number | undefined
+      }
+    | undefined
+  readonly permissions?: Permission.Ruleset | undefined
+}
+export type AgentCreateOutput = Agent.Managed
+export type AgentCreateOperation<E = never> = (input: AgentCreateInput) => Effect.Effect<AgentCreateOutput, E>
+
+export type AgentUpdateInput = {
+  readonly agentID: Agent.ID
+  readonly location?: { readonly directory?: string | undefined } | undefined
+  readonly description?: string | undefined
+  readonly mode: "subagent" | "primary" | "all"
+  readonly system?: string | undefined
+  readonly hidden?: boolean | undefined
+  readonly color?: string | undefined
+  readonly steps?: number | undefined
+  readonly routing?:
+    | {
+        readonly mode: "automatic" | "preferred" | "fixed"
+        readonly preferred?: Model.Ref | undefined
+        readonly allowProviders?: ReadonlyArray<Provider.ID> | undefined
+        readonly denyProviders?: ReadonlyArray<Provider.ID> | undefined
+        readonly denyModels?: ReadonlyArray<Model.Ref> | undefined
+        readonly requireTools?: boolean | undefined
+        readonly requireInput?: ReadonlyArray<string> | undefined
+        readonly minContext?: number | undefined
+        readonly maxInputCostPerMillionTokens?: number | undefined
+      }
+    | undefined
+  readonly permissions?: Permission.Ruleset | undefined
+  readonly revision: string
+}
+export type AgentUpdateOutput = Agent.Managed
+export type AgentUpdateOperation<E = never> = (input: AgentUpdateInput) => Effect.Effect<AgentUpdateOutput, E>
+
+export type AgentDuplicateInput = {
+  readonly agentID: Agent.ID
+  readonly location?: { readonly directory?: string | undefined } | undefined
+  readonly id: string
+  readonly scope: "global" | "project"
+}
+export type AgentDuplicateOutput = Agent.Managed
+export type AgentDuplicateOperation<E = never> = (input: AgentDuplicateInput) => Effect.Effect<AgentDuplicateOutput, E>
+
+export type AgentEnableInput = {
+  readonly agentID: Agent.ID
+  readonly location?: { readonly directory?: string | undefined } | undefined
+  readonly revision: string
+}
+export type AgentEnableOutput = Agent.Managed
+export type AgentEnableOperation<E = never> = (input: AgentEnableInput) => Effect.Effect<AgentEnableOutput, E>
+
+export type AgentDisableInput = {
+  readonly agentID: Agent.ID
+  readonly location?: { readonly directory?: string | undefined } | undefined
+  readonly revision: string
+}
+export type AgentDisableOutput = Agent.Managed
+export type AgentDisableOperation<E = never> = (input: AgentDisableInput) => Effect.Effect<AgentDisableOutput, E>
+
+export type AgentDeleteInput = {
+  readonly agentID: Agent.ID
+  readonly location?: { readonly directory?: string | undefined } | undefined
+  readonly revision: string
+}
+export type AgentDeleteOutput = void
+export type AgentDeleteOperation<E = never> = (input: AgentDeleteInput) => Effect.Effect<AgentDeleteOutput, E>
+
+export type AgentHistoryInput = {
+  readonly agentID: Agent.ID
+  readonly location?: { readonly directory?: string | undefined } | undefined
+  readonly limit?: number | undefined
+}
+export type AgentHistoryOutput = ReadonlyArray<{
+  readonly id: string
+  readonly title?: string | undefined
+  readonly model?: Model.Ref | undefined
+  readonly created: number
+  readonly updated: number
+  readonly idle?: number | undefined
+  readonly outcome?: "succeeded" | "failed" | "interrupted" | undefined
+  readonly cost: Money.USD
+  readonly tokens: {
+    readonly input: number
+    readonly output: number
+    readonly reasoning: number
+    readonly cache: { readonly read: number; readonly write: number }
+  }
+}>
+export type AgentHistoryOperation<E = never> = (input: AgentHistoryInput) => Effect.Effect<AgentHistoryOutput, E>
+
 export interface AgentApi<E = never> {
   readonly list: AgentListOperation<E>
+  readonly managed: AgentManagedOperation<E>
   readonly get: AgentGetOperation<E>
+  readonly managedGet: AgentManagedGetOperation<E>
+  readonly create: AgentCreateOperation<E>
+  readonly update: AgentUpdateOperation<E>
+  readonly duplicate: AgentDuplicateOperation<E>
+  readonly enable: AgentEnableOperation<E>
+  readonly disable: AgentDisableOperation<E>
+  readonly delete: AgentDeleteOperation<E>
+  readonly history: AgentHistoryOperation<E>
 }
 
 export type PluginListInput = { readonly location?: { readonly directory?: string | undefined } | undefined }
@@ -1248,6 +1382,32 @@ export type SessionLogOutput =
               readonly response?: { readonly body: string } | undefined
               readonly retryAfterMs?: number | undefined
             }
+          }
+        }
+      | {
+          readonly id: Event.ID
+          readonly created: number
+          readonly metadata?: { readonly [x: string]: unknown } | undefined
+          readonly type: "session.model.fallback"
+          readonly durable: { readonly aggregateID: string; readonly seq: Event.Seq; readonly version: Event.Version }
+          readonly location?:
+            | { readonly directory: AbsolutePath; readonly workspaceID?: Workspace.ID | undefined }
+            | undefined
+          readonly data: {
+            readonly sessionID: Session.ID
+            readonly assistantMessageID: SessionMessage.ID
+            readonly from: Model.Ref
+            readonly attempt: number
+            readonly error: {
+              readonly type: string
+              readonly message: string
+              readonly status?: number | undefined
+              readonly response?: { readonly body: string } | undefined
+              readonly retryAfterMs?: number | undefined
+            }
+            readonly outcome: "switched" | "exhausted"
+            readonly to?: Model.Ref | undefined
+            readonly reason?: "fixed" | "preferred" | "preferred_fallback" | "ranked" | undefined
           }
         }
       | {

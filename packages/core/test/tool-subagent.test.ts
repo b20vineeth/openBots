@@ -158,6 +158,7 @@ const completionIt = testEffect(
     LayerNodePlatform.llmClient.replace(TestLLM.testLayer({ fallback: TestLLM.text(childText, "completion") })),
     SessionRunnerModel.node.replace(
       Layer.succeed(SessionRunnerModel.Service, {
+          selectFallback: () => Effect.succeed(undefined),
         resolve: () =>
           Effect.succeed(
             SessionRunnerModel.resolved(

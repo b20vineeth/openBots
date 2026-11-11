@@ -14,8 +14,26 @@ import type {
   LocationReloadOutput,
   AgentListInput,
   AgentListOutput,
+  AgentManagedInput,
+  AgentManagedOutput,
   AgentGetInput,
   AgentGetOutput,
+  AgentManagedGetInput,
+  AgentManagedGetOutput,
+  AgentCreateInput,
+  AgentCreateOutput,
+  AgentUpdateInput,
+  AgentUpdateOutput,
+  AgentDuplicateInput,
+  AgentDuplicateOutput,
+  AgentEnableInput,
+  AgentEnableOutput,
+  AgentDisableInput,
+  AgentDisableOutput,
+  AgentDeleteInput,
+  AgentDeleteOutput,
+  AgentHistoryInput,
+  AgentHistoryOutput,
   PluginListInput,
   PluginListOutput,
   PluginCheckInput,
@@ -448,6 +466,11 @@ const EndpointAgentList = (raw: RawClient["server.agent"]) => (input?: AgentList
     raw["agent.list"]({ query: { location: input?.["location"] } }).pipe(Effect.mapError(mapClientError)),
   )
 
+const EndpointAgentManaged = (raw: RawClient["server.agent"]) => (input?: AgentManagedInput) =>
+  preserveEffect<AgentManagedOutput>()(
+    raw["agent.managed"]({ query: { location: input?.["location"] } }).pipe(Effect.mapError(mapClientError)),
+  )
+
 const EndpointAgentGet = (raw: RawClient["server.agent"]) => (input: AgentGetInput) =>
   preserveEffect<AgentGetOutput>()(
     raw["agent.get"]({ params: { agentID: input["agentID"] }, query: { location: input["location"] } }).pipe(
@@ -455,9 +478,109 @@ const EndpointAgentGet = (raw: RawClient["server.agent"]) => (input: AgentGetInp
     ),
   )
 
+const EndpointAgentManagedGet = (raw: RawClient["server.agent"]) => (input: AgentManagedGetInput) =>
+  preserveEffect<AgentManagedGetOutput>()(
+    raw["agent.managedGet"]({ params: { agentID: input["agentID"] }, query: { location: input["location"] } }).pipe(
+      Effect.mapError(mapClientError),
+    ),
+  )
+
+const EndpointAgentCreate = (raw: RawClient["server.agent"]) => (input: AgentCreateInput) =>
+  preserveEffect<AgentCreateOutput>()(
+    raw["agent.create"]({
+      query: { location: input["location"] },
+      payload: {
+        id: input["id"],
+        scope: input["scope"],
+        description: input["description"],
+        mode: input["mode"],
+        system: input["system"],
+        hidden: input["hidden"],
+        color: input["color"],
+        steps: input["steps"],
+        routing: input["routing"],
+        permissions: input["permissions"],
+      },
+    }).pipe(Effect.mapError(mapClientError)),
+  )
+
+const EndpointAgentUpdate = (raw: RawClient["server.agent"]) => (input: AgentUpdateInput) =>
+  preserveEffect<AgentUpdateOutput>()(
+    raw["agent.update"]({
+      params: { agentID: input["agentID"] },
+      query: { location: input["location"] },
+      payload: {
+        description: input["description"],
+        mode: input["mode"],
+        system: input["system"],
+        hidden: input["hidden"],
+        color: input["color"],
+        steps: input["steps"],
+        routing: input["routing"],
+        permissions: input["permissions"],
+        revision: input["revision"],
+      },
+    }).pipe(Effect.mapError(mapClientError)),
+  )
+
+const EndpointAgentDuplicate = (raw: RawClient["server.agent"]) => (input: AgentDuplicateInput) =>
+  preserveEffect<AgentDuplicateOutput>()(
+    raw["agent.duplicate"]({
+      params: { agentID: input["agentID"] },
+      query: { location: input["location"] },
+      payload: { id: input["id"], scope: input["scope"] },
+    }).pipe(Effect.mapError(mapClientError)),
+  )
+
+const EndpointAgentEnable = (raw: RawClient["server.agent"]) => (input: AgentEnableInput) =>
+  preserveEffect<AgentEnableOutput>()(
+    raw["agent.enable"]({
+      params: { agentID: input["agentID"] },
+      query: { location: input["location"] },
+      payload: { revision: input["revision"] },
+    }).pipe(Effect.mapError(mapClientError)),
+  )
+
+const EndpointAgentDisable = (raw: RawClient["server.agent"]) => (input: AgentDisableInput) =>
+  preserveEffect<AgentDisableOutput>()(
+    raw["agent.disable"]({
+      params: { agentID: input["agentID"] },
+      query: { location: input["location"] },
+      payload: { revision: input["revision"] },
+    }).pipe(Effect.mapError(mapClientError)),
+  )
+
+const EndpointAgentDelete = (raw: RawClient["server.agent"]) => (input: AgentDeleteInput) =>
+  preserveEffect<AgentDeleteOutput>()(
+    raw["agent.delete"]({
+      params: { agentID: input["agentID"] },
+      query: { location: input["location"], revision: input["revision"] },
+    }).pipe(Effect.mapError(mapClientError)),
+  )
+
+const EndpointAgentHistory = (raw: RawClient["server.agent"]) => (input: AgentHistoryInput) =>
+  preserveEffect<AgentHistoryOutput>()(
+    raw["agent.history"]({
+      params: { agentID: input["agentID"] },
+      query: { location: input["location"], limit: input["limit"] },
+    }).pipe(
+      Effect.mapError(mapClientError),
+      Effect.map((value) => value.data),
+    ),
+  )
+
 const adaptGroupAgent = (raw: RawClient["server.agent"]) => ({
   list: EndpointAgentList(raw),
+  managed: EndpointAgentManaged(raw),
   get: EndpointAgentGet(raw),
+  managedGet: EndpointAgentManagedGet(raw),
+  create: EndpointAgentCreate(raw),
+  update: EndpointAgentUpdate(raw),
+  duplicate: EndpointAgentDuplicate(raw),
+  enable: EndpointAgentEnable(raw),
+  disable: EndpointAgentDisable(raw),
+  delete: EndpointAgentDelete(raw),
+  history: EndpointAgentHistory(raw),
 })
 
 const EndpointPluginList = (raw: RawClient["server.plugin"]) => (input?: PluginListInput) =>

@@ -105,6 +105,7 @@ for (const fixture of [
           assistantMessageID,
           agent: Agent.defaultID,
           model,
+          fallback: () => Effect.succeed(undefined),
           prepared: {
             retry: () => Effect.void,
             request: LLM.request({ model: model.model, prompt: "Run one tool", toolChoice: fixture.toolChoice }),

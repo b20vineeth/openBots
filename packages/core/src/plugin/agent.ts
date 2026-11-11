@@ -53,6 +53,13 @@ export const Plugin = define({
   id: "tool.agent",
   effect: Effect.fn(function* (ctx) {
     yield* ctx.agent.transform((editor) => {
+      editor.origin(Agent.defaultID, { kind: "builtin" })
+      editor.origin(Agent.ID.make("general"), { kind: "builtin" })
+      editor.origin(Agent.ID.make("explore"), { kind: "builtin" })
+      editor.origin(Agent.ID.make("compaction"), { kind: "builtin" })
+      editor.origin(Agent.ID.make("title"), { kind: "builtin" })
+      editor.origin(Agent.ID.make("summary"), { kind: "builtin" })
+
       editor.update(Agent.defaultID, (item) => {
         item.name = Agent.Name.make("Build")
         item.description = "The default agent. Executes tools based on configured permissions."

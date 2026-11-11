@@ -419,6 +419,8 @@ export function update(adapter: Adapter, event: SessionEvent.DurableEvent) {
           }
         })
       },
+      // Routing is recorded in the durable event log; it adds no conversation message.
+      "session.model.fallback": () => Effect.void,
       "session.compaction.started": (event) =>
         adapter.appendMessage(
           SessionMessage.CompactionRunning.make({

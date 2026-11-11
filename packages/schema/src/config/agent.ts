@@ -3,6 +3,7 @@ export * as ConfigAgent from "./agent.js"
 import { Effect, Schema } from "effect"
 import { Permission } from "../permission.js"
 import { optional, PositiveInt } from "../schema.js"
+import { ModelRouting } from "../model-routing.js"
 import { ConfigModel } from "./model.js"
 import { ConfigProvider } from "./provider.js"
 
@@ -10,6 +11,7 @@ export const Color = Schema.String.check(Schema.isPattern(/^#[0-9a-fA-F]{6}$/u))
 
 export class Info extends Schema.Class<Info>("Config.Agent")({
   model: ConfigModel.Selection.pipe(optional),
+  routing: ModelRouting.Policy.pipe(optional),
   request: ConfigProvider.Request.pipe(optional),
   system: Schema.String.pipe(optional),
   description: Schema.String.pipe(optional),

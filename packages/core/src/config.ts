@@ -3,9 +3,12 @@ export * as Config from "./config.js"
 import { makeLocationNode } from "@openbots/util/effect/app-node"
 import path from "path"
 import { isDeepStrictEqual } from "node:util"
+import { createHash } from "node:crypto"
+import { rename, rm } from "node:fs/promises"
 import { applyEdits, modify, type ParseError, parse } from "jsonc-parser"
 import { Context, Effect, FiberMap, Layer, Option, PubSub, Ref, Schema, Semaphore, Stream } from "effect"
 import { Directory, Document, Info, type Patch, type Entry, Event } from "@openbots/schema/config"
+import { ConfigAgent } from "@openbots/schema/config/agent"
 import { Credential } from "./credential.js"
 import { Bus } from "./bus.js"
 import { Watcher } from "./filesystem/watcher.js"
@@ -38,6 +41,46 @@ export function latest<K extends keyof Info>(entries: readonly Entry[], key: K):
     ?.info[key]
 }
 
+export type AgentFileScope = "global" | "project"
+
+export type AgentDocument = {
+  readonly path: string
+  /** Hash of the document text the agents were read from. */
+  readonly revision: string
+  readonly agents: Record<string, ConfigAgent.Info>
+}
+
+/** A configuration document could not be read as agent definitions, or changed before a write. */
+export class AgentEditError extends Schema.TaggedError<AgentEditError>()("Config.AgentEditError", {
+  code: Schema.Literals(["INVALID", "CONFLICT"]),
+  message: Schema.String,
+}) {}
+
+const decodeConfigAgent = Schema.decodeUnknownOption(ConfigAgent.Info, {
+  errors: "all",
+  onExcessProperty: "ignore",
+})
+
+function parseAgents(text: string, filepath: string): Record<string, ConfigAgent.Info> {
+  const errors: ParseError[] = []
+  const value: unknown = parse(text, errors, { allowTrailingComma: true })
+  if (errors.length || typeof value !== "object" || value === null || Array.isArray(value))
+    throw new AgentEditError({
+      code: "INVALID",
+      message: `${filepath} is not a valid JSON configuration document.`,
+    })
+  const agents = "agents" in value ? value.agents : undefined
+  if (agents === undefined) return {}
+  if (typeof agents !== "object" || agents === null || Array.isArray(agents))
+    throw new AgentEditError({ code: "INVALID", message: `"agents" in ${filepath} must be an object.` })
+  return Object.fromEntries(
+    Object.entries(agents).flatMap(([id, entry]) => {
+      const agent = Option.getOrUndefined(decodeConfigAgent(entry))
+      return agent ? [[id, agent] as const] : []
+    }),
+  )
+}
+
 export interface Interface {
   /** Returns location config documents and discovery sources from lowest to highest priority. */
   readonly entries: () => Effect.Effect<Entry[]>
@@ -62,6 +105,19 @@ export interface Interface {
     readonly scope: Mcp.ConfigScope
     readonly servers: Readonly<Record<string, Mcp.ServerConfig | null>>
   }) => Effect.Effect<void, FSUtil.Error>
+  /** Reads the agents a configuration document defines, for Agent Management. */
+  readonly agents?: (scope: AgentFileScope) => Effect.Effect<AgentDocument, FSUtil.Error | AgentEditError>
+  /**
+   * Writes one agent entry into a configuration document, preserving unrelated content. `agent: null`
+   * removes the entry. A present `revision` must match the document, and an absent one creates the
+   * entry only when the id is unused.
+   */
+  readonly updateAgent?: (input: {
+    readonly scope: AgentFileScope
+    readonly id: string
+    readonly agent: ConfigAgent.Info | null
+    readonly revision?: string
+  }) => Effect.Effect<{ readonly revision: string }, FSUtil.Error | AgentEditError>
 }
 
 export const Options = Schema.Struct({
@@ -125,6 +181,7 @@ export const layer = (options?: Options) =>
       const processes = yield* AppProcess.Service
       const reloadLock = Semaphore.makeUnsafe(1)
       const updateLock = Semaphore.makeUnsafe(1)
+      const agentLock = Semaphore.makeUnsafe(1)
       const decodeOptions = { errors: "all", onExcessProperty: "ignore" } as const
       const decodeInfo = Schema.decodeUnknownOption(Info, decodeOptions)
       const parseInfo = Effect.fn("Config.parseInfo")(function* (text: string, source: string) {
@@ -455,6 +512,78 @@ export const layer = (options?: Options) =>
         (effect) => updateLock.withPermit(effect),
       )
 
+      const revisionOf = (text: string) => createHash("sha256").update(text).digest("hex")
+
+      const agentPath = Effect.fnUntraced(function* (scope: AgentFileScope) {
+        if (scope === "global") return yield* configFile(initial.global ?? globalService.config)
+        return projectConfigFile(initial, location.directory)
+      })
+
+      const agents = Effect.fn("Config.agents")(function* (scope: AgentFileScope) {
+        const filepath = yield* agentPath(scope)
+        const text = (yield* fs.readFileStringSafe(filepath)) ?? "{}\n"
+        return {
+          path: filepath,
+          revision: revisionOf(text),
+          agents: yield* Effect.try({
+            try: () => parseAgents(text, filepath),
+            catch: (cause) =>
+              cause instanceof AgentEditError
+                ? cause
+                : new AgentEditError({ code: "INVALID", message: String(cause) }),
+          }),
+        }
+      })
+
+      const updateAgent = Effect.fn("Config.updateAgent")(
+        function* (input: {
+          readonly scope: AgentFileScope
+          readonly id: string
+          readonly agent: ConfigAgent.Info | null
+          readonly revision?: string
+        }) {
+          const filepath = yield* agentPath(input.scope)
+          const text = (yield* fs.readFileStringSafe(filepath)) ?? "{}\n"
+          // The caller's revision is the document it read, so a concurrent write is reported instead of overwritten.
+          if (input.revision !== undefined && input.revision !== revisionOf(text))
+            return yield* new AgentEditError({
+              code: "CONFLICT",
+              message: "The agent configuration changed on disk after it was loaded. Reload it before saving.",
+            })
+          const current = yield* Effect.try({
+            try: () => parseAgents(text, filepath),
+            catch: (cause) =>
+              cause instanceof AgentEditError
+                ? cause
+                : new AgentEditError({ code: "INVALID", message: String(cause) }),
+          })
+          if (input.revision === undefined && current[input.id] !== undefined)
+            return yield* new AgentEditError({
+              code: "CONFLICT",
+              message: `An agent named ${input.id} already exists in this configuration scope.`,
+            })
+          const updated = applyEdits(
+            text,
+            modify(text, ["agents", input.id], input.agent ?? undefined, {
+              formattingOptions: { tabSize: 2, insertSpaces: true },
+            }),
+          )
+          const content = updated.endsWith("\n") ? updated : `${updated}\n`
+          // A sibling temporary file keeps a failed write from truncating the configuration document.
+          const temporary = `${filepath}.${createHash("sha256").update(`${Date.now()}-${input.id}`).digest("hex").slice(0, 12)}.tmp`
+          yield* fs.writeWithDirs(temporary, content)
+          yield* Effect.tryPromise({
+            try: () => rename(temporary, filepath),
+            catch: (cause) => new FSUtil.FileSystemError({ method: "config.updateAgent", cause }),
+          }).pipe(
+            Effect.tapError(() => Effect.promise(() => rm(temporary, { force: true })).pipe(Effect.ignore)),
+          )
+          yield* requestReload
+          return { revision: revisionOf(content) }
+        },
+        (effect) => agentLock.withPermit(effect),
+      )
+
       return Service.of({
         entries: Effect.fnUntraced(function* () {
           return configs
@@ -467,6 +596,8 @@ export const layer = (options?: Options) =>
         changes: () => Stream.fromPubSub(updates),
         update,
         updateMcp,
+        agents,
+        updateAgent,
       })
     }),
   )
