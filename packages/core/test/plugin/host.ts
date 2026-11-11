@@ -226,6 +226,7 @@ export function agentHost(agent: Agent.Interface): Plugin.Context["agent"] {
               update(current)
               Object.assign(value, current, { id: Agent.ID.make(current.id) })
             }),
+          origin: () => {},
           remove: (id) => editor.remove(Agent.ID.make(id)),
         }),
       ),

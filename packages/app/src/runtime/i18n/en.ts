@@ -1000,6 +1000,7 @@ export const dict = {
   "settings.tab.notifications": "Notifications",
   "settings.tab.projects": "Projects",
   "settings.tab.extensions": "Extensions",
+  "settings.tab.agents": "Agents",
   "settings.tab.experimental": "Experimental",
   "settings.experimental.description": "Try experimental features",
   "settings.guiExtensions.title": "Extensions",

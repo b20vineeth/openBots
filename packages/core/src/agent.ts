@@ -26,6 +26,7 @@ export interface Selection {
 
 type Data = {
   agents: Map<ID, Types.DeepMutable<Info>>
+  origins: Map<ID, Agent.Origin>
   default?: ID
 }
 
@@ -34,6 +35,7 @@ export type Editor = {
   get: (id: ID) => Types.DeepMutable<Info> | undefined
   default: (id: ID | undefined) => void
   update: (id: ID, fn: (agent: Types.DeepMutable<Info>) => void) => void
+  origin: (id: ID, origin: Agent.Origin) => void
   remove: (id: ID) => void
 }
 
@@ -42,6 +44,8 @@ export interface Interface extends State.Transformable<Editor> {
   readonly resolve: (id?: ID | string) => Effect.Effect<Info | undefined>
   readonly select: (id?: ID) => Effect.Effect<Selection>
   readonly list: () => Effect.Effect<Info[]>
+  /** The file or built-in definition the agent was registered from. */
+  readonly origin: (id: ID) => Effect.Effect<Agent.Origin | undefined>
 }
 
 export class Service extends Context.Service<Service, Interface>()("@opencode/Agent") {}
@@ -52,7 +56,7 @@ const layer = Layer.effect(
     const bus = yield* Bus.Service
     const state = State.create<Data, Editor>({
       name: "agent",
-      initial: () => ({ agents: new Map() }),
+      initial: () => ({ agents: new Map(), origins: new Map() }),
       editor: (editor) => ({
         list: () => Array.fromIterable(editor.agents.values()),
         get: (id) => editor.agents.get(id),
@@ -65,8 +69,12 @@ const layer = Layer.effect(
           fn(current)
           current.id = id
         },
+        origin: (id, origin) => {
+          editor.origins.set(id, origin)
+        },
         remove: (id) => {
           editor.agents.delete(id)
+          editor.origins.delete(id)
         },
       }),
       notify: () => bus.publish(Agent.Event.Updated, {}).pipe(Effect.asVoid),
@@ -105,6 +113,9 @@ const layer = Layer.effect(
         const selected = selectedDefault()
         if (!selected) return agents
         return [selected, ...agents.filter((agent) => agent.id !== selected.id)]
+      }),
+      origin: Effect.fn("Agent.origin")(function* (id) {
+        return state.get().origins.get(id)
       }),
     })
   }),
