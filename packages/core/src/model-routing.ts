@@ -2,7 +2,7 @@ export * as ModelRouting from "./model-routing.js"
 
 import { Model } from "@openbots/schema/model"
 import { ModelRouting } from "@openbots/schema/model-routing"
-import { Schema } from "effect"
+import { Schema, Types } from "effect"
 
 export const Mode = ModelRouting.Mode
 export const Policy = ModelRouting.Policy
@@ -12,6 +12,31 @@ export type Policy = ModelRouting.Policy
 export type Rejection = ModelRouting.Rejection
 export type RejectionCode = ModelRouting.RejectionCode
 export type Decision = ModelRouting.Decision
+
+/** Agent state is edited in place, so a configured policy is copied out of its readonly shape. */
+export function mutablePolicy(policy: Policy): Types.DeepMutable<Policy> {
+  return {
+    mode: policy.mode,
+    ...(policy.preferred === undefined
+      ? {}
+      : {
+          preferred: {
+            id: policy.preferred.id,
+            providerID: policy.preferred.providerID,
+            ...(policy.preferred.variant === undefined ? {} : { variant: policy.preferred.variant }),
+          },
+        }),
+    ...(policy.allowProviders === undefined ? {} : { allowProviders: [...policy.allowProviders] }),
+    ...(policy.denyProviders === undefined ? {} : { denyProviders: [...policy.denyProviders] }),
+    ...(policy.denyModels === undefined ? {} : { denyModels: policy.denyModels.map((model) => ({ ...model })) }),
+    ...(policy.requireTools === undefined ? {} : { requireTools: policy.requireTools }),
+    ...(policy.requireInput === undefined ? {} : { requireInput: [...policy.requireInput] }),
+    ...(policy.minContext === undefined ? {} : { minContext: policy.minContext }),
+    ...(policy.maxInputCostPerMillionTokens === undefined
+      ? {}
+      : { maxInputCostPerMillionTokens: policy.maxInputCostPerMillionTokens }),
+  }
+}
 
 /** Operational signals for one model; absent signals are treated as unknown, never as healthy. */
 export type Health = {
