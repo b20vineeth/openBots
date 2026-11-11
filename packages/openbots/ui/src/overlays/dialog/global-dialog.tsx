@@ -65,6 +65,13 @@ export function GlobalDialog(props: GlobalDialogProps) {
             data-variant={props.variant ?? "form"}
             data-tone={props.tone ?? "brand"}
             class={props.class}
+            onKeyDown={(event) => {
+              // The dialog owns Escape: closing it must not also dismiss the screen behind it. A control that
+              // handles Escape itself, such as an open select, has already prevented the default.
+              if (event.key !== "Escape" || event.defaultPrevented) return
+              event.stopPropagation()
+              change(false)
+            }}
             onPointerDownOutside={(event) => {
               if (!dismissible()) event.preventDefault()
             }}

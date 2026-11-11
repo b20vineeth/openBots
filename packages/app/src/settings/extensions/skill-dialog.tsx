@@ -83,6 +83,7 @@ export const SkillDialog: Component<{
   }
 
   const submit = async () => {
+    if (busy()) return
     setSubmitted(true)
     if (Object.keys(errors()).length > 0) return
 
@@ -119,6 +120,7 @@ export const SkillDialog: Component<{
     <SettingsDialog
       open
       onClose={props.onClose}
+      class="skill-dialog"
       maxWidth="lg"
       title={title()}
       description={language.t(
@@ -129,7 +131,7 @@ export const SkillDialog: Component<{
           <SettingsButton variant="ghost" disabled={busy()} onClick={props.onClose}>
             {language.t("common.cancel")}
           </SettingsButton>
-          <SettingsButton variant="primary" loading={busy()} onClick={() => void submit()}>
+          <SettingsButton variant="primary" disabled={busy()} loading={busy()} onClick={() => void submit()}>
             {editing()
               ? language.t("settings.extensions.skill.action.save")
               : props.mode === "duplicate"
@@ -139,8 +141,18 @@ export const SkillDialog: Component<{
         </>
       }
     >
-      {/* The dialog must scroll on a short window so the instructions field and footer stay reachable. */}
-      <div class="flex max-h-[60vh] flex-col gap-3 overflow-y-auto pe-1">
+      {/* The dialog body owns scrolling, so the header and footer stay visible on a short window. */}
+      <div class="flex flex-col gap-4">
+        <Show when={error()}>
+          {(message) => (
+            <p
+              role="alert"
+              class="rounded-lg border border-current px-3 py-2 text-11-regular text-settings-state-error break-words"
+            >
+              {message()}
+            </p>
+          )}
+        </Show>
         <label class="flex flex-col gap-1">
           <span class="text-11-medium text-settings-text-secondary">
             {language.t("settings.extensions.skill.field.name")}
@@ -243,7 +255,7 @@ export const SkillDialog: Component<{
             {language.t("settings.extensions.skill.field.instructions")}
           </span>
           <SettingsTextarea
-            class="min-h-[220px] font-mono leading-relaxed"
+            class="min-h-[160px] resize-y font-mono leading-relaxed"
             value={instructions()}
             error={!!fieldError("instructions")}
             placeholder={"# " + (name() || "skill") + "\n\nDescribe the workflow step by step."}
@@ -261,14 +273,6 @@ export const SkillDialog: Component<{
             )}
           </Show>
         </label>
-
-        <Show when={error()}>
-          {(message) => (
-            <p role="alert" class="text-11-regular text-settings-state-error break-words">
-              {message()}
-            </p>
-          )}
-        </Show>
       </div>
     </SettingsDialog>
   )

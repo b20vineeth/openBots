@@ -63,6 +63,12 @@ export const SkillManager: Component = () => {
 
   const report = (cause: unknown) => setError(cause instanceof Error ? cause.message : String(cause))
 
+  // The form dialog has no trigger for Kobalte to restore, so closing it returns focus to the action that opened it.
+  const closeDraft = () => {
+    setDraft(undefined)
+    requestAnimationFrame(() => document.querySelector<HTMLElement>('[data-action="settings-skill-create"]')?.focus())
+  }
+
   async function refresh() {
     setRefreshing(true)
     setError(undefined)
@@ -149,6 +155,7 @@ export const SkillManager: Component = () => {
           <SettingsButton
             size="sm"
             variant="primary"
+            data-action="settings-skill-create"
             disabled={!connected()}
             onClick={() => setDraft({ mode: "create" })}
           >
@@ -280,7 +287,7 @@ export const SkillManager: Component = () => {
             }
             projects={projects()}
             taken={skills().map((skill) => skill.name)}
-            onClose={() => setDraft(undefined)}
+            onClose={closeDraft}
             onSave={save}
           />
         )}

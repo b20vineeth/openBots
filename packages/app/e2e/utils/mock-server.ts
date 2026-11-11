@@ -115,6 +115,9 @@ export interface MockServerConfig {
   onIntegrationOAuthStatus?: (attemptID: string) => "pending" | "complete"
   plugins?: Resolvable<unknown[]>
   skills?: Resolvable<unknown[]>
+  // Records `POST /api/skill/create`; the fixture list is unchanged, so a caller that wants the new row
+  // in the list answers the next listing itself.
+  onSkillCreate?: (body: unknown) => void
   // Replaces the `/api/worktree` inventory, which defaults to the directory plus project sandboxes.
   worktrees?: Resolvable<unknown[]>
   // Without them, creating or removing a worktree answers 501 MockUnsupported. `onWorktreeCreate` may hold the request
@@ -966,6 +969,8 @@ function mockHandlers(
             data: resolve(config.commands ?? []),
           })),
         skill: () => Effect.sync(() => ({ location: location(config), data: resolve(config.skills ?? []) })),
+        skillCreate: (ctx) =>
+          Effect.sync(() => config.onSkillCreate?.(ctx.payload)).pipe(Effect.andThen(noContent)),
         plugin: () => Effect.sync(() => ({ location: location(config), data: resolve(config.plugins ?? []) })),
         mcp: (ctx) =>
           Effect.sync(() => {

@@ -557,6 +557,31 @@
   overflow: hidden;
 }
 
+/* Create/Edit Skill: a 640px form dialog with fixed header and footer and one body scroll region. */
+[data-slot="global-dialog-panel"].skill-dialog {
+  max-height: 90vh;
+  border-radius: 14px;
+}
+
+[data-slot="global-dialog-panel"].skill-dialog [data-slot="global-dialog-header"] {
+  padding: 24px 24px 0;
+}
+
+[data-slot="global-dialog-panel"].skill-dialog [data-slot="global-dialog-body"] {
+  gap: 16px;
+  padding: 24px;
+}
+
+[data-slot="global-dialog-panel"].skill-dialog [data-slot="global-dialog-footer"] {
+  padding: 16px 24px;
+  border-top: 1px solid var(--v2-border-border-muted);
+}
+
+/* The shared ghost variant resolves a light-only text colour, so inherit the dialog's own theme text instead. */
+[data-slot="global-dialog-panel"].skill-dialog [data-slot="global-dialog-footer"] .ob-button--ghost {
+  color: inherit;
+}
+
 .settings-panel {
   display: flex;
   flex-direction: column;

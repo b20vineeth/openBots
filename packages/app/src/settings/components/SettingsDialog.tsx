@@ -11,6 +11,8 @@ export interface SettingsDialogProps {
   footer?: JSX.Element
   maxWidth?: "sm" | "md" | "lg" | "xl"
   dismissible?: boolean
+  /** Extra hook class for the panel, so one dialog can refine the shared spacing without forking it. */
+  class?: string
 }
 
 const size: Record<NonNullable<SettingsDialogProps["maxWidth"]>, GlobalDialogSize> = {
@@ -38,7 +40,7 @@ export function SettingsDialog(props: SettingsDialogProps) {
       icon={props.icon}
       footer={props.footer}
       dismissible={props.dismissible}
-      class="settings-dialog"
+      class={props.class ? `settings-dialog ${props.class}` : "settings-dialog"}
     >
       <Show when={props.children}>{props.children}</Show>
     </GlobalDialog>
