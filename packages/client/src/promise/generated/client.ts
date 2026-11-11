@@ -8,8 +8,28 @@ import type {
   LocationReloadOutput,
   AgentListInput,
   AgentListOutput,
+  AgentManagedInput,
+  AgentManagedOutput,
   AgentGetInput,
   AgentGetOutput,
+  AgentManagedGetInput,
+  AgentManagedGetOutput,
+  AgentCreateInput,
+  AgentCreateOutput,
+  AgentUpdateInput,
+  AgentUpdateOutput,
+  AgentDuplicateInput,
+  AgentDuplicateOutput,
+  AgentEnableInput,
+  AgentEnableOutput,
+  AgentDisableInput,
+  AgentDisableOutput,
+  AgentResetInput,
+  AgentResetOutput,
+  AgentDeleteInput,
+  AgentDeleteOutput,
+  AgentHistoryInput,
+  AgentHistoryOutput,
   PluginListInput,
   PluginListOutput,
   PluginCheckInput,
@@ -596,6 +616,18 @@ export function make(options: ClientOptions) {
           },
           requestOptions,
         ),
+      managed: (input?: AgentManagedInput, requestOptions?: RequestOptions) =>
+        request<AgentManagedOutput>(
+          {
+            method: "GET",
+            path: `/api/agent/managed`,
+            query: { location: input?.["location"] },
+            successStatus: 200,
+            declaredStatuses: [400, 401, 403, 404, 409],
+            empty: false,
+          },
+          requestOptions,
+        ),
       get: (input: AgentGetInput, requestOptions?: RequestOptions) =>
         request<AgentGetOutput>(
           {
@@ -608,6 +640,151 @@ export function make(options: ClientOptions) {
           },
           requestOptions,
         ),
+      managedGet: (input: AgentManagedGetInput, requestOptions?: RequestOptions) =>
+        request<AgentManagedGetOutput>(
+          {
+            method: "GET",
+            path: `/api/agent/${encodeURIComponent(input.agentID)}/managed`,
+            query: { location: input["location"] },
+            successStatus: 200,
+            declaredStatuses: [400, 401, 403, 404, 409],
+            empty: false,
+          },
+          requestOptions,
+        ),
+      create: (input: AgentCreateInput, requestOptions?: RequestOptions) =>
+        request<AgentCreateOutput>(
+          {
+            method: "POST",
+            path: `/api/agent`,
+            query: { location: input["location"] },
+            body: {
+              id: input["id"],
+              scope: input["scope"],
+              description: input["description"],
+              mode: input["mode"],
+              system: input["system"],
+              hidden: input["hidden"],
+              color: input["color"],
+              steps: input["steps"],
+              routing: input["routing"],
+              permissions: input["permissions"],
+              icon: input["icon"],
+              capabilities: input["capabilities"],
+              tools: input["tools"],
+              skills: input["skills"],
+              delegation: input["delegation"],
+            },
+            successStatus: 200,
+            declaredStatuses: [400, 401, 403, 404, 409],
+            empty: false,
+          },
+          requestOptions,
+        ),
+      update: (input: AgentUpdateInput, requestOptions?: RequestOptions) =>
+        request<AgentUpdateOutput>(
+          {
+            method: "PATCH",
+            path: `/api/agent/${encodeURIComponent(input.agentID)}`,
+            query: { location: input["location"] },
+            body: {
+              description: input["description"],
+              mode: input["mode"],
+              system: input["system"],
+              hidden: input["hidden"],
+              color: input["color"],
+              steps: input["steps"],
+              routing: input["routing"],
+              permissions: input["permissions"],
+              icon: input["icon"],
+              capabilities: input["capabilities"],
+              tools: input["tools"],
+              skills: input["skills"],
+              delegation: input["delegation"],
+              revision: input["revision"],
+            },
+            successStatus: 200,
+            declaredStatuses: [400, 401, 403, 404, 409],
+            empty: false,
+          },
+          requestOptions,
+        ),
+      duplicate: (input: AgentDuplicateInput, requestOptions?: RequestOptions) =>
+        request<AgentDuplicateOutput>(
+          {
+            method: "POST",
+            path: `/api/agent/${encodeURIComponent(input.agentID)}/duplicate`,
+            query: { location: input["location"] },
+            body: { id: input["id"], scope: input["scope"] },
+            successStatus: 200,
+            declaredStatuses: [400, 401, 403, 404, 409],
+            empty: false,
+          },
+          requestOptions,
+        ),
+      enable: (input: AgentEnableInput, requestOptions?: RequestOptions) =>
+        request<AgentEnableOutput>(
+          {
+            method: "POST",
+            path: `/api/agent/${encodeURIComponent(input.agentID)}/enable`,
+            query: { location: input["location"] },
+            body: { revision: input["revision"] },
+            successStatus: 200,
+            declaredStatuses: [400, 401, 403, 404, 409],
+            empty: false,
+          },
+          requestOptions,
+        ),
+      disable: (input: AgentDisableInput, requestOptions?: RequestOptions) =>
+        request<AgentDisableOutput>(
+          {
+            method: "POST",
+            path: `/api/agent/${encodeURIComponent(input.agentID)}/disable`,
+            query: { location: input["location"] },
+            body: { revision: input["revision"] },
+            successStatus: 200,
+            declaredStatuses: [400, 401, 403, 404, 409],
+            empty: false,
+          },
+          requestOptions,
+        ),
+      reset: (input: AgentResetInput, requestOptions?: RequestOptions) =>
+        request<AgentResetOutput>(
+          {
+            method: "POST",
+            path: `/api/agent/${encodeURIComponent(input.agentID)}/reset`,
+            query: { location: input["location"] },
+            body: { revision: input["revision"] },
+            successStatus: 200,
+            declaredStatuses: [400, 401, 403, 404, 409],
+            empty: false,
+          },
+          requestOptions,
+        ),
+      delete: (input: AgentDeleteInput, requestOptions?: RequestOptions) =>
+        request<AgentDeleteOutput>(
+          {
+            method: "DELETE",
+            path: `/api/agent/${encodeURIComponent(input.agentID)}`,
+            query: { location: input["location"], revision: input["revision"] },
+            successStatus: 204,
+            declaredStatuses: [400, 401, 403, 404, 409],
+            empty: true,
+          },
+          requestOptions,
+        ),
+      history: (input: AgentHistoryInput, requestOptions?: RequestOptions) =>
+        request<{ readonly data: AgentHistoryOutput }>(
+          {
+            method: "GET",
+            path: `/api/agent/${encodeURIComponent(input.agentID)}/history`,
+            query: { location: input["location"], limit: input["limit"] },
+            successStatus: 200,
+            declaredStatuses: [400, 401, 403, 404, 409],
+            empty: false,
+          },
+          requestOptions,
+        ).then((value) => value.data),
     },
     plugin: {
       list: (input?: PluginListInput, requestOptions?: RequestOptions) =>

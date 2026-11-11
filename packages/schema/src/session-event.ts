@@ -29,6 +29,7 @@ import { Permission } from "./permission.js"
 import { TaskPlan } from "./task-plan.js"
 import { TaskPlanRevision } from "./task-plan-revision.js"
 import { TaskResult } from "./task-result.js"
+import { ModelRouting } from "./model-routing.js"
 
 const Base = {
   sessionID: SessionID,
@@ -700,6 +701,26 @@ export const RetryScheduled = Event.durable({
 })
 export type RetryScheduled = typeof RetryScheduled.Type
 
+/**
+ * An automatic model switch inside one Step. It records routing facts only: never prompts,
+ * credentials, or tool arguments. `exhausted` is the decision that kept the failed model.
+ */
+export const ModelFallback = Event.durable({
+  type: "session.model.fallback",
+  ...options,
+  schema: {
+    ...Base,
+    assistantMessageID: SessionMessage.ID,
+    from: Model.Ref,
+    attempt: PositiveInt,
+    error: SessionError.Error,
+    outcome: Schema.Literals(["switched", "exhausted"]),
+    to: Model.Ref.pipe(optional),
+    reason: ModelRouting.Reason.pipe(optional),
+  },
+})
+export type ModelFallback = typeof ModelFallback.Type
+
 export namespace Compaction {
   export const Started = Event.durable({
     type: "session.compaction.started",
@@ -818,6 +839,7 @@ export const Definitions = Event.inventory(
   Tool.Success,
   Tool.Failed,
   RetryScheduled,
+  ModelFallback,
   Compaction.Started,
   Compaction.Delta,
   Compaction.Ended,

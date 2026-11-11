@@ -25,6 +25,7 @@ import { SessionModelRequest } from "../model-request.js"
 import { SessionSchema } from "../schema.js"
 import { toSessionError } from "../to-session-error.js"
 import { SessionUsage } from "../usage.js"
+import { SessionRunnerFallback } from "./fallback.js"
 import { SessionRunnerModel } from "./model.js"
 import { SessionProviderTimeout } from "./provider-timeout.js"
 import { createLLMEventPublisher } from "./publish-llm-event.js"
@@ -40,6 +41,7 @@ export type Outcome = Data.TaggedEnum<{
   RecoverFull: {}
   Compacted: {}
   OutputLimit: { readonly needsContinuation: boolean }
+  Fallback: { readonly error: SessionError.Error; readonly next: SessionRunnerFallback.Candidate }
 }>
 export const Outcome = Data.taggedEnum<Outcome>()
 
@@ -56,6 +58,11 @@ interface Input {
     retry: boolean,
   ) => Effect.Effect<{ readonly retry: false } | SessionRunnerRetry.Decision>
   readonly recoverContinuation: boolean
+  /** Chooses the next model for a recoverable failure; undefined when routing cannot switch. */
+  readonly fallback: (input: {
+    readonly cause: AIError
+    readonly error: SessionError.Error
+  }) => Effect.Effect<SessionRunnerFallback.Candidate | undefined>
   /** The runner owns compaction policy; the attempt invokes it only before durable output. */
   readonly recoverOverflow: Effect.Effect<boolean>
 }
@@ -230,6 +237,24 @@ export const make = Effect.gen(function* () {
             : undefined
         const llmFailure = streamFailure instanceof AIError ? streamFailure : unknownFinish
         const llmError = llmFailure && !recorded.providerFailed ? toSessionError(llmFailure) : undefined
+        // A switch may replace only an attempt that committed nothing: no visible output, no tool
+        // execution (a published call starts one), and no cancelled or declined interaction.
+        const fallback =
+          llmFailure &&
+          llmError &&
+          SessionRunnerFallback.replayable(llmFailure, {
+            outputStarted: recorded.outputStarted,
+            toolsStarted: toolRuns.length > 0,
+            declined: tools.declines.length > 0,
+            interrupted: tools.interrupted || streamInterrupted,
+            locationClosed: input.isLocationClosed(),
+          })
+            ? yield* restore(input.fallback({ cause: llmFailure, error: llmError }))
+            : undefined
+        if (fallback && llmError) {
+          yield* publisher.startAssistant()
+          return Outcome.Fallback({ error: llmError, next: fallback })
+        }
         if (
           input.recoverContinuation &&
           llmFailure?.reason._tag === "Transport" &&

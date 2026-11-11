@@ -30,6 +30,7 @@ import { experimentalSettingsAvailable, SettingsExperimental } from "./experimen
 import { SettingsKeybinds } from "./keybinds/keybinds"
 import { SettingsNotifications } from "./notifications/notifications"
 import { SettingsProviders } from "./providers/providers"
+import { SettingsAgents } from "./agents/agents"
 import { SettingsServerGeneral } from "./servers/servers"
 import { useSettingsServers, useSettingsServersLoaded, type SettingsServer } from "./servers/inventory"
 import { SettingsProjects } from "./workspaces/projects"
@@ -256,6 +257,8 @@ function RootSettings() {
     // would sit empty; General is where the nav item is disabled from.
     if (view.tab === "extensions" && !single()) surface.open("general")
 
+    if (view.tab === "agents" && !single()) surface.open("general")
+
     if (view.tab === "environments" && !single()) surface.open("general")
   })
 
@@ -284,6 +287,7 @@ function RootSettings() {
       label: language.t("settings.group.ai"),
       items: [
         { value: "providers", icon: pageIcons.providers, label: language.t("settings.providers.title"), disabled: !single() },
+        { value: "agents", icon: pageIcons.agents, label: language.t("settings.tab.agents"), disabled: !single() },
       ],
     },
     // With several servers the extension pages are authorized per server, so the root lists them as a scope
@@ -406,6 +410,9 @@ function RootSettings() {
             </Tabs.Content>
             <Tabs.Content value="providers" class="settings-panel">
               <SettingsProviders directory={undefined} />
+            </Tabs.Content>
+            <Tabs.Content value="agents" class="settings-panel">
+              <SettingsAgents />
             </Tabs.Content>
             {/* One panel per sidebar item. The page reads the server context, so it lives inside this scope,
                 and each panel's value is its own trigger's, so the collection selection cannot reset. */}

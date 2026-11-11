@@ -5,7 +5,9 @@ import { Document, Info, type Entry } from "@openbots/schema/config"
 import { ConfigAgent } from "@openbots/schema/config/agent"
 import path from "path"
 import { Effect, Option, PubSub, Schema, Stream } from "effect"
+import { ModelRouting } from "../../model-routing.js"
 import { Agent } from "../../agent.js"
+import { BuiltinAgent } from "../../builtin-agent.js"
 import { Config } from "../../config.js"
 import { ConfigMarkdown } from "../markdown.js"
 import { FSUtil } from "@openbots/util/fs-util"
@@ -29,6 +31,8 @@ const decodeLegacyAgent = Schema.decodeUnknownOption(ConfigAgentV1.Info)
 type PathAction = FileAccess.ExternalDirectoryAuthorization["action"] | typeof ReadTool.name | typeof EditTool.name
 const pathActions = ["external_directory", "read", "edit"] as const satisfies readonly PathAction[]
 const agentKeys = new Set(["variant", ...Object.keys(ConfigAgent.Info.fields)])
+// Built-in ids are reserved, so an entry under one is an override, not a new config agent.
+const builtin = new Set(["build", "general", "explore", "compaction", "title", "summary", ...BuiltinAgent.ids])
 // Fields only V2 understands. A file that uses any of them is read as V2, whatever else it contains.
 const nativeKeys = ["permissions", "request", "system", "disabled"]
 
@@ -109,6 +113,7 @@ export const Plugin = define({
                 providerID: item.model.providerID,
                 ...(item.model.variant === undefined ? {} : { variant: item.model.variant }),
               }
+            if (item.routing !== undefined) agent.routing = ModelRouting.mutablePolicy(item.routing)
             if (item.request !== undefined) {
               Object.assign(agent.request.headers, item.request.headers ?? {})
               Object.assign(agent.request.body, item.request.body ?? {})
@@ -119,15 +124,34 @@ export const Plugin = define({
             if (item.hidden !== undefined) agent.hidden = item.hidden
             if (item.color !== undefined) agent.color = item.color
             if (item.steps !== undefined) agent.steps = item.steps
+            if (item.icon !== undefined) agent.icon = item.icon
+            if (item.capabilities !== undefined) agent.capabilities = [...item.capabilities]
+            if (item.tools !== undefined) agent.tools = [...item.tools]
+            if (item.skills !== undefined) agent.skills = [...item.skills]
+            if (item.delegation !== undefined)
+              agent.delegation = {
+                ...(item.delegation.maxDepth === undefined ? {} : { maxDepth: item.delegation.maxDepth }),
+                ...(item.delegation.allow === undefined ? {} : { allow: [...item.delegation.allow] }),
+                ...(item.delegation.auto === undefined ? {} : { auto: item.delegation.auto }),
+              }
             if (item.permissions !== undefined) {
               agent.permissions.push(...expandPermissions(item.permissions, global.home))
             }
           })
+          editor.origin(agentID, builtin.has(id) ? { kind: "builtin" } : sourceOf(document, global.config))
         }
       }
     })
   }),
 })
+
+/** The file an agent was declared in: a Markdown agent file or a configuration document. */
+function sourceOf(document: Document, globalConfig: string) {
+  if (!document.path) return { kind: "external" } as const
+  const scope = FSUtil.contains(globalConfig, document.path) ? ("global" as const) : ("project" as const)
+  if (document.path.endsWith(".md")) return { kind: "markdown", scope, path: document.path } as const
+  return { kind: "config", scope, path: document.path } as const
+}
 
 // Matches anything at or under <root>/{agent,agents,mode,modes}. No file-suffix
 // check: directory-level events such as renames carry no per-file paths.

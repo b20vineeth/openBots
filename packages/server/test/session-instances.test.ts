@@ -61,7 +61,10 @@ it.live(
         Watcher.node.replace(Watcher.configured({ enabled: false })),
         llmClient.replace(Layer.succeed(LLMClient.Service, llm)),
         SessionRunnerModel.node.replace(
-          Layer.succeed(SessionRunnerModel.Service, { resolve: () => Effect.succeed(model) }),
+          Layer.succeed(SessionRunnerModel.Service, {
+            resolve: () => Effect.succeed(model),
+            selectFallback: () => Effect.succeed(undefined),
+          }),
         ),
         Instance.node.replace(
           makeGlobalNode({

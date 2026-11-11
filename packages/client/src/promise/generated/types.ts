@@ -30,6 +30,23 @@ export type AgentColor = string
 
 export type PermissionEffect = "allow" | "deny" | "ask"
 
+export type AgentDelegation = { maxDepth?: number; allow?: Array<string>; auto?: boolean }
+
+export type AgentOrigin = {
+  kind: "builtin" | "config" | "markdown" | "external"
+  scope?: "global" | "project"
+  path?: string
+}
+
+export type MoneyUSD = number
+
+export type TokenUsageInfo = {
+  input: number
+  output: number
+  reasoning: number
+  cache: { read: number; write: number }
+}
+
 export type PluginSource =
   | { type: "builtin" }
   | { type: "package"; target: string; version?: string; outdated?: true; updating?: true }
@@ -45,15 +62,6 @@ export type SessionID = string
 export type SessionMessageID = string
 
 export type ProjectV2ID = string
-
-export type MoneyUSD = number
-
-export type TokenUsageInfo = {
-  input: number
-  output: number
-  reasoning: number
-  cache: { read: number; write: number }
-}
 
 export type RelativePath = string
 
@@ -1757,6 +1765,30 @@ export type ReferenceSource = ReferenceLocalSource | ReferenceGitSource
 
 export type WorktreeList = Array<WorktreeDirectory>
 
+export type ModelRoutingPolicy = {
+  mode: "automatic" | "preferred" | "fixed"
+  preferred?: ModelRef
+  allowProviders?: Array<ProviderID>
+  denyProviders?: Array<ProviderID>
+  denyModels?: Array<ModelRef>
+  requireTools?: boolean
+  requireInput?: Array<string>
+  minContext?: number
+  maxInputCostPerMillionTokens?: number
+}
+
+export type AgentHistoryEntry = {
+  id: string
+  title?: string | null
+  model?: ModelRef | null
+  created: number | "Infinity" | "-Infinity" | "NaN"
+  updated: number | "Infinity" | "-Infinity" | "NaN"
+  idle?: number | "Infinity" | "-Infinity" | "NaN" | null
+  outcome?: "succeeded" | "failed" | "interrupted" | null
+  cost: MoneyUSD
+  tokens: TokenUsageInfo
+}
+
 export type SessionStatsModelUsage = { model: ModelRef; steps: number; tokens: TokenUsageInfo; cost: MoneyUSD }
 
 export type SessionMessageModelSelected = {
@@ -2283,6 +2315,25 @@ export type SessionRetryScheduled = {
     attempt: number
     at: number
     error: SessionStructuredError
+  }
+}
+
+export type SessionModelFallback = {
+  id: EventID
+  created: number
+  metadata?: { [x: string]: any }
+  type: "session.model.fallback"
+  durable: { aggregateID: string; seq: EventSeq; version: 1 }
+  location?: LocationRef
+  data: {
+    sessionID: SessionID
+    assistantMessageID: SessionMessageID
+    from: ModelRef
+    attempt: number
+    error: SessionStructuredError
+    outcome: "switched" | "exhausted"
+    to?: ModelRef
+    reason?: "fixed" | "preferred" | "preferred_fallback" | "ranked"
   }
 }
 
@@ -3223,6 +3274,7 @@ export type AgentInfo = {
   id: AgentID
   name: string
   model?: ModelRef
+  routing?: ModelRoutingPolicy
   request: ProviderRequest
   system?: string
   description?: string
@@ -3230,6 +3282,39 @@ export type AgentInfo = {
   hidden: boolean
   color?: AgentColor
   steps?: number
+  permissions: PermissionRuleset
+  icon?: string
+  capabilities?: Array<string>
+  tools?: Array<string>
+  skills?: Array<string>
+  delegation?: AgentDelegation
+}
+
+export type AgentManaged = {
+  id: AgentID
+  name: string
+  description?: string
+  mode: "subagent" | "primary" | "all"
+  hidden: boolean
+  enabled: boolean
+  origin: AgentOrigin
+  editable: boolean
+  deletable: boolean
+  duplicateable: boolean
+  revision?: string
+  model?: ModelRef
+  routing?: ModelRoutingPolicy
+  system?: string
+  steps?: number
+  color?: AgentColor
+  icon?: string
+  capabilities?: Array<string>
+  tools?: Array<string>
+  skills?: Array<string>
+  delegation?: AgentDelegation
+  protected: boolean
+  overridden: boolean
+  last?: { at: number | "Infinity" | "-Infinity" | "NaN"; outcome?: "succeeded" | "failed" | "interrupted" }
   permissions: PermissionRuleset
 }
 
@@ -3330,6 +3415,7 @@ export type ConfigEntry =
         agents?: {
           [x: string]: {
             model?: string | { providerID: string; model: string; variant?: string }
+            routing?: ModelRoutingPolicy
             request?: { headers?: { [x: string]: string }; body?: { [x: string]: JsonValue } }
             system?: string
             description?: string
@@ -3339,6 +3425,11 @@ export type ConfigEntry =
             steps?: number
             disabled?: boolean
             permissions?: PermissionRuleset
+            icon?: string
+            capabilities?: Array<string>
+            tools?: Array<string>
+            skills?: Array<string>
+            delegation?: AgentDelegation
           }
         }
         snapshots?: boolean
@@ -3791,6 +3882,7 @@ export type SessionEventDurable =
   | SessionToolSuccess
   | SessionToolFailed
   | SessionRetryScheduled
+  | SessionModelFallback
   | SessionCompactionStarted
   | SessionCompactionEnded
   | SessionCompactionFailed
@@ -3867,6 +3959,7 @@ export type V2Event =
   | SessionToolSuccess
   | SessionToolFailed
   | SessionRetryScheduled
+  | SessionModelFallback
   | SessionCompactionStarted
   | SessionCompactionDelta
   | SessionCompactionEnded
@@ -3944,6 +4037,10 @@ export type ServiceUnavailableError = {
 export const isServiceUnavailableError = (value: unknown): value is ServiceUnavailableError =>
   typeof value === "object" && value !== null && "_tag" in value && value["_tag"] === "ServiceUnavailableError"
 
+export type ForbiddenError = { readonly _tag: "ForbiddenError"; readonly message: string }
+export const isForbiddenError = (value: unknown): value is ForbiddenError =>
+  typeof value === "object" && value !== null && "_tag" in value && value["_tag"] === "ForbiddenError"
+
 export type AgentNotFoundError = {
   readonly _tag: "AgentNotFoundError"
   readonly agentID: string
@@ -3951,6 +4048,14 @@ export type AgentNotFoundError = {
 }
 export const isAgentNotFoundError = (value: unknown): value is AgentNotFoundError =>
   typeof value === "object" && value !== null && "_tag" in value && value["_tag"] === "AgentNotFoundError"
+
+export type ConflictError = {
+  readonly _tag: "ConflictError"
+  readonly message: string
+  readonly resource?: string | undefined
+}
+export const isConflictError = (value: unknown): value is ConflictError =>
+  typeof value === "object" && value !== null && "_tag" in value && value["_tag"] === "ConflictError"
 
 export type InvalidCursorError = { readonly _tag: "InvalidCursorError"; readonly message: string }
 export const isInvalidCursorError = (value: unknown): value is InvalidCursorError =>
@@ -3979,14 +4084,6 @@ export type ProjectV2NotFoundError = {
 }
 export const isProjectV2NotFoundError = (value: unknown): value is ProjectV2NotFoundError =>
   typeof value === "object" && value !== null && "_tag" in value && value["_tag"] === "ProjectV2NotFoundError"
-
-export type ConflictError = {
-  readonly _tag: "ConflictError"
-  readonly message: string
-  readonly resource?: string | undefined
-}
-export const isConflictError = (value: unknown): value is ConflictError =>
-  typeof value === "object" && value !== null && "_tag" in value && value["_tag"] === "ConflictError"
 
 export type UnknownError = {
   readonly _tag: "UnknownError"
@@ -4111,10 +4208,6 @@ export type McpServerNotFoundError = {
 export const isMcpServerNotFoundError = (value: unknown): value is McpServerNotFoundError =>
   typeof value === "object" && value !== null && "_tag" in value && value["_tag"] === "McpServerNotFoundError"
 
-export type ForbiddenError = { readonly _tag: "ForbiddenError"; readonly message: string }
-export const isForbiddenError = (value: unknown): value is ForbiddenError =>
-  typeof value === "object" && value !== null && "_tag" in value && value["_tag"] === "ForbiddenError"
-
 export type ProjectNotFoundError = {
   readonly _tag: "ProjectNotFoundError"
   readonly projectID: string
@@ -4207,12 +4300,1216 @@ export type AgentListInput = {
 
 export type AgentListOutput = { location: LocationPublicRef; data: Array<AgentInfo> }
 
+export type AgentManagedInput = {
+  readonly location?: { readonly location?: { readonly directory?: string | undefined } | undefined }["location"]
+}
+
+export type AgentManagedOutput = Array<AgentManaged>
+
 export type AgentGetInput = {
   readonly agentID: { readonly agentID: string }["agentID"]
   readonly location?: { readonly location?: { readonly directory?: string | undefined } | undefined }["location"]
 }
 
 export type AgentGetOutput = { location: LocationPublicRef; data: AgentInfo }
+
+export type AgentManagedGetInput = {
+  readonly agentID: { readonly agentID: string }["agentID"]
+  readonly location?: { readonly location?: { readonly directory?: string | undefined } | undefined }["location"]
+}
+
+export type AgentManagedGetOutput = AgentManaged
+
+export type AgentCreateInput = {
+  readonly location?: { readonly location?: { readonly directory?: string | undefined } | undefined }["location"]
+  readonly id: {
+    readonly id: string
+    readonly scope: "global" | "project"
+    readonly description?: string | null
+    readonly mode: "subagent" | "primary" | "all"
+    readonly system?: string | null
+    readonly hidden?: boolean | null
+    readonly color?: string | null
+    readonly steps?: number | null
+    readonly routing?: {
+      readonly mode: "automatic" | "preferred" | "fixed"
+      readonly preferred?: { readonly id: string; readonly providerID: string; readonly variant?: string }
+      readonly allowProviders?: ReadonlyArray<string>
+      readonly denyProviders?: ReadonlyArray<string>
+      readonly denyModels?: ReadonlyArray<{
+        readonly id: string
+        readonly providerID: string
+        readonly variant?: string
+      }>
+      readonly requireTools?: boolean
+      readonly requireInput?: ReadonlyArray<string>
+      readonly minContext?: number
+      readonly maxInputCostPerMillionTokens?: number
+    } | null
+    readonly permissions?: ReadonlyArray<{
+      readonly action: string
+      readonly resource: string
+      readonly effect: "allow" | "deny" | "ask"
+    }> | null
+    readonly icon?: string | null
+    readonly capabilities?: ReadonlyArray<string> | null
+    readonly tools?: ReadonlyArray<string> | null
+    readonly skills?: ReadonlyArray<string> | null
+    readonly delegation?: {
+      readonly maxDepth?: number
+      readonly allow?: ReadonlyArray<string>
+      readonly auto?: boolean
+    } | null
+  }["id"]
+  readonly scope: {
+    readonly id: string
+    readonly scope: "global" | "project"
+    readonly description?: string | null
+    readonly mode: "subagent" | "primary" | "all"
+    readonly system?: string | null
+    readonly hidden?: boolean | null
+    readonly color?: string | null
+    readonly steps?: number | null
+    readonly routing?: {
+      readonly mode: "automatic" | "preferred" | "fixed"
+      readonly preferred?: { readonly id: string; readonly providerID: string; readonly variant?: string }
+      readonly allowProviders?: ReadonlyArray<string>
+      readonly denyProviders?: ReadonlyArray<string>
+      readonly denyModels?: ReadonlyArray<{
+        readonly id: string
+        readonly providerID: string
+        readonly variant?: string
+      }>
+      readonly requireTools?: boolean
+      readonly requireInput?: ReadonlyArray<string>
+      readonly minContext?: number
+      readonly maxInputCostPerMillionTokens?: number
+    } | null
+    readonly permissions?: ReadonlyArray<{
+      readonly action: string
+      readonly resource: string
+      readonly effect: "allow" | "deny" | "ask"
+    }> | null
+    readonly icon?: string | null
+    readonly capabilities?: ReadonlyArray<string> | null
+    readonly tools?: ReadonlyArray<string> | null
+    readonly skills?: ReadonlyArray<string> | null
+    readonly delegation?: {
+      readonly maxDepth?: number
+      readonly allow?: ReadonlyArray<string>
+      readonly auto?: boolean
+    } | null
+  }["scope"]
+  readonly description?: {
+    readonly id: string
+    readonly scope: "global" | "project"
+    readonly description?: string | null
+    readonly mode: "subagent" | "primary" | "all"
+    readonly system?: string | null
+    readonly hidden?: boolean | null
+    readonly color?: string | null
+    readonly steps?: number | null
+    readonly routing?: {
+      readonly mode: "automatic" | "preferred" | "fixed"
+      readonly preferred?: { readonly id: string; readonly providerID: string; readonly variant?: string }
+      readonly allowProviders?: ReadonlyArray<string>
+      readonly denyProviders?: ReadonlyArray<string>
+      readonly denyModels?: ReadonlyArray<{
+        readonly id: string
+        readonly providerID: string
+        readonly variant?: string
+      }>
+      readonly requireTools?: boolean
+      readonly requireInput?: ReadonlyArray<string>
+      readonly minContext?: number
+      readonly maxInputCostPerMillionTokens?: number
+    } | null
+    readonly permissions?: ReadonlyArray<{
+      readonly action: string
+      readonly resource: string
+      readonly effect: "allow" | "deny" | "ask"
+    }> | null
+    readonly icon?: string | null
+    readonly capabilities?: ReadonlyArray<string> | null
+    readonly tools?: ReadonlyArray<string> | null
+    readonly skills?: ReadonlyArray<string> | null
+    readonly delegation?: {
+      readonly maxDepth?: number
+      readonly allow?: ReadonlyArray<string>
+      readonly auto?: boolean
+    } | null
+  }["description"]
+  readonly mode: {
+    readonly id: string
+    readonly scope: "global" | "project"
+    readonly description?: string | null
+    readonly mode: "subagent" | "primary" | "all"
+    readonly system?: string | null
+    readonly hidden?: boolean | null
+    readonly color?: string | null
+    readonly steps?: number | null
+    readonly routing?: {
+      readonly mode: "automatic" | "preferred" | "fixed"
+      readonly preferred?: { readonly id: string; readonly providerID: string; readonly variant?: string }
+      readonly allowProviders?: ReadonlyArray<string>
+      readonly denyProviders?: ReadonlyArray<string>
+      readonly denyModels?: ReadonlyArray<{
+        readonly id: string
+        readonly providerID: string
+        readonly variant?: string
+      }>
+      readonly requireTools?: boolean
+      readonly requireInput?: ReadonlyArray<string>
+      readonly minContext?: number
+      readonly maxInputCostPerMillionTokens?: number
+    } | null
+    readonly permissions?: ReadonlyArray<{
+      readonly action: string
+      readonly resource: string
+      readonly effect: "allow" | "deny" | "ask"
+    }> | null
+    readonly icon?: string | null
+    readonly capabilities?: ReadonlyArray<string> | null
+    readonly tools?: ReadonlyArray<string> | null
+    readonly skills?: ReadonlyArray<string> | null
+    readonly delegation?: {
+      readonly maxDepth?: number
+      readonly allow?: ReadonlyArray<string>
+      readonly auto?: boolean
+    } | null
+  }["mode"]
+  readonly system?: {
+    readonly id: string
+    readonly scope: "global" | "project"
+    readonly description?: string | null
+    readonly mode: "subagent" | "primary" | "all"
+    readonly system?: string | null
+    readonly hidden?: boolean | null
+    readonly color?: string | null
+    readonly steps?: number | null
+    readonly routing?: {
+      readonly mode: "automatic" | "preferred" | "fixed"
+      readonly preferred?: { readonly id: string; readonly providerID: string; readonly variant?: string }
+      readonly allowProviders?: ReadonlyArray<string>
+      readonly denyProviders?: ReadonlyArray<string>
+      readonly denyModels?: ReadonlyArray<{
+        readonly id: string
+        readonly providerID: string
+        readonly variant?: string
+      }>
+      readonly requireTools?: boolean
+      readonly requireInput?: ReadonlyArray<string>
+      readonly minContext?: number
+      readonly maxInputCostPerMillionTokens?: number
+    } | null
+    readonly permissions?: ReadonlyArray<{
+      readonly action: string
+      readonly resource: string
+      readonly effect: "allow" | "deny" | "ask"
+    }> | null
+    readonly icon?: string | null
+    readonly capabilities?: ReadonlyArray<string> | null
+    readonly tools?: ReadonlyArray<string> | null
+    readonly skills?: ReadonlyArray<string> | null
+    readonly delegation?: {
+      readonly maxDepth?: number
+      readonly allow?: ReadonlyArray<string>
+      readonly auto?: boolean
+    } | null
+  }["system"]
+  readonly hidden?: {
+    readonly id: string
+    readonly scope: "global" | "project"
+    readonly description?: string | null
+    readonly mode: "subagent" | "primary" | "all"
+    readonly system?: string | null
+    readonly hidden?: boolean | null
+    readonly color?: string | null
+    readonly steps?: number | null
+    readonly routing?: {
+      readonly mode: "automatic" | "preferred" | "fixed"
+      readonly preferred?: { readonly id: string; readonly providerID: string; readonly variant?: string }
+      readonly allowProviders?: ReadonlyArray<string>
+      readonly denyProviders?: ReadonlyArray<string>
+      readonly denyModels?: ReadonlyArray<{
+        readonly id: string
+        readonly providerID: string
+        readonly variant?: string
+      }>
+      readonly requireTools?: boolean
+      readonly requireInput?: ReadonlyArray<string>
+      readonly minContext?: number
+      readonly maxInputCostPerMillionTokens?: number
+    } | null
+    readonly permissions?: ReadonlyArray<{
+      readonly action: string
+      readonly resource: string
+      readonly effect: "allow" | "deny" | "ask"
+    }> | null
+    readonly icon?: string | null
+    readonly capabilities?: ReadonlyArray<string> | null
+    readonly tools?: ReadonlyArray<string> | null
+    readonly skills?: ReadonlyArray<string> | null
+    readonly delegation?: {
+      readonly maxDepth?: number
+      readonly allow?: ReadonlyArray<string>
+      readonly auto?: boolean
+    } | null
+  }["hidden"]
+  readonly color?: {
+    readonly id: string
+    readonly scope: "global" | "project"
+    readonly description?: string | null
+    readonly mode: "subagent" | "primary" | "all"
+    readonly system?: string | null
+    readonly hidden?: boolean | null
+    readonly color?: string | null
+    readonly steps?: number | null
+    readonly routing?: {
+      readonly mode: "automatic" | "preferred" | "fixed"
+      readonly preferred?: { readonly id: string; readonly providerID: string; readonly variant?: string }
+      readonly allowProviders?: ReadonlyArray<string>
+      readonly denyProviders?: ReadonlyArray<string>
+      readonly denyModels?: ReadonlyArray<{
+        readonly id: string
+        readonly providerID: string
+        readonly variant?: string
+      }>
+      readonly requireTools?: boolean
+      readonly requireInput?: ReadonlyArray<string>
+      readonly minContext?: number
+      readonly maxInputCostPerMillionTokens?: number
+    } | null
+    readonly permissions?: ReadonlyArray<{
+      readonly action: string
+      readonly resource: string
+      readonly effect: "allow" | "deny" | "ask"
+    }> | null
+    readonly icon?: string | null
+    readonly capabilities?: ReadonlyArray<string> | null
+    readonly tools?: ReadonlyArray<string> | null
+    readonly skills?: ReadonlyArray<string> | null
+    readonly delegation?: {
+      readonly maxDepth?: number
+      readonly allow?: ReadonlyArray<string>
+      readonly auto?: boolean
+    } | null
+  }["color"]
+  readonly steps?: {
+    readonly id: string
+    readonly scope: "global" | "project"
+    readonly description?: string | null
+    readonly mode: "subagent" | "primary" | "all"
+    readonly system?: string | null
+    readonly hidden?: boolean | null
+    readonly color?: string | null
+    readonly steps?: number | null
+    readonly routing?: {
+      readonly mode: "automatic" | "preferred" | "fixed"
+      readonly preferred?: { readonly id: string; readonly providerID: string; readonly variant?: string }
+      readonly allowProviders?: ReadonlyArray<string>
+      readonly denyProviders?: ReadonlyArray<string>
+      readonly denyModels?: ReadonlyArray<{
+        readonly id: string
+        readonly providerID: string
+        readonly variant?: string
+      }>
+      readonly requireTools?: boolean
+      readonly requireInput?: ReadonlyArray<string>
+      readonly minContext?: number
+      readonly maxInputCostPerMillionTokens?: number
+    } | null
+    readonly permissions?: ReadonlyArray<{
+      readonly action: string
+      readonly resource: string
+      readonly effect: "allow" | "deny" | "ask"
+    }> | null
+    readonly icon?: string | null
+    readonly capabilities?: ReadonlyArray<string> | null
+    readonly tools?: ReadonlyArray<string> | null
+    readonly skills?: ReadonlyArray<string> | null
+    readonly delegation?: {
+      readonly maxDepth?: number
+      readonly allow?: ReadonlyArray<string>
+      readonly auto?: boolean
+    } | null
+  }["steps"]
+  readonly routing?: {
+    readonly id: string
+    readonly scope: "global" | "project"
+    readonly description?: string | null
+    readonly mode: "subagent" | "primary" | "all"
+    readonly system?: string | null
+    readonly hidden?: boolean | null
+    readonly color?: string | null
+    readonly steps?: number | null
+    readonly routing?: {
+      readonly mode: "automatic" | "preferred" | "fixed"
+      readonly preferred?: { readonly id: string; readonly providerID: string; readonly variant?: string }
+      readonly allowProviders?: ReadonlyArray<string>
+      readonly denyProviders?: ReadonlyArray<string>
+      readonly denyModels?: ReadonlyArray<{
+        readonly id: string
+        readonly providerID: string
+        readonly variant?: string
+      }>
+      readonly requireTools?: boolean
+      readonly requireInput?: ReadonlyArray<string>
+      readonly minContext?: number
+      readonly maxInputCostPerMillionTokens?: number
+    } | null
+    readonly permissions?: ReadonlyArray<{
+      readonly action: string
+      readonly resource: string
+      readonly effect: "allow" | "deny" | "ask"
+    }> | null
+    readonly icon?: string | null
+    readonly capabilities?: ReadonlyArray<string> | null
+    readonly tools?: ReadonlyArray<string> | null
+    readonly skills?: ReadonlyArray<string> | null
+    readonly delegation?: {
+      readonly maxDepth?: number
+      readonly allow?: ReadonlyArray<string>
+      readonly auto?: boolean
+    } | null
+  }["routing"]
+  readonly permissions?: {
+    readonly id: string
+    readonly scope: "global" | "project"
+    readonly description?: string | null
+    readonly mode: "subagent" | "primary" | "all"
+    readonly system?: string | null
+    readonly hidden?: boolean | null
+    readonly color?: string | null
+    readonly steps?: number | null
+    readonly routing?: {
+      readonly mode: "automatic" | "preferred" | "fixed"
+      readonly preferred?: { readonly id: string; readonly providerID: string; readonly variant?: string }
+      readonly allowProviders?: ReadonlyArray<string>
+      readonly denyProviders?: ReadonlyArray<string>
+      readonly denyModels?: ReadonlyArray<{
+        readonly id: string
+        readonly providerID: string
+        readonly variant?: string
+      }>
+      readonly requireTools?: boolean
+      readonly requireInput?: ReadonlyArray<string>
+      readonly minContext?: number
+      readonly maxInputCostPerMillionTokens?: number
+    } | null
+    readonly permissions?: ReadonlyArray<{
+      readonly action: string
+      readonly resource: string
+      readonly effect: "allow" | "deny" | "ask"
+    }> | null
+    readonly icon?: string | null
+    readonly capabilities?: ReadonlyArray<string> | null
+    readonly tools?: ReadonlyArray<string> | null
+    readonly skills?: ReadonlyArray<string> | null
+    readonly delegation?: {
+      readonly maxDepth?: number
+      readonly allow?: ReadonlyArray<string>
+      readonly auto?: boolean
+    } | null
+  }["permissions"]
+  readonly icon?: {
+    readonly id: string
+    readonly scope: "global" | "project"
+    readonly description?: string | null
+    readonly mode: "subagent" | "primary" | "all"
+    readonly system?: string | null
+    readonly hidden?: boolean | null
+    readonly color?: string | null
+    readonly steps?: number | null
+    readonly routing?: {
+      readonly mode: "automatic" | "preferred" | "fixed"
+      readonly preferred?: { readonly id: string; readonly providerID: string; readonly variant?: string }
+      readonly allowProviders?: ReadonlyArray<string>
+      readonly denyProviders?: ReadonlyArray<string>
+      readonly denyModels?: ReadonlyArray<{
+        readonly id: string
+        readonly providerID: string
+        readonly variant?: string
+      }>
+      readonly requireTools?: boolean
+      readonly requireInput?: ReadonlyArray<string>
+      readonly minContext?: number
+      readonly maxInputCostPerMillionTokens?: number
+    } | null
+    readonly permissions?: ReadonlyArray<{
+      readonly action: string
+      readonly resource: string
+      readonly effect: "allow" | "deny" | "ask"
+    }> | null
+    readonly icon?: string | null
+    readonly capabilities?: ReadonlyArray<string> | null
+    readonly tools?: ReadonlyArray<string> | null
+    readonly skills?: ReadonlyArray<string> | null
+    readonly delegation?: {
+      readonly maxDepth?: number
+      readonly allow?: ReadonlyArray<string>
+      readonly auto?: boolean
+    } | null
+  }["icon"]
+  readonly capabilities?: {
+    readonly id: string
+    readonly scope: "global" | "project"
+    readonly description?: string | null
+    readonly mode: "subagent" | "primary" | "all"
+    readonly system?: string | null
+    readonly hidden?: boolean | null
+    readonly color?: string | null
+    readonly steps?: number | null
+    readonly routing?: {
+      readonly mode: "automatic" | "preferred" | "fixed"
+      readonly preferred?: { readonly id: string; readonly providerID: string; readonly variant?: string }
+      readonly allowProviders?: ReadonlyArray<string>
+      readonly denyProviders?: ReadonlyArray<string>
+      readonly denyModels?: ReadonlyArray<{
+        readonly id: string
+        readonly providerID: string
+        readonly variant?: string
+      }>
+      readonly requireTools?: boolean
+      readonly requireInput?: ReadonlyArray<string>
+      readonly minContext?: number
+      readonly maxInputCostPerMillionTokens?: number
+    } | null
+    readonly permissions?: ReadonlyArray<{
+      readonly action: string
+      readonly resource: string
+      readonly effect: "allow" | "deny" | "ask"
+    }> | null
+    readonly icon?: string | null
+    readonly capabilities?: ReadonlyArray<string> | null
+    readonly tools?: ReadonlyArray<string> | null
+    readonly skills?: ReadonlyArray<string> | null
+    readonly delegation?: {
+      readonly maxDepth?: number
+      readonly allow?: ReadonlyArray<string>
+      readonly auto?: boolean
+    } | null
+  }["capabilities"]
+  readonly tools?: {
+    readonly id: string
+    readonly scope: "global" | "project"
+    readonly description?: string | null
+    readonly mode: "subagent" | "primary" | "all"
+    readonly system?: string | null
+    readonly hidden?: boolean | null
+    readonly color?: string | null
+    readonly steps?: number | null
+    readonly routing?: {
+      readonly mode: "automatic" | "preferred" | "fixed"
+      readonly preferred?: { readonly id: string; readonly providerID: string; readonly variant?: string }
+      readonly allowProviders?: ReadonlyArray<string>
+      readonly denyProviders?: ReadonlyArray<string>
+      readonly denyModels?: ReadonlyArray<{
+        readonly id: string
+        readonly providerID: string
+        readonly variant?: string
+      }>
+      readonly requireTools?: boolean
+      readonly requireInput?: ReadonlyArray<string>
+      readonly minContext?: number
+      readonly maxInputCostPerMillionTokens?: number
+    } | null
+    readonly permissions?: ReadonlyArray<{
+      readonly action: string
+      readonly resource: string
+      readonly effect: "allow" | "deny" | "ask"
+    }> | null
+    readonly icon?: string | null
+    readonly capabilities?: ReadonlyArray<string> | null
+    readonly tools?: ReadonlyArray<string> | null
+    readonly skills?: ReadonlyArray<string> | null
+    readonly delegation?: {
+      readonly maxDepth?: number
+      readonly allow?: ReadonlyArray<string>
+      readonly auto?: boolean
+    } | null
+  }["tools"]
+  readonly skills?: {
+    readonly id: string
+    readonly scope: "global" | "project"
+    readonly description?: string | null
+    readonly mode: "subagent" | "primary" | "all"
+    readonly system?: string | null
+    readonly hidden?: boolean | null
+    readonly color?: string | null
+    readonly steps?: number | null
+    readonly routing?: {
+      readonly mode: "automatic" | "preferred" | "fixed"
+      readonly preferred?: { readonly id: string; readonly providerID: string; readonly variant?: string }
+      readonly allowProviders?: ReadonlyArray<string>
+      readonly denyProviders?: ReadonlyArray<string>
+      readonly denyModels?: ReadonlyArray<{
+        readonly id: string
+        readonly providerID: string
+        readonly variant?: string
+      }>
+      readonly requireTools?: boolean
+      readonly requireInput?: ReadonlyArray<string>
+      readonly minContext?: number
+      readonly maxInputCostPerMillionTokens?: number
+    } | null
+    readonly permissions?: ReadonlyArray<{
+      readonly action: string
+      readonly resource: string
+      readonly effect: "allow" | "deny" | "ask"
+    }> | null
+    readonly icon?: string | null
+    readonly capabilities?: ReadonlyArray<string> | null
+    readonly tools?: ReadonlyArray<string> | null
+    readonly skills?: ReadonlyArray<string> | null
+    readonly delegation?: {
+      readonly maxDepth?: number
+      readonly allow?: ReadonlyArray<string>
+      readonly auto?: boolean
+    } | null
+  }["skills"]
+  readonly delegation?: {
+    readonly id: string
+    readonly scope: "global" | "project"
+    readonly description?: string | null
+    readonly mode: "subagent" | "primary" | "all"
+    readonly system?: string | null
+    readonly hidden?: boolean | null
+    readonly color?: string | null
+    readonly steps?: number | null
+    readonly routing?: {
+      readonly mode: "automatic" | "preferred" | "fixed"
+      readonly preferred?: { readonly id: string; readonly providerID: string; readonly variant?: string }
+      readonly allowProviders?: ReadonlyArray<string>
+      readonly denyProviders?: ReadonlyArray<string>
+      readonly denyModels?: ReadonlyArray<{
+        readonly id: string
+        readonly providerID: string
+        readonly variant?: string
+      }>
+      readonly requireTools?: boolean
+      readonly requireInput?: ReadonlyArray<string>
+      readonly minContext?: number
+      readonly maxInputCostPerMillionTokens?: number
+    } | null
+    readonly permissions?: ReadonlyArray<{
+      readonly action: string
+      readonly resource: string
+      readonly effect: "allow" | "deny" | "ask"
+    }> | null
+    readonly icon?: string | null
+    readonly capabilities?: ReadonlyArray<string> | null
+    readonly tools?: ReadonlyArray<string> | null
+    readonly skills?: ReadonlyArray<string> | null
+    readonly delegation?: {
+      readonly maxDepth?: number
+      readonly allow?: ReadonlyArray<string>
+      readonly auto?: boolean
+    } | null
+  }["delegation"]
+}
+
+export type AgentCreateOutput = AgentManaged
+
+export type AgentUpdateInput = {
+  readonly agentID: { readonly agentID: string }["agentID"]
+  readonly location?: { readonly location?: { readonly directory?: string | undefined } | undefined }["location"]
+  readonly description?: {
+    readonly description?: string | null
+    readonly mode: "subagent" | "primary" | "all"
+    readonly system?: string | null
+    readonly hidden?: boolean | null
+    readonly color?: string | null
+    readonly steps?: number | null
+    readonly routing?: {
+      readonly mode: "automatic" | "preferred" | "fixed"
+      readonly preferred?: { readonly id: string; readonly providerID: string; readonly variant?: string }
+      readonly allowProviders?: ReadonlyArray<string>
+      readonly denyProviders?: ReadonlyArray<string>
+      readonly denyModels?: ReadonlyArray<{
+        readonly id: string
+        readonly providerID: string
+        readonly variant?: string
+      }>
+      readonly requireTools?: boolean
+      readonly requireInput?: ReadonlyArray<string>
+      readonly minContext?: number
+      readonly maxInputCostPerMillionTokens?: number
+    } | null
+    readonly permissions?: ReadonlyArray<{
+      readonly action: string
+      readonly resource: string
+      readonly effect: "allow" | "deny" | "ask"
+    }> | null
+    readonly icon?: string | null
+    readonly capabilities?: ReadonlyArray<string> | null
+    readonly tools?: ReadonlyArray<string> | null
+    readonly skills?: ReadonlyArray<string> | null
+    readonly delegation?: {
+      readonly maxDepth?: number
+      readonly allow?: ReadonlyArray<string>
+      readonly auto?: boolean
+    } | null
+    readonly revision: string
+  }["description"]
+  readonly mode: {
+    readonly description?: string | null
+    readonly mode: "subagent" | "primary" | "all"
+    readonly system?: string | null
+    readonly hidden?: boolean | null
+    readonly color?: string | null
+    readonly steps?: number | null
+    readonly routing?: {
+      readonly mode: "automatic" | "preferred" | "fixed"
+      readonly preferred?: { readonly id: string; readonly providerID: string; readonly variant?: string }
+      readonly allowProviders?: ReadonlyArray<string>
+      readonly denyProviders?: ReadonlyArray<string>
+      readonly denyModels?: ReadonlyArray<{
+        readonly id: string
+        readonly providerID: string
+        readonly variant?: string
+      }>
+      readonly requireTools?: boolean
+      readonly requireInput?: ReadonlyArray<string>
+      readonly minContext?: number
+      readonly maxInputCostPerMillionTokens?: number
+    } | null
+    readonly permissions?: ReadonlyArray<{
+      readonly action: string
+      readonly resource: string
+      readonly effect: "allow" | "deny" | "ask"
+    }> | null
+    readonly icon?: string | null
+    readonly capabilities?: ReadonlyArray<string> | null
+    readonly tools?: ReadonlyArray<string> | null
+    readonly skills?: ReadonlyArray<string> | null
+    readonly delegation?: {
+      readonly maxDepth?: number
+      readonly allow?: ReadonlyArray<string>
+      readonly auto?: boolean
+    } | null
+    readonly revision: string
+  }["mode"]
+  readonly system?: {
+    readonly description?: string | null
+    readonly mode: "subagent" | "primary" | "all"
+    readonly system?: string | null
+    readonly hidden?: boolean | null
+    readonly color?: string | null
+    readonly steps?: number | null
+    readonly routing?: {
+      readonly mode: "automatic" | "preferred" | "fixed"
+      readonly preferred?: { readonly id: string; readonly providerID: string; readonly variant?: string }
+      readonly allowProviders?: ReadonlyArray<string>
+      readonly denyProviders?: ReadonlyArray<string>
+      readonly denyModels?: ReadonlyArray<{
+        readonly id: string
+        readonly providerID: string
+        readonly variant?: string
+      }>
+      readonly requireTools?: boolean
+      readonly requireInput?: ReadonlyArray<string>
+      readonly minContext?: number
+      readonly maxInputCostPerMillionTokens?: number
+    } | null
+    readonly permissions?: ReadonlyArray<{
+      readonly action: string
+      readonly resource: string
+      readonly effect: "allow" | "deny" | "ask"
+    }> | null
+    readonly icon?: string | null
+    readonly capabilities?: ReadonlyArray<string> | null
+    readonly tools?: ReadonlyArray<string> | null
+    readonly skills?: ReadonlyArray<string> | null
+    readonly delegation?: {
+      readonly maxDepth?: number
+      readonly allow?: ReadonlyArray<string>
+      readonly auto?: boolean
+    } | null
+    readonly revision: string
+  }["system"]
+  readonly hidden?: {
+    readonly description?: string | null
+    readonly mode: "subagent" | "primary" | "all"
+    readonly system?: string | null
+    readonly hidden?: boolean | null
+    readonly color?: string | null
+    readonly steps?: number | null
+    readonly routing?: {
+      readonly mode: "automatic" | "preferred" | "fixed"
+      readonly preferred?: { readonly id: string; readonly providerID: string; readonly variant?: string }
+      readonly allowProviders?: ReadonlyArray<string>
+      readonly denyProviders?: ReadonlyArray<string>
+      readonly denyModels?: ReadonlyArray<{
+        readonly id: string
+        readonly providerID: string
+        readonly variant?: string
+      }>
+      readonly requireTools?: boolean
+      readonly requireInput?: ReadonlyArray<string>
+      readonly minContext?: number
+      readonly maxInputCostPerMillionTokens?: number
+    } | null
+    readonly permissions?: ReadonlyArray<{
+      readonly action: string
+      readonly resource: string
+      readonly effect: "allow" | "deny" | "ask"
+    }> | null
+    readonly icon?: string | null
+    readonly capabilities?: ReadonlyArray<string> | null
+    readonly tools?: ReadonlyArray<string> | null
+    readonly skills?: ReadonlyArray<string> | null
+    readonly delegation?: {
+      readonly maxDepth?: number
+      readonly allow?: ReadonlyArray<string>
+      readonly auto?: boolean
+    } | null
+    readonly revision: string
+  }["hidden"]
+  readonly color?: {
+    readonly description?: string | null
+    readonly mode: "subagent" | "primary" | "all"
+    readonly system?: string | null
+    readonly hidden?: boolean | null
+    readonly color?: string | null
+    readonly steps?: number | null
+    readonly routing?: {
+      readonly mode: "automatic" | "preferred" | "fixed"
+      readonly preferred?: { readonly id: string; readonly providerID: string; readonly variant?: string }
+      readonly allowProviders?: ReadonlyArray<string>
+      readonly denyProviders?: ReadonlyArray<string>
+      readonly denyModels?: ReadonlyArray<{
+        readonly id: string
+        readonly providerID: string
+        readonly variant?: string
+      }>
+      readonly requireTools?: boolean
+      readonly requireInput?: ReadonlyArray<string>
+      readonly minContext?: number
+      readonly maxInputCostPerMillionTokens?: number
+    } | null
+    readonly permissions?: ReadonlyArray<{
+      readonly action: string
+      readonly resource: string
+      readonly effect: "allow" | "deny" | "ask"
+    }> | null
+    readonly icon?: string | null
+    readonly capabilities?: ReadonlyArray<string> | null
+    readonly tools?: ReadonlyArray<string> | null
+    readonly skills?: ReadonlyArray<string> | null
+    readonly delegation?: {
+      readonly maxDepth?: number
+      readonly allow?: ReadonlyArray<string>
+      readonly auto?: boolean
+    } | null
+    readonly revision: string
+  }["color"]
+  readonly steps?: {
+    readonly description?: string | null
+    readonly mode: "subagent" | "primary" | "all"
+    readonly system?: string | null
+    readonly hidden?: boolean | null
+    readonly color?: string | null
+    readonly steps?: number | null
+    readonly routing?: {
+      readonly mode: "automatic" | "preferred" | "fixed"
+      readonly preferred?: { readonly id: string; readonly providerID: string; readonly variant?: string }
+      readonly allowProviders?: ReadonlyArray<string>
+      readonly denyProviders?: ReadonlyArray<string>
+      readonly denyModels?: ReadonlyArray<{
+        readonly id: string
+        readonly providerID: string
+        readonly variant?: string
+      }>
+      readonly requireTools?: boolean
+      readonly requireInput?: ReadonlyArray<string>
+      readonly minContext?: number
+      readonly maxInputCostPerMillionTokens?: number
+    } | null
+    readonly permissions?: ReadonlyArray<{
+      readonly action: string
+      readonly resource: string
+      readonly effect: "allow" | "deny" | "ask"
+    }> | null
+    readonly icon?: string | null
+    readonly capabilities?: ReadonlyArray<string> | null
+    readonly tools?: ReadonlyArray<string> | null
+    readonly skills?: ReadonlyArray<string> | null
+    readonly delegation?: {
+      readonly maxDepth?: number
+      readonly allow?: ReadonlyArray<string>
+      readonly auto?: boolean
+    } | null
+    readonly revision: string
+  }["steps"]
+  readonly routing?: {
+    readonly description?: string | null
+    readonly mode: "subagent" | "primary" | "all"
+    readonly system?: string | null
+    readonly hidden?: boolean | null
+    readonly color?: string | null
+    readonly steps?: number | null
+    readonly routing?: {
+      readonly mode: "automatic" | "preferred" | "fixed"
+      readonly preferred?: { readonly id: string; readonly providerID: string; readonly variant?: string }
+      readonly allowProviders?: ReadonlyArray<string>
+      readonly denyProviders?: ReadonlyArray<string>
+      readonly denyModels?: ReadonlyArray<{
+        readonly id: string
+        readonly providerID: string
+        readonly variant?: string
+      }>
+      readonly requireTools?: boolean
+      readonly requireInput?: ReadonlyArray<string>
+      readonly minContext?: number
+      readonly maxInputCostPerMillionTokens?: number
+    } | null
+    readonly permissions?: ReadonlyArray<{
+      readonly action: string
+      readonly resource: string
+      readonly effect: "allow" | "deny" | "ask"
+    }> | null
+    readonly icon?: string | null
+    readonly capabilities?: ReadonlyArray<string> | null
+    readonly tools?: ReadonlyArray<string> | null
+    readonly skills?: ReadonlyArray<string> | null
+    readonly delegation?: {
+      readonly maxDepth?: number
+      readonly allow?: ReadonlyArray<string>
+      readonly auto?: boolean
+    } | null
+    readonly revision: string
+  }["routing"]
+  readonly permissions?: {
+    readonly description?: string | null
+    readonly mode: "subagent" | "primary" | "all"
+    readonly system?: string | null
+    readonly hidden?: boolean | null
+    readonly color?: string | null
+    readonly steps?: number | null
+    readonly routing?: {
+      readonly mode: "automatic" | "preferred" | "fixed"
+      readonly preferred?: { readonly id: string; readonly providerID: string; readonly variant?: string }
+      readonly allowProviders?: ReadonlyArray<string>
+      readonly denyProviders?: ReadonlyArray<string>
+      readonly denyModels?: ReadonlyArray<{
+        readonly id: string
+        readonly providerID: string
+        readonly variant?: string
+      }>
+      readonly requireTools?: boolean
+      readonly requireInput?: ReadonlyArray<string>
+      readonly minContext?: number
+      readonly maxInputCostPerMillionTokens?: number
+    } | null
+    readonly permissions?: ReadonlyArray<{
+      readonly action: string
+      readonly resource: string
+      readonly effect: "allow" | "deny" | "ask"
+    }> | null
+    readonly icon?: string | null
+    readonly capabilities?: ReadonlyArray<string> | null
+    readonly tools?: ReadonlyArray<string> | null
+    readonly skills?: ReadonlyArray<string> | null
+    readonly delegation?: {
+      readonly maxDepth?: number
+      readonly allow?: ReadonlyArray<string>
+      readonly auto?: boolean
+    } | null
+    readonly revision: string
+  }["permissions"]
+  readonly icon?: {
+    readonly description?: string | null
+    readonly mode: "subagent" | "primary" | "all"
+    readonly system?: string | null
+    readonly hidden?: boolean | null
+    readonly color?: string | null
+    readonly steps?: number | null
+    readonly routing?: {
+      readonly mode: "automatic" | "preferred" | "fixed"
+      readonly preferred?: { readonly id: string; readonly providerID: string; readonly variant?: string }
+      readonly allowProviders?: ReadonlyArray<string>
+      readonly denyProviders?: ReadonlyArray<string>
+      readonly denyModels?: ReadonlyArray<{
+        readonly id: string
+        readonly providerID: string
+        readonly variant?: string
+      }>
+      readonly requireTools?: boolean
+      readonly requireInput?: ReadonlyArray<string>
+      readonly minContext?: number
+      readonly maxInputCostPerMillionTokens?: number
+    } | null
+    readonly permissions?: ReadonlyArray<{
+      readonly action: string
+      readonly resource: string
+      readonly effect: "allow" | "deny" | "ask"
+    }> | null
+    readonly icon?: string | null
+    readonly capabilities?: ReadonlyArray<string> | null
+    readonly tools?: ReadonlyArray<string> | null
+    readonly skills?: ReadonlyArray<string> | null
+    readonly delegation?: {
+      readonly maxDepth?: number
+      readonly allow?: ReadonlyArray<string>
+      readonly auto?: boolean
+    } | null
+    readonly revision: string
+  }["icon"]
+  readonly capabilities?: {
+    readonly description?: string | null
+    readonly mode: "subagent" | "primary" | "all"
+    readonly system?: string | null
+    readonly hidden?: boolean | null
+    readonly color?: string | null
+    readonly steps?: number | null
+    readonly routing?: {
+      readonly mode: "automatic" | "preferred" | "fixed"
+      readonly preferred?: { readonly id: string; readonly providerID: string; readonly variant?: string }
+      readonly allowProviders?: ReadonlyArray<string>
+      readonly denyProviders?: ReadonlyArray<string>
+      readonly denyModels?: ReadonlyArray<{
+        readonly id: string
+        readonly providerID: string
+        readonly variant?: string
+      }>
+      readonly requireTools?: boolean
+      readonly requireInput?: ReadonlyArray<string>
+      readonly minContext?: number
+      readonly maxInputCostPerMillionTokens?: number
+    } | null
+    readonly permissions?: ReadonlyArray<{
+      readonly action: string
+      readonly resource: string
+      readonly effect: "allow" | "deny" | "ask"
+    }> | null
+    readonly icon?: string | null
+    readonly capabilities?: ReadonlyArray<string> | null
+    readonly tools?: ReadonlyArray<string> | null
+    readonly skills?: ReadonlyArray<string> | null
+    readonly delegation?: {
+      readonly maxDepth?: number
+      readonly allow?: ReadonlyArray<string>
+      readonly auto?: boolean
+    } | null
+    readonly revision: string
+  }["capabilities"]
+  readonly tools?: {
+    readonly description?: string | null
+    readonly mode: "subagent" | "primary" | "all"
+    readonly system?: string | null
+    readonly hidden?: boolean | null
+    readonly color?: string | null
+    readonly steps?: number | null
+    readonly routing?: {
+      readonly mode: "automatic" | "preferred" | "fixed"
+      readonly preferred?: { readonly id: string; readonly providerID: string; readonly variant?: string }
+      readonly allowProviders?: ReadonlyArray<string>
+      readonly denyProviders?: ReadonlyArray<string>
+      readonly denyModels?: ReadonlyArray<{
+        readonly id: string
+        readonly providerID: string
+        readonly variant?: string
+      }>
+      readonly requireTools?: boolean
+      readonly requireInput?: ReadonlyArray<string>
+      readonly minContext?: number
+      readonly maxInputCostPerMillionTokens?: number
+    } | null
+    readonly permissions?: ReadonlyArray<{
+      readonly action: string
+      readonly resource: string
+      readonly effect: "allow" | "deny" | "ask"
+    }> | null
+    readonly icon?: string | null
+    readonly capabilities?: ReadonlyArray<string> | null
+    readonly tools?: ReadonlyArray<string> | null
+    readonly skills?: ReadonlyArray<string> | null
+    readonly delegation?: {
+      readonly maxDepth?: number
+      readonly allow?: ReadonlyArray<string>
+      readonly auto?: boolean
+    } | null
+    readonly revision: string
+  }["tools"]
+  readonly skills?: {
+    readonly description?: string | null
+    readonly mode: "subagent" | "primary" | "all"
+    readonly system?: string | null
+    readonly hidden?: boolean | null
+    readonly color?: string | null
+    readonly steps?: number | null
+    readonly routing?: {
+      readonly mode: "automatic" | "preferred" | "fixed"
+      readonly preferred?: { readonly id: string; readonly providerID: string; readonly variant?: string }
+      readonly allowProviders?: ReadonlyArray<string>
+      readonly denyProviders?: ReadonlyArray<string>
+      readonly denyModels?: ReadonlyArray<{
+        readonly id: string
+        readonly providerID: string
+        readonly variant?: string
+      }>
+      readonly requireTools?: boolean
+      readonly requireInput?: ReadonlyArray<string>
+      readonly minContext?: number
+      readonly maxInputCostPerMillionTokens?: number
+    } | null
+    readonly permissions?: ReadonlyArray<{
+      readonly action: string
+      readonly resource: string
+      readonly effect: "allow" | "deny" | "ask"
+    }> | null
+    readonly icon?: string | null
+    readonly capabilities?: ReadonlyArray<string> | null
+    readonly tools?: ReadonlyArray<string> | null
+    readonly skills?: ReadonlyArray<string> | null
+    readonly delegation?: {
+      readonly maxDepth?: number
+      readonly allow?: ReadonlyArray<string>
+      readonly auto?: boolean
+    } | null
+    readonly revision: string
+  }["skills"]
+  readonly delegation?: {
+    readonly description?: string | null
+    readonly mode: "subagent" | "primary" | "all"
+    readonly system?: string | null
+    readonly hidden?: boolean | null
+    readonly color?: string | null
+    readonly steps?: number | null
+    readonly routing?: {
+      readonly mode: "automatic" | "preferred" | "fixed"
+      readonly preferred?: { readonly id: string; readonly providerID: string; readonly variant?: string }
+      readonly allowProviders?: ReadonlyArray<string>
+      readonly denyProviders?: ReadonlyArray<string>
+      readonly denyModels?: ReadonlyArray<{
+        readonly id: string
+        readonly providerID: string
+        readonly variant?: string
+      }>
+      readonly requireTools?: boolean
+      readonly requireInput?: ReadonlyArray<string>
+      readonly minContext?: number
+      readonly maxInputCostPerMillionTokens?: number
+    } | null
+    readonly permissions?: ReadonlyArray<{
+      readonly action: string
+      readonly resource: string
+      readonly effect: "allow" | "deny" | "ask"
+    }> | null
+    readonly icon?: string | null
+    readonly capabilities?: ReadonlyArray<string> | null
+    readonly tools?: ReadonlyArray<string> | null
+    readonly skills?: ReadonlyArray<string> | null
+    readonly delegation?: {
+      readonly maxDepth?: number
+      readonly allow?: ReadonlyArray<string>
+      readonly auto?: boolean
+    } | null
+    readonly revision: string
+  }["delegation"]
+  readonly revision: {
+    readonly description?: string | null
+    readonly mode: "subagent" | "primary" | "all"
+    readonly system?: string | null
+    readonly hidden?: boolean | null
+    readonly color?: string | null
+    readonly steps?: number | null
+    readonly routing?: {
+      readonly mode: "automatic" | "preferred" | "fixed"
+      readonly preferred?: { readonly id: string; readonly providerID: string; readonly variant?: string }
+      readonly allowProviders?: ReadonlyArray<string>
+      readonly denyProviders?: ReadonlyArray<string>
+      readonly denyModels?: ReadonlyArray<{
+        readonly id: string
+        readonly providerID: string
+        readonly variant?: string
+      }>
+      readonly requireTools?: boolean
+      readonly requireInput?: ReadonlyArray<string>
+      readonly minContext?: number
+      readonly maxInputCostPerMillionTokens?: number
+    } | null
+    readonly permissions?: ReadonlyArray<{
+      readonly action: string
+      readonly resource: string
+      readonly effect: "allow" | "deny" | "ask"
+    }> | null
+    readonly icon?: string | null
+    readonly capabilities?: ReadonlyArray<string> | null
+    readonly tools?: ReadonlyArray<string> | null
+    readonly skills?: ReadonlyArray<string> | null
+    readonly delegation?: {
+      readonly maxDepth?: number
+      readonly allow?: ReadonlyArray<string>
+      readonly auto?: boolean
+    } | null
+    readonly revision: string
+  }["revision"]
+}
+
+export type AgentUpdateOutput = AgentManaged
+
+export type AgentDuplicateInput = {
+  readonly agentID: { readonly agentID: string }["agentID"]
+  readonly location?: { readonly location?: { readonly directory?: string | undefined } | undefined }["location"]
+  readonly id: { readonly id: string; readonly scope: "global" | "project" }["id"]
+  readonly scope: { readonly id: string; readonly scope: "global" | "project" }["scope"]
+}
+
+export type AgentDuplicateOutput = AgentManaged
+
+export type AgentEnableInput = {
+  readonly agentID: { readonly agentID: string }["agentID"]
+  readonly location?: { readonly location?: { readonly directory?: string | undefined } | undefined }["location"]
+  readonly revision: { readonly revision: string }["revision"]
+}
+
+export type AgentEnableOutput = AgentManaged
+
+export type AgentDisableInput = {
+  readonly agentID: { readonly agentID: string }["agentID"]
+  readonly location?: { readonly location?: { readonly directory?: string | undefined } | undefined }["location"]
+  readonly revision: { readonly revision: string }["revision"]
+}
+
+export type AgentDisableOutput = AgentManaged
+
+export type AgentResetInput = {
+  readonly agentID: { readonly agentID: string }["agentID"]
+  readonly location?: { readonly location?: { readonly directory?: string | undefined } | undefined }["location"]
+  readonly revision: { readonly revision: string }["revision"]
+}
+
+export type AgentResetOutput = AgentManaged
+
+export type AgentDeleteInput = {
+  readonly agentID: { readonly agentID: string }["agentID"]
+  readonly location?: {
+    readonly location?: { readonly directory?: string | undefined } | undefined
+    readonly revision: string
+  }["location"]
+  readonly revision: {
+    readonly location?: { readonly directory?: string | undefined } | undefined
+    readonly revision: string
+  }["revision"]
+}
+
+export type AgentDeleteOutput = void
+
+export type AgentHistoryInput = {
+  readonly agentID: { readonly agentID: string }["agentID"]
+  readonly location?: {
+    readonly location?: { readonly directory?: string | undefined } | undefined
+    readonly limit?: number | undefined
+  }["location"]
+  readonly limit?: {
+    readonly location?: { readonly directory?: string | undefined } | undefined
+    readonly limit?: number | undefined
+  }["limit"]
+}
+
+export type AgentHistoryOutput = { data: Array<AgentHistoryEntry> }["data"]
 
 export type PluginListInput = {
   readonly location?: { readonly location?: { readonly directory?: string | undefined } | undefined }["location"]

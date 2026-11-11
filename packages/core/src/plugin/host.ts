@@ -151,6 +151,7 @@ export const make = Effect.fn("PluginHost.make")(function* (
             get: (id) => editor.get(Agent.ID.make(id)),
             default: (id) => editor.default(id === undefined ? undefined : Agent.ID.make(id)),
             update: (id, update) => editor.update(Agent.ID.make(id), update),
+            origin: (id, origin) => editor.origin(Agent.ID.make(id), origin),
             remove: (id) => editor.remove(Agent.ID.make(id)),
           })
         }),

@@ -177,14 +177,28 @@ describe("Agent", () => {
       )
 
       const agents = yield* agent.list()
-      expect(agents.map((item) => String(item.id)).sort()).toEqual([
-        "build",
-        "compaction",
-        "explore",
-        "general",
-        "summary",
-        "title",
-      ])
+      expect(agents.map((item) => String(item.id)).sort()).toEqual(
+        [
+          "browser-automation",
+          "build",
+          "business-analyst",
+          "code-review",
+          "coding",
+          "compaction",
+          "database",
+          "debugging",
+          "devops",
+          "document-excel",
+          "explore",
+          "general",
+          "orchestrator",
+          "research",
+          "security",
+          "summary",
+          "testing",
+          "title",
+        ].sort(),
+      )
       expect((yield* agent.get(Agent.defaultID))?.system).toBeUndefined()
       const permissions = (yield* agent.get(Agent.defaultID))?.permissions ?? []
       const compaction = yield* agent.get(Agent.ID.make("compaction"))

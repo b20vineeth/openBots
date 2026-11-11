@@ -59,6 +59,7 @@ const run = Effect.fnUntraced(function* (events: ReadonlyArray<SessionEvent.Agen
             update: (id, update) => {
               if (id === plan) update(planAgent)
             },
+            origin: () => {},
             remove: () => {},
           })
           return Effect.succeed({ dispose: Effect.void })
