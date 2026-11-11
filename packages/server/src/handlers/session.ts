@@ -200,6 +200,17 @@ export const SessionHandler = HttpApiBuilder.group(Api, "server.session", (handl
       .handle(
         "session.create",
         Effect.fn(function* (ctx) {
+          // A session may only be attached to a project the caller may act on. The desktop app names the
+          // project the user opened, and a paired credential may not name a project outside its scope.
+          const projectV2ID = ctx.payload.projectV2ID
+          const authorization = Option.getOrUndefined(yield* Effect.serviceOption(ServerAuth.RequestAuthorization))
+          // A paired credential may only create chats in a project it was issued for, and a child session
+          // inherits its parent's project, so the check is on the project this request names.
+          if (projectV2ID !== undefined && !ServerAuth.allowsProject(authorization, projectV2ID))
+            return yield* new ProjectV2NotFoundError({
+              projectID: projectV2ID,
+              message: `Project not found: ${projectV2ID}`,
+            })
           return {
             data: yield* session
               .create({

@@ -50,6 +50,7 @@ import { createFadeIn } from "../../util/signal"
 import { DialogSkill } from "../dialog-skill"
 import { useConfig } from "../../config"
 import { usePromptMove } from "./move"
+import { resolveProjectV2ID } from "./project"
 import { resolvePastedAttachments } from "./local-attachment"
 import { locationKey, useData } from "../../context/data"
 import { useLocation } from "../../context/location"
@@ -1229,6 +1230,14 @@ export function Prompt(props: PromptProps) {
       // by /cd before a session exists.
       const location = currentLocation.ref ?? data.location.default()
 
+      // A chat belongs to a project, so this session is created inside the project that owns its
+      // directory. The folder the user launched in is registered through the project service when no
+      // project root contains it yet, which is the terminal equivalent of opening that folder. Resolving
+      // it must never block the terminal client: a server without that service creates the session as before.
+      const projectV2ID = await resolveProjectV2ID(client.api, directory ?? location.directory).catch(
+        () => undefined,
+      )
+
       // Optimistic create: the data layer mints the ID client-side and admits
       // a local session record synchronously, so the navigation below happens
       // immediately — enter feels sent even while the create round-trip is in
@@ -1236,6 +1245,7 @@ export function Prompt(props: PromptProps) {
       const newSessionID = args.takeNewSessionID()
       const created = data.session.create({
         id: newSessionID,
+        projectV2ID,
         location: directory ? { directory } : location,
         agent: agent.id,
         model: {

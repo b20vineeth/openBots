@@ -1537,6 +1537,7 @@ export function createData(config: CreateDataInput) {
         model?: ModelRef
         location?: LocationRef
         projectID?: string
+        projectV2ID?: string
       }) {
         const { projectID, ...payload } = input
         const id = payload.id ?? SessionID.create()
