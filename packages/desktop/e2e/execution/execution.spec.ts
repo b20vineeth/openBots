@@ -83,6 +83,11 @@ test("EXEC-E2E-A a simple question streams an answer and creates no plan", async
   questionSession = await harness.ask(project, question)
 
   await expect(page().locator("body")).toContainText(answer, { timeout: 60_000 })
+  // The terminal state is visible: working clears and the composer can submit again.
+  await expect(page().locator('[data-component="session-working"]')).toHaveCount(0, { timeout: 60_000 })
+  await expect(page().locator('[data-action="composer-submit"]')).toHaveAttribute("aria-label", "Send", {
+    timeout: 60_000,
+  })
   // Ordinary prose stays prose: no plan, no synthetic tool rows.
   await expect(panel()).toHaveCount(0)
   await expect(page().locator('[data-kind="tool-error-card"]')).toHaveCount(0)

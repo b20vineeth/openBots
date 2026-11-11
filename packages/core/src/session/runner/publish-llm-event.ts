@@ -5,7 +5,7 @@ import type { Model } from "@openbots/schema/model"
 import type { RelativePath } from "@openbots/schema/schema"
 import type { Snapshot } from "@openbots/schema/snapshot"
 import type { TokenUsage } from "@openbots/schema/token-usage"
-import { Effect, Fiber, Iterable } from "effect"
+import { Effect, Exit, Fiber, Iterable } from "effect"
 import { isReadonlyArrayNonEmpty } from "effect/Array"
 import { Bus } from "../../bus.js"
 import { SessionEvent } from "../event.js"
@@ -23,8 +23,8 @@ type Input = {
   readonly agent: Agent.ID
   readonly model: Model.Ref
   readonly providerMetadataKey: string
-  /** The start snapshot, awaited before `Step.Started` so its capture can overlap the provider request. */
-  readonly pendingSnapshot?: Effect.Effect<Snapshot.ID | undefined>
+  /** Best-effort start snapshot. Read only when already captured so it cannot delay the provider stream. */
+  readonly pendingSnapshot?: Fiber.Fiber<Snapshot.ID | undefined>
   readonly started: number
   readonly assistantMessageID: SessionMessage.ID
 }
@@ -121,8 +121,10 @@ export const createLLMEventPublisher = (bus: Pick<Bus.Interface, "publish">, inp
 
   const startAssistant = Effect.fnUntraced(function* () {
     if (stepStarted) return assistantMessageID
-    const snapshot = input.pendingSnapshot ? yield* input.pendingSnapshot : undefined
-    // Check again after the await, so the check and the mark below never straddle a yield.
+    // Poll instead of joining: a large or stalled worktree must not hold back the first assistant event.
+    const pendingSnapshot = input.pendingSnapshot?.pollUnsafe()
+    const snapshot = pendingSnapshot && Exit.isSuccess(pendingSnapshot) ? pendingSnapshot.value : undefined
+    // Check again after the poll, so the check and the mark below never straddle a yield.
     if (stepStarted) return assistantMessageID
     stepStarted = true
     yield* bus.publish(SessionEvent.Step.Started, {

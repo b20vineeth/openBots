@@ -33,7 +33,7 @@ const capture = (
   options?: {
     readonly interruptProgress?: boolean
     readonly beforeTextDelta?: Effect.Effect<void>
-    readonly pendingSnapshot?: Effect.Effect<Snapshot.ID | undefined>
+    readonly pendingSnapshot?: Fiber.Fiber<Snapshot.ID | undefined>
   },
 ) => {
   const published: Array<{ readonly type: string; readonly data: unknown }> = []
@@ -585,15 +585,25 @@ test("success event data can carry provider-executed native data", () => {
   expect(decoded.native).toMatchObject({ result: { type: "content" } })
 })
 
-test("step start waits for the pending start snapshot", async () => {
+test("step start does not wait for a pending start snapshot", async () => {
   const snapshot = Effect.runSync(Deferred.make<Snapshot.ID | undefined>())
-  const { published, publisher } = capture("anthropic", { pendingSnapshot: Deferred.await(snapshot) })
-  const started = Effect.runFork(publisher.publish(LLMEvent.stepStart({ index: 0 })))
-  await Effect.runPromise(Effect.yieldNow)
-  expect(published).toEqual([])
+  const pending = Effect.runFork(Deferred.await(snapshot))
+  const { published, publisher } = capture("anthropic", { pendingSnapshot: pending })
+  await Effect.runPromise(publisher.publish(LLMEvent.stepStart({ index: 0 })))
 
+  expect(published.map((event) => [event.type, (event.data as { snapshot?: string }).snapshot])).toEqual([
+    ["session.step.started.1", undefined],
+  ])
   Effect.runSync(Deferred.succeed(snapshot, Snapshot.ID.make("tree-start")))
-  await Effect.runPromise(Fiber.join(started))
+  await Effect.runPromise(Fiber.join(pending))
+})
+
+test("step start includes a start snapshot that is already captured", async () => {
+  const pending = Effect.runFork(Effect.succeed(Snapshot.ID.make("tree-start")))
+  await Effect.runPromise(Fiber.join(pending))
+  const { published, publisher } = capture("anthropic", { pendingSnapshot: pending })
+  await Effect.runPromise(publisher.publish(LLMEvent.stepStart({ index: 0 })))
+
   expect(published.map((event) => [event.type, (event.data as { snapshot?: string }).snapshot])).toEqual([
     ["session.step.started.1", "tree-start"],
   ])

@@ -10,7 +10,7 @@ import {
   type ToolCall,
 } from "@openbots/ai"
 import type { Agent } from "@openbots/schema/agent"
-import { Cause, Clock, Data, Effect, Exit, Fiber, Option, Stream } from "effect"
+import { Cause, Clock, Data, Duration, Effect, Exit, Fiber, Option, Stream } from "effect"
 import { SessionError } from "@openbots/schema/session-error"
 import { Bus } from "../../bus.js"
 import { Permission } from "../../permission.js"
@@ -70,6 +70,8 @@ interface Input {
 const TOOLS_INTERRUPTED = { type: "aborted", message: "Tool execution interrupted" } as const
 const STEP_INTERRUPTED = { type: "aborted", message: "Step interrupted" } as const
 const RESULT_MISSING = { type: "tool.result-missing", message: "Provider did not return a tool result" } as const
+// Snapshot diffs are best-effort metadata. A huge worktree must delay settlement by at most this budget.
+const SNAPSHOT_SETTLE_TIMEOUT = Duration.seconds(5)
 
 /** Captures Location-scoped dependencies without introducing another service or execution loop. */
 export const make = Effect.gen(function* () {
@@ -85,8 +87,8 @@ export const make = Effect.gen(function* () {
       "model.provider": input.model.model.provider,
       "model.id": input.model.model.id,
     })
-    // The start snapshot only has to exist before local tools run, which cannot happen before Step.Started,
-    // so it is captured while the provider request is in flight instead of delaying it.
+    // Best-effort snapshot work runs beside the request and never gates model output or settlement.
+    // Joining it here would leave the step Working before the provider stream is even pulled.
     const pendingStartSnapshot = yield* snapshots.capture().pipe(Effect.forkScoped)
     const publisher = createLLMEventPublisher(bus, {
       sessionID: input.sessionID,
@@ -94,7 +96,7 @@ export const make = Effect.gen(function* () {
       agent: input.agent,
       model: input.model.ref,
       providerMetadataKey: input.model.model.route.providerMetadataKey ?? input.model.model.provider,
-      pendingSnapshot: Fiber.join(pendingStartSnapshot),
+      pendingSnapshot: pendingStartSnapshot,
       started: yield* Clock.currentTimeMillis,
     })
     const toolRuns: Array<{
@@ -136,8 +138,6 @@ export const make = Effect.gen(function* () {
             )
           }
           if (overflowFailure || publisher.hasProviderError()) return
-          // Wait here, where cancellation still works, rather than inside the uninterruptible publish.
-          if (!publisher.hasStarted()) yield* Fiber.join(pendingStartSnapshot)
           if (
             LLMEvent.is.providerError(event) &&
             isContextOverflowFailure(event) &&
@@ -309,8 +309,12 @@ export const make = Effect.gen(function* () {
 
         const record = publisher.record()
         if (record.finish || record.failure) {
-          const startSnapshot = yield* Fiber.join(pendingStartSnapshot)
-          const snapshot = yield* snapshots.capture()
+          const pendingSnapshot = pendingStartSnapshot.pollUnsafe()
+          const startSnapshot =
+            pendingSnapshot && Exit.isSuccess(pendingSnapshot) ? pendingSnapshot.value : undefined
+          const snapshot = yield* snapshots
+            .capture()
+            .pipe(Effect.timeoutOption(SNAPSHOT_SETTLE_TIMEOUT), Effect.map(Option.getOrUndefined))
           const files =
             startSnapshot && snapshot
               ? startSnapshot === snapshot
