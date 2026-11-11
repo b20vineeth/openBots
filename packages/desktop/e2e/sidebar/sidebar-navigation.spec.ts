@@ -42,7 +42,7 @@ test.afterAll(async () => {
   await harness.close()
 })
 
-test("shows one brand header, the approved rail order, and Home selected", async () => {
+test("shows one shared rail, the brand in the titlebar, and Home selected", async () => {
   const expected = [
     "home",
     "projects",
@@ -61,15 +61,17 @@ test("shows one brand header, the approved rail order, and Home selected", async
     .evaluateAll((elements) => elements.map((element) => element.getAttribute("data-nav-section")))
   expect(order).toEqual(expected)
 
-  // The robot logo appears once, in the panel header, never at the top of the rail.
-  await expect(panel().locator('[data-component="brand-lockup"]')).toHaveCount(1)
+  // The brand belongs to the shared titlebar, never to the rail or the contextual sidebar.
+  await expect(shell().locator('[data-slot="titlebar-v2"] [data-component="brand-lockup"]')).toHaveCount(1)
   await expect(rail().locator('[data-component="brand-lockup"]')).toHaveCount(0)
-  await expect(panel()).toContainText("OpenBots")
+  await expect(panel().locator('[data-component="brand-lockup"]')).toHaveCount(0)
   await expect(navItem("home")).toHaveAttribute("aria-current", "page")
   await expect(panel().getByRole("button", { name: "New chat", exact: true })).toBeVisible()
   // Pinned is conditional: this project is not pinned yet, so the heading must not be present.
   await expect(panel().getByText("Pinned", { exact: true })).toHaveCount(0)
-  await expect(panel()).toContainText("Projects")
+  // Chats keep their project-first hierarchy under the Recent chats section.
+  await expect(panel()).toContainText("Chat")
+  await expect(panel()).toContainText("Recent chats")
   await harness.capture("sidebar-home-light")
 })
 
@@ -133,6 +135,10 @@ test("navigates real screens and explains the ones this build lacks", async () =
 
   await navItem("settings").click()
   await expect(settingsScreen()).toBeVisible({ timeout: 60_000 })
+  // One shared rail: it stays mounted and selected on the Settings screen.
+  await expect(rail()).toBeVisible()
+  await expect(navItem("settings")).toHaveAttribute("aria-current", "page")
+  await expect(shell().locator('[data-slot="sidebar-rail"]')).toHaveCount(1)
   await harness.capture("sidebar-settings-light")
   await settingsBack().click()
 

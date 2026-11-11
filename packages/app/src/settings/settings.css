@@ -109,11 +109,11 @@
   > .settings-sidebar {
   min-height: 0;
   flex-shrink: 0;
-  width: 250px;
-  min-width: 250px;
-  padding: 16px 12px 24px;
-  border-inline-end: 1px solid var(--settings-border-subtle);
-  background: var(--settings-canvas-sidebar);
+  width: var(--ob-sidebar-panel-width, 248px);
+  min-width: var(--ob-sidebar-panel-min-width, 220px);
+  padding: var(--ob-sidebar-padding, 12px) var(--ob-sidebar-padding, 12px) 16px;
+  border-inline-end: 1px solid var(--ob-nav-divider);
+  background: var(--ob-sidebar-panel);
 }
 
 .settings-screen > .settings > .settings-content {
@@ -156,11 +156,11 @@
 .settings-nav-groups [data-slot="tabs-v2-trigger-wrapper"] {
   position: relative;
   width: 100%;
-  height: 32px;
+  height: var(--ob-sidebar-item-height, 32px);
   flex-shrink: 0;
-  border-radius: 6px;
+  border-radius: var(--ob-sidebar-item-radius, 6px);
   overflow: hidden;
-  color: var(--settings-text-secondary);
+  color: var(--ob-nav-text-secondary);
   transition: background-color 150ms ease, color 150ms ease;
 }
 
@@ -170,9 +170,10 @@
   justify-content: flex-start;
   gap: 8px;
   padding: 0 10px;
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 450;
-  border-radius: 6px;
+  line-height: var(--line-height-compact);
+  border-radius: var(--ob-sidebar-item-radius, 6px);
 }
 
 .settings-nav-groups [data-slot="tabs-v2-trigger"]:focus-visible {
@@ -180,29 +181,29 @@
   outline-offset: -2px;
 }
 
-/* Active sidebar navigation: neutral raised row with a 2px brand indicator. */
+/* Active sidebar navigation: the shared pale-red selection used by every sidebar. */
 .settings-nav-groups [data-slot="tabs-v2-trigger-wrapper"]:has([data-selected]) {
-  background: var(--settings-surface-card-hover);
-  color: var(--settings-text-primary);
+  background: var(--ob-nav-active);
+  color: var(--ob-nav-active-text);
   font-weight: 500;
 }
 
 .settings-nav-groups [data-slot="tabs-v2-trigger-wrapper"]:has([data-selected])::before {
   content: "";
   position: absolute;
-  left: 0;
+  inset-inline-start: 0;
   top: 6px;
   bottom: 6px;
   width: 2px;
-  background-color: var(--settings-accent-primary);
+  background-color: var(--ob-nav-brand);
   border-radius: 2px;
   display: block;
 }
 
 @media (hover: hover) {
   .settings-nav-groups [data-slot="tabs-v2-trigger-wrapper"]:not(:has([data-selected])):hover {
-    background: var(--settings-surface-card-hover);
-    color: var(--settings-text-primary);
+    background: var(--ob-nav-hover);
+    color: var(--ob-nav-text);
   }
 }
 
@@ -218,9 +219,7 @@
   width: 100%;
   flex-direction: column;
   gap: 2px;
-}
-
-.settings-nav-group-header {
+}  .settings-nav-group-header {
   display: flex;
   height: 24px;
   align-items: center;
@@ -228,7 +227,7 @@
   gap: 8px;
   padding-inline: 10px;
   margin-block-end: 2px;
-  color: var(--v2-text-text-muted);
+  color: var(--ob-nav-text-muted);
   font-size: 11px;
   font-weight: 600;
   text-transform: uppercase;
@@ -1208,10 +1207,9 @@
   .settings-screen
     > .settings[data-component="tabs-v2"][data-variant="settings"][data-orientation="vertical"]
     > .settings-sidebar {
-    width: 240px;
-    min-width: 240px;
-    padding-inline-start: 20px;
-    padding-inline-end: 16px;
+    width: var(--ob-sidebar-panel-width, 248px);
+    min-width: var(--ob-sidebar-panel-min-width, 220px);
+    padding-inline: var(--ob-sidebar-padding, 12px);
   }
 
   .settings-screen > .settings > .settings-content {
@@ -1228,10 +1226,9 @@
   .settings-screen
     > .settings[data-component="tabs-v2"][data-variant="settings"][data-orientation="vertical"]
     > .settings-sidebar {
-    width: 210px;
-    min-width: 210px;
-    padding-inline-start: 14px;
-    padding-inline-end: 14px;
+    width: var(--ob-sidebar-panel-min-width, 220px);
+    min-width: var(--ob-sidebar-panel-min-width, 220px);
+    padding-inline: var(--ob-sidebar-padding, 12px);
   }
 
   .settings-screen > .settings > .settings-content {
@@ -2750,8 +2747,8 @@
   > .settings-sidebar {
   grid-column: 1;
   grid-row: 1;
-  width: 256px;
-  min-width: 256px;
+  width: var(--ob-sidebar-panel-width, 248px);
+  min-width: var(--ob-sidebar-panel-min-width, 220px);
   padding: 16px 12px 24px;
 }
 
@@ -2975,8 +2972,8 @@
   .settings-screen
     > .settings[data-component="tabs-v2"][data-variant="settings"][data-orientation="vertical"]
     > .settings-sidebar {
-    width: 256px;
-    min-width: 256px;
+    width: var(--ob-sidebar-panel-width, 248px);
+    min-width: var(--ob-sidebar-panel-min-width, 220px);
     padding-inline: 12px;
   }
 
@@ -3536,49 +3533,17 @@
   transition: color 0.15s ease;
 }
 
-/* Inactive Sidebar Icon Colors (Light) */
-:root .settings-nav [data-slot="nav-icon--purple"],
-[data-theme="light"] .settings-nav [data-slot="nav-icon--purple"] { color: #dc2626; }
-:root .settings-nav [data-slot="nav-icon--orange"],
-[data-theme="light"] .settings-nav [data-slot="nav-icon--orange"] { color: #ea580c; }
-:root .settings-nav [data-slot="nav-icon--blue"],
-[data-theme="light"] .settings-nav [data-slot="nav-icon--blue"] { color: #2563eb; }
-:root .settings-nav [data-slot="nav-icon--teal"],
-[data-theme="light"] .settings-nav [data-slot="nav-icon--teal"] { color: #0d9488; }
-:root .settings-nav [data-slot="nav-icon--violet"],
-[data-theme="light"] .settings-nav [data-slot="nav-icon--violet"] { color: #b91c1c; }
-:root .settings-nav [data-slot="nav-icon--amber"],
-[data-theme="light"] .settings-nav [data-slot="nav-icon--amber"] { color: #d97706; }
-:root .settings-nav [data-slot="nav-icon--gold"],
-[data-theme="light"] .settings-nav [data-slot="nav-icon--gold"] { color: #b45309; }
-
-/* Inactive Sidebar Icon Colors (Dark) */
-[data-theme="dark"] .settings-nav [data-slot="nav-icon--purple"] { color: #f87171; }
-[data-theme="dark"] .settings-nav [data-slot="nav-icon--orange"] { color: #fb923c; }
-[data-theme="dark"] .settings-nav [data-slot="nav-icon--blue"] { color: #60a5fa; }
-[data-theme="dark"] .settings-nav [data-slot="nav-icon--teal"] { color: #2dd4bf; }
-[data-theme="dark"] .settings-nav [data-slot="nav-icon--violet"] { color: #fca5a5; }
-[data-theme="dark"] .settings-nav [data-slot="nav-icon--amber"] { color: #fbbf24; }
-[data-theme="dark"] .settings-nav [data-slot="nav-icon--gold"] { color: #f59e0b; }
-
-/* Active sidebar navigation: brand icon in the neutral active row */
-.settings-nav [data-slot="tabs-v2-trigger-wrapper"]:has([data-selected]) [data-slot*="nav-icon"],
-.settings-nav [data-slot="tabs-v2-trigger-wrapper"]:has([data-selected]) [data-slot*="nav-icon"] svg,
-.settings-nav [data-selected="true"] [data-slot*="nav-icon"],
-.settings-nav button[aria-selected="true"] [data-slot*="nav-icon"],
-.settings-nav [data-slot="tabs-v2-trigger"][data-selected] [data-slot*="nav-icon"] {
-  color: var(--settings-accent-primary) !important;
-  stroke: var(--settings-accent-primary) !important;
+/* Inactive icons stay neutral: they inherit the item's text colour in both themes. */
+.settings-nav [data-slot="nav-icon"],
+.settings-nav [data-slot="nav-icon"] svg {
+  color: inherit;
 }
 
-:root[data-color-scheme="light"] .settings-nav [data-slot="tabs-v2-trigger-wrapper"]:has([data-selected]) [data-slot*="nav-icon"],
-:root[data-color-scheme="light"] .settings-nav [data-slot="tabs-v2-trigger-wrapper"]:has([data-selected]) [data-slot*="nav-icon"] svg,
-:root:not([data-color-scheme="dark"]) .settings-nav [data-slot="tabs-v2-trigger-wrapper"]:has([data-selected]) [data-slot*="nav-icon"],
-:root:not([data-color-scheme="dark"]) .settings-nav [data-slot="tabs-v2-trigger-wrapper"]:has([data-selected]) [data-slot*="nav-icon"] svg,
-[data-theme="light"] .settings-nav [data-slot="tabs-v2-trigger-wrapper"]:has([data-selected]) [data-slot*="nav-icon"],
-[data-theme="light"] .settings-nav [data-slot="tabs-v2-trigger-wrapper"]:has([data-selected]) [data-slot*="nav-icon"] svg {
-  color: var(--settings-accent-primary) !important;
-  stroke: var(--settings-accent-primary) !important;
+/* Active sidebar navigation: the shared red active item colours its icon too. */
+.settings-nav [data-slot="tabs-v2-trigger-wrapper"]:has([data-selected]) [data-slot="nav-icon"],
+.settings-nav [data-slot="tabs-v2-trigger-wrapper"]:has([data-selected]) [data-slot="nav-icon"] svg {
+  color: var(--ob-nav-brand);
+  stroke: var(--ob-nav-brand);
 }
 
 /* ==========================================================================

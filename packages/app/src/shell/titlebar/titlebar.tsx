@@ -25,11 +25,8 @@ import "./titlebar.css"
 import { TitlebarRightMount } from "@/shell/titlebar/right-slot"
 import { MobileDrawer, MobileDrawerContent, MobileDrawerLabel, MobileDrawerTrigger } from "@/shell/mobile-drawer"
 import { sessionTabTitle } from "./tab-title"
-import {
-  MAC_TRAFFIC_LIGHTS_OVERHANG,
-  MAC_TRAFFIC_LIGHTS_TOP_CLEARANCE,
-  MAC_TRAFFIC_LIGHTS_WIDTH,
-} from "./mac-window-controls"
+import { MAC_TRAFFIC_LIGHTS_TOP_CLEARANCE, MAC_TRAFFIC_LIGHTS_WIDTH } from "./mac-window-controls"
+import { BrandLockup } from "@openbots/ui/brand"
 import { SessionTabAvatar } from "@/shell/layout/session-tab-avatar"
 import { SessionProgressIndicatorV2 } from "@openbots/session-ui/v2/session-progress-indicator-v2"
 import { RecentlyClosedTabsMenu } from "./recently-closed-tabs-menu"
@@ -54,7 +51,7 @@ const windowsControlsBaseWidth = 138 // 3 native Windows caption buttons at 46px
 // titlebar row stays 16px clear of it, as ChatGPT's phone header does. Without one, 8px matches the content gap below.
 const mobileTopClearance = "max(8px, min(16px, env(safe-area-inset-top, 0px) * 1000))"
 
-export function Titlebar(props: { verticalTabs?: { mount?: HTMLElement }; sidebarVisible?: boolean }) {
+export function Titlebar(props: { verticalTabs?: { mount?: HTMLElement } }) {
   const sidebarCollapse = useSidebarCollapse()
   const platform = usePlatform()
   const command = useCommand()
@@ -71,14 +68,8 @@ export function Titlebar(props: { verticalTabs?: { mount?: HTMLElement }; sideba
   const windows = createMemo(() => platform.platform === "desktop" && platform.os === "windows")
   const macTrafficLights = createMemo(() => mac() && !platform.windowFullscreen?.())
   const macVerticalTabs = createMemo(() => mac() && !!props.verticalTabs)
-  // The sidebar owns the left edge when it is visible, so the titlebar only clears the part of the
-  // controls that overhangs the rail, or the whole group once the sidebar is hidden.
-  const macLeadingInset = createMemo(() => {
-    if (!macTrafficLights()) return 0
-    if (props.sidebarVisible === false) return MAC_TRAFFIC_LIGHTS_WIDTH / zoom()
-    if (sidebarCollapse.collapsed()) return MAC_TRAFFIC_LIGHTS_OVERHANG / zoom()
-    return 0
-  })
+  // The titlebar spans the window, so the whole native control group always sits inside it.
+  const macLeadingInset = createMemo(() => (macTrafficLights() ? MAC_TRAFFIC_LIGHTS_WIDTH / zoom() : 0))
   const zoom = () => platform.webviewZoom?.() ?? 1
   const titlebarZoom = () => (windows() ? Math.max(zoom(), minTitlebarZoom) : zoom())
 
@@ -543,6 +534,15 @@ export function Titlebar(props: { verticalTabs?: { mount?: HTMLElement }; sideba
                   "ps-3.5": windows(),
                 }}
               >
+                <Show when={!mobile()}>
+                  <BrandLockup
+                    variant="compact"
+                    text="OpenBots"
+                    imageClass="size-4"
+                    class="shrink-0 pe-1.5 text-v2-text-text-base"
+                  />
+                </Show>
+
                 <Show when={!mobile()}>
                   <Tooltip placement="bottom" value={language.t("sidebar.toggle")}>
                     <IconButton
