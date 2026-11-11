@@ -167,12 +167,21 @@ export function createIsolatedBackend(
     const model = fixture.model ?? "fixture-1"
     const config = path.join(root, "config", "opencode", "opencode.json")
     mkdirSync(path.dirname(config), { recursive: true })
+    // A restart re-runs prepare on the same profile. Merge into the existing document so agents and
+    // other settings saved through the application survive a fixture-provider relaunch.
+    const existing = existsSync(config)
+      ? (JSON.parse(readFileSync(config, "utf8")) as {
+          readonly providers?: Record<string, unknown>
+        })
+      : {}
     writeFileSync(
       config,
       JSON.stringify(
         {
+          ...existing,
           model: `fixture/${model}`,
           providers: {
+            ...existing.providers,
             fixture: {
               name: "Fixture",
               package: "aisdk:@ai-sdk/openai-compatible",

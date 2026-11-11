@@ -265,7 +265,19 @@ const unsafeDelivery = () =>
     }),
   })
 
-const setup = (input: { model?: Model.Ref } = {}) =>
+type SetupInput = {
+  readonly model?: Model.Ref
+  readonly agent?: Agent.ID
+  readonly agentConfig?: {
+    readonly system?: string
+    readonly steps?: number
+    readonly permissions?: Permission.Ruleset
+    readonly routing?: ModelRoutingSchema.Policy
+    readonly model?: Model.Ref
+  }
+}
+
+const setup = (input: SetupInput = {}) =>
   Effect.gen(function* () {
     const db = (yield* Database.Service).db
     const providers = yield* Provider.Service
@@ -286,8 +298,18 @@ const setup = (input: { model?: Model.Ref } = {}) =>
       editor.update(build, (agent) => {
         agent.mode = "primary"
       })
+      if (input.agent === undefined) return
+      editor.update(input.agent, (agent) => {
+        agent.mode = "primary"
+        if (input.agentConfig?.system !== undefined) agent.system = input.agentConfig.system
+        if (input.agentConfig?.steps !== undefined) agent.steps = input.agentConfig.steps
+        if (input.agentConfig?.permissions !== undefined) agent.permissions = [...input.agentConfig.permissions]
+        if (input.agentConfig?.routing !== undefined)
+          agent.routing = ModelRouting.mutablePolicy(input.agentConfig.routing)
+        if (input.agentConfig?.model !== undefined) agent.model = input.agentConfig.model
+      })
     })
-    yield* tools.transform((editor) =>
+    yield* tools.transform((editor) => {
       editor.add({
         name: "echo",
         description: "Echo text",
@@ -299,8 +321,20 @@ const setup = (input: { model?: Model.Ref } = {}) =>
             executions.push(text)
             return { output: { text }, content: text }
           }),
-      }),
-    )
+      })
+      editor.add({
+        name: "mutate",
+        description: "Record a mutation",
+        input: Schema.Struct({ value: Schema.String }),
+        output: Schema.Struct({ value: Schema.String }),
+        options: { codemode: false },
+        execute: ({ value }) =>
+          Effect.sync(() => {
+            executions.push("mutated")
+            return { output: { value }, content: value }
+          }),
+      })
+    })
     const sessionID = Session.ID.make(`ses_fallback_${Math.random().toString(36).slice(2)}`)
     yield* db
       .insert(SessionTable)
@@ -310,7 +344,7 @@ const setup = (input: { model?: Model.Ref } = {}) =>
         slug: sessionID,
         directory: "/project",
         title: "fallback",
-        agent: build,
+        agent: input.agent ?? build,
         version: "test",
         ...(input.model === undefined ? {} : { model: input.model }),
       })
@@ -344,7 +378,7 @@ type Scenario = Effect.Success<ReturnType<typeof setup>>
 const scenario = (
   name: string,
   body: (s: Scenario) => Effect.gen.Return<void, unknown, Layer.Success<typeof layer> | Scope.Scope>,
-  input: { model?: Model.Ref } = {},
+  input: SetupInput = {},
 ) =>
   it.effect(
     name,
@@ -690,3 +724,130 @@ scenario("rebuilds the prepared request for the replacement model", function* (s
   expect(s.requests[0]?.providerOptions).toEqual({ trace_provider: "a" })
   expect(s.requests[1]?.providerOptions).toEqual({ trace_provider: "b" })
 })
+
+const reviewer = Agent.ID.make("release-reviewer")
+const reviewerModel = model("fixture", "fixture-1")
+
+scenario(
+  "runs a custom agent with its instructions, provider, and execution history",
+  function* (s) {
+    yield* addModel(s.providers, { providerID: "fixture", id: "fixture-1", cost: 1 })
+    yield* s.llm.push(TestLLM.text("Reviewed", "text-review"))
+
+    yield* s.runPrompt("Review the release")
+
+    expect(s.requests).toHaveLength(1)
+    expect(String(s.requests[0]?.model.provider)).toBe("fixture")
+    expect(String(s.requests[0]?.model.id)).toBe("fixture-1")
+    expect(JSON.stringify(s.requests[0]?.system)).toContain("Review only release notes.")
+    expect(JSON.stringify(s.requests[0]?.messages)).toContain("Review the release")
+    expect(assistantText(yield* s.messages)).toEqual(["Reviewed"])
+
+    // The agent history endpoint reads this same projection, so the run is recorded against the
+    // agent that executed it rather than the registry default.
+    const history = (yield* s.session.list({ limit: 50 })).data.find((item) => item.id === s.sessionID)
+    expect(history).toMatchObject({ agent: reviewer })
+    expect(history?.time.created).toBeDefined()
+    expect(history?.time.updated).toBeDefined()
+  },
+  {
+    agent: reviewer,
+    agentConfig: {
+      model: reviewerModel,
+      system: "Review only release notes. Never edit files.",
+      permissions: [{ action: "*", resource: "*", effect: "allow" }],
+    },
+  },
+)
+
+scenario(
+  "enforces a custom agent's permission rules before a tool runs",
+  function* (s) {
+    yield* addModel(s.providers, { providerID: "fixture", id: "fixture-1", cost: 1 })
+    yield* s.llm.push(
+      TestLLM.tool("call-mutate", "mutate", { value: "unsafe" }),
+      TestLLM.text("Denied", "text-denied"),
+    )
+
+    yield* s.runPrompt("Mutate the file")
+
+    expect(s.executions).toEqual([])
+    // A wholly denied tool is removed from the advertised request, so the model cannot call it.
+    expect(JSON.stringify(s.requests[0]?.tools)).not.toContain("mutate")
+    expect(JSON.stringify(yield* s.messages)).toContain("No tool named")
+  },
+  {
+    agent: reviewer,
+    agentConfig: {
+      model: reviewerModel,
+      permissions: [
+        { action: "*", resource: "*", effect: "allow" },
+        { action: "mutate", resource: "*", effect: "deny" },
+      ],
+    },
+  },
+)
+
+scenario(
+  "stops tools at a custom agent's step limit",
+  function* (s) {
+    yield* addModel(s.providers, { providerID: "fixture", id: "fixture-1", cost: 1 })
+    yield* s.llm.push(
+      TestLLM.tool("call-echo", "echo", { text: "one" }),
+      TestLLM.text("Stopped", "text-stop"),
+    )
+
+    yield* s.runPrompt("Do one step")
+
+    expect(s.executions).toEqual(["one"])
+    expect(s.requests).toHaveLength(2)
+    expect(JSON.stringify(s.requests[1]?.toolChoice)).toContain("none")
+    expect(JSON.stringify(s.requests[1]?.messages)).toContain("MAXIMUM STEPS REACHED")
+  },
+  {
+    agent: reviewer,
+    agentConfig: {
+      model: reviewerModel,
+      steps: 2,
+      permissions: [{ action: "*", resource: "*", effect: "allow" }],
+    },
+  },
+)
+
+scenario(
+  "routes a custom agent through the existing automatic policy",
+  function* (s) {
+    yield* addModel(s.providers, { providerID: "a", id: "one", cost: 1 })
+    yield* addModel(s.providers, { providerID: "b", id: "two", cost: 5 })
+    yield* s.llm.push(TestLLM.text("Routed", "text-routed"))
+
+    yield* s.runPrompt("Choose a model")
+
+    expect(providers(s)).toEqual(["a"])
+  },
+  {
+    agent: reviewer,
+    agentConfig: { model: model("b", "two"), routing: { mode: "automatic" } },
+  },
+)
+
+scenario(
+  "falls back under a custom agent's preferred policy",
+  function* (s) {
+    yield* addModel(s.providers, { providerID: "a", id: "one", cost: 1 })
+    yield* addModel(s.providers, { providerID: "b", id: "two", cost: 5 })
+    yield* s.llm.push(Stream.fail(rateLimited()), TestLLM.text("Recovered", "text-two"))
+
+    yield* s.runPrompt("Choose a model")
+
+    expect(providers(s)).toEqual(["a", "b"])
+    expect(assistantText(yield* s.messages)).toEqual(["Recovered"])
+  },
+  {
+    agent: reviewer,
+    agentConfig: {
+      routing: { mode: "preferred", preferred: model("a", "one") },
+      permissions: [{ action: "*", resource: "*", effect: "allow" }],
+    },
+  },
+)

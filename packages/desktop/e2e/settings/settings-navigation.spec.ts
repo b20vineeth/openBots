@@ -62,7 +62,9 @@ test.beforeAll(async () => {
   app.windows().forEach(collect)
 
   // The shell, not just the window: the extension screens are reached from the application itself.
-  await expect(page.locator("body")).toContainText(/Projects|Welcome|Settings/, { timeout: 90_000 })
+  // The title bar is present on every route, including the empty-project state, so readiness does
+  // not depend on translated copy that changes as the home screen evolves.
+  await expect(page.locator('[data-slot="titlebar-v2"]')).toBeVisible({ timeout: 90_000 })
   await backend.capture()
   await page.bringToFront()
 
@@ -94,20 +96,16 @@ test("MCP Servers, Plugins, and Skills each open and stay on the extensions page
     await expect(item).toBeEnabled()
     await item.click()
 
-    // The sidebar value must select its own panel instead of resetting the collection to General:
-    // the Extensions panel stays open and its subtab follows the item that was clicked.
+    // Each extension item selects a real panel labelled by the item. The single-server shell renders
+    // the subtab directly rather than behind a wrapper titled "Extensions".
     await expect(item).toHaveAttribute("aria-selected", "true")
-    await expect(page.locator(".settings-extensions-tabs")).toBeVisible()
-    await expect(page.locator(".settings-tab-title")).toHaveText("Extensions")
-    await expect(
-      page.locator(".settings-extensions-tabs").getByRole("tab").nth(screens.indexOf(screen)),
-    ).toHaveAttribute("aria-selected", "true")
+    await expect(page.getByRole("tabpanel", { name: screen.label, exact: true })).toBeVisible()
   }
 })
 
 test("the installed inventory renders its empty states instead of a blank panel", async () => {
   await navItem("Plugins").click()
-  await expect(page.getByText("No plugins installed.", { exact: true })).toBeVisible()
+  await expect(page.getByText("No plugins installed", { exact: true })).toBeVisible()
 
   await navItem("Skills").click()
   // A throwaway profile has no plugins of its own, but skills can come from this machine's home
@@ -115,22 +113,21 @@ test("the installed inventory renders its empty states instead of a blank panel"
   await expect(page.getByText("Available to all projects", { exact: true })).toBeVisible()
 })
 
-test("the plugins screen lists every supported integration category and navigates through real surfaces", async () => {
+test("the plugins screen renders its inventory controls and keeps extension navigation intact", async () => {
   await navItem("Plugins").click()
 
-  for (const id of ["mcp", "utcp", "installed", "available", "connected", "settings"])
-    await expect(page.locator(`[data-slot="plugins-category-${id}"]`)).toBeVisible()
-
-  await expect(page.locator('[data-slot="plugins-category-utcp"]')).toContainText("Unavailable")
-  await expect(page.locator('[data-slot="plugins-category-utcp"]')).toContainText("No UTCP settings endpoint")
-  await expect(page.locator('[data-slot="plugins-category-installed"]')).toContainText("No plugins installed")
-  await expect(page.locator('[data-slot="plugins-category-mcp"]')).toContainText("No servers configured")
+  await expect(page.getByRole("heading", { name: "Plugins", exact: true })).toBeVisible()
+  await expect(page.getByRole("searchbox", { name: /Search plugins/ })).toBeVisible()
+  const filters = page.getByRole("group", { name: "Filter by status" })
+  for (const label of ["All", "Active", "Failed"] as const)
+    await expect(filters.getByRole("button", { name: label, exact: true })).toBeVisible()
+  await expect(page.getByText("No plugins installed", { exact: true })).toBeVisible()
+  await expect(page.getByRole("button", { name: "Refresh", exact: true })).toBeEnabled()
 
   // The screenshot is the real Electron renderer. The settings theme reads the root attribute, so both
   // schemes can be captured without changing the profile's saved preference.
   const artifacts = path.join(import.meta.dirname, "artifacts")
   mkdirSync(artifacts, { recursive: true })
-  await page.locator('[data-slot="plugins-category-mcp"]').scrollIntoViewIfNeeded()
 
   for (const scheme of ["dark", "light"] as const) {
     await page.evaluate((value) => {
@@ -146,19 +143,13 @@ test("the plugins screen lists every supported integration category and navigate
     document.documentElement.style.colorScheme = "dark"
   })
 
-  await page.locator('[data-slot="plugins-category-mcp"]').getByRole("button", { name: "Manage" }).click()
+  await navItem("MCP Servers").click()
   await expect(navItem("MCP Servers")).toHaveAttribute("aria-selected", "true")
-  await expect(page.locator(".settings-extensions-tabs").getByRole("tab", { name: "MCPs" })).toHaveAttribute(
-    "aria-selected",
-    "true",
-  )
+  await expect(page.getByRole("tabpanel", { name: "MCP Servers", exact: true })).toBeVisible()
 
-  await navItem("Plugins").click()
-  await page
-    .locator('[data-slot="plugins-category-connected"]')
-    .getByRole("button", { name: "Open Providers" })
-    .click()
-  await expect(page.locator(".settings-tab-title").filter({ hasText: "Providers" })).toBeVisible()
+  await navItem("Skills").click()
+  await expect(navItem("Skills")).toHaveAttribute("aria-selected", "true")
+  await expect(page.getByRole("tabpanel", { name: "Skills", exact: true })).toBeVisible()
 })
 
 test("leaving Settings returns to the app, and reopening keeps the extension screens reachable", async () => {
@@ -171,6 +162,25 @@ test("leaving Settings returns to the app, and reopening keeps the extension scr
   await page.keyboard.press("Control+,")
   await expect(page.locator(".settings-screen")).toBeVisible()
   await expect(navItem("MCP Servers")).toBeEnabled()
+})
+
+test("the empty project state reaches the core settings screens", async () => {
+  await page.keyboard.press("Escape")
+  await expect(page.locator(".settings-screen")).toBeHidden()
+  // An isolated profile has no projects, so this is the state that previously did not satisfy the
+  // readiness expression even though the shell had finished loading.
+  await expect(page.locator('[data-slot="titlebar-v2"]')).toBeVisible()
+
+  await page.keyboard.press("Control+,")
+  await expect(page.locator(".settings-screen")).toBeVisible()
+
+  for (const label of ["General", "Appearance", "Agents", "Browser"] as const) {
+    const item = navItem(label)
+    await expect(item).toBeEnabled()
+    await item.click()
+    await expect(item).toHaveAttribute("aria-selected", "true")
+    await expect(page.locator(".settings-content")).toBeVisible()
+  }
 })
 
 test("no renderer reported a context-provider error", () => {
