@@ -405,7 +405,7 @@ function RootSettings() {
             <For each={["mcps", "plugins", "skills"] as const}>
               {(subtab) => (
                 <Tabs.Content value={`extensions:${subtab}`} class="settings-panel">
-                  <SettingsExtensions subtab={subtab} onSubtab={(value) => surface.subtab(value)} />
+                  <SettingsExtensions subtab={subtab} />
                 </Tabs.Content>
               )}
             </For>
@@ -479,7 +479,7 @@ function ServerSettings(props: { entry: SettingsServer }) {
             </Tabs.Content>
             {/* A server scope has one `extensions` trigger, so the page renders once and owns its own subtabs. */}
             <Tabs.Content value="extensions" class="settings-panel">
-              <SettingsExtensions subtab={surface.view().subtab} onSubtab={(value) => surface.subtab(value)} />
+              <SettingsExtensions subtab={surface.view().subtab} />
             </Tabs.Content>
           </SettingsServerDataScope>
         )}
