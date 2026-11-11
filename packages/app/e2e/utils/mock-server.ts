@@ -121,6 +121,8 @@ export interface MockServerConfig {
   // Records `POST /api/skill/create`; the fixture list is unchanged, so a caller that wants the new row
   // in the list answers the next listing itself.
   onSkillCreate?: (body: unknown) => void
+  // Served by `/api/cli`; the settings providers page lists one row per detected CLI.
+  cli?: Resolvable<unknown[]>
   // Replaces the `/api/worktree` inventory, which defaults to the directory plus project sandboxes.
   worktrees?: Resolvable<unknown[]>
   // Without them, creating or removing a worktree answers 501 MockUnsupported. `onWorktreeCreate` may hold the request
@@ -910,7 +912,7 @@ function mockHandlers(
               },
             ],
           }),
-        cliList: () => Effect.succeed({ data: [] }),
+        cliList: () => Effect.sync(() => ({ data: resolve(config.cli ?? []) })),
         provider: () =>
           Effect.succeed({ location: location(config), data: currentProviders(resolve(config.provider)) }),
         model: () => Effect.succeed({ location: location(config), data: currentModels(resolve(config.provider)) }),

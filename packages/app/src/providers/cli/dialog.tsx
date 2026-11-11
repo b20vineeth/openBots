@@ -1,6 +1,6 @@
 import { Button } from "@openbots/ui/button"
 import { useDialog } from "@openbots/ui/context/dialog"
-import { Dialog, DialogBody, DialogHeader, DialogTitleGroup } from "@openbots/ui/dialog"
+import { Dialog, DialogBody, DialogFooter, DialogHeader, DialogTitleGroup } from "@openbots/ui/dialog"
 import { Icon } from "@openbots/ui/icon"
 import { useLanguage } from "@/runtime/i18n/language"
 import { ExternalLink } from "@/runtime/platform/external-link"
@@ -186,7 +186,7 @@ export const DialogCliProvider: Component<{
   }
 
   return (
-    <Dialog size="normal" variant="settings" class="cli-dialog">
+    <Dialog fit variant="settings" containerClass="cli-dialog">
       <DialogHeader closeLabel={language.t("common.close")}>
         <div class="cli-dialog-heading">
           <ProviderBrandIcon
@@ -362,44 +362,48 @@ export const DialogCliProvider: Component<{
                 </div>
               </Show>
 
-              <div class="cli-actions">
-                <Button
-                  variant="ghost-muted"
-                  icon="refresh-cw"
-                  disabled={props.cli.loading() || state.phase === "waiting" || state.phase === "starting"}
-                  onClick={() => void recheck()}
-                >
-                  {language.t("cli.dialog.recheck")}
-                </Button>
-                <Show when={state.phase === "waiting" || state.phase === "starting"}>
-                  <Button variant="outline" onClick={() => void cancel()}>
-                    {language.t("cli.dialog.cancel")}
-                  </Button>
-                </Show>
-                <Show
-                  when={
-                    current().installed &&
-                    current().approved &&
-                    current().login.supported &&
-                    current().status !== "connected" &&
-                    state.phase !== "waiting" &&
-                    state.phase !== "starting"
-                  }
-                >
-                  <Button variant="contrast" icon="terminal" onClick={() => void start()}>
-                    {language.t("cli.dialog.login")}
-                  </Button>
-                </Show>
-                <Show when={current().status === "connected"}>
-                  <Button variant="contrast" icon="layers" onClick={viewModels}>
-                    {language.t("settings.providers.actions.viewModels")}
-                  </Button>
-                </Show>
-              </div>
             </>
           )}
         </Show>
       </DialogBody>
+      {/* The actions stay reachable while the body scrolls, so they live in the fixed footer. */}
+      <DialogFooter>
+        <div class="cli-dialog-footer">
+          <Button
+            variant="ghost-muted"
+            icon="refresh-cw"
+            disabled={props.cli.loading() || state.phase === "waiting" || state.phase === "starting"}
+            onClick={() => void recheck()}
+          >
+            {language.t("cli.dialog.recheck")}
+          </Button>
+          <Show when={state.phase === "waiting" || state.phase === "starting"}>
+            <Button variant="outline" onClick={() => void cancel()}>
+              {language.t("cli.dialog.cancel")}
+            </Button>
+          </Show>
+          <Show
+            when={
+              !!info() &&
+              info()!.installed &&
+              info()!.approved &&
+              info()!.login.supported &&
+              info()!.status !== "connected" &&
+              state.phase !== "waiting" &&
+              state.phase !== "starting"
+            }
+          >
+            <Button variant="contrast" icon="terminal" onClick={() => void start()}>
+              {language.t("cli.dialog.login")}
+            </Button>
+          </Show>
+          <Show when={info()?.status === "connected"}>
+            <Button variant="contrast" icon="layers" onClick={viewModels}>
+              {language.t("settings.providers.actions.viewModels")}
+            </Button>
+          </Show>
+        </div>
+      </DialogFooter>
     </Dialog>
   )
 }

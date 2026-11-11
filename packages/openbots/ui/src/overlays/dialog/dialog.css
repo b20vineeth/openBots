@@ -24,6 +24,7 @@
     align-items: flex-start;
     width: min(480px, calc(100vw - 32px));
     height: min(368px, calc(100vh - 32px));
+    max-height: calc(100dvh - 32px);
     border: 1px solid var(--ob-dialog-border);
     background: var(--v2-background-bg-layer-01);
     box-shadow: var(--ob-dialog-shadow);
@@ -173,11 +174,18 @@
   &[data-fit] {
     [data-slot="dialog-container"] {
       height: auto;
+      max-height: calc(100dvh - 32px);
 
       [data-slot="dialog-content"] {
         min-height: 0;
       }
     }
+  }
+
+  /* A content-sized dialog keeps its header and footer fixed and scrolls only the body. */
+  &[data-fit] [data-slot="dialog-body"] {
+    min-height: 0;
+    overflow-y: auto;
   }
 
   &[data-size="large"] [data-slot="dialog-container"] {
