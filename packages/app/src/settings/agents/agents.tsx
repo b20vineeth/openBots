@@ -1,5 +1,5 @@
 import { Icon } from "@openbots/ui/icon"
-import { For, Show, createResource, createSignal, type Component } from "solid-js"
+import { For, Show, createResource, createSignal, onCleanup, type Component } from "solid-js"
 import { useData } from "@/runtime/server/current"
 import { useServerSDK } from "@/runtime/server/client"
 import { GlobalPageLoader } from "@/shell/loading/page-loader"
@@ -18,6 +18,12 @@ const originLabels = {
   config: "Configuration",
   markdown: "Markdown",
   external: "External",
+} as const
+
+const modeLabels = {
+  primary: "Primary",
+  subagent: "Subagent",
+  all: "Primary and subagent",
 } as const
 
 /** Agent Management: list, create, edit, duplicate, enable/disable, delete, and execution history. */
@@ -40,6 +46,14 @@ export const SettingsAgents: Component = () => {
   const [agents, { refetch }] = createResource(
     () => (connected() ? (directory() ?? "default") : undefined),
     () => sdk.api.agent.managed(directory() ? { location: { directory: directory()! } } : {}),
+  )
+
+  // Plugins activate and configuration reloads asynchronously after a launch, so the first list can
+  // precede the custom agents. Refetch whenever the server reports either source changed.
+  onCleanup(
+    sdk.event.listen((event) => {
+      if (event.type === "agent.updated" || event.type === "config.updated") void refetch()
+    }),
   )
 
   const [runs] = createResource(history, (row) =>
@@ -127,23 +141,27 @@ export const SettingsAgents: Component = () => {
   }
 
   return (
-    <div class="settings-section">
-      <div class="flex flex-wrap items-center justify-between gap-3">
-        <div class="flex min-w-0 flex-col gap-1">
-          <span class="text-13-medium">Agents</span>
-          <span class="text-11-regular text-settings-text-muted">
-            Routing, instructions, permissions, and Step limits for primary agents and subagents.
-          </span>
+    <div class="settings-section settings-general-sections">
+      <div class="settings-tab-header">
+        <div class="settings-tab-header-row">
+          <div class="settings-general-heading">
+            <div class="settings-general-title-row">
+              <h2 class="settings-tab-title">Agents</h2>
+            </div>
+            <span class="settings-general-subtitle">
+              Routing, instructions, permissions, and Step limits for primary agents and subagents.
+            </span>
+          </div>
+          <SettingsButton
+            size="sm"
+            variant="primary"
+            data-action="settings-agent-create"
+            disabled={!connected()}
+            onClick={() => setEditing({ kind: "create" })}
+          >
+            New agent
+          </SettingsButton>
         </div>
-        <SettingsButton
-          size="sm"
-          variant="primary"
-          data-action="settings-agent-create"
-          disabled={!connected()}
-          onClick={() => setEditing({ kind: "create" })}
-        >
-          New agent
-        </SettingsButton>
       </div>
 
       <Show when={error()}>
@@ -185,7 +203,7 @@ export const SettingsAgents: Component = () => {
                             {originLabels[row.origin.kind]}
                           </SettingsBadge>
                           <SettingsBadge size="sm" variant="outline">
-                            {row.mode}
+                            {modeLabels[row.mode]}
                           </SettingsBadge>
                           <Show when={!row.editable}>
                             <SettingsBadge size="sm">Read only</SettingsBadge>

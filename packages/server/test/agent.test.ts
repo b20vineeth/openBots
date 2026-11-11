@@ -46,6 +46,46 @@ it.live(
 )
 
 it.live(
+  "reports an empty execution history for a stored agent and rejects an unknown one",
+  () =>
+    Effect.gen(function* () {
+      const tmp = yield* Effect.acquireDisposable(Effect.promise(() => tmpdir("opencode-agent-history-")))
+      const global = path.join(tmp.path, "global")
+      const project = path.join(tmp.path, "project")
+      yield* Effect.promise(() =>
+        Promise.all([fs.mkdir(global, { recursive: true }), fs.mkdir(project, { recursive: true })]),
+      )
+      const server = yield* startServer(global)
+      const where = `location[directory]=${encodeURIComponent(project)}`
+      const call = (method: string, pathname: string, body?: unknown) =>
+        Effect.promise(async () => {
+          const response = await fetch(new URL(`${pathname}?${where}`, server.base), {
+            method,
+            headers: {
+              ...server.headers,
+              ...(body === undefined ? {} : { "content-type": "application/json" }),
+            },
+            body: body === undefined ? undefined : JSON.stringify(body),
+          })
+          const text = await response.text()
+          return { status: response.status, body: text ? (JSON.parse(text) as unknown) : undefined }
+        })
+
+      expect(
+        (yield* call("POST", "/api/agent", { id: "history-agent", scope: "global", mode: "primary" })).status,
+      ).toBe(200)
+      const history = yield* call("GET", "/api/agent/history-agent/history")
+      expect(history.status).toBe(200)
+      expect(history.body).toEqual({ data: [] })
+
+      const unknown = yield* call("GET", "/api/agent/missing-agent/history")
+      expect(unknown.status).toBe(404)
+      expect(unknown.body).toMatchObject({ _tag: "AgentNotFoundError", agentID: "missing-agent" })
+    }),
+  30_000,
+)
+
+it.live(
   "creates, updates, protects, and deletes agents through the API and configuration document",
   () =>
     Effect.gen(function* () {
@@ -97,12 +137,23 @@ it.live(
       const updated = yield* call("PATCH", "/api/agent/release-reviewer", {
         mode: "subagent",
         description: "Updated description.",
+        routing: { mode: "preferred", preferred: { providerID: "fixture", id: "fixture-1" } },
         revision: agent.revision,
       })
       expect(updated.status).toBe(200)
       const next = decodeManaged(updated.body)
       expect(next.mode).toBe("subagent")
       expect(next.description).toBe("Updated description.")
+      expect(next.routing).toMatchObject({ mode: "preferred", preferred: { providerID: "fixture", id: "fixture-1" } })
+
+      // The routing policy reached the registry the next session resolves models through.
+      const registered = decodeRegistry((yield* call("GET", "/api/agent")).body).data.find(
+        (item) => String(item.id) === "release-reviewer",
+      )
+      expect(registered?.routing).toMatchObject({
+        mode: "preferred",
+        preferred: { providerID: "fixture", id: "fixture-1" },
+      })
 
       // The revision came from the row before the edit, so it is now stale.
       const stale = yield* call("PATCH", "/api/agent/release-reviewer", {

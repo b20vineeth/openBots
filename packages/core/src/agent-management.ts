@@ -393,7 +393,9 @@ function managed(
     ...(item.system ? { system: item.system } : {}),
     ...(item.steps ? { steps: item.steps } : {}),
     ...(item.color ? { color: item.color } : {}),
-    permissions: item.permissions,
+    // An editable agent owns only the rules stored in its configuration entry. Writing the registry's
+    // expanded permissions back would duplicate every inherited project and global rule on each edit.
+    permissions: entry?.permissions ?? (origin.kind === "config" ? [] : item.permissions),
   }
 }
 

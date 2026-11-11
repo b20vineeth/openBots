@@ -315,27 +315,31 @@ export const AgentDialog: Component<{
                 <For each={permissions()}>
                   {(rule, index) => (
                     <div class="flex flex-wrap items-center gap-2">
-                      <SettingsTextInput
-                        value={rule.action}
-                        placeholder="read"
-                        class="w-36"
-                        onInput={(event) => updateRule(index(), { action: event.currentTarget.value })}
-                      />
-                      <SettingsTextInput
-                        value={rule.resource}
-                        placeholder="src/**"
-                        class="min-w-40 flex-1"
-                        onInput={(event) => updateRule(index(), { resource: event.currentTarget.value })}
-                      />
-                      <SettingsSelect
-                        options={[
-                          { value: "allow", label: "Allow" },
-                          { value: "ask", label: "Ask" },
-                          { value: "deny", label: "Deny" },
-                        ]}
-                        current={rule.effect}
-                        onSelect={(value) => updateRule(index(), { effect: value as Rule["effect"] })}
-                      />
+                      <div class="w-36">
+                        <SettingsTextInput
+                          value={rule.action}
+                          placeholder="read"
+                          onInput={(event) => updateRule(index(), { action: event.currentTarget.value })}
+                        />
+                      </div>
+                      <div class="min-w-40 flex-1">
+                        <SettingsTextInput
+                          value={rule.resource}
+                          placeholder="src/**"
+                          onInput={(event) => updateRule(index(), { resource: event.currentTarget.value })}
+                        />
+                      </div>
+                      <div class="w-28">
+                        <SettingsSelect
+                          options={[
+                            { value: "allow", label: "Allow" },
+                            { value: "ask", label: "Ask" },
+                            { value: "deny", label: "Deny" },
+                          ]}
+                          current={rule.effect}
+                          onSelect={(value) => updateRule(index(), { effect: value as Rule["effect"] })}
+                        />
+                      </div>
                       <SettingsIconButton
                         label="Remove rule"
                         size="sm"
