@@ -110,42 +110,24 @@ async function expectCaretVisible(input: Locator) {
     .toBe(true)
 }
 
-test("keeps a 25000-line crash report editable in a new session", async ({ page }) => {
+test("turns a 25000-line crash report into a pasted-text attachment", async ({ page }) => {
   const input = await draft(page)
   const text = "Thread 0 Crashed:\n" + "0   Example  0x0000000100000000 frame + 32\n".repeat(25000) + "End of report"
   await page.evaluate((text) => navigator.clipboard.writeText(text), text)
 
-  const events = await input.evaluateHandle((element) => {
-    const events = { count: 0 }
-    element.addEventListener("input", () => events.count++)
-
-    return events
-  })
-
   await page.keyboard.press("ControlOrMeta+V")
-  await expect.poll(async () => (await input.innerText()) === text).toBe(true)
-  expect(await events.evaluate((events) => events.count)).toBe(1)
-  await expect(input).toBeFocused()
-  await expectCaretVisible(input)
-  const scroll = page.locator('[data-component="composer-scroll"]')
-  await expect(scroll.locator(".scroll-view__viewport")).toHaveCSS("scrollbar-width", "none")
-  await expect(scroll.locator(".scroll-view__thumb")).toBeVisible()
-  await page.keyboard.type("!")
-  await expect.poll(async () => (await input.innerText()) === text + "!").toBe(true)
-  await expectCaretVisible(input)
-  const thumb = await scroll.locator(".scroll-view__thumb").boundingBox()
-  const bounds = await scroll.boundingBox()
+  const card = page.locator('[data-component="composer-paste-card"]')
+  await expect(card).toHaveCount(1)
+  await expect(card).toContainText("Pasted")
+  await expect(input).toBeEmpty()
+  await page.keyboard.type("Summarize this report")
+  await expect(input).toHaveText("Summarize this report")
 
-  if (!thumb || !bounds) throw new Error("Missing composer scrollbar bounds")
-  await page.mouse.move(thumb.x + thumb.width / 2, thumb.y + thumb.height / 2)
-  await page.mouse.down()
-  await page.mouse.move(thumb.x + thumb.width / 2, bounds.y + 8 + thumb.height / 2)
-  await page.mouse.up()
-  await expect(scroll.locator(".scroll-view__viewport")).toHaveJSProperty("scrollTop", 0)
-  await expect(input).toBeFocused()
-  await page.keyboard.press("ControlOrMeta+Home")
-  await page.keyboard.press("ControlOrMeta+End")
-  await expectCaretVisible(input)
+  await card.click()
+  const preview = page.locator('[data-component="composer-paste-preview"] textarea')
+  await expect(preview).toHaveValue(/^Thread 0 Crashed:\n0 {3}Example/)
+  expect(await preview.evaluate((element) => element.value.endsWith("End of report"))).toBe(true)
+  await expect(page.locator('[data-component="composer-paste-preview"]')).toContainText("25002 lines")
 })
 
 test("a key-up never moves the caret back after later navigation", async ({ page }) => {
@@ -180,7 +162,7 @@ for (const [width, direction] of [
     await input.fill("Before " + suffix)
     await input.press("ControlOrMeta+Home")
     await input.press("ArrowRight")
-    const text = "Pasted line /tmp/example.ts 123 \u0645\u0631\u062d\u0628\u0627\n".repeat(100) + "End of paste"
+    const text = "Pasted line /tmp/example.ts 123 \u0645\u0631\u062d\u0628\u0627\n".repeat(20) + "End of paste"
     await page.evaluate((text) => navigator.clipboard.writeText(text), text)
     await page.keyboard.press("ControlOrMeta+V")
     await expect.poll(() => input.innerText()).toBe("B" + text + "efore " + suffix)

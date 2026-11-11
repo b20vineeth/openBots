@@ -181,6 +181,9 @@ export function buildPromptRequest(input: BuildPromptRequestInput): PromptReques
     name: attachment.sourcePath ?? attachment.filename,
   }))
 
+  // Pasted text is the user's message as much as the typed draft, so it leads the outbound text.
+  const pastes = input.prompt.filter((part) => part.type === "paste")
+
   // Like comments, path references reach the model as text and the message UI through metadata.
   const attachments = input.prompt
     .filter(isPathAttachment)
@@ -189,6 +192,7 @@ export function buildPromptRequest(input: BuildPromptRequestInput): PromptReques
   return {
     text: [
       ...(input.text.trim() ? [input.text] : []),
+      ...pastes.map((part) => part.text),
       ...attachments.map(formatAttachmentReference),
       ...comments.map((comment) => (comment.type === "note" ? formatNoteComment(comment) : formatCommentNote(comment))),
     ].join("\n"),

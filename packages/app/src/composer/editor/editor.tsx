@@ -4,6 +4,7 @@ import {
   createResource,
   createSignal,
   For,
+  on,
   onCleanup,
   onMount,
   Show,
@@ -210,6 +211,7 @@ export function ComposerEditor(props: ComposerEditorProps) {
             removeLabel={i18n.t("ui.promptInput.removeAttachment")}
             onAttachmentClick={props.controller.openAttachment}
             onAttachmentRemove={(attachment) => props.controller.removeAttachment(attachment.id)}
+            onPasteEdit={(id, text) => props.controller.updateAttachment(id, text)}
             onUploadCancel={(upload) => props.controller.cancelUpload(upload.id)}
             onCommentClick={(comment) => props.controller.toggleContext(comment.key)}
             onCommentRemove={(comment) => props.controller.removeContext(comment.key)}
@@ -569,6 +571,14 @@ function parseComposerEditor(editor: HTMLDivElement) {
   return [{ type: "text" as const, content: "", start: 0, end: 0 }]
 }
 
+function pasteLine(text: string, index: number) {
+  return text.split("\n")[index]?.trimEnd() ?? ""
+}
+
+function pasteLines(text: string) {
+  return text.endsWith("\n") ? text.split("\n").length - 1 : text.split("\n").length
+}
+
 function composerCursor(editor: HTMLDivElement) {
   const selection = window.getSelection()
 
@@ -590,6 +600,7 @@ export function ComposerAttachments(props: {
   removeLabel: string
   onAttachmentClick?: (attachment: ComposerAttachment) => void
   onAttachmentRemove: (attachment: ComposerAttachment) => void
+  onPasteEdit?: (id: string, text: string) => void
   onUploadCancel?: (upload: Upload) => void
   onCommentClick?: (comment: ComposerComment) => void
   onCommentRemove?: (comment: ComposerComment) => void
@@ -597,6 +608,10 @@ export function ComposerAttachments(props: {
 }) {
   const i18n = useI18n()
   const percent = (upload: Upload) => (upload.size === 0 ? 100 : Math.floor((upload.loaded / upload.size) * 100))
+  const [preview, setPreview] = createSignal<string>()
+  const pasted = createMemo(() =>
+    props.attachments.flatMap((part) => (part.type === "paste" && part.id === preview() ? [part] : [])).at(0),
+  )
 
   return (
     <Show
@@ -608,10 +623,7 @@ export function ComposerAttachments(props: {
       }
     >
       <div data-component="composer-attachments" data-slot="composer-attachments" class="relative">
-        <div
-          data-slot="composer-attachments-scroll"
-          class="flex flex-nowrap gap-2 overflow-x-auto no-scrollbar px-2 pt-2 pb-1"
-        >
+        <div data-slot="composer-attachments-scroll" class="flex flex-wrap gap-2 px-2 pt-2 pb-1">
           <For each={props.comments ?? []}>
             {(comment) => (
               <div class="relative group shrink-0">
@@ -672,7 +684,41 @@ export function ComposerAttachments(props: {
               </div>
             )}
           </For>
-          <For each={props.attachments}>
+          <For each={props.attachments.flatMap((part) => (part.type === "paste" ? [part] : []))}>
+            {(attachment) => (
+              <div class="relative group shrink-0" data-slot="composer-paste-attachment">
+                <button
+                  type="button"
+                  data-component="composer-paste-card"
+                  aria-expanded={preview() === attachment.id}
+                  aria-label={i18n.t("ui.promptInput.pasted.open")}
+                  onClick={() => setPreview(preview() === attachment.id ? undefined : attachment.id)}
+                  class="relative flex h-[58px] w-[168px] flex-col justify-center gap-0.5 overflow-hidden rounded-[6px] bg-v2-background-bg-base px-2 py-1.5 text-left"
+                >
+                  <span class="pointer-events-none absolute inset-0 rounded-[6px] shadow-[inset_0_0_0_0.5px_var(--v2-border-border-base)]" />
+                  <span class="flex w-full items-center justify-between gap-1 text-[9px] font-[600] uppercase tracking-[0.08em]">
+                    {i18n.t("ui.promptInput.pasted.label")}
+                    <Icon name="edit" class="size-3 shrink-0" />
+                  </span>
+                  <span class="w-full truncate text-[11px] leading-4 text-v2-text-text-base">
+                    {pasteLine(attachment.text, 0)}
+                  </span>
+                  <span class="w-full truncate text-[11px] leading-4 text-v2-text-text-base opacity-60">
+                    {pasteLine(attachment.text, 1)}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => props.onAttachmentRemove(attachment)}
+                  class="absolute -top-1 -end-1 size-4 rounded-full bg-v2-icon-icon-muted outline-solid outline-1 outline-v2-icon-icon-contrast flex items-center justify-center hover-reveal group-hover:opacity-100"
+                  aria-label={props.removeLabel}
+                >
+                  <Icon name="outline-xmark" class="text-v2-icon-icon-contrast" />
+                </button>
+              </div>
+            )}
+          </For>
+          <For each={props.attachments.filter((part) => part.type !== "paste")}>
             {(attachment) => (
               <div class="relative group shrink-0">
                 <Tooltip
@@ -743,14 +789,53 @@ export function ComposerAttachments(props: {
             )}
           </For>
         </div>
-        <div
-          data-slot="composer-attachments-fade-left"
-          class="pointer-events-none absolute inset-y-0 start-0 z-10 w-6 bg-[linear-gradient(to_right,var(--v2-background-bg-base),transparent)] rtl:bg-[linear-gradient(to_left,var(--v2-background-bg-base),transparent)]"
-        />
-        <div
-          data-slot="composer-attachments-fade-right"
-          class="pointer-events-none absolute inset-y-0 end-0 z-10 w-6 bg-[linear-gradient(to_left,var(--v2-background-bg-base),transparent)] rtl:bg-[linear-gradient(to_right,var(--v2-background-bg-base),transparent)]"
-        />
+        <Show when={pasted()}>
+          {(attachment) => {
+            let field: HTMLTextAreaElement | undefined
+
+            // Switching cards swaps the stored text; edits themselves stay uncontrolled so the caret
+            // does not jump to the end on every keystroke.
+            createEffect(
+              on(
+                () => attachment().id,
+                () => {
+                  if (field) field.value = attachment().text
+                },
+              ),
+            )
+
+            return (
+              <div
+                data-component="composer-paste-preview"
+                class="mx-2 mb-2 rounded-[6px] bg-v2-background-bg-base shadow-[inset_0_0_0_0.5px_var(--v2-border-border-base)]"
+              >
+                <div class="flex items-center justify-between gap-2 px-2 pt-1">
+                  <span class="text-[9px] font-[600] uppercase tracking-[0.08em] opacity-60">
+                    {i18n.t("ui.promptInput.pasted.lines", { count: pasteLines(attachment().text) })}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setPreview(undefined)}
+                    class="size-4 rounded-full bg-v2-icon-icon-muted outline-solid outline-1 outline-v2-icon-icon-contrast flex items-center justify-center"
+                    aria-label={i18n.t("ui.promptInput.pasted.close")}
+                  >
+                    <Icon name="outline-xmark" class="text-v2-icon-icon-contrast" />
+                  </button>
+                </div>
+                <textarea
+                  aria-label={i18n.t("ui.promptInput.pasted.edit")}
+                  spellcheck={false}
+                  class="block max-h-[240px] min-h-[88px] w-full resize-y bg-transparent px-2 py-1.5 font-mono text-[11px] leading-4 text-v2-text-text-base focus:outline-none"
+                  ref={(element) => {
+                    field = element
+                    element.value = attachment().text
+                  }}
+                  onInput={(event) => props.onPasteEdit?.(attachment().id, event.currentTarget.value)}
+                />
+              </div>
+            )
+          }}
+        </Show>
       </div>
     </Show>
   )

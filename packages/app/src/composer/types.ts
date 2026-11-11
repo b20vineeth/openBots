@@ -3,6 +3,7 @@ import type {
   ComposerStore,
   FileAttachmentPart,
   ImageAttachmentPart,
+  PasteAttachmentPart,
   PathAttachmentPart,
   Prompt,
   SkillPart,
@@ -14,7 +15,7 @@ export type ComposerAgentPart = AgentPart
 
 export type ComposerSkillPart = SkillPart
 
-export type ComposerAttachment = ImageAttachmentPart | PathAttachmentPart
+export type ComposerAttachment = ImageAttachmentPart | PathAttachmentPart | PasteAttachmentPart
 
 export type ComposerPrompt = Prompt
 

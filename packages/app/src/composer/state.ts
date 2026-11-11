@@ -25,6 +25,7 @@ export type {
   ImageAttachmentPart,
   NoteComment,
   NoteContextItem,
+  PasteAttachmentPart,
   PathAttachmentPart,
   Prompt,
   PromptModel,

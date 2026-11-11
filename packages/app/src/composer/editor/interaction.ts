@@ -3,6 +3,7 @@ import { createEffect, type Accessor } from "solid-js"
 import { createStore, reconcile } from "solid-js/store"
 import { useFilteredList } from "@openbots/ui/hooks"
 import { createComposerAttachments, type ComposerAttachmentConfig } from "../attachments/attachments"
+import { pasteAttachmentText } from "../attachments/paste"
 import type { Upload } from "../attachments/uploads"
 import { createComposerEditorActions, type ComposerStateStoreInput } from "./actions"
 import type {
@@ -419,6 +420,12 @@ export function createComposerEditor(input: {
     removeAttachment(id: string) {
       draft.removeAttachment(id)
     },
+    updateAttachment(id: string, text: string) {
+      draft.setPrompt(
+        draft.state.prompt.map((part) => (part.type === "paste" && part.id === id ? { ...part, text } : part)),
+        draft.state.cursor,
+      )
+    },
     canSubmit() {
       if (input.view.submit.available?.() === false) return false
 
@@ -483,7 +490,12 @@ export function createComposerEditor(input: {
       const clipboard = event.clipboardData
       const text = clipboard?.getData("text/plain")
 
-      if (attachments && shouldHandlePasteAsAttachment(clipboard, !!input.attachments?.readClipboardImage)) {
+      // Long clipboard text becomes a pasted-text attachment, so it must not take the native path.
+      if (
+        attachments &&
+        (pasteAttachmentText(text ?? "") ||
+          shouldHandlePasteAsAttachment(clipboard, !!input.attachments?.readClipboardImage))
+      ) {
         void attachments.handlePaste(event)
 
         return

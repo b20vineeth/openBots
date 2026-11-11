@@ -1,12 +1,21 @@
-import type { ContentPart, ImageAttachmentPart, PathAttachmentPart, Prompt, QuotePart } from "./state"
+import type {
+  ContentPart,
+  ImageAttachmentPart,
+  PasteAttachmentPart,
+  PathAttachmentPart,
+  Prompt,
+  QuotePart,
+} from "./state"
 
-/** File and image parts that carry attachment identity. */
-export function isAttachment(part: ContentPart): part is ImageAttachmentPart | PathAttachmentPart {
-  return part.type === "image" || part.type === "path"
+export type ComposerAttachmentPart = ImageAttachmentPart | PathAttachmentPart | PasteAttachmentPart
+
+/** File, image, and pasted-text parts that carry attachment identity. */
+export function isAttachment(part: ContentPart): part is ComposerAttachmentPart {
+  return part.type === "image" || part.type === "path" || part.type === "paste"
 }
 
 /** Parts that sit beside the text rather than inside it, including structured quotes. */
-export function isBesideText(part: ContentPart): part is ImageAttachmentPart | PathAttachmentPart | QuotePart {
+export function isBesideText(part: ContentPart): part is ComposerAttachmentPart | QuotePart {
   return isAttachment(part) || part.type === "quote"
 }
 

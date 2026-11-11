@@ -127,6 +127,18 @@ export const PathAttachmentPart = Persistence.struct({
 
 export type PathAttachmentPart = typeof PathAttachmentPart.Type
 
+// Long clipboard text stays out of the inline draft: it is carried as one attachment whose full
+// content is preserved and sent ahead of the typed message.
+export const PasteAttachmentPart = Persistence.struct({
+  type: Schema.Literal("paste"),
+  id: Schema.String,
+  filename: Schema.String,
+  mime: Schema.Literal("text/plain"),
+  text: Schema.String,
+})
+
+export type PasteAttachmentPart = typeof PasteAttachmentPart.Type
+
 export const ContentPart = Schema.Union([
   TextPart,
   FileAttachmentPart,
@@ -134,6 +146,7 @@ export const ContentPart = Schema.Union([
   SkillPart,
   ImageAttachmentPart,
   PathAttachmentPart,
+  PasteAttachmentPart,
   QuotePart,
 ])
 
