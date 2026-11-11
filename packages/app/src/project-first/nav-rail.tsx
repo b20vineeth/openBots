@@ -37,11 +37,14 @@ const topSections = sidebarSections.filter((item) => item !== "settings")
 type RailItem = SidebarSection | "profile"
 const railItems: readonly RailItem[] = [...topSections, "settings", "profile"]
 
+/**
+ * The one navigation rail the application shell renders, on every main screen including Settings.
+ * It is purely presentational; the shell binds the route-derived selection to it.
+ */
 export function NavigationRail(props: {
   active: SidebarSection
   profileActive: boolean
   collapsed: boolean
-  topInset?: number
   onSelect: (section: SidebarSection) => void
   onProfile: () => void
   onExpand: () => void
@@ -85,15 +88,15 @@ export function NavigationRail(props: {
           data-unavailable={unavailable ? "" : undefined}
           aria-current={active() ? "page" : undefined}
           aria-label={label}
-          class={`flex size-10 shrink-0 items-center justify-center rounded-[10px] transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--ob-border-focus)] ${
+          class={`flex size-[var(--ob-rail-item-size)] shrink-0 items-center justify-center rounded-[6px] transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--ob-border-focus)] ${
             active()
-              ? "bg-[var(--ob-nav-active)] text-[var(--ob-nav-active-text)]"
+              ? "bg-[var(--ob-nav-active)] text-[var(--ob-nav-brand)]"
               : "text-[var(--ob-nav-icon)] hover:bg-[var(--ob-nav-hover)] hover:text-[var(--ob-nav-text)]"
           } ${unavailable ? "opacity-55" : ""}`}
           onClick={item === "profile" ? props.onProfile : () => props.onSelect(item)}
           onKeyDown={(event) => move(event, index)}
         >
-          <LucideIcon name={item === "profile" ? "user" : icons[item]} size={20} />
+          <LucideIcon name={item === "profile" ? "user" : icons[item]} size={18} />
         </button>
       </Tooltip>
     )
@@ -103,17 +106,16 @@ export function NavigationRail(props: {
     <nav
       data-slot="sidebar-rail"
       aria-label={language.t("sidebar.nav.group")}
-      class="flex h-full w-[52px] shrink-0 flex-col items-center overflow-hidden bg-[var(--ob-sidebar-rail)] py-3"
-      style={props.topInset === undefined ? undefined : { "padding-top": `${props.topInset}px` }}
+      class="flex h-full w-[var(--ob-rail-width)] shrink-0 flex-col items-center overflow-hidden border-r border-[var(--ob-nav-divider)] bg-[var(--ob-sidebar-rail)] py-2"
     >
-      <div class="flex min-h-0 w-full flex-1 flex-col items-center gap-1.5 overflow-y-auto overflow-x-hidden">
+      <div class="flex min-h-0 w-full flex-1 flex-col items-center gap-2 overflow-y-auto overflow-x-hidden">
         <Show when={props.collapsed}>
           <Tooltip placement="right" value={language.t("sidebar.expand")}>
             <IconButton
               variant="ghost-muted"
               size="small"
               icon={<Icon name="sidebar-right" />}
-              class="mb-1 shrink-0 text-[var(--ob-nav-icon)]"
+              class="shrink-0 text-[var(--ob-nav-icon)]"
               aria-label={language.t("sidebar.expand")}
               onClick={props.onExpand}
             />
@@ -121,8 +123,8 @@ export function NavigationRail(props: {
         </Show>
         <For each={topSections}>{(item) => itemButton(item)}</For>
       </div>
-      <div class="mt-2 flex w-full shrink-0 flex-col items-center gap-1.5 pt-1">
-        <div class="mb-1 h-px w-6 shrink-0 bg-[var(--ob-nav-divider)]" aria-hidden="true" />
+      <div class="mt-2 flex w-full shrink-0 flex-col items-center gap-2 pt-1">
+        <div class="h-px w-6 shrink-0 bg-[var(--ob-nav-divider)]" aria-hidden="true" />
         {itemButton("settings")}
         {itemButton("profile")}
       </div>

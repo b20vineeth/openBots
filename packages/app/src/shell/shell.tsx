@@ -13,6 +13,7 @@ import { useSettings } from "@/settings/model"
 import { ExtensionServerCover } from "@/runtime/extension/server-shell"
 import { ExtensionSlot } from "@/runtime/extension/render"
 import { ProjectFirstSidebar } from "@/project-first/sidebar"
+import { AppNavigationProvider, AppNavigationRail } from "@/project-first/nav-state"
 import { SidebarCollapseProvider } from "@/project-first/collapse-context"
 import { useTaskCenterCommand } from "@/task-center/command"
 import { DelayedPageLoader, GlobalPageLoader } from "@/shell/loading/page-loader"
@@ -38,6 +39,7 @@ export default function Layout(props: ParentProps) {
   return (
     <SidebarCollapseProvider>
       <TitlebarRightProvider>
+        <AppNavigationProvider>
         <div
           class="relative bg-v2-background-bg-deep flex-1 min-h-0 min-w-0 flex flex-col select-none [&_input]:select-text [&_textarea]:select-text [&_[contenteditable]]:select-text"
         style={{
@@ -55,7 +57,12 @@ export default function Layout(props: ParentProps) {
             : "max(0px, calc(8px - var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px))))",
         }}
       >
+        {/* The titlebar spans the window; the rail, the contextual sidebar and the workspace sit below it. */}
+        <Titlebar verticalTabs={verticalTabs() ? { mount: state.tabsMount } : undefined} />
         <div class="flex flex-1 min-h-0 min-w-0 flex-row">
+          <Show when={!mobile()}>
+            <AppNavigationRail />
+          </Show>
           <Show when={!mobile() && !settings.active()}>
             <ProjectFirstSidebar />
           </Show>
@@ -80,10 +87,6 @@ export default function Layout(props: ParentProps) {
             </aside>
           </Show>
           <div class="flex flex-1 min-h-0 min-w-0 flex-col">
-            <Titlebar
-              verticalTabs={verticalTabs() ? { mount: state.tabsMount } : undefined}
-              sidebarVisible={!mobile() && !settings.active()}
-            />
           {/* Size containment collapses percentage-height descendants in WebKit. */}
           <main
             class="flex-1 min-h-0 min-w-0 overflow-x-hidden flex flex-col items-start contain-content"
@@ -116,6 +119,7 @@ export default function Layout(props: ParentProps) {
         <ToastRegion />
         <UploadToastHost />
       </div>
+        </AppNavigationProvider>
     </TitlebarRightProvider>
     </SidebarCollapseProvider>
   )

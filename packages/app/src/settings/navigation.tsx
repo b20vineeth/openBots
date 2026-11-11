@@ -6,7 +6,7 @@ import { createEffect, ErrorBoundary, For, on, Show, type Accessor, type Compone
 import { useLanguage } from "@/runtime/i18n/language"
 import { usePlatform } from "@/runtime/platform/platform"
 import { useSettingsServers } from "./servers/inventory"
-import { LucideIcon, type LucideIconName, type IconColorTint } from "./icons"
+import { LucideIcon, type LucideIconName } from "./icons"
 import { ErrorPage } from "@/shell/errors/error"
 import { useSettingsSurface } from "./surface"
 import { GlobalPageLoader } from "@/shell/loading/page-loader"
@@ -26,20 +26,21 @@ export type SettingsNavGroup = {
   items: readonly SettingsNavItem[]
 }
 
-const navIconMap: Record<string, { icon: LucideIconName; tint: IconColorTint }> = {
-  profile: { icon: "user", tint: "purple" },
-  general: { icon: "sliders-horizontal", tint: "purple" },
-  appearance: { icon: "palette", tint: "orange" },
-  browser: { icon: "globe", tint: "blue" },
-  notifications: { icon: "bell", tint: "blue" },
-  shortcuts: { icon: "keyboard", tint: "teal" },
-  projects: { icon: "folder", tint: "amber" },
-  providers: { icon: "cpu", tint: "purple" },
-  models: { icon: "sparkles", tint: "gold" },
-  "extensions:mcps": { icon: "plug", tint: "blue" },
-  "extensions:plugins": { icon: "blocks", tint: "violet" },
-  "extensions:skills": { icon: "book-open", tint: "teal" },
-  servers: { icon: "cpu", tint: "purple" },
+// One icon per page; the colour comes from the item's own state (neutral or the shared active red).
+const navIconMap: Record<string, LucideIconName> = {
+  profile: "user",
+  general: "sliders-horizontal",
+  appearance: "palette",
+  browser: "globe",
+  notifications: "bell",
+  shortcuts: "keyboard",
+  projects: "folder",
+  providers: "cpu",
+  models: "sparkles",
+  "extensions:mcps": "plug",
+  "extensions:plugins": "blocks",
+  "extensions:skills": "book-open",
+  servers: "cpu",
 }
 
 function NavItemIcon(props: { value: string; fallbackIcon: ComponentProps<typeof Icon>["name"] }) {
@@ -49,12 +50,9 @@ function NavItemIcon(props: { value: string; fallbackIcon: ComponentProps<typeof
       when={mapped()}
       fallback={<Icon name={props.fallbackIcon} class="shrink-0" />}
     >
-      {(info) => (
-        <span
-          data-slot={`nav-icon--${info().tint}`}
-          class="shrink-0 inline-flex items-center justify-center w-[18px] h-[18px]"
-        >
-          <LucideIcon name={info().icon} size={16} />
+      {(icon) => (
+        <span data-slot="nav-icon" class="inline-flex size-[16px] shrink-0 items-center justify-center">
+          <LucideIcon name={icon()} size={16} />
         </span>
       )}
     </Show>

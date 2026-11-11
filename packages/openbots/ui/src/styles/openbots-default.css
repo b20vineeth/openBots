@@ -20,6 +20,14 @@
   --ob-titlebar-height: 40px;
   --ob-tabbar-height: 36px;
   --ob-sidebar-width: 240px;
+  /* One application shell: the rail, the contextual sidebar and the workspace share these. */
+  --ob-rail-width: 48px;
+  --ob-rail-item-size: 34px;
+  --ob-sidebar-panel-width: 248px;
+  --ob-sidebar-panel-min-width: 220px;
+  --ob-sidebar-item-height: 32px;
+  --ob-sidebar-item-radius: 6px;
+  --ob-sidebar-padding: 12px;
 }
 
 /* Ambient Radial Glow */

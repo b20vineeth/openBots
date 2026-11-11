@@ -3,7 +3,6 @@ import { ConfirmDialog, GlobalDialog } from "@openbots/ui/global-dialog"
 import type { ProjectV2Info, SessionInfo } from "@openbots/client/promise"
 import { useLocation, useNavigate } from "@solidjs/router"
 import { createEffect, createMemo, createSignal, For, onCleanup, Show, type JSX } from "solid-js"
-import { BrandLockup } from "@openbots/ui/brand"
 import { Icon } from "@openbots/ui/icon"
 import { IconButton } from "@openbots/ui/icon-button"
 import { Menu } from "@openbots/ui/menu"
@@ -17,10 +16,7 @@ import { showToast } from "@/shell/notifications/toast"
 import { fileManagerApp } from "@/home/projects/file-manager"
 import { useDirectoryPicker } from "@/workspaces/selection/picker"
 import { useSidebarCollapse } from "./collapse-context"
-import { NavigationRail, sidebarSectionForPath, unavailableSections, type SidebarSection } from "./nav-rail"
-import { MAC_TRAFFIC_LIGHTS_TOP_INSET } from "@/shell/titlebar/mac-window-controls"
 import { useSettingsCommand } from "@/settings/command"
-import { settingsViewUrl } from "@/settings/route"
 import { useSettingsSurface } from "@/settings/surface"
 import { LucideIcon } from "@/settings/icons"
 import { getRelativeTime } from "@/shell/time"
@@ -77,10 +73,6 @@ export function ProjectFirstSidebar() {
   const sidebarCollapse = useSidebarCollapse()
   const openSettings = useSettingsCommand()
   const settingsSurface = useSettingsSurface()
-  const [section, setSection] = createSignal<SidebarSection>(
-    sidebarSectionForPath(location.pathname, settingsSurface.active()),
-  )
-
   const [entries, setEntries] = createSignal<ProjectEntry[]>([])
   const [loading, setLoading] = createSignal(true)
   const [unassigned, setUnassigned] = createSignal<Preview>({ sessions: [], total: 0 })
@@ -119,8 +111,6 @@ export function ProjectFirstSidebar() {
     const value = filter().trim()
     return value ? value : undefined
   }
-
-  createEffect(() => setSection(sidebarSectionForPath(location.pathname, settingsSurface.active())))
 
   const activeSessionID = () => (location.pathname.match(/\/session\/([^/]+)$/)?.[1] as string | undefined) ?? null
   const isExpanded = (projectID: string) => isProjectExpanded(expanded(), projectID)
@@ -604,7 +594,7 @@ export function ProjectFirstSidebar() {
 
     return (
       <div
-        class={`group relative flex h-[30px] items-center rounded-[6px] pe-1 ps-2.5 transition-colors duration-150 ${
+        class={`group relative flex h-8 items-center rounded-[6px] pe-1 ps-2.5 transition-colors duration-150 ${
           active
             ? "bg-[var(--ob-nav-active)] text-[var(--ob-nav-active-text)] font-medium"
             : "text-[var(--ob-nav-text-secondary)] hover:bg-[var(--ob-nav-hover)] hover:text-[var(--ob-nav-text)]"
@@ -758,16 +748,22 @@ export function ProjectFirstSidebar() {
       <div class="mb-1">
         <div
           data-project-row={project.id}
-          class={`group flex h-9 items-center gap-0.5 rounded-[6px] pe-1 ps-2 transition-all duration-150 ${
+          class={`group relative flex h-8 items-center gap-0.5 rounded-[6px] pe-1 ps-2 transition-colors duration-150 ${
             location.pathname.includes(project.id)
-              ? "border-l-2 border-[var(--ob-nav-brand)] bg-[var(--ob-nav-active)] text-[var(--ob-nav-active-text)] font-semibold"
-              : "border-l-2 border-transparent text-[var(--ob-nav-text)] hover:bg-[var(--ob-nav-hover)]"
+              ? "bg-[var(--ob-nav-active)] text-[var(--ob-nav-active-text)]"
+              : "text-[var(--ob-nav-text-secondary)] hover:bg-[var(--ob-nav-hover)] hover:text-[var(--ob-nav-text)]"
           }`}
           onContextMenu={(event) => {
             event.preventDefault()
             setProjectMenuKey(project.id)
           }}
         >
+          <Show when={location.pathname.includes(project.id)}>
+            <span
+              class="absolute inset-y-[6px] start-0 w-[2px] rounded-full bg-[var(--ob-nav-brand)]"
+              aria-hidden="true"
+            />
+          </Show>
           <button
             type="button"
             class={`flex h-8 min-w-0 flex-1 items-center gap-2 rounded-[5px] text-left ${ROW_FOCUS}`}
@@ -789,7 +785,7 @@ export function ProjectFirstSidebar() {
               aria-hidden="true"
             />
             <Icon name="folder" size="small" class="shrink-0 text-[var(--ob-nav-brand)]" aria-hidden="true" />
-            <span class="min-w-0 flex-1 truncate text-[13px] font-medium text-[var(--ob-nav-text)] tracking-tight">
+            <span class="min-w-0 flex-1 truncate text-[13px] leading-[var(--line-height-compact)] text-[var(--ob-nav-text)]">
               {project.name}
             </span>
           </button>
@@ -857,52 +853,6 @@ export function ProjectFirstSidebar() {
   const pinnedProjects = createMemo(() => entries().filter((entry) => entry.project.isPinned))
   const unpinnedProjects = createMemo(() => entries().filter((entry) => !entry.project.isPinned))
 
-  const unavailableNames = {
-    agents: "sidebar.nav.agents",
-    scheduler: "sidebar.nav.scheduler",
-    environments: "sidebar.nav.environments",
-  } as const
-
-  // A deep link lands on the extensions page at the requested subtab whatever screen opened it.
-  const openSettingsExtension = (tab: "skills" | "plugins") => {
-    navigate(settingsViewUrl({ type: "root", tab: "extensions", subtab: tab }))
-  }
-
-  const profileActive = createMemo(() => {
-    const view = settingsSurface.view()
-    return settingsSurface.active() && view.type === "root" && view.tab === "profile"
-  })
-
-  const openProfile = () => {
-    sidebarCollapse.set(false)
-    setSection("settings")
-    navigate(settingsViewUrl({ type: "root", tab: "profile" }))
-  }
-
-  const selectSection = (next: SidebarSection) => {
-    if (unavailableSections.has(next)) {
-      showToast(
-        language.t("sidebar.nav.unavailable", {
-          name: language.t(unavailableNames[next as keyof typeof unavailableNames]),
-        }),
-      )
-      return
-    }
-    sidebarCollapse.set(false)
-    setSection(next)
-    if (next === "settings") return openSettings()
-    if (next === "skills" || next === "plugins") return openSettingsExtension(next)
-    navigate("/")
-  }
-
-  const macTrafficLights = createMemo(
-    () => platform.platform === "desktop" && platform.os === "macos" && !platform.windowFullscreen?.(),
-  )
-  // The macOS controls float over the sidebar's top edge, so their reserved height comes from the
-  // Electron window options rather than from measuring one screenshot.
-  const macTopInset = () =>
-    macTrafficLights() ? MAC_TRAFFIC_LIGHTS_TOP_INSET / (platform.webviewZoom?.() ?? 1) : undefined
-
   const createProject = () => {
     sidebarCollapse.set(false)
     dialogReturnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : undefined
@@ -960,26 +910,18 @@ export function ProjectFirstSidebar() {
     <aside
       data-component="projects-sidebar"
       data-collapsed={sidebarCollapse.collapsed() ? "" : undefined}
-      class="flex h-full min-h-0 shrink-0 border-r border-[var(--ob-nav-divider)] text-text-base"
+      class="flex h-full min-h-0 shrink-0 text-text-base"
     >
-      <NavigationRail
-        active={section()}
-        profileActive={profileActive()}
-        collapsed={sidebarCollapse.collapsed()}
-        topInset={macTopInset()}
-        onSelect={selectSection}
-        onProfile={openProfile}
-        onExpand={() => sidebarCollapse.set(false)}
-      />
       <Show when={!sidebarCollapse.collapsed()}>
         <div
           data-slot="sidebar-panel"
-          class="flex h-full w-[268px] min-w-0 flex-col bg-[var(--ob-sidebar-panel)] px-2.5 pb-2 pt-2"
-          style={macTopInset() === undefined ? undefined : { "padding-top": `${macTopInset()}px` }}
+          class="flex h-full w-[var(--ob-sidebar-panel-width)] min-w-[220px] flex-col border-r border-[var(--ob-nav-divider)] bg-[var(--ob-sidebar-panel)] px-3 pb-2 pt-3"
         >
-          <div class="flex h-10 shrink-0 items-center gap-1.5 px-1 select-none">
-            <BrandLockup variant="icon" imageClass="size-7" label="" />
-            <span class="text-[18px] font-semibold tracking-tight text-[var(--ob-nav-text)]">OpenBots</span>
+          <div class="mb-1 flex h-7 shrink-0 items-center gap-1 px-1 select-none">
+            <span class="min-w-0 truncate text-[13px] font-semibold leading-[var(--line-height-compact)] text-[var(--ob-nav-text)]">
+              {language.t("sidebar.panel.chat")}
+            </span>
+            <div class="ms-auto flex items-center gap-0.5">
             <Menu gutter={6} modal={false} placement="bottom-start">
               <Menu.Trigger
                 as={IconButton}
@@ -996,14 +938,11 @@ export function ProjectFirstSidebar() {
                   <Menu.Item onSelect={createProject}>{language.t("sidebar.project.newProject")}</Menu.Item>
                   <Menu.Item onSelect={openFolder}>{language.t("sidebar.project.openFolder")}</Menu.Item>
                   <Menu.Separator />
-                  <Menu.Item onSelect={() => (sidebarCollapse.set(true), setSection("projects"))}>
-                    {language.t("sidebar.collapse")}
-                  </Menu.Item>
+                  <Menu.Item onSelect={() => sidebarCollapse.set(true)}>{language.t("sidebar.collapse")}</Menu.Item>
                   <Menu.Item onSelect={() => openSettings()}>{language.t("sidebar.settings")}</Menu.Item>
                 </Menu.Content>
               </Menu.Portal>
             </Menu>
-            <div class="ms-auto flex items-center gap-0.5">
               <Tooltip placement="bottom" value={language.t("sidebar.panel.searchChats")}>
                 <IconButton
                   variant="ghost-muted"
@@ -1020,11 +959,11 @@ export function ProjectFirstSidebar() {
             <Show when={entries().length > 0} fallback={emptyProjects()}>
           <button
             type="button"
-            class="mb-1 flex h-9 shrink-0 items-center gap-2 rounded-[10px] px-2 text-left text-[14px] font-medium text-[var(--ob-nav-brand)] hover:bg-[var(--ob-nav-hover)] focus-visible:outline-2 focus-visible:outline-[var(--ob-border-focus)]"
+            class="mb-2 flex h-8 shrink-0 items-center gap-2 rounded-[6px] bg-[var(--ob-primary)] px-2.5 text-left text-[13px] font-semibold text-[var(--ob-primary-text)] transition-colors duration-150 hover:bg-[var(--ob-primary-hover)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--ob-border-focus)]"
             onClick={() => navigate("/new-session")}
           >
-            <LucideIcon name="message-square-plus" size={18} />
-            <span>{language.t("sidebar.panel.newChat")}</span>
+            <LucideIcon name="message-square-plus" size={16} />
+            <span class="truncate">{language.t("sidebar.panel.newChat")}</span>
           </button>
       <Show when={filterOpen()}>
         <div class="px-1 pb-1">
@@ -1042,17 +981,17 @@ export function ProjectFirstSidebar() {
       </Show>
       <nav class="min-h-0 flex-1 overflow-y-auto overflow-x-hidden" aria-label={language.t("sidebar.panel.projects")}>
         <Show when={pinnedProjects().length > 0}>
-          <div class="px-2 pb-1 pt-2 text-[12px] font-medium text-[var(--ob-nav-text-muted)]">
+          <div class="px-2 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-[0.05em] text-[var(--ob-nav-text-muted)]">
             {language.t("sidebar.panel.pinned")}
           </div>
           <For each={pinnedProjects()}>{(entry: ProjectEntry) => projectRow(entry)}</For>
         </Show>
-        <div class="px-2 pb-1 pt-2 text-[12px] font-medium text-[var(--ob-nav-text-muted)]">
-          {language.t("sidebar.panel.projects")}
+        <div class="px-2 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-[0.05em] text-[var(--ob-nav-text-muted)]">
+          {language.t("sidebar.panel.recentChats")}
         </div>
         <For each={unpinnedProjects()}>{(entry: ProjectEntry) => projectRow(entry)}</For>
         <Show when={unassigned().sessions.length > 0}>
-          <div class="mt-5 px-2 pb-1 text-[12px] font-medium text-[var(--ob-nav-text-muted)]">
+          <div class="mt-5 px-2 pb-1 text-[11px] font-semibold uppercase tracking-[0.05em] text-[var(--ob-nav-text-muted)]">
             {language.t("sidebar.project.unassigned")}
           </div>
           <div class="flex flex-col gap-0.5">{conversationListRows(UNASSIGNED, unassigned())}</div>
