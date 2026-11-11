@@ -853,6 +853,15 @@ export function ProjectFirstSidebar() {
   const pinnedProjects = createMemo(() => entries().filter((entry) => entry.project.isPinned))
   const unpinnedProjects = createMemo(() => entries().filter((entry) => !entry.project.isPinned))
 
+  // A new chat belongs to the project the user is working in; never pick a project for them.
+  const selectedProject = createMemo(() => {
+    const routed = entries().find((entry) => location.pathname.includes(entry.project.id))
+
+    if (routed) return routed.project
+
+    return entries().length === 1 ? entries()[0].project : undefined
+  })
+
   const createProject = () => {
     sidebarCollapse.set(false)
     dialogReturnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : undefined
@@ -959,8 +968,14 @@ export function ProjectFirstSidebar() {
             <Show when={entries().length > 0} fallback={emptyProjects()}>
           <button
             type="button"
-            class="mb-2 flex h-8 shrink-0 items-center gap-2 rounded-[6px] bg-[var(--ob-primary)] px-2.5 text-left text-[13px] font-semibold text-[var(--ob-primary-text)] transition-colors duration-150 hover:bg-[var(--ob-primary-hover)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--ob-border-focus)]"
-            onClick={() => navigate("/new-session")}
+            class="mb-2 flex h-8 shrink-0 items-center gap-2 rounded-[6px] bg-[var(--ob-primary)] px-2.5 text-left text-[13px] font-semibold text-[var(--ob-primary-text)] transition-colors duration-150 hover:bg-[var(--ob-primary-hover)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--ob-border-focus)] disabled:pointer-events-none disabled:opacity-50"
+            disabled={!selectedProject()}
+            title={selectedProject() ? undefined : language.t("sidebar.panel.selectProject")}
+            onClick={() => {
+              const project = selectedProject()
+
+              if (project) void newConversation(project)
+            }}
           >
             <LucideIcon name="message-square-plus" size={16} />
             <span class="truncate">{language.t("sidebar.panel.newChat")}</span>

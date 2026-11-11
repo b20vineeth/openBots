@@ -4,7 +4,11 @@ import { createEffect, createSignal, For, Show } from "solid-js"
 import { useGlobal } from "@/runtime/server/runtime"
 import { ServerConnection, useServers } from "@/runtime/server/registry"
 import { requireServerKey, tasksHref } from "@/shell/routes/session"
-import { conversationTitle } from "./sidebar-state"
+import { conversationTitle, projectNameFromDirectory } from "./sidebar-state"
+import { Icon } from "@openbots/ui/icon"
+import { useDirectoryPicker } from "@/workspaces/selection/picker"
+import { useLanguage } from "@/runtime/i18n/language"
+import { LucideIcon } from "@/settings/icons"
 
 export function ProjectOverview() {
   const params = useParams<{ serverKey: string; projectID: string }>()
@@ -82,13 +86,90 @@ export function ProjectOverview() {
   )
 }
 
+/**
+ * The landing screen is the project-first entry point: it reports the one authoritative project list the
+ * sidebar also renders, so an empty sidebar can never sit beside a chat that claims a project.
+ */
 export function ProjectLanding() {
+  const global = useGlobal()
+  const servers = useServers()
+  const language = useLanguage()
+  const pickDirectory = useDirectoryPicker()
+  const [projects, setProjects] = createSignal<ProjectV2Info[]>([])
+  const [loaded, setLoaded] = createSignal(false)
+
+  const context = () => {
+    const connection = servers.visible[0]
+
+    return connection ? global.ensureServerCtx(connection) : undefined
+  }
+
+  createEffect(() => {
+    const ctx = context()
+
+    if (!ctx) return
+    void ctx.sdk.api.project.projectV2.list().then(
+      (list) => {
+        setProjects(list)
+        setLoaded(true)
+      },
+      () => setLoaded(true),
+    )
+  })
+
+  const createFromFolder = () => {
+    const connection = servers.visible[0]
+    const ctx = context()
+
+    if (!connection || !ctx) return
+    pickDirectory({
+      server: connection,
+      title: language.t("sidebar.project.openFolder"),
+      multiple: false,
+      onSelect: (result) => {
+        const directory = ((Array.isArray(result) ? result[0] : result) ?? "").trim()
+
+        if (!directory) return
+        void ctx.sdk.api.project.projectV2
+          .create({ name: projectNameFromDirectory(directory), roots: [directory], defaultRoot: directory })
+          .then(() => ctx.sdk.api.project.projectV2.list())
+          .then(setProjects)
+      },
+    })
+  }
+
   return (
     <div class="flex min-h-0 flex-1 items-center justify-center bg-background-base p-8">
       <div class="max-w-md text-center">
         <div class="text-xs font-medium uppercase tracking-wide text-text-weak">OpenBots</div>
-        <h1 class="mt-3 text-2xl font-semibold text-text-strong">Choose a project</h1>
-        <p class="mt-2 text-sm leading-6 text-text-weak">Select a project in the sidebar, create a new one, or open an unassigned legacy chat.</p>
+        <Show when={loaded()} fallback={<h1 class="mt-3 text-2xl font-semibold text-text-strong">…</h1>}>
+          <h1 class="mt-3 text-2xl font-semibold text-text-strong">
+            {language.t(projects().length === 0 ? "project.landing.empty.title" : "project.landing.choose.title")}
+          </h1>
+          <p class="mt-2 text-sm leading-6 text-text-weak">
+            {language.t(projects().length === 0 ? "project.landing.empty.body" : "project.landing.choose.body")}
+          </p>
+          <Show when={projects().length === 0}>
+            <div class="mt-6 flex flex-col gap-2">
+              <button
+                type="button"
+                onClick={createFromFolder}
+                class="flex h-10 w-full items-center justify-center gap-2 rounded-[9px] bg-[var(--ob-primary)] px-3 text-[13px] font-semibold text-[var(--ob-primary-text)] transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--ob-border-focus)]"
+              >
+                <Icon name="plus" />
+                {language.t("sidebar.project.newProject")}
+              </button>
+              <button
+                type="button"
+                onClick={createFromFolder}
+                class="flex h-10 w-full items-center justify-center gap-2 rounded-[9px] border border-[var(--ob-nav-divider)] bg-transparent px-3 text-[13px] font-medium text-[var(--ob-nav-text)] transition-colors hover:bg-[var(--ob-nav-hover)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--ob-border-focus)]"
+              >
+                <LucideIcon name="folder" size={16} />
+                {language.t("sidebar.project.openFolder")}
+              </button>
+            </div>
+          </Show>
+        </Show>
       </div>
     </div>
   )
