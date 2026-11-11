@@ -192,11 +192,7 @@ export const McpServersManager: Component<{
   return (
     <>
       <div class="settings-section">
-        <div class="flex items-center justify-between gap-3">
-          <div class="flex flex-col">
-            <span class="settings-extension-heading text-13-medium">{language.t("settings.mcp.title")}</span>
-            <span class="text-11-regular text-settings-text-muted">{language.t("settings.mcp.description")}</span>
-          </div>
+        <div class="flex items-center justify-end gap-3">
           <SettingsButton
             size="sm"
             variant="primary"
