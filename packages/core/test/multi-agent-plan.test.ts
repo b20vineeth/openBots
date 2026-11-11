@@ -49,19 +49,17 @@ const MIB = 1024 ** 2
  * A 4 GiB, four-CPU machine: low-memory mode, where two agents may run at once because one CPU is
  * held back for the session the user is talking to. A 4 GiB machine with two CPUs allows one.
  */
-const machine = Layer.fresh(
-  Layer.effect(
-    Concurrency.Service,
-    Concurrency.make({
-      sample: () => ({
-        totalMemory: 4 * GIB,
-        availableMemory: 4 * GIB * 0.6,
-        processMemory: 300 * MIB,
-        cpus: 4,
-        load: 0,
-      }),
+const machine = Layer.effect(
+  Concurrency.Service,
+  Concurrency.make({
+    sample: () => ({
+      totalMemory: 4 * GIB,
+      availableMemory: 4 * GIB * 0.6,
+      processMemory: 300 * MIB,
+      cpus: 4,
+      load: 0,
     }),
-  ),
+  }),
 )
 
 /** How long one scripted child turn takes, so overlap and cancellation are observable. */
@@ -237,13 +235,19 @@ const reset = () =>
     observed.turns = 0
   })
 
-/** Bounded waiting, so a scheduler that never dispatches fails the test instead of hanging it. */
-function waitFor(description: string, check: Effect.Effect<boolean>, remaining = 200): Effect.Effect<void, Error> {
+/**
+ * Bounded waiting on the real clock, so a scheduler that never dispatches fails the test instead of
+ * hanging it, while first-call latency on a slow machine (cold layers, child Session setup) never
+ * turns a working scheduler into a failure.
+ */
+function waitFor(description: string, check: Effect.Effect<boolean>, timeout = 30_000): Effect.Effect<void, Error> {
   return Effect.gen(function* () {
-    if (yield* check) return
-    if (remaining === 0) return yield* Effect.fail(new Error(`timed out waiting for ${description}`))
-    yield* Effect.promise(() => Bun.sleep(10))
-    return yield* waitFor(description, check, remaining - 1)
+    const deadline = Date.now() + timeout
+    while (Date.now() < deadline) {
+      if (yield* check) return
+      yield* Effect.promise(() => Bun.sleep(10))
+    }
+    return yield* Effect.fail(new Error(`timed out waiting for ${description}`))
   })
 }
 

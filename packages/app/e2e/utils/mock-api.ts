@@ -449,6 +449,12 @@ const Group = HttpApiGroup.make("mock")
     }),
   )
   .add(
+    HttpApiEndpoint.get("requirementGet", "/api/session/:sessionID/requirement", {
+      params: SessionParams,
+      success: Json,
+    }),
+  )
+  .add(
     HttpApiEndpoint.post("sessionFormReply", "/api/session/:sessionID/form/:formID/reply", {
       params: { ...SessionParams, formID: Schema.String },
       payload: JsonPayload,

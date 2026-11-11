@@ -776,7 +776,9 @@ export const start = <R>(
         }
         while ((yield* skipBlocked) > 0) {}
         const ready = yield* takeReady
-        yield* Effect.forEach(ready, dispatch, { discard: true })
+        // Every ready task enters the governor in the same pass; waiting for one task's Session and
+        // job bookkeeping before starting the next would delay the queue and leak concurrency.
+        yield* Effect.forEach(ready, dispatch, { discard: true, concurrency: "unbounded" })
         if ((yield* unsettled) === 0) break
         // Nothing runs and nothing can become ready: stop instead of waiting out a broken graph.
         // A held task is still owed work, so it keeps the plan open until a person releases it.

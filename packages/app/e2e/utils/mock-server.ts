@@ -121,6 +121,10 @@ export interface MockServerConfig {
   // Records `POST /api/skill/create`; the fixture list is unchanged, so a caller that wants the new row
   // in the list answers the next listing itself.
   onSkillCreate?: (body: unknown) => void
+  // Served by `/api/provider/health`; one entry per provider with `status`, `verified`, `message`, `checkedAt`.
+  providerHealth?: Resolvable<unknown[]>
+  // Delays the health answer, so a scenario can prove the page renders before health arrives.
+  providerHealthDelay?: number
   // Served by `/api/cli`; the settings providers page lists one row per detected CLI.
   cli?: Resolvable<unknown[]>
   // Environment variables served by `/api/environment*`. A seed's `plain` is its revealable value, so a scenario can
@@ -1085,7 +1089,11 @@ function mockHandlers(
           }),
         provider: () =>
           Effect.succeed({ location: location(config), data: currentProviders(resolve(config.provider)) }),
-        providerHealth: () => Effect.succeed({ location: location(config), data: [] }),
+        providerHealth: () =>
+          (config.providerHealthDelay === undefined || config.providerHealthDelay <= 0
+            ? Effect.void
+            : Effect.sleep(config.providerHealthDelay)
+          ).pipe(Effect.as({ location: location(config), data: resolve(config.providerHealth ?? []) })),
         model: () => Effect.succeed({ location: location(config), data: currentModels(resolve(config.provider)) }),
         modelDefault: () =>
           Effect.succeed({ location: location(config), data: currentDefaultModel(resolve(config.provider)) }),
@@ -1574,6 +1582,8 @@ function mockHandlers(
           }),
         sessionFormReply: () => noContent,
         sessionFormCancel: () => noContent,
+        // The server answers null when nothing has been analysed; these fixtures never analyse.
+        requirementGet: () => Effect.succeed(null),
         sessionBackground: () => noContent,
         sessionInbox: (ctx) =>
           Effect.sync(() => ({

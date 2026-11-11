@@ -1,3 +1,4 @@
 [test]
 root = "./src"
-preload = ["./happydom.ts"]
+# Solid's JSX needs the test transpiler whenever tests run, not only through the package scripts.
+preload = ["../openbots/ui/test/solid-jsx.ts", "./happydom.ts"]

@@ -655,7 +655,6 @@ function MessageTimelineView(
                   </Show>
                   <Show when={parentID()}>{runningMenu(childTitle())}</Show>
                   <Show when={!parentID() && (childTitleLabel() || title.editing)}>
-                    <span class="text-text-weaker text-[13px] select-none mx-0.5">/</span>
                     <Show
                       when={title.editing}
                       fallback={
