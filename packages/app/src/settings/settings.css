@@ -964,6 +964,16 @@
   border-color: var(--settings-accent-primary);
 }
 
+/* Locked rows (for example Language) keep their geometry but read as inert. */
+.settings-screen [data-slot="settings-select-trigger"]:disabled {
+  background: var(--settings-surface-control);
+  border-color: var(--settings-border-subtle);
+  color: var(--settings-text-muted);
+  box-shadow: none;
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
 .settings-screen [data-slot="settings-select-trigger"]:focus-visible {
   border-color: var(--settings-border-focus);
   outline: 2px solid color-mix(in oklab, var(--settings-border-focus) 30%, transparent);

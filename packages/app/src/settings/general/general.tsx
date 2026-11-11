@@ -198,6 +198,7 @@ const LanguageSetting = () => {
         placement="bottom-end"
         gutter={6}
         current={language.locale()}
+        disabled
         onSelect={(val) => language.setLocale(val as any)}
       />
     </SettingsRow>
