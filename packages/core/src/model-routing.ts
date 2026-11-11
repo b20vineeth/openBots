@@ -1,37 +1,17 @@
 export * as ModelRouting from "./model-routing.js"
 
 import { Model } from "@openbots/schema/model"
-import { Provider } from "@openbots/schema/provider"
-import { optional } from "@openbots/schema/schema"
+import { ModelRouting } from "@openbots/schema/model-routing"
 import { Schema } from "effect"
 
-/**
- * How a model is chosen for a request.
- *
- * `automatic` ranks every eligible candidate. `preferred` uses the configured reference when it is
- * eligible and otherwise ranks the remaining candidates. `fixed` never switches: an ineligible
- * reference fails the request instead of silently spending someone else's tokens.
- */
-export const Mode = Schema.Literals(["automatic", "preferred", "fixed"])
-export type Mode = typeof Mode.Type
-
-/** Routing inputs taken from the task, the project policy, and the user's preferences. */
-export const Policy = Schema.Struct({
-  mode: Mode,
-  preferred: Model.Ref.pipe(optional),
-  /** When set, only these providers are eligible. This is also how a local-only boundary is expressed. */
-  allowProviders: Schema.Array(Provider.ID).pipe(optional),
-  denyProviders: Schema.Array(Provider.ID).pipe(optional),
-  denyModels: Schema.Array(Model.Ref).pipe(optional),
-  /** The task needs tool calling. */
-  requireTools: Schema.Boolean.pipe(optional),
-  /** Input modalities the task carries, for example `["image"]` or `["pdf"]`. */
-  requireInput: Schema.Array(Schema.String).pipe(optional),
-  minContext: Schema.Int.pipe(optional),
-  /** Ceiling for the cheapest input price of a candidate, in dollars per million tokens. */
-  maxInputCostPerMillionTokens: Schema.Finite.pipe(optional),
-})
-export type Policy = typeof Policy.Type
+export const Mode = ModelRouting.Mode
+export const Policy = ModelRouting.Policy
+export const RejectionCode = ModelRouting.RejectionCode
+export type Mode = ModelRouting.Mode
+export type Policy = ModelRouting.Policy
+export type Rejection = ModelRouting.Rejection
+export type RejectionCode = ModelRouting.RejectionCode
+export type Decision = ModelRouting.Decision
 
 /** Operational signals for one model; absent signals are treated as unknown, never as healthy. */
 export type Health = {
@@ -45,31 +25,6 @@ export type HealthMap = Readonly<Record<string, Health | undefined>>
 
 export const healthKey = (ref: Model.Ref) => `${ref.providerID}/${ref.id}`
 
-export const RejectionCode = Schema.Literals([
-  "disabled",
-  "missing_tools",
-  "missing_input",
-  "context_too_small",
-  "provider_not_allowed",
-  "provider_denied",
-  "model_denied",
-  "circuit_open",
-  "over_budget",
-  "fixed_unavailable",
-  "preferred_missing",
-])
-export type RejectionCode = typeof RejectionCode.Type
-
-export type Rejection = { readonly model: Model.Ref; readonly code: RejectionCode }
-
-export type Decision = {
-  readonly selection: Model.Ref
-  readonly mode: Mode
-  /** Why this model won, for the routing audit trail. */
-  readonly reason: "fixed" | "preferred" | "preferred_fallback" | "ranked"
-  readonly rejected: readonly Rejection[]
-}
-
 export class NoEligibleModelError extends Schema.TaggedError<NoEligibleModelError>()(
   "ModelRouting.NoEligibleModelError",
   {
@@ -82,6 +37,7 @@ export class NoEligibleModelError extends Schema.TaggedError<NoEligibleModelErro
     return `No eligible model for ${this.mode} routing: ${this.reason}`
   }
 }
+
 const ref = (model: Model.Info): Model.Ref => ({ id: model.id, providerID: model.providerID })
 
 const sameRef = (left: Model.Ref, right: Model.Ref) => left.providerID === right.providerID && left.id === right.id
