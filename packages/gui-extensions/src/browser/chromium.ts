@@ -140,6 +140,11 @@ export function createBrowserPage(
     fail: () => void
     /** Adopts a page the document opened; a background one leaves the current tab selected. */
     popup: (options: Electron.BrowserWindowConstructorOptions, background: boolean) => WebContents
+    /**
+     * The view Chromium created for a popup target. A popup window adopts this view so the WebContents
+     * it returns is the target `createWindow` was given, which is what Electron requires.
+     */
+    view?: Electron.WebContentsView
     /** Whether the page may still turn window.open into a tab; false when the session is at its budget. */
     allowWindow?: () => boolean
     initialize?: boolean
@@ -157,21 +162,23 @@ export function createBrowserPage(
     },
   }
 
-  const view = new electron.WebContentsView({
-    ...options.popupOptions,
-    webPreferences: {
-      partition: options.partition,
-      nodeIntegration: false,
-      contextIsolation: true,
-      sandbox: true,
-      webSecurity: true,
-      webviewTag: false,
-      devTools: false,
-      backgroundThrottling: false,
-      // Agent navigation, including in hidden tabs, must not take the user's keyboard focus.
-      focusOnNavigation: false,
-    },
-  })
+  const view =
+    options.view ??
+    new electron.WebContentsView({
+      ...options.popupOptions,
+      webPreferences: {
+        partition: options.partition,
+        nodeIntegration: false,
+        contextIsolation: true,
+        sandbox: true,
+        webSecurity: true,
+        webviewTag: false,
+        devTools: false,
+        backgroundThrottling: false,
+        // Agent navigation, including in hidden tabs, must not take the user's keyboard focus.
+        focusOnNavigation: false,
+      },
+    })
 
   const contents = view.webContents
   const detachNetwork = options.network?.attach(contents)

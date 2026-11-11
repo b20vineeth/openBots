@@ -6,6 +6,7 @@ import type { BridgeLayout } from "@openbots/gui-extensions/sdk/bridge"
 import type { Embeds } from "@openbots/gui-extensions/sdk/main"
 import type { Browser } from "@openbots/plugin-browser/rpc"
 import { createBrowserPage } from "../../../../gui-extensions/src/browser/chromium"
+import { createBrowserPopups } from "../../../../gui-extensions/src/browser/popup"
 import { createEmbeds } from "../../../src/main/extension/embeds"
 import type { Instance } from "../../../src/main/extension/lifecycle"
 
@@ -110,8 +111,9 @@ const fixture = createServer((request, response) => {
     return
   }
 
-  // A page that tries to leave the embedded browser through a new window.
+  // A page that opens a window: the target is local when a test names one, so a real popup loads.
   if (url.pathname === "/popup") {
+    const target = url.searchParams.get("target") ?? "https://example.invalid/elsewhere"
     response.writeHead(200, { "content-type": "text/html; charset=utf-8" })
     response.end(`<!doctype html>
       <html>
@@ -119,7 +121,61 @@ const fixture = createServer((request, response) => {
         <body style="margin:0;font:16px system-ui;padding:12px">
           <p id="result">idle</p>
           <script>
-            const opened = window.open("https://example.invalid/elsewhere")
+            const opened = window.open(${JSON.stringify(target)})
+            document.getElementById("result").textContent = opened ? "opened" : "blocked"
+          </script>
+        </body>
+      </html>`)
+
+    return
+  }
+
+  if (url.pathname === "/popup-target" || url.pathname === "/popup-target-two") {
+    const second = url.pathname.endsWith("two")
+    response.writeHead(200, { "content-type": "text/html; charset=utf-8" })
+    response.end(`<!doctype html>
+      <html>
+        <head><title>${second ? "Popup second page" : "Popup target"}</title></head>
+        <body style="margin:0;font:16px system-ui;background:#0f172a;color:#e6edf7;padding:16px">
+          <h1 id="heading">${second ? "POPUP SECOND PAGE" : "POPUP TARGET"}</h1>
+          <a id="next" href="/popup-target-two">Second popup page</a>
+        </body>
+      </html>`)
+
+    return
+  }
+
+  // A page that asks for more popups than one chat's budget allows.
+  if (url.pathname === "/popup-many") {
+    const count = Number(url.searchParams.get("count") ?? 8)
+    response.writeHead(200, { "content-type": "text/html; charset=utf-8" })
+    response.end(`<!doctype html>
+      <html>
+        <head><title>Popup chain</title></head>
+        <body style="margin:0;font:16px system-ui;padding:12px">
+          <p id="result">idle</p>
+          <script>
+            let opened = 0
+            for (let index = 0; index < ${count}; index += 1)
+              if (window.open("/popup-target?n=" + index)) opened += 1
+            document.getElementById("result").textContent = opened + " opened of ${count}"
+          </script>
+        </body>
+      </html>`)
+
+    return
+  }
+
+  // A page that asks for a scheme the browser policy refuses.
+  if (url.pathname === "/popup-scheme") {
+    response.writeHead(200, { "content-type": "text/html; charset=utf-8" })
+    response.end(`<!doctype html>
+      <html>
+        <head><title>Popup scheme</title></head>
+        <body style="margin:0;font:16px system-ui;padding:12px">
+          <p id="result">idle</p>
+          <script>
+            const opened = window.open("file:///C:/Windows/win.ini")
             document.getElementById("result").textContent = opened ? "opened" : "blocked"
           </script>
         </body>
@@ -277,6 +333,8 @@ const layouts = new Map<string, BridgeLayout | undefined>()
 const zoomPages = new Map<string, ReturnType<typeof createBrowserPage>>()
 /** The zoom the user last chose per website, the way the pane's own store keeps it. */
 const zoomChoices = new Map<string, number>()
+/** Pages made with the production popup manager, so the harness exercises real popup windows. */
+const popupPanels = new Map<string, ReturnType<typeof createBrowserPopups>>()
 let zoomRefs = 0
 /** Keys that move focus or the caret rather than producing text. */
 const navigationKeys = new Set(["Tab", "Escape", "Backspace", "Delete", "Up", "Down", "Left", "Right", "Home", "End"])
@@ -488,6 +546,117 @@ async function start() {
     return { zoom: page.zoom(action as "in" | "out" | "reset"), auto: page.automatic() }
   })
   ipcMain.handle("harness:zoom-choices", () => Object.fromEntries(zoomChoices))
+  // An opener page made by the production browser page, with the production popup manager.
+  ipcMain.handle("harness:popup-open", async (_event, url: string) => {
+    if (!window) throw new Error("harness window is gone")
+    const win = window
+    const partition = `harness-popup-${crypto.randomUUID()}`
+    const popups = createBrowserPopups({
+      partition,
+      network: () => null,
+      fileRoots: () => [],
+      shared: { ref: () => `popup-ref-${++zoomRefs}` },
+      focusParent: () => win.webContents.focus(),
+    })
+    const id = `tab_${crypto.randomUUID()}` as Browser.TabID
+    let page: ReturnType<typeof createBrowserPage>
+    page = createBrowserPage(win, {
+      id,
+      partition,
+      network: null,
+      publish: () => {},
+      fail: () => {},
+      popup: (options, background) =>
+        popups.open(id, { window: win, contents: page.contents }, options, background),
+      allowWindow: () => popups.count() < 4,
+      shared: { ref: () => `popup-page-ref-${++zoomRefs}` },
+      embeds: pageEmbeds,
+    })
+    popupPanels.set(page.embed, popups)
+    zoomPages.set(page.embed, page)
+    embeds.layout(win.id, page.embed, {
+      visible: true,
+      bounds: { x: 0, y: 0, width: 900, height: 560 },
+      presenter: "harness",
+    })
+    await page.ready
+    await page.contents.loadURL(`http://127.0.0.1:${port}${url}`)
+
+    return page.embed
+  })
+  ipcMain.handle("harness:popup-info", async () => {
+    const mainID = window?.id
+    const windows = BrowserWindow.getAllWindows().filter((candidate) => candidate.id !== mainID)
+
+    return Promise.all(
+      windows.map(async (candidate) => {
+        const view = candidate.contentView.children.find(
+          (child): child is WebContentsView => child instanceof WebContentsView,
+        )
+        const toolbar = await candidate.webContents.executeJavaScript(
+          `({
+            title: document.getElementById("title")?.textContent ?? "",
+            address: document.getElementById("address")?.textContent ?? "",
+            error: document.body.classList.contains("error"),
+            loading: document.body.classList.contains("loading"),
+            canGoBack: !document.querySelector('[data-action="back"]')?.disabled,
+            canGoForward: !document.querySelector('[data-action="forward"]')?.disabled,
+          })`,
+        )
+
+        return {
+          id: candidate.id,
+          title: candidate.getTitle(),
+          visible: candidate.isVisible(),
+          url: view?.webContents.getURL() ?? "",
+          toolbar,
+        }
+      }),
+    )
+  })
+  ipcMain.handle("harness:popup-act", async (_event, action: string) => {
+    const mainID = window?.id
+
+    for (const candidate of BrowserWindow.getAllWindows()) {
+      if (candidate.id === mainID) continue
+      await candidate.webContents.executeJavaScript(
+        `document.querySelector('[data-action="${action}"]')?.click()`,
+      )
+    }
+  })
+  ipcMain.handle("harness:popup-navigate", async (_event, url: string) => {
+    const mainID = window?.id
+    const popup = BrowserWindow.getAllWindows().find((candidate) => candidate.id !== mainID)
+    const view = popup?.contentView.children.find(
+      (child): child is WebContentsView => child instanceof WebContentsView,
+    )
+
+    await view?.webContents.loadURL(url)
+  })
+  ipcMain.handle("harness:popup-shot", async () => {
+    const mainID = window?.id
+    const popup = BrowserWindow.getAllWindows().find((candidate) => candidate.id !== mainID)
+
+    return popup ? (await popup.capturePage()).toPNG().toString("base64") : undefined
+  })
+  ipcMain.handle("harness:popup-page-shot", async () => {
+    const mainID = window?.id
+    const popup = BrowserWindow.getAllWindows().find((candidate) => candidate.id !== mainID)
+    const view = popup?.contentView.children.find(
+      (child): child is WebContentsView => child instanceof WebContentsView,
+    )
+
+    return view ? (await view.webContents.capturePage()).toPNG().toString("base64") : undefined
+  })
+  ipcMain.handle("harness:popup-close-all", async () => {
+    for (const [embed, popups] of popupPanels) {
+      popups.dispose()
+      await zoomPages.get(embed)?.dispose().catch(() => undefined)
+      zoomPages.delete(embed)
+    }
+
+    popupPanels.clear()
+  })
   ipcMain.handle("harness:view-eval", async (_event, id: string, script: string) => {
     const view = find(id)?.view
 

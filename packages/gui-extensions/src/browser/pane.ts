@@ -8,6 +8,7 @@ import { HttpClient, HttpClientRequest } from "effect/http"
 import type { Embeds, Persisted, ServerEndpoints, Storage, Windows } from "../sdk/main"
 import { createBrowserPage, type BrowserPage, type Shared } from "./chromium"
 import { browserFailure } from "./errors"
+import { createBrowserPopups, type BrowserPopups } from "./popup"
 import { createBrowserNetwork, type BrowserNetwork } from "./network"
 import { resolveEmbed } from "./pane-embed"
 import { destinationOrigin, fileURLWithin, refusal } from "./policy"
@@ -48,6 +49,8 @@ type Entry = {
   report?: (event: PaneEvent) => void
   cleanup?: () => void
   pages: Map<Browser.TabID, BrowserPage>
+  /** Popup windows this pane opened; every popup shares the pane's partition and page implementation. */
+  popups?: BrowserPopups
   tabs: Map<Browser.TabID, Browser.Tab>
   focusedTabID: Browser.TabID | null
   partition: string
@@ -143,6 +146,17 @@ export function createBrowserPane(input: {
         fileRoots: [],
       }
 
+      // Popups belong to the pane, not to the tab inventory: closing the pane closes them, and closing
+      // a tab closes the popups it opened.
+      entry.popups = createBrowserPopups({
+        partition: entry.partition,
+        network: () => entry.network ?? null,
+        fileRoots: () => entry.fileRoots,
+        shared,
+        focusParent: () => {
+          if (!entry.win.isDestroyed()) entry.win.webContents.focus()
+        },
+      })
       // Navigation guards cover documents; subresources (img, script, fetch) also must not read
       // file: URLs outside the roots. One listener per partition covers every page in this attachment.
       electron.session
@@ -462,6 +476,7 @@ export function createBrowserPane(input: {
     async clearAuthentication(window: number, binding: string) {
       const entry = owned(window, binding)
 
+      entry.popups?.closeAll()
       await Promise.all(Array.from(entry.pages.values(), (page) => release(page).catch(() => undefined)))
       entry.pages.clear()
       await electron.session.fromPartition(entry.partition).clearStorageData()
@@ -503,6 +518,8 @@ export function createBrowserPane(input: {
     const suspended = reason === "browser.pane.suspended"
 
     if (suspended) publishState(entry, reason)
+    entry.popups?.dispose()
+    entry.popups = undefined
     const pages = Array.from(entry.pages.values(), (page) => release(page).catch(() => undefined))
     entry.pages.clear()
     entry.tabs.clear()
@@ -539,6 +556,7 @@ export function createBrowserPane(input: {
     })
     entry.pages.delete(tabID)
     entry.tabs.delete(tabID)
+    entry.popups?.closeOwnedBy(tabID)
 
     if (focused) entry.focusedTabID = entry.tabs.keys().next().value ?? null
 
@@ -647,11 +665,12 @@ export function createBrowserPane(input: {
         publish(entry, { type: "address", tabID: id })
       },
       popup: (popupOptions, background) => {
-        const popup = create(entry, false, popupOptions)
+        // A background request (Ctrl-click, middle-click) has no popup target to adopt, so it keeps
+        // the tab behavior; a foreground request becomes a real popup window.
+        if (background) return create(entry, false, popupOptions).contents
+        if (!entry.popups) throw new Error("browser.pane.unavailable")
 
-        if (!background) focus(entry, popup.state().id)
-
-        return popup.contents
+        return entry.popups.open(id, { window: entry.win, contents: page.contents }, popupOptions, background)
       },
     })
 
