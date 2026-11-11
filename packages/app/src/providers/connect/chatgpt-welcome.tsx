@@ -1,37 +1,69 @@
-import { Button } from "@openbots/ui/button"
-import { useDialog } from "@openbots/ui/context/dialog"
-import { Dialog, DialogTitle } from "@openbots/ui/dialog"
+import { GlobalDialog } from "@openbots/ui/global-dialog"
 import { ProviderIcon } from "@openbots/ui/provider-icon"
+import { createSignal } from "solid-js"
 import { useLanguage } from "@/runtime/i18n/language"
 import { ExternalLink } from "@/runtime/platform/external-link"
+import { SettingsButton } from "@/settings/components/SettingsButton"
+import "./chatgpt-welcome.css"
 
-export function DialogChatGPTPlanWelcome() {
-  const dialog = useDialog()
+const [open, setOpen] = createSignal(false)
+
+/**
+ * Opens the confirmation once the connection controller reports the server accepted the ChatGPT
+ * sign-in. It is a top-level dialog rather than a managed one, so the connect flow's own surface is
+ * gone before this appears.
+ */
+export function showChatGptConnected() {
+  setOpen(true)
+}
+
+export function DialogChatGPTConnected(props: { open: boolean; onClose: () => void }) {
   const language = useLanguage()
 
   return (
-    <Dialog fit containerClass="!w-[min(calc(100vw_-_32px),390px)] !rounded-xl">
-      <div class="flex w-full flex-col items-center px-8 pb-8 pt-9 text-center [font-family:var(--v2-font-family-sans)]">
-        <ProviderIcon id="openai" class="!size-12 text-v2-icon-icon-base" aria-hidden="true" />
-        <div class="mt-6 max-w-[270px] text-[20px] font-[530] leading-7 tracking-[-0.3px] text-v2-text-text-base">
-          <DialogTitle>
-            <bdi dir="auto">{language.t("provider.connect.chatgptWelcome.title")}</bdi>
-          </DialogTitle>
-        </div>
-        <p class="mt-3 text-[13px] leading-5 text-v2-text-text-muted">
-          <bdi dir="auto">{language.t("provider.connect.chatgptWelcome.description")}</bdi>
-        </p>
-        <ExternalLink
-          href="https://chatgpt.com/settings/usage"
-          dir="auto"
-          class="mt-1 rounded-sm text-[13px] leading-5 text-v2-text-text-muted underline-offset-2 hover:text-v2-text-text-base focus-visible:outline focus-visible:outline-2"
-        >
-          {language.t("provider.connect.chatgptWelcome.usage")}
-        </ExternalLink>
-        <Button variant="contrast" size="large" class="mt-8 w-full" autofocus onClick={() => dialog.close()}>
+    <GlobalDialog
+      open={props.open}
+      onOpenChange={(next) => {
+        if (!next) props.onClose()
+      }}
+      variant="connection"
+      size="small"
+      tone="neutral"
+      class="chatgpt-connected"
+      icon={<ProviderIcon id="openai" class="size-6" aria-hidden="true" />}
+      title={
+        <>
+          <span class="chatgpt-connected-label">
+            {language.t("provider.connect.chatgptWelcome.title")}
+            <span class="chatgpt-connected-badge" aria-hidden="true">
+              <svg width="11" height="11" viewBox="0 0 12 12" fill="none">
+                <path
+                  d="M2.5 6.4L4.8 8.6L9.5 3.7"
+                  stroke="currentColor"
+                  stroke-width="1.7"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+              </svg>
+            </span>
+          </span>
+        </>
+      }
+      description={language.t("provider.connect.chatgptWelcome.description")}
+      footer={
+        <SettingsButton variant="primary" size="lg" autofocus onClick={props.onClose}>
           {language.t("provider.connect.chatgptWelcome.confirm")}
-        </Button>
-      </div>
-    </Dialog>
+        </SettingsButton>
+      }
+    >
+      <ExternalLink href="https://chatgpt.com/settings/usage" class="chatgpt-connected-usage" dir="auto">
+        {language.t("provider.connect.chatgptWelcome.usage")}
+      </ExternalLink>
+    </GlobalDialog>
   )
+}
+
+/** Mounted with the application so the confirmation outlives the connect dialog that opens it. */
+export function ChatGptConnectedHost() {
+  return <DialogChatGPTConnected open={open()} onClose={() => setOpen(false)} />
 }

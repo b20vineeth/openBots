@@ -44,7 +44,7 @@ import {
   providerFormDefaults,
   type ProviderConnectMethod,
 } from "./controller"
-import { DialogChatGPTPlanWelcome } from "./chatgpt-welcome"
+import { showChatGptConnected } from "./chatgpt-welcome"
 import { providerAccounts, type ProviderAccount } from "@/settings/providers/accounts"
 import { providerDescriptionKey } from "@/providers/catalog/descriptions"
 import { ProviderBrandIcon } from "@/settings/providers/brand-icon"
@@ -101,7 +101,6 @@ export const DialogConnectProvider: Component<{
   })
 
   const language = useLanguage()
-  const dialog = useDialog()
 
   const [welcome, setWelcome, , welcomeReady] = persisted(
     Persist.global("chatgpt-plan-welcome.v1"),
@@ -180,7 +179,7 @@ export const DialogConnectProvider: Component<{
         void Promise.resolve(welcomeReady.promise).then(() => {
           if (welcome.seen) return
           setWelcome("seen", true)
-          void dialog.show(() => <DialogChatGPTPlanWelcome />)
+          showChatGptConnected()
         })
       }}
       class="[font-family:var(--v2-font-family-sans)]"

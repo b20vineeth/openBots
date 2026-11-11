@@ -1,23 +1,18 @@
 import { Button } from "@openbots/ui/button"
-import { useDialog } from "@openbots/ui/context/dialog"
-import { onMount } from "solid-js"
-import { DialogChatGPTPlanWelcome } from "./chatgpt-welcome"
-
-function WelcomeStory() {
-  const dialog = useDialog()
-  const open = () => dialog.show(() => <DialogChatGPTPlanWelcome />)
-  onMount(open)
-
-  return (
-    <Button variant="neutral" onClick={open}>
-      Open ChatGPT plan welcome
-    </Button>
-  )
-}
+import { ChatGptConnectedHost, showChatGptConnected } from "./chatgpt-welcome"
 
 export default {
   title: "App/Dialogs/Connect Provider",
   id: "app-dialog-chatgpt-welcome",
 }
 
-export const ChatGPTPlanWelcome = { render: () => <WelcomeStory /> }
+export const Connected = {
+  render: () => (
+    <>
+      <Button variant="neutral" onClick={() => showChatGptConnected()}>
+        Open ChatGPT connected
+      </Button>
+      <ChatGptConnectedHost />
+    </>
+  ),
+}

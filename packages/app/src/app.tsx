@@ -18,6 +18,7 @@ import { TabsProvider } from "@/shell/tabs/tabs"
 import { ErrorPage } from "@/shell/errors/error"
 import { AppRoutes, File, preloadRoute } from "@/shell/routes/routes"
 import { ExtensionRoot } from "@/runtime/extension/root"
+import { ChatGptConnectedHost } from "@/providers/connect/chatgpt-welcome"
 
 export { preloadRoute }
 
@@ -71,6 +72,7 @@ export function AppBaseProviders(
             >
               <QueryProvider>
                 <DialogProvider>
+                  <ChatGptConnectedHost />
                   <ExtensionRoot>
                     <FileComponentProvider component={File}>{props.children}</FileComponentProvider>
                   </ExtensionRoot>

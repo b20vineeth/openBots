@@ -1,0 +1,50 @@
+/* The confirmation is the shared popup at a narrower, single-purpose width. */
+[data-slot="global-dialog-panel"][data-size="small"].chatgpt-connected {
+  width: min(420px, calc(100vw - 32px));
+}
+
+[data-slot="global-dialog-panel"].chatgpt-connected [data-slot="global-dialog-icon"] {
+  color: var(--v2-icon-icon-base);
+}
+
+/* The provider mark already carries the connection message, so the badge stays a quiet check. */
+.chatgpt-connected-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.chatgpt-connected-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  border-radius: 999px;
+  color: var(--v2-state-fg-success);
+  background: color-mix(in oklab, currentColor 14%, transparent);
+}
+
+.chatgpt-connected [data-slot="global-dialog-footer"] {
+  padding-top: 20px;
+}
+
+.chatgpt-connected [data-slot="global-dialog-footer"] button {
+  flex: 1;
+  justify-content: center;
+}
+
+.chatgpt-connected a.chatgpt-connected-usage {
+  align-self: flex-start;
+  border-radius: 4px;
+  font-size: 13px;
+  line-height: 19px;
+  color: var(--v2-text-text-muted);
+  text-decoration-color: color-mix(in oklab, currentColor 45%, transparent);
+  text-underline-offset: 2px;
+}
+
+.chatgpt-connected a.chatgpt-connected-usage:hover {
+  color: var(--v2-text-text-base);
+}
