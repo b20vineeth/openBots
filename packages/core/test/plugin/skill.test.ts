@@ -34,6 +34,7 @@ describe("SkillPlugin.Plugin", () => {
       ).pipe(Effect.provide(config()))
       const skills = yield* skill.list()
       const report = skills.find((item) => item.id === "report")
+      expect(skills.map((item) => item.id)).not.toContain("release-notes-generator")
 
       expect(skills).toContainEqual(
         expect.objectContaining({

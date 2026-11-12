@@ -107,6 +107,74 @@ describe("SkillAuthoring", () => {
     expect(parsed.content.trim()).toBe("New body.")
   })
 
+  test("renames a skill folder, its supporting files, and the frontmatter name", async () => {
+    const { roots } = await fixture()
+    const target = await SkillAuthoring.create({
+      root: roots.global,
+      name: "release-notes",
+      description: "Write release notes.",
+      instructions: "Old body.",
+    })
+    await writeFile(path.join(path.dirname(target), "reference.md"), "Reference.\n")
+    const opened = await SkillAuthoring.read({ roots, file: target })
+
+    await SkillAuthoring.update({
+      roots,
+      file: target,
+      name: "release-checklist",
+      description: "Write release notes.",
+      instructions: "New body.",
+      revision: opened.revision,
+    })
+
+    const renamed = path.join(roots.global, "release-checklist", "SKILL.md")
+    const parsed = ConfigMarkdown.parse(await readFile(renamed, "utf8"))
+    expect(parsed.data).toMatchObject({ name: "release-checklist", description: "Write release notes." })
+    expect(parsed.content.trim()).toBe("New body.")
+    expect(await readFile(path.join(path.dirname(renamed), "reference.md"), "utf8")).toBe("Reference.\n")
+    await expect(readFile(target, "utf8")).rejects.toThrow()
+  })
+
+  test("refuses to rename over another skill or to an unsafe name", async () => {
+    const { roots } = await fixture()
+    const source = await SkillAuthoring.create({
+      root: roots.global,
+      name: "source",
+      description: "Source.",
+      instructions: "Body.",
+    })
+    await SkillAuthoring.create({
+      root: roots.global,
+      name: "target",
+      description: "Target.",
+      instructions: "Body.",
+    })
+    const opened = await SkillAuthoring.read({ roots, file: source })
+
+    await expect(
+      SkillAuthoring.update({
+        roots,
+        file: source,
+        name: "target",
+        description: "Source.",
+        instructions: "Body.",
+        revision: opened.revision,
+      }),
+    ).rejects.toMatchObject({ code: "CONFLICT" })
+    await expect(
+      SkillAuthoring.update({
+        roots,
+        file: source,
+        name: "../escape",
+        description: "Source.",
+        instructions: "Body.",
+        revision: opened.revision,
+      }),
+    ).rejects.toMatchObject({ code: "INVALID" })
+    expect(await readFile(source, "utf8")).toContain("name: source")
+    expect(await readFile(path.join(roots.global, "target", "SKILL.md"), "utf8")).toContain("name: target")
+  })
+
   test("refuses to overwrite a file that changed after it was opened", async () => {
     const { roots } = await fixture()
     const target = await SkillAuthoring.create({

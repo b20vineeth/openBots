@@ -3364,6 +3364,7 @@ export type SkillCreateOperation<E = never> = (input: SkillCreateInput) => Effec
 export type SkillUpdateInput = {
   readonly location?: { readonly directory?: string | undefined } | undefined
   readonly path: string
+  readonly name?: string | undefined
   readonly description: string
   readonly instructions: string
   readonly revision: string

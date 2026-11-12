@@ -132,6 +132,7 @@ export async function read(input: { readonly roots: Roots; readonly file: string
 export async function update(input: {
   readonly roots: Roots
   readonly file: string
+  readonly name?: string
   readonly description: string
   readonly instructions: string
   readonly revision: string
@@ -148,8 +149,19 @@ export async function update(input: {
     throw new Failure("CONFLICT", "This skill changed on disk after it was opened. Reload it before saving.")
 
   const parsed = ConfigMarkdown.parse(current)
-  const frontmatter = { ...parsed.data, name: parsed.data.name ?? target.name, description }
-  await writeAtomic(target.path, ConfigMarkdown.stringify(instructions, frontmatter))
+  const name = input.name === undefined ? target.name : validateName(input.name)
+  const moved = name === target.name ? undefined : await relocate(target, name)
+  try {
+    const frontmatter = {
+      ...parsed.data,
+      name: name === target.name ? (parsed.data.name ?? target.name) : name,
+      description,
+    }
+    await writeAtomic(moved?.file ?? target.path, ConfigMarkdown.stringify(instructions, frontmatter))
+  } catch (error) {
+    if (moved) await moved.undo()
+    throw error
+  }
 }
 
 /** Removes a user-managed skill directory after the caller has confirmed the deletion. */
@@ -167,6 +179,33 @@ export async function remove(input: { readonly roots: Roots; readonly file: stri
 
   if (!(await exists(target.path))) throw new Failure("NOT_FOUND", `${input.file} no longer exists.`)
   await rm(target.path, { force: true })
+}
+
+/** Moves a skill to its new folder or file name without overwriting another skill. */
+async function relocate(
+  target: { readonly root: string; readonly path: string },
+  name: string,
+) {
+  const directory = path.basename(target.path) === "SKILL.md"
+  const current = directory ? path.dirname(target.path) : target.path
+  const parent = path.dirname(current)
+  const next = directory ? path.join(parent, name) : path.join(parent, `${name}.md`)
+  const relative = path.relative(target.root, next)
+  if (!relative || relative.startsWith("..") || path.isAbsolute(relative))
+    throw new Failure("INVALID", "The skill name is not a safe directory name.", "name")
+
+  for (const candidate of directory ? [next, path.join(parent, `${name}.md`)] : [next, path.join(parent, name)]) {
+    if (await exists(candidate))
+      throw new Failure("CONFLICT", `A skill named ${name} already exists in this scope.`, "name")
+  }
+
+  await rename(current, next)
+  return {
+    file: directory ? path.join(next, "SKILL.md") : next,
+    undo: async () => {
+      await rename(next, current).catch(() => undefined)
+    },
+  }
 }
 
 async function authorized(roots: Roots, file: string) {

@@ -2324,6 +2324,7 @@ const EndpointSkillUpdate = (raw: RawClient["server.skill"]) => (input: SkillUpd
       query: { location: input["location"] },
       payload: {
         path: input["path"],
+        name: input["name"],
         description: input["description"],
         instructions: input["instructions"],
         revision: input["revision"],

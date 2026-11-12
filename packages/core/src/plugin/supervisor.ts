@@ -8,6 +8,7 @@ import { makeLocationNode } from "@openbots/util/effect/app-node"
 import { ManagedPolicy } from "../managed-policy.js"
 import { Bus } from "../bus.js"
 import { Npm } from "@openbots/util/npm"
+import { Global } from "@openbots/util/global"
 import { Plugin } from "../plugin.js"
 import { InstancePlugins } from "./instance.js"
 import { PluginInternal } from "./internal.js"
@@ -15,6 +16,7 @@ import { PluginModule } from "./module.js"
 import { SdkPlugins } from "./sdk.js"
 import { PluginUpdate } from "./update.js"
 import { Watcher } from "../filesystem/watcher.js"
+import { SkillSeed } from "../skill/seed.js"
 
 const resolve = Effect.fn("PluginSupervisor.resolve")(function* (
   modules: Effect.Success<ReturnType<typeof PluginModule.make>>,
@@ -136,6 +138,14 @@ export const layer = Layer.effectDiscard(
     const modules = yield* PluginModule.make()
     const bus = yield* Bus.Service
     const updates = yield* PluginUpdate.Service
+    const global = yield* Global.Service
+    yield* Effect.promise(() =>
+      SkillSeed.ensure({ root: path.join(global.config, "skills"), discovered: [] }),
+    ).pipe(
+      Effect.catchCause((cause) =>
+        Effect.logWarning("failed to seed the release notes skill", { cause }).pipe(Effect.as(false)),
+      ),
+    )
     const internal = yield* PluginInternal.list()
     let release: Effect.Effect<void> | undefined = yield* registry.hold()
     yield* Effect.addFinalizer(() => release ?? Effect.void)
@@ -254,6 +264,7 @@ export const layer = Layer.effectDiscard(
 )
 
 const nodeDeps = [
+  Global.node,
   Plugin.node,
   SdkPlugins.node,
   InstancePlugins.node,

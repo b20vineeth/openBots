@@ -39,7 +39,13 @@ export const SkillManager: Component = () => {
   const [busy, setBusy] = createSignal<string>()
   const [error, setError] = createSignal<string>()
 
-  const skills = () => data.location.skill.list() ?? []
+  const allSkills = () => data.location.skill.list() ?? []
+  // Built-in runtime skills and read-only external sources are not user-managed. The management
+  // screen only lists skills whose files live in a writable global or project skill folder.
+  const skills = () =>
+    allSkills().filter(
+      (skill) => skill.editable && (skill.origin === "global" || skill.origin === "project"),
+    )
   const connected = () => sdk.connection.status() === "connected"
   const directory = () => data.location.default()?.directory ?? ""
   const location = () => (directory() ? { location: { directory: directory() } } : {})
@@ -87,6 +93,7 @@ export const SkillManager: Component = () => {
       await sdk.api.skill.update({
         path: input.path,
         revision: input.revision,
+        name: input.name,
         description: input.description,
         instructions: input.instructions,
         ...location(),
@@ -200,9 +207,6 @@ export const SkillManager: Component = () => {
                         <SettingsBadge size="sm" variant="outline">
                           {language.t(originKeys[origin()])}
                         </SettingsBadge>
-                        <Show when={!skill.editable}>
-                          <SettingsBadge size="sm">{language.t("settings.extensions.skill.readOnly")}</SettingsBadge>
-                        </Show>
                       </div>
                       <Show when={skill.description}>
                         {(description) => (
@@ -219,38 +223,32 @@ export const SkillManager: Component = () => {
                     <SettingsButton size="sm" variant="secondary" onClick={() => setViewing(skill)}>
                       {language.t("settings.extensions.skill.action.view")}
                     </SettingsButton>
-                    <Show
-                      when={skill.editable}
-                      fallback={
-                        <SettingsButton
-                          size="sm"
-                          variant="ghost"
-                          disabled={busy() === skill.path}
-                          onClick={() => setDraft({ mode: "duplicate", skill })}
-                        >
-                          {language.t("settings.extensions.skill.duplicate")}
-                        </SettingsButton>
-                      }
+                    <SettingsButton
+                      size="sm"
+                      variant="ghost"
+                      disabled={busy() === skill.path}
+                      onClick={() => setDraft({ mode: "duplicate", skill })}
                     >
-                      <SettingsButton
-                        size="sm"
-                        variant="secondary"
-                        disabled={busy() === skill.path}
-                        loading={busy() === skill.path}
-                        onClick={() => void openEdit(skill)}
-                      >
-                        {language.t("settings.extensions.skill.action.edit")}
-                      </SettingsButton>
-                      <SettingsIconButton
-                        label={language.t("settings.extensions.skill.action.delete")}
-                        size="sm"
-                        variant="ghost"
-                        disabled={busy() === skill.path}
-                        onClick={() => setRemoving(skill)}
-                      >
-                        <SettingsIcon name="outline-trash" size="small" />
-                      </SettingsIconButton>
-                    </Show>
+                      {language.t("settings.extensions.skill.action.duplicate")}
+                    </SettingsButton>
+                    <SettingsButton
+                      size="sm"
+                      variant="secondary"
+                      disabled={busy() === skill.path}
+                      loading={busy() === skill.path}
+                      onClick={() => void openEdit(skill)}
+                    >
+                      {language.t("settings.extensions.skill.action.edit")}
+                    </SettingsButton>
+                    <SettingsIconButton
+                      label={language.t("settings.extensions.skill.action.delete")}
+                      size="sm"
+                      variant="ghost"
+                      disabled={busy() === skill.path}
+                      onClick={() => setRemoving(skill)}
+                    >
+                      <SettingsIcon name="outline-trash" size="small" />
+                    </SettingsIconButton>
                   </div>
                 </div>
               )
@@ -286,7 +284,7 @@ export const SkillManager: Component = () => {
                 : undefined
             }
             projects={projects()}
-            taken={skills().map((skill) => skill.name)}
+            taken={skills().map((skill) => skill.id)}
             onClose={closeDraft}
             onSave={save}
           />
@@ -303,9 +301,9 @@ export const SkillManager: Component = () => {
             mode="edit"
             skill={state().skill}
             revision={state().revision}
-            initial={{ name: state().skill.name, description: state().skill.description ?? "", instructions: state().instructions }}
+            initial={{ name: state().skill.id, description: state().skill.description ?? "", instructions: state().instructions }}
             projects={projects()}
-            taken={skills().map((skill) => skill.name)}
+            taken={skills().filter((skill) => skill.id !== state().skill.id).map((skill) => skill.id)}
             onClose={() => setEditing(undefined)}
             onSave={save}
           />

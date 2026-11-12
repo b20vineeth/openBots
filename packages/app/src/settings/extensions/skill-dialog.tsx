@@ -33,9 +33,9 @@ type Field = "name" | "description" | "instructions" | "project"
 const namePattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
 
 /**
- * One form for creating, editing, and duplicating a skill. The name becomes the folder name, so it is
- * fixed while editing; the editor works on the markdown body and the caller supplies the revision that
- * protects against overwriting a concurrent change.
+ * One form for creating, editing, and duplicating a skill. The name is the folder name; saving an
+ * edited name moves the folder, and the caller supplies the revision that protects against
+ * overwriting a concurrent change.
  */
 export const SkillDialog: Component<{
   mode: "create" | "edit" | "duplicate"
@@ -50,7 +50,7 @@ export const SkillDialog: Component<{
   const language = useLanguage()
   const editing = () => props.mode === "edit"
 
-  const [name, setName] = createSignal(props.initial?.name ?? props.skill?.name ?? "")
+  const [name, setName] = createSignal(props.initial?.name ?? props.skill?.id ?? "")
   const [description, setDescription] = createSignal(props.initial?.description ?? props.skill?.description ?? "")
   const [instructions, setInstructions] = createSignal(props.initial?.instructions ?? "")
   const [scope, setScope] = createSignal<"global" | "project">("global")
@@ -63,7 +63,7 @@ export const SkillDialog: Component<{
     const result: Partial<Record<Field, string>> = {}
     const value = name().trim().toLowerCase()
 
-    if (!editing()) {
+    if (!editing() || value !== props.skill?.id.toLowerCase()) {
       if (value.length === 0 || value.length > 64 || !namePattern.test(value))
         result.name = "settings.extensions.skill.validation.name"
       else if (props.taken.some((item) => item.toLowerCase() === value))
@@ -161,13 +161,12 @@ export const SkillDialog: Component<{
             size="md"
             autofocus={!editing()}
             value={name()}
-            disabled={editing()}
             error={!!fieldError("name")}
             onInput={(event) => setName(event.currentTarget.value)}
           />
           <Show when={fieldError("name")} fallback={
             <span class="text-11-regular text-settings-text-muted">
-              {language.t(editing() ? "settings.extensions.skill.edit.nameLocked" : "settings.extensions.skill.field.nameHint")}
+              {language.t(editing() ? "settings.extensions.skill.edit.nameHint" : "settings.extensions.skill.field.nameHint")}
             </span>
           }>
             {(message) => (

@@ -19,6 +19,7 @@ import { Location } from "@openbots/core/location"
 import { AbsolutePath } from "@openbots/core/schema"
 import { Skill } from "@openbots/core/skill"
 import { SkillDiscovery } from "@openbots/core/skill/discovery"
+import { SkillSeed } from "@openbots/core/skill/seed"
 import { WellKnown } from "@openbots/core/wellknown"
 import { emptyCredentialNode, emptyWellknownNode } from "../fixture/config-nodes"
 import { tmpdir } from "../fixture/tmpdir"
@@ -53,6 +54,7 @@ const startEntries = Effect.fnUntraced(function* (
     claude: [],
     agents: [],
   },
+  globalConfig = Global.make().config,
 ) {
   const service = yield* Skill.Service
   const pluginHost = host({
@@ -70,7 +72,7 @@ const startEntries = Effect.fnUntraced(function* (
   ).pipe(
     Effect.provide(Config.testLayer(entries, compatibility)),
     Effect.provideService(SkillDiscovery.Service, discovery),
-    Effect.provideService(Global.Service, Global.Service.of({ ...Global.make(), home })),
+    Effect.provideService(Global.Service, Global.Service.of({ ...Global.make(), config: globalConfig, home })),
     Effect.provideService(Location.Service, Location.Service.of(location({ directory: AbsolutePath.make(directory) }))),
   )
   return service
@@ -207,6 +209,37 @@ describe("ConfigSkillPlugin.Plugin", () => {
           )
           const watcher = yield* Watcher.Test
           expect(yield* watcher.subscriptions()).toEqual(expected.map((item) => ({ path: item, type: "directory", ignore: SkillScan.ignore.toSorted() })))
+        }),
+      ),
+    ),
+  )
+
+  it.live("discovers the seeded Release Notes Generator as an editable global skill", () =>
+    Effect.acquireDisposable(Effect.promise(() => tmpdir())).pipe(
+      Effect.flatMap((tmp) =>
+        Effect.gen(function* () {
+          const global = path.join(tmp.path, "global")
+          const root = path.join(global, "skills")
+          yield* Effect.promise(() => SkillSeed.ensure({ root, discovered: [] }))
+
+          const skill = yield* startEntries(
+            [new Directory({ type: "directory", path: AbsolutePath.make(global) })],
+            tmp.path,
+            tmp.path,
+            emptyDiscovery,
+            undefined,
+            global,
+          )
+          const entry = (yield* skill.list()).find((item) => item.id === "release-notes-generator")
+
+          expect(entry).toMatchObject({
+            id: "release-notes-generator",
+            name: "Release Notes Generator",
+            origin: "global",
+            editable: true,
+            path: AbsolutePath.make(path.join(root, "release-notes-generator", "SKILL.md")),
+          })
+          expect(entry?.content).toContain("JIRA")
         }),
       ),
     ),

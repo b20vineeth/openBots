@@ -5,13 +5,43 @@ import { openSettings, type WorkspaceInput } from "../utils/workspace"
 const directory = "C:/Projects/skill-modal"
 
 const installed = {
-  id: "skill_release",
-  name: "release-notes",
+  id: "release-notes-generator",
+  name: "Release Notes Generator",
   description: "Draft release notes from the last merge.",
-  path: `${directory}/.openbots/skills/release-notes/SKILL.md`,
-  content: "# release-notes\n\nSummarise the merged work.",
+  path: "C:/Users/qa/.config/openbots/skills/release-notes-generator/SKILL.md",
+  content: "# Release Notes Generator\n\nSummarise the merged work.",
+  origin: "global",
+  editable: true,
+}
+
+const projectSkill = {
+  id: "release-checklist",
+  name: "release-checklist",
+  description: "Checklist for this project's release process.",
+  path: `${directory}/.openbots/skills/release-checklist/SKILL.md`,
+  content: "# release-checklist",
   origin: "project",
   editable: true,
+}
+
+const builtin = {
+  id: "openbots",
+  name: "openbots",
+  description: "Built-in runtime skill.",
+  path: "/builtin/openbots.md",
+  content: "# openbots",
+  origin: "builtin",
+  editable: false,
+}
+
+const external = {
+  id: "external-review",
+  name: "external-review",
+  description: "Read-only skill from an external source.",
+  path: "C:/Users/qa/.claude/skills/external-review/SKILL.md",
+  content: "# external-review",
+  origin: "external",
+  editable: false,
 }
 
 // The Skills page needs a connected server, so every test boots the same fixture.
@@ -20,7 +50,7 @@ async function openCreate(page: Page, input: Partial<WorkspaceInput> = {}) {
     name: "Skill modal",
     directory,
     provider: NO_PROVIDER,
-    skills: [installed],
+    skills: [installed, builtin, external],
     ...input,
   })
   await opened.settings.getByRole("tab", { name: "Skills", exact: true }).first().click()
@@ -42,6 +72,33 @@ async function fill(dialog: Locator) {
 }
 
 const panel = (page: Page) => page.locator('[data-slot="global-dialog-panel"]')
+
+test("lists only user-managed custom skills and captures both themes", async ({ page }) => {
+  const opened = await openSettings(page, {
+    name: "Skill modal",
+    directory,
+    provider: NO_PROVIDER,
+    skills: [installed, projectSkill, builtin, external],
+  })
+  await opened.settings.getByRole("tab", { name: "Skills", exact: true }).first().click()
+  await opened.settings.getByRole("button", { name: "Refresh", exact: true }).click()
+
+  await expect(opened.settings.getByText("Release Notes Generator", { exact: true })).toBeVisible()
+  await expect(opened.settings.getByText("release-checklist", { exact: true })).toBeVisible()
+  await expect(opened.settings.getByText("openbots", { exact: true })).toHaveCount(0)
+  await expect(opened.settings.getByText("external-review", { exact: true })).toHaveCount(0)
+  await expect(opened.settings.getByText("Built-in", { exact: true })).toHaveCount(0)
+  await expect(opened.settings.getByText("Read only", { exact: true })).toHaveCount(0)
+
+  for (const scheme of ["light", "dark"] as const) {
+    await page.evaluate((value) => {
+      document.documentElement.setAttribute("data-color-scheme", value)
+      document.documentElement.setAttribute("data-theme", value)
+    }, scheme)
+    await expect(page.locator("html")).toHaveAttribute("data-color-scheme", scheme)
+    await page.screenshot({ path: `../../doc/skills_management_${scheme}.png`, animations: "disabled" })
+  }
+})
 
 test.describe("create skill dialog at 1366x768", () => {
   test.use({ viewport: { width: 1366, height: 768 } })

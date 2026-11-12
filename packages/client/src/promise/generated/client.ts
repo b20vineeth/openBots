@@ -3029,6 +3029,7 @@ export function make(options: ClientOptions) {
             query: { location: input["location"] },
             body: {
               path: input["path"],
+              name: input["name"],
               description: input["description"],
               instructions: input["instructions"],
               revision: input["revision"],

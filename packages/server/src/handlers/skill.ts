@@ -78,6 +78,7 @@ export const SkillHandler = HttpApiBuilder.group(Api, "server.skill", (handlers)
           SkillAuthoring.update({
             roots,
             file: ctx.payload.path,
+            name: ctx.payload.name,
             description: ctx.payload.description,
             instructions: ctx.payload.instructions,
             revision: ctx.payload.revision,

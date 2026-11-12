@@ -21,6 +21,7 @@ const CreateInput = Schema.Struct({
 
 const UpdateInput = Schema.Struct({
   path: Schema.String,
+  name: Schema.optional(Schema.String),
   description: Schema.String,
   instructions: Schema.String,
   revision: Schema.String,
@@ -150,7 +151,7 @@ export const SkillGroup = HttpApiGroup.make("server.skill")
         OpenApi.annotations({
           identifier: "skill.update",
           summary: "Update skill",
-          description: "Rewrite an editable SKILL.md when its revision still matches.",
+          description: "Rewrite an editable SKILL.md when its revision still matches, moving its folder when the name changes.",
         }),
       ),
   )

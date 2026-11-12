@@ -11116,24 +11116,35 @@ export type SkillUpdateInput = {
   readonly location?: { readonly location?: { readonly directory?: string | undefined } | undefined }["location"]
   readonly path: {
     readonly path: string
+    readonly name?: string | undefined
     readonly description: string
     readonly instructions: string
     readonly revision: string
   }["path"]
+  readonly name?: {
+    readonly path: string
+    readonly name?: string | undefined
+    readonly description: string
+    readonly instructions: string
+    readonly revision: string
+  }["name"]
   readonly description: {
     readonly path: string
+    readonly name?: string | undefined
     readonly description: string
     readonly instructions: string
     readonly revision: string
   }["description"]
   readonly instructions: {
     readonly path: string
+    readonly name?: string | undefined
     readonly description: string
     readonly instructions: string
     readonly revision: string
   }["instructions"]
   readonly revision: {
     readonly path: string
+    readonly name?: string | undefined
     readonly description: string
     readonly instructions: string
     readonly revision: string

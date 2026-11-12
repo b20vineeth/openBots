@@ -1,49 +1,58 @@
-import { describe, expect } from "bun:test"
-import { AppNodeBuilder } from "@openbots/core/effect/app-node-builder"
-import { Config } from "@openbots/core/config"
-import { Document, Info } from "@openbots/schema/config"
-import { Effect, Layer, Stream } from "effect"
-import { SkillPlugin } from "@openbots/core/plugin/skill"
-import { Skill } from "@openbots/core/skill"
-import { testEffect } from "../lib/effect"
-import { host } from "./host"
+import { afterEach, describe, expect, test } from "bun:test"
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
+import { tmpdir } from "node:os"
+import path from "node:path"
+import { SkillFile } from "@openbots/core/config/plugin/skill-file"
+import { SkillSeed } from "@openbots/core/skill/seed"
 
-const it = testEffect(AppNodeBuilder.build(Skill.node))
-const config = Layer.succeed(
-  Config.Service,
-  Config.Service.of({
-    entries: () => Effect.succeed([new Document({ type: "document", info: new Info({ plugins: [] }) })]),
-    changes: () => Stream.never,
-  }),
-)
+const directories: string[] = []
 
-describe("release-notes-generator built-in skill", () => {
-  it.effect("registers the global skill with release evidence guidance", () =>
-    Effect.gen(function* () {
-      const skill = yield* Skill.Service
-      yield* SkillPlugin.Plugin.effect(
-        host({
-          skill: {
-            list: () => Effect.die("unused skill.list"),
-            transform: skill.transform,
-            reload: skill.reload,
-          },
-        }),
-      ).pipe(Effect.provide(config))
-      const entry = (yield* skill.list()).find((item) => item.id === "release-notes-generator")
+afterEach(async () => {
+  await Promise.all(directories.splice(0).map((directory) => rm(directory, { recursive: true, force: true })))
+})
 
-      expect(entry).toMatchObject({
+async function fixture() {
+  const base = await mkdtemp(path.join(tmpdir(), "openbots-release-notes-"))
+  directories.push(base)
+  return { root: path.join(base, "skills") }
+}
+
+describe("release-notes-generator seed", () => {
+  test("installs a user-owned folder with the release evidence guidance", async () => {
+    const { root } = await fixture()
+
+    expect(await SkillSeed.ensure({ root, discovered: [] })).toBe(true)
+
+    const file = path.join(root, "release-notes-generator", "SKILL.md")
+    const content = await readFile(file, "utf8")
+    const parsed = SkillFile.parse(root, file, content)
+
+    expect(parsed).toMatchObject({
+      _tag: "Parsed",
+      skill: {
         id: "release-notes-generator",
         name: "Release Notes Generator",
-        origin: "builtin",
-        editable: false,
-        path: "/builtin/release-notes-generator.md",
-      })
-      expect(entry?.description).toContain("release-readiness")
-      expect(entry?.content).toContain("JIRA")
-      expect(entry?.content).toContain("Bitbucket")
-      expect(entry?.content).toContain("Root-cause analysis")
-      expect(entry?.content).toContain("Release-readiness gate")
-    }),
-  )
+      },
+    })
+    expect(content).toContain("release-readiness")
+    expect(content).toContain("JIRA")
+    expect(content).toContain("Bitbucket")
+    expect(content).toContain("Root-cause analysis")
+    expect(content).toContain("Release-readiness gate")
+  })
+
+  test("never overwrites an existing folder or repeats a discovered skill", async () => {
+    const { root } = await fixture()
+    const directory = path.join(root, "release-notes-generator")
+    const file = path.join(directory, "SKILL.md")
+    await mkdir(directory, { recursive: true })
+    await writeFile(file, "---\nname: release-notes-generator\ndescription: Custom copy.\n---\n\nCustom.\n")
+
+    expect(await SkillSeed.ensure({ root, discovered: [] })).toBe(false)
+    expect(await readFile(file, "utf8")).toContain("Custom.")
+    expect(await SkillSeed.ensure({ root, discovered: [{ id: "release-notes-generator" }] })).toBe(false)
+
+    await rm(directory, { recursive: true, force: true })
+    expect(await SkillSeed.ensure({ root, discovered: [{ id: "release-notes-generator" }] })).toBe(false)
+  })
 })

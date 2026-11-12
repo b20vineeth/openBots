@@ -1,8 +1,7 @@
-<!--
-  Built-in skill. Name and description are registered in code at
-  packages/core/src/plugin/skill.ts. The body below becomes the skill's
-  content.
--->
+---
+name: release-notes-generator
+description: Use when generating or reviewing release notes, changelogs, release comparisons, or release-readiness reports. Collects Git, JIRA, Bitbucket, CI, and test evidence, explains code changes and root causes, recommends regression coverage, and reports whether the release is ready.
+---
 
 # Release Notes Generator
 
