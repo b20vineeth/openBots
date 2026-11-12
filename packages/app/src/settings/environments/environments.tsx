@@ -60,7 +60,6 @@ const initialDraft = (): Draft => ({
 const keyPattern = /^[A-Za-z_][A-Za-z0-9_]*$/
 const profilePattern = /^[A-Za-z0-9][A-Za-z0-9_-]*$/
 const integrationPattern = /^[A-Za-z0-9][A-Za-z0-9_-]*$/
-const bannerKey = "openbots.environments.banner-dismissed"
 const json = Schema.decodeUnknownOption(Schema.fromJsonString(Schema.Unknown))
 
 export const SettingsEnvironments: Component = () => {
@@ -87,9 +86,6 @@ export const SettingsEnvironments: Component = () => {
   const [error, setError] = createSignal<string>()
   const [selected, setSelected] = createSignal<ReadonlySet<string>>(new Set<string>())
   const [projects, setProjects] = createSignal<ReadonlyArray<{ id: string; name: string }>>([])
-  const [bannerVisible, setBannerVisible] = createSignal(
-    typeof localStorage !== "object" || localStorage.getItem(bannerKey) !== "1",
-  )
 
   const [editorOpen, setEditorOpen] = createSignal(false)
   const [draft, setDraft] = createStore<Draft>(initialDraft())
@@ -230,11 +226,6 @@ export const SettingsEnvironments: Component = () => {
   function hideRevealed() {
     window.clearTimeout(revealTimer)
     setRevealed(undefined)
-  }
-
-  const dismissBanner = () => {
-    setBannerVisible(false)
-    if (typeof localStorage === "object") localStorage.setItem(bannerKey, "1")
   }
 
   const openAdd = () => {
@@ -492,26 +483,6 @@ export const SettingsEnvironments: Component = () => {
       </div>
 
       <div class="settings-tab-body settings-environments">
-        <Show when={bannerVisible()}>
-          <section class="settings-environments-banner">
-            <div class="settings-environments-banner-icon">
-              <SettingsIcon name="lock" size="large" />
-            </div>
-            <div class="settings-environments-banner-copy">
-              <h3>{language.t("settings.environments.banner.title")}</h3>
-              <p>{language.t("settings.environments.banner.description")}</p>
-            </div>
-            <SettingsIconButton
-              label={language.t("settings.environments.banner.dismiss")}
-              variant="ghost"
-              size="sm"
-              onClick={dismissBanner}
-            >
-              <SettingsIcon name="close" size="small" />
-            </SettingsIconButton>
-          </section>
-        </Show>
-
         <div class="settings-environments-toolbar">
           <div class="settings-environments-search">
             <SettingsIcon name="magnifying-glass" size="small" class="settings-environments-search-icon" />

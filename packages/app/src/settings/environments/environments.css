@@ -24,50 +24,6 @@
   padding-bottom: calc(40px + var(--settings-bottom-inset, 0px));
 }
 
-.settings-environments-banner {
-  display: flex;
-  align-items: flex-start;
-  gap: 14px;
-  padding: 18px 16px;
-  border: 1px solid color-mix(in oklab, var(--settings-accent-blue) 24%, transparent);
-  border-radius: var(--settings-radius-lg);
-  background: color-mix(in oklab, var(--settings-accent-blue) 8%, var(--settings-surface-card));
-}
-
-.settings-environments-banner-icon {
-  display: flex;
-  width: 40px;
-  height: 40px;
-  flex-shrink: 0;
-  align-items: center;
-  justify-content: center;
-  border-radius: 10px;
-  color: var(--settings-accent-blue);
-  background: color-mix(in oklab, var(--settings-accent-blue) 12%, transparent);
-}
-
-.settings-environments-banner-copy {
-  display: flex;
-  min-width: 0;
-  flex: 1;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.settings-environments-banner-copy h3 {
-  margin: 0;
-  color: var(--settings-text-primary);
-  font-size: 13px;
-  font-weight: 600;
-}
-
-.settings-environments-banner-copy p {
-  margin: 0;
-  color: var(--settings-text-secondary);
-  font-size: 12.5px;
-  line-height: 19px;
-}
-
 .settings-environments-toolbar {
   display: flex;
   flex-wrap: wrap;

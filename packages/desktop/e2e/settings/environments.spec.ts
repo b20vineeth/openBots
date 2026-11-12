@@ -131,6 +131,8 @@ async function addVariable(input: {
 
   await dialog.getByRole("button", { name: "Save Variable", exact: true }).click()
   await expect(dialog).toBeHidden()
+  // Creating a variable opens its details screen; return to the list for the next action.
+  await page.getByRole("button", { name: "Back to environments", exact: true }).click()
   const display =
     input.environment && input.integration
       ? `${input.environment}.${input.integration}.${input.key}`
@@ -154,7 +156,6 @@ test("Environments opens from Settings with the approved simplified layout and e
   await openEnvironments()
 
   await expect(page.getByText("Securely manage environment variables and credentials for Skills, Plugins, MCP, UTCP, and Agents.", { exact: true })).toBeVisible()
-  await expect(page.getByText("OB-ENV and Knowledge Base are separate", { exact: true })).toBeVisible()
   await expect(page.getByText("No environment variables yet", { exact: true })).toBeVisible()
   await expect(page.getByPlaceholder("Search variables...")).toBeVisible()
   await expect(page.getByRole("button", { name: "All Types", exact: true })).toBeVisible()

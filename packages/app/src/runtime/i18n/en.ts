@@ -870,10 +870,6 @@ export const dict = {
   "settings.environments.title": "Environments (OB-ENV)",
   "settings.environments.description":
     "Securely manage environment variables and credentials for Skills, Plugins, MCP, UTCP, and Agents.",
-  "settings.environments.banner.title": "OB-ENV and Knowledge Base are separate",
-  "settings.environments.banner.description":
-    "Environments store operational configuration and secrets such as API keys, passwords, and tokens. Knowledge Base stores notes, documentation, and user information.",
-  "settings.environments.banner.dismiss": "Dismiss",
   "settings.environments.search": "Search variables...",
   "settings.environments.allTypes": "All Types",
   "settings.environments.allVariables": "All Variables",
