@@ -1,6 +1,20 @@
 import { describe, expect, test } from "bun:test"
-import type { ScheduleInfo } from "@openbots/client/promise"
-import { cadence, draftFields, nextRunLabel, parseModel, statusOf } from "./model"
+import type { ScheduleInfo, ScheduleRun } from "@openbots/client/promise"
+import {
+  cadence,
+  dashboardStats,
+  dirtyDraft,
+  draftFields,
+  draftFrom,
+  folderName,
+  folderOf,
+  nextRunLabel,
+  parseModel,
+  recentRuns,
+  runEntries,
+  statusOf,
+  upcomingSchedules,
+} from "./model"
 
 const base: ScheduleInfo = {
   id: "sch_1" as ScheduleInfo["id"],
@@ -13,6 +27,16 @@ const base: ScheduleInfo = {
   paused: false,
   time: { created: 0, updated: 0 },
 }
+
+const run = (id: string, status: ScheduleRun["status"], started: number): ScheduleRun => ({
+  id: id as ScheduleRun["id"],
+  scheduleID: base.id,
+  trigger: "manual",
+  status,
+  slot: started,
+  attempt: 1,
+  time: { started, completed: started + 1_000 },
+})
 
 describe("scheduler view model", () => {
   test("status follows enabled before paused", () => {
@@ -96,5 +120,50 @@ describe("scheduler view model", () => {
     expect(parseModel("anthropic/claude")).toEqual({ providerID: "anthropic", id: "claude" })
     expect(parseModel("claude")).toBeUndefined()
     expect(parseModel("/claude")).toBeUndefined()
+  })
+
+  test("dashboard statistics come from schedules, health, and loaded runs", () => {
+    expect(
+      dashboardStats({
+        schedules: [base, { ...base, id: "sch_2" as ScheduleInfo["id"], paused: true }],
+        runs: { [base.id]: [run("run_1", "failed", 1), run("run_2", "succeeded", 2)] },
+        health: {
+          pid: 1,
+          startedAt: 0,
+          heartbeatAt: 2,
+          tickCount: 3,
+          pending: 1,
+          active: 2,
+          schedules: 2,
+        },
+      }),
+    ).toEqual({ total: 2, active: 1, running: 2, failed: 1 })
+  })
+
+  test("history pairs each run with its schedule and sorts newest first", () => {
+    const other = { ...base, id: "sch_2" as ScheduleInfo["id"], title: "Other" }
+    const runs = { [base.id]: [run("run_1", "succeeded", 1)], [other.id]: [run("run_2", "failed", 5)] }
+    expect(runEntries([base, other], runs).map((entry) => entry.run.id)).toEqual(["run_1", "run_2"])
+    expect(recentRuns([base, other], runs).map((entry) => entry.schedule.title)).toEqual(["Other", "Nightly tests"])
+  })
+
+  test("upcoming keeps only active schedules with a next slot, soonest first", () => {
+    const soon = { ...base, id: "sch_2" as ScheduleInfo["id"], nextRunAt: 100 }
+    const later = { ...base, id: "sch_3" as ScheduleInfo["id"], nextRunAt: 200 }
+    const paused = { ...base, id: "sch_4" as ScheduleInfo["id"], paused: true, nextRunAt: 50 }
+    expect(upcomingSchedules([later, paused, base, soon]).map((item) => item.id)).toEqual(["sch_2", "sch_3"])
+  })
+
+  test("a folder is the project root, with no schedule-level override", () => {
+    expect(folderOf(base, [])).toBeUndefined()
+    expect(folderName(undefined)).toBe("—")
+    expect(folderName("C:\\work\\repo")).toBe("repo")
+    expect(folderName("/home/me/repo")).toBe("repo")
+  })
+
+  test("an unchanged draft is clean, and any field change makes it dirty", () => {
+    const draft = draftFrom(base)
+    expect(dirtyDraft(draft, draftFrom(base))).toBe(false)
+    expect(dirtyDraft({ ...draft, title: "Changed" }, draft)).toBe(true)
   })
 })

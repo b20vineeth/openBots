@@ -13,6 +13,9 @@ import type { Knowledge } from "@openbots/schema/knowledge"
 export type Extraction = { readonly ok: true; readonly text: string } | { readonly ok: false; readonly message: string }
 
 const textDecoder = new TextDecoder("utf-8")
+const utf8Decoder = new TextDecoder("utf-8", { fatal: true })
+const utf16leDecoder = new TextDecoder("utf-16le", { fatal: true })
+const utf16beDecoder = new TextDecoder("utf-16be", { fatal: true })
 
 const describe = (cause: unknown) => (cause instanceof Error ? cause.message : String(cause))
 
@@ -32,11 +35,33 @@ export function extract(kind: Knowledge.FileKind, bytes: Uint8Array): Extraction
 }
 
 function extractPlain(bytes: Uint8Array): Extraction {
-  const text = textDecoder.decode(bytes)
-  // A NUL byte in a "text" file means the person picked the wrong extension.
-  if (text.includes("\u0000")) return { ok: false, message: "This file is not plain text." }
-  if (!text.trim()) return { ok: false, message: "This file is empty." }
+  const decoded = decodeText(bytes)
+  if (!decoded.ok) return decoded
+  // Markdown stays Markdown: headings, lists, and fences survive, only line endings are normalized.
+  const text = decoded.text.replace(/\r\n?/g, "\n")
+  // Tab and line breaks are the only control characters a text document may carry.
+  if (/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/.test(text))
+    return { ok: false, message: "This file contains binary content, not text." }
+  if (!text.trim()) return { ok: false, message: "This document is empty." }
   return { ok: true, text }
+}
+
+/** Reads text in the encoding its BOM names, and refuses bytes that are invalid in that encoding. */
+function decodeText(bytes: Uint8Array): Extraction {
+  if (bytes[0] === 0xff && bytes[1] === 0xfe) return decodeWith(utf16leDecoder, bytes.subarray(2))
+  if (bytes[0] === 0xfe && bytes[1] === 0xff) return decodeWith(utf16beDecoder, bytes.subarray(2))
+  if (bytes[0] === 0xef && bytes[1] === 0xbb && bytes[2] === 0xbf) return decodeWith(utf8Decoder, bytes.subarray(3))
+  // Without a UTF-16 BOM, a NUL byte means the extension does not describe the content.
+  if (bytes.includes(0)) return { ok: false, message: "This file contains binary content, not text." }
+  return decodeWith(utf8Decoder, bytes)
+}
+
+function decodeWith(decoder: TextDecoder, bytes: Uint8Array): Extraction {
+  try {
+    return { ok: true, text: decoder.decode(bytes).replace(/^\uFEFF/, "") }
+  } catch {
+    return { ok: false, message: "This file contains invalid text encoding." }
+  }
 }
 
 function extractDocx(bytes: Uint8Array): Extraction {

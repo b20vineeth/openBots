@@ -264,6 +264,7 @@ export function DialogKnowledgePicker(props: {
     setError(undefined)
     if (!uploadKind(file.name)) return setError("Choose a PDF, DOCX, TXT, or Markdown file.")
     if (file.size > MAX_UPLOAD_BYTES) return setError("This file is larger than 8 MB.")
+    if (file.size === 0) return setError("This document is empty.")
     setBusy(true)
     try {
       const created = await sdk.api.knowledge.upload({
@@ -271,6 +272,10 @@ export function DialogKnowledgePicker(props: {
         data: base64(new Uint8Array(await file.arrayBuffer())),
         ...(projectID() ? { scope: "project" as const, projectID: projectID() } : {}),
       })
+      if (created.index === "failed") {
+        setError(`${created.name} could not be indexed: ${created.indexError ?? "indexing failed unexpectedly."}`)
+        return
+      }
       attachOne(documentItem(created))
     } catch (cause) {
       setError(describe(cause))

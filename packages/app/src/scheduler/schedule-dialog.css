@@ -1,0 +1,5 @@
+/* The schedule form has two field columns and ten controls, so the generic 480px dialog is too short. */
+[data-component="dialog-v2"]:has([data-slot="schedule-dialog"]) [data-slot="dialog-container"] {
+  width: min(720px, calc(100vw - 32px));
+  height: min(760px, calc(100dvh - 24px));
+}

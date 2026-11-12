@@ -1,32 +1,47 @@
 /** Pure navigation model for the compact rail, kept free of JSX so it can be unit tested directly. */
 
-export type SidebarSection = "home" | "projects" | "scheduler" | "knowledge" | "tasks" | "extensions" | "settings"
+export type SidebarSection =
+  | "home"
+  | "scheduler"
+  | "knowledge"
+  | "skills"
+  | "plugins"
+  | "environment"
+  | "settings"
 
 /**
- * Destinations the application actually implements, in rail order. A group is separated from the next
- * by a rule, so the rail reads as short task groups instead of one undifferentiated stack.
+ * Every implemented destination, in the approved order. A group is separated from the next by a rule;
+ * Profile is not a section because it is pinned below the whole list.
  */
 export const sidebarGroups: readonly (readonly SidebarSection[])[] = [
-  ["home", "projects"],
+  ["home"],
   ["scheduler", "knowledge"],
-  ["extensions"],
+  ["skills", "plugins", "environment"],
+  ["settings"],
 ]
 
-export const sidebarSections: readonly SidebarSection[] = [...sidebarGroups.flat(), "settings"]
+export const sidebarSections: readonly SidebarSection[] = sidebarGroups.flat()
 
-/** The tab that makes the Extensions destination active; every other Settings page is Settings. */
-export const EXTENSIONS_TAB = "extensions"
+/** The part of a Settings view that decides which rail destination owns it. */
+export type SettingsLocation = { readonly tab: string; readonly subtab?: string }
 
 /**
- * The section that owns a route. Settings is a surface over whatever screen opened it, so it wins
- * whenever it is open, except on Extensions, which the rail addresses as its own destination.
+ * Extensions is one Settings page with several entries: Skills and Plugins each own a rail
+ * destination, and MCP servers stay inside Plugins. Environments is its own destination.
  */
-export function sidebarSectionForPath(pathname: string, settingsTab?: string): SidebarSection {
-  if (settingsTab) return settingsTab === EXTENSIONS_TAB ? "extensions" : "settings"
+export function sidebarSectionForSettings(location: SettingsLocation): SidebarSection {
+  if (location.tab === "environments") return "environment"
+  if (location.tab !== "extensions") return "settings"
+  return location.subtab === "skills" ? "skills" : "plugins"
+}
+
+/**
+ * The section that owns a route. Home owns the landing screen, projects, conversations, and the Task
+ * Center, which keeps its route without a rail item of its own.
+ */
+export function sidebarSectionForPath(pathname: string, settings?: SettingsLocation): SidebarSection {
+  if (settings) return sidebarSectionForSettings(settings)
   if (/^\/server\/[^/]+\/scheduler$/.test(pathname)) return "scheduler"
   if (/^\/server\/[^/]+\/knowledge$/.test(pathname)) return "knowledge"
-  // The Task Center keeps its route but no longer has a rail item of its own.
-  if (/^\/server\/[^/]+\/tasks$/.test(pathname)) return "tasks"
-  // A chat or project screen keeps Projects selected; everything else is the Home screen.
-  return pathname === "/new-session" || /^\/server\/[^/]+\/(session|project)\//.test(pathname) ? "projects" : "home"
+  return "home"
 }

@@ -127,10 +127,12 @@ export const MAX_UPLOAD_BYTES = 8 * 1024 * 1024
 
 /** Base64 for the upload payload. Chunked so a large document does not overflow the argument list. */
 export const base64 = (bytes: Uint8Array): string =>
-  Array.from(
-    { length: Math.ceil(bytes.length / 0x8000) },
-    (_, index) => String.fromCharCode(...bytes.subarray(index * 0x8000, (index + 1) * 0x8000)),
-  ).join("")
+  btoa(
+    Array.from(
+      { length: Math.ceil(bytes.length / 0x8000) },
+      (_, index) => String.fromCharCode(...bytes.subarray(index * 0x8000, (index + 1) * 0x8000)),
+    ).join(""),
+  )
 
 export type ViewState = "loading" | "error" | "empty" | "ready"
 

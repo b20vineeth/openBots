@@ -23,7 +23,8 @@ import { sessionHref } from "./session"
  */
 
 const sessionRoute = /^\/server\/([^/?#]+)\/session\/([^/?#]+)$/
-const workspaceRoute = /^\/server\/([^/?#]+)\/(?:tasks|project\/[^/?#]+)$/
+// Workspace routes survive a relaunch as they are: they name a screen, not a mutable record.
+const workspaceRoute = /^\/server\/([^/?#]+)\/(?:tasks|scheduler|knowledge|project\/[^/?#]+)$/
 const malformedEscape = /%(?![0-9A-Fa-f]{2})/
 // The identifier shape the server issues. Checking it here keeps a hand-edited URL from reaching the
 // session endpoint as an arbitrary path segment, and keeps a malformed list row out of a route.

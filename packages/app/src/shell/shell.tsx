@@ -12,7 +12,7 @@ import { useSettingsSurface } from "@/settings/surface"
 import { useSettings } from "@/settings/model"
 import { ExtensionServerCover } from "@/runtime/extension/server-shell"
 import { ExtensionSlot } from "@/runtime/extension/render"
-import { ProjectFirstSidebar } from "@/project-first/sidebar"
+import { ContextualSidebar } from "@/project-first/section-nav"
 import { AppNavigationProvider, AppNavigationRail } from "@/project-first/nav-state"
 import { SidebarCollapseProvider } from "@/project-first/collapse-context"
 import { useTaskCenterCommand } from "@/task-center/command"
@@ -64,7 +64,7 @@ export default function Layout(props: ParentProps) {
             <AppNavigationRail />
           </Show>
           <Show when={!mobile() && !settings.active()}>
-            <ProjectFirstSidebar />
+            <ContextualSidebar />
           </Show>
           <Show when={verticalTabs()}>
             <aside

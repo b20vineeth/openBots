@@ -1,5 +1,6 @@
 export * as KnowledgeBase from "./knowledge-base.js"
 
+import { mkdir, rm } from "fs/promises"
 import path from "path"
 import { Context, Effect, Layer, Ref, Schema, Semaphore } from "effect"
 import { Global } from "@openbots/util/global"
@@ -67,7 +68,10 @@ export const layer = Layer.effect(
   Service,
   Effect.gen(function* () {
     const global = yield* Global.Service
-    const store = yield* Effect.promise(() => Knowledge.open(path.join(global.data, "knowledge")))
+    const directory = path.join(global.data, "knowledge")
+    // Source bytes are kept only for documents that failed extraction, so Reindex can retry them.
+    const blobs = path.join(directory, "blobs")
+    const store = yield* Effect.promise(() => Knowledge.open(directory))
     const document = yield* Ref.make<Document>({ ...store.read, files: files(store.read) })
     const writes = yield* Semaphore.make(1)
 
@@ -156,7 +160,7 @@ export const layer = Layer.effect(
         const kind = KnowledgeText.detect(name)
         if (!kind)
           return yield* new RejectedError({
-            message: "Only PDF, DOCX, TXT, and Markdown files can be added.",
+            message: "Unsupported file format. Choose a PDF, DOCX, TXT, or Markdown file.",
             field: "name",
           })
 
@@ -167,9 +171,9 @@ export const layer = Layer.effect(
           return yield* new RejectedError({ message: "A global document cannot belong to a project", field: "projectID" })
 
         const bytes = Buffer.from(input.data, "base64")
-        if (bytes.byteLength === 0) return yield* new RejectedError({ message: "The file is empty", field: "data" })
+        if (bytes.byteLength === 0) return yield* new RejectedError({ message: "This document is empty.", field: "data" })
         if (bytes.byteLength > MAX_UPLOAD_BYTES)
-          return yield* new RejectedError({ message: "The file is larger than 20 MB", field: "data" })
+          return yield* new RejectedError({ message: "This document is larger than 20 MB.", field: "data" })
 
         const now = Date.now()
         const base: File = {
@@ -189,6 +193,14 @@ export const layer = Layer.effect(
           ? indexFile(base, extracted.text)
           : { ...base, index: "failed" as const, indexError: extracted.message }
 
+        if (!extracted.ok)
+          yield* Effect.promise(async () => {
+            // Best effort: a document that fails extraction is still listed with its error even when
+            // its source cannot be kept for a later reindex.
+            await mkdir(blobs, { recursive: true })
+            await Bun.write(path.join(blobs, file.id), bytes)
+          }).pipe(Effect.catch(() => Effect.void))
+
         const current = yield* read()
         yield* persist({ ...current, files: [...files(current), file] })
         return file
@@ -205,13 +217,39 @@ export const layer = Layer.effect(
         return yield* requireFile(yield* read(), id, projectID)
       })
 
+    const readSource = (file: File) =>
+      Effect.gen(function* () {
+        const bytes = yield* Effect.promise(() =>
+          Bun.file(path.join(blobs, file.id))
+            .arrayBuffer()
+            .then((buffer) => new Uint8Array(buffer))
+            .catch(() => undefined),
+        )
+        if (!bytes)
+          return {
+            ok: false as const,
+            message: "The original file is no longer stored. Upload it again to reindex.",
+          }
+        return KnowledgeText.extract(file.kind, bytes)
+      })
+
     const reindex = (id: string, projectID?: string) =>
       Effect.gen(function* () {
         const current = yield* read()
         const match = yield* requireFile(current, id, projectID)
-        if (!match.text.trim())
-          return yield* new RejectedError({ message: "This document has no stored text to reindex.", field: "id" })
-        const next = indexFile({ ...match, time: { ...match.time, updated: Date.now() } }, match.text)
+        const extracted = match.text.trim()
+          ? ({ ok: true, text: match.text } as const)
+          : yield* readSource(match)
+        const next = extracted.ok
+          ? indexFile({ ...match, time: { ...match.time, updated: Date.now() } }, extracted.text)
+          : {
+              ...match,
+              chunks: [],
+              index: "failed" as const,
+              indexError: extracted.message,
+              time: { ...match.time, updated: Date.now() },
+            }
+        if (extracted.ok) yield* Effect.promise(() => rm(path.join(blobs, match.id), { force: true }))
         yield* persist({ ...current, files: files(current).map((item) => (item.id === match.id ? next : item)) })
         return next
       })
@@ -223,6 +261,7 @@ export const layer = Layer.effect(
         if (!canChange(match.scope, match.projectID, projectID))
           return yield* new RejectedError({ message: "This document belongs to another project", field: "projectID" })
         yield* persist({ ...current, files: files(current).filter((item) => item.id !== match.id) })
+        yield* Effect.promise(() => rm(path.join(blobs, match.id), { force: true }))
       })
 
     const search = (input: SearchInput) =>

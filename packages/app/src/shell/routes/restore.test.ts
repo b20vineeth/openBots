@@ -76,7 +76,14 @@ describe("parseRestoreTarget", () => {
   })
 
   test("keeps routes that need no session validation", () => {
-    for (const url of ["/", "/new-session?draftId=1", "/new-session", `/server/${base64Encode(local)}/tasks?tab=1`]) {
+    for (const url of [
+      "/",
+      "/new-session?draftId=1",
+      "/new-session",
+      `/server/${base64Encode(local)}/tasks?tab=1`,
+      `/server/${base64Encode(local)}/scheduler?schedule=sch_1`,
+      `/server/${base64Encode(local)}/knowledge?view=notes`,
+    ]) {
       expect(parseRestoreTarget(url)).toEqual({ type: "route", url })
     }
   })

@@ -1,4 +1,4 @@
-import type { ScheduleInfo, ScheduleRun } from "@openbots/client/promise"
+import type { ProjectV2Info, ScheduleHealth, ScheduleInfo, ScheduleRun } from "@openbots/client/promise"
 
 /**
  * Scheduler view model.
@@ -20,7 +20,7 @@ export const statusTone = (status: Status): string =>
     ? "text-[var(--v2-state-fg-success)]"
     : status === "paused"
       ? "text-[var(--v2-state-fg-warning)]"
-      : "text-text-weaker"
+      : "text-v2-text-text-muted"
 
 const SECOND = 1_000
 const MINUTE = 60 * SECOND
@@ -71,12 +71,79 @@ export const runTone = (status: ScheduleRun["status"]): string => {
   if (status === "succeeded") return "text-[var(--v2-state-fg-success)]"
   if (status === "failed") return "text-[var(--v2-state-fg-danger)]"
   if (status === "running" || status === "queued") return "text-[var(--v2-state-fg-warning)]"
-  return "text-text-weak"
+  return "text-v2-text-text-muted"
 }
 
 /** A schedule is busy while any attempt is queued or running; Run Now is refused in that state. */
 export const activeRun = (runs: ReadonlyArray<ScheduleRun> | undefined): ScheduleRun | undefined =>
   runs?.find((run) => run.status === "queued" || run.status === "running")
+
+/** A run paired with the schedule it belongs to, for the dashboard's cross-schedule history. */
+export type RunEntry = { readonly schedule: ScheduleInfo; readonly run: ScheduleRun }
+
+export const runEntries = (
+  schedules: ReadonlyArray<ScheduleInfo>,
+  runs: Readonly<Record<string, ReadonlyArray<ScheduleRun>>>,
+): ReadonlyArray<RunEntry> =>
+  schedules.flatMap((schedule) => (runs[schedule.id] ?? []).map((run) => ({ schedule, run })))
+
+export const recentRuns = (
+  schedules: ReadonlyArray<ScheduleInfo>,
+  runs: Readonly<Record<string, ReadonlyArray<ScheduleRun>>>,
+  limit = 8,
+): ReadonlyArray<RunEntry> =>
+  runEntries(schedules, runs)
+    .slice()
+    .sort((left, right) => right.run.time.started - left.run.time.started)
+    .slice(0, limit)
+
+/** Active schedules with a next slot, soonest first; paused and disabled jobs cannot be upcoming. */
+export const upcomingSchedules = (
+  schedules: ReadonlyArray<ScheduleInfo>,
+  limit = 6,
+): ReadonlyArray<ScheduleInfo> =>
+  schedules
+    .filter((info) => statusOf(info) === "active" && info.nextRunAt !== undefined && info.nextRunAt !== null)
+    .slice()
+    .sort((left, right) => (left.nextRunAt ?? 0) - (right.nextRunAt ?? 0))
+    .slice(0, limit)
+
+export type DashboardStats = {
+  readonly total: number
+  readonly active: number
+  readonly running: number
+  readonly failed: number
+}
+
+export const dashboardStats = (input: {
+  readonly schedules: ReadonlyArray<ScheduleInfo>
+  readonly runs: Readonly<Record<string, ReadonlyArray<ScheduleRun>>>
+  readonly health?: ScheduleHealth
+}): DashboardStats => {
+  const entries = runEntries(input.schedules, input.runs)
+  return {
+    total: input.schedules.length,
+    active: input.schedules.filter((info) => statusOf(info) === "active").length,
+    running:
+      input.health?.active ?? entries.filter(({ run }) => run.status === "running" || run.status === "queued").length,
+    failed: entries.filter(({ run }) => run.status === "failed").length,
+  }
+}
+
+/** No schedule stores a folder; the folder is the project root the run will use. */
+export const folderOf = (info: ScheduleInfo, projects: ReadonlyArray<ProjectV2Info>): string | undefined => {
+  const project = projects.find((item) => item.id === info.projectID)
+  const root = project?.defaultRoot ?? project?.roots[0]
+  return root
+}
+
+export const folderName = (root: string | undefined): string =>
+  root?.split(/[\\/]/).filter(Boolean).at(-1) ?? "—"
+
+export const projectNameOf = (info: ScheduleInfo, projects: ReadonlyArray<ProjectV2Info>): string =>
+  projects.find((item) => item.id === info.projectID)?.name ?? "—"
+
+export const dirtyDraft = (left: Draft, right: Draft): boolean => JSON.stringify(left) !== JSON.stringify(right)
 
 export type Draft = {
   readonly id?: string

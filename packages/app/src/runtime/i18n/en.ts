@@ -716,6 +716,8 @@ export const dict = {
   "sidebar.nav.agents": "Agents",
   "sidebar.nav.skills": "Skills",
   "sidebar.nav.scheduler": "Scheduler",
+  "sidebar.nav.knowledge": "Knowledge Base",
+  "sidebar.nav.environment": "Environment",
   "sidebar.nav.plugins": "Plugins",
   "sidebar.nav.environments": "Environments",
   "sidebar.nav.tasks": "Tasks",

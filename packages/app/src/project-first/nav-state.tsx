@@ -2,22 +2,22 @@ import { useLocation, useNavigate } from "@solidjs/router"
 import { createEffect, createSignal } from "solid-js"
 import { createSimpleContext } from "@openbots/ui/context"
 import { ServerConnection, useServers } from "@/runtime/server/registry"
-import { useGlobal } from "@/runtime/server/runtime"
 import { useLayout } from "@/shell/state/layout"
-import { knowledgeHref, projectHref, schedulerHref, tasksHref } from "@/shell/routes/session"
+import { knowledgeHref, schedulerHref } from "@/shell/routes/session"
 import { useSettingsCommand } from "@/settings/command"
 import { settingsViewUrl } from "@/settings/route"
 import { useSettingsSurface } from "@/settings/surface"
 import { taskCenterServerKey } from "@/task-center/target"
 import { useSidebarCollapse } from "./collapse-context"
 import { NavigationRail } from "./nav-rail"
-import { sidebarSectionForPath, type SidebarSection } from "./nav-model"
+import { sidebarSectionForPath, type SidebarSection, type SettingsLocation } from "./nav-model"
 
 /**
  * Route-derived navigation shared by the shell's rail.
  *
  * The rail belongs to the shell rather than to any one sidebar, so the selection has exactly one owner:
- * Settings is a surface over whatever screen opened it and always wins, except on Extensions.
+ * Settings is a surface over whatever screen opened it, and its entries for Skills, Plugins, and
+ * Environments are rail destinations of their own.
  */
 export const { use: useAppNavigation, provider: AppNavigationProvider } = createSimpleContext({
   name: "AppNavigation",
@@ -29,35 +29,18 @@ export const { use: useAppNavigation, provider: AppNavigationProvider } = create
     const openSettings = useSettingsCommand()
     const settings = useSettingsSurface()
     const layout = useLayout()
-    const global = useGlobal()
     const servers = useServers()
-    const sectionOf = () => sidebarSectionForPath(location.pathname, settings.active() ? settings.view().tab : undefined)
+
+    const settingsLocation = (): SettingsLocation | undefined => {
+      if (!settings.active()) return
+      const view = settings.view()
+      return view.subtab ? { tab: view.tab, subtab: view.subtab } : { tab: view.tab }
+    }
+
+    const sectionOf = () => sidebarSectionForPath(location.pathname, settingsLocation())
     const [section, setSection] = createSignal<SidebarSection>(sectionOf())
 
     createEffect(() => setSection(sectionOf()))
-
-    // Projects opens the focused server's last selected project, else its first, so the icon leads to a
-    // screen rather than repeating Home. Without a project the landing screen already lists them.
-    const openProjects = async () => {
-      const selection = layout.home.selection()
-      const connection =
-        servers.visible.find((item) => ServerConnection.key(item) === selection.server) ?? servers.visible[0]
-
-      if (!connection) return navigate("/")
-      const projects = await global
-        .ensureServerCtx(connection)
-        .sdk.api.project.projectV2.list()
-        .catch(() => [])
-      const project =
-        projects.find(
-          (item) =>
-            (!!selection.directory && item.defaultRoot === selection.directory) ||
-            (!!selection.directory && item.roots.includes(selection.directory)),
-        ) ?? projects[0]
-
-      if (!project) return navigate("/")
-      navigate(projectHref(ServerConnection.key(connection), project.id))
-    }
 
     const select = (next: SidebarSection) => {
       // The icon for the screen already on show must not push a duplicate history entry.
@@ -65,9 +48,11 @@ export const { use: useAppNavigation, provider: AppNavigationProvider } = create
       collapse.set(false)
       setSection(next)
       if (next === "settings") return openSettings()
-      // Extensions is a Settings surface; the rail addresses its tab directly.
-      if (next === "extensions") return navigate(settingsViewUrl({ type: "root", tab: "extensions" }))
-      if (next === "tasks" || next === "scheduler" || next === "knowledge") {
+      // Skills, Plugins, and Environments are Settings pages with their own rail entry.
+      if (next === "skills") return navigate(settingsViewUrl({ type: "root", tab: "extensions", subtab: "skills" }))
+      if (next === "plugins") return navigate(settingsViewUrl({ type: "root", tab: "extensions", subtab: "plugins" }))
+      if (next === "environment") return navigate(settingsViewUrl({ type: "root", tab: "environments" }))
+      if (next === "scheduler" || next === "knowledge") {
         const server = taskCenterServerKey({
           route: layout.route(),
           selection: layout.home.selection().server,
@@ -75,11 +60,10 @@ export const { use: useAppNavigation, provider: AppNavigationProvider } = create
         })
 
         if (!server) return
-        if (next === "tasks") return navigate(tasksHref(server))
         navigate(next === "scheduler" ? schedulerHref(server) : knowledgeHref(server))
         return
       }
-      if (next === "projects") return void openProjects()
+      // Home is the landing screen that lists projects and conversations.
       navigate("/")
     }
 

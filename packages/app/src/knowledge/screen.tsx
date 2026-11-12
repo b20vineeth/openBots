@@ -5,7 +5,7 @@ import type {
   KnowledgeStats,
   ProjectV2Info,
 } from "@openbots/client/promise"
-import { useParams } from "@solidjs/router"
+import { useParams, useSearchParams } from "@solidjs/router"
 import { createEffect, createMemo, createSignal, For, Show } from "solid-js"
 import { ServerConnection, useServers } from "@/runtime/server/registry"
 import { useGlobal } from "@/runtime/server/runtime"
@@ -42,6 +42,8 @@ const action = "rounded border border-border-weak-base px-2 py-1 text-xs text-te
  */
 export function KnowledgeScreen() {
   const params = useParams<{ serverKey: string }>()
+  // The section navigation narrows the same screen to notes, documents, or indexing failures.
+  const [routeSearch] = useSearchParams<{ view?: string }>()
   const global = useGlobal()
   const servers = useServers()
   const [notes, setNotes] = createSignal<ReadonlyArray<KnowledgeEntry>>([])
@@ -55,6 +57,7 @@ export function KnowledgeScreen() {
   const [formError, setFormError] = createSignal<string>()
   const [error, setError] = createSignal<string>()
   const [notice, setNotice] = createSignal<string>()
+  const [actionError, setActionError] = createSignal<string>()
   const [loading, setLoading] = createSignal(true)
   const [busy, setBusy] = createSignal<string>()
 
@@ -108,6 +111,7 @@ export function KnowledgeScreen() {
     setBusy(key)
     setError(undefined)
     setNotice(undefined)
+    setActionError(undefined)
     try {
       await work()
       await load()
@@ -172,22 +176,59 @@ export function KnowledgeScreen() {
     const kind = uploadKind(file.name)
     if (!kind) return setError("Choose a PDF, DOCX, TXT, or Markdown file.")
     if (file.size > MAX_UPLOAD_BYTES) return setError(`This file is larger than ${formatBytes(MAX_UPLOAD_BYTES)}.`)
-    const data = base64(new Uint8Array(await file.arrayBuffer()))
-    await perform(
-      "upload",
-      async () => {
-        await server.api.knowledge.upload({
-          name: file.name,
-          data,
-          ...(projectID() ? { scope: "project", projectID: projectID() } : {}),
-        })
-      },
-      `${file.name} uploaded`,
-    )
+    if (file.size === 0) return setError("This document is empty.")
+    setBusy("upload")
+    setError(undefined)
+    setNotice(undefined)
+    setActionError(undefined)
+    try {
+      const created = await server.api.knowledge.upload({
+        name: file.name,
+        data: base64(new Uint8Array(await file.arrayBuffer())),
+        ...(projectID() ? { scope: "project" as const, projectID: projectID() } : {}),
+      })
+      await load()
+      if (created.index === "failed")
+        setActionError(`${created.name} could not be indexed: ${created.indexError ?? "indexing failed unexpectedly."}`)
+      else setNotice(`${created.name} indexed with ${plural(created.chunks.length, "passage")}.`)
+    } catch (cause) {
+      setError(describe(cause))
+    } finally {
+      setBusy(undefined)
+    }
+  }
+
+  const reindex = async (file: KnowledgeFile) => {
+    const server = sdk()
+    if (!server) return
+    setBusy(`reindex:${file.id}`)
+    setError(undefined)
+    setNotice(undefined)
+    setActionError(undefined)
+    try {
+      const next = await server.api.knowledge.reindex({
+        fileID: file.id,
+        ...(file.projectID ? { projectID: file.projectID } : {}),
+      })
+      await load()
+      if (next.index === "failed")
+        setActionError(`${next.name} could not be reindexed: ${next.indexError ?? "indexing failed unexpectedly."}`)
+      else setNotice(`${next.name} reindexed with ${plural(next.chunks.length, "passage")}.`)
+    } catch (cause) {
+      setError(describe(cause))
+    } finally {
+      setBusy(undefined)
+    }
   }
 
   const state = createMemo(() =>
     viewState({ loading: loading(), error: error(), notes: notes(), documents: documents() }),
+  )
+  const knowledgeView = () => routeSearch.view ?? "all"
+  const showNotes = () => knowledgeView() === "all" || knowledgeView() === "notes"
+  const showDocuments = () => knowledgeView() === "all" || knowledgeView() === "documents" || knowledgeView() === "failed"
+  const visibleDocuments = createMemo(() =>
+    knowledgeView() === "failed" ? documents().filter((file) => file.index === "failed") : documents(),
   )
 
   return (
@@ -287,6 +328,10 @@ export function KnowledgeScreen() {
               </button>
             </div>
           )}
+        </Show>
+
+        <Show when={actionError()}>
+          {(message) => <div class="mx-4 mt-3 text-xs text-[var(--v2-state-fg-danger)]">{message()}</div>}
         </Show>
 
         <Show when={notice()}>
@@ -446,6 +491,7 @@ export function KnowledgeScreen() {
         </Show>
 
         <Show when={state() === "ready"}>
+          <Show when={showNotes()}>
           <section>
             <h2 class="sticky top-0 z-10 bg-background-base px-4 py-2 text-xs font-medium tracking-wide text-text-weak">
               Notes <span class="ml-2 text-text-weaker">{notes().length}</span>
@@ -498,16 +544,23 @@ export function KnowledgeScreen() {
               </For>
             </ul>
           </section>
+          </Show>
 
+          <Show when={showDocuments()}>
           <section class="mt-2">
             <h2 class="sticky top-0 z-10 bg-background-base px-4 py-2 text-xs font-medium tracking-wide text-text-weak">
-              Documents <span class="ml-2 text-text-weaker">{documents().length}</span>
+              {knowledgeView() === "failed" ? "Failed indexing" : "Documents"}{" "}
+              <span class="ml-2 text-text-weaker">{visibleDocuments().length}</span>
             </h2>
-            <Show when={documents().length === 0}>
-              <div class="px-4 pb-2 text-xs text-text-weaker">No documents uploaded in this scope.</div>
+            <Show when={visibleDocuments().length === 0}>
+              <div class="px-4 pb-2 text-xs text-text-weaker">
+                {knowledgeView() === "failed"
+                  ? "Nothing failed to index in this scope."
+                  : "No documents uploaded in this scope."}
+              </div>
             </Show>
             <ul>
-              <For each={documents()}>
+              <For each={visibleDocuments()}>
                 {(file) => (
                   <li class="border-b border-border-weak-base px-4 py-2">
                     <div class="flex flex-wrap items-baseline gap-2">
@@ -519,18 +572,7 @@ export function KnowledgeScreen() {
                           type="button"
                           class={action}
                           disabled={busy() !== undefined}
-                          onClick={() =>
-                            void perform(
-                              `reindex:${file.id}`,
-                              async () => {
-                                await sdk()!.api.knowledge.reindex({
-                                  fileID: file.id,
-                                  ...(file.projectID ? { projectID: file.projectID } : {}),
-                                })
-                              },
-                              `${file.name} reindexed`,
-                            )
-                          }
+                          onClick={() => void reindex(file)}
                         >
                           Reindex
                         </button>
@@ -563,6 +605,7 @@ export function KnowledgeScreen() {
               </For>
             </ul>
           </section>
+          </Show>
         </Show>
       </div>
     </div>

@@ -11,21 +11,21 @@ export { sidebarSectionForPath, sidebarSections } from "./nav-model"
 
 const labels: Record<SidebarSection, string> = {
   home: "sidebar.nav.home",
-  projects: "sidebar.nav.projects",
   scheduler: "sidebar.nav.scheduler",
   knowledge: "sidebar.nav.knowledge",
-  tasks: "sidebar.nav.tasks",
-  extensions: "sidebar.nav.extensions",
+  skills: "sidebar.nav.skills",
+  plugins: "sidebar.nav.plugins",
+  environment: "sidebar.nav.environment",
   settings: "sidebar.nav.settings",
 }
 
 const icons: Record<SidebarSection, LucideIconName> = {
   home: "home",
-  projects: "folder",
   scheduler: "calendar-clock",
   knowledge: "book-open",
-  tasks: "calendar",
-  extensions: "blocks",
+  skills: "sparkles",
+  plugins: "blocks",
+  environment: "sliders-horizontal",
   settings: "settings",
 }
 
@@ -126,7 +126,6 @@ export function NavigationRail(props: {
       </div>
       <div class="mt-2 flex w-full shrink-0 flex-col items-center gap-2 pt-1">
         <div class="h-px w-6 shrink-0 bg-[var(--ob-nav-divider)]" aria-hidden="true" />
-        {itemButton("settings")}
         {itemButton("profile")}
       </div>
     </nav>
