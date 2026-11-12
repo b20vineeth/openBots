@@ -1283,10 +1283,13 @@ function ComposerSuggestionIcon(props: { item: ComposerSuggestion }) {
 
   if (props.item.kind === "skill") return <Icon name="post-skill" size="small" class="shrink-0" />
 
-  if (props.item.kind === "command")
-    return props.item.trigger === "knowledge" ? (
-      <Icon name="book-open" size="small" class="shrink-0 text-icon-info-active" />
-    ) : null
+  if (props.item.kind === "command") {
+    if (props.item.trigger === "knowledge")
+      return <Icon name="book-open" size="small" class="shrink-0 text-icon-info-active" />
+    if (props.item.trigger === "schedule")
+      return <Icon name="calendar-clock" size="small" class="shrink-0 text-icon-info-active" />
+    return null
+  }
 
   return (
     <FileIcon

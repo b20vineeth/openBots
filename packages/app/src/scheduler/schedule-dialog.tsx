@@ -19,11 +19,13 @@ const labelClass = "text-xs font-medium text-v2-text-text-base"
 export function DialogSchedule(props: {
   sdk: ServerSDK
   schedule?: ScheduleInfo
+  /** Prefill for a new schedule, normally interpreted from a /schedule request. */
+  draft?: Draft
   projects: ReadonlyArray<ProjectV2Info>
   onSaved: () => void | Promise<void>
 }) {
   const dialog = useDialog()
-  const initial = props.schedule ? draftFrom(props.schedule) : emptyDraft(props.projects[0]?.id ?? "")
+  const initial = props.draft ?? (props.schedule ? draftFrom(props.schedule) : emptyDraft(props.projects[0]?.id ?? ""))
   const [draft, setDraft] = createSignal<Draft>(initial)
   const [agents, setAgents] = createSignal<ReadonlyArray<AgentInfo>>([])
   const [models, setModels] = createSignal<ReadonlyArray<ModelInfo>>([])

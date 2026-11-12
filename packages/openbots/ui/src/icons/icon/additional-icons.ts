@@ -117,6 +117,7 @@ export const additionalIcons = {
   cube: `<path d="M10 2.5L16.5 6.25V13.75L10 17.5L3.5 13.75V6.25L10 2.5Z" stroke="currentColor"/><path d="M10 10L16.5 6.25M10 10V17.5M10 10L3.5 6.25" stroke="currentColor"/>`,
   "post-skill": `<rect x="2.5" y="3.5" width="15" height="13" rx="1.5" stroke="currentColor"/><path d="M5.5 7.5H10.5M5.5 10.5H14.5" stroke="currentColor"/>`,
   "book-open": `<path d="M10 5.5C8.8 4.6 7.2 4 5.5 4H3.5V15.5H5.5C7.2 15.5 8.8 16.1 10 17M10 5.5C11.2 4.6 12.8 4 14.5 4H16.5V15.5H14.5C12.8 15.5 11.2 16.1 10 17M10 5.5V17" stroke="currentColor" stroke-linejoin="round"/>`,
+  "calendar-clock": `<path d="M21 7.5V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h3.5" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/><path d="M16 2v4" stroke="currentColor" stroke-linecap="round"/><path d="M8 2v4" stroke="currentColor" stroke-linecap="round"/><path d="M3 10h5" stroke="currentColor" stroke-linecap="round"/><path d="M17.5 17.5 16 16.3V14" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/><circle cx="16" cy="16" r="6" stroke="currentColor"/>`,
   "arrow-undo-down": `<path d="M4.08333 11.0859L1.75 8.7526L4.08333 6.41927M2.33333 8.7526L12.5417 8.7526L12.5417 3.21094L7 3.21094" stroke="currentColor" stroke-width="1" stroke-linecap="square"/>`,
   user: `<circle cx="10" cy="6" r="3.25" stroke="currentColor"/><path d="M3.75 17C3.75 13.5482 6.54822 10.75 10 10.75C13.4518 10.75 16.25 13.5482 16.25 17" stroke="currentColor" stroke-linecap="square"/>`,
   bookmark: `<path d="M5 2.5H15V17.5L10 13.75L5 17.5V2.5Z" stroke="currentColor" stroke-linejoin="round"/>`,
@@ -136,5 +137,7 @@ export function additionalIconViewBox(name: keyof typeof additionalIcons) {
     name === "providers" ||
     name === "models"
     ? "0 0 16 16"
-    : "0 0 20 20"
+    : name === "calendar-clock"
+      ? "0 0 24 24"
+      : "0 0 20 20"
 }
