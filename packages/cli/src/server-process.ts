@@ -11,6 +11,7 @@ import { Effect, Option, Redacted, Schema } from "effect"
 import { PersistentPty } from "@openbots/schema/persistent-pty"
 import { HttpServer } from "effect/http"
 import { Env } from "./env"
+import { Autostart } from "./services/autostart"
 import { ServiceConfig } from "./services/service-config"
 import { RetainedImage } from "./services/retained-image"
 import { ServiceRegistration } from "./services/service-registration"
@@ -66,6 +67,17 @@ const processEffect = Effect.fnUntraced(function* (options: Options) {
       const foreground = options.mode === "default"
       const serviceOptions = options.mode === "service" ? yield* ServiceConfig.options() : undefined
       const config = options.mode === "service" ? yield* ServiceConfig.read() : {}
+      // An enabled login entry follows this executable, so an update that moves the install path
+      // re-registers the same enabled preference instead of leaving a stale path behind.
+      if (serviceOptions)
+        yield* Autostart.refresh({
+          enabled: config.autostart === true,
+          platform: Autostart.currentPlatform(),
+          command: serviceOptions.command,
+          channel: openbots_CHANNEL,
+          home: global.home,
+          user: Autostart.loginUser(),
+        })
       const hostname = options.hostname ?? config.hostname ?? "127.0.0.1"
       const port = options.port ?? config.port ?? (options.mode === "service" ? ServiceConfig.defaultPort() : undefined)
       const findIncumbent =

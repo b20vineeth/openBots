@@ -11,7 +11,13 @@ export function taskCenterServerKey(input: {
   selection: ServerConnection.Key | undefined
   visible: ReadonlyArray<ServerConnection.Key>
 }): ServerConnection.Key | undefined {
-  if (input.route.type === "session" || input.route.type === "project" || input.route.type === "tasks") {
+  if (
+    input.route.type === "session" ||
+    input.route.type === "project" ||
+    input.route.type === "tasks" ||
+    input.route.type === "scheduler" ||
+    input.route.type === "knowledge"
+  ) {
     return input.route.server
   }
 

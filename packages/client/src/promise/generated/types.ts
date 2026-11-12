@@ -540,6 +540,55 @@ export type EnvironmentImportAction = "created" | "updated" | "skipped" | "faile
 
 export type EnvironmentRevealOutput2 = { value: string }
 
+export type ScheduleID = string
+
+export type ScheduleKind = "once" | "interval" | "cron"
+
+export type ScheduleRunID = string
+
+export type ScheduleRunTrigger = "scheduled" | "manual" | "retry"
+
+export type ScheduleRunStatus = "queued" | "running" | "succeeded" | "failed" | "cancelled" | "interrupted"
+
+export type ScheduleHealth = {
+  pid: number
+  startedAt: number
+  heartbeatAt: number | null
+  tickCount: number
+  pending: number
+  active: number
+  schedules: number
+}
+
+export type KnowledgeID = string
+
+export type KnowledgeContentType =
+  | "text"
+  | "markdown"
+  | "code"
+  | "url"
+  | "technical"
+  | "instruction"
+  | "troubleshooting"
+  | "api"
+  | "credential-reference"
+
+export type KnowledgeScope = "global" | "project"
+
+export type KnowledgeSource = "manual" | "chat" | "selection" | "import"
+
+export type KnowledgeSensitivity = "normal" | "sensitive"
+
+export type KnowledgeSearchSource = "note" | "document"
+
+export type KnowledgeStats = { notes: number; documents: number; chunks: number; failed: number }
+
+export type KnowledgeFileKind = "pdf" | "docx" | "txt" | "markdown"
+
+export type KnowledgeChunk = { index: number; text: string; offset: number }
+
+export type KnowledgeIndexState = "pending" | "indexed" | "failed"
+
 export type CliAttemptID = string
 
 export type CliAttemptStatus =
@@ -1497,6 +1546,61 @@ export type EnvironmentExportVariable = {
 
 export type EnvironmentImportResult = { key: string; action: EnvironmentImportAction; message?: string }
 
+export type ScheduleRun = {
+  id: ScheduleRunID
+  scheduleID: ScheduleID
+  trigger: ScheduleRunTrigger
+  status: ScheduleRunStatus
+  slot: number
+  attempt: number
+  sessionID?: string
+  error?: string
+  time: { started: number; completed?: number }
+}
+
+export type KnowledgeEntry = {
+  id: KnowledgeID
+  title: string
+  content: string
+  contentType: KnowledgeContentType
+  category?: string
+  tags: Array<string>
+  scope: KnowledgeScope
+  projectID?: ProjectV2ID
+  source: KnowledgeSource
+  sourceReference?: string
+  sensitivity: KnowledgeSensitivity
+  credentialID?: CredentialID
+  expiresAt?: number
+  archived: boolean
+  version: number
+  time: { created: number; updated: number }
+}
+
+export type KnowledgeSearchHit = {
+  source: KnowledgeSearchSource
+  id: string
+  title: string
+  snippet: string
+  reference: string
+  score: number | "Infinity" | "-Infinity" | "NaN"
+  projectID?: ProjectV2ID
+}
+
+export type KnowledgeFile = {
+  id: KnowledgeID
+  name: string
+  kind: KnowledgeFileKind
+  size: number
+  scope: KnowledgeScope
+  projectID?: ProjectV2ID
+  text: string
+  chunks: Array<KnowledgeChunk>
+  index: KnowledgeIndexState
+  indexError?: string
+  time: { created: number; updated: number }
+}
+
 export type Project = {
   id: ProjectID
   canonical: AbsolutePath
@@ -1823,6 +1927,26 @@ export type SessionMessageCompactionCompleted = {
   summary: string
   cost?: MoneyUSD
   tokens?: TokenUsageInfo
+}
+
+export type ScheduleInfo = {
+  id: ScheduleID
+  title: string
+  prompt: string
+  agent?: AgentID
+  model?: ModelRef
+  projectID?: ProjectV2ID
+  kind: ScheduleKind
+  at?: number
+  everyMinutes?: number
+  cron?: string
+  timezone: string
+  enabled: boolean
+  paused: boolean
+  nextRunAt?: number | null
+  lastRunAt?: number
+  sessionID?: string
+  time: { created: number; updated: number }
 }
 
 export type ProviderRequest = {
@@ -9068,6 +9192,893 @@ export type EnvironmentImportOutput = { data: EnvironmentImportOutput2 }["data"]
 export type EnvironmentRevealInput = { readonly variableID: { readonly variableID: string }["variableID"] }
 
 export type EnvironmentRevealOutput = { data: EnvironmentRevealOutput2 }["data"]
+
+export type ScheduleListOutput = { data: Array<ScheduleInfo> }["data"]
+
+export type ScheduleCreateInput = {
+  readonly title: {
+    readonly title: string
+    readonly prompt: string
+    readonly agent?: string
+    readonly model?: { readonly id: string; readonly providerID: string; readonly variant?: string }
+    readonly projectID?: string
+    readonly kind: "once" | "interval" | "cron"
+    readonly at?: number
+    readonly everyMinutes?: number
+    readonly cron?: string
+    readonly timezone?: string
+  }["title"]
+  readonly prompt: {
+    readonly title: string
+    readonly prompt: string
+    readonly agent?: string
+    readonly model?: { readonly id: string; readonly providerID: string; readonly variant?: string }
+    readonly projectID?: string
+    readonly kind: "once" | "interval" | "cron"
+    readonly at?: number
+    readonly everyMinutes?: number
+    readonly cron?: string
+    readonly timezone?: string
+  }["prompt"]
+  readonly agent?: {
+    readonly title: string
+    readonly prompt: string
+    readonly agent?: string
+    readonly model?: { readonly id: string; readonly providerID: string; readonly variant?: string }
+    readonly projectID?: string
+    readonly kind: "once" | "interval" | "cron"
+    readonly at?: number
+    readonly everyMinutes?: number
+    readonly cron?: string
+    readonly timezone?: string
+  }["agent"]
+  readonly model?: {
+    readonly title: string
+    readonly prompt: string
+    readonly agent?: string
+    readonly model?: { readonly id: string; readonly providerID: string; readonly variant?: string }
+    readonly projectID?: string
+    readonly kind: "once" | "interval" | "cron"
+    readonly at?: number
+    readonly everyMinutes?: number
+    readonly cron?: string
+    readonly timezone?: string
+  }["model"]
+  readonly projectID?: {
+    readonly title: string
+    readonly prompt: string
+    readonly agent?: string
+    readonly model?: { readonly id: string; readonly providerID: string; readonly variant?: string }
+    readonly projectID?: string
+    readonly kind: "once" | "interval" | "cron"
+    readonly at?: number
+    readonly everyMinutes?: number
+    readonly cron?: string
+    readonly timezone?: string
+  }["projectID"]
+  readonly kind: {
+    readonly title: string
+    readonly prompt: string
+    readonly agent?: string
+    readonly model?: { readonly id: string; readonly providerID: string; readonly variant?: string }
+    readonly projectID?: string
+    readonly kind: "once" | "interval" | "cron"
+    readonly at?: number
+    readonly everyMinutes?: number
+    readonly cron?: string
+    readonly timezone?: string
+  }["kind"]
+  readonly at?: {
+    readonly title: string
+    readonly prompt: string
+    readonly agent?: string
+    readonly model?: { readonly id: string; readonly providerID: string; readonly variant?: string }
+    readonly projectID?: string
+    readonly kind: "once" | "interval" | "cron"
+    readonly at?: number
+    readonly everyMinutes?: number
+    readonly cron?: string
+    readonly timezone?: string
+  }["at"]
+  readonly everyMinutes?: {
+    readonly title: string
+    readonly prompt: string
+    readonly agent?: string
+    readonly model?: { readonly id: string; readonly providerID: string; readonly variant?: string }
+    readonly projectID?: string
+    readonly kind: "once" | "interval" | "cron"
+    readonly at?: number
+    readonly everyMinutes?: number
+    readonly cron?: string
+    readonly timezone?: string
+  }["everyMinutes"]
+  readonly cron?: {
+    readonly title: string
+    readonly prompt: string
+    readonly agent?: string
+    readonly model?: { readonly id: string; readonly providerID: string; readonly variant?: string }
+    readonly projectID?: string
+    readonly kind: "once" | "interval" | "cron"
+    readonly at?: number
+    readonly everyMinutes?: number
+    readonly cron?: string
+    readonly timezone?: string
+  }["cron"]
+  readonly timezone?: {
+    readonly title: string
+    readonly prompt: string
+    readonly agent?: string
+    readonly model?: { readonly id: string; readonly providerID: string; readonly variant?: string }
+    readonly projectID?: string
+    readonly kind: "once" | "interval" | "cron"
+    readonly at?: number
+    readonly everyMinutes?: number
+    readonly cron?: string
+    readonly timezone?: string
+  }["timezone"]
+}
+
+export type ScheduleCreateOutput = { data: ScheduleInfo }["data"]
+
+export type ScheduleUpdateInput = {
+  readonly scheduleID: { readonly scheduleID: string }["scheduleID"]
+  readonly id: {
+    readonly id: string
+    readonly title?: string
+    readonly prompt?: string
+    readonly agent?: string | null
+    readonly model?: { readonly id: string; readonly providerID: string; readonly variant?: string } | null
+    readonly projectID?: string | null
+    readonly kind?: "once" | "interval" | "cron"
+    readonly at?: number | null
+    readonly everyMinutes?: number | null
+    readonly cron?: string | null
+    readonly timezone?: string
+  }["id"]
+  readonly title?: {
+    readonly id: string
+    readonly title?: string
+    readonly prompt?: string
+    readonly agent?: string | null
+    readonly model?: { readonly id: string; readonly providerID: string; readonly variant?: string } | null
+    readonly projectID?: string | null
+    readonly kind?: "once" | "interval" | "cron"
+    readonly at?: number | null
+    readonly everyMinutes?: number | null
+    readonly cron?: string | null
+    readonly timezone?: string
+  }["title"]
+  readonly prompt?: {
+    readonly id: string
+    readonly title?: string
+    readonly prompt?: string
+    readonly agent?: string | null
+    readonly model?: { readonly id: string; readonly providerID: string; readonly variant?: string } | null
+    readonly projectID?: string | null
+    readonly kind?: "once" | "interval" | "cron"
+    readonly at?: number | null
+    readonly everyMinutes?: number | null
+    readonly cron?: string | null
+    readonly timezone?: string
+  }["prompt"]
+  readonly agent?: {
+    readonly id: string
+    readonly title?: string
+    readonly prompt?: string
+    readonly agent?: string | null
+    readonly model?: { readonly id: string; readonly providerID: string; readonly variant?: string } | null
+    readonly projectID?: string | null
+    readonly kind?: "once" | "interval" | "cron"
+    readonly at?: number | null
+    readonly everyMinutes?: number | null
+    readonly cron?: string | null
+    readonly timezone?: string
+  }["agent"]
+  readonly model?: {
+    readonly id: string
+    readonly title?: string
+    readonly prompt?: string
+    readonly agent?: string | null
+    readonly model?: { readonly id: string; readonly providerID: string; readonly variant?: string } | null
+    readonly projectID?: string | null
+    readonly kind?: "once" | "interval" | "cron"
+    readonly at?: number | null
+    readonly everyMinutes?: number | null
+    readonly cron?: string | null
+    readonly timezone?: string
+  }["model"]
+  readonly projectID?: {
+    readonly id: string
+    readonly title?: string
+    readonly prompt?: string
+    readonly agent?: string | null
+    readonly model?: { readonly id: string; readonly providerID: string; readonly variant?: string } | null
+    readonly projectID?: string | null
+    readonly kind?: "once" | "interval" | "cron"
+    readonly at?: number | null
+    readonly everyMinutes?: number | null
+    readonly cron?: string | null
+    readonly timezone?: string
+  }["projectID"]
+  readonly kind?: {
+    readonly id: string
+    readonly title?: string
+    readonly prompt?: string
+    readonly agent?: string | null
+    readonly model?: { readonly id: string; readonly providerID: string; readonly variant?: string } | null
+    readonly projectID?: string | null
+    readonly kind?: "once" | "interval" | "cron"
+    readonly at?: number | null
+    readonly everyMinutes?: number | null
+    readonly cron?: string | null
+    readonly timezone?: string
+  }["kind"]
+  readonly at?: {
+    readonly id: string
+    readonly title?: string
+    readonly prompt?: string
+    readonly agent?: string | null
+    readonly model?: { readonly id: string; readonly providerID: string; readonly variant?: string } | null
+    readonly projectID?: string | null
+    readonly kind?: "once" | "interval" | "cron"
+    readonly at?: number | null
+    readonly everyMinutes?: number | null
+    readonly cron?: string | null
+    readonly timezone?: string
+  }["at"]
+  readonly everyMinutes?: {
+    readonly id: string
+    readonly title?: string
+    readonly prompt?: string
+    readonly agent?: string | null
+    readonly model?: { readonly id: string; readonly providerID: string; readonly variant?: string } | null
+    readonly projectID?: string | null
+    readonly kind?: "once" | "interval" | "cron"
+    readonly at?: number | null
+    readonly everyMinutes?: number | null
+    readonly cron?: string | null
+    readonly timezone?: string
+  }["everyMinutes"]
+  readonly cron?: {
+    readonly id: string
+    readonly title?: string
+    readonly prompt?: string
+    readonly agent?: string | null
+    readonly model?: { readonly id: string; readonly providerID: string; readonly variant?: string } | null
+    readonly projectID?: string | null
+    readonly kind?: "once" | "interval" | "cron"
+    readonly at?: number | null
+    readonly everyMinutes?: number | null
+    readonly cron?: string | null
+    readonly timezone?: string
+  }["cron"]
+  readonly timezone?: {
+    readonly id: string
+    readonly title?: string
+    readonly prompt?: string
+    readonly agent?: string | null
+    readonly model?: { readonly id: string; readonly providerID: string; readonly variant?: string } | null
+    readonly projectID?: string | null
+    readonly kind?: "once" | "interval" | "cron"
+    readonly at?: number | null
+    readonly everyMinutes?: number | null
+    readonly cron?: string | null
+    readonly timezone?: string
+  }["timezone"]
+}
+
+export type ScheduleUpdateOutput = { data: ScheduleInfo }["data"]
+
+export type ScheduleRemoveInput = { readonly scheduleID: { readonly scheduleID: string }["scheduleID"] }
+
+export type ScheduleRemoveOutput = void
+
+export type SchedulePauseInput = { readonly scheduleID: { readonly scheduleID: string }["scheduleID"] }
+
+export type SchedulePauseOutput = { data: ScheduleInfo }["data"]
+
+export type ScheduleResumeInput = { readonly scheduleID: { readonly scheduleID: string }["scheduleID"] }
+
+export type ScheduleResumeOutput = { data: ScheduleInfo }["data"]
+
+export type ScheduleRunInput = { readonly scheduleID: { readonly scheduleID: string }["scheduleID"] }
+
+export type ScheduleRunOutput = { data: ScheduleRun }["data"]
+
+export type ScheduleCancelInput = { readonly scheduleID: { readonly scheduleID: string }["scheduleID"] }
+
+export type ScheduleCancelOutput = void
+
+export type ScheduleRunsInput = {
+  readonly scheduleID: { readonly scheduleID: string }["scheduleID"]
+  readonly limit?: { readonly limit?: string | undefined }["limit"]
+}
+
+export type ScheduleRunsOutput = { data: Array<ScheduleRun> }["data"]
+
+export type ScheduleRetryInput = { readonly runID: { readonly runID: string }["runID"] }
+
+export type ScheduleRetryOutput = { data: ScheduleRun }["data"]
+
+export type ScheduleHealthOutput = { data: ScheduleHealth }["data"]
+
+export type KnowledgeListInput = {
+  readonly projectID?: { readonly projectID?: string | undefined; readonly search?: string | undefined }["projectID"]
+  readonly search?: { readonly projectID?: string | undefined; readonly search?: string | undefined }["search"]
+}
+
+export type KnowledgeListOutput = { data: Array<KnowledgeEntry> }["data"]
+
+export type KnowledgeCreateInput = {
+  readonly title: {
+    readonly title: string
+    readonly content: string
+    readonly contentType?:
+      | "text"
+      | "markdown"
+      | "code"
+      | "url"
+      | "technical"
+      | "instruction"
+      | "troubleshooting"
+      | "api"
+      | "credential-reference"
+    readonly category?: string
+    readonly tags?: ReadonlyArray<string>
+    readonly scope?: "global" | "project"
+    readonly projectID?: string
+    readonly source?: "manual" | "chat" | "selection" | "import"
+    readonly sourceReference?: string
+    readonly sensitivity?: "normal" | "sensitive"
+    readonly credentialID?: string
+    readonly expiresAt?: number
+  }["title"]
+  readonly content: {
+    readonly title: string
+    readonly content: string
+    readonly contentType?:
+      | "text"
+      | "markdown"
+      | "code"
+      | "url"
+      | "technical"
+      | "instruction"
+      | "troubleshooting"
+      | "api"
+      | "credential-reference"
+    readonly category?: string
+    readonly tags?: ReadonlyArray<string>
+    readonly scope?: "global" | "project"
+    readonly projectID?: string
+    readonly source?: "manual" | "chat" | "selection" | "import"
+    readonly sourceReference?: string
+    readonly sensitivity?: "normal" | "sensitive"
+    readonly credentialID?: string
+    readonly expiresAt?: number
+  }["content"]
+  readonly contentType?: {
+    readonly title: string
+    readonly content: string
+    readonly contentType?:
+      | "text"
+      | "markdown"
+      | "code"
+      | "url"
+      | "technical"
+      | "instruction"
+      | "troubleshooting"
+      | "api"
+      | "credential-reference"
+    readonly category?: string
+    readonly tags?: ReadonlyArray<string>
+    readonly scope?: "global" | "project"
+    readonly projectID?: string
+    readonly source?: "manual" | "chat" | "selection" | "import"
+    readonly sourceReference?: string
+    readonly sensitivity?: "normal" | "sensitive"
+    readonly credentialID?: string
+    readonly expiresAt?: number
+  }["contentType"]
+  readonly category?: {
+    readonly title: string
+    readonly content: string
+    readonly contentType?:
+      | "text"
+      | "markdown"
+      | "code"
+      | "url"
+      | "technical"
+      | "instruction"
+      | "troubleshooting"
+      | "api"
+      | "credential-reference"
+    readonly category?: string
+    readonly tags?: ReadonlyArray<string>
+    readonly scope?: "global" | "project"
+    readonly projectID?: string
+    readonly source?: "manual" | "chat" | "selection" | "import"
+    readonly sourceReference?: string
+    readonly sensitivity?: "normal" | "sensitive"
+    readonly credentialID?: string
+    readonly expiresAt?: number
+  }["category"]
+  readonly tags?: {
+    readonly title: string
+    readonly content: string
+    readonly contentType?:
+      | "text"
+      | "markdown"
+      | "code"
+      | "url"
+      | "technical"
+      | "instruction"
+      | "troubleshooting"
+      | "api"
+      | "credential-reference"
+    readonly category?: string
+    readonly tags?: ReadonlyArray<string>
+    readonly scope?: "global" | "project"
+    readonly projectID?: string
+    readonly source?: "manual" | "chat" | "selection" | "import"
+    readonly sourceReference?: string
+    readonly sensitivity?: "normal" | "sensitive"
+    readonly credentialID?: string
+    readonly expiresAt?: number
+  }["tags"]
+  readonly scope?: {
+    readonly title: string
+    readonly content: string
+    readonly contentType?:
+      | "text"
+      | "markdown"
+      | "code"
+      | "url"
+      | "technical"
+      | "instruction"
+      | "troubleshooting"
+      | "api"
+      | "credential-reference"
+    readonly category?: string
+    readonly tags?: ReadonlyArray<string>
+    readonly scope?: "global" | "project"
+    readonly projectID?: string
+    readonly source?: "manual" | "chat" | "selection" | "import"
+    readonly sourceReference?: string
+    readonly sensitivity?: "normal" | "sensitive"
+    readonly credentialID?: string
+    readonly expiresAt?: number
+  }["scope"]
+  readonly projectID?: {
+    readonly title: string
+    readonly content: string
+    readonly contentType?:
+      | "text"
+      | "markdown"
+      | "code"
+      | "url"
+      | "technical"
+      | "instruction"
+      | "troubleshooting"
+      | "api"
+      | "credential-reference"
+    readonly category?: string
+    readonly tags?: ReadonlyArray<string>
+    readonly scope?: "global" | "project"
+    readonly projectID?: string
+    readonly source?: "manual" | "chat" | "selection" | "import"
+    readonly sourceReference?: string
+    readonly sensitivity?: "normal" | "sensitive"
+    readonly credentialID?: string
+    readonly expiresAt?: number
+  }["projectID"]
+  readonly source?: {
+    readonly title: string
+    readonly content: string
+    readonly contentType?:
+      | "text"
+      | "markdown"
+      | "code"
+      | "url"
+      | "technical"
+      | "instruction"
+      | "troubleshooting"
+      | "api"
+      | "credential-reference"
+    readonly category?: string
+    readonly tags?: ReadonlyArray<string>
+    readonly scope?: "global" | "project"
+    readonly projectID?: string
+    readonly source?: "manual" | "chat" | "selection" | "import"
+    readonly sourceReference?: string
+    readonly sensitivity?: "normal" | "sensitive"
+    readonly credentialID?: string
+    readonly expiresAt?: number
+  }["source"]
+  readonly sourceReference?: {
+    readonly title: string
+    readonly content: string
+    readonly contentType?:
+      | "text"
+      | "markdown"
+      | "code"
+      | "url"
+      | "technical"
+      | "instruction"
+      | "troubleshooting"
+      | "api"
+      | "credential-reference"
+    readonly category?: string
+    readonly tags?: ReadonlyArray<string>
+    readonly scope?: "global" | "project"
+    readonly projectID?: string
+    readonly source?: "manual" | "chat" | "selection" | "import"
+    readonly sourceReference?: string
+    readonly sensitivity?: "normal" | "sensitive"
+    readonly credentialID?: string
+    readonly expiresAt?: number
+  }["sourceReference"]
+  readonly sensitivity?: {
+    readonly title: string
+    readonly content: string
+    readonly contentType?:
+      | "text"
+      | "markdown"
+      | "code"
+      | "url"
+      | "technical"
+      | "instruction"
+      | "troubleshooting"
+      | "api"
+      | "credential-reference"
+    readonly category?: string
+    readonly tags?: ReadonlyArray<string>
+    readonly scope?: "global" | "project"
+    readonly projectID?: string
+    readonly source?: "manual" | "chat" | "selection" | "import"
+    readonly sourceReference?: string
+    readonly sensitivity?: "normal" | "sensitive"
+    readonly credentialID?: string
+    readonly expiresAt?: number
+  }["sensitivity"]
+  readonly credentialID?: {
+    readonly title: string
+    readonly content: string
+    readonly contentType?:
+      | "text"
+      | "markdown"
+      | "code"
+      | "url"
+      | "technical"
+      | "instruction"
+      | "troubleshooting"
+      | "api"
+      | "credential-reference"
+    readonly category?: string
+    readonly tags?: ReadonlyArray<string>
+    readonly scope?: "global" | "project"
+    readonly projectID?: string
+    readonly source?: "manual" | "chat" | "selection" | "import"
+    readonly sourceReference?: string
+    readonly sensitivity?: "normal" | "sensitive"
+    readonly credentialID?: string
+    readonly expiresAt?: number
+  }["credentialID"]
+  readonly expiresAt?: {
+    readonly title: string
+    readonly content: string
+    readonly contentType?:
+      | "text"
+      | "markdown"
+      | "code"
+      | "url"
+      | "technical"
+      | "instruction"
+      | "troubleshooting"
+      | "api"
+      | "credential-reference"
+    readonly category?: string
+    readonly tags?: ReadonlyArray<string>
+    readonly scope?: "global" | "project"
+    readonly projectID?: string
+    readonly source?: "manual" | "chat" | "selection" | "import"
+    readonly sourceReference?: string
+    readonly sensitivity?: "normal" | "sensitive"
+    readonly credentialID?: string
+    readonly expiresAt?: number
+  }["expiresAt"]
+}
+
+export type KnowledgeCreateOutput = { data: KnowledgeEntry }["data"]
+
+export type KnowledgeUpdateInput = {
+  readonly entryID: { readonly entryID: string }["entryID"]
+  readonly id: {
+    readonly id: string
+    readonly projectID?: string
+    readonly title?: string
+    readonly content?: string
+    readonly contentType?:
+      | "text"
+      | "markdown"
+      | "code"
+      | "url"
+      | "technical"
+      | "instruction"
+      | "troubleshooting"
+      | "api"
+      | "credential-reference"
+    readonly category?: string | null
+    readonly tags?: ReadonlyArray<string>
+    readonly sensitivity?: "normal" | "sensitive"
+    readonly credentialID?: string | null
+    readonly expiresAt?: number | null
+  }["id"]
+  readonly projectID?: {
+    readonly id: string
+    readonly projectID?: string
+    readonly title?: string
+    readonly content?: string
+    readonly contentType?:
+      | "text"
+      | "markdown"
+      | "code"
+      | "url"
+      | "technical"
+      | "instruction"
+      | "troubleshooting"
+      | "api"
+      | "credential-reference"
+    readonly category?: string | null
+    readonly tags?: ReadonlyArray<string>
+    readonly sensitivity?: "normal" | "sensitive"
+    readonly credentialID?: string | null
+    readonly expiresAt?: number | null
+  }["projectID"]
+  readonly title?: {
+    readonly id: string
+    readonly projectID?: string
+    readonly title?: string
+    readonly content?: string
+    readonly contentType?:
+      | "text"
+      | "markdown"
+      | "code"
+      | "url"
+      | "technical"
+      | "instruction"
+      | "troubleshooting"
+      | "api"
+      | "credential-reference"
+    readonly category?: string | null
+    readonly tags?: ReadonlyArray<string>
+    readonly sensitivity?: "normal" | "sensitive"
+    readonly credentialID?: string | null
+    readonly expiresAt?: number | null
+  }["title"]
+  readonly content?: {
+    readonly id: string
+    readonly projectID?: string
+    readonly title?: string
+    readonly content?: string
+    readonly contentType?:
+      | "text"
+      | "markdown"
+      | "code"
+      | "url"
+      | "technical"
+      | "instruction"
+      | "troubleshooting"
+      | "api"
+      | "credential-reference"
+    readonly category?: string | null
+    readonly tags?: ReadonlyArray<string>
+    readonly sensitivity?: "normal" | "sensitive"
+    readonly credentialID?: string | null
+    readonly expiresAt?: number | null
+  }["content"]
+  readonly contentType?: {
+    readonly id: string
+    readonly projectID?: string
+    readonly title?: string
+    readonly content?: string
+    readonly contentType?:
+      | "text"
+      | "markdown"
+      | "code"
+      | "url"
+      | "technical"
+      | "instruction"
+      | "troubleshooting"
+      | "api"
+      | "credential-reference"
+    readonly category?: string | null
+    readonly tags?: ReadonlyArray<string>
+    readonly sensitivity?: "normal" | "sensitive"
+    readonly credentialID?: string | null
+    readonly expiresAt?: number | null
+  }["contentType"]
+  readonly category?: {
+    readonly id: string
+    readonly projectID?: string
+    readonly title?: string
+    readonly content?: string
+    readonly contentType?:
+      | "text"
+      | "markdown"
+      | "code"
+      | "url"
+      | "technical"
+      | "instruction"
+      | "troubleshooting"
+      | "api"
+      | "credential-reference"
+    readonly category?: string | null
+    readonly tags?: ReadonlyArray<string>
+    readonly sensitivity?: "normal" | "sensitive"
+    readonly credentialID?: string | null
+    readonly expiresAt?: number | null
+  }["category"]
+  readonly tags?: {
+    readonly id: string
+    readonly projectID?: string
+    readonly title?: string
+    readonly content?: string
+    readonly contentType?:
+      | "text"
+      | "markdown"
+      | "code"
+      | "url"
+      | "technical"
+      | "instruction"
+      | "troubleshooting"
+      | "api"
+      | "credential-reference"
+    readonly category?: string | null
+    readonly tags?: ReadonlyArray<string>
+    readonly sensitivity?: "normal" | "sensitive"
+    readonly credentialID?: string | null
+    readonly expiresAt?: number | null
+  }["tags"]
+  readonly sensitivity?: {
+    readonly id: string
+    readonly projectID?: string
+    readonly title?: string
+    readonly content?: string
+    readonly contentType?:
+      | "text"
+      | "markdown"
+      | "code"
+      | "url"
+      | "technical"
+      | "instruction"
+      | "troubleshooting"
+      | "api"
+      | "credential-reference"
+    readonly category?: string | null
+    readonly tags?: ReadonlyArray<string>
+    readonly sensitivity?: "normal" | "sensitive"
+    readonly credentialID?: string | null
+    readonly expiresAt?: number | null
+  }["sensitivity"]
+  readonly credentialID?: {
+    readonly id: string
+    readonly projectID?: string
+    readonly title?: string
+    readonly content?: string
+    readonly contentType?:
+      | "text"
+      | "markdown"
+      | "code"
+      | "url"
+      | "technical"
+      | "instruction"
+      | "troubleshooting"
+      | "api"
+      | "credential-reference"
+    readonly category?: string | null
+    readonly tags?: ReadonlyArray<string>
+    readonly sensitivity?: "normal" | "sensitive"
+    readonly credentialID?: string | null
+    readonly expiresAt?: number | null
+  }["credentialID"]
+  readonly expiresAt?: {
+    readonly id: string
+    readonly projectID?: string
+    readonly title?: string
+    readonly content?: string
+    readonly contentType?:
+      | "text"
+      | "markdown"
+      | "code"
+      | "url"
+      | "technical"
+      | "instruction"
+      | "troubleshooting"
+      | "api"
+      | "credential-reference"
+    readonly category?: string | null
+    readonly tags?: ReadonlyArray<string>
+    readonly sensitivity?: "normal" | "sensitive"
+    readonly credentialID?: string | null
+    readonly expiresAt?: number | null
+  }["expiresAt"]
+}
+
+export type KnowledgeUpdateOutput = { data: KnowledgeEntry }["data"]
+
+export type KnowledgeRemoveInput = {
+  readonly entryID: { readonly entryID: string }["entryID"]
+  readonly projectID?: { readonly projectID?: string | undefined }["projectID"]
+}
+
+export type KnowledgeRemoveOutput = void
+
+export type KnowledgeSearchInput = {
+  readonly q: { readonly q: string; readonly projectID?: string | undefined; readonly limit?: string | undefined }["q"]
+  readonly projectID?: {
+    readonly q: string
+    readonly projectID?: string | undefined
+    readonly limit?: string | undefined
+  }["projectID"]
+  readonly limit?: {
+    readonly q: string
+    readonly projectID?: string | undefined
+    readonly limit?: string | undefined
+  }["limit"]
+}
+
+export type KnowledgeSearchOutput = { data: Array<KnowledgeSearchHit> }["data"]
+
+export type KnowledgeStatsInput = { readonly projectID?: { readonly projectID?: string | undefined }["projectID"] }
+
+export type KnowledgeStatsOutput = { data: KnowledgeStats }["data"]
+
+export type KnowledgeFilesInput = { readonly projectID?: { readonly projectID?: string | undefined }["projectID"] }
+
+export type KnowledgeFilesOutput = { data: Array<KnowledgeFile> }["data"]
+
+export type KnowledgeUploadInput = {
+  readonly name: {
+    readonly name: string
+    readonly data: string
+    readonly scope?: "global" | "project"
+    readonly projectID?: string
+  }["name"]
+  readonly data: {
+    readonly name: string
+    readonly data: string
+    readonly scope?: "global" | "project"
+    readonly projectID?: string
+  }["data"]
+  readonly scope?: {
+    readonly name: string
+    readonly data: string
+    readonly scope?: "global" | "project"
+    readonly projectID?: string
+  }["scope"]
+  readonly projectID?: {
+    readonly name: string
+    readonly data: string
+    readonly scope?: "global" | "project"
+    readonly projectID?: string
+  }["projectID"]
+}
+
+export type KnowledgeUploadOutput = { data: KnowledgeFile }["data"]
+
+export type KnowledgeReindexInput = {
+  readonly fileID: { readonly fileID: string }["fileID"]
+  readonly projectID?: { readonly projectID?: string | undefined }["projectID"]
+}
+
+export type KnowledgeReindexOutput = { data: KnowledgeFile }["data"]
+
+export type KnowledgeRemoveFileInput = {
+  readonly fileID: { readonly fileID: string }["fileID"]
+  readonly projectID?: { readonly projectID?: string | undefined }["projectID"]
+}
+
+export type KnowledgeRemoveFileOutput = void
 
 export type CliListInput = { readonly refresh?: { readonly refresh?: "1" | undefined }["refresh"] }
 

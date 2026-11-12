@@ -18,6 +18,8 @@ export const Info = Schema.Struct({
   password: Schema.optional(Schema.String),
   cors: Schema.optional(Schema.Array(Schema.String)),
   env: Schema.optional(Schema.Record(Schema.String, Schema.String)),
+  /** Starts the background server after login; the login entry itself lives in the OS. */
+  autostart: Schema.optional(Schema.Boolean),
 })
 export type Info = typeof Info.Type
 
@@ -132,6 +134,10 @@ export const options = Effect.fnUntraced(function* (input: { readonly checkVersi
       "--service",
     ],
   }
+})
+
+export const autostart = Effect.fn("cli.service-config.autostart")(function* (enabled: boolean) {
+  yield* write({ ...(yield* read()), autostart: enabled })
 })
 
 export const read = Effect.fn("cli.service-config.read")(function* () {

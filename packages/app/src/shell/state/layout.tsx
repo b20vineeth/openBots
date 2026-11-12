@@ -47,6 +47,8 @@ export type LayoutRoute =
   | { type: "project"; projectID: string; server: ServerConnection.Key }
   | { type: "session"; sessionId: string; server: ServerConnection.Key }
   | { type: "tasks"; server: ServerConnection.Key }
+  | { type: "scheduler"; server: ServerConnection.Key }
+  | { type: "knowledge"; server: ServerConnection.Key }
 
 export const currentRoute = (pathname: string, search: string): LayoutRoute => {
   const parts = pathname.split("/").filter(Boolean)
@@ -68,6 +70,14 @@ export const currentRoute = (pathname: string, search: string): LayoutRoute => {
   // The Task Center route carries only the server key: the projection itself is server-wide.
   if (parts[0] === "server" && parts[2] === "tasks" && parts.length === 3) {
     return { type: "tasks", server: requireServerKey(parts[1]) }
+  }
+
+  if (parts[0] === "server" && parts[2] === "scheduler" && parts.length === 3) {
+    return { type: "scheduler", server: requireServerKey(parts[1]) }
+  }
+
+  if (parts[0] === "server" && parts[2] === "knowledge" && parts.length === 3) {
+    return { type: "knowledge", server: requireServerKey(parts[1]) }
   }
 
   if (parts[0] === "server" && parts[2] === "project" && parts[3]) {

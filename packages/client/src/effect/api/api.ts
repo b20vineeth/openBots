@@ -36,6 +36,8 @@ import type { Integration } from "@openbots/schema/integration"
 import type { Mcp } from "@openbots/schema/mcp"
 import type { PtyTicket } from "@openbots/schema/pty-ticket"
 import type { Credential } from "@openbots/schema/credential"
+import type { Schedule } from "@openbots/schema/schedule"
+import type { Knowledge } from "@openbots/schema/knowledge"
 import type { Cli } from "@openbots/schema/cli"
 import type { PermissionAudit } from "@openbots/schema/permission-audit"
 import type { PermissionSaved } from "@openbots/schema/permission-saved"
@@ -2783,6 +2785,187 @@ export interface EnvironmentApi<E = never> {
   readonly reveal: EnvironmentRevealOperation<E>
 }
 
+export type ScheduleListOutput = ReadonlyArray<Schedule.Info>
+export type ScheduleListOperation<E = never> = () => Effect.Effect<ScheduleListOutput, E>
+
+export type ScheduleCreateInput = {
+  readonly title: string
+  readonly prompt: string
+  readonly agent?: Agent.ID | undefined
+  readonly model?: Model.Ref | undefined
+  readonly projectID?: ProjectV2.ID | undefined
+  readonly kind: Schedule.Kind
+  readonly at?: number | undefined
+  readonly everyMinutes?: number | undefined
+  readonly cron?: string | undefined
+  readonly timezone?: string | undefined
+}
+export type ScheduleCreateOutput = Schedule.Info
+export type ScheduleCreateOperation<E = never> = (input: ScheduleCreateInput) => Effect.Effect<ScheduleCreateOutput, E>
+
+export type ScheduleUpdateInput = {
+  readonly scheduleID: string
+  readonly id: string
+  readonly title?: string | undefined
+  readonly prompt?: string | undefined
+  readonly agent?: Agent.ID | null | undefined
+  readonly model?: Model.Ref | null | undefined
+  readonly projectID?: ProjectV2.ID | null | undefined
+  readonly kind?: Schedule.Kind | undefined
+  readonly at?: number | null | undefined
+  readonly everyMinutes?: number | null | undefined
+  readonly cron?: string | null | undefined
+  readonly timezone?: string | undefined
+}
+export type ScheduleUpdateOutput = Schedule.Info
+export type ScheduleUpdateOperation<E = never> = (input: ScheduleUpdateInput) => Effect.Effect<ScheduleUpdateOutput, E>
+
+export type ScheduleRemoveInput = { readonly scheduleID: string }
+export type ScheduleRemoveOutput = void
+export type ScheduleRemoveOperation<E = never> = (input: ScheduleRemoveInput) => Effect.Effect<ScheduleRemoveOutput, E>
+
+export type SchedulePauseInput = { readonly scheduleID: string }
+export type SchedulePauseOutput = Schedule.Info
+export type SchedulePauseOperation<E = never> = (input: SchedulePauseInput) => Effect.Effect<SchedulePauseOutput, E>
+
+export type ScheduleResumeInput = { readonly scheduleID: string }
+export type ScheduleResumeOutput = Schedule.Info
+export type ScheduleResumeOperation<E = never> = (input: ScheduleResumeInput) => Effect.Effect<ScheduleResumeOutput, E>
+
+export type ScheduleRunInput = { readonly scheduleID: string }
+export type ScheduleRunOutput = Schedule.Run
+export type ScheduleRunOperation<E = never> = (input: ScheduleRunInput) => Effect.Effect<ScheduleRunOutput, E>
+
+export type ScheduleCancelInput = { readonly scheduleID: string }
+export type ScheduleCancelOutput = void
+export type ScheduleCancelOperation<E = never> = (input: ScheduleCancelInput) => Effect.Effect<ScheduleCancelOutput, E>
+
+export type ScheduleRunsInput = { readonly scheduleID: string; readonly limit?: string | undefined }
+export type ScheduleRunsOutput = ReadonlyArray<Schedule.Run>
+export type ScheduleRunsOperation<E = never> = (input: ScheduleRunsInput) => Effect.Effect<ScheduleRunsOutput, E>
+
+export type ScheduleRetryInput = { readonly runID: string }
+export type ScheduleRetryOutput = Schedule.Run
+export type ScheduleRetryOperation<E = never> = (input: ScheduleRetryInput) => Effect.Effect<ScheduleRetryOutput, E>
+
+export type ScheduleHealthOutput = Schedule.Health
+export type ScheduleHealthOperation<E = never> = () => Effect.Effect<ScheduleHealthOutput, E>
+
+export interface ScheduleApi<E = never> {
+  readonly list: ScheduleListOperation<E>
+  readonly create: ScheduleCreateOperation<E>
+  readonly update: ScheduleUpdateOperation<E>
+  readonly remove: ScheduleRemoveOperation<E>
+  readonly pause: SchedulePauseOperation<E>
+  readonly resume: ScheduleResumeOperation<E>
+  readonly run: ScheduleRunOperation<E>
+  readonly cancel: ScheduleCancelOperation<E>
+  readonly runs: ScheduleRunsOperation<E>
+  readonly retry: ScheduleRetryOperation<E>
+  readonly health: ScheduleHealthOperation<E>
+}
+
+export type KnowledgeListInput = { readonly projectID?: ProjectV2.ID | undefined; readonly search?: string | undefined }
+export type KnowledgeListOutput = ReadonlyArray<Knowledge.Entry>
+export type KnowledgeListOperation<E = never> = (input?: KnowledgeListInput) => Effect.Effect<KnowledgeListOutput, E>
+
+export type KnowledgeCreateInput = {
+  readonly title: Knowledge.Title
+  readonly content: string
+  readonly contentType?: Knowledge.ContentType | undefined
+  readonly category?: string | undefined
+  readonly tags?: ReadonlyArray<string> | undefined
+  readonly scope?: Knowledge.Scope | undefined
+  readonly projectID?: ProjectV2.ID | undefined
+  readonly source?: Knowledge.Source | undefined
+  readonly sourceReference?: string | undefined
+  readonly sensitivity?: Knowledge.Sensitivity | undefined
+  readonly credentialID?: Credential.ID | undefined
+  readonly expiresAt?: number | undefined
+}
+export type KnowledgeCreateOutput = Knowledge.Entry
+export type KnowledgeCreateOperation<E = never> = (
+  input: KnowledgeCreateInput,
+) => Effect.Effect<KnowledgeCreateOutput, E>
+
+export type KnowledgeUpdateInput = {
+  readonly entryID: string
+  readonly id: string
+  readonly projectID?: ProjectV2.ID | undefined
+  readonly title?: Knowledge.Title | undefined
+  readonly content?: string | undefined
+  readonly contentType?: Knowledge.ContentType | undefined
+  readonly category?: string | null | undefined
+  readonly tags?: ReadonlyArray<string> | undefined
+  readonly sensitivity?: Knowledge.Sensitivity | undefined
+  readonly credentialID?: Credential.ID | null | undefined
+  readonly expiresAt?: number | null | undefined
+}
+export type KnowledgeUpdateOutput = Knowledge.Entry
+export type KnowledgeUpdateOperation<E = never> = (
+  input: KnowledgeUpdateInput,
+) => Effect.Effect<KnowledgeUpdateOutput, E>
+
+export type KnowledgeRemoveInput = { readonly entryID: string; readonly projectID?: ProjectV2.ID | undefined }
+export type KnowledgeRemoveOutput = void
+export type KnowledgeRemoveOperation<E = never> = (
+  input: KnowledgeRemoveInput,
+) => Effect.Effect<KnowledgeRemoveOutput, E>
+
+export type KnowledgeSearchInput = {
+  readonly q: string
+  readonly projectID?: ProjectV2.ID | undefined
+  readonly limit?: string | undefined
+}
+export type KnowledgeSearchOutput = ReadonlyArray<Knowledge.SearchHit>
+export type KnowledgeSearchOperation<E = never> = (
+  input: KnowledgeSearchInput,
+) => Effect.Effect<KnowledgeSearchOutput, E>
+
+export type KnowledgeStatsInput = { readonly projectID?: ProjectV2.ID | undefined }
+export type KnowledgeStatsOutput = Knowledge.Stats
+export type KnowledgeStatsOperation<E = never> = (input?: KnowledgeStatsInput) => Effect.Effect<KnowledgeStatsOutput, E>
+
+export type KnowledgeFilesInput = { readonly projectID?: ProjectV2.ID | undefined }
+export type KnowledgeFilesOutput = ReadonlyArray<Knowledge.File>
+export type KnowledgeFilesOperation<E = never> = (input?: KnowledgeFilesInput) => Effect.Effect<KnowledgeFilesOutput, E>
+
+export type KnowledgeUploadInput = {
+  readonly name: string
+  readonly data: string
+  readonly scope?: Knowledge.Scope | undefined
+  readonly projectID?: ProjectV2.ID | undefined
+}
+export type KnowledgeUploadOutput = Knowledge.File
+export type KnowledgeUploadOperation<E = never> = (
+  input: KnowledgeUploadInput,
+) => Effect.Effect<KnowledgeUploadOutput, E>
+
+export type KnowledgeReindexInput = { readonly fileID: string; readonly projectID?: ProjectV2.ID | undefined }
+export type KnowledgeReindexOutput = Knowledge.File
+export type KnowledgeReindexOperation<E = never> = (
+  input: KnowledgeReindexInput,
+) => Effect.Effect<KnowledgeReindexOutput, E>
+
+export type KnowledgeRemoveFileInput = { readonly fileID: string; readonly projectID?: ProjectV2.ID | undefined }
+export type KnowledgeRemoveFileOutput = void
+export type KnowledgeRemoveFileOperation<E = never> = (
+  input: KnowledgeRemoveFileInput,
+) => Effect.Effect<KnowledgeRemoveFileOutput, E>
+
+export interface KnowledgeApi<E = never> {
+  readonly list: KnowledgeListOperation<E>
+  readonly create: KnowledgeCreateOperation<E>
+  readonly update: KnowledgeUpdateOperation<E>
+  readonly remove: KnowledgeRemoveOperation<E>
+  readonly search: KnowledgeSearchOperation<E>
+  readonly stats: KnowledgeStatsOperation<E>
+  readonly files: KnowledgeFilesOperation<E>
+  readonly upload: KnowledgeUploadOperation<E>
+  readonly reindex: KnowledgeReindexOperation<E>
+  readonly removeFile: KnowledgeRemoveFileOperation<E>
+}
+
 export type CliListInput = { readonly refresh?: "1" | undefined }
 export type CliListOutput = ReadonlyArray<{
   readonly id: string
@@ -4136,6 +4319,8 @@ export interface AppApi<E = never> {
   readonly mcp: McpApi<E>
   readonly credential: CredentialApi<E>
   readonly environment: EnvironmentApi<E>
+  readonly schedule: ScheduleApi<E>
+  readonly knowledge: KnowledgeApi<E>
   readonly cli: CliApi<E>
   readonly project: ProjectApi<E>
   readonly form: FormApi<E>

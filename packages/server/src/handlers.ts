@@ -28,6 +28,8 @@ import { WebSearchHandler } from "./handlers/websearch"
 import { McpHandler } from "./handlers/mcp"
 import { CredentialHandler } from "./handlers/credential"
 import { EnvironmentHandler } from "./handlers/environment"
+import { ScheduleHandler } from "./handlers/schedule"
+import { KnowledgeHandler } from "./handlers/knowledge"
 import { ProjectHandler } from "./handlers/project"
 import { WorktreeHandler } from "./handlers/worktree"
 import { VcsHandler } from "./handlers/vcs"
@@ -54,6 +56,8 @@ export const handlers = Layer.mergeAll(
   McpHandler,
   CredentialHandler,
   EnvironmentHandler,
+  ScheduleHandler,
+  KnowledgeHandler,
   ProjectHandler,
   FormHandler,
   PermissionHandler,

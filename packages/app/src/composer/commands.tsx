@@ -1,5 +1,8 @@
 import { useCommand, type CommandOption } from "@/shell/commands/command"
 import { useLanguage } from "@/runtime/i18n/language"
+import { knowledgeCommands, parseKnowledgeArguments } from "@/composer/knowledge-command"
+import { useComposerState } from "@/composer/persistence"
+import { DialogKnowledgePicker } from "@/knowledge/picker"
 import { DialogSelectModel } from "@/providers/models/select-dialog"
 import { useLocal, type ModelSelection } from "@/providers/models/selection"
 import { useDialog } from "@openbots/ui/context/dialog"
@@ -19,6 +22,7 @@ export const useComposerCommands = (input: { model?: ModelSelection } = {}) => {
   const dialog = useDialog()
   const language = useLanguage()
   const local = useLocal()
+  const prompt = useComposerState()
   const workspace = useWorkspaceLocation()
   const { sessionKey } = useSessionLayout()
   const sessionOwnership = createSessionOwnership(sessionKey)
@@ -32,6 +36,14 @@ export const useComposerCommands = (input: { model?: ModelSelection } = {}) => {
   const connectProvider = async () => {
     const { DialogProviderConnectivity } = await import("@/providers/connectivity/dialog")
     void dialog.show(() => <DialogProviderConnectivity directory={workspace().directory} />)
+  }
+
+  // Attaching knowledge stays in the chat: the picker adds the passage to the composer as a chip.
+  const openKnowledge = (input?: string) => {
+    const parsed = parseKnowledgeArguments(input)
+    void dialog.show(() => (
+      <DialogKnowledgePicker mode={parsed.mode} query={parsed.query} onAttach={(item) => prompt.context.add(item)} />
+    ))
   }
 
   const chooseModel = () => {
@@ -71,6 +83,12 @@ export const useComposerCommands = (input: { model?: ModelSelection } = {}) => {
       slash: "agent",
       disabled: !local.agent.visible(),
       onSelect: () => local.agent.move(1),
+    }),
+    ...knowledgeCommands({
+      title: language.t("command.knowledge.open"),
+      description: language.t("command.knowledge.open.description"),
+      category: language.t("command.category.knowledge"),
+      open: openKnowledge,
     }),
     agentCommand({
       id: "agent.cycle.reverse",

@@ -199,7 +199,23 @@ export const NoteContextItem = Persistence.struct({ ...NoteFields, commentID: Sc
 
 export type NoteContextItem = typeof NoteContextItem.Type
 
-export type ContextItem = FileContextItem | NoteContextItem
+/**
+ * Knowledge the user attached to a prompt. The snippet is the passage the picker retrieved, so a document
+ * reaches the model as a bounded reference carrying its citation instead of its whole text.
+ */
+export const KnowledgeContextItem = Persistence.struct({
+  type: Schema.Literal("knowledge"),
+  id: Schema.String,
+  title: Schema.String,
+  source: Schema.Literals(["note", "document"]),
+  reference: Schema.String,
+  snippet: Schema.String,
+  projectID: Persistence.optional(Schema.String),
+})
+
+export type KnowledgeContextItem = typeof KnowledgeContextItem.Type
+
+export type ContextItem = FileContextItem | NoteContextItem | KnowledgeContextItem
 
 /** A note's live part names state inside the app process that attached it; anything that may outlive it drops it. */
 export function durableNote<Note extends NoteComment>(note: Note) {
@@ -256,6 +272,7 @@ function legacyBrowserNote(item: typeof LegacyBrowserComment.Type): NoteComment 
 }
 
 export function contextItemKey(item: ContextItem) {
+  if (item.type === "knowledge") return `knowledge:${item.id}`
   if (item.type === "note") return `note:${item.origin}:c=${item.commentID}`
   const key = `${item.type}:${item.path}:${item.selection?.startLine}:${item.selection?.endLine}`
 
@@ -301,7 +318,22 @@ const LegacyBrowserContextEntry = Schema.Struct({
   }),
 )
 
-const ContextEntry = Schema.Union([FileContextEntry, NoteContextEntry, LegacyBrowserContextEntry])
+const KnowledgeContextEntry = Schema.Struct({
+  ...KnowledgeContextItem.fields,
+  key: Persistence.optional(Schema.String),
+}).pipe(
+  Schema.decodeTo(Persistence.struct({ ...KnowledgeContextItem.fields, key: Schema.String }).pipe(Schema.toType), {
+    decode: SchemaGetter.transform((item) => ({ ...item, key: contextItemKey(item) })),
+    encode: SchemaGetter.transform((item) => item),
+  }),
+)
+
+const ContextEntry = Schema.Union([
+  FileContextEntry,
+  NoteContextEntry,
+  KnowledgeContextEntry,
+  LegacyBrowserContextEntry,
+])
 
 export const DEFAULT_PROMPT: Prompt = [{ type: "text", content: "", start: 0, end: 0 }]
 

@@ -32,6 +32,8 @@ import { WebSearchGroup } from "./groups/websearch.js"
 import { makeMcpGroup } from "./groups/mcp.js"
 import { CredentialGroup } from "./groups/credential.js"
 import { EnvironmentGroup } from "./groups/environment.js"
+import { ScheduleGroup } from "./groups/schedule.js"
+import { KnowledgeGroup } from "./groups/knowledge.js"
 import { ProjectGroup } from "./groups/project.js"
 import { WorktreeGroup } from "./groups/worktree.js"
 import { VcsGroup } from "./groups/vcs.js"
@@ -107,6 +109,8 @@ type ApiGroups<
   | typeof PersistentPtyGroup
   | typeof CredentialGroup
   | typeof EnvironmentGroup
+  | typeof ScheduleGroup
+  | typeof KnowledgeGroup
   | typeof CliGroup
   | LocationGroups<LocationId>
   | LocationGroup<LocationId, LocationService>
@@ -185,6 +189,8 @@ const makeApiFromGroup = <
     .add(makeMcpGroup(locationMiddleware))
     .add(CredentialGroup)
     .add(EnvironmentGroup)
+    .add(ScheduleGroup)
+    .add(KnowledgeGroup)
     .add(CliGroup)
     .add(ProjectGroup.middleware(locationMiddleware))
     .add(makeFormGroup(locationMiddleware))

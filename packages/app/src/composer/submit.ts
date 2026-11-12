@@ -95,7 +95,9 @@ export function createComposerSubmit(input: ComposerSubmitInput) {
         .map((item) =>
           item.type === "note"
             ? { ...item, live: item.live ? { ...item.live } : undefined }
-            : { ...item, selection: item.selection ? { ...item.selection } : undefined },
+            : item.type === "knowledge"
+              ? { ...item }
+              : { ...item, selection: item.selection ? { ...item.selection } : undefined },
         ),
     })
 
@@ -265,6 +267,7 @@ function handoffMessage(value: ComposerSubmission): SessionMessageUser {
         part.type === "path" ? [{ name: part.filename, mime: part.mime, path: part.path }] : [],
       ),
       comments: value.context.flatMap((item): PromptComment[] => {
+        if (item.type === "knowledge") return []
         const comment = item.comment?.trim()
 
         if (!comment) return []
@@ -300,7 +303,7 @@ function readSubmission(
   if (mode === "shell" && !text.trim()) return
   const images = prompt.filter((part): part is ImageAttachmentPart => part.type === "image")
   // Like the TUI's blank Enter, file chips alone send nothing; they wait for text.
-  const comments = context.filter((item) => !!item.comment?.trim()).length
+  const comments = context.filter((item) => item.type !== "knowledge" && !!item.comment?.trim()).length
 
   if (!text.trim() && !prompt.some(isBesideText) && comments === 0) return
 
@@ -372,33 +375,41 @@ function restoreSubmission(
   restored.target.set(restored.prompt, promptLength(restored.prompt))
   restored.target.mode.set(value.mode)
   restored.target.context.replaceComments(
-    restored.context
-      .filter((item) => !!item.comment?.trim())
-      .map((item) =>
-        item.type === "note"
-          ? {
-              type: "note",
-              origin: item.origin,
-              label: item.label,
-              icon: item.icon,
-              subject: item.subject,
-              href: item.href,
-              live: item.live,
-              comment: item.comment,
-              commentID: item.commentID,
-            }
-          : {
-              type: "file",
-              path: item.path,
-              selection: item.selection,
-              comment: item.comment,
-              commentID: item.commentID,
-              commentOrigin: item.commentOrigin,
-              preview: item.preview,
-            },
-      ),
+    restored.context.flatMap((item) =>
+      item.type === "knowledge" || !item.comment?.trim()
+        ? []
+        : [
+            item.type === "note"
+              ? {
+                  type: "note",
+                  origin: item.origin,
+                  label: item.label,
+                  icon: item.icon,
+                  subject: item.subject,
+                  href: item.href,
+                  live: item.live,
+                  comment: item.comment,
+                  commentID: item.commentID,
+                }
+              : {
+                  type: "file",
+                  path: item.path,
+                  selection: item.selection,
+                  comment: item.comment,
+                  commentID: item.commentID,
+                  commentOrigin: item.commentOrigin,
+                  preview: item.preview,
+                },
+          ],
+    ),
   )
   restored.context.forEach((item) => {
+    if (item.type === "knowledge") {
+      restored.target.context.add({ ...item })
+
+      return
+    }
+
     if (item.type === "file" && !item.comment?.trim())
       restored.target.context.add({
         type: "file",

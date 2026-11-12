@@ -5,6 +5,7 @@ import type {
   ContextItem,
   FileAttachmentPart,
   ImageAttachmentPart,
+  KnowledgeContextItem,
   NoteComment,
   NoteContextItem,
   PathAttachmentPart,
@@ -12,6 +13,7 @@ import type {
   QuotePart,
   SkillPart,
 } from "@/composer/state"
+import { MAX_KNOWLEDGE_SNIPPET } from "@/knowledge/context"
 import {
   formatAttachmentReference,
   formatCommentNote,
@@ -81,6 +83,14 @@ const isPathAttachment = (part: Prompt[number]): part is PathAttachmentPart => p
 
 const isQuote = (part: Prompt[number]): part is QuotePart => part.type === "quote"
 
+/** The sent form of attached knowledge: the retrieved passage with the citation that traces it back. */
+export function formatKnowledgeReference(item: KnowledgeContextItem) {
+  const kind = item.source === "document" ? "document" : "note"
+  const snippet = item.snippet.slice(0, MAX_KNOWLEDGE_SNIPPET).trim()
+
+  return `Knowledge ${kind} ${JSON.stringify(item.title)} (${item.reference}):\n${snippet}`
+}
+
 /** The sent form of a note: its optional link and live subject travel only when present. */
 export function noteComment(item: NoteContextItem, comment: string) {
   const note: NoteComment = {
@@ -132,6 +142,7 @@ export function buildPromptRequest(input: BuildPromptRequestInput): PromptReques
 
   const used = new Set(files.map((file) => file.uri))
   const comments: PromptComment[] = []
+  const knowledge: KnowledgeContextItem[] = []
 
   const mentioned = (comment: string) =>
     parseCommentMentions(comment).flatMap((path) => {
@@ -144,6 +155,13 @@ export function buildPromptRequest(input: BuildPromptRequestInput): PromptReques
     })
 
   const context = input.context.flatMap((item) => {
+    // Knowledge is cited in the text, so it never becomes a file the server would try to read.
+    if (item.type === "knowledge") {
+      knowledge.push(item)
+
+      return []
+    }
+
     if (item.type === "note") {
       const comment = item.comment.trim()
 
@@ -194,6 +212,7 @@ export function buildPromptRequest(input: BuildPromptRequestInput): PromptReques
       ...(input.text.trim() ? [input.text] : []),
       ...pastes.map((part) => part.text),
       ...attachments.map(formatAttachmentReference),
+      ...knowledge.map(formatKnowledgeReference),
       ...comments.map((comment) => (comment.type === "note" ? formatNoteComment(comment) : formatCommentNote(comment))),
     ].join("\n"),
     displayText: input.text,

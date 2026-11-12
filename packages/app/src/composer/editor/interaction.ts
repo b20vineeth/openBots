@@ -388,7 +388,13 @@ export function createComposerEditor(input: {
       return draft.state.context.items.find((item) => item.key === id)
     },
     comments() {
-      return draft.state.context.items.filter((item) => !!item.comment?.trim())
+      return draft.state.context.items.filter(
+        (item): item is Extract<ComposerComment, { type: "file" | "note" }> =>
+          item.type !== "knowledge" && !!item.comment?.trim(),
+      )
+    },
+    knowledge() {
+      return draft.state.context.items.flatMap((item) => (item.type === "knowledge" ? [item] : []))
     },
     files() {
       return draft.state.context.items.flatMap((item) => (item.type === "file" && !item.comment?.trim() ? [item] : []))
@@ -440,7 +446,7 @@ export function createComposerEditor(input: {
 
       if (persisted.prompt.some(isAttachment)) return true
 
-      if (persisted.context.items.some((item) => !!item.comment?.trim())) return true
+      if (persisted.context.items.some((item) => item.type !== "knowledge" && !!item.comment?.trim())) return true
 
       return persisted.prompt.some((part) => "content" in part && !!part.content.trim())
     },

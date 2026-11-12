@@ -29,6 +29,31 @@ const decode = Schema.decodeUnknownSync(
 )
 
 describe("composer persistence schemas", () => {
+  test("keeps attached knowledge and its citation across a persisted draft", () => {
+    const knowledge = {
+      type: "knowledge" as const,
+      id: "k1",
+      title: "Deploy runbook",
+      source: "document" as const,
+      reference: "runbook.md · part 1 of 1",
+      snippet: "Ship on Thursdays.",
+      projectID: "prj_1",
+    }
+
+    const value = decode({
+      prompt: [null],
+      context: {
+        items: [
+          { ...knowledge, key: "stale" },
+          // An unknown source is not knowledge the server could have produced.
+          { ...knowledge, id: "k2", source: "credential" },
+        ],
+      },
+    })
+
+    expect(value.context.items).toEqual([{ ...knowledge, key: "knowledge:k1" }])
+  })
+
   test("defaults missing or invalid fields independently and normalizes the cursor", () => {
     expect(decode({})).toEqual({ prompt: DEFAULT_PROMPT, context: { items: [] } })
     const selection = { startLine: 1, startChar: 0, endLine: 2, endChar: 3 }

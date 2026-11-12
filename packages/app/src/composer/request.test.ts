@@ -9,6 +9,55 @@ function inline(filename: string, mime: string, extra?: Partial<ImageAttachmentP
 }
 
 describe("buildPromptRequest", () => {
+  test("cites attached knowledge in the text without sending it as a file", () => {
+    const result = buildPromptRequest({
+      prompt: [{ type: "text", content: "Use the runbook", start: 0, end: 15 }],
+      context: [
+        {
+          key: "knowledge:k1",
+          type: "knowledge",
+          id: "k1",
+          title: "Deploy runbook",
+          source: "document",
+          reference: "runbook.md · part 1 of 1",
+          snippet: "Ship on Thursdays.",
+        },
+      ],
+      images: [],
+      text: "Use the runbook",
+      sessionDirectory: "/repo",
+    })
+
+    expect(result.files).toEqual([])
+    expect(result.comments).toEqual([])
+    expect(result.text).toContain("Use the runbook")
+    expect(result.text).toContain('Knowledge document "Deploy runbook" (runbook.md · part 1 of 1):')
+    expect(result.text).toContain("Ship on Thursdays.")
+  })
+
+  test("bounds a knowledge passage so a large document never enters the prompt whole", () => {
+    const result = buildPromptRequest({
+      prompt: [{ type: "text", content: "q", start: 0, end: 1 }],
+      context: [
+        {
+          key: "knowledge:k2",
+          type: "knowledge",
+          id: "k2",
+          title: "Long note",
+          source: "note",
+          reference: "note:k2",
+          snippet: "x".repeat(5000),
+        },
+      ],
+      images: [],
+      text: "q",
+      sessionDirectory: "/repo",
+    })
+
+    const passage = result.text.split("\n").at(-1) ?? ""
+    expect(passage.length).toBe(1200)
+  })
+
   test("builds text, files, and agents from the prompt", () => {
     const prompt: Prompt = [
       { type: "text", content: "hello", start: 0, end: 5 },

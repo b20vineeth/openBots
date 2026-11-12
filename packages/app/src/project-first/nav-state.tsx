@@ -4,7 +4,7 @@ import { createSimpleContext } from "@openbots/ui/context"
 import { ServerConnection, useServers } from "@/runtime/server/registry"
 import { useGlobal } from "@/runtime/server/runtime"
 import { useLayout } from "@/shell/state/layout"
-import { projectHref, tasksHref } from "@/shell/routes/session"
+import { knowledgeHref, projectHref, schedulerHref, tasksHref } from "@/shell/routes/session"
 import { useSettingsCommand } from "@/settings/command"
 import { settingsViewUrl } from "@/settings/route"
 import { useSettingsSurface } from "@/settings/surface"
@@ -67,14 +67,16 @@ export const { use: useAppNavigation, provider: AppNavigationProvider } = create
       if (next === "settings") return openSettings()
       // Extensions is a Settings surface; the rail addresses its tab directly.
       if (next === "extensions") return navigate(settingsViewUrl({ type: "root", tab: "extensions" }))
-      if (next === "tasks") {
+      if (next === "tasks" || next === "scheduler" || next === "knowledge") {
         const server = taskCenterServerKey({
           route: layout.route(),
           selection: layout.home.selection().server,
           visible: servers.visible.map(ServerConnection.key),
         })
 
-        if (server) navigate(tasksHref(server))
+        if (!server) return
+        if (next === "tasks") return navigate(tasksHref(server))
+        navigate(next === "scheduler" ? schedulerHref(server) : knowledgeHref(server))
         return
       }
       if (next === "projects") return void openProjects()

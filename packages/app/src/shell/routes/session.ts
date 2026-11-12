@@ -10,6 +10,14 @@ export function tasksHref(server: ServerConnection.Key) {
   return `/server/${base64Encode(server)}/tasks`
 }
 
+export function schedulerHref(server: ServerConnection.Key) {
+  return `/server/${base64Encode(server)}/scheduler`
+}
+
+export function knowledgeHref(server: ServerConnection.Key) {
+  return `/server/${base64Encode(server)}/knowledge`
+}
+
 export function projectHref(server: ServerConnection.Key, projectID: string) {
   return `/server/${base64Encode(server)}/project/${projectID}`
 }

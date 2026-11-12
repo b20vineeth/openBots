@@ -10,6 +10,8 @@ import { EventLogger } from "@openbots/core/event-logger"
 import { FileSystemSearch } from "@openbots/core/filesystem/search"
 import { Credential } from "@openbots/core/credential"
 import { EnvironmentVariables } from "@openbots/core/environment-variables"
+import { Schedule } from "@openbots/core/schedule"
+import { KnowledgeBase } from "@openbots/core/knowledge-base"
 import { Cli } from "@openbots/core/cli"
 import { Config } from "@openbots/core/config"
 import { PermissionSaved } from "@openbots/core/permission/saved"
@@ -56,6 +58,7 @@ import { layer } from "./location"
 import { formLocationLayer } from "./middleware/form-location"
 import { sessionLocationLayer } from "./middleware/session-location"
 import { ServerInfo } from "./server-info"
+import { ScheduleTicker } from "./schedule-ticker"
 import type { ServerOptions } from "./options"
 
 const applicationServiceNodes = [
@@ -88,6 +91,8 @@ const applicationServiceNodes = [
   PersistentPty.node,
   Credential.node,
   EnvironmentVariables.node,
+  Schedule.node,
+  KnowledgeBase.node,
   Cli.node,
   WellKnown.node,
   ServerPairing.node,
@@ -201,7 +206,13 @@ function makeRoutes<AuthError, AuthServices>(
         Layer.provideMerge(services),
         Layer.provideMerge(HttpRouter.layer),
       )
-      return Layer.merge(api, V1Migration.layer.pipe(Layer.provide(services)))
+      // The scheduler runs as a scoped fiber beside the HTTP app: reminders fire at their due time
+      // whether or not a client is connected, and stop with the server's application scope.
+      return Layer.mergeAll(
+        api,
+        V1Migration.layer.pipe(Layer.provide(services)),
+        ScheduleTicker.layer.pipe(Layer.provide(services)),
+      )
     }),
   )
 }

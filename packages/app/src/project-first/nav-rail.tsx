@@ -12,6 +12,8 @@ export { sidebarSectionForPath, sidebarSections } from "./nav-model"
 const labels: Record<SidebarSection, string> = {
   home: "sidebar.nav.home",
   projects: "sidebar.nav.projects",
+  scheduler: "sidebar.nav.scheduler",
+  knowledge: "sidebar.nav.knowledge",
   tasks: "sidebar.nav.tasks",
   extensions: "sidebar.nav.extensions",
   settings: "sidebar.nav.settings",
@@ -20,6 +22,8 @@ const labels: Record<SidebarSection, string> = {
 const icons: Record<SidebarSection, LucideIconName> = {
   home: "home",
   projects: "folder",
+  scheduler: "calendar-clock",
+  knowledge: "book-open",
   tasks: "calendar",
   extensions: "blocks",
   settings: "settings",

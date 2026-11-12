@@ -66,6 +66,7 @@ import m63 from "./migration/20261107045100_task_attempt.js"
 import m64 from "./migration/20261107045243_task_history.js"
 import m65 from "./migration/20261109233656_ob-env-secure-environment-management.js"
 import m66 from "./migration/20261110000751_ob-env-environments-and-defaults.js"
+import m67 from "./migration/20261112011618_schedule.js"
 
 export const migrations = [
   m00,
@@ -135,4 +136,5 @@ export const migrations = [
   m64,
   m65,
   m66,
+  m67,
 ] satisfies DatabaseMigration.Migration[]

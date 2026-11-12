@@ -75,9 +75,45 @@ export const Entry = Schema.Struct({
 }).annotate({ identifier: "Knowledge.Entry" })
 export interface Entry extends Schema.Schema.Type<typeof Entry> {}
 
+/** An uploaded document whose text is chunked for retrieval. Credentials never belong here. */
+export const FileKind = Schema.Literals(["pdf", "docx", "txt", "markdown"]).annotate({
+  identifier: "Knowledge.FileKind",
+})
+export type FileKind = typeof FileKind.Type
+
+export const IndexState = Schema.Literals(["pending", "indexed", "failed"]).annotate({
+  identifier: "Knowledge.IndexState",
+})
+export type IndexState = typeof IndexState.Type
+
+export const Chunk = Schema.Struct({
+  index: NonNegativeInt,
+  text: Schema.String,
+  offset: NonNegativeInt,
+}).annotate({ identifier: "Knowledge.Chunk" })
+export interface Chunk extends Schema.Schema.Type<typeof Chunk> {}
+
+export const File = Schema.Struct({
+  id: ID,
+  name: Schema.String,
+  kind: FileKind,
+  /** Bytes as uploaded, so the size shown is the file's, not the extracted text's. */
+  size: NonNegativeInt,
+  scope: Scope,
+  projectID: optional(ProjectV2ID),
+  /** Extracted plain text; retrieval only ever answers from here. */
+  text: Schema.String,
+  chunks: Schema.Array(Chunk),
+  index: IndexState,
+  indexError: optional(Schema.String),
+  time: Schema.Struct({ created: NonNegativeInt, updated: NonNegativeInt }),
+}).annotate({ identifier: "Knowledge.File" })
+export interface File extends Schema.Schema.Type<typeof File> {}
+
 export const Document = Schema.Struct({
   version: Schema.Literal(1),
   entries: Schema.Array(Entry),
+  files: optional(Schema.Array(File)),
 }).annotate({ identifier: "Knowledge.Document" })
 export interface Document extends Schema.Schema.Type<typeof Document> {}
 
@@ -98,7 +134,8 @@ export const CreateInput = Schema.Struct({
 export interface CreateInput extends Schema.Schema.Type<typeof CreateInput> {}
 
 export const UpdateInput = Schema.Struct({
-  id: ID,
+  /** The route's note id; a plain string so the transport input stays portable. */
+  id: Schema.String,
   /** The project the caller acts in; a project note from another project must not change. */
   projectID: optional(ProjectV2ID),
   title: optional(Title),
@@ -113,6 +150,36 @@ export const UpdateInput = Schema.Struct({
 export interface UpdateInput extends Schema.Schema.Type<typeof UpdateInput> {}
 
 /** A portable note: no ID, no project association, no credential reference. */
+/** A retrieval hit naming exactly where the answer came from. */
+export const SearchHit = Schema.Struct({
+  source: Schema.Literals(["note", "document"]).annotate({ identifier: "Knowledge.SearchSource" }),
+  id: Schema.String,
+  title: Schema.String,
+  snippet: Schema.String,
+  /** A citation the agent can show: note title, or document name and chunk position. */
+  reference: Schema.String,
+  score: Schema.Number,
+  projectID: optional(ProjectV2ID),
+}).annotate({ identifier: "Knowledge.SearchHit" })
+export interface SearchHit extends Schema.Schema.Type<typeof SearchHit> {}
+
+export const UploadInput = Schema.Struct({
+  name: Schema.String,
+  /** Base64-encoded file bytes. */
+  data: Schema.String,
+  scope: optional(Scope),
+  projectID: optional(ProjectV2ID),
+}).annotate({ identifier: "Knowledge.UploadInput" })
+export interface UploadInput extends Schema.Schema.Type<typeof UploadInput> {}
+
+export const Stats = Schema.Struct({
+  notes: NonNegativeInt,
+  documents: NonNegativeInt,
+  chunks: NonNegativeInt,
+  failed: NonNegativeInt,
+}).annotate({ identifier: "Knowledge.Stats" })
+export interface Stats extends Schema.Schema.Type<typeof Stats> {}
+
 export const Portable = Schema.Struct({
   title: Schema.String,
   content: Schema.String,

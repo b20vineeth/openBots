@@ -243,6 +243,46 @@ import type {
   EnvironmentImportOutput,
   EnvironmentRevealInput,
   EnvironmentRevealOutput,
+  ScheduleListOutput,
+  ScheduleCreateInput,
+  ScheduleCreateOutput,
+  ScheduleUpdateInput,
+  ScheduleUpdateOutput,
+  ScheduleRemoveInput,
+  ScheduleRemoveOutput,
+  SchedulePauseInput,
+  SchedulePauseOutput,
+  ScheduleResumeInput,
+  ScheduleResumeOutput,
+  ScheduleRunInput,
+  ScheduleRunOutput,
+  ScheduleCancelInput,
+  ScheduleCancelOutput,
+  ScheduleRunsInput,
+  ScheduleRunsOutput,
+  ScheduleRetryInput,
+  ScheduleRetryOutput,
+  ScheduleHealthOutput,
+  KnowledgeListInput,
+  KnowledgeListOutput,
+  KnowledgeCreateInput,
+  KnowledgeCreateOutput,
+  KnowledgeUpdateInput,
+  KnowledgeUpdateOutput,
+  KnowledgeRemoveInput,
+  KnowledgeRemoveOutput,
+  KnowledgeSearchInput,
+  KnowledgeSearchOutput,
+  KnowledgeStatsInput,
+  KnowledgeStatsOutput,
+  KnowledgeFilesInput,
+  KnowledgeFilesOutput,
+  KnowledgeUploadInput,
+  KnowledgeUploadOutput,
+  KnowledgeReindexInput,
+  KnowledgeReindexOutput,
+  KnowledgeRemoveFileInput,
+  KnowledgeRemoveFileOutput,
   CliListInput,
   CliListOutput,
   CliConfigureInput,
@@ -1709,6 +1749,252 @@ const adaptGroupEnvironment = (raw: RawClient["server.environment"]) => ({
   reveal: EndpointEnvironmentReveal(raw),
 })
 
+const EndpointScheduleList = (raw: RawClient["server.schedule"]) => () =>
+  preserveEffect<ScheduleListOutput>()(
+    raw["schedule.list"]({}).pipe(
+      Effect.mapError(mapClientError),
+      Effect.map((value) => value.data),
+    ),
+  )
+
+const EndpointScheduleCreate = (raw: RawClient["server.schedule"]) => (input: ScheduleCreateInput) =>
+  preserveEffect<ScheduleCreateOutput>()(
+    raw["schedule.create"]({
+      payload: {
+        title: input["title"],
+        prompt: input["prompt"],
+        agent: input["agent"],
+        model: input["model"],
+        projectID: input["projectID"],
+        kind: input["kind"],
+        at: input["at"],
+        everyMinutes: input["everyMinutes"],
+        cron: input["cron"],
+        timezone: input["timezone"],
+      },
+    }).pipe(
+      Effect.mapError(mapClientError),
+      Effect.map((value) => value.data),
+    ),
+  )
+
+const EndpointScheduleUpdate = (raw: RawClient["server.schedule"]) => (input: ScheduleUpdateInput) =>
+  preserveEffect<ScheduleUpdateOutput>()(
+    raw["schedule.update"]({
+      params: { scheduleID: input["scheduleID"] },
+      payload: {
+        id: input["id"],
+        title: input["title"],
+        prompt: input["prompt"],
+        agent: input["agent"],
+        model: input["model"],
+        projectID: input["projectID"],
+        kind: input["kind"],
+        at: input["at"],
+        everyMinutes: input["everyMinutes"],
+        cron: input["cron"],
+        timezone: input["timezone"],
+      },
+    }).pipe(
+      Effect.mapError(mapClientError),
+      Effect.map((value) => value.data),
+    ),
+  )
+
+const EndpointScheduleRemove = (raw: RawClient["server.schedule"]) => (input: ScheduleRemoveInput) =>
+  preserveEffect<ScheduleRemoveOutput>()(
+    raw["schedule.remove"]({ params: { scheduleID: input["scheduleID"] } }).pipe(Effect.mapError(mapClientError)),
+  )
+
+const EndpointSchedulePause = (raw: RawClient["server.schedule"]) => (input: SchedulePauseInput) =>
+  preserveEffect<SchedulePauseOutput>()(
+    raw["schedule.pause"]({ params: { scheduleID: input["scheduleID"] } }).pipe(
+      Effect.mapError(mapClientError),
+      Effect.map((value) => value.data),
+    ),
+  )
+
+const EndpointScheduleResume = (raw: RawClient["server.schedule"]) => (input: ScheduleResumeInput) =>
+  preserveEffect<ScheduleResumeOutput>()(
+    raw["schedule.resume"]({ params: { scheduleID: input["scheduleID"] } }).pipe(
+      Effect.mapError(mapClientError),
+      Effect.map((value) => value.data),
+    ),
+  )
+
+const EndpointScheduleRun = (raw: RawClient["server.schedule"]) => (input: ScheduleRunInput) =>
+  preserveEffect<ScheduleRunOutput>()(
+    raw["schedule.run"]({ params: { scheduleID: input["scheduleID"] } }).pipe(
+      Effect.mapError(mapClientError),
+      Effect.map((value) => value.data),
+    ),
+  )
+
+const EndpointScheduleCancel = (raw: RawClient["server.schedule"]) => (input: ScheduleCancelInput) =>
+  preserveEffect<ScheduleCancelOutput>()(
+    raw["schedule.cancel"]({ params: { scheduleID: input["scheduleID"] } }).pipe(Effect.mapError(mapClientError)),
+  )
+
+const EndpointScheduleRuns = (raw: RawClient["server.schedule"]) => (input: ScheduleRunsInput) =>
+  preserveEffect<ScheduleRunsOutput>()(
+    raw["schedule.runs"]({ params: { scheduleID: input["scheduleID"] }, query: { limit: input["limit"] } }).pipe(
+      Effect.mapError(mapClientError),
+      Effect.map((value) => value.data),
+    ),
+  )
+
+const EndpointScheduleRetry = (raw: RawClient["server.schedule"]) => (input: ScheduleRetryInput) =>
+  preserveEffect<ScheduleRetryOutput>()(
+    raw["schedule.retry"]({ params: { runID: input["runID"] } }).pipe(
+      Effect.mapError(mapClientError),
+      Effect.map((value) => value.data),
+    ),
+  )
+
+const EndpointScheduleHealth = (raw: RawClient["server.schedule"]) => () =>
+  preserveEffect<ScheduleHealthOutput>()(
+    raw["schedule.health"]({}).pipe(
+      Effect.mapError(mapClientError),
+      Effect.map((value) => value.data),
+    ),
+  )
+
+const adaptGroupSchedule = (raw: RawClient["server.schedule"]) => ({
+  list: EndpointScheduleList(raw),
+  create: EndpointScheduleCreate(raw),
+  update: EndpointScheduleUpdate(raw),
+  remove: EndpointScheduleRemove(raw),
+  pause: EndpointSchedulePause(raw),
+  resume: EndpointScheduleResume(raw),
+  run: EndpointScheduleRun(raw),
+  cancel: EndpointScheduleCancel(raw),
+  runs: EndpointScheduleRuns(raw),
+  retry: EndpointScheduleRetry(raw),
+  health: EndpointScheduleHealth(raw),
+})
+
+const EndpointKnowledgeList = (raw: RawClient["server.knowledge"]) => (input?: KnowledgeListInput) =>
+  preserveEffect<KnowledgeListOutput>()(
+    raw["knowledge.list"]({ query: { projectID: input?.["projectID"], search: input?.["search"] } }).pipe(
+      Effect.mapError(mapClientError),
+      Effect.map((value) => value.data),
+    ),
+  )
+
+const EndpointKnowledgeCreate = (raw: RawClient["server.knowledge"]) => (input: KnowledgeCreateInput) =>
+  preserveEffect<KnowledgeCreateOutput>()(
+    raw["knowledge.create"]({
+      payload: {
+        title: input["title"],
+        content: input["content"],
+        contentType: input["contentType"],
+        category: input["category"],
+        tags: input["tags"],
+        scope: input["scope"],
+        projectID: input["projectID"],
+        source: input["source"],
+        sourceReference: input["sourceReference"],
+        sensitivity: input["sensitivity"],
+        credentialID: input["credentialID"],
+        expiresAt: input["expiresAt"],
+      },
+    }).pipe(
+      Effect.mapError(mapClientError),
+      Effect.map((value) => value.data),
+    ),
+  )
+
+const EndpointKnowledgeUpdate = (raw: RawClient["server.knowledge"]) => (input: KnowledgeUpdateInput) =>
+  preserveEffect<KnowledgeUpdateOutput>()(
+    raw["knowledge.update"]({
+      params: { entryID: input["entryID"] },
+      payload: {
+        id: input["id"],
+        projectID: input["projectID"],
+        title: input["title"],
+        content: input["content"],
+        contentType: input["contentType"],
+        category: input["category"],
+        tags: input["tags"],
+        sensitivity: input["sensitivity"],
+        credentialID: input["credentialID"],
+        expiresAt: input["expiresAt"],
+      },
+    }).pipe(
+      Effect.mapError(mapClientError),
+      Effect.map((value) => value.data),
+    ),
+  )
+
+const EndpointKnowledgeRemove = (raw: RawClient["server.knowledge"]) => (input: KnowledgeRemoveInput) =>
+  preserveEffect<KnowledgeRemoveOutput>()(
+    raw["knowledge.remove"]({ params: { entryID: input["entryID"] }, query: { projectID: input["projectID"] } }).pipe(
+      Effect.mapError(mapClientError),
+    ),
+  )
+
+const EndpointKnowledgeSearch = (raw: RawClient["server.knowledge"]) => (input: KnowledgeSearchInput) =>
+  preserveEffect<KnowledgeSearchOutput>()(
+    raw["knowledge.search"]({ query: { q: input["q"], projectID: input["projectID"], limit: input["limit"] } }).pipe(
+      Effect.mapError(mapClientError),
+      Effect.map((value) => value.data),
+    ),
+  )
+
+const EndpointKnowledgeStats = (raw: RawClient["server.knowledge"]) => (input?: KnowledgeStatsInput) =>
+  preserveEffect<KnowledgeStatsOutput>()(
+    raw["knowledge.stats"]({ query: { projectID: input?.["projectID"] } }).pipe(
+      Effect.mapError(mapClientError),
+      Effect.map((value) => value.data),
+    ),
+  )
+
+const EndpointKnowledgeFiles = (raw: RawClient["server.knowledge"]) => (input?: KnowledgeFilesInput) =>
+  preserveEffect<KnowledgeFilesOutput>()(
+    raw["knowledge.files"]({ query: { projectID: input?.["projectID"] } }).pipe(
+      Effect.mapError(mapClientError),
+      Effect.map((value) => value.data),
+    ),
+  )
+
+const EndpointKnowledgeUpload = (raw: RawClient["server.knowledge"]) => (input: KnowledgeUploadInput) =>
+  preserveEffect<KnowledgeUploadOutput>()(
+    raw["knowledge.upload"]({
+      payload: { name: input["name"], data: input["data"], scope: input["scope"], projectID: input["projectID"] },
+    }).pipe(
+      Effect.mapError(mapClientError),
+      Effect.map((value) => value.data),
+    ),
+  )
+
+const EndpointKnowledgeReindex = (raw: RawClient["server.knowledge"]) => (input: KnowledgeReindexInput) =>
+  preserveEffect<KnowledgeReindexOutput>()(
+    raw["knowledge.reindex"]({ params: { fileID: input["fileID"] }, query: { projectID: input["projectID"] } }).pipe(
+      Effect.mapError(mapClientError),
+      Effect.map((value) => value.data),
+    ),
+  )
+
+const EndpointKnowledgeRemoveFile = (raw: RawClient["server.knowledge"]) => (input: KnowledgeRemoveFileInput) =>
+  preserveEffect<KnowledgeRemoveFileOutput>()(
+    raw["knowledge.removeFile"]({ params: { fileID: input["fileID"] }, query: { projectID: input["projectID"] } }).pipe(
+      Effect.mapError(mapClientError),
+    ),
+  )
+
+const adaptGroupKnowledge = (raw: RawClient["server.knowledge"]) => ({
+  list: EndpointKnowledgeList(raw),
+  create: EndpointKnowledgeCreate(raw),
+  update: EndpointKnowledgeUpdate(raw),
+  remove: EndpointKnowledgeRemove(raw),
+  search: EndpointKnowledgeSearch(raw),
+  stats: EndpointKnowledgeStats(raw),
+  files: EndpointKnowledgeFiles(raw),
+  upload: EndpointKnowledgeUpload(raw),
+  reindex: EndpointKnowledgeReindex(raw),
+  removeFile: EndpointKnowledgeRemoveFile(raw),
+})
+
 const EndpointCliList = (raw: RawClient["server.cli"]) => (input?: CliListInput) =>
   preserveEffect<CliListOutput>()(
     raw["cli.list"]({ query: { refresh: input?.["refresh"] } }).pipe(
@@ -2515,6 +2801,8 @@ const adaptClient = (raw: RawClient) => ({
   mcp: adaptGroupMcp(raw["server.mcp"]),
   credential: adaptGroupCredential(raw["server.credential"]),
   environment: adaptGroupEnvironment(raw["server.environment"]),
+  schedule: adaptGroupSchedule(raw["server.schedule"]),
+  knowledge: adaptGroupKnowledge(raw["server.knowledge"]),
   cli: adaptGroupCli(raw["server.cli"]),
   project: adaptGroupProject(raw["server.project"]),
   form: adaptGroupForm(raw["server.form"]),

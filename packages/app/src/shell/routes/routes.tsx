@@ -26,6 +26,10 @@ const ConnectServerScreen = lazy(() =>
 
 const TaskCenter = lazy(() => import("@/task-center/screen").then((module) => ({ default: module.TaskCenterScreen })))
 
+const SchedulerScreen = lazy(() => import("@/scheduler/screen").then((module) => ({ default: module.SchedulerScreen })))
+
+const KnowledgeScreen = lazy(() => import("@/knowledge/screen").then((module) => ({ default: module.KnowledgeScreen })))
+
 const TargetSessionRouteContent = lazy(() =>
   loadSessionRoute().then((module) => ({ default: module.TargetSessionRouteContent })),
 )
@@ -39,6 +43,10 @@ export function preloadRoute(url: string) {
 
   if (/^\/server\/[^/]+\/tasks$/.test(pathname)) return TaskCenter.preload().then(() => undefined)
 
+  if (/^\/server\/[^/]+\/scheduler$/.test(pathname)) return SchedulerScreen.preload().then(() => undefined)
+
+  if (/^\/server\/[^/]+\/knowledge$/.test(pathname)) return KnowledgeScreen.preload().then(() => undefined)
+
   if (/^\/server\/[^/]+\/session\/[^/]+$/.test(pathname))
     return TargetSessionRouteContent.preload().then(() => undefined)
 
@@ -51,6 +59,8 @@ export function AppRoutes() {
       <Route path="/" component={ProjectLanding} />
       <Route path="/settings" component={SettingsScreen} />
       <Route path="/server/:serverKey/tasks" component={TaskCenter} />
+      <Route path="/server/:serverKey/scheduler" component={SchedulerScreen} />
+      <Route path="/server/:serverKey/knowledge" component={KnowledgeScreen} />
       <Route path="/server/:serverKey/project/:projectID" component={ProjectOverview} />
       <Route
         path="/server/:serverKey/session/:id"

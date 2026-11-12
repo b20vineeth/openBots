@@ -82,7 +82,7 @@ export function createComposerModel(adapter: ComposerAdapter, options?: { queue?
   const commentCount = createMemo(() => {
     if (mode() === "shell") return 0
 
-    return prompt.context.items().filter((item) => !!item.comment?.trim()).length
+    return prompt.context.items().filter((item) => item.type !== "knowledge" && !!item.comment?.trim()).length
   })
 
   const blank = createMemo(() => {
@@ -112,9 +112,10 @@ export function createComposerModel(adapter: ComposerAdapter, options?: { queue?
     const byID = new Map(comments.all().map((item) => [`${item.file}\n${item.id}`, item] as const))
 
     return prompt.context.items().flatMap((item) => {
+      if (item.type !== "file") return []
       const comment = item.comment?.trim()
 
-      if (!comment || item.type !== "file") return []
+      if (!comment) return []
       const selection = item.commentID ? byID.get(`${item.path}\n${item.commentID}`)?.selection : undefined
 
       const nextSelection =
@@ -348,7 +349,9 @@ export function createComposerModel(adapter: ComposerAdapter, options?: { queue?
         return
       }
 
-      if (item) openComment(item, links, extensions.current(), files, comments)
+      // A knowledge chip has no source in the workspace; its citation is already the attached passage.
+      if (!item || item.type === "knowledge") return
+      openComment(item, links, extensions.current(), files, comments)
     },
     onEditor(element) {
       // SAFETY: the editor's only `setEditor` call passes its editable root, a `<div>` (`editor/editor.tsx`).

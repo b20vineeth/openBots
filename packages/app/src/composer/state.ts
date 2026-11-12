@@ -23,6 +23,7 @@ export type {
   FileAttachmentPart,
   FileContextItem,
   ImageAttachmentPart,
+  KnowledgeContextItem,
   NoteComment,
   NoteContextItem,
   PasteAttachmentPart,
@@ -42,7 +43,7 @@ type InitialPrompt = {
 }
 
 export function isCommentItem(item: ContextItem | (ContextItem & { key: string })) {
-  return !!item.comment?.trim()
+  return "comment" in item && !!item.comment?.trim()
 }
 
 function createComposerActions(setStore: SetStoreFunction<ComposerStore>) {
@@ -116,10 +117,7 @@ export interface ComposerStateValue {
   readonly capture: () => ComposerStateValue
 }
 
-function createComposerStateValue(
-  store: ComposerStore,
-  setStore: SetStoreFunction<ComposerStore>,
-): ComposerStateValue {
+function createComposerStateValue(store: ComposerStore, setStore: SetStoreFunction<ComposerStore>): ComposerStateValue {
   const actions = createComposerActions(setStore)
 
   const clearRetry = () => {
@@ -163,14 +161,16 @@ function createComposerStateValue(
       },
       /** Removes the file comment or note with this commentID. */
       removeComment(commentID: string) {
-        setStore("context", "items", (items) => items.filter((item) => item.commentID !== commentID))
+        setStore("context", "items", (items) =>
+          items.filter((item) => item.type === "knowledge" || item.commentID !== commentID),
+        )
         clearRetry()
       },
       /** Edits the file comment or note with this commentID; only file comments carry a preview. */
       updateComment(commentID: string, next: { readonly comment?: string; readonly preview?: string }) {
         setStore("context", "items", (items) =>
           items.map((item) => {
-            if (item.commentID !== commentID) return item
+            if (item.type === "knowledge" || item.commentID !== commentID) return item
 
             const value =
               item.type === "file" ? { ...item, ...next } : { ...item, comment: next.comment ?? item.comment }

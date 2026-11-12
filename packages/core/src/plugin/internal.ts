@@ -91,6 +91,8 @@ import { ShellTool } from "../tool/plugin/shell.js"
 import { SkillTool } from "../tool/plugin/skill.js"
 import { SubagentTool } from "../tool/plugin/subagent.js"
 import { TodoTool } from "../tool/plugin/todo.js"
+import { KnowledgeTool } from "../tool/plugin/knowledge.js"
+import { KnowledgeBase } from "../knowledge-base.js"
 import { Tool } from "../tool.js"
 import { ToolOutput } from "../tool-output.js"
 import { PlaywrightTool } from "../tool/plugin/playwright.js"
@@ -139,6 +141,7 @@ const services = [
   Image.Service,
   InstructionDiscovery.Service,
   Integration.Service,
+  KnowledgeBase.Service,
   Job.Service,
   KV.Service,
   LLMClient.Service,
@@ -203,6 +206,7 @@ export const requirements = LayerNode.group([
   Image.node,
   InstructionDiscovery.node,
   Integration.node,
+  KnowledgeBase.node,
   Job.node,
   WorkspaceGate.node,
   KV.node,
@@ -275,6 +279,7 @@ const pre = [
   ReadTool.Plugin,
   ShellTool.Plugin,
   SkillTool.Plugin,
+  KnowledgeTool.Plugin,
   SubagentTool.Plugin,
   RequirementPlugin.Plugin,
   PlanningPlugin.Plugin,

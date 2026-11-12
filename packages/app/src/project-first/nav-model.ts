@@ -1,6 +1,6 @@
 /** Pure navigation model for the compact rail, kept free of JSX so it can be unit tested directly. */
 
-export type SidebarSection = "home" | "projects" | "tasks" | "extensions" | "settings"
+export type SidebarSection = "home" | "projects" | "scheduler" | "knowledge" | "tasks" | "extensions" | "settings"
 
 /**
  * Destinations the application actually implements, in rail order. A group is separated from the next
@@ -8,7 +8,8 @@ export type SidebarSection = "home" | "projects" | "tasks" | "extensions" | "set
  */
 export const sidebarGroups: readonly (readonly SidebarSection[])[] = [
   ["home", "projects"],
-  ["tasks", "extensions"],
+  ["scheduler", "knowledge"],
+  ["extensions"],
 ]
 
 export const sidebarSections: readonly SidebarSection[] = [...sidebarGroups.flat(), "settings"]
@@ -22,6 +23,9 @@ export const EXTENSIONS_TAB = "extensions"
  */
 export function sidebarSectionForPath(pathname: string, settingsTab?: string): SidebarSection {
   if (settingsTab) return settingsTab === EXTENSIONS_TAB ? "extensions" : "settings"
+  if (/^\/server\/[^/]+\/scheduler$/.test(pathname)) return "scheduler"
+  if (/^\/server\/[^/]+\/knowledge$/.test(pathname)) return "knowledge"
+  // The Task Center keeps its route but no longer has a rail item of its own.
   if (/^\/server\/[^/]+\/tasks$/.test(pathname)) return "tasks"
   // A chat or project screen keeps Projects selected; everything else is the Home screen.
   return pathname === "/new-session" || /^\/server\/[^/]+\/(session|project)\//.test(pathname) ? "projects" : "home"

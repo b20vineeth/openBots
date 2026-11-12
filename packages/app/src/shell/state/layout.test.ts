@@ -29,6 +29,18 @@ test("task center has its own layout route", () => {
   })
 })
 
+test("scheduler and knowledge base have their own layout routes", () => {
+  expect(currentRoute(`/server/${local}/scheduler`, "")).toEqual({
+    type: "scheduler",
+    server: ServerConnection.Key.make("local"),
+  })
+  expect(currentRoute(`/server/${local}/knowledge`, "")).toEqual({
+    type: "knowledge",
+    server: ServerConnection.Key.make("local"),
+  })
+  expect(() => currentRoute(`/server/${local}/scheduler/extra`, "")).toThrow("Unrecognised route!")
+})
+
 test("task center route rejects extra segments, a missing server key and a malformed key", () => {
   expect(() => currentRoute("/tasks", "")).toThrow("Unrecognised route!")
   expect(() => currentRoute(`/server/${local}/tasks/extra`, "")).toThrow("Unrecognised route!")

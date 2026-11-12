@@ -14,6 +14,7 @@ import { Form } from "@openbots/schema/form"
 import { Instruction } from "@openbots/schema/instruction"
 import { InstructionEntry } from "@openbots/schema/instruction-entry"
 import { Integration } from "@openbots/schema/integration"
+import { Knowledge } from "@openbots/schema/knowledge"
 import { Location } from "@openbots/schema/location"
 import { Mcp } from "@openbots/schema/mcp"
 import { Model } from "@openbots/schema/model"
@@ -33,6 +34,7 @@ import { PtyTicket } from "@openbots/schema/pty-ticket"
 import { Question } from "@openbots/schema/question"
 import { Reference } from "@openbots/schema/reference"
 import { AbsolutePath, RelativePath } from "@openbots/schema/schema"
+import { Schedule } from "@openbots/schema/schedule"
 import { Session } from "@openbots/schema/session"
 import { SessionMessage } from "@openbots/schema/session-message"
 import { SessionInbox } from "@openbots/schema/session-inbox"
@@ -65,6 +67,7 @@ const effectTypeReferences = [
   ...namespaceTypes("Instruction", "@openbots/schema/instruction", Instruction),
   ...namespaceTypes("InstructionEntry", "@openbots/schema/instruction-entry", InstructionEntry),
   ...namespaceTypes("Integration", "@openbots/schema/integration", Integration),
+  ...namespaceTypes("Knowledge", "@openbots/schema/knowledge", Knowledge),
   typeReference("Location.PublicRef", "@openbots/schema/location", Location.PublicRef),
   typeReference("Location.PublicInfo", "@openbots/schema/location", Location.PublicInfo),
   ...namespaceTypes("Mcp", "@openbots/schema/mcp", Mcp),
@@ -83,6 +86,7 @@ const effectTypeReferences = [
   ...namespaceTypes("PtyTicket", "@openbots/schema/pty-ticket", PtyTicket),
   ...namespaceTypes("Question", "@openbots/schema/question", Question),
   ...namespaceTypes("Reference", "@openbots/schema/reference", Reference),
+  ...namespaceTypes("Schedule", "@openbots/schema/schedule", Schedule),
   ...namespaceTypes("Session", "@openbots/schema/session", Session),
   ...namespaceTypes("SessionMessage", "@openbots/schema/session-message", SessionMessage),
   ...namespaceTypes("SessionInbox", "@openbots/schema/session-inbox", SessionInbox),

@@ -66,12 +66,12 @@ describe("extension notes", () => {
     context.add({ ...note, commentID: "note" })
     context.updateComment("note", { comment: "Rename that" })
     context.updateComment("file", { comment: "Keep this" })
-    expect(context.items().map((item) => [item.commentID, item.comment])).toEqual([
+    expect(context.items().flatMap((item) => (item.type === "knowledge" ? [] : [[item.commentID, item.comment]]))).toEqual([
       ["file", "Keep this"],
       ["note", "Rename that"],
     ])
     context.removeComment("note")
-    expect(context.items().map((item) => item.commentID)).toEqual(["file"])
+    expect(context.items().flatMap((item) => (item.type === "knowledge" ? [] : [item.commentID]))).toEqual(["file"])
   })
 
   test("return to the composer without their live part", () => {

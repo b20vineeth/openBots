@@ -237,6 +237,46 @@ import type {
   EnvironmentImportOutput,
   EnvironmentRevealInput,
   EnvironmentRevealOutput,
+  ScheduleListOutput,
+  ScheduleCreateInput,
+  ScheduleCreateOutput,
+  ScheduleUpdateInput,
+  ScheduleUpdateOutput,
+  ScheduleRemoveInput,
+  ScheduleRemoveOutput,
+  SchedulePauseInput,
+  SchedulePauseOutput,
+  ScheduleResumeInput,
+  ScheduleResumeOutput,
+  ScheduleRunInput,
+  ScheduleRunOutput,
+  ScheduleCancelInput,
+  ScheduleCancelOutput,
+  ScheduleRunsInput,
+  ScheduleRunsOutput,
+  ScheduleRetryInput,
+  ScheduleRetryOutput,
+  ScheduleHealthOutput,
+  KnowledgeListInput,
+  KnowledgeListOutput,
+  KnowledgeCreateInput,
+  KnowledgeCreateOutput,
+  KnowledgeUpdateInput,
+  KnowledgeUpdateOutput,
+  KnowledgeRemoveInput,
+  KnowledgeRemoveOutput,
+  KnowledgeSearchInput,
+  KnowledgeSearchOutput,
+  KnowledgeStatsInput,
+  KnowledgeStatsOutput,
+  KnowledgeFilesInput,
+  KnowledgeFilesOutput,
+  KnowledgeUploadInput,
+  KnowledgeUploadOutput,
+  KnowledgeReindexInput,
+  KnowledgeReindexOutput,
+  KnowledgeRemoveFileInput,
+  KnowledgeRemoveFileOutput,
   CliListInput,
   CliListOutput,
   CliConfigureInput,
@@ -2199,6 +2239,295 @@ export function make(options: ClientOptions) {
           },
           requestOptions,
         ).then((value) => value.data),
+    },
+    schedule: {
+      list: (requestOptions?: RequestOptions) =>
+        request<{ readonly data: ScheduleListOutput }>(
+          { method: "GET", path: `/api/schedule`, successStatus: 200, declaredStatuses: [400, 401], empty: false },
+          requestOptions,
+        ).then((value) => value.data),
+      create: (input: ScheduleCreateInput, requestOptions?: RequestOptions) =>
+        request<{ readonly data: ScheduleCreateOutput }>(
+          {
+            method: "POST",
+            path: `/api/schedule`,
+            body: {
+              title: input["title"],
+              prompt: input["prompt"],
+              agent: input["agent"],
+              model: input["model"],
+              projectID: input["projectID"],
+              kind: input["kind"],
+              at: input["at"],
+              everyMinutes: input["everyMinutes"],
+              cron: input["cron"],
+              timezone: input["timezone"],
+            },
+            successStatus: 200,
+            declaredStatuses: [400, 401],
+            empty: false,
+          },
+          requestOptions,
+        ).then((value) => value.data),
+      update: (input: ScheduleUpdateInput, requestOptions?: RequestOptions) =>
+        request<{ readonly data: ScheduleUpdateOutput }>(
+          {
+            method: "PATCH",
+            path: `/api/schedule/${encodeURIComponent(input.scheduleID)}`,
+            body: {
+              id: input["id"],
+              title: input["title"],
+              prompt: input["prompt"],
+              agent: input["agent"],
+              model: input["model"],
+              projectID: input["projectID"],
+              kind: input["kind"],
+              at: input["at"],
+              everyMinutes: input["everyMinutes"],
+              cron: input["cron"],
+              timezone: input["timezone"],
+            },
+            successStatus: 200,
+            declaredStatuses: [400, 401],
+            empty: false,
+          },
+          requestOptions,
+        ).then((value) => value.data),
+      remove: (input: ScheduleRemoveInput, requestOptions?: RequestOptions) =>
+        request<ScheduleRemoveOutput>(
+          {
+            method: "DELETE",
+            path: `/api/schedule/${encodeURIComponent(input.scheduleID)}`,
+            successStatus: 204,
+            declaredStatuses: [400, 401],
+            empty: true,
+          },
+          requestOptions,
+        ),
+      pause: (input: SchedulePauseInput, requestOptions?: RequestOptions) =>
+        request<{ readonly data: SchedulePauseOutput }>(
+          {
+            method: "POST",
+            path: `/api/schedule/${encodeURIComponent(input.scheduleID)}/pause`,
+            successStatus: 200,
+            declaredStatuses: [400, 401],
+            empty: false,
+          },
+          requestOptions,
+        ).then((value) => value.data),
+      resume: (input: ScheduleResumeInput, requestOptions?: RequestOptions) =>
+        request<{ readonly data: ScheduleResumeOutput }>(
+          {
+            method: "POST",
+            path: `/api/schedule/${encodeURIComponent(input.scheduleID)}/resume`,
+            successStatus: 200,
+            declaredStatuses: [400, 401],
+            empty: false,
+          },
+          requestOptions,
+        ).then((value) => value.data),
+      run: (input: ScheduleRunInput, requestOptions?: RequestOptions) =>
+        request<{ readonly data: ScheduleRunOutput }>(
+          {
+            method: "POST",
+            path: `/api/schedule/${encodeURIComponent(input.scheduleID)}/run`,
+            successStatus: 200,
+            declaredStatuses: [400, 401],
+            empty: false,
+          },
+          requestOptions,
+        ).then((value) => value.data),
+      cancel: (input: ScheduleCancelInput, requestOptions?: RequestOptions) =>
+        request<ScheduleCancelOutput>(
+          {
+            method: "POST",
+            path: `/api/schedule/${encodeURIComponent(input.scheduleID)}/cancel`,
+            successStatus: 204,
+            declaredStatuses: [400, 401],
+            empty: true,
+          },
+          requestOptions,
+        ),
+      runs: (input: ScheduleRunsInput, requestOptions?: RequestOptions) =>
+        request<{ readonly data: ScheduleRunsOutput }>(
+          {
+            method: "GET",
+            path: `/api/schedule/${encodeURIComponent(input.scheduleID)}/runs`,
+            query: { limit: input["limit"] },
+            successStatus: 200,
+            declaredStatuses: [400, 401],
+            empty: false,
+          },
+          requestOptions,
+        ).then((value) => value.data),
+      retry: (input: ScheduleRetryInput, requestOptions?: RequestOptions) =>
+        request<{ readonly data: ScheduleRetryOutput }>(
+          {
+            method: "POST",
+            path: `/api/schedule/runs/${encodeURIComponent(input.runID)}/retry`,
+            successStatus: 200,
+            declaredStatuses: [400, 401],
+            empty: false,
+          },
+          requestOptions,
+        ).then((value) => value.data),
+      health: (requestOptions?: RequestOptions) =>
+        request<{ readonly data: ScheduleHealthOutput }>(
+          {
+            method: "GET",
+            path: `/api/scheduler/health`,
+            successStatus: 200,
+            declaredStatuses: [400, 401],
+            empty: false,
+          },
+          requestOptions,
+        ).then((value) => value.data),
+    },
+    knowledge: {
+      list: (input?: KnowledgeListInput, requestOptions?: RequestOptions) =>
+        request<{ readonly data: KnowledgeListOutput }>(
+          {
+            method: "GET",
+            path: `/api/knowledge`,
+            query: { projectID: input?.["projectID"], search: input?.["search"] },
+            successStatus: 200,
+            declaredStatuses: [400, 401],
+            empty: false,
+          },
+          requestOptions,
+        ).then((value) => value.data),
+      create: (input: KnowledgeCreateInput, requestOptions?: RequestOptions) =>
+        request<{ readonly data: KnowledgeCreateOutput }>(
+          {
+            method: "POST",
+            path: `/api/knowledge`,
+            body: {
+              title: input["title"],
+              content: input["content"],
+              contentType: input["contentType"],
+              category: input["category"],
+              tags: input["tags"],
+              scope: input["scope"],
+              projectID: input["projectID"],
+              source: input["source"],
+              sourceReference: input["sourceReference"],
+              sensitivity: input["sensitivity"],
+              credentialID: input["credentialID"],
+              expiresAt: input["expiresAt"],
+            },
+            successStatus: 200,
+            declaredStatuses: [400, 401],
+            empty: false,
+          },
+          requestOptions,
+        ).then((value) => value.data),
+      update: (input: KnowledgeUpdateInput, requestOptions?: RequestOptions) =>
+        request<{ readonly data: KnowledgeUpdateOutput }>(
+          {
+            method: "PATCH",
+            path: `/api/knowledge/${encodeURIComponent(input.entryID)}`,
+            body: {
+              id: input["id"],
+              projectID: input["projectID"],
+              title: input["title"],
+              content: input["content"],
+              contentType: input["contentType"],
+              category: input["category"],
+              tags: input["tags"],
+              sensitivity: input["sensitivity"],
+              credentialID: input["credentialID"],
+              expiresAt: input["expiresAt"],
+            },
+            successStatus: 200,
+            declaredStatuses: [400, 401],
+            empty: false,
+          },
+          requestOptions,
+        ).then((value) => value.data),
+      remove: (input: KnowledgeRemoveInput, requestOptions?: RequestOptions) =>
+        request<KnowledgeRemoveOutput>(
+          {
+            method: "DELETE",
+            path: `/api/knowledge/${encodeURIComponent(input.entryID)}`,
+            query: { projectID: input["projectID"] },
+            successStatus: 204,
+            declaredStatuses: [400, 401],
+            empty: true,
+          },
+          requestOptions,
+        ),
+      search: (input: KnowledgeSearchInput, requestOptions?: RequestOptions) =>
+        request<{ readonly data: KnowledgeSearchOutput }>(
+          {
+            method: "GET",
+            path: `/api/knowledge/search`,
+            query: { q: input["q"], projectID: input["projectID"], limit: input["limit"] },
+            successStatus: 200,
+            declaredStatuses: [400, 401],
+            empty: false,
+          },
+          requestOptions,
+        ).then((value) => value.data),
+      stats: (input?: KnowledgeStatsInput, requestOptions?: RequestOptions) =>
+        request<{ readonly data: KnowledgeStatsOutput }>(
+          {
+            method: "GET",
+            path: `/api/knowledge/stats`,
+            query: { projectID: input?.["projectID"] },
+            successStatus: 200,
+            declaredStatuses: [400, 401],
+            empty: false,
+          },
+          requestOptions,
+        ).then((value) => value.data),
+      files: (input?: KnowledgeFilesInput, requestOptions?: RequestOptions) =>
+        request<{ readonly data: KnowledgeFilesOutput }>(
+          {
+            method: "GET",
+            path: `/api/knowledge/files`,
+            query: { projectID: input?.["projectID"] },
+            successStatus: 200,
+            declaredStatuses: [400, 401],
+            empty: false,
+          },
+          requestOptions,
+        ).then((value) => value.data),
+      upload: (input: KnowledgeUploadInput, requestOptions?: RequestOptions) =>
+        request<{ readonly data: KnowledgeUploadOutput }>(
+          {
+            method: "POST",
+            path: `/api/knowledge/files`,
+            body: { name: input["name"], data: input["data"], scope: input["scope"], projectID: input["projectID"] },
+            successStatus: 200,
+            declaredStatuses: [400, 401],
+            empty: false,
+          },
+          requestOptions,
+        ).then((value) => value.data),
+      reindex: (input: KnowledgeReindexInput, requestOptions?: RequestOptions) =>
+        request<{ readonly data: KnowledgeReindexOutput }>(
+          {
+            method: "POST",
+            path: `/api/knowledge/files/${encodeURIComponent(input.fileID)}/reindex`,
+            query: { projectID: input["projectID"] },
+            successStatus: 200,
+            declaredStatuses: [400, 401],
+            empty: false,
+          },
+          requestOptions,
+        ).then((value) => value.data),
+      removeFile: (input: KnowledgeRemoveFileInput, requestOptions?: RequestOptions) =>
+        request<KnowledgeRemoveFileOutput>(
+          {
+            method: "DELETE",
+            path: `/api/knowledge/files/${encodeURIComponent(input.fileID)}`,
+            query: { projectID: input["projectID"] },
+            successStatus: 204,
+            declaredStatuses: [400, 401],
+            empty: true,
+          },
+          requestOptions,
+        ),
     },
     cli: {
       list: (input?: CliListInput, requestOptions?: RequestOptions) =>

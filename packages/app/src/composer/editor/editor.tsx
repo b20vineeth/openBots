@@ -207,6 +207,7 @@ export function ComposerEditor(props: ComposerEditorProps) {
             uploads={props.controller.uploads()}
             comments={props.controller.comments()}
             files={props.controller.files()}
+            knowledge={props.controller.knowledge()}
             activeCommentID={state.activeContextID}
             removeLabel={i18n.t("ui.promptInput.removeAttachment")}
             onAttachmentClick={props.controller.openAttachment}
@@ -216,6 +217,7 @@ export function ComposerEditor(props: ComposerEditorProps) {
             onCommentClick={(comment) => props.controller.toggleContext(comment.key)}
             onCommentRemove={(comment) => props.controller.removeContext(comment.key)}
             onFileRemove={(file) => props.controller.removeContext(file.key)}
+            onKnowledgeRemove={(knowledge) => props.controller.removeContext(knowledge.key)}
           />
         </Show>
 
@@ -593,9 +595,11 @@ function composerCursor(editor: HTMLDivElement) {
 export function ComposerAttachments(props: {
   attachments: ComposerAttachment[]
   uploads?: Upload[]
-  comments?: ComposerComment[]
+  comments?: Extract<ComposerComment, { type: "file" | "note" }>[]
   // Files attached without a mention, such as one restored from a prompt another client sent.
   files?: Extract<ComposerComment, { type: "file" }>[]
+  knowledge?: Extract<ComposerComment, { type: "knowledge" }>[]
+  onKnowledgeRemove?: (knowledge: Extract<ComposerComment, { type: "knowledge" }>) => void
   activeCommentID?: string
   removeLabel: string
   onAttachmentClick?: (attachment: ComposerAttachment) => void
@@ -619,7 +623,8 @@ export function ComposerAttachments(props: {
         props.attachments.length > 0 ||
         (props.uploads?.length ?? 0) > 0 ||
         (props.comments?.length ?? 0) > 0 ||
-        (props.files?.length ?? 0) > 0
+        (props.files?.length ?? 0) > 0 ||
+        (props.knowledge?.length ?? 0) > 0
       }
     >
       <div data-component="composer-attachments" data-slot="composer-attachments" class="relative">
@@ -647,6 +652,26 @@ export function ComposerAttachments(props: {
                 <button
                   type="button"
                   onClick={() => props.onCommentRemove?.(comment)}
+                  class="absolute -top-1 -end-1 size-4 rounded-full bg-v2-icon-icon-muted outline-solid outline-1 outline-v2-icon-icon-contrast flex items-center justify-center hover-reveal group-hover:opacity-100"
+                  aria-label={props.removeLabel}
+                >
+                  <Icon name="outline-xmark" class="text-v2-icon-icon-contrast" />
+                </button>
+              </div>
+            )}
+          </For>
+          <For each={props.knowledge ?? []}>
+            {(knowledge) => (
+              <div class="relative group shrink-0" data-slot="composer-context-knowledge">
+                <Tooltip value={knowledge.reference} placement="top" contentClass="max-w-[300px] break-words">
+                  <AttachmentCard title={knowledge.title} surface="base">
+                    <Icon name="book-open" size="small" class="shrink-0" />
+                    <span>{knowledge.source === "document" ? "Document" : "Note"}</span>
+                  </AttachmentCard>
+                </Tooltip>
+                <button
+                  type="button"
+                  onClick={() => props.onKnowledgeRemove?.(knowledge)}
                   class="absolute -top-1 -end-1 size-4 rounded-full bg-v2-icon-icon-muted outline-solid outline-1 outline-v2-icon-icon-contrast flex items-center justify-center hover-reveal group-hover:opacity-100"
                   aria-label={props.removeLabel}
                 >
@@ -1258,7 +1283,10 @@ function ComposerSuggestionIcon(props: { item: ComposerSuggestion }) {
 
   if (props.item.kind === "skill") return <Icon name="post-skill" size="small" class="shrink-0" />
 
-  if (props.item.kind === "command") return null
+  if (props.item.kind === "command")
+    return props.item.trigger === "knowledge" ? (
+      <Icon name="book-open" size="small" class="shrink-0 text-icon-info-active" />
+    ) : null
 
   return (
     <FileIcon

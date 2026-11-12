@@ -53,7 +53,7 @@ export function unsafeContent(input: { contentType: Entry["contentType"]; conten
   return undefined
 }
 
-function requireEntry(document: Document, id: ID) {
+function requireEntry(document: Document, id: string) {
   const entry = document.entries.find((item) => item.id === id)
   return entry ? ({ ok: true, value: entry } as const) : reject(`No knowledge entry with id ${id}`, "id")
 }
