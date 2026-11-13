@@ -1,9 +1,17 @@
 import type { ElectronApplication } from "@playwright/test"
+import { spawnSync, type ChildProcess } from "node:child_process"
 import { randomUUID } from "node:crypto"
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { createServer } from "node:net"
 import { tmpdir } from "node:os"
 import path from "node:path"
+
+/** How long the application's own quit may take before its process is signalled. */
+const QUIT_TIMEOUT = 20_000
+/** How long a signalled process may take to exit before it is reported as a leak. */
+const EXIT_TIMEOUT = 10_000
+/** How long a profile may take to become removable after the application it belonged to exited. */
+const PROFILE_RELEASE_TIMEOUT = 15_000
 
 type Registration = {
   readonly pid: number
@@ -127,23 +135,30 @@ export function createIsolatedBackend(
       })
     },
 
-    /** Close the application with a bound, kill only its child, then stop its owned backend. */
+    /**
+     * Close the application, prove its process exited, then stop the backend this profile owns.
+     *
+     * The profile is kept: a restart relaunches against it, and only `dispose` ends its life.
+     */
     async close(app?: ElectronApplication) {
       // Capture before quitting: a clean shutdown can remove the registration before the process exits.
       if (owned === undefined) await backend.capture(5_000).catch(() => {})
-      if (app !== undefined) {
-        const child = app.process()
-        await Promise.race([app.close(), delay(20_000)]).catch(() => {})
-        if (child !== undefined && child.exitCode === null) child.kill("SIGKILL")
-      }
+      if (app !== undefined) await stopApplication(app)
       return backend.stop()
     },
 
-    /** Final teardown: stop the owned backend, then remove the throwaway profile. */
+    /**
+     * Final teardown: stop the owned backend, then remove the throwaway profile.
+     *
+     * The profile goes even when shutdown failed. A directory left behind is the accumulation this
+     * teardown exists to prevent (each one holds the backend's session data, its logs and the staged
+     * CLI), and the shutdown failure is still reported to the caller afterwards.
+     */
     async dispose(app?: ElectronApplication) {
-      const result = await backend.close(app)
-      rmSync(root, { recursive: true, force: true })
-      return result
+      const settled = await backend.close(app).catch((error: unknown) => error)
+      await removeProfile(root)
+      if (settled instanceof Error) throw settled
+      return settled
     },
   }
 
@@ -231,6 +246,78 @@ export function createIsolatedBackend(
   }
 
   return backend
+}
+
+/**
+ * Remove the throwaway profile, retrying while a just-ended application's children still hold a file.
+ *
+ * Windows releases a dead process's handles a moment after it exits, so a single removal attempt races
+ * the crash it is cleaning up after. The wait is bounded, and an unremoved profile is reported instead
+ * of being left behind silently.
+ */
+async function removeProfile(root: string) {
+  const deadline = Date.now() + PROFILE_RELEASE_TIMEOUT
+  let last: unknown
+
+  while (Date.now() < deadline) {
+    try {
+      rmSync(root, { recursive: true, force: true })
+      return
+    } catch (error) {
+      last = error
+      await delay(250)
+    }
+  }
+
+  throw last instanceof Error ? last : new Error(`The test profile at ${root} could not be removed`)
+}
+
+/**
+ * Quit the application this fixture launched and prove the process exited.
+ *
+ * The quit is bounded because a renderer that will not close would otherwise outlive the run, keep the
+ * profile locked and make the next launch look like a fresh, unexplained timeout. Every escalation
+ * stays on the process this fixture started — its own PID, then that process's tree — so another
+ * worker's window and an unrelated application are never candidates.
+ */
+async function stopApplication(app: ElectronApplication) {
+  const child = app.process()
+
+  if (child === undefined) {
+    await app.close().catch(() => {})
+    return
+  }
+
+  // The application's own quit path is given its chance, but the wait follows the process this
+  // fixture started: an application that died before asking to quit must not wait on a promise that
+  // will never settle, and a crash is exactly when that happens.
+  void app.close().catch(() => {})
+  if (await exited(child, QUIT_TIMEOUT)) return
+
+  console.log(`[e2e-backend] application pid=${child.pid} did not quit within ${QUIT_TIMEOUT}ms; signalling it`)
+  // Only a process that is still there is signalled, so a recycled PID is never a target.
+  if (child.pid !== undefined && processExists(child.pid)) signal(child.pid, "SIGKILL")
+  if (await exited(child, EXIT_TIMEOUT)) return
+
+  // A killed Windows parent keeps its window children, and an unresponsive renderer keeps the main
+  // process alive; the tree still belongs to the PID this fixture launched.
+  if (process.platform === "win32" && child.pid !== undefined && processExists(child.pid))
+    terminateTree(child.pid)
+  if (!(await exited(child, EXIT_TIMEOUT)))
+    throw new Error(`Owned Electron process ${child.pid} did not exit after being signalled`)
+}
+
+function exited(child: ChildProcess, timeout: number) {
+  const pid = child.pid
+  return waitUntil(
+    () => child.exitCode !== null || child.signalCode !== null || pid === undefined || !processExists(pid),
+    timeout,
+  )
+}
+
+/** Terminates one owned process tree; `taskkill` is addressed by PID, never by image name. */
+function terminateTree(pid: number) {
+  spawnSync("taskkill", ["/PID", String(pid), "/T", "/F"], { windowsHide: true })
 }
 
 /** A port the kernel just released, so the next launch has an explicit isolated listener. */

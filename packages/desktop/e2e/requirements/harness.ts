@@ -281,9 +281,10 @@ export function createRequirementHarness(provider: ProviderFixture) {
   /** Restarts the application and its backend against the same profile, as a person would. */
   async function restart() {
     const current = application
+
+    if (current !== undefined) await backend.close(current)
     application = undefined
     page = undefined
-    if (current !== undefined) await backend.close(current)
     await launch()
   }
 

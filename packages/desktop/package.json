@@ -12,7 +12,7 @@
   "scripts": {
     "typecheck": "bun check --no-script -b",
     "typecheck:tsc": "bun node_modules/@typescript/native/bin/tsc -b",
-    "test": "bun test src test scripts --timeout 30000",
+    "test": "bun test src test scripts e2e/support/backend.test.ts --timeout 30000",
     "dev": "bun ./scripts/dev.ts",
     "migration": "bun ./scripts/migration.ts",
     "prebuild": "bun ./scripts/prebuild.ts",
@@ -32,6 +32,7 @@
     "test:e2e:plan": "node node_modules/electron-vite/bin/electron-vite.js build && playwright test --config e2e/plan/playwright.config.ts",
     "test:e2e:requirements": "node node_modules/electron-vite/bin/electron-vite.js build && playwright test --config e2e/requirements/playwright.config.ts",
     "test:e2e:execution": "node node_modules/electron-vite/bin/electron-vite.js build && playwright test --config e2e/execution/playwright.config.ts",
+    "test:e2e:lifecycle": "node node_modules/electron-vite/bin/electron-vite.js build && playwright test --config e2e/lifecycle/playwright.config.ts",
     "test:e2e:nav": "node node_modules/electron-vite/bin/electron-vite.js build && playwright test --config e2e/navigation/playwright.config.ts",
     "test:e2e:tabs": "node node_modules/electron-vite/bin/electron-vite.js build && playwright test --config e2e/tabs/playwright.config.ts",
     "test:e2e:file-activity": "node node_modules/electron-vite/bin/electron-vite.js build && playwright test --config e2e/file-activity/playwright.config.ts",

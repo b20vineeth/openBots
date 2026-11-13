@@ -551,3 +551,136 @@ plan is never recorded (`planning.ts` swallows a failed `store.create` and only 
 `failed to record task plan`), or `SessionTaskPanel`'s plan lookup returns nothing. The experiment was
 reverted rather than kept as unverified code; the next step is to query the backend task-plan API for
 that session mid-run instead of reading the DOM.
+
+## 20. Electron E2E lifecycle and composer readiness (2026-11-13, Windows host)
+
+Branch `phase-1-verification`, HEAD `958bed2a` (`test(desktop): complete plan execution with the deterministic fixture`),
+`HEAD...origin/main = 0 0`, working tree clean at the start of this pass. The remote has no `dev` branch, so `origin/main`
+is the comparison base. Nothing was committed, merged, pushed or stashed; no existing work was discarded.
+The full investigation record is `docs/issues/P0-5-electron-e2e-lifecycle.md`.
+
+### Reproduction (before any change)
+
+| Run | Command (`packages/desktop`) | Result |
+| --- | --- | --- |
+| Execution | `bunx playwright test --config e2e/execution/playwright.config.ts` | 6 passed / 0 failed (52.1 s) |
+| Quote | `bunx playwright test --config e2e/quote/playwright.config.ts` | **1 failed / 1 skipped / 12 did not run** |
+
+The quote run failed its first scenario, `code blocks name their language and keep the card layout`, after 4.0 minutes,
+on the exact path the brief describes: composer readiness → submit → request admission. The harness had already logged
+`send did not clear the composer`, which came from a two-minute wait whose failure was discarded:
+
+```ts
+await expect(editor())
+  .toHaveText("", { timeout: 120_000 })
+  .catch(() => console.log(`[e2e-harness] send did not clear the composer\n${logs.join("\n")}`))
+```
+
+### Confirmed causes
+
+1. **Typing was gated on a composer that cannot submit.** `openNewSession()` waits for
+   `[data-component="composer-editor"]`, and `PreparingComposer` (`packages/app/src/session/preparing-composer.tsx`)
+   renders that selectable, editable editor while its `canSubmit()` is false, its submit is disabled and
+   `modelControlsVisible={false}` hides the model control. `type()` then typed into whatever held focus. The
+   authoritative signal — the composer that exposes its loaded model (`packages/app/src/composer/composer.tsx` renders
+   `[data-action="composer-model"]` only when `!model.loading`) — was used by `send()` and by the sibling
+   `e2e/requirements/harness.ts`, whose comment already states the contract, but not by `type()`.
+2. **Every harness launch leaked its throwaway profile.** `createIsolatedBackend` separates `close()` (keep the profile,
+   for `restart()`) from `dispose()` (stop and remove); `e2e/quote/harness.ts` `close()` called `backend.close()`, so no
+   suite using the shared quote/execution harness ever removed its profile. Measured:
+   `86` directories `openbots-settings-e2e-*` totalling **4,654 MB** in `%TEMP%` (46–135 MB each: `home` 91 MB,
+   `cache` 26 MB, `session` 15 MB).
+3. **Teardown cleared its own handles before shutdown and treated a timeout as success.** `close()` and `restart()`
+   nulled `application`/`page` before awaiting the stop, so a failed stop left no handle, no PID and no retry;
+   `backend.close()` raced `app.close()` against 20 s and then sent `SIGKILL` without checking that the PID still
+   existed or that it exited.
+4. **The application's own quit never completes.** Every healthy teardown used to reach the 20 s bound
+   (`application pid=… did not quit within 20000ms; signalling it`). `playwright-core` 1.60's custom close handler calls
+   `app.quit()` and awaits the application's close event, so this is `before-quit` → `prepareToRestart` →
+   `Shutdown.run`, which never settles; the only registered shutdown effect is `Extensions.stop` awaiting the
+   extension host's `dispose()`. Reported, not patched: it is a product-side defect with its own blast radius
+   (`quitAndInstall`, relaunch) and needs its own change and acceptance.
+
+### Fix
+
+Test infrastructure only. No product code, assertion, selector or security control changed.
+
+| File | Change |
+| --- | --- |
+| `e2e/support/backend.ts` | Bounded quit that then follows **the launched PID** (exit code or OS process gone, not Playwright's promise); signals only a PID that still exists; escalates to that PID's tree on Windows; **throws** if the process still runs. `dispose()` removes the profile with a bounded retry for Windows handle release. |
+| `e2e/quote/harness.ts` | `close()` disposes and drops references only after shutdown succeeded; `restart()` closes before clearing; `type()` waits for the composer that exposes its loaded model; the discarded 120 s wait became a 5 s note; a failed admission throws a diagnostic with composer text, submit control, application PID, fixture request kinds and renderer errors. |
+| `e2e/requirements/harness.ts` | `restart()` closes before clearing its references. |
+| `e2e/execution/playwright.config.ts`, `e2e/quote/playwright.config.ts` | `trace: "retain-on-failure"`, `screenshot: "only-on-failure"`. |
+| `e2e/lifecycle/playwright.config.ts`, `e2e/lifecycle/lifecycle.spec.ts` | **New:** a controlled crash (SIGKILL to the owned PID) must still end the backend, release the port and remove the profile. |
+| `e2e/support/backend.test.ts` | **New cases:** disposal removes the profile and frees its port; a second stop signals nothing. |
+| `package.json` | `test` now runs `e2e/support/backend.test.ts` (previously executed nowhere); `test:e2e:lifecycle` follows the existing convention. |
+
+### Results (final code)
+
+| Suite | Passed | Failed | Skipped | Duration |
+| --- | ---: | ---: | ---: | --- |
+| Execution E2E | 6 | 0 | 0 | 31.1 s |
+| Quote E2E | 14 | 0 | 0 | 1.3 m |
+| Lifecycle (controlled crash) | 1 | 0 | 0 | 15.6 s |
+| Fixture ownership (`bun test e2e/support/backend.test.ts`) | 6 | 0 | 0 | 25.2 s |
+| Project/Chat E2E | — | — | — | not run (unchanged fixture consumer) |
+| Provider/Agent | — | — | — | not run (no routing or provider code changed) |
+| Security | — | — | — | not run (no product or security code changed) |
+
+Typecheck: `bun run typecheck` (`packages/desktop`) → clean, 2,842 files across 2 projects.
+Lint: `bunx oxlint e2e` → **0 errors**, 834 warnings, all `anti-slop` style heuristics that already fire across the
+whole `e2e` tree (this file tree's documented state, §15/§16); none of the warnings is a type or logic defect, and the
+one spacing finding this pass introduced was removed.
+
+### Stress and cleanup evidence
+
+| Check | Iterations | Result |
+| --- | --- | --- |
+| `code blocks name their language and keep the card layout` (the reproduced scenario), separate launches | **20** | **20 passed, 0 failed**, 0 `still holds its draft` notes |
+| Control: the same scenario with only the new readiness gate removed | 5 | 5 passed — the single reproduction was **not** re-triggered, so the gate is not proven to be its sole cause |
+| Execution suite, full | 3 | 6/6, 6/6, 6/6 |
+| Quote suite, full | 2 after the fix | 14/14, 14/14 |
+
+- Temp profiles: 86 before, **88 after ~35 further launches**; the two additions are runs interrupted by the agent
+  tool timeout and an explicit stop, not by the fixture. Every completed run removed its own profile.
+- Electron processes after every completed run: **0** (`tasklist /FI "IMAGENAME eq electron.exe"`).
+- Forced termination in the final execution and quote runs: **0** (`did not quit` count), i.e. following the PID
+  instead of Playwright's promise also removed the 20 s stall from the healthy path.
+
+### Windows and macOS
+
+Windows: startup, cleanup, child-process termination, profile isolation, composer readiness, prompt admission, and
+the execution, quote and lifecycle suites were all exercised above.
+
+macOS: **Not Verified.** No macOS host is available, and no macOS claim is made from Windows results. Prerequisites
+and commands:
+
+```bash
+# macOS 13+, Node >= 22.12 (the repository's runtime gate), Bun 1.4.4, Xcode command line tools
+git switch phase-1-verification
+bun install --frozen-lockfile
+cd packages/desktop
+bun run build                                        # electron-vite build
+bun test e2e/support/backend.test.ts                 # fixture ownership
+bunx playwright test --config e2e/execution/playwright.config.ts
+bunx playwright test --config e2e/quote/playwright.config.ts
+bunx playwright test --config e2e/lifecycle/playwright.config.ts
+ls -d "$TMPDIR"openbots-settings-e2e-* 2>/dev/null | wc -l   # 0 before and after each suite
+pgrep -f "out/main/index.js" | wc -l                         # 0 after each suite
+```
+
+On macOS the fixture signals only the owned PID (`SIGKILL`), skips the Windows-only `taskkill /T` escalation, and
+relies on the application's own quit plus `stopOwnedService` for the backend, so child-process termination there is
+the behaviour that most needs measurement.
+
+### Remaining issues
+
+1. `Shutdown.run` never settles on quit, so a teardown that cannot be proven clean still ends in a bounded forced
+   kill. The fixture now records it; the product side still needs its own fix.
+2. The one reproduced failure was not re-triggered afterwards, so the exact DOM handoff that dropped that prompt is
+   inferred from the code paths, not captured. The fixture now reports it instead of discarding it.
+3. `requirements`, `plan`, `permission`, `settings`, `browser`, `tabs`, `spacing`, `file-activity`, `question-rail`,
+   `navigation`, `ui-refinement`, `redesign`, `sidebar`, `splash` and `onboarding` desktop suites were not executed.
+4. macOS is unverified (§ above).
+5. The 86 abandoned profiles already on disk (4.6 GB) were left in place; deleting them is a destructive action
+   outside the repository.

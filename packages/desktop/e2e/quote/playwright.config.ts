@@ -10,4 +10,8 @@ export default defineConfig({
   workers: 1,
   reporter: [["list"]],
   outputDir: "artifacts/results",
+  // A failure is diagnosed from the run it happened in: the trace and the screenshot that was on
+  // screen at the moment, kept only when a scenario fails.
+  trace: "retain-on-failure",
+  screenshot: "only-on-failure",
 })

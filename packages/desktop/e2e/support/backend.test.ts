@@ -3,7 +3,7 @@ import { existsSync, mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:
 import { createServer } from "node:net"
 import { tmpdir } from "node:os"
 import path from "node:path"
-import { assertOwnedRegistration, stopOwnedService } from "./backend"
+import { assertOwnedRegistration, createIsolatedBackend, stopOwnedService } from "./backend"
 
 function profile() {
   return mkdtempSync(path.join(tmpdir(), "openbots-backend-ownership-"))
@@ -41,6 +41,15 @@ function freePort() {
       const port = address !== null && typeof address === "object" ? address.port : 0
       server.close(() => resolve(port))
     })
+  })
+}
+
+/** Whether the port can be bound again, which is what "released" has to mean for the next launch. */
+function bindable(port: number) {
+  return new Promise<boolean>((resolve) => {
+    const server = createServer()
+    server.once("error", () => resolve(false))
+    server.listen(port, "127.0.0.1", () => server.close(() => resolve(true)))
   })
 }
 
@@ -95,6 +104,43 @@ describe("E2E backend ownership", () => {
         assertOwnedRegistration(file, root, { pid: process.pid, url: `http://127.0.0.1:${port}` }, port + 1),
       ).toThrow("does not match")
       expect(alive(process.pid)).toBe(true)
+    } finally {
+      process.kill("SIGKILL")
+      rmSync(root, { recursive: true, force: true })
+    }
+  })
+
+  // Teardown has to end the profile's life, not only its backend: a launch that is closed keeps the
+  // directory with its session store, logs and staged CLI, and repeated runs accumulate them until the
+  // machine cannot start the next one in time.
+  test("disposes the throwaway profile and frees its port", async () => {
+    const backend = createIsolatedBackend(undefined, { onboarding: false })
+    await backend.prepare()
+    const port = backend.port
+
+    expect(existsSync(backend.root)).toBe(true)
+    expect(existsSync(path.join(backend.root, "config", "opencode", "service-local.json"))).toBe(true)
+
+    const result = await backend.dispose()
+
+    expect(result.portReleased).toBe(true)
+    expect(existsSync(backend.root)).toBe(false)
+    expect(await bindable(port)).toBe(true)
+  }, 60_000)
+
+  test("stops a second time without signalling anything", async () => {
+    const root = profile()
+    const port = await freePort()
+    const process = child()
+    const file = registration(root, process.pid, port)
+
+    try {
+      expect((await stopOwnedService({ stateFile: file, root, expectedPort: port })).stopped).toBe(true)
+      const again = await stopOwnedService({ stateFile: file, root, expectedPort: port })
+
+      expect(again.stopped).toBe(false)
+      expect(again.portReleased).toBe(true)
+      expect(alive(process.pid)).toBe(false)
     } finally {
       process.kill("SIGKILL")
       rmSync(root, { recursive: true, force: true })

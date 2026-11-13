@@ -216,9 +216,20 @@ export function createQuoteHarness(provider: QuoteProvider, options: { readonly 
 
   const editor = () => page!.locator('[data-component="composer-editor"]')
 
+  /**
+   * The composer that can actually accept a request.
+   *
+   * A session that is still being prepared mounts a draft-only composer: `[data-component="composer-editor"]`
+   * is visible and editable there, but its submit is disabled and it renders no model control. Typing
+   * into it races the real composer that replaces it, so readiness is the composer that exposes its
+   * loaded model, which is also what `send()` clicks.
+   */
+  const readyComposer = () => page!.locator('[data-action="composer-model"]').first()
+
   /** Types into the real composer, preserving whatever the draft already holds. */
   async function type(text: string) {
     await expect(editor()).toBeVisible({ timeout: 60_000 })
+    await expect(readyComposer()).toBeVisible({ timeout: 120_000 })
     await editor().click()
     await page!.keyboard.type(text)
     await expect(editor()).toHaveText(text)
@@ -227,15 +238,15 @@ export function createQuoteHarness(provider: QuoteProvider, options: { readonly 
   /** Submits the current draft with the composer's own send control. */
   async function send() {
     const shell = page!
-    await expect(shell.locator('[data-action="composer-model"]').first()).toBeVisible({ timeout: 120_000 })
+    await expect(readyComposer()).toBeVisible({ timeout: 120_000 })
     const submit = shell.locator('[data-action="composer-submit"]')
     await expect(submit).toBeEnabled({ timeout: 120_000 })
     await submit.click()
-    // Acceptance is the prompt being recorded (polled by the caller); a slow repaint can
-    // leave the draft on screen for a moment, so do not fail the ask on that alone.
+    // Admission is the prompt being recorded, which the caller polls. A composer that still holds the
+    // draft is only reported: it is a symptom, and the admission failure names the state behind it.
     await expect(editor())
-      .toHaveText("", { timeout: 120_000 })
-      .catch(() => console.log(`[e2e-harness] send did not clear the composer\n${logs.join("\n")}`))
+      .toHaveText("", { timeout: 5_000 })
+      .catch(() => console.log(`[e2e-harness] the composer still holds its draft after submit`))
   }
 
   const messageText = (message: SessionMessageView) =>
@@ -299,11 +310,12 @@ export function createQuoteHarness(provider: QuoteProvider, options: { readonly 
   /** Opens a project and submits one request, returning the session that owns the prompt. */
   async function prompt(project: string, request: string) {
     const before = new Set(await sessionIDs())
+    const started = Date.now()
     const draft = await openNewSession(project)
     await type(request)
     await send()
     let owner = draft
-    await expect
+    const admitted = await expect
       .poll(
         async () => {
           for (const id of (await sessionIDs()).filter((candidate) => !before.has(candidate))) {
@@ -317,7 +329,43 @@ export function createQuoteHarness(provider: QuoteProvider, options: { readonly 
         { timeout: 120_000 },
       )
       .toBe(true)
+      .then(
+        () => true,
+        () => false,
+      )
+    if (!admitted) throw new Error(await admissionFailure(request, Date.now() - started))
     return owner
+  }
+
+  /**
+   * Why a submitted prompt never became an accepted request, from the state that was on screen.
+   *
+   * A poll that only answers false says nothing about which of the steps between clicking send and a
+   * recorded message stopped, so the failure names the composer, the control that was pressed and what
+   * the backend and the model fixture had done by then.
+   */
+  async function admissionFailure(request: string, elapsed: number) {
+    const draft = page ? await editor().innerText().catch(() => "(unavailable)") : "(no page)"
+    const control = page
+      ? await page
+          .locator('[data-action="composer-submit"]')
+          .first()
+          .getAttribute("aria-label", { timeout: 2_000 })
+          .then((label) => label ?? "(no label)", () => "(missing)")
+      : "(no page)"
+    const requests = provider.requests.map((entry) =>
+      entry.analysis ? "analysis" : entry.proposal ? "proposal" : "chat",
+    )
+    return [
+      `The prompt was not admitted after ${Math.round(elapsed / 1000)}s.`,
+      `Request: ${request.slice(0, 120)}`,
+      `Composer text: ${draft.slice(0, 160) || "(empty)"}`,
+      `Submit control: ${control}`,
+      `Application pid: ${application?.process()?.pid ?? "(none)"}`,
+      `Sessions known to the backend: ${(await sessionIDs().catch(() => [] as string[])).length}`,
+      `Fixture requests: ${requests.length} [${requests.join(", ") || "none"}]`,
+      `Renderer errors: ${logs.join(" | ") || "(none)"}`,
+    ].join(String.fromCharCode(10))
   }
 
   /** Opens a project and asks one request, returning after the assistant reply is recorded. */
@@ -410,17 +458,22 @@ export function createQuoteHarness(provider: QuoteProvider, options: { readonly 
   /** Restarts the application and its backend against the same profile, as a person would. */
   async function restart() {
     const current = application
+    if (current !== undefined) await backend.close(current)
     application = undefined
     page = undefined
-    if (current !== undefined) await backend.close(current)
     await launch()
   }
 
+  /**
+   * Ends this launch: stop the application and its backend, then release the throwaway profile.
+   *
+   * The references are dropped only after shutdown succeeded, so a failed teardown leaves the harness
+   * holding the process it must report instead of hiding it behind an empty handle.
+   */
   async function close() {
-    const current = application
+    await backend.dispose(application)
     application = undefined
     page = undefined
-    await backend.close(current)
   }
 
   return {
