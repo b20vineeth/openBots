@@ -6,6 +6,8 @@
   --markdown-shell-code-border: var(--v2-border-border-muted);
   --markdown-shell-code-color: var(--v2-text-text-base);
   --markdown-shell-code-token-color: currentColor;
+  /* The height a folded block keeps before its own scrollbar takes over (roughly 15 code lines). */
+  --markdown-code-collapsed-height: 340px;
 
   /* Reset & Base Typography */
   min-width: 0;
@@ -363,10 +365,49 @@
     }
   }
 
-  /* Collapsing clips the rendered height only: the text, its numbers and copying stay intact. */
+  /*
+   * A folded block keeps its height bound but stays scrollable.
+   *
+   * `overflow: hidden` here replaced the base `overflow: auto`, so the lines past the bound were
+   * unreachable: the block looked complete while most of it could not be read. The bound is a maximum
+   * height on the same `pre` the highlighter fills, so wheel, keyboard and scrollbar all move the code
+   * itself and the header above it stays put. Boundaries keep the default scroll chaining, so the chat
+   * continues to scroll once the block reaches its end.
+   */
   [data-component="markdown-code"][data-collapsed="true"] > pre {
-    max-height: 340px;
-    overflow: hidden;
+    max-height: var(--markdown-code-collapsed-height);
+    overflow: auto;
+  }
+
+  /*
+   * The code region shows a thin scrollbar while it overflows. Code blocks opt back in to the base
+   * `pre` rule that hides scrollbars, because a folded block or an over-long line has to be
+   * discoverable and draggable rather than silently clipped.
+   */
+  [data-component="markdown-code"] > pre {
+    scrollbar-width: thin;
+    scrollbar-color: var(--v2-border-border-base) transparent;
+
+    /* The folded block is a focus target, so its focus has to be visible like the control's. */
+    &[tabindex]:focus-visible {
+      outline: 2px solid var(--v2-border-border-focus);
+      outline-offset: 2px;
+    }
+
+    &::-webkit-scrollbar {
+      display: block;
+      width: 8px;
+      height: 8px;
+    }
+
+    &::-webkit-scrollbar-thumb {
+      border-radius: 4px;
+      background: var(--v2-border-border-base);
+    }
+
+    &::-webkit-scrollbar-track {
+      background: transparent;
+    }
   }
 
   [data-slot="markdown-code-header"] > [data-slot="markdown-copy-button"] {

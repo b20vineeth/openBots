@@ -1203,7 +1203,11 @@ function syncCodeChrome(wrapper: HTMLElement, code: HTMLElement, complete: boole
   const lines = codeLineCount(code.textContent ?? "")
   const pre = wrapper.querySelector("pre")
 
-  if (pre instanceof HTMLElement) syncCodeGutter(pre, lines)
+  if (pre instanceof HTMLElement) {
+    syncCodeGutter(pre, lines)
+    syncCodeScroller(pre, lines, wrapper)
+  }
+
   const header = wrapper.querySelector('[data-slot="markdown-code-header"]')
 
   if (!(header instanceof HTMLElement)) return
@@ -1245,6 +1249,35 @@ function syncCodeGutter(pre: HTMLElement, lines: number) {
   gutter.style.width = `${String(lines).length + 1}ch`
 }
 
+/**
+ * Makes a folded block's scroll region reachable and readable.
+ *
+ * The block scrolls once folded, but a plain `pre` does not answer PageDown or End until it can take
+ * focus, so the region becomes a labelled focus target exactly while it has something left to scroll.
+ * A block short enough to fit needs none of this and keeps its text as the only thing in the way.
+ *
+ * `data-scrollable` is how the surrounding chat view recognises a nested scroll region: it hands the
+ * navigation keys and the wheel to this block while the block can still move, and takes them back at
+ * its edges, so folding a block never traps the reader inside it.
+ */
+function syncCodeScroller(pre: HTMLElement, lines: number, wrapper: HTMLElement) {
+  if (!codeCollapsible(lines)) {
+    pre.removeAttribute("tabindex")
+    pre.removeAttribute("role")
+    pre.removeAttribute("aria-label")
+    pre.removeAttribute("data-scrollable")
+
+    return
+  }
+
+  const language = wrapper.querySelector('[data-slot="markdown-code-language"]')?.textContent ?? "Code"
+
+  pre.tabIndex = 0
+  pre.setAttribute("role", "region")
+  pre.setAttribute("aria-label", `${language} code, scrollable`)
+  pre.setAttribute("data-scrollable", "")
+}
+
 function createCodeToggle(wrapper: HTMLElement, header: HTMLElement) {
   const button = document.createElement("button")
   button.type = "button"
@@ -1266,5 +1299,5 @@ function updateCodeToggle(button: HTMLButtonElement, lines: number, collapsed: b
 
   if (button.textContent !== label) button.textContent = label
   button.setAttribute("aria-expanded", collapsed ? "false" : "true")
-  button.setAttribute("aria-label", collapsed ? `${label} of code` : "Collapse code block")
+  button.setAttribute("aria-label", collapsed ? `${label} of code` : `${label} of the code`)
 }

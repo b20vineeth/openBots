@@ -34,5 +34,5 @@ export function codeCollapsible(lines: number): boolean {
 
 /** The control's label, which states how much is hidden while collapsed. */
 export function codeToggleLabel(lines: number, collapsed: boolean): string {
-  return collapsed ? `Show all ${lines} lines` : "Collapse"
+  return collapsed ? `Show all ${lines} lines` : "Show less"
 }

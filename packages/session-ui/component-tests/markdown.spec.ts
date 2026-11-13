@@ -842,16 +842,41 @@ story("numbers code lines and folds long blocks without changing their text", as
   await expect(block.locator("code")).toContainText('echo "step 42"')
 
   // Folding clips height only; the text the copy action reads is untouched.
-  const folded = (await block.locator("pre").boundingBox())?.height ?? 0
+  const pre = block.locator("pre")
+  const folded = (await pre.boundingBox())?.height ?? 0
   await toggle.click()
   await expect(block).toHaveAttribute("data-collapsed", "false")
-  await expect(toggle).toHaveText("Collapse")
+  await expect(toggle).toHaveText("Show less")
   await expect(toggle).toHaveAttribute("aria-expanded", "true")
-  const open = (await block.locator("pre").boundingBox())?.height ?? 0
+  const open = (await pre.boundingBox())?.height ?? 0
   expect(folded).toBeGreaterThan(0)
   expect(open).toBeGreaterThan(folded)
+  // Expanded means unclipped: the whole block is on screen, so there is nothing left to scroll to.
+  expect(await pre.evaluate((element) => element.scrollHeight <= element.clientHeight + 1)).toBe(true)
 
   await toggle.click()
   await expect(block).toHaveAttribute("data-collapsed", "true")
   await expect(block.locator("code")).toContainText('echo "step 42"')
+
+  // Folded means bounded, not cut off: the lines past the bound are reachable by scrolling the block.
+  await expect(pre).toHaveCSS("overflow-y", "auto")
+
+  const scroll = await pre.evaluate((element) => {
+    element.scrollTop = element.scrollHeight
+
+    return {
+      clips: element.scrollHeight > element.clientHeight,
+      atEnd: Math.abs(element.scrollTop - (element.scrollHeight - element.clientHeight)) <= 1,
+    }
+  })
+
+  expect(scroll.clips).toBe(true)
+  expect(scroll.atEnd).toBe(true)
+
+  // Copying a folded block still copies every line, not only the visible ones.
+  await page.context().grantPermissions(["clipboard-read", "clipboard-write"])
+  await block.locator('[data-slot="markdown-copy-button"]').click()
+  expect((await page.evaluate(() => navigator.clipboard.readText())).replaceAll("\r\n", "\n")).toBe(
+    long.join("\n"),
+  )
 })

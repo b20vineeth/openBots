@@ -39,6 +39,6 @@ describe("code collapse", () => {
 
   it("says how much a collapsed block hides", () => {
     expect(codeToggleLabel(48, true)).toBe("Show all 48 lines")
-    expect(codeToggleLabel(48, false)).toBe("Collapse")
+    expect(codeToggleLabel(48, false)).toBe("Show less")
   })
 })
