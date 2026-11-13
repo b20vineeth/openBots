@@ -43,3 +43,7 @@ Style/
 capture-via-http.cjs
 capture-welcome-screenshots.cjs
 verify-electron-welcome.cjs
+
+# Temporary verification logs and artifacts
+.tmp-*
+*.tmp-*
