@@ -262,8 +262,11 @@ function resourceServer(
           modern ? Promise.resolve(modern.notify.resourcesChanged()) : current.protocol.sendResourceListChanged(),
         completeElicitation: () => current.protocol.createElicitationCompletionNotifier("elicitation-test")(),
         restart: async () => {
-          await current.protocol.close().catch(() => {})
+          // Build the replacement before closing the old transport: `fetch` reads `current` per request, so a
+          // request that arrives during the swap must never find a transport that is being torn down.
+          const previous = current
           current = await build()
+          await previous.protocol.close().catch(() => {})
         },
         close: async () => {
           await current.protocol.close().catch(() => {})

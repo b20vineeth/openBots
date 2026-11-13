@@ -250,6 +250,9 @@ ${Array.from({ length: 8 }, (_, index) => `  A --> B${index}`).join("\n")}`
     expect(responsive).toBe(horizontal)
   })
 
+  // This canvas is deliberately oversized: building it takes 7.5–10.4 s on the Windows review host (measured),
+  // so the default 5 s budget fails it for being slow rather than for its fallback. The budget below is that
+  // measurement with headroom, and it stays local to this scenario.
   test("falls back before allocating an oversized horizontal canvas", () => {
     const ids = Array.from({ length: 301 }, (_, index) => `S${index}`)
     const label = "transition label carrying enough context to make the horizontal canvas too large"
@@ -264,7 +267,7 @@ ${ids
     expect(output).toContain("S0")
     expect(output).toContain("S300")
     expect(renderedStateDimensions(output).width).toBeLessThanOrEqual(stringWidth(label) + 8)
-  })
+  }, 20_000)
 
   test.each(["TB", "TD", "BT"] as const)("preserves explicit %s layouts under a narrow width target", (direction) => {
     const source = `stateDiagram-v2
