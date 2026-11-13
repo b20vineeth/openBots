@@ -3,6 +3,7 @@
   --openbots-chat-gap-related: 10px;
   --openbots-chat-gap-turn: 24px;
   --openbots-chat-gap-card: 12px;
+  --openbots-chat-gap-error: 16px;
   --openbots-chat-card-padding-block: 10px;
   --openbots-chat-card-padding-inline: 14px;
   --openbots-chat-header-gap: 6px;
@@ -15,6 +16,11 @@
 
 [data-timeline-row="AssistantPart"]:not([data-assistant-joined]) {
   padding-top: var(--openbots-chat-gap-related);
+}
+
+/* An error reports on the work above it, so it keeps its own gap rather than the related one. */
+[data-timeline-row="Error"] {
+  padding-top: var(--openbots-chat-gap-error);
 }
 
 /* A separate assistant card, rather than the first reply to a prompt, keeps the card-to-card gap. */

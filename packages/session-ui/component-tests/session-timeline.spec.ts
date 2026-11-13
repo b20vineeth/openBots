@@ -5,21 +5,29 @@ story("spaces an error between a shell result and expanded updates", async ({ mo
   const shell = timeline.locator('[data-component="bash-output"]')
   const error = timeline.locator('[data-kind="session-error-card"]')
   const updates = timeline.locator(
-    '[data-component="collapsed-tool-group"] [data-component="context-tool-group-trigger"]',
+    '[data-component="context-notice-list"] [data-component="context-tool-group-trigger"]',
   )
   const shellBox = (await shell.boundingBox())!
   const errorBox = (await error.boundingBox())!
   const updatesBox = (await updates.boundingBox())!
-  expect(errorBox.y - (shellBox.y + shellBox.height)).toBe(24)
-  expect(updatesBox.y - (errorBox.y + errorBox.height)).toBe(8)
-  expect(updatesBox.x).toBe(errorBox.x)
+  // The error keeps the shared error gap above it and the related gap below, so it reads as the
+  // report on the shell result rather than as another result of its own.
+  expect(errorBox.y - (shellBox.y + shellBox.height)).toBe(27)
+  expect(updatesBox.y - (errorBox.y + errorBox.height)).toBe(3)
+  // An error card bleeds into the row's inline padding on both sides, so it is wider than the
+  // content column but centred on it.
+  const bleed = shellBox.x - errorBox.x
+  expect(bleed).toBeGreaterThan(0)
+  expect(errorBox.width).toBeCloseTo(shellBox.width + bleed * 2, 0)
   await updates.click()
   const notice = timeline.locator('[data-slot="session-timeline-notice"]')
   await expect(notice).toContainText("Instructions updated")
   const expandedBox = (await updates.boundingBox())!
-  expect((await notice.boundingBox())!.y - (expandedBox.y + expandedBox.height)).toBe(0)
+  // Expanding lists the notice under the trigger inside the list's own padding, and the trigger keeps
+  // its compact height.
+  expect((await notice.boundingBox())!.y - (expandedBox.y + expandedBox.height)).toBe(6)
   expect((await notice.boundingBox())!.x - expandedBox.x).toBe(12)
-  expect(expandedBox.height).toBe(28)
+  expect(expandedBox.height).toBe(24)
 })
 
 for (const streaming of [false, true]) {
