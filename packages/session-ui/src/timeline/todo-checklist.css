@@ -206,6 +206,59 @@
   }
 }
 
+[data-slot="todo-checklist-spinner"] {
+  display: block;
+  width: 10px;
+  height: 10px;
+  border: 1.5px solid currentColor;
+  border-top-color: transparent;
+  border-radius: 999px;
+  animation: todo-checklist-spin 900ms linear infinite;
+}
+
+@keyframes todo-checklist-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* A checklist lives beside the reply, so its advanced control is a quiet row of the same card rather
+   than loose text floating under it. */
+[data-slot="todo-checklist-advanced"] {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  align-self: stretch;
+  width: 100%;
+  padding: 6px 14px 8px;
+  border: 0;
+  border-top: 1px solid var(--v2-border-border-muted);
+  color: var(--v2-text-text-muted);
+  font-family: var(--font-family-sans);
+  font-size: 11px;
+  text-align: start;
+  cursor: pointer;
+}
+
+[data-slot="todo-checklist-advanced"]::before {
+  content: "";
+  width: 0;
+  height: 0;
+  border-top: 4px solid currentColor;
+  border-left: 4px solid transparent;
+  border-right: 4px solid transparent;
+  transition: transform 140ms ease;
+  flex: none;
+}
+
+[data-slot="todo-checklist-advanced"][aria-expanded="true"]::before {
+  transform: rotate(-180deg);
+}
+
+[data-slot="todo-checklist-advanced"]:hover {
+  color: var(--v2-text-text-base);
+}
+
 [data-slot="todo-checklist-marker"] {
   display: inline-flex;
   align-items: center;
@@ -227,9 +280,8 @@
 }
 
 [data-slot="todo-checklist-description"] {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
+  white-space: normal;
 }
 
 [data-slot="todo-checklist-activity"],
@@ -309,15 +361,15 @@
   }
 }
 
+/* Running work is informative, not an error: a neutral row with a quiet blue spinner. The brand
+   red is reserved for the failure states below, so a normal step never looks like a problem. */
 [data-slot="todo-checklist-item"][data-state="running"] {
-  border-inline-start: 3px solid var(--todo-accent);
-  border-radius: 8px;
-  background: color-mix(in srgb, var(--todo-accent) 5%, transparent);
+  background: var(--v2-background-bg-layer-02);
 
   [data-slot="todo-checklist-marker"] {
-    border-color: transparent;
-    background: var(--v2-state-fg-info, var(--v2-text-text-accent));
-    color: var(--v2-background-bg-layer-01);
+    border-color: color-mix(in srgb, var(--v2-state-fg-info, var(--v2-text-text-accent)) 45%, transparent);
+    background: transparent;
+    color: var(--v2-state-fg-info, var(--v2-text-text-accent));
   }
 
   [data-slot="todo-checklist-description"] {
@@ -468,7 +520,15 @@
 
 @media (prefers-reduced-motion: reduce) {
   [data-slot="todo-checklist-bar-fill"],
-  [data-slot="todo-checklist-chevron"] {
+  [data-slot="todo-checklist-chevron"],
+  [data-slot="todo-checklist-advanced"]::before {
     transition: none;
+  }
+
+  /* The row keeps a visible ring for running work; only the rotation stops. */
+  [data-slot="todo-checklist-spinner"] {
+    animation: none;
+    border-top-color: currentColor;
+    opacity: 0.6;
   }
 }

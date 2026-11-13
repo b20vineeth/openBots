@@ -113,7 +113,9 @@ export function TodoChecklist(props: TodoChecklistProps) {
                     onClick={() => setDetailID(expanded() ? undefined : task.id)}
                   >
                     <span data-slot="todo-checklist-marker" aria-hidden="true">
-                      {checklistGlyph(task.status)}
+                      <Show when={task.status === "running"} fallback={checklistGlyph(task.status)}>
+                        <span data-slot="todo-checklist-spinner" />
+                      </Show>
                     </span>
                     <span data-slot="todo-checklist-text">
                       <span data-slot="todo-checklist-description">{task.description}</span>
