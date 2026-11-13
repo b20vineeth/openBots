@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test"
 import path from "node:path"
+import { mkdir, writeFile } from "node:fs/promises"
 import { createProviderFixture } from "../support/quote-provider"
 import { createQuoteHarness, type QuoteHarness } from "../quote/harness"
 
@@ -70,6 +71,67 @@ async function promptOf(sessionID: string) {
   return messages.find((message) => message.type === "user")?.text ?? ""
 }
 
+/**
+ * While the turn is still running, ask the backend what it stored and what the DOM could see.
+ *
+ * A missing panel has two different causes — a plan that was never persisted, or a panel whose
+ * lookup found nothing to render — and they need opposite fixes. This probe reads
+ * `session.task.list` (the endpoint the panel itself calls) on every tick until a plan appears or
+ * the turn settles, then counts the mount points beside it, so the failure names its side.
+ */
+async function probePlanStorage(sessionID: string) {
+  const started = Date.now()
+  let observed = await harness.taskPlans(sessionID)
+  let firstPlanAt: number | undefined
+  let lastWorkingAt: number | undefined
+
+  while (Date.now() - started < 150_000) {
+    if ((observed.snapshot?.plans.length ?? 0) > 0) {
+      firstPlanAt ??= Date.now() - started
+      break
+    }
+
+    if ((await page().locator('[data-component="session-working"]').count()) > 0) lastWorkingAt = Date.now() - started
+    // Give the projection one tick after the turn settles before reading the final state.
+    else if (lastWorkingAt !== undefined) break
+
+    await new Promise((resolve) => setTimeout(resolve, 500))
+    observed = await harness.taskPlans(sessionID)
+  }
+
+  // The plan being readable and the checklist being on screen are read at one instant, so the panel
+  // gets the same few ticks the assertion below would give it before the DOM is counted.
+  for (let tick = 0; tick < 20; tick++) {
+    if ((await page().locator('[data-component="todo-checklist"]').count()) > 0) break
+    await new Promise((resolve) => setTimeout(resolve, 250))
+  }
+
+  const plans = observed.snapshot?.plans ?? []
+  const probe = {
+    elapsedMs: Date.now() - started,
+    firstPlanAtMs: firstPlanAt,
+    turnStillWorkingAtMs: lastWorkingAt,
+    httpStatus: observed.status,
+    storedPlans: plans.length,
+    storedStatuses: plans[0]?.tasks.map((task) => task.status) ?? [],
+    // What the model was asked for, so "nothing stored" can be told from "never proposed".
+    proposalRequests: provider.requests.filter((request) => request.proposal).length,
+    analysisRequests: provider.requests.filter((request) => request.analysis).length,
+    panelNodes: await page().locator('[data-component="task-panel"]').count(),
+    checklistNodes: await page().locator('[data-component="todo-checklist"]').count(),
+    workingNodes: await page().locator('[data-component="session-working"]').count(),
+  }
+
+  console.log(`[exec-c-storage] ${JSON.stringify(probe)}`)
+  // A durable file beside the screenshots: the run's own output directory can be recreated per
+  // attempt, and this is the evidence a later step needs.
+  const evidence = path.join(import.meta.dirname, "artifacts", "exec-c-plan-storage.json")
+  await mkdir(path.dirname(evidence), { recursive: true })
+  await writeFile(evidence, JSON.stringify({ probe, snapshot: observed.snapshot, raw: observed.raw }, null, 2))
+
+  return probe
+}
+
 async function reveal(selector: string) {
   await page().evaluate((selector) => {
     document.querySelector(selector)?.scrollIntoView({ block: "end" })
@@ -119,13 +181,35 @@ test("EXEC-E2E-B a skill review shows the real tool that ran", async () => {
 })
 
 test("EXEC-E2E-C a complex request creates one structured plan", async () => {
+  // Run alone, this scenario still needs a conversation to plan into; the serial suite shares one.
+  if (project === "") {
+    project = `Execution C ${++sequence}`
+    await harness.createProject(project)
+  }
+
   provider.setChat("Plan recorded.")
   // A plan turn ends in a plan, not an assistant text reply: the analysis is delegatable, so the
   // planner records the plan and dispatches its tasks (`plugin/planning.ts`). Settle on the prompt
   // being admitted, then assert the plan itself, which is what this scenario is about.
   planSession = await harness.prompt(project, employeeRequest)
 
-  await expect(panel()).toBeVisible({ timeout: 120_000 })
+  // Storage and rendering are separate facts: the probe records both, and the assertion below still
+  // requires the panel itself, so this cannot pass on a plan that was stored but never shown.
+  const probe = await probePlanStorage(planSession)
+
+  if (probe.storedPlans === 0)
+    console.log("[exec-c-storage] no plan reached the projection; the panel had nothing to find")
+  else if (probe.checklistNodes === 0)
+    console.log("[exec-c-storage] plan is stored and readable, but nothing on screen claimed it")
+  else console.log("[exec-c-storage] the stored plan is on screen")
+
+  // The plan reaching the conversation is the checklist a person reads first...
+  const checklist = page().locator('[data-component="todo-checklist"]')
+  await expect(checklist).toBeVisible({ timeout: 120_000 })
+  await expect(checklist.locator('[data-slot="todo-checklist-item"]')).toHaveCount(4)
+  // ...and its detailed panel opens on request, with the same four tasks.
+  await page().locator('[data-slot="todo-checklist-advanced"]').first().click()
+  await expect(panel()).toBeVisible()
   await expect(panel().locator('[data-slot="task-panel-item"]')).toHaveCount(4)
   // The proposal came from the model, not from the deterministic splitter.
   expect(provider.requests.some((request) => request.proposal)).toBe(true)
@@ -187,16 +271,24 @@ test("EXEC-E2E-H quote, toolbar and themes are unchanged", async () => {
   await expect(toolbar.getByRole("button")).toHaveCount(4)
   await expect(toolbar.getByRole("button", { name: /quote/i })).toHaveCount(0)
 
-  // Selection is the only quote path.
+  // Selection is the only quote path. The span has to be text a person can actually see: the first
+  // text node of a message can be whitespace, which the quote control rightly refuses.
   await page().evaluate(() => {
-    const host = document.querySelector('[data-quote-message-id]')
+    const hosts = [...document.querySelectorAll('[data-quote-message-id]')]
+    const host = hosts.at(-1)
     if (!host) throw new Error("no message anchor")
     const walker = document.createTreeWalker(host, NodeFilter.SHOW_TEXT)
-    const node = walker.nextNode()
-    if (!node || !node.textContent) throw new Error("no text")
+    let node: Text | undefined
+    for (let current = walker.nextNode(); current !== null; current = walker.nextNode())
+      if ((current.textContent ?? "").trim().length > 0) {
+        node = current as Text
+        break
+      }
+    if (!node || !node.textContent) throw new Error("no visible text")
+    const start = node.textContent.length - node.textContent.trimStart().length
     const range = document.createRange()
-    range.setStart(node, 0)
-    range.setEnd(node, Math.min(12, node.textContent.length))
+    range.setStart(node, start)
+    range.setEnd(node, Math.min(start + 12, node.textContent.length))
     const selection = window.getSelection()
     selection?.removeAllRanges()
     selection?.addRange(range)

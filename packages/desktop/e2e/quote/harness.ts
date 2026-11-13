@@ -127,6 +127,20 @@ export function createQuoteHarness(provider: QuoteProvider, options: { readonly 
     return (body?.data ?? []).map((message) => ({ ...message, text: messageText(message) }))
   }
 
+  /**
+   * The plans the backend stored for a conversation, read through the endpoint the task panel and
+   * the checklist both call. Tests use it to tell a plan that was never stored from a panel that
+   * could not find one it could have rendered.
+   */
+  async function taskPlans(sessionID: string) {
+    const reply = await client().get(`/api/experimental/session/${sessionID}/task-plans`)
+    // `session.task.list` declares the snapshot itself as its success schema, while older endpoints
+    // wrap theirs in `data`; read both so a parse miss cannot be mistaken for an empty plan list.
+    const body = reply.body as TaskPlansSnapshot | { data?: TaskPlansSnapshot } | undefined
+    const snapshot = body !== undefined && "plans" in body ? body : body?.data
+    return { status: reply.status, snapshot, raw: reply.body }
+  }
+
   /** The stored title the sidebar shows for a conversation. */
   async function title(sessionID: string) {
     const reply = await client().get(`/api/session/${sessionID}`)
@@ -413,6 +427,7 @@ export function createQuoteHarness(provider: QuoteProvider, options: { readonly 
     sessionIDs,
     messages,
     title,
+    taskPlans,
     createProject,
     createProjectAt,
     openNewSession,
@@ -429,6 +444,17 @@ export function createQuoteHarness(provider: QuoteProvider, options: { readonly 
     interceptExternal,
     externalOpens,
   }
+}
+
+/** The read model `session.task.list` returns; only the fields these tests inspect are named. */
+export type TaskPlansSnapshot = {
+  readonly plans: ReadonlyArray<{
+    readonly id: string
+    readonly request: string
+    readonly status: string
+    readonly paused: boolean
+    readonly tasks: ReadonlyArray<{ readonly id: string; readonly status: string; readonly description: string }>
+  }>
 }
 
 export type QuoteHarness = ReturnType<typeof createQuoteHarness>

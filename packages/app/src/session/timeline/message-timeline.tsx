@@ -459,6 +459,19 @@ function MessageTimelineView(
     () => projection.rows().findLast((row) => Predicate.isTagged(row, "UserMessage"))?.userMessageID,
   )
 
+  /**
+   * A delegated plan turn can produce no assistant text at all: the planner records the plan and
+   * dispatches its tasks instead of replying. The in-row slot rides under the turn's last text part,
+   * so such a turn would own a plan nobody can see. Its checklist then closes the turn instead.
+   */
+  const floatingChecklist = createMemo(() => {
+    const turn = checklistTurn()
+    if (!turn || !sessionID()) return false
+    return !(projection.assistantMessagesByParent().get(turn) ?? []).some((message) =>
+      message.content.some((part) => part.type === "text" && part.text.trim().length > 0),
+    )
+  })
+
   const rowRenderer = createSessionTimelineRowRenderer({
     sessionID: () => sessionID()!,
     status: sessionStatus,
@@ -669,6 +682,18 @@ function MessageTimelineView(
       empty={<WelcomeScreen onSelectAction={handleSelectStarterAction} />}
       bottomSpacer={
         <>
+          <Show when={floatingChecklist()}>
+            <div
+              classList={{
+                "min-w-0 w-full max-w-full": true,
+                "md:max-w-session md:mx-auto": props.centered,
+              }}
+            >
+              <div class={turnPadding()}>
+                <SessionTaskPanel sessionID={sessionID()} />
+              </div>
+            </div>
+          </Show>
           <Show when={!activityRow()}>{activity()}</Show>
           <SelectionQuote onQuote={quoteSelection} />
         </>
