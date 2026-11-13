@@ -1,0 +1,120 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="bun test" tests="109" assertions="955" failures="0" skipped="0" time="3.3301527">
+  <testsuite name="test\permission.test.ts" file="test\permission.test.ts" tests="109" assertions="955" failures="0" skipped="0" time="3.3167219" hostname="">
+    <testsuite name="Permission" file="test\permission.test.ts" line="100" tests="17" assertions="55" failures="0" skipped="0" time="0.499" hostname="">
+      <testcase name="returns the evaluated effect and only queues prompts" classname="Permission" time="0.092557" file="test\permission.test.ts" line="101" assertions="6" />
+      <testcase name="evaluates against an explicit agent" classname="Permission" time="0.036478" file="test\permission.test.ts" line="116" assertions="4" />
+      <testcase name="allows and denies from explicit rules without asking" classname="Permission" time="0.028781" file="test\permission.test.ts" line="139" assertions="2" />
+      <testcase name="matches Windows rule resources against slash-normalized file access resources" classname="Permission" time="0.000133" file="test\permission.test.ts" line="151" assertions="2" />
+      <testcase name="allows managed output reads without granting external directory access" classname="Permission" time="0.030226" file="test\permission.test.ts" line="159" assertions="2" />
+      <testcase name="uses build permissions when the Session agent is omitted" classname="Permission" time="0.046986" file="test\permission.test.ts" line="174" assertions="2" />
+      <testcase name="denies omitted-agent permissions when no primary default agent exists" classname="Permission" time="0.016314" file="test\permission.test.ts" line="200" assertions="2" />
+      <testcase name="evaluates bash with the normal configured-rule semantics" classname="Permission" time="0.027108" file="test\permission.test.ts" line="222" assertions="3" />
+      <testcase name="merges session rules after agent rules and before saved approvals" classname="Permission" time="0.027402" file="test\permission.test.ts" line="235" assertions="3" />
+      <testcase name="uses saved bash approvals while preserving configured deny precedence" classname="Permission" time="0.014208" file="test\permission.test.ts" line="263" assertions="3" />
+      <testcase name="resolves an asked permission once" classname="Permission" time="0.031472" file="test\permission.test.ts" line="284" assertions="6" />
+      <testcase name="drops undefined metadata values so pending requests encode as JSON" classname="Permission" time="0.031337" file="test\permission.test.ts" line="299" assertions="3" />
+      <testcase name="defects when an asked permission is declined" classname="Permission" time="0.017515" file="test\permission.test.ts" line="327" assertions="3" />
+      <testcase name="stores and removes saved resources for a project" classname="Permission" time="0.026246" file="test\permission.test.ts" line="345" assertions="3" />
+      <testcase name="edits saved approvals and enforces the edited rule" classname="Permission" time="0.023043" file="test\permission.test.ts" line="377" assertions="5" />
+      <testcase name="skips pending auto-approval after always for configured deny" classname="Permission" time="0.03533" file="test\permission.test.ts" line="410" assertions="3" />
+      <testcase name="skips pending auto-approval after always for missing Session" classname="Permission" time="0.020607" file="test\permission.test.ts" line="410" assertions="3" />
+    </testsuite>
+    <testsuite name="shell scanner permission impact" file="test\permission.test.ts" line="448" tests="90" assertions="891" failures="0" skipped="0" time="1.754" hostname="">
+      <testcase name="timed command preserves wrapper approvals: no approval" classname="shell scanner permission impact" time="0.082616" file="test\permission.test.ts" line="624" assertions="14" />
+      <testcase name="timed command preserves wrapper approvals: saved wildcard" classname="shell scanner permission impact" time="0.022417" file="test\permission.test.ts" line="624" assertions="8" />
+      <testcase name="timed command preserves wrapper approvals: saved command approvals" classname="shell scanner permission impact" time="0.024822" file="test\permission.test.ts" line="624" assertions="8" />
+      <testcase name="timed command preserves wrapper approvals: exact configured approvals" classname="shell scanner permission impact" time="0.037503" file="test\permission.test.ts" line="624" assertions="8" />
+      <testcase name="timed command preserves wrapper approvals: exact saved approvals" classname="shell scanner permission impact" time="0.017836" file="test\permission.test.ts" line="624" assertions="8" />
+      <testcase name="timed command preserves wrapper approvals: configured deny despite saved wildcard" classname="shell scanner permission impact" time="0.015445" file="test\permission.test.ts" line="624" assertions="8" />
+      <testcase name="coprocess command preserves wrapper approvals: no approval" classname="shell scanner permission impact" time="0.013835" file="test\permission.test.ts" line="624" assertions="14" />
+      <testcase name="coprocess command preserves wrapper approvals: saved wildcard" classname="shell scanner permission impact" time="0.0155" file="test\permission.test.ts" line="624" assertions="8" />
+      <testcase name="coprocess command preserves wrapper approvals: saved command approvals" classname="shell scanner permission impact" time="0.022705" file="test\permission.test.ts" line="624" assertions="8" />
+      <testcase name="coprocess command preserves wrapper approvals: exact configured approvals" classname="shell scanner permission impact" time="0.016792" file="test\permission.test.ts" line="624" assertions="8" />
+      <testcase name="coprocess command preserves wrapper approvals: exact saved approvals" classname="shell scanner permission impact" time="0.019284" file="test\permission.test.ts" line="624" assertions="8" />
+      <testcase name="coprocess command preserves wrapper approvals: configured deny despite saved wildcard" classname="shell scanner permission impact" time="0.016288" file="test\permission.test.ts" line="624" assertions="8" />
+      <testcase name="declarations and unset: no approval" classname="shell scanner permission impact" time="0.019564" file="test\permission.test.ts" line="624" assertions="14" />
+      <testcase name="declarations and unset: saved wildcard" classname="shell scanner permission impact" time="0.012556" file="test\permission.test.ts" line="624" assertions="8" />
+      <testcase name="declarations and unset: saved command approvals" classname="shell scanner permission impact" time="0.038294" file="test\permission.test.ts" line="624" assertions="8" />
+      <testcase name="declarations and unset: exact configured approvals" classname="shell scanner permission impact" time="0.016808" file="test\permission.test.ts" line="624" assertions="8" />
+      <testcase name="declarations and unset: exact saved approvals" classname="shell scanner permission impact" time="0.019429" file="test\permission.test.ts" line="624" assertions="8" />
+      <testcase name="declarations and unset: configured deny despite saved wildcard" classname="shell scanner permission impact" time="0.011633" file="test\permission.test.ts" line="624" assertions="8" />
+      <testcase name="export with an approved command substitution: no approval" classname="shell scanner permission impact" time="0.021025" file="test\permission.test.ts" line="624" assertions="14" />
+      <testcase name="export with an approved command substitution: saved wildcard" classname="shell scanner permission impact" time="0.015363" file="test\permission.test.ts" line="624" assertions="8" />
+      <testcase name="export with an approved command substitution: saved command approvals" classname="shell scanner permission impact" time="0.022857" file="test\permission.test.ts" line="624" assertions="8" />
+      <testcase name="export with an approved command substitution: exact configured approvals" classname="shell scanner permission impact" time="0.020836" file="test\permission.test.ts" line="624" assertions="8" />
+      <testcase name="export with an approved command substitution: exact saved approvals" classname="shell scanner permission impact" time="0.023266" file="test\permission.test.ts" line="624" assertions="8" />
+      <testcase name="export with an approved command substitution: configured deny despite saved wildcard" classname="shell scanner permission impact" time="0.012162" file="test\permission.test.ts" line="624" assertions="8" />
+      <testcase name="export retains checks on the command substitution: no approval" classname="shell scanner permission impact" time="0.018903" file="test\permission.test.ts" line="624" assertions="14" />
+      <testcase name="export retains checks on the command substitution: saved wildcard" classname="shell scanner permission impact" time="0.017851" file="test\permission.test.ts" line="624" assertions="8" />
+      <testcase name="export retains checks on the command substitution: saved command approvals" classname="shell scanner permission impact" time="0.015699" file="test\permission.test.ts" line="624" assertions="8" />
+      <testcase name="export retains checks on the command substitution: exact configured approvals" classname="shell scanner permission impact" time="0.013628" file="test\permission.test.ts" line="624" assertions="8" />
+      <testcase name="export retains checks on the command substitution: exact saved approvals" classname="shell scanner permission impact" time="0.010102" file="test\permission.test.ts" line="624" assertions="8" />
+      <testcase name="export retains checks on the command substitution: configured deny despite saved wildcard" classname="shell scanner permission impact" time="0.012508" file="test\permission.test.ts" line="624" assertions="8" />
+      <testcase name="redirect after a conditional list: no approval" classname="shell scanner permission impact" time="0.018191" file="test\permission.test.ts" line="624" assertions="14" />
+      <testcase name="redirect after a conditional list: saved wildcard" classname="shell scanner permission impact" time="0.009692" file="test\permission.test.ts" line="624" assertions="8" />
+      <testcase name="redirect after a conditional list: saved command approvals" classname="shell scanner permission impact" time="0.014491" file="test\permission.test.ts" line="624" assertions="8" />
+      <testcase name="redirect after a conditional list: exact configured approvals" classname="shell scanner permission impact" time="0.010833" file="test\permission.test.ts" line="624" assertions="8" />
+      <testcase name="redirect after a conditional list: exact saved approvals" classname="shell scanner permission impact" time="0.014537" file="test\permission.test.ts" line="624" assertions="8" />
+      <testcase name="redirect after a conditional list: configured deny despite saved wildcard" classname="shell scanner permission impact" time="0.013805" file="test\permission.test.ts" line="624" assertions="8" />
+      <testcase name="redirect after a pipeline: no approval" classname="shell scanner permission impact" time="0.025215" file="test\permission.test.ts" line="624" assertions="14" />
+      <testcase name="redirect after a pipeline: saved wildcard" classname="shell scanner permission impact" time="0.015019" file="test\permission.test.ts" line="624" assertions="8" />
+      <testcase name="redirect after a pipeline: saved command approvals" classname="shell scanner permission impact" time="0.012185" file="test\permission.test.ts" line="624" assertions="8" />
+      <testcase name="redirect after a pipeline: exact configured approvals" classname="shell scanner permission impact" time="0.014774" file="test\permission.test.ts" line="624" assertions="8" />
+      <testcase name="redirect after a pipeline: exact saved approvals" classname="shell scanner permission impact" time="0.020537" file="test\permission.test.ts" line="624" assertions="8" />
+      <testcase name="redirect after a pipeline: configured deny despite saved wildcard" classname="shell scanner permission impact" time="0.017521" file="test\permission.test.ts" line="624" assertions="8" />
+      <testcase name="assignment redirect followed by a command: no approval" classname="shell scanner permission impact" time="0.013738" file="test\permission.test.ts" line="624" assertions="14" />
+      <testcase name="assignment redirect followed by a command: saved wildcard" classname="shell scanner permission impact" time="0.009379" file="test\permission.test.ts" line="624" assertions="8" />
+      <testcase name="assignment redirect followed by a command: saved command approvals" classname="shell scanner permission impact" time="0.02138" file="test\permission.test.ts" line="624" assertions="11" />
+      <testcase name="assignment redirect followed by a command: exact configured approvals" classname="shell scanner permission impact" time="0.04689" file="test\permission.test.ts" line="624" assertions="11" />
+      <testcase name="assignment redirect followed by a command: exact saved approvals" classname="shell scanner permission impact" time="0.021178" file="test\permission.test.ts" line="624" assertions="11" />
+      <testcase name="assignment redirect followed by a command: configured deny despite saved wildcard" classname="shell scanner permission impact" time="0.013103" file="test\permission.test.ts" line="624" assertions="8" />
+      <testcase name="assignment redirect with an approved command substitution: no approval" classname="shell scanner permission impact" time="0.013598" file="test\permission.test.ts" line="624" assertions="14" />
+      <testcase name="assignment redirect with an approved command substitution: saved wildcard" classname="shell scanner permission impact" time="0.013009" file="test\permission.test.ts" line="624" assertions="8" />
+      <testcase name="assignment redirect with an approved command substitution: saved command approvals" classname="shell scanner permission impact" time="0.018194" file="test\permission.test.ts" line="624" assertions="11" />
+      <testcase name="assignment redirect with an approved command substitution: exact configured approvals" classname="shell scanner permission impact" time="0.028527" file="test\permission.test.ts" line="624" assertions="11" />
+      <testcase name="assignment redirect with an approved command substitution: exact saved approvals" classname="shell scanner permission impact" time="0.019277" file="test\permission.test.ts" line="624" assertions="11" />
+      <testcase name="assignment redirect with an approved command substitution: configured deny despite saved wildcard" classname="shell scanner permission impact" time="0.015607" file="test\permission.test.ts" line="624" assertions="8" />
+      <testcase name="substitution in a saved prefix: no approval" classname="shell scanner permission impact" time="0.015937" file="test\permission.test.ts" line="624" assertions="14" />
+      <testcase name="substitution in a saved prefix: saved wildcard" classname="shell scanner permission impact" time="0.014521" file="test\permission.test.ts" line="624" assertions="8" />
+      <testcase name="substitution in a saved prefix: saved command approvals" classname="shell scanner permission impact" time="0.015775" file="test\permission.test.ts" line="624" assertions="8" />
+      <testcase name="substitution in a saved prefix: exact configured approvals" classname="shell scanner permission impact" time="0.022512" file="test\permission.test.ts" line="624" assertions="8" />
+      <testcase name="substitution in a saved prefix: exact saved approvals" classname="shell scanner permission impact" time="0.020411" file="test\permission.test.ts" line="624" assertions="8" />
+      <testcase name="substitution in a saved prefix: configured deny despite saved wildcard" classname="shell scanner permission impact" time="0.013957" file="test\permission.test.ts" line="624" assertions="8" />
+      <testcase name="standalone PowerShell scriptblock caller: no approval" classname="shell scanner permission impact" time="0.024821" file="test\permission.test.ts" line="624" assertions="14" />
+      <testcase name="standalone PowerShell scriptblock caller: saved wildcard" classname="shell scanner permission impact" time="0.015962" file="test\permission.test.ts" line="624" assertions="8" />
+      <testcase name="standalone PowerShell scriptblock caller: saved command approvals" classname="shell scanner permission impact" time="0.02399" file="test\permission.test.ts" line="624" assertions="8" />
+      <testcase name="standalone PowerShell scriptblock caller: exact configured approvals" classname="shell scanner permission impact" time="0.012999" file="test\permission.test.ts" line="624" assertions="8" />
+      <testcase name="standalone PowerShell scriptblock caller: exact saved approvals" classname="shell scanner permission impact" time="0.021425" file="test\permission.test.ts" line="624" assertions="8" />
+      <testcase name="standalone PowerShell scriptblock caller: configured deny despite saved wildcard" classname="shell scanner permission impact" time="0.025478" file="test\permission.test.ts" line="624" assertions="8" />
+      <testcase name="tab-separated PowerShell command: no approval" classname="shell scanner permission impact" time="0.022193" file="test\permission.test.ts" line="624" assertions="14" />
+      <testcase name="tab-separated PowerShell command: saved wildcard" classname="shell scanner permission impact" time="0.015396" file="test\permission.test.ts" line="624" assertions="8" />
+      <testcase name="tab-separated PowerShell command: saved command approvals" classname="shell scanner permission impact" time="0.031102" file="test\permission.test.ts" line="624" assertions="14" />
+      <testcase name="tab-separated PowerShell command: exact configured approvals" classname="shell scanner permission impact" time="0.019655" file="test\permission.test.ts" line="624" assertions="14" />
+      <testcase name="tab-separated PowerShell command: exact saved approvals" classname="shell scanner permission impact" time="0.022914" file="test\permission.test.ts" line="624" assertions="14" />
+      <testcase name="tab-separated PowerShell command: configured deny despite saved wildcard" classname="shell scanner permission impact" time="0.012657" file="test\permission.test.ts" line="624" assertions="8" />
+      <testcase name="PowerShell equals-joined argument: no approval" classname="shell scanner permission impact" time="0.012372" file="test\permission.test.ts" line="624" assertions="14" />
+      <testcase name="PowerShell equals-joined argument: saved wildcard" classname="shell scanner permission impact" time="0.021818" file="test\permission.test.ts" line="624" assertions="8" />
+      <testcase name="PowerShell equals-joined argument: saved command approvals" classname="shell scanner permission impact" time="0.01262" file="test\permission.test.ts" line="624" assertions="11" />
+      <testcase name="PowerShell equals-joined argument: exact configured approvals" classname="shell scanner permission impact" time="0.022574" file="test\permission.test.ts" line="624" assertions="11" />
+      <testcase name="PowerShell equals-joined argument: exact saved approvals" classname="shell scanner permission impact" time="0.013004" file="test\permission.test.ts" line="624" assertions="11" />
+      <testcase name="PowerShell equals-joined argument: configured deny despite saved wildcard" classname="shell scanner permission impact" time="0.015449" file="test\permission.test.ts" line="624" assertions="8" />
+      <testcase name="numeric npm script prefix: always allow from legacy, then use either parser" classname="shell scanner permission impact" time="0.025273" file="test\permission.test.ts" line="746" assertions="12" />
+      <testcase name="numeric npm script prefix: always allow from native, then use either parser" classname="shell scanner permission impact" time="0.028159" file="test\permission.test.ts" line="746" assertions="12" />
+      <testcase name="numeric AWS option prefix: always allow from legacy, then use either parser" classname="shell scanner permission impact" time="0.038927" file="test\permission.test.ts" line="746" assertions="12" />
+      <testcase name="numeric AWS option prefix: always allow from native, then use either parser" classname="shell scanner permission impact" time="0.035555" file="test\permission.test.ts" line="746" assertions="12" />
+      <testcase name="substitution prefix: always allow from legacy, then use either parser" classname="shell scanner permission impact" time="0.023648" file="test\permission.test.ts" line="746" assertions="12" />
+      <testcase name="substitution prefix: always allow from native, then use either parser" classname="shell scanner permission impact" time="0.018805" file="test\permission.test.ts" line="746" assertions="12" />
+      <testcase name="redirect prefix: always allow from legacy, then use either parser" classname="shell scanner permission impact" time="0.019595" file="test\permission.test.ts" line="746" assertions="12" />
+      <testcase name="redirect prefix: always allow from native, then use either parser" classname="shell scanner permission impact" time="0.024547" file="test\permission.test.ts" line="746" assertions="12" />
+      <testcase name="assignment redirect prefix: always allow from legacy, then use either parser" classname="shell scanner permission impact" time="0.019166" file="test\permission.test.ts" line="746" assertions="12" />
+      <testcase name="assignment redirect prefix: always allow from native, then use either parser" classname="shell scanner permission impact" time="0.020529" file="test\permission.test.ts" line="746" assertions="12" />
+      <testcase name="PowerShell tab prefix: always allow from legacy, then use either parser" classname="shell scanner permission impact" time="0.026029" file="test\permission.test.ts" line="746" assertions="12" />
+      <testcase name="PowerShell tab prefix: always allow from native, then use either parser" classname="shell scanner permission impact" time="0.023887" file="test\permission.test.ts" line="746" assertions="12" />
+    </testsuite>
+    <testsuite name="saved approval snapshots" file="test\permission.test.ts" line="792" tests="2" assertions="9" failures="0" skipped="0" time="0.024" hostname="">
+      <testcase name="reuses one snapshot until a stored answer changes" classname="saved approval snapshots" time="0.010044" file="test\permission.test.ts" line="793" assertions="7" />
+      <testcase name="reads across projects without reusing one project&apos;s snapshot" classname="saved approval snapshots" time="0.014987" file="test\permission.test.ts" line="819" assertions="2" />
+    </testsuite>
+  </testsuite>
+</testsuites>

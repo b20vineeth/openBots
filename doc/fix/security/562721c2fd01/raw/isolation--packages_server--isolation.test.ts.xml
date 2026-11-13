@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="bun test" tests="5" assertions="36" failures="0" skipped="0" time="11.2017782">
+  <testsuite name="test\isolation.test.ts" file="test\isolation.test.ts" tests="5" assertions="36" failures="0" skipped="0" time="11.1909958" hostname="">
+    <testcase name="an unauthenticated client is refused and creates no session" classname="" time="1.409761" file="test\isolation.test.ts" line="77" assertions="7" />
+    <testcase name="a session keeps the placement it was created with, whatever location asks" classname="" time="4.112879" file="test\isolation.test.ts" line="115" assertions="10" />
+    <testcase name="listing is scoped by the filter, not by the requesting location" classname="" time="1.457812" file="test\isolation.test.ts" line="150" assertions="8" />
+    <testcase name="an unknown session is refused and changes nothing" classname="" time="1.121871" file="test\isolation.test.ts" line="185" assertions="6" />
+    <testcase name="a location that cannot be resolved is refused and leaves no session behind" classname="" time="1.371684" file="test\isolation.test.ts" line="211" assertions="5" />
+  </testsuite>
+</testsuites>
