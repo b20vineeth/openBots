@@ -41,6 +41,7 @@ const mutating = new Set([
   "subagent",
   "task",
   "playwright",
+  "spreadsheet",
 ])
 
 const changes = (tool: string) => mutating.has(tool) || tool.startsWith("git") || tool.startsWith("vcs")

@@ -89,6 +89,7 @@ import { ReadToolFileSystem } from "../tool/read-filesystem.js"
 import { ReadTool } from "../tool/plugin/read.js"
 import { ShellTool } from "../tool/plugin/shell.js"
 import { SkillTool } from "../tool/plugin/skill.js"
+import { SpreadsheetTool } from "../tool/plugin/spreadsheet.js"
 import { SubagentTool } from "../tool/plugin/subagent.js"
 import { TodoTool } from "../tool/plugin/todo.js"
 import { KnowledgeTool } from "../tool/plugin/knowledge.js"
@@ -283,6 +284,7 @@ const pre = [
   SubagentTool.Plugin,
   RequirementPlugin.Plugin,
   PlanningPlugin.Plugin,
+  SpreadsheetTool.Plugin,
   TodoTool.Plugin,
   PlaywrightTool.Plugin,
   WebFetchTool.Plugin,
