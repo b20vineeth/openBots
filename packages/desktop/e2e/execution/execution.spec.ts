@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test"
 import path from "node:path"
-import { mkdir, writeFile } from "node:fs/promises"
+import { mkdir, readFile, readdir, writeFile } from "node:fs/promises"
 import { createProviderFixture } from "../support/quote-provider"
 import { createQuoteHarness, type QuoteHarness } from "../quote/harness"
 
@@ -106,6 +106,25 @@ async function probePlanStorage(sessionID: string) {
     await new Promise((resolve) => setTimeout(resolve, 250))
   }
 
+  // The backend's own record. Only text logs are read: the Chromium profile also stores LevelDB
+  // journals named .log. The CLI service logs under the isolated data root, and that file is the
+  // one that says whether a plan was recorded or a recording failed.
+  const files = (await readdir(harness.backend.root, { recursive: true }).catch(() => [] as string[]))
+    .filter((file) => file.endsWith(".log") && !/leveldb|Session Storage|Local Storage/i.test(file))
+    .sort((a, b) => Number(/opencode-local\.log$/i.test(b)) - Number(/opencode-local\.log$/i.test(a)))
+  const read = await Promise.all(
+    files
+      .slice(0, 6)
+      .map(async (file) => ({
+        file,
+        lines: (await readFile(path.join(harness.backend.root, file), "utf8").catch(() => "")).split(/\r?\n/),
+      })),
+  )
+  const backendLog = read.map(({ file, lines }) => `== ${file}\n${lines.slice(-12).join("\n")}`).join("\n")
+  // Whole files, not tails: a recording failure is one line, and it may sit anywhere in the run.
+  const backendLines = read.flatMap(({ lines }) => lines)
+  const backendWarnings = backendLines.filter((line) => /level=(WARN|ERROR)/.test(line)).slice(-4)
+
   const plans = observed.snapshot?.plans ?? []
   const probe = {
     elapsedMs: Date.now() - started,
@@ -120,12 +139,22 @@ async function probePlanStorage(sessionID: string) {
     panelNodes: await page().locator('[data-component="task-panel"]').count(),
     checklistNodes: await page().locator('[data-component="todo-checklist"]').count(),
     workingNodes: await page().locator('[data-component="session-working"]').count(),
+    // What the backend itself printed about the plan: a recording failure is logged there and never
+    // reaches the client, so the absence of a panel is checked against the server's own words.
+    backendOutputLines: harness.output.join("").split("\n").length - 1,
+    backendPlanLines: [...harness.output.join("").split(/\r?\n/), ...backendLines]
+      .filter((line) => /task plan|failed to record|plan_/i.test(line))
+      .slice(-6),
+    backendWarnings,
   }
 
   console.log(`[exec-c-storage] ${JSON.stringify(probe)}`)
+  console.log(`[exec-c-storage] on-disk logs: ${files.join(", ") || "none"}`)
   // A durable file beside the screenshots: the run's own output directory can be recreated per
   // attempt, and this is the evidence a later step needs.
   const evidence = path.join(import.meta.dirname, "artifacts", "exec-c-plan-storage.json")
+  await writeFile(path.join(import.meta.dirname, "artifacts", "exec-c-backend-output.log"), harness.output.join(""))
+  if (backendLog.length > 0) await writeFile(path.join(import.meta.dirname, "artifacts", "exec-c-backend-log.txt"), backendLog)
   await mkdir(path.dirname(evidence), { recursive: true })
   await writeFile(evidence, JSON.stringify({ probe, snapshot: observed.snapshot, raw: observed.raw }, null, 2))
 
@@ -215,6 +244,39 @@ test("EXEC-E2E-C a complex request creates one structured plan", async () => {
   expect(provider.requests.some((request) => request.proposal)).toBe(true)
   await reveal('[data-component="task-panel"]')
   await harness.capture("exec-c-plan")
+
+  // Both schemes, captured with the checklist and its detail open: the panel reads persisted state,
+  // so a settings round trip must not lose the mount it now relies on.
+  await harness.openAppearance()
+  await harness.selectScheme("light")
+  await harness.closeSettings()
+  await expect(page().locator("html")).toHaveAttribute("data-color-scheme", "light")
+  await expect(checklist).toBeVisible()
+  await reveal('[data-component="task-panel"]')
+  await harness.capture("exec-c-plan-light")
+
+  await harness.openAppearance()
+  await harness.selectScheme("dark")
+  await harness.closeSettings()
+  await expect(page().locator("html")).toHaveAttribute("data-color-scheme", "dark")
+  await expect(checklist).toBeVisible()
+  await reveal('[data-component="task-panel"]')
+  await harness.capture("exec-c-plan-dark")
+
+  // A plan the fixture cannot finish leaves every later scenario on a busy session, so this one waits
+  // for the terminal state and requires all four tasks, not just the plan, to be done.
+  await expect
+    .poll(async () => (await harness.taskPlans(planSession)).snapshot?.plans[0]?.status, {
+      timeout: 120_000,
+      intervals: [500],
+    })
+    .toBe("completed")
+  expect((await harness.taskPlans(planSession)).snapshot?.plans[0]?.tasks.map((task) => task.status)).toEqual([
+    "completed",
+    "completed",
+    "completed",
+    "completed",
+  ])
 })
 
 test("EXEC-E2E-D a failing tool shows its real error state", async () => {

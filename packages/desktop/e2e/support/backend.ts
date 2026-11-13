@@ -172,14 +172,42 @@ export function createIsolatedBackend(
     const existing = existsSync(config)
       ? (JSON.parse(readFileSync(config, "utf8")) as {
           readonly providers?: Record<string, unknown>
+          readonly agents?: Record<string, unknown>
         })
       : {}
+    // Built-in agents route automatically, which on a machine with a CLI agent installed picks a
+    // provider this isolated profile cannot authenticate; delegated tasks then hang instead of
+    // finishing, and a plan never settles. Pinning every built-in agent to the fixture keeps plan
+    // execution deterministic. Keep in sync with BuiltinAgent.ids in `packages/core/src/builtin-agent.ts`.
+    const pinned = Object.fromEntries(
+      [
+        "build",
+        "general",
+        "explore",
+        "compaction",
+        "title",
+        "summary",
+        "coding",
+        "testing",
+        "code-review",
+        "debugging",
+        "security",
+        "devops",
+        "database",
+        "browser-automation",
+        "document-excel",
+        "business-analyst",
+        "research",
+        "orchestrator",
+      ].map((id) => [id, { routing: { mode: "fixed", preferred: { providerID: "fixture", id: model } } }]),
+    )
     writeFileSync(
       config,
       JSON.stringify(
         {
           ...existing,
           model: `fixture/${model}`,
+          agents: { ...existing.agents, ...pinned },
           providers: {
             ...existing.providers,
             fixture: {

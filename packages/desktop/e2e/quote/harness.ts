@@ -49,6 +49,9 @@ export function createQuoteHarness(provider: QuoteProvider, options: { readonly 
 
   const backend = createIsolatedBackend(cliDev, { fixture: { baseURL: provider.url() } })
   const logs: string[] = []
+  // The application's own output: the isolated backend is started by the app, so its Effect logs
+  // (including a plan that could not be recorded) arrive on this process's streams and nowhere else.
+  const output: string[] = []
   let application: ElectronApplication | undefined
   let page: Page | undefined
 
@@ -62,6 +65,10 @@ export function createQuoteHarness(provider: QuoteProvider, options: { readonly 
       env: backend.env,
       timeout: 60_000,
     })
+
+    const process_ = application.process()
+    for (const stream of [process_.stdout, process_.stderr])
+      stream?.on("data", (chunk: Buffer) => output.push(String(chunk)))
 
     const collect = (candidate: Page) => {
       candidate.on("pageerror", (error) => logs.push(`[pageerror] ${error.message}`))
@@ -326,6 +333,14 @@ export function createQuoteHarness(provider: QuoteProvider, options: { readonly 
     // The row carries the stored title verbatim; a leading-text match collides as soon as two
     // conversations share their first words, which real titles do.
     const row = shell.getByTitle(name, { exact: true })
+    // A plan runs its tasks in child sessions, which the sidebar lists after their parent, so an
+    // older conversation can sit behind "Show more" instead of being rendered at all.
+    for (let step = 0; step < 20 && (await row.count()) === 0; step++) {
+      const more = shell.getByRole("button", { name: "Show more" })
+      if ((await more.count()) === 0) break
+      await more.first().click()
+      await shell.waitForTimeout(250)
+    }
 
     await expect(row).toBeVisible({ timeout: 60_000 })
     await row.click()
@@ -419,6 +434,9 @@ export function createQuoteHarness(provider: QuoteProvider, options: { readonly 
     },
     get logs() {
       return logs
+    },
+    get output() {
+      return output
     },
     launch,
     close,
