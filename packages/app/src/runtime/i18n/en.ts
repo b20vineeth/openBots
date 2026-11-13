@@ -163,6 +163,11 @@ export const dict = {
   "dialog.provider.abacus.note": "High-performance inference for advanced use cases",
 
   "dialog.model.select.title": "Select model",
+  "dialog.model.providers.connected": "AI Provider (Connected)",
+  "dialog.model.providers.manage": "Manage Providers",
+  "dialog.model.providers.empty": "No AI providers connected",
+  "dialog.model.provider.configure": "Configure providers",
+  "dialog.model.selectedProvider": "Model",
   "dialog.model.search.placeholder": "Search models",
   "dialog.model.empty": "No model results",
   "dialog.model.manage": "Manage models",

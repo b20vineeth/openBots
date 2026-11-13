@@ -16,13 +16,11 @@ import { Menu } from "@openbots/ui/menu"
 import { TextInput } from "@openbots/ui/text-input"
 import { ModelTooltip } from "./tooltip"
 import { useLanguage } from "@/runtime/i18n/language"
+import { useSettingsDialog } from "@/settings/command"
 import { ExternalLink } from "@/runtime/platform/external-link"
 import { useData } from "@/runtime/server/current"
 import { useWorkspaceLocation } from "@/workspaces/location"
 import { decode64 } from "@/runtime/persistence/base64"
-import { handleDocumentSearchKeydown } from "@/shell/commands/search-keydown"
-import { createMenuDismissController } from "@/shell/commands/menu-dismiss"
-import { createEventListener } from "@solid-primitives/event-listener"
 import { matchesModelSearch } from "./search"
 import { SettingsList } from "@/settings/list"
 import { ProviderModelIcon, ProviderModelSections } from "@/providers/models/provider-group"
@@ -40,8 +38,6 @@ type ModelState = ModelSelection
 type ModelItem = ReturnType<ModelState["list"]>[number]
 
 const modelKey = (model: ModelItem) => `${model.provider.id}:${model.id}`
-
-const manageKey = "action:manage"
 
 const sortModelGroups = (a: { category: string; items: ModelItem[] }, b: { category: string; items: ModelItem[] }) => {
   const aIndex = popularProviders.indexOf(a.category)
@@ -270,10 +266,9 @@ export function ModelSelectorPopover(props: {
     return connection?.type === "credential" && connection.method === "oauth"
   }
 
-  const manage = async () => {
-    const { DialogManageModels } = await import("./manage")
-    void dialog.show(() => <DialogManageModels />)
-  }
+  // Managing providers is the Settings page, so the conversation stays behind it.
+  const openSettings = useSettingsDialog("providers")
+  const manage = () => openSettings()
 
   const connect = async () => {
     const { DialogConnectProvider } = await import("@/providers/connect/dialog")
@@ -492,264 +487,236 @@ export function ModelSelectorPopoverView(props: {
   onClose: () => void
 }) {
   const language = useLanguage()
-  const [store, setStore] = createStore({ open: false, search: "", active: "" })
-  let searchRef: HTMLInputElement | undefined
+  const [store, setStore] = createStore<{ open: boolean; provider?: string }>({ open: false })
   let contentRef: HTMLDivElement | undefined
-  const dismiss = createMenuDismissController(() => contentRef)
 
-  const models = createMemo(() => props.models(store.search))
-  const groups = createMemo(() => props.groups(models()))
-  const keys = () => [...groups().flatMap((group) => group.items.map(modelKey)), manageKey]
-
-
-  const initialActive = () => {
-    const selected = props.current
-    const options = keys()
-
-    if (selected && options.includes(selected)) return selected
-
-    return options[0] ?? ""
-  }
-
-  const activeItem = () =>
-    store.active ? contentRef?.querySelector<HTMLElement>(`[data-option-key="${CSS.escape(store.active)}"]`) : undefined
-
-  const setOpen = (open: boolean) => {
-    if (open) {
-      dismiss.allowTriggerRestore()
-      setStore({ open: true, active: initialActive() })
-      setTimeout(() =>
-        requestAnimationFrame(() => {
-          searchRef?.focus()
-          activeItem()?.scrollIntoView({ block: "nearest" })
-        }),
-      )
-
-      return
-    }
-
-    setStore({ open: false, search: "", active: "" })
-  }
-
-  const selectModel = (item: ModelItem) => {
-    dismiss.preventTriggerRestore()
-    setOpen(false)
-    dismiss.afterClose(() => props.select(item))
-  }
-
-  const manage = () => {
-    dismiss.preventTriggerRestore()
-    setOpen(false)
-    dismiss.afterClose(props.onManage)
-  }
-
-  const selectActive = () => {
-    const item = models().find((item) => modelKey(item) === store.active)
-
-    if (item) {
-      selectModel(item)
-
-      return
-    }
-
-    if (store.active === manageKey) manage()
-  }
-
-  const moveActive = (delta: number) => {
-    const options = keys()
-
-    if (options.length === 0) return
-    const index = options.indexOf(store.active)
-    const start = index === -1 ? 0 : index
-    setStore("active", options[(start + delta + options.length) % options.length])
-    queueMicrotask(() => activeItem()?.scrollIntoView({ block: "nearest" }))
-  }
-
-  const setSearch = (value: string) => {
-    const first = props.models(value)[0]
-    setStore({ search: value, active: first ? modelKey(first) : manageKey })
-  }
-
-  createEffect(() => {
-    if (!store.open) return
-    createEventListener(
-      document,
-      "keydown",
-      (event: KeyboardEvent) => handleDocumentSearchKeydown(searchRef, event, store.search, setSearch),
-      true,
-    )
+  /** Every provider the catalog reports as connected, in catalog order and named by the catalog. */
+  const providers = createMemo(() => {
+    const seen = new Map<string, ModelItem["provider"]>()
+    for (const item of props.all()) if (!seen.has(item.provider.id)) seen.set(item.provider.id, item.provider)
+    return [...seen.values()]
   })
 
+  const currentProvider = () => {
+    const key = props.current
+    if (!key) return undefined
+    return providers().find((provider) => key.startsWith(`${provider.id}:`))?.id
+  }
+
+  /** The left column follows the click, then the selected model, then the first connected provider. */
+  const providerID = () => store.provider ?? currentProvider() ?? providers()[0]?.id
+
+  const provider = () => providers().find((item) => item.id === providerID())
+  const models = createMemo(() => props.models("").filter((item) => item.provider.id === providerID()))
+
+  const setOpen = (open: boolean) => setStore({ open, provider: open ? providerID() : undefined })
+
+  // Focus prefers the selected row of a column, so crossing back lands on what the reader has chosen.
+  const focus = (...selectors: string[]) =>
+    queueMicrotask(() => {
+      for (const selector of selectors) {
+        const target = contentRef?.querySelector<HTMLElement>(selector)
+        if (!target) continue
+        target.focus()
+        return
+      }
+    })
+
+  // Arrow keys walk one column; left and right move between the two.
+  const move = (event: KeyboardEvent, direction: 1 | -1) => {
+    const list = (event.currentTarget as HTMLElement).closest('[data-slot="model-switcher-list"]')
+    const rows = [...(list?.querySelectorAll<HTMLElement>("[data-option]") ?? [])]
+    if (rows.length === 0) return
+    event.preventDefault()
+    const index = rows.indexOf(document.activeElement as HTMLElement)
+    rows[(index + direction + rows.length) % rows.length]?.focus()
+  }
+
   return (
-    <Menu open={store.open} modal={false} placement="top-start" gutter={6} onOpenChange={setOpen}>
+    <Menu open={store.open} modal={false} placement="top-end" gutter={6} onOpenChange={setOpen}>
       <Menu.Trigger as={props.trigger} />
       <Menu.Portal>
         <Menu.Content
           ref={(element: HTMLDivElement) => (contentRef = element)}
-          class="w-[284px] max-w-[calc(100vw-16px)] overflow-hidden rounded-md border-0 bg-v2-background-bg-layer-01 !p-0 shadow-[var(--v2-elevation-floating)] focus:outline-none"
-          classList={{ "!w-[320px]": props.chatgptPlan }}
-          onPointerDownOutside={dismiss.preventTriggerRestore}
-          onFocusOutside={dismiss.preventTriggerRestore}
-          onCloseAutoFocus={dismiss.onCloseAutoFocus}
+          aria-label={language.t("dialog.model.select.title")}
+          class="w-[500px] max-w-[calc(100vw-16px)] overflow-hidden rounded-[10px] bg-v2-background-bg-layer-01 p-0 shadow-[var(--v2-elevation-floating)] outline-none data-[expanded]:animate-in data-[expanded]:fade-in data-[expanded]:slide-in-from-bottom-1 duration-100 motion-reduce:animate-none"
+          classList={{ "!w-[524px]": props.chatgptPlan }}
         >
-          <div class="flex flex-col p-0.5">
-            <div class="flex h-7 items-center gap-2 rounded-sm pl-3 pr-1 text-v2-icon-icon-muted">
-              <Icon name="magnifying-glass" size="small" class="shrink-0" />
-              <input
-                ref={(el) => (searchRef = el)}
-                value={store.search}
-                placeholder={language.t("dialog.model.search.placeholder")}
-                class="h-7 min-w-0 flex-1 border-0 bg-transparent text-[13px] font-[440] leading-5 tracking-[-0.04px] text-v2-text-text-base outline-none placeholder:text-v2-text-text-faint"
-                spellcheck={false}
-                autocorrect="off"
-                autocomplete="off"
-                autocapitalize="off"
-                onInput={(event) => setSearch(event.currentTarget.value)}
-                onKeyDown={(event) => {
-                  if (event.key === "Tab") return
-                  event.stopPropagation()
-
-                  if (event.key === "Escape") {
-                    event.preventDefault()
-                    dismiss.preventTriggerRestore()
-                    setOpen(false)
-                    dismiss.afterClose(props.onClose)
-
-                    return
-                  }
-
-                  if (event.altKey || event.metaKey) return
-
-                  if (event.key === "ArrowDown") {
-                    event.preventDefault()
-                    moveActive(1)
-
-                    return
-                  }
-
-                  if (event.key === "ArrowUp") {
-                    event.preventDefault()
-                    moveActive(-1)
-
-                    return
-                  }
-
-                  if (event.key === "Enter" && !event.isComposing) {
-                    event.preventDefault()
-                    selectActive()
-                  }
-                }}
-              />
-              <Show when={store.search.trim()}>
+          <Show
+            when={providers().length > 0}
+            fallback={
+              <div class="flex flex-col items-start gap-2 px-4 py-4">
+                <span class="text-[13px] font-[440] leading-5 text-v2-text-text-muted">
+                  {language.t("dialog.model.providers.empty")}
+                </span>
                 <button
                   type="button"
-                  class="flex size-5 items-center justify-center rounded-sm bg-transparent text-v2-icon-icon-faint transition-colors hover:text-v2-icon-icon-base focus-visible:text-v2-icon-icon-base active:text-v2-icon-icon-base"
-                  onPointerDown={(event) => event.preventDefault()}
-                  onClick={() => setSearch("")}
-                  aria-label={language.t("common.clear")}
+                  class="rounded-md bg-v2-background-bg-layer-02 px-2.5 py-1 text-[12px] font-[530] text-v2-text-text-base hover:bg-v2-overlay-simple-overlay-hover focus-visible:outline-2 focus-visible:outline-v2-border-border-focus"
+                  onClick={() => props.onManage()}
                 >
-                  <Icon name="circle-xmark" />
+                  {language.t("dialog.model.provider.configure")}
                 </button>
-              </Show>
-            </div>
-          </div>
-          <div class="h-px bg-v2-border-border-muted" />
-          <ScrollView data-slot="model-selector-scroll" class="max-h-[220px] min-h-0">
-            <div class="flex flex-col p-0.5 pt-0">
-              <Show
-                when={models().length > 0}
-                fallback={
-                  <div class="flex h-12 items-center px-3 text-[13px] font-[440] leading-5 tracking-[-0.04px] text-v2-text-text-faint">
-                    {language.t("dialog.model.empty")}
-                  </div>
-                }
+              </div>
+            }
+          >
+            <div class="grid grid-cols-[minmax(0,188px)_minmax(0,1fr)]">
+              <div
+                data-slot="model-switcher-providers"
+                class="flex min-w-0 flex-col border-r border-v2-border-border-muted bg-v2-background-bg-layer-02 py-1.5"
               >
-                <For each={groups()}>
-                  {(group) => (
-                    <Menu.Group>
-                      <Menu.GroupLabel
-                        class="gap-1.5 pe-3"
-                        style={{ "padding-inline-start": group.items[0].provider.id === "opencode" ? "10px" : "12px" }}
+                <span
+                  data-slot="model-switcher-header"
+                  class="px-2.5 pb-1.5 text-[11px] font-[530] leading-4 tracking-[0.01em] text-v2-text-text-faint"
+                >
+                  {language.t("dialog.model.providers.connected")}
+                </span>
+                <div
+                  role="listbox"
+                  aria-label={language.t("dialog.model.providers.connected")}
+                  data-slot="model-switcher-list"
+                >
+                  <For each={providers()}>
+                    {(item) => (
+                      <button
+                        type="button"
+                        role="option"
+                        data-option
+                        data-provider={item.id}
+                        aria-selected={providerID() === item.id}
+                        class="flex h-8 w-full min-w-0 items-center gap-2 px-2.5 text-start text-[13px] font-[440] leading-5 text-v2-text-text-base outline-none hover:bg-v2-overlay-simple-overlay-hover focus-visible:bg-v2-overlay-simple-overlay-hover"
+                        classList={{ "bg-v2-state-bg-info text-v2-state-fg-info": providerID() === item.id }}
+                        onMouseDown={(event) => event.preventDefault()}
+                        onClick={() => setStore("provider", item.id)}
+                        onKeyDown={(event) => {
+                          if (event.key === "ArrowDown") return move(event, 1)
+                          if (event.key === "ArrowUp") return move(event, -1)
+                          if (event.key === "ArrowRight") {
+                            event.preventDefault()
+                            focus(
+                              '[data-slot="model-switcher-models"] [data-option][aria-selected="true"]',
+                              '[data-slot="model-switcher-models"] [data-option]',
+                            )
+                          }
+                        }}
                       >
-                        <ProviderModelIcon provider={group.items[0].provider} class="shrink-0" />
-                        <span class="min-w-0 truncate">{group.items[0].provider.name}</span>
-                      </Menu.GroupLabel>
-                      <Menu.RadioGroup value={props.current}>
-                        <For each={group.items}>
-                          {(item) => (
-                            <Tooltip
-                              class="w-full"
-                              placement="right-start"
-                              gutter={6}
-                              openDelay={0}
-                              value={
-                                <ModelTooltip
-                                  model={item}
-                                  latest={item.latest}
-                                  free={isFreeModel(item)}
-                                  v2
-                                />
+                        <ProviderModelIcon provider={item} class="shrink-0" />
+                        <span class="min-w-0 flex-1 truncate">{item.name}</span>
+                        <span
+                          data-slot="model-switcher-connected"
+                          aria-hidden="true"
+                          class="size-1.5 shrink-0 rounded-full bg-v2-state-fg-success"
+                        />
+                        <Show when={providerID() === item.id}>
+                          <Icon name="check" size="small" class="shrink-0" />
+                        </Show>
+                      </button>
+                    )}
+                  </For>
+                </div>
+              </div>
+
+              <div data-slot="model-switcher-models" class="flex min-h-[164px] min-w-0 flex-col py-1.5">
+                <span
+                  data-slot="model-switcher-header"
+                  class="flex min-w-0 items-center gap-1.5 px-3 pb-1.5 text-[11px] font-[530] leading-4 tracking-[0.01em] text-v2-text-text-faint"
+                >
+                  <span>{language.t("dialog.model.selectedProvider")}</span>
+                  <span class="min-w-0 truncate text-v2-text-text-muted">{provider()?.name}</span>
+                </span>
+                <Show
+                  when={models().length > 0}
+                  fallback={
+                    <span class="px-3 py-2 text-[12px] leading-5 text-v2-text-text-faint">
+                      {language.t("dialog.model.empty")}
+                    </span>
+                  }
+                >
+                  <ScrollView data-slot="model-switcher-scroll" class="max-h-[240px] min-h-0">
+                    <div
+                      role="listbox"
+                      aria-label={language.t("dialog.model.selectedProvider")}
+                      data-slot="model-switcher-list"
+                    >
+                      <For each={models()}>
+                        {(item) => (
+                          <button
+                            type="button"
+                            role="option"
+                            data-option
+                            data-model={item.id}
+                            data-selected-model={props.current === modelKey(item) ? true : undefined}
+                            aria-selected={props.current === modelKey(item)}
+                            class="flex h-8 w-full min-w-0 items-center gap-2 px-3 text-start text-[13px] font-[440] leading-5 text-v2-text-text-base outline-none hover:bg-v2-overlay-simple-overlay-hover focus-visible:bg-v2-overlay-simple-overlay-hover"
+                            classList={{
+                              "bg-v2-state-bg-info text-v2-state-fg-info": props.current === modelKey(item),
+                            }}
+                            onMouseDown={(event) => event.preventDefault()}
+                            onClick={() => {
+                              setOpen(false)
+                              props.select(item)
+                            }}
+                            onKeyDown={(event) => {
+                              if (event.key === "ArrowDown") return move(event, 1)
+                              if (event.key === "ArrowUp") return move(event, -1)
+                              if (event.key === "ArrowLeft") {
+                                event.preventDefault()
+                                focus(
+                                  '[data-slot="model-switcher-providers"] [data-option][aria-selected="true"]',
+                                  '[data-slot="model-switcher-providers"] [data-option]',
+                                )
                               }
+                            }}
+                          >
+                            <span
+                              data-slot="model-switcher-radio"
+                              aria-hidden="true"
+                              class="flex size-3.5 shrink-0 items-center justify-center rounded-full border border-v2-border-border-base"
+                              classList={{ "border-current": props.current === modelKey(item) }}
                             >
-                              <Menu.RadioItem
-                                value={modelKey(item)}
-                                data-option-key={modelKey(item)}
-                                data-selected-model={props.current === modelKey(item) ? true : undefined}
-                                class="scroll-my-6 w-full"
-                                classList={{ "!bg-v2-overlay-simple-overlay-hover": store.active === modelKey(item) }}
-                                onMouseEnter={() => {
-                                  setStore("active", modelKey(item))
-                                  setTimeout(() => searchRef?.focus())
-                                }}
-                                onSelect={() => selectModel(item)}
-                              >
-                                <span class="min-w-0 truncate leading-5">{item.name}</span>
-                                <Show when={isFreeModel(item)}>
-                                  <Badge class="shrink-0">{language.t("model.tag.free")}</Badge>
-                                </Show>
-                                <Show when={item.latest}>
-                                  <Badge class="shrink-0">{language.t("model.tag.latest")}</Badge>
-                                </Show>
-                              </Menu.RadioItem>
-                            </Tooltip>
-                          )}
-                        </For>
-                      </Menu.RadioGroup>
-                    </Menu.Group>
-                  )}
-                </For>
-              </Show>
+                              <Show when={props.current === modelKey(item)}>
+                                <span class="size-1.5 rounded-full bg-current" />
+                              </Show>
+                            </span>
+                            <span class="min-w-0 flex-1 truncate">{item.name}</span>
+                            <Show when={isFreeModel(item)}>
+                              <Badge>{language.t("model.tag.free")}</Badge>
+                            </Show>
+                            <Show when={item.latest}>
+                              <Badge>{language.t("model.tag.latest")}</Badge>
+                            </Show>
+                          </button>
+                        )}
+                      </For>
+                    </div>
+                  </ScrollView>
+                </Show>
+              </div>
             </div>
-          </ScrollView>
-          <div class="h-px bg-v2-border-border-muted" />
-          <div class="flex flex-col p-0.5">
-            <Menu.Item
-              data-option-key={manageKey}
-              classList={{ "!bg-v2-overlay-simple-overlay-hover": store.active === manageKey }}
-              onMouseEnter={() => {
-                setStore("active", manageKey)
-                setTimeout(() => searchRef?.focus())
+          </Show>
+
+          <div class="flex items-center border-t border-v2-border-border-muted">
+            <button
+              type="button"
+              data-slot="model-switcher-manage"
+              class="flex h-9 min-w-0 flex-1 items-center gap-2 px-3 text-start text-[12px] font-[530] leading-5 text-v2-text-text-muted outline-none hover:bg-v2-overlay-simple-overlay-hover hover:text-v2-text-text-base focus-visible:bg-v2-overlay-simple-overlay-hover focus-visible:outline-none"
+              onClick={() => {
+                setOpen(false)
+                props.onManage()
               }}
-              onSelect={manage}
             >
               <Icon name="outline-sliders" size="small" />
-              <span class="min-w-0 flex-1 truncate leading-5">{language.t("dialog.model.manage")}</span>
-            </Menu.Item>
-          </div>
-          <Show when={props.chatgptPlan}>
-            <div class="h-px bg-v2-border-border-muted" />
-            <div class="flex min-h-10 items-center gap-2 px-3 py-2 text-[13px] leading-5 text-v2-text-text-base">
-              <ProviderModelIcon provider={{ id: "openai", name: "OpenAI" }} class="shrink-0" />
-              <span class="min-w-0 flex-1 truncate">{language.t("dialog.model.chatgptPlan")}</span>
+              <span class="min-w-0 truncate">{language.t("dialog.model.providers.manage")}</span>
+            </button>
+            <Show when={props.chatgptPlan}>
               <ExternalLink
                 href="https://chatgpt.com/settings/usage"
-                class="flex shrink-0 items-center gap-1 rounded-sm text-v2-text-text-muted no-underline hover:text-v2-text-text-base focus-visible:outline focus-visible:outline-2"
+                class="flex shrink-0 items-center gap-1 px-3 text-[12px] text-v2-text-text-muted no-underline hover:text-v2-text-text-base focus-visible:outline focus-visible:outline-2"
               >
                 {language.t("dialog.model.chatgptManageUsage")}
                 <Icon name="arrow-up-right" size="small" />
               </ExternalLink>
-            </div>
-          </Show>
+            </Show>
+          </div>
         </Menu.Content>
       </Menu.Portal>
     </Menu>

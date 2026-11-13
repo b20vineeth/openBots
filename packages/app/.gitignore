@@ -3,4 +3,5 @@ e2e/test-results
 e2e/performance/results/
 e2e/playwright-report
 component-tests/test-results
+component-tests/screenshots
 component-tests/playwright-report

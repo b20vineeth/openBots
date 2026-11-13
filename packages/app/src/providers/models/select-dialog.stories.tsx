@@ -36,6 +36,9 @@ const chatgpt = {
   latest: true,
 } satisfies NonNullable<ReturnType<ModelSelection["current"]>>
 
+const openai = chatgpt.provider
+const copilot = { ...openai, id: "github-copilot", name: "GitHub Copilot" }
+
 const models = [
   chatgpt,
   {
@@ -45,13 +48,30 @@ const models = [
     name: "GPT-5.6 Terra",
     latest: false,
   },
+  {
+    ...chatgpt,
+    id: "claude-sonnet-4.5",
+    api: { ...chatgpt.api, id: "claude-sonnet-4.5" },
+    name: "Claude Sonnet 4.5",
+    family: "claude",
+    provider: copilot,
+    latest: true,
+  },
+  {
+    ...chatgpt,
+    id: "gpt-5.6-sol",
+    api: { ...chatgpt.api, id: "gpt-5.6-sol" },
+    name: "GPT-5.6 Sol",
+    provider: copilot,
+    latest: false,
+  },
 ]
 
 function SelectorStory(props: { plan: boolean }) {
   const [current, setCurrent] = createSignal(models[0].id)
 
   return (
-    <div class="flex min-h-[280px] items-end justify-center">
+    <div class="flex min-h-[320px] items-end justify-center">
       <ModelSelectorPopoverView
         trigger={(trigger) => (
           <Button {...trigger} variant="ghost-muted">

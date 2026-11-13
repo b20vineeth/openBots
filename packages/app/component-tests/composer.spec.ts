@@ -277,7 +277,9 @@ story("renders a draft once and supports editing, caret restoration, and failure
 
   // Closing the model picker restores the controller's saved caret through its editor ref.
   await component.locator('[data-action="composer-model"]').click()
-  await page.getByRole("menu").getByRole("textbox").press("Escape")
+  await expect(page.getByRole("menu")).toBeVisible()
+  await page.getByRole("menu").press("Escape")
+  await expect(page.getByRole("menu")).toBeHidden()
   await expect(input).toBeFocused()
   await input.pressSequentially("!")
   await expect(input).toHaveText("XY!reserve this draft on failure")
