@@ -32,14 +32,14 @@ for (const reasoningDefaultOpen of [false, true]) {
     async ({ mount }) => {
       const root = await mount("current-tool-group--mixed-reasoning", { args: { reasoningDefaultOpen } })
       const group = root.locator('[data-component="collapsed-tool-group"]')
-      const used = group.getByRole("button", { name: /^Used \d+ Read, Skill$/ })
+      const used = group.getByRole("button", { name: /^\d+ thoughts? · \d+ tool calls?$/ })
       const first = group.locator('[data-timeline-part-id="reasoning_first"]')
       const second = group.locator('[data-timeline-part-id="reasoning_second"]')
       await expect(used).toHaveAttribute("aria-expanded", "true")
-      await expect(used).toHaveAccessibleName("Used 4 Read, Skill")
+      await expect(used).toHaveAccessibleName("2 thoughts · 4 tool calls")
       await expect(group.locator('[data-component="context-tool-group-trigger"]')).toHaveAttribute(
         "aria-label",
-        "Used 4 Read, Skill",
+        "2 thoughts · 4 tool calls",
       )
       await expect(group.locator('[data-slot="context-tool-group-item"]')).toHaveText([
         /Read.*group\.ts/,
@@ -61,10 +61,10 @@ for (const reasoningDefaultOpen of [false, true]) {
       )
       await first.getByRole("button", { name: "Thought", exact: true }).click()
       await root.getByRole("button", { name: "Append follow-up read", exact: true }).click()
-      await expect(used).toHaveAccessibleName("Used 5 Read, Skill")
+      await expect(used).toHaveAccessibleName("2 thoughts · 5 tool calls")
       await expect(group.locator('[data-component="context-tool-group-trigger"]')).toHaveAttribute(
         "aria-label",
-        "Used 5 Read, Skill",
+        "2 thoughts · 5 tool calls",
       )
       await expect(group.locator('[data-slot="context-tool-group-item"]')).toHaveText([
         /Read.*group\.ts/,
@@ -101,27 +101,22 @@ for (const reasoningDefaultOpen of [false, true]) {
 story("summarizes subagents as Agent while retaining their card titles", async ({ mount }) => {
   const root = await mount("current-tool-group--mixed-tools")
   const group = root.locator('[data-component="collapsed-tool-group"]')
-  await expect(group.getByRole("button", { name: "Used 4 Shell, Read, Agent", exact: true })).toBeVisible()
+  await expect(group.getByRole("button", { name: "4 tool calls", exact: true })).toBeVisible()
   const header = group.locator('[data-component="context-tool-group-trigger"]')
   const prefix = header.locator('[data-slot="context-tool-group-prefix"]')
   const count = header.locator('[data-slot="context-tool-group-count"]')
-  const title = header.locator('[data-slot="basic-tool-tool-title"]')
-  await expect(prefix).toHaveText("Used")
+  await expect(prefix).toHaveText("tool calls")
   await expect(count).toHaveText("4")
-  await expect(title).toHaveText("Shell, Read, Agent")
-  await expect(title).toHaveCSS("white-space", "nowrap")
-  await expect(title).toHaveCSS("text-overflow", "ellipsis")
-  expect(await prefix.evaluate((node) => node.textContent)).toBe("Used")
+  // The tool names stay available as the tooltip instead of taking space in the summary.
+  await expect(header).toHaveAttribute("title", "Shell, Read, Agent")
   expect(await count.evaluate((node) => node.textContent)).toBe("4")
   expect(await prefix.locator("..").evaluate((node) => getComputedStyle(node).columnGap)).toBe("4px")
-  expect(await title.locator("..").evaluate((node) => getComputedStyle(node).columnGap)).toBe("4px")
   expect(await count.evaluate((node) => getComputedStyle(node).fontVariantNumeric)).toBe("tabular-nums")
 
   const colors = await Promise.all(
-    [prefix, count, title].map((part) => part.evaluate((node) => getComputedStyle(node).color)),
+    [prefix, count].map((part) => part.evaluate((node) => getComputedStyle(node).color)),
   )
 
-  expect(colors[1]).toBe(colors[2])
   expect(colors[0]).not.toBe(colors[1])
 
   const gap = await group.evaluate((element) => {
@@ -228,9 +223,9 @@ for (const width of [840, 390]) {
     await page.setViewportSize({ width, height: 600 })
     const root = await mount("current-tool-group--mixed-tools")
     const group = root.locator('[data-component="collapsed-tool-group"]')
-    const trigger = group.getByRole("button", { name: "Used 4 Shell, Read, Agent", exact: true })
+    const trigger = group.getByRole("button", { name: "4 tool calls", exact: true })
     const header = group.locator('[data-component="context-tool-group-trigger"]')
-    await expect(header).toHaveAttribute("aria-label", "Used 4 Shell, Read, Agent")
+    await expect(header).toHaveAttribute("aria-label", "4 tool calls")
     await expect(header.locator('[data-component="tag"]')).toHaveCount(0)
     await expect(trigger).toHaveAttribute("aria-expanded", "true")
 

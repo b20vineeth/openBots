@@ -4,10 +4,10 @@
   --openbots-chat-gap-turn: 24px;
   --openbots-chat-gap-card: 12px;
   --openbots-chat-gap-error: 16px;
-  --openbots-chat-card-padding-block: 10px;
-  --openbots-chat-card-padding-inline: 14px;
+  --openbots-chat-card-padding-block: 8px;
+  --openbots-chat-card-padding-inline: 12px;
   --openbots-chat-header-gap: 6px;
-  --openbots-chat-section-gap: 10px;
+  --openbots-chat-section-gap: 8px;
 }
 
 [data-timeline-row="TurnGap"] {
@@ -173,7 +173,7 @@
     margin-inline-start: auto;
     padding: var(--openbots-chat-card-padding-block) var(--openbots-chat-card-padding-inline);
     border: 1px solid color-mix(in srgb, var(--v2-blue-500) 30%, var(--v2-border-border-base));
-    border-radius: 14px;
+    border-radius: 12px;
     background-color: color-mix(in srgb, var(--v2-blue-500) 7%, var(--v2-background-bg-base));
   }
 
@@ -225,9 +225,9 @@
   [data-slot="session-turn-message-container"]
     > [data-slot="session-turn-assistant-content"] {
     padding: var(--openbots-chat-card-padding-block) var(--openbots-chat-card-padding-inline);
-    border: 1px solid color-mix(in srgb, var(--ob-primary) 16%, var(--v2-border-border-base));
-    border-radius: 14px;
-    background-color: color-mix(in srgb, var(--ob-primary) 2%, var(--v2-background-bg-base));
+    border: 1px solid var(--v2-border-border-base);
+    border-radius: 12px;
+    background-color: var(--v2-background-bg-base);
   }
 
 
@@ -294,6 +294,19 @@
       margin-top: 8px;
       margin-bottom: 8px;
     }
+  }
+
+  /* The reply reports its own progress where it is writing, not in a row below the conversation. */
+  [data-slot="session-turn-responding"] {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 4px;
+    color: var(--text-weaker);
+    font-family: var(--font-family-sans);
+    font-size: 12px;
+    font-weight: var(--font-weight-regular);
+    line-height: 16px;
   }
 
   /* The checklist and file activity are separate response sections, not more reply text. */
@@ -523,8 +536,8 @@
 :root[data-color-scheme="dark"]
   [data-component="session-turn"]
   [data-slot="session-turn-assistant-content"] {
-  border-color: color-mix(in srgb, var(--ob-primary) 20%, var(--v2-border-border-base));
-  background-color: color-mix(in srgb, var(--ob-primary) 5%, var(--v2-background-bg-base));
+  border-color: var(--v2-border-border-base);
+  background-color: var(--v2-background-bg-base);
 }
 
 /* A later slice of the same answer continues its card instead of opening a new one. This selector
@@ -535,6 +548,15 @@
   border-top-color: transparent;
   border-start-start-radius: 0;
   border-start-end-radius: 0;
+}
+
+/* An activity notice inside a reply pauses the card instead of closing it: the section above keeps
+   its side edges, and the reply resumes in the same outline underneath the notice. */
+[data-timeline-row="AssistantPart"]:has(+ [data-timeline-row="Notice"])
+  [data-slot="session-turn-assistant-content"] {
+  border-bottom-color: transparent;
+  border-end-start-radius: 0;
+  border-end-end-radius: 0;
 }
 
 /* One reply is one card, however many model steps wrote it. A row that continues into the next one

@@ -37,7 +37,7 @@ story("draws a single outline around a multi-step assistant reply", async ({ mou
   expect(edges.filter((edge) => visible(edge.top))).toHaveLength(1)
   expect(visible(edges.at(-1)?.bottom ?? "transparent")).toBe(true)
   // Only the closing row rounds its bottom, so the card reads as one container.
-  expect(edges.at(-1)?.radius).toContain("0px 0px 14px 14px")
+  expect(edges.at(-1)?.radius).toContain("0px 0px 12px 12px")
 })
 
 /**

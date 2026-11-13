@@ -12,7 +12,7 @@ story("spaces an error between a shell result and expanded updates", async ({ mo
   const updatesBox = (await updates.boundingBox())!
   // The error keeps the shared error gap above it and the related gap below, so it reads as the
   // report on the shell result rather than as another result of its own.
-  expect(errorBox.y - (shellBox.y + shellBox.height)).toBe(27)
+  expect(errorBox.y - (shellBox.y + shellBox.height)).toBe(25)
   expect(updatesBox.y - (errorBox.y + errorBox.height)).toBe(3)
   // An error card bleeds into the row's inline padding on both sides, so it is wider than the
   // content column but centred on it.
@@ -111,6 +111,9 @@ story("preserves a collapsed context group through count and status updates", as
   const timeline = await mount("current-session-research-agents--agent-research", { args: { scenario: "exploration" } })
   const group = timeline.locator('[data-timeline-part-ids="tool_context_read,tool_context_glob"]')
   const trigger = group.locator('[data-slot="collapsible-trigger"]')
+  // The running read opens its own group; collapsing it here records the user's choice.
+  await expect(trigger).toHaveAttribute("aria-expanded", "true")
+  await trigger.click()
   await expect(trigger).toHaveAttribute("aria-expanded", "false")
   await timeline.getByRole("button", { name: "Complete read" }).click()
   await expect(trigger).toHaveAttribute("aria-expanded", "false")

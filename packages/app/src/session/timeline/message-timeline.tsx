@@ -618,7 +618,8 @@ function MessageTimelineView(
         }}
       >
         <div class={`flex h-9 items-center gap-2 pt-3 text-[13px] font-[530] leading-text-compact ${turnPadding()}`}>
-          <Show when={workingPhase()}>
+          {/* The reply reports Responding inside its own card, so this row keeps the turn-wide work. */}
+          <Show when={workingPhase() === "responding" ? undefined : workingPhase()}>
             {(phase) => (
               <div
                 data-component="session-working"

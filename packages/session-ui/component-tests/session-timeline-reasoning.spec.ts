@@ -58,13 +58,16 @@ for (const mode of ["hidden", "compact", "full"] as const) {
       if (following === "tool") {
         const group = timeline.locator('[data-component="collapsed-tool-group"]')
         const trigger = group.locator(':scope > [data-component="collapsible"] > [data-slot="collapsible-trigger"]')
-        await expect(trigger).toHaveText(/^Used\s*1\s*Skill$/)
-        await expect(trigger).toHaveAttribute("aria-expanded", "false")
+        // Hidden mode drops the thought from the group, so only the tool call remains in the summary.
+        await expect(trigger).toHaveText(mode === "hidden" ? /^1\s*tool call$/ : /^1\s*thought\s*·\s*1\s*tool call$/)
+        // The running tool opens its own group; collapsing it still shows the same events on request.
+        await expect(trigger).toHaveAttribute("aria-expanded", "true")
         await expect(group.locator('[data-component="context-tool-group-trigger"]')).toHaveAttribute(
           "aria-label",
-          "Used 1 Skill",
+          mode === "hidden" ? "1 tool call" : "1 thought · 1 tool call",
         )
-        await expect(timeline.getByText("Inspecting stability", { exact: true })).toBeHidden()
+        await trigger.click()
+        await expect(trigger).toHaveAttribute("aria-expanded", "false")
         await trigger.click()
         await expect(trigger).toHaveAttribute("aria-expanded", "true")
         await expect(group.locator('[data-timeline-part-id="tool_reasoning_projection_skill"]')).toBeVisible()

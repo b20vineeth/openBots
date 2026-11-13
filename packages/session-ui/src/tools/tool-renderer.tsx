@@ -516,29 +516,21 @@ export function CurrentContextToolGroup(props: {
     if (props.parts.every((part) => part.type === "notice")) {
       const text = i18n.plural("ui.messagePart.context.executionUpdate", props.parts.length)
 
-      return { text, title: "", before: text, count: undefined, between: "", after: "" }
+      return { text, title: "", thoughts: 0, calls: 0, patches: 0 }
     }
 
+    // One summary replaces a row per tool: thoughts, tool calls and patches are the three kinds of
+    // work that read differently at a glance, and the tool names stay available as the tooltip.
     const thoughts = props.parts.filter((part) => part.type === "reasoning").length
-    const title = names() || i18n.plural("ui.messagePart.context.thought", thoughts)
-    const count = props.parts.filter((part) => part.type === "tool" || part.type === "shell").length || thoughts
-    const text = i18n.plural("ui.messagePart.tools.used", count, { tools: title })
-    const index = text.indexOf(title)
-    const before = text.slice(0, index).trim()
-    const countText = String(count)
-    const countIndex = before.indexOf(countText)
-    const after = text.slice(index + title.length).trim()
+    const calls = props.parts.filter((part) => part.type === "tool" || part.type === "shell").length
+    const patches = props.parts.filter((part) => part.type === "tool" && isFileChangeTool(part)).length
+    const segments = [
+      thoughts > 0 ? `${thoughts} ${i18n.plural("ui.messagePart.context.thoughtLabel", thoughts)}` : "",
+      calls > 0 ? `${calls} ${i18n.plural("ui.messagePart.context.toolCallLabel", calls)}` : "",
+      patches > 0 ? `${patches} ${i18n.plural("ui.messagePart.context.patchLabel", patches)}` : "",
+    ].filter(Boolean)
 
-    if (countIndex === -1) return { text, title, before, count: undefined, between: "", after }
-
-    return {
-      text,
-      title,
-      before: before.slice(0, countIndex).trim(),
-      count,
-      between: before.slice(countIndex + countText.length).trim(),
-      after,
-    }
+    return { text: segments.join(" \u00B7 "), title: names(), thoughts, calls, patches }
   })
 
   const items = createMemo(() =>
@@ -667,28 +659,37 @@ export function CurrentContextToolGroup(props: {
         open={props.open}
         onOpenChange={change}
         trigger={
-          <div data-component="context-tool-group-trigger" aria-label={label().text}>
-            <span data-slot="context-tool-group-title">
-              <Show when={label().before || label().count || label().between}>
+          <div data-component="context-tool-group-trigger" aria-label={label().text} title={label().title}>
+            <span data-slot="context-tool-group-title" title={label().title}>
+              <Show when={label().thoughts > 0}>
+                <span data-slot="context-tool-group-prefix">
+                  {`${label().thoughts} ${i18n.plural("ui.messagePart.context.thoughtLabel", label().thoughts)}`}
+                </span>
+                <Show when={label().calls > 0 || label().patches > 0}>
+                  <span data-slot="context-tool-group-separator" aria-hidden="true">
+                    {"\u00B7"}
+                  </span>
+                </Show>
+              </Show>
+              <Show when={label().calls > 0}>
                 <span data-slot="context-tool-group-usage">
-                  <Show when={label().before}>
-                    {(before) => <span data-slot="context-tool-group-prefix">{before()}</span>}
-                  </Show>
-                  <Show when={label().count}>
-                    {(count) => (
-                      <span data-slot="context-tool-group-count">
-                        <AnimatedNumber value={count()} />
-                      </span>
-                    )}
-                  </Show>
-                  <Show when={label().between}>
-                    {(between) => <span data-slot="context-tool-group-prefix">{between()}</span>}
-                  </Show>
+                  <span data-slot="context-tool-group-count">
+                    <AnimatedNumber value={label().calls} />
+                  </span>
+                  <span data-slot="context-tool-group-prefix">
+                    {` ${i18n.plural("ui.messagePart.context.toolCallLabel", label().calls)}`}
+                  </span>
                 </span>
               </Show>
-              <Show when={label().title}>{(title) => <span data-slot="basic-tool-tool-title">{title()}</span>}</Show>
-              <Show when={label().after}>
-                {(after) => <span data-slot="context-tool-group-prefix">{after()}</span>}
+              <Show when={label().patches > 0}>
+                <Show when={label().calls > 0}>
+                  <span data-slot="context-tool-group-separator" aria-hidden="true">
+                    {"\u00B7"}
+                  </span>
+                </Show>
+                <span data-slot="context-tool-group-prefix">
+                  {`${label().patches} ${i18n.plural("ui.messagePart.context.patchLabel", label().patches)}`}
+                </span>
               </Show>
             </span>
           </div>

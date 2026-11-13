@@ -48,6 +48,8 @@ import {
   type ReasoningMode,
 } from "./projection"
 import { ConversationMessageActions } from "./conversation-message-actions"
+import { TextShimmer } from "@openbots/ui/text-shimmer"
+import { SessionProgressIndicatorV2 } from "../v2/components/session-progress-indicator-v2"
 
 const emptyAssistantMessages: SessionMessageAssistant[] = []
 
@@ -307,6 +309,14 @@ export function createSessionTimelineRowRenderer(input: {
         })
       })
 
+      // The group that owns the live work opens itself; a finished group stays folded behind its
+      // summary until someone asks to see the events.
+      const running = createMemo(
+        () =>
+          workingTurn(row().userMessageID) &&
+          input.projection.lastAssistantGroupKey().get(row().userMessageID) === row().group.key,
+      )
+
       const key = () => `context:${row().group.key}`
 
       return (
@@ -342,11 +352,8 @@ export function createSessionTimelineRowRenderer(input: {
               input.disclosure.value(`patch:${path}`) ?? input.timelineDetail?.().edit.details === "expanded"
             }
             onFileOpenChange={(path, open) => input.disclosure.set(`patch:${path}`, open)}
-            open={input.disclosure.value(key()) === true}
-            busy={
-              workingTurn(row().userMessageID) &&
-              input.projection.lastAssistantGroupKey().get(row().userMessageID) === row().group.key
-            }
+            open={input.disclosure.value(key()) ?? running()}
+            busy={running()}
             onOpenChange={(open) => input.disclosure.set(key(), open)}
             onSizeChange={onSizeChange}
           />
@@ -1170,6 +1177,25 @@ export function createSessionTimelineRowRenderer(input: {
         return message?.time.created
       })
 
+      // While the model writes, the reply carries its own status line. A completed, cancelled or
+      // failed message stops it, because its timing and error already say what happened.
+      const responding = createMemo(() => {
+        const group = current().group
+        const messageID = group.type === "part" ? group.ref.messageID : group.refs[0]?.messageID
+        const message = messageID ? input.projection.messageByID().get(messageID) : undefined
+        const part = group.type === "part" && message ? Timeline.resolveContent(message, group.ref.partID) : undefined
+
+        if (!message || message.type !== "assistant" || message.error) return false
+        if (part?.type !== "text" || !part.text.trim()) return false
+        // Text exists and the message is not complete: the model is writing the rest of that text.
+        if (message.time.completed !== undefined) return false
+
+        return (
+          workingTurn(current().userMessageID) &&
+          input.projection.lastAssistantGroupKey().get(current().userMessageID) === group.key
+        )
+      })
+
       return (
         <Frame row={current()} joined={joined()} noticesOnly={activity()}>
           <div data-slot="session-turn-message-container" class={`w-full ${padding()}`}>
@@ -1181,6 +1207,16 @@ export function createSessionTimelineRowRenderer(input: {
                 {(at) => <MessageHeading role="assistant" at={at()} />}
               </Show>
               {content}
+              <Show when={responding()}>
+                <div
+                  data-slot="session-turn-responding"
+                  role="status"
+                  aria-label={i18n.t("ui.sessionTurn.status.responding")}
+                >
+                  <SessionProgressIndicatorV2 class="shrink-0" />
+                  <TextShimmer text={i18n.t("ui.sessionTurn.status.responding")} active />
+                </div>
+              </Show>
             </div>
           </div>
         </Frame>

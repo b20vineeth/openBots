@@ -858,6 +858,15 @@
     gap: 4px;
     flex-shrink: 1;
     min-width: 0;
+    overflow: hidden;
+    color: var(--v2-text-text-muted);
+    font-family: var(--v2-font-family-sans);
+    font-size: 13px;
+    font-weight: 440;
+    line-height: var(--line-height-compact);
+    letter-spacing: -0.04px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   [data-slot="context-tool-group-usage"] {
