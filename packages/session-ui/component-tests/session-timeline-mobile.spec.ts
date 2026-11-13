@@ -7,24 +7,23 @@ story.describe("touch timeline", () => {
     const timeline = await mount("current-session-timeline-rows--conversation", { args: { scenario: "interruption" } })
     expect(await page.evaluate(() => matchMedia("(hover: none)").matches)).toBe(true)
 
-    for (const action of [
-      { slot: "user-message-copy-wrapper", name: "Copy message" },
-      { slot: "text-part-copy-wrapper", name: "Copy response" },
-    ]) {
-      const actions = timeline.locator(`[data-slot="${action.slot}"]`)
-      await expect(actions).toHaveCount(1)
-      await expect(actions).toHaveCSS("opacity", "1")
-      await expect(actions).toHaveCSS("pointer-events", "auto")
-      await expect(actions.getByRole("button", { name: action.name, exact: true })).toBeVisible()
-    }
+    const userActions = timeline.locator('[data-slot="user-message-copy-wrapper"]')
+    await expect(userActions).toHaveCount(1)
+    await expect(userActions).toHaveCSS("opacity", "1")
+    await expect(userActions).toHaveCSS("pointer-events", "auto")
+    await expect(userActions.getByRole("button", { name: "Copy message", exact: true })).toBeVisible()
+
+    // A reply's actions live in the floating toolbar, which a touch screen must see without hovering.
+    const replyActions = timeline.locator('[data-component="conversation-message-actions"]').first()
+    await expect(replyActions).toHaveCSS("opacity", "1")
+    await expect(replyActions).toHaveCSS("visibility", "visible")
+    await expect(
+      replyActions.getByRole("button", { name: "Copy message as Markdown", exact: true }),
+    ).toBeVisible()
 
     // Agent and model are omitted on mobile, leaving only the time and duration.
     await expect(timeline.locator('[data-slot="user-message-meta"]')).toHaveCount(0)
     await expect(timeline.locator('[data-slot="user-message-meta-tail"]')).not.toBeEmpty()
-    const responseMeta = timeline.locator('[data-slot="text-part-meta"]')
-    await expect(responseMeta).not.toBeEmpty()
-    await expect(responseMeta).not.toContainText("Build")
-    await expect(responseMeta).not.toContainText("Sonnet")
   })
 
   story("keeps shell copy visible without hover", async ({ mount }) => {
@@ -57,22 +56,29 @@ story("desktop message actions still appear on hover and keyboard focus", async 
   const timeline = await mount("current-session-timeline-rows--conversation", { args: { scenario: "interruption" } })
   expect(await page.evaluate(() => matchMedia("(hover: hover)").matches)).toBe(true)
 
-  for (const action of [
-    { slot: "user-message-copy-wrapper", name: "Copy message" },
-    { slot: "text-part-copy-wrapper", name: "Copy response" },
-  ]) {
-    const actions = timeline.locator(`[data-slot="${action.slot}"]`)
-    await expect(actions).toHaveCount(1)
-    await expect(actions).toHaveCSS("opacity", "0")
-    await expect(actions).toHaveCSS("pointer-events", "none")
-    await actions.locator("..").hover()
-    await expect(actions).toHaveCSS("opacity", "1")
-    await expect(actions).toHaveCSS("pointer-events", "auto")
-    await page.mouse.move(0, 0)
-    await expect(actions).toHaveCSS("opacity", "0")
-    await actions.getByRole("button", { name: action.name, exact: true }).focus()
-    await expect(actions).toHaveCSS("opacity", "1")
-    await expect(actions).toHaveCSS("pointer-events", "auto")
-    await page.getByRole("button", { name: "Reset", exact: true }).focus()
-  }
+  const userActions = timeline.locator('[data-slot="user-message-copy-wrapper"]')
+  await expect(userActions).toHaveCount(1)
+  await expect(userActions).toHaveCSS("opacity", "0")
+  await expect(userActions).toHaveCSS("pointer-events", "none")
+  await userActions.locator("..").hover()
+  await expect(userActions).toHaveCSS("opacity", "1")
+  await expect(userActions).toHaveCSS("pointer-events", "auto")
+  await page.mouse.move(0, 0)
+  await expect(userActions).toHaveCSS("opacity", "0")
+  await userActions.getByRole("button", { name: "Copy message", exact: true }).focus()
+  await expect(userActions).toHaveCSS("opacity", "1")
+  await expect(userActions).toHaveCSS("pointer-events", "auto")
+
+  // A reply's actions are the floating toolbar, revealed by hovering its message. The focused copy button above
+  // keeps the prompt's own toolbar open, so move focus away and read the reply's toolbar, which is the last one.
+  await page.getByRole("button", { name: "Reset", exact: true }).focus()
+  const replyActions = timeline.locator('[data-component="conversation-message-actions"]').last()
+  await expect(replyActions).toHaveCSS("opacity", "0")
+  await expect(replyActions).toHaveCSS("visibility", "hidden")
+  await replyActions.locator("xpath=ancestor::*[@data-message-id][1]").hover()
+  await expect(replyActions).toHaveCSS("opacity", "1")
+  await expect(replyActions).toHaveCSS("visibility", "visible")
+  await page.mouse.move(0, 0)
+  await expect(replyActions).toHaveCSS("opacity", "0")
+  await page.getByRole("button", { name: "Reset", exact: true }).focus()
 })

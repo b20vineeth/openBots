@@ -413,7 +413,11 @@
   [data-slot="markdown-code-header"] > [data-slot="markdown-copy-button"] {
     position: static;
     inset: auto;
-    opacity: 0;
+
+    /* Only hover-capable pointers can reveal it; a touch device keeps the button on screen. */
+    @media (hover: hover) {
+      opacity: 0;
+    }
   }
 
   [data-component="markdown-code"]:hover [data-slot="markdown-code-header"] > [data-slot="markdown-copy-button"],

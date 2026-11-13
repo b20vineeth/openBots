@@ -67,6 +67,15 @@
   white-space: nowrap;
 }
 
+/* Touch devices cannot hover, so the toolbar stays available instead of being unreachable. */
+@media (hover: none) {
+  [data-component="conversation-message-actions"] {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   [data-component="conversation-message-actions"] {
     transition: none;

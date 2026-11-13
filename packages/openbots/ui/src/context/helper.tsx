@@ -38,5 +38,9 @@ export function createSimpleContext<T, Props extends Record<string, any>>(
 
       return value
     },
+    /** Reads the context without failing outside a provider, for hosts that mount a surface only sometimes. */
+    peek() {
+      return useContext(ctx)
+    },
   }
 }

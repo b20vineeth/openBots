@@ -103,15 +103,19 @@ story("selects part of a message and copies only the selection", async ({ mount,
 story("copies the whole assistant response and keeps it selectable", async ({ mount, page }) => {
   await page.context().grantPermissions(["clipboard-read", "clipboard-write"])
   const root = await mount(STORY)
-  const wrapper = root.locator('[data-slot="text-part-copy-wrapper"]').first()
-  const message = wrapper.locator("..")
-  const response = (await message.locator('[data-slot="text-part-body"]').innerText()).trim()
+  // The floating message toolbar owns Copy now, so the reply itself carries no inline copy row. The reply's own
+  // part is the last row carrying that id; the earlier rows of the turn only carry the attribute for quoting.
+  const message = root
+    .locator('[data-quote-role="assistant"][data-quote-message-id="msg_assistant_browser_task"]')
+    .last()
+  const body = message.locator('[data-slot="text-part-body"]').first()
+  const response = (await body.innerText()).trim()
 
   expect(response.length).toBeGreaterThan(0)
-  expect(await message.evaluate((element) => getComputedStyle(element).userSelect)).toBe("text")
+  expect(await body.evaluate((element) => getComputedStyle(element).userSelect)).toBe("text")
 
   await message.hover()
-  await wrapper.getByRole("button", { name: "Copy response", exact: true }).click()
+  await message.getByRole("button", { name: "Copy message as Markdown", exact: true }).click()
 
   expect((await page.evaluate(() => navigator.clipboard.readText())).trim()).toBe(response)
 })

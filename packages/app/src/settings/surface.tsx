@@ -30,7 +30,11 @@ export type {
   SettingsView,
 } from "./route"
 
-export const { use: useSettingsSurface, provider: SettingsSurfaceProvider } = createSimpleContext({
+export const {
+  use: useSettingsSurface,
+  peek: peekSettingsSurface,
+  provider: SettingsSurfaceProvider,
+} = createSimpleContext({
   name: "SettingsSurface",
   gate: false,
   init: () => {

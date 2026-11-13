@@ -144,7 +144,8 @@ story("groups every collapsed tool until visible text separates the stack", asyn
   )
   await expect(timeline.locator('[data-timeline-row="AssistantPart"]')).toHaveCount(3)
   await expect(timeline.locator('[data-timeline-spacing="content"]')).toHaveCount(2)
-  await expect(timeline.locator('[data-timeline-spacing="content"]').nth(0)).toHaveCSS("padding-top", "16px")
+  // Both content rows are joined slices of one assistant card, so the shared card owns the gap and they add none.
+  await expect(timeline.locator('[data-timeline-spacing="content"]').nth(0)).toHaveCSS("padding-top", "0px")
 })
 
 // Moved from packages/app/e2e/regression/session-timeline-projection.spec.ts

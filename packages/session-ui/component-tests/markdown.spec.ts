@@ -464,16 +464,27 @@ story("renders cached Mermaid blocks and falls back to code for invalid diagrams
   }, fixture)
   const harness = page.getByTestId("markdown-fixture")
   const markdown = harness.locator('[data-component="markdown"]')
-  await expect(markdown.locator('[data-component="markdown-mermaid"] > svg')).toBeVisible()
+  // A complete diagram is mounted as a visualization panel and the code block that carried it hides its source.
+  const diagram = markdown.locator('[data-slot="visualization-diagram"] > svg')
+  const visibleSource = markdown.locator(
+    '[data-component="markdown-code"]:has([data-slot="markdown-visualization"]) > pre:visible',
+  )
+  await expect(diagram).toHaveCount(1)
+  await expect(diagram).toBeVisible()
+  await expect(visibleSource).toHaveCount(0)
   await harness.getByRole("button", { name: "Toggle Markdown" }).click()
   await expect(markdown).toHaveCount(0)
   await harness.getByRole("button", { name: "Toggle Markdown" }).click()
-  await expect(markdown.locator('[data-component="markdown-mermaid"] > svg')).toBeVisible()
+  await expect(diagram).toHaveCount(1)
+  await expect(diagram).toBeVisible()
   await harness.getByLabel("Markdown text").fill("```mermaid\nnot a diagram\n```")
-  await expect(markdown.locator('[data-component="markdown-mermaid"]')).toHaveCount(0)
-  await expect(markdown.locator("pre code")).toBeVisible()
-  await expect(markdown.locator("pre code")).toHaveText("not a diagram")
-  await expect(markdown.getByRole("button", { name: "Copy", exact: true })).toBeVisible()
+  // A refused diagram draws nothing and keeps its source beside the error instead of a code block.
+  const error = markdown.locator('[data-slot="visualization-error"]')
+  await expect(diagram).toHaveCount(0)
+  await expect(error).toBeVisible()
+  await expect(error).toContainText("is not a supported diagram type")
+  await expect(error.locator('[data-slot="visualization-error-source"]')).toHaveText("not a diagram")
+  await expect(visibleSource).toHaveCount(0)
 })
 
 story("renders the trailing chunk while the stream is paused", async ({ page }) => {
@@ -634,14 +645,17 @@ for (const theme of ["light", "dark"]) {
       })
     }, fixture)
     const harness = page.getByTestId("markdown-fixture")
-    const diagrams = harness.locator('[data-component="markdown-mermaid"] > svg')
+    const diagrams = harness.locator('[data-slot="visualization-diagram"] > svg')
     await expect(diagrams).toHaveCount(2)
     await expect(diagrams.nth(0)).toBeVisible()
     await expect(diagrams.nth(0)).toContainText("swim()")
     await expect(diagrams.nth(1)).toBeVisible()
     await expect(diagrams.nth(1)).toContainText("Display")
     await expect(diagrams.nth(1).locator(".edgePaths path")).toHaveCount(3)
-    await expect(harness.locator('[data-mermaid-ready="true"] > pre:visible')).toHaveCount(0)
+    await expect(harness.locator('[data-slot="visualization-error"]')).toHaveCount(0)
+    await expect(
+      harness.locator('[data-component="markdown-code"]:has([data-slot="markdown-visualization"]) > pre:visible'),
+    ).toHaveCount(0)
     await harness.getByLabel("Streaming").uncheck()
     await expect(diagrams).toHaveCount(2)
     await expect(diagrams.nth(0)).toBeVisible()

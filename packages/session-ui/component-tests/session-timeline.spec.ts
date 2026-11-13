@@ -4,7 +4,9 @@ story("spaces an error between a shell result and expanded updates", async ({ mo
   const timeline = await mount("current-session-error-spacing--error-and-updates")
   const shell = timeline.locator('[data-component="bash-output"]')
   const error = timeline.locator('[data-kind="session-error-card"]')
-  const updates = timeline.locator('[data-component="collapsed-tool-group"] [data-slot="collapsible-trigger"]')
+  const updates = timeline.locator(
+    '[data-component="collapsed-tool-group"] [data-component="context-tool-group-trigger"]',
+  )
   const shellBox = (await shell.boundingBox())!
   const errorBox = (await error.boundingBox())!
   const updatesBox = (await updates.boundingBox())!
@@ -25,18 +27,30 @@ for (const streaming of [false, true]) {
     await page.setViewportSize({ width: 390, height: 900 })
     const root = await mount("current-session-mermaid--diagrams", { args: { streaming } })
     const timeline = root.locator('[data-component="session-timeline"]')
-    const diagrams = timeline.locator('[data-component="markdown-mermaid"] > svg')
+    // A finished block is mounted as a visualization panel; a block still arriving previews inline first.
+    const finished = timeline.locator('[data-slot="visualization-diagram"] > svg')
+    const preview = timeline.locator('[data-component="markdown-mermaid"] > svg')
+    const diagrams = timeline.locator(
+      '[data-slot="visualization-diagram"] > svg, [data-component="markdown-mermaid"] > svg',
+    )
     await expect(diagrams).toHaveCount(2)
     await expect(diagrams.nth(0)).toBeVisible()
     await expect(diagrams.nth(0)).toContainText("Client")
     await expect(diagrams.nth(1)).toBeVisible()
     await expect(diagrams.nth(1)).toContainText("Send prompt")
-    await expect(timeline.locator('[data-mermaid-ready="true"]')).toHaveCount(2)
-    await expect(timeline.locator('[data-mermaid-ready="true"] > pre:visible')).toHaveCount(0)
+    await expect(finished).toHaveCount(streaming ? 1 : 2)
+    await expect(preview).toHaveCount(streaming ? 1 : 0)
+    await expect(timeline.locator('[data-slot="visualization-error"]')).toHaveCount(0)
+    await expect(
+      timeline.locator('[data-component="markdown-code"]:has([data-slot="markdown-visualization"]) > pre:visible'),
+    ).toHaveCount(0)
 
     if (streaming) {
       await root.getByRole("button", { name: "Complete response" }).click()
       await expect(timeline.locator('[data-markdown-complete="true"]')).toHaveCount(2)
+      // The preview becomes a panel once its block completes, and the source block stays hidden.
+      await expect(finished).toHaveCount(2)
+      await expect(preview).toHaveCount(0)
       await expect(diagrams).toHaveCount(2)
       await expect(diagrams.nth(0)).toBeVisible()
       await expect(diagrams.nth(1)).toBeVisible()
