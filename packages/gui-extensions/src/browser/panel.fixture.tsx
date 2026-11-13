@@ -82,6 +82,8 @@ type PaneFixtureState = {
   zoom: number
   /** The browser history store. */
   history: History
+  /** Each session's authentication choice, as the extension's session store holds it. */
+  authentication: Record<string, { persistent: boolean; profile?: string } | undefined>
   /** URLs the pane opened in the system browser. */
   external: string[]
   /** Cookies the page's address can read. */
@@ -139,6 +141,7 @@ export function mountBrowserPane(input: PaneHost) {
       comments: [],
       zoom: 1,
       history: { visits: [] },
+      authentication: {},
       external: [],
       cookies: 3,
     })
@@ -381,6 +384,13 @@ export function mountBrowserPane(input: PaneHost) {
           },
           set: (next: History) => setStore("history", reconcile(next)),
         },
+        // Per session, like the extension's own store: a chat browser keeps its authentication choice.
+        authentication: (session: SessionRef) => ({
+          get value() {
+            return store.authentication[session.key]
+          },
+          set: (next: { persistent: boolean; profile?: string }) => setStore("authentication", session.key, next),
+        }),
       },
       system: {
         copy: async () => undefined,
