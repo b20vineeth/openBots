@@ -56,13 +56,21 @@ export function plan(input: {
   readonly isolationReason?: string
 }): Plan {
   if (input.agentControlled !== true && !owns(input.policy)) return { effect: "ordinary" }
-  if (!input.enforced)
+  if (!input.enforced) {
+    // An agent-controlled command is confined because of how it is launched, not because this
+    // project's policy asked for it, so the refusal must not claim the policy owns shell execution.
+    const owner =
+      input.agentControlled === true
+        ? "An agent-controlled command runs only inside verified confinement."
+        : "This project's sandbox policy owns shell execution."
+
     return deny(
       "isolation_unsupported",
-      `This project's sandbox policy owns shell execution and no verified confinement driver is available${
+      `${owner} ${isolationMessage(input.isolationReason)} The command was refused rather than run unrestricted${
         input.isolationReason ? ` (${input.isolationReason})` : ""
-      }, so the command is refused rather than run unrestricted.${input.isolationReason === "launcher_missing" ? " Build the AppContainer launcher with `bun run --cwd packages/core build:sandbox-launcher`." : ""}`,
+      }.`,
     )
+  }
   const extra = authorized(input.authorizedRoots ?? [], input.projectDirectory)
   if (![input.projectDirectory, ...extra].some((root) => inside(input.workingDirectory, root)))
     return deny(
@@ -96,6 +104,23 @@ export function plan(input: {
       ? ["shell.execute", "filesystem.read", "filesystem.write", "filesystem.delete"]
       : ["shell.execute", "filesystem.read"],
   }
+}
+
+/**
+ * Why no confinement driver is available, in terms a person can act on. Every branch is a refusal:
+ * none of them widens execution, and none of them suggests running the command unrestricted.
+ */
+export function isolationMessage(reason: string | undefined) {
+  if (reason === "launcher_missing")
+    return "The Windows sandbox launcher is not provisioned, so no confinement driver is available. Build it with `bun run --cwd packages/core build:sandbox-launcher`; a packaged build ships it beside the application."
+  if (reason === "launcher_blocked")
+    return "Windows refused to start the sandbox launcher, which means a code-integrity policy such as Smart App Control blocked it because it is not signed by a trusted publisher, so no confinement driver is available. A signed release build is required."
+  if (reason === "hash_mismatch")
+    return "The sandbox launcher does not match the hash recorded in its manifest, so it cannot be trusted to confine this command."
+  if (reason === "manifest_missing" || reason === "manifest_invalid")
+    return "The sandbox launcher has no valid manifest, so its integrity cannot be verified."
+
+  return "No verified confinement driver is available."
 }
 
 /** Authorized directories that add a grant: absolute, outside the project, and not nested in it. */

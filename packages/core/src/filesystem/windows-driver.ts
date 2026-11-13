@@ -7,6 +7,7 @@ import { existsSync } from "node:fs"
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { dirname, join } from "node:path"
+import { SandboxManifest } from "./sandbox-manifest.js"
 
 /**
  * Verifies the packaged Windows AppContainer launcher before any caller may claim kernel
@@ -167,7 +168,7 @@ export async function verify(options: {
   const manifest = await readManifest(manifestPath)
   if (!manifest) return fail("manifest_invalid")
 
-  const sha256 = await hashFile(launcherPath)
+  const sha256 = SandboxManifest.sha256(await readFile(launcherPath))
   const expected = manifest.sha256
   if (typeof expected !== "string") return fail("manifest_invalid")
   if (expected.toLowerCase() !== sha256) return fail("hash_mismatch")
@@ -249,7 +250,7 @@ async function runSelfTest(launcherPath: string): Promise<SelfTest> {
     if (response.totalProcesses === undefined) return { ok: false, reason: "self_test_capabilities_missing" }
     return { ok: true }
   } catch (error) {
-    return { ok: false, reason: "self_test_error_" + (error instanceof Error ? error.message : "unknown") }
+    return { ok: false, reason: spawnFailureReason(error) }
   } finally {
     await rm(root, { recursive: true, force: true })
   }
@@ -313,8 +314,20 @@ async function readManifest(path: string): Promise<Manifest | undefined> {
   }
 }
 
-async function hashFile(path: string): Promise<string> {
-  return createHash("sha256").update(await readFile(path)).digest("hex")
+/**
+ * Why a launch never started. Windows reports a code-integrity refusal (Smart App Control, WDAC) as
+ * an ordinary spawn failure, and libuv has no status for "CreateProcess was refused", so it surfaces
+ * EACCES or EUNKNOWN. Naming that case keeps the refusal actionable instead of leaking an errno.
+ */
+export function spawnFailureReason(error: unknown): string {
+  if (!(error instanceof Error)) return "self_test_error"
+  const code = (error as NodeJS.ErrnoException).code
+
+  if (code === "ENOENT") return "launcher_missing"
+  if (code === "EACCES" || code === "EPERM" || code === "EUNKNOWN") return "launcher_blocked"
+  if (error.message === "launcher_timeout") return "launcher_timeout"
+
+  return "self_test_error"
 }
 
 function fail(reason: string): Unverified {

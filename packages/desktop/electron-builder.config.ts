@@ -1,4 +1,5 @@
 import { execFile } from "node:child_process"
+import { existsSync, readFileSync } from "node:fs"
 import { readdir, stat } from "node:fs/promises"
 import path from "node:path"
 import { fileURLToPath } from "node:url"
@@ -7,6 +8,7 @@ import { promisify } from "node:util"
 import type { CustomMacSignOptions } from "app-builder-lib"
 import { Arch, type Configuration } from "electron-builder"
 import { NativeArch } from "../../script/native-arch"
+import { SandboxManifest } from "../core/src/filesystem/sandbox-manifest"
 import { CLI_BINARIES, getCurrentCli, nodePtyPackage, type Channel } from "./scripts/utils"
 
 const execFileAsync = promisify(execFile)
@@ -16,6 +18,15 @@ const packageDir = path.dirname(fileURLToPath(import.meta.url))
 const rootDir = path.resolve(packageDir, "../..")
 
 const signScript = path.join(rootDir, "script", "sign-windows.ps1")
+
+const sandboxLauncher = "openbots-sandbox.exe"
+
+// The launcher ships with its manifest, both beside the application executable, which is the first
+// path `WindowsSandboxDriver.launcherCandidates()` checks.
+const sandboxLauncherFiles = [sandboxLauncher, sandboxLauncher + ".manifest.json"]
+
+// The manifest records the `@openbots/core` version, which is what a verified driver reports.
+const coreVersion: string = JSON.parse(readFileSync(path.join(rootDir, "packages/core/package.json"), "utf8")).version
 
 // The Electron 42 packaging update briefly installed Linux launchers/icons under
 // "openbots-desktop". Keep that hidden desktop entry around so existing GNOME/KDE
@@ -44,6 +55,41 @@ async function signWindows(configuration: { path: string }) {
     ["-NoLogo", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", signScript, configuration.path],
     { cwd: rootDir, windowsHide: true },
   )
+}
+
+/**
+ * The AppContainer launcher is compiled from `packages/core`, so a packaged Windows app ships the
+ * same artifact the driver verifies. It is not part of the JavaScript bundles and no other build
+ * step produces it.
+ */
+async function buildSandboxLauncher(context: { readonly electronPlatformName: string }) {
+  if (context.electronPlatformName !== "win32") return
+
+  await execFileAsync("bun", ["run", "--cwd", "packages/core", "build:sandbox-launcher"], {
+    cwd: rootDir,
+    windowsHide: true,
+  })
+}
+
+/**
+ * electron-builder signs every executable in `appOutDir` after `afterPack`, so the manifest is
+ * provisioned here: the recorded SHA-256 must describe the signed bytes, or the driver refuses the
+ * launcher with `hash_mismatch`. A missing launcher fails the build rather than shipping an app
+ * whose shell is always refused.
+ */
+async function provisionSandboxManifest(context: {
+  readonly electronPlatformName: string
+  readonly appOutDir: string
+}) {
+  if (context.electronPlatformName !== "win32") return
+
+  const launcher = path.join(context.appOutDir, sandboxLauncher)
+
+  for (const file of [launcher, SandboxManifest.path(launcher)]) {
+    if (!existsSync(file)) throw new Error(`Packaged Windows app is missing the sandbox launcher file: ${file}`)
+  }
+
+  await SandboxManifest.provision(launcher, coreVersion)
 }
 
 function macSignOptions(options: CustomMacSignOptions): CustomMacSignOptions {
@@ -153,6 +199,8 @@ const getBase = (appId: string, channel: Channel): Configuration => {
         to: "third-party/ripgrep",
       },
     ],
+    beforePack: buildSandboxLauncher,
+    afterSign: provisionSandboxManifest,
     afterPack: async (context) => {
       const arch = Arch[context.arch]
 
@@ -219,6 +267,12 @@ const getBase = (appId: string, channel: Channel): Configuration => {
     },
     win: {
       icon: `${icons}/icon.ico`,
+      // `extraFiles` copies beside the application executable, where the driver looks first. The
+      // launcher cannot live inside the asar, and its manifest must travel with it.
+      extraFiles: sandboxLauncherFiles.map((file) => ({
+        from: path.join("..", "core", "native", "windows-sandbox", "bin", file),
+        to: file,
+      })),
       signtoolOptions: {
         sign: signWindows,
       },

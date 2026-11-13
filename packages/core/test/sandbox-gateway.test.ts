@@ -89,6 +89,37 @@ describe("sandbox gateway shell admission", () => {
     expect(admission.reason).toBe("isolation_unsupported")
   })
 
+  test("names the missing launcher and how to provision it", () => {
+    const admission = SandboxGateway.shell({
+      policy: confined(),
+      granted: [],
+      status: { platform: "win32", driver: "none", enforced: false, reason: "launcher_missing" },
+      projectDirectory: project,
+      workingDirectory: project,
+      agentControlled: true,
+    })
+    expect(admission.effect).toBe("deny")
+    if (admission.effect !== "deny") return
+    expect(admission.message).toContain("build:sandbox-launcher")
+    expect(admission.message).toContain("launcher_missing")
+  })
+
+  test("names a blocked launcher instead of claiming the project policy owns shell", () => {
+    const admission = SandboxGateway.shell({
+      policy: { ...Sandbox.PolicyDefault, revision: Sandbox.PolicyDefaultRevision },
+      granted: [],
+      status: { platform: "win32", driver: "none", enforced: false, reason: "launcher_blocked" },
+      projectDirectory: project,
+      workingDirectory: project,
+      agentControlled: true,
+    })
+    expect(admission.effect).toBe("deny")
+    if (admission.effect !== "deny") return
+    expect(admission.message).toContain("Smart App Control")
+    expect(admission.message).toContain("signed release build")
+    expect(admission.message).not.toContain("policy owns shell execution")
+  })
+
   test("keeps a read-only project read-only", () => {
     const admission = SandboxGateway.shell({
       policy: { ...confined(), mode: "read-only" },

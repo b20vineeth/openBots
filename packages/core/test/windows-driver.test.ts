@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test"
 import { existsSync } from "node:fs"
 import { copyFile, mkdtemp, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
-import { join } from "node:path"
+import { dirname, join } from "node:path"
 import { FilesystemIsolation } from "../src/filesystem/isolation.js"
 import { WindowsSandboxDriver } from "../src/filesystem/windows-driver.js"
 import { ProcessBudget } from "../src/process/budget.js"
@@ -10,7 +10,13 @@ import { ProcessBudget } from "../src/process/budget.js"
 const launcher = join(import.meta.dir, "..", "native", "windows-sandbox", "bin", "openbots-sandbox.exe")
 const available = process.platform === "win32" && existsSync(launcher) && existsSync(launcher + ".manifest.json")
 
-describe.skipIf(!available)("windows sandbox driver", () => {
+// Verification is the driver's own gate. A host whose code-integrity policy refuses the unsigned
+// artifact cannot exercise confinement, so the suite reports that instead of pretending a confined
+// run happened.
+const verification = available ? await WindowsSandboxDriver.verify({ launcherPath: launcher }) : undefined
+const confined = verification?.enforced === true
+
+describe.skipIf(!confined)("windows sandbox driver", () => {
   test("verifies the packaged launcher through a real allow/deny self-test", async () => {
     WindowsSandboxDriver.reset()
     const verification = await WindowsSandboxDriver.verify({ launcherPath: launcher })
@@ -71,4 +77,38 @@ describe.skipIf(!available)("windows sandbox driver", () => {
       await rm(directory, { recursive: true, force: true })
     }
   }, 90_000)
+})
+
+describe.skipIf(!available || confined)("windows sandbox driver blocked by Windows security", () => {
+  test("names the refusal and keeps every required isolation denied", () => {
+    if (verification === undefined || verification.enforced) return
+    expect(verification.reason).toBe("launcher_blocked")
+    expect(FilesystemIsolation.probe().enforced).toBe(false)
+
+    const decision = ProcessBudget.validate({ category: "shell", isolation: "required" })
+    expect(decision.effect).toBe("deny")
+    if (decision.effect === "deny") expect(decision.reason).toBe("isolation_unsupported")
+  })
+})
+
+describe("windows sandbox launcher discovery and failure classification", () => {
+  test("looks for the launcher beside the running executable first", () => {
+    // `extraFiles` places it there in a packaged app, so this order is a packaging contract.
+    expect(WindowsSandboxDriver.launcherCandidates()[0]).toBe(join(dirname(process.execPath), "openbots-sandbox.exe"))
+  })
+
+  test("names a code-integrity refusal instead of leaking a raw libuv error", () => {
+    for (const code of ["EACCES", "EPERM", "EUNKNOWN"]) {
+      expect(WindowsSandboxDriver.spawnFailureReason(Object.assign(new Error("spawn failed"), { code }))).toBe(
+        "launcher_blocked",
+      )
+    }
+
+    expect(
+      WindowsSandboxDriver.spawnFailureReason(Object.assign(new Error("spawn failed"), { code: "ENOENT" })),
+    ).toBe("launcher_missing")
+    expect(WindowsSandboxDriver.spawnFailureReason(new Error("launcher_timeout"))).toBe("launcher_timeout")
+    expect(WindowsSandboxDriver.spawnFailureReason(new Error("unexpected"))).toBe("self_test_error")
+    expect(WindowsSandboxDriver.spawnFailureReason("not an error")).toBe("self_test_error")
+  })
 })

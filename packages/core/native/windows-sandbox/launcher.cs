@@ -1009,6 +1009,11 @@ public static class Launch
                 var identifier = new SecurityIdentifier(sidString);
                 var security = Directory.GetAccessControl(path);
                 Trace("acl-read:" + path);
+                // A machine-wide install such as Program Files already grants every AppContainer
+                // read/execute, and a standard user cannot modify its DACL. When the rights this
+                // grant would add are already effective, nothing is written: the container needs
+                // nothing added and no permission is widened by standing still.
+                if (AlreadyGranted(security, identifier, aces)) return new AclGrant { Path = path };
                 // The SID is derived from the execution, so a retried attempt can meet ACEs that an
                 // interrupted one left behind. Clearing them first keeps the grant exactly what this
                 // attempt asked for, never the union of both.
@@ -1035,6 +1040,38 @@ public static class Launch
                 if (owned) AclLock.ReleaseMutex();
             }
             return new AclGrant { Path = path };
+        }
+
+        // Effective access for the exact rights a grant would add, checked against the identity that
+        // will use them. An AppContainer is a member of ALL APPLICATION PACKAGES (and of ALL
+        // RESTRICTED APPLICATION PACKAGES), which is how a machine-wide toolchain is readable with no
+        // ACL change at all. Rights are compared per operation, never by name: read does not imply
+        // execute, and neither implies write, so a read-only root under Program Files is satisfied
+        // while a writable one is still refused by the failed write that follows.
+        static bool AlreadyGranted(DirectorySecurity security, SecurityIdentifier identifier, Ace[] aces)
+        {
+            var packages = new SecurityIdentifier("S-1-15-2-1");
+            var restricted = new SecurityIdentifier("S-1-15-2-2");
+            var rights = (FileSystemRights)0;
+            foreach (var ace in aces) rights |= ace.Rights;
+            var granted = (FileSystemRights)0;
+            var denied = false;
+            foreach (FileSystemAccessRule rule in security.GetAccessRules(true, true, typeof(SecurityIdentifier)))
+            {
+                var matches = rule.IdentityReference.Equals(identifier)
+                    || rule.IdentityReference.Equals(packages)
+                    || rule.IdentityReference.Equals(restricted);
+                if (!matches) continue;
+                // An inherit-only entry applies to descendants, not to this directory.
+                if ((rule.PropagationFlags & PropagationFlags.InheritOnly) != 0) continue;
+                if (rule.AccessControlType == AccessControlType.Deny)
+                {
+                    if ((rule.FileSystemRights & rights) != 0) denied = true;
+                    continue;
+                }
+                granted |= rule.FileSystemRights;
+            }
+            return !denied && (granted & rights) == rights;
         }
 
         // Idempotent: a profile that is already gone is a no-op, and a profile a surviving process

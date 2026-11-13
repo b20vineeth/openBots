@@ -269,9 +269,7 @@ export const make = Effect.fn("Session.make")(function* () {
         Effect.provideService(Instance.Service, instances),
         Effect.tapError((error) =>
           synthetic(sessionID, {
-            text: `User shell command failed to start:\n${input.command}\n\n${error.message}`,
-            description: input.command,
-            metadata: { source: "shell", state: "error" },
+            ...ShellResult.startFailure(input.command, error.message),
             resume: false,
           }),
         ),
@@ -292,6 +290,20 @@ export const make = Effect.fn("Session.make")(function* () {
         shell: terminal.info,
         output: preview,
       })
+      // The launcher can report that it never started the command after the shell record exists.
+      // That is a start failure, so it admits one error notification and fails the call, matching a
+      // spawn that never produced a child; no completion notice follows it.
+      const failure = ShellResult.sandboxFailure(terminal.info.metadata)
+      if (failure) {
+        yield* synthetic(sessionID, {
+          ...ShellResult.startFailure(input.command, failure),
+          resume: false,
+        }).pipe(
+          Effect.catchTag("Session.NotFoundError", () => Effect.void),
+          Effect.orDie,
+        )
+        return yield* Effect.die(new Error(`User shell command failed to start: ${failure}`))
+      }
       yield* synthetic(sessionID, {
         ...ShellResult.userNotification(terminal),
         resume: false,

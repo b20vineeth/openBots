@@ -1,11 +1,12 @@
 import { expect, test } from "bun:test"
 import { statSync } from "node:fs"
-import { cp, mkdtemp, rm } from "node:fs/promises"
+import { cp, mkdtemp, rm, writeFile } from "node:fs/promises"
 import { createRequire } from "node:module"
 import os from "node:os"
 import path from "node:path"
 import { fileURLToPath, pathToFileURL } from "node:url"
 import type { Configuration } from "electron-builder"
+import { SandboxManifest } from "../core/src/filesystem/sandbox-manifest"
 import { getConfig } from "./electron-builder.config"
 import { CLI_BINARIES, nodePtyPackage } from "./scripts/utils"
 
@@ -199,6 +200,45 @@ test("trims external dependencies without excluding runtime files", () => {
       const included = targetFilter(path.join(import.meta.dirname, "node_modules", pkg, "lib/index.js"), fileStats)
       expect(included).toBe(pkg === active)
     }
+  }
+})
+
+test("ships the sandbox launcher and its manifest beside the Windows executable", () => {
+  const config = load("prod")
+
+  // `extraFiles` lands next to the app executable, which is the first path the driver checks;
+  // `extraResources` would put it under resources/, where no candidate looks.
+  expect(config.win?.extraFiles).toEqual(
+    ["openbots-sandbox.exe", "openbots-sandbox.exe.manifest.json"].map((file) => ({
+      from: path.join("..", "core", "native", "windows-sandbox", "bin", file),
+      to: file,
+    })),
+  )
+  expect(config.beforePack).toBeFunction()
+  expect(config.afterSign).toBeFunction()
+})
+
+test("records the launcher hash after signing rewrites it", async () => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), "openbots-sandbox-manifest-"))
+  const launcher = path.join(dir, "openbots-sandbox.exe")
+
+  try {
+    await writeFile(launcher, "unsigned launcher")
+    const unsigned = await SandboxManifest.provision(launcher, "1.0.0")
+
+    // A signature rewrites the executable. Packaging provisions the manifest again afterwards, so
+    // the recorded hash always describes the bytes the driver will load.
+    await writeFile(launcher, "unsigned launcher + Authenticode signature")
+    const signed = await SandboxManifest.provision(launcher, "1.0.0")
+
+    expect(signed).not.toBe(unsigned)
+    expect(JSON.parse(await Bun.file(SandboxManifest.path(launcher)).text())).toEqual({
+      version: "1.0.0",
+      protocolVersion: 2,
+      sha256: signed,
+    })
+  } finally {
+    await rm(dir, { recursive: true, force: true })
   }
 })
 

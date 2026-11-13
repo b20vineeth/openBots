@@ -62,7 +62,28 @@ export function notification(input: {
   }
 }
 
+// A command the launcher could not start is not a command that ran: the caller admits an error
+// notification with the launcher's reason, exactly as it does when a direct spawn fails.
+export function startFailure(command: string, reason: string) {
+  return {
+    text: `User shell command failed to start:\n${command}\n\n${reason}`,
+    description: command,
+    metadata: { source: "shell", state: "error" },
+  }
+}
+
+// The launcher records why an execution never produced a child in the shell's own metadata, so a
+// start failure survives the trip through the result without inventing a second status.
+export function sandboxFailure(metadata: Shell.Info["metadata"]) {
+  const sandbox = metadata.sandbox
+  if (typeof sandbox !== "object" || sandbox === null) return
+  const failure = (sandbox as Record<string, unknown>).failure
+  return typeof failure === "string" ? failure : undefined
+}
+
 export function userNotification(result: Result) {
+  const failure = sandboxFailure(result.info.metadata)
+  if (failure) return startFailure(result.info.command, failure)
   const captured = output(result)
   const status =
     result.info.status === "killed"

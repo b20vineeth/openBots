@@ -363,7 +363,7 @@ const layer = () =>
         if (!verified)
           return yield* new SandboxLaunch.RefusedError({
             reason: "isolation_unsupported",
-            message: "The AppContainer launcher is not verified, so the command is refused rather than run unrestricted.",
+            message: `An agent-controlled command runs only inside verified confinement. ${SandboxLaunch.isolationMessage(WindowsSandboxDriver.reason())} The command was refused rather than run unrestricted.`,
           })
         const temp = path.join(outputDir, "sandbox", input.id)
         yield* Effect.promise(() => mkdir(temp, { recursive: true }))
@@ -503,6 +503,15 @@ const layer = () =>
               draft.status = status
               draft.exit = exit
               draft.time.completed = Date.now()
+              // The launcher reports why it never produced a child here, so the session can admit
+              // an error notification for a start failure instead of a completion notice.
+              if (outcome.status === "failed") {
+                const sandbox = draft.metadata.sandbox
+                draft.metadata = {
+                  ...draft.metadata,
+                  sandbox: { ...(typeof sandbox === "object" && sandbox !== null ? sandbox : {}), failure: outcome.reason },
+                }
+              }
             })
             yield* Deferred.succeed(started.command.done, started.command.info)
             yield* bus.publish(Shell.Event.Exited, {
