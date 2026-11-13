@@ -27,6 +27,7 @@ import {
 } from "./markdown-worker"
 import { markdownBlockKey, type MarkdownToken } from "./markdown-worker-protocol"
 import { shouldResetCodeTokens, type RenderedCodeState } from "./markdown-code-state"
+import { codeLanguageLabel } from "./markdown-code-language"
 import {
   getCachedMarkdown,
   getReadyMarkdown,
@@ -243,6 +244,10 @@ function codeKind(language: string | undefined) {
 function applyCodeMetadata(wrapper: HTMLElement, language: string | undefined) {
   if (language) wrapper.dataset.language = language
   else delete wrapper.dataset.language
+
+  const label = wrapper.querySelector('[data-slot="markdown-code-language"]')
+
+  if (label) label.textContent = codeLanguageLabel(language)
 
   const kind = codeKind(language)
 
@@ -1132,14 +1137,21 @@ function updateCodeBlock(
   const wrapper = document.createElement("div")
   wrapper.setAttribute("data-component", "markdown-code")
   applyCodeMetadata(wrapper, block.language)
+  const header = document.createElement("div")
+  header.setAttribute("data-slot", "markdown-code-header")
+  const languageLabel = document.createElement("span")
+  languageLabel.setAttribute("data-slot", "markdown-code-language")
+  languageLabel.textContent = codeLanguageLabel(block.language)
+  header.appendChild(languageLabel)
+  header.appendChild(createCopyButton(labels))
   const pre = document.createElement("pre")
   pre.className = "highlights"
   const codeElement = document.createElement("code")
   codeElement.className = `language-${block.language}`
   ;[...block.stable, ...block.unstable].map(createTokenSpan).forEach((span) => codeElement.appendChild(span))
   pre.appendChild(codeElement)
+  wrapper.appendChild(header)
   wrapper.appendChild(pre)
-  wrapper.appendChild(createCopyButton(labels))
   decorateVisualization(wrapper, codeElement, block.complete)
   next.appendChild(wrapper)
   renderedCodeTokens.set(next, {

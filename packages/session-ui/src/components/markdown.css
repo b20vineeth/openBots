@@ -286,6 +286,40 @@
     unicode-bidi: isolate;
   }
 
+  /* The block names its language and owns its actions in one compact row, so the copy control has a
+     stable place instead of floating over the first line of code. */
+  [data-slot="markdown-code-header"] {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    min-height: 24px;
+    padding: 2px 2px 4px;
+    font-family: var(--font-family-sans);
+    font-size: 11px;
+    line-height: 16px;
+    color: var(--v2-text-text-muted);
+  }
+
+  [data-slot="markdown-code-language"] {
+    overflow: hidden;
+    font-weight: 530;
+    letter-spacing: 0.01em;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  [data-slot="markdown-code-header"] > [data-slot="markdown-copy-button"] {
+    position: static;
+    inset: auto;
+    opacity: 0;
+  }
+
+  [data-component="markdown-code"]:hover [data-slot="markdown-code-header"] > [data-slot="markdown-copy-button"],
+  [data-slot="markdown-code-header"] > [data-slot="markdown-copy-button"]:focus-within {
+    opacity: 1;
+  }
+
   [data-component="markdown-mermaid"] {
     min-height: 96px;
     margin: 12px 0 24px;
@@ -307,15 +341,15 @@
   }
 
   [data-component="markdown-code"][data-mermaid-pending="true"] > pre,
-  [data-component="markdown-code"][data-mermaid-pending="true"] > [data-slot="markdown-copy-button"],
+  [data-component="markdown-code"][data-mermaid-pending="true"] > [data-slot="markdown-code-header"],
   [data-component="markdown-code"][data-mermaid-ready="true"] > pre,
-  [data-component="markdown-code"][data-mermaid-ready="true"] > [data-slot="markdown-copy-button"] {
+  [data-component="markdown-code"][data-mermaid-ready="true"] > [data-slot="markdown-code-header"] {
     display: none;
   }
 
   /* A rendered visualization owns its source: the panel's source view replaces the code block. */
   [data-component="markdown-code"]:has([data-slot="markdown-visualization"]) > pre,
-  [data-component="markdown-code"]:has([data-slot="markdown-visualization"]) > [data-slot="markdown-copy-button"] {
+  [data-component="markdown-code"]:has([data-slot="markdown-visualization"]) > [data-slot="markdown-code-header"] {
     display: none;
   }
 
