@@ -93,12 +93,14 @@ export const layer = Layer.effect(
       return current.loading
     }
 
+    // A host that is still loading belongs to startup, not to shutdown: quitting waits only for an
+    // instance it can dispose now, while a load that finishes anyway disposes what it produced.
     const stop = Effect.promise(async () => {
-      if (current.loading)
-        await current.loading.then(
-          (loaded) => loaded.dispose(),
-          () => undefined,
-        )
+      if (current.host) return current.host.dispose()
+      void current.loading?.then(
+        (loaded) => loaded.dispose(),
+        () => undefined,
+      )
     })
 
     const remove = yield* shutdown.add(stop)
