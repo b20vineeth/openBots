@@ -538,3 +538,16 @@ it) but the UI cannot show it. I did not rework the row renderer at the end of t
 fix changes where the approved card puts the checklist and needs visual acceptance in both themes.
 Suggested minimal direction: let the slot attach to the newest turn's last part of any type, and
 render it after the newest user message when that turn has no assistant rows yet.
+
+### 19.1 Experiment: render the checklist while the plan runs
+
+I added a second render path for the checklist in the working area (`message-timeline.tsx`), shown
+only while the newest turn's reply has no non-empty text yet, so it could not duplicate the card slot.
+The desktop bundle was rebuilt and `execution` rerun: `EXEC-E2E-C` still found no
+`[data-component="task-panel"]` within 120 s (2 passed / 1 failed / 3 did not run, unchanged).
+
+That rules out the placement alone as the cause. With a render path present and no panel, either the
+plan is never recorded (`planning.ts` swallows a failed `store.create` and only logs
+`failed to record task plan`), or `SessionTaskPanel`'s plan lookup returns nothing. The experiment was
+reverted rather than kept as unverified code; the next step is to query the backend task-plan API for
+that session mid-run instead of reading the DOM.
