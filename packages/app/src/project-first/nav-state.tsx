@@ -96,6 +96,7 @@ export function AppNavigationRail() {
       onSelect={navigation.select}
       onProfile={navigation.openProfile}
       onExpand={() => collapse.set(false)}
+      onCollapse={() => collapse.set(true)}
     />
   )
 }

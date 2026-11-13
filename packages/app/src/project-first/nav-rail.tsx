@@ -43,6 +43,7 @@ export function NavigationRail(props: {
   onSelect: (section: SidebarSection) => void
   onProfile: () => void
   onExpand: () => void
+  onCollapse: () => void
 }) {
   const language = useLanguage()
   let buttons: HTMLButtonElement[] = []
@@ -99,7 +100,21 @@ export function NavigationRail(props: {
       class="flex h-full w-[var(--ob-rail-width)] shrink-0 flex-col items-center overflow-hidden border-r border-[var(--ob-nav-divider)] bg-[var(--ob-sidebar-rail)] py-2"
     >
       <div class="flex min-h-0 w-full flex-1 flex-col items-center gap-2 overflow-y-auto overflow-x-hidden">
-        <Show when={props.collapsed}>
+        <Show
+          when={props.collapsed}
+          fallback={
+            <Tooltip placement="right" value={language.t("sidebar.collapse")}>
+              <IconButton
+                variant="ghost-muted"
+                size="small"
+                icon={<Icon name="sidebar-right" class="rotate-180" />}
+                class="shrink-0 text-[var(--ob-nav-icon)]"
+                aria-label={language.t("sidebar.collapse")}
+                onClick={props.onCollapse}
+              />
+            </Tooltip>
+          }
+        >
           <Tooltip placement="right" value={language.t("sidebar.expand")}>
             <IconButton
               variant="ghost-muted"

@@ -16,7 +16,6 @@ import { showToast } from "@/shell/notifications/toast"
 import { fileManagerApp } from "@/home/projects/file-manager"
 import { useDirectoryPicker } from "@/workspaces/selection/picker"
 import { useSidebarCollapse } from "./collapse-context"
-import { useSettingsCommand } from "@/settings/command"
 import { useSettingsSurface } from "@/settings/surface"
 import { LucideIcon } from "@/settings/icons"
 import { getRelativeTime } from "@/shell/time"
@@ -71,7 +70,6 @@ export function ProjectFirstSidebar() {
   const platform = usePlatform()
   const pickDirectory = useDirectoryPicker()
   const sidebarCollapse = useSidebarCollapse()
-  const openSettings = useSettingsCommand()
   const settingsSurface = useSettingsSurface()
   const [entries, setEntries] = createSignal<ProjectEntry[]>([])
   const [loading, setLoading] = createSignal(true)
@@ -80,7 +78,6 @@ export function ProjectFirstSidebar() {
   /** Full per-project conversation lists loaded behind "See all", kept until "Show less". */
   const [full, setFull] = createSignal<Record<string, SessionInfo[]>>({})
   const [loadingSeeAll, setLoadingSeeAll] = createSignal<Record<string, boolean>>({})
-  const [filterOpen, setFilterOpen] = createSignal(false)
   const [filter, setFilter] = createSignal("")
   const [busy, setBusy] = createSignal(false)
   const [error, setError] = createSignal<string>()
@@ -115,6 +112,11 @@ export function ProjectFirstSidebar() {
   const activeSessionID = () => (location.pathname.match(/\/session\/([^/]+)$/)?.[1] as string | undefined) ?? null
   const isExpanded = (projectID: string) => isProjectExpanded(expanded(), projectID)
   const matchesFilter = (session: SessionInfo) => matchesConversationFilter(session, filter())
+  // A search that matches nothing says so, instead of leaving a list that looks like it is still loading.
+  const noResults = () =>
+    filter().trim().length > 0 &&
+    entries().every((entry) => list(entry.project.id, entry.preview).filter(matchesFilter).length === 0) &&
+    unassigned().sessions.filter(matchesFilter).length === 0
   const relativeTime = (session: SessionInfo) => getRelativeTime(new Date(session.time.updated).toISOString(), language.t)
   const revealLabel = () =>
     language.t(fileManagerApp(platform.platform === "desktop" ? (platform.os ?? "unknown") : "unknown").actionLabel)
@@ -853,14 +855,6 @@ export function ProjectFirstSidebar() {
   const pinnedProjects = createMemo(() => entries().filter((entry) => entry.project.isPinned))
   const unpinnedProjects = createMemo(() => entries().filter((entry) => !entry.project.isPinned))
 
-  // A new chat belongs to the project the user is working in; never pick a project for them.
-  const selectedProject = createMemo(() => {
-    const routed = entries().find((entry) => location.pathname.includes(entry.project.id))
-
-    if (routed) return routed.project
-
-    return entries().length === 1 ? entries()[0].project : undefined
-  })
 
   const createProject = () => {
     sidebarCollapse.set(false)
@@ -926,74 +920,48 @@ export function ProjectFirstSidebar() {
           data-slot="sidebar-panel"
           class="flex h-full w-[var(--ob-sidebar-panel-width)] min-w-[220px] flex-col border-r border-[var(--ob-nav-divider)] bg-[var(--ob-sidebar-panel)] px-3 pb-2 pt-3"
         >
-          <div class="mb-1 flex h-7 shrink-0 items-center gap-1 px-1 select-none">
-            <span class="min-w-0 truncate text-[13px] font-semibold leading-[var(--line-height-compact)] text-[var(--ob-nav-text)]">
-              {language.t("sidebar.panel.chat")}
-            </span>
-            <div class="ms-auto flex items-center gap-0.5">
-            <Menu gutter={6} modal={false} placement="bottom-start">
-              <Menu.Trigger
-                as={IconButton}
-                variant="ghost-muted"
-                size="small"
-                icon={<Icon name="chevron-down" />}
-                aria-label={language.t("sidebar.panel.menu")}
-              />
-              <Menu.Portal>
-                <Menu.Content aria-label={language.t("sidebar.panel.menu")}>
-                  <Show when={entries().length > 0}>
-                    <Menu.Item onSelect={() => navigate("/new-session")}>{language.t("sidebar.panel.newChat")}</Menu.Item>
-                  </Show>
-                  <Menu.Item onSelect={createProject}>{language.t("sidebar.project.newProject")}</Menu.Item>
-                  <Menu.Item onSelect={openFolder}>{language.t("sidebar.project.openFolder")}</Menu.Item>
-                  <Menu.Separator />
-                  <Menu.Item onSelect={() => sidebarCollapse.set(true)}>{language.t("sidebar.collapse")}</Menu.Item>
-                  <Menu.Item onSelect={() => openSettings()}>{language.t("sidebar.settings")}</Menu.Item>
-                </Menu.Content>
-              </Menu.Portal>
-            </Menu>
-              <Tooltip placement="bottom" value={language.t("sidebar.panel.searchChats")}>
-                <IconButton
-                  variant="ghost-muted"
-                  size="small"
-                  icon={<Icon name="magnifying-glass" />}
-                  aria-label={language.t("sidebar.panel.searchChats")}
-                  aria-expanded={filterOpen()}
-                  onClick={() => setFilterOpen((open) => !open)}
-                />
-              </Tooltip>
-            </div>
-          </div>
           <Show when={!loading()} fallback={sidebarLoading()}>
             <Show when={entries().length > 0} fallback={emptyProjects()}>
-          <button
-            type="button"
-            class="mb-2 flex h-8 shrink-0 items-center gap-2 rounded-[6px] bg-[var(--ob-primary)] px-2.5 text-left text-[13px] font-semibold text-[var(--ob-primary-text)] transition-colors duration-150 hover:bg-[var(--ob-primary-hover)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--ob-border-focus)] disabled:pointer-events-none disabled:opacity-50"
-            disabled={!selectedProject()}
-            title={selectedProject() ? undefined : language.t("sidebar.panel.selectProject")}
-            onClick={() => {
-              const project = selectedProject()
-
-              if (project) void newConversation(project)
-            }}
-          >
-            <LucideIcon name="message-square-plus" size={16} />
-            <span class="truncate">{language.t("sidebar.panel.newChat")}</span>
-          </button>
-      <Show when={filterOpen()}>
-        <div class="px-1 pb-1">
-          <input
-            type="search"
-            autofocus
-            value={filter()}
-            onInput={(event) => setFilter(event.currentTarget.value)}
-            onKeyDown={(event) => event.key === "Escape" && setFilterOpen(false)}
-            placeholder={language.t("sidebar.project.filterPlaceholder")}
-            aria-label={language.t("sidebar.project.filterPlaceholder")}
-            class="h-7 w-full rounded-md border border-border-base bg-background-base px-2 text-sm text-text-base outline-none placeholder:text-text-weaker focus:border-border-focus"
-          />
-        </div>
-      </Show>
+          <div class="mb-2 flex shrink-0 flex-col gap-2">
+            <button
+              type="button"
+              data-slot="sidebar-create-project"
+              class="flex h-8 shrink-0 items-center gap-2 rounded-[6px] bg-[var(--ob-primary)] px-2.5 text-left text-[13px] font-semibold text-[var(--ob-primary-text)] transition-colors duration-150 hover:bg-[var(--ob-primary-hover)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--ob-border-focus)]"
+              onClick={createProject}
+            >
+              <Icon name="plus" />
+              <span class="truncate">{language.t("sidebar.panel.createProject")}</span>
+            </button>
+            <div class="relative">
+              <span
+                class="pointer-events-none absolute inset-y-0 start-2 flex items-center text-[var(--ob-nav-icon)]"
+                aria-hidden="true"
+              >
+                <Icon name="magnifying-glass" />
+              </span>
+              <input
+                type="search"
+                data-slot="sidebar-search"
+                value={filter()}
+                onInput={(event) => setFilter(event.currentTarget.value)}
+                onKeyDown={(event) => event.key === "Escape" && setFilter("")}
+                placeholder={language.t("common.search.placeholder")}
+                aria-label={language.t("common.search.placeholder")}
+                class="h-8 w-full rounded-[6px] border border-[var(--ob-nav-divider)] bg-transparent pe-7 ps-8 text-[13px] text-[var(--ob-nav-text)] outline-none placeholder:text-[var(--ob-nav-text-muted)] focus:border-[var(--ob-border-focus)] [&::-webkit-search-cancel-button]:appearance-none"
+              />
+              <Show when={filter()}>
+                <button
+                  type="button"
+                  data-slot="sidebar-search-clear"
+                  class="absolute inset-y-0 end-1 my-auto flex size-6 items-center justify-center rounded-[5px] text-[var(--ob-nav-icon)] transition-colors hover:bg-[var(--ob-nav-hover)] hover:text-[var(--ob-nav-text)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--ob-border-focus)]"
+                  aria-label={language.t("sidebar.panel.clearSearch")}
+                  onClick={() => setFilter("")}
+                >
+                  <Icon name="close" />
+                </button>
+              </Show>
+            </div>
+          </div>
       <nav class="min-h-0 flex-1 overflow-y-auto overflow-x-hidden" aria-label={language.t("sidebar.panel.projects")}>
         <Show when={pinnedProjects().length > 0}>
           <div class="px-2 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-[0.05em] text-[var(--ob-nav-text-muted)]">
@@ -1005,6 +973,11 @@ export function ProjectFirstSidebar() {
           {language.t("sidebar.panel.recentChats")}
         </div>
         <For each={unpinnedProjects()}>{(entry: ProjectEntry) => projectRow(entry)}</For>
+        <Show when={noResults()}>
+          <p data-slot="sidebar-search-empty" class="px-2 pt-3 text-[12px] leading-5 text-[var(--ob-nav-text-muted)]">
+            {language.t("sidebar.panel.noResults", { query: filter().trim() })}
+          </p>
+        </Show>
         <Show when={unassigned().sessions.length > 0}>
           <div class="mt-5 px-2 pb-1 text-[11px] font-semibold uppercase tracking-[0.05em] text-[var(--ob-nav-text-muted)]">
             {language.t("sidebar.project.unassigned")}
