@@ -40,7 +40,7 @@
 }
 
 [data-component="welcome-screen"] .welcome-card[data-tone="amber"] {
-  --welcome-tone: var(--ob-accent-warning, #d97706);
+  --welcome-tone: var(--ob-accent-warning);
 }
 
 [data-component="welcome-screen"] .welcome-card:hover {

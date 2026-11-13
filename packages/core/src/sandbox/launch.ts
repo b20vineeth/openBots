@@ -52,12 +52,16 @@ export function plan(input: {
   readonly agentControlled?: boolean
   /** Directories the caller obtained approval for, beyond the project root. */
   readonly authorizedRoots?: ReadonlyArray<string>
+  /** Why the driver is unverified, when the caller knows: a driver code, never a path. */
+  readonly isolationReason?: string
 }): Plan {
   if (input.agentControlled !== true && !owns(input.policy)) return { effect: "ordinary" }
   if (!input.enforced)
     return deny(
       "isolation_unsupported",
-      "This project's sandbox policy owns shell execution and no verified confinement driver is available, so the command is refused rather than run unrestricted.",
+      `This project's sandbox policy owns shell execution and no verified confinement driver is available${
+        input.isolationReason ? ` (${input.isolationReason})` : ""
+      }, so the command is refused rather than run unrestricted.${input.isolationReason === "launcher_missing" ? " Build the AppContainer launcher with `bun run --cwd packages/core build:sandbox-launcher`." : ""}`,
     )
   const extra = authorized(input.authorizedRoots ?? [], input.projectDirectory)
   if (![input.projectDirectory, ...extra].some((root) => inside(input.workingDirectory, root)))

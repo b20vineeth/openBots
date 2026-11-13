@@ -1,5 +1,7 @@
 import type { ModelSelection } from "@/providers/models/selection"
 import { Composer } from "@/composer/composer"
+import { ComposerPersistenceProvider } from "@/composer/persistence"
+import { createMemoryComposerState } from "@/composer/state"
 import type { ComposerModel } from "@/composer/model"
 import { SessionHeaderActions } from "@/session/header/session-header-actions"
 import {
@@ -194,6 +196,9 @@ function SessionSurfaceState(props: SessionPreviewProps & { onReset: () => void 
     searchProvider: "random",
   })
 
+  // The preview has no route, tab or server, so its drafts live in memory for the real composer.
+  const composerDrafts = createMemoryComposerState()
+
   const prompt = createPromptController({
     initial: props.draft ?? "",
     placeholder: language.t("prompt.placeholder.normal"),
@@ -242,8 +247,10 @@ function SessionSurfaceState(props: SessionPreviewProps & { onReset: () => void 
       permissionRequest: () => (state.request?.type === "permission" ? state.request.value : undefined),
       permissionAgent: () => {
         const request = state.request?.type === "permission" ? state.request.value : undefined
+
         if (!request) return undefined
         const child = props.agents?.find((entry) => entry.row.id === request.sessionID)
+
         return child ? { agent: child.agent, title: child.row.title } : undefined
       },
       // A story has no server projection: the agents it shows come from the story's own fixture.
@@ -336,7 +343,11 @@ function SessionSurfaceState(props: SessionPreviewProps & { onReset: () => void 
                   </div>
                   <SessionComposerRegion
                     controller={region}
-                    composer={<Composer model={prompt.controller} borderUnderlay />}
+                    composer={
+                      <ComposerPersistenceProvider preview={composerDrafts}>
+                        <Composer model={prompt.controller} borderUnderlay />
+                      </ComposerPersistenceProvider>
+                    }
                   />
                 </section>
                 <Show when={state.reviewOpened}>

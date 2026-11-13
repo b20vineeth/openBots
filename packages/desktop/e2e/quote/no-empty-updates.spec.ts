@@ -27,7 +27,9 @@ test.afterAll(async () => {
 })
 
 test("assistant turns never render a standalone Updates card", async () => {
-  const session = await harness.ask(project, "Create a Java 17 Employee REST API with CRUD operations")
+  // A question keeps this turn a plain reply: an imperative create request is planned and delegated,
+  // which produces a plan instead of the assistant text this assertion is about.
+  const session = await harness.ask(project, "How is a Java 17 Employee REST API usually structured?")
   await expect
     .poll(async () =>
       (await harness.messages(session)).some(

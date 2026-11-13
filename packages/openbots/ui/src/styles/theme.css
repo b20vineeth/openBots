@@ -358,7 +358,12 @@
   --avatar-text-lime: #5d770d;
   --text-stronger: #171717;
 
-  @media (prefers-color-scheme: dark) {
+  /*
+   * The application resolves its appearance once, in oc-theme-preload.js, and records the result on
+   * the root element. Keying these tokens off the OS preference instead made a user who chose Light
+   * on a dark desktop get light surfaces from the OpenBots palette with white v2 text on top of them.
+   */
+  &[data-color-scheme="dark"] {
     color-scheme: dark;
     --text-mix-blend-mode: plus-lighter;
 

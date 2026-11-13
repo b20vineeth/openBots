@@ -294,7 +294,21 @@ const layer = () =>
         // A project that asks the sandbox to own shell execution needs a driver that proves it can
         // confine one. Verification runs here, on the first such command, and is cached against the
         // artifact; when it fails the command is refused rather than run unrestricted.
-        yield* Effect.promise(() => FilesystemIsolation.verify()).pipe(Effect.ignore)
+        // A verification that throws is a refusal, not a reason to continue: the command is never
+        // admitted on the strength of a check that did not finish. The reason stays a driver code, so
+        // no path from the failing probe reaches the agent.
+        const verification = yield* Effect.tryPromise(() => FilesystemIsolation.verify()).pipe(
+          Effect.map(() => ({ ok: true as const })),
+          Effect.catchCause(() => Effect.succeed({ ok: false as const })),
+        )
+        if (!verification.ok) {
+          const status = FilesystemIsolation.probe()
+          return {
+            effect: "deny" as const,
+            reason: "isolation_verification_failed",
+            message: `The confinement check did not complete (${status.enforced ? "verification error" : status.reason}), so the command is refused rather than run unrestricted.`,
+          }
+        }
         const planned = SandboxGateway.shell({
           policy,
           granted: yield* sandbox.elevations({ projectID, sessionID }),

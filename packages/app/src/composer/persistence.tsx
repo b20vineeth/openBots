@@ -74,112 +74,118 @@ export const createTabComposerState = (
   ...args: Parameters<typeof createComposerState>
 ) => tabs.state(tab, "prompt", () => createComposerState(...args))
 
+type ComposerContextValue = ReturnType<typeof createComposerPersistence>
+
 export const { use: useComposerState, provider: ComposerPersistenceProvider } = createSimpleContext({
   name: "ComposerState",
   gate: false,
-  init: () => {
-    const params = useParams<{ serverKey?: string; id?: string }>()
-    const sdk = useWorkspaceLocation()
-    const [search] = useSearchParams<{ draftId?: string }>()
-    const serverSDK = useServerSDK()
-    const tabs = useTabs()
-    const cache = new Map<string, ComposerCacheEntry>()
-
-    const disposeAll = () => {
-      for (const entry of cache.values()) entry.dispose()
-      cache.clear()
-    }
-
-    onCleanup(disposeAll)
-
-    const prune = () => {
-      while (cache.size > MAX_PROMPT_SESSIONS) {
-        const first = cache.keys().next().value
-
-        if (!first) return
-        const entry = cache.get(first)
-        entry?.dispose()
-        cache.delete(first)
-      }
-    }
-
-    const owner = getOwner()
-
-    const serverKey = () =>
-      params.serverKey ? requireServerKey(params.serverKey) : ServerConnection.key(serverSDK.server)
-
-    const scope = (): PromptScope =>
-      search.draftId ? { draftID: search.draftId } : { dir: base64Encode(sdk().directory), id: params.id }
-
-    const load = (scope: PromptScope, target?: { server?: ServerConnection.Key; scope: ServerScope }) => {
-      const current = selectPromptTab(tabs.store, scope, target?.server ?? serverKey())
-
-      if (current) return createTabComposerState(tabs, current, target?.scope ?? serverSDK.scope, scope)
-
-      const key = target ? `${target.scope}:${scopeKey(scope)}` : scopeKey(scope)
-      const existing = cache.get(key)
-
-      if (existing) {
-        cache.delete(key)
-        cache.set(key, existing)
-
-        return existing.value
-      }
-
-      const entry = createRoot(
-        (dispose) => ({
-          value: createComposerState(target?.scope ?? serverSDK.scope, scope),
-          dispose,
-        }),
-        owner,
-      )
-
-      cache.set(key, entry)
-      prune()
-
-      return entry.value
-    }
-
-    const session = createMemo(() => load(scope()))
-
-    const pick = (scope?: PromptScope, target?: { server?: ServerConnection.Key; scope: ServerScope }) =>
-      scope ? load(scope, target) : session()
-
-    const ready = createComposerReady(session)
-
-    const withSuspense = <T,>(cb: () => T): (() => T) =>
-      createResource(
-        async () => {
-          const value = cb()
-          await session().ready.promise
-
-          return value
-        },
-        cb,
-        { initialValue: cb() },
-      )[0]
-
-    return {
-      ready,
-      capture: (scope?: PromptScope, target?: { server?: ServerConnection.Key; scope: ServerScope }) =>
-        pick(scope, target).capture(),
-      current: withSuspense(() => session().current()),
-      cursor: withSuspense(() => session().cursor()),
-      model: {
-        current: withSuspense(() => session().model.current()),
-        set: (model: PromptModel | undefined) => session().model.set(model),
-      },
-      context: {
-        items: withSuspense(() => session().context.items()),
-        add: (item: ContextItem) => session().context.add(item),
-        remove: (key: string) => session().context.remove(key),
-        removeComment: (commentID: string) => session().context.removeComment(commentID),
-        updateComment: (commentID: string, next: { readonly comment?: string; readonly preview?: string }) =>
-          session().context.updateComment(commentID, next),
-        replaceComments: (items: ContextItem[]) => session().context.replaceComments(items),
-      },
-      set: (prompt: Prompt, cursorPosition?: number, scope?: PromptScope) => pick(scope).set(prompt, cursorPosition),
-      reset: (scope?: PromptScope) => pick(scope).reset(),
-    }
-  },
+  // A preview supplies its own drafts, because it has no route, tab or server to derive a scope from.
+  init: (props: { preview?: ComposerContextValue }): ComposerContextValue =>
+    props.preview ?? createComposerPersistence(),
 })
+
+function createComposerPersistence() {
+  const params = useParams<{ serverKey?: string; id?: string }>()
+  const sdk = useWorkspaceLocation()
+  const [search] = useSearchParams<{ draftId?: string }>()
+  const serverSDK = useServerSDK()
+  const tabs = useTabs()
+  const cache = new Map<string, ComposerCacheEntry>()
+
+  const disposeAll = () => {
+    for (const entry of cache.values()) entry.dispose()
+    cache.clear()
+  }
+
+  onCleanup(disposeAll)
+
+  const prune = () => {
+    while (cache.size > MAX_PROMPT_SESSIONS) {
+      const first = cache.keys().next().value
+
+      if (!first) return
+      const entry = cache.get(first)
+      entry?.dispose()
+      cache.delete(first)
+    }
+  }
+
+  const owner = getOwner()
+
+  const serverKey = () =>
+    params.serverKey ? requireServerKey(params.serverKey) : ServerConnection.key(serverSDK.server)
+
+  const scope = (): PromptScope =>
+    search.draftId ? { draftID: search.draftId } : { dir: base64Encode(sdk().directory), id: params.id }
+
+  const load = (scope: PromptScope, target?: { server?: ServerConnection.Key; scope: ServerScope }) => {
+    const current = selectPromptTab(tabs.store, scope, target?.server ?? serverKey())
+
+    if (current) return createTabComposerState(tabs, current, target?.scope ?? serverSDK.scope, scope)
+
+    const key = target ? `${target.scope}:${scopeKey(scope)}` : scopeKey(scope)
+    const existing = cache.get(key)
+
+    if (existing) {
+      cache.delete(key)
+      cache.set(key, existing)
+
+      return existing.value
+    }
+
+    const entry = createRoot(
+      (dispose) => ({
+        value: createComposerState(target?.scope ?? serverSDK.scope, scope),
+        dispose,
+      }),
+      owner,
+    )
+
+    cache.set(key, entry)
+    prune()
+
+    return entry.value
+  }
+
+  const session = createMemo(() => load(scope()))
+
+  const pick = (scope?: PromptScope, target?: { server?: ServerConnection.Key; scope: ServerScope }) =>
+    scope ? load(scope, target) : session()
+
+  const ready = createComposerReady(session)
+
+  const withSuspense = <T,>(cb: () => T): (() => T) =>
+    createResource(
+      async () => {
+        const value = cb()
+        await session().ready.promise
+
+        return value
+      },
+      cb,
+      { initialValue: cb() },
+    )[0]
+
+  return {
+    ready,
+    capture: (scope?: PromptScope, target?: { server?: ServerConnection.Key; scope: ServerScope }) =>
+      pick(scope, target).capture(),
+    current: withSuspense(() => session().current()),
+    cursor: withSuspense(() => session().cursor()),
+    model: {
+      current: withSuspense(() => session().model.current()),
+      set: (model: PromptModel | undefined) => session().model.set(model),
+    },
+    context: {
+      items: withSuspense(() => session().context.items()),
+      add: (item: ContextItem) => session().context.add(item),
+      remove: (key: string) => session().context.remove(key),
+      removeComment: (commentID: string) => session().context.removeComment(commentID),
+      updateComment: (commentID: string, next: { readonly comment?: string; readonly preview?: string }) =>
+        session().context.updateComment(commentID, next),
+      replaceComments: (items: ContextItem[]) => session().context.replaceComments(items),
+    },
+    set: (prompt: Prompt, cursorPosition?: number, scope?: PromptScope) => pick(scope).set(prompt, cursorPosition),
+    reset: (scope?: PromptScope) => pick(scope).reset(),
+  }
+}

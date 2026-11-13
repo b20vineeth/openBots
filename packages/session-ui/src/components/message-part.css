@@ -1234,8 +1234,12 @@
 }
 
 [data-component="accordion"][data-scope="apply-patch"] {
-  [data-slot="accordion-trigger"] {
-    background-color: var(--v2-background-bg-base) !important;
+  /* The trigger keeps the surface colour while its file header is sticky. The selector names the
+     header wrapper so it matches the shared accordion rule's specificity without `!important`. */
+  [data-slot="accordion-item"]
+    [data-slot="accordion-header"]
+    [data-slot="accordion-trigger"] {
+    background-color: var(--v2-background-bg-base);
   }
 
   [data-slot="apply-patch-trigger-content"] {

@@ -41,6 +41,7 @@ export function shell(input: ShellInput): Admission {
     workingDirectory: input.workingDirectory,
     agentControlled: input.agentControlled,
     authorizedRoots: input.authorizedRoots,
+    isolationReason: input.status.enforced ? undefined : input.status.reason,
   })
 }
 

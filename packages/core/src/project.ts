@@ -9,6 +9,7 @@ import { Bus } from "./bus.js"
 import { Database } from "./database/database.js"
 import { Worktree } from "@openbots/schema/worktree"
 import { FSUtil } from "@openbots/util/fs-util"
+import { sameDirectory } from "@openbots/util/path"
 import { Git } from "./git.js"
 import { AppProcess } from "@openbots/util/process"
 import { makeGlobalNode } from "@openbots/util/effect/app-node"
@@ -349,10 +350,24 @@ const layer = Layer.effect(
       const id = previous ?? (yield* hgRoot(worktree))
       return {
         previous,
-        id: id ?? ID.global,
+        id,
         directory: worktree,
         vcs: { type: "hg" as const, store: dotHg },
       }
+    })
+
+    /**
+     * A directory with no usable VCS identity keeps a path-derived identity of its own. Falling back
+     * to `ID.global` merged every such directory into one Project, which made unrelated checkouts
+     * share sessions and stored permissions.
+     */
+    const identity = (directory: AbsolutePath) => ID.make(Hash.fast(`directory:${directory}`))
+
+    const standalone = (directory: AbsolutePath): Resolved => ({
+      id: identity(directory),
+      directory,
+      canonical: directory,
+      vcs: undefined,
     })
 
     const resolve = Effect.fn("Project.resolve")(function* (input: AbsolutePath, options?: ResolveOptions) {
@@ -369,6 +384,22 @@ const layer = Layer.effect(
       if (repo) {
         const previous = yield* cached(repo.commonDirectory)
         const id = (yield* remote(repo)) ?? previous ?? (yield* rootCommit(repo))
+        // An unidentifiable checkout (no remote, no cached ID, no root commit) cannot name a
+        // Project. Opened at its own root it is still that directory's checkout; adopted from an
+        // ancestor it would put every directory beneath it into one identity, so this directory
+        // stands on its own instead.
+        if (id === undefined)
+          return yield* save(
+            sameDirectory(repo.worktree, directory)
+              ? {
+                  previous,
+                  id: identity(directory),
+                  directory,
+                  canonical: directory,
+                  vcs: { type: "git" as const, store: repo.commonDirectory },
+                }
+              : standalone(directory),
+          )
         const canonical =
           repo.gitDirectory === repo.commonDirectory
             ? repo.worktree
@@ -378,7 +409,7 @@ const layer = Layer.effect(
               )
         return yield* save({
           previous,
-          id: id ?? ID.global,
+          id,
           directory: repo.worktree,
           canonical,
           vcs: { type: "git" as const, store: repo.commonDirectory },
@@ -387,18 +418,22 @@ const layer = Layer.effect(
 
       const hg = native && path.basename(native) === ".hg" ? yield* hgDiscover(AbsolutePath.make(native)) : undefined
       if (hg) {
+        // The same rule as above: a marker whose metadata cannot name a Project only scopes the
+        // directory it was opened at.
+        if (hg.id === undefined)
+          return yield* save(
+            sameDirectory(hg.directory, directory)
+              ? { ...hg, id: identity(directory), canonical: hg.directory }
+              : standalone(directory),
+          )
         return yield* save({
           ...hg,
+          id: hg.id,
           canonical: hg.directory,
         })
       }
 
-      return yield* save({
-        id: ID.make(Hash.fast(`directory:${directory}`)),
-        directory,
-        canonical: directory,
-        vcs: undefined,
-      })
+      return yield* save(standalone(directory))
     })
 
     const sweep = Effect.fn("Project.sweep")(function* () {

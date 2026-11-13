@@ -2,6 +2,7 @@ export * as WindowsSandboxDriver from "./windows-driver.js"
 
 import { spawn } from "node:child_process"
 import { createHash } from "node:crypto"
+import { fileURLToPath } from "node:url"
 import { existsSync } from "node:fs"
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
@@ -125,7 +126,10 @@ export async function reconcile(input: {
 export function launcherCandidates(): readonly string[] {
   const packaged = join(dirname(process.execPath), "openbots-sandbox.exe")
   const workspace = join(process.cwd(), "native", "windows-sandbox", "bin", "openbots-sandbox.exe")
-  return [process.env.OPENBOTS_SANDBOX_LAUNCHER, packaged, workspace].filter(
+  // A provisioning step next to this package survives a runtime started from any working
+  // directory: the server, the desktop main process and a CLI all resolve the same artifact.
+  const beside = fileURLToPath(new URL("../../native/windows-sandbox/bin/openbots-sandbox.exe", import.meta.url))
+  return [process.env.OPENBOTS_SANDBOX_LAUNCHER, packaged, workspace, beside].filter(
     (path): path is string => typeof path === "string" && path.length > 0,
   )
 }

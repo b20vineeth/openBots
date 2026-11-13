@@ -134,7 +134,9 @@ describe("FileAccess.authorizeRead", () => {
     }).pipe(provide(requests))
   })
 
-  it.live("batches external resources in first-seen order and preserves broader repository saves", () => {
+  // P0-1: the saved grant is the approved directory. It used to be the repository root above it,
+  // which widened a nested approval to the whole checkout.
+  it.live("batches external resources in first-seen order and saves each approved directory", () => {
     const requests: Permission.AssertInput[] = []
     return Effect.gen(function* () {
       const external = yield* tmpdirScoped()
@@ -159,7 +161,7 @@ describe("FileAccess.authorizeRead", () => {
         {
           action: "external_directory",
           resources: [slash(path.join(git, "nested", "*")), slash(path.join(hg, "nested", "*"))],
-          save: [slash(path.join(git, "*")), slash(path.join(hg, "*"))],
+          save: [slash(path.join(git, "nested", "*")), slash(path.join(hg, "nested", "*"))],
           metadata,
           sessionID: invocation.sessionID,
           agent: invocation.agent,

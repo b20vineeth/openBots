@@ -15,6 +15,8 @@ import { InlineInput } from "@openbots/ui/inline-input"
 import { Keybind } from "@openbots/ui/keybind"
 import { Menu } from "@openbots/ui/menu"
 import { TextShimmer } from "@openbots/ui/text-shimmer"
+import { SessionProgressIndicatorV2 } from "@openbots/session-ui/v2/session-progress-indicator-v2"
+import { resolveWorkingPhase, type WorkingPhase } from "./working-phase"
 import type { BackgroundTask, MountedSession, SessionScreen } from "@openbots/gui-extensions/sdk"
 import { ExtensionSlot } from "@/runtime/extension/render"
 import { useLanguage } from "@/runtime/i18n/language"
@@ -174,6 +176,7 @@ function MessageTimelineView(
 
     if (!projectID) {
       setGroupedProjectName(undefined)
+
       return
     }
 
@@ -188,6 +191,7 @@ function MessageTimelineView(
   // An untitled conversation only has the generic placeholder, which the header omits.
   const childTitleLabel = createMemo(() => {
     const value = childTitle()
+
     return value && value !== language.t("session.tab.session") ? value : undefined
   })
 
@@ -205,11 +209,14 @@ function MessageTimelineView(
   // The navigation panel reads the same projected messages the timeline renders, so a bookmark can
   // never point at another conversation's message.
   type NavEntry = { id: string; role: "user" | "assistant" | "system"; text: string; at: number }
+
   const navMessages = createMemo((): NavEntry[] =>
     [...messageByID().values()]
       .flatMap((message): NavEntry[] => {
         const at = message.time.created
+
         if (message.type === "user") return [{ id: message.id, role: "user", text: message.text, at }]
+
         if (message.type === "assistant")
           return [
             {
@@ -219,8 +226,10 @@ function MessageTimelineView(
               at,
             },
           ]
+
         if (message.type === "system" || message.type === "synthetic")
           return [{ id: message.id, role: "system", text: message.text, at }]
+
         return []
       })
       .filter((message) => message.text.trim().length > 0),
@@ -232,16 +241,19 @@ function MessageTimelineView(
   const QUOTE_CHARS = 6_000
   // A whole message and a text selection share one quote list; both keep the exact source text and
   // append to the existing draft instead of replacing it.
+
   const addQuote = (source: { id: string; role: "user" | "assistant"; text: string }) => {
     const id = sessionID()
 
     if (!id) return
     const target = prompt.capture()
+
     const result = appendQuote(
       target.current(),
       { sessionID: id, messageID: source.id, role: source.role, text: source.text },
       { limit: QUOTE_LIMIT, chars: QUOTE_CHARS },
     )
+
     const focus = () =>
       requestAnimationFrame(() => document.querySelector<HTMLElement>('[data-component="composer-editor"]')?.focus())
 
@@ -249,14 +261,18 @@ function MessageTimelineView(
 
     if (result.outcome === "duplicate") {
       focus()
+
       return
     }
 
     if (result.outcome === "limit") {
       showToast({ title: `You can quote up to ${QUOTE_LIMIT} messages at once.` })
+
       return
     }
+
     target.set(result.prompt, prompt.cursor())
+
     if (result.truncated)
       showToast({ title: "The quoted message was truncated to fit the context limit." })
     focus()
@@ -270,6 +286,7 @@ function MessageTimelineView(
   // not add a second count because the message keeps its stable ID and created time.
   createEffect(() => {
     const id = sessionID()
+
     const latest = navMessages()
       .filter((message) => message.role === "assistant")
       .at(-1)?.at
@@ -281,6 +298,7 @@ function MessageTimelineView(
     const id = sessionID()
 
     if (!id || props.pinned) return 0
+
     return ConversationNav.unread(navMessages(), ConversationNavStore.readMark(id))
   })
 
@@ -292,11 +310,15 @@ function MessageTimelineView(
     const list = navMessages()
     const index = list.findIndex((message) => message.id === messageID)
     const target = list.slice(0, index + 1).reverse().find((message) => message.role === "user") ?? list[index]
+
     if (target === undefined) return
+
     if (revealByID) {
       revealByID(target.id)
+
       return
     }
+
     document.querySelector<HTMLElement>(`[data-message-id="${CSS.escape(target.id)}"]`)?.scrollIntoView({ block: "center" })
   }
 
@@ -488,38 +510,35 @@ function MessageTimelineView(
     1000,
   )
 
-  const showWorking = createMemo(() => {
+  /**
+   * What the reply is doing right now, from the existing execution state: a running tool, text the
+   * model is streaming, or a step with neither yet. The label follows this, so "Thinking..." never
+   * outlives the moment it describes.
+   */
+  const workingPhase = createMemo((): WorkingPhase | undefined => {
     const id = sessionID()
 
-    if (!id || sessionStatus().type !== "busy") return false
-
-    if (data.session.permission.list(id)?.length || data.session.form.list(id)?.length) return false
+    if (!id) return
+    const busy = sessionStatus().type === "busy"
+    const blocked = !!(data.session.permission.list(id)?.length || data.session.form.list(id)?.length)
     const active = projection.activeMessageID()
-
-    if (!active) return false
-    const assistant = projection.assistantMessagesByParent().get(active)?.at(-1)
-
-    if (assistant?.retry) return false
-
+    const assistant = active ? projection.assistantMessagesByParent().get(active)?.at(-1) : undefined
     // Pending steers still project under the previous response until delivery.
     // Its error must not hide feedback for a newly submitted prompt.
-    if (
-      assistant?.error &&
-      !data.session.pending.list(id).some((item) => item.type === "user" && item.delivery === "steer")
-    )
-      return false
+    const steered = data.session.pending.list(id).some((item) => item.type === "user" && item.delivery === "steer")
+    const failed = assistant?.error !== undefined && !steered
     const content = assistant?.content.at(-1)
 
-    if (
+    const drafting = !!(
       assistant?.time.completed === undefined &&
       assistant?.time.streamed === undefined &&
       content?.type === "text" &&
       content.text.trim()
     )
-      return false
+
     const background = new Set(props.background.tasks().map((task) => task.id))
 
-    return !projection.rows().some((row) => {
+    const running = projection.rows().some((row) => {
       if (row.userMessageID !== active) return false
 
       if (Predicate.isTagged(row, "Thinking")) return true
@@ -545,13 +564,40 @@ function MessageTimelineView(
         return background.has(content.id) || (Predicate.isString(taskID) && background.has(taskID))
       })
     })
+
+    const responding =
+      assistant !== undefined &&
+      assistant.time.completed === undefined &&
+      assistant.time.streamed !== undefined &&
+      assistant.content.some((part) => part.type === "text" && part.text.trim().length > 0)
+
+    return resolveWorkingPhase({
+      busy,
+      blocked,
+      active: active !== undefined,
+      retried: assistant?.retry !== undefined,
+      failed,
+      drafting,
+      running,
+      responding,
+    })
   })
+
+  const workingLabel = () => {
+    const phase = workingPhase()
+
+    if (phase === "tools") return language.t("session.timeline.runningTools")
+
+    if (phase === "responding") return language.t("session.timeline.responding")
+
+    return language.t("session.timeline.thinking")
+  }
 
   // Undelivered input waits below the work the model has seen, so live status moves into the row above it.
   const activityRow = createMemo(() => projection.rows().some((row) => Predicate.isTagged(row, "Activity")))
 
   const activity = () => (
-    <Show when={showWorking() || backgroundHintPresence.present()}>
+    <Show when={!!workingPhase() || backgroundHintPresence.present()}>
       <div
         classList={{
           "min-w-0 w-full max-w-full": true,
@@ -559,10 +605,20 @@ function MessageTimelineView(
         }}
       >
         <div class={`flex h-9 items-center gap-2 pt-3 text-[13px] font-[530] leading-text-compact ${turnPadding()}`}>
-          <Show when={showWorking()}>
-            <div data-component="session-working" role="status">
-              <TextShimmer text={language.t("session.timeline.working")} active />
-            </div>
+          <Show when={workingPhase()}>
+            {(phase) => (
+              <div
+                data-component="session-working"
+                data-phase={phase()}
+                role="status"
+                aria-label={workingLabel()}
+                class="flex min-w-0 items-center gap-2"
+              >
+                {/* The shared progress indicator already stops animating under reduced motion. */}
+                <SessionProgressIndicatorV2 class="shrink-0 text-v2-icon-icon-muted" />
+                <TextShimmer text={workingLabel()} active />
+              </div>
+            )}
           </Show>
           <Show when={backgroundHintPresence.present()}>
             <div

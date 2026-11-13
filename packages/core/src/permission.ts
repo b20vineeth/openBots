@@ -1,6 +1,7 @@
 export * as Permission from "./permission.js"
 
 import { makeLocationNode } from "@openbots/util/effect/app-node"
+import { Global } from "@openbots/util/global"
 import { Context, Deferred, Effect, Fiber, Layer, Schema, Scope } from "effect"
 import { Permission } from "@openbots/schema/permission"
 import { Bus } from "./bus.js"
@@ -12,6 +13,7 @@ import { SessionErrors } from "./session/error.js"
 import { SessionSchema } from "./session/schema.js"
 import { SessionStore } from "./session/store.js"
 import { Wildcard } from "./util/wildcard.js"
+import { containsDirectory, sameDirectory } from "@openbots/util/path"
 import { PermissionSaved } from "./permission/saved.js"
 import { ProjectApproval } from "./permission/approval.js"
 import { CriticalAction } from "./permission/critical.js"
@@ -25,6 +27,27 @@ const PermissionEffect = Permission.Effect
 export { PermissionEffect as Effect }
 export { Rule, Ruleset } from "@openbots/schema/permission"
 const missingAgentPermissions: Permission.Ruleset = [{ action: "*", resource: "*", effect: "deny" }]
+
+/**
+ * Earlier approvals persisted the VCS root discovered above the requested directory instead of the
+ * directory itself, which on a typical machine is the home directory or a drive root. Those rows
+ * authorize far more than the prompt showed, and since a stored rule keeps no record of what was
+ * asked, they cannot be told apart from a deliberate whole-home answer. They are ignored here so a
+ * stale row cannot widen access; approving the same directory again records its own scope.
+ */
+const spansGrantRoot = (item: PermissionSaved.Info, workspace: string) => {
+  if (item.action !== "external_directory" || !item.resource.endsWith("/*")) return false
+  const root = item.resource.slice(0, -2).replaceAll("\\", "/")
+  const home = String(Global.Path.home).replaceAll("\\", "/")
+  if (root.toLowerCase() === home.toLowerCase()) return true
+
+  // A grant that covers the workspace from above is wider than anything the workspace needs, since
+  // its own tree is already internal.
+  if (containsDirectory(root, workspace) && !sameDirectory(root, workspace)) return true
+
+  // POSIX root, a drive root (C:/*), or a UNC share root.
+  return root === "/" || /^[a-z]:\/$/i.test(root) || /^\/\/[^/]+\/[^/]+$/.test(root)
+}
 
 export const ID = Permission.ID
 export type ID = typeof ID.Type
@@ -237,7 +260,7 @@ const layer = Layer.effect(
       const stored = yield* saved.list({ projectID: location.project.id })
       const projected = projections.get(stored)
       if (projected) return projected
-      const rules = stored.map(
+      const rules = stored.filter((item) => !spansGrantRoot(item, String(location.project.directory))).map(
         (item): Permission.Rule => ({
           action: item.action,
           resource: item.resource,

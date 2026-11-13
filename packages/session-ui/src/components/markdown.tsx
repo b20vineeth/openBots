@@ -36,6 +36,9 @@ import {
 } from "./markdown-cache"
 import { inlineCodeKind } from "./markdown-inline-code-kind"
 import { renderMermaidSvg } from "./markdown-mermaid"
+import { readChart, readMermaid, visualizationLanguage } from "./visualization/model"
+import { mountVisualization } from "./visualization/mount"
+import type { VisualizationInput } from "./visualization/visualization"
 import { createMarkdownRenderer } from "./markdown-solid"
 import {
   useMarkdown,
@@ -221,6 +224,7 @@ function disposeRenderedMarkdown(root: Element) {
   ]
 
   blocks.forEach((block) => {
+    disposeVisualizations(block)
     renderedMarkdown.get(block)?.renderer.dispose()
     renderedMarkdown.delete(block)
   })
@@ -246,8 +250,56 @@ function applyCodeMetadata(wrapper: HTMLElement, language: string | undefined) {
   else delete wrapper.dataset.codeKind
 }
 
-function decorateMermaid(wrapper: HTMLElement, code: HTMLElement, complete: boolean) {
-  if (!code.classList.contains("language-mermaid")) {
+const visualizationHosts = new WeakMap<HTMLElement, () => void>()
+
+const visualizationKeys = new WeakMap<HTMLElement, string>()
+
+function visualizationLanguageOf(code: HTMLElement) {
+  const name = Array.from(code.classList)
+    .find((item) => item.startsWith("language-"))
+    ?.slice("language-".length)
+
+  return visualizationLanguage(name)
+}
+
+/**
+ * One visualization per code block. A block is mounted from its complete source, and re-mounting is
+ * skipped when the same source is decorated again, so streaming never initialises a renderer twice.
+ */
+function mountVisualizationBlock(wrapper: HTMLElement, key: string, input: VisualizationInput) {
+  if (visualizationKeys.get(wrapper) === key) return
+
+  disposeVisualizations(wrapper)
+  clearMermaid(wrapper)
+
+  const host = document.createElement("div")
+  host.setAttribute("data-slot", "markdown-visualization")
+  wrapper.appendChild(host)
+  visualizationHosts.set(host, mountVisualization(host, input))
+  visualizationKeys.set(wrapper, key)
+}
+
+function visualizationHostsIn(root: Element) {
+  return [
+    ...(root instanceof HTMLElement && root.matches('[data-slot="markdown-visualization"]') ? [root] : []),
+    ...Array.from(root.querySelectorAll<HTMLElement>('[data-slot="markdown-visualization"]')),
+  ]
+}
+
+function disposeVisualizations(root: Element) {
+  for (const host of visualizationHostsIn(root)) {
+    visualizationHosts.get(host)?.()
+    visualizationHosts.delete(host)
+    host.remove()
+  }
+
+  if (root instanceof HTMLElement) visualizationKeys.delete(root)
+}
+
+function decorateVisualization(wrapper: HTMLElement, code: HTMLElement, complete: boolean) {
+  const language = visualizationLanguageOf(code)
+
+  if (!language) {
     clearMermaid(wrapper)
 
     return
@@ -255,7 +307,30 @@ function decorateMermaid(wrapper: HTMLElement, code: HTMLElement, complete: bool
 
   const source = code.textContent ?? ""
 
-  if (!source) return
+  if (!source.trim()) return
+
+  if (complete) {
+    const reading = language === "mermaid" ? readMermaid(source) : readChart(source)
+
+    mountVisualizationBlock(
+      wrapper,
+      `${language}:${source}`,
+      reading.ok
+        ? { type: "visualization", visualization: reading.value }
+        : {
+            type: "error",
+            error: `${reading.error} The source is kept below so it can be corrected.`,
+            language,
+            source,
+          },
+    )
+
+    return
+  }
+
+  // A chart is JSON, so it has nothing to draw until its block is complete; only diagrams preview.
+  if (language !== "mermaid") return
+
   const diagram = wrapper.querySelector('[data-component="markdown-mermaid"]') ?? document.createElement("div")
   diagram.setAttribute("data-component", "markdown-mermaid")
 
@@ -292,6 +367,7 @@ function clearMermaid(wrapper: HTMLElement) {
   delete wrapper.dataset.mermaidPending
   delete wrapper.dataset.mermaidReady
   wrapper.querySelector('[data-component="markdown-mermaid"]')?.remove()
+  disposeVisualizations(wrapper)
 }
 
 function markCodeLinks(root: HTMLDivElement) {
@@ -978,7 +1054,7 @@ function updateBlock(
       pre.replaceWith(wrapper)
       wrapper.appendChild(pre)
       wrapper.appendChild(createCopyButton(labels))
-      decorateMermaid(wrapper, code, true)
+      decorateVisualization(wrapper, code, true)
     })
   }
 
@@ -1048,7 +1124,7 @@ function updateCodeBlock(
       raw: block.raw,
     })
 
-    if (wrapper instanceof HTMLElement) decorateMermaid(wrapper, code, block.complete)
+    if (wrapper instanceof HTMLElement) decorateVisualization(wrapper, code, block.complete)
 
     return
   }
@@ -1064,7 +1140,7 @@ function updateCodeBlock(
   pre.appendChild(codeElement)
   wrapper.appendChild(pre)
   wrapper.appendChild(createCopyButton(labels))
-  decorateMermaid(wrapper, codeElement, block.complete)
+  decorateVisualization(wrapper, codeElement, block.complete)
   next.appendChild(wrapper)
   renderedCodeTokens.set(next, {
     language: block.language,

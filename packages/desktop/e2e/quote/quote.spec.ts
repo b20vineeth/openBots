@@ -108,7 +108,10 @@ async function userMessages(sessionID: string) {
 let project = ""
 let sourceSession = ""
 let sourceMessageID = ""
-const sourceText = "Create a payment API"
+// A question, not a create request: an imperative request is decomposed into a plan, and a plan turn
+// executes its tasks instead of answering with text (see `plugin/planning.ts`). Quoting needs a turn
+// that ends in a reply, so this scenario deliberately asks rather than asks for work.
+const sourceText = "How does the payment API charge a card?"
 
 test("OB33-E2E-01 Quote adds a composer reference without sending", async () => {
   project = `Quote composer ${++sequence}`
@@ -441,7 +444,9 @@ test("OB33-E2E-10 message actions stay hidden until hover and the selection quot
   await expect(toolbar).toBeHidden()
   const gap = page().locator('[data-timeline-row="TurnGap"]').first()
   await expect(gap).toHaveCount(1)
-  expect(await gap.evaluate((element) => getComputedStyle(element).height)).toBe("20px")
+  // The gap comes from `--openbots-chat-gap-turn` (24px), the value `chat-card-spacing.spec.ts` and
+  // `file-activity.spec.ts` also assert; this scenario previously hard-coded the earlier 20px revision.
+  expect(await gap.evaluate((element) => getComputedStyle(element).height)).toBe("24px")
   await harness.capture("ui-redesign-chat-default-dark")
 
   await anchor.hover()

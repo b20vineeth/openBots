@@ -9,7 +9,6 @@ import path from "path"
 import { Location } from "./location.js"
 import { FilesystemScope } from "./filesystem/scope.js"
 import { Permission } from "./permission.js"
-import { Project } from "./project.js"
 import { ProjectRoots } from "./project-roots.js"
 import { AbsolutePath } from "./schema.js"
 import type { SessionErrors } from "./session/error.js"
@@ -182,7 +181,9 @@ const layer = Layer.effect(
             action: "external_directory",
             directory: folder.directory,
             resource: slash(path.join(folder.directory, "*")),
-            save: slash(path.join((yield* Project.root(fs, folder.directory)) ?? folder.directory, "*")),
+            // The grant is the folder the user approved. Project discovery may find a checkout above
+            // it, and that ancestor is not what the prompt asked about.
+            save: slash(path.join(folder.directory, "*")),
           },
         } satisfies Target
       }
@@ -205,7 +206,9 @@ const layer = Layer.effect(
           action: "external_directory",
           directory,
           resource: slash(path.join(directory, "*")),
-          save: slash(path.join((yield* Project.root(fs, directory)) ?? directory, "*")),
+          // Only the approved directory widens. Walking up to a `.git` or `.hg` ancestor here used
+          // to persist the whole checkout (or the home directory above a temp path) as the grant.
+          save: slash(path.join(directory, "*")),
         },
       } satisfies Target
     })

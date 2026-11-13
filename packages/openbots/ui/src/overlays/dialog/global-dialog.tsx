@@ -28,6 +28,8 @@ export interface GlobalDialogProps {
   icon?: JSX.Element
   dismissible?: boolean
   class?: string
+  /** Stable hook for the owning feature's selectors, without displacing the panel's data-slot. */
+  dataComponent?: string
   children?: JSX.Element
   footer?: JSX.Element
 }
@@ -61,6 +63,7 @@ export function GlobalDialog(props: GlobalDialogProps) {
         <div data-slot="global-dialog-layer">
           <Content
             data-slot="global-dialog-panel"
+            data-component={props.dataComponent}
             data-size={props.size ?? "medium"}
             data-variant={props.variant ?? "form"}
             data-tone={props.tone ?? "brand"}
@@ -141,6 +144,7 @@ export interface ConfirmDialogProps {
 
 export function ConfirmDialog(props: ConfirmDialogProps) {
   const tone = () => props.tone ?? "danger"
+
   const cancel = () => {
     if (props.loading) return
     props.onCancel?.()

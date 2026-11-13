@@ -75,7 +75,10 @@ export function createQuoteHarness(provider: QuoteProvider, options: { readonly 
     application.on("window", collect)
     application.windows().forEach(collect)
     await page.bringToFront()
-    await expect(page.locator("body")).toContainText(/projects|welcome|settings|choose a project/i, { timeout: 120_000 })
+    // The titlebar is the shell every screen mounts inside, so it proves the renderer booted without
+    // assuming which screen the profile lands on: an owned project opens its own conversation or
+    // project screen, and an empty profile shows the selection state.
+    await expect(page.locator('[data-slot="titlebar-v2"]')).toBeVisible({ timeout: 120_000 })
     await backend.capture()
   }
 
@@ -133,14 +136,11 @@ export function createQuoteHarness(provider: QuoteProvider, options: { readonly 
 
   async function createProject(name: string) {
     const shell = page!
-    // An empty profile exposes New Project directly; a populated sidebar exposes it in the menu.
+    // An empty profile exposes New Project directly; a populated sidebar exposes it in the app menu.
     const direct = shell.getByRole("button", { name: "New Project", exact: true })
     if (await direct.isVisible().catch(() => false)) await direct.click()
     else {
-      await expect(async () => {
-        await shell.getByRole("button", { name: "Create Project", exact: true }).click()
-        await expect(shell.getByRole("menuitem", { name: "New Project", exact: true })).toBeVisible({ timeout: 2_000 })
-      }).toPass({ timeout: 60_000 })
+      await shell.getByRole("button", { name: "OpenBots menu", exact: true }).click()
       await shell.getByRole("menuitem", { name: "New Project", exact: true }).click()
     }
     const dialog = shell.getByRole("dialog", { name: "Create Project" })
@@ -159,7 +159,7 @@ export function createQuoteHarness(provider: QuoteProvider, options: { readonly 
     const reply = await client().post("/api/project-v2", { name, roots: [directory], defaultRoot: directory })
     if (reply.status !== 200) throw new Error(`Could not create the fixture project: ${reply.status}`)
     await page!.reload()
-    await expect(page!.locator("body")).toContainText(/projects|welcome|settings|choose a project/i, { timeout: 120_000 })
+    await expect(page!.locator('[data-slot="titlebar-v2"]')).toBeVisible({ timeout: 120_000 })
     return reply.body
   }
 
@@ -170,7 +170,7 @@ export function createQuoteHarness(provider: QuoteProvider, options: { readonly 
 
     await row.waitFor({ state: "visible", timeout: 10_000 }).catch(async () => {
       await shell.reload()
-      await expect(shell.locator("body")).toContainText(/projects|welcome|settings|choose a project/i, { timeout: 120_000 })
+      await expect(shell.locator('[data-slot="titlebar-v2"]')).toBeVisible({ timeout: 120_000 })
     })
     await expect(row).toBeVisible({ timeout: 60_000 })
     const before = new Set(await sessionIDs())

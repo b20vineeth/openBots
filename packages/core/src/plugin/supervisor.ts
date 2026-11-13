@@ -158,7 +158,7 @@ export const layer = Layer.effectDiscard(
       SkillSeed.ensure({ root: path.join(global.config, "skills"), discovered: [] }),
     ).pipe(
       Effect.catchCause((cause) =>
-        Effect.logWarning("failed to seed the release notes skill", { cause }).pipe(Effect.as(false)),
+        Effect.logWarning("failed to seed the bundled skills", { cause }).pipe(Effect.as(false)),
       ),
     )
     const internal = yield* PluginInternal.list()

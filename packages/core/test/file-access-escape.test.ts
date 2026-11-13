@@ -364,6 +364,33 @@ describe("workspace isolation", () => {
     ),
   )
 
+  // P0-1: the saved grant is the directory the prompt named. Walking up to a checkout above the
+  // workspace used to persist that ancestor (a home directory above a temp path, for example).
+  it.live("scopes a saved external grant to the approved directory, not the checkout above it", () =>
+    withTempDir(({ path: root }) =>
+      Effect.gen(function* () {
+        const directory = path.join(root, "ws")
+        const escaped = yield* tmpdirScoped()
+        const outside = escaped.path
+        yield* Effect.promise(() => fs.mkdir(directory))
+        // A checkout above the workspace is what previously widened the saved grant to `root`.
+        yield* Effect.promise(() => fs.mkdir(path.join(root, ".git")))
+        const state = fixture()
+        yield* Effect.gen(function* () {
+          const access = yield* FileAccess.Service
+          const target = yield* access.resolve({ path: path.join(outside, "x.txt") })
+          const approved = target.externalDirectory!
+
+          expect(approved.save).toBe(path.join(path.resolve(outside), "*").replaceAll("\\", "/"))
+          // Nothing above the approved directory is part of the grant.
+          expect(approved.save.startsWith(path.resolve(root).replaceAll("\\", "/"))).toBe(false)
+          // The workspace itself is never widened either.
+          expect(approved.save.startsWith(path.resolve(directory).replaceAll("\\", "/"))).toBe(false)
+        }).pipe(provide(directory, state))
+      }),
+    ),
+  )
+
   it.live("removes its temporary workspace after use", () =>
     Effect.gen(function* () {
       const directory = yield* withTempDir((tmp) =>

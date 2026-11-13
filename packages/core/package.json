@@ -21,6 +21,7 @@
     "benchmark:orchestration": "bun run script/benchmark-orchestration.ts",
     "benchmark:location-memory": "bun run script/benchmark-location-memory.ts",
     "build": "bun run script/build.ts",
+    "build:sandbox-launcher": "bun run script/build-windows-sandbox.ts",
     "update-models-snapshot": "bun run script/update-models-snapshot.ts",
     "test": "bun run script/test.ts",
     "typecheck": "bun check --no-script -b -p tsconfig.tests.json",

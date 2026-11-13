@@ -313,6 +313,12 @@
     display: none;
   }
 
+  /* A rendered visualization owns its source: the panel's source view replaces the code block. */
+  [data-component="markdown-code"]:has([data-slot="markdown-visualization"]) > pre,
+  [data-component="markdown-code"]:has([data-slot="markdown-visualization"]) > [data-slot="markdown-copy-button"] {
+    display: none;
+  }
+
   [data-component="markdown-code"][data-code-kind="shell"] .highlights {
     background: var(--markdown-shell-code-background);
     border-color: var(--markdown-shell-code-border);

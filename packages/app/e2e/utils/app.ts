@@ -17,7 +17,7 @@ export function draftHref(draftID: string) {
   return `/new-session?draftId=${encodeURIComponent(draftID)}`
 }
 
-// Key of `opencode.window.browser.dat:tabs.panes` entries.
+// Key of `openbots.window.browser.dat:tabs.panes` entries.
 export function tabKey(sessionID: string, server = SERVER) {
   return `${server}\n${sessionHref(sessionID, server)}`
 }
@@ -26,7 +26,7 @@ export function tabKey(sessionID: string, server = SERVER) {
 export function workspaceKey(directory: string, key: string) {
   const head = directory.slice(0, 12).replace(/[^a-zA-Z0-9._-]/g, "-")
 
-  return `opencode.workspace.${head}.${checksum(directory) ?? "0"}.dat:workspace:${key}`
+  return `openbots.workspace.${head}.${checksum(directory) ?? "0"}.dat:workspace:${key}`
 }
 
 export async function expectPath(page: Page, href: string) {
@@ -103,18 +103,18 @@ function storageEntries(input: SeedInput): [string, string, boolean][] {
   }
 
   const values: Record<string, unknown> = {
-    ...(Object.keys(server).length ? { "opencode.global.dat:server": server } : {}),
-    ...(input.tabs ? { "opencode.window.browser.dat:tabs": input.tabs.map(tabEntry) } : {}),
+    ...(Object.keys(server).length ? { "openbots.global.dat:server": server } : {}),
+    ...(input.tabs ? { "openbots.window.browser.dat:tabs": input.tabs.map(tabEntry) } : {}),
     ...(input.panes
       ? {
-          "opencode.window.browser.dat:tabs.panes": Object.fromEntries(
+          "openbots.window.browser.dat:tabs.panes": Object.fromEntries(
             Object.entries(input.panes).map(([sessionID, pane]) => [tabKey(sessionID), pane]),
           ),
         }
       : {}),
     ...(input.settings ? { "settings.v3": input.settings } : {}),
-    ...(input.locale ? { "opencode.global.dat:language": { locale: input.locale } } : {}),
-    ...(input.theme ? { "opencode-theme-id": input.theme.id, "opencode-color-scheme": input.theme.scheme } : {}),
+    ...(input.locale ? { "openbots.global.dat:language": { locale: input.locale } } : {}),
+    ...(input.theme ? { "openbots-theme-id": input.theme.id, "openbots-color-scheme": input.theme.scheme } : {}),
     ...input.storage,
   }
 

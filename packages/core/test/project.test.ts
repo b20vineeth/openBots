@@ -385,6 +385,34 @@ describe("Project.resolve", () => {
     }),
   )
 
+  // P0-2: a checkout with no identity above the requested directory must not become the Project
+  // for everything beneath it. A stray `.git` in the home directory did exactly that, collapsing
+  // unrelated projects into `global`.
+  it.live("keeps sibling directories distinct when the checkout above them has no identity", () =>
+    Effect.gen(function* () {
+      const tmp = yield* Effect.acquireRelease(
+        Effect.promise(() => tmpdir()),
+        (tmp) => Effect.promise(() => tmp[Symbol.asyncDispose]()),
+      )
+      const alpha = path.join(tmp.path, "alpha")
+      const beta = path.join(tmp.path, "beta")
+      yield* Effect.promise(() => Promise.all([fs.mkdir(alpha), fs.mkdir(beta)]))
+      yield* Effect.promise(() => initRepo(tmp.path))
+      const project = yield* Project.Service
+
+      const a = yield* project.resolve(abs(alpha))
+      const b = yield* project.resolve(abs(beta))
+
+      expect(a.id).not.toBe(Project.ID.global)
+      expect(b.id).not.toBe(Project.ID.global)
+      expect(a.id).not.toBe(b.id)
+      expect(a.vcs).toBeUndefined()
+      expect(a.directory).toBe(yield* real(alpha))
+      // The identity is derived from the directory, so a later resolution keeps it.
+      expect((yield* project.resolve(abs(alpha))).id).toBe(a.id)
+    }),
+  )
+
   it.live("does not publish project updates for first or repeated resolutions", () =>
     Effect.gen(function* () {
       const tmp = yield* Effect.acquireRelease(
@@ -482,7 +510,9 @@ describe("Project.resolve", () => {
     }),
   )
 
-  it.live("returns git global for repo with no commits and no remote", () =>
+  // P0-2: an unidentifiable checkout used to resolve to `global`, so every directory beneath it
+  // shared one Project. It keeps a directory-derived identity instead while still reporting its VCS.
+  it.live("derives a directory identity for a repo with no commits and no remote", () =>
     Effect.gen(function* () {
       const tmp = yield* Effect.acquireRelease(
         Effect.promise(() => tmpdir()),
@@ -492,9 +522,11 @@ describe("Project.resolve", () => {
       const project = yield* Project.Service
 
       const result = yield* project.resolve(abs(tmp.path))
+      const directory = yield* real(tmp.path)
 
-      expect(result.id).toBe(Project.ID.make("global"))
-      expect(result.directory).toBe(yield* real(tmp.path))
+      expect(result.id).toBe(Project.ID.make(Hash.fast(`directory:${directory}`)))
+      expect(result.id).not.toBe(Project.ID.global)
+      expect(result.directory).toBe(directory)
       expect(result.canonical).toBe(result.directory)
       expect(result.previous).toBeUndefined()
       expect(result.vcs?.type).toBe("git")
@@ -582,7 +614,7 @@ describe("Project.resolve", () => {
         (tmp) => Effect.promise(() => tmp[Symbol.asyncDispose]()),
       )
       yield* Effect.promise(() => initRepo(tmp.path, { commit: true, remote: "git@github.com:owner/repo.git" }))
-      yield* Effect.promise(() => Bun.write(path.join(tmp.path, ".git", "openbots"), "old-id"))
+      yield* Effect.promise(() => Bun.write(path.join(tmp.path, ".git", "opencode"), "old-id"))
       const project = yield* Project.Service
 
       const result = yield* project.resolve(abs(tmp.path))
@@ -603,7 +635,7 @@ describe("Project.resolve", () => {
 
       yield* project.resolve(abs(tmp.path))
 
-      expect(yield* Effect.promise(() => Bun.file(path.join(tmp.path, ".git", "openbots")).exists())).toBe(false)
+      expect(yield* Effect.promise(() => Bun.file(path.join(tmp.path, ".git", "opencode")).exists())).toBe(false)
     }),
   )
 
@@ -639,7 +671,9 @@ describe("Project.resolve", () => {
     }),
   )
 
-  it.live("prefers the nearest mercurial marker over an outer git repository", () =>
+  // P0-2: an unidentifiable marker does not scope a Project, and it does not defer to an outer
+  // repository either, so the opened directory keeps its own identity.
+  it.live("does not adopt the outer repository when the nearest marker has no identity", () =>
     Effect.gen(function* () {
       const tmp = yield* Effect.acquireRelease(
         Effect.promise(() => tmpdir()),
@@ -652,11 +686,15 @@ describe("Project.resolve", () => {
         await fs.mkdir(path.join(nested, "app"))
       })
       const project = yield* Project.Service
+      const opened = path.join(nested, "app")
 
-      const result = yield* project.resolve(abs(path.join(nested, "app")))
+      const outer = yield* project.resolve(abs(tmp.path))
+      const result = yield* project.resolve(abs(opened))
 
-      expect(result.vcs?.type).toBe("hg")
-      expect(result.directory).toBe(yield* real(nested))
+      expect(result.vcs).toBeUndefined()
+      expect(result.directory).toBe(yield* real(opened))
+      expect(result.id).toBe(Project.ID.make(Hash.fast(`directory:${yield* real(opened)}`)))
+      expect(result.id).not.toBe(outer.id)
     }),
   )
 
@@ -681,7 +719,7 @@ describe("Project.resolve", () => {
     }),
   )
 
-  it.live("returns global id for unreadable mercurial metadata", () =>
+  it.live("derives a directory identity for unreadable mercurial metadata", () =>
     Effect.gen(function* () {
       const tmp = yield* Effect.acquireRelease(
         Effect.promise(() => tmpdir()),
@@ -691,9 +729,11 @@ describe("Project.resolve", () => {
       const project = yield* Project.Service
 
       const result = yield* project.resolve(abs(tmp.path))
+      const directory = yield* real(tmp.path)
 
       expect(result.vcs?.type).toBe("hg")
-      expect(result.id).toBe(Project.ID.make("global"))
+      expect(result.id).toBe(Project.ID.make(Hash.fast(`directory:${directory}`)))
+      expect(result.id).not.toBe(Project.ID.global)
     }),
   )
 
@@ -708,7 +748,7 @@ describe("Project.resolve", () => {
         Effect.promise(() => $`rm -rf ${worktree}`.quiet().nothrow()).pipe(Effect.ignore),
       )
       yield* Effect.promise(() => initRepo(tmp.path, { commit: true, remote: "git@github.com:owner/repo.git" }))
-      yield* Effect.promise(() => Bun.write(path.join(tmp.path, ".git", "openbots"), "old-id"))
+      yield* Effect.promise(() => Bun.write(path.join(tmp.path, ".git", "opencode"), "old-id"))
       yield* Effect.promise(() => $`git worktree add ${worktree} -b test-${Date.now()}`.cwd(tmp.path).quiet())
       const project = yield* Project.Service
       const db = (yield* Database.Service).db

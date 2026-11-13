@@ -1,12 +1,12 @@
 /* Shared chat spacing. Turn associations choose which gap applies; no row overrides them ad hoc. */
 :root {
-  --openbots-chat-gap-related: 12px;
+  --openbots-chat-gap-related: 10px;
   --openbots-chat-gap-turn: 24px;
   --openbots-chat-gap-card: 12px;
-  --openbots-chat-card-padding-block: 12px;
+  --openbots-chat-card-padding-block: 10px;
   --openbots-chat-card-padding-inline: 14px;
-  --openbots-chat-header-gap: 8px;
-  --openbots-chat-section-gap: 12px;
+  --openbots-chat-header-gap: 6px;
+  --openbots-chat-section-gap: 10px;
 }
 
 [data-timeline-row="TurnGap"] {
@@ -224,6 +224,71 @@
     background-color: color-mix(in srgb, var(--ob-primary) 2%, var(--v2-background-bg-base));
   }
 
+
+  /* Tool surfaces sit inside the reply card, so the card already draws their outline. Each tool
+     keeps a subtle fill where it separates input from output, and drops the second border that
+     would otherwise redraw the card at every grep, read, patch and shell call. */
+  [data-slot="session-turn-assistant-content"]
+    [data-component="accordion"]
+    [data-slot="accordion-item"]
+    [data-slot="accordion-header"]
+    [data-slot="accordion-trigger"] {
+    border-color: transparent;
+    background-color: transparent;
+  }
+
+  /* An expanded header stays opaque while it is sticky, so the diff scrolls under it instead of
+     showing through the card. */
+  [data-slot="session-turn-assistant-content"]
+    [data-component="accordion"]
+    [data-slot="accordion-item"][data-expanded]
+    [data-slot="accordion-header"]
+    [data-slot="accordion-trigger"] {
+    background-color: var(--v2-background-bg-base);
+  }
+
+  [data-slot="session-turn-assistant-content"]
+    [data-component="accordion"]
+    [data-slot="accordion-item"][data-expanded]
+    [data-slot="accordion-content"] {
+    border-color: transparent;
+    border-radius: 6px;
+  }
+
+  [data-slot="session-turn-assistant-content"] [data-component="bash-output"] {
+    border-color: transparent;
+  }
+
+  /* Reply text keeps one rhythm: the card, not the Markdown defaults, decides the gap between
+     paragraphs, list items and blocks so a long answer reads as one column. */
+  [data-slot="session-turn-assistant-content"] [data-component="markdown"] {
+    p {
+      margin-top: 0;
+      margin-bottom: 6px;
+    }
+
+    :is(h1, h2, h3, h4, h5, h6) {
+      margin-top: 14px;
+      margin-bottom: 6px;
+    }
+
+    :is(ul, ol) {
+      margin-top: 6px;
+      margin-bottom: 6px;
+      padding-inline-start: 22px;
+    }
+
+    li {
+      margin-bottom: 2px;
+    }
+
+    pre,
+    blockquote,
+    table {
+      margin-top: 8px;
+      margin-bottom: 8px;
+    }
+  }
 
   /* The checklist and file activity are separate response sections, not more reply text. */
   [data-slot="session-turn-task-panel"],
@@ -464,4 +529,14 @@
   border-top-color: transparent;
   border-start-start-radius: 0;
   border-start-end-radius: 0;
+}
+
+/* One reply is one card, however many model steps wrote it. A row that continues into the next one
+   keeps the card's side edges but drops its own bottom edge, so the reply shows a single outline
+   instead of a red line at every section boundary. */
+[data-timeline-row="AssistantPart"]:has(+ [data-timeline-row="AssistantPart"][data-assistant-joined])
+  [data-slot="session-turn-assistant-content"] {
+  border-bottom-color: transparent;
+  border-end-start-radius: 0;
+  border-end-end-radius: 0;
 }

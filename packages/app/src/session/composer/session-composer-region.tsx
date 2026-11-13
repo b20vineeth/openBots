@@ -50,7 +50,9 @@ export function SessionComposerRegion(props: {
     >
       <div
         classList={{
-          "w-full px-3 pointer-events-auto max-w-[920px]": true,
+          // The conversation column is 840px wide and insets its cards by 24px, so the dock keeps the same gutters
+          // and its border lands on the card edges instead of overshooting them.
+          "w-full px-6 pointer-events-auto max-w-[840px]": true,
           "md:mx-auto": controller.centered(),
         }}
       >

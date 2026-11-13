@@ -18,7 +18,7 @@ const DraftRoute = lazy(() => import("@/new-session/route").then((module) => ({ 
 
 const SettingsScreen = lazy(() => import("@/settings/shell").then((module) => ({ default: module.SettingsScreen })))
 const ProjectOverview = lazy(() => import("@/project-first/overview").then((module) => ({ default: module.ProjectOverview })))
-const ProjectLanding = lazy(() => import("@/project-first/overview").then((module) => ({ default: module.ProjectLanding })))
+const ProjectEntry = lazy(() => import("@/project-first/overview").then((module) => ({ default: module.ProjectEntry })))
 
 const ConnectServerScreen = lazy(() =>
   import("@/servers/connect/screen").then((module) => ({ default: module.ConnectServerScreen })),
@@ -56,7 +56,7 @@ export function preloadRoute(url: string) {
 export function AppRoutes() {
   return (
     <Route component={AppLayout}>
-      <Route path="/" component={ProjectLanding} />
+      <Route path="/" component={ProjectEntry} />
       <Route path="/settings" component={SettingsScreen} />
       <Route path="/server/:serverKey/tasks" component={TaskCenter} />
       <Route path="/server/:serverKey/scheduler" component={SchedulerScreen} />

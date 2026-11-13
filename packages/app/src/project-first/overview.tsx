@@ -1,9 +1,10 @@
 import type { ProjectV2Info, SessionInfo } from "@openbots/client/promise"
 import { useNavigate, useParams } from "@solidjs/router"
-import { createEffect, createSignal, For, Show } from "solid-js"
+import { createEffect, createResource, createSignal, For, Show } from "solid-js"
 import { useGlobal } from "@/runtime/server/runtime"
 import { ServerConnection, useServers } from "@/runtime/server/registry"
-import { requireServerKey, tasksHref } from "@/shell/routes/session"
+import { Navigate } from "@solidjs/router"
+import { projectHref, requireServerKey, sessionHref, tasksHref } from "@/shell/routes/session"
 import { conversationTitle } from "./sidebar-state"
 import { useLanguage } from "@/runtime/i18n/language"
 
@@ -80,6 +81,40 @@ export function ProjectOverview() {
         )}
       </Show>
     </div>
+  )
+}
+
+/**
+ * The workspace entry point. A profile that already owns projects opens the one it used last instead of asking
+ * the user to pick again: its newest conversation when it has one, otherwise the project screen. The empty
+ * state stays for a profile with no projects, and a project list that failed to load proves nothing, so it
+ * falls back to that same state rather than inventing a target.
+ */
+export function ProjectEntry() {
+  const global = useGlobal()
+  const servers = useServers()
+  const [entry] = createResource(async () => {
+    const connection = servers.visible[0]
+    if (!connection) return undefined
+
+    const ctx = global.ensureServerCtx(connection)
+    const projects = await ctx.sdk.api.project.projectV2.list()
+    if (projects.length === 0) return undefined
+
+    const project =
+      projects.find((item) => item.isPinned) ??
+      projects.reduce((latest, item) => (item.time.active > latest.time.active ? item : latest))
+    const sessions = await ctx.sdk.api.session.list({ projectV2: project.id, archived: false, limit: 1 })
+    const key = ServerConnection.key(connection)
+    const session = sessions.data[0]
+
+    return session ? sessionHref(key, session.id) : projectHref(key, project.id)
+  })
+
+  return (
+    <Show when={!entry.loading} fallback={<div class="flex min-h-0 flex-1 bg-background-base" />}>
+      <Show when={entry()} fallback={<ProjectLanding />}>{(href) => <Navigate href={href()} />}</Show>
+    </Show>
   )
 }
 

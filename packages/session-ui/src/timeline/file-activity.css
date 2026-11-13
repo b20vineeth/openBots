@@ -13,6 +13,14 @@
   line-height: 1.45;
 }
 
+/* This stylesheet is unlayered while the turn card is layered, so the card-scoped exemption has to
+   live here: the card draws the outline and the activity strip keeps only its fill. */
+[data-component="session-turn"]
+  [data-slot="session-turn-assistant-content"]
+  [data-component="file-activity"] {
+  border-color: transparent;
+}
+
 [data-slot="file-activity-header"] {
   display: flex;
   align-items: center;

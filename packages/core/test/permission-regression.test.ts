@@ -14,6 +14,7 @@ import { AbsolutePath } from "@openbots/core/schema"
 import { Session } from "@openbots/core/session"
 import { SessionTable } from "@openbots/core/session/sql"
 import { SessionStore } from "@openbots/core/session/store"
+import { Global } from "@openbots/util/global"
 import { location } from "./fixture/location"
 import { testEffect } from "./lib/effect"
 
@@ -271,6 +272,29 @@ describe("permission decisions", () => {
         ["src/./index.ts"],
         ["src/sub/../index.ts"],
       ])
+    }),
+  )
+
+  // P0-1: approvals saved before this fix record the checkout above the requested directory, which
+  // is usually the home directory. Such a row cannot widen access even though it is still stored.
+  it.effect("ignores a stored whole-home external grant (P0-1)", () =>
+    Effect.gen(function* () {
+      yield* setup()
+      const saved = yield* PermissionSaved.Service
+      const service = yield* Permission.Service
+      const home = String(Global.Path.home).replaceAll("\\", "/")
+      yield* saved.add({ projectID, action: "external_directory", resources: [`${home}/*`] })
+
+      const result = yield* service.ask(
+        assertion({
+          id: Permission.ID.create("per_overbroad"),
+          action: "external_directory",
+          resources: [`${home}/secret.txt`],
+          save: [`${home}/*`],
+        }),
+      )
+
+      expect(result).toEqual({ id: Permission.ID.create("per_overbroad"), effect: "ask" })
     }),
   )
 

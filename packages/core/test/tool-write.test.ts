@@ -340,7 +340,9 @@ describe("WriteTool", () => {
     ),
   )
 
-  it.live("saves external directory approval at the nearest project directory", () =>
+  // The approval covers what the user was asked about. Discovering the `.git` above the target used to
+  // widen the saved grant to the whole checkout, which the user never approved (P0-1).
+  it.live("saves external directory approval for exactly the approved directory", () =>
     Effect.acquireUseRelease(
       Effect.promise(() => Promise.all([tmpdir(), tmpdir()])),
       ([active, outside]) => {
@@ -361,7 +363,7 @@ describe("WriteTool", () => {
               expect(fixture.assertions[0]).toMatchObject({
                 action: "external_directory",
                 resources: [path.join(nested, "*").replaceAll("\\", "/")],
-                save: [path.join(repo, "*").replaceAll("\\", "/")],
+                save: [path.join(nested, "*").replaceAll("\\", "/")],
               })
             }),
           ),

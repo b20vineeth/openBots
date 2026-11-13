@@ -613,6 +613,7 @@ export function ComposerAttachments(props: {
   const i18n = useI18n()
   const percent = (upload: Upload) => (upload.size === 0 ? 100 : Math.floor((upload.loaded / upload.size) * 100))
   const [preview, setPreview] = createSignal<string>()
+
   const pasted = createMemo(() =>
     props.attachments.flatMap((part) => (part.type === "paste" && part.id === preview() ? [part] : [])).at(0),
   )
@@ -1258,7 +1259,7 @@ export function ComposerEditorSubmitButton(props: {
         disabled={!props.stopping && props.disabled}
         tabIndex={props.mode === "normal" ? undefined : -1}
         icon={<Icon name={props.stopping ? "stop" : props.mode === "shell" ? "arrow-undo-down" : "arrow-up"} />}
-        variant="submit"
+        variant="primary"
         class="size-7 rounded-md p-[6px]"
         aria-label={props.stopping ? props.stopLabel : props.sendLabel}
         onClick={(event) => {
@@ -1286,8 +1287,10 @@ function ComposerSuggestionIcon(props: { item: ComposerSuggestion }) {
   if (props.item.kind === "command") {
     if (props.item.trigger === "knowledge")
       return <Icon name="book-open" size="small" class="shrink-0 text-icon-info-active" />
+
     if (props.item.trigger === "schedule")
       return <Icon name="calendar-clock" size="small" class="shrink-0 text-icon-info-active" />
+
     return null
   }
 

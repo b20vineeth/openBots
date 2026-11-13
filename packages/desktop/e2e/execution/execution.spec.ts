@@ -120,7 +120,10 @@ test("EXEC-E2E-B a skill review shows the real tool that ran", async () => {
 
 test("EXEC-E2E-C a complex request creates one structured plan", async () => {
   provider.setChat("Plan recorded.")
-  planSession = await harness.ask(project, employeeRequest)
+  // A plan turn ends in a plan, not an assistant text reply: the analysis is delegatable, so the
+  // planner records the plan and dispatches its tasks (`plugin/planning.ts`). Settle on the prompt
+  // being admitted, then assert the plan itself, which is what this scenario is about.
+  planSession = await harness.prompt(project, employeeRequest)
 
   await expect(panel()).toBeVisible({ timeout: 120_000 })
   await expect(panel().locator('[data-slot="task-panel-item"]')).toHaveCount(4)
