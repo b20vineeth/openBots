@@ -31,6 +31,7 @@ import { Mcp } from "@openbots/core/mcp/index"
 import { McpClient } from "@openbots/core/mcp/client"
 import { McpStdio } from "@openbots/core/mcp/stdio"
 import { Permission } from "@openbots/core/permission"
+import { ProcessEnvironment } from "@openbots/core/process/environment"
 import { AbsolutePath } from "@openbots/core/schema"
 import { Session } from "@openbots/core/session"
 import { State } from "@openbots/core/state"
@@ -784,8 +785,10 @@ test("spawns local MCP servers through the location environment", async () => {
   if (!command || !ChildProcess.isStandardCommand(command)) throw new Error("Expected a standard process command")
   expect(command.command).toBe(process.execPath)
   expect(command.options.cwd).toBe(cwd)
-  expect(command.options.extendEnv).toBe(true)
-  expect(command.options.env).toEqual({ MCP_LOCATION_TEST: "configured" })
+  // Host inheritance is an allowlist, not a copy: the server gets the runtime variables it needs to
+  // start plus its own configured values, never a credential the launching shell happened to export.
+  expect(command.options.extendEnv).toBe(false)
+  expect(command.options.env).toEqual(ProcessEnvironment.forChild({ MCP_LOCATION_TEST: "configured" }))
 })
 
 test("reports a local MCP server as failed when the location has no execution plane", async () => {

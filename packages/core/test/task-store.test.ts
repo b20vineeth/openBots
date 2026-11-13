@@ -28,6 +28,7 @@ import {
 import { ReplayHistory } from "@openbots/core/session/replay"
 import { TaskScheduler } from "@openbots/core/session/task-scheduler"
 import { TaskStore } from "@openbots/core/session/task-store"
+import { VerificationReport } from "@openbots/core/session/verification"
 import { WorkspaceGate } from "@openbots/core/session/workspace-gate"
 import { testEffect } from "./lib/effect"
 
@@ -128,6 +129,19 @@ const record = (
   store.record({
     sessionID,
     change: { planID, taskID: TaskPlan.TaskID.make(taskID), status, ...extra },
+  })
+
+/** Drives a task through the transitions the projector accepts, ending in a settled status. */
+const settle = (
+  store: TaskStore.Interface,
+  taskID: string,
+  status: "completed" | "failed",
+  extra: Partial<TaskStore.Change> = {},
+) =>
+  Effect.gen(function* () {
+    yield* record(store, taskID, "ready")
+    yield* record(store, taskID, "running")
+    yield* record(store, taskID, status, extra)
   })
 
 type Db = Database.Interface["db"]
@@ -487,6 +501,113 @@ describe("TaskStore", () => {
         sql`SELECT id FROM ${sql.identifier("migration")} WHERE id = ${migration}`,
       )
       expect(journal).toEqual([{ id: migration }])
+    }),
+  )
+
+  it.effect("derives verification from the evidence a plan recorded, not from a completion claim", () =>
+    Effect.gen(function* () {
+      yield* seed()
+      const store = yield* TaskStore.Service
+      // Every task states what makes it done, so the report has a criterion instead of the summary
+      // the agent wrote about itself.
+      yield* store.create({
+        sessionID,
+        plan: {
+          id: planID,
+          // The request clause is covered by the first task, so the report holds the three acceptance
+          // criteria and nothing else; an uncovered clause would be reported instead of dropped.
+          request: "Analyze the cache",
+          tasks: [
+            task("analyze", { description: "Analyze the cache", acceptance: "The cache behavior is described." }),
+            task("fix", {
+              dependencies: [dependency("analyze")],
+              type: "implementation",
+              access: "write",
+              capabilities: ["read", "edit"],
+              acceptance: "The fix is in place.",
+            }),
+            task("verify", {
+              dependencies: [dependency("fix")],
+              type: "verification",
+              capabilities: ["read", "shell"],
+              acceptance: "The tests pass.",
+            }),
+          ],
+        },
+      })
+
+      yield* settle(store, "analyze", "completed", {
+        result: { ...result("analyze", "completed"), evidence: [{ kind: "file", reference: "src/cache.ts" }] },
+      })
+      yield* settle(store, "fix", "completed", {
+        result: { ...result("fix", "completed"), evidence: [{ kind: "file", reference: "src/cache.ts" }] },
+      })
+      // Only the verification task ran a check, and it recorded what the check actually produced.
+      yield* settle(store, "verify", "completed", {
+        result: {
+          ...result("verify", "completed"),
+          evidence: [
+            { kind: "command", reference: "bun test" },
+            { kind: "e2e_test", reference: "packages/core/test/task-store.test.ts" },
+          ],
+        },
+      })
+
+      const report = yield* store.verification({ sessionID, planID })
+      const statusOf = (id: string) => report?.checks.find((check) => check.id === id)?.status
+      expect(report?.requirements.map((requirement) => requirement.text)).toEqual([
+        "The cache behavior is described.",
+        "The fix is in place.",
+        "The tests pass.",
+      ])
+      expect(statusOf("check-tests")).toBe("passed")
+      expect(statusOf("check-build")).toBe("passed")
+      expect(report?.coverage).toEqual({ total: 3, verified: 3, failed: 0, not_run: 0 })
+      expect(report?.decision).toBe("verified")
+    }),
+  )
+
+  it.effect("turns a durable failure into an investigation with one bounded correction", () =>
+    Effect.gen(function* () {
+      yield* seed()
+      const store = yield* TaskStore.Service
+      yield* store.create({ sessionID, plan: plan() })
+
+      yield* settle(store, "analyze", "completed", {
+        result: { ...result("analyze", "completed"), evidence: [{ kind: "file", reference: "src/cache.ts" }] },
+      })
+      yield* settle(store, "fix", "failed", {
+        error: "Cannot find module 'left-pad' imported from src/cache.ts",
+        result: {
+          ...result("fix", "failed"),
+          error: "Cannot find module 'left-pad' imported from src/cache.ts",
+          evidence: [
+            { kind: "file", reference: "src/cache.ts" },
+            { kind: "command", reference: "bun run build", status: "failed" },
+          ],
+        },
+      })
+
+      const report = yield* store.investigations({ sessionID, planID })
+      // The failed task and the requirement it left unproven are reported separately, and a failure
+      // the investigation could not classify never becomes an approved correction.
+      expect(report?.investigations.filter((entry) => entry.category === "dependency")).toHaveLength(1)
+      const investigation = report?.investigations.find((entry) => entry.category === "dependency")
+      expect(String(investigation?.taskID)).toBe("fix")
+      expect(investigation?.status).toBe("fix_proposed")
+      expect(investigation?.proposal?.files).toEqual(["src/cache.ts"])
+      expect(investigation?.corrections).toHaveLength(1)
+      // Reading the same failure again is the same issue, not a new one to retry.
+      const again = yield* store.investigations({ sessionID, planID })
+      expect(again?.investigations.map((entry) => entry.id)).toEqual(
+        report?.investigations.map((entry) => entry.id),
+      )
+
+      // The failure is also visible to self-review, which names the task a correction may rerun.
+      const verification = yield* store.verification({ sessionID, planID })
+      expect(verification?.decision).toBe("failed")
+      expect(verification?.corrections).toHaveLength(1)
+      expect(String(VerificationReport.correctionTarget(verification!))).toBe("fix")
     }),
   )
 })

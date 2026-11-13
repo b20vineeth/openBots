@@ -303,6 +303,9 @@ describe("A plan running through the concurrency governor", () => {
         }),
       ),
     ),
+    // The test waits on the plan itself; the budget only has to outlast four child sessions on a
+    // cold or loaded machine instead of Bun's five-second default.
+    60_000,
   )
 
   it.live("orders a chain and lets unrelated work finish while it waits", () =>
@@ -496,5 +499,8 @@ describe("A plan running through the concurrency governor", () => {
         }),
       ),
     ),
+    // Twenty child sessions take longer than the default budget on a cold, loaded machine; the
+    // assertions above still wait on the plan itself rather than on elapsed time.
+    60_000,
   )
 })

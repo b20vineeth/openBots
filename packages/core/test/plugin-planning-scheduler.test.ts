@@ -303,8 +303,17 @@ describe("planning plugin runs the live scheduler", () => {
           sessionID: parent.id,
           request: "Investigate the auth flow, the cache layer, and the database schema.",
         }).pipe(Effect.forkChild)
-        // Let the scheduler create and admit the children, then stop from the parent side.
-        yield* Effect.sleep("150 millis")
+        // Let the scheduler create and admit the children, then stop from the parent side. Waiting
+        // for an observable child instead of a fixed delay keeps a slow first plan from leaving the
+        // parent interrupted before any child exists.
+        yield* Effect.gen(function* () {
+          for (let attempt = 0; attempt < 600; attempt += 1) {
+            const created = (yield* sessions.list()).data.filter((session) => session.parentID === parent.id)
+            if (created.length > 0) return
+            yield* Effect.sleep("10 millis")
+          }
+          return yield* Effect.fail(new Error("timed out waiting for the scheduler to create child sessions"))
+        })
         yield* Fiber.interrupt(fiber)
         yield* Effect.sleep("200 millis")
         const jobs = yield* Job.Service

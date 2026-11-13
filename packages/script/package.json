@@ -16,6 +16,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./highlights": "./src/highlights.ts",
+    "./lint-base": "./src/lint-base.ts",
     "./report-baseline": "./src/report-baseline.ts",
     "./security-suite": "./src/security-suite.ts"
   }
