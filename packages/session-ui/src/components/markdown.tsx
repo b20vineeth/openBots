@@ -27,6 +27,7 @@ import {
 } from "./markdown-worker"
 import { markdownBlockKey, type MarkdownToken } from "./markdown-worker-protocol"
 import { shouldResetCodeTokens, type RenderedCodeState } from "./markdown-code-state"
+import { codeToggleLabel, codeCollapsible, codeGutterText, codeLineCount } from "./markdown-code-chrome"
 import { codeLanguageLabel } from "./markdown-code-language"
 import {
   getCachedMarkdown,
@@ -1050,15 +1051,14 @@ function updateBlock(
       const pre = code.parentElement!
       const wrapper = document.createElement("div")
       wrapper.dataset.component = "markdown-code"
-      applyCodeMetadata(
-        wrapper,
-        Array.from(code.classList)
-          .find((name) => name.startsWith("language-"))
-          ?.slice(9),
-      )
+      const language = Array.from(code.classList)
+        .find((name) => name.startsWith("language-"))
+        ?.slice(9)
+      applyCodeMetadata(wrapper, language)
       pre.replaceWith(wrapper)
       wrapper.appendChild(pre)
-      wrapper.appendChild(createCopyButton(labels))
+      createCodeChrome(wrapper, language, labels)
+      syncCodeChrome(wrapper, code, true)
       decorateVisualization(wrapper, code, true)
     })
   }
@@ -1129,6 +1129,7 @@ function updateCodeBlock(
       raw: block.raw,
     })
 
+    if (wrapper instanceof HTMLElement) syncCodeChrome(wrapper, code, block.complete)
     if (wrapper instanceof HTMLElement) decorateVisualization(wrapper, code, block.complete)
 
     return
@@ -1137,21 +1138,15 @@ function updateCodeBlock(
   const wrapper = document.createElement("div")
   wrapper.setAttribute("data-component", "markdown-code")
   applyCodeMetadata(wrapper, block.language)
-  const header = document.createElement("div")
-  header.setAttribute("data-slot", "markdown-code-header")
-  const languageLabel = document.createElement("span")
-  languageLabel.setAttribute("data-slot", "markdown-code-language")
-  languageLabel.textContent = codeLanguageLabel(block.language)
-  header.appendChild(languageLabel)
-  header.appendChild(createCopyButton(labels))
   const pre = document.createElement("pre")
   pre.className = "highlights"
   const codeElement = document.createElement("code")
   codeElement.className = `language-${block.language}`
   ;[...block.stable, ...block.unstable].map(createTokenSpan).forEach((span) => codeElement.appendChild(span))
   pre.appendChild(codeElement)
-  wrapper.appendChild(header)
   wrapper.appendChild(pre)
+  createCodeChrome(wrapper, block.language, labels)
+  syncCodeChrome(wrapper, codeElement, block.complete)
   decorateVisualization(wrapper, codeElement, block.complete)
   next.appendChild(wrapper)
   renderedCodeTokens.set(next, {
@@ -1183,4 +1178,93 @@ function createTokenSpan(token: MarkdownToken) {
   span.textContent = token[0]
 
   return span
+}
+
+/**
+ * The gutter and the collapse control, derived from the text the highlighter already produced.
+ *
+ * The gutter is a sibling of `code`, never part of it, so copied text and tokenised content stay
+ * untouched. A block that is still streaming is never collapsed on its own: its height is allowed to
+ * grow until the fence closes, so a reply does not jump while it is being written.
+ */
+/** The block's language and its actions, built once per block and kept above the code. */
+function createCodeChrome(wrapper: HTMLElement, language: string | undefined, labels: CopyLabels) {
+  const header = document.createElement("div")
+  header.setAttribute("data-slot", "markdown-code-header")
+  const languageLabel = document.createElement("span")
+  languageLabel.setAttribute("data-slot", "markdown-code-language")
+  languageLabel.textContent = codeLanguageLabel(language)
+  header.appendChild(languageLabel)
+  header.appendChild(createCopyButton(labels))
+  wrapper.insertBefore(header, wrapper.firstChild)
+}
+
+function syncCodeChrome(wrapper: HTMLElement, code: HTMLElement, complete: boolean) {
+  const lines = codeLineCount(code.textContent ?? "")
+  const pre = wrapper.querySelector("pre")
+
+  if (pre instanceof HTMLElement) syncCodeGutter(pre, lines)
+  const header = wrapper.querySelector('[data-slot="markdown-code-header"]')
+
+  if (!(header instanceof HTMLElement)) return
+  const existing = header.querySelector<HTMLButtonElement>('[data-slot="markdown-code-toggle"]')
+
+  if (!codeCollapsible(lines)) {
+    existing?.remove()
+    wrapper.removeAttribute("data-collapsed")
+
+    return
+  }
+
+  const button = existing ?? createCodeToggle(wrapper, header)
+
+  // Only a finished block collapses by itself; a reader's own choice is never overwritten.
+  if (!wrapper.hasAttribute("data-collapsed") && complete) wrapper.dataset.collapsed = "true"
+  updateCodeToggle(button, lines, wrapper.dataset.collapsed === "true")
+}
+
+function syncCodeGutter(pre: HTMLElement, lines: number) {
+  const existing = pre.querySelector('[data-slot="markdown-code-gutter"]')
+  const text = codeGutterText(lines)
+
+  if (!text) {
+    existing?.remove()
+
+    return
+  }
+
+  const gutter = existing instanceof HTMLElement ? existing : document.createElement("span")
+
+  if (!existing) {
+    gutter.setAttribute("data-slot", "markdown-code-gutter")
+    gutter.setAttribute("aria-hidden", "true")
+    pre.insertBefore(gutter, pre.firstChild)
+  }
+
+  if (gutter.textContent !== text) gutter.textContent = text
+  gutter.style.width = `${String(lines).length + 1}ch`
+}
+
+function createCodeToggle(wrapper: HTMLElement, header: HTMLElement) {
+  const button = document.createElement("button")
+  button.type = "button"
+  button.setAttribute("data-slot", "markdown-code-toggle")
+  button.addEventListener("click", () => {
+    const collapsed = wrapper.dataset.collapsed !== "true"
+    const lines = codeLineCount(wrapper.querySelector("code")?.textContent ?? "")
+
+    wrapper.dataset.collapsed = collapsed ? "true" : "false"
+    updateCodeToggle(button, lines, collapsed)
+  })
+  header.insertBefore(button, header.querySelector('[data-slot="markdown-copy-button"]'))
+
+  return button
+}
+
+function updateCodeToggle(button: HTMLButtonElement, lines: number, collapsed: boolean) {
+  const label = codeToggleLabel(lines, collapsed)
+
+  if (button.textContent !== label) button.textContent = label
+  button.setAttribute("aria-expanded", collapsed ? "false" : "true")
+  button.setAttribute("aria-label", collapsed ? `${label} of code` : "Collapse code block")
 }

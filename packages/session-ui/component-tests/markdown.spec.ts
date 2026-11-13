@@ -811,3 +811,47 @@ story("loads file URLs and Windows paths, and leaves unreadable images as alt te
   await harness.getByLabel("Markdown text").fill("Still usable")
   await expect(harness.locator('[data-component="markdown"]')).toHaveText("Still usable")
 })
+
+story("numbers code lines and folds long blocks without changing their text", async ({ page }) => {
+  await page.evaluate(async (fixture) => {
+    const { mountMarkdown } = await import(fixture)
+    await mountMarkdown({ text: "```java\nclass A {\n  int b = 1;\n}\n```" })
+  }, fixture)
+
+  const harness = page.getByTestId("markdown-fixture")
+  const markdown = harness.locator('[data-component="markdown"]')
+  const field = harness.getByLabel("Markdown text")
+  const block = markdown.locator('[data-component="markdown-code"]')
+
+  await expect(block).toHaveCount(1)
+
+  // The gutter numbers exactly the lines the highlighter produced, and never reaches the code itself.
+  const gutter = await block.locator('[data-slot="markdown-code-gutter"]').evaluate((element) => element.textContent)
+  expect(gutter).toBe("1\n2\n3")
+  expect(await block.locator("code").evaluate((element) => element.textContent)).toBe("class A {\n  int b = 1;\n}")
+  await expect(block.locator('[data-slot="markdown-code-toggle"]')).toHaveCount(0)
+
+  // A long block starts folded, and the control says how much is hidden.
+  const long = Array.from({ length: 42 }, (_, index) => `echo "step ${index + 1}"`)
+  await field.fill(["```bash", ...long, "```"].join("\n"))
+  await expect(block).toHaveCount(1)
+  await expect(block).toHaveAttribute("data-collapsed", "true")
+  const toggle = block.locator('[data-slot="markdown-code-toggle"]')
+  await expect(toggle).toHaveText("Show all 42 lines")
+  await expect(toggle).toHaveAttribute("aria-expanded", "false")
+  await expect(block.locator("code")).toContainText('echo "step 42"')
+
+  // Folding clips height only; the text the copy action reads is untouched.
+  const folded = (await block.locator("pre").boundingBox())?.height ?? 0
+  await toggle.click()
+  await expect(block).toHaveAttribute("data-collapsed", "false")
+  await expect(toggle).toHaveText("Collapse")
+  await expect(toggle).toHaveAttribute("aria-expanded", "true")
+  const open = (await block.locator("pre").boundingBox())?.height ?? 0
+  expect(folded).toBeGreaterThan(0)
+  expect(open).toBeGreaterThan(folded)
+
+  await toggle.click()
+  await expect(block).toHaveAttribute("data-collapsed", "true")
+  await expect(block.locator("code")).toContainText('echo "step 42"')
+})

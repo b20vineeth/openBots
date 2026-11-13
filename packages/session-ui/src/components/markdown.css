@@ -303,10 +303,70 @@
 
   [data-slot="markdown-code-language"] {
     overflow: hidden;
+    margin-inline-end: auto;
     font-weight: 530;
     letter-spacing: 0.01em;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+
+  /* Line numbers live beside the tokens, never inside them, so copied text stays the code itself. */
+  [data-slot="markdown-code-gutter"] {
+    position: sticky;
+    left: 0;
+    flex: none;
+    min-width: 2ch;
+    padding-inline-end: 10px;
+    color: var(--v2-text-text-faint);
+    font-family: var(--font-family-mono);
+    font-variant-numeric: tabular-nums;
+    line-height: inherit;
+    text-align: end;
+    user-select: none;
+    white-space: pre;
+    background: inherit;
+  }
+
+  [data-component="markdown-code"] pre:has(> [data-slot="markdown-code-gutter"]) {
+    display: flex;
+    align-items: flex-start;
+  }
+
+  [data-component="markdown-code"] pre:has(> [data-slot="markdown-code-gutter"]) > code {
+    flex: 1 1 auto;
+    min-width: max-content;
+  }
+
+  [data-slot="markdown-code-toggle"] {
+    display: inline-flex;
+    align-items: center;
+    height: 20px;
+    padding: 0 6px;
+    border: 0;
+    border-radius: 4px;
+    background: transparent;
+    color: var(--v2-text-text-muted);
+    font-family: var(--font-family-sans);
+    font-size: 11px;
+    line-height: 16px;
+    white-space: nowrap;
+    cursor: pointer;
+
+    &:hover {
+      background: var(--v2-overlay-simple-overlay-hover);
+      color: var(--v2-text-text-base);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--v2-border-border-focus);
+      outline-offset: 1px;
+    }
+  }
+
+  /* Collapsing clips the rendered height only: the text, its numbers and copying stay intact. */
+  [data-component="markdown-code"][data-collapsed="true"] > pre {
+    max-height: 340px;
+    overflow: hidden;
   }
 
   [data-slot="markdown-code-header"] > [data-slot="markdown-copy-button"] {
