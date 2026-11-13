@@ -117,6 +117,12 @@ export interface MockServerConfig {
   // Answers status polls for an OAuth attempt; without it every attempt stays pending.
   onIntegrationOAuthStatus?: (attemptID: string) => "pending" | "complete"
   plugins?: Resolvable<unknown[]>
+  // Plugin management. Preview defaults to metadata derived from the requested source; hooks record mutations.
+  onPluginPreview?: (input: unknown) => unknown
+  onPluginInstall?: (input: unknown) => void
+  onPluginRemove?: (input: unknown) => void
+  onPluginEnabled?: (input: unknown) => void
+  onPluginConfigure?: (input: unknown) => void
   skills?: Resolvable<unknown[]>
   // Records `POST /api/skill/create`; the fixture list is unchanged, so a caller that wants the new row
   // in the list answers the next listing itself.
@@ -1169,6 +1175,22 @@ function mockHandlers(
         skillCreate: (ctx) =>
           Effect.sync(() => config.onSkillCreate?.(ctx.payload)).pipe(Effect.andThen(noContent)),
         plugin: () => Effect.sync(() => ({ location: location(config), data: resolve(config.plugins ?? []) })),
+        pluginCheck: () =>
+          Effect.sync(() => ({ location: location(config), data: resolve(config.plugins ?? []) })),
+        pluginUpdate: () => noContent,
+        pluginPreview: (ctx) =>
+          Effect.sync(() => {
+            const preview = config.onPluginPreview?.(ctx.payload) ?? previewPlugin(ctx.payload)
+            return { location: location(config), data: preview }
+          }),
+        pluginInstall: (ctx) =>
+          Effect.sync(() => config.onPluginInstall?.(ctx.payload)).pipe(Effect.andThen(noContent)),
+        pluginRemove: (ctx) =>
+          Effect.sync(() => config.onPluginRemove?.(ctx.payload)).pipe(Effect.andThen(noContent)),
+        pluginEnabled: (ctx) =>
+          Effect.sync(() => config.onPluginEnabled?.(ctx.payload)).pipe(Effect.andThen(noContent)),
+        pluginConfigure: (ctx) =>
+          Effect.sync(() => config.onPluginConfigure?.(ctx.payload)).pipe(Effect.andThen(noContent)),
         mcp: (ctx) =>
           Effect.sync(() => {
             const directory = requestDirectory(config, ctx.request)
@@ -1799,6 +1821,41 @@ function mockHandlers(
 }
 
 // The requested workspace (directory) inside the configured project.
+function previewPlugin(input: unknown) {
+  const payload = Predicate.isObject(input) ? input : {}
+  const source = Predicate.isObject(payload.source) ? payload.source : {}
+
+  if (source.type === "local" && Predicate.isString(source.path)) {
+    const name = source.path.split(/[\\/]/).filter(Boolean).at(-1) ?? source.path
+    return {
+      name,
+      version: "1.0.0",
+      publisher: "Local folder",
+      source: { type: "local", path: source.path },
+      target: source.path,
+      permissions: ["server"],
+      warning: "This plugin runs server code with the same access as OpenBots.",
+    }
+  }
+
+  if (source.type === "package" && Predicate.isString(source.package)) {
+    const spec = source.package
+    const segment = spec.split("/").filter(Boolean).at(-1) ?? spec
+    const [name, version] = segment.startsWith("@") ? [spec, "1.0.0"] : segment.split("@")
+    return {
+      name,
+      version: version || "1.0.0",
+      publisher: "npm package",
+      source: { type: "package", target: spec, version: version || "1.0.0" },
+      target: spec,
+      permissions: ["server"],
+      warning: "This plugin runs server code with the same access as OpenBots.",
+    }
+  }
+
+  throw new Error("Choose a plugin package or an absolute local plugin folder.")
+}
+
 function location(config: MockServerConfig, directory = config.directory) {
   return {
     directory,

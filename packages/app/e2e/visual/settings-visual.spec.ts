@@ -182,7 +182,9 @@ const screens: Screen[] = [
         {
           id: "demo-plugin",
           source: { type: "package", target: "demo-plugin", version: "1.0.0" },
+          features: { server: true },
           state: { status: "active" },
+          management: { enable: true, disable: true, configure: true, uninstall: true, update: true },
         },
       ],
     },
@@ -197,6 +199,35 @@ const screens: Screen[] = [
     open: async (page) => {
       await page.goto("/settings")
       await settingsScreen(page).getByRole("tab", { name: "Plugins", exact: true }).click()
+    },
+  },
+  {
+    name: "plugins-empty",
+    input: { plugins: [] },
+    settle: async (page) => {
+      await expect(page.getByText("No plugins installed", { exact: true })).toBeVisible()
+      await expect(page.getByRole("button", { name: "Install Plugin", exact: true }).first()).toBeVisible()
+    },
+    open: async (page) => {
+      await page.goto("/settings")
+      await settingsScreen(page).locator(".settings-nav").getByRole("tab", { name: "Plugins", exact: true }).click()
+    },
+  },
+  {
+    name: "plugins-install",
+    input: { plugins: [] },
+    settle: async (page) => {
+      const install = page.getByRole("dialog", { name: "Install a plugin" })
+      await expect(install).toBeVisible()
+      await expect(install.getByText("Runs inside the OpenBots server process", { exact: true })).toBeVisible()
+    },
+    open: async (page) => {
+      await page.goto("/settings")
+      await settingsScreen(page).locator(".settings-nav").getByRole("tab", { name: "Plugins", exact: true }).click()
+      await page.getByRole("button", { name: "Install Plugin", exact: true }).first().click()
+      const install = page.getByRole("dialog", { name: "Install a plugin" })
+      await install.getByPlaceholder("@scope/openbots-plugin or github:owner/repo").fill("demo-plugin")
+      await install.getByRole("button", { name: "Validate", exact: true }).click()
     },
   },
   {

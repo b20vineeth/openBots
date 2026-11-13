@@ -2,7 +2,7 @@ import { Location } from "@openbots/schema/location"
 import { Plugin } from "@openbots/schema/plugin"
 import { Schema } from "effect"
 import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema, OpenApi } from "effect/http-api"
-import { InvalidRequestError, ServiceUnavailableError } from "../errors.js"
+import { ConflictError, ForbiddenError, InvalidRequestError, ServiceUnavailableError } from "../errors.js"
 import { LocationQuery, locationQueryOpenApi } from "./location.js"
 
 export const PluginGroup = HttpApiGroup.make("server.plugin")
@@ -50,6 +50,87 @@ export const PluginGroup = HttpApiGroup.make("server.plugin")
           summary: "Update plugins",
           description:
             "Update package plugins concurrently and notify active locations to reload them. Responds once every update has finished; fails when any update fails.",
+        }),
+      ),
+  )
+  .add(
+    HttpApiEndpoint.post("plugin.preview", "/api/plugin/preview", {
+      query: LocationQuery,
+      payload: Plugin.PreviewInput,
+      success: Location.response(Plugin.Preview),
+      error: [InvalidRequestError, ConflictError, ForbiddenError, ServiceUnavailableError],
+    })
+      .annotateMerge(locationQueryOpenApi)
+      .annotateMerge(
+        OpenApi.annotations({
+          identifier: "plugin.preview",
+          summary: "Validate a plugin source",
+          description: "Inspect a package or local plugin folder without installing it or running its scripts.",
+        }),
+      ),
+  )
+  .add(
+    HttpApiEndpoint.post("plugin.install", "/api/plugin/install", {
+      query: LocationQuery,
+      payload: Plugin.InstallInput,
+      success: HttpApiSchema.NoContent,
+      error: [InvalidRequestError, ConflictError, ForbiddenError, ServiceUnavailableError],
+    })
+      .annotateMerge(locationQueryOpenApi)
+      .annotateMerge(
+        OpenApi.annotations({
+          identifier: "plugin.install",
+          summary: "Install a plugin",
+          description:
+            "Install an npm or Git package, or configure an absolute local plugin folder. Package scripts never run during installation.",
+        }),
+      ),
+  )
+  .add(
+    HttpApiEndpoint.post("plugin.remove", "/api/plugin/remove", {
+      query: LocationQuery,
+      payload: Plugin.TargetInput,
+      success: HttpApiSchema.NoContent,
+      error: [InvalidRequestError, ConflictError, ForbiddenError, ServiceUnavailableError],
+    })
+      .annotateMerge(locationQueryOpenApi)
+      .annotateMerge(
+        OpenApi.annotations({
+          identifier: "plugin.remove",
+          summary: "Uninstall a plugin",
+          description: "Remove a plugin from the global configuration. Built-in plugins are protected.",
+        }),
+      ),
+  )
+  .add(
+    HttpApiEndpoint.post("plugin.enabled", "/api/plugin/enabled", {
+      query: LocationQuery,
+      payload: Plugin.EnabledInput,
+      success: HttpApiSchema.NoContent,
+      error: [InvalidRequestError, ConflictError, ForbiddenError, ServiceUnavailableError],
+    })
+      .annotateMerge(locationQueryOpenApi)
+      .annotateMerge(
+        OpenApi.annotations({
+          identifier: "plugin.enabled",
+          summary: "Enable or disable a plugin",
+          description: "Enable or disable a plugin without removing its package or folder.",
+        }),
+      ),
+  )
+  .add(
+    HttpApiEndpoint.post("plugin.configure", "/api/plugin/configure", {
+      query: LocationQuery,
+      payload: Plugin.ConfigureInput,
+      success: HttpApiSchema.NoContent,
+      error: [InvalidRequestError, ConflictError, ForbiddenError, ServiceUnavailableError],
+    })
+      .annotateMerge(locationQueryOpenApi)
+      .annotateMerge(
+        OpenApi.annotations({
+          identifier: "plugin.configure",
+          summary: "Configure a plugin",
+          description: "Save plugin options in the global configuration. Secret-looking keys are rejected in favour of OB-ENV.",
         }),
       ),
   )

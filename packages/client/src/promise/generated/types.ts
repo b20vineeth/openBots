@@ -55,7 +55,18 @@ export type PluginSource =
 
 export type PluginFeatures = { server?: true; tui?: true; rpc?: true }
 
-export type PluginState = { status: "active" } | { status: "failed"; error: string; ref?: string }
+export type PluginState =
+  | { status: "active" }
+  | { status: "failed"; error: string; ref?: string }
+  | { status: "disabled" }
+
+export type PluginManagement = {
+  enable: boolean
+  disable: boolean
+  configure: boolean
+  uninstall: boolean
+  update: boolean
+}
 
 export type SessionID = string
 
@@ -880,7 +891,24 @@ export type ConfigModelSettings = { compaction?: ProviderCompaction; encoding?: 
 
 export type PermissionRule = { action: string; resource: string; effect: PermissionEffect }
 
-export type PluginInfo = { id?: string; source: PluginSource; features: PluginFeatures; state: PluginState }
+export type PluginPreview = {
+  name: string
+  version?: string
+  publisher?: string
+  source: PluginSource
+  target: string
+  permissions: Array<string>
+  warning?: string
+}
+
+export type PluginInfo = {
+  id?: string
+  source: PluginSource
+  features: PluginFeatures
+  state: PluginState
+  options?: { [x: string]: JsonValue }
+  management?: PluginManagement
+}
 
 export type SessionForkBoundary =
   | { type: "before"; messageID: SessionMessageID }
@@ -5665,6 +5693,67 @@ export type PluginUpdateInput = {
 }
 
 export type PluginUpdateOutput = void
+
+export type PluginPreviewInput = {
+  readonly location?: { readonly location?: { readonly directory?: string | undefined } | undefined }["location"]
+  readonly source: {
+    readonly source:
+      | { readonly type: "package"; readonly package: string }
+      | { readonly type: "local"; readonly path: string }
+  }["source"]
+}
+
+export type PluginPreviewOutput = { location: LocationPublicRef; data: PluginPreview }
+
+export type PluginInstallInput = {
+  readonly location?: { readonly location?: { readonly directory?: string | undefined } | undefined }["location"]
+  readonly source: {
+    readonly source:
+      | { readonly type: "package"; readonly package: string }
+      | { readonly type: "local"; readonly path: string }
+    readonly options?: { readonly [x: string]: JsonValue }
+    readonly approve: boolean
+  }["source"]
+  readonly options?: {
+    readonly source:
+      | { readonly type: "package"; readonly package: string }
+      | { readonly type: "local"; readonly path: string }
+    readonly options?: { readonly [x: string]: JsonValue }
+    readonly approve: boolean
+  }["options"]
+  readonly approve: {
+    readonly source:
+      | { readonly type: "package"; readonly package: string }
+      | { readonly type: "local"; readonly path: string }
+    readonly options?: { readonly [x: string]: JsonValue }
+    readonly approve: boolean
+  }["approve"]
+}
+
+export type PluginInstallOutput = void
+
+export type PluginRemoveInput = {
+  readonly location?: { readonly location?: { readonly directory?: string | undefined } | undefined }["location"]
+  readonly target: { readonly target: string }["target"]
+}
+
+export type PluginRemoveOutput = void
+
+export type PluginEnabledInput = {
+  readonly location?: { readonly location?: { readonly directory?: string | undefined } | undefined }["location"]
+  readonly target: { readonly target: string; readonly enabled: boolean }["target"]
+  readonly enabled: { readonly target: string; readonly enabled: boolean }["enabled"]
+}
+
+export type PluginEnabledOutput = void
+
+export type PluginConfigureInput = {
+  readonly location?: { readonly location?: { readonly directory?: string | undefined } | undefined }["location"]
+  readonly target: { readonly target: string; readonly options: { readonly [x: string]: unknown } }["target"]
+  readonly options: { readonly target: string; readonly options: { readonly [x: string]: unknown } }["options"]
+}
+
+export type PluginConfigureOutput = void
 
 export type SessionListInput = {
   readonly limit?: {

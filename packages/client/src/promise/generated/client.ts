@@ -36,6 +36,16 @@ import type {
   PluginCheckOutput,
   PluginUpdateInput,
   PluginUpdateOutput,
+  PluginPreviewInput,
+  PluginPreviewOutput,
+  PluginInstallInput,
+  PluginInstallOutput,
+  PluginRemoveInput,
+  PluginRemoveOutput,
+  PluginEnabledInput,
+  PluginEnabledOutput,
+  PluginConfigureInput,
+  PluginConfigureOutput,
   SessionListInput,
   SessionListOutput,
   SessionStatsInput,
@@ -863,6 +873,71 @@ export function make(options: ClientOptions) {
             body: { targets: input["targets"] },
             successStatus: 204,
             declaredStatuses: [400, 401, 404, 503],
+            empty: true,
+          },
+          requestOptions,
+        ),
+      preview: (input: PluginPreviewInput, requestOptions?: RequestOptions) =>
+        request<PluginPreviewOutput>(
+          {
+            method: "POST",
+            path: `/api/plugin/preview`,
+            query: { location: input["location"] },
+            body: { source: input["source"] },
+            successStatus: 200,
+            declaredStatuses: [400, 401, 403, 404, 409, 503],
+            empty: false,
+          },
+          requestOptions,
+        ),
+      install: (input: PluginInstallInput, requestOptions?: RequestOptions) =>
+        request<PluginInstallOutput>(
+          {
+            method: "POST",
+            path: `/api/plugin/install`,
+            query: { location: input["location"] },
+            body: { source: input["source"], options: input["options"], approve: input["approve"] },
+            successStatus: 204,
+            declaredStatuses: [400, 401, 403, 404, 409, 503],
+            empty: true,
+          },
+          requestOptions,
+        ),
+      remove: (input: PluginRemoveInput, requestOptions?: RequestOptions) =>
+        request<PluginRemoveOutput>(
+          {
+            method: "POST",
+            path: `/api/plugin/remove`,
+            query: { location: input["location"] },
+            body: { target: input["target"] },
+            successStatus: 204,
+            declaredStatuses: [400, 401, 403, 404, 409, 503],
+            empty: true,
+          },
+          requestOptions,
+        ),
+      enabled: (input: PluginEnabledInput, requestOptions?: RequestOptions) =>
+        request<PluginEnabledOutput>(
+          {
+            method: "POST",
+            path: `/api/plugin/enabled`,
+            query: { location: input["location"] },
+            body: { target: input["target"], enabled: input["enabled"] },
+            successStatus: 204,
+            declaredStatuses: [400, 401, 403, 404, 409, 503],
+            empty: true,
+          },
+          requestOptions,
+        ),
+      configure: (input: PluginConfigureInput, requestOptions?: RequestOptions) =>
+        request<PluginConfigureOutput>(
+          {
+            method: "POST",
+            path: `/api/plugin/configure`,
+            query: { location: input["location"] },
+            body: { target: input["target"], options: input["options"] },
+            successStatus: 204,
+            declaredStatuses: [400, 401, 403, 404, 409, 503],
             empty: true,
           },
           requestOptions,

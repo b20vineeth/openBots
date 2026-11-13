@@ -435,7 +435,16 @@ test("the new session shortcut persists and a conversation opens from the projec
 
 test.describe("pages open before slow data", () => {
   test("plugins", async ({ page }) => {
-    const { settings } = await open(page, { plugins: [{ name: "demo-plugin" }] })
+    const { settings } = await open(page, {
+      plugins: [
+        {
+          id: "demo-plugin",
+          source: { type: "package", target: "demo-plugin", version: "1.0.0" },
+          features: { server: true },
+          state: { status: "active" },
+        },
+      ],
+    })
     const tab = settings.getByRole("tab", { name: "Plugins", exact: true }).first()
     await tab.click()
     await expect(tab).toHaveAttribute("aria-selected", "true")

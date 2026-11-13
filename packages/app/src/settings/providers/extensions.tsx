@@ -1,5 +1,6 @@
-import { type Component, Show } from "solid-js"
+import { type Component, type JSX, Show, createSignal } from "solid-js"
 import { Icon, type IconProps } from "@openbots/ui/icon"
+import { SettingsButton } from "@/settings/components/SettingsButton"
 import { useLanguage } from "@/runtime/i18n/language"
 import { useData } from "@/runtime/server/current"
 import { McpServersManager } from "@/settings/extensions/mcp-manager"
@@ -32,10 +33,15 @@ export const SettingsExtensions: Component<{ subtab?: SettingsView["subtab"] }> 
 }
 
 /** One heading treatment for all three extension screens, so their layout cannot drift apart. */
-function ExtensionPageHeader(props: { icon: IconProps["name"]; title: string; description: string }) {
+function ExtensionPageHeader(props: {
+  icon: IconProps["name"]
+  title: string
+  description: string
+  action?: JSX.Element
+}) {
   return (
     <div class="settings-tab-header" data-component="settings-page-header">
-      <div class="settings-tab-header-row">
+      <div class="settings-tab-header-row flex items-center justify-between gap-4">
         <div class="flex min-w-0 items-center gap-3">
           <div class="settings-extension-icon-wrap flex size-10 shrink-0 items-center justify-center rounded-[10px] bg-[var(--settings-surface-control)]">
             <Icon name={props.icon} class="size-5 shrink-0 text-v2-icon-icon-base" />
@@ -45,6 +51,7 @@ function ExtensionPageHeader(props: { icon: IconProps["name"]; title: string; de
             <span class="text-11-regular text-v2-text-text-muted">{props.description}</span>
           </div>
         </div>
+        <Show when={props.action}>{props.action}</Show>
       </div>
     </div>
   )
@@ -69,6 +76,7 @@ function McpServersPage(props: { directory: () => string | undefined }) {
 
 function PluginsPage() {
   const language = useLanguage()
+  const [installOpen, setInstallOpen] = createSignal(false)
 
   return (
     <>
@@ -76,9 +84,14 @@ function PluginsPage() {
         icon="cube"
         title={language.t("settings.extensions.plugins.title")}
         description={language.t("settings.extensions.plugins.description")}
+        action={
+          <SettingsButton variant="primary" onClick={() => setInstallOpen(true)}>
+            {language.t("settings.plugins.install")}
+          </SettingsButton>
+        }
       />
       <div class="settings-tab-body">
-        <PluginManager />
+        <PluginManager installOpen={installOpen()} onInstallOpenChange={setInstallOpen} />
       </div>
     </>
   )

@@ -1,24 +1,50 @@
-import { Plugin } from "@openbots/core/plugin"
+import { PluginManagement } from "@openbots/core/plugin/management"
 import { PluginUpdate } from "@openbots/core/plugin/update"
-import { InvalidRequestError, ServiceUnavailableError } from "@openbots/protocol/errors"
+import {
+  ConflictError,
+  ForbiddenError,
+  InvalidRequestError,
+  ServiceUnavailableError,
+} from "@openbots/protocol/errors"
 import { Cause, Effect, Exit } from "effect"
-import { HttpApiBuilder } from "effect/http-api"
+import { HttpApiBuilder, HttpApiSchema } from "effect/http-api"
 import { Api } from "../api"
 import { response } from "../location"
+
+const attempt = <A>(effect: Effect.Effect<A, PluginManagement.Failure>) =>
+  effect.pipe(
+    Effect.mapError((error) => {
+      switch (error.code) {
+        case "CONFLICT":
+          return new ConflictError({ message: error.message, resource: "plugin" })
+        case "FORBIDDEN":
+          return new ForbiddenError({ message: error.message })
+        case "UNAVAILABLE":
+          return new ServiceUnavailableError({ message: error.message, service: "plugin" })
+        case "INVALID":
+        case "NOT_FOUND":
+          return new InvalidRequestError({ message: error.message, field: error.field, kind: error.code })
+      }
+    }),
+  )
 
 export const PluginHandler = HttpApiBuilder.group(Api, "server.plugin", (handlers) =>
   handlers
     .handle("plugin.list", () =>
       Effect.gen(function* () {
-        return yield* response(Plugin.Service.use((plugin) => plugin.list()))
+        return yield* response(PluginManagement.Service.use((plugin) => plugin.list()))
       }),
     )
     .handle("plugin.check", (ctx) =>
       Effect.gen(function* () {
-        const plugins = yield* Plugin.Service
+        const plugins = yield* PluginManagement.Service
         const inventory = yield* plugins.list()
         const targets = [
-          ...new Set(inventory.flatMap((plugin) => (plugin.source.type === "package" ? [plugin.source.target] : []))),
+          ...new Set(
+            inventory.flatMap((plugin) =>
+              plugin.source.type === "package" && plugin.state.status !== "disabled" ? [plugin.source.target] : [],
+            ),
+          ),
         ].filter((target) => ctx.payload.target === undefined || target === ctx.payload.target)
         if (ctx.payload.target !== undefined && !targets.length)
           return yield* new InvalidRequestError({
@@ -54,9 +80,11 @@ export const PluginHandler = HttpApiBuilder.group(Api, "server.plugin", (handler
     )
     .handle("plugin.update", (ctx) =>
       Effect.gen(function* () {
-        const plugins = yield* Plugin.Service
+        const management = yield* PluginManagement.Service
         const inventory = new Set(
-          (yield* plugins.list()).flatMap((plugin) => (plugin.source.type === "package" ? [plugin.source.target] : [])),
+          (yield* management.list()).flatMap((plugin) =>
+            plugin.source.type === "package" && plugin.state.status !== "disabled" ? [plugin.source.target] : [],
+          ),
         )
         const unknown = ctx.payload.targets.filter((target) => !inventory.has(target))
         if (unknown.length)
@@ -81,5 +109,28 @@ export const PluginHandler = HttpApiBuilder.group(Api, "server.plugin", (handler
             service: "plugin",
           })
       }),
+    )
+    .handle("plugin.preview", (ctx) =>
+      PluginManagement.Service.use((plugin) => attempt(plugin.preview(ctx.payload))).pipe(response),
+    )
+    .handle("plugin.install", (ctx) =>
+      PluginManagement.Service.use((plugin) => attempt(plugin.install(ctx.payload))).pipe(
+        Effect.as(HttpApiSchema.NoContent.make()),
+      ),
+    )
+    .handle("plugin.remove", (ctx) =>
+      PluginManagement.Service.use((plugin) => attempt(plugin.remove(ctx.payload))).pipe(
+        Effect.as(HttpApiSchema.NoContent.make()),
+      ),
+    )
+    .handle("plugin.enabled", (ctx) =>
+      PluginManagement.Service.use((plugin) => attempt(plugin.setEnabled(ctx.payload))).pipe(
+        Effect.as(HttpApiSchema.NoContent.make()),
+      ),
+    )
+    .handle("plugin.configure", (ctx) =>
+      PluginManagement.Service.use((plugin) => attempt(plugin.configure(ctx.payload))).pipe(
+        Effect.as(HttpApiSchema.NoContent.make()),
+      ),
     ),
 )

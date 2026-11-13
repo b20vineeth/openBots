@@ -50,6 +50,7 @@ const npmLayer = Layer.succeed(
         npm.inflight--
         return { directory: npm.directory, name }
       }),
+    manifest: () => Effect.succeed({}),
     check: () => Effect.succeed(false),
     update: (name) => Effect.succeed({ directory: npm.directory, name }),
     which: () => Effect.undefined,

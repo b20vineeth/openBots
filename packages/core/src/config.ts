@@ -50,6 +50,13 @@ export type AgentDocument = {
   readonly agents: Record<string, ConfigAgent.Info>
 }
 
+export type PluginChange =
+  | { readonly type: "add"; readonly target: string; readonly options?: Record<string, unknown> }
+  | { readonly type: "remove"; readonly target: string }
+  | { readonly type: "enable"; readonly target: string }
+  | { readonly type: "disable"; readonly target: string }
+  | { readonly type: "configure"; readonly target: string; readonly options: Record<string, unknown> }
+
 /** A configuration document could not be read as agent definitions, or changed before a write. */
 export class AgentEditError extends Schema.TaggedError<AgentEditError>()("Config.AgentEditError", {
   code: Schema.Literals(["INVALID", "CONFLICT"]),
@@ -105,6 +112,11 @@ export interface Interface {
     readonly scope: Mcp.ConfigScope
     readonly servers: Readonly<Record<string, Mcp.ServerConfig | null>>
   }) => Effect.Effect<void, FSUtil.Error>
+  /**
+   * Adds, removes, enables, disables, or configures one plugin in the global configuration document.
+   * Disabling writes a removal directive so the plugin stays installed but is not activated.
+   */
+  readonly updatePlugins?: (change: PluginChange) => Effect.Effect<{ readonly changed: boolean }, FSUtil.Error>
   /** Reads the agents a configuration document defines, for Agent Management. */
   readonly agents?: (scope: AgentFileScope) => Effect.Effect<AgentDocument, FSUtil.Error | AgentEditError>
   /**
@@ -512,6 +524,69 @@ export const layer = (options?: Options) =>
         (effect) => updateLock.withPermit(effect),
       )
 
+      const updatePlugins = Effect.fn("Config.updatePlugins")(
+        function* (change: PluginChange) {
+          const filepath = yield* configFile(initial.global ?? globalService.config)
+          const text = (yield* fs.readFileStringSafe(filepath)) ?? "{}\n"
+          const errors: ParseError[] = []
+          const document: unknown = parse(text, errors, { allowTrailingComma: true })
+          if (errors.length || typeof document !== "object" || document === null || Array.isArray(document))
+            throw new Error(`Invalid global configuration: ${filepath}`)
+          const plugins = "plugins" in document ? document.plugins : undefined
+          if (plugins !== undefined && !Array.isArray(plugins))
+            throw new Error(`Invalid plugins configuration: ${filepath}`)
+          const entries = (plugins ?? []) as unknown[]
+          const target = change.target.trim()
+          if (!target || target.startsWith("-") || target === "*" || target.endsWith(".*"))
+            throw new Error(`Invalid plugin target: ${change.target}`)
+          const packageOf = (entry: unknown) =>
+            typeof entry === "string"
+              ? entry.startsWith("-")
+                ? undefined
+                : entry
+              : typeof entry === "object" && entry !== null && "package" in entry && typeof entry.package === "string"
+                ? entry.package
+                : undefined
+          const disabled = (entry: unknown) => typeof entry === "string" && entry === `-${target}`
+          const matches = (entry: unknown) => packageOf(entry) === target || disabled(entry)
+          const remove = (values: unknown[]) => values.filter((entry) => !matches(entry))
+          const add = (values: unknown[], options?: Record<string, unknown>) => {
+            const index = values.findIndex((entry) => packageOf(entry) === target)
+            if (index === -1) return [...values, options === undefined ? target : { package: target, options }]
+            if (options === undefined) return values
+            return values.map((entry, current) => (current === index ? { package: target, options } : entry))
+          }
+          const next = (() => {
+            switch (change.type) {
+              case "add":
+                return add(remove(entries), change.options)
+              case "remove":
+                return remove(entries)
+              case "disable":
+                return [...entries.filter((entry) => !disabled(entry)), `-${target}`]
+              case "enable":
+                return entries.filter((entry) => !disabled(entry))
+              case "configure": {
+                const index = entries.findIndex((entry) => packageOf(entry) === target)
+                if (index === -1) throw new Error(`Plugin is not configured globally: ${target}`)
+                return entries.map((entry, current) =>
+                  current === index ? { package: target, options: change.options } : entry,
+                )
+              }
+            }
+          })()
+          if (JSON.stringify(next) === JSON.stringify(entries)) return { changed: false }
+          yield* writeConfigFile(filepath, "config.updatePlugins", (current) =>
+            applyEdits(
+              current,
+              modify(current, ["plugins"], next, { formattingOptions: { tabSize: 2, insertSpaces: true } }),
+            ),
+          )
+          return { changed: true }
+        },
+        (effect) => updateLock.withPermit(effect),
+      )
+
       const revisionOf = (text: string) => createHash("sha256").update(text).digest("hex")
 
       const agentPath = Effect.fnUntraced(function* (scope: AgentFileScope) {
@@ -596,6 +671,7 @@ export const layer = (options?: Options) =>
         changes: () => Stream.fromPubSub(updates),
         update,
         updateMcp,
+        updatePlugins,
         agents,
         updateAgent,
       })

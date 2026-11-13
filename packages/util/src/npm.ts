@@ -23,9 +23,18 @@ export interface Package {
   readonly revision?: string
 }
 
+export interface Manifest {
+  readonly name?: string
+  readonly version?: string
+  readonly description?: string
+  readonly author?: string
+}
+
 export interface Interface {
   readonly add: (pkg: string) => Effect.Effect<Package, InstallFailedError | EffectFlock.LockError>
   readonly resolve: (pkg: string) => Effect.Effect<Package>
+  /** Reads registry or Git metadata without installing the package or running its scripts. */
+  readonly manifest: (pkg: string) => Effect.Effect<Manifest, InstallFailedError>
   readonly check: (pkg: string) => Effect.Effect<boolean, InstallFailedError>
   readonly update: (pkg: string) => Effect.Effect<Package, InstallFailedError | EffectFlock.LockError>
   readonly which: (pkg: string, bin?: string) => Effect.Effect<string | undefined>
@@ -389,6 +398,45 @@ const layer = Layer.effect(
       return installed !== available
     })
 
+    const manifest = Effect.fn("Npm.manifest")(function* (pkg: string) {
+      const target = yield* Effect.promise(() => parse(pkg))
+      const dir = directory(pkg, target)
+      if (!target)
+        return yield* new InstallFailedError({
+          dir,
+          cause: new Error("Package metadata is only available for registry and Git package specs"),
+        })
+      const { manifest } = yield* Effect.promise(() => import("pacote"))
+      const options = {
+        ...(yield* NpmConfig.load(global.config)),
+        preferOnline: true,
+        ignoreScripts: true,
+        windowsHide: true,
+      }
+      const result = yield* Effect.tryPromise({
+        try: () => manifest(pkg, options),
+        catch: (cause) => new InstallFailedError({ dir, cause }),
+      })
+      const value = result as {
+        readonly name?: string
+        readonly version?: string
+        readonly description?: string
+        readonly author?: string | { readonly name?: string }
+      }
+      const author =
+        typeof value.author === "string"
+          ? value.author
+          : value.author && typeof value.author.name === "string"
+            ? value.author.name
+            : undefined
+      return {
+        ...(value.name ? { name: value.name } : {}),
+        ...(value.version ? { version: value.version } : {}),
+        ...(value.description ? { description: value.description } : {}),
+        ...(author ? { author } : {}),
+      }
+    })
+
     const update = Effect.fn("Npm.update")(function* (pkg: string) {
       const target = yield* Effect.promise(() => parse(pkg))
       const dir = directory(pkg, target)
@@ -456,6 +504,7 @@ const layer = Layer.effect(
     return Service.of({
       add,
       resolve,
+      manifest,
       check,
       update,
       which,

@@ -42,6 +42,16 @@ import type {
   PluginCheckOutput,
   PluginUpdateInput,
   PluginUpdateOutput,
+  PluginPreviewInput,
+  PluginPreviewOutput,
+  PluginInstallInput,
+  PluginInstallOutput,
+  PluginRemoveInput,
+  PluginRemoveOutput,
+  PluginEnabledInput,
+  PluginEnabledOutput,
+  PluginConfigureInput,
+  PluginConfigureOutput,
   SessionListInput,
   SessionListOutput,
   SessionStatsInput,
@@ -666,10 +676,53 @@ const EndpointPluginUpdate = (raw: RawClient["server.plugin"]) => (input: Plugin
     ),
   )
 
+const EndpointPluginPreview = (raw: RawClient["server.plugin"]) => (input: PluginPreviewInput) =>
+  preserveEffect<PluginPreviewOutput>()(
+    raw["plugin.preview"]({ query: { location: input["location"] }, payload: { source: input["source"] } }).pipe(
+      Effect.mapError(mapClientError),
+    ),
+  )
+
+const EndpointPluginInstall = (raw: RawClient["server.plugin"]) => (input: PluginInstallInput) =>
+  preserveEffect<PluginInstallOutput>()(
+    raw["plugin.install"]({
+      query: { location: input["location"] },
+      payload: { source: input["source"], options: input["options"], approve: input["approve"] },
+    }).pipe(Effect.mapError(mapClientError)),
+  )
+
+const EndpointPluginRemove = (raw: RawClient["server.plugin"]) => (input: PluginRemoveInput) =>
+  preserveEffect<PluginRemoveOutput>()(
+    raw["plugin.remove"]({ query: { location: input["location"] }, payload: { target: input["target"] } }).pipe(
+      Effect.mapError(mapClientError),
+    ),
+  )
+
+const EndpointPluginEnabled = (raw: RawClient["server.plugin"]) => (input: PluginEnabledInput) =>
+  preserveEffect<PluginEnabledOutput>()(
+    raw["plugin.enabled"]({
+      query: { location: input["location"] },
+      payload: { target: input["target"], enabled: input["enabled"] },
+    }).pipe(Effect.mapError(mapClientError)),
+  )
+
+const EndpointPluginConfigure = (raw: RawClient["server.plugin"]) => (input: PluginConfigureInput) =>
+  preserveEffect<PluginConfigureOutput>()(
+    raw["plugin.configure"]({
+      query: { location: input["location"] },
+      payload: { target: input["target"], options: input["options"] },
+    }).pipe(Effect.mapError(mapClientError)),
+  )
+
 const adaptGroupPlugin = (raw: RawClient["server.plugin"]) => ({
   list: EndpointPluginList(raw),
   check: EndpointPluginCheck(raw),
   update: EndpointPluginUpdate(raw),
+  preview: EndpointPluginPreview(raw),
+  install: EndpointPluginInstall(raw),
+  remove: EndpointPluginRemove(raw),
+  enabled: EndpointPluginEnabled(raw),
+  configure: EndpointPluginConfigure(raw),
 })
 
 const EndpointSessionList = (raw: RawClient["server.session"]) => (input?: SessionListInput) =>

@@ -31,6 +31,21 @@ const resolve = Effect.fn("PluginSupervisor.resolve")(function* (
     if (selector.endsWith(".*")) return canonical(target).startsWith(canonical(selector.slice(0, -1)))
     return canonical(selector) === canonical(target)
   }
+  // Remove directives can name either the loaded plugin id or the configured source. Local
+  // plugins use a folder target while the generation reports its entrypoint file.
+  const matchesSource = (selector: string, plugin: Plugin.Generation) => {
+    const source = plugin.source
+    if (!source) return false
+    if (source.type === "package") return matches(selector, source.target)
+    if (source.type !== "local") return false
+    const key = (value: string) => {
+      const resolved = path.resolve(value)
+      return process.platform === "win32" ? resolved.toLowerCase() : resolved
+    }
+    return key(selector) === key(source.path) || key(selector) === key(path.dirname(source.path))
+  }
+  const matchesPlugin = (selector: string, plugin: Plugin.Generation) =>
+    matches(selector, plugin.id) || matchesSource(selector, plugin)
   const definitions = [...pre, ...post]
   const enabled = new Set(definitions.map((plugin) => plugin.id))
   const packages = new Map<string, Plugin.Generation>()
@@ -45,12 +60,12 @@ const resolve = Effect.fn("PluginSupervisor.resolve")(function* (
     if (operation.type === "remove") {
       if (operation.target === "*") failures.clear()
       plugins()
-        .filter((plugin) => matches(operation.target, plugin.id) && !PluginInternal.guarded.has(plugin.id))
+        .filter((plugin) => matchesPlugin(operation.target, plugin) && !PluginInternal.guarded.has(plugin.id))
         .forEach((plugin) => enabled.delete(plugin.id))
       continue
     }
 
-    const matched = plugins().filter((plugin) => matches(operation.target, plugin.id))
+    const matched = plugins().filter((plugin) => matchesPlugin(operation.target, plugin))
     const selectsPlugins =
       matched.length > 0 ||
       operation.target === "*" ||

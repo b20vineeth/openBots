@@ -272,10 +272,56 @@ export type PluginUpdateInput = {
 export type PluginUpdateOutput = void
 export type PluginUpdateOperation<E = never> = (input: PluginUpdateInput) => Effect.Effect<PluginUpdateOutput, E>
 
+export type PluginPreviewInput = {
+  readonly location?: { readonly directory?: string | undefined } | undefined
+  readonly source: Plugin.InstallSource
+}
+export type PluginPreviewOutput = { readonly location: Location.PublicRef; readonly data: Plugin.Preview }
+export type PluginPreviewOperation<E = never> = (input: PluginPreviewInput) => Effect.Effect<PluginPreviewOutput, E>
+
+export type PluginInstallInput = {
+  readonly location?: { readonly directory?: string | undefined } | undefined
+  readonly source: Plugin.InstallSource
+  readonly options?: { readonly [x: string]: unknown } | undefined
+  readonly approve: boolean
+}
+export type PluginInstallOutput = void
+export type PluginInstallOperation<E = never> = (input: PluginInstallInput) => Effect.Effect<PluginInstallOutput, E>
+
+export type PluginRemoveInput = {
+  readonly location?: { readonly directory?: string | undefined } | undefined
+  readonly target: string
+}
+export type PluginRemoveOutput = void
+export type PluginRemoveOperation<E = never> = (input: PluginRemoveInput) => Effect.Effect<PluginRemoveOutput, E>
+
+export type PluginEnabledInput = {
+  readonly location?: { readonly directory?: string | undefined } | undefined
+  readonly target: string
+  readonly enabled: boolean
+}
+export type PluginEnabledOutput = void
+export type PluginEnabledOperation<E = never> = (input: PluginEnabledInput) => Effect.Effect<PluginEnabledOutput, E>
+
+export type PluginConfigureInput = {
+  readonly location?: { readonly directory?: string | undefined } | undefined
+  readonly target: string
+  readonly options: { readonly [x: string]: unknown }
+}
+export type PluginConfigureOutput = void
+export type PluginConfigureOperation<E = never> = (
+  input: PluginConfigureInput,
+) => Effect.Effect<PluginConfigureOutput, E>
+
 export interface PluginApi<E = never> {
   readonly list: PluginListOperation<E>
   readonly check: PluginCheckOperation<E>
   readonly update: PluginUpdateOperation<E>
+  readonly preview: PluginPreviewOperation<E>
+  readonly install: PluginInstallOperation<E>
+  readonly remove: PluginRemoveOperation<E>
+  readonly enabled: PluginEnabledOperation<E>
+  readonly configure: PluginConfigureOperation<E>
 }
 
 export type SessionListInput = {

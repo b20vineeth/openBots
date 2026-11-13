@@ -52,6 +52,7 @@ const npmLayer = Layer.succeed(
   Npm.Service.of({
     add: (name) => Effect.succeed({ directory: "", name }),
     resolve: (name) => Effect.succeed({ directory: "", name }),
+    manifest: () => Effect.succeed({}),
     check: () => Effect.succeed(false),
     update: (name) => Effect.succeed({ directory: "", name }),
     which: () => Effect.undefined,

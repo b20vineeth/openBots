@@ -30,6 +30,7 @@ import { Plugin } from "./plugin.js"
 import { PluginHooks } from "./plugin/hooks.js"
 import { InstancePlugins } from "./plugin/instance.js"
 import { PluginSupervisor } from "./plugin/supervisor.js"
+import { PluginManagement } from "./plugin/management.js"
 import { WorktreeStrategies } from "./worktree/strategies.js"
 import { Pty } from "./pty.js"
 import { Shell } from "./shell.js"
@@ -77,6 +78,7 @@ const nodes = [
   ModelResolver.node,
   AISDK.node,
   Plugin.node,
+  PluginManagement.node,
   PluginHooks.node,
   InstancePlugins.node,
   PluginSupervisor.node,

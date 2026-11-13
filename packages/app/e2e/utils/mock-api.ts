@@ -203,6 +203,13 @@ const Group = HttpApiGroup.make("mock")
   .add(HttpApiEndpoint.get("skill", "/api/skill", { success: Json }))
   .add(HttpApiEndpoint.post("skillCreate", "/api/skill/create", { payload: JsonPayload, success: NoContent }))
   .add(HttpApiEndpoint.get("plugin", "/api/plugin", { success: Json }))
+  .add(HttpApiEndpoint.post("pluginCheck", "/api/plugin/check", { payload: JsonPayload, success: Json }))
+  .add(HttpApiEndpoint.post("pluginUpdate", "/api/plugin/update", { payload: JsonPayload, success: NoContent }))
+  .add(HttpApiEndpoint.post("pluginPreview", "/api/plugin/preview", { payload: JsonPayload, success: Json }))
+  .add(HttpApiEndpoint.post("pluginInstall", "/api/plugin/install", { payload: JsonPayload, success: NoContent }))
+  .add(HttpApiEndpoint.post("pluginRemove", "/api/plugin/remove", { payload: JsonPayload, success: NoContent }))
+  .add(HttpApiEndpoint.post("pluginEnabled", "/api/plugin/enabled", { payload: JsonPayload, success: NoContent }))
+  .add(HttpApiEndpoint.post("pluginConfigure", "/api/plugin/configure", { payload: JsonPayload, success: NoContent }))
   .add(HttpApiEndpoint.get("mcp", "/api/mcp", { success: Json }))
   .add(
     HttpApiEndpoint.post("mcpConnect", "/api/experimental/mcp/:server/connect", {
