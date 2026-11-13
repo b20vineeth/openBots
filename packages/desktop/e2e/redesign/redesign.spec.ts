@@ -58,7 +58,7 @@ test.beforeAll(async () => {
   app.on("window", collect)
   app.windows().forEach(collect)
   await page.bringToFront()
-  await expect(page.locator("body")).toContainText(/Projects|Welcome|Settings/, { timeout: 120_000 })
+  await expect(page.locator('[data-slot="sidebar-rail"]')).toBeVisible({ timeout: 120_000 })
   await backend.capture()
 
   // A fixed window size makes every before/after capture comparable.
@@ -95,8 +95,12 @@ test("the brand palette replaces the purple theme", async () => {
 test("empty chat is compact and neutral in both themes", async () => {
   // A throwaway profile starts with no projects, so the real create flow supplies one.
   if ((await page.locator("[data-project-row]").count()) === 0) {
-    await page.getByRole("button", { name: "Create Project", exact: true }).click()
-    await page.getByRole("menuitem", { name: "New Project", exact: true }).click()
+    await expect(async () => {
+      const empty = page.getByRole("button", { name: "New Project", exact: true })
+      if (await empty.isVisible().catch(() => false)) await empty.click()
+      else await page.locator('[data-slot="sidebar-create-project"]').click({ timeout: 2_000 })
+      await expect(page.getByRole("dialog", { name: "Create Project" })).toBeVisible({ timeout: 2_000 })
+    }).toPass({ timeout: 60_000 })
     const dialog = page.getByRole("dialog", { name: "Create Project" })
     await expect(dialog).toBeVisible()
     await page.getByLabel("Project name").fill("Design Review")

@@ -123,7 +123,7 @@ test.describe("the installer", () => {
       const window = () => app.windows().find((candidate) => candidate.url().startsWith("oc://"))
 
       await expect.poll(() => Boolean(window()), { timeout: 90_000 }).toBe(true)
-      await expect(window()!.locator("body")).toContainText(/Projects|Welcome|Settings/, { timeout: 90_000 })
+      await expect(window()!.locator('[data-slot="sidebar-rail"]')).toBeVisible({ timeout: 90_000 })
 
       const build = await app.evaluate(({ app }) => ({ packaged: app.isPackaged, appPath: app.getAppPath() }))
       expect(build.packaged).toBe(true)

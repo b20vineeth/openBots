@@ -156,7 +156,7 @@ test("OB-TABS-05 dragging a tab reorders the strip without losing any tab", asyn
 test("OB-TABS-06 tabs and their order survive a renderer restart", async () => {
   const before = await tabKeys()
   await shell().reload()
-  await expect(shell().locator("body")).toContainText(/Projects|Welcome|Settings/, { timeout: 120_000 })
+  await expect(shell().locator('[data-slot="sidebar-rail"]')).toBeVisible({ timeout: 120_000 })
   await expect.poll(() => strip().isVisible(), { timeout: 90_000 }).toBe(true)
   await expect.poll(() => tabKeys(), { timeout: 90_000 }).toEqual(before)
   await harness.capture("after-reload")

@@ -41,7 +41,7 @@ async function launch() {
   await expect.poll(applicationWindow, { timeout: 60_000 }).toBeTruthy()
   page = (await applicationWindow())!
   await page.bringToFront()
-  await expect(page.locator("body")).toContainText(/Projects|Welcome|Choose a project/, { timeout: 60_000 })
+  await expect(page.locator('[data-component="projects-sidebar"]')).toBeVisible({ timeout: 60_000 })
 }
 
 let backendArgs: string[] = []
@@ -71,8 +71,8 @@ test("empty and populated sidebar states in Electron", async () => {
     await page.screenshot({ path: path.join(artifacts, "sidebar-empty-dark.png") })
     await page.emulateMedia({ colorScheme: "light" })
 
-    await page.getByRole("button", { name: "OpenBots menu", exact: true }).click()
-    await page.getByRole("menuitem", { name: "New Project", exact: true }).click()
+    // The empty sidebar offers the project dialog directly.
+    await sidebar.getByRole("button", { name: "New Project", exact: true }).click()
     const dialog = page.getByRole("dialog", { name: "Create Project", exact: true })
     await expect(dialog).toBeVisible()
     await page.getByLabel("Project name").fill("Sidebar QA")
@@ -81,7 +81,8 @@ test("empty and populated sidebar states in Electron", async () => {
 
     const projects = page.getByRole("navigation", { name: "Projects" })
     await expect(projects.getByRole("button", { name: /^(Expand|Collapse) project Sidebar QA$/ })).toBeVisible()
-    await expect(sidebar.getByRole("button", { name: "New chat", exact: true })).toBeVisible()
+    await expect(sidebar.locator('[data-slot="sidebar-create-project"]')).toBeVisible()
+    await expect(sidebar.getByRole("button", { name: "New chat", exact: true })).toHaveCount(0)
     await expect(sidebar.getByRole("heading", { name: "No projects yet", exact: true })).toHaveCount(0)
     await page.screenshot({ path: path.join(artifacts, "sidebar-populated-light.png") })
 
@@ -97,8 +98,7 @@ test("empty and populated sidebar states in Electron", async () => {
     await expect(sidebar).toBeVisible()
 
     const createProject = async (name: string) => {
-      await page.getByRole("button", { name: "OpenBots menu", exact: true }).click()
-      await page.getByRole("menuitem", { name: "New Project", exact: true }).click()
+      await sidebar.locator('[data-slot="sidebar-create-project"]').click()
       const dialog = page.getByRole("dialog", { name: "Create Project", exact: true })
       await expect(dialog).toBeVisible()
       await page.getByLabel("Project name").fill(name)
@@ -118,8 +118,9 @@ test("empty and populated sidebar states in Electron", async () => {
     await app.evaluate(({ dialog }, directory) => {
       dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [directory] })
     }, openedFolder)
-    await page.getByRole("button", { name: "OpenBots menu", exact: true }).click()
-    await page.getByRole("menuitem", { name: "Open Folder", exact: true }).click()
+    // The header now opens the folder picker only through the project dialog's empty state, so the
+    // populated sidebar creates the third project through its header button.
+    await createProject(openedName)
     await expect(projects.getByRole("button", { name: `Collapse project ${openedName}`, exact: true })).toBeVisible()
 
     const rows = page.locator("[data-project-row]")

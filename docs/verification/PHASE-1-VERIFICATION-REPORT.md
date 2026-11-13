@@ -594,12 +594,16 @@ await expect(editor())
    nulled `application`/`page` before awaiting the stop, so a failed stop left no handle, no PID and no retry;
    `backend.close()` raced `app.close()` against 20 s and then sent `SIGKILL` without checking that the PID still
    existed or that it exited.
-4. **The application's own quit never completes.** Every healthy teardown used to reach the 20 s bound
-   (`application pid=… did not quit within 20000ms; signalling it`). `playwright-core` 1.60's custom close handler calls
-   `app.quit()` and awaits the application's close event, so this is `before-quit` → `prepareToRestart` →
-   `Shutdown.run`, which never settles; the only registered shutdown effect is `Extensions.stop` awaiting the
-   extension host's `dispose()`. Reported, not patched: it is a product-side defect with its own blast radius
-   (`quitAndInstall`, relaunch) and needs its own change and acceptance.
+4. **The recorded quit escalation was a launcher stdio wait, not a shutdown hang (corrected).** Earlier teardowns
+   used to reach the 20 s bound (`application pid=… did not quit within 20000ms; signalling it`), which was read as
+   `Shutdown.run` never settling. Instrumenting the path shows the opposite: `before-quit` → `prepareToRestart` →
+   `Shutdown.run` → `will-quit` → `quit` completes in about a second, and the process exits by itself in 388–414 ms
+   with code 0 (744 ms for a desktop window close outside Playwright). `playwright-core` 1.60's custom close handler
+   waits for the application's close event, which Playwright derives from the application's stdio reaching
+   end-of-file, and the detached background service keeps those handles: `child exit` arrives at 314 ms while
+   `stdout-end`, `child close` and the close event follow only after that service is stopped. No product change was
+   justified by the evidence; the fixture follows the launched PID, and `e2e/lifecycle/quit.spec.ts` asserts the
+   exit event, the exit code and the bound.
 
 ### Fix
 
@@ -675,8 +679,9 @@ the behaviour that most needs measurement.
 
 ### Remaining issues
 
-1. `Shutdown.run` never settles on quit, so a teardown that cannot be proven clean still ends in a bounded forced
-   kill. The fixture now records it; the product side still needs its own fix.
+1. The application's quit path is healthy; the recorded escalation was `ElectronApplication.close()` waiting for
+   stdio held by the detached background service (see the corrected root-cause item above). The exact holder inside
+   that service's start-up chain is unidentified, and the fixture works around it by following the launched PID.
 2. The one reproduced failure was not re-triggered afterwards, so the exact DOM handoff that dropped that prompt is
    inferred from the code paths, not captured. The fixture now reports it instead of discarding it.
 3. `requirements`, `plan`, `permission`, `settings`, `browser`, `tabs`, `spacing`, `file-activity`, `question-rail`,

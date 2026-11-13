@@ -86,16 +86,21 @@ async function boot() {
     await closeApplication()
     await backend.prepare()
     await launch()
-    await expect(page.locator("body")).toContainText(/Projects|Welcome|Settings/, { timeout: 30_000 })
-    await expect(projects()).toBeVisible({ timeout: 30_000 })
+    await expect(page.locator('[data-slot="sidebar-rail"]')).toBeVisible({ timeout: 30_000 })
+    // The Projects navigation only exists once a project does; the panel is what every profile mounts.
+  await expect(page.locator('[data-slot="sidebar-panel"]')).toBeVisible({ timeout: 30_000 })
     await backend.capture()
   }).toPass({ timeout: 240_000 })
 }
 
-/** Creates a project from the sidebar's create menu, which is the only path a user has. */
+/** Creates a project from the sidebar's own create control, which is the only path a user has. */
 async function createProject(name: string) {
-  await page.getByRole("button", { name: "Create Project", exact: true }).click()
-  await page.getByRole("menuitem", { name: "New Project", exact: true }).click()
+    await expect(async () => {
+      const empty = page.getByRole("button", { name: "New Project", exact: true })
+      if (await empty.isVisible().catch(() => false)) await empty.click()
+      else await page.locator('[data-slot="sidebar-create-project"]').click({ timeout: 2_000 })
+      await expect(page.getByRole("dialog", { name: "Create Project" })).toBeVisible({ timeout: 2_000 })
+    }).toPass({ timeout: 60_000 })
 
   const dialog = page.getByRole("dialog", { name: "Create Project" })
   await expect(dialog).toBeVisible()

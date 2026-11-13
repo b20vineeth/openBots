@@ -112,20 +112,22 @@ export function createRequirementHarness(provider: ProviderFixture) {
     }
   }
 
-  /** Creates a project through the application's own create menu. */
+  /** Creates a project through the application's own create control. */
   async function createProject(name: string) {
     const shell = page!
     try {
       await expect(async () => {
-        await shell.getByRole("button", { name: "Create Project", exact: true }).click()
-        await expect(shell.getByRole("menuitem", { name: "New Project", exact: true })).toBeVisible({ timeout: 2_000 })
+        // A populated sidebar opens the dialog from its header button; an empty one offers New Project.
+        const header = shell.locator('[data-slot="sidebar-create-project"]')
+        if (await header.isVisible().catch(() => false)) await header.click()
+        else await shell.getByRole("button", { name: "New Project", exact: true }).click()
+        await expect(shell.getByRole("dialog", { name: "Create Project" })).toBeVisible({ timeout: 2_000 })
       }).toPass({ timeout: 60_000 })
     } catch (error) {
       console.log(`[e2e-harness] create project failed\n${logs.join("\n")}`)
       throw error
     }
 
-    await shell.getByRole("menuitem", { name: "New Project", exact: true }).click()
     const dialog = shell.getByRole("dialog", { name: "Create Project" })
     await expect(dialog).toBeVisible()
     await shell.getByLabel("Project name").fill(name)

@@ -95,23 +95,45 @@ PID is a target) or whether it exited (the timeout was the result).
 That is why a "stray application process" looked causal: **the fixture never verified that the process it launched
 had exited**, so a rerun that happened to succeed looked like it had been unblocked by the manual kill.
 
-### 4. Shutdown of the application itself never completes (observed, not in this fix's scope)
+### 4. The recorded quit escalation was a launcher stdio wait, not a shutdown hang (corrected)
 
-Every teardown of a healthy launch reaches the bounded escalation:
+An earlier pass recorded every healthy teardown reaching the bounded escalation:
 
 ```text
 [e2e-backend] application pid=20660 did not quit within 20000ms; signalling it
 ```
 
-`playwright-core` 1.60 `_browserContext.setCustomCloseHandler` calls `app.quit()` and then waits for the
-application's own close event, so this is the application's `before-quit` path: `packages/desktop/src/main/lifecycle/index.ts`
-prevents the default quit and awaits `prepareToRestart` (`Shutdown.run`), which never settles; the runtime
-`ensure`s `app.quit()`, so a rejected effect would still quit — only a never-settling one hangs. The only
-registered shutdown effect is `Extensions.stop`, which awaits the extension host's `dispose()`
-(`packages/desktop/src/main/extension/index.ts`). This is a product-side defect with its own blast radius
-(`quitAndInstall`, relaunch) and it needs its own change plus visual/behavioural acceptance, so it is **reported,
-not patched** here. The fixture bounds it, records it, and no longer treats it as clean.
+That message was read as `Shutdown.run` never settling. Instrumenting the quit path and timing the process
+disproves it: the shutdown work completes in order and the process exits by itself.
 
+| Observation | Measurement |
+| --- | --- |
+| `before-quit ready=false` → `shutdown.run start effects=1` → `extensions.stop` → `host.dispose` → `lifecycle.dispose ids=browser,debug,updater,ssh,wsl` → `shutdown.run done` → `prepareToRestart settled` → `before-quit ready=true` → `will-quit` → `quit` | completes, about 1 s |
+| process exit after `app.quit()` | 388–414 ms, exit code 0 |
+| process exit after a desktop window close, outside Playwright | 744 ms |
+| `ElectronApplication.close()` | still pending after the process has exited, until the detached background service is stopped |
+
+`playwright-core` 1.60's custom close handler waits for the application's close event, and Playwright derives that
+event from the application's stdio reaching end-of-file. The background service (`openbots serve --service`, started
+detached and unref'd so that it outlives the application) keeps those handles open, so `stdout-end`, `child close`
+and the close event follow only when the service is stopped — measured directly: `before=child exit`, then, after
+stopping the service, `stderr end, stdout end, child close, close resolved`. Awaited as a quit signal, that promise
+reported a healthy quit as a hang.
+
+The holder is the application's own service process, named by stopping candidates one at a time: stopping an
+unrelated older service on another port released nothing, while stopping the registered service of the run
+(`registration.pid`) released `stderr end` and `stdout end` in that order, reproducibly.
+
+Why that process keeps the handles is **not established**. An isolated reproduction shows the mechanism is real on
+Windows — a detached child spawned with a stderr pipe keeps its parent's stdout open (`TIMEOUT` at 8 s), while
+all-ignore stdio closes at 97 ms — but starting the desktop's service with ignored stdio changed nothing in two
+built-and-measured attempts, and the last attempt never reached the spawn path at all (the application adopted an
+already-running service instead), so those attempts cannot separate the hypothesis from the build. No product change
+was made on that evidence; the stop-side conclusion does not depend on it, because the application's quit path is
+healthy and `ElectronApplication.close()` is not a usable quit signal either way.
+
+The fixture follows the launched PID (`e2e/support/backend.ts`), and `e2e/lifecycle/quit.spec.ts` asserts the
+application's own exit event, its exit code and the bound directly.
 ## Fix
 
 Test infrastructure only: no product code, no assertion and no security control was changed.
@@ -162,8 +184,9 @@ run 20 times in separate launches; results are recorded in
 
 ## Remaining issues
 
-1. `Shutdown.run` never settles on quit, so every healthy teardown ends in a bounded forced kill (20 s + signal).
-   The fixture records it; the product side still needs its own fix.
+1. The quit path itself is healthy (§4). The recorded 20 s escalation was `ElectronApplication.close()` waiting for
+   stdio that the detached background service holds, not `Shutdown.run`. The exact holder inside that service's
+   start-up chain is still unidentified; the fixture avoids the wait by following the launched PID.
 2. The 20 abandoned profiles already on disk (4.6 GB) were left in place rather than deleted: removing them is a
    destructive action outside the repository. They are `%TEMP%\openbots-settings-e2e-*`.
 3. macOS remains unverified for startup, cleanup, child-process termination, composer readiness and admission.

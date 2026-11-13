@@ -40,7 +40,7 @@ const userMessage = (text: string) => page().locator('[data-component="user-mess
  * One paragraph can arrive as several text nodes, so the span is located in the message's text and
  * its offsets are mapped back onto the nodes a person would drag across.
  */
-async function selectIn(messageID: string, needle: string) {
+async function applySelection(messageID: string, needle: string) {
   await page().evaluate(
     ({ id, needle }) => {
       const host = document.querySelector(`[data-quote-message-id="${id}"]`)
@@ -76,6 +76,22 @@ async function selectIn(messageID: string, needle: string) {
     },
     { id: messageID, needle },
   )
+}
+
+async function selectIn(messageID: string, needle: string) {
+  // The row has to be mounted and settled before a range inside it can survive the app's own measurement.
+  const host = page().locator(`[data-quote-message-id="${messageID}"]`)
+  await host.scrollIntoViewIfNeeded()
+  await expect(host).toBeVisible()
+
+  await applySelection(messageID, needle)
+  const appeared = await quoteControl()
+    .waitFor({ state: "visible", timeout: 5_000 })
+    .then(() => true)
+    .catch(() => false)
+  // A re-render can drop the range between it being set and the popup measuring it; re-applying the same
+  // range is the retry, so the popup assertion below still has to pass on its own.
+  if (!appeared) await applySelection(messageID, needle)
   await expect(quoteControl()).toBeVisible()
 }
 

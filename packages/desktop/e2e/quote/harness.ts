@@ -157,13 +157,14 @@ export function createQuoteHarness(provider: QuoteProvider, options: { readonly 
 
   async function createProject(name: string) {
     const shell = page!
-    // An empty profile exposes New Project directly; a populated sidebar exposes it in the app menu.
-    const direct = shell.getByRole("button", { name: "New Project", exact: true })
-    if (await direct.isVisible().catch(() => false)) await direct.click()
-    else {
-      await shell.getByRole("button", { name: "OpenBots menu", exact: true }).click()
-      await shell.getByRole("menuitem", { name: "New Project", exact: true }).click()
-    }
+    // An empty sidebar offers New Project; a populated one offers Create New Project in its header. Whichever this
+    // profile shows has to be waited for: deciding from one look can catch the panel while it is still loading.
+    await expect(async () => {
+      const empty = shell.getByRole("button", { name: "New Project", exact: true })
+      if (await empty.isVisible().catch(() => false)) await empty.click()
+      else await shell.locator('[data-slot="sidebar-create-project"]').click({ timeout: 2_000 })
+      await expect(shell.getByRole("dialog", { name: "Create Project" })).toBeVisible({ timeout: 2_000 })
+    }).toPass({ timeout: 60_000 })
     const dialog = shell.getByRole("dialog", { name: "Create Project" })
     await expect(dialog).toBeVisible()
     await shell.getByLabel("Project name").fill(name)

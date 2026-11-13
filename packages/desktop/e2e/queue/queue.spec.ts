@@ -81,7 +81,7 @@ async function preferQueue() {
   await expect(trigger).toContainText("Queue")
   // The suite starts on the projects view, where no composer is mounted to wait for.
   await page().getByRole("button", { name: "Back to app", exact: true }).click()
-  await expect(page().locator("body")).toContainText(/Projects|Welcome|Settings/, { timeout: 60_000 })
+  await expect(page().locator('[data-slot="sidebar-rail"]')).toBeVisible({ timeout: 60_000 })
 }
 
 /** Opens the profile's only conversation through its project sidebar row after a restart. */

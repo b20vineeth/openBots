@@ -18,7 +18,17 @@ const panel = () => shell().locator('[data-slot="sidebar-panel"]')
 const navItem = (section: string) => rail().locator(`[data-nav-section="${section}"]`)
 const projectRow = () => panel().locator("[data-project-row]").filter({ hasText: project })
 const settingsScreen = () => shell().locator(".settings-screen")
-const settingsBack = () => shell().locator(".settings-sidebar .settings-back")
+const settingsBack = () => shell().getByRole("button", { name: "Back to app", exact: true })
+
+/**
+ * Opens a rail destination. The click can land while the previous route is still committing, so a
+ * destination that did not open is clicked once more before the assertion below waits on it.
+ */
+async function openRail(section: string) {
+  await expect(navItem(section)).toBeEnabled()
+  await navItem(section).click()
+  if (!(await settingsScreen().isVisible().catch(() => false))) await navItem(section).click()
+}
 const selectedSettingsTab = () => shell().locator(".settings-nav [data-selected]")
 
 test.describe.configure({ mode: "serial" })
@@ -43,18 +53,7 @@ test.afterAll(async () => {
 })
 
 test("shows one shared rail, the brand in the titlebar, and Home selected", async () => {
-  const expected = [
-    "home",
-    "projects",
-    "history",
-    "agents",
-    "skills",
-    "scheduler",
-    "plugins",
-    "environments",
-    "settings",
-    "profile",
-  ]
+  const expected = ["home", "scheduler", "knowledge", "skills", "plugins", "environment", "settings", "profile"]
   await expect(rail().locator("[data-nav-section]")).toHaveCount(expected.length)
   const order = await rail()
     .locator("[data-nav-section]")
@@ -66,11 +65,12 @@ test("shows one shared rail, the brand in the titlebar, and Home selected", asyn
   await expect(rail().locator('[data-component="brand-lockup"]')).toHaveCount(0)
   await expect(panel().locator('[data-component="brand-lockup"]')).toHaveCount(0)
   await expect(navItem("home")).toHaveAttribute("aria-current", "page")
-  await expect(panel().getByRole("button", { name: "New chat", exact: true })).toBeVisible()
+  await expect(panel().locator('[data-slot="sidebar-create-project"]')).toBeVisible()
+  await expect(panel().locator('[data-slot="sidebar-search"]')).toHaveAttribute("placeholder", "Search")
   // Pinned is conditional: this project is not pinned yet, so the heading must not be present.
   await expect(panel().getByText("Pinned", { exact: true })).toHaveCount(0)
   // Chats keep their project-first hierarchy under the Recent chats section.
-  await expect(panel()).toContainText("Chat")
+  await expect(panel().getByText("Chat", { exact: true })).toHaveCount(0)
   await expect(panel()).toContainText("Recent chats")
   await harness.capture("sidebar-home-light")
 })
@@ -105,35 +105,32 @@ test("pins a project into the Pinned section and keeps it after reload", async (
   await harness.capture("sidebar-pinned-light")
 })
 
-test("highlights the active conversation and keeps Projects selected", async () => {
+test("highlights the active conversation and keeps Home selected", async () => {
   // The project's own New chat action creates a real session and opens it, so the row and rail state
   // come from actual navigation rather than a fixture route.
   await projectRow().getByRole("button", { name: `New chat in ${project}`, exact: true }).click()
-  await expect(navItem("projects")).toHaveAttribute("aria-current", "page")
+  // Projects live under Home since the rail consolidated to one destination per screen.
+  await expect(navItem("home")).toHaveAttribute("aria-current", "page")
   await expect(panel().locator('[aria-current="page"]')).toHaveCount(1)
   await expect(projectRow().locator("button[title]").first()).toBeVisible()
   await harness.capture("sidebar-active-conversation-light")
 })
 
 test("navigates real screens and explains the ones this build lacks", async () => {
-  await navItem("skills").click()
+  await openRail("skills")
   await expect(settingsScreen()).toBeVisible({ timeout: 60_000 })
   await expect(selectedSettingsTab()).toContainText("Skills")
   await harness.capture("sidebar-skills-light")
   await settingsBack().click()
 
   await expect(rail()).toBeVisible({ timeout: 60_000 })
-  await navItem("plugins").click()
+  await openRail("plugins")
   await expect(settingsScreen()).toBeVisible({ timeout: 60_000 })
   await expect(selectedSettingsTab()).toContainText("Plugins")
   await harness.capture("sidebar-plugins-light")
   await settingsBack().click()
 
-  await navItem("agents").click()
-  await expect(shell().getByText("Agents is not available in this build")).toBeVisible({ timeout: 30_000 })
-  await harness.capture("sidebar-agents-unavailable-light")
-
-  await navItem("settings").click()
+  await openRail("settings")
   await expect(settingsScreen()).toBeVisible({ timeout: 60_000 })
   // One shared rail: it stays mounted and selected on the Settings screen.
   await expect(rail()).toBeVisible()
@@ -153,7 +150,7 @@ test("moves focus with the keyboard inside the rail", async () => {
   await shell().keyboard.press("ArrowDown")
   await expect
     .poll(async () => shell().evaluate(() => document.activeElement?.getAttribute("data-nav-section")))
-    .toBe("projects")
+    .toBe("scheduler")
   await shell().keyboard.press("End")
   await expect
     .poll(async () => shell().evaluate(() => document.activeElement?.getAttribute("data-nav-section")))
@@ -161,8 +158,7 @@ test("moves focus with the keyboard inside the rail", async () => {
 })
 
 test("collapses to the rail, restores from the rail, and stays collapsed after reload", async () => {
-  await panel().getByRole("button", { name: "OpenBots menu", exact: true }).click()
-  await shell().getByRole("menuitem", { name: "Collapse sidebar", exact: true }).click()
+  await rail().getByRole("button", { name: "Collapse sidebar", exact: true }).click()
   await expect(panel()).toHaveCount(0)
   await expect(rail().getByRole("button", { name: "Expand sidebar", exact: true })).toBeVisible()
   await harness.capture("sidebar-collapsed-light")

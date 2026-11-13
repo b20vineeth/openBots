@@ -131,7 +131,7 @@ test("the packaged application starts its backend and reaches its own interface"
   expect(page.url()).not.toMatch(/^https?:/)
 
   // The window reaches the product, not just its boot screen: this is the shell a user sees.
-  await expect(page.locator("body")).toContainText(/Projects|Welcome|Settings/, { timeout: 90_000 })
+  await expect(page.locator('[data-slot="sidebar-rail"]')).toBeVisible({ timeout: 90_000 })
 
   // Its own managed service came up on loopback, which is what the UI is waiting for.
   const day = readdirSync(path.join(root, "desktop", "logs"))[0]
@@ -194,7 +194,7 @@ test("closing the packaged application leaves no app process and relaunching reu
   }
   const waitReady = async () => {
     page = await rendererWindow()
-    await expect(page.locator("body")).toContainText(/Projects|Welcome|Settings/, { timeout: 90_000 })
+    await expect(page.locator('[data-slot="sidebar-rail"]')).toBeVisible({ timeout: 90_000 })
     await expect.poll(() => appLog().includes("v2 CLI background service ready"), { timeout: 60_000 }).toBe(true)
   }
 
@@ -222,7 +222,7 @@ test("the backend the application starts stays in its own profile and can be sto
   const machineBefore = existsSync(machine) ? readFileSync(machine, "utf8") : undefined
 
   page = await rendererWindow()
-  await expect(page.locator("body")).toContainText(/Projects|Welcome|Settings/, { timeout: 90_000 })
+  await expect(page.locator('[data-slot="sidebar-rail"]')).toBeVisible({ timeout: 90_000 })
   await expect.poll(() => existsSync(registration), { timeout: 90_000 }).toBe(true)
 
   const started = JSON.parse(readFileSync(registration, "utf8")) as { pid: number }
