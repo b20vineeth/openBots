@@ -2,6 +2,7 @@ import { $ } from "bun"
 import { constants, setPriority } from "node:os"
 import { dirname, join } from "node:path"
 import { fileURLToPath } from "node:url"
+import { checkRuntime } from "./check-runtime"
 import { electronInstallArgs, prepareElectronBinary } from "./electron-binary"
 import { prepareDevElectron } from "./dev-electron"
 import { electronArgs } from "./electron-args"
@@ -13,6 +14,14 @@ type ServerSource = { type: "build" } | { type: "download"; version: string }
 type DevOptions = { server: ServerSource; electron: string[] }
 
 async function main() {
+  const runtime = checkRuntime()
+
+  // Abort before Vite or Electron starts when the Node.js that child processes will use is unsupported.
+  if (!runtime.ok) {
+    console.error(runtime.text)
+    process.exit(1)
+  }
+
   process.env.openbots_CHANNEL = "local"
   process.env.openbots_VERSION ??= `2.0.0-local-${Date.now()}`
   process.env.openbots_DISABLE_CHANNEL_DB = "0"
