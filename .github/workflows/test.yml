@@ -24,7 +24,7 @@ env:
 jobs:
   affected:
     name: affected packages
-    runs-on: blacksmith-4vcpu-ubuntu-2404
+    runs-on: ubuntu-24.04
     outputs:
       e2e: ${{ steps.packages.outputs.app }}
     steps:
@@ -61,9 +61,9 @@ jobs:
       matrix:
         settings:
           - name: linux
-            host: blacksmith-4vcpu-ubuntu-2404
+            host: ubuntu-24.04
           - name: windows
-            host: blacksmith-4vcpu-windows-2025
+            host: windows-2025
     runs-on: ${{ matrix.settings.host }}
     defaults:
       run:
@@ -146,7 +146,7 @@ jobs:
       matrix:
         settings:
           - name: windows-x64
-            host: blacksmith-4vcpu-windows-2025
+            host: windows-2025
           - name: macos-x64
             host: macos-26-intel
           - name: macos-arm64
@@ -186,9 +186,9 @@ jobs:
       matrix:
         settings:
           - name: linux
-            host: blacksmith-4vcpu-ubuntu-2404
+            host: ubuntu-24.04
           - name: windows
-            host: blacksmith-4vcpu-windows-2025
+            host: windows-2025
     runs-on: ${{ matrix.settings.host }}
     defaults:
       run:
@@ -254,9 +254,9 @@ jobs:
       matrix:
         settings:
           - name: linux
-            host: blacksmith-4vcpu-ubuntu-2404
+            host: ubuntu-24.04
           - name: windows
-            host: blacksmith-4vcpu-windows-2025
+            host: windows-2025
         # Playwright splits whole spec files across shards by test count, not duration. Every app-N
         # entry must use the same total, and the entries must cover 1..total. The service worker suite
         # reuses shard 2's production build. Each component suite runs once per OS in its own leg, so the
@@ -359,7 +359,7 @@ jobs:
   # the built main process, the native splash document and its 20x20px ring.
   desktop:
     name: desktop (windows)
-    runs-on: blacksmith-4vcpu-windows-2025
+    runs-on: windows-2025
     defaults:
       run:
         shell: bash
@@ -396,14 +396,12 @@ jobs:
       matrix:
         settings:
           - name: windows
-            host: blacksmith-4vcpu-windows-2025
+            host: windows-2025
           - name: macos-arm64
             host: macos-26
           - name: macos-x64
             host: macos-26-intel
     runs-on: ${{ matrix.settings.host }}
-    env:
-      BUN_INSTALL_CACHE_DIR: ${{ runner.temp }}/bun-desktop-only
     defaults:
       run:
         shell: bash
@@ -420,9 +418,14 @@ jobs:
         run: bun run verify:vendor
 
       - name: Install desktop dependencies
+        env:
+          # `runner` is not available in a job-level `env`; it is valid on a step.
+          BUN_INSTALL_CACHE_DIR: ${{ runner.temp }}/bun-desktop-only
         run: bun run install:desktop
 
       - name: Assert desktop-only dependency isolation
+        env:
+          BUN_INSTALL_CACHE_DIR: ${{ runner.temp }}/bun-desktop-only
         run: |
           test ! -e node_modules/@solidjs/start
           test ! -e "$BUN_INSTALL_CACHE_DIR/@solidjs/start"
@@ -451,14 +454,12 @@ jobs:
       matrix:
         settings:
           - name: windows
-            host: blacksmith-4vcpu-windows-2025
+            host: windows-2025
           - name: macos-arm64
             host: macos-26
           - name: macos-x64
             host: macos-26-intel
     runs-on: ${{ matrix.settings.host }}
-    env:
-      BUN_INSTALL_CACHE_DIR: ${{ runner.temp }}/bun-workspace
     defaults:
       run:
         shell: bash
@@ -475,6 +476,9 @@ jobs:
         run: bun run verify:vendor
 
       - name: Install workspace dependencies
+        env:
+          # `runner` is not available in a job-level `env`; it is valid on a step.
+          BUN_INSTALL_CACHE_DIR: ${{ runner.temp }}/bun-workspace
         run: bun install --frozen-lockfile --ignore-scripts
 
       - name: Assert no preview dependency
@@ -509,7 +513,7 @@ jobs:
       fail-fast: false
       matrix:
         os: [linux, windows]
-    runs-on: blacksmith-4vcpu-ubuntu-2404
+    runs-on: ubuntu-24.04
     steps:
       - name: Check browser test results
         env:
