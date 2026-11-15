@@ -29,6 +29,8 @@ type Harness = {
 }
 
 type MountOptions = {
+  /** Addresses the stored project directly, for a project no directory can find. */
+  projectID?: string
   stored?: ProjectV2Info[]
   loadError?: Error
   saveError?: Error
@@ -46,6 +48,7 @@ const mount = (options: MountOptions = {}): Harness => {
   const model = createRoot((root) => {
     dispose = root
     return createProjectFolders({
+      projectID: options.projectID,
       directory: options.directory ?? "/w/app",
       fallbackName: "app",
       deps: {
@@ -110,6 +113,41 @@ describe("folder draft model", () => {
     model.add(["/w/one", "/w/two"])
 
     expect(model.state.roots).toEqual(["/w/app", "/w/one", "/w/two"])
+    harness.dispose()
+  })
+
+  test("the first folder added to a folderless project becomes its primary root", async () => {
+    const harness = mount({ projectID: "prj_app", stored: [project({ name: "proj1", roots: [], defaultRoot: null })] })
+    const model = await loaded(harness)
+
+    model.add("D:\\project\\proj1")
+
+    expect(model.state.roots).toEqual(["D:\\project\\proj1"])
+    expect(model.state.defaultRoot).toBe("D:\\project\\proj1")
+    expect(model.rows().map((row) => row.primary)).toEqual([true])
+    await model.save()
+    expect(harness.saves[0]).toMatchObject({ roots: ["D:\\project\\proj1"], defaultRoot: "D:\\project\\proj1" })
+    harness.dispose()
+  })
+
+  test("an existing primary is preserved when another folder is added", async () => {
+    const harness = mount({ stored: [project({ roots: ["/w/app", "/w/shared"], defaultRoot: "/w/shared" })] })
+    const model = await loaded(harness)
+
+    model.add("/w/extra")
+
+    expect(model.state.defaultRoot).toBe("/w/shared")
+    expect(model.rows().map((row) => row.primary)).toEqual([false, true, false])
+    harness.dispose()
+  })
+
+  test("drops a stored primary that is no longer one of the project folders", async () => {
+    const harness = mount({ stored: [project({ roots: ["/w/app"], defaultRoot: "/w/gone" })] })
+    const model = await loaded(harness)
+
+    expect(model.state.defaultRoot).toBeNull()
+    expect(model.rows().map((row) => row.primary)).toEqual([false])
+    expect(model.dirty()).toBe(false)
     harness.dispose()
   })
 

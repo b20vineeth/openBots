@@ -1676,6 +1676,7 @@ export const dict = {
   "project.folders.add": "Add folder",
   "project.folders.save": "Save",
   "project.folders.saving": "Saving…",
+  "sidebar.project.workspaceMissing": "This project has no folder to run in. Add a folder to continue.",
   "project.folders.cancel": "Cancel",
   "project.folders.error.duplicate": "That folder is already part of this project.",
   "project.folders.error.invalid": "Choose an absolute folder path.",

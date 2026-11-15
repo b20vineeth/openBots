@@ -1,5 +1,8 @@
 import { Session } from "@openbots/core/session"
 import { ProjectRoots } from "@openbots/core/project-roots"
+import { ProjectV2 } from "@openbots/core/project-v2"
+import { Location } from "@openbots/core/location"
+import { FSUtil } from "@openbots/util/fs-util"
 import { SessionStats } from "@openbots/core/session/stats"
 import { SessionTitle } from "@openbots/core/session/title"
 import { SessionTransfer } from "@openbots/core/session/transfer"
@@ -34,7 +37,6 @@ import {
   ProjectV2NotFoundError,
   ProjectV2ValidationError,
 } from "@openbots/protocol/errors"
-import { AbsolutePath } from "@openbots/core/schema"
 import { ServerAuth } from "../auth"
 import { locationErrors } from "../location"
 import { failedMessageDecode, failedSnapshot, missingMessage, missingSession } from "./session-error"
@@ -130,6 +132,8 @@ export const SessionHandler = HttpApiBuilder.group(Api, "server.session", (handl
   Effect.gen(function* () {
     const session = yield* Session.Service
     const roots = yield* ProjectRoots.Service
+    const projectsV2 = yield* ProjectV2.Service
+    const fs = yield* FSUtil.Service
     const transfer = yield* SessionTransfer.Service
     const taskStore = yield* TaskStore.Service
     const requireOwnedForm = Effect.fnUntraced(function* (sessionID: Form.Info["sessionID"], formID: Form.ID) {
@@ -152,6 +156,74 @@ export const SessionHandler = HttpApiBuilder.group(Api, "server.session", (handl
         ),
         Effect.as(HttpApiSchema.NoContent.make()),
       )
+
+    /**
+     * The directory a session may run in. A project's stored roots own that decision, so an explicit
+     * location is only accepted when the selected project authorizes it, and the server never falls back
+     * to its own working directory.
+     */
+    const sessionLocation = Effect.fnUntraced(function* (
+      projectV2ID: ProjectV2.ID | undefined,
+      requested: Location.Ref | undefined,
+    ) {
+      if (projectV2ID === undefined) {
+        if (requested === undefined)
+          return yield* new InvalidRequestError({
+            message: "A conversation outside a project needs an explicit location",
+            field: "location",
+          })
+        if (!(yield* fs.isDir(requested.directory)))
+          return yield* new InvalidRequestError({
+            message: `Directory is unavailable: ${requested.directory}`,
+            field: "location",
+          })
+        return requested
+      }
+      const project = yield* projectsV2.get(projectV2ID).pipe(
+        Effect.catchTag(
+          "ProjectV2.NotFoundError",
+          (error) => new ProjectV2NotFoundError({ projectID: error.projectID, message: "Project not found" }),
+        ),
+      )
+      const directory = yield* ProjectV2.locationFor(project, requested?.directory).pipe(
+        Effect.catchTag(
+          "ProjectV2.ValidationError",
+          (error) => new ProjectV2ValidationError({ message: error.message, field: error.field }),
+        ),
+      )
+      if (!(yield* fs.isDir(directory)))
+        return yield* new InvalidRequestError({
+          message: `Directory is unavailable: ${directory}`,
+          field: "location",
+        })
+      return requested === undefined ? { directory } : { ...requested, directory }
+    })
+
+    /**
+     * A stored conversation keeps its project, but its directory is historical: one created before its
+     * project's folders were corrected can point outside them. Execution is refused with that reason
+     * rather than running work in an unauthorized directory, while moving or reassociating the
+     * conversation stays the explicit, validated repair.
+     */
+    const requireSessionScope = Effect.fnUntraced(function* (info: {
+      readonly projectV2ID?: ProjectV2.ID | undefined
+      readonly location: Location.Ref
+    }) {
+      if (info.projectV2ID === undefined) return
+      const project = yield* projectsV2.get(info.projectV2ID).pipe(Effect.orElseSucceed(() => undefined))
+      if (project === undefined) return
+      yield* ProjectV2.locationFor(project, info.location.directory).pipe(
+        Effect.asVoid,
+        Effect.catchTag(
+          "ProjectV2.ValidationError",
+          (error) =>
+            new InvalidRequestError({
+              message: `This conversation cannot run in '${info.location.directory}': ${error.message}`,
+              field: "location",
+            }),
+        ),
+      )
+    })
 
     return handlers
       .handle(
@@ -222,7 +294,7 @@ export const SessionHandler = HttpApiBuilder.group(Api, "server.session", (handl
                 permissions: ctx.payload.permissions,
                 projectV2ID: ctx.payload.projectV2ID,
                 ...(ctx.payload.parentID === undefined
-                  ? { location: ctx.payload.location ?? { directory: AbsolutePath.make(process.cwd()) } }
+                  ? { location: yield* sessionLocation(ctx.payload.projectV2ID, ctx.payload.location) }
                   : { parentID: ctx.payload.parentID }),
               })
               .pipe(
@@ -246,7 +318,7 @@ export const SessionHandler = HttpApiBuilder.group(Api, "server.session", (handl
             data: yield* transfer
               .import({
                 data: { info: ctx.payload.info, messages: ctx.payload.messages },
-                location: ctx.payload.location ?? { directory: AbsolutePath.make(process.cwd()) },
+                location: yield* sessionLocation(ctx.payload.info.projectV2ID, ctx.payload.location),
               })
               .pipe(
                 Effect.catchTag("Session.NotFoundError", missingSession),
@@ -461,6 +533,10 @@ export const SessionHandler = HttpApiBuilder.group(Api, "server.session", (handl
       .handle(
         "session.prompt",
         Effect.fn(function* (ctx) {
+          const info = yield* session
+            .get(ctx.params.sessionID)
+            .pipe(Effect.catchTag("Session.NotFoundError", missingSession))
+          yield* requireSessionScope(info)
           return {
             data: yield* session
               .prompt({
@@ -584,6 +660,10 @@ export const SessionHandler = HttpApiBuilder.group(Api, "server.session", (handl
       .handle(
         "session.shell",
         Effect.fn(function* (ctx) {
+          const info = yield* session
+            .get(ctx.params.sessionID)
+            .pipe(Effect.catchTag("Session.NotFoundError", missingSession))
+          yield* requireSessionScope(info)
           yield* session
             .shell({ sessionID: ctx.params.sessionID, id: ctx.payload.id, command: ctx.payload.command })
             .pipe(Effect.catchTag("Session.NotFoundError", missingSession))

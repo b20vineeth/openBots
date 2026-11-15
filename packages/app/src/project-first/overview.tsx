@@ -5,16 +5,20 @@ import { useGlobal } from "@/runtime/server/runtime"
 import { ServerConnection, useServers } from "@/runtime/server/registry"
 import { Navigate } from "@solidjs/router"
 import { projectHref, requireServerKey, sessionHref, tasksHref } from "@/shell/routes/session"
-import { conversationTitle } from "./sidebar-state"
+import { buildNewConversationInput, conversationTitle } from "./sidebar-state"
 import { useLanguage } from "@/runtime/i18n/language"
+import { useSettingsSurface } from "@/settings/surface"
 
 export function ProjectOverview() {
   const params = useParams<{ serverKey: string; projectID: string }>()
   const global = useGlobal()
   const servers = useServers()
   const navigate = useNavigate()
+  const language = useLanguage()
+  const settingsSurface = useSettingsSurface()
   const [project, setProject] = createSignal<ProjectV2Info>()
   const [sessions, setSessions] = createSignal<SessionInfo[]>([])
+  const [error, setError] = createSignal<string>()
   const context = () => {
     const connection = servers.visible.find((item) => ServerConnection.key(item) === requireServerKey(params.serverKey))
     return connection ? global.ensureServerCtx(connection) : undefined
@@ -37,11 +41,30 @@ export function ProjectOverview() {
     const ctx = context()
     const value = project()
     if (!ctx || !value) return
-    const session = await ctx.sdk.api.session.create({
-      projectV2ID: value.id,
-      location: value.defaultRoot ? { directory: value.defaultRoot } : undefined,
-    })
+    const input = buildNewConversationInput(value)
+    // A project that cannot name a folder cannot host a chat. The send is refused with the reason, and
+    // adding the folder happens in the project's own folder editor.
+    if (input === undefined) {
+      setError(language.t("sidebar.project.workspaceMissing"))
+      return
+    }
+    setError(undefined)
+    const session = await ctx.sdk.api.session.create(input)
     navigate(`/server/${params.serverKey}/session/${session.id}`)
+  }
+
+  const openFolders = () => {
+    const value = project()
+    const connection = servers.visible.find(
+      (item) => ServerConnection.key(item) === requireServerKey(params.serverKey),
+    )
+    if (!value || !connection) return
+    settingsSurface.openProject({
+      server: ServerConnection.key(connection),
+      project: value.defaultRoot ?? value.roots[0] ?? "",
+      projectID: value.id,
+      tab: "general",
+    })
   }
 
   return (
@@ -60,6 +83,14 @@ export function ProjectOverview() {
                 <button class="rounded-md bg-background-invert px-4 py-2 text-sm font-medium text-text-invert" onClick={() => void createConversation()}>New Chat</button>
               </div>
             </div>
+            <Show when={error()}>
+              {(message) => (
+                <div role="alert" class="mt-4 flex items-center justify-between gap-3 rounded-lg bg-background-feedback-error px-3 py-2 text-xs text-text-feedback-error">
+                  <span>{message()}</span>
+                  <button class="shrink-0 font-medium underline" onClick={openFolders}>{language.t("project.folders.add")}</button>
+                </div>
+              )}
+            </Show>
             <section class="mt-10 rounded-xl border border-border-weak-base bg-background-strong p-5">
               <h2 class="text-sm font-semibold text-text-strong">Project instructions</h2>
               <p class="mt-3 whitespace-pre-wrap text-sm leading-6 text-text-weak">{value().instructions || "No shared project instructions yet."}</p>

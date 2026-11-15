@@ -307,16 +307,10 @@ const layer = Layer.effect(
     ) {
       if (projectV2ID === undefined) return undefined
       const project = yield* projectsV2.get(projectV2ID)
-      if (project.roots.length === 0) return project
-      const allowed = project.roots.some((root) => {
-        const relative = path.relative(root, location.directory)
-        return relative === "" || (!relative.startsWith("..") && !path.isAbsolute(relative))
-      })
-      if (allowed) return project
-      return yield* new ProjectV2.ValidationError({
-        message: "Conversation location must be inside a configured project root",
-        field: "location",
-      })
+      // The project's stored folders authorize this conversation's directory, and a project without a
+      // folder has no directory a conversation may run in, so it fails here instead of inheriting one.
+      yield* ProjectV2.locationFor(project, location.directory)
+      return project
     })
 
     const result = Service.of({

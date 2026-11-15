@@ -1,4 +1,5 @@
 import { expect } from "bun:test"
+import os from "node:os"
 import { OpenCode, type SessionMessageInfo } from "@openbots/client"
 import { Session } from "@openbots/schema/session"
 import { Effect } from "effect"
@@ -47,8 +48,12 @@ const setup = Effect.gen(function* () {
     }),
   })
   const session = yield* Effect.promise(async () => {
-    const template = await api.session.create({ title: "Message filtering" })
-    return api.session.import({ info: { ...template, id: Session.ID.create() }, messages })
+    const template = await api.session.create({ title: "Message filtering", location: { directory: os.tmpdir() } })
+    return api.session.import({
+      info: { ...template, id: Session.ID.create() },
+      messages,
+      location: { directory: os.tmpdir() },
+    })
   })
   return { api, handler, sessionID: session.id }
 })

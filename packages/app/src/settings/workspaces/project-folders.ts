@@ -97,6 +97,16 @@ export function sameRoots(left: readonly string[], right: readonly string[]) {
   return left.length === right.length && left.every((root, index) => sameFolder(root, right[index] ?? ""))
 }
 
+/**
+ * A primary folder is only meaningful while the folder list still contains it. A record written by an
+ * older build can name a folder it no longer associates, and that stale reference must never be shown
+ * or saved back as a primary.
+ */
+function savedPrimary(roots: readonly string[], defaultRoot: string | null | undefined) {
+  if (!defaultRoot) return null
+  return roots.some((root) => sameFolder(root, defaultRoot)) ? defaultRoot : null
+}
+
 function messageOf(cause: unknown) {
   return cause instanceof Error ? cause.message : String(cause)
 }
@@ -135,10 +145,10 @@ export function createProjectFolders(options: ProjectFoldersOptions) {
       projectID: project.id,
       name: project.name,
       roots: [...project.roots],
-      defaultRoot: project.defaultRoot ?? null,
+      defaultRoot: savedPrimary(project.roots, project.defaultRoot),
       savedName: project.name,
       savedRoots: [...project.roots],
-      savedDefaultRoot: project.defaultRoot ?? null,
+      savedDefaultRoot: savedPrimary(project.roots, project.defaultRoot),
       checks: [],
       error: undefined,
     })
@@ -216,7 +226,13 @@ export function createProjectFolders(options: ProjectFoldersOptions) {
       accepted.push(directory)
     }
     if (accepted.length === 0) return
-    setState({ roots: [...state.roots, ...accepted], error: undefined })
+    setState({
+      roots: [...state.roots, ...accepted],
+      // The first folder a project gains is the folder its conversations start in, so it becomes the
+      // primary root instead of leaving a single-folder project without one.
+      defaultRoot: state.roots.length === 0 && state.defaultRoot === null ? (accepted[0] ?? null) : state.defaultRoot,
+      error: undefined,
+    })
   }
 
   const remove = (directory: string) => {

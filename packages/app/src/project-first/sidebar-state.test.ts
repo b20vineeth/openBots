@@ -129,18 +129,37 @@ describe("sidebar opened folders", () => {
 })
 
 describe("sidebar new conversation creation", () => {
-  test("uses the project default root as the session directory", () => {
-    expect(buildNewConversationInput({ id: "p1", defaultRoot: "/repo" })).toEqual({
+  test("uses the project primary root as the session directory", () => {
+    expect(buildNewConversationInput({ id: "p1", roots: ["/repo", "/shared"], defaultRoot: "/shared" })).toEqual({
+      projectV2ID: "p1",
+      location: { directory: "/shared" },
+    })
+  })
+
+  test("uses the only folder when the project stores no primary root", () => {
+    expect(buildNewConversationInput({ id: "p1", roots: ["/repo"], defaultRoot: null })).toEqual({
       projectV2ID: "p1",
       location: { directory: "/repo" },
     })
   })
 
-  test("omits the session location when the project has no default root", () => {
-    expect(buildNewConversationInput({ id: "p1", defaultRoot: null })).toEqual({
-      projectV2ID: "p1",
-      location: undefined,
-    })
+  test("refuses a chat when the project cannot name one folder", () => {
+    expect(buildNewConversationInput({ id: "p1", roots: [], defaultRoot: null })).toBeUndefined()
+    expect(buildNewConversationInput({ id: "p1", roots: ["/a", "/b"], defaultRoot: null })).toBeUndefined()
+  })
+
+  test("ignores a primary that is not one of the project's folders", () => {
+    expect(buildNewConversationInput({ id: "p1", roots: ["/a", "/b"], defaultRoot: "/gone" })).toBeUndefined()
+  })
+
+  test("keeps a Windows workspace path intact", () => {
+    expect(
+      buildNewConversationInput({
+        id: "p1",
+        roots: ["C:\\project\\proj1"],
+        defaultRoot: "C:\\project\\proj1",
+      }),
+    ).toEqual({ projectV2ID: "p1", location: { directory: "C:\\project\\proj1" } })
   })
 
   test("expands collapsed project when new conversation is created", () => {

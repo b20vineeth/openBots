@@ -102,9 +102,19 @@ export function containsDirectory(root: string, directory: string) {
   return target === base || target.startsWith(`${base}/`)
 }
 
-export function buildNewConversationInput(project: Pick<ProjectV2Info, "id" | "defaultRoot">) {
-  return {
-    projectV2ID: project.id,
-    location: project.defaultRoot ? { directory: project.defaultRoot } : undefined,
-  }
+/**
+ * The project folder a new conversation runs in. The stored primary folder answers, and a single folder
+ * is unambiguous on its own. Anything else has no safe default: a chat must never be created in the
+ * server's own working directory because the project could not name a folder.
+ */
+export function newConversationDirectory(project: Pick<ProjectV2Info, "roots" | "defaultRoot">) {
+  const primary = project.defaultRoot?.trim()
+  if (primary && project.roots.some((root) => containsDirectory(root, primary))) return primary
+  return project.roots.length === 1 ? project.roots[0] : undefined
+}
+
+/** The create-session request for a new chat, or undefined when the project has no unambiguous folder. */
+export function buildNewConversationInput(project: Pick<ProjectV2Info, "id" | "roots" | "defaultRoot">) {
+  const directory = newConversationDirectory(project)
+  return directory === undefined ? undefined : { projectV2ID: project.id, location: { directory } }
 }

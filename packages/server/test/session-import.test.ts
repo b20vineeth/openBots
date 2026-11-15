@@ -1,4 +1,5 @@
 import { expect } from "bun:test"
+import os from "node:os"
 import { Session } from "@openbots/schema/session"
 import { Effect, Schema } from "effect"
 import { it } from "../../core/test/lib/effect"
@@ -6,6 +7,8 @@ import { ServerFetch } from "../src/fetch"
 
 const SessionResponse = Schema.Struct({ data: Schema.toEncoded(Session.Info) })
 const SessionsResponse = Schema.Struct({ data: Schema.Array(Schema.toEncoded(Session.Info)) })
+// An import names its own directory: the server never falls back to the process working directory.
+const DIRECTORY = os.tmpdir()
 
 const setup = Effect.gen(function* () {
   const handler = yield* ServerFetch.make({
@@ -31,12 +34,15 @@ const setup = Effect.gen(function* () {
 it.live("preserves imported parentID through HTTP import, read, and parent filter", () =>
   Effect.gen(function* () {
     const request = yield* setup
-    const parent = Schema.decodeUnknownSync(SessionResponse)(yield* request("/api/session", { title: "Parent" }))
+    const parent = Schema.decodeUnknownSync(SessionResponse)(
+      yield* request("/api/session", { title: "Parent", location: { directory: DIRECTORY } }),
+    )
     const id = Session.ID.create()
     const imported = Schema.decodeUnknownSync(SessionResponse)(
       yield* request("/api/experimental/session/import", {
         info: { ...parent.data, id, parentID: parent.data.id, title: "Imported child" },
         messages: [],
+        location: { directory: DIRECTORY },
       }),
     )
     const read = Schema.decodeUnknownSync(SessionResponse)(yield* request(`/api/session/${id}`))
@@ -54,10 +60,13 @@ it.live("preserves imported parentID through HTTP import, read, and parent filte
 it.live("upgrades native data in transcripts exported before v2.1", () =>
   Effect.gen(function* () {
     const request = yield* setup
-    const template = Schema.decodeUnknownSync(SessionResponse)(yield* request("/api/session", {}))
+    const template = Schema.decodeUnknownSync(SessionResponse)(
+      yield* request("/api/session", { location: { directory: DIRECTORY } }),
+    )
     const id = Session.ID.create()
     yield* request("/api/experimental/session/import", {
       info: { ...template.data, id },
+      location: { directory: DIRECTORY },
       messages: [
         {
           id: "msg_legacy",
@@ -115,11 +124,17 @@ it.live("upgrades native data in transcripts exported before v2.1", () =>
 it.live("rejects an invalid imported message without creating the session", () =>
   Effect.gen(function* () {
     const request = yield* setup
-    const template = Schema.decodeUnknownSync(SessionResponse)(yield* request("/api/session", {}))
+    const template = Schema.decodeUnknownSync(SessionResponse)(
+      yield* request("/api/session", { location: { directory: DIRECTORY } }),
+    )
     const id = Session.ID.create()
     const error = yield* request(
       "/api/experimental/session/import",
-      { info: { ...template.data, id }, messages: [{ id: "msg_invalid", type: "assistant" }] },
+      {
+        info: { ...template.data, id },
+        messages: [{ id: "msg_invalid", type: "assistant" }],
+        location: { directory: DIRECTORY },
+      },
       400,
     )
     expect(error).toMatchObject({
@@ -134,12 +149,14 @@ it.live("rejects an invalid imported message without creating the session", () =
   it.live(`rejects a ${parent} parent without creating the imported session`, () =>
     Effect.gen(function* () {
       const request = yield* setup
-      const template = Schema.decodeUnknownSync(SessionResponse)(yield* request("/api/session", {}))
+      const template = Schema.decodeUnknownSync(SessionResponse)(
+        yield* request("/api/session", { location: { directory: DIRECTORY } }),
+      )
       const id = Session.ID.create()
       const parentID = parent === "self" ? id : Session.ID.create()
       const error = yield* request(
         "/api/experimental/session/import",
-        { info: { ...template.data, id, parentID }, messages: [] },
+        { info: { ...template.data, id, parentID }, messages: [], location: { directory: DIRECTORY } },
         404,
       )
       expect(error).toMatchObject({ _tag: "SessionNotFoundError", sessionID: parentID })

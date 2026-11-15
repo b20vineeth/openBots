@@ -48,6 +48,49 @@ export class ValidationError extends Schema.TaggedError<ValidationError>()(
 
 export type Error = NotFoundError | ValidationError
 
+/** `target` is `root` or inside it; equivalent path spellings name the same directory. */
+const inside = (root: AbsolutePath, target: AbsolutePath) => {
+  const relative = path.relative(root, target)
+  return relative === "" || (!relative.startsWith("..") && !path.isAbsolute(relative))
+}
+
+/**
+ * The directory a conversation in this project may use.
+ *
+ * An explicit request is only honored inside the project's authorized folders. Without one the primary
+ * folder answers, and a single-folder project is unambiguous by construction. A project with several
+ * folders and no primary has no safe default, so the caller must choose instead of the server picking
+ * an arbitrary folder.
+ */
+export const locationFor = (
+  project: Pick<Info, "roots" | "defaultRoot">,
+  requested?: AbsolutePath,
+): Effect.Effect<AbsolutePath, ValidationError> =>
+  Effect.gen(function* () {
+    const roots = project.roots
+    if (roots.length === 0)
+      return yield* new ValidationError({
+        message: "This project has no source folder. Add a folder before starting a conversation.",
+        field: requested === undefined ? "projectV2ID" : "location",
+      })
+    if (requested !== undefined) {
+      if (!roots.some((root) => inside(root, requested)))
+        return yield* new ValidationError({
+          message: `Location '${requested}' is outside this project's source folders`,
+          field: "location",
+        })
+      return requested
+    }
+    const primary = project.defaultRoot
+    if (primary !== null && roots.some((root) => sameDirectory(root, primary))) return primary
+    const only = roots.length === 1 ? roots[0] : undefined
+    if (only !== undefined) return only
+    return yield* new ValidationError({
+      message: `This project has ${roots.length} source folders and no primary folder. Choose the folder this conversation should use.`,
+      field: "location",
+    })
+  })
+
 export interface Interface {
   readonly create: (input: CreateInput) => Effect.Effect<Info, ValidationError>
   readonly get: (projectID: ID) => Effect.Effect<Info, NotFoundError>
@@ -156,6 +199,9 @@ export const layer = Layer.effect(
         }
 
         const { canonicalRoots, canonicalDefault } = yield* validateRootsAndDefault(input.roots, input.defaultRoot)
+        // A single-folder project has exactly one directory its conversations can run in, so that folder
+        // is stored as the primary root. Several folders keep only a primary the caller chose.
+        const primaryRoot = canonicalDefault ?? (canonicalRoots.length === 1 ? (canonicalRoots[0] ?? null) : null)
 
         const id = input.id ?? ID.create()
         const now = Date.now()
@@ -170,7 +216,7 @@ export const layer = Layer.effect(
             icon: input.icon ?? null,
             color: input.color ?? null,
             roots: canonicalRoots,
-            default_root: canonicalDefault,
+            default_root: primaryRoot,
             preferences: input.preferences ?? null,
             is_pinned: input.isPinned ?? false,
             time_created: now,
@@ -223,12 +269,18 @@ export const layer = Layer.effect(
         }
 
         let nextRoots = [...existing.roots]
-        let nextDefault = existing.defaultRoot
+        // A stored primary its own roots no longer contain is legacy state. Treat it as absent so a later
+        // edit can repair it instead of failing every write against an unreachable reference.
+        const storedPrimary = existing.defaultRoot
+        let nextDefault =
+          storedPrimary !== null && existing.roots.some((root) => sameDirectory(root, storedPrimary))
+            ? storedPrimary
+            : null
 
         if (input.roots !== undefined) {
           const resolved = yield* validateRootsAndDefault(
             input.roots,
-            input.defaultRoot !== undefined ? input.defaultRoot : existing.defaultRoot,
+            input.defaultRoot !== undefined ? input.defaultRoot : nextDefault,
           )
           nextRoots = resolved.canonicalRoots
           nextDefault = resolved.canonicalDefault
@@ -272,6 +324,10 @@ export const layer = Layer.effect(
             })
         }
 
+        // One folder always identifies its own primary, so an edit that leaves a single folder stores it
+        // rather than leaving implicit conversation creation ambiguous.
+        const primaryRoot = nextDefault ?? (nextRoots.length === 1 ? (nextRoots[0] ?? null) : null)
+
         const now = Date.now()
         const row = yield* db
           .update(ProjectV2Table)
@@ -282,7 +338,7 @@ export const layer = Layer.effect(
             icon: input.icon !== undefined ? input.icon : (existing.icon ?? null),
             color: input.color !== undefined ? input.color : (existing.color ?? null),
             roots: nextRoots,
-            default_root: nextDefault,
+            default_root: primaryRoot,
             preferences: input.preferences !== undefined ? input.preferences : (existing.preferences ?? null),
             is_pinned: input.isPinned !== undefined ? input.isPinned : existing.isPinned,
             time_updated: now,

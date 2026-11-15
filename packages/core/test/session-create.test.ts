@@ -153,6 +153,49 @@ describe("Session.create", () => {
     }),
   )
 
+  it.effect("refuses a folderless project as a conversation workspace", () =>
+    Effect.gen(function* () {
+      const projects = yield* ProjectV2.Service
+      const sessions = yield* Session.Service
+      const project = yield* projects.create({ name: "No folder", roots: [], defaultRoot: null })
+
+      const error = yield* sessions.create({ location, projectV2ID: project.id }).pipe(Effect.flip)
+
+      expect(error).toBeInstanceOf(ProjectV2.ValidationError)
+    }),
+  )
+
+  it.effect("children inherit their parent's directory and project", () =>
+    Effect.gen(function* () {
+      const projects = yield* ProjectV2.Service
+      const sessions = yield* Session.Service
+      const project = yield* projects.create({ name: "Delegation", roots: [location.directory] })
+      const parent = yield* sessions.create({ location, projectV2ID: project.id })
+      const child = yield* sessions.create({ parentID: parent.id })
+
+      expect(child.location).toEqual(parent.location)
+      expect(child.projectV2ID).toBe(project.id)
+    }),
+  )
+
+  it.effect("each project keeps its own working directory", () =>
+    Effect.gen(function* () {
+      const projects = yield* ProjectV2.Service
+      const sessions = yield* Session.Service
+      const elsewhere = Location.Ref.make({ directory: AbsolutePath.make("/elsewhere") })
+      const first = yield* projects.create({ name: "proj1", roots: [location.directory] })
+      const second = yield* projects.create({ name: "proj2", roots: [elsewhere.directory] })
+
+      const one = yield* sessions.create({ location, projectV2ID: first.id })
+      const two = yield* sessions.create({ location: elsewhere, projectV2ID: second.id })
+
+      expect(one.location.directory).toBe(location.directory)
+      expect(two.location.directory).toBe(elsewhere.directory)
+      expect((yield* sessions.get(one.id)).location.directory).toBe(location.directory)
+      expect((yield* sessions.get(two.id)).projectV2ID).toBe(second.id)
+    }),
+  )
+
   it.effect("assigns and unassigns a legacy conversation without changing its history", () =>
     Effect.gen(function* () {
       const projects = yield* ProjectV2.Service

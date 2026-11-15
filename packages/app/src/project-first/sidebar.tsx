@@ -235,11 +235,19 @@ export function ProjectFirstSidebar() {
   const newConversation = async (project: ProjectV2Info) => {
     const ctx = context()
     if (!ctx || busy()) return
+    const input = buildNewConversationInput(project)
+    // A chat cannot guess its directory. Without an unambiguous project folder the send is refused, and
+    // the project's folder editor is where the missing folder is added.
+    if (input === undefined) {
+      setError(language.t("sidebar.project.workspaceMissing"))
+      openProjectSettings(project)
+      return
+    }
     setBusy(true)
     setError(undefined)
     ensureExpanded(project.id)
     try {
-      const session = await ctx.sdk.api.session.create(buildNewConversationInput(project))
+      const session = await ctx.sdk.api.session.create(input)
       await refresh()
       openConversation(session)
     } catch (cause) {

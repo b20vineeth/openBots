@@ -111,6 +111,16 @@ export function SessionProjectMenu(props: {
             <Icon name="folder" class="size-4" />
           </span>
           <span class="max-w-[200px] truncate">{projectName()}</span>
+          <Show when={props.directory}>
+            <span
+              data-slot="session-workspace"
+              dir="ltr"
+              class="max-w-[240px] truncate font-normal text-[12px] text-text-weaker"
+              title={props.directory}
+            >
+              {props.directory}
+            </span>
+          </Show>
         </Menu.Trigger>
       </Tooltip>
       <Menu.Portal>
