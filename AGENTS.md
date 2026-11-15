@@ -3,6 +3,94 @@
 - This repository does not use Changesets. Do not add `.changeset` files; follow the existing release workflow instead.
 - The default branch is `dev`. Base branches and worktrees on `origin/dev`, target PRs at `dev`, and diff against `origin/dev` unless told otherwise.
 
+## Mandatory Git Branching and Promotion Workflow
+
+Every change follows `feature branch → dev → main`. `dev` is the default and integration branch; `main`
+is the stable branch. No agent or contributor edits application code directly on `dev` or `main`, and no
+work starts on either branch.
+
+### Feature branches
+
+Create a dedicated branch from the latest verified `origin/dev` before changing anything, unless an
+approved task requires a different base. Confirm the repository identity, `git status`, and the current
+branch first, and isolate unrelated uncommitted work instead of overwriting it.
+
+Complete the whole task on that branch:
+
+1. Analyze the existing implementation and identify the root cause before writing code.
+2. Reuse existing architecture and make the smallest change that fixes the whole problem.
+3. Add or update automated tests for the changed behavior.
+4. Run the relevant package tests, `bun run check`, and any applicable security checks.
+5. Review `git diff`, commit, push the branch, and confirm the remote contains the commit.
+
+All feature development and initial verification happen here. Do not request integration with unresolved
+regressions, and do not merge a feature before it is pushed and verified.
+
+### Integrating into dev
+
+1. Confirm the feature branch is pushed and its feature-level tests passed.
+2. Review the complete diff and confirm the implementation is approved.
+3. Merge into `dev`, preferably through a pull request targeting `dev`.
+4. Let `dev` CI run, then run integration and regression tests against the combined code: core runtime,
+   server APIs, desktop, UI components, agent and tool execution, multi-agent routing, filesystem
+   permissions, the sandbox, provider integration, MCP/UTCP, environments and credentials,
+   session/project isolation, Electron Playwright suites, and Windows or macOS behavior where the change
+   touches it.
+5. Run `bun run check` plus the affected regression suites. Do not claim a platform was verified when it
+   was not.
+
+### Fixing regressions on dev
+
+Reproduce the failure on `dev`, identify the responsible change, then create a regression-fix branch from
+the current `dev`, implement and test the correction there, push it, and merge it back into `dev`. Repeat
+until no new regression remains. Never edit `dev` directly to fix a regression: every code change is
+first committed and pushed on its own branch.
+
+Record pre-existing failures and environmental blockers separately from regressions this work introduced.
+Never weaken assertions, disable security, or skip tests to obtain a passing result.
+
+### Promoting dev to main
+
+1. Fetch both branches and verify `dev` contains the approved feature changes.
+2. Confirm CI and regression results, and review every commit between `main` and `dev`.
+3. Confirm no critical regression remains.
+4. Open a promotion pull request from `dev` to `main`, review it, and merge with the repository's
+   approved merge strategy.
+5. Verify `origin/main`, run post-merge validation, and confirm `main` contains all approved changes.
+
+If `main` has unique commits, reconcile them back into `dev` before promoting. Never merge an incomplete
+or unapproved branch into `main`.
+
+### CI expectations
+
+Feature pull requests and pushes on `dev` run `.github/workflows/check.yml` and
+`.github/workflows/test.yml`; pull requests and pushes on `main` run the same workflows. Deployment and
+release workflows keep their existing approved triggers, and no change may add a duplicate workflow. If
+branch protection or required checks cannot be configured with the available permissions, report the
+missing setting and the manual steps instead of weakening the existing rules.
+
+### Agent rules
+
+- Read the applicable `AGENTS.md` before changing code. Nested package files add rules; they do not
+  replace this workflow.
+- Confirm the current branch with `git status` every time. Never assume the checkout is the right branch.
+- Never commit to `dev` or `main` directly, and never force-push or rewrite shared history without
+  explicit authorization.
+- Never delete branches or audit evidence (`.audit/`) automatically.
+- If the working tree holds unrelated changes, stop and choose a safe isolation method rather than
+  overwriting them.
+
+### Required reporting
+
+Report completion in these distinct stages, and never present one as another:
+
+- **Feature branch:** branch name, base commit, files changed, root cause, implementation summary, tests
+  executed with pass/fail, commit SHA, push status.
+- **dev integration:** integrated commit SHA, integration test results, regression test results, fixes
+  required, remaining blockers.
+- **main promotion:** promotion status, final commit SHA, required CI status, post-merge validation,
+  remaining known limitations.
+
 ## Live TUI Testing
 
 - Run `bun run dev:live` from a development worktree to test its TUI against the currently elected `openbots` background server and live sessions.
@@ -26,9 +114,9 @@
 
 ## Branch Names
 
-Use a short branch name of at most three words, separated by hyphens. Do not use slashes or type prefixes such as `feat/` or `fix/`.
+Use `<type>/<slug>`, where the slug is at most three words separated by hyphens. Valid types are `feature`, `fix`, `ui`, `docs`, and `ci`; do not use `feat/`.
 
-Examples: `session-recovery`, `fix-scroll-state`, `regenerate-sdk`.
+Examples: `feature/OB-09-playwright-automation`, `fix/OB-workspace-resolution`, `ui/OB-chat-layout`, `docs/OB-agent-workflow`, `ci/OB-dev-regression`.
 
 ## Commits and PR Titles
 
