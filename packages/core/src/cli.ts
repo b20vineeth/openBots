@@ -1190,7 +1190,7 @@ function probe(
         stdout: result.stdout.toString("utf8"),
         stderr: result.stderr.toString("utf8"),
       })),
-      Effect.catch(() => Effect.succeed({ exitCode: -1, stdout: "", stderr: "" })),
+      Effect.orElseSucceed(() => ({ exitCode: -1, stdout: "", stderr: "" })),
     )
 }
 
