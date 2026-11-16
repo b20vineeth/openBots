@@ -53,7 +53,9 @@ export interface Interface {
   readonly findReferences: (
     input: CodeIndexSchema.FindReferencesInput,
   ) => Effect.Effect<CodeIndexSchema.ReferenceResult, CodeIndexSchema.Error>
-  readonly getIndexStatus: (input: CodeIndexSchema.StatusInput) => Effect.Effect<CodeIndexSchema.Status, CodeIndexSchema.Error>
+  readonly getIndexStatus: (
+    input: CodeIndexSchema.StatusInput,
+  ) => Effect.Effect<CodeIndexSchema.Status, CodeIndexSchema.Error>
   readonly rebuildIndex: (
     input: CodeIndexSchema.IndexProjectInput,
   ) => Effect.Effect<CodeIndexSchema.IndexSummary, CodeIndexSchema.Error>
@@ -103,8 +105,7 @@ const layer = Layer.effect(
     const resolveFile = Effect.fnUntraced(function* (directory: string, filePath: string) {
       const absolute = path.resolve(directory, filePath)
       const relative = relativePath(directory, absolute)
-      if (relative === undefined)
-        return yield* new CodeIndexSchema.InvalidPathError({ path: filePath, directory })
+      if (relative === undefined) return yield* new CodeIndexSchema.InvalidPathError({ path: filePath, directory })
       // A link inside the project can point anywhere, so containment is checked
       // against the canonical target, not the path the caller supplied.
       const canonical = yield* fs.resolve(absolute)
@@ -319,7 +320,7 @@ const layer = Layer.effect(
         filePath: candidate.absolute,
         content,
         maxFileSize: maxBytes,
-      }).pipe(Effect.catch(() => Effect.succeed(undefined)))
+      }).pipe(Effect.orElseSucceed(() => undefined))
       if (parsed === undefined) {
         yield* deleteFileRows(db, projectID, candidate.relative)
         return skipped(candidate.relative, "parse-error")
@@ -368,9 +369,7 @@ const layer = Layer.effect(
               if (entry.type !== "file") continue
               if (CodeIndexIgnore.ignored(rules, relative, false)) continue
               if (CodeParser.detectLanguage(entry.name) === undefined) continue
-              const info = yield* fs
-                .stat(path.join(current, entry.name))
-                .pipe(Effect.orElseSucceed(() => undefined))
+              const info = yield* fs.stat(path.join(current, entry.name)).pipe(Effect.orElseSucceed(() => undefined))
               if (info === undefined || info.type !== "File") continue
               const size = Number(info.size)
               if (size > maxBytes) continue
@@ -407,9 +406,7 @@ const layer = Layer.effect(
           Effect.orDie,
         )
 
-    const indexProject = Effect.fn("CodeIndex.indexProject")(function* (
-      input: CodeIndexSchema.IndexProjectInput,
-    ) {
+    const indexProject = Effect.fn("CodeIndex.indexProject")(function* (input: CodeIndexSchema.IndexProjectInput) {
       const directory = yield* authorize(input.projectID, input.directory)
       // A version mismatch means every stored row predates the current extractor
       // or grammar, so reuse would keep stale symbols alive.
@@ -590,7 +587,9 @@ const layer = Layer.effect(
             const references = yield* tx
               .select()
               .from(CodeReferenceTable)
-              .where(and(eq(CodeReferenceTable.project_id, input.projectID), eq(CodeReferenceTable.path, from.relative)))
+              .where(
+                and(eq(CodeReferenceTable.project_id, input.projectID), eq(CodeReferenceTable.path, from.relative)),
+              )
               .all()
             yield* deleteFileRows(tx, input.projectID, from.relative)
             if (symbols.length > 0)
@@ -649,9 +648,7 @@ const layer = Layer.effect(
       return rows.map(toSymbol)
     })
 
-    const getFileSymbols = Effect.fn("CodeIndex.getFileSymbols")(function* (
-      input: CodeIndexSchema.FileSymbolsInput,
-    ) {
+    const getFileSymbols = Effect.fn("CodeIndex.getFileSymbols")(function* (input: CodeIndexSchema.FileSymbolsInput) {
       const directory = yield* authorize(input.projectID, input.directory)
       const target = yield* resolveFile(directory, input.filePath)
       const file = yield* db
@@ -677,7 +674,9 @@ const layer = Layer.effect(
       return {
         path: target.relative,
         indexed: file !== undefined,
-        ...(file === undefined ? {} : { language: file.language, contentHash: file.content_hash, timeIndexed: file.time_indexed }),
+        ...(file === undefined
+          ? {}
+          : { language: file.language, contentHash: file.content_hash, timeIndexed: file.time_indexed }),
         symbols: symbols.map(toSymbol),
         imports: imports.map((row) => ({
           specifier: row.specifier,
@@ -847,14 +846,12 @@ const layer = Layer.effect(
         .all()
         .pipe(Effect.orDie)
       const importers = imports.flatMap((row) =>
-        CodeIndexResolve
-          .moduleTargets({
-            language: languages.get(row.path) ?? "typescript",
-            fromPath: row.path,
-            specifier: row.specifier,
-            files: languages,
-          })
-          .includes(definition.path)
+        CodeIndexResolve.moduleTargets({
+          language: languages.get(row.path) ?? "typescript",
+          fromPath: row.path,
+          specifier: row.specifier,
+          files: languages,
+        }).includes(definition.path)
           ? [
               {
                 path: row.path,
@@ -876,8 +873,7 @@ const layer = Layer.effect(
         ambiguous: ambiguous.slice(0, 20),
         unresolved,
         imports: importers.slice(0, 200),
-        note:
-          "Only references that resolve through an import or the enclosing scope are confirmed. Same-name declarations are reported as ambiguous or unresolved, and calls through reflection, string keys, dependency injection containers, or dynamic imports are not detected.",
+        note: "Only references that resolve through an import or the enclosing scope are confirmed. Same-name declarations are reported as ambiguous or unresolved, and calls through reflection, string keys, dependency injection containers, or dynamic imports are not detected.",
       } satisfies CodeIndexSchema.ReferenceResult
     })
 
@@ -901,9 +897,7 @@ const layer = Layer.effect(
         symbols,
         indexVersion: meta?.index_version ?? CodeIndexSchema.INDEX_VERSION,
         grammarVersion: meta?.grammar_version ?? CodeIndexSchema.GRAMMAR_VERSION,
-        ...(meta?.time_indexed === null || meta?.time_indexed === undefined
-          ? {}
-          : { lastIndexed: meta.time_indexed }),
+        ...(meta?.time_indexed === null || meta?.time_indexed === undefined ? {} : { lastIndexed: meta.time_indexed }),
         ...(progress.has(input.projectID) ? { progress: progress.get(input.projectID)! } : {}),
         ...(meta?.error === null || meta?.error === undefined ? {} : { error: meta.error }),
       } satisfies CodeIndexSchema.Status
@@ -911,21 +905,21 @@ const layer = Layer.effect(
 
     const rebuildIndex = Effect.fn("CodeIndex.rebuildIndex")(function* (input: CodeIndexSchema.IndexProjectInput) {
       const directory = yield* authorize(input.projectID, input.directory)
-      yield* db.transaction((tx) =>
-        Effect.gen(function* () {
-          yield* tx.delete(CodeSymbolTable).where(eq(CodeSymbolTable.project_id, input.projectID)).run()
-          yield* tx.delete(CodeImportTable).where(eq(CodeImportTable.project_id, input.projectID)).run()
-          yield* tx.delete(CodeReferenceTable).where(eq(CodeReferenceTable.project_id, input.projectID)).run()
-          yield* tx.delete(CodeFileTable).where(eq(CodeFileTable.project_id, input.projectID)).run()
-          yield* tx.delete(CodeIndexMetadataTable).where(eq(CodeIndexMetadataTable.project_id, input.projectID)).run()
-        }),
-      ).pipe(Effect.orDie)
+      yield* db
+        .transaction((tx) =>
+          Effect.gen(function* () {
+            yield* tx.delete(CodeSymbolTable).where(eq(CodeSymbolTable.project_id, input.projectID)).run()
+            yield* tx.delete(CodeImportTable).where(eq(CodeImportTable.project_id, input.projectID)).run()
+            yield* tx.delete(CodeReferenceTable).where(eq(CodeReferenceTable.project_id, input.projectID)).run()
+            yield* tx.delete(CodeFileTable).where(eq(CodeFileTable.project_id, input.projectID)).run()
+            yield* tx.delete(CodeIndexMetadataTable).where(eq(CodeIndexMetadataTable.project_id, input.projectID)).run()
+          }),
+        )
+        .pipe(Effect.orDie)
       return yield* indexProject({ ...input, directory, force: true })
     })
 
-    const cancelIndexing = Effect.fn("CodeIndex.cancelIndexing")(function* (
-      input: CodeIndexSchema.CancelInput,
-    ) {
+    const cancelIndexing = Effect.fn("CodeIndex.cancelIndexing")(function* (input: CodeIndexSchema.CancelInput) {
       yield* authorize(input.projectID, input.directory)
       const fiber = running.get(input.projectID)
       if (fiber === undefined) return false
@@ -978,7 +972,9 @@ const layer = Layer.effect(
         }
         for (const item of removed) yield* deleteFileRows(db, input.projectID, item.relative)
       }).pipe(
-        Effect.catchCause((cause) => Effect.logWarning("code index flush failed", { projectID: input.projectID, cause })),
+        Effect.catchCause((cause) =>
+          Effect.logWarning("code index flush failed", { projectID: input.projectID, cause }),
+        ),
       )
 
       const schedule = Effect.gen(function* () {
@@ -998,23 +994,21 @@ const layer = Layer.effect(
 
       // One subscription restart loop covers backend hiccups and watcher restarts;
       // a project switch interrupts it in favor of the new directory.
-      const loop = watcher
-        .subscribe({ path: directory, type: "directory" })
-        .pipe(
-          Effect.flatMap((stream) =>
-            Stream.runForEach(stream, (update) =>
-              Effect.sync(() => {
-                // Stored paths are project-relative; watcher paths are absolute.
-                const relative = relativePath(directory, path.resolve(update.path))
-                if (relative !== undefined) pending.set(relative, update.type)
-              }).pipe(Effect.andThen(schedule)),
-            ),
+      const loop = watcher.subscribe({ path: directory, type: "directory" }).pipe(
+        Effect.flatMap((stream) =>
+          Stream.runForEach(stream, (update) =>
+            Effect.sync(() => {
+              // Stored paths are project-relative; watcher paths are absolute.
+              const relative = relativePath(directory, path.resolve(update.path))
+              if (relative !== undefined) pending.set(relative, update.type)
+            }).pipe(Effect.andThen(schedule)),
           ),
-          Effect.catchCause((cause) =>
-            Effect.logWarning("code index watcher stopped", { projectID: input.projectID, cause }),
-          ),
-          Effect.repeat(Schedule.spaced("1 second")),
-        )
+        ),
+        Effect.catchCause((cause) =>
+          Effect.logWarning("code index watcher stopped", { projectID: input.projectID, cause }),
+        ),
+        Effect.repeat(Schedule.spaced("1 second")),
+      )
 
       const fiber = yield* Effect.forkIn(loop, scope)
       watching = { projectID: input.projectID, fiber }
