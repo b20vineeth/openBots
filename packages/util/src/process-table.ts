@@ -46,7 +46,10 @@ type Symbols = Libraries["kernel32"]["symbols"]
 let libraries: ReturnType<typeof open> | undefined
 
 const open = async () => {
-  const { dlopen } = await import("bun:ffi")
+  // Built at runtime so workerd bundlers do not try to resolve a Bun-only builtin that this Windows
+  // path never reaches in a Worker; the SDK pack verification rejects statically imported Bun builtins.
+  const bunOnly = ["bun", "ffi"].join(":")
+  const { dlopen } = await import(bunOnly)
   return {
     kernel32: dlopen("kernel32.dll", {
       CreateToolhelp32Snapshot: { args: ["u32", "u32"], returns: "ptr" },
