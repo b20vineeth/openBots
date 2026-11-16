@@ -81,7 +81,10 @@ export const AgentHandler = HttpApiBuilder.group(Api, "server.agent", (handlers)
       "agent.create",
       Effect.fn(function* (ctx) {
         return yield* AgentManagement.Service.use((service) =>
-          attempt(ctx.payload.id, service.create({ id: ctx.payload.id, scope: ctx.payload.scope, draft: ctx.payload })),
+          attempt(
+            ctx.payload.id,
+            service.create({ id: ctx.payload.id, scope: ctx.payload.scope, draft: ctx.payload }),
+          ),
         )
       }),
     )
@@ -149,7 +152,10 @@ export const AgentHandler = HttpApiBuilder.group(Api, "server.agent", (handlers)
       "agent.reset",
       Effect.fn(function* (ctx) {
         return yield* AgentManagement.Service.use((service) =>
-          attempt(ctx.params.agentID, service.reset({ id: ctx.params.agentID, revision: ctx.payload.revision })),
+          attempt(
+            ctx.params.agentID,
+            service.reset({ id: ctx.params.agentID, revision: ctx.payload.revision }),
+          ),
         )
       }),
     )
@@ -168,11 +174,11 @@ export const AgentHandler = HttpApiBuilder.group(Api, "server.agent", (handlers)
         // Reading the row first reports an unknown agent as 404 instead of an empty history.
         yield* AgentManagement.Service.use((service) => attempt(ctx.params.agentID, service.get(ctx.params.agentID)))
         const session = yield* Session.Service
-        const result = yield* session
-          .list({ limit: ctx.query.limit ?? 50 })
-          .pipe(
-            Effect.mapError(() => new InvalidRequestError({ message: "The execution history request is invalid." })),
-          )
+        const result = yield* session.list({ limit: ctx.query.limit ?? 50 }).pipe(
+          Effect.mapError(
+            () => new InvalidRequestError({ message: "The execution history request is invalid." }),
+          ),
+        )
         return {
           data: result.data
             .filter((item) => item.agent !== undefined && String(item.agent) === ctx.params.agentID)

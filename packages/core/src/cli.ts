@@ -246,7 +246,8 @@ const adapters: Adapter[] = [
     name: "GitHub Copilot CLI",
     providerID: "github-copilot",
     executable: "copilot",
-    documentation: "https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-command-reference",
+    documentation:
+      "https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-command-reference",
     transport: "none",
     versionArgs: ["version"],
     authDetail:
@@ -258,7 +259,8 @@ const adapters: Adapter[] = [
     },
     catalog: {
       version: "2026-10-27",
-      sourceURL: "https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-command-reference",
+      sourceURL:
+        "https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-command-reference",
       // Copilot CLI documents model choice only through its interactive /model command.
       models: [],
     },
@@ -377,7 +379,9 @@ export function providers(settings: Cli.Settings = {}): Provider[] {
         transport: value.transport ?? (value.chatArgs ? "one-shot" : "none"),
         chat: value.chatArgs ? { args: value.chatArgs, output: "text", prompt: "argv" } : undefined,
         versionArgs: value.versionArgs,
-        ...(value.statusArgs ? { auth: { args: value.statusArgs, parse: genericAuthParse } } : {}),
+        ...(value.statusArgs
+          ? { auth: { args: value.statusArgs, parse: genericAuthParse } }
+          : {}),
         ...(value.loginArgs
           ? {
               login: {
@@ -408,7 +412,9 @@ const genericAuthParse = (probe: Probe): AuthResult =>
 const customLoginInstructions = (name: string) =>
   `Complete the sign-in that ${name} opens. Leave this dialog open: the configured status command decides whether the connection is verified.`
 
-export type ExecutableResolution = { ok: true; path: string; source: Cli.PathSource } | { ok: false; reason: string }
+export type ExecutableResolution =
+  | { ok: true; path: string; source: Cli.PathSource }
+  | { ok: false; reason: string }
 
 /**
  * Resolves the command to launch. A bare name is looked up on PATH; an absolute path is accepted
@@ -456,7 +462,8 @@ export function resolveExecutable(
   const directories = (env.PATH ?? "").split(path.delimiter).filter(Boolean)
   // Windows resolves through PATHEXT, so a `.cmd` shim is found the same way the shell would find
   // it. The file is launched as a program with an argument array, never as a shell string.
-  const extensions = platform === "win32" ? (env.PATHEXT ?? ".COM;.EXE;.BAT;.CMD").split(";").filter(Boolean) : [""]
+  const extensions =
+    platform === "win32" ? (env.PATHEXT ?? ".COM;.EXE;.BAT;.CMD").split(";").filter(Boolean) : [""]
   for (const directory of directories) {
     for (const extension of extensions) {
       const candidate = path.join(directory.replace(/^"(.*)"$/, "$1"), executable + extension.toLowerCase())
@@ -513,10 +520,13 @@ export class AuthenticationError extends Schema.TaggedError<AuthenticationError>
   message: Schema.String,
 }) {}
 
-export class InvalidExecutableError extends Schema.TaggedError<InvalidExecutableError>()("Cli.InvalidExecutable", {
-  id: Schema.String,
-  message: Schema.String,
-}) {}
+export class InvalidExecutableError extends Schema.TaggedError<InvalidExecutableError>()(
+  "Cli.InvalidExecutable",
+  {
+    id: Schema.String,
+    message: Schema.String,
+  },
+) {}
 
 export type Error =
   | NotFoundError
@@ -732,9 +742,7 @@ const layer = Layer.effect(
       cwd: string,
       env: Record<string, string>,
     ) =>
-      record(provider, executable, args, cwd, env).pipe(
-        Effect.andThen(probe(processes, { executable, args, cwd, env })),
-      )
+      record(provider, executable, args, cwd, env).pipe(Effect.andThen(probe(processes, { executable, args, cwd, env })))
 
     const settings = Effect.fn("Cli.settings")(function* () {
       return yield* CliSettings.read(fs, file)
@@ -794,12 +802,16 @@ const layer = Layer.effect(
           provider.versionArgs
             ? execute(provider, resolution.path, provider.versionArgs, cwd, env)
             : Effect.succeed(undefined),
-          provider.auth ? execute(provider, resolution.path, provider.auth.args, cwd, env) : Effect.succeed(undefined),
+          provider.auth
+            ? execute(provider, resolution.path, provider.auth.args, cwd, env)
+            : Effect.succeed(undefined),
         ],
         { concurrency: "unbounded" },
       )
-      const version = versionProbe && versionProbe.exitCode === 0 ? parseVersion(versionProbe.stdout) : undefined
-      const auth = authProbe && provider.auth ? provider.auth.parse(authProbe) : { status: "unknown" as const }
+      const version =
+        versionProbe && versionProbe.exitCode === 0 ? parseVersion(versionProbe.stdout) : undefined
+      const auth =
+        authProbe && provider.auth ? provider.auth.parse(authProbe) : { status: "unknown" as const }
       const status = connectionStatus({
         installed: true,
         auth,
@@ -823,7 +835,9 @@ const layer = Layer.effect(
         auth: {
           status: auth.status,
           ...(auth.method ? { method: auth.method } : {}),
-          ...((auth.detail ?? provider.authDetail) ? { detail: auth.detail ?? provider.authDetail } : {}),
+          ...((auth.detail ?? provider.authDetail)
+            ? { detail: auth.detail ?? provider.authDetail }
+            : {}),
         },
         login: loginInfo(provider),
         discovery: provider.catalog.models.length > 0 ? "catalog" : "none",
@@ -988,11 +1002,10 @@ const layer = Layer.effect(
         })
 
       yield* Effect.gen(function* () {
-        const result = yield* processes.run(ChildProcess.make(executable, login.args, { env, cwd, stdin: "ignore" }), {
-          combineOutput: true,
-          timeout: Duration.minutes(10),
-          maxOutputBytes: maxProbeOutput,
-        })
+        const result = yield* processes.run(
+          ChildProcess.make(executable, login.args, { env, cwd, stdin: "ignore" }),
+          { combineOutput: true, timeout: Duration.minutes(10), maxOutputBytes: maxProbeOutput },
+        )
         const output = result.output?.toString("utf8") ?? ""
         const url = safeUrl(output)
         if (url) {
@@ -1070,7 +1083,10 @@ const layer = Layer.effect(
     })
     yield* scrub.pipe(Effect.repeat(Schedule.spaced(Duration.seconds(30))), Effect.forkIn(scope))
 
-    const execution = Effect.fn("Cli.execution")(function* (input: { readonly id: string; readonly model?: string }) {
+    const execution = Effect.fn("Cli.execution")(function* (input: {
+      readonly id: string
+      readonly model?: string
+    }) {
       const provider = byProviderID(providers(yield* settings()), input.id)
       if (!provider) return yield* new NotFoundError({ id: input.id })
       if (!provider.chat) {
@@ -1123,13 +1139,14 @@ const layer = Layer.effect(
               sourceURL: provider.catalog.sourceURL,
             }),
           ),
-          note: provider.custom
-            ? provider.catalog.models.length > 0
-              ? undefined
-              : "Custom providers do not report models. Configure a model discovery command before selecting models."
-            : provider.catalog.models.length === 0
-              ? "This CLI does not document a machine-readable model list or model identifiers."
-              : "These identifiers come from the vendor's documented CLI reference. The CLI does not report which of them the signed-in account can use.",
+          note:
+            provider.custom
+              ? provider.catalog.models.length > 0
+                ? undefined
+                : "Custom providers do not report models. Configure a model discovery command before selecting models."
+              : provider.catalog.models.length === 0
+                ? "This CLI does not document a machine-readable model list or model identifiers."
+                : "These identifiers come from the vendor's documented CLI reference. The CLI does not report which of them the signed-in account can use.",
         })
       }),
       login,
