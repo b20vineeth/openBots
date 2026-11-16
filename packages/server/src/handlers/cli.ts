@@ -23,23 +23,21 @@ export const CliHandler = HttpApiBuilder.group(Api, "server.cli", (handlers) =>
       .handle("cli.configure", (ctx) =>
         cli.configure({ id: ctx.params.cliID, config: ctx.payload }).pipe(
           Effect.map((data) => ({ data })),
-          Effect.catch((error) => {
+          Effect.mapError((error) => {
             if (error._tag === "Cli.NotFound")
-              return Effect.fail(invalid({ message: `Unknown CLI: ${error.id}` }, "cli_not_found"))
-            if (error._tag === "Cli.InvalidExecutable") return Effect.fail(invalid(error, "cli_invalid_executable"))
-            return Effect.fail(invalid(error, "cli_unsupported"))
+              return invalid({ message: `Unknown CLI: ${error.id}` }, "cli_not_found")
+            if (error._tag === "Cli.InvalidExecutable") return invalid(error, "cli_invalid_executable")
+            return invalid(error, "cli_unsupported")
           }),
         ),
       )
       .handle("cli.remove", (ctx) =>
         cli.remove({ id: ctx.params.cliID }).pipe(
           Effect.as(HttpApiSchema.NoContent.make()),
-          Effect.catch((error) =>
-            Effect.fail(
-              invalid(
-                { message: error._tag === "Cli.NotFound" ? `Unknown CLI: ${error.id}` : error.message },
-                error._tag === "Cli.NotFound" ? "cli_not_found" : "cli_unsupported",
-              ),
+          Effect.mapError((error) =>
+            invalid(
+              { message: error._tag === "Cli.NotFound" ? `Unknown CLI: ${error.id}` : error.message },
+              error._tag === "Cli.NotFound" ? "cli_not_found" : "cli_unsupported",
             ),
           ),
         ),
@@ -47,11 +45,11 @@ export const CliHandler = HttpApiBuilder.group(Api, "server.cli", (handlers) =>
       .handle("cli.login.start", (ctx) =>
         cli.login({ id: ctx.params.cliID }).pipe(
           Effect.map((data) => ({ data })),
-          Effect.catch((error) => {
+          Effect.mapError((error) => {
             if (error._tag === "Cli.NotFound")
-              return Effect.fail(invalid({ message: `Unknown CLI: ${error.id}` }, "cli_not_found"))
-            if (error._tag === "Cli.Unsupported") return Effect.fail(invalid(error, "cli_unsupported"))
-            return Effect.fail(invalid(error, "cli_authentication"))
+              return invalid({ message: `Unknown CLI: ${error.id}` }, "cli_not_found")
+            if (error._tag === "Cli.Unsupported") return invalid(error, "cli_unsupported")
+            return invalid(error, "cli_authentication")
           }),
         ),
       )
@@ -60,10 +58,8 @@ export const CliHandler = HttpApiBuilder.group(Api, "server.cli", (handlers) =>
           .status({ id: ctx.params.cliID, attemptID: ctx.params.attemptID })
           .pipe(
             Effect.map((data) => ({ data })),
-            Effect.catch((error) =>
-              Effect.fail(
-                invalid({ message: `Login attempt not found: ${error.attemptID}` }, "cli_attempt_not_found"),
-              ),
+            Effect.mapError((error) =>
+              invalid({ message: `Login attempt not found: ${error.attemptID}` }, "cli_attempt_not_found"),
             ),
           ),
       )
@@ -75,9 +71,7 @@ export const CliHandler = HttpApiBuilder.group(Api, "server.cli", (handlers) =>
       .handle("cli.models", (ctx) =>
         cli.models(ctx.params.cliID).pipe(
           Effect.map((data) => ({ data })),
-          Effect.catch((error) =>
-            Effect.fail(invalid({ message: `Unknown CLI: ${error.id}` }, "cli_not_found")),
-          ),
+          Effect.mapError((error) => invalid({ message: `Unknown CLI: ${error.id}` }, "cli_not_found")),
         ),
       )
   }),

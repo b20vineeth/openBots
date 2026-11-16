@@ -319,7 +319,7 @@ const layer = Layer.effect(
         filePath: candidate.absolute,
         content,
         maxFileSize: maxBytes,
-      }).pipe(Effect.catch(() => Effect.succeed(undefined)))
+      }).pipe(Effect.orElseSucceed(() => undefined))
       if (parsed === undefined) {
         yield* deleteFileRows(db, projectID, candidate.relative)
         return skipped(candidate.relative, "parse-error")

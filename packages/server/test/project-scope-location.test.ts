@@ -178,4 +178,6 @@ it.live("the owner and the open local server still reach every directory", () =>
     )
     expect(response.status).toBe(200)
   }),
+  // Reaching every directory through the open server takes about 5.5s on Windows.
+  20000,
 )

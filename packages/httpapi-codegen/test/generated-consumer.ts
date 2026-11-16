@@ -1,9 +1,9 @@
 import { Effect, Stream } from "effect"
 import { HttpClient } from "effect/http"
-import { ClientError, openbots } from "./generated"
+import { ClientError, OpenCode } from "./generated"
 import { Missing } from "./fixture"
 
-export const program = openbots.make().pipe(
+export const program = OpenCode.make().pipe(
   Effect.map((client) => {
     const health = client.session.health()
     const list = client.session.list()

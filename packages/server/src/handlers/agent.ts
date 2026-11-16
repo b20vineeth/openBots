@@ -50,7 +50,7 @@ export const AgentHandler = HttpApiBuilder.group(Api, "server.agent", (handlers)
       Effect.fn(function* () {
         const rows = yield* AgentManagement.Service.use((service) => attempt("", service.list()))
         const session = yield* Session.Service
-        const recent = yield* session.list({ limit: 100 }).pipe(Effect.catch(() => Effect.succeed(undefined)))
+        const recent = yield* session.list({ limit: 100 }).pipe(Effect.orElseSucceed(() => undefined))
         if (!recent) return rows
         // The list is newest first, so the first session seen for an agent is its last execution.
         const last = new Map<string, { at: number; outcome?: "succeeded" | "failed" | "interrupted" }>()
