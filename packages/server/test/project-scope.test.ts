@@ -120,6 +120,8 @@ it.live(
       // The install-wide owner is unchanged: it still reaches every session.
       expect((yield* call({ target: `/api/session/${mine.id}`, authorization: owner })).status).toBe(200)
     }),
+  // Booting the server harness and projecting both sessions takes about 5s on Windows.
+  20000,
 )
 
 it.live(
@@ -209,4 +211,6 @@ it.live(
       // The owner's move remains an explicit user action and is unchanged.
       expect((yield* move(secret, owner)).status).toBe(204)
     }),
+  // The scoped move chain boots the harness twice and takes about 7s on Windows.
+  20000,
 )
