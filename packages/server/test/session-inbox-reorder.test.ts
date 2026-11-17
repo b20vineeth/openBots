@@ -2,6 +2,7 @@ import { expect } from "bun:test"
 import { Session } from "@openbots/schema/session"
 import { SessionMessage } from "@openbots/schema/session-message"
 import { Effect, Schema } from "effect"
+import { tmpdirScoped } from "../../core/test/fixture/tmpdir"
 import { it } from "../../core/test/lib/effect"
 import { ServerFetch } from "../src/fetch"
 
@@ -12,9 +13,11 @@ const ErrorResponse = Schema.Struct({ message: Schema.optional(Schema.String) })
 
 it.live("reorders the queued prompts a session will run", () =>
   Effect.gen(function* () {
+    const directory = yield* tmpdirScoped("openbots-inbox-reorder-")
     const handler = yield* ServerFetch.make({
       app: { version: "test" },
       database: { path: ":memory:" },
+      config: { directory: directory.path },
       fs: { filewatcher: false },
       models: { fetch: false },
     })
@@ -30,7 +33,7 @@ it.live("reorders the queued prompts a session will run", () =>
         return { status: response.status, body: response.status === 204 ? undefined : await response.json() }
       })
 
-    const session = Schema.decodeUnknownSync(SessionResponse)((yield* request("/api/session", "POST", {})).body)
+    const session = Schema.decodeUnknownSync(SessionResponse)((yield* request("/api/session", "POST", { location: { directory: directory.path } })).body)
     const inboxPath = `/api/session/${session.data.id}/inbox`
     const admit = (text: string) =>
       Effect.gen(function* () {
@@ -73,7 +76,7 @@ it.live("reorders the queued prompts a session will run", () =>
     expect(duplicate.status).toBe(409)
 
     // Another conversation's prompt cannot be pulled into this one.
-    const other = Schema.decodeUnknownSync(SessionResponse)((yield* request("/api/session", "POST", {})).body)
+    const other = Schema.decodeUnknownSync(SessionResponse)((yield* request("/api/session", "POST", { location: { directory: directory.path } })).body)
     const foreign = yield* request(`/api/session/${other.data.id}/prompt`, "POST", {
       text: "elsewhere",
       delivery: "queue",
@@ -85,4 +88,6 @@ it.live("reorders the queued prompts a session will run", () =>
 
     expect((yield* request("/api/session/ses_missing/inbox", "PUT", { ids: [third] })).status).toBe(404)
   }),
+  // A real location boots CLI detection and the queue's execution scope, about 7s on Windows.
+  20000,
 )
