@@ -144,6 +144,8 @@ it.live(
     const betaSession = decodeSession((yield* call({ target: `/api/session/${inBeta.id}`, directory: beta })).body).data
     expect(betaSession).toMatchObject({ title: "beta session", location: { directory: beta } })
   }),
+  // Two harnesses plus the reads and the PATCH take about 4s alone and pass 5s under suite load.
+  20000,
 )
 
 it.live(
