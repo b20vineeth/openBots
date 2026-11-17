@@ -2,6 +2,7 @@ import { expect } from "bun:test"
 import { Permission } from "@openbots/schema/permission"
 import { Session } from "@openbots/schema/session"
 import { Effect, Option, Schema } from "effect"
+import { tmpdirScoped } from "../../core/test/fixture/tmpdir"
 import { it } from "../../core/test/lib/effect"
 import { ServerAuth } from "../src/auth"
 import { ServerFetch } from "../src/fetch"
@@ -30,8 +31,9 @@ it.live("reads and updates project approval settings over HTTP", () =>
         return { status: response.status, body: response.status === 204 ? undefined : await response.json() }
       })
 
+    const directory = yield* tmpdirScoped("openbots-project-approval-")
     const session = Schema.decodeUnknownSync(SessionResponse)(
-      (yield* request("/api/session", "POST", {})).body,
+      (yield* request("/api/session", "POST", { location: { directory: directory.path } })).body,
     )
     const path = `/api/project/${session.data.projectID}/approval`
 
@@ -109,12 +111,13 @@ it.live("answers a critical action once and refuses stale or foreign replies", (
         return { status: response.status, body: response.status === 204 ? undefined : await response.json() }
       })
 
+    const directory = yield* tmpdirScoped("openbots-project-approval-")
     const rules = [{ action: "edit", resource: "*", effect: "ask" }]
     const first = Schema.decodeUnknownSync(SessionResponse)(
-      (yield* request("/api/session", "POST", { permissions: rules })).body,
+      (yield* request("/api/session", "POST", { location: { directory: directory.path }, permissions: rules })).body,
     )
     const second = Schema.decodeUnknownSync(SessionResponse)(
-      (yield* request("/api/session", "POST", { permissions: rules })).body,
+      (yield* request("/api/session", "POST", { location: { directory: directory.path }, permissions: rules })).body,
     )
     const asked = Schema.decodeUnknownSync(AskResponse)(
       (
@@ -182,8 +185,9 @@ it.live("lets the owner change a policy a paired device may only read", () =>
       })
 
     const owner = basic(PASSWORD)
+    const directory = yield* tmpdirScoped("openbots-project-approval-")
     const session = Schema.decodeUnknownSync(SessionResponse)(
-      (yield* request("/api/session", "POST", {}, owner)).body,
+      (yield* request("/api/session", "POST", { location: { directory: directory.path } }, owner)).body,
     )
     const projectID = session.data.projectID
     const token = ServerAuth.issue(
