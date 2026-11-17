@@ -4,7 +4,9 @@ import { parse } from "../src/highlights"
 
 describe("highlights", () => {
   test("parses the v2.0.27 release notes", async () => {
-    const changelog = await Bun.file(path.resolve(import.meta.dir, "../../../CHANGELOG.md")).text()
+    // Release notes are generated per release, so the repository does not track a root CHANGELOG.md.
+    // The reviewed v2.0.27 section lives next to this test and is parsed exactly as it shipped.
+    const changelog = await Bun.file(path.resolve(import.meta.dir, "fixtures/changelog-v2.0.27.md")).text()
     const notes = changelog.split(/^## v2\.0\.27 .*$/m)[1].split(/^## /m)[0]
     const result = parse(notes)
 
