@@ -817,7 +817,10 @@ describe("ShellTool ordinary shell syntax", () => {
                 expect(result.exit.value.content?.[0]).toEqual(Expected.text(isWindows ? "hello\r\n" : "hello\n"))
             }),
           pwsh ?? "pwsh",
-        ))
+        ),
+        // Two pwsh processes per case start slower than the 5s default on Windows.
+        20000,
+      )
     }
   }
 
@@ -855,7 +858,10 @@ describe("ShellTool ordinary shell syntax", () => {
             })
           }),
         pwsh ?? "pwsh",
-      ))
+      ),
+      // The case starts pwsh twice and answers a deny prompt, which exceeds the 5s default.
+      20000,
+    )
   }
 })
 
