@@ -1,6 +1,7 @@
 import { expect } from "bun:test"
 import { Session } from "@openbots/schema/session"
 import { Effect, Schema } from "effect"
+import { tmpdirScoped } from "../../core/test/fixture/tmpdir"
 import { it } from "../../core/test/lib/effect"
 import { ServerFetch } from "../src/fetch"
 
@@ -8,13 +9,15 @@ const SessionResponse = Schema.Struct({ data: Schema.toEncoded(Session.Info) })
 const SessionsResponse = Schema.Struct({ data: Schema.Array(Schema.toEncoded(Session.Info)) })
 
 const makeRequest = Effect.fn(function* () {
+  const directory = yield* tmpdirScoped("openbots-session-update-")
   const handler = yield* ServerFetch.make({
     app: { version: "test" },
     database: { path: ":memory:" },
+    config: { directory: directory.path },
     fs: { filewatcher: false },
     models: { fetch: false },
   })
-  return (path: string, method: string, body?: unknown) =>
+  const request = (path: string, method: string, body?: unknown) =>
     Effect.promise(async () => {
       const response = await handler(
         new Request(`http://opencode.local${path}`, {
@@ -26,13 +29,14 @@ const makeRequest = Effect.fn(function* () {
       expect(response.status).toBe(method === "PATCH" ? 204 : 200)
       return response.status === 204 ? undefined : response.json()
     })
+  return { request, location: { directory: directory.path } }
 })
 
 it.live("updates session metadata through PATCH", () =>
   Effect.gen(function* () {
-    const request = yield* makeRequest()
+    const { request, location } = yield* makeRequest()
     const created = Schema.decodeUnknownSync(SessionResponse)(
-      yield* request("/api/session", "POST", { metadata: { source: "create", stale: true } }),
+      yield* request("/api/session", "POST", { location, metadata: { source: "create", stale: true } }),
     )
     yield* request(`/api/session/${created.data.id}`, "PATCH", { metadata: { source: "patch" } })
     const updated = Schema.decodeUnknownSync(SessionResponse)(yield* request(`/api/session/${created.data.id}`, "GET"))
@@ -43,8 +47,8 @@ it.live("updates session metadata through PATCH", () =>
 
 it.live("archives and unarchives a session through PATCH", () =>
   Effect.gen(function* () {
-    const request = yield* makeRequest()
-    const created = Schema.decodeUnknownSync(SessionResponse)(yield* request("/api/session", "POST", {}))
+    const { request, location } = yield* makeRequest()
+    const created = Schema.decodeUnknownSync(SessionResponse)(yield* request("/api/session", "POST", { location }))
     const get = () =>
       request(`/api/session/${created.data.id}`, "GET").pipe(
         Effect.map((body) => Schema.decodeUnknownSync(SessionResponse)(body).data),
