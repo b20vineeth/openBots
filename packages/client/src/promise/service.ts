@@ -8,6 +8,7 @@ import { decide, fallback, headers, probeResult, same } from "../service-probe.j
 
 export * from "../service.js"
 export { headers }
+export { registrationFile } from "../service-paths.js"
 
 // Find, start, and stop the local opencode background service.
 //

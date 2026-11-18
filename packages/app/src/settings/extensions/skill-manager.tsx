@@ -210,10 +210,12 @@ export const SkillManager: Component = () => {
                       </div>
                       <Show when={skill.description}>
                         {(description) => (
-                          <span class="text-11-regular text-settings-text-muted break-words">{description()}</span>
+                          <span class="settings-extension-description text-settings-text-muted" tabIndex={0}>
+                            {description()}
+                          </span>
                         )}
                       </Show>
-                      <span class="settings-extension-path text-10-regular text-settings-text-muted break-all">
+                      <span class="settings-extension-path text-settings-text-muted" title={skill.path}>
                         {skill.path}
                       </span>
                     </div>

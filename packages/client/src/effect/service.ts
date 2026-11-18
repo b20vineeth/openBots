@@ -8,6 +8,7 @@ import { decide, fallback, headers, probeResult, same } from "../service-probe.j
 
 export * from "../service.js"
 export { headers }
+export { registrationFile } from "../service-paths.js"
 /** Contents of the local service registration file. */
 export type Info = typeof Info.Type
 

@@ -32,7 +32,6 @@ export const layer = Layer.effect(
 
 const connect = Effect.fn("BackgroundService.connect")(function* (mode: "initial" | "reconnect") {
   yield* Effect.logInfo("starting v2 background service")
-  const path = yield* Path.Path
   const desktopCli = yield* DesktopCli.Service
   const runFork = Effect.runForkWith(yield* Effect.context<FileSystem.FileSystem | Path.Path>())
   const isolated = !app.isPackaged && process.env.openbots_DESKTOP_ISOLATED_SERVER === "1"
@@ -47,15 +46,13 @@ const connect = Effect.fn("BackgroundService.connect")(function* (mode: "initial
 
   const ensure = () =>
     client.Service.ensure({
+      // The CLI picks its own state directory at startup (@openbots/util/global): `openbots`, or the
+      // legacy `opencode` directory when that already exists. Asking the client for the same
+      // resolution keeps this lookup on the file the CLI writes; naming one directory here orphans
+      // every installation that still registers in the other.
       file:
         process.env.openbots_DESKTOP_SERVER_CHANNEL === "local"
-          ? path.join(
-              process.env.XDG_STATE_HOME ?? path.join(app.getPath("home"), ".local", "state"),
-              // Must match the Global state directory in @openbots/util/global, where the CLI
-              // writes its registration; renaming this alone orphans the lookup.
-              "opencode",
-              "service-local.json",
-            )
+          ? client.registrationFile("service-local.json")
           : undefined,
       version,
       command: [

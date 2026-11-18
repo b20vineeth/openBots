@@ -16,6 +16,17 @@ export const ServerInfo = Schema.Struct({
       persistentPty: Schema.optional(Schema.Boolean),
     }),
   ),
+  /**
+   * How credentials are protected on the server's machine. Absent when the server cannot report it.
+   * `protected: false` with a reason means credentials are stored without the operating-system store
+   * this platform provides, which is worth telling the user once.
+   */
+  credentials: Schema.optional(
+    Schema.Struct({
+      protected: Schema.Boolean,
+      reason: Schema.optional(Schema.String),
+    }),
+  ),
 }).annotate({ identifier: "ServerInfo" })
 export type ServerInfo = typeof ServerInfo.Type
 

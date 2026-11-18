@@ -34,6 +34,23 @@ describe("checkServerHealth", () => {
     ])
   })
 
+  test("reports how the server protects credentials", async () => {
+    const fetch = (async () =>
+      Response.json({
+        version: "1.2.3",
+        pid: 1,
+        urls: [server.url],
+        paths: { tmp: "/tmp/openbots" },
+        credentials: { protected: false, reason: "no_default_keychain" },
+      })) as unknown as typeof globalThis.fetch
+
+    expect(await checkServerHealth(server, fetch)).toEqual({
+      healthy: true,
+      version: "1.2.3",
+      credentials: { protected: false, reason: "no_default_keychain" },
+    })
+  })
+
   test("reports rejected credentials without retrying", async () => {
     let calls = 0
 

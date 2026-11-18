@@ -6,6 +6,7 @@ export type ServerInfo = {
   urls: Array<string>
   paths: { tmp: string }
   capabilities?: { persistentPty?: boolean | undefined } | undefined
+  credentials?: { protected: boolean; reason?: string | undefined } | undefined
 }
 
 export type PairingCode = { code: string; expires_in: number }
@@ -4228,6 +4229,7 @@ export type ProjectV2ValidationError = {
   readonly _tag: "ProjectV2ValidationError"
   readonly message: string
   readonly field?: string | undefined
+  readonly kind?: string | undefined
 }
 export const isProjectV2ValidationError = (value: unknown): value is ProjectV2ValidationError =>
   typeof value === "object" && value !== null && "_tag" in value && value["_tag"] === "ProjectV2ValidationError"

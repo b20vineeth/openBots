@@ -45,9 +45,10 @@ export function parse(directory: string, filepath: string, content: string): Par
     path.dirname(filepath) === directory && path.basename(filepath) !== "SKILL.md"
       ? path.basename(filepath, ".md")
       : path.basename(path.dirname(filepath))
+  const openbotsAutoinvoke = metadataBoolean(frontmatter.metadata, "openbots/autoinvoke")
   const opencodeAutoinvoke = metadataBoolean(frontmatter.metadata, "opencode/autoinvoke")
   const disableModelInvocation = booleanValue(frontmatter["disable-model-invocation"])
-  const autoinvoke = opencodeAutoinvoke ?? (disableModelInvocation ? false : undefined)
+  const autoinvoke = openbotsAutoinvoke ?? opencodeAutoinvoke ?? (disableModelInvocation ? false : undefined)
   return {
     _tag: "Parsed",
     skill: {

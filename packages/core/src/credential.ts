@@ -170,12 +170,16 @@ const layer = Layer.effect(
       return yield* CredentialMigration.run({ store, keys })
     })
 
-    // Encrypting legacy rows and loading the key both happen while the service is built, before any
-    // request runs. Doing either lazily would put an asynchronous boundary inside a caller's fiber
-    // turn, and would leave a plaintext row readable for however long that work took. A failure
-    // leaves the rows alone: the next construction retries instead of destroying them.
+    // Encrypting legacy rows happens while the service is built: a plaintext row must not stay readable
+    // for however long a lazily started migration would take. A failure leaves the rows alone, so the
+    // next construction retries instead of destroying them. The migration reaches the key store only
+    // when a plaintext row actually needs sealing, which a database that has already been migrated
+    // never does.
     yield* migrate().pipe(Effect.ignore)
-    yield* keys.key().pipe(Effect.ignore)
+    // The key itself is deliberately not loaded here. Its store can prompt or block (the macOS
+    // Keychain raises a system dialog when it has no default keychain), and the server has to become
+    // ready and open its window regardless. `seal` and `readValue` load it on first use, so a machine
+    // that never stores or reads a credential never contacts the platform store at all.
 
     const summarize = (cause: Cause.Cause<unknown>) =>
       ErrorSummary.from(Cause.squash(cause)).map((error) => ({

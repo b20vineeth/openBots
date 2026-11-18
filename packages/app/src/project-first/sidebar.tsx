@@ -8,6 +8,7 @@ import { IconButton } from "@openbots/ui/icon-button"
 import { Menu } from "@openbots/ui/menu"
 import { Tooltip } from "@openbots/ui/tooltip"
 import { usePlatform } from "@/runtime/platform/platform"
+import { ProjectFolderRequiredDialog, useProjectFolderConfiguration } from "./workspace-dialog"
 import { useLanguage } from "@/runtime/i18n/language"
 import { useGlobal } from "@/runtime/server/runtime"
 import { ServerConnection, useServers } from "@/runtime/server/registry"
@@ -232,17 +233,14 @@ export function ProjectFirstSidebar() {
     navigate(sessionHref(key, session.id))
   }
 
-  const newConversation = async (project: ProjectV2Info) => {
+  const [folderRequired, setFolderRequired] = createSignal<ProjectV2Info>()
+
+  const send = async (
+    project: ProjectV2Info,
+    input: { projectV2ID: string; location: { directory: string } },
+  ) => {
     const ctx = context()
     if (!ctx || busy()) return
-    const input = buildNewConversationInput(project)
-    // A chat cannot guess its directory. Without an unambiguous project folder the send is refused, and
-    // the project's folder editor is where the missing folder is added.
-    if (input === undefined) {
-      setError(language.t("sidebar.project.workspaceMissing"))
-      openProjectSettings(project)
-      return
-    }
     setBusy(true)
     setError(undefined)
     ensureExpanded(project.id)
@@ -256,6 +254,49 @@ export function ProjectFirstSidebar() {
       setBusy(false)
     }
   }
+
+  const newConversation = async (project: ProjectV2Info) => {
+    const ctx = context()
+    if (!ctx || busy()) return
+    const input = buildNewConversationInput(project)
+    // A chat cannot guess its directory. Without an unambiguous project folder, ask for one before
+    // anything is created; the project record stays the only place a folder is stored.
+    if (input === undefined) {
+      setError(undefined)
+      setFolderRequired(project)
+      return
+    }
+    await send(project, input)
+  }
+
+  /** Re-reads the project after its folder is saved so the chat uses the resolver's own answer. */
+  const resumeConversation = async (projectID: string) => {
+    setFolderRequired(undefined)
+    const ctx = context()
+    if (!ctx) return
+    try {
+      const updated = await ctx.sdk.api.project.projectV2.get({ projectID })
+      const input = buildNewConversationInput(updated)
+      if (input === undefined) {
+        setError(language.t("project.workspaceRequired.stillMissing"))
+        return
+      }
+      await send(updated, input)
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : language.t("common.requestFailed"))
+    }
+  }
+
+  const folderConfiguration = useProjectFolderConfiguration({
+    project: folderRequired,
+    server: () => servers.visible[0],
+    save: async (update) => {
+      const ctx = context()
+      if (!ctx) throw new Error(language.t("common.requestFailed"))
+      await ctx.sdk.api.project.projectV2.update(update)
+    },
+    onConfigured: (projectID) => void resumeConversation(projectID),
+  })
 
   const toggleSeeAll = async (key: string, projectV2: string | null) => {
     if (full()[key]) {
@@ -1216,6 +1257,15 @@ export function ProjectFirstSidebar() {
         }}
       </Show>
         </div>
+      </Show>
+
+      <Show when={folderRequired()}>
+        <ProjectFolderRequiredDialog
+          onCancel={() => setFolderRequired(undefined)}
+          onConfigure={folderConfiguration.configure}
+          saving={folderConfiguration.saving()}
+          error={folderConfiguration.error()}
+        />
       </Show>
 
       {/* Delete Conversation Confirmation Dialog */}

@@ -118,3 +118,20 @@ export function buildNewConversationInput(project: Pick<ProjectV2Info, "id" | "r
   const directory = newConversationDirectory(project)
   return directory === undefined ? undefined : { projectV2ID: project.id, location: { directory } }
 }
+
+/**
+ * The project update that makes `directory` the folder new chats run in. The project record stays the only
+ * place a folder is stored, so the chosen directory becomes its primary root; a folder already covered by a
+ * root is selected instead of being recorded twice.
+ */
+export function conversationFolderUpdate(
+  project: Pick<ProjectV2Info, "id" | "roots" | "defaultRoot">,
+  directory: string,
+) {
+  const covered = project.roots.some((root) => containsDirectory(root, directory))
+  return {
+    projectID: project.id,
+    roots: covered ? project.roots : [...project.roots, directory],
+    defaultRoot: directory,
+  }
+}

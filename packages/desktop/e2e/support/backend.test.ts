@@ -10,7 +10,7 @@ function profile() {
 }
 
 function registration(root: string, pid: number, port: number) {
-  const directory = path.join(root, "desktop", "opencode")
+  const directory = path.join(root, "desktop", "openbots")
   mkdirSync(directory, { recursive: true })
   const file = path.join(directory, "service-local.json")
   writeFileSync(file, JSON.stringify({ pid, url: `http://127.0.0.1:${port}`, version: "test" }))
@@ -119,7 +119,7 @@ describe("E2E backend ownership", () => {
     const port = backend.port
 
     expect(existsSync(backend.root)).toBe(true)
-    expect(existsSync(path.join(backend.root, "config", "opencode", "service-local.json"))).toBe(true)
+    expect(existsSync(path.join(backend.root, "config", "openbots", "service-local.json"))).toBe(true)
 
     const result = await backend.dispose()
 
@@ -156,7 +156,7 @@ describe("E2E backend ownership", () => {
 
     try {
       await expect(
-        stopOwnedService({ stateFile: path.join(root, "desktop", "opencode", "service-local.json"), root, expectedPort: port }),
+        stopOwnedService({ stateFile: path.join(root, "desktop", "openbots", "service-local.json"), root, expectedPort: port }),
       ).rejects.toThrow("refusing to stop an unowned process")
     } finally {
       await new Promise<void>((resolve) => server.close(() => resolve()))

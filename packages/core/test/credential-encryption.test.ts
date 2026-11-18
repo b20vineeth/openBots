@@ -1,4 +1,7 @@
-import { describe, expect } from "bun:test"
+import { describe, expect, test } from "bun:test"
+import { mkdtempSync } from "node:fs"
+import { tmpdir } from "node:os"
+import path from "node:path"
 import { eq, sql } from "drizzle-orm"
 import { Effect, Layer, Schema } from "effect"
 import { Bus } from "@openbots/core/bus"
@@ -11,6 +14,7 @@ import { Database } from "@openbots/core/database/database"
 import { AppNodeBuilder } from "@openbots/core/effect/app-node-builder"
 import { Integration } from "@openbots/schema/integration"
 import { LayerNode } from "@openbots/util/effect/layer-node"
+import { Global } from "@openbots/util/global"
 import { testEffect } from "./lib/effect"
 
 const key = new Uint8Array(32).fill(7)
@@ -239,6 +243,7 @@ describe("legacy migration", () => {
       const store: CredentialMigration.Store = { rows: () => Effect.succeed(rows), replace: () => Effect.succeed(1) }
       const keys: CredentialKeyStore.Interface = {
         key: () => Effect.fail(new CredentialKeyStore.Unavailable("test_missing_key")),
+        status: () => Effect.succeed({ driver: "file", reason: "test_missing_key" }),
         probe: () => Effect.succeed({ driver: "file", protected: false, persistent: true }),
       }
       expect(yield* CredentialMigration.run({ store, keys })).toMatchObject({ status: "unavailable", migrated: 0 })
@@ -251,6 +256,7 @@ describe("migration run", () => {
   const row = (id: string, value: unknown) => ({ id: Credential.ID.make(id), integrationID, value })
   const testKeys = (): CredentialKeyStore.Interface => ({
     key: () => Effect.succeed({ key, keyId: CredentialEnvelope.identify(key) }),
+    status: () => Effect.succeed({ driver: "memory" }),
     probe: () => Effect.succeed({ driver: "memory", protected: false, persistent: false, keyId: CredentialEnvelope.identify(key) }),
   })
 
@@ -316,4 +322,51 @@ describe("legacy shapes", () => {
       expect(Schema.is(Credential.Key)((yield* credentials.get(Credential.ID.make("cred_shape")))?.value)).toBe(true)
     }),
   )
+})
+
+// Loading the key can prompt, and the server must reach its window without waiting on that.
+describe("key loading", () => {
+  /** A macOS boundary with no default keychain that reports every command it is asked to run. */
+  const recording = (calls: string[][]): CredentialKeyStore.Host => ({
+    platform: () => "keychain",
+    run: (command) =>
+      Effect.suspend(() => {
+        calls.push([...command])
+        if (command[1] === "default-keychain") return Effect.fail(new Error("security: no default keychain"))
+        return Effect.succeed("")
+      }),
+  })
+
+  test("waits for a credential operation instead of the service being built", async () => {
+    // One graph, provided here rather than under the shared harness: a nested graph would reuse the
+    // harness's already-built services through the layer memo map, and never acquire this boundary.
+    const calls: string[][] = []
+    const app = graph(
+      CredentialKeyStore.layer(recording(calls)).pipe(
+        Layer.provide(
+          Layer.succeed(
+            Global.Service,
+            Global.Service.of(Global.make({ data: mkdtempSync(path.join(tmpdir(), "openbots-key-lazy-")) })),
+          ),
+        ),
+      ),
+    )
+
+    await Effect.runPromise(
+      Effect.gen(function* () {
+        const credentials = yield* Credential.Service
+        // Building the service scanned the rows and migrated them, but asked the platform store nothing.
+        expect(calls).toEqual([])
+
+        const created = yield* credentials.create({
+          integrationID,
+          value: Credential.Key.make({ type: "key", key: "lazy-load-value-123456" }),
+        })
+        expect(calls.map((args) => args[1])).toContain("default-keychain")
+
+        // The first read works, through the documented file fallback for an absent keychain.
+        expect((yield* credentials.get(created.id))?.value).toMatchObject({ key: "lazy-load-value-123456" })
+      }).pipe(Effect.scoped, Effect.provide(app)),
+    )
+  }, 30_000)
 })

@@ -4,6 +4,7 @@ import {
   PREVIEW_LIMIT,
   appendSessions,
   buildNewConversationInput,
+  conversationFolderUpdate,
   conversationTitle,
   hasMoreSessions,
   isProjectExpanded,
@@ -191,5 +192,31 @@ describe("sidebar menu items specification", () => {
     expect(requiredActions).not.toContain("renameProject")
     expect(requiredActions).not.toContain("refreshProject")
     expect(removedActions).toHaveLength(4)
+  })
+})
+
+describe("conversationFolderUpdate", () => {
+  test("adds a project's first folder and makes it primary", () => {
+    expect(conversationFolderUpdate({ id: "p1", roots: [], defaultRoot: null }, "/workspace")).toEqual({
+      projectID: "p1",
+      roots: ["/workspace"],
+      defaultRoot: "/workspace",
+    })
+  })
+
+  test("selects a folder that a root already covers instead of recording it twice", () => {
+    expect(conversationFolderUpdate({ id: "p1", roots: ["/workspace"], defaultRoot: null }, "/workspace/app")).toEqual({
+      projectID: "p1",
+      roots: ["/workspace"],
+      defaultRoot: "/workspace/app",
+    })
+  })
+
+  test("keeps the other folders of a project and adds the chosen one", () => {
+    expect(conversationFolderUpdate({ id: "p1", roots: ["/a", "/b"], defaultRoot: "/a" }, "/c")).toEqual({
+      projectID: "p1",
+      roots: ["/a", "/b", "/c"],
+      defaultRoot: "/c",
+    })
   })
 })

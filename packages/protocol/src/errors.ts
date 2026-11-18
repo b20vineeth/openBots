@@ -141,6 +141,8 @@ export class ProjectV2ValidationError extends Schema.TaggedError<ProjectV2Valida
   {
     message: Schema.String,
     field: Schema.optional(Schema.String),
+    /** A stable reason such as PROJECT_WORKSPACE_NOT_CONFIGURED, for callers that react differently. */
+    kind: Schema.optional(Schema.String),
   },
   { httpApiStatus: 400 },
 ) {}

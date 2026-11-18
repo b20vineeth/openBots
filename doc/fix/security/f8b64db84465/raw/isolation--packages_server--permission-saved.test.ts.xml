@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="bun test" tests="1" assertions="0" failures="1" skipped="0" time="2.8353411">
+  <testsuite name="test\permission-saved.test.ts" file="test\permission-saved.test.ts" tests="1" assertions="0" failures="1" skipped="0" time="2.8246728" hostname="">
+    <testcase name="edits saved permissions through PATCH" classname="" time="0.910489" file="test\permission-saved.test.ts" line="13" assertions="0">
+      <failure type="Error" message="Missing key&#10;  at [&quot;data&quot;]">Error: Missing key&#10;  at [&quot;data&quot;]&#10;</failure>
+    </testcase>
+  </testsuite>
+</testsuites>

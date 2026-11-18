@@ -56,7 +56,7 @@ export function createIsolatedBackend(
   // throwaway profile: the developer's real home can hold a large Git tree whose snapshot stalls
   // the first turn, and a test must never read or write a person's own files.
   const home = path.join(root, "home")
-  const stateFile = path.join(userData, "opencode", "service-local.json")
+  const stateFile = path.join(userData, "openbots", "service-local.json")
   const inherited = Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith("openbots_")))
   const env: NodeJS.ProcessEnv = {
     ...inherited,
@@ -65,7 +65,7 @@ export function createIsolatedBackend(
     openbots_DESKTOP_REMOTE_DEBUGGING_PORT: "0",
     openbots_DESKTOP_TEST_ROOT: root,
     openbots_DESKTOP_TEST_ID: testId,
-    OPENCODE_TEST_HOME: home,
+    openbots_TEST_HOME: home,
     XDG_DATA_HOME: path.join(root, "data"),
     XDG_CONFIG_HOME: path.join(root, "config"),
     XDG_STATE_HOME: path.join(root, "state"),
@@ -168,7 +168,7 @@ export function createIsolatedBackend(
   }
 
   function writeServiceConfig() {
-    const config = path.join(root, "config", "opencode")
+    const config = path.join(root, "config", "openbots")
     mkdirSync(config, { recursive: true })
     for (const name of ["service.json", "service-local.json"])
       writeFileSync(path.join(config, name), JSON.stringify({ port }))
@@ -180,7 +180,7 @@ export function createIsolatedBackend(
    */
   function writeFixtureProvider(fixture: FixtureProvider) {
     const model = fixture.model ?? "fixture-1"
-    const config = path.join(root, "config", "opencode", "opencode.json")
+    const config = path.join(root, "config", "openbots", "openbots.json")
     mkdirSync(path.dirname(config), { recursive: true })
     // A restart re-runs prepare on the same profile. Merge into the existing document so agents and
     // other settings saved through the application survive a fixture-provider relaunch.

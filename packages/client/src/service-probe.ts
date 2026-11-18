@@ -1,6 +1,5 @@
-import { homedir } from "node:os"
-import { join } from "node:path"
 import type { DiscoverOptions, Endpoint, Info } from "./service.js"
+import { registrationFile } from "./service-paths.js"
 import { defaultEnsureTiming } from "./service-timing.js"
 import { matchesVersion } from "./service-version.js"
 
@@ -37,7 +36,7 @@ function fail(message: string) {
 
 /** The default registration file. */
 export function fallback() {
-  return join(process.env["XDG_STATE_HOME"] ?? join(homedir(), ".local", "state"), "opencode", "service.json")
+  return registrationFile("service.json")
 }
 
 /** Whether two registrations describe the same service instance. */
