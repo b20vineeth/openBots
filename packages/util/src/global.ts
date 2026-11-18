@@ -16,7 +16,10 @@ const existing = (preferred: string, fallback: string) =>
 const data = existing(current.data, legacy.data)
 const cache = existing(current.cache, legacy.cache)
 const config = current.config
-const state = existing(current.state, legacy.state)
+// The service registration lives in the application's own state directory, and launchers resolve it
+// the same way. A legacy `opencode` directory is never adopted here: letting an existing one move the
+// registration is what leaves a launcher polling a path the CLI did not write.
+const state = current.state
 const tmp = current.tmp
 
 const paths = {
