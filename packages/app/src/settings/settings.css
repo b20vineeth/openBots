@@ -2427,7 +2427,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 12px 14px;
+  padding: 10px 12px;
   border-bottom: 0.5px solid var(--v2-border-border-base);
   border-radius: 6px;
   transition: background-color 150ms ease;
@@ -2466,14 +2466,42 @@
 }
 
 .settings-extension-name {
-  font-size: 13px;
-  font-weight: 530;
+  font-size: 14px;
+  font-weight: 600;
   line-height: var(--line-height-compact);
 }
 
 .settings-extension-heading,
 .settings-extension-name {
   color: var(--settings-text-primary);
+}
+
+.settings-extension-heading {
+  font-size: 11px;
+  line-height: var(--line-height-compact);
+}
+
+.settings-extension-description {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 12px;
+  line-height: var(--line-height-compact);
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.settings-extension-description:focus,
+.settings-extension-description:hover {
+  -webkit-line-clamp: unset;
+}
+
+.settings-extension-path {
+  overflow: hidden;
+  font-size: 11px;
+  line-height: var(--line-height-compact);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .settings-extension-link {
