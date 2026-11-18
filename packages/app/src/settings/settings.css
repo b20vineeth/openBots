@@ -564,16 +564,16 @@
 }
 
 [data-slot="global-dialog-panel"]:is(.skill-dialog, .mcp-dialog) [data-slot="global-dialog-header"] {
-  padding: 24px 24px 0;
+  padding: 20px 20px 0;
 }
 
 [data-slot="global-dialog-panel"]:is(.skill-dialog, .mcp-dialog) [data-slot="global-dialog-body"] {
   gap: 16px;
-  padding: 24px;
+  padding: 16px 20px;
 }
 
 [data-slot="global-dialog-panel"]:is(.skill-dialog, .mcp-dialog) [data-slot="global-dialog-footer"] {
-  padding: 16px 24px;
+  padding: 16px 20px;
   border-top: 1px solid var(--v2-border-border-muted);
 }
 
@@ -609,7 +609,7 @@
   position: sticky;
   top: 0;
   z-index: 10;
-  padding: 28px 40px 0;
+  padding: 20px 24px 0;
   background: var(--settings-canvas-base);
 }
 
@@ -686,13 +686,13 @@
 .settings-tab-body {
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: var(--ob-spacing-group);
   width: 100%;
-  padding: 20px 40px calc(72px + var(--settings-bottom-inset, 0px));
+  padding: 16px 24px calc(48px + var(--settings-bottom-inset, 0px));
 }
 
 .settings-tab-body--sectioned {
-  padding-top: 32px;
+  padding-top: 20px;
 }
 
 [data-slot="settings-row-description"] a.settings-link {
@@ -708,13 +708,13 @@
 .settings-section {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 12px;
 }
 
 .settings-section-title {
   padding: 0;
   font-family: var(--settings-font-sans);
-  font-size: 15px;
+  font-size: var(--ob-font-size-subsection-title);
   font-weight: 600;
   line-height: var(--line-height-compact);
   letter-spacing: -0.01em;
@@ -725,7 +725,7 @@
   display: flex;
   width: 100%;
   flex-direction: column;
-  gap: 32px;
+  gap: var(--ob-spacing-section);
 }
 
 [data-component="settings-list"] {
@@ -2817,15 +2817,15 @@
 }
 
 .settings-panel:has(.settings-general-sections) .settings-tab-body {
-  gap: 28px;
-  padding: 0 0 48px;
+  gap: var(--ob-spacing-section);
+  padding: 0 0 32px;
 }
 
 .settings-panel:has(.settings-general-sections) .settings-tab-header-row {
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
-  gap: 24px;
+  gap: var(--ob-spacing-group);
 }
 
 .settings-panel:has(.settings-general-sections) .settings-general-breadcrumb {
@@ -2853,7 +2853,7 @@
 .settings-general-sections {
   display: flex;
   flex-direction: column;
-  gap: 28px;
+  gap: var(--ob-spacing-section);
 }
 
 .settings-general-group {
@@ -3041,7 +3041,8 @@
 }
 
 @container settings-screen (max-width: 767px) {
-  .settings-screen > .settings[data-component="tabs-v2"] {
+  .settings-screen
+    > .settings[data-component="tabs-v2"][data-variant="settings"][data-orientation="vertical"] {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto auto minmax(0, 1fr);
@@ -3094,8 +3095,8 @@
 }
 
 .settings-panel:has(.settings-appearance-sections) .settings-tab-body {
-  gap: 28px;
-  padding: 0 0 48px;
+  gap: var(--ob-spacing-section);
+  padding: 0 0 32px;
 }
 
 .settings-appearance-header-status {
@@ -3121,7 +3122,7 @@
 .settings-appearance-sections {
   display: flex;
   flex-direction: column;
-  gap: 28px;
+  gap: var(--ob-spacing-section);
 }
 
 .settings-appearance-group {
@@ -3593,7 +3594,7 @@
 .settings-notifications-sections {
   display: flex;
   flex-direction: column;
-  gap: 28px;
+  gap: var(--ob-spacing-section);
 }
 
 .settings-notifications-group {
@@ -3786,7 +3787,7 @@
 .settings-panel:has(.settings-general-sections) .settings-tab-header,
 .settings-panel:has(.settings-appearance-sections) .settings-tab-header,
 .settings-panel:has(.settings-notifications-sections) .settings-tab-header {
-  padding: 24px 16px 0;
+  padding: 20px 16px 0;
   border-bottom: 0;
 }
 
@@ -3802,8 +3803,8 @@
 }
 
 .settings-panel > .settings-tab-header .settings-tab-title {
-  font-size: 27px;
-  line-height: 1.2;
+  font-size: var(--ob-font-size-page-title);
+  line-height: var(--ob-line-height-page-title);
 }
 
 .settings-panel:has(.settings-general-sections) .settings-tab-header-row,
@@ -3815,15 +3816,15 @@
 }
 
 .settings-panel:has(.settings-general-sections) .settings-general-title-row .settings-tab-title {
-  font-size: 27px;
-  line-height: 1.2;
+  font-size: var(--ob-font-size-page-title);
+  line-height: var(--ob-line-height-page-title);
 }
 
 .settings-general-sections,
 .settings-appearance-sections,
 .settings-notifications-sections {
   width: 100%;
-  gap: 24px;
+  gap: var(--ob-spacing-section);
 }
 
 .settings-general-group,
@@ -3952,8 +3953,8 @@
 }
 
 .settings-providers {
-  gap: 24px;
-  padding-top: 24px;
+  gap: var(--ob-spacing-section);
+  padding-top: var(--ob-spacing-section);
 }
 
 .settings-providers .settings-section {

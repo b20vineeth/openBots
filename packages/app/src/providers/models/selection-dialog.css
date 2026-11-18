@@ -100,7 +100,7 @@
    `flex: 1 1 220px`, which becomes a 220px tall basis inside the column dialog body. */
 .model-dialog-search {
   flex: none;
-  padding-inline: 24px;
+  padding-inline: var(--ob-spacing-overlay);
 }
 
 .model-dialog-search [data-component="text-input-v2"] {
@@ -153,7 +153,7 @@
   justify-content: center;
   gap: 8px;
   border-radius: 8px;
-  padding: 24px 16px;
+  padding: var(--ob-spacing-section) var(--ob-spacing-group);
   text-align: center;
   font-size: 13px;
   line-height: 20px;

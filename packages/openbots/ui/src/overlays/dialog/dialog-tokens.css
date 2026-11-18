@@ -1,14 +1,14 @@
 /* One visual contract for managed and layer-owned dialogs. */
 @layer theme {
   :root {
-    --ob-dialog-radius: 16px;
+    --ob-dialog-radius: 12px;
     --ob-dialog-border: color-mix(in oklab, var(--v2-text-text-base) 10%, transparent);
     --ob-dialog-shadow: var(--v2-elevation-overlay);
-    --ob-dialog-header-padding: 24px 24px 0;
-    --ob-dialog-body-padding: 16px 24px 0;
-    --ob-dialog-footer-padding: 20px 24px 24px;
+    --ob-dialog-header-padding: 20px 20px 0;
+    --ob-dialog-body-padding: 14px 20px 0;
+    --ob-dialog-footer-padding: 16px 20px 20px;
     --ob-dialog-gap: 12px;
-    --ob-dialog-title-size: 18px;
+    --ob-dialog-title-size: 16px;
     --ob-dialog-title-line-height: 24px;
     --ob-dialog-title-weight: 600;
     --ob-dialog-description-size: 13px;

@@ -5,14 +5,14 @@
   width: 100%;
   margin-left: auto;
   margin-right: auto;
-  padding-left: 1.5rem;
-  padding-right: 1.5rem;
+  padding-left: var(--ob-spacing-page-inline);
+  padding-right: var(--ob-spacing-page-inline);
 }
 
 @utility ob-grid-two-column {
   display: grid;
   grid-template-columns: 1fr;
-  gap: 1.25rem;
+  gap: var(--ob-spacing-section);
 }
 
 @utility ob-flex-between {
@@ -24,5 +24,18 @@
 @utility ob-section-stack {
   display: flex;
   flex-direction: column;
-  gap: 1.5rem;
+  gap: var(--ob-spacing-section);
+}
+
+@utility ob-page-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ob-spacing-section);
+  padding-block: var(--ob-spacing-page-block);
+}
+
+@utility ob-control-row {
+  display: flex;
+  align-items: center;
+  gap: var(--ob-spacing-row);
 }

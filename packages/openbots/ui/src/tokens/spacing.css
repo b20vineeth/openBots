@@ -15,6 +15,13 @@
   --ob-spacing-card: 1rem;
   --ob-spacing-section: 1.25rem;
   --ob-spacing-control: 0.5rem;
+  --ob-spacing-page-inline: 1.5rem;
+  --ob-spacing-page-block: 1.25rem;
+  --ob-spacing-group: 1rem;
+  --ob-spacing-card-compact: 0.875rem;
+  --ob-spacing-row: 0.625rem;
+  --ob-spacing-field: 0.875rem;
+  --ob-spacing-overlay: 1.25rem;
 }
 
 @theme inline {
@@ -32,4 +39,18 @@
   --spacing-ob-card: var(--ob-spacing-card);
   --spacing-ob-section: var(--ob-spacing-section);
   --spacing-ob-control: var(--ob-spacing-control);
+  --spacing-ob-page-inline: var(--ob-spacing-page-inline);
+  --spacing-ob-page-block: var(--ob-spacing-page-block);
+  --spacing-ob-group: var(--ob-spacing-group);
+  --spacing-ob-card-compact: var(--ob-spacing-card-compact);
+  --spacing-ob-row: var(--ob-spacing-row);
+  --spacing-ob-field: var(--ob-spacing-field);
+  --spacing-ob-overlay: var(--ob-spacing-overlay);
+}
+
+@media (max-width: 640px) {
+  :root {
+    --ob-spacing-page-inline: 1rem;
+    --ob-spacing-page-block: 1rem;
+  }
 }
