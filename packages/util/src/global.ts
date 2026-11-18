@@ -9,12 +9,21 @@ import { roots } from "#global-roots"
 import { Flock } from "./flock.js"
 import { makeGlobalNode } from "./effect/app-node.js"
 
-const app = "opencode"
-const { data, cache, config, state, tmp } = roots(app)
+const current = roots("openbots")
+const legacy = roots("opencode")
+const existing = (preferred: string, fallback: string) =>
+  fs.existsSync(preferred) || !fs.existsSync(fallback) ? preferred : fallback
+const data = existing(current.data, legacy.data)
+const cache = existing(current.cache, legacy.cache)
+const config = current.config
+const state = existing(current.state, legacy.state)
+const tmp = current.tmp
 
 const paths = {
   get home() {
-    return process.env.OPENCODE_TEST_HOME ?? os.homedir()
+    return (
+      process.env.OPENBOTS_TEST_HOME ?? process.env.openbots_TEST_HOME ?? process.env.OPENCODE_TEST_HOME ?? os.homedir()
+    )
   },
   data,
   bin: path.join(cache, "bin"),
@@ -22,6 +31,7 @@ const paths = {
   repos: path.join(data, "repos"),
   cache,
   config,
+  legacyConfig: legacy.config,
   state,
   tmp,
 }
@@ -37,6 +47,7 @@ export interface Interface {
   readonly data: string
   readonly cache: string
   readonly config: string
+  readonly legacyConfig: string
   readonly state: string
   readonly tmp: string
   readonly bin: string
@@ -51,6 +62,7 @@ export function make(input: Partial<Interface> = {}): Interface {
     data: Path.data,
     cache: Path.cache,
     config: Path.config,
+    legacyConfig: Path.legacyConfig,
     state: Path.state,
     tmp: input.tmp ?? Path.tmp,
     bin: Path.bin,
@@ -76,8 +88,12 @@ const acquire = (input: Partial<Interface>) =>
 
 const layer = Layer.effect(
   Service,
-  Effect.suspend(() => acquire({ config: process.env.OPENCODE_CONFIG_DIR ?? Path.config })),
+  Effect.suspend(() => acquire({ config: configDirectory() })),
 )
+
+export function configDirectory(env: NodeJS.ProcessEnv = process.env) {
+  return env.OPENBOTS_CONFIG_DIR ?? env.openbots_CONFIG_DIR ?? env.OPENCODE_CONFIG_DIR ?? Path.config
+}
 
 export const node = makeGlobalNode({ service: Service, layer: layer, deps: [] })
 

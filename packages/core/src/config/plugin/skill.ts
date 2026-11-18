@@ -35,6 +35,7 @@ export const Plugin = define({
     const changes = yield* PubSub.sliding<string>(1)
     const lock = Semaphore.makeUnsafe(1)
     const globalRoots = [path.join(global.config, "skill"), path.join(global.config, "skills")]
+    const legacyGlobalRoots = [path.join(global.legacyConfig, "skill"), path.join(global.legacyConfig, "skills")]
     const projectRoots = [
       path.join(location.directory, ".openbots", "skill"),
       path.join(location.directory, ".openbots", "skills"),
@@ -127,11 +128,9 @@ export const Plugin = define({
       // Installs recorded in the managed manifest keep their installer's ownership, so the editor
       // treats them like external skills even though they live under an OpenBots directory.
       const managed = new Set(
-        (
-          yield* Effect.forEach(directories, (directory) =>
-            Effect.promise(() => SkillManaged.list(directory).catch(() => [])),
-          )
-        )
+        (yield* Effect.forEach(directories, (directory) =>
+          Effect.promise(() => SkillManaged.list(directory).catch(() => [])),
+        ))
           .flat()
           .map((entry) => entry.name),
       )
@@ -176,7 +175,15 @@ export const Plugin = define({
       function* (file?: string) {
         yield* FiberMap.clear(watches)
         const skills = new Map<Skill.ID, Skill.Info>()
-        const current = sources()
+        // Legacy OpenCode skills remain discoverable and read-only. Load them first so an OpenBots-owned
+        // skill with the same id wins without producing a duplicate listing.
+        const legacySources = yield* Effect.filter(legacyGlobalRoots, fs.isDir)
+        const current: Source[] = [
+          ...legacySources.map((directory) =>
+            Skill.DirectorySource.make({ type: "directory", path: AbsolutePath.make(directory) }),
+          ),
+          ...sources(),
+        ]
         for (const source of current) {
           for (const skill of yield* load(source)) skills.set(skill.id, skill)
         }

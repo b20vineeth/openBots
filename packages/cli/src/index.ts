@@ -120,11 +120,7 @@ Effect.gen(function* () {
   Effect.provide(Updater.layer),
   Effect.provide(
     LayerNode.compile(LayerNode.group([Global.node, AppProcess.node, Npm.node, EffectFlock.node]), {
-      replacements: [
-        Global.node.replace(
-          Global.layerWith(process.env.openbots_CONFIG_DIR ? { config: process.env.openbots_CONFIG_DIR } : {}),
-        ),
-      ],
+      replacements: [Global.node.replace(Global.layerWith({ config: Global.configDirectory() }))],
     }),
   ),
   Effect.provide(

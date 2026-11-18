@@ -69,9 +69,9 @@ export function Titlebar(props: { verticalTabs?: { mount?: HTMLElement } }) {
   const windows = createMemo(() => platform.platform === "desktop" && platform.os === "windows")
   const macTrafficLights = createMemo(() => mac() && !platform.windowFullscreen?.())
   const macVerticalTabs = createMemo(() => mac() && !!props.verticalTabs)
+  const zoom = () => platform.webviewZoom?.() ?? 1
   // The titlebar spans the window, so the whole native control group always sits inside it.
   const macLeadingInset = createMemo(() => (macTrafficLights() ? MAC_TRAFFIC_LIGHTS_WIDTH / zoom() : 0))
-  const zoom = () => platform.webviewZoom?.() ?? 1
   const titlebarZoom = () => (windows() ? Math.max(zoom(), minTitlebarZoom) : zoom())
 
   const minHeight = () => {
