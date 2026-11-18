@@ -6,6 +6,7 @@ export type ServerInfo = {
   urls: Array<string>
   paths: { tmp: string }
   capabilities?: { persistentPty?: boolean | undefined } | undefined
+  credentials?: { protected: boolean; reason?: string | undefined } | undefined
 }
 
 export type PairingCode = { code: string; expires_in: number }

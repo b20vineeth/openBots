@@ -1,7 +1,8 @@
-import { Effect } from "effect"
+import { Effect, Option } from "effect"
 import { HttpServerRequest, HttpServerResponse } from "effect/http"
 import { HttpApiBuilder } from "effect/http-api"
 import { PersistentPty } from "@openbots/core/persistent-pty"
+import { CredentialKeyStore } from "@openbots/core/credential/keystore"
 import { UnauthorizedError } from "@openbots/protocol/errors"
 import { Api } from "../api"
 import { ServerInfo } from "../server-info"
@@ -15,12 +16,26 @@ export const ServerHandler = HttpApiBuilder.group(Api, "server.server", (handler
       .handle("server.info", () =>
         Effect.gen(function* () {
           const info = yield* ServerInfo.Service
+          // Optional: an embedding without a key store still answers, and simply says nothing about
+          // how it protects credentials.
+          const keys = yield* Effect.serviceOption(CredentialKeyStore.Service)
+          const storage = Option.isSome(keys) ? yield* keys.value.status() : undefined
           return {
             version: info.app.version ?? "unknown",
             pid: process.pid ?? 0,
             urls: info.urls(),
             paths: info.paths,
             capabilities: { persistentPty: PersistentPty.available },
+            // Only an operating-system store counts as protection. A fallback carries the reason the
+            // store gave, and the app shows it once at startup instead of only writing a log line.
+            ...(storage === undefined
+              ? {}
+              : {
+                  credentials: {
+                    protected: storage.driver === "dpapi" || storage.driver === "keychain",
+                    ...(storage.reason === undefined ? {} : { reason: storage.reason }),
+                  },
+                }),
           }
         }),
       )
