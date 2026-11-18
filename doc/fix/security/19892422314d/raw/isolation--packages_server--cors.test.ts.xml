@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="bun test" tests="2" assertions="14" failures="0" skipped="0" time="0.1590226">
+  <testsuite name="test\cors.test.ts" file="test\cors.test.ts" tests="2" assertions="14" failures="0" skipped="0" time="0.1488952" hostname="">
+    <testcase name="custom origins extend the defaults without allowing other origins" classname="" time="0.000237" file="test\cors.test.ts" line="4" assertions="10" />
+    <testcase name="PTY origin checks use the same allowlist and retain same-host access" classname="" time="0.000118" file="test\cors.test.ts" line="18" assertions="4" />
+  </testsuite>
+</testsuites>
