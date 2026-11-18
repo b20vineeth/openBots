@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test"
 import { existsSync, mkdtempSync, readFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import path from "node:path"
-import { Effect, Layer } from "effect"
+import { Duration, Effect, Layer } from "effect"
 import { Global } from "@openbots/util/global"
 import { CredentialEnvelope } from "@openbots/core/credential/envelope"
 import { CredentialKeyStore } from "@openbots/core/credential/keystore"
@@ -25,6 +25,56 @@ const load = (directory: string) =>
       ),
     ),
   )
+
+/**
+ * The macOS boundary of a machine whose Security framework cannot resolve a default keychain, which is
+ * the state that raises the "Keychain Not Found" dialog. Every command the store issues is recorded, so
+ * a test can assert which ones were never sent.
+ */
+const noDefaultKeychain = (invocations: string[][]): CredentialKeyStore.Host => ({
+  platform: () => "keychain",
+  security: (args) =>
+    Effect.suspend(() => {
+      invocations.push([...args])
+      // `security default-keychain` is the only command macOS answers without a modal dialog here.
+      if (args[0] === "default-keychain")
+        return Effect.fail(new Error('security: A keychain cannot be found to store "openbots"'))
+      return Effect.succeed("")
+    }),
+  // The keychain driver must never reach the Windows half of the boundary.
+  powershell: () => Effect.die(new Error("powershell must not run for the keychain driver")),
+})
+
+/** The same boundary on a machine whose probe runs and answers without naming a keychain. */
+const emptyKeychain = (invocations: string[][]): CredentialKeyStore.Host => ({
+  ...noDefaultKeychain(invocations),
+  security: (args) =>
+    Effect.suspend(() => {
+      invocations.push([...args])
+      return Effect.succeed("")
+    }),
+})
+
+/** A key store over a throwaway data directory, against a substituted macOS boundary. */
+const loadWith = (directory: string, host: CredentialKeyStore.Host) =>
+  Effect.runPromise(
+    Effect.gen(function* () {
+      const keys = yield* CredentialKeyStore.Service
+      return { key: yield* keys.key(), probe: yield* keys.probe() }
+    }).pipe(
+      Effect.provide(
+        CredentialKeyStore.configured(host).pipe(
+          Layer.provide(
+            Layer.succeed(Global.Service, Global.Service.of(Global.make({ data: directory }))),
+          ),
+        ),
+      ),
+    ),
+  )
+
+/** The store above, over a throwaway data directory, as one process would find it. */
+const loadWithoutDefaultKeychain = (directory: string, invocations: string[][]) =>
+  loadWith(directory, noDefaultKeychain(invocations))
 
 describe("credential key store", () => {
   test("wraps the key with the platform store and reopens it for a later process", async () => {
@@ -84,5 +134,121 @@ describe("credential key store", () => {
     // reports a usable, persistent store rather than an empty one.
     expect(probe.persistent).toBe(true)
     expect(probe.keyId).toBeDefined()
+  }, 30_000)
+})
+
+describe("macOS keychain boundary", () => {
+  test("falls back to the file driver when macOS has no default keychain", async () => {
+    const directory = mkdtempSync(path.join(tmpdir(), "openbots-key-no-keychain-"))
+    const invocations: string[][] = []
+    const loaded = await loadWithoutDefaultKeychain(directory, invocations)
+
+    // The refusal is decided before the prompting command is sent, which is what keeps the system
+    // dialog off the startup path.
+    expect(invocations).toContainEqual(["default-keychain", "-d", "user"])
+    expect(invocations.filter((args) => args[0] === "add-generic-password")).toEqual([])
+    expect(invocations.filter((args) => args[0] === "find-generic-password")).toEqual([])
+
+    expect(loaded.probe.driver).toBe("file")
+    expect(loaded.probe.protected).toBe(false)
+    // The answer macOS gave is kept: a probe that ran and refused is not a probe that could not run,
+    // and only the second one is indistinguishable from an absent keychain.
+    expect(loaded.probe.reason).toContain("keychain_unavailable")
+    expect(loaded.probe.reason).toContain("cannot be found")
+    expect(loaded.probe.reason).not.toContain("no_default_keychain")
+    expect(loaded.key.key.length).toBe(CredentialEnvelope.KEY_BYTES)
+
+    // The fallback is what the key file records, so the next process stays on it instead of asking
+    // macOS for a keychain again.
+    const file = CredentialKeyStore.keyPath(directory)
+    expect(JSON.parse(readFileSync(file, "utf8"))).toEqual({
+      driver: "file",
+      key: Buffer.from(loaded.key.key).toString("base64"),
+    })
+    expect(CredentialKeyStore.permissionsAreOwnerOnly(file)).toBe(true)
+  }, 30_000)
+
+  test("names an absent keychain when the probe answers with none", async () => {
+    const directory = mkdtempSync(path.join(tmpdir(), "openbots-key-absent-"))
+    const invocations: string[][] = []
+    const loaded = await loadWith(directory, emptyKeychain(invocations))
+
+    // The command ran and answered, so this is the one state the code names itself.
+    expect(loaded.probe.driver).toBe("file")
+    expect(loaded.probe.reason).toContain("no_default_keychain")
+    expect(invocations.filter((args) => args[0] === "add-generic-password")).toEqual([])
+  }, 30_000)
+
+  test("keeps using the file-backed key without asking the keychain again", async () => {
+    const directory = mkdtempSync(path.join(tmpdir(), "openbots-key-no-keychain-restart-"))
+    const first = await loadWithoutDefaultKeychain(directory, [])
+    const invocations: string[][] = []
+    const second = await loadWithoutDefaultKeychain(directory, invocations)
+
+    expect(invocations).toEqual([])
+    expect(second.probe.driver).toBe("file")
+    expect(second.probe.reason).toBeUndefined()
+    expect(second.key.keyId).toBe(first.key.keyId)
+    expect(Buffer.from(second.key.key).equals(Buffer.from(first.key.key))).toBe(true)
+  }, 30_000)
+
+  test("kills a command that outlives its timeout instead of leaving it running", async () => {
+    const directory = mkdtempSync(path.join(tmpdir(), "openbots-key-execute-"))
+    const started = path.join(directory, "started")
+    const survived = path.join(directory, "survived")
+    const error = await Effect.runPromise(
+      CredentialKeyStore.execute(
+        [
+          process.execPath,
+          "-e",
+          `const fs = require("node:fs")
+fs.writeFileSync(${JSON.stringify(started)}, "started")
+setTimeout(() => fs.writeFileSync(${JSON.stringify(survived)}, "survived"), 2_000)
+setInterval(() => {}, 500)`,
+        ],
+        "",
+        Duration.millis(800),
+      ).pipe(Effect.flip),
+    )
+
+    expect(error.message).toContain("timed out")
+    // The child really ran, so its silence afterwards is the kill rather than a failure to start.
+    expect(existsSync(started)).toBe(true)
+    await Bun.sleep(2_600)
+    expect(existsSync(survived)).toBe(false)
+  }, 15_000)
+
+  test("records a store failure without the key the child may echo", async () => {
+    const directory = mkdtempSync(path.join(tmpdir(), "openbots-key-refused-"))
+    const loaded = await Effect.runPromise(
+      Effect.gen(function* () {
+        const keys = yield* CredentialKeyStore.Service
+        return { key: yield* keys.key(), probe: yield* keys.probe() }
+      }).pipe(
+        Effect.provide(
+          CredentialKeyStore.configured({
+            platform: () => "keychain",
+            security: (args) =>
+              Effect.suspend(() => {
+                if (args[0] === "default-keychain") return Effect.succeed("/Users/test/Library/Keychains/login.keychain-db")
+                // A failing child that repeats its arguments, which is what the key travels on.
+                return Effect.fail(new Error(`security: add-generic-password failed: ${args.join(" ")}`))
+              }),
+            powershell: () => Effect.die(new Error("powershell must not run for the keychain driver")),
+          }).pipe(
+            Layer.provide(
+              Layer.succeed(Global.Service, Global.Service.of(Global.make({ data: directory }))),
+            ),
+          ),
+        ),
+      ),
+    )
+
+    expect(loaded.probe.driver).toBe("file")
+    expect(loaded.probe.reason).toContain("add-generic-password failed")
+    // The reason stays actionable without carrying the key the child was given.
+    expect(loaded.probe.reason).toContain("<redacted>")
+    expect(loaded.probe.reason).not.toMatch(/[A-Za-z0-9+/]{40,}/)
+    expect(loaded.key.key.length).toBe(CredentialEnvelope.KEY_BYTES)
   }, 30_000)
 })
