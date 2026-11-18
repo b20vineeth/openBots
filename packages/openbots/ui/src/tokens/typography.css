@@ -10,6 +10,18 @@
   --ob-font-size-lg: 1rem;
   --ob-font-size-xl: 1.25rem;
   --ob-font-size-2xl: 1.5rem;
+  /* Semantic roles keep application surfaces on one compact desktop scale. */
+  --ob-font-size-page-title: 1.375rem;
+  --ob-font-size-section-title: 1rem;
+  --ob-font-size-subsection-title: 0.875rem;
+  --ob-font-size-control: 0.8125rem;
+  --ob-font-size-supporting: 0.75rem;
+  --ob-font-size-metadata: 0.6875rem;
+  --ob-font-size-code: 0.8125rem;
+  --ob-line-height-page-title: 1.75rem;
+  --ob-line-height-section-title: 1.5rem;
+  --ob-line-height-compact: 1rem;
+  --ob-line-height-base: 1.25rem;
   --ob-line-height-tight: 1.2;
   --ob-line-height-body: 1.5;
   --ob-line-height-relaxed: 1.625;
@@ -29,4 +41,11 @@
   --text-ob-lg: var(--ob-font-size-lg);
   --text-ob-xl: var(--ob-font-size-xl);
   --text-ob-2xl: var(--ob-font-size-2xl);
+  --text-ob-page-title: var(--ob-font-size-page-title);
+  --text-ob-section-title: var(--ob-font-size-section-title);
+  --text-ob-subsection-title: var(--ob-font-size-subsection-title);
+  --text-ob-control: var(--ob-font-size-control);
+  --text-ob-supporting: var(--ob-font-size-supporting);
+  --text-ob-metadata: var(--ob-font-size-metadata);
+  --text-ob-code: var(--ob-font-size-code);
 }
