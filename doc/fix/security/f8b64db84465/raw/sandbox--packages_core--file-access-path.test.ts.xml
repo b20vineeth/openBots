@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="bun test" tests="20" assertions="31" failures="0" skipped="0" time="1.1913429">
+  <testsuite name="test\file-access-path.test.ts" file="test\file-access-path.test.ts" tests="20" assertions="31" failures="0" skipped="0" time="1.1719287" hostname="">
+    <testsuite name="FileAccess.resolve" file="test\file-access-path.test.ts" line="37" tests="20" assertions="31" failures="0" skipped="0" time="0.574" hostname="">
+      <testcase name="resolves an active relative existing file target" classname="FileAccess.resolve" time="0.139397" file="test\file-access-path.test.ts" line="38" assertions="2" />
+      <testcase name="resolves an active relative prospective file target" classname="FileAccess.resolve" time="0.03552" file="test\file-access-path.test.ts" line="55" assertions="1" />
+      <testcase name="requires external-directory authorization for a relative lexical escape" classname="FileAccess.resolve" time="0.043294" file="test\file-access-path.test.ts" line="69" assertions="2" />
+      <testcase name="allows a relative path outside the Location but inside the project worktree" classname="FileAccess.resolve" time="0.026367" file="test\file-access-path.test.ts" line="87" assertions="2" />
+      <testcase name="does not treat a filesystem-root project sentinel as an internal boundary" classname="FileAccess.resolve" time="0.03326" file="test\file-access-path.test.ts" line="103" assertions="1" />
+      <testcase name="requires external approval for a prospective target below an external link" classname="FileAccess.resolve" time="0.046571" file="test\file-access-path.test.ts" line="115" assertions="2" />
+      <testcase name="follows an in-location symlink using ordinary filesystem semantics" classname="FileAccess.resolve" time="0.03316" file="test\file-access-path.test.ts" line="132" assertions="0" />
+      <testcase name="accepts an explicit absolute in-location target without external approval" classname="FileAccess.resolve" time="0.039597" file="test\file-access-path.test.ts" line="150" assertions="2" />
+      <testcase name="requires external-directory authorization for an explicit external absolute target" classname="FileAccess.resolve" time="0.030586" file="test\file-access-path.test.ts" line="165" assertions="2" />
+      <testcase name="resolves an existing external file target" classname="FileAccess.resolve" time="0.027584" file="test\file-access-path.test.ts" line="186" assertions="2" />
+      <testcase name="uses an explicit file kind without treating an existing directory as the target boundary" classname="FileAccess.resolve" time="0.030097" file="test\file-access-path.test.ts" line="201" assertions="1" />
+      <testcase name="authorizes prospective external descendants at their lexical parent" classname="FileAccess.resolve" time="0.027314" file="test\file-access-path.test.ts" line="216" assertions="1" />
+      <testcase name="ignores unknown path input fields" classname="FileAccess.resolve" time="0.001713" file="test\file-access-path.test.ts" line="233" assertions="1" />
+      <testcase name="expands a leading tilde against the home directory" classname="FileAccess.resolve" time="0.000331" file="test\file-access-path.test.ts" line="239" assertions="4" />
+      <testcase name="normalizes Windows shell drive path /c/Users/aiden/notes.md before resolution" classname="FileAccess.resolve" time="0.000139" file="test\file-access-path.test.ts" line="254" assertions="1" />
+      <testcase name="normalizes Windows shell drive path /C:/Users/aiden/notes.md before resolution" classname="FileAccess.resolve" time="0.000075" file="test\file-access-path.test.ts" line="254" assertions="1" />
+      <testcase name="normalizes Windows shell drive path /cygdrive/c/Users/aiden/notes.md before resolution" classname="FileAccess.resolve" time="0.000052" file="test\file-access-path.test.ts" line="254" assertions="1" />
+      <testcase name="normalizes Windows shell drive path /mnt/c/Users/aiden/notes.md before resolution" classname="FileAccess.resolve" time="0.000046" file="test\file-access-path.test.ts" line="254" assertions="1" />
+      <testcase name="resolves a tilde path as an external home target" classname="FileAccess.resolve" time="0.034879" file="test\file-access-path.test.ts" line="260" assertions="2" />
+      <testcase name="treats a tilde path as in-location when the location is home" classname="FileAccess.resolve" time="0.03127" file="test\file-access-path.test.ts" line="278" assertions="2" />
+    </testsuite>
+  </testsuite>
+</testsuites>
