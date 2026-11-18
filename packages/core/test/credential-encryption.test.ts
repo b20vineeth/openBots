@@ -243,6 +243,7 @@ describe("legacy migration", () => {
       const store: CredentialMigration.Store = { rows: () => Effect.succeed(rows), replace: () => Effect.succeed(1) }
       const keys: CredentialKeyStore.Interface = {
         key: () => Effect.fail(new CredentialKeyStore.Unavailable("test_missing_key")),
+        status: () => Effect.succeed({ driver: "file", reason: "test_missing_key" }),
         probe: () => Effect.succeed({ driver: "file", protected: false, persistent: true }),
       }
       expect(yield* CredentialMigration.run({ store, keys })).toMatchObject({ status: "unavailable", migrated: 0 })
@@ -255,6 +256,7 @@ describe("migration run", () => {
   const row = (id: string, value: unknown) => ({ id: Credential.ID.make(id), integrationID, value })
   const testKeys = (): CredentialKeyStore.Interface => ({
     key: () => Effect.succeed({ key, keyId: CredentialEnvelope.identify(key) }),
+    status: () => Effect.succeed({ driver: "memory" }),
     probe: () => Effect.succeed({ driver: "memory", protected: false, persistent: false, keyId: CredentialEnvelope.identify(key) }),
   })
 
@@ -327,16 +329,11 @@ describe("key loading", () => {
   /** A macOS boundary with no default keychain that reports every command it is asked to run. */
   const recording = (calls: string[][]): CredentialKeyStore.Host => ({
     platform: () => "keychain",
-    security: (args) =>
+    run: (command) =>
       Effect.suspend(() => {
-        calls.push([...args])
-        if (args[0] === "default-keychain") return Effect.fail(new Error("security: no default keychain"))
+        calls.push([...command])
+        if (command[1] === "default-keychain") return Effect.fail(new Error("security: no default keychain"))
         return Effect.succeed("")
-      }),
-    powershell: () =>
-      Effect.suspend(() => {
-        calls.push(["powershell"])
-        return Effect.fail(new Error("powershell must not run for the keychain driver"))
       }),
   })
 
@@ -345,7 +342,7 @@ describe("key loading", () => {
     // harness's already-built services through the layer memo map, and never acquire this boundary.
     const calls: string[][] = []
     const app = graph(
-      CredentialKeyStore.configured(recording(calls)).pipe(
+      CredentialKeyStore.layer(recording(calls)).pipe(
         Layer.provide(
           Layer.succeed(
             Global.Service,
@@ -365,7 +362,7 @@ describe("key loading", () => {
           integrationID,
           value: Credential.Key.make({ type: "key", key: "lazy-load-value-123456" }),
         })
-        expect(calls.map((args) => args[0])).toContain("default-keychain")
+        expect(calls.map((args) => args[1])).toContain("default-keychain")
 
         // The first read works, through the documented file fallback for an absent keychain.
         expect((yield* credentials.get(created.id))?.value).toMatchObject({ key: "lazy-load-value-123456" })

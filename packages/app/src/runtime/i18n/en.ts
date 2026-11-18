@@ -49,6 +49,9 @@ export const dict = {
   "startup.error.exportLogs": "Export logs",
   "startup.restore.unavailable.title": "Couldn't restore your last chat",
   "startup.restore.unavailable.description": "Its server didn't respond. The chat is still remembered, so retrying will open it again.",
+  "startup.credentials.unprotected.title": "Credentials aren't protected by the Keychain",
+  "startup.credentials.unprotected.description":
+    "This Mac has no default keychain, so saved API keys are kept in a file only your account can read instead of in the Keychain. Set a default keychain in Keychain Access (File ▸ Make Keychain Default), then restart OpenBots Editor to move them into it.",
 
   "command.project.open": "Open project",
   "command.project.copyID": "Copy Project ID",

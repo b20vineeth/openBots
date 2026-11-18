@@ -31669,6 +31669,33 @@
                 "type": "null"
               }
             ]
+          },
+          "credentials": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "protected": {
+                    "type": "boolean"
+                  },
+                  "reason": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": ["protected"],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": ["version", "pid", "urls", "paths"],

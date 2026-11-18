@@ -33,24 +33,22 @@ const load = (directory: string) =>
  */
 const noDefaultKeychain = (invocations: string[][]): CredentialKeyStore.Host => ({
   platform: () => "keychain",
-  security: (args) =>
+  run: (command) =>
     Effect.suspend(() => {
-      invocations.push([...args])
+      invocations.push([...command])
       // `security default-keychain` is the only command macOS answers without a modal dialog here.
-      if (args[0] === "default-keychain")
+      if (command[1] === "default-keychain")
         return Effect.fail(new Error('security: A keychain cannot be found to store "openbots"'))
       return Effect.succeed("")
     }),
-  // The keychain driver must never reach the Windows half of the boundary.
-  powershell: () => Effect.die(new Error("powershell must not run for the keychain driver")),
 })
 
 /** The same boundary on a machine whose probe runs and answers without naming a keychain. */
 const emptyKeychain = (invocations: string[][]): CredentialKeyStore.Host => ({
   ...noDefaultKeychain(invocations),
-  security: (args) =>
+  run: (command) =>
     Effect.suspend(() => {
-      invocations.push([...args])
+      invocations.push([...command])
       return Effect.succeed("")
     }),
 })
@@ -63,7 +61,7 @@ const loadWith = (directory: string, host: CredentialKeyStore.Host) =>
       return { key: yield* keys.key(), probe: yield* keys.probe() }
     }).pipe(
       Effect.provide(
-        CredentialKeyStore.configured(host).pipe(
+        CredentialKeyStore.layer(host).pipe(
           Layer.provide(
             Layer.succeed(Global.Service, Global.Service.of(Global.make({ data: directory }))),
           ),
@@ -75,6 +73,23 @@ const loadWith = (directory: string, host: CredentialKeyStore.Host) =>
 /** The store above, over a throwaway data directory, as one process would find it. */
 const loadWithoutDefaultKeychain = (directory: string, invocations: string[][]) =>
   loadWith(directory, noDefaultKeychain(invocations))
+
+/** The storage one process would use, without creating or opening a key. */
+const statusWith = (directory: string, host: CredentialKeyStore.Host) =>
+  Effect.runPromise(
+    Effect.gen(function* () {
+      const keys = yield* CredentialKeyStore.Service
+      return yield* keys.status()
+    }).pipe(
+      Effect.provide(
+        CredentialKeyStore.layer(host).pipe(
+          Layer.provide(
+            Layer.succeed(Global.Service, Global.Service.of(Global.make({ data: directory }))),
+          ),
+        ),
+      ),
+    ),
+  )
 
 describe("credential key store", () => {
   test("wraps the key with the platform store and reopens it for a later process", async () => {
@@ -145,9 +160,9 @@ describe("macOS keychain boundary", () => {
 
     // The refusal is decided before the prompting command is sent, which is what keeps the system
     // dialog off the startup path.
-    expect(invocations).toContainEqual(["default-keychain", "-d", "user"])
-    expect(invocations.filter((args) => args[0] === "add-generic-password")).toEqual([])
-    expect(invocations.filter((args) => args[0] === "find-generic-password")).toEqual([])
+    expect(invocations).toContainEqual(["security", "default-keychain", "-d", "user"])
+    expect(invocations.filter((args) => args[1] === "add-generic-password")).toEqual([])
+    expect(invocations.filter((args) => args[1] === "find-generic-password")).toEqual([])
 
     expect(loaded.probe.driver).toBe("file")
     expect(loaded.probe.protected).toBe(false)
@@ -164,6 +179,8 @@ describe("macOS keychain boundary", () => {
     expect(JSON.parse(readFileSync(file, "utf8"))).toEqual({
       driver: "file",
       key: Buffer.from(loaded.key.key).toString("base64"),
+      // The reason is recorded as well, so a later process can still say why the key is not in the keychain.
+      reason: loaded.probe.reason,
     })
     expect(CredentialKeyStore.permissionsAreOwnerOnly(file)).toBe(true)
   }, 30_000)
@@ -176,7 +193,69 @@ describe("macOS keychain boundary", () => {
     // The command ran and answered, so this is the one state the code names itself.
     expect(loaded.probe.driver).toBe("file")
     expect(loaded.probe.reason).toContain("no_default_keychain")
-    expect(invocations.filter((args) => args[0] === "add-generic-password")).toEqual([])
+    expect(invocations.filter((args) => args[1] === "add-generic-password")).toEqual([])
+  }, 30_000)
+
+  test("reports a probe that could not run instead of calling it an absent keychain", async () => {
+    const directory = mkdtempSync(path.join(tmpdir(), "openbots-key-status-failed-"))
+    const status = await statusWith(directory, noDefaultKeychain([]))
+
+    // A probe that never answered is a different state from macOS answering with no keychain, and the
+    // two send a user to different fixes.
+    expect(status.driver).toBe("file")
+    expect(status.reason).toContain("keychain_unavailable")
+    expect(status.reason).not.toContain("no_default_keychain")
+  }, 30_000)
+
+  test("describes the fallback without creating the key or sending the storing command", async () => {
+    const directory = mkdtempSync(path.join(tmpdir(), "openbots-key-status-"))
+    const invocations: string[][] = []
+    const status = await statusWith(directory, emptyKeychain(invocations))
+
+    expect(status).toEqual({ driver: "file", reason: "no_default_keychain" })
+    // Saying this at startup must not create the key, and must not send the command that prompts.
+    expect(existsSync(CredentialKeyStore.keyPath(directory))).toBe(false)
+    expect(invocations.filter((args) => args[1] === "add-generic-password")).toEqual([])
+  }, 30_000)
+
+  test("asks macOS for the default keychain once, however often storage is described", async () => {
+    const directory = mkdtempSync(path.join(tmpdir(), "openbots-key-status-once-"))
+    const invocations: string[][] = []
+    const host = emptyKeychain(invocations)
+    const statuses = await Effect.runPromise(
+      Effect.gen(function* () {
+        const keys = yield* CredentialKeyStore.Service
+        return [yield* keys.status(), yield* keys.status()]
+      }).pipe(
+        Effect.provide(
+          CredentialKeyStore.layer(host).pipe(
+            Layer.provide(
+              Layer.succeed(Global.Service, Global.Service.of(Global.make({ data: directory }))),
+            ),
+          ),
+        ),
+      ),
+    )
+
+    expect(statuses).toEqual([
+      { driver: "file", reason: "no_default_keychain" },
+      { driver: "file", reason: "no_default_keychain" },
+    ])
+    // The info route is polled, so the answer is kept rather than spawned again on every poll.
+    expect(invocations.filter((args) => args[1] === "default-keychain")).toEqual([["security", "default-keychain", "-d", "user"]])
+  }, 30_000)
+
+  test("keeps the record of a fallback for the next process", async () => {
+    const directory = mkdtempSync(path.join(tmpdir(), "openbots-key-status-record-"))
+    await loadWith(directory, emptyKeychain([]))
+    const invocations: string[][] = []
+
+    // A later process reads the driver the key file records, so it still knows why the key is not in the keychain.
+    expect(await statusWith(directory, noDefaultKeychain(invocations))).toEqual({
+      driver: "file",
+      reason: "no_default_keychain",
+    })
+    expect(invocations.filter((args) => args[1] === "default-keychain")).toEqual([])
   }, 30_000)
 
   test("keeps using the file-backed key without asking the keychain again", async () => {
@@ -187,7 +266,9 @@ describe("macOS keychain boundary", () => {
 
     expect(invocations).toEqual([])
     expect(second.probe.driver).toBe("file")
-    expect(second.probe.reason).toBeUndefined()
+    // The recorded reason travels with the key file, so a later process still says why the key is not
+    // in the keychain.
+    expect(second.probe.reason).toContain("keychain_unavailable")
     expect(second.key.keyId).toBe(first.key.keyId)
     expect(Buffer.from(second.key.key).equals(Buffer.from(first.key.key))).toBe(true)
   }, 30_000)
@@ -197,7 +278,7 @@ describe("macOS keychain boundary", () => {
     const started = path.join(directory, "started")
     const survived = path.join(directory, "survived")
     const error = await Effect.runPromise(
-      CredentialKeyStore.execute(
+      CredentialKeyStore.host(Duration.millis(800)).run(
         [
           process.execPath,
           "-e",
@@ -207,7 +288,6 @@ setTimeout(() => fs.writeFileSync(${JSON.stringify(survived)}, "survived"), 2_00
 setInterval(() => {}, 500)`,
         ],
         "",
-        Duration.millis(800),
       ).pipe(Effect.flip),
     )
 
@@ -226,15 +306,15 @@ setInterval(() => {}, 500)`,
         return { key: yield* keys.key(), probe: yield* keys.probe() }
       }).pipe(
         Effect.provide(
-          CredentialKeyStore.configured({
+          CredentialKeyStore.layer({
             platform: () => "keychain",
-            security: (args) =>
+            run: (command) =>
               Effect.suspend(() => {
-                if (args[0] === "default-keychain") return Effect.succeed("/Users/test/Library/Keychains/login.keychain-db")
+                if (command[1] === "default-keychain")
+                  return Effect.succeed("/Users/test/Library/Keychains/login.keychain-db")
                 // A failing child that repeats its arguments, which is what the key travels on.
-                return Effect.fail(new Error(`security: add-generic-password failed: ${args.join(" ")}`))
+                return Effect.fail(new Error(`security: add-generic-password failed: ${command.join(" ")}`))
               }),
-            powershell: () => Effect.die(new Error("powershell must not run for the keychain driver")),
           }).pipe(
             Layer.provide(
               Layer.succeed(Global.Service, Global.Service.of(Global.make({ data: directory }))),

@@ -5,12 +5,21 @@ import { ClientError, isUnauthorizedError, openbots } from "@openbots/client"
 import { Accessor, createEffect, onCleanup } from "solid-js"
 import { createStore, reconcile } from "solid-js/store"
 
+/** How the server protects stored credentials, reported by `/api/info`. */
+export type CredentialStorage = {
+  /** True only when an operating-system secret store protects the credential key. */
+  protected: boolean
+  /** Why credentials are not in that store, when they are not. */
+  reason?: string
+}
+
 export type ServerHealth = {
   healthy: boolean
   version?: string
   incompatible?: boolean
   checking?: boolean
   unauthorized?: boolean
+  credentials?: CredentialStorage
 }
 
 interface CheckServerHealthOptions {
@@ -122,7 +131,13 @@ export async function checkServerHealth(
       headers,
     })
       .server.info({ signal })
-      .then((status) => ({ data: { healthy: true as const, version: status.version } }))
+      .then((status) => ({
+        data: {
+          healthy: true as const,
+          version: status.version,
+          ...(status.credentials === undefined ? {} : { credentials: status.credentials }),
+        },
+      }))
       .catch((error) => ({ error }))
 
     if ("data" in current) return current.data

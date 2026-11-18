@@ -9,6 +9,7 @@ import { Bus } from "@openbots/core/bus"
 import { EventLogger } from "@openbots/core/event-logger"
 import { FileSystemSearch } from "@openbots/core/filesystem/search"
 import { Credential } from "@openbots/core/credential"
+import { CredentialKeyStore } from "@openbots/core/credential/keystore"
 import { EnvironmentVariables } from "@openbots/core/environment-variables"
 import { Schedule } from "@openbots/core/schedule"
 import { KnowledgeBase } from "@openbots/core/knowledge-base"
@@ -90,6 +91,8 @@ const applicationServiceNodes = [
   PtyTicket.node,
   PersistentPty.node,
   Credential.node,
+  // Listed so `/api/info` can report how credentials are protected without reaching into Credential.
+  CredentialKeyStore.node,
   EnvironmentVariables.node,
   Schedule.node,
   KnowledgeBase.node,

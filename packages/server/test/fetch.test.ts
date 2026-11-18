@@ -169,6 +169,20 @@ it.live("serves the HttpApi and enforces Basic auth like the Node server", () =>
   }),
 )
 
+it.live("reports how credentials are protected", () =>
+  Effect.gen(function* () {
+    const handler = yield* ServerFetch.make(options)
+    const response = yield* Effect.promise(() => handler(new Request("http://opencode.local/api/info")))
+    expect(response.status).toBe(200)
+    const body = yield* Effect.promise(() => response.json()).pipe(
+      Effect.flatMap(Schema.decodeUnknownEffect(ServerInfo)),
+    )
+    // The local server runs on this machine, so this is the storage it would use here.
+    expect(body.credentials).toBeDefined()
+    expect(typeof body.credentials?.protected).toBe("boolean")
+  }),
+)
+
 it.live("activates credentials through the HttpApi", () =>
   Effect.gen(function* () {
     const handler = yield* ServerFetch.make(options)
