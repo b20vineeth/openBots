@@ -83,7 +83,7 @@ test("the empty project state explains the workflow and opens the real create fl
   await expect(aside()).toBeVisible({ timeout: 120_000 })
   await expect(emptyState()).toBeVisible()
   await expect(emptyState()).toContainText("No projects yet")
-  await expect(emptyState()).toContainText("New Project creates one, or Open Folder picks one up")
+  await expect(emptyState()).toContainText("Create a new project or open an existing folder to get started.")
 
   const create = emptyState().getByRole("button", { name: "New Project", exact: true })
   const open = emptyState().getByRole("button", { name: "Open Folder", exact: true })
@@ -218,11 +218,10 @@ test("the sidebar sizes, collapses from the titlebar and restores after reload",
   const asideBox = await boxOf(aside())
 
   expect(Math.round(railBox.width)).toBe(52)
-  expect(Math.round(panelBox.width)).toBe(268)
-  // The 1px divider sits outside the 52px rail + 268px panel, so the border-inclusive width is 321.
-  expect(Math.round(asideBox.width)).toBeGreaterThanOrEqual(320)
-  expect(Math.round(asideBox.width)).toBeLessThanOrEqual(322)
-  expect(Math.round(panelBox.x + panelBox.width - asideBox.x)).toBe(320)
+  expect(Math.round(panelBox.width)).toBe(248)
+  // The navigation rail is a sibling of the project sidebar, whose expanded width is the panel token.
+  expect(Math.round(asideBox.width)).toBe(248)
+  expect(Math.round(panelBox.x + panelBox.width - asideBox.x)).toBe(248)
   expect(asideBox.width - (panelBox.x + panelBox.width - asideBox.x)).toBeLessThanOrEqual(1)
 
   // The chat keeps a usable width beside the balanced sidebar.
@@ -232,8 +231,8 @@ test("the sidebar sizes, collapses from the titlebar and restores after reload",
 
   await shell().getByRole("button", { name: "Toggle sidebar" }).first().click()
   await expect(panel()).toHaveCount(0)
-  expect(Math.round((await boxOf(aside())).width)).toBeGreaterThanOrEqual(52)
-  expect(Math.round((await boxOf(aside())).width)).toBeLessThanOrEqual(53)
+  expect(Math.round((await boxOf(aside())).width)).toBe(0)
+  expect(Math.round((await boxOf(rail())).width)).toBe(52)
   await harness.capture("sidebar-collapsed-light")
 
   await shell().reload()
@@ -247,25 +246,24 @@ test("the sidebar sizes, collapses from the titlebar and restores after reload",
 test("navigation keeps one active destination and explains each icon", async () => {
   await openDraft()
   await expect(rail().locator('[aria-current="page"]')).toHaveCount(1)
-  await expect(rail().locator('[data-nav-section="projects"]')).toHaveAttribute("aria-current", "page")
+  await expect(rail().locator('[data-nav-section="home"]')).toHaveAttribute("aria-current", "page")
 
   const order = await rail()
     .locator("[data-nav-section]")
     .evaluateAll((elements) => elements.map((element) => element.getAttribute("data-nav-section")))
   expect(order).toEqual([
     "home",
-    "projects",
-    "history",
-    "agents",
-    "skills",
     "scheduler",
+    "knowledge",
+    "skills",
     "plugins",
-    "environments",
+    "environment",
     "settings",
+    "profile",
   ])
 
-  await rail().locator('[data-nav-section="projects"]').hover()
-  await expect(shell().getByRole("tooltip").filter({ hasText: "Projects" }).first()).toBeVisible({
+  await rail().locator('[data-nav-section="home"]').hover()
+  await expect(shell().getByRole("tooltip").filter({ hasText: "Home" }).first()).toBeVisible({
     timeout: 30_000,
   })
 })
@@ -332,9 +330,9 @@ test("window chrome keeps a drag region, protects controls and leaves native spa
   })
 
   if (macos) {
-    // The sidebar owns the left edge, so the controls sit above it and the titlebar needs no inset.
+    // The titlebar reserves the native hiddenInset control group while the rail begins below it.
     expect(metrics.railItemTop).toBeGreaterThanOrEqual(36)
-    expect(metrics.paddingLeft).toBe(0)
+    expect(metrics.paddingLeft).toBeGreaterThanOrEqual(68)
     expect(metrics.paddingRight).toBe(0)
   } else {
     // Windows keeps its native caption overlay: no macOS inset, but the overlay width stays reserved.
