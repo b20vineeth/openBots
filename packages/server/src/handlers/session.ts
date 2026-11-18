@@ -176,6 +176,7 @@ export const SessionHandler = HttpApiBuilder.group(Api, "server.session", (handl
           return yield* new InvalidRequestError({
             message: `Directory is unavailable: ${requested.directory}`,
             field: "location",
+            kind: "PROJECT_WORKSPACE_INVALID",
           })
         return requested
       }
@@ -185,16 +186,33 @@ export const SessionHandler = HttpApiBuilder.group(Api, "server.session", (handl
           (error) => new ProjectV2NotFoundError({ projectID: error.projectID, message: "Project not found" }),
         ),
       )
+      // A project with no folder has no directory to run in. The stable kind lets the client offer its
+      // folder picker instead of reporting a transport failure.
+      if (project.roots.length === 0)
+        return yield* new ProjectV2ValidationError({
+          message:
+            "A workspace folder has not been configured for this project. Please configure a folder before creating a new chat.",
+          field: "projectV2ID",
+          kind: "PROJECT_WORKSPACE_NOT_CONFIGURED",
+        })
       const directory = yield* ProjectV2.locationFor(project, requested?.directory).pipe(
         Effect.catchTag(
           "ProjectV2.ValidationError",
-          (error) => new ProjectV2ValidationError({ message: error.message, field: error.field }),
+          (error) =>
+            new ProjectV2ValidationError({
+              message: error.message,
+              field: error.field,
+              kind: "PROJECT_WORKSPACE_INVALID",
+            }),
         ),
       )
+      // fs.isDir reports only whether the path is a directory, so an inaccessible folder is refused the
+      // same way as a missing one: both must not become a chat's workspace.
       if (!(yield* fs.isDir(directory)))
         return yield* new InvalidRequestError({
           message: `Directory is unavailable: ${directory}`,
           field: "location",
+          kind: "PROJECT_WORKSPACE_INVALID",
         })
       return requested === undefined ? { directory } : { ...requested, directory }
     })

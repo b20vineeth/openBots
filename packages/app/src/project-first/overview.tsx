@@ -8,6 +8,8 @@ import { projectHref, requireServerKey, sessionHref, tasksHref } from "@/shell/r
 import { buildNewConversationInput, conversationTitle } from "./sidebar-state"
 import { useLanguage } from "@/runtime/i18n/language"
 import { useSettingsSurface } from "@/settings/surface"
+import type { ServerCtx } from "@/runtime/server/runtime"
+import { ProjectFolderRequiredDialog, useProjectFolderConfiguration } from "./workspace-dialog"
 
 export function ProjectOverview() {
   const params = useParams<{ serverKey: string; projectID: string }>()
@@ -19,9 +21,11 @@ export function ProjectOverview() {
   const [project, setProject] = createSignal<ProjectV2Info>()
   const [sessions, setSessions] = createSignal<SessionInfo[]>([])
   const [error, setError] = createSignal<string>()
+  const connection = () =>
+    servers.visible.find((item) => ServerConnection.key(item) === requireServerKey(params.serverKey))
   const context = () => {
-    const connection = servers.visible.find((item) => ServerConnection.key(item) === requireServerKey(params.serverKey))
-    return connection ? global.ensureServerCtx(connection) : undefined
+    const current = connection()
+    return current ? global.ensureServerCtx(current) : undefined
   }
 
   createEffect(() => {
@@ -37,21 +41,68 @@ export function ProjectOverview() {
     })
   })
 
+  const [folderRequired, setFolderRequired] = createSignal<ProjectV2Info>()
+  const [creating, setCreating] = createSignal(false)
+
+  /** Creates the one chat the request asked for; a second click while it is in flight does nothing. */
+  const send = async (ctx: ServerCtx, input: { projectV2ID: string; location: { directory: string } }) => {
+    if (creating()) return
+    setCreating(true)
+    setError(undefined)
+    try {
+      const session = await ctx.sdk.api.session.create(input)
+      navigate(`/server/${params.serverKey}/session/${session.id}`)
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : language.t("common.requestFailed"))
+    } finally {
+      setCreating(false)
+    }
+  }
+
   const createConversation = async () => {
     const ctx = context()
     const value = project()
-    if (!ctx || !value) return
+    if (!ctx || !value || creating()) return
     const input = buildNewConversationInput(value)
-    // A project that cannot name a folder cannot host a chat. The send is refused with the reason, and
-    // adding the folder happens in the project's own folder editor.
+    // A project that cannot name a folder cannot host a chat, and the server refuses the same way.
+    // Asking for the folder first is the only path that ends in a created chat.
     if (input === undefined) {
-      setError(language.t("sidebar.project.workspaceMissing"))
+      setError(undefined)
+      setFolderRequired(value)
       return
     }
-    setError(undefined)
-    const session = await ctx.sdk.api.session.create(input)
-    navigate(`/server/${params.serverKey}/session/${session.id}`)
+    await send(ctx, input)
   }
+
+  /** Re-reads the project after its folder is saved so the chat uses the resolver's own answer. */
+  const resumeConversation = async (projectID: string) => {
+    const ctx = context()
+    setFolderRequired(undefined)
+    if (!ctx) return
+    try {
+      const updated = await ctx.sdk.api.project.projectV2.get({ projectID })
+      setProject(updated)
+      const input = buildNewConversationInput(updated)
+      if (input === undefined) {
+        setError(language.t("project.workspaceRequired.stillMissing"))
+        return
+      }
+      await send(ctx, input)
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : language.t("common.requestFailed"))
+    }
+  }
+
+  const folderConfiguration = useProjectFolderConfiguration({
+    project,
+    server: connection,
+    save: async (update) => {
+      const ctx = context()
+      if (!ctx) throw new Error(language.t("common.requestFailed"))
+      await ctx.sdk.api.project.projectV2.update(update)
+    },
+    onConfigured: (projectID) => void resumeConversation(projectID),
+  })
 
   const openFolders = () => {
     const value = project()
@@ -110,6 +161,14 @@ export function ProjectOverview() {
             </section>
           </div>
         )}
+      </Show>
+      <Show when={folderRequired()}>
+        <ProjectFolderRequiredDialog
+          onCancel={() => setFolderRequired(undefined)}
+          onConfigure={folderConfiguration.configure}
+          saving={folderConfiguration.saving()}
+          error={folderConfiguration.error()}
+        />
       </Show>
     </div>
   )
