@@ -115,7 +115,7 @@ test("uses the stored primary folder of a multi-folder project", async () => {
   await harness.capture("workspace-multi-root")
 })
 
-test("refuses a chat in a project without folders and offers Add folder", async () => {
+test("asks for a folder in a project without one and creates no chat when cancelled", async () => {
   const created = await harness.client().post("/api/project-v2", { name: emptyProject, roots: [], defaultRoot: null })
   expect(created.status).toBe(200)
   await page().reload()
@@ -126,13 +126,41 @@ test("refuses a chat in a project without folders and offers Add folder", async 
   const before = await harness.sessionIDs()
   await row.getByRole("button", { name: `New chat in ${emptyProject}`, exact: true }).click()
 
-  // The missing folder is added in the project's own folder editor, not by inventing a directory.
-  await expect(page().getByText("Source folders", { exact: true })).toBeVisible({ timeout: 60_000 })
-  await expect(page().getByRole("button", { name: "Add folder", exact: true })).toBeVisible()
+  // A chat cannot run without a folder, so the user is asked for one before anything is created.
+  const dialog = page().getByRole("dialog", { name: "Project Folder Required", exact: true })
+  await expect(dialog).toBeVisible({ timeout: 60_000 })
+  await expect(dialog).toContainText(
+    "A workspace folder has not been configured for this project. Please configure a folder before creating a new chat.",
+  )
+  await dialog.getByRole("button", { name: "Cancel", exact: true }).click()
+  await expect(dialog).toBeHidden()
   expect(await harness.sessionIDs()).toEqual(before)
-  const refusal = page().getByText("This project has no folder to run in. Add a folder to continue.")
-  console.log(`[workspace-e2e] refusal alert visible: ${await refusal.count()}`)
   await harness.capture("workspace-folderless")
+})
+
+test("resumes the new chat in the folder chosen from that dialog", async () => {
+  const chosen = mkdtempSync(path.join(tmpdir(), "openbots-workspace-chosen-"))
+  await harness.application.evaluate(({ dialog }, directory) => {
+    dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [directory] })
+  }, chosen)
+
+  const row = panel().locator("[data-project-row]").filter({ hasText: emptyProject })
+  await expect(row).toBeVisible({ timeout: 60_000 })
+  const before = await harness.sessionIDs()
+  await row.getByRole("button", { name: `New chat in ${emptyProject}`, exact: true }).click()
+
+  const dialog = page().getByRole("dialog", { name: "Project Folder Required", exact: true })
+  await expect(dialog).toBeVisible({ timeout: 60_000 })
+  await dialog.getByRole("button", { name: "Configure Folder", exact: true }).click()
+
+  await expect(composer()).toBeVisible({ timeout: 60_000 })
+  await expect(workspace()).toHaveText(chosen, { timeout: 30_000 })
+  const after = await harness.sessionIDs()
+  // Exactly one chat: choosing the folder resumed the request the user already made.
+  expect(after.length).toBe(before.length + 1)
+  const session = after.find((id) => !before.includes(id))!
+  expect(await sessionDirectory(session)).toBe(chosen)
+  await harness.capture("workspace-folder-chosen")
 })
 
 test("keeps each conversation in its own project folder while switching projects", async () => {

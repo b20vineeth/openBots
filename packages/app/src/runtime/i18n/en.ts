@@ -1679,6 +1679,12 @@ export const dict = {
   "project.folders.add": "Add folder",
   "project.folders.save": "Save",
   "project.folders.saving": "Saving…",
+  "project.workspaceRequired.title": "Project Folder Required",
+  "project.workspaceRequired.description":
+    "A workspace folder has not been configured for this project. Please configure a folder before creating a new chat.",
+  "project.workspaceRequired.configure": "Configure Folder",
+  "project.workspaceRequired.choose": "Choose the folder this project's chats run in",
+  "project.workspaceRequired.stillMissing": "That folder cannot host a chat. Choose a folder for this project.",
   "sidebar.project.workspaceMissing": "This project has no folder to run in. Add a folder to continue.",
   "project.folders.cancel": "Cancel",
   "project.folders.error.duplicate": "That folder is already part of this project.",
