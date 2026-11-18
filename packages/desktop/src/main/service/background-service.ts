@@ -53,7 +53,7 @@ const connect = Effect.fn("BackgroundService.connect")(function* (mode: "initial
               process.env.XDG_STATE_HOME ?? path.join(app.getPath("home"), ".local", "state"),
               // Must match the Global state directory in @openbots/util/global, where the CLI
               // writes its registration; renaming this alone orphans the lookup.
-              "opencode",
+              "openbots",
               "service-local.json",
             )
           : undefined,

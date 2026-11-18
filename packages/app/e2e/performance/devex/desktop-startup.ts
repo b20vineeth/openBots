@@ -156,7 +156,7 @@ async function createColdProfile() {
       rm(join(repository, path), { recursive: true, force: true }),
     ),
   )
-  const root = await mkdtemp(join(tmpdir(), "opencode-desktop-startup-"))
+  const root = await mkdtemp(join(tmpdir(), "openbots-desktop-startup-"))
 
   return initializeColdProfile(root).catch(async (error) => {
     await rm(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 })
@@ -171,10 +171,10 @@ async function initializeColdProfile(root: string) {
     ),
   )
   await Promise.all([
-    writeFile(join(root, "desktop", "opencode.settings"), JSON.stringify({ firstLaunchOnboardingComplete: true })),
-    writeFile(join(root, "desktop", "opencode.global.dat"), JSON.stringify({ language: '{"locale":"en"}' })),
+    writeFile(join(root, "desktop", "openbots.settings"), JSON.stringify({ firstLaunchOnboardingComplete: true })),
+    writeFile(join(root, "desktop", "openbots.global.dat"), JSON.stringify({ language: '{"locale":"en"}' })),
   ])
-  const registration = join(root, "desktop", "opencode", "service-local.json")
+  const registration = join(root, "desktop", "openbots", "service-local.json")
   await Service.stop({ file: registration })
 
   return { root, registration }
@@ -188,13 +188,13 @@ function startDesktop(profile: Awaited<ReturnType<typeof createColdProfile>>) {
     detached: process.platform !== "win32",
     env: {
       ...process.env,
-      OPENCODE_CONFIG_DIR: join(profile.root, "config"),
-      OPENCODE_DB: join(profile.root, "data", "opencode.db"),
-      OPENCODE_TEST_HOME: join(profile.root, "home"),
-      OPENCODE_TEST_ONBOARDING: "0",
-      OPENCODE_DESKTOP_TEST_ROOT: profile.root,
-      OPENCODE_DESKTOP_REMOTE_DEBUGGING_PORT: "0",
-      OPENCODE_DESKTOP_DISABLE_PROTOCOL_REGISTRATION: "1",
+      openbots_CONFIG_DIR: join(profile.root, "config", "openbots"),
+      openbots_DB: join(profile.root, "data", "openbots.db"),
+      openbots_TEST_HOME: join(profile.root, "home"),
+      openbots_TEST_ONBOARDING: "0",
+      openbots_DESKTOP_TEST_ROOT: profile.root,
+      openbots_DESKTOP_REMOTE_DEBUGGING_PORT: "0",
+      openbots_DESKTOP_DISABLE_PROTOCOL_REGISTRATION: "1",
       // The test root also redirects XDG_CACHE_HOME, which would move Bun's transpiler cache and make
       // every sample transpile the source CLI from scratch. A dev start reuses the developer's cache.
       BUN_RUNTIME_TRANSPILER_CACHE_PATH: process.env.BUN_RUNTIME_TRANSPILER_CACHE_PATH ?? bunTranspilerCache(),

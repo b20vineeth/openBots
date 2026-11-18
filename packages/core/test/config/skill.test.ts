@@ -67,12 +67,18 @@ const startEntries = Effect.fnUntraced(function* (
   yield* ConfigCompatibilityPlugin.Plugin.effect(pluginHost).pipe(
     Effect.provide(Config.testLayer(entries, compatibility)),
   )
-  yield* ConfigSkillPlugin.Plugin.effect(
-    pluginHost,
-  ).pipe(
+  yield* ConfigSkillPlugin.Plugin.effect(pluginHost).pipe(
     Effect.provide(Config.testLayer(entries, compatibility)),
     Effect.provideService(SkillDiscovery.Service, discovery),
-    Effect.provideService(Global.Service, Global.Service.of({ ...Global.make(), config: globalConfig, home })),
+    Effect.provideService(
+      Global.Service,
+      Global.Service.of({
+        ...Global.make(),
+        config: globalConfig,
+        legacyConfig: path.join(home, ".config", "opencode"),
+        home,
+      }),
+    ),
     Effect.provideService(Location.Service, Location.Service.of(location({ directory: AbsolutePath.make(directory) }))),
   )
   return service
@@ -126,16 +132,25 @@ function emitAndWait(update: Watcher.Update) {
 }
 
 describe("SkillFile.parse", () => {
-  test("reads disable-model-invocation as autoinvoke", () => {
+  test("reads autoinvoke metadata with OpenBots, legacy, and disable precedence", () => {
     const parse = (frontmatter: string) =>
       SkillFile.parse("/repo/skills", "/repo/skills/deploy/SKILL.md", `---\n${frontmatter}\n---\n# deploy`)
     expect(parse("disable-model-invocation: true")).toMatchObject({ skill: { autoinvoke: false } })
     expect(parse("disable-model-invocation: yes")).toMatchObject({ skill: { autoinvoke: false } })
     expect(parse("disable-model-invocation: false")).not.toMatchObject({ skill: { autoinvoke: expect.anything() } })
     expect(parse("disable-model-invocation: maybe")).not.toMatchObject({ skill: { autoinvoke: expect.anything() } })
-    expect(
-      parse("disable-model-invocation: true\nmetadata:\n  openbots/autoinvoke: true"),
-    ).toMatchObject({ skill: { autoinvoke: true } })
+    expect(parse("disable-model-invocation: true\nmetadata:\n  openbots/autoinvoke: true")).toMatchObject({
+      skill: { autoinvoke: true },
+    })
+    expect(parse("metadata:\n  opencode/autoinvoke: true")).toMatchObject({ skill: { autoinvoke: true } })
+    expect(parse("metadata:\n  opencode/autoinvoke: false")).toMatchObject({ skill: { autoinvoke: false } })
+    expect(parse("metadata:\n  openbots/autoinvoke: true\n  opencode/autoinvoke: false")).toMatchObject({
+      skill: { autoinvoke: true },
+    })
+    expect(parse("metadata:\n  openbots/autoinvoke: false\n  opencode/autoinvoke: true")).toMatchObject({
+      skill: { autoinvoke: false },
+    })
+    expect(parse("metadata:\n  unrelated: true")).not.toMatchObject({ skill: { autoinvoke: expect.anything() } })
   })
 
   test("parses root and nested skill ids and metadata flags", () => {
@@ -186,10 +201,13 @@ describe("ConfigSkillPlugin.Plugin", () => {
           const agents = path.join(tmp.path, "agents")
           const openbots = path.join(tmp.path, "openbots")
           const home = path.join(tmp.path, "home")
+          const legacy = path.join(home, ".config", "opencode")
           const directory = path.join(tmp.path, "project")
           const expected = [
             path.join(claude, "skills"),
             path.join(agents, "skills"),
+            path.join(legacy, "skill"),
+            path.join(legacy, "skills"),
             path.join(openbots, "skill"),
             path.join(openbots, "skills"),
             path.join(home, "shared"),
@@ -208,7 +226,50 @@ describe("ConfigSkillPlugin.Plugin", () => {
             { claude: [AbsolutePath.make(claude)], agents: [AbsolutePath.make(agents)] },
           )
           const watcher = yield* Watcher.Test
-          expect(yield* watcher.subscriptions()).toEqual(expected.map((item) => ({ path: item, type: "directory", ignore: SkillScan.ignore.toSorted() })))
+          expect(yield* watcher.subscriptions()).toEqual(
+            expected.map((item) => ({ path: item, type: "directory", ignore: SkillScan.ignore.toSorted() })),
+          )
+        }),
+      ),
+    ),
+  )
+
+  it.live("keeps legacy OpenCode skills read-only and prefers an OpenBots skill with the same id", () =>
+    Effect.acquireDisposable(Effect.promise(() => tmpdir())).pipe(
+      Effect.flatMap((tmp) =>
+        Effect.gen(function* () {
+          const home = path.join(tmp.path, "home")
+          const global = path.join(home, ".config", "openbots")
+          const legacy = path.join(home, ".config", "opencode", "skills")
+          yield* Effect.promise(async () => {
+            await fs.mkdir(path.join(global, "skills", "shared"), { recursive: true })
+            await fs.mkdir(path.join(legacy, "shared"), { recursive: true })
+            await fs.mkdir(path.join(legacy, "legacy-only"), { recursive: true })
+            await write(path.join(global, "skills"), "shared", "OpenBots")
+            await write(legacy, "shared", "Legacy")
+            await write(legacy, "legacy-only", "Legacy only")
+          })
+
+          const skill = yield* startEntries(
+            [new Directory({ type: "directory", path: AbsolutePath.make(global) })],
+            tmp.path,
+            home,
+            emptyDiscovery,
+            undefined,
+            global,
+          )
+          const entries = yield* skill.list()
+          expect(entries.filter((item) => item.id === "shared")).toHaveLength(1)
+          expect(entries.find((item) => item.id === "shared")).toMatchObject({
+            description: "OpenBots",
+            origin: "global",
+            editable: true,
+          })
+          expect(entries.find((item) => item.id === "legacy-only")).toMatchObject({
+            description: "Legacy only",
+            origin: "external",
+            editable: false,
+          })
         }),
       ),
     ),

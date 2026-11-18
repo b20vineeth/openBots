@@ -9,7 +9,7 @@ describe("Core test environment", () => {
   })
 
   test("isolates global home and XDG roots", () => {
-    const home = process.env.openbots_TEST_HOME
+    const home = process.env.OPENBOTS_TEST_HOME
     expect(home).toBeDefined()
     if (!home) return
 
@@ -20,9 +20,9 @@ describe("Core test environment", () => {
     expect(Global.Path.cache).toBe(path.join(home, ".cache", "openbots"))
     expect(Global.Path.state).toBe(path.join(home, ".local", "state", "openbots"))
     expect(os.tmpdir()).toBe(path.join(home, "tmp"))
-    expect(process.env.openbots_CONFIG_DIR).toBe(Global.Path.config)
-    expect(process.env.openbots_CONFIG).toBeUndefined()
-    expect(process.env.openbots_CONFIG_CONTENT).toBeUndefined()
+    expect(process.env.OPENBOTS_CONFIG_DIR).toBe(Global.Path.config)
+    expect(process.env.OPENBOTS_CONFIG).toBeUndefined()
+    expect(process.env.OPENBOTS_CONFIG_CONTENT).toBeUndefined()
     expect(process.env.AWS_REGION).toBeUndefined()
     expect(process.env.GOOGLE_VERTEX_PROJECT).toBeUndefined()
     expect(process.env.NPM_CONFIG_REGISTRY).toBeUndefined()

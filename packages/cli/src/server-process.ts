@@ -32,11 +32,7 @@ export const run = Effect.fnUntraced(function* (options: Options) {
   return yield* processEffect(options).pipe(
     Effect.provide(
       LayerNode.compile(LayerNode.group([Global.node, AppProcess.node]), {
-        replacements: [
-          Global.node.replace(
-            Global.layerWith(process.env.openbots_CONFIG_DIR ? { config: process.env.openbots_CONFIG_DIR } : {}),
-          ),
-        ],
+        replacements: [Global.node.replace(Global.layerWith({ config: Global.configDirectory() }))],
       }),
     ),
     Effect.provide(NodeServices.layer),
@@ -128,7 +124,7 @@ const processEffect = Effect.fnUntraced(function* (options: Options) {
             fetch: !truthy(process.env.openbots_DISABLE_MODELS_FETCH),
           },
           config: {
-            directory: process.env.openbots_CONFIG_DIR,
+            directory: Global.configDirectory(),
             project: !truthy(
               process.env.openbots_CONFIG_PROJECT_DISABLE ?? process.env.openbots_DISABLE_PROJECT_CONFIG,
             ),
