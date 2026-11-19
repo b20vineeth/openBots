@@ -7,6 +7,7 @@ import { Config } from "../config.js"
 import { Database } from "../database/database.js"
 import { Job } from "../job.js"
 import { Instance } from "../instance/service.js"
+import { ProjectV2 } from "../project-v2.js"
 import { Shell } from "../shell.js"
 import { makeGlobalNode } from "@openbots/util/effect/app-node"
 import { SessionEvent } from "./event.js"
@@ -122,6 +123,19 @@ export const layer = Layer.effect(
     const releaseOnCommit = (sessionID: SessionSchema.ID) => ({
       commit: () => store.release(sessionID),
     })
+    /**
+     * A project removed while its conversation still had queued work must not start another step, so the
+     * check runs at every drain: the recursion below is the step boundary. Pending inbox items stay
+     * durable, so reopening the project can still run them instead of the work being lost.
+     */
+    const projectStillRegistered = Effect.fnUntraced(function* (session: SessionSchema.Info) {
+      if (session.projectV2ID === undefined) return true
+      if (!(yield* ProjectV2.archivedState(db, session.projectV2ID))) return true
+      yield* Effect.logWarning("Skipped Session execution for a removed project").pipe(
+        Effect.annotateLogs({ sessionID: session.id, projectID: session.projectV2ID }),
+      )
+      return false
+    })
     const drain = Effect.fnUntraced(function* (
       sessionID: SessionSchema.ID,
       force: boolean,
@@ -130,6 +144,7 @@ export const layer = Layer.effect(
     ): Effect.fn.Return<void, SessionRunner.RunError> {
       const session = yield* store.get(sessionID)
       if (!session) return yield* Effect.die(new Error(`Session not found: ${sessionID}`))
+      if (!(yield* projectStillRegistered(session))) return
       const result = yield* SessionRunner.Service.use((runner) =>
         runner.drain({ sessionID, force, continuation, promotable }),
       ).pipe(

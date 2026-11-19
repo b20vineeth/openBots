@@ -389,7 +389,7 @@ test("removing the last project closes its conversation and clears the chat cont
   await page.getByRole("menuitem", { name: "Remove Project", exact: true }).click()
 
   const remove = page.getByRole("dialog", { name: "Remove Project", exact: true })
-  await expect(remove).toContainText("Its files and chats stay on disk.")
+  await expect(remove).toContainText("Its files and saved conversations will remain on disk.")
   await remove.getByRole("button", { name: "Remove Project", exact: true }).click()
   await expect(remove).toBeHidden()
 
