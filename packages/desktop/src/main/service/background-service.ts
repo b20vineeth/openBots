@@ -4,6 +4,7 @@ import { BackgroundServiceState } from "./background-service-state"
 import { cleanStages } from "./cli-stages"
 import { DesktopCli } from "./desktop-cli"
 import { Ports } from "./ports.js"
+import { registrationName } from "./registration-file"
 import { SidecarCredentials } from "./sidecar-credentials"
 import { sidecarProbe } from "./sidecar-probe"
 
@@ -43,6 +44,13 @@ const connect = Effect.fn("BackgroundService.connect")(function* (mode: "initial
 
   if (isolated) process.env.XDG_STATE_HOME = app.getPath("userData")
   const client = yield* Effect.promise(() => import("@openbots/client/service"))
+  // Ask the client for the file this CLI registers in. The CLI names it after its build channel, so
+  // looking only at `service.json` misses a healthy service on every non-release build and turns
+  // each launch into a second, duplicate contender instead of a reuse.
+  const file =
+    process.env.openbots_DESKTOP_SERVER_CHANNEL === "local"
+      ? client.registrationFile("service-local.json")
+      : client.registrationFile(registrationName(cli.version))
 
   const ensure = () =>
     client.Service.ensure({
@@ -50,10 +58,7 @@ const connect = Effect.fn("BackgroundService.connect")(function* (mode: "initial
       // legacy `opencode` directory when that already exists. Asking the client for the same
       // resolution keeps this lookup on the file the CLI writes; naming one directory here orphans
       // every installation that still registers in the other.
-      file:
-        process.env.openbots_DESKTOP_SERVER_CHANNEL === "local"
-          ? client.registrationFile("service-local.json")
-          : undefined,
+      file,
       version,
       command: [
         ...cli.command,
