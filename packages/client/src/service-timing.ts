@@ -3,6 +3,12 @@ export type EnsureTiming = {
   readonly requestTimeout: number
   readonly spawnDelay: number
   readonly maxSpawnDelay: number
+  /**
+   * How long one live attempt that has not registered yet may hold the slot before a second attempt
+   * competes with it. A cold CLI spends seconds loading its modules before it can register, so this
+   * is deliberately longer than `spawnDelay`: the base delay paces replacements, not duplication.
+   */
+  readonly startupStallTimeout: number
   readonly promiseTimeout: number
   readonly stopPollInterval: number
   readonly stopPollAttempts: number
@@ -18,6 +24,7 @@ export const defaultEnsureTiming: EnsureTiming = {
   requestTimeout: 2_000,
   spawnDelay: 5_000,
   maxSpawnDelay: 30_000,
+  startupStallTimeout: 30_000,
   promiseTimeout: 120_000,
   stopPollInterval: 50,
   stopPollAttempts: 100,

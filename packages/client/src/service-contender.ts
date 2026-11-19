@@ -98,14 +98,19 @@ export function contenderPool(timing: EnsureTiming) {
       return contenders.size === 0 ? failure : undefined
     },
     /**
-     * Whether to start another attempt now. A registration that has not answered yet gets one
-     * spawn delay before an attempt competes with it.
+     * Whether to start another attempt now. An attempt that is gone leaves the slot for a replacement
+     * once the spawn delay passes. A live attempt is not duplicated on a timer: a cold CLI can spend
+     * longer than the spawn delay just loading its modules, and a second process for the same port
+     * only competes with it. Only a live attempt that outlives the stall timeout counts as hung. A
+     * registration that already names an owner but does not answer keeps the shorter delay, because
+     * something does hold the port and one probe may be waiting on a lock it will release.
      */
     shouldRecruit(registered: boolean) {
       if (lastSpawn === 0 && registered) lastSpawn = Date.now()
-      // Keep one candidate plus one lock probe for pre-lock stalls. After a failure, let the
-      // survivors finish without recruiting replacements that could hide the error indefinitely.
-      return failure === undefined && contenders.size < 2 && Date.now() - lastSpawn >= spawnDelay
+      if (failure !== undefined || contenders.size >= 2) return false
+      const waited = Date.now() - lastSpawn
+      if (contenders.size === 0 || registered) return waited >= spawnDelay
+      return waited >= timing.startupStallTimeout
     },
     add(contender: ServiceContender) {
       contenders.add(contender)
