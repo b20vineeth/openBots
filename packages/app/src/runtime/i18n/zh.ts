@@ -210,9 +210,6 @@ export const dict = {
 
   "provider.custom.title": "自定义提供商",
   "provider.custom.unavailable": "此服务器上无法使用自定义提供商",
-  "provider.custom.description.prefix": "配置与 OpenAI 兼容的提供商。请查看",
-  "provider.custom.description.link": "提供商配置文档",
-  "provider.custom.description.suffix": "。",
   "provider.custom.field.providerID.label": "提供商 ID",
   "provider.custom.field.providerID.placeholder": "myprovider",
   "provider.custom.field.providerID.description": "使用小写字母、数字、连字符或下划线",

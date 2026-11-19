@@ -410,9 +410,6 @@ export const dict = {
 
   "provider.custom.title": "Proveedor personalizado",
   "provider.custom.unavailable": "Los proveedores personalizados no están disponibles en este servidor",
-  "provider.custom.description.prefix": "Configurar un proveedor compatible con OpenAI. Ver la ",
-  "provider.custom.description.link": "documentación de configuración del proveedor",
-  "provider.custom.description.suffix": ".",
   "provider.custom.field.providerID.label": "ID del proveedor",
   "provider.custom.field.providerID.placeholder": "miproveedor",
   "provider.custom.field.providerID.description": "Letras minúsculas, números, guiones o guiones bajos",

@@ -194,9 +194,6 @@ export const dict = {
 
   "provider.custom.title": "自訂提供者",
   "provider.custom.unavailable": "此伺服器無法使用自訂提供者",
-  "provider.custom.description.prefix": "設定與 OpenAI 相容的提供者。請參閱",
-  "provider.custom.description.link": "提供者設定文件",
-  "provider.custom.description.suffix": "。",
   "provider.custom.field.providerID.label": "提供者 ID",
   "provider.custom.field.providerID.placeholder": "myprovider",
   "provider.custom.field.providerID.description": "使用小寫字母、數字、連字號或底線",

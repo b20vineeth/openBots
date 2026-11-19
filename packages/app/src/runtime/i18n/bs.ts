@@ -187,9 +187,6 @@ export const dict = {
 
   "provider.custom.title": "Prilagođeni provajder",
   "provider.custom.unavailable": "Prilagođeni provajderi nisu dostupni na ovom serveru",
-  "provider.custom.description.prefix": "Konfiguriši OpenAI-kompatibilnog provajdera. Pogledaj ",
-  "provider.custom.description.link": "dokumentaciju za konfiguraciju provajdera",
-  "provider.custom.description.suffix": ".",
   "provider.custom.field.providerID.label": "ID provajdera",
   "provider.custom.field.providerID.placeholder": "mojprovajder",
   "provider.custom.field.providerID.description": "Mala slova, brojevi, crtice ili donje crte",

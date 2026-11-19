@@ -190,9 +190,6 @@ export const dict = {
 
   "provider.custom.title": "ผู้ให้บริการที่กำหนดเอง",
   "provider.custom.unavailable": "ผู้ให้บริการที่กำหนดเองไม่พร้อมใช้งานบนเซิร์ฟเวอร์นี้",
-  "provider.custom.description.prefix": "กำหนดค่าผู้ให้บริการที่เข้ากันได้กับ OpenAI ดู ",
-  "provider.custom.description.link": "เอกสารการกำหนดค่าผู้ให้บริการ",
-  "provider.custom.description.suffix": "",
   "provider.custom.field.providerID.label": "รหัสผู้ให้บริการ",
   "provider.custom.field.providerID.placeholder": "myprovider",
   "provider.custom.field.providerID.description": "ตัวอักษรพิมพ์เล็ก ตัวเลข ยัติภังค์ หรือขีดล่าง",
