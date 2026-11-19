@@ -140,6 +140,51 @@ jobs:
         working-directory: packages/protocol
         run: bun run check:generated
 
+  # The security gate. Every supported platform runs the same approved suites, because a verdict is evidence
+  # only for the platform that produced it: Windows DPAPI, macOS Keychain and Linux file storage are different
+  # mechanisms and the report names the one it used. Exit codes are not flattened — 0 PASS, 1 FAIL, 2 BLOCKED,
+  # 3 PARTIAL — so a subset or an over-budget run fails this job instead of reading as a pass.
+  security:
+    name: security (${{ matrix.settings.name }})
+    strategy:
+      fail-fast: false
+      matrix:
+        settings:
+          - name: linux
+            host: ubuntu-24.04
+          - name: windows
+            host: windows-2025
+          - name: macos
+            host: macos-26
+    runs-on: ${{ matrix.settings.host }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+
+      - name: Setup Bun
+        uses: ./.github/actions/setup-bun
+
+      # A run refuses to start while a guarded credential variable is set, because a report must never be able
+      # to capture one. Nothing here exports one; this step is what would report it if something did.
+      - name: Run the security gate
+        run: bun run test:security -- --out "$RUNNER_TEMP/security-report"
+
+      - name: Check committed evidence for credential shapes
+        run: bun run scan:evidence
+
+      # `always()` keeps the evidence of a failing run, which is the run a reviewer needs.
+      - name: Upload security evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: security-${{ matrix.settings.name }}-${{ github.run_attempt }}
+          if-no-files-found: warn
+          retention-days: 30
+          path: ${{ runner.temp }}/security-report
+
   search-platforms:
     name: search (${{ matrix.settings.name }})
     strategy:

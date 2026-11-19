@@ -14,6 +14,7 @@ import { mkdir, rm } from "node:fs/promises"
 import { release } from "node:os"
 import path from "node:path"
 import { parseJunit } from "./baseline-report"
+import { maskSecrets } from "./secret-patterns"
 
 type CaseStatus = "pass" | "fail" | "skip"
 export type SuiteStatus = "pass" | "partial" | "fail" | "blocked"
@@ -38,6 +39,9 @@ export type Suite = {
   limitations: string[]
   targets: Target[]
 }
+
+/** Bumped whenever the approved suite list changes, so evidence names the definition it ran. */
+export const SUITE_VERSION = 2
 
 /**
  * The approved WP-17 suites. Keep this list explicit: it is the whole security surface the runner claims.
@@ -64,13 +68,16 @@ export const SUITES: Suite[] = [
     id: "isolation",
     title: "Project and session isolation",
     limitations: [
-      "Session ids are not checked against the caller's project (ISO-3, D-WP17-7): the file pins current behaviour, not tenant isolation.",
+      "A paired credential is limited to one project, and every session route compares the session's project with it (`sessionLocationLayer`); a session in another project answers as an unknown one.",
+      "Sessions created by the owner outside any project are refused to a project credential, but concurrent project switching and project ownership changes are not exercised.",
     ],
     targets: [
       { dir: "packages/server", files: ["test/isolation.test.ts"], skipBudget: 0 },
       { dir: "packages/server", files: ["test/auth.test.ts"], skipBudget: 0 },
       { dir: "packages/server", files: ["test/cors.test.ts"], skipBudget: 0 },
       { dir: "packages/server", files: ["test/permission-saved.test.ts"], skipBudget: 0 },
+      { dir: "packages/server", files: ["test/project-scope.test.ts"], skipBudget: 0 },
+      { dir: "packages/server", files: ["test/project-scope-location.test.ts"], skipBudget: 0 },
     ],
   },
   {
@@ -161,7 +168,7 @@ export const UNSUPPORTED = [
   "Electron runtime security (`webPreferences`, preload object contents, navigation denial) needs a launched app.",
   "Live OAuth exchanges; no synthetic authorization server exists in the repository.",
   "Cross-platform credential stores: a run reports the host it ran on, so DPAPI and Keychain evidence has to come from a run on that platform.",
-  "A session id is not checked against the caller's project (ISO-3, D-WP17-7), so multi-tenant isolation is unproven.",
+  "Cross-project subagent execution and concurrent project switching: the session-to-project check itself is covered, those transitions are not.",
   "Packaging, signed builds and any 4 GB hardware claim belong to other work packages.",
 ]
 
@@ -212,12 +219,23 @@ export type Environment = {
   ci: boolean
 }
 
-export type Git = { head: string; branch: string; dirty: number }
+export type Git = {
+  head: string
+  branch: string
+  /** Tracked and untracked paths that differ, as `git status --porcelain` counts them. */
+  dirty: number
+  /**
+   * SHA-256 of `git diff HEAD`, or `""` when tracked files match the commit. Only the digest is kept:
+   * the diff itself can carry a credential, and evidence files are committed.
+   */
+  dirtyHash: string
+}
 
 export type Report = {
-  schemaVersion: 1
+  schemaVersion: 2
   runId: string
   command: string
+  suiteVersion: number
   startedAt: string
   finishedAt: string
   durationMs: number
@@ -227,6 +245,10 @@ export type Report = {
   environment: Environment
   guard: { blocked: string[]; overridden: string[] }
   scope: { selected: number; total: number }
+  /** Suite ids this run selected, so a reader can tell which surface produced the verdict. */
+  selection: string[]
+  /** Cases those suites may skip before the run stops being a full pass. */
+  skipBudget: number
   totals: Counts
   suites: SuiteResult[]
   failures: Case[]
@@ -321,17 +343,16 @@ export function guardNames(env: Record<string, string | undefined>, names: reado
   return names.filter((name) => (env[name] ?? "").length > 0).sort()
 }
 
-/** Values to scrub from captured output, plus anything that looks like a known credential shape. */
+/**
+ * Values to scrub from captured output, plus anything that looks like a known credential shape. The shapes
+ * live in `secret-patterns.ts`, which the evidence scan also reads, so masking and the committed-evidence
+ * check cannot disagree about what a credential is.
+ */
 export function redact(text: string, values: string[] = []) {
   const masked = values
     .filter((value) => value.length >= 6)
     .reduce((result, value) => result.split(value).join("[redacted]"), text)
-  return masked
-    .replace(/\b(?:sk|rk)-[A-Za-z0-9_-]{8,}/g, "[redacted]")
-    .replace(/\bghp_[A-Za-z0-9]{8,}/g, "[redacted]")
-    .replace(/\bxox[baprs]-[A-Za-z0-9-]{8,}/g, "[redacted]")
-    .replace(/\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}/g, "[redacted]")
-    .replace(/((?:access_token|auth_token|api[_-]?key|password|token|secret)=)[^\s&"']+/gi, "$1[redacted]")
+  return maskSecrets(masked)
 }
 
 export function buildReport(input: {
@@ -363,9 +384,10 @@ export function buildReport(input: {
   const scope = input.scope ?? { selected: suites.length, total: suites.length }
   const status = reportStatus({ suites, missing: input.missing, guard: input.guard, scope })
   return {
-    schemaVersion: 1,
+    schemaVersion: 2,
     runId: input.runId,
     command: "bun run test:security",
+    suiteVersion: SUITE_VERSION,
     startedAt: input.startedAt,
     finishedAt: input.finishedAt,
     durationMs: input.durationMs,
@@ -375,6 +397,8 @@ export function buildReport(input: {
     environment: input.environment,
     guard: input.guard,
     scope,
+    selection: suites.map((suite) => suite.id),
+    skipBudget: suites.reduce((total, suite) => total + suite.skipBudget, 0),
     totals: totalsOf(suites),
     suites: suites.map((suite) => ({
       ...suite,
@@ -412,8 +436,10 @@ export function renderMarkdown(report: Report) {
     "",
     `- Run: \`${report.runId}\` started ${report.startedAt}, finished ${report.finishedAt}`,
     `- Commit: \`${report.git.head || "unknown"}\` on \`${report.git.branch || "unknown"}\` (${report.git.dirty} changed path(s))`,
-    `- Host: ${report.environment.platform} ${report.environment.release} ${report.environment.arch}, Bun ${report.environment.bun}`,
-    `- Command: \`${report.command}\``,
+    `- Tracked diff: ${report.git.dirtyHash === "" ? "none, the tree matches the commit" : `sha256:${report.git.dirtyHash}`}`,
+    `- Host: ${report.environment.platform} ${report.environment.release} ${report.environment.arch}, Bun ${report.environment.bun}, Node ${report.environment.node}${report.environment.ci ? ", CI" : ""}`,
+    `- Command: \`${report.command}\` (suite definition v${report.suiteVersion})`,
+    `- Selection: ${report.selection.length === 0 ? "none" : report.selection.join(", ")}; skip budget ${report.skipBudget} case(s)`,
     `- Scope: ${report.scope.selected} of ${report.scope.total} approved suite(s)${report.scope.selected > 0 && report.scope.selected < report.scope.total ? " — subset run, cannot be a full pass" : ""}`,
     `- Duration: ${(report.durationMs / 1000).toFixed(1)} s`,
     `- Totals: ${report.totals.tests} cases, ${report.totals.pass} pass, ${report.totals.fail} fail, ${report.totals.skip} skip`,
@@ -526,10 +552,14 @@ async function gitState(root: string): Promise<Git> {
     const proc = Bun.spawnSync({ cmd: ["git", ...args], cwd: root, stdout: "pipe", stderr: "pipe" })
     return proc.exitCode === 0 ? proc.stdout.toString().trim() : ""
   }
+  // A commit sha alone cannot identify a run made on a dirty tree, so the tracked diff is digested. Only
+  // the digest is recorded: a diff can carry a credential and the report is committed.
+  const tracked = run(["diff", "HEAD"])
   return {
     head: run(["rev-parse", "HEAD"]),
     branch: run(["branch", "--show-current"]),
     dirty: run(["status", "--porcelain"]).split("\n").filter((line) => line !== "").length,
+    dirtyHash: tracked === "" ? "" : new Bun.CryptoHasher("sha256").update(tracked).digest("hex"),
   }
 }
 
