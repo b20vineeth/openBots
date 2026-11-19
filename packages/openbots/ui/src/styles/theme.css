@@ -7,6 +7,10 @@
 
   --font-size-small: 13px;
   --font-size-base: 14px;
+  /* Display preferences (Settings > General > Appearance & Display). Chat and
+     navigation text scale from these without touching the global base size. */
+  --ob-chat-font-size: 13px;
+  --ob-menu-font-size: 13px;
   --font-size-large: 16px;
   --font-size-x-large: 20px;
   --font-weight-regular: 400;

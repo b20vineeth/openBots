@@ -86,6 +86,9 @@ type PlatformBase = {
   /** Webview zoom level (desktop only) */
   webviewZoom?: Accessor<number>
 
+  /** Set the native webview zoom factor (desktop only) */
+  setZoom?(factor: number): Promise<void> | void
+
   /** Whether the native desktop window is fullscreen */
   windowFullscreen?: Accessor<boolean>
 

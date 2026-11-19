@@ -1,0 +1,90 @@
+.settings-display-description {
+  margin: -4px 0 12px;
+  color: var(--v2-text-text-muted);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+/* The shared control slot stretches to the row width; the sliders need an
+   intrinsic width so their tracks stay inside the card. */
+[data-component="settings-display"] [data-slot="settings-row-control"] {
+  width: auto;
+  flex: 0 0 auto;
+  min-width: 0;
+}
+
+.settings-display-control {
+  width: 200px;
+  max-width: 100%;
+}
+
+.settings-display-preview {
+  margin-top: 12px;
+  padding: 12px;
+  border: 1px solid var(--v2-border-border-muted);
+  border-radius: 10px;
+  background: var(--v2-background-bg-base);
+}
+
+.settings-display-preview-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+  color: var(--v2-text-text-muted);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.settings-display-preview-meta {
+  text-transform: none;
+  letter-spacing: 0;
+  font-weight: 400;
+}
+
+.settings-display-preview-menu {
+  margin-bottom: 10px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--v2-text-text-base) 6%, transparent);
+  color: var(--v2-text-text-muted);
+  font-size: var(--ob-menu-font-size, 13px);
+  line-height: 1.45;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.settings-display-preview-thread {
+  display: grid;
+  gap: 8px;
+  font-size: var(--ob-chat-font-size, 13px);
+  line-height: 1.55;
+}
+
+.settings-display-preview-user {
+  justify-self: end;
+  max-width: 80%;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--v2-text-text-base) 8%, transparent);
+  color: var(--v2-text-text-base);
+}
+
+.settings-display-preview-assistant {
+  margin: 0;
+  color: var(--v2-text-text-base);
+}
+
+.settings-display-actions {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 10px;
+}
+
+.settings-display-badges {
+  display: none;
+}

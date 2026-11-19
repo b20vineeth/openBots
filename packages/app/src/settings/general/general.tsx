@@ -20,6 +20,7 @@ import { formatKeybind } from "@/shell/commands/command"
 import { SettingsList } from "@/settings/list"
 import { SettingsRow } from "@/settings/row"
 import { createShellOptions, type ShellSettingsController } from "./controllers"
+import { DisplaySettings } from "./display"
 import "@/settings/settings.css"
 
 const AutoApprovePermissionsSetting: Component = () => {
@@ -303,6 +304,8 @@ export const SettingsGeneral: Component = () => {
         </div>
       </div>
       <div class="settings-tab-body settings-tab-body--sectioned">
+        <DisplaySettings />
+
         <GeneralSection />
 
         <ExtensionSettingsSections page="general" />

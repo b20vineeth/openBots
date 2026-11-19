@@ -35,6 +35,7 @@ export function createDesktopPlatform(api: ElectronAPI, windowState: DesktopWind
       return fetch(input, init)
     },
     webviewZoom,
+    setZoom: (factor) => api.setZoomFactor(factor),
     windowFullscreen,
     getPinchZoomEnabled: () => api.getPinchZoomEnabled(),
     setPinchZoomEnabled,

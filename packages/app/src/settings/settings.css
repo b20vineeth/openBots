@@ -170,7 +170,7 @@
   justify-content: flex-start;
   gap: 8px;
   padding: 0 10px;
-  font-size: 13px;
+  font-size: var(--ob-menu-font-size, 13px);
   font-weight: 450;
   line-height: var(--line-height-compact);
   border-radius: var(--ob-sidebar-item-radius, 6px);

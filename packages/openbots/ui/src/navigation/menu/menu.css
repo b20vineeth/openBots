@@ -75,7 +75,7 @@
     gap: 8px;
     min-width: 0;
 
-    font-size: 13px;
+    font-size: var(--ob-menu-font-size, 13px);
     font-weight: 440;
     line-height: var(--line-height-compact);
     letter-spacing: -0.04px;

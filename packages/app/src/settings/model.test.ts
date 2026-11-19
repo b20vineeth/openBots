@@ -102,6 +102,9 @@ describe("settings schema", () => {
       },
       appearance: {
         fontSize: 14,
+        chatFontSize: 13,
+        menuFontSize: 13,
+        zoom: 100,
         mono: "",
         sans: "",
         terminal: "",
@@ -160,6 +163,9 @@ describe("settings schema", () => {
     })
     expect(settings.appearance).toEqual({
       fontSize: 14,
+      chatFontSize: 13,
+      menuFontSize: 13,
+      zoom: 100,
       mono: "Custom Mono",
       sans: "",
       terminal: "",
