@@ -52,6 +52,19 @@ export const SUITE_VERSION = 2
  */
 export const SUITES: Suite[] = [
   {
+    id: "credentials",
+    title: "Credentials at rest",
+    limitations: [
+      "Key-store error paths inject the operating-system boundary, so they prove the driver's decisions; only the round-trip case in `credential-keystore.test.ts` reaches the host's real DPAPI or Keychain.",
+      "A widened key-file mode is reported by `permissionsAreOwnerOnly` and is not enforced here.",
+    ],
+    targets: [
+      { dir: "packages/core", files: ["test/credential-keystore.test.ts"], skipBudget: 0 },
+      { dir: "packages/core", files: ["test/credential-encryption.test.ts"], skipBudget: 0 },
+      { dir: "packages/core", files: ["test/credential.test.ts"], skipBudget: 0 },
+    ],
+  },
+  {
     id: "isolation",
     title: "Project and session isolation",
     limitations: [
@@ -153,7 +166,8 @@ export const GUARDED_ENV = [
 /** Scenarios this runner cannot decide; reported with every run so a green result is never read as complete. */
 export const UNSUPPORTED = [
   "Electron runtime security (`webPreferences`, preload object contents, navigation denial) needs a launched app.",
-  "Live OAuth and credential-store exchanges; no synthetic authorization server exists in the repository.",
+  "Live OAuth exchanges; no synthetic authorization server exists in the repository.",
+  "Cross-platform credential stores: a run reports the host it ran on, so DPAPI and Keychain evidence has to come from a run on that platform.",
   "Cross-project subagent execution and concurrent project switching: the session-to-project check itself is covered, those transitions are not.",
   "Packaging, signed builds and any 4 GB hardware claim belong to other work packages.",
 ]

@@ -5,7 +5,8 @@ import path from "node:path"
 import { Agent } from "@openbots/schema/agent"
 import { Integration } from "@openbots/schema/integration"
 import { ServerInfo } from "@openbots/protocol/groups/server"
-import { Effect, Schedule, Schema } from "effect"
+import { Effect, Layer, Schedule, Schema } from "effect"
+import { CredentialKeyStore } from "@openbots/core/credential/keystore"
 import { Session } from "@openbots/schema/session"
 import { tmpdir } from "../../core/test/fixture/tmpdir"
 import { it } from "../../core/test/lib/effect"
@@ -180,6 +181,28 @@ it.live("reports how credentials are protected", () =>
     // The local server runs on this machine, so this is the storage it would use here.
     expect(body.credentials).toBeDefined()
     expect(typeof body.credentials?.protected).toBe("boolean")
+  }),
+)
+
+it.live("reports a file fallback instead of the store the platform would prefer", () =>
+  Effect.gen(function* () {
+    // A macOS install without a default keychain records the file driver in its key file. The report has to
+    // name the driver that was used, not the operating-system store this host would otherwise choose.
+    const fallback = Layer.succeed(
+      CredentialKeyStore.Service,
+      CredentialKeyStore.Service.of({
+        key: () => Effect.fail(new CredentialKeyStore.Unavailable("no_default_keychain")),
+        status: () => Effect.succeed({ driver: "file", reason: "no_default_keychain" }),
+        probe: () => Effect.succeed({ driver: "file", protected: false, persistent: true }),
+      }),
+    )
+    const handler = yield* ServerFetch.make(options, { overrides: [CredentialKeyStore.node.replace(fallback)] })
+    const response = yield* Effect.promise(() => handler(new Request("http://opencode.local/api/info")))
+    expect(response.status).toBe(200)
+    const body = yield* Effect.promise(() => response.json()).pipe(
+      Effect.flatMap(Schema.decodeUnknownEffect(ServerInfo)),
+    )
+    expect(body.credentials).toEqual({ protected: false, reason: "no_default_keychain" })
   }),
 )
 

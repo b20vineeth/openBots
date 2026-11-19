@@ -110,8 +110,15 @@ describe("test discovery", () => {
     expect(tasks.map((task) => task.suite.id)).toEqual(["alpha", "alpha", "zeta", "zeta"])
   })
 
-  test("the approved suite list is the security surface and names five suites", () => {
-    expect(SUITES.map((entry) => entry.id).sort()).toEqual(["isolation", "mcp", "permissions", "sandbox", "secrets-ipc"])
+  test("the approved suite list is the security surface and names six suites", () => {
+    expect(SUITES.map((entry) => entry.id).sort()).toEqual([
+      "credentials",
+      "isolation",
+      "mcp",
+      "permissions",
+      "sandbox",
+      "secrets-ipc",
+    ])
     for (const entry of SUITES) {
       expect(entry.targets.length).toBeGreaterThan(0)
       for (const target of entry.targets) {
