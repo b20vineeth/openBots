@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs"
 import path from "node:path"
 import { app } from "electron"
 import type { Endpoint } from "@openbots/client/service"
+import { registrationName } from "./registration-file"
 
 // The main thread idles between showing the first window and evaluating the main bundle, waiting
 // for the renderer's asset requests. That slot is long enough to find out whether a compatible
@@ -15,8 +16,11 @@ export function startSidecarProbe() {
   const version = bundledVersion()
 
   if (!version) return
+  // The CLI registers under its build channel's filename, so the probe has to look there too.
   probe = import("@openbots/client/service")
-    .then(({ Service }) => Service.discover({ version }))
+    .then(({ Service, registrationFile }) =>
+      Service.discover({ version, file: registrationFile(registrationName(version)) }),
+    )
     .catch(() => undefined)
 }
 
