@@ -502,6 +502,23 @@ test("providers: retired OpenCode-hosted sign-ins stay out of Settings and the p
   await expect(picker.locator('[data-provider-id="opencode-go"]')).toHaveCount(0)
 })
 
+test("providers: a failed catalog request is visible and retryable", async ({ page }) => {
+  let fail = true
+  const { settings } = await open(page, {
+    provider: { all: [], connected: [], default: {} },
+    integrations: [{ id: "anthropic", name: "Anthropic", methods: [{ type: "key" }], connections: [] }],
+    providerListFailures: () => fail,
+  })
+
+  await settings.getByRole("tab", { name: "Providers", exact: true }).click()
+  const alert = settings.getByRole("alert")
+  await expect(alert).toContainText("Provider catalog failed to load")
+  fail = false
+  await alert.getByRole("button", { name: "Try again", exact: true }).click()
+  await expect(alert).toHaveCount(0)
+  await expect(settings.getByText("Anthropic", { exact: true })).toBeVisible()
+})
+
 test("providers: the connect dialog lists connected providers and manages their accounts", async ({ page }) => {
   const accounts = [
     { type: "credential", id: "cred_work", label: "Work", method: "key" },

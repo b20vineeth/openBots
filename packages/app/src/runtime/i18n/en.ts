@@ -1889,6 +1889,7 @@ export const dict = {
   "settings.providers.description": "Connect and manage model providers",
   "settings.providers.section.connected": "Connected providers",
   "settings.providers.connected.empty": "No connected providers",
+  "settings.providers.catalog.error": "Provider catalog failed to load: {{error}}",
   "settings.providers.connected.status": "Connected",
   "settings.providers.health.configured": "Configured",
   "settings.providers.health.available": "Available",

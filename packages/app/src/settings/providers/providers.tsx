@@ -418,8 +418,10 @@ export const SettingsProviders: Component<{
   // Wait out the provider and integration catalogs so the page never renders a half-known list;
   // the threshold keeps a warm page from flashing the indicator.
   const pageLoading = createDelayedLoading(() => !providers.ready() || !integrations.ready())
+  const catalogError = () => providers.error() ?? integrations.error()
+  const retryCatalog = () => void Promise.all([providers.retry(), integrations.retry()])
 
-  if (pageLoading()) return <GlobalPageLoader />
+  if (pageLoading() && !catalogError()) return <GlobalPageLoader />
 
   return (
     <>
@@ -433,6 +435,17 @@ export const SettingsProviders: Component<{
       </div>
 
       <div class="settings-tab-body settings-tab-body--sectioned settings-providers">
+        <Show when={catalogError()}>
+          {(error) => (
+            <div class="cli-alert" role="alert">
+              <Icon name="alert-circle" size="small" />
+              <span>{language.t("settings.providers.catalog.error", { error: error() })}</span>
+              <Button size="small" variant="outline" onClick={retryCatalog}>
+                {language.t("common.retry")}
+              </Button>
+            </div>
+          )}
+        </Show>
         <div class="settings-section" data-component="connected-providers-section">
           <h3 class="settings-section-title">{language.t("settings.providers.section.connected")}</h3>
           <SettingsList variant="catalog">
