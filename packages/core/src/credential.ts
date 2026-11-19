@@ -300,7 +300,7 @@ const layer = Layer.effect(
                 .where(eq(CredentialTable.integration_id, credential.integration_id))
                 .orderBy(desc(CredentialTable.active), desc(CredentialTable.time_created), desc(CredentialTable.id))
                 .get()
-              if (active?.id === id) return
+              if (active?.id === id) return credential.integration_id
               yield* tx
                 .update(CredentialTable)
                 .set({ active: false })

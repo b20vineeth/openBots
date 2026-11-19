@@ -31,6 +31,8 @@ export class ModelUnavailableError extends Schema.TaggedError<ModelUnavailableEr
       return `Model unavailable: ${this.providerID}/${this.modelID}. This provider has been deprecated; use azure/${this.modelID} instead.`
     if (this.providerID === "google-vertex-anthropic")
       return `Model unavailable: ${this.providerID}/${this.modelID}. This provider has been deprecated; use google-vertex/${this.modelID} instead.`
+    if (this.providerID === "github-copilot")
+      return `Model unavailable: ${this.providerID}/${this.modelID}. GitHub Copilot has not verified this model. Refresh the provider's model list or select another available model.`
     return `Model unavailable: ${this.providerID}/${this.modelID}`
   }
 }

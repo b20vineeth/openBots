@@ -393,6 +393,16 @@ export const SettingsProviders: Component<{
                 onSelect={() => {
                   const account = props.active
 
+                  if (account) void accountActions.refreshModels({ provider: name(), account })
+                }}
+              >
+                {language.t("settings.providers.models.refresh")}
+              </Menu.Item>
+              <Menu.Item
+                disabled={state.credentialID !== undefined}
+                onSelect={() => {
+                  const account = props.active
+
                   if (account) void remove(props.provider, name(), account)
                 }}
               >

@@ -101,6 +101,20 @@ export function contentFilterError(summary: string, reason: FinishReasonDetails)
   }
 }
 
+export function withModelContext(
+  error: SessionError.Error,
+  model: { readonly providerID: string; readonly id: string },
+): SessionError.Error {
+  if (model.providerID !== "github-copilot" || error.type !== "provider.invalid-request") return error
+  const code = /"code"\s*:\s*"([^"]+)"/.exec(error.response?.body ?? "")?.[1]
+  const status = error.status === undefined ? "" : `, HTTP ${error.status}`
+  const category = code === undefined ? "" : `, ${code}`
+  return {
+    ...error,
+    message: `GitHub Copilot request failed for ${model.id}${status}${category}. GitHub Copilot rejected this request. Refresh models or select a verified model.`,
+  }
+}
+
 function providerError(type: string, reason: AIError["reason"]): SessionError.Error {
   const status = reason.http?.status
   const retryAfterMs = "retryAfterMs" in reason ? reason.retryAfterMs : undefined
