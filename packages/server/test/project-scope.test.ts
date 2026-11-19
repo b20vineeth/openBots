@@ -125,6 +125,30 @@ it.live(
 )
 
 it.live(
+  "a session outside any project is not reachable by a project credential",
+  () =>
+    Effect.gen(function* () {
+      const { frontend, call, createProject } = yield* harness()
+      const alpha = yield* createProject("Alpha", [frontend])
+      // The owner can hold a conversation outside a project. That session names no project, and an absent
+      // project must not be read as "every project" for a paired credential.
+      const created = yield* call({
+        target: "/api/session",
+        method: "POST",
+        authorization: owner,
+        body: { title: "no project", location: { directory: frontend } },
+      })
+      expect(created.status).toBe(200)
+      const id = (created.body as { data: { id: string } }).data.id
+
+      expect((yield* call({ target: `/api/session/${id}`, authorization: scoped(alpha.id) })).status).toBe(404)
+      // The owner still reaches the session it created.
+      expect((yield* call({ target: `/api/session/${id}`, authorization: owner })).status).toBe(200)
+    }),
+  20000,
+)
+
+it.live(
   "a scoped credential cannot read, list or repoint another project",
   () =>
     Effect.gen(function* () {
