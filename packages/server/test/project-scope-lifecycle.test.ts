@@ -181,6 +181,39 @@ it.live(
 )
 
 it.live(
+  "a scoped credential cannot create a child session under another project's parent",
+  () =>
+    Effect.gen(function* () {
+      const test = yield* harness()
+      const alpha = yield* test.project("Alpha", [test.frontend])
+      const beta = yield* test.project("Beta", [test.backend])
+      const theirs = yield* test.session("theirs", beta.id, test.backend)
+      const mine = yield* test.session("mine", alpha.id, test.frontend)
+
+      // A child inherits its parent's project, so naming a foreign parent is a request to write into
+      // that project. It has to be refused exactly like an unknown parent.
+      expect(
+        (yield* test.call({
+          target: "/api/session",
+          method: "POST",
+          authorization: scoped(alpha.id),
+          body: { title: "child", parentID: theirs.id },
+        })).status,
+      ).toBe(404)
+      // A child under its own project's parent still works, so the refusal is the scope.
+      expect(
+        (yield* test.call({
+          target: "/api/session",
+          method: "POST",
+          authorization: scoped(alpha.id),
+          body: { title: "own child", parentID: mine.id },
+        })).status,
+      ).toBe(200)
+    }),
+  20000,
+)
+
+it.live(
   "concurrent callers on different projects never see each other's sessions",
   () =>
     Effect.gen(function* () {
