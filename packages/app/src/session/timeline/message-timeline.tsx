@@ -324,6 +324,7 @@ function MessageTimelineView(
 
   const virtualized = createTimelineVirtualizer({
     active: () => props.active !== false,
+    busy: () => sessionStatus().type === "busy",
     sessionKey: () => `${server.key}/${props.data.sessionID()}`,
     presentationKey: () => JSON.stringify(props.data.timelineDetail()),
     projection,
