@@ -19,6 +19,25 @@ describe("source syntax", () => {
   test("rejects TypeScript-only syntax", async () => {
     expect((await error(`const value: number = 1; return value`)).kind).toBe("ParseError")
   })
+
+  // A bare "Unexpected token (1:11)" leaves the agent to guess which part of its program is
+  // invalid, and it typically retries the same program. The diagnostic names both the position and
+  // the source line, and states that nothing ran.
+  test("a syntax failure reports its position and the offending source line", async () => {
+    const failure = await error(`const value: number = 1; return value`)
+
+    expect(failure.kind).toBe("ParseError")
+    expect(failure.location).toEqual({ line: 1, column: 11 })
+    expect(failure.suggestions?.[0]).toBe("Line 1: const value: number = 1; return value")
+    expect(failure.suggestions?.at(-1)).toContain("did not run")
+  })
+
+  test("a syntax failure on a later line names that line", async () => {
+    const failure = await error(`const first = 1\nconst second = 2 const third = 3`)
+
+    expect(failure.location?.line).toBe(2)
+    expect(failure.suggestions?.[0]).toBe("Line 2: const second = 2 const third = 3")
+  })
 })
 
 describe("error identity", () => {
