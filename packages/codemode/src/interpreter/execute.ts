@@ -24,6 +24,13 @@ export const executeProgram = <R>(
     })
   }
 
+  // Parsing is pure, so a syntax failure is reported before any execution state exists. The
+  // diagnostic names the offending source line, because the parser's own message only carries a
+  // position and the agent otherwise retries the same invalid program blind.
+  const parsed = parseProgram(code)
+
+  if (!parsed.ok) return Effect.succeed({ ok: false, error: parsed.error, toolCalls: [] })
+
   // Allocate execution state inside suspension so reused Effects never share it.
   return Effect.suspend(() => {
     const builtins = createBuiltins()
@@ -37,7 +44,7 @@ export const executeProgram = <R>(
       Scope.make("parallel"),
       (scope) =>
         Effect.gen(function* () {
-          const program = parseProgram(code)
+          const program = parsed.program
           const pending = new Pending<R>(scope, builtins.Promise)
           const ctx = new Interpreter<R>({ tools, pending, builtins, logs, globals })
           // The main job holds the turn until leftover promise work is interrupted.
@@ -111,14 +118,43 @@ export const executeProgram = <R>(
   })
 }
 
-const parseProgram = (code: string): Program => {
-  return parse(code, {
-    ecmaVersion: "latest",
-    sourceType: "script",
-    allowReturnOutsideFunction: true,
-    allowAwaitOutsideFunction: true,
-    locations: true,
-  })
+type ParsedProgram =
+  | { readonly ok: true; readonly program: Program }
+  | { readonly ok: false; readonly error: Diagnostic }
+
+const parseProgram = (code: string): ParsedProgram => {
+  try {
+    return {
+      ok: true,
+      program: parse(code, {
+        ecmaVersion: "latest",
+        sourceType: "script",
+        allowReturnOutsideFunction: true,
+        allowAwaitOutsideFunction: true,
+        locations: true,
+      }),
+    }
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error)
+    const loc = (error as { readonly loc?: { readonly line: number; readonly column: number } } | null)?.loc
+
+    if (loc === undefined) return { ok: false, error: { kind: "ParseError", message } }
+
+    const source = code.split(/\r?\n/)[loc.line - 1]?.trim() ?? ""
+
+    return {
+      ok: false,
+      error: {
+        kind: "ParseError",
+        message,
+        location: { line: loc.line, column: loc.column },
+        suggestions: [
+          ...(source === "" ? [] : [`Line ${loc.line}: ${source}`]),
+          "The program did not run and called no tools. Fix the syntax at that position, then call execute again with the corrected program.",
+        ],
+      },
+    }
+  }
 }
 
 const utf8ByteLength = (value: string): number => new TextEncoder().encode(value).byteLength
