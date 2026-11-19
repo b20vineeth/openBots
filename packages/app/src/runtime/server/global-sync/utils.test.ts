@@ -83,6 +83,29 @@ describe("normalizeProviderList", () => {
       variants: { high: {} },
     })
   })
+
+  test("keeps missing release metadata unknown so CLI catalog models remain visible", () => {
+    const result = normalizeProviderList(
+      [{ id: "codex-cli", name: "OpenAI Codex CLI", package: "@openbots/core/cli-agent" }] as ProviderListOutput["data"],
+      [
+        {
+          id: "default",
+          modelID: "default",
+          providerID: "codex-cli",
+          name: "Codex default",
+          capabilities: { tools: false, input: ["text"], output: ["text"] },
+          variants: [],
+          time: { released: 0 },
+          cost: [],
+          status: "active",
+          enabled: true,
+          limit: { context: 200_000, output: 32_000 },
+        },
+      ] as ModelListOutput["data"],
+    )
+
+    expect(result.all.get("codex-cli")?.models.default?.release_date).toBe("")
+  })
 })
 
 describe("normalizeProjectInfo", () => {

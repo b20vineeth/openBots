@@ -3,6 +3,7 @@ import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:f
 import { tmpdir } from "node:os"
 import path from "node:path"
 import {
+  chatArguments,
   connectionStatus,
   executableDirectories,
   executionPolicy,
@@ -169,6 +170,15 @@ describe("executionPolicy", () => {
   })
 })
 
+describe("chatArguments", () => {
+  test("delegates the default model to the CLI and preserves explicit overrides", () => {
+    const chat = { args: ["exec", "--json"], modelFlag: "-m", defaultModel: "default" }
+
+    expect(chatArguments(chat, "default")).toEqual(["exec", "--json"])
+    expect(chatArguments(chat, "gpt-explicit")).toEqual(["exec", "--json", "-m", "gpt-explicit"])
+  })
+})
+
 describe("providers", () => {
   test("an unapproved custom provider stays inert, including its credential list", () => {
     const custom = providers({
@@ -249,6 +259,8 @@ describe("providers chat", () => {
     const copilot = resolved.find((provider) => provider.id === "copilot")
 
     expect(codex?.transport).toBe("jsonl")
+    expect(codex?.chat?.defaultModel).toBe("default")
+    expect(codex?.catalog.models).toEqual([{ id: "default", name: "Codex default" }])
     // The prompt is appended last, so a provider whose flag takes it lists that flag last.
     expect(gemini?.chat?.args.at(-1)).toBe("-p")
     expect(gemini?.chat?.output).toBe("json")
