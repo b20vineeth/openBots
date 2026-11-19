@@ -60,8 +60,8 @@ test("an unanswered registration gets one spawn delay before an attempt competes
   expect(registered.shouldRecruit(true)).toBe(true)
 })
 
-test("keeps at most two attempts alive", async () => {
-  const pool = contenderPool({ ...defaultEnsureTiming, spawnDelay: 0 })
+test("keeps at most two attempts alive and never duplicates a live one", async () => {
+  const pool = contenderPool({ ...defaultEnsureTiming, spawnDelay: 0, startupStallTimeout: 60_000 })
   const exiting = clean()
   pool.add(running())
   pool.add(exiting)
@@ -69,7 +69,50 @@ test("keeps at most two attempts alive", async () => {
 
   await finished(exiting)
   expect(pool.reap()).toBeUndefined()
+  // The slot the clean exit freed is not a licence to duplicate the survivor, which may still be
+  // loading its modules.
+  expect(pool.shouldRecruit(false)).toBe(false)
+})
+
+test("a live attempt that is still loading is not duplicated before it registers", async () => {
+  // A cold CLI needs seconds to log anything, so the replacement delay alone would recruit a second
+  // process for the same port while the first is still booting.
+  const pool = contenderPool({ ...defaultEnsureTiming, spawnDelay: 20, startupStallTimeout: 400 })
+  pool.add(running())
+  await Bun.sleep(80)
+  expect(pool.shouldRecruit(false)).toBe(false)
+})
+
+test("a hung attempt gets one competitor once it outlives the stall timeout", async () => {
+  const pool = contenderPool({ ...defaultEnsureTiming, spawnDelay: 20, startupStallTimeout: 200 })
+  pool.add(running())
+  const start = Date.now()
+  await Bun.sleep(80)
+  expect(pool.shouldRecruit(false)).toBe(false)
+
+  await Bun.sleep(Math.max(0, 220 - (Date.now() - start)))
   expect(pool.shouldRecruit(false)).toBe(true)
+
+  pool.add(running())
+  // The second attempt fills the pool; a hung pair still cannot grow any further.
+  expect(pool.shouldRecruit(false)).toBe(false)
+})
+
+test("repeated recruitment checks for one live attempt stay bounded", () => {
+  const pool = contenderPool({ ...defaultEnsureTiming, spawnDelay: 0, startupStallTimeout: 5_000 })
+  pool.add(running())
+  expect(Array.from({ length: 50 }, () => pool.shouldRecruit(false)).filter(Boolean).length).toBe(0)
+})
+
+test("a crashed attempt surfaces its failure instead of spawning replacements", async () => {
+  const pool = contenderPool({ ...defaultEnsureTiming, spawnDelay: 0, startupStallTimeout: 0 })
+  const failed = failing("boom")
+  pool.add(failed)
+  await finished(failed)
+
+  // ensure() reaps before it considers recruiting, so the failure is reported once the pool empties.
+  expect(pool.reap()?.message).toContain("boom")
+  expect(pool.shouldRecruit(false)).toBe(false)
 })
 
 test("clean exits back off up to the maximum spawn delay", async () => {
