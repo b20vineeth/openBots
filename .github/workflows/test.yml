@@ -167,6 +167,18 @@ jobs:
       - name: Setup Bun
         uses: ./.github/actions/setup-bun
 
+      # The AppContainer launcher is a build artifact, not a checked-in file, and the shell tests refuse to run
+      # an agent command when no verified driver is present, so provision it here.
+      #
+      # This compiles with the in-box csc. Signing happens only when the signing profile is configured, and a
+      # host whose code-integrity policy blocks an unsigned binary fails the driver self-test (launcher_blocked)
+      # instead of running unrestricted. That failure is the security control working, not a test defect: a
+      # Windows leg that enforces code integrity needs a signed launcher (`build:sandbox-launcher -- --sign`
+      # with the Azure profile), which is why a release build signs it.
+      - name: Build the Windows confinement launcher
+        if: runner.os == 'Windows'
+        run: bun run --cwd packages/core build:sandbox-launcher
+
       # A run refuses to start while a guarded credential variable is set, because a report must never be able
       # to capture one. Nothing here exports one; this step is what would report it if something did.
       - name: Run the security gate
