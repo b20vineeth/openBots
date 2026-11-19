@@ -133,8 +133,23 @@ const layer = Layer.effect(
         return new Info({ id: row.id, integrationID: row.integration_id, label: row.label, value })
       })
 
+    const summarize = (cause: Cause.Cause<unknown>) =>
+      ErrorSummary.from(Cause.squash(cause)).map((error) => ({
+        ...error,
+        message: error.message === undefined ? undefined : SecretScrub.text(error.message, secrets),
+      }))
+
     const storedRows = (rows: ReadonlyArray<typeof CredentialTable.$inferSelect>) =>
-      Effect.forEach(rows, stored).pipe(Effect.map((items) => items.filter((item): item is Info => item !== undefined)))
+      Effect.forEach(rows, (row) =>
+        stored(row).pipe(
+          Effect.catchCause((cause) =>
+            Effect.logWarning("credential excluded from listing because it could not be read", {
+              credentialID: row.id,
+              errors: summarize(cause),
+            }).pipe(Effect.as(undefined)),
+          ),
+        ),
+      ).pipe(Effect.map((items) => items.filter((item): item is Info => item !== undefined)))
 
     const store: CredentialMigration.Store = {
       rows: () =>
@@ -180,12 +195,6 @@ const layer = Layer.effect(
     // Keychain raises a system dialog when it has no default keychain), and the server has to become
     // ready and open its window regardless. `seal` and `readValue` load it on first use, so a machine
     // that never stores or reads a credential never contacts the platform store at all.
-
-    const summarize = (cause: Cause.Cause<unknown>) =>
-      ErrorSummary.from(Cause.squash(cause)).map((error) => ({
-        ...error,
-        message: error.message === undefined ? undefined : SecretScrub.text(error.message, secrets),
-      }))
 
     return Service.of({
       all: Effect.fn("Credential.all")(function* () {
