@@ -6,7 +6,6 @@ import { Location } from "@openbots/core/location"
 import { describe, expect, test } from "bun:test"
 import { Effect } from "effect"
 import { Model } from "@openbots/core/model"
-import { ModelResolver } from "@openbots/core/model-resolver"
 import { Plugin } from "@openbots/core/plugin"
 import { PluginHost } from "@openbots/core/plugin/host"
 import { PluginHooks } from "@openbots/core/plugin/hooks"
@@ -365,11 +364,10 @@ describe("GithubCopilotPlugin", () => {
     }),
   )
 
-  it.effect("rewrites models.dev fallback models to the GitHub Copilot package", () =>
+  it.effect("excludes unverified models.dev fallback models", () =>
     Effect.gen(function* () {
       const providers = yield* Provider.Service
       const models = yield* Model.Service
-      const aisdk = yield* AISDK.Service
       yield* providers.transform((editor) => {
         editor.update(Provider.ID.githubCopilot, (provider) => {
           provider.activation = "enabled"
@@ -379,15 +377,7 @@ describe("GithubCopilotPlugin", () => {
         })
       })
       yield* addPlugin()
-      const fallback = required(yield* models.get(Provider.ID.githubCopilot, Model.ID.make("gpt-5.6-sol")))
-      expect(fallback.package).toBe(Provider.aisdk("@ai-sdk/github-copilot"))
-
-      const resolved = yield* ModelResolver.fromCatalogModel(fallback, undefined, {
-        loadPackage: () => Effect.die("Copilot must not load a native provider package"),
-        loadAISDK: (model) => aisdk.model(model),
-      })
-      expect(resolved.route.id).toBe("ai-sdk:@ai-sdk/github-copilot")
-      expect(resolved.route.providerMetadataKey).toBe("copilot")
+      expect(yield* models.get(Provider.ID.githubCopilot, Model.ID.make("gpt-5.6-sol"))).toBeUndefined()
     }),
   )
 
@@ -612,7 +602,7 @@ describe("GithubCopilotPlugin", () => {
     }),
   )
 
-  it.effect("disables gpt-5-chat-latest before Copilot language selection", () =>
+  it.effect("excludes unverified gpt-5-chat-latest before Copilot language selection", () =>
     Effect.gen(function* () {
       const providers = yield* Provider.Service
       const models = yield* Model.Service
@@ -623,10 +613,7 @@ describe("GithubCopilotPlugin", () => {
         editor.models.update(Provider.ID.githubCopilot, Model.ID.make("gpt-5-chat-latest"), () => {})
       })
       yield* addPlugin()
-      expect(
-        required(yield* models.get(Provider.ID.githubCopilot, Model.ID.make("gpt-5-chat-latest")))
-          .enabled,
-      ).toBe(false)
+      expect(yield* models.get(Provider.ID.githubCopilot, Model.ID.make("gpt-5-chat-latest"))).toBeUndefined()
     }),
   )
 

@@ -120,6 +120,9 @@ export function derive(baseURL: string, remote: Snapshot, existing: readonly Mod
 function usable(model: RemoteModel): model is UsableModel {
   return (
     model.policy?.state !== "disabled" &&
+    model.supported_endpoints?.some((endpoint) =>
+      ["/v1/messages", "/responses", "/chat/completions"].includes(endpoint),
+    ) === true &&
     model.capabilities.limits?.max_output_tokens !== undefined &&
     model.capabilities.limits.max_prompt_tokens !== undefined &&
     model.capabilities.supports.tool_calls !== undefined

@@ -72,6 +72,7 @@ test("defensively syncs advertised Copilot models", async () => {
             id: "utility",
             name: "Utility",
             version: "utility-2026-06-01",
+            supported_endpoints: ["/chat/completions"],
             capabilities: {
               family: "utility",
               limits: { max_output_tokens: 1000, max_prompt_tokens: 8000 },
@@ -110,10 +111,36 @@ test("defensively syncs advertised Copilot models", async () => {
       baseURL: `${server.url.origin}/v1`,
       endpoint: "messages",
     })
-    expect(models.get(Model.ID.make("vision-only"))?.capabilities.input).toEqual(["text", "image"])
+    expect(models.has(Model.ID.make("vision-only"))).toBe(false)
     expect(models.get(Model.ID.make("utility"))?.enabled).toBe(false)
     expect(models.has(Model.ID.make("stale"))).toBe(false)
     expect(models.has(Model.ID.make("incomplete"))).toBe(false)
+  } finally {
+    await server.stop(true)
+  }
+})
+
+test("treats an empty discovery response as authoritative", async () => {
+  const server = Bun.serve({ port: 0, fetch: () => Response.json({ data: [] }) })
+
+  try {
+    const fallback = Model.Info.make({
+      ...Model.Info.default(Provider.ID.githubCopilot, Model.ID.make("gemini-3.8-flash")),
+      modelID: Model.ID.make("gemini-3.8-flash"),
+    })
+    expect(await CopilotModels.get(server.url.origin, {}, [fallback])).toEqual(new Map())
+  } finally {
+    await server.stop(true)
+  }
+})
+
+test("rejects authentication and malformed discovery responses", async () => {
+  const replies = [new Response(null, { status: 401 }), Response.json({ models: [] })]
+  const server = Bun.serve({ port: 0, fetch: () => replies.shift() ?? new Response(null, { status: 500 }) })
+
+  try {
+    await expect(CopilotModels.load(server.url.origin, {})).rejects.toThrow("Failed to fetch Copilot models: 401")
+    await expect(CopilotModels.load(server.url.origin, {})).rejects.toThrow()
   } finally {
     await server.stop(true)
   }

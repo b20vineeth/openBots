@@ -45,6 +45,20 @@ export function useProviderAccountActions(directory: () => string | undefined) {
       )
       .catch((error) => fail(formatServerError(error, language.t)))
 
+  const refreshModels = (input: { provider: string; account: ProviderAccount }) =>
+    sdk.api.credential
+      .activate({ credentialID: input.account.id })
+      .then(refresh)
+      .then(() =>
+        showToast({
+          variant: "success",
+          icon: "circle-check",
+          title: language.t("settings.providers.models.refreshed.title", { provider: input.provider }),
+          description: language.t("settings.providers.models.refreshed.description"),
+        }),
+      )
+      .catch((error) => fail(formatServerError(error, language.t)))
+
   const remove = (input: { integrationID: string; provider: string; account: ProviderAccount; final: boolean }) =>
     sdk.api.credential
       .remove({ credentialID: input.account.id })
@@ -74,5 +88,5 @@ export function useProviderAccountActions(directory: () => string | undefined) {
         return false
       })
 
-  return { refresh, activate, remove, rename }
+  return { refresh, activate, refreshModels, remove, rename }
 }

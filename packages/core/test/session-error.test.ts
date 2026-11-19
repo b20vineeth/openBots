@@ -23,12 +23,34 @@ import { ID } from "@openbots/core/model"
 import { ModelResolver } from "@openbots/core/model-resolver"
 import { Provider } from "@openbots/core/provider"
 import { Tool } from "@openbots/schema/tool"
-import { toSessionError } from "@openbots/core/session/to-session-error"
+import { toSessionError, withModelContext } from "@openbots/core/session/to-session-error"
 import { SessionRunnerRetry } from "@openbots/core/session/runner/retry"
 
 const llm = (reason: AIError["reason"]) => new AIError({ reason })
 
 describe("toSessionError", () => {
+  test("adds safe Copilot model context to invalid request errors", () => {
+    const error = withModelContext(
+      {
+        type: "provider.invalid-request",
+        message: "invalid request body",
+        status: 400,
+        response: { body: '{"error":{"message":"invalid request body","code":"invalid_request_body"}}' },
+      },
+      { providerID: "github-copilot", id: "gemini-3.8-flash" },
+    )
+
+    expect(error.message).toBe(
+      "GitHub Copilot request failed for gemini-3.8-flash, HTTP 400, invalid_request_body. GitHub Copilot rejected this request. Refresh models or select a verified model.",
+    )
+    expect(error.response?.body).not.toContain("token")
+  })
+
+  test("does not rewrite other provider errors", () => {
+    const error = { type: "provider.invalid-request", message: "invalid request body" }
+    expect(withModelContext(error, { providerID: "google", id: "gemini-3.8-flash" })).toBe(error)
+  })
+
   test("maps every AI error reason to the open wire type", () => {
     expect(toSessionError(llm(new RateLimitError({ message: "rate", retryAfterMs: 123 })))).toEqual({
       type: "provider.rate-limit",

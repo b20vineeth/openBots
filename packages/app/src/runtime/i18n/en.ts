@@ -190,6 +190,9 @@ export const dict = {
   "dialog.provider.accounts.removeConfirm": "Remove {{account}}?",
   "dialog.provider.accounts.remove": "Remove",
   "dialog.provider.accounts.options": "{{account}} options",
+  "settings.providers.models.refresh": "Refresh models",
+  "settings.providers.models.refreshed.title": "Refreshing {{provider}} models",
+  "settings.providers.models.refreshed.description": "Provider model discovery was requested.",
 
   "provider.connect.title": "Connect {{provider}}",
   "provider.connect.models.title": "Connected to {{provider}}",

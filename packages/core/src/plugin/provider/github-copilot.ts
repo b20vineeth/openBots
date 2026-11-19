@@ -1,7 +1,7 @@
 import type { IntegrationOAuthMethodRegistration } from "@openbots/plugin/effect/integration"
 import type { SessionRequestKind, SessionTitle } from "@openbots/plugin/effect/session"
 import { isRecord } from "@openbots/ai/utils/record"
-import { Effect, Option, Schema, Semaphore, Stream } from "effect"
+import { Effect, Option, Result, Schema, Semaphore, Stream } from "effect"
 import { IntegrationConnection } from "../../integration/connection.js"
 import { Credential } from "../../credential.js"
 import { Bus } from "../../bus.js"
@@ -168,7 +168,8 @@ export const GithubCopilotPlugin = define({
       token?: string
       models?: CopilotModels.Snapshot
       connection?: Effect.Success<ReturnType<typeof ctx.integration.connection.active>>
-    } = {}
+      discovery: "unverified" | "verified" | "discovery_failed"
+    } = { discovery: "unverified" }
 
     const load = Effect.fn("GithubCopilotPlugin.load")(function* () {
       const connection = yield* ctx.integration.connection.active("github-copilot")
@@ -180,6 +181,7 @@ export const GithubCopilotPlugin = define({
         loaded.token = undefined
         loaded.models = undefined
         loaded.connection = undefined
+        loaded.discovery = "unverified"
         return
       }
 
@@ -194,20 +196,34 @@ export const GithubCopilotPlugin = define({
             "X-GitHub-Api-Version": apiVersion,
           }),
         catch: (cause) => cause,
-      }).pipe(
-        Effect.catch((cause) =>
-          Effect.logWarning("failed to sync GitHub Copilot models", { cause }).pipe(Effect.as(undefined)),
-        ),
-      )
+      }).pipe(Effect.result)
       if (
         IntegrationConnection.key(connection) !==
         IntegrationConnection.key(yield* ctx.integration.connection.active("github-copilot"))
       )
         return
+      if (Result.isSuccess(remote)) {
+        loaded.baseURL = url
+        loaded.token = credential.refresh
+        loaded.models = remote.success
+        loaded.connection = connection
+        loaded.discovery = "verified"
+        return
+      }
+      const sameSource =
+        loaded.baseURL === url && IntegrationConnection.key(loaded.connection) === IntegrationConnection.key(connection)
       loaded.baseURL = url
       loaded.token = credential.refresh
-      loaded.models = remote
+      loaded.models = sameSource ? loaded.models : undefined
       loaded.connection = connection
+      loaded.discovery = "discovery_failed"
+      yield* Effect.logWarning("failed to sync GitHub Copilot models", {
+        cause: remote.failure,
+        providerID: Provider.ID.githubCopilot,
+        baseURL: url,
+        discoveryStatus: loaded.discovery,
+        preservedVerifiedModels: sameSource && loaded.models !== undefined,
+      })
     })
 
     yield* ctx.integration.transform((editor) => {
@@ -217,34 +233,20 @@ export const GithubCopilotPlugin = define({
     yield* ctx.provider.transform((evt) => {
       const item = evt.get(Provider.ID.githubCopilot)
       if (!item) return
-      if (loaded.models) {
-        evt.add({
-          info: item.provider,
-          models: Array.from(
-            CopilotModels.derive(loaded.baseURL ?? baseURL(), loaded.models, Array.from(item.models.values())).values(),
-          ),
-          sourceConnection: loaded.connection,
-        })
-        return
-      }
-      // Without the live model list, the models.dev package says which Copilot API serves
-      // each model: Anthropic Messages stays native, OpenAI means Responses, and anything
-      // else goes through the bundled Copilot SDK's model ID fallback.
-      for (const id of item.models.keys()) {
-        evt.models.update(item.provider.id, id, (model) => {
-          if (model.package === "@openbots/ai/providers/anthropic") {
-            if (loaded.baseURL)
-              model.settings = Provider.mergeOverlay(model.settings, { baseURL: `${loaded.baseURL}/v1` })
-            return
-          }
-          const responses = model.package === "@openbots/ai/providers/openai"
-          model.package = Provider.aisdk("@ai-sdk/github-copilot")
-          model.settings = Provider.mergeOverlay(model.settings, {
-            ...(loaded.baseURL ? { baseURL: loaded.baseURL } : {}),
-            ...(responses ? { endpoint: "responses" } : {}),
-          })
-        })
-      }
+      evt.add({
+        info: item.provider,
+        models:
+          loaded.models === undefined
+            ? []
+            : Array.from(
+                CopilotModels.derive(
+                  loaded.baseURL ?? baseURL(),
+                  loaded.models,
+                  Array.from(item.models.values()),
+                ).values(),
+              ),
+        sourceConnection: loaded.connection,
+      })
     })
     yield* ctx.model.transform((models) => {
       if (models.get(Provider.ID.githubCopilot, Model.ID.make("gpt-5-chat-latest"))) {
@@ -324,6 +326,14 @@ export const GithubCopilotPlugin = define({
           const text = yield* Effect.promise(() => evt.request.clone().text())
           const body = Option.getOrUndefined(decodeBody(text))
           applyHeaders(evt.request.headers, token, ctx.app, requestMetadata(evt.request.url, body), true)
+          yield* Effect.logDebug("GitHub Copilot request shape", {
+            providerID: evt.model.providerID,
+            modelID: evt.model.id,
+            endpoint: endpointCategory(evt.request.url),
+            adapter: adapterCategory(evt.request.url),
+            requestFields: isRecord(body) ? Object.keys(body).sort() : [],
+            discoveryStatus: loaded.discovery,
+          })
         }),
       { providerID: Provider.ID.githubCopilot },
     )
@@ -360,6 +370,20 @@ export const GithubCopilotPlugin = define({
 
 function normalizeDomain(input: string) {
   return input.replace(/^https?:\/\//, "").replace(/\/$/, "")
+}
+
+function endpointCategory(url: string) {
+  if (url.endsWith("/v1/messages")) return "messages"
+  if (url.endsWith("/responses")) return "responses"
+  if (url.endsWith("/chat/completions")) return "chat"
+  return "unknown"
+}
+
+function adapterCategory(url: string) {
+  if (url.endsWith("/v1/messages")) return "anthropic"
+  if (url.endsWith("/responses")) return "openai-responses"
+  if (url.endsWith("/chat/completions")) return "copilot-sdk"
+  return "unknown"
 }
 
 function oauthURLs(domain: string) {

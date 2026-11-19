@@ -23,7 +23,7 @@ import { SessionEvent } from "../event.js"
 import { SessionMessage } from "../message.js"
 import { SessionModelRequest } from "../model-request.js"
 import { SessionSchema } from "../schema.js"
-import { toSessionError } from "../to-session-error.js"
+import { toSessionError, withModelContext } from "../to-session-error.js"
 import { SessionUsage } from "../usage.js"
 import { SessionRunnerFallback } from "./fallback.js"
 import { SessionRunnerModel } from "./model.js"
@@ -236,7 +236,10 @@ export const make = Effect.gen(function* () {
               })
             : undefined
         const llmFailure = streamFailure instanceof AIError ? streamFailure : unknownFinish
-        const llmError = llmFailure && !recorded.providerFailed ? toSessionError(llmFailure) : undefined
+        const llmError =
+          llmFailure && !recorded.providerFailed
+            ? withModelContext(toSessionError(llmFailure), input.model.ref)
+            : undefined
         // A switch may replace only an attempt that committed nothing: no visible output, no tool
         // execution (a published call starts one), and no cancelled or declined interaction.
         const fallback =
