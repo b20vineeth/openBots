@@ -800,7 +800,8 @@ export const dict = {
   "sidebar.project.createHint": "Start a project now. Workspace folders can be added later.",
   "sidebar.project.renameTitle": "Rename Project",
   "sidebar.project.removeTitle": "Remove Project",
-  "sidebar.project.removeHint": "{{project}} will no longer appear in the sidebar. Its files and chats stay on disk.",
+  "sidebar.project.removeHint":
+    "Remove this project from OpenBots? Its files and saved conversations will remain on disk. You can reopen the folder later.",
   "sidebar.project.nameLabel": "Project name",
   "sidebar.project.revealFailed": "The project folder is missing on disk.",
 

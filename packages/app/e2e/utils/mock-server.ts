@@ -33,7 +33,7 @@ export type MockProviderCatalog = {
 
 // A session in any shape a scenario seeds, current or legacy (`directory`, `path`); `currentSession` reads it.
 // oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- scenarios seed arbitrary session fields
-export type MockSession = { id: string } & Record<string, unknown>
+export type MockSession = { id: string; projectV2ID?: string } & Record<string, unknown>
 
 export type MockMcpStatus = { status: string; error?: string }
 
@@ -1600,9 +1600,15 @@ function mockHandlers(
             config.onSession?.(ctx.params.sessionID)
             const session = config.sessions.find((item) => item.id === ctx.params.sessionID)
 
-            return session
-              ? Effect.succeed({ data: currentSession(session, config.directory) })
-              : Effect.fail(new MockNotFound({ message: "Session not found" }))
+            if (session === undefined) return Effect.fail(new MockNotFound({ message: "Session not found" }))
+
+            // Only the single-session read names its v2 project: removal uses it to find the tabs the
+            // project owns, while list responses keep the fixture's grouping semantics untouched.
+            const info = currentSession(session, config.directory)
+
+            return Effect.succeed({
+              data: session.projectV2ID === undefined ? info : { ...info, projectV2ID: session.projectV2ID },
+            })
           }),
         sessionRemove: () => noContent,
         sessionShell: () => noContent,

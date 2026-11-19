@@ -18,6 +18,7 @@ import { fileManagerApp } from "@/home/projects/file-manager"
 import { useDirectoryPicker } from "@/workspaces/selection/picker"
 import { useSidebarCollapse } from "./collapse-context"
 import { useSettingsSurface } from "@/settings/surface"
+import { useTabs } from "@/shell/tabs/tabs"
 import { LucideIcon } from "@/settings/icons"
 import { getRelativeTime } from "@/shell/time"
 import { sameFolder, isAbsolutePath, revealable, sameRoots, type FolderCheck } from "@/settings/workspaces/project-folders"
@@ -72,6 +73,7 @@ export function ProjectFirstSidebar() {
   const pickDirectory = useDirectoryPicker()
   const sidebarCollapse = useSidebarCollapse()
   const settingsSurface = useSettingsSurface()
+  const tabs = useTabs()
   const [entries, setEntries] = createSignal<ProjectEntry[]>([])
   const [loading, setLoading] = createSignal(true)
   const [unassigned, setUnassigned] = createSignal<Preview>({ sessions: [], total: 0 })
@@ -512,6 +514,7 @@ export function ProjectFirstSidebar() {
       if (current.mode === "remove") {
         // Archiving unregisters the project without touching its files on disk.
         await ctx.sdk.api.project.projectV2.archive({ projectID: current.project.id })
+        await closeRemovedProjectTabs(ctx, current.project.id)
       }
       closeDialog()
       await refresh()
@@ -521,6 +524,33 @@ export function ProjectFirstSidebar() {
     } finally {
       setBusy(false)
     }
+  }
+
+  /**
+   * Closes the removed project's session tabs. Their conversations stay on disk, but a tab left bound to
+   * an unregistered project would keep showing that project and its workspace path in the chat header.
+   */
+  const closeRemovedProjectTabs = async (
+    ctx: NonNullable<ReturnType<typeof context>>,
+    projectID: string,
+  ) => {
+    const key = serverKey()
+
+    if (!key) return
+
+    const open = tabs.store.flatMap((tab) => (tab.type === "session" && tab.server === key ? [tab] : []))
+
+    const owned = await Promise.all(
+      [...new Set(open.map((tab) => tab.sessionId))].map(async (sessionID) => {
+        const info = await ctx.sdk.api.session.get({ sessionID }).catch(() => undefined)
+
+        return info?.projectV2ID === projectID ? sessionID : undefined
+      }),
+    )
+
+    owned
+      .flatMap((sessionID) => (sessionID ? [sessionID] : []))
+      .forEach((sessionID) => tabs.removeSessionTab({ server: key, sessionId: sessionID }))
   }
 
   const copyText = (value: string) => {

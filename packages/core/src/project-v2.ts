@@ -1,7 +1,7 @@
 export * as ProjectV2 from "./project-v2.js"
 
 import { Context, Effect, Layer, Schema } from "effect"
-import { asc, desc, eq, isNull, sql } from "drizzle-orm"
+import { asc, desc, eq, isNotNull, isNull, sql } from "drizzle-orm"
 import path from "path"
 import { AbsolutePath } from "./schema.js"
 import { Bus } from "./bus.js"
@@ -199,6 +199,20 @@ export const layer = Layer.effect(
         }
 
         const { canonicalRoots, canonicalDefault } = yield* validateRootsAndDefault(input.roots, input.defaultRoot)
+
+        // Opening a folder a removed project still covers brings that project back, so its saved
+        // conversations return instead of a duplicate project appearing for the same workspace.
+        const archived = yield* db
+          .select()
+          .from(ProjectV2Table)
+          .where(isNotNull(ProjectV2Table.time_archived))
+          .all()
+          .pipe(Effect.orDie)
+        const reopen = archived.find((row) =>
+          fromRow(row).roots.some((root) => canonicalRoots.some((next) => sameDirectory(root, next))),
+        )
+        if (reopen) return yield* restore(reopen.id).pipe(Effect.orDie)
+
         // A single-folder project has exactly one directory its conversations can run in, so that folder
         // is stored as the primary root. Several folders keep only a primary the caller chose.
         const primaryRoot = canonicalDefault ?? (canonicalRoots.length === 1 ? (canonicalRoots[0] ?? null) : null)
@@ -427,6 +441,21 @@ export const layer = Layer.effect(
     })
   }),
 )
+
+/**
+ * Whether a project is only archived, for callers that run on the execution hot path and already hold a
+ * database handle: no service graph is added just to read the registration flag.
+ */
+export const archivedState = (db: Database.Interface["db"], projectID: ID): Effect.Effect<boolean> =>
+  db
+    .select({ archived: ProjectV2Table.time_archived })
+    .from(ProjectV2Table)
+    .where(eq(ProjectV2Table.id, projectID))
+    .get()
+    .pipe(
+      Effect.orDie,
+      Effect.map((row) => row !== undefined && row.archived !== null),
+    )
 
 export const node = makeGlobalNode({
   service: Service,

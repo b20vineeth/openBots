@@ -368,6 +368,74 @@ test("project loading keeps New chat and Pinned hidden until the inventory resol
   await expect(sidebar.getByText("Pinned", { exact: true })).toBeVisible()
 })
 
+test("removing the last project closes its conversation and clears the chat context", async ({ page }) => {
+  const sidebar = await bootSidebar(page, {
+    primary: "Alpha project",
+    projectV2s: [v2Project(ALPHA, "Alpha project", { defaultRoot: DIRECTORY, roots: [DIRECTORY] })],
+    sessions: conversations(2, "alpha", ALPHA),
+  })
+
+  await sidebar.getByRole("button", { name: "Conversation alpha 02" }).click()
+  await expect(page).toHaveURL(/\/session\/ses_alpha_02/)
+  await expect(page.locator("[data-session-title]")).toBeVisible()
+  const tab = page.locator('a[href*="/session/ses_alpha_02"]')
+  await expect(tab).toBeVisible()
+
+  const row = sidebar
+    .getByRole("button", { name: "Collapse project Alpha project", exact: true })
+    .locator("xpath=..")
+
+  await row.getByRole("button", { name: "More options", exact: true }).click()
+  await page.getByRole("menuitem", { name: "Remove Project", exact: true }).click()
+
+  const remove = page.getByRole("dialog", { name: "Remove Project", exact: true })
+  await expect(remove).toContainText("Its files and saved conversations will remain on disk.")
+  await remove.getByRole("button", { name: "Remove Project", exact: true }).click()
+  await expect(remove).toBeHidden()
+
+  // The open conversation belonged to the removed project, so its tab, header and composer leave with it.
+  await expect(tab).toHaveCount(0)
+  await expect(page.locator("[data-session-title]")).toHaveCount(0)
+  await expect(page.locator('[data-component="composer"]')).toHaveCount(0)
+  const projects = page.locator('[data-component="projects-sidebar"]')
+  await expect(projects.getByRole("heading", { name: "No projects yet", exact: true })).toBeVisible()
+  await expect(projects.getByRole("button", { name: "New Project", exact: true })).toBeVisible()
+  await expect(projects.getByRole("button", { name: "Open Folder", exact: true })).toBeVisible()
+  await expect(page.getByRole("heading", { name: "No project selected", exact: true })).toBeVisible()
+})
+
+test("removing another project leaves the active conversation untouched", async ({ page }) => {
+  const sidebar = await bootSidebar(page, {
+    primary: "Alpha project",
+    projectV2s: [
+      v2Project(ALPHA, "Alpha project", { defaultRoot: DIRECTORY, roots: [DIRECTORY] }),
+      v2Project(BETA, "Beta project", { defaultRoot: DIRECTORY, roots: [DIRECTORY] }),
+    ],
+    sessions: [...conversations(1, "alpha", ALPHA), ...conversations(1, "beta", BETA)],
+  })
+
+  await sidebar.getByRole("button", { name: "Conversation beta 01" }).click()
+  await expect(page).toHaveURL(/\/session\/ses_beta_01/)
+  const conversation = page.url()
+
+  const row = sidebar
+    .getByRole("button", { name: "Collapse project Alpha project", exact: true })
+    .locator("xpath=..")
+
+  await row.getByRole("button", { name: "More options", exact: true }).click()
+  await page.getByRole("menuitem", { name: "Remove Project", exact: true }).click()
+
+  const remove = page.getByRole("dialog", { name: "Remove Project", exact: true })
+  await remove.getByRole("button", { name: "Remove Project", exact: true }).click()
+  await expect(remove).toBeHidden()
+
+  await expect(sidebar.getByRole("button", { name: "Collapse project Alpha project", exact: true })).toHaveCount(0)
+  await expect(sidebar.getByRole("button", { name: "Collapse project Beta project", exact: true })).toBeVisible()
+  await expect(page).toHaveURL(conversation)
+  await expect(page.locator("[data-session-title]")).toBeVisible()
+  await expect(page.locator('a[href*="/session/ses_beta_01"]')).toBeVisible()
+})
+
 test("Profile opens the existing profile screen and is reachable from Settings by keyboard", async ({ page }) => {
   await bootSidebar(page, {
     primary: "Alpha project",

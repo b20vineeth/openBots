@@ -13,6 +13,8 @@ import { LocationServiceMap } from "@openbots/core/location-service-map"
 import type { LocationServices } from "@openbots/core/location-services"
 import { Project } from "@openbots/core/project"
 import { ProjectTable } from "@openbots/core/project/sql"
+import { ProjectV2 } from "@openbots/core/project-v2"
+import { ProjectV2Table } from "@openbots/core/project-v2/sql"
 import { AbsolutePath } from "@openbots/core/schema"
 import { Session } from "@openbots/core/session"
 import { SessionExecution } from "@openbots/core/session/execution"
@@ -140,6 +142,69 @@ describe("SessionExecution lifecycle", () => {
       expect(yield* execution.interrupt(sessionID)).toBeTrue()
       yield* execution.awaitIdle(sessionID)
       expect((yield* claims(database))[sessionID]).toBe(false)
+    }),
+  )
+
+  it.effect("queued work never starts for a Session whose project was removed", () =>
+    Effect.gen(function* () {
+      const database = yield* Database.Service
+      const removed = ProjectV2.ID.make("prj_removed_project")
+      const registered = ProjectV2.ID.make("prj_registered_project")
+      const stale = Session.ID.make("ses_removed_project")
+      const kept = Session.ID.make("ses_registered_project")
+      yield* seedSessions(database, [stale, kept])
+      yield* database.db
+        .insert(ProjectV2Table)
+        .values([
+          {
+            id: removed,
+            name: "removed",
+            roots: [AbsolutePath.make("/project")],
+            default_root: AbsolutePath.make("/project"),
+            time_archived: Date.now(),
+          },
+          {
+            id: registered,
+            name: "registered",
+            roots: [AbsolutePath.make("/project")],
+            default_root: AbsolutePath.make("/project"),
+          },
+        ])
+        .run()
+        .pipe(Effect.orDie)
+      yield* database.db
+        .update(SessionTable)
+        .set({ project_v2_id: removed })
+        .where(eq(SessionTable.id, stale))
+        .run()
+        .pipe(Effect.orDie)
+      yield* database.db
+        .update(SessionTable)
+        .set({ project_v2_id: registered })
+        .where(eq(SessionTable.id, kept))
+        .run()
+        .pipe(Effect.orDie)
+
+      const scope = yield* Scope.make()
+      yield* Effect.addFinalizer(() => Scope.close(scope, Exit.void))
+      const started: Session.ID[] = []
+      const drained = yield* Deferred.make<void>()
+      const context = yield* buildExecution(scope, ({ sessionID }) =>
+        Effect.gen(function* () {
+          started.push(sessionID)
+          if (sessionID === kept) yield* Deferred.succeed(drained, undefined)
+        }),
+      )
+      const execution = Context.get(context, SessionExecution.Service)
+
+      yield* execution.resume(stale).pipe(Effect.forkScoped)
+      yield* execution.awaitIdle(stale)
+      expect(started).toEqual([])
+
+      // The registered project still runs, so the guard refuses only the removed workspace.
+      yield* execution.resume(kept).pipe(Effect.forkScoped)
+      yield* Deferred.await(drained)
+      expect(started).toEqual([kept])
     }),
   )
 
@@ -1285,7 +1350,9 @@ function seedInbox(
 function seedSessions(
   database: Database.Service["Service"],
   sessionIDs: ReadonlyArray<Session.ID>,
-  values: Partial<Pick<typeof SessionTable.$inferInsert, "time_suspended" | "resume_attempts" | "parent_id">> = {},
+  values: Partial<
+    Pick<typeof SessionTable.$inferInsert, "time_suspended" | "resume_attempts" | "parent_id" | "project_v2_id">
+  > = {},
 ) {
   return Effect.gen(function* () {
     yield* database.db
