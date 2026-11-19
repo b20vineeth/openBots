@@ -14,6 +14,7 @@ import { mkdir, rm } from "node:fs/promises"
 import { release } from "node:os"
 import path from "node:path"
 import { parseJunit } from "./baseline-report"
+import { maskSecrets } from "./secret-patterns"
 
 type CaseStatus = "pass" | "fail" | "skip"
 export type SuiteStatus = "pass" | "partial" | "fail" | "blocked"
@@ -325,17 +326,16 @@ export function guardNames(env: Record<string, string | undefined>, names: reado
   return names.filter((name) => (env[name] ?? "").length > 0).sort()
 }
 
-/** Values to scrub from captured output, plus anything that looks like a known credential shape. */
+/**
+ * Values to scrub from captured output, plus anything that looks like a known credential shape. The shapes
+ * live in `secret-patterns.ts`, which the evidence scan also reads, so masking and the committed-evidence
+ * check cannot disagree about what a credential is.
+ */
 export function redact(text: string, values: string[] = []) {
   const masked = values
     .filter((value) => value.length >= 6)
     .reduce((result, value) => result.split(value).join("[redacted]"), text)
-  return masked
-    .replace(/\b(?:sk|rk)-[A-Za-z0-9_-]{8,}/g, "[redacted]")
-    .replace(/\bghp_[A-Za-z0-9]{8,}/g, "[redacted]")
-    .replace(/\bxox[baprs]-[A-Za-z0-9-]{8,}/g, "[redacted]")
-    .replace(/\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}/g, "[redacted]")
-    .replace(/((?:access_token|auth_token|api[_-]?key|password|token|secret)=)[^\s&"']+/gi, "$1[redacted]")
+  return maskSecrets(masked)
 }
 
 export function buildReport(input: {
