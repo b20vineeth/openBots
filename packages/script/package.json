@@ -18,6 +18,8 @@
     "./highlights": "./src/highlights.ts",
     "./lint-base": "./src/lint-base.ts",
     "./report-baseline": "./src/report-baseline.ts",
-    "./security-suite": "./src/security-suite.ts"
+    "./security-suite": "./src/security-suite.ts",
+    "./evidence-scan": "./src/evidence-scan.ts",
+    "./secret-patterns": "./src/secret-patterns.ts"
   }
 }
