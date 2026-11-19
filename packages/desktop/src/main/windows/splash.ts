@@ -40,7 +40,11 @@ export function createSplashWindow(): BrowserWindow {
     skipTaskbar: true,
     show: false,
     backgroundColor: "#00000000",
-    hasShadow: true,
+    // macOS draws the window-server shadow around the whole window rectangle, not around the
+    // card's 18px radius, so a transparent frameless window shows a dark box behind its rounded
+    // corners that still lingers after the content changes. Windows does not paint a native
+    // shadow for transparent windows, so the CSS shadow is the only depth there today.
+    hasShadow: process.platform !== "darwin",
     webPreferences: {
       preload: path.join(import.meta.dirname, "../preload/splash.cjs"),
       nodeIntegration: false,
@@ -136,7 +140,7 @@ function wireSplashActions() {
 
 export function splashHtml(): string {
   return `<!DOCTYPE html>
-<html lang="en" data-tone="${splashTone()}">
+<html lang="en" data-tone="${splashTone()}" data-platform="${process.platform}">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -159,6 +163,16 @@ export function splashHtml(): string {
       --text: #a1a1a6;
       --spinner-track: rgba(255, 255, 255, 0.12);
       --spinner-head: #8b82f6;
+    }
+    /* macOS draws no window shadow for this window (see hasShadow in createSplashWindow), so the
+       card's shadow is the only depth. It must stay inside the 10px transparent gutter around the
+       400x240 card: the desktop shadow's 36px blur is clipped into a hard rectangle at the window
+       bounds, which reads as a second frame behind the card. */
+    :root[data-platform="darwin"] {
+      --shadow: 0 2px 8px rgba(0, 0, 0, 0.14), 0 1px 3px rgba(0, 0, 0, 0.06);
+    }
+    :root[data-platform="darwin"][data-tone="dark"] {
+      --shadow: 0 2px 8px rgba(0, 0, 0, 0.55), 0 1px 3px rgba(0, 0, 0, 0.3);
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     html, body {
@@ -251,7 +265,7 @@ export function splashErrorHtml(detail: string): string {
     .replaceAll("'", "&#39;")
 
   return `<!DOCTYPE html>
-<html lang="en" data-tone="${splashTone()}">
+<html lang="en" data-tone="${splashTone()}" data-platform="${process.platform}">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -278,6 +292,14 @@ export function splashErrorHtml(detail: string): string {
       --btn-bg: #2c2c2e;
       --btn-text: #f2f2f2;
       --btn-hover: #3a3a3c;
+    }
+    /* Same gutter budget as the startup splash: this document fills the same transparent 420x260
+       window, so an oversized shadow would be clipped into a rectangle on macOS. */
+    :root[data-platform="darwin"] {
+      --shadow: 0 2px 8px rgba(0, 0, 0, 0.14), 0 1px 3px rgba(0, 0, 0, 0.06);
+    }
+    :root[data-platform="darwin"][data-tone="dark"] {
+      --shadow: 0 2px 8px rgba(0, 0, 0, 0.55), 0 1px 3px rgba(0, 0, 0, 0.3);
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     html, body {
