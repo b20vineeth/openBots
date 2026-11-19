@@ -55,6 +55,8 @@ type Chat = {
   readonly output: Cli.ChatOutput
   /** Flag that selects a model, when the CLI documents one. */
   readonly modelFlag?: string
+  /** Catalog entry that delegates model selection to the authenticated CLI. */
+  readonly defaultModel?: string
   /**
    * Where the prompt goes. Stdin avoids the Windows command-line length limit that a `.cmd` shim
    * (how npm installs these CLIs) imposes on an argv prompt.
@@ -123,6 +125,7 @@ const adapters: Adapter[] = [
       args: ["exec", "--json", "--ephemeral", "--skip-git-repo-check", "-"],
       output: "jsonl",
       modelFlag: "-m",
+      defaultModel: "default",
       prompt: "stdin",
     },
     // The version flag is best-effort: Codex does not document it, so an unparseable answer is
@@ -152,9 +155,10 @@ const adapters: Adapter[] = [
     },
     catalog: {
       version: "2026-10-27",
-      sourceURL: "https://learn.chatgpt.com/docs/models",
-      // Documented model selection example. Account availability is never inferred from it.
-      models: [{ id: "gpt-6.1-sol", name: "gpt-6.1-sol" }],
+      sourceURL: "https://help.openai.com/en/articles/11369540-using-codex-with-your-chatgpt-plan",
+      // Account and workspace availability vary, so the CLI's authenticated default is the only
+      // catalog choice that does not claim access the CLI cannot verify.
+      models: [{ id: "default", name: "Codex default" }],
     },
   },
   {
@@ -532,6 +536,17 @@ export function executionPolicy(provider: { custom: boolean; approved: boolean }
     reason:
       "This custom provider is not approved. Approve the executable and its arguments in Settings → Providers before OpenBots runs it.",
   }
+}
+
+/** Adds an explicit model override unless the catalog entry delegates selection to the CLI. */
+export function chatArguments(
+  chat: { readonly args: readonly string[]; readonly modelFlag?: string; readonly defaultModel?: string },
+  model?: string,
+) {
+  return [
+    ...chat.args,
+    ...(model !== undefined && model !== chat.defaultModel && chat.modelFlag ? [chat.modelFlag, model] : []),
+  ]
 }
 
 const byProviderID = (list: Provider[], id: string) => list.find((provider) => provider.id === id)
@@ -1137,10 +1152,7 @@ const layer = Layer.effect(
         custom: provider.custom,
         approved: !provider.custom || provider.approved,
         executable: resolution.path,
-        args: [
-          ...provider.chat.args,
-          ...(input.model !== undefined && provider.chat.modelFlag ? [provider.chat.modelFlag, input.model] : []),
-        ],
+        args: chatArguments(provider.chat, input.model),
         env: CliEnvironment.environment({ credentials: provider.environment }),
         output: provider.chat.output,
         prompt: provider.chat.prompt,

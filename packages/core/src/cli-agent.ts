@@ -3,6 +3,7 @@ export * as CliAgent from "./cli-agent.js"
 import {
   AIError,
   AuthenticationError,
+  InvalidRequestError,
   LLMEvent,
   LanguageModel,
   ProviderInternalError,
@@ -106,6 +107,11 @@ const parseJson = (value: string): Record<string, unknown> | undefined => {
   } catch {
     return undefined
   }
+}
+
+const diagnosticMessage = (value: string) => {
+  const parsed = parseJson(value)
+  return readString(readRecord(parsed?.error)?.message) ?? readString(parsed?.message) ?? value
 }
 
 /** Concatenates the documented usage fields of one CLI into the shared token breakdown. */
@@ -433,12 +439,18 @@ export function render(request: LLMRequest) {
 const resultText = (value: unknown) =>
   typeof value === "string" ? value : (JSON.stringify(value) ?? String(value))
 
-const exitFailure = (execution: Cli.Execution, code: number, stderr: string) => {
-  const detail = redact(stderr).split("\n").filter(Boolean).slice(-8).join(" ").slice(0, 600)
+const exitFailure = (execution: Cli.Execution, code: number, stderr: string, reported?: string) => {
+  const detail = redact(reported ?? stderr).split("\n").filter(Boolean).slice(-8).join(" ").slice(0, 600)
   const message = `${execution.name} exited with code ${code}${detail ? `: ${detail}` : "."}`
   if (/log ?in|sign ?in|auth|api key|credential|token/i.test(detail)) {
     return new AIError({ reason: new AuthenticationError({ message }) })
   }
+  if (
+    /model_not_found|unknown model|not supported when using|invalid (argument|option)|unrecognized (argument|option)|permission denied|operation not permitted|approval.*denied/i.test(
+      detail,
+    )
+  )
+    return new AIError({ reason: new InvalidRequestError({ message }) })
   return new AIError({ reason: new ProviderInternalError({ message }) })
 }
 
@@ -488,10 +500,17 @@ function transport(input: {
           .spawn(command)
           .pipe(Effect.mapError((cause) => spawnFailure(execution, cause)))
         const diagnostics = yield* Effect.forkScoped(collectStream(handle.stderr, 64 * 1_024))
+        let reported: string | undefined
         const frames: Stream.Stream<string, AIError> = handle.stdout.pipe(
           Stream.decodeText(),
           Stream.splitLines,
           Stream.filter((value) => value.length > 0),
+          Stream.tap((value) =>
+            Effect.sync(() => {
+              const failure = line(family(execution), value).find((chunk) => chunk.type === "error")
+              if (failure?.type === "error") reported = diagnosticMessage(failure.message)
+            }),
+          ),
           Stream.mapError((cause) => spawnFailure(execution, cause)),
         )
         // Awaiting the exit status after stdout drains keeps a failed run from looking like an
@@ -503,7 +522,13 @@ function transport(input: {
             const stderr = Buffer.from(
               (yield* Fiber.join(diagnostics).pipe(Effect.mapError((cause) => spawnFailure(execution, cause)))).buffer,
             ).toString("utf8")
-            return Stream.fail(exitFailure(execution, code, stderr))
+            const failure = exitFailure(execution, code, stderr, reported)
+            yield* Effect.logWarning("cli chat failed", {
+              provider: execution.id,
+              exitCode: code,
+              error: failure.message,
+            })
+            return Stream.fail(failure)
           }),
         )
         return { frames: Stream.concat(frames, tail) }

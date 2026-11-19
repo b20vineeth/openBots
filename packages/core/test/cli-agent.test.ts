@@ -2,7 +2,7 @@ import { afterAll, describe, expect } from "bun:test"
 import { mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import path from "node:path"
-import { LLMClient, LLMEvent, LLMRequest, Message } from "@openbots/ai"
+import { isRetryable, LLMClient, LLMEvent, LLMRequest, Message } from "@openbots/ai"
 import { RequestExecutor } from "@openbots/ai/route"
 import { LayerNode } from "@openbots/util/effect/layer-node"
 import { AppProcess } from "@openbots/util/process"
@@ -217,6 +217,28 @@ describe("CLI agent failures", () => {
       const error = yield* run(file).pipe(Effect.flip)
 
       expect(error.reason._tag).toBe("Authentication")
+    }),
+  )
+
+  it.live(
+    "classifies a structured unsupported-model failure as an invalid request",
+    Effect.gen(function* () {
+      const file = script(
+        "unsupported-model.mjs",
+        [
+          `const send = (value) => process.stdout.write(JSON.stringify(value) + "\\n")`,
+          `const message = JSON.stringify({ type: "error", status: 400, error: { type: "invalid_request_error", message: "The selected model is not supported when using Codex with a ChatGPT account.", code: "model_not_found" } })`,
+          `send({ type: "error", message })`,
+          `send({ type: "turn.failed", error: { message } })`,
+          `process.exit(1)`,
+        ].join("\n"),
+      )
+
+      const error = yield* run(file).pipe(Effect.flip)
+
+      expect(error.reason._tag).toBe("InvalidRequest")
+      expect(isRetryable(error)).toBe(false)
+      expect(error.message).toContain("not supported when using Codex with a ChatGPT account")
     }),
   )
 
