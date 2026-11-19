@@ -5,6 +5,7 @@ import { useGlobal } from "@/runtime/server/runtime"
 import { ServerConnection, useServers } from "@/runtime/server/registry"
 import { Navigate } from "@solidjs/router"
 import { projectHref, requireServerKey, sessionHref, tasksHref } from "@/shell/routes/session"
+import { useTabs } from "@/shell/tabs/tabs"
 import { buildNewConversationInput, conversationTitle } from "./sidebar-state"
 import { useLanguage } from "@/runtime/i18n/language"
 import { useSettingsSurface } from "@/settings/surface"
@@ -183,6 +184,7 @@ export function ProjectOverview() {
 export function ProjectEntry() {
   const global = useGlobal()
   const servers = useServers()
+  const tabs = useTabs()
   const [entry] = createResource(async () => {
     const connection = servers.visible[0]
     if (!connection) return undefined
@@ -197,8 +199,11 @@ export function ProjectEntry() {
     const sessions = await ctx.sdk.api.session.list({ projectV2: project.id, archived: false, limit: 1 })
     const key = ServerConnection.key(connection)
     const session = sessions.data[0]
+    // Closing the last tab lands here, and its newest conversation is the one just closed. That close
+    // must stay closed: the project screen is the empty state it leads to, not a recreated tab.
+    const closed = !session || tabs.closed.some((item) => item.tab.server === key && item.tab.sessionId === session.id)
 
-    return session ? sessionHref(key, session.id) : projectHref(key, project.id)
+    return session && !closed ? sessionHref(key, session.id) : projectHref(key, project.id)
   })
 
   return (
