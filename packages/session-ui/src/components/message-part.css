@@ -22,7 +22,7 @@
   --user-message-mention-prefix-color: var(--v2-blue-500);
 
   font-family: var(--font-family-sans);
-  font-size: var(--font-size-base);
+  font-size: var(--ob-chat-font-size, var(--font-size-base));
   font-style: normal;
   font-weight: var(--font-weight-regular);
   line-height: var(--line-height-large);

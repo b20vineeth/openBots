@@ -88,7 +88,7 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   font-family: var(--font-family-sans);
-  font-size: 13px;
+  font-size: var(--ob-chat-font-size, 13px);
   font-weight: 440;
   line-height: 19px;
   color: var(--v2-text-text-base);

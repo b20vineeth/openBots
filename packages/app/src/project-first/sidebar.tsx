@@ -679,7 +679,7 @@ export function ProjectFirstSidebar() {
                 />
               </span>
               <span
-                class={`min-w-0 flex-1 truncate text-[13px] leading-tight ${
+                class={`min-w-0 flex-1 truncate text-[length:var(--ob-menu-font-size,13px)] leading-tight ${
                   active ? "text-[var(--ob-nav-active-text)] font-medium" : "text-[var(--ob-nav-text)]"
                 }`}
               >

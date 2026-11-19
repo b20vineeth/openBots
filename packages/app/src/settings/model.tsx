@@ -8,6 +8,15 @@ import { persisted } from "@/runtime/persistence/storage"
 import { Persistence } from "@/runtime/persistence/schema"
 import { preferredNameSchema } from "./preferred-name"
 import { ScopedKey, type ServerScope } from "@/runtime/server/scope"
+import { usePlatform } from "@/runtime/platform/platform"
+import {
+  APP_ZOOM,
+  CHAT_FONT_SIZE,
+  MENU_FONT_SIZE,
+  clampChatFontSize,
+  clampMenuFontSize,
+  clampZoomPercent,
+} from "./display"
 
 export type Settings = typeof settingsSchema.Type
 
@@ -130,6 +139,9 @@ const generalSchema = Persistence.struct({
 
 const appearanceSchema = Persistence.struct({
   fontSize: Schema.Number,
+  chatFontSize: Schema.Number,
+  menuFontSize: Schema.Number,
+  zoom: Schema.Number,
   mono: Schema.String,
   sans: Schema.String,
   terminal: Schema.String,
@@ -308,7 +320,16 @@ export const defaultSettings: Settings = {
     terminalPlacement: "side",
     followUpBehavior: "steer",
   },
-  appearance: { fontSize: 14, mono: "", sans: "", terminal: "", tabLayout: "horizontal" },
+  appearance: {
+    fontSize: 14,
+    chatFontSize: CHAT_FONT_SIZE.default,
+    menuFontSize: MENU_FONT_SIZE.default,
+    zoom: APP_ZOOM.default,
+    mono: "",
+    sans: "",
+    terminal: "",
+    tabLayout: "horizontal",
+  },
   keybinds: {},
   permissions: { autoApprove: false, autoApproveProjects: {} },
   workspaces: { defaultDestination: "last-used", lastUsed: {} },
@@ -351,6 +372,11 @@ export const { use: useSettings, provider: SettingsProvider } = createSimpleCont
   gate: false,
   init: () => {
     const [store, setStore, , ready] = persisted({ key: "settings.v3" }, settingsPersistence, defaultSettings)
+    const platform = usePlatform()
+    // Windows already shipped the 14px chat body, so an untouched install keeps its
+    // current appearance; the compact 13px default applies everywhere else.
+    const initialChatFontSize = () =>
+      platform.platform === "desktop" && platform.os === "windows" ? 14 : CHAT_FONT_SIZE.default
     const showFileTree = withFallback(() => store.general?.showFileTree, defaultSettings.general.showFileTree)
 
     const showCustomAgents = withFallback(
@@ -364,6 +390,16 @@ export const { use: useSettings, provider: SettingsProvider } = createSimpleCont
       const mono = monoFontFamily(store.appearance?.mono)
       root.style.setProperty("--font-family-mono", mono)
       root.style.setProperty("--font-family-sans", sansFontFamily(store.appearance?.sans))
+      // Scoped typography: chat and menus scale independently of the global tokens,
+      // so headings, code blocks, and control geometry keep their own sizing.
+      root.style.setProperty(
+        "--ob-chat-font-size",
+        `${clampChatFontSize(store.appearance?.chatFontSize ?? initialChatFontSize())}px`,
+      )
+      root.style.setProperty(
+        "--ob-menu-font-size",
+        `${clampMenuFontSize(store.appearance?.menuFontSize ?? MENU_FONT_SIZE.default)}px`,
+      )
       // Inline code can first appear during history backfill. Load its selected
       // face with the shell so that font discovery does not resize that mount.
       void document.fonts?.load(`440 13px ${mono}`).catch(() => undefined)
@@ -444,6 +480,40 @@ export const { use: useSettings, provider: SettingsProvider } = createSimpleCont
         terminalFont: withFallback(() => store.appearance?.terminal, defaultSettings.appearance.terminal),
         setTerminalFont(value: string) {
           setStore("appearance", "terminal", value.trim() ? value : "")
+        },
+        chatFontSize: withFallback(
+          () =>
+            store.appearance?.chatFontSize === undefined
+              ? undefined
+              : clampChatFontSize(store.appearance.chatFontSize),
+          initialChatFontSize(),
+        ),
+        setChatFontSize(value: number) {
+          setStore("appearance", "chatFontSize", clampChatFontSize(value))
+        },
+        menuFontSize: withFallback(
+          () =>
+            store.appearance?.menuFontSize === undefined
+              ? undefined
+              : clampMenuFontSize(store.appearance.menuFontSize),
+          MENU_FONT_SIZE.default,
+        ),
+        setMenuFontSize(value: number) {
+          setStore("appearance", "menuFontSize", clampMenuFontSize(value))
+        },
+        zoom: withFallback(
+          () => (store.appearance?.zoom === undefined ? undefined : clampZoomPercent(store.appearance.zoom)),
+          APP_ZOOM.default,
+        ),
+        setZoom(value: number) {
+          setStore("appearance", "zoom", clampZoomPercent(value))
+        },
+        resetDisplay() {
+          setStore("appearance", {
+            chatFontSize: initialChatFontSize(),
+            menuFontSize: MENU_FONT_SIZE.default,
+            zoom: APP_ZOOM.default,
+          })
         },
         tabLayout: () => "horizontal" as const,
         setTabLayout(_value: TabLayout) {

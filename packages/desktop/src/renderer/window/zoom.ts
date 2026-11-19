@@ -4,6 +4,7 @@
 
 import { createSignal } from "solid-js"
 import { api } from "../api"
+import { clampZoom, stepZoom } from "../../shared/zoom"
 
 const OS_NAME = (() => {
   if (navigator.userAgent.includes("Mac")) return "macos"
@@ -30,17 +31,11 @@ let wheelPinch = undefined as
     }
   | undefined
 
-const MAX_ZOOM_LEVEL = 10
-
-const MIN_ZOOM_LEVEL = 0.2
-
 const WHEEL_PINCH_THRESHOLD = 20
 
-const WHEEL_PINCH_STEP = 0.2
+const WHEEL_PINCH_STEP = 0.05
 
 const WHEEL_PINCH_END_DELAY = 160
-
-const clamp = (value: number) => Math.min(Math.max(value, MIN_ZOOM_LEVEL), MAX_ZOOM_LEVEL)
 
 const applyZoom = (next: number) => {
   requestedZoom = next
@@ -59,12 +54,12 @@ const applyZoom = (next: number) => {
 // A renderer reload keeps the window's zoom, so seed the signal from main.
 void api.getZoomFactor().then((factor) => {
   if (requestedZoom !== 1) return
-  requestedZoom = clamp(factor)
+  requestedZoom = clampZoom(factor)
   setWebviewZoom(requestedZoom)
 })
 
 api.onZoomFactorChanged((factor) => {
-  requestedZoom = clamp(factor)
+  requestedZoom = clampZoom(factor)
   setWebviewZoom(requestedZoom)
 })
 
@@ -86,9 +81,9 @@ const setPinchZoomEnabled = (enabled: boolean) => {
 
 const resetZoom = () => applyZoom(1)
 
-const zoomIn = () => applyZoom(clamp(requestedZoom + 0.2))
+const zoomIn = () => applyZoom(stepZoom(requestedZoom, "in"))
 
-const zoomOut = () => applyZoom(clamp(requestedZoom - 0.2))
+const zoomOut = () => applyZoom(stepZoom(requestedZoom, "out"))
 
 const resetWheelPinch = () => {
   clearTimeout(wheelPinch?.timeout)
@@ -126,7 +121,9 @@ const updateWheelPinch = (event: WheelEvent) => {
   }
 
   wheelPinch.active = true
-  applyZoom(clamp(wheelPinch.startZoom - (wheelPinch.totalDelta / WHEEL_PINCH_THRESHOLD) * WHEEL_PINCH_STEP))
+  applyZoom(
+    clampZoom(wheelPinch.startZoom - (wheelPinch.totalDelta / WHEEL_PINCH_THRESHOLD) * WHEEL_PINCH_STEP),
+  )
 }
 
 window.addEventListener(

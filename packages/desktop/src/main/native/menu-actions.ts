@@ -1,6 +1,7 @@
 import { BrowserWindow } from "electron"
 import type { DesktopMenuAction } from "@openbots/app/desktop-menu"
 import { setZoomFactor } from "../windows"
+import { stepZoom } from "../../shared/zoom"
 
 export type DesktopMenuActionHandlers = Partial<{
   installCli: () => void
@@ -56,11 +57,11 @@ export function runDesktopMenuAction(
 
       return
     case "view.zoomIn":
-      if (win) setZoomFactor(win, win.webContents.getZoomFactor() + 0.2)
+      if (win) setZoomFactor(win, stepZoom(win.webContents.getZoomFactor(), "in"))
 
       return
     case "view.zoomOut":
-      if (win) setZoomFactor(win, win.webContents.getZoomFactor() - 0.2)
+      if (win) setZoomFactor(win, stepZoom(win.webContents.getZoomFactor(), "out"))
 
       return
     case "view.toggleFullscreen":

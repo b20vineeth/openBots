@@ -2,6 +2,7 @@ import { app, BrowserWindow, nativeImage, nativeTheme } from "electron"
 import type { Path } from "effect"
 import { type TitlebarTheme } from "../../shared/ipc-contract"
 import { WindowFullscreenChanged, WindowPinchZoomChanged, WindowZoomChanged } from "../../shared/ipc-rpc/events"
+import { ZOOM_STEP, clampZoom } from "../../shared/zoom"
 import { emitIpcEvent } from "../ipc-events"
 import type { DesktopPaths } from "../paths"
 import { BACKGROUND_COLOR_KEY, PINCH_ZOOM_ENABLED_KEY } from "../storage/keys"
@@ -12,10 +13,6 @@ import { storedBackgroundColor, titlebarOverlay, tone } from "./defaults"
 const titlebarThemes = new WeakMap<BrowserWindow, Partial<TitlebarTheme>>()
 
 const pinchZoomEnabled = new WeakMap<BrowserWindow, boolean>()
-
-const maxZoomLevel = 10
-
-const minZoomLevel = 0.2
 
 let backgroundColor: string | undefined
 
@@ -104,7 +101,7 @@ export function wireZoom(win: BrowserWindow) {
     event.preventDefault()
 
     if (pinchZoomEnabled.get(win)) {
-      const delta = direction === "in" ? 0.2 : -0.2
+      const delta = direction === "in" ? ZOOM_STEP : -ZOOM_STEP
       win.webContents.setZoomFactor(clampZoom(win.webContents.getZoomFactor() + delta))
       updateZoom(win)
 
@@ -136,10 +133,6 @@ function iconPath(path: Path.Path, paths: DesktopPaths.Resolved) {
 
 function overlay(theme: Partial<TitlebarTheme> = {}, zoom = 1) {
   return titlebarOverlay(theme.mode ?? tone(), zoom)
-}
-
-function clampZoom(value: number) {
-  return Math.min(Math.max(value, minZoomLevel), maxZoomLevel)
 }
 
 function updateZoom(win: BrowserWindow) {
