@@ -277,21 +277,27 @@ test("concurrent service processes elect one server", async () => {
     expect(new URL(info.url).port).toBe(String(port))
     expect((await Bun.file(config).json()).password).toBe(info.password)
     expect(await Bun.file(registration + ".lock").exists()).toBe(false)
-    expect(
-      await fetch(new URL("/api/info", info.url), {
-        headers: { authorization: "Basic " + btoa(`openbots:${info.password}`) },
-      }).then((response) => response.json()),
-    ).toEqual({
+    const body = (await fetch(new URL("/api/info", info.url), {
+      headers: { authorization: "Basic " + btoa(`openbots:${info.password}`) },
+    }).then((response) => response.json())) as {
+      credentials: { protected: boolean; reason?: string }
+      [key: string]: unknown
+    }
+    const { credentials, ...info_body } = body
+    expect(info_body).toEqual({
       version: info.version,
       pid: info.pid,
       urls: [info.url],
       // The server reports the canonical tmp directory; Windows os.tmpdir() can be an 8.3 short name.
       paths: { tmp: await fs.realpath(path.join(os.tmpdir(), "openbots")) },
       capabilities: { persistentPty: true },
-      // Only an OS-backed store counts as protection: DPAPI on Windows and the keychain on macOS.
-      // Anywhere else the key file driver is used, and the server reports that honestly.
-      credentials: { protected: process.platform === "win32" || process.platform === "darwin" },
     })
+    // Only an OS-backed store counts as protection. DPAPI is the Windows driver, the macOS driver is
+    // its default keychain, and every fallback records a reason, so a reason and protection cannot
+    // both be present. Linux has no OS store and reports itself as unprotected.
+    expect(credentials.protected).toBe(
+      process.platform === "win32" || (process.platform === "darwin" && credentials.reason === undefined),
+    )
     const contender = Bun.spawn(command, { env, stderr: "pipe", stdout: "ignore" })
     try {
       const contenderExited = await Promise.race([
