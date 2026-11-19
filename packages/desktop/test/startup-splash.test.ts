@@ -80,6 +80,28 @@ describe("Desktop Startup Splash Window", async () => {
     expect(style).toContain("prefers-reduced-motion: reduce")
   })
 
+  // macOS paints a window-server shadow around the whole window rectangle, which cannot follow the
+  // card's 18px radius, and the desktop-sized CSS shadow is clipped by the 10px transparent gutter
+  // into a hard rectangle. Both fixes are platform-scoped so Windows keeps its current appearance.
+  test("the macOS splash relies on a single, gutter-fitted renderer shadow", () => {
+    const html = splashHtml()
+    const style = html.split("</style>")[0] ?? ""
+
+    expect(html).toContain(`data-platform="${process.platform}"`)
+    expect(style).toContain(':root[data-platform="darwin"]')
+    // The override must win over the desktop shadow in both tones, so it has to come after them.
+    expect(style.indexOf(':root[data-platform="darwin"]')).toBeGreaterThan(style.indexOf("--shadow: 0 20px 48px"))
+    // 8px blur + 2px offset stays inside the 10px gutter around the 400x240 card.
+    expect(style).toContain("0 2px 8px")
+  })
+
+  test("the splash error document shares the same macOS shadow budget", () => {
+    const style = splashErrorHtml("failed").split("</style>")[0] ?? ""
+
+    expect(style).toContain(':root[data-platform="darwin"]')
+    expect(style).toContain("0 2px 8px")
+  })
+
   test("splashErrorHtml displays sanitized error description and action buttons", () => {
     const rawError = 'Failed to connect: <script>alert("xss")</script> & timeout'
     const html = splashErrorHtml(rawError)
