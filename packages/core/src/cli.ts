@@ -459,7 +459,7 @@ export function resolveExecutable(
 ) {
   // Adapters supply bare executable names. Reject paths so resolution can never escape PATH lookup.
   if (executable !== path.basename(executable) || executable.includes("..")) return
-  const directories = (env.PATH ?? "").split(path.delimiter).filter(Boolean)
+  const directories = executableDirectories(env, platform)
   // Windows resolves through PATHEXT, so a `.cmd` shim is found the same way the shell would find
   // it. The file is launched as a program with an argument array, never as a shell string.
   const extensions =
@@ -468,9 +468,42 @@ export function resolveExecutable(
     for (const extension of extensions) {
       const candidate = path.join(directory.replace(/^"(.*)"$/, "$1"), executable + extension.toLowerCase())
       if (!isFile(candidate)) continue
+      if (platform !== "win32" && !isExecutable(candidate)) continue
       return candidate
     }
   }
+}
+
+/**
+ * PATH entries plus the documented install roots a macOS GUI app commonly misses. The list is
+ * deterministic and never runs a shell or scans user-controlled directories: resolution still
+ * checks one exact executable name in each location.
+ */
+export function executableDirectories(
+  env: NodeJS.ProcessEnv = process.env,
+  platform: NodeJS.Platform = process.platform,
+) {
+  const inherited = (env.PATH ?? "").split(path.delimiter).filter(Boolean)
+  if (platform !== "darwin") return [...new Set(inherited)]
+
+  const home = env.HOME?.trim()
+  return [
+    ...new Set([
+      ...inherited,
+      "/opt/homebrew/bin",
+      "/usr/local/bin",
+      ...(home
+        ? [
+            path.join(home, ".bun", "bin"),
+            path.join(home, ".local", "bin"),
+            path.join(home, ".npm-global", "bin"),
+            path.join(home, ".local", "share", "pnpm"),
+            path.join(home, "Library", "pnpm"),
+          ]
+        : []),
+      "/Applications/ChatGPT.app/Contents/Resources",
+    ]),
+  ]
 }
 
 function isFile(file: string) {

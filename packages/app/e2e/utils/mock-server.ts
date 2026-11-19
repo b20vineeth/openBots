@@ -45,6 +45,8 @@ export type MockFileContent =
 export interface MockServerConfig {
   server?: string
   provider: Resolvable<MockProviderCatalog>
+  // Returning true fails the next provider catalog request with a 500.
+  providerListFailures?: () => boolean
   integrations?: Resolvable<unknown[]>
   // Runs on POST /api/credential/:id/activate; the fixture swaps its integrations and catalog to the new account.
   onCredentialActivate?: (credentialID: string) => void
@@ -412,6 +414,14 @@ export async function mockOpenCodeServer(page: Page, config: MockServerConfig) {
         status: 401,
         headers: corsHeaders,
         json: Schema.encodeSync(MockUnauthorized)(new MockUnauthorized({ message: "Authentication required" })),
+      })
+    }
+
+    if (url.pathname === "/api/provider" && config.providerListFailures?.()) {
+      return route.fulfill({
+        status: 500,
+        headers: corsHeaders,
+        json: { name: "MockInternal", message: "Provider catalog failed" },
       })
     }
 

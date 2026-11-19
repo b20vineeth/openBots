@@ -4,6 +4,7 @@ import { tmpdir } from "node:os"
 import path from "node:path"
 import {
   connectionStatus,
+  executableDirectories,
   executionPolicy,
   parseVersion,
   providers,
@@ -76,7 +77,7 @@ describe("resolveExecutable", () => {
   test("only resolves bare names from PATH", () => {
     expect(resolveExecutable("../bin/sh", { PATH: process.env.PATH })).toBeUndefined()
     expect(resolveExecutable("definitely-not-an-openbots-cli", { PATH: process.env.PATH })).toBeUndefined()
-    expect(resolveExecutable("codex", { PATH: "" })).toBeUndefined()
+    expect(resolveExecutable("codex", { PATH: "" }, "linux")).toBeUndefined()
   })
 
   test("resolves a Windows .cmd wrapper through PATHEXT without becoming a shell string", () => {
@@ -96,6 +97,31 @@ describe("resolveExecutable", () => {
     writeFileSync(wrapper, "#!/bin/sh\nexit 0\n")
 
     expect(resolveExecutable("posix-agent", { PATH: scratch }, "linux")).toBeUndefined()
+  })
+
+  test("finds executable user installs omitted from a macOS GUI PATH", () => {
+    const home = path.join(scratch, "mac-home")
+    const bun = path.join(home, ".bun", "bin")
+    mkdirSync(bun, { recursive: true })
+    const file = path.join(bun, "codex")
+    writeFileSync(file, "#!/bin/sh\nexit 0\n")
+    chmodSync(file, 0o755)
+
+    expect(resolveExecutable("codex", { PATH: "/usr/bin:/bin", HOME: home }, "darwin")).toBe(file)
+  })
+
+  test("includes Apple Silicon and Intel Homebrew roots without invoking a shell", () => {
+    expect(executableDirectories({ PATH: "/usr/bin", HOME: "/Users/test" }, "darwin")).toEqual(
+      expect.arrayContaining(["/opt/homebrew/bin", "/usr/local/bin", "/Users/test/.bun/bin"]),
+    )
+  })
+
+  test("ignores non-executable files on POSIX", () => {
+    const file = path.join(scratch, "not-executable")
+    writeFileSync(file, "plain text\n")
+    chmodSync(file, 0o644)
+
+    expect(resolveExecutable("not-executable", { PATH: scratch }, "darwin")).toBeUndefined()
   })
 })
 

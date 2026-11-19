@@ -1,8 +1,11 @@
 import { useData } from "@/runtime/server/current"
 import { useServerSDK } from "@/runtime/server/client"
+import { formatServerError } from "@/runtime/server/errors"
+import { useLanguage } from "@/runtime/i18n/language"
 import { normalizeProviderList } from "@/runtime/server/global-sync/utils"
 import { Iterable, pipe } from "effect"
 import { createEffect, createMemo, type Accessor } from "solid-js"
+import { createStore } from "solid-js/store"
 import type { ProviderListResponse } from "@/runtime/server/types"
 import { useIntegrations } from "./integrations"
 import { popularProviders } from "./order"
@@ -16,6 +19,8 @@ const popularProviderSet = new Set(popularProviders)
 export function useProviders(directory: Accessor<string | undefined>) {
   const data = useData()
   const sdk = useServerSDK()
+  const language = useLanguage()
+  const [state, setState] = createStore<{ error?: string }>({})
 
   const location = () => {
     const dir = directory()
@@ -23,14 +28,20 @@ export function useProviders(directory: Accessor<string | undefined>) {
     return dir ? { directory: dir } : undefined
   }
 
-  createEffect(() => {
-    if (sdk.connection.status() !== "connected") return
+  const sync = async () => {
     const ref = location()
-    void (async () => {
+    await (async () => {
       if (!ref) await data.location.syncInfo()
       const resolved = ref ?? data.location.default()
       await Promise.all([data.location.provider.sync(resolved), data.location.model.sync(resolved)])
-    })().catch(() => undefined)
+    })()
+      .then(() => setState("error", undefined))
+      .catch((error) => setState("error", formatServerError(error, language.t)))
+  }
+
+  createEffect(() => {
+    if (sdk.connection.status() !== "connected") return
+    void sync()
   })
   const integrations = useIntegrations(directory)
 
@@ -52,6 +63,8 @@ export function useProviders(directory: Accessor<string | undefined>) {
 
   return {
     ready,
+    error: () => state.error,
+    retry: sync,
     all: () => providers().all,
     default: () => providers().default,
     // V2 servers list only available providers, so the connectable catalog
