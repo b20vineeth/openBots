@@ -136,9 +136,10 @@ describe("credential encryption", () => {
     }),
   )
 
-  it.effect("fails the read instead of returning an empty credential when a value cannot be opened", () =>
+  it.effect("excludes an unreadable credential from listings without changing its fail-closed direct read", () =>
     Effect.gen(function* () {
       const created = yield* create("tamper-target-value-123456")
+      const readable = yield* create("readable-value-123456")
       const stored = yield* rawValue(created.id)
       if (!CredentialEnvelope.is(stored)) throw new Error("not an envelope")
       const { db } = yield* Database.Service
@@ -150,6 +151,8 @@ describe("credential encryption", () => {
         .pipe(Effect.orDie)
       const credentials = yield* Credential.Service
       expect((yield* Effect.exit(credentials.get(created.id)))._tag).toBe("Failure")
+      expect(yield* credentials.all()).toEqual([readable])
+      expect(yield* credentials.list(integrationID)).toEqual([readable])
       expect((yield* rawValue(created.id))).toMatchObject({ keyId: "0000000000000000" })
     }),
   )
