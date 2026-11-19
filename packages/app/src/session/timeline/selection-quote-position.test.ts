@@ -30,4 +30,55 @@ describe("selection quote placement", () => {
     expect(box.left).toBeGreaterThanOrEqual(8)
     expect(box.top).toBeGreaterThanOrEqual(8)
   })
+
+  test("moves below the selection when the message header occupies the gap above", () => {
+    const header = { top: 120, bottom: 142, left: 300, right: 900 }
+    expect(
+      quoteBox({ ...viewport, top: 146, bottom: 167, left: 500, width: 200, obstacles: [header] }),
+    ).toEqual({
+      left: 500 + 100 - QUOTE_BUTTON_WIDTH / 2,
+      top: 167 + 8,
+    })
+  })
+
+  test("moves below the selection when a message action toolbar occupies the gap above", () => {
+    const actions = { top: 112, bottom: 150, left: 600, right: 740 }
+    expect(
+      quoteBox({ ...viewport, top: 152, bottom: 170, left: 500, width: 200, obstacles: [actions] }),
+    ).toEqual({
+      left: 500 + 100 - QUOTE_BUTTON_WIDTH / 2,
+      top: 178,
+    })
+  })
+
+  test("slides below the next message's header when every adjacent gap is blocked", () => {
+    const header = { top: 120, bottom: 142, left: 0, right: 900 }
+    const nextHeader = { top: 176, bottom: 198, left: 0, right: 900 }
+    const box = quoteBox({
+      ...viewport,
+      top: 146,
+      bottom: 167,
+      left: 500,
+      width: 200,
+      obstacles: [header, nextHeader],
+    })
+    expect(box.top).toBe(203)
+    expect(box.top).toBeGreaterThanOrEqual(nextHeader.bottom + 2)
+  })
+
+  test("keeps the gap above when the obstacle is elsewhere", () => {
+    const unrelated = { top: 40, bottom: 60, left: 0, right: 400 }
+    expect(
+      quoteBox({ ...viewport, top: 400, bottom: 420, left: 500, width: 200, obstacles: [unrelated] }).top,
+    ).toBe(400 - QUOTE_BUTTON_HEIGHT - 8)
+  })
+
+  test("clamps against the measured control size instead of the fallback", () => {
+    expect(
+      quoteBox({ ...viewport, top: 400, bottom: 420, left: 1270, width: 10, buttonWidth: 96 }).left,
+    ).toBe(viewport.viewportWidth - 96 - 8)
+    expect(quoteBox({ ...viewport, top: 400, bottom: 420, left: 500, width: 10, buttonHeight: 46 }).top).toBe(
+      400 - 46 - 8,
+    )
+  })
 })

@@ -3,6 +3,13 @@ import { Portal } from "solid-js/web"
 import { quoteBox } from "./selection-quote-position"
 import "./selection-quote.css"
 
+type Rect = {
+  readonly top: number
+  readonly bottom: number
+  readonly left: number
+  readonly right: number
+}
+
 export type QuoteSelection = {
   readonly messageID: string
   readonly role: "user" | "assistant"
@@ -11,6 +18,7 @@ export type QuoteSelection = {
   readonly bottom: number
   readonly left: number
   readonly width: number
+  readonly obstacles: readonly Rect[]
 }
 
 const elementOf = (node: Node | null): Element | undefined => {
@@ -24,6 +32,26 @@ const editable = (element: Element): boolean =>
   element.closest("input, textarea, select, [contenteditable='true'], [data-component='composer-editor']") !== null
 
 /**
+ * The chrome a selected message shares its space with: its author line, its action toolbar, and
+ * the sticky conversation header. Placement must never cover them.
+ */
+const obstaclesOf = (host: Element): Rect[] => {
+  const scope = host.closest('[data-slot="session-timeline-scroll"]') ?? document
+  const elements = new Set([
+    ...scope.querySelectorAll(
+      '[data-slot="session-turn-message-header"], [data-component="conversation-message-actions"]',
+    ),
+    ...document.querySelectorAll("[data-session-title]"),
+  ])
+
+  return [...elements].map((element) => {
+    const box = element.getBoundingClientRect()
+
+    return { top: box.top, bottom: box.bottom, left: box.left, right: box.right }
+  })
+}
+
+/**
  * Quotes the text a person selected inside a message.
  *
  * A whole-message quote and a text-selection quote share the composer's one quote list; this only
@@ -34,6 +62,8 @@ export function SelectionQuote(props: {
   onQuote: (selection: { messageID: string; role: "user" | "assistant"; text: string }) => void
 }) {
   const [target, setTarget] = createSignal<QuoteSelection>()
+  // The control reports its rendered size so placement clamps against the real box, not a guess.
+  const [buttonSize, setButtonSize] = createSignal<{ width: number; height: number }>()
   let frame = 0
   // Every mounted conversation keeps its own popup, but they all observe one document selection.
   // This marker ties the popup to the timeline that contains the selected message, so switching
@@ -79,6 +109,7 @@ export function SelectionQuote(props: {
       bottom: rect.bottom,
       left: rect.left,
       width: rect.width,
+      obstacles: obstaclesOf(host),
     })
   }
 
@@ -138,6 +169,8 @@ export function SelectionQuote(props: {
 
     if (current === undefined) return { left: 0, top: 0 }
 
+    const size = buttonSize()
+
     return quoteBox({
       top: current.top,
       bottom: current.bottom,
@@ -145,6 +178,9 @@ export function SelectionQuote(props: {
       width: current.width,
       viewportWidth: window.innerWidth,
       viewportHeight: window.innerHeight,
+      buttonWidth: size?.width,
+      buttonHeight: size?.height,
+      obstacles: current.obstacles,
     })
   }
 
@@ -157,7 +193,20 @@ export function SelectionQuote(props: {
             data-component="selection-quote"
             style={{ left: `${box().left}px`, top: `${box().top}px` }}
           >
-            <button type="button" data-slot="selection-quote-trigger" aria-label="Quote selected text" onClick={quote}>
+            <button
+              type="button"
+              data-slot="selection-quote-trigger"
+              aria-label="Quote selected text"
+              ref={(element) => {
+                const width = element.offsetWidth
+                const height = element.offsetHeight
+                const current = buttonSize()
+
+                if (width === 0 || (current?.width === width && current?.height === height)) return
+                setButtonSize({ width, height })
+              }}
+              onClick={quote}
+            >
               <span data-slot="selection-quote-icon" aria-hidden="true" style={{ display: "inline-flex", "align-items": "center" }}>
                 <svg width="13" height="13" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true">
                   <path d="M5.4 2.5C3.5 3.4 2.4 5 2.4 7.1c0 1.6 1 2.7 2.4 2.7 1.3 0 2.2-.9 2.2-2.2 0-1.2-.8-2.1-2-2.2.2-.9.8-1.6 1.7-2.1l-1.3-.8Z" />
