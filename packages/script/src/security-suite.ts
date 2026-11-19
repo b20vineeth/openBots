@@ -39,6 +39,9 @@ export type Suite = {
   targets: Target[]
 }
 
+/** Bumped whenever the approved suite list changes, so evidence names the definition it ran. */
+export const SUITE_VERSION = 2
+
 /**
  * The approved WP-17 suites. Keep this list explicit: it is the whole security surface the runner claims.
  *
@@ -198,12 +201,23 @@ export type Environment = {
   ci: boolean
 }
 
-export type Git = { head: string; branch: string; dirty: number }
+export type Git = {
+  head: string
+  branch: string
+  /** Tracked and untracked paths that differ, as `git status --porcelain` counts them. */
+  dirty: number
+  /**
+   * SHA-256 of `git diff HEAD`, or `""` when tracked files match the commit. Only the digest is kept:
+   * the diff itself can carry a credential, and evidence files are committed.
+   */
+  dirtyHash: string
+}
 
 export type Report = {
-  schemaVersion: 1
+  schemaVersion: 2
   runId: string
   command: string
+  suiteVersion: number
   startedAt: string
   finishedAt: string
   durationMs: number
@@ -213,6 +227,10 @@ export type Report = {
   environment: Environment
   guard: { blocked: string[]; overridden: string[] }
   scope: { selected: number; total: number }
+  /** Suite ids this run selected, so a reader can tell which surface produced the verdict. */
+  selection: string[]
+  /** Cases those suites may skip before the run stops being a full pass. */
+  skipBudget: number
   totals: Counts
   suites: SuiteResult[]
   failures: Case[]
@@ -349,9 +367,10 @@ export function buildReport(input: {
   const scope = input.scope ?? { selected: suites.length, total: suites.length }
   const status = reportStatus({ suites, missing: input.missing, guard: input.guard, scope })
   return {
-    schemaVersion: 1,
+    schemaVersion: 2,
     runId: input.runId,
     command: "bun run test:security",
+    suiteVersion: SUITE_VERSION,
     startedAt: input.startedAt,
     finishedAt: input.finishedAt,
     durationMs: input.durationMs,
@@ -361,6 +380,8 @@ export function buildReport(input: {
     environment: input.environment,
     guard: input.guard,
     scope,
+    selection: suites.map((suite) => suite.id),
+    skipBudget: suites.reduce((total, suite) => total + suite.skipBudget, 0),
     totals: totalsOf(suites),
     suites: suites.map((suite) => ({
       ...suite,
@@ -398,8 +419,10 @@ export function renderMarkdown(report: Report) {
     "",
     `- Run: \`${report.runId}\` started ${report.startedAt}, finished ${report.finishedAt}`,
     `- Commit: \`${report.git.head || "unknown"}\` on \`${report.git.branch || "unknown"}\` (${report.git.dirty} changed path(s))`,
-    `- Host: ${report.environment.platform} ${report.environment.release} ${report.environment.arch}, Bun ${report.environment.bun}`,
-    `- Command: \`${report.command}\``,
+    `- Tracked diff: ${report.git.dirtyHash === "" ? "none, the tree matches the commit" : `sha256:${report.git.dirtyHash}`}`,
+    `- Host: ${report.environment.platform} ${report.environment.release} ${report.environment.arch}, Bun ${report.environment.bun}, Node ${report.environment.node}${report.environment.ci ? ", CI" : ""}`,
+    `- Command: \`${report.command}\` (suite definition v${report.suiteVersion})`,
+    `- Selection: ${report.selection.length === 0 ? "none" : report.selection.join(", ")}; skip budget ${report.skipBudget} case(s)`,
     `- Scope: ${report.scope.selected} of ${report.scope.total} approved suite(s)${report.scope.selected > 0 && report.scope.selected < report.scope.total ? " — subset run, cannot be a full pass" : ""}`,
     `- Duration: ${(report.durationMs / 1000).toFixed(1)} s`,
     `- Totals: ${report.totals.tests} cases, ${report.totals.pass} pass, ${report.totals.fail} fail, ${report.totals.skip} skip`,
@@ -512,10 +535,14 @@ async function gitState(root: string): Promise<Git> {
     const proc = Bun.spawnSync({ cmd: ["git", ...args], cwd: root, stdout: "pipe", stderr: "pipe" })
     return proc.exitCode === 0 ? proc.stdout.toString().trim() : ""
   }
+  // A commit sha alone cannot identify a run made on a dirty tree, so the tracked diff is digested. Only
+  // the digest is recorded: a diff can carry a credential and the report is committed.
+  const tracked = run(["diff", "HEAD"])
   return {
     head: run(["rev-parse", "HEAD"]),
     branch: run(["branch", "--show-current"]),
     dirty: run(["status", "--porcelain"]).split("\n").filter((line) => line !== "").length,
+    dirtyHash: tracked === "" ? "" : new Bun.CryptoHasher("sha256").update(tracked).digest("hex"),
   }
 }
 
