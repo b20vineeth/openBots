@@ -494,7 +494,8 @@ for (const device of ["Pixel 7", "iPhone 13"]) {
         await expect(timeline.locator('[data-orientation="vertical"][data-visible="false"]')).toHaveCount(1)
         const latest = page.getByRole("button", { name: "Jump to latest", exact: true })
 
-        if (handoff.key === "latest") await expect(latest.locator("..")).toHaveCSS("opacity", "1")
+        // While the reply streams, its activity indicator owns the spot and the arrow stays away.
+        if (handoff.key === "latest") await expect(latest.locator("..")).toBeHidden()
 
         const row = scroller.locator("[data-timeline-key]", {
           has: page.locator(`[data-timeline-part-id="${renderedPartID("prt_handoff_shell")}"]`),
@@ -575,7 +576,7 @@ for (const device of ["Pixel 7", "iPhone 13"]) {
 
         if (!handoff.held) await devtools.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] })
 
-        if (handoff.key === "latest") await latest.click()
+        if (handoff.key === "latest") await scroller.evaluate((element) => (element.scrollTop = element.scrollHeight))
 
         if (handoff.key !== "latest" && !usesScrollbar) await scroller.press(handoff.key)
 

@@ -398,7 +398,9 @@ test("jump to latest lands on stable final rows after offscreen growth", async (
   })
 
   await startVisualProbe(page, regions)
-  await page.getByRole("button", { name: /Jump to latest/i }).click()
+  // The reply streams, so its activity indicator owns the floating spot; reach the end directly and
+  // keep this probe about the following row's stability.
+  await scroller.evaluate((element) => (element.scrollTop = element.scrollHeight))
   await expect(page.locator(`[data-timeline-part-id="${renderedPartID(followingID)}"]`)).toBeVisible()
   await page.waitForTimeout(600)
   const trace = await stopVisualProbe<keyof typeof regions>(page)

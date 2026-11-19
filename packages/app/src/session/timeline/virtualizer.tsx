@@ -56,6 +56,8 @@ type Projection = Pick<
 
 type Input = {
   active?: Accessor<boolean>
+  /** True while the Session executes: the reply's own activity indicator owns the spot then. */
+  busy?: Accessor<boolean>
   sessionKey: Accessor<string>
   presentationKey?: Accessor<string>
   projection: Projection
@@ -494,6 +496,11 @@ export function createTimelineVirtualizer(input: Input) {
 
   const virtualRowKeys = createMemo(() => virtualizer.getVirtualItems().map((item) => String(item.key)))
 
+  // One floating control at a time: the reply's activity indicator is the status while the Session
+  // runs, so the way back to the end only appears once that work settles.
+  const jumpVisible = () =>
+    active() && input.scroll().overflow && input.scroll().jump && !(input.busy?.() ?? false)
+
   createEffect(() => {
     if (!active()) return
     const root = listRoot()
@@ -911,9 +918,10 @@ export function createTimelineVirtualizer(input: Input) {
           class="absolute left-1/2 -translate-x-1/2 z-[60] pointer-events-none transition-all duration-200 ease-out"
           classList={{
             "bottom-8": true,
-            "opacity-100 translate-y-0 scale-100": input.scroll().overflow && input.scroll().jump,
-            "opacity-0 translate-y-2 pointer-events-none": !input.scroll().overflow || !input.scroll().jump,
-            "scale-[0.8]": !input.scroll().overflow || !input.scroll().jump,
+            "opacity-100 translate-y-0 scale-100": jumpVisible(),
+            "opacity-0 translate-y-2 pointer-events-none": !jumpVisible(),
+            "scale-[0.8]": !jumpVisible(),
+            hidden: !!input.busy?.(),
           }}
         >
           <button
