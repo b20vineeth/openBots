@@ -301,6 +301,19 @@ export const SessionHandler = HttpApiBuilder.group(Api, "server.session", (handl
               projectID: projectV2ID,
               message: `Project not found: ${projectV2ID}`,
             })
+          // A child session inherits its parent's project, so naming a parent is also a request to write
+          // into that project. Compare the parent the same way and answer like an unknown parent, which
+          // keeps the refusal from confirming that another project's session exists.
+          if (ctx.payload.parentID !== undefined) {
+            const parent = yield* session
+              .get(ctx.payload.parentID)
+              .pipe(Effect.catchTag("Session.NotFoundError", missingSession))
+            if (!ServerAuth.allowsProject(authorization, parent.projectV2ID))
+              return yield* new SessionNotFoundError({
+                sessionID: parent.id,
+                message: `Session not found: ${parent.id}`,
+              })
+          }
           return {
             data: yield* session
               .create({
