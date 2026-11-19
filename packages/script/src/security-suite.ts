@@ -41,7 +41,7 @@ export type Suite = {
 }
 
 /** Bumped whenever the approved suite list changes, so evidence names the definition it ran. */
-export const SUITE_VERSION = 2
+export const SUITE_VERSION = 3
 
 /**
  * The approved WP-17 suites. Keep this list explicit: it is the whole security surface the runner claims.
@@ -69,7 +69,7 @@ export const SUITES: Suite[] = [
     title: "Project and session isolation",
     limitations: [
       "A paired credential is limited to one project, and every session route compares the session's project with it (`sessionLocationLayer`); a session in another project answers as an unknown one.",
-      "Sessions created by the owner outside any project are refused to a project credential, but concurrent project switching and project ownership changes are not exercised.",
+      "Sessions created by the owner outside any project are refused to a project credential. Archive, restore, concurrent switching and session reassignment are exercised; a subagent invoked through a foreign session is not.",
     ],
     targets: [
       { dir: "packages/server", files: ["test/isolation.test.ts"], skipBudget: 0 },
@@ -78,6 +78,7 @@ export const SUITES: Suite[] = [
       { dir: "packages/server", files: ["test/permission-saved.test.ts"], skipBudget: 0 },
       { dir: "packages/server", files: ["test/project-scope.test.ts"], skipBudget: 0 },
       { dir: "packages/server", files: ["test/project-scope-location.test.ts"], skipBudget: 0 },
+      { dir: "packages/server", files: ["test/project-scope-lifecycle.test.ts"], skipBudget: 0 },
     ],
   },
   {
@@ -168,7 +169,7 @@ export const UNSUPPORTED = [
   "Electron runtime security (`webPreferences`, preload object contents, navigation denial) needs a launched app.",
   "Live OAuth exchanges; no synthetic authorization server exists in the repository.",
   "Cross-platform credential stores: a run reports the host it ran on, so DPAPI and Keychain evidence has to come from a run on that platform.",
-  "Cross-project subagent execution and concurrent project switching: the session-to-project check itself is covered, those transitions are not.",
+  "Cross-project subagent execution: the session-to-project check and the project lifecycle transitions are covered, but a subagent invoked through a foreign session is not exercised.",
   "Packaging, signed builds and any 4 GB hardware claim belong to other work packages.",
 ]
 
