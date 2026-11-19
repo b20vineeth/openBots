@@ -18,6 +18,7 @@ import {
   selectSuites,
   suiteStatus,
   SUITES,
+  SUITE_VERSION,
   totalsOf,
   type Case,
   type Counts,
@@ -77,7 +78,7 @@ const report = (
     startedAt: "2026-10-28T00:00:00.000Z",
     finishedAt: "2026-10-28T00:00:01.000Z",
     durationMs: 1000,
-    git: { head: "2e70336", branch: "main", dirty: 3 },
+    git: { head: "2e70336", branch: "main", dirty: 3, dirtyHash: "8c1f" },
     environment: { platform: "win32", release: "10.0", arch: "x64", bun: "1.4.4", node: "22", ci: false },
     guard: { blocked: [], overridden: input.overridden ?? [] },
     scope: input.scope ?? { selected: 1, total: 1 },
@@ -282,6 +283,7 @@ describe("report shape", () => {
       "schemaVersion",
       "runId",
       "command",
+      "suiteVersion",
       "startedAt",
       "finishedAt",
       "durationMs",
@@ -291,6 +293,8 @@ describe("report shape", () => {
       "environment",
       "guard",
       "scope",
+      "selection",
+      "skipBudget",
       "totals",
       "suites",
       "failures",
@@ -298,9 +302,12 @@ describe("report shape", () => {
       "missing",
       "unsupported",
     ])
-    expect(built.schemaVersion).toBe(1)
+    expect(built.schemaVersion).toBe(2)
     expect(built.command).toBe("bun run test:security")
-    expect(built.git).toEqual({ head: "2e70336", branch: "main", dirty: 3 })
+    expect(built.suiteVersion).toBe(SUITE_VERSION)
+    expect(built.selection).toEqual(["alpha", "zeta"])
+    expect(built.skipBudget).toBe(0)
+    expect(built.git).toEqual({ head: "2e70336", branch: "main", dirty: 3, dirtyHash: "8c1f" })
     expect(built.environment.platform).toBe("win32")
     expect(built.suites.map((entry) => entry.id)).toEqual(["alpha", "zeta"])
     expect(built.unsupported.length).toBeGreaterThan(0)
@@ -402,7 +409,7 @@ describe("sensitive data", () => {
       startedAt: "2026-10-28T00:00:00.000Z",
       finishedAt: "2026-10-28T00:00:01.000Z",
       durationMs: 1,
-      git: { head: "2e70336", branch: "main", dirty: 0 },
+      git: { head: "2e70336", branch: "main", dirty: 0, dirtyHash: "" },
       environment: { platform: "win32", release: "10.0", arch: "x64", bun: "1.4.4", node: "22", ci: false },
       guard: { blocked: [], overridden: [] },
       suites: [
