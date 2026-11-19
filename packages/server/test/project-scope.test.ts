@@ -187,6 +187,8 @@ it.live(
         ).status,
       ).toBe(200)
     }),
+  // Booting the harness and creating both projects takes several seconds on Windows.
+  20000,
 )
 
 it.live(
@@ -209,6 +211,8 @@ it.live(
 
       expect((yield* call({ ...repoint, authorization: owner })).status).toBe(200)
     }),
+  // Booting the harness and creating the project takes several seconds on Windows.
+  20000,
 )
 
 it.live(

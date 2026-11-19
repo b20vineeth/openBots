@@ -103,6 +103,8 @@ it.live("a scoped credential keeps its own project's folders, including nested o
       expect({ target, status: response.status }).toEqual({ target, status: 200 })
     }
   }),
+  // Booting the harness and creating its projects takes several seconds on Windows.
+  20000,
 )
 
 it.live("a scoped credential cannot address another project's directory on any location route", () =>
@@ -132,6 +134,8 @@ it.live("a scoped credential cannot address another project's directory on any l
     // A refused location must not have run any of the work behind it.
     expect(yield* Effect.promise(() => fs.readdir(test.backend))).toEqual(["only-in-backend.txt"])
   }),
+  // Booting the harness twice and driving five routes takes several seconds on Windows.
+  20000,
 )
 
 it.live("a directory named by header is authorized exactly like one named by query", () =>
@@ -148,6 +152,8 @@ it.live("a directory named by header is authorized exactly like one named by que
       404,
     )
   }),
+  // Booting the harness and creating both projects takes several seconds on Windows.
+  20000,
 )
 
 it.live("a directory outside every project is not a location a scoped credential owns", () =>
@@ -157,6 +163,8 @@ it.live("a directory outside every project is not a location a scoped credential
     const response = yield* test.call({ target: at("/api/config", test.elsewhere), authorization: scoped(project.id) })
     expect(response.status).toBe(404)
   }),
+  // Booting the harness takes several seconds on Windows.
+  20000,
 )
 
 it.live("the owner and the open local server still reach every directory", () =>
