@@ -288,6 +288,9 @@ test("concurrent service processes elect one server", async () => {
       // The server reports the canonical tmp directory; Windows os.tmpdir() can be an 8.3 short name.
       paths: { tmp: await fs.realpath(path.join(os.tmpdir(), "openbots")) },
       capabilities: { persistentPty: true },
+      // Only an OS-backed store counts as protection: DPAPI on Windows and the keychain on macOS.
+      // Anywhere else the key file driver is used, and the server reports that honestly.
+      credentials: { protected: process.platform === "win32" || process.platform === "darwin" },
     })
     const contender = Bun.spawn(command, { env, stderr: "pipe", stdout: "ignore" })
     try {
