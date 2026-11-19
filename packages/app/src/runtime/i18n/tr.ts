@@ -199,9 +199,6 @@ export const dict = {
 
   "provider.custom.title": "Özel sağlayıcı",
   "provider.custom.unavailable": "Özel sağlayıcılar bu sunucuda kullanılamıyor",
-  "provider.custom.description.prefix": "OpenAI uyumlu bir sağlayıcı yapılandırın. ",
-  "provider.custom.description.link": "sağlayıcı yapılandırma dokümanları",
-  "provider.custom.description.suffix": " sayfasına bakın.",
   "provider.custom.field.providerID.label": "Sağlayıcı kimliği",
   "provider.custom.field.providerID.placeholder": "saglayicim",
   "provider.custom.field.providerID.description": "Küçük harfler, rakamlar, tire veya alt çizgi",

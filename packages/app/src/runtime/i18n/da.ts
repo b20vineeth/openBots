@@ -323,9 +323,6 @@ export const dict = {
 
   "provider.custom.title": "Brugerdefineret udbyder",
   "provider.custom.unavailable": "Brugerdefinerede udbydere er ikke tilgængelige på denne server",
-  "provider.custom.description.prefix": "Konfigurer en OpenAI-kompatibel udbyder. Se ",
-  "provider.custom.description.link": "dokumentation for udbyderkonfiguration",
-  "provider.custom.description.suffix": ".",
   "provider.custom.field.providerID.label": "Udbyder-ID",
   "provider.custom.field.providerID.placeholder": "minudbyder",
   "provider.custom.field.providerID.description": "Små bogstaver, tal, bindestreger eller understregninger",

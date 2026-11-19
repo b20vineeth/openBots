@@ -390,9 +390,6 @@ export const dict = {
 
   "provider.custom.title": "Egendefinert leverandør",
   "provider.custom.unavailable": "Egendefinerte leverandører er ikke tilgjengelige på denne serveren",
-  "provider.custom.description.prefix": "Konfigurer en OpenAI-kompatibel leverandør. Se ",
-  "provider.custom.description.link": "dokumentasjon for leverandørkonfigurasjon",
-  "provider.custom.description.suffix": ".",
   "provider.custom.field.providerID.label": "Leverandør-ID",
   "provider.custom.field.providerID.placeholder": "minleverandør",
   "provider.custom.field.providerID.description": "Små bokstaver, tall, bindestreker eller understreker",

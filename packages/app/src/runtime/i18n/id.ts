@@ -191,9 +191,6 @@ export const dict = {
 
   "provider.custom.title": "Penyedia kustom",
   "provider.custom.unavailable": "Penyedia kustom tidak tersedia di server ini",
-  "provider.custom.description.prefix": "Konfigurasikan penyedia yang kompatibel dengan OpenAI. Lihat ",
-  "provider.custom.description.link": "dokumen konfigurasi penyedia",
-  "provider.custom.description.suffix": ".",
   "provider.custom.field.providerID.label": "ID Penyedia",
   "provider.custom.field.providerID.placeholder": "penyediaku",
   "provider.custom.field.providerID.description": "Huruf kecil, angka, tanda hubung, atau garis bawah",

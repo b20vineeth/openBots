@@ -187,9 +187,6 @@ export const dict = {
 
   "provider.custom.title": "Пользовательский провайдер",
   "provider.custom.unavailable": "Пользовательские провайдеры недоступны на этом сервере",
-  "provider.custom.description.prefix": "Настройте провайдера, совместимого с OpenAI. См. ",
-  "provider.custom.description.link": "документацию по настройке провайдера",
-  "provider.custom.description.suffix": ".",
   "provider.custom.field.providerID.label": "ID провайдера",
   "provider.custom.field.providerID.placeholder": "myprovider",
   "provider.custom.field.providerID.description": "Строчные буквы, цифры, дефисы или подчёркивания",
