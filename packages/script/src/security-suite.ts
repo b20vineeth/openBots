@@ -51,13 +51,16 @@ export const SUITES: Suite[] = [
     id: "isolation",
     title: "Project and session isolation",
     limitations: [
-      "Session ids are not checked against the caller's project (ISO-3, D-WP17-7): the file pins current behaviour, not tenant isolation.",
+      "A paired credential is limited to one project, and every session route compares the session's project with it (`sessionLocationLayer`); a session in another project answers as an unknown one.",
+      "Sessions created by the owner outside any project are refused to a project credential, but concurrent project switching and project ownership changes are not exercised.",
     ],
     targets: [
       { dir: "packages/server", files: ["test/isolation.test.ts"], skipBudget: 0 },
       { dir: "packages/server", files: ["test/auth.test.ts"], skipBudget: 0 },
       { dir: "packages/server", files: ["test/cors.test.ts"], skipBudget: 0 },
       { dir: "packages/server", files: ["test/permission-saved.test.ts"], skipBudget: 0 },
+      { dir: "packages/server", files: ["test/project-scope.test.ts"], skipBudget: 0 },
+      { dir: "packages/server", files: ["test/project-scope-location.test.ts"], skipBudget: 0 },
     ],
   },
   {
@@ -147,7 +150,7 @@ export const GUARDED_ENV = [
 export const UNSUPPORTED = [
   "Electron runtime security (`webPreferences`, preload object contents, navigation denial) needs a launched app.",
   "Live OAuth and credential-store exchanges; no synthetic authorization server exists in the repository.",
-  "A session id is not checked against the caller's project (ISO-3, D-WP17-7), so multi-tenant isolation is unproven.",
+  "Cross-project subagent execution and concurrent project switching: the session-to-project check itself is covered, those transitions are not.",
   "Packaging, signed builds and any 4 GB hardware claim belong to other work packages.",
 ]
 
