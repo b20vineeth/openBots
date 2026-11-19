@@ -47,3 +47,6 @@ verify-electron-welcome.cjs
 # Temporary verification logs and artifacts
 .tmp-*
 *.tmp-*
+
+# Local investigation artifacts and worktrees
+.audit/
