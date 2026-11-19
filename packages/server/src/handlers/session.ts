@@ -186,6 +186,10 @@ export const SessionHandler = HttpApiBuilder.group(Api, "server.session", (handl
           (error) => new ProjectV2NotFoundError({ projectID: error.projectID, message: "Project not found" }),
         ),
       )
+      // Archiving unregisters a project without deleting its folder or conversations, so it is no longer
+      // a workspace a new chat may attach to until the user reopens that folder.
+      if (project.time.archived !== undefined)
+        return yield* new ProjectV2NotFoundError({ projectID: projectV2ID, message: "Project not found" })
       // A project with no folder has no directory to run in. The stable kind lets the client offer its
       // folder picker instead of reporting a transport failure.
       if (project.roots.length === 0)
@@ -230,6 +234,13 @@ export const SessionHandler = HttpApiBuilder.group(Api, "server.session", (handl
       if (info.projectV2ID === undefined) return
       const project = yield* projectsV2.get(info.projectV2ID).pipe(Effect.orElseSucceed(() => undefined))
       if (project === undefined) return
+      // A removed project keeps its history, but it is not an authorized workspace any more: stale tabs
+      // and deep links must stop instead of running tools in a project that is no longer registered.
+      if (project.time.archived !== undefined)
+        return yield* new InvalidRequestError({
+          message: "This conversation's project was removed from OpenBots. Reopen its folder to continue.",
+          field: "projectV2ID",
+        })
       yield* ProjectV2.locationFor(project, info.location.directory).pipe(
         Effect.asVoid,
         Effect.catchTag(

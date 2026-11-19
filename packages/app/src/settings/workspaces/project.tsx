@@ -27,6 +27,7 @@ import { ProjectOptions } from "./project-options"
 import { SettingsList } from "@/settings/list"
 import { SettingsRow } from "@/settings/row"
 import { useDirectoryPicker } from "@/workspaces/selection/picker"
+import { useTabs } from "@/shell/tabs/tabs"
 import { createEditProjectModel } from "./project-model"
 import { revealable } from "./project-folders"
 import { ProjectFoldersView } from "./project-folders-view"
@@ -46,6 +47,7 @@ export const SettingsProjectGeneral: Component<{
   const navigate = useNavigate()
   const location = useLocation()
   const sdk = useServerSDK()
+  const tabs = useTabs()
   const [removing, setRemoving] = createSignal(false)
   const [removeBusy, setRemoveBusy] = createSignal(false)
   const [removeError, setRemoveError] = createSignal<string>()
@@ -75,6 +77,27 @@ export const SettingsProjectGeneral: Component<{
     })
   }
 
+  /**
+   * Closes the removed project's session tabs. The conversations stay on disk, but a tab left bound to
+   * an unregistered project would keep showing that project and its workspace path in the chat header.
+   */
+  const closeRemovedProjectTabs = async (projectID: string) => {
+    const key = ServerConnection.key(props.server)
+    const open = tabs.store.flatMap((tab) => (tab.type === "session" && tab.server === key ? [tab] : []))
+
+    const owned = await Promise.all(
+      [...new Set(open.map((tab) => tab.sessionId))].map(async (sessionID) => {
+        const info = await sdk.api.session.get({ sessionID }).catch(() => undefined)
+
+        return info?.projectV2ID === projectID ? sessionID : undefined
+      }),
+    )
+
+    owned
+      .flatMap((sessionID) => (sessionID ? [sessionID] : []))
+      .forEach((sessionID) => tabs.removeSessionTab({ server: key, sessionId: sessionID }))
+  }
+
   const removeProject = async () => {
     const projectID = props.project.id
     if (!projectID) return
@@ -83,6 +106,7 @@ export const SettingsProjectGeneral: Component<{
 
     try {
       await sdk.api.project.projectV2.archive({ projectID })
+      await closeRemovedProjectTabs(projectID)
       setRemoving(false)
       if (location.pathname.includes(projectID)) navigate("/")
       props.onClose()
