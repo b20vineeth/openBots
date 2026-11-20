@@ -50,8 +50,35 @@ export function text(input: string, secrets: Iterable<string> = []) {
     if (secret.length < 8) continue
     output = output.split(secret).join(MARKER)
   }
-  return redact(output)
+  return LABELLED(output)
 }
+
+/**
+ * Labels the shared scrubber covers only in compound form (`access_token`, `auth_token`). A bare
+ * `token=`, `credential:` or `passwd=` is how many tools actually print one, so it is redacted here.
+ * The value has to be at least twelve characters, which keeps ordinary prose and short numbers intact.
+ */
+const LABELLED = (input: string) =>
+  signedHeader(signedParam(labelledValue(redact(input))))
+
+const labelledValue = (input: string) =>
+  input.replace(
+    // The label may be bare (`token=`), quoted (`"token":`), or mixed case; `(?<!\w)` keeps it from
+    // matching the tail of a longer name such as `mytoken=`.
+    /((?<!\w)["']?(?:token|credential|passwd)["']?\s*[=:]\s*["']?)[A-Za-z0-9_\-.+/]{12,}/gi,
+    `$1${MARKER}`,
+  )
+
+/**
+ * `signature` is deliberately absent from the labels above: it names a method shape, a document
+ * signature block, and most signing diagnostics, so treating it as a credential would redact ordinary
+ * text. It is a credential only where it signs a request, which is the two shapes below.
+ */
+const signedParam = (input: string) =>
+  input.replace(/([?&;](?:x-amz-signature|x-goog-signature|signature|sig)=)[^&\s"'#]{12,}/gi, `$1${MARKER}`)
+
+const signedHeader = (input: string) =>
+  input.replace(/(\bx-[a-z0-9-]*signature["']?\s*[:=]\s*["']?)[A-Za-z0-9_\-.+/=]{12,}/gi, `$1${MARKER}`)
 
 export function header(name: string, value: string | undefined) {
   if (value === undefined) return undefined

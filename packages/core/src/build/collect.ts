@@ -39,6 +39,7 @@ const markers = [
   "requirements.txt",
   "pubspec.yaml",
   "Cargo.toml",
+  "go.mod",
 ]
 
 /**

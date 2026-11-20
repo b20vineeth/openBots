@@ -258,6 +258,24 @@ describe("flutter and rust", () => {
   })
 })
 
+describe("go", () => {
+  test("builds and tests the module's packages", () => {
+    const plan = at({ "go.mod": "module example.com/app\n\ngo 1.22" }).plans[0]
+
+    expect(plan?.stack).toBe("go")
+    expect(plan?.build?.argv).toEqual(["go", "build", "./..."])
+    expect(plan?.test?.argv).toEqual(["go", "test", "./..."])
+  })
+
+  test("keeps one plan for a module nested below another module", () => {
+    const detection = at({ "go.mod": "module example.com/app", "tools/go.mod": "module example.com/tools" })
+
+    // The shared root rule applies: a manifest inside another project's directory belongs to that
+    // project, so the nested module is not planned a second time.
+    expect(detection.plans.map((plan) => plan.root)).toEqual(["."])
+  })
+})
+
 describe("toolchains", () => {
   test("reports a missing toolchain once for every module that needs it", () => {
     const files = { "a/package.json": manifest({ build: "tsc" }), "a/bun.lockb": "", "b/package.json": manifest({ build: "tsc" }), "b/bun.lockb": "" }

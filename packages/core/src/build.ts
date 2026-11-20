@@ -13,7 +13,18 @@
 import { Result } from "effect"
 
 /** Project technologies this verifier knows how to plan. */
-export type Stack = "maven" | "gradle" | "bun" | "npm" | "pnpm" | "yarn" | "python" | "dotnet" | "flutter" | "rust"
+export type Stack =
+  | "maven"
+  | "gradle"
+  | "bun"
+  | "npm"
+  | "pnpm"
+  | "yarn"
+  | "python"
+  | "dotnet"
+  | "flutter"
+  | "rust"
+  | "go"
 
 export type Platform = "win32" | "darwin" | "linux"
 
@@ -100,6 +111,7 @@ export function detect(input: Input): Detection {
     dotnet(input),
     flutter(input),
     rust(input),
+    go(input),
   ]
   const plans = found.flatMap((entry) => entry.plans)
   const ambiguous = found.flatMap((entry) => entry.ambiguous)
@@ -322,6 +334,25 @@ function flutter(input: Input): Found {
         test: { argv: ["flutter", "test"], cwd: cwd(root), coversTests: false },
         // `flutter build` needs a target platform, and the manifest declares none.
         notes: ["flutter build needs an explicit target, so only the tests are planned."],
+      }) satisfies Plan,
+  )
+
+  return { ...empty, plans }
+}
+
+function go(input: Input): Found {
+  const plans = roots(input.workspace, (path) => basename(path) === "go.mod").map(
+    (root) =>
+      ({
+        stack: "go",
+        root: cwd(root),
+        executable: "go",
+        wrapper: false,
+        // `./...` covers every package below the module root, which is what a module directory
+        // declares; a nested module has its own go.mod and gets its own plan.
+        build: { argv: ["go", "build", "./..."], cwd: cwd(root), coversTests: false },
+        test: { argv: ["go", "test", "./..."], cwd: cwd(root), coversTests: false },
+        notes: ["The go.mod module declares its packages."],
       }) satisfies Plan,
   )
 
