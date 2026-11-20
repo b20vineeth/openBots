@@ -65,6 +65,7 @@ const decodeMetadataFiles = Schema.decodeUnknownOption(
         additions: Schema.optional(Schema.Number),
         deletions: Schema.optional(Schema.Number),
         status: Schema.optional(Schema.String),
+        patch: Schema.optional(Schema.String),
       }),
     ),
   }),

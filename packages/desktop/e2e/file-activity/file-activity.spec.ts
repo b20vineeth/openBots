@@ -309,3 +309,25 @@ test("OB-FILE-05 activity is rebuilt from persisted tool evidence after a restar
   await expect(rows().filter({ hasText: "activity.ts" })).toHaveCount(1)
   await expect(rows().filter({ hasText: "follow-up.ts" })).toHaveCount(1)
 })
+
+test("OB-FILE-06 the section reports real totals and says when no diff was recorded", async () => {
+  await expand()
+  await tab("Changed").click()
+  await expect(section()).toHaveAttribute("data-tab", "changed")
+
+  // The real totals of the recorded write, not a number from the reply.
+  await expect(section().locator('[data-slot="file-activity-total-added"]')).toContainText("+3")
+  await expect(section().locator('[data-slot="file-activity-total-deleted"]')).toContainText("−0")
+
+  await expect(section().locator('[data-slot="file-activity-open-file"]').first()).toBeVisible()
+  await expect(section().locator('[data-slot="file-activity-view-diff"]').first()).toBeVisible()
+
+  // This profile recorded the write's counts but no before-state patch, so the section must say
+  // that instead of presenting an invented or empty diff. When a patch is recorded, the same row
+  // grows an expand control and renders it inline (covered by the projection and parser tests).
+  const limitation = section().locator('[data-slot="file-activity-no-diff"]')
+  await expect(limitation).toBeVisible()
+  await expect(limitation).toContainText("No before-state diff was recorded")
+  await expect(section().locator('[data-slot="file-activity-expand"]')).toHaveCount(0)
+  await harness.capture("file-activity-totals-and-limitation")
+})
