@@ -42,6 +42,9 @@ export function TodoChecklist(props: TodoChecklistProps) {
       data-component="todo-checklist"
       data-open={props.open ? "true" : "false"}
       data-state={summary().overall.tone}
+      // Every task finished: the bar reads as success even while a verification report is pending,
+      // because the badge above already carries the evidence-based verdict.
+      data-complete={summary().total > 0 && summary().completed === summary().total ? "true" : undefined}
       aria-label="To-Do Checklist"
     >
       <div data-slot="todo-checklist-header">
@@ -110,6 +113,7 @@ export function TodoChecklist(props: TodoChecklistProps) {
                     data-slot="todo-checklist-task"
                     aria-expanded={expanded()}
                     aria-label={`${task.description}, ${label()}${timing() === undefined ? "" : `, ${timing()}`}`}
+                    title={task.description}
                     onClick={() => setDetailID(expanded() ? undefined : task.id)}
                   >
                     <span data-slot="todo-checklist-marker" aria-hidden="true">

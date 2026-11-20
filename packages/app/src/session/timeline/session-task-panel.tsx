@@ -1,6 +1,7 @@
-import { For, Show, createEffect, createSignal, on, onCleanup, onMount } from "solid-js"
+import { For, Show, createEffect, createMemo, createSignal, on, onCleanup, onMount } from "solid-js"
 import { TaskPanel } from "@openbots/session-ui/timeline/task-panel"
 import { TodoChecklist } from "@openbots/session-ui/timeline/todo-checklist"
+import { plansForTurn, planSettled } from "@openbots/session-ui/timeline/task-panel-model"
 import type {
   InvestigationView,
   PlanHistory,
@@ -9,10 +10,10 @@ import type {
   VerificationReportView,
 } from "@openbots/session-ui/timeline/task-panel-model"
 import { useServerSDK } from "@/runtime/server/client"
-import { createTaskStateReconciler } from "./task-state-reconciler"
+import { createTaskStateReconciler, currentSnapshot, type Snapshot } from "./task-state-reconciler"
 
 /** Everything the panel renders, read from persisted state in one consistent pass. */
-type TaskState = {
+type TaskSnapshot = {
   readonly plans: readonly PlanView[]
   readonly history?: PlanHistory
   readonly verification?: VerificationReportView
@@ -33,20 +34,32 @@ const catchUpAgeMs = 1_000
  * State is re-read as one snapshot whenever a plan event arrives, the conversation changes, the
  * connection returns, or the window comes back to the foreground. A missed event therefore costs
  * at most one stale render instead of leaving the panel stale until the next event.
+ *
+ * The snapshot is stored with the Session that produced it and the plan list is narrowed to the
+ * turn that announced each plan. A new conversation starts empty, switching conversations cannot
+ * show the previous one's checklist, and a later reply never repeats work that already finished.
  */
-export function SessionTaskPanel(props: { sessionID: string | undefined }) {
+export function SessionTaskPanel(props: { sessionID: string | undefined; planIDs?: readonly string[] }) {
   const sdk = useServerSDK()
-  const [plans, setPlans] = createSignal<readonly PlanView[]>([])
+  // Stored with the conversation it belongs to, so another conversation can never read it.
+  const [state, setState] = createSignal<Snapshot<TaskSnapshot>>()
+  // Plans the reader opened or closed themselves; their choice outranks any automatic collapse.
+  const [interacted, setInteracted] = createSignal<readonly string[]>([])
   const [collapsed, setCollapsed] = createSignal<readonly string[]>([])
   // The compact checklist is the plan in the conversation; the advanced panel is opened on request.
   const [advanced, setAdvanced] = createSignal<readonly string[]>([])
-  const [history, setHistory] = createSignal<PlanHistory>()
-  const [verification, setVerification] = createSignal<VerificationReportView>()
-  const [investigations, setInvestigations] = createSignal<readonly InvestigationView[]>()
-  const [replay, setReplay] = createSignal<ReplaySnapshotView>()
+  // Plans observed unfinished in this mounted panel, so finishing work folds away exactly once.
+  const [unfinished, setUnfinished] = createSignal<readonly string[]>([])
   const [exporting, setExporting] = createSignal(false)
 
-  const load = async (sessionID: string): Promise<TaskState> => {
+  // The state on screen, and only while it still belongs to the conversation being shown.
+  const shown = () => currentSnapshot(state(), props.sessionID)
+  const plans = () => shown()?.plans ?? []
+  const visiblePlans = createMemo(() => plansForTurn(plans(), props.planIDs ?? []))
+  // History, verification and replay describe the newest plan of the conversation the store read.
+  const detailed = () => plans()[0]?.id
+
+  const load = async (sessionID: string): Promise<TaskSnapshot> => {
     const list = await sdk.api.session.task.list({ sessionID })
     const current = list.plans[0]
     if (current === undefined) return { plans: list.plans }
@@ -68,40 +81,47 @@ export function SessionTaskPanel(props: { sessionID: string | undefined }) {
     }
   }
 
-  const apply = (state: TaskState) => {
-    setPlans(state.plans)
-    // Only the newest plan starts open: earlier plans stay available as history without pushing the
-    // current one out of view. A plan the user opened or closed stays the way they left it.
-    setCollapsed((current) =>
-      current.length > 0 || state.plans.length < 2 ? current : state.plans.slice(1).map((plan) => plan.id),
-    )
-    setHistory(state.history)
-    setVerification(state.verification)
-    setInvestigations(state.investigations)
-    setReplay(state.replay)
+  const apply = (snapshot: { readonly sessionID: string; readonly value: TaskSnapshot }) => {
+    const plans = snapshot.value.plans
+    setState({ sessionID: snapshot.sessionID, value: snapshot.value })
+
+    const wasUnfinished = new Set(unfinished())
+    const explicit = new Set(interacted())
+    // A checklist folds away when the work it tracked finishes, so a long conversation does not
+    // become a stack of completed lists. A list the reader opened stays as they left it, and a
+    // plan that arrives already finished keeps its remembered state instead of collapsing on
+    // reload, where nothing was watched finishing.
+    setCollapsed((current) => {
+      const next = new Set(current)
+      plans.forEach((plan) => {
+        if (wasUnfinished.has(plan.id) && planSettled(plan) && !explicit.has(plan.id)) next.add(plan.id)
+      })
+
+      return [...next]
+    })
+    setUnfinished(plans.filter((plan) => !planSettled(plan)).map((plan) => plan.id))
   }
 
-  const reconciler = createTaskStateReconciler<TaskState>({
+  const reconciler = createTaskStateReconciler<TaskSnapshot>({
     load,
     apply: (snapshot) => {
       if (snapshot.sessionID !== props.sessionID) return
-      apply(snapshot.value)
+      apply(snapshot)
     },
     onError: (error) => console.warn("[task-panel] refresh failed", error),
     coalesceMs: 16,
   })
 
-  const clear = () => {
-    setPlans([])
-    setHistory(undefined)
-    setVerification(undefined)
-    setInvestigations(undefined)
-    setReplay(undefined)
-  }
-
   createEffect(() => {
     const sessionID = props.sessionID
-    if (sessionID === undefined) clear()
+    // A conversation owns its checklist. Switching conversations clears the previous snapshot
+    // before anything is fetched, so a new chat never renders an old plan, and a late response
+    // for the conversation that was left behind cannot restore it.
+    setState(undefined)
+    setCollapsed([])
+    setAdvanced([])
+    setInteracted([])
+    setUnfinished([])
     reconciler.request(sessionID)
   })
 
@@ -173,7 +193,9 @@ export function SessionTaskPanel(props: { sessionID: string | undefined }) {
       ...(query.right === undefined ? {} : { right: query.right }),
     })
     if (sessionID !== props.sessionID) return
-    setReplay(result)
+    setState((current) =>
+      current?.sessionID === sessionID ? { ...current, value: { ...current.value, replay: result } } : current,
+    )
   }
 
   const navigateReplay = (
@@ -212,28 +234,35 @@ export function SessionTaskPanel(props: { sessionID: string | undefined }) {
     }
   }
 
-  const toggle = (planID: string) =>
+  const remember = (planID: string) =>
+    setInteracted((current) => (current.includes(planID) ? current : [...current, planID]))
+
+  const toggle = (planID: string) => {
+    remember(planID)
     setCollapsed((current) =>
       current.includes(planID) ? current.filter((id) => id !== planID) : [...current, planID],
     )
+  }
 
-  const toggleAdvanced = (planID: string) =>
+  const toggleAdvanced = (planID: string) => {
+    remember(planID)
     setAdvanced((current) =>
       current.includes(planID) ? current.filter((id) => id !== planID) : [...current, planID],
     )
+  }
 
   return (
-    <Show when={plans().length > 0}>
+    <Show when={visiblePlans().length > 0}>
       <div class="flex flex-col gap-1 w-full min-w-0 max-w-full">
-        <For each={plans()}>
+        <For each={visiblePlans()}>
           {(plan) => (
             <div data-slot="task-plan-surface" class="flex flex-col gap-1 w-full min-w-0 max-w-full">
               <TodoChecklist
                 plan={plan}
                 open={!collapsed().includes(plan.id)}
                 onToggle={() => toggle(plan.id)}
-                history={plan.id === plans()[0]?.id ? history() : undefined}
-                verification={plan.id === plans()[0]?.id ? verification() : undefined}
+                history={plan.id === detailed() ? shown()?.history : undefined}
+                verification={plan.id === detailed() ? shown()?.verification : undefined}
               />
               <button
                 type="button"
@@ -249,10 +278,10 @@ export function SessionTaskPanel(props: { sessionID: string | undefined }) {
                   plan={plan}
                   expanded={true}
                   onToggle={() => toggleAdvanced(plan.id)}
-                  history={plan.id === plans()[0]?.id ? history() : undefined}
-                  verification={plan.id === plans()[0]?.id ? verification() : undefined}
-                  investigations={plan.id === plans()[0]?.id ? investigations() : undefined}
-                  replay={plan.id === plans()[0]?.id ? replay() : undefined}
+                  history={plan.id === detailed() ? shown()?.history : undefined}
+                  verification={plan.id === detailed() ? shown()?.verification : undefined}
+                  investigations={plan.id === detailed() ? shown()?.investigations : undefined}
+                  replay={plan.id === detailed() ? shown()?.replay : undefined}
                   onReplayCursor={(cursor, direction) => navigateReplay(plan, cursor, direction)}
                   onReplayCompare={(left, right) => compareReplay(plan, left, right)}
                   onHistory={() => reconciler.request(props.sessionID)}

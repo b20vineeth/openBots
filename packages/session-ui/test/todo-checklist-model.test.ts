@@ -10,6 +10,7 @@ import {
   taskFacts,
   taskTiming,
 } from "../src/timeline/todo-checklist-model"
+import { planSettled, plansForTurn } from "../src/timeline/task-panel-model"
 import type {
   PlanHistory,
   PlanView,
@@ -250,6 +251,31 @@ describe("todo checklist model", () => {
     expect(taskActivity(undefined, "design")).toEqual([])
     expect(currentActivity(history([]), "design")).toBeUndefined()
     expect(taskActivity(history([]), "design")).toEqual([])
+  })
+
+  test("settles a plan only when every task needed no further action", () => {
+    expect(planSettled(plan([task({ status: "completed" }), task({ id: "docs", status: "skipped" })]))).toBe(true)
+    expect(planSettled(plan([task({ status: "completed" }), task({ id: "crud", status: "running" })]))).toBe(
+      false,
+    )
+    expect(planSettled(plan([task({ status: "failed" })]))).toBe(false)
+    expect(planSettled(plan([task({ status: "interrupted" })]))).toBe(false)
+    expect(planSettled(plan([]))).toBe(false)
+  })
+
+  test("renders the plans a turn announced and keeps unfinished work visible", () => {
+    const finished = plan([task({ id: "one", status: "completed" })], { id: "plan-a" })
+    const running = plan([task({ id: "two", status: "running" })], { id: "plan-b" })
+    const pending = plan([task({ id: "three", status: "pending" })], { id: "plan-c" })
+
+    expect(plansForTurn([finished, running, pending], ["plan-b"]).map((value) => value.id)).toEqual([
+      "plan-b",
+      "plan-c",
+    ])
+    // A finished plan from another turn is not repeated in this one.
+    expect(plansForTurn([finished], ["plan-b"])).toEqual([])
+    // A conversation with no plan of its own still shows live work, never finished history.
+    expect(plansForTurn([finished, running], []).map((value) => value.id)).toEqual(["plan-b"])
   })
 
   test("limits the activity a row carries to the most recent lines", () => {

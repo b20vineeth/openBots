@@ -454,10 +454,17 @@ function MessageTimelineView(
     setTitle({ draft: "", editing: false, menuOpen: false, pendingRename: false })
   })
 
-  // The task plan belongs to the newest request, so its checklist renders inside that assistant
-  // turn instead of floating at the bottom of the timeline.
+  // A plan belongs to the turn that announced it, so its checklist renders inside that assistant
+  // turn instead of following every later reply. A conversation that continues with a simple
+  // question therefore shows no checklist for work that already finished.
+  const planIDsFor = (userMessageID: string) =>
+    projection.planIDsByUserMessageID().get(userMessageID) ?? []
+
   const checklistTurn = createMemo(
-    () => projection.rows().findLast((row) => Predicate.isTagged(row, "UserMessage"))?.userMessageID,
+    () =>
+      projection.rows().findLast(
+        (row) => Predicate.isTagged(row, "UserMessage") && planIDsFor(row.userMessageID).length > 0,
+      )?.userMessageID,
   )
 
   /**
@@ -499,7 +506,9 @@ function MessageTimelineView(
     padding: turnPadding,
     anchor: props.anchor,
     taskPanel: (userMessageID) =>
-      userMessageID === checklistTurn() ? <SessionTaskPanel sessionID={sessionID()} /> : undefined,
+      userMessageID === checklistTurn() ? (
+        <SessionTaskPanel sessionID={sessionID()} planIDs={planIDsFor(userMessageID)} />
+      ) : undefined,
   })
 
   const backgroundHintPartID = createMemo(() => {
@@ -692,7 +701,7 @@ function MessageTimelineView(
               }}
             >
               <div class={turnPadding()}>
-                <SessionTaskPanel sessionID={sessionID()} />
+                <SessionTaskPanel sessionID={sessionID()} planIDs={planIDsFor(checklistTurn() ?? "")} />
               </div>
             </div>
           </Show>
