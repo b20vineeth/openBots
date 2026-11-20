@@ -1339,6 +1339,11 @@
     flex-shrink: 0;
   }
 
+  /* Without a back control the page switcher keeps its place at the trailing edge. */
+  .settings-mobile-nav[data-back="false"] {
+    justify-content: flex-end;
+  }
+
   .settings-screen > .settings > .settings-content {
     min-height: 0;
     max-width: none;
