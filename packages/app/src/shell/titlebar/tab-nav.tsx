@@ -255,6 +255,8 @@ export function TabNavItem(props: {
       <Menu.Context.Trigger
         as="a"
         disabled={editing() || props.dragging}
+        // A compact tab paints only its avatar, so the title has to live on the control itself.
+        aria-label={title()}
         aria-haspopup="menu"
         aria-expanded={menu.open}
         data-slot="tab-link"
@@ -470,6 +472,7 @@ export function DraftTabItem(props: {
         data-slot="tab-link"
         data-titlebar-tab-link
         href={props.href}
+        aria-label={props.title}
         draggable={false}
         onDragStart={(event) => {
           event.preventDefault()
