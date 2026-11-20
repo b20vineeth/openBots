@@ -1146,8 +1146,13 @@ public static class Launch
                 startup.StartupInfo.hStdError = output;
             }
 
+            // A command interpreter parses its own command string: CRT-style backslash escaping would
+            // reach it literally, so a quoted path such as "C:\\my dir\\file.txt" would arrive as
+            // \"C:\\my dir\\file.txt\" and be rejected as a syntax error. Everything else is quoted the
+            // way the C runtime expects, because that is how its argv is produced.
+            var verbatim = IsCommandInterpreter(executable);
             var line = new StringBuilder(Quote(executable));
-            foreach (var argument in arguments) line.Append(' ').Append(Quote(argument));
+            foreach (var argument in arguments) line.Append(' ').Append(verbatim ? argument : Quote(argument));
             PROCESS_INFORMATION info;
             var created = CreateProcessW(null, line, IntPtr.Zero, IntPtr.Zero, output != IntPtr.Zero,
                 EXTENDED_STARTUPINFO_PRESENT | CREATE_SUSPENDED | CREATE_NO_WINDOW | CREATE_UNICODE_ENVIRONMENT,
@@ -1164,6 +1169,13 @@ public static class Launch
         // precede a quote, where they must be doubled, and an embedded quote is escaped as \".
         // Shell commands routinely contain quotes, so rejecting them would make every quoted
         // command unsandboxable.
+        /** The executables that receive their arguments as text to interpret, not as an argv. */
+        static bool IsCommandInterpreter(string executable)
+        {
+            var name = Path.GetFileName(executable).ToLowerInvariant();
+            return name == "cmd.exe" || name == "powershell.exe" || name == "pwsh.exe";
+        }
+
         static string Quote(string value)
         {
             if (value.Length > 0 && value.IndexOfAny(new[] { ' ', '\t', '\n', '\v', '"' }) < 0) return value;

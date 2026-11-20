@@ -120,7 +120,11 @@ export function isolationMessage(reason: string | undefined) {
   if (reason === "manifest_missing" || reason === "manifest_invalid")
     return "The sandbox launcher has no valid manifest, so its integrity cannot be verified."
 
-  return "No verified confinement driver is available."
+  // Any other reason is kept: it is where a platform says what it is missing (the macOS guest helper
+  // is not verified, the image is unpinned), and dropping it leaves a developer nothing to act on.
+  return reason === undefined || reason.trim() === ""
+    ? "No verified confinement driver is available."
+    : `No verified confinement driver is available: ${reason}`
 }
 
 /** Authorized directories that add a grant: absolute, outside the project, and not nested in it. */

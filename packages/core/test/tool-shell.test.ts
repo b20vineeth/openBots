@@ -2015,6 +2015,8 @@ const withSandbox = <A, E, R>(
     readonly policy?: Sandbox.Settings
     readonly verify?: (paths: SandboxPaths) => Promise<unknown>
     readonly shell?: string
+    /** The workspace directory name, so a test can drive a path with spaces or non-ASCII bytes. */
+    readonly projectName?: string
   },
   body: (fixture: SandboxPaths & { registry: Tool.Interface }) => Effect.Effect<A, E, R>,
 ) =>
@@ -2024,7 +2026,7 @@ const withSandbox = <A, E, R>(
       Effect.gen(function* () {
         const paths: SandboxPaths = {
           root: tmp.path,
-          project: path.join(tmp.path, "project"),
+          project: path.join(tmp.path, options.projectName ?? "project"),
           protected: path.join(tmp.path, "protected"),
           other: path.join(tmp.path, "other"),
         }
@@ -2128,6 +2130,129 @@ describe("ShellTool sandboxed execution", () => {
           expect(yield* Effect.promise(() => Bun.file(path.join(fixture.project, "written.txt")).text())).toContain(
             "WRITTEN",
           )
+        }),
+      ),
+    120_000,
+  )
+
+  live(
+    "executes in a workspace whose path contains spaces",
+    () =>
+      withSandbox({ policy: sandboxPolicy, projectName: "project with spaces" }, (fixture) =>
+        Effect.gen(function* () {
+          expect(fixture.project).toContain(" ")
+          const result = yield* runTool(fixture.registry, { command: "echo SPACED_WORKSPACE>spaced.txt" })
+          expect(result.status).toBe("completed")
+          expect(
+            yield* Effect.promise(() => Bun.file(path.join(fixture.project, "spaced.txt")).text()),
+          ).toContain("SPACED_WORKSPACE")
+        }),
+      ),
+    120_000,
+  )
+
+  live(
+    "executes in a workspace whose name is not ASCII",
+    () =>
+      withSandbox({ policy: sandboxPolicy, projectName: "проект 工作区" }, (fixture) =>
+        Effect.gen(function* () {
+          expect(fixture.project).toContain("工作区")
+          const result = yield* runTool(fixture.registry, { command: "echo UNICODE_WORKSPACE>unicode.txt" })
+          expect(result.status).toBe("completed")
+          expect(
+            yield* Effect.promise(() => Bun.file(path.join(fixture.project, "unicode.txt")).text()),
+          ).toContain("UNICODE_WORKSPACE")
+        }),
+      ),
+    120_000,
+  )
+
+  live(
+    "reads a file whose name is not ASCII",
+    () =>
+      withSandbox({ policy: sandboxPolicy }, (fixture) =>
+        Effect.gen(function* () {
+          const name = "報告 資料.txt"
+          yield* Effect.promise(() => fs.writeFile(path.join(fixture.project, name), "UNICODE_FILE"))
+          const result = yield* runTool(fixture.registry, { command: `type "${path.join(fixture.project, name)}"` })
+          expect(result.status).toBe("completed")
+          expect(outputOf(result)).toContain("UNICODE_FILE")
+        }),
+      ),
+    120_000,
+  )
+
+  live(
+    "passes non-ASCII command arguments through the launcher",
+    () =>
+      withSandbox({ policy: sandboxPolicy }, (fixture) =>
+        Effect.gen(function* () {
+          // A rename proves the argument crossed the launcher intact without depending on a console
+          // code page: the file system is Unicode, so the new name only exists if cmd received the
+          // exact bytes. Console output is not asserted here for that reason (see the report's
+          // follow-up on the confined child's output code page).
+          const source = "bericht ü.txt"
+          const target = "bericht 世界.txt"
+          // The launch writes and renames inside one execution, so both names are the ones the child
+          // received rather than ones the host prepared with its own rights.
+          const result = yield* runTool(fixture.registry, {
+            command: `echo ARG_MARKER>"${source}" & ren "${source}" "${target}"`,
+          })
+          expect(result.status).toBe("completed")
+          expect(existsSync(path.join(fixture.project, target))).toBe(true)
+          expect(existsSync(path.join(fixture.project, source))).toBe(false)
+          expect(yield* Effect.promise(() => Bun.file(path.join(fixture.project, target)).text())).toContain(
+            "ARG_MARKER",
+          )
+        }),
+      ),
+    120_000,
+  )
+
+  live(
+    "runs an executable whose path contains spaces",
+    () =>
+      withSandbox({ policy: sandboxPolicy }, (fixture) =>
+        Effect.gen(function* () {
+          const toolDirectory = path.join(fixture.project, "tool dir")
+          yield* Effect.promise(() => fs.mkdir(toolDirectory, { recursive: true }))
+          yield* Effect.promise(() => fs.writeFile(path.join(toolDirectory, "my tool.cmd"), "@echo TOOL_RAN\r\n"))
+          const result = yield* runTool(fixture.registry, {
+            command: `"${path.join(toolDirectory, "my tool.cmd")}"`,
+          })
+          expect(result.status).toBe("completed")
+          expect(outputOf(result)).toContain("TOOL_RAN")
+        }),
+      ),
+    120_000,
+  )
+
+  live(
+    "combines spaces and non-ASCII in one workspace and file name",
+    () =>
+      withSandbox({ policy: sandboxPolicy, projectName: "spaces ünd 世界 workspace" }, (fixture) =>
+        Effect.gen(function* () {
+          const name = "bericht ü.txt"
+          yield* Effect.promise(() => fs.writeFile(path.join(fixture.project, name), "COMBINED_MARKER"))
+          const result = yield* runTool(fixture.registry, { command: `type "${path.join(fixture.project, name)}"` })
+          expect(result.status).toBe("completed")
+          expect(outputOf(result)).toContain("COMBINED_MARKER")
+        }),
+      ),
+    120_000,
+  )
+
+  live(
+    "refuses an outside path that also has spaces and non-ASCII bytes",
+    () =>
+      withSandbox({ policy: sandboxPolicy }, (fixture) =>
+        Effect.gen(function* () {
+          const outside = path.join(fixture.other, "geheim 秘密")
+          yield* Effect.promise(() => fs.mkdir(outside, { recursive: true }))
+          const secret = path.join(outside, "schatz 宝.txt")
+          yield* Effect.promise(() => fs.writeFile(secret, "OUTSIDE_SECRET"))
+          const result = yield* runTool(fixture.registry, { command: `type "${secret}"` })
+          expect(outputOf(result)).not.toContain("OUTSIDE_SECRET")
         }),
       ),
     120_000,

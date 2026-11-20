@@ -4,7 +4,7 @@ import { spawn } from "node:child_process"
 import { createHash } from "node:crypto"
 import { fileURLToPath } from "node:url"
 import { existsSync } from "node:fs"
-import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
+import { mkdir, mkdtemp, open, readFile, readdir, rename, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { dirname, join } from "node:path"
 import { SandboxManifest } from "./sandbox-manifest.js"
@@ -76,6 +76,7 @@ const capabilities: Capabilities = {
 let cached: Verified | undefined
 let lastReason = "verification has not run"
 let cacheKey: string | undefined
+let swept = false
 
 /**
  * The AppContainer profile name the launcher derives for one execution. Recovery needs the same
@@ -121,6 +122,182 @@ export async function reconcile(input: {
     ["--cleanup"],
   )
   return parseResponse(result.stdout)?.status === "ok"
+}
+
+/**
+ * Where a launch records itself while it runs.
+ *
+ * A profile outlives the launcher when the host process itself dies, and the launcher's own recovery
+ * only reaches the execution it is asked about. The record is the ownership evidence a sweep needs:
+ * it is written by this driver for one execution, and it carries the request whose paths and profile
+ * that execution may have left behind. A profile name alone is not evidence, so a sweep never
+ * enumerates profiles and never deletes by name.
+ */
+const RECORD_DIRECTORY = "openbots-sandbox-executions"
+
+/** Longer than the longest execution the launcher accepts, so a live execution is never "old". */
+export const STALE_RECORD_MS = 24 * 60 * 60 * 1000
+
+interface ExecutionRecord {
+  readonly projectId: string
+  readonly executionId: string
+  /** The launcher process running this execution. */
+  readonly pid?: number
+  /** The process that wrote the record: while it lives, it is still responsible for recovery. */
+  readonly hostPid?: number
+  readonly startedAt: number
+  readonly request: Readonly<Record<string, unknown>>
+}
+
+function recordDirectory() {
+  return join(tmpdir(), RECORD_DIRECTORY)
+}
+
+/** An execution identifier is a file name, so it may not describe a path. */
+const RECORD_ID = /^[A-Za-z0-9._-]{1,64}$/
+
+/**
+ * Where one execution records itself. Exported so a leftover can be inspected, not guessed at, and
+ * `undefined` for an identifier that could not be a record name: a request cannot redirect the
+ * registry outside its own directory.
+ */
+export function recordPath(executionID: string): string | undefined {
+  if (!RECORD_ID.test(executionID)) return undefined
+  return join(recordDirectory(), `${executionID}.json`)
+}
+
+/** Records one launch so a host crash can be recovered by a later sweep. */
+export async function remember(input: {
+  readonly request: Readonly<Record<string, unknown>>
+  readonly pid?: number
+}): Promise<boolean> {
+  const projectID = input.request.projectId
+  const executionID = input.request.executionId
+  if (process.platform !== "win32") return false
+  if (typeof projectID !== "string" || typeof executionID !== "string") return false
+  const record: ExecutionRecord = {
+    projectId: projectID,
+    executionId: executionID,
+    ...(input.pid !== undefined ? { pid: input.pid } : {}),
+    hostPid: process.pid,
+    startedAt: Date.now(),
+    request: input.request,
+  }
+  const target = recordPath(executionID)
+  if (target === undefined) return false
+  try {
+    await mkdir(recordDirectory(), { recursive: true })
+    // Write-then-rename, so a sweep never reads a half-written record.
+    await writeFile(target + ".tmp", JSON.stringify(record))
+    await rename(target + ".tmp", target)
+    return true
+  } catch {
+    return false
+  }
+}
+
+/** Drops the record of an execution that settled and cleaned up after itself. */
+export async function forget(executionID: string): Promise<boolean> {
+  const target = recordPath(executionID)
+  if (target === undefined) return false
+  return rm(target, { force: true }).then(
+    () => true,
+    () => false,
+  )
+}
+
+/**
+ * Recovers profiles of executions that never finished.
+ *
+ * A record is recoverable when both the launcher that owned it and the process that wrote it are
+ * gone, or when it is older than any possible execution. A live launcher is kept, however old:
+ * deleting a running execution's profile would revoke the SID it executes under. A live writer is
+ * kept too, because it is still the one responsible for undoing its own interrupted launch. Recovery
+ * reuses `reconcile`, so the same code that undoes an interrupted launch undoes an abandoned one,
+ * and a record is only removed after recovery reported success.
+ */
+export async function sweepStaleProfiles(input: {
+  readonly launcherPath: string
+  readonly staleAfterMs?: number
+  readonly now?: number
+  readonly alive?: (pid: number) => boolean
+}): Promise<{ readonly removed: readonly string[]; readonly kept: readonly string[] }> {
+  if (process.platform !== "win32") return { removed: [], kept: [] }
+  const now = input.now ?? Date.now()
+  const staleAfterMs = input.staleAfterMs ?? STALE_RECORD_MS
+  const alive = input.alive ?? isAlive
+  const records = await readRecords().catch(() => [])
+  const removed: string[] = []
+  const kept: string[] = []
+  for (const record of records) {
+    const launcherGone = record.pid === undefined || !alive(record.pid)
+    const hostGone = record.hostPid === undefined || !alive(record.hostPid)
+    const abandoned = launcherGone && (hostGone || now - record.startedAt >= staleAfterMs)
+    if (!abandoned) {
+      kept.push(record.executionId)
+      continue
+    }
+    // One sweeper owns a record at a time. The claim is an exclusive create, not a rename: on Windows
+    // a rename replaces an existing destination, so two sweepers racing a rename would both believe
+    // they owned the recovery and would both report it.
+    const record_ = recordPath(record.executionId)
+    if (record_ === undefined) continue
+    const claim = record_ + ".claim"
+    const claimed = await open(claim, "wx").then(
+      (handle) => handle.close().then(() => true),
+      () => false,
+    )
+    if (!claimed) {
+      kept.push(record.executionId)
+      continue
+    }
+    const recovered = await reconcile({ launcherPath: input.launcherPath, request: record.request }).catch(
+      () => false,
+    )
+    await rm(claim, { force: true }).catch(() => undefined)
+    if (!recovered) {
+      // The record stays, so a later sweep can retry it: a failed recovery is not evidence to drop.
+      kept.push(record.executionId)
+      continue
+    }
+    await rm(record_, { force: true }).catch(() => undefined)
+    removed.push(record.executionId)
+  }
+  return { removed, kept }
+}
+
+async function readRecords(): Promise<ExecutionRecord[]> {
+  const directory = recordDirectory()
+  const names = await readdir(directory).catch(() => [])
+  const records = await Promise.all(
+    names
+      .filter((name) => name.endsWith(".json"))
+      // A claimed record belongs to the sweeper that claimed it, so it is not read again here.
+      .filter((name) => !existsSync(join(directory, name + ".claim")))
+      .map(async (name) => {
+        // One unreadable record must not hide the others: a corrupt file is skipped, not fatal.
+        const parsed: unknown = await readFile(join(directory, name), "utf8")
+          .then((text) => JSON.parse(text) as unknown)
+          .catch(() => undefined)
+        if (typeof parsed !== "object" || parsed === null) return undefined
+        const record = parsed as Partial<ExecutionRecord>
+        if (typeof record.projectId !== "string" || typeof record.executionId !== "string") return undefined
+        if (typeof record.startedAt !== "number" || typeof record.request !== "object" || record.request === null)
+          return undefined
+        return record as ExecutionRecord
+      })
+  )
+  return records.filter((record): record is ExecutionRecord => record !== undefined)
+}
+
+function isAlive(pid: number) {
+  try {
+    process.kill(pid, 0)
+    return true
+  } catch (error) {
+    // EPERM means the process exists but belongs to another user, which is still alive.
+    return (error as NodeJS.ErrnoException).code === "EPERM"
+  }
 }
 
 /** The packaged launcher next to the running executable, then the workspace build. */
@@ -198,6 +375,12 @@ export async function verify(options: {
   cached = verification
   cacheKey = key
   lastReason = ""
+  // Startup is the natural recovery point: whatever a crashed host left behind is finished here,
+  // once per process, and never at the cost of the verification that just succeeded.
+  if (!swept) {
+    swept = true
+    void sweepStaleProfiles({ launcherPath }).catch(() => undefined)
+  }
   return verification
 }
 
