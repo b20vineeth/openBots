@@ -18,7 +18,7 @@ test.beforeAll(async () => {
   await provider.start()
   harness = createQuoteHarness(provider)
   await harness.launch()
-  await harness.createProject(project)
+  await harness.createProjectAt(project, `${harness.backend.home}/projects/question-tooltip`)
   firstSession = await harness.ask(project, "Create a payment API")
   await harness.type("Add request validation to the payment API")
   await harness.send()
@@ -98,12 +98,8 @@ test("a different conversation starts with no tooltip and its own questions", as
   await expect(tooltip()).toHaveCount(1)
 
   const other = await harness.ask(project, "Explain the payment retry policy")
-  await expect(markers()).toHaveCount(1)
-  await expect(tooltip()).toHaveCount(0)
-
-  await markers().nth(0).hover()
-  await expect(tooltip()).toContainText("Question 1 of 1")
-  await away()
+  // One turn is not a conversation to navigate yet, so the rail stays out of the way entirely.
+  await expect(rail()).toHaveCount(0)
   await expect(tooltip()).toHaveCount(0)
 
   await harness.openConversation(await harness.title(firstSession))

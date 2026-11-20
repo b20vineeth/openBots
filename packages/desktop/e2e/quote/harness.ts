@@ -235,12 +235,22 @@ export function createQuoteHarness(provider: QuoteProvider, options: { readonly 
    * composer's own model label turns that into an immediate, named failure at the point of use.
    */
   async function assertFixtureModel() {
-    const label = (await readyComposer().innerText()).replace(/\s+/g, " ").trim()
-    if (!/fixture/i.test(label))
-      throw new Error(
-        `The composer is not using the fixture provider (model label: "${label}"). ` +
-          `Expected a model from the isolated fixture profile, not the machine's own provider.`,
-      )
+    // The composer mounts before it resolves its model, so a freshly opened session can briefly read
+    // "Select model". Wait for the label to settle, then fail immediately if the profile is not the
+    // fixture's: a real provider would keep that label permanently.
+    const deadline = Date.now() + 15_000
+    let label = ""
+
+    while (Date.now() < deadline) {
+      label = (await readyComposer().innerText()).replace(/\s+/g, " ").trim()
+      if (/fixture/i.test(label)) return
+      await new Promise((resolve) => setTimeout(resolve, 250))
+    }
+
+    throw new Error(
+      `The composer is not using the fixture provider (model label: "${label}"). ` +
+        `Expected a model from the isolated fixture profile, not the machine's own provider.`,
+    )
   }
 
   /** Types into the real composer, preserving whatever the draft already holds. */
