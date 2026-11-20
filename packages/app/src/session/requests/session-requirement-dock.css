@@ -1,0 +1,182 @@
+/**
+ * The clarification dialog reuses the shared dialog, radio, textarea and button surfaces. This file
+ * only re-tints them with the OpenBots accent and turns the answer options into full-width rows; every
+ * selector is scoped to this panel, so no other dialog, radio group or button changes.
+ */
+
+[data-slot="global-dialog-panel"][data-component="session-requirement-dock"] {
+  width: min(680px, calc(100vw - 32px));
+  max-height: min(85vh, calc(100vh - 32px));
+}
+
+[data-component="session-requirement-dock"] [data-slot="global-dialog-icon"] {
+  color: var(--ob-primary);
+  background: color-mix(in oklab, var(--ob-primary) 12%, transparent);
+}
+
+[data-component="session-requirement-dock"] .clarification-question {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid var(--v2-border-border-strong);
+  border-radius: 10px;
+}
+
+[data-component="session-requirement-dock"] .clarification-index {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-top: 1px;
+  border-radius: 5px;
+  background: var(--ob-primary);
+  color: var(--ob-primary-text);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+}
+
+[data-component="session-requirement-dock"] .clarification-note {
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 16px;
+  color: var(--v2-text-text-weak);
+}
+
+[data-component="session-requirement-dock"] .clarification-required {
+  margin-inline-end: 4px;
+  color: var(--ob-primary);
+}
+
+[data-component="session-requirement-dock"] .clarification-answers [data-slot="radio-v2-items"] {
+  gap: 8px;
+}
+
+/* One selectable row per answer, instead of a bordered button that reads as a secondary action. */
+[data-component="session-requirement-dock"] [data-slot="radio-v2-item"] {
+  position: relative;
+  padding: 0;
+  gap: 0;
+  border: 1px solid var(--v2-border-border-strong);
+  border-radius: 8px;
+  background: var(--v2-background-bg-layer-01);
+  transition:
+    background-color 120ms ease-out,
+    border-color 120ms ease-out;
+}
+
+[data-component="session-requirement-dock"]
+  [data-slot="radio-v2-item"]:where(:hover):where(:not([data-disabled], [data-checked])) {
+  border-color: var(--v2-text-text-faint);
+  background: var(--v2-overlay-simple-overlay-hover);
+}
+
+[data-component="session-requirement-dock"] [data-slot="radio-v2-item"][data-checked] {
+  border-color: var(--ob-primary);
+  background: color-mix(in oklab, var(--ob-primary) 7%, var(--v2-background-bg-layer-01));
+}
+
+/* The control floats inside the row and the label covers the rest, so a click anywhere selects it. */
+[data-component="session-requirement-dock"] [data-slot="radio-v2-item-control-stack"] {
+  position: absolute;
+  left: 12px;
+  top: 11px;
+  pointer-events: none;
+}
+
+[data-component="session-requirement-dock"] [data-slot="radio-v2-item-label"] {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  padding: 9px 12px 9px 34px;
+  cursor: pointer;
+}
+
+[data-component="session-requirement-dock"] [data-slot="radio-v2-item-text"] {
+  width: 100%;
+  align-items: stretch;
+  gap: 2px;
+}
+
+[data-component="session-requirement-dock"] [data-slot="radio-v2-item-label-text"] {
+  display: block;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+[data-component="session-requirement-dock"] [data-slot="radio-v2-item-description"] {
+  white-space: normal;
+}
+
+/* A faint 0.5px ring disappears on the dialog's own surface, so the unselected control keeps a 1px one. */
+[data-component="session-requirement-dock"] [data-slot="radio-v2-item-control"] {
+  box-shadow: inset 0 0 0 1px var(--v2-border-border-strong);
+}
+
+[data-component="session-requirement-dock"] [data-slot="radio-v2-item"][data-checked] [data-slot="radio-v2-item-control"] {
+  background: var(--ob-primary);
+  box-shadow: inset 0 0 0 0.5px var(--ob-primary);
+}
+
+[data-component="session-requirement-dock"]
+  [data-slot="radio-v2-item"][data-checked]
+  [data-slot="radio-v2-item-indicator"] {
+  background: #ffffff;
+  box-shadow: none;
+}
+
+/* Selection is never colour alone: the row gains the accent border, the tint and a filled control. */
+[data-component="session-requirement-dock"]
+  [data-slot="radio-v2-item"]:has([data-slot="radio-v2-item-input"]:focus-visible) {
+  outline: 2px solid var(--v2-border-border-focus);
+  outline-offset: 1px;
+}
+
+[data-component="session-requirement-dock"] .clarification-other {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--v2-border-border-strong);
+  border-radius: 8px;
+  background: var(--v2-background-bg-layer-01);
+  transition:
+    background-color 120ms ease-out,
+    border-color 120ms ease-out;
+}
+
+[data-component="session-requirement-dock"] .clarification-other[data-selected] {
+  border-color: var(--ob-primary);
+  background: color-mix(in oklab, var(--ob-primary) 7%, var(--v2-background-bg-layer-01));
+}
+
+[data-component="session-requirement-dock"] .clarification-other > [data-slot="radio-v2-item"] {
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+}
+
+/* The field sits inside the option it belongs to, without a second competing border. */
+[data-component="session-requirement-dock"] .clarification-other-field {
+  padding: 0 12px 12px 34px;
+}
+
+[data-component="session-requirement-dock"] [data-component="textarea-v2"] {
+  width: 100%;
+}
+
+[data-component="session-requirement-dock"] [data-slot="global-dialog-footer"] .ob-button {
+  min-height: 36px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* The one primary action. The shared button keeps every other variant, including this panel's cancel. */
+[data-component="session-requirement-dock"] [data-slot="global-dialog-footer"] .ob-button--primary {
+  --ob-btn-primary: var(--ob-primary);
+  --ob-btn-primary-hover: color-mix(in oklab, var(--ob-primary) 88%, black);
+  --ob-btn-primary-active: color-mix(in oklab, var(--ob-primary) 76%, black);
+  --ob-btn-primary-text: var(--ob-primary-text);
+}

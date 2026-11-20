@@ -2,18 +2,51 @@ import { For, Show, createEffect, createMemo, createSignal, on, type Component }
 import type { RequirementClarification } from "@openbots/client/promise"
 import { Button } from "@openbots/ui/button"
 import { GlobalDialog } from "@openbots/ui/global-dialog"
-import { TextInput } from "@openbots/ui/text-input"
+import { RadioGroup, RadioItem } from "@openbots/ui/radio"
+import { Textarea } from "@openbots/ui/textarea"
 import type { createRequirementRequest } from "./requirement"
+import "./session-requirement-dock.css"
 
 type Model = ReturnType<typeof createRequirementRequest>
 
 type Question = RequirementClarification["questions"][number]
 
-type Draft = { values: string[]; text: string; skipped: boolean }
+/** The radio value for a free-form answer, which is not one of the choices the server supplied. */
+const OTHER_ANSWER = "__clarification_other__"
+
+type Draft = { values: string[]; text: string; other: boolean; skipped: boolean }
 
 type Answer = { skipped: boolean; values: string[] }
 
-const blank = (): Draft => ({ values: [], text: "", skipped: false })
+const blank = (): Draft => ({ values: [], text: "", other: false, skipped: false })
+
+/** The free-form answer, shared by a question without choices and the "Other" row of one with them. */
+const AnswerField: Component<{
+  id: string
+  labelID: string
+  helperID: string
+  errorID: string
+  invalid: boolean
+  disabled: boolean
+  text: string
+  placeholder: string
+  onInput: (value: string) => void
+  onBlur: () => void
+}> = (props) => (
+  <Textarea
+    id={props.id}
+    rows={3}
+    value={props.text}
+    placeholder={props.placeholder}
+    invalid={props.invalid}
+    disabled={props.disabled}
+    aria-labelledby={props.labelID}
+    aria-invalid={props.invalid}
+    aria-describedby={props.invalid ? `${props.helperID} ${props.errorID}` : props.helperID}
+    onInput={(event) => props.onInput(event.currentTarget.value)}
+    onBlur={() => props.onBlur()}
+  />
+)
 
 /**
  * Clarification for the request that is currently withheld.
@@ -26,6 +59,11 @@ const blank = (): Draft => ({ values: [], text: "", skipped: false })
  * A question the project can already answer arrives with the server's `suggestedDefault` filled in.
  * The client never derives that itself, so a release target the server did not suggest is never
  * guessed from the working branch.
+ *
+ * Choices are one real radio group per question: the whole row selects, arrow keys move between rows,
+ * and the selected row is marked by its accent border and tint as well as its control, never by colour
+ * alone. A free-form answer is either the only answer the question has, or the "Other" row of a
+ * question with choices, where it needs text before the question counts as answered.
  */
 export const SessionRequirementDock: Component<{
   model: Model
@@ -70,7 +108,23 @@ export const SessionRequirementDock: Component<{
     return suggested !== undefined && suggested.length > 0 ? suggested : undefined
   }
 
-  const draftFor = (question: Question): Draft => drafts()[question.id] ?? { ...blank(), text: suggestion(question) ?? "" }
+  /**
+   * What the person is currently looking at. A suggestion the server offered as one of the choices
+   * arrives as that choice already selected; anything else fills in the free-form answer.
+   */
+  const draftFor = (question: Question): Draft => {
+    const stored = drafts()[question.id]
+    if (stored !== undefined) return stored
+
+    const suggested = question.suggestedDefault?.trim()
+    if (suggested === undefined || suggested.length === 0) return blank()
+
+    const choice = question.choices.find((item) => item.value === suggested || item.label === suggested)
+
+    return choice === undefined
+      ? { ...blank(), other: true, text: suggested }
+      : { ...blank(), values: [choice.value] }
+  }
 
   const update = (id: string, next: Partial<Draft>) =>
     setDrafts((current) => ({ ...current, [id]: { ...(current[id] ?? blank()), ...next } }))
@@ -84,9 +138,15 @@ export const SessionRequirementDock: Component<{
 
     if (entry.values.length > 0) return { skipped: false, values: entry.values }
 
-    const text = entry.text.trim()
+    // A question without choices is answered by its field; a question with choices only reaches here
+    // through "Other", whose text is the answer.
+    if (entry.other || question.choices.length === 0) {
+      const text = entry.text.trim()
 
-    return { skipped: false, values: text.length > 0 ? [text] : [] }
+      return { skipped: false, values: text.length > 0 ? [text] : [] }
+    }
+
+    return { skipped: false, values: [] }
   }
 
   const unanswered = (question: Question) => {
@@ -143,7 +203,24 @@ export const SessionRequirementDock: Component<{
           dismissible={!props.model.busy()}
           dataComponent="session-requirement-dock"
           title="Clarify before work starts"
-          description={state().request}
+          description="Please answer the required question(s) so work can continue."
+          icon={
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path
+                d="M12 3C16.97 3 21 6.58 21 11c0 4.42-4.03 8-9 8-.62 0-1.23-.05-1.81-.15L5 21l1.02-3.6C4.16 15.9 3 13.56 3 11c0-4.42 4.03-8 9-8Z"
+                stroke="currentColor"
+                stroke-width="1.7"
+                stroke-linejoin="round"
+              />
+              <path
+                d="M9.9 9.4a2.2 2.2 0 1 1 3.1 2c-.6.35-1 .9-1 1.6v.4"
+                stroke="currentColor"
+                stroke-width="1.7"
+                stroke-linecap="round"
+              />
+              <circle cx="12" cy="16.4" r="1" fill="currentColor" />
+            </svg>
+          }
           footer={
             <>
               <div class="flex flex-1 items-center" aria-live="polite">
@@ -167,7 +244,21 @@ export const SessionRequirementDock: Component<{
             </>
           }
         >
-          <div class="flex flex-col gap-3" aria-busy={props.model.busy()}>
+          <div
+            class="flex flex-col gap-3"
+            aria-busy={props.model.busy()}
+            onKeyDown={(event) => {
+              if (event.key !== "Enter" || event.defaultPrevented) return
+              // Enter belongs to the free-form field: there it starts a new line, and Ctrl/Cmd+Enter
+              // submits. Anywhere else in the form Enter submits once every required answer is in.
+              const target = event.target
+              const typing = target instanceof HTMLElement && target.tagName === "TEXTAREA"
+              if (typing && !(event.metaKey || event.ctrlKey)) return
+              if (missing().length > 0 || props.model.busy()) return
+              event.preventDefault()
+              submit()
+            }}
+          >
             <Show when={state().reasons.length > 0}>
               <ul class="m-0 flex flex-col gap-1 pl-4 text-12-regular text-text-weak">
                 <For each={state().reasons}>{(reason) => <li>{reason.detail}</li>}</For>
@@ -196,37 +287,57 @@ export const SessionRequirementDock: Component<{
             </Show>
 
             <For each={questions()}>
-              {(question) => {
+              {(question, index) => {
                 const settled = () => decided().get(question.id)
                 const entry = () => draftFor(question)
                 const inputID = `clarification-${question.id}`
+                const titleID = `${inputID}-title`
                 const helperID = `${inputID}-helper`
                 const errorID = `${inputID}-error`
-                const recommended = () => question.choices.find((choice) => choice.recommended)
+                const otherChosen = () => question.choices.length > 0 && entry().other
+                let section: HTMLElement | undefined
+
+                // Selecting "Other" is a request to describe the answer, so the field it reveals takes
+                // focus. It only follows a change the person made, never the panel's first render.
+                createEffect(
+                  on(
+                    otherChosen,
+                    (chosen) => {
+                      if (!chosen) return
+                      setTimeout(() => section?.querySelector<HTMLTextAreaElement>("textarea")?.focus(), 0)
+                    },
+                    { defer: true },
+                  ),
+                )
 
                 const pick = (value: string) => {
-                  const chosen = entry().values.includes(value)
-                  update(question.id, {
-                    skipped: false,
-                    values: question.choices.length > 0 && !chosen ? [value] : chosen ? [] : [value],
-                  })
+                  if (locked()) return
+
+                  update(
+                    question.id,
+                    value === OTHER_ANSWER
+                      ? { skipped: false, other: true, values: [] }
+                      : { skipped: false, other: false, values: [value] },
+                  )
                 }
 
                 return (
-                  <div
-                    data-question={question.id}
-                    class="flex flex-col gap-2 rounded-[8px] border border-border-weak-base p-3"
-                  >
-                    <div class="flex flex-col gap-1">
-                      <label for={inputID} class="text-13-medium text-text-base">
-                        {question.text}
-                        <Show when={!question.essential}>
-                          <span class="ml-1 text-11-regular text-text-weak">(optional)</span>
-                        </Show>
-                      </label>
-                      <span id={helperID} class="text-11-regular text-text-weak">
+                  <section ref={section} data-question={question.id} class="clarification-question">
+                    <div class="flex flex-col gap-1.5">
+                      <div class="flex items-start gap-2">
+                        <span class="clarification-index" aria-hidden="true">
+                          {index() + 1}
+                        </span>
+                        <h3 id={titleID} class="m-0 flex-1 text-[14px] font-semibold leading-5 text-text-strong">
+                          {question.text}
+                          <Show when={!question.essential}>
+                            <span class="ml-1.5 text-[12px] font-normal text-text-weak">(optional)</span>
+                          </Show>
+                        </h3>
+                      </div>
+                      <p id={helperID} class="m-0 pl-[26px] text-[12.5px] leading-[18px] text-text-weak">
                         {question.reason}
-                      </span>
+                      </p>
                     </div>
 
                     <Show when={settled() !== undefined}>
@@ -240,54 +351,65 @@ export const SessionRequirementDock: Component<{
 
                       <Show when={!entry().skipped}>
                         <Show when={question.choices.length > 0}>
-                          <div class="flex flex-wrap gap-2">
+                          <RadioGroup
+                            class="clarification-answers"
+                            aria-labelledby={titleID}
+                            aria-describedby={helperID}
+                            value={otherChosen() ? OTHER_ANSWER : entry().values[0]}
+                            onChange={(value) => pick(value)}
+                            disabled={locked()}
+                          >
                             <For each={question.choices}>
                               {(choice) => (
-                                <button
-                                  type="button"
-                                  aria-pressed={entry().values.includes(choice.value)}
-                                  classList={{
-                                    "rounded-[6px] border px-2 py-1 text-12-regular transition-colors": true,
-                                    "border-border-strong-base bg-background-strong-base text-text-strong":
-                                      entry().values.includes(choice.value),
-                                    "border-border-weak-base text-text-base hover:text-text-strong": !entry()
-                                      .values.includes(choice.value),
-                                  }}
-                                  onClick={() => pick(choice.value)}
-                                >
-                                  {choice.label}
-                                </button>
+                                <RadioItem
+                                  value={choice.value}
+                                  label={choice.label}
+                                  description={choice.recommended ? "Suggested for this project" : undefined}
+                                />
                               )}
                             </For>
-                          </div>
-                          <Show when={recommended()}>
-                            {(choice) => (
-                              <span class="text-11-regular text-text-weak">
-                                This project suggests {choice().label}.
-                              </span>
-                            )}
-                          </Show>
+                            <div class="clarification-other" data-selected={otherChosen() ? "" : undefined}>
+                              <RadioItem value={OTHER_ANSWER} label="Other — describe your answer" />
+                              <Show when={otherChosen()}>
+                                <div class="clarification-other-field">
+                                  <AnswerField
+                                    id={inputID}
+                                    labelID={titleID}
+                                    helperID={helperID}
+                                    errorID={errorID}
+                                    invalid={invalid(question)}
+                                    disabled={locked()}
+                                    text={entry().text}
+                                    placeholder="Enter your answer or additional details..."
+                                    onInput={(text) => update(question.id, { text })}
+                                    onBlur={() => review(question.id)}
+                                  />
+                                </div>
+                              </Show>
+                            </div>
+                          </RadioGroup>
                         </Show>
 
-                        <TextInput
-                          id={inputID}
-                          value={entry().text}
-                          placeholder={question.choices.length > 0 ? "Or describe your answer" : "Your answer"}
-                          invalid={invalid(question)}
-                          aria-invalid={invalid(question)}
-                          aria-describedby={invalid(question) ? `${helperID} ${errorID}` : helperID}
-                          onInput={(event) => update(question.id, { text: event.currentTarget.value })}
-                          onBlur={() => review(question.id)}
-                          onKeyDown={(event) => {
-                            if (event.key === "Enter") submit()
-                          }}
-                        />
+                        <Show when={question.choices.length === 0}>
+                          <AnswerField
+                            id={inputID}
+                            labelID={titleID}
+                            helperID={helperID}
+                            errorID={errorID}
+                            invalid={invalid(question)}
+                            disabled={locked()}
+                            text={entry().text}
+                            placeholder="Your answer"
+                            onInput={(text) => update(question.id, { text })}
+                            onBlur={() => review(question.id)}
+                          />
+                        </Show>
 
                         <Show when={suggestion(question)}>
                           {(suggested) => (
-                            <span class="text-11-regular text-text-weak">
+                            <p class="clarification-note">
                               Filled in from this project: {suggested()}. Change it if it is not what you want.
-                            </span>
+                            </p>
                           )}
                         </Show>
 
@@ -299,9 +421,14 @@ export const SessionRequirementDock: Component<{
 
                         <Show
                           when={question.essential}
-                          fallback={<span class="text-11-regular text-text-weak">This question does not block work.</span>}
+                          fallback={<p class="clarification-note">This question does not block work.</p>}
                         >
-                          <span class="text-11-regular text-text-weak">Required before work can start.</span>
+                          <p class="clarification-note">
+                            <span aria-hidden="true" class="clarification-required">
+                              *
+                            </span>
+                            Required before work can start.
+                          </p>
                         </Show>
 
                         <Show when={!question.essential}>
@@ -315,7 +442,7 @@ export const SessionRequirementDock: Component<{
                         </Show>
                       </Show>
                     </Show>
-                  </div>
+                  </section>
                 )
               }}
             </For>
