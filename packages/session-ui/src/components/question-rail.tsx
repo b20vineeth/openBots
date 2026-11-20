@@ -3,19 +3,24 @@ import { questionPreview, questionTitle, activeQuestionIndex, type QuestionItem 
 import "./question-rail.css"
 
 /**
- * Constant gap between markers. Points never compress for long conversations: the marker column
- * scrolls instead, so every point keeps a consistent, selectable spacing.
+ * Constant gap between marker targets. Points never compress for long conversations: the marker
+ * column scrolls instead, so every point keeps a consistent, selectable spacing.
+ *
+ * A target is 12px tall, so a 4px gap gives a 16px pitch. The visible line inside it is only 2px.
  */
-const markerGap = 8
+const markerGap = 4
+
+/** One turn is not a conversation to navigate; the rail appears with the second turn. */
+const minimumTurns = 2
 
 /**
- * Compact floating navigation rail for the questions in the open conversation.
+ * Minimal navigation rail for the questions in the open conversation.
  *
- * One marker per user turn; assistant streams, tools and task updates never create markers. The
- * markers are a tight vertical stack with a fixed gap, pinned to the right edge and centred in the
- * available height, so their distance never depends on the conversation length. Hovering or focusing
- * a marker opens a single tooltip for the whole rail, so a conversation with hundreds of questions
- * still has one tooltip mounted.
+ * One short horizontal line per user turn; assistant streams, tools and task updates never create
+ * markers. The lines are a tight vertical stack with a fixed gap, pinned to the right edge and
+ * centred in the available height, so their distance never depends on the conversation length.
+ * Hovering or focusing a marker opens a single tooltip for the whole rail, so a conversation with
+ * hundreds of questions still has one tooltip mounted.
  */
 export function QuestionRail(props: {
   questions: readonly QuestionItem[]
@@ -30,6 +35,7 @@ export function QuestionRail(props: {
   let markers: HTMLDivElement | undefined
   let tooltip: HTMLDivElement | undefined
   let host: HTMLElement | undefined
+  let observer: ResizeObserver | undefined
   let frame: number | undefined
   const [anchor, setAnchor] = createSignal<{ top: number; right: number }>()
 
@@ -62,7 +68,7 @@ export function QuestionRail(props: {
 
     setAnchor({
       top: Math.min(Math.max(centred, minimum), Math.max(minimum, maximum)),
-      // The rail's right offset (12px) plus the gap keeps the bubble clear of the point column.
+      // The rail's right offset (10px) plus the gap keeps the bubble clear of the marker column.
       right: window.innerWidth - rect.left + 10,
     })
   }
@@ -79,8 +85,30 @@ export function QuestionRail(props: {
     else if (box.bottom > view.bottom - markerGap) markers.scrollTop += box.bottom - (view.bottom - markerGap)
   }
 
+  /**
+   * Binds the rail to whichever element currently contains the conversation.
+   *
+   * The overlay host is not guaranteed to be the same node at mount time: the timeline can replace
+   * the layer it renders its overlay into, and a cached parent then measures an empty tree and never
+   * reports an active turn. Binding again on measure keeps the same single scroll listener.
+   */
+  const attach = () => {
+    const next = rail?.parentElement ?? undefined
+
+    if (next === host) return
+    host?.removeEventListener("scroll", schedule, { capture: true })
+    observer?.disconnect()
+    if (host) delete host.dataset.questionRailHost
+    host = next
+    host?.addEventListener("scroll", schedule, { capture: true, passive: true })
+    if (host) observer?.observe(host)
+    // Reserving the gutter on the timeline wrapper keeps the rail out of the reading column.
+    if (host) host.dataset.questionRailHost = ""
+  }
+
   const measure = () => {
     frame = undefined
+    attach()
     if (!host) return
     // The rail is overlaid on the timeline, so every mounted turn is a descendant of its host.
     const threshold = host.getBoundingClientRect().top + top() + 8
@@ -106,21 +134,40 @@ export function QuestionRail(props: {
   })
 
   onMount(() => {
-    host = rail?.parentElement ?? undefined
     // Scroll does not bubble, but it still captures; one listener then covers whichever nested
     // element the timeline actually scrolls.
-    host?.addEventListener("scroll", schedule, { capture: true, passive: true })
+    // Opening or closing a side panel resizes the conversation without a window resize, so the
+    // reading position has to be re-measured when the host itself changes size.
+    observer = new ResizeObserver(schedule)
+    attach()
     window.addEventListener("resize", schedule)
     schedule()
 
     onCleanup(() => {
       host?.removeEventListener("scroll", schedule, { capture: true })
+      if (host) delete host.dataset.questionRailHost
       window.removeEventListener("resize", schedule)
+      observer?.disconnect()
       if (frame !== undefined) cancelAnimationFrame(frame)
     })
   })
 
   const dismiss = () => setOpened(undefined)
+
+  // A preview opened by hover has no focused marker, so Escape has to work from the document, not
+  // only from the rail's own key handler.
+  createEffect(() => {
+    if (opened() === undefined) return
+
+    const close = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return
+      event.preventDefault()
+      dismiss()
+    }
+
+    document.addEventListener("keydown", close)
+    onCleanup(() => document.removeEventListener("keydown", close))
+  })
 
   const show = (index: number) => {
     setOpened(index)
@@ -160,7 +207,7 @@ export function QuestionRail(props: {
   }
 
   return (
-    <Show when={items().length > 0}>
+    <Show when={items().length >= minimumTurns}>
       <div
         ref={(element) => (rail = element)}
         data-component="question-rail"
