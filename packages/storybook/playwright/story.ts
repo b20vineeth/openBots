@@ -34,7 +34,15 @@ export const story = test.extend<{
           .map(([key, value]) => `${key}:${value}`)
           .join(";"),
       )
-      await page.goto(`/iframe.html?${query}`)
+      const navigate = () => page.goto(`/iframe.html?${query}`)
+      // A Vite dependency reload replaces the document while the navigation is in flight, and the
+      // browser reports that as an aborted navigation rather than a page failure. The reload has
+      // finished by the time the error arrives, so the navigation is attempted once more; a real
+      // navigation failure still surfaces from the second attempt.
+      await navigate().catch((error: unknown) => {
+        if (!/ERR_ABORTED|frame was detached/i.test(String(error))) throw error
+        return navigate()
+      })
       const root = page.locator("#storybook-root")
       await expect(root).toBeVisible({ timeout: 30_000 })
       return root

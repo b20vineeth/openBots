@@ -17,6 +17,13 @@ const MAX_STDOUT = 1024 * 1024
 const MAX_STDERR = 64 * 1024
 const KILL_GRACE_MS = 1500
 
+/**
+ * How long a launcher may stay silent past the deadline it was given before the host stops waiting.
+ * The deadline itself is enforced by the launcher, so a wedged launcher is exactly the process that
+ * never reaches it. The margin is for a real launcher's own teardown, not for slow commands.
+ */
+export const WATCHDOG_GRACE_MS = 60_000
+
 /** The exit code the launcher reports for a job it terminated because its deadline elapsed. */
 export const TIMEOUT_EXIT = 124
 
@@ -86,9 +93,22 @@ export function start(input: {
   readonly request: Readonly<Record<string, unknown>>
   readonly cancelFile: string
   readonly executionId: string
+  /** Bound on the launcher staying silent. Defaults to the grace margin alone for direct callers. */
+  readonly watchdogMs?: number
 }): Run {
   let settle: (outcome: Outcome) => void = () => {}
   let finished = false
+  let watchdog: ReturnType<typeof setTimeout> | undefined
+  let watchdogFired = false
+  let childExited = false
+  const watchdogMs = input.watchdogMs ?? WATCHDOG_GRACE_MS
+  const watchdogReason = () => `launcher_watchdog_timeout: no response after ${watchdogMs}ms`
+  // Every outcome disarms the watchdog, so a settled execution cannot later kill an unrelated child.
+  const finish = (outcome: Outcome) => {
+    if (watchdog !== undefined) clearTimeout(watchdog)
+    watchdog = undefined
+    settle(outcome)
+  }
   const exited = new Promise<Outcome>((resolve) => {
     settle = (outcome) => {
       if (finished) return
@@ -98,6 +118,9 @@ export function start(input: {
   })
 
   const child = spawn(input.launcherPath, [], { stdio: ["pipe", "pipe", "pipe"], windowsHide: true })
+  // The record is what lets a later sweep recover this execution's profile if this process dies
+  // before the launcher reports. It is not needed once the execution settles.
+  void WindowsSandboxDriver.remember({ request: input.request, pid: child.pid }).catch(() => false)
   let stdout = ""
   let stderr = ""
   child.stdout.on("data", (chunk: Buffer) => {
@@ -106,8 +129,16 @@ export function start(input: {
   child.stderr.on("data", (chunk: Buffer) => {
     if (stderr.length < MAX_STDERR) stderr += chunk.toString()
   })
-  child.on("error", (error) => settle({ status: "failed", reason: `launcher_error: ${error.message}` }))
-  child.on("close", (code) => {
+  // Recorded before the close event so a delayed escalation can tell "this child is gone" from
+  // "this pid was reused".
+  child.on("exit", () => {
+    childExited = true
+  })
+  child.on("error", (error) => {
+    void WindowsSandboxDriver.forget(input.executionId)
+    finish({ status: "failed", reason: `launcher_error: ${error.message}` })
+  })
+  child.on("close", (code, signal) => {
     const response = parse(stdout)
     if (!response) {
       // The launcher died before it could report or clean up. Recovery removes only this expiring
@@ -115,30 +146,68 @@ export function start(input: {
       // rights of the attempt that was interrupted.
       void WindowsSandboxDriver.reconcile({ launcherPath: input.launcherPath, request: input.request })
         .catch(() => false)
-        .then(() =>
-          settle({ status: "failed", reason: `launcher_invalid_response: exit ${String(code)} ${stderr}`.trim() }),
-        )
+        .then((recovered) => {
+          // A recovered execution leaves nothing for a sweep to finish, so its record goes too. A
+          // failed recovery keeps the record: that is the case the next sweep exists for.
+          if (recovered) void WindowsSandboxDriver.forget(input.executionId)
+          finish({
+            status: "failed",
+            reason: watchdogFired ? watchdogReason() : failureReason(code, signal, stderr),
+          })
+        })
       return
     }
     // A refusal is reported with its own reason: a request the launcher refused before it could echo
     // the execution id still came from this launcher's stdout, so its code is the answer the caller
     // needs instead of an anonymous mismatch.
+    // The launcher answered, so it cleaned up after itself on every path it controls.
+    void WindowsSandboxDriver.forget(input.executionId)
     const foreign = response.executionId !== undefined && response.executionId !== input.executionId
     if (response.status === "error" && !foreign)
-      return settle({
+      return finish({
         status: "failed",
         reason: `launcher_refused: ${response.error?.code ?? "unknown"}${response.error?.message ? `: ${response.error.message}` : ""}`,
       })
     if (response.executionId !== input.executionId)
-      return settle({ status: "failed", reason: "launcher_execution_mismatch" })
+      return finish({ status: "failed", reason: "launcher_execution_mismatch" })
     if (response.driver !== "windows-appcontainer" || response.confinementVerified !== true)
-      return settle({ status: "failed", reason: "launcher_confinement_unverified" })
-    if (typeof response.exitCode !== "number") return settle({ status: "failed", reason: "launcher_missing_exit_code" })
-    if (response.status === "timeout") return settle({ status: "timeout", exit: response.exitCode })
-    if (response.status === "cancelled") return settle({ status: "killed", exit: response.exitCode })
-    settle({ status: "exited", exit: response.exitCode })
+      return finish({ status: "failed", reason: "launcher_confinement_unverified" })
+    if (typeof response.exitCode !== "number") return finish({ status: "failed", reason: "launcher_missing_exit_code" })
+    if (response.status === "timeout") return finish({ status: "timeout", exit: response.exitCode })
+    if (response.status === "cancelled") return finish({ status: "killed", exit: response.exitCode })
+    finish({ status: "exited", exit: response.exitCode })
   })
   child.stdin.end(JSON.stringify(input.request))
+
+  // A launcher that never answers cannot hold the execution open: the command deadline lives inside
+  // the launcher, so a wedged launcher is precisely the process that never enforces it. The cancel
+  // file asks it to stop the job; the kill is the backstop; and the outcome is settled locally because
+  // a wedged child can defer its close event indefinitely.
+  watchdog = setTimeout(() => {
+    if (finished) return
+    watchdogFired = true
+    try {
+      writeFileSync(input.cancelFile, "cancel")
+    } catch {
+      // The kill below does not depend on the flag being writable.
+    }
+    child.kill()
+    // A kill can report success and still leave the process behind (a packaged or re-launched child
+    // is not the process that was spawned), so the escalation is by pid. It is skipped once this
+    // child has exited: a released pid can belong to an unrelated process, and signalling that one
+    // would be worse than leaving a wedged child alone.
+    setTimeout(() => {
+      if (finished) return
+      if (!childExited && child.pid !== undefined) {
+        try {
+          process.kill(child.pid, "SIGKILL")
+        } catch {
+          // Already gone: the outcome below is what the caller needs either way.
+        }
+      }
+      setTimeout(() => finish({ status: "failed", reason: watchdogReason() }), KILL_GRACE_MS)
+    }, KILL_GRACE_MS)
+  }, watchdogMs)
 
   // The cancel file is the normal path; the kill is the backstop that holds even when the launcher
   // cannot observe the file. Closing the launcher kills the job object, so neither path can leave a
@@ -160,6 +229,22 @@ export function start(input: {
   }
 
   return { pid: child.pid, exited, cancel, stop }
+}
+
+/**
+ * Why a launcher produced no usable response.
+ *
+ * A null exit code means the process was terminated instead of exiting, which is a different fact
+ * from an unparsable answer: a launcher killed while it was still working (a caller deadline, a job
+ * teardown, or something outside this process) must not read as a corrupt response, or a caller
+ * cannot tell a slow launch from a broken one. The terminating signal and the launcher's own stderr
+ * are kept for the same reason.
+ */
+export function failureReason(code: number | null, signal: string | null, stderr: string) {
+  const detail = stderr.trim()
+  const suffix = detail === "" ? "" : ` ${detail}`
+  if (code === null) return `launcher_terminated: signal ${signal ?? "unknown"}${suffix}`
+  return `launcher_invalid_response: exit ${code}${suffix}`
 }
 
 interface Response {

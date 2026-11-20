@@ -7,48 +7,27 @@ import { createQuoteHarness, type QuoteHarness } from "../quote/harness"
 import { createProviderFixture } from "../support/quote-provider"
 
 /**
- * File Activity in the real packaged Electron renderer.
+ * Response Changes in the real packaged Electron renderer.
  *
- * The section is new, but everything it opens already shipped: the review side panel's diff viewer,
- * the file browser's preview, the turn-diff cache and the assistant timeline. Only the model is
- * scripted; the backend runs the read/write tools itself, so the section reflects real tool parts.
+ * A response's recorded changes are a single summary row, and the row opens the docked panel. Only
+ * the model is scripted; the backend runs the write tools itself, so every count and diff comes from
+ * what the turn actually recorded.
  */
 
 const provider = createProviderFixture()
 let harness: QuoteHarness
 let sessionID = ""
-const project = "File Activity"
-// One action per prompt: a compound request is decomposed into task conversations, which would run
-// the scripted tools outside the conversation under test.
+const project = "Response Changes"
 const prompt = "Write src/activity.ts"
-// A throwaway git workspace: the review panel compares against a real repository, and no tool ever
-// writes into the machine's own home directory.
-const workspace = mkdtempSync(path.join(tmpdir(), "openbots-file-activity-"))
+// A throwaway git workspace: recorded diffs compare against a real repository, and no tool ever writes
+// into the machine's own home directory.
+const workspace = mkdtempSync(path.join(tmpdir(), "openbots-response-changes-"))
 
 const page = () => harness.page!
-const section = () => page().locator('[data-component="file-activity"]').last()
-const panel = () => page().locator("#review-panel")
-const tab = (name: string) => section().getByRole("tab", { name: new RegExp(`^${name}`) })
-const rows = () => section().locator('[data-slot="file-activity-file"]')
-
-async function expand() {
-  await expect(section()).toBeVisible({ timeout: 120_000 })
-  if ((await section().getAttribute("data-open")) !== "true") {
-    await section().locator('[data-slot="file-activity-toggle"]').click()
-  }
-  await expect(section()).toHaveAttribute("data-open", "true")
-}
-
-async function counts() {
-  return section()
-    .locator('[data-slot="file-activity-tab"]')
-    .evaluateAll((elements) =>
-      elements.map((element) => ({
-        label: element.textContent?.replace(/\d+$/, "").trim() ?? "",
-        count: Number(element.querySelector('[data-slot="file-activity-tab-count"]')?.textContent ?? -1),
-      })),
-    )
-}
+const summaries = () => page().locator('[data-component="response-changes-summary"]')
+const summary = () => summaries().last()
+const panel = () => page().locator('[data-component="response-changes-panel"]')
+const fileRows = () => panel().locator('[data-slot="response-changes-file"]')
 
 /** The first message on screen, with its offset from the transcript viewport. */
 async function viewportAnchor() {
@@ -63,10 +42,14 @@ async function viewportAnchor() {
       return rect.bottom > root.top + 40 && rect.top < root.bottom
     })
 
-    return node
-      ? { id: node.dataset.messageId ?? "", offset: node.getBoundingClientRect().top - root.top }
-      : undefined
+    return node ? { id: node.dataset.messageId ?? "", offset: node.getBoundingClientRect().top - root.top } : undefined
   })
+}
+
+async function openPanel() {
+  await expect(summary()).toBeVisible({ timeout: 120_000 })
+  await summary().click()
+  await expect(panel()).toBeVisible()
 }
 
 test.describe.configure({ mode: "serial" })
@@ -95,10 +78,11 @@ test.beforeAll(async () => {
     {
       toolCalls: [
         {
-          name: "write",
+          name: "edit",
           args: {
             path: "src/activity.ts",
-            content: "export const activity = 1\nexport const second = 2\nexport const third = 3\n",
+            oldString: "export const activity = 0",
+            newString: "export const activity = 1\nexport const second = 2\nexport const third = 3",
           },
         },
       ],
@@ -106,206 +90,160 @@ test.beforeAll(async () => {
   ])
   await harness.type(prompt)
   await harness.send()
-  await expand()
 })
 
 test.afterAll(async () => {
-  console.log(`[file-activity] renderer errors: ${harness?.logs.join(" | ") ?? "none"}`)
+  console.log(`[response-changes] renderer errors: ${harness?.logs.join(" | ") ?? "none"}`)
   await harness?.close()
   provider?.stop()
   rmSync(workspace, { recursive: true, force: true })
 })
 
-test("OB-FILE-01 the turn's change is a compact section below its reply", async () => {
-  const assistant = page().locator('[data-slot="session-turn-message-header"][data-role="assistant"]').last()
-  const user = page().locator('[data-slot="session-turn-message-header"][data-role="user"]').last()
+test("OB-RC-01 a response shows one compact summary row and no inline file activity", async () => {
+  await expect(summary()).toBeVisible({ timeout: 120_000 })
+  await expect(page().locator('[data-component="file-activity"]')).toHaveCount(0)
+  await expect(summary()).toContainText("1 file changed")
+  await expect(summary().locator('[data-slot="response-changes-summary-added"]')).toHaveText("+3")
+  await expect(summary().locator('[data-slot="response-changes-summary-deleted"]')).toHaveText("−1")
 
-  await expect(assistant).toContainText("OpenBots")
-  await expect(assistant.locator('[data-slot="brand-icon"]')).toBeVisible()
-  await expect(assistant.locator('[data-slot="brand-icon"]')).toHaveCSS("width", "20px")
-  await expect(assistant.locator('[data-slot="brand-icon"]')).toHaveCSS("height", "20px")
-  await expect(user).toContainText("You")
-
-  const card = page()
-    .locator('[data-timeline-row="AssistantPart"]:not([data-assistant-joined]) [data-slot="session-turn-assistant-content"]')
-    .first()
-  await expect(card).toHaveCSS("padding-top", "12px")
-  await expect(card).toHaveCSS("padding-left", "14px")
-  await expect(card.locator('[data-slot="session-turn-message-header"]')).toHaveCSS("margin-bottom", "8px")
-  await expect(page().locator('[data-slot="session-turn-file-activity"]').last()).toHaveCSS("margin-top", "12px")
-  await expect(section()).toHaveCSS("margin-top", "0px")
-
-  const finalCard = await page().locator('[data-slot="session-turn-assistant-content"]').last().boundingBox()
-  const composer = await page().locator('[data-component="composer-editor"]').boundingBox()
-  if (finalCard && composer) expect(finalCard.y + finalCard.height).toBeLessThanOrEqual(composer.y)
-
-  await expect(section().getByText("File Activity", { exact: true })).toBeVisible()
-  await expect(section()).toHaveAttribute("data-tab", "changed")
-
-  await expect.poll(counts).toEqual([
-    { label: "Changed", count: 1 },
-    { label: "Analyzed", count: 0 },
-    { label: "All", count: 1 },
-  ])
-
-  await expect(rows().first()).toContainText("activity.ts")
-  await expect(rows().first()).toContainText("src")
-  // The real diff's added-line count, not a number the assistant wrote.
-  await expect(rows().first().locator('[data-slot="file-activity-added"]')).toHaveText("+3")
-  await harness.capture("file-activity-expanded")
+  const box = await summary().boundingBox()
+  expect(box?.height ?? 0).toBeLessThanOrEqual(32)
+  await harness.capture("response-changes-summary")
 })
 
-test("OB-FILE-02 a changed file opens its real diff in the side panel without moving the chat", async () => {
-  // A constrained viewport makes this short conversation overflow, so there is a real scroll position to hold.
-  // The constraints are test geometry only; the virtualizer and side panel are the production components.
+test("OB-RC-02 the summary opens the response panel with its files, totals and recorded diff", async () => {
+  // A constrained viewport gives the transcript a real scroll position to hold.
   const constraint = await page().addStyleTag({
-    content: '[data-slot="session-timeline-scroll"] .scroll-view__viewport{max-height:320px !important}',
+    content: '[data-slot="session-timeline-scroll"] .scroll-view__viewport{max-height:160px !important}',
   })
   const scroller = page().locator('[data-slot="session-timeline-scroll"] .scroll-view__viewport')
   await expect
     .poll(() => scroller.evaluate((element) => element.scrollHeight - element.clientHeight), { timeout: 10_000 })
-    .toBeGreaterThan(200)
-
-  // Real wheel input over the transcript: the virtualizer unpins from user scrolling, not from a
-  // programmatic scrollTop write, and an unpinned reader must keep their place when a panel opens.
-  const box = await scroller.boundingBox()
-  if (box) {
-    await page().mouse.move(box.x + box.width / 2, box.y + box.height / 2)
-    // Establish the reader's own position with real input; the shortened cards can fit the normal
-    // window, so the test must not depend on the transcript already being scrolled to the end.
+    .toBeGreaterThan(40)
+  const scrollerBox = await scroller.boundingBox()
+  if (scrollerBox) {
+    await page().mouse.move(scrollerBox.x + scrollerBox.width / 2, scrollerBox.y + scrollerBox.height / 2)
     await page().mouse.wheel(0, 400)
     await page().mouse.wheel(0, -350)
-    await expect
-      .poll(() => scroller.evaluate((element) => element.scrollTop), { timeout: 10_000 })
-      .toBeGreaterThan(0)
+    await expect.poll(() => scroller.evaluate((element) => element.scrollTop), { timeout: 10_000 }).toBeGreaterThan(0)
   }
   const before = await viewportAnchor()
   expect(before).toBeDefined()
 
-  // A DOM click does not scroll the row into view, so the measurement is the reader's own position.
-  await rows().first().evaluate((element) => (element as HTMLElement).click())
-
+  await summary().evaluate((element) => (element as HTMLElement).click())
   await expect(panel()).toBeVisible()
-  // A fresh project has no repository, and the existing review panel says so. Use its own action once;
-  // afterwards the written file is a real untracked change with a real diff.
-  const createRepository = panel().getByRole("button", { name: "Create Git repository" })
-  if ((await createRepository.count()) > 0) {
-    await createRepository.click()
-    await expect(createRepository).toHaveCount(0, { timeout: 120_000 })
-  }
+  await expect(panel().getByRole("heading", { name: "Response changes" })).toBeVisible()
+  await expect(panel()).toContainText("1 file changed")
+  await expect(fileRows().first()).toContainText("activity.ts")
+  await expect(fileRows().first()).toContainText("src")
+  await expect(fileRows().first()).toContainText("+3")
 
-  await expect(panel()).toContainText("activity.ts")
-  await expect(panel()).toContainText("export const activity")
-  // The existing viewer's own controls: inline and side-by-side modes, file navigation and resizing.
-  await expect(panel().locator('[data-slot="session-review-v2-toolbar"]')).toBeVisible()
-  await expect(panel().getByRole("button", { name: "Split diff" })).toBeVisible()
-  await expect(panel().getByRole("button", { name: "Unified diff" })).toBeVisible()
-  await expect(panel().locator('[data-slot="session-review-v2-sidebar-resize"]')).toHaveCount(1)
-
+  // Opening the panel never moves the transcript.
   const opened = await viewportAnchor()
   expect(opened?.id).toBe(before?.id)
   expect(Math.abs((opened?.offset ?? 0) - (before?.offset ?? 0))).toBeLessThanOrEqual(4)
-  await constraint.evaluate((element) => element.remove())
-  await harness.capture("file-activity-diff-panel")
 
-  await page().getByRole("button", { name: "Toggle review" }).click()
-  await expect(panel()).toHaveAttribute("aria-hidden", "true")
+  await fileRows().first().click()
+  const diff = panel().locator('[data-slot="response-changes-diff"]')
+  await expect(diff).toBeVisible()
+  await expect(diff).toContainText("export const second = 2")
+  await expect(panel().getByRole("button", { name: "Unified" })).toBeVisible()
+  await expect(panel().getByRole("button", { name: "Split" })).toBeVisible()
+  await expect(panel().getByRole("button", { name: "Open src/activity.ts in the editor" })).toBeVisible()
+  await expect(panel().getByRole("button", { name: "Copy the added code" })).toBeVisible()
+  await harness.capture("response-changes-diff")
+
+  // Side-by-side keeps the same recorded change.
+  await panel().getByRole("button", { name: "Split" }).click()
+  await expect(diff).toContainText("export const third = 3")
+  await harness.capture("response-changes-split")
+
+  await panel().getByRole("button", { name: "Back to changed files" }).click()
+  await expect(fileRows().first()).toContainText("activity.ts")
+  await constraint.evaluate((element) => element.remove())
+
+  await panel().getByRole("button", { name: "Close response changes" }).click()
+  await expect(panel()).toHaveCount(0)
 })
 
-test("OB-FILE-03 a second turn divides changed from analyzed and opens the file preview", async () => {
+test("OB-RC-03 a second response shows only its own changes, and repeats of one file collapse", async () => {
   provider.setScript([
     {
       toolCalls: [
-        { name: "read", args: { path: "src/activity.ts", offset: 2, limit: 2 } },
         { name: "write", args: { path: "src/follow-up.ts", content: "export const followUp = true\n" } },
+        {
+          name: "edit",
+          args: { path: "src/follow-up.ts", oldString: "export const followUp = true", newString: "export const followUp = 1" },
+        },
       ],
     },
   ])
 
-  await harness.type("Inspect the module")
+  await harness.type("Add the follow-up module")
   await harness.send()
 
-  // Wait for this turn's own section: expanding too early only finds the first turn's open section.
-  await expect
-    .poll(() => page().locator('[data-component="file-activity"]').count(), { timeout: 120_000 })
-    .toBe(2)
-  await expand()
-  await expect(page().locator('[data-timeline-row="TurnGap"]').first()).toHaveCSS("height", "24px")
-  await expect(section()).toHaveAttribute("data-tab", "changed")
-  await expect.poll(counts, { timeout: 120_000 }).toEqual([
-    { label: "Changed", count: 1 },
-    { label: "Analyzed", count: 1 },
-    { label: "All", count: 2 },
-  ])
+  await expect.poll(() => summaries().count(), { timeout: 120_000 }).toBe(2)
+  const second = summaries().last()
+  await expect(second).toContainText("1 file changed")
 
-  await tab("Analyzed").click()
-  await expect(section()).toHaveAttribute("data-tab", "analyzed")
-  await expect(rows().first()).toContainText("activity.ts")
-  await expect(rows().first().locator('[data-slot="file-activity-ranges"]')).toHaveText("L2–3")
-  await expect(rows().first()).toContainText("read")
-
-  await rows().first().click()
+  // The older response still reports its own file, not the newer one.
+  await summaries().first().click()
   await expect(panel()).toBeVisible()
-  await expect(panel()).toContainText("export const activity")
-  await harness.capture("file-activity-file-panel")
+  await expect(panel()).toContainText("activity.ts")
+  await expect(panel()).not.toContainText("follow-up.ts")
+  await panel().getByRole("button", { name: "Close response changes" }).click()
 
-  await page().getByRole("button", { name: "Toggle review" }).click()
-  await expect(panel()).toHaveAttribute("aria-hidden", "true")
-
-  await tab("All").click()
-  await expect(rows()).toHaveCount(2)
-  await expect(rows().locator('[data-slot="file-activity-file-name"]')).toHaveText(["activity.ts", "follow-up.ts"])
+  await second.click()
+  await expect(panel()).toBeVisible()
+  await expect(panel()).toContainText("follow-up.ts")
+  await expect(panel()).not.toContainText("activity.ts")
+  await harness.capture("response-changes-second-response")
+  await panel().getByRole("button", { name: "Close response changes" }).click()
 })
 
-test("OB-FILE-04 the section follows the light and dark themes", async () => {
+test("OB-RC-04 the panel follows the themes and becomes an overlay in a narrow window", async () => {
   await harness.openAppearance()
   await harness.selectScheme("dark")
   await harness.closeSettings()
-  await expand()
-  await harness.capture("file-activity-dark")
+  await openPanel()
+  const dark = await panel().evaluate((element) => getComputedStyle(element).backgroundColor)
+  expect(dark).not.toBe("rgba(0, 0, 0, 0)")
+  await harness.capture("response-changes-dark")
 
-  await page().evaluate(() => window.resizeTo(1100, 700))
-  await page().waitForTimeout(500)
-  const narrow = await page().evaluate(() => {
-    const viewport = document.querySelector('[data-slot="session-timeline-scroll"] .scroll-view__viewport')
-    const composer = document.querySelector('[data-component="session-composer-dock"]')
+  await page().evaluate(() => window.resizeTo(1000, 700))
+  await expect(page().locator('[data-slot="response-changes-overlay"]')).toBeVisible({ timeout: 10_000 })
+  const layout = await page().evaluate(() => {
+    const chat = document.querySelector('[data-slot="session-chat-panel"]')?.getBoundingClientRect()
+    const overlay = document.querySelector('[data-slot="response-changes-overlay"]')?.getBoundingClientRect()
 
-    return {
-      viewportBottom: viewport?.getBoundingClientRect().bottom,
-      composerTop: composer?.getBoundingClientRect().top,
-      width: window.innerWidth,
-      height: window.innerHeight,
-    }
+    return { chatWidth: chat?.width ?? 0, overlayWidth: overlay?.width ?? 0, viewport: window.innerWidth }
   })
-  expect(Math.round(narrow.viewportBottom ?? 0)).toBeLessThanOrEqual(Math.round(narrow.composerTop ?? -1))
-  await harness.capture("file-activity-narrow")
-  await expect(page().locator('[data-timeline-row="AssistantPart"]').first()).toBeVisible()
+  expect(layout.overlayWidth).toBeGreaterThan(0)
+  expect(layout.chatWidth).toBeGreaterThan(layout.viewport * 0.5)
+  await harness.capture("response-changes-narrow-overlay")
+
+  await panel().getByRole("button", { name: "Close response changes" }).click()
   await page().evaluate(() => window.resizeTo(1280, 800))
-
-  const dark = await section().evaluate((element) => ({
-    background: getComputedStyle(element).backgroundColor,
-    title: getComputedStyle(element.querySelector('[data-slot="file-activity-title"]')!).color,
-  }))
-  expect(dark.background).not.toBe("rgba(0, 0, 0, 0)")
-  expect(dark.title).not.toBe("")
-
   await harness.openAppearance()
   await harness.selectScheme("light")
   await harness.closeSettings()
 })
 
-test("OB-FILE-05 activity is rebuilt from persisted tool evidence after a restart", async () => {
-  await harness.restart()
-  if ((await section().count()) === 0) await harness.openConversation(await harness.title(sessionID))
-  await expand()
+test("OB-RC-05 Escape closes the panel and reopening it never shows stale changes", async () => {
+  await expect(summaries().first()).toBeVisible({ timeout: 120_000 })
+  await summaries().first().click()
+  await expect(panel()).toBeVisible()
+  await expect(panel()).toContainText("activity.ts")
 
-  await expect.poll(counts, { timeout: 120_000 }).toEqual([
-    { label: "Changed", count: 1 },
-    { label: "Analyzed", count: 1 },
-    { label: "All", count: 2 },
-  ])
-  await expect(rows().filter({ hasText: "follow-up.ts" })).toHaveCount(1)
-  await tab("All").click()
-  await expect(rows().filter({ hasText: "activity.ts" })).toHaveCount(1)
-  await expect(rows().filter({ hasText: "follow-up.ts" })).toHaveCount(1)
+  // Escape steps out of the open file first, then closes the panel from its list.
+  await page().keyboard.press("Escape")
+  await expect(panel()).toHaveCount(0)
+
+  await summaries().first().click()
+  await expect(panel()).toBeVisible()
+  await expect(fileRows()).toHaveCount(1)
+  await expect(panel()).toContainText("activity.ts")
+  await expect(panel()).not.toContainText("follow-up.ts")
+  await panel().getByRole("button", { name: "Close response changes" }).click()
+  await expect(panel()).toHaveCount(0)
 })

@@ -25,6 +25,7 @@ type Harness = {
   saves: FolderSaveInput[]
   mirrored: string[]
   warns: string[]
+  saved: number
   dispose: () => void
 }
 
@@ -34,6 +35,8 @@ type MountOptions = {
   stored?: ProjectV2Info[]
   loadError?: Error
   saveError?: Error
+  /** How many leading writes are refused; later writes succeed. Defaults to one when an error is set. */
+  failSaves?: number
   mirrorError?: Error
   canonical?: (input: FolderSaveInput) => ProjectV2Info
   directory?: string
@@ -44,6 +47,8 @@ const mount = (options: MountOptions = {}): Harness => {
   const saves: FolderSaveInput[] = []
   const mirrored: string[] = []
   const warns: string[] = []
+  const refusals = options.failSaves ?? (options.saveError ? 1 : 0)
+  let savedCalls = 0
   let dispose = () => {}
   const model = createRoot((root) => {
     dispose = root
@@ -58,7 +63,7 @@ const mount = (options: MountOptions = {}): Harness => {
         },
         save: async (input) => {
           saves.push({ ...input, roots: [...input.roots] })
-          if (options.saveError) throw options.saveError
+          if (options.saveError && saves.length <= refusals) throw options.saveError
           return options.canonical?.(input) ?? project(input)
         },
         probe: options.probe,
@@ -66,13 +71,25 @@ const mount = (options: MountOptions = {}): Harness => {
           if (options.mirrorError) throw options.mirrorError
           mirrored.push(name)
         },
+        saved: () => {
+          savedCalls += 1
+        },
         warn: (message) => {
           warns.push(message)
         },
       },
     })
   })
-  return { model, saves, mirrored, warns, dispose }
+  return {
+    model,
+    saves,
+    mirrored,
+    warns,
+    get saved() {
+      return savedCalls
+    },
+    dispose,
+  }
 }
 
 const loaded = async (harness: Harness) => {
@@ -90,29 +107,29 @@ describe("folder draft model", () => {
     expect(model.state.name).toBe("OpenBots")
     expect(model.rows().map((row) => row.directory)).toEqual(["/w/app", "/w/shared"])
     expect(model.rows().map((row) => row.primary)).toEqual([false, true])
-    expect(model.dirty()).toBe(false)
-    harness.dispose()
-  })
-
-  test("adding a folder updates the draft without saving", async () => {
-    const harness = mount()
-    const model = await loaded(harness)
-
-    model.add("/w/shared")
-
-    expect(model.rows().map((row) => row.name)).toEqual(["app", "shared"])
-    expect(model.dirty()).toBe(true)
     expect(harness.saves).toEqual([])
     harness.dispose()
   })
 
-  test("adds several additional folders and keeps their order", async () => {
+  test("adding a folder stores it immediately", async () => {
     const harness = mount()
     const model = await loaded(harness)
 
-    model.add(["/w/one", "/w/two"])
+    expect(await model.add("/w/shared")).toBe(true)
+
+    expect(model.rows().map((row) => row.name)).toEqual(["app", "shared"])
+    expect(harness.saves).toEqual([{ projectID: "prj_app", name: "OpenBots", roots: ["/w/app", "/w/shared"], defaultRoot: "/w/app" }])
+    harness.dispose()
+  })
+
+  test("adds several additional folders in one association write", async () => {
+    const harness = mount()
+    const model = await loaded(harness)
+
+    await model.add(["/w/one", "/w/two"])
 
     expect(model.state.roots).toEqual(["/w/app", "/w/one", "/w/two"])
+    expect(harness.saves).toHaveLength(1)
     harness.dispose()
   })
 
@@ -120,12 +137,11 @@ describe("folder draft model", () => {
     const harness = mount({ projectID: "prj_app", stored: [project({ name: "proj1", roots: [], defaultRoot: null })] })
     const model = await loaded(harness)
 
-    model.add("D:\\project\\proj1")
+    await model.add("D:\\project\\proj1")
 
     expect(model.state.roots).toEqual(["D:\\project\\proj1"])
     expect(model.state.defaultRoot).toBe("D:\\project\\proj1")
     expect(model.rows().map((row) => row.primary)).toEqual([true])
-    await model.save()
     expect(harness.saves[0]).toMatchObject({ roots: ["D:\\project\\proj1"], defaultRoot: "D:\\project\\proj1" })
     harness.dispose()
   })
@@ -134,7 +150,7 @@ describe("folder draft model", () => {
     const harness = mount({ stored: [project({ roots: ["/w/app", "/w/shared"], defaultRoot: "/w/shared" })] })
     const model = await loaded(harness)
 
-    model.add("/w/extra")
+    await model.add("/w/extra")
 
     expect(model.state.defaultRoot).toBe("/w/shared")
     expect(model.rows().map((row) => row.primary)).toEqual([false, true, false])
@@ -147,18 +163,18 @@ describe("folder draft model", () => {
 
     expect(model.state.defaultRoot).toBeNull()
     expect(model.rows().map((row) => row.primary)).toEqual([false])
-    expect(model.dirty()).toBe(false)
     harness.dispose()
   })
 
-  test("rejects a duplicate folder instead of adding it twice", async () => {
+  test("rejects a duplicate folder instead of storing it twice", async () => {
     const harness = mount()
     const model = await loaded(harness)
 
-    model.add("/w/app/")
+    expect(await model.add("/w/app/")).toBe(false)
 
     expect(model.state.error?.code).toBe("duplicate")
     expect(model.state.roots).toEqual(["/w/app"])
+    expect(harness.saves).toEqual([])
     harness.dispose()
   })
 
@@ -169,10 +185,11 @@ describe("folder draft model", () => {
     })
     const model = await loaded(harness)
 
-    model.add("c:/w/APP")
+    await model.add("c:/w/APP")
 
     expect(model.state.error?.code).toBe("duplicate")
     expect(model.state.roots).toEqual(["C:\\w\\app"])
+    expect(harness.saves).toEqual([])
     harness.dispose()
   })
 
@@ -180,22 +197,23 @@ describe("folder draft model", () => {
     const harness = mount()
     const model = await loaded(harness)
 
-    model.add("relative/folder")
+    await model.add("relative/folder")
 
     expect(model.state.error?.code).toBe("invalid")
     expect(model.state.roots).toEqual(["/w/app"])
+    expect(harness.saves).toEqual([])
     harness.dispose()
   })
 
-  test("cancelling the picker leaves the draft untouched", async () => {
+  test("cancelling the picker writes nothing", async () => {
     const harness = mount()
     const model = await loaded(harness)
 
-    model.add(null)
+    expect(await model.add(null)).toBe(false)
 
     expect(model.state.roots).toEqual(["/w/app"])
-    expect(model.dirty()).toBe(false)
     expect(model.state.error).toBeUndefined()
+    expect(harness.saves).toEqual([])
     harness.dispose()
   })
 
@@ -203,13 +221,14 @@ describe("folder draft model", () => {
     const harness = mount({ stored: [project({ roots: ["/w/app", "/w/shared"], defaultRoot: "/w/app" })] })
     const model = await loaded(harness)
 
-    model.remove("/w/app")
+    expect(await model.remove("/w/app")).toBe(false)
     expect(model.state.error?.code).toBe("primary")
     expect(model.state.roots).toEqual(["/w/app", "/w/shared"])
+    expect(harness.saves).toEqual([])
 
-    model.remove("/w/shared")
+    expect(await model.remove("/w/shared")).toBe(true)
     expect(model.state.roots).toEqual(["/w/app"])
-    expect(model.dirty()).toBe(true)
+    expect(harness.saves).toHaveLength(1)
     harness.dispose()
   })
 
@@ -217,27 +236,58 @@ describe("folder draft model", () => {
     const harness = mount({ stored: [project({ roots: ["/w/app", "/w/shared"], defaultRoot: "/w/app" })] })
     const model = await loaded(harness)
 
-    model.makePrimary("/w/shared")
-    model.remove("/w/app")
+    await model.makePrimary("/w/shared")
+    await model.remove("/w/app")
 
     expect(model.state.defaultRoot).toBe("/w/shared")
     expect(model.state.roots).toEqual(["/w/shared"])
     expect(model.state.error).toBeUndefined()
+    expect(harness.saves.map((input) => input.defaultRoot)).toEqual(["/w/shared", "/w/shared"])
     harness.dispose()
   })
 
-  test("cancel restores the last saved name and folders", async () => {
-    const harness = mount({ stored: [project({ roots: ["/w/app", "/w/shared"], defaultRoot: "/w/app" })] })
+  test("a refused change keeps the folders the server last confirmed", async () => {
+    const harness = mount({ saveError: new Error("Transport: Failed to fetch") })
     const model = await loaded(harness)
 
-    model.setName("Renamed")
-    model.add("/w/third")
-    model.remove("/w/shared")
-    model.reset()
+    expect(await model.add("/w/shared")).toBe(false)
 
-    expect(model.state.name).toBe("OpenBots")
+    expect(model.state.error).toEqual({ code: "save", detail: "Transport: Failed to fetch" })
+    // The folder is not shown as registered, because the server never accepted it.
+    expect(model.state.roots).toEqual(["/w/app"])
+    expect(model.state.saving).toBe(false)
+    harness.dispose()
+  })
+
+  test("retry re-applies the refused change without picking the folder again", async () => {
+    const harness = mount({ saveError: new Error("Transport: Failed to fetch") })
+    const model = await loaded(harness)
+    await model.add("/w/shared")
+
+    expect(await model.retry()).toBe(true)
+
+    expect(harness.saves.map((input) => input.roots)).toEqual([["/w/app", "/w/shared"], ["/w/app", "/w/shared"]])
     expect(model.state.roots).toEqual(["/w/app", "/w/shared"])
-    expect(model.dirty()).toBe(false)
+    expect(model.state.error).toBeUndefined()
+    harness.dispose()
+  })
+
+  test("retry does nothing when no change was refused", async () => {
+    const harness = mount()
+    const model = await loaded(harness)
+
+    expect(await model.retry()).toBe(false)
+    expect(harness.saves).toEqual([])
+    harness.dispose()
+  })
+
+  test("reports a successful save so the surface can acknowledge it", async () => {
+    const harness = mount()
+    const model = await loaded(harness)
+
+    await model.add("/w/shared")
+
+    expect(harness.saved).toBe(1)
     harness.dispose()
   })
 
@@ -248,41 +298,33 @@ describe("folder draft model", () => {
     const model = await loaded(harness)
 
     model.setName("  Renamed Project  ")
-    model.add("/w/shared")
-    model.makePrimary("/w/shared")
 
     expect(await model.save()).toBe(true)
     expect(harness.saves).toEqual([
-      { projectID: "prj_app", name: "Renamed Project", roots: ["/w/app", "/w/shared"], defaultRoot: "/w/shared" },
+      { projectID: "prj_app", name: "Renamed Project", roots: ["/w/app"], defaultRoot: "/w/app" },
     ])
     expect(harness.mirrored).toEqual(["Renamed Project"])
     expect(model.state.roots).toEqual(["/w/app", "/w/shared"])
     expect(model.state.defaultRoot).toBe("/w/shared")
-    expect(model.dirty()).toBe(false)
     harness.dispose()
   })
 
-  test("a failed save keeps the draft and reports the error", async () => {
-    const harness = mount({ saveError: new Error("Duplicate source folder: /w/shared") })
+  test("a folder change does not mirror a name that did not change", async () => {
+    const harness = mount()
     const model = await loaded(harness)
-    model.add("/w/shared")
 
-    expect(await model.save()).toBe(false)
+    await model.add("/w/shared")
 
-    expect(model.state.error).toEqual({ code: "save", detail: "Duplicate source folder: /w/shared" })
-    expect(model.state.roots).toEqual(["/w/app", "/w/shared"])
-    expect(model.dirty()).toBe(true)
     expect(harness.mirrored).toEqual([])
     harness.dispose()
   })
 
-  test("a second save while one is in flight is ignored", async () => {
+  test("a second write while one is in flight is ignored", async () => {
     const harness = mount()
     const model = await loaded(harness)
-    model.add("/w/shared")
 
-    const first = model.save()
-    const second = await model.save()
+    const first = model.add("/w/shared")
+    const second = await model.add("/w/other")
     await first
 
     expect(second).toBe(false)
@@ -302,12 +344,11 @@ describe("folder draft model", () => {
     harness.dispose()
   })
 
-  test("a reopened dialog restores what was persisted", async () => {
+  test("a reopened surface restores what was persisted", async () => {
     const saved = project({ name: "Persisted", roots: ["/w/app", "/w/shared"], defaultRoot: "/w/app" })
     const first = mount({ canonical: () => saved })
     const model = await loaded(first)
-    model.add("/w/shared")
-    expect(await model.save()).toBe(true)
+    await model.add("/w/shared")
     first.dispose()
 
     const reopened = mount({ stored: [saved] })
@@ -315,17 +356,16 @@ describe("folder draft model", () => {
 
     expect(next.state.name).toBe("Persisted")
     expect(next.state.roots).toEqual(["/w/app", "/w/shared"])
-    expect(next.dirty()).toBe(false)
     reopened.dispose()
   })
 
-  test("load failure blocks saving instead of writing a partial update", async () => {
+  test("a load failure blocks saving instead of writing a partial update", async () => {
     const harness = mount({ loadError: new Error("server unavailable") })
     const model = await loaded(harness)
 
     expect(model.state.status).toBe("failed")
     expect(model.state.error).toEqual({ code: "load", detail: "server unavailable" })
-    expect(await model.save()).toBe(false)
+    expect(await model.add("/w/shared")).toBe(false)
     expect(harness.saves).toEqual([])
     harness.dispose()
   })
@@ -337,10 +377,8 @@ describe("folder draft model", () => {
     expect(model.state.status).toBe("missing")
     expect(model.rows()).toEqual([{ directory: "/w/app", name: "app", primary: true }])
 
-    model.add("/w/shared")
+    expect(await model.add("/w/shared")).toBe(false)
     expect(model.state.roots).toEqual(["/w/app"])
-
-    expect(await model.save()).toBe(false)
     expect(harness.saves).toEqual([])
     harness.dispose()
   })
@@ -353,14 +391,12 @@ describe("folder draft model", () => {
 
     expect(await model.save()).toBe(true)
     expect(model.state.error).toBeUndefined()
-    expect(model.dirty()).toBe(false)
     expect(harness.warns).toEqual(["legacy write failed"])
     harness.dispose()
   })
 
-  test("loads project directly by projectID when provided", async () => {
+  test("loads the project directly by projectID when provided", async () => {
     const p1 = project({ id: "prj_custom", name: "Custom Project", roots: ["/w/custom"], defaultRoot: "/w/custom" })
-    const harness = mount({ stored: [p1], directory: "/w/other" })
     const model = createProjectFolders({
       projectID: "prj_custom",
       fallbackName: "fallback",
@@ -370,11 +406,11 @@ describe("folder draft model", () => {
       },
     })
     await model.load()
+
     expect(model.state.status).toBe("ready")
     expect(model.state.name).toBe("Custom Project")
     expect(model.state.projectID).toBe("prj_custom")
     expect(model.rows()).toEqual([{ directory: "/w/custom", name: "custom", primary: true }])
-    harness.dispose()
   })
 })
 
@@ -412,9 +448,12 @@ describe("folder availability", () => {
     const gate = new Promise<void>((resolve) => {
       release = resolve
     })
+    let asked = 0
     const harness = mount({
       stored: [project({ roots: ["/w/app"], defaultRoot: "/w/app" })],
       probe: async () => {
+        asked += 1
+        if (asked > 1) return "missing" as const
         await gate
         return "available" as const
       },
@@ -422,12 +461,13 @@ describe("folder availability", () => {
     const model = await loaded(harness)
 
     const pending = model.refreshChecks()
-    model.add("/w/shared")
+    const adding = model.add("/w/shared")
     release()
+    await adding
     await pending
 
-    // The answer described the old row set, so it is not allowed to describe the new one.
-    expect(model.checkOf("/w/app")).toBeUndefined()
+    // The early probe described the old row set, so its answer is not allowed to describe the new one.
+    expect(model.checkOf("/w/app")).toBe("missing")
     harness.dispose()
   })
 
@@ -447,7 +487,7 @@ describe("folder availability", () => {
     expect(model.state.defaultRoot).toBe("/w/restored")
     expect(model.checkOf("/w/gone")).toBeUndefined()
     expect(model.checkOf("/w/restored")).toBe("available")
-    expect(model.dirty()).toBe(true)
+    expect(harness.saves.map((input) => input.roots)).toEqual([["/w/app", "/w/restored"]])
     harness.dispose()
   })
 
@@ -462,19 +502,19 @@ describe("folder availability", () => {
 
     expect(model.state.error?.code).toBe("duplicate")
     expect(model.state.roots).toEqual(["/w/app", "/w/gone"])
+    expect(harness.saves).toEqual([])
     harness.dispose()
   })
 
-  test("re-checks the folders the server stored after a save", async () => {
+  test("re-checks the folders the server stored after a successful write", async () => {
     const report = states({ "/w/app": "available", "/w/shared": "missing" })
     const harness = mount({
       probe: report.probe,
       canonical: (input) => project({ ...input, roots: ["/w/app", "/w/shared"] }),
     })
     const model = await loaded(harness)
-    model.add("/w/shared")
 
-    expect(await model.save()).toBe(true)
+    expect(await model.add("/w/shared")).toBe(true)
 
     expect(model.checkOf("/w/shared")).toBe("missing")
     harness.dispose()
@@ -507,7 +547,7 @@ describe("folder helpers", () => {
   test("only a saved folder is revealable, and path spelling does not matter", () => {
     const saved = ["/w/app", "C:\\w\\shared"]
     expect(["/w/app", "C:\\w\\shared", "C:/w/shared"].every((root) => revealable(root, saved))).toBe(true)
-    // A freshly picked folder is pending until it is saved, and an unrelated path was never part of the project.
+    // A folder that is not part of the project has nothing authoritative to reveal.
     expect(revealable("D:\\w\\other", saved)).toBe(false)
     expect(revealable("/w/app", [])).toBe(false)
   })

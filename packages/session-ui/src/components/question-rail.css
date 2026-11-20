@@ -1,15 +1,21 @@
 /**
- * Compact floating question rail.
+ * Minimal question rail.
  *
- * The rail is a fixed-width column pinned to the right edge of the conversation and centred in the
- * available height. Markers are a tight vertical stack with a constant gap, so their distance never
- * depends on the conversation length or the scroll position. A conversation with more questions than
- * fit scrolls inside the rail instead of compressing the points.
+ * A borderless column pinned to the right edge of the conversation and centred in the available
+ * height. Each turn is a short horizontal line; the line the reader is looking at grows slightly and
+ * takes the base text tone. The button around it is larger than the line it draws, so the rail stays
+ * easy to hit without showing a heavy control. The column scrolls instead of compressing when a long
+ * conversation has more turns than the viewport can hold.
  */
+/* The rail owns a narrow gutter, so right-aligned bubbles and code blocks never slide under it. */
+[data-question-rail-host] {
+  padding-inline-end: 36px;
+}
+
 [data-component="question-rail"] {
   position: absolute;
   inset-block: 0;
-  inset-inline-end: 12px;
+  inset-inline-end: 2px;
   z-index: 20;
   display: flex;
   align-items: center;
@@ -25,16 +31,11 @@
   align-items: center;
   justify-content: center;
   box-sizing: border-box;
-  max-height: calc(100% - 16px);
-  padding: 10px;
+  max-height: calc(100% - 24px);
+  padding: 4px 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-  border: 1px solid var(--v2-border-border-muted, var(--v2-border-border-base));
-  border-radius: 999px;
-  background: var(--v2-background-bg-layer-02);
-  box-shadow:
-    0 0 0 1px var(--v2-border-border-muted, transparent),
-    0 8px 24px -16px rgb(0 0 0 / 0.4);
+  background: transparent;
   scrollbar-width: none;
   pointer-events: auto;
 }
@@ -48,40 +49,42 @@
   align-items: center;
   justify-content: center;
   flex: 0 0 auto;
-  width: 8px;
-  height: 8px;
+  /* The target is invisible: 28x12 around an 8x2 line keeps the rail easy to hit without weight. */
+  width: 28px;
+  height: 12px;
   padding: 0;
   border: none;
-  border-radius: 50%;
   background: transparent;
   cursor: pointer;
 }
 
+/* The marker itself: an 8px by 2px muted line, a 12px one with stronger contrast for the turn in view. */
 .question-rail-tick {
   display: block;
   width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background-color: var(--v2-icon-icon-muted, var(--icon-base));
-  transition:
-    background-color 120ms ease,
-    transform 120ms ease;
+  height: 2px;
+  border-radius: 999px;
+  background-color: var(--v2-text-text-faint, var(--v2-icon-icon-muted, var(--icon-base)));
+  /* Size is not animated: the rail re-measures marker geometry as the reader scrolls, and a layout
+     transition there would report an in-between size. Colour is enough feedback. */
+  transition: background-color 120ms ease;
 }
 
 .question-rail-marker:hover .question-rail-tick,
 .question-rail-marker:focus-visible .question-rail-tick {
-  background-color: var(--v2-icon-icon-strong, var(--icon-strong-base));
-  transform: scale(1.25);
+  width: 10px;
+  background-color: var(--v2-text-text-muted, var(--v2-icon-icon-strong, var(--icon-strong-base)));
 }
 
 .question-rail-marker[data-active] .question-rail-tick {
-  background-color: var(--ob-primary, var(--v2-text-text-accent));
-  transform: scale(1.25);
+  width: 12px;
+  background-color: var(--v2-text-text-strong, var(--v2-text-text-base));
 }
 
 .question-rail-marker:focus-visible {
-  outline: 1px solid var(--v2-border-border-focus, var(--v2-text-text-accent));
-  outline-offset: 3px;
+  outline: 2px solid var(--v2-border-border-focus, var(--v2-text-text-accent));
+  outline-offset: 1px;
+  border-radius: 4px;
 }
 
 .question-rail-tooltip {

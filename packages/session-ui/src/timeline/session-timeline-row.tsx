@@ -33,8 +33,9 @@ import { ToolRegistry, type ContextGroupPart } from "../tools/tool-renderer"
 import { GenericTool } from "../components/basic-tool"
 import { AgentActivityTimeline } from "./agent-activity-timeline"
 import { projectActivities } from "./activity-projection"
-import { FileActivitySection } from "./file-activity"
 import { projectFileActivity, type FileActivityTool } from "./file-activity-model"
+import { ResponseChangesSummary } from "./response-changes"
+import { responseChanges } from "./response-changes-model"
 import { SessionRetry } from "../components/session-retry"
 import { SessionError } from "../components/session-error"
 import { timelineCategory, type TimelineDetail } from "./detail"
@@ -65,6 +66,7 @@ const decodeMetadataFiles = Schema.decodeUnknownOption(
         additions: Schema.optional(Schema.Number),
         deletions: Schema.optional(Schema.Number),
         status: Schema.optional(Schema.String),
+        patch: Schema.optional(Schema.String),
       }),
     ),
   }),
@@ -551,11 +553,7 @@ export function createSessionTimelineRowRenderer(input: {
       ),
     )
     const activity = createMemo(() => projectFileActivity(tools(), data.turnDiff?.get(turn())))
-    const openKey = () => `file-activity:${props.userMessageID}`
-    const analyzedKey = () => `file-activity:${props.userMessageID}:analyzed`
-    const allKey = () => `file-activity:${props.userMessageID}:all`
-    const tab = () =>
-      input.disclosure.value(allKey()) ? "all" : input.disclosure.value(analyzedKey()) ? "analyzed" : "changed"
+    const changes = createMemo(() => responseChanges(activity()))
 
     // A running turn's snapshot is empty, and the cache keeps the first answer: wait for the turn to finish.
     createEffect(() => {
@@ -570,19 +568,11 @@ export function createSessionTimelineRowRenderer(input: {
     })
 
     return (
-      <Show when={activity().operations > 0}>
+      <Show when={changes().files.length > 0}>
         <div ref={(value) => (element = value)} data-slot="session-turn-file-activity" class="w-full">
-          <FileActivitySection
-            activity={activity()}
-            open={input.disclosure.value(openKey()) === true}
-            onToggle={() => input.disclosure.set(openKey(), input.disclosure.value(openKey()) !== true)}
-            tab={tab()}
-            onTabChange={(next) => {
-              input.disclosure.set(analyzedKey(), next === "analyzed")
-              input.disclosure.set(allKey(), next === "all")
-            }}
-            onOpenDiff={(path) => data.fileActivity?.openDiff(path)}
-            onOpenFile={(path, range) => data.fileActivity?.openFile(path, range)}
+          <ResponseChangesSummary
+            changes={changes()}
+            onOpen={() => data.fileActivity?.openChanges?.({ turnID: props.userMessageID, changes: changes() })}
           />
         </div>
       </Show>

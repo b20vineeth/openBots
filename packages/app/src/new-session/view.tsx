@@ -76,7 +76,7 @@ export function NewSessionView(props: {
                 <Icon name="prompt" class="w-8 h-8 text-ob-primary" />
               </div>
               <h1 class="text-[26px] leading-[32px] font-semibold tracking-tight text-ob-text-primary mb-1">
-                Welcome to OpenBots Editor
+                Welcome to OpenBots
               </h1>
               <p class="text-[13px] leading-5 text-ob-text-secondary">
                 Build, investigate, and automate with AI.

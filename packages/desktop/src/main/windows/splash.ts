@@ -144,12 +144,10 @@ export function splashHtml(): string {
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>OpenBots Editor</title>
+  <title>OpenBots</title>
   <style>
     :root {
       --bg: #f7f8fc;
-      --border: rgba(0, 0, 0, 0.08);
-      --shadow: 0 16px 36px rgba(0, 0, 0, 0.16), 0 4px 12px rgba(0, 0, 0, 0.08);
       --title: #1a1a1a;
       --text: #737373;
       --spinner-track: rgba(0, 0, 0, 0.08);
@@ -157,28 +155,15 @@ export function splashHtml(): string {
     }
     :root[data-tone="dark"] {
       --bg: #101118;
-      --border: rgba(255, 255, 255, 0.1);
-      --shadow: 0 20px 48px rgba(0, 0, 0, 0.6), 0 6px 16px rgba(0, 0, 0, 0.35);
       --title: #f2f2f2;
       --text: #a1a1a6;
       --spinner-track: rgba(255, 255, 255, 0.12);
       --spinner-head: #8b82f6;
     }
-    /* macOS draws no window shadow for this window (see hasShadow in createSplashWindow), so the
-       card's shadow is the only depth. It must stay inside the 10px transparent gutter around the
-       400x240 card: the desktop shadow's 36px blur is clipped into a hard rectangle at the window
-       bounds, which reads as a second frame behind the card. */
-    :root[data-platform="darwin"] {
-      --shadow: 0 2px 8px rgba(0, 0, 0, 0.14), 0 1px 3px rgba(0, 0, 0, 0.06);
-    }
-    :root[data-platform="darwin"][data-tone="dark"] {
-      --shadow: 0 2px 8px rgba(0, 0, 0, 0.55), 0 1px 3px rgba(0, 0, 0, 0.3);
-    }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     html, body {
       width: 100%;
       height: 100%;
-      background: transparent;
       overflow: hidden;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
       user-select: none;
@@ -187,13 +172,14 @@ export function splashHtml(): string {
       align-items: center;
       justify-content: center;
     }
-    .splash-card {
+    /* The window surface itself is the splash: no card, border or shadow overlays the brand. */
+    body {
+      background: var(--bg);
+      border-radius: 14px;
+    }
+    .splash-content {
       width: 400px;
       height: 240px;
-      background: var(--bg);
-      border: 1px solid var(--border);
-      border-radius: 18px;
-      box-shadow: var(--shadow);
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -202,31 +188,47 @@ export function splashHtml(): string {
       -webkit-app-region: drag;
     }
     .logo-container {
-      margin-bottom: 14px;
+      margin-bottom: 16px;
       display: flex;
       align-items: center;
       justify-content: center;
     }
     .logo-img {
-      width: 46px;
-      height: 46px;
+      width: 64px;
+      height: 64px;
       object-fit: contain;
       pointer-events: none;
     }
     .brand-title {
-      font-size: 16px;
+      font-size: 17px;
       font-weight: 600;
       color: var(--title);
       margin-bottom: 4px;
       letter-spacing: -0.01em;
     }
+    .tagline {
+      font-size: 12px;
+      line-height: 16px;
+      color: var(--text);
+    }
     /* The same 20px box and 2px stroke as the shared loading symbol, so startup and page waits
        match. This document is isolated from the application stylesheet, so the values are mirrored
        here and asserted against the component's constants by startup-splash.test.ts. */
+    .status-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 20px;
+    }
+    .status-text {
+      font-size: 12px;
+      line-height: 16px;
+      color: var(--text);
+    }
     .spinner {
       width: 20px;
       height: 20px;
-      margin-top: 12px;
+      flex: none;
       box-sizing: border-box;
       border: 2px solid var(--spinner-track);
       border-top-color: var(--spinner-head);
@@ -245,12 +247,16 @@ export function splashHtml(): string {
   </style>
 </head>
 <body>
-  <div class="splash-card">
+  <div class="splash-content">
     <div class="logo-container">
       <img src="${OPENBOTS_LOGO_DATA_URI}" class="logo-img" alt="OpenBots" />
     </div>
-    <div class="brand-title">OpenBots Editor</div>
-    <div class="spinner" role="status" aria-label="Starting OpenBots"></div>
+    <div class="brand-title">OpenBots</div>
+    <div class="tagline">Think Beyond. Automate Everything.</div>
+    <div class="status-row" role="status" aria-live="polite">
+      <div class="spinner"></div>
+      <span class="status-text">Starting your AI workspace...</span>
+    </div>
   </div>
 </body>
 </html>`
@@ -269,7 +275,7 @@ export function splashErrorHtml(detail: string): string {
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Startup Failed · OpenBots Editor</title>
+  <title>Startup Failed · OpenBots</title>
   <style>
     :root {
       --bg: #ffffff;

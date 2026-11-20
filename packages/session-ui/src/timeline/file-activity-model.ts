@@ -17,6 +17,8 @@ export type FileActivityFile = {
   status: FileActivityStatus
   additions?: number
   deletions?: number
+  /** The recorded unified diff, when the turn's snapshot or the tool's metadata kept one. */
+  patch?: string
   /** At least one operation on this file failed. */
   failed: boolean
   /** The distinct tools that touched it, in first-seen order. */
@@ -30,6 +32,7 @@ export type FileActivityChangedFile = {
   additions?: number
   deletions?: number
   status?: string
+  patch?: string
 }
 
 /** One real tool call, reduced to what file tracking needs. */
@@ -68,7 +71,7 @@ export function projectFileActivity(
     const path = normalizePath(diff.file)
 
     if (!path) continue
-    files.set(path, fileEntry(path, diffStatus(diff.status), diff.additions, diff.deletions))
+    files.set(path, fileEntry(path, diffStatus(diff.status), diff.additions, diff.deletions, diff.patch))
     changedPaths.add(path)
     authoritative.add(path)
   }
@@ -87,8 +90,9 @@ export function projectFileActivity(
       const entry = existing ?? fileEntry(path, changed ? toolFileStatus(tool, path) : "analyzed")
       const ranges = tool.name === "read" ? readRange(tool.input) : []
       // Without a loaded turn diff (a running turn, or a workspace without git) the tool's own metadata
-      // is the only real evidence of how many lines it changed.
-      const recorded = changed && existing === undefined ? tool.files?.find((file) => normalizePath(file.file) === path) : undefined
+      // is the only real evidence of how many lines it changed. A loaded diff that kept no patch still
+      // lets the tool's recorded patch through, so a real change is never reported as unavailable.
+      const recorded = changed ? tool.files?.find((file) => normalizePath(file.file) === path) : undefined
       const counted = changed && existing === undefined ? inputCounts(tool) : undefined
 
       if (changed) changedPaths.add(path)
@@ -97,6 +101,7 @@ export function projectFileActivity(
         ...entry,
         additions: entry.additions ?? (changed ? (recorded?.additions ?? counted?.additions) : undefined),
         deletions: entry.deletions ?? (changed ? (recorded?.deletions ?? counted?.deletions) : undefined),
+        patch: entry.patch ?? recorded?.patch,
         status: authoritative.has(path)
           ? entry.status
           : changed
@@ -127,11 +132,113 @@ export function fileActivityCounts(activity: FileActivity) {
   }
 }
 
+/** The added and deleted lines of the turn's changes; a read file never contributes. */
+export function fileActivityTotals(activity: FileActivity) {
+  return {
+    additions: activity.changed.reduce((total, file) => total + (file.additions ?? 0), 0),
+    deletions: activity.changed.reduce((total, file) => total + (file.deletions ?? 0), 0),
+  }
+}
+
+/** One line of a recorded patch, numbered in the old file, the new file, or both. */
+export type FileActivityDiffLine = {
+  kind: "add" | "remove" | "context"
+  text: string
+  oldNumber?: number
+  newNumber?: number
+}
+
+export type FileActivityDiffHunk = {
+  header: string
+  lines: FileActivityDiffLine[]
+}
+
+/**
+ * Splits a recorded unified diff into hunks with real line numbers.
+ *
+ * Only `@@` hunks become rows: file headers and git metadata are not code. A patch that is binary or
+ * unparseable yields no hunks, so the caller can say the change has no textual diff instead of
+ * inventing one.
+ */
+export function parsePatch(patch: string): readonly FileActivityDiffHunk[] {
+  if (/^(Binary files|GIT binary patch)/m.test(patch)) return []
+
+  const hunks: FileActivityDiffHunk[] = []
+  let oldNumber = 0
+  let newNumber = 0
+
+  for (const line of patch.split("\n")) {
+    const header = /^@@ -(\d+)(?:,\d+)? \+(\d+)(?:,\d+)? @@/.exec(line)
+
+    if (header) {
+      oldNumber = Number(header[1])
+      newNumber = Number(header[2])
+      hunks.push({ header: line, lines: [] })
+      continue
+    }
+
+    const hunk = hunks.at(-1)
+
+    if (!hunk || line.startsWith("\\")) continue
+
+    if (line.startsWith("+")) {
+      hunk.lines.push({ kind: "add", text: line.slice(1), newNumber })
+      newNumber += 1
+      continue
+    }
+
+    if (line.startsWith("-")) {
+      hunk.lines.push({ kind: "remove", text: line.slice(1), oldNumber })
+      oldNumber += 1
+      continue
+    }
+
+    hunk.lines.push({ kind: "context", text: line.startsWith(" ") ? line.slice(1) : line, oldNumber, newNumber })
+    oldNumber += 1
+    newNumber += 1
+  }
+
+  return hunks
+}
+
+/** The added source a reader would copy out of a change, with a trailing newline when non-empty. */
+export function addedCode(hunks: readonly FileActivityDiffHunk[]) {
+  const lines = hunks.flatMap((hunk) => hunk.lines.filter((line) => line.kind === "add").map((line) => line.text))
+
+  return lines.length === 0 ? "" : `${lines.join("\n")}\n`
+}
+
+/**
+ * What the recorded tool activity says happened, in one sentence.
+ *
+ * This is evidence, not a model's explanation: it counts statuses and tools the turn actually ran. The
+ * UI labels it as such so it is never mistaken for a verified narrative of intent.
+ */
+export function fileActivityEvidence(activity: FileActivity) {
+  const created = activity.changed.filter((file) => file.status === "added").length
+  const removed = activity.changed.filter((file) => file.status === "deleted").length
+  const modified = activity.changed.length - created - removed
+  const parts = [
+    created > 0 ? `created ${created} ${created === 1 ? "file" : "files"}` : "",
+    modified > 0 ? `modified ${modified} ${modified === 1 ? "file" : "files"}` : "",
+    removed > 0 ? `deleted ${removed} ${removed === 1 ? "file" : "files"}` : "",
+  ].filter(Boolean)
+  const read = activity.analyzed.length
+
+  if (parts.length === 0) return read > 0 ? `Read ${read} ${read === 1 ? "file" : "files"}.` : ""
+
+  const changed = parts.join(", ")
+  const inspected = read > 0 ? ` and read ${read} more` : ""
+
+  return `${changed.charAt(0).toUpperCase()}${changed.slice(1)}${inspected}.`
+}
+
 function fileEntry(
   path: string,
   status: FileActivityStatus,
   additions?: number,
   deletions?: number,
+  patch?: string,
 ): FileActivityFile {
   return {
     path,
@@ -140,6 +247,7 @@ function fileEntry(
     status,
     additions,
     deletions,
+    patch,
     failed: false,
     tools: [],
     operations: 0,

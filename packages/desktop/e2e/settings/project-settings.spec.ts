@@ -124,6 +124,15 @@ async function openProjectSettings(name: string) {
   await expect(settings().getByRole("textbox", { name: "Project name", exact: true })).toHaveValue(name)
 }
 
+/** Leaves settings the way the shell does: through the application rail, never a back control. */
+async function backToChat() {
+  await page
+    .getByRole("navigation", { name: "Main navigation", exact: true })
+    .getByRole("button", { name: "Home", exact: true })
+    .click()
+  await expect(settings()).toBeHidden()
+}
+
 test.describe.configure({ mode: "serial" })
 
 test.beforeAll(async () => {
@@ -148,6 +157,13 @@ test("the sidebar offers Project Settings instead of Edit Project, and its four 
 
   await openProjectSettings("Alpha project")
 
+  // The project screen has no back control and no gap above its first navigation item.
+  await expect(settings().locator(".settings-nav > .settings-back")).toHaveCount(0)
+  await expect(settings().getByRole("button", { name: "Back to chat", exact: true })).toHaveCount(0)
+  await expect(settings().locator('.settings-nav-groups [data-slot="tabs-v2-trigger"]').first()).toContainText(
+    "General",
+  )
+
   // General is the tab the project screen opens on.
   const selected = (name: string) =>
     expect(settings().getByRole("tab", { name, exact: true })).toHaveAttribute("aria-selected", "true")
@@ -166,8 +182,7 @@ test("the sidebar offers Project Settings instead of Edit Project, and its four 
   await expect(settings().getByRole("heading", { name: "Skills", exact: true })).toBeVisible()
 
   // Back to chat leaves settings on the chat surface it came from.
-  await settings().getByRole("button", { name: "Back to chat", exact: true }).click()
-  await expect(settings()).toBeHidden()
+  await backToChat()
   await expect(projects()).toBeVisible()
 })
 
@@ -176,8 +191,7 @@ test("each project opens its own settings instead of another project's", async (
 
   await openProjectSettings("Alpha project")
   await settings().getByRole("tab", { name: "Skills", exact: true }).click()
-  await settings().getByRole("button", { name: "Back to chat", exact: true }).click()
-  await expect(settings()).toBeHidden()
+  await backToChat()
 
   await openProjectSettings("Beta project")
   await expect(settings().getByRole("tab", { name: "General", exact: true })).toHaveAttribute("aria-selected", "true")
@@ -185,8 +199,7 @@ test("each project opens its own settings instead of another project's", async (
 
 test("Project Settings stays reachable in a compact window", async () => {
   // The compact window is measured on the chat surface, whose sidebar carries the project rows.
-  await settings().getByRole("button", { name: "Back to chat", exact: true }).click()
-  await expect(settings()).toBeHidden()
+  await backToChat()
 
   await app!.evaluate(({ BrowserWindow }) => {
     const window = BrowserWindow.getAllWindows().find((item) => item.webContents.getURL().startsWith("oc://"))
@@ -210,8 +223,7 @@ test("Project Settings stays reachable in a compact window", async () => {
     .poll(() => settings().evaluate((element) => element.scrollWidth - element.clientWidth))
     .toBeLessThanOrEqual(1)
 
-  await settings().getByRole("button", { name: "Back to chat", exact: true }).click()
-  await expect(settings()).toBeHidden()
+  await backToChat()
 
   await app!.evaluate(({ BrowserWindow }) => {
     const window = BrowserWindow.getAllWindows().find((item) => item.webContents.getURL().startsWith("oc://"))

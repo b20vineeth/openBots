@@ -180,7 +180,10 @@ export function createIsolatedBackend(
    */
   function writeFixtureProvider(fixture: FixtureProvider) {
     const model = fixture.model ?? "fixture-1"
-    const config = path.join(root, "config", "openbots", "openbots.json")
+    // Config discovery only reads these names inside the global config directory. Writing any other
+    // name leaves the profile with no provider, and the application then falls back to whatever CLI
+    // agent the machine happens to have installed — the developer's real provider, not the fixture.
+    const config = path.join(root, "config", "openbots", "opencode.json")
     mkdirSync(path.dirname(config), { recursive: true })
     // A restart re-runs prepare on the same profile. Merge into the existing document so agents and
     // other settings saved through the application survive a fixture-provider relaunch.

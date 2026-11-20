@@ -3,9 +3,9 @@ import { createQuoteHarness } from "../quote/harness"
 import { createProviderFixture } from "../support/quote-provider"
 
 /**
- * Long conversations keep the same compact rail: the marker column stops growing at the available
- * height and scrolls internally, while every point keeps its 8px size and 8px gap. Nothing is
- * compressed until the points would be hard to select.
+ * Long conversations keep the same minimal rail: the marker column stops growing at the available
+ * height and scrolls internally, while every target keeps its 20x14 hit area, its 8x2 line and the
+ * constant gap. Nothing is compressed until the turns would be hard to select.
  */
 
 const provider = createProviderFixture()
@@ -44,6 +44,14 @@ async function layout() {
       count: points.length,
       gap: getComputedStyle(markers).gap,
       sizes: [...new Set(rects.map((rect) => `${Math.round(rect.width)}x${Math.round(rect.height)}`))],
+      ticks: [
+        ...new Set(
+          points.map((point) => {
+            const tick = point.querySelector<HTMLElement>(".question-rail-tick")!.getBoundingClientRect()
+            return `${Math.round(tick.width)}x${Math.round(tick.height)}`
+          }),
+        ),
+      ],
       steps: [...new Set(rects.slice(1).map((rect, index) => Math.round(rect.top - rects[index]!.bottom)))],
       scrolls: markers.scrollHeight > markers.clientHeight + 1,
       withinHost: markersBox.height <= hostBox.height + 1,
@@ -57,7 +65,7 @@ test.beforeAll(async () => {
   await provider.start()
   harness = createQuoteHarness(provider)
   await harness.launch()
-  await harness.createProject(project)
+  await harness.createProjectAt(project, `${harness.backend.home}/projects/question-rail-long`)
   session = await harness.ask(project, "Question 1: outline the employee API")
   for (let index = 2; index <= 20; index++) await ask(`Question ${index}: extend the employee API`)
 })
@@ -67,16 +75,18 @@ test.afterAll(async () => {
   provider.stop()
 })
 
-test("twenty questions keep every point at 8px with an 8px gap", async () => {
+test("twenty questions keep every target and line at the minimal size", async () => {
   const rail = harness.page!.locator('[data-component="question-rail"]')
   await expect(rail.locator(".question-rail-marker")).toHaveCount(20)
 
   const measured = await layout()
   expect(measured.count).toBe(20)
-  expect(measured.gap).toBe("8px")
-  expect(measured.sizes).toEqual(["8x8"])
-  expect(measured.steps).toEqual([8])
-  expect(measured.rightInset).toBe(12)
+  expect(measured.gap).toBe("4px")
+  expect(measured.sizes).toEqual(["28x12"])
+  // The active line is the only one wider than the inactive 8px default.
+  expect(measured.ticks.sort()).toEqual(["12x2", "8x2"])
+  expect(measured.steps).toEqual([4])
+  expect(measured.rightInset).toBe(2)
   expect(measured.withinHost).toBe(true)
   expect(measured.scrolls, "20 points still fit without scrolling").toBe(false)
   expect(Math.abs(measured.centreOffset)).toBeLessThanOrEqual(2)
@@ -92,10 +102,10 @@ test("one hundred questions scroll inside the rail without compressing points", 
 
   const measured = await layout()
   expect(measured.count).toBe(100)
-  expect(measured.gap).toBe("8px")
-  expect(measured.sizes).toEqual(["8x8"])
-  expect(measured.steps).toEqual([8])
-  expect(measured.rightInset).toBe(12)
+  expect(measured.gap).toBe("4px")
+  expect(measured.sizes).toEqual(["28x12"])
+  expect(measured.steps).toEqual([4])
+  expect(measured.rightInset).toBe(2)
   expect(measured.withinHost, "the rail never outgrows the conversation area").toBe(true)
   expect(measured.scrolls, "the rail scrolls instead of compressing").toBe(true)
 

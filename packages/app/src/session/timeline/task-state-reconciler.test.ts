@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test"
-import { createTaskStateReconciler } from "./task-state-reconciler"
+import { createTaskStateReconciler, currentSnapshot } from "./task-state-reconciler"
 
 const deferred = <T>() => {
   const value: { resolve: (result: T) => void; reject: (error: unknown) => void; promise: Promise<T> } = {
@@ -15,6 +15,16 @@ const deferred = <T>() => {
 }
 
 const tick = (ms = 5) => new Promise((resolve) => setTimeout(resolve, ms))
+
+test("a stored snapshot is read only by the conversation it belongs to", () => {
+  const snapshot = { sessionID: "session-a", value: ["plan-a"] }
+
+  expect(currentSnapshot(snapshot, "session-a")).toEqual(["plan-a"])
+  // A new chat, or a chat switch, starts empty instead of inheriting the previous checklist.
+  expect(currentSnapshot(snapshot, "session-b")).toBeUndefined()
+  expect(currentSnapshot(snapshot, undefined)).toBeUndefined()
+  expect(currentSnapshot(undefined, "session-a")).toBeUndefined()
+})
 
 test("a burst of triggers loads once", async () => {
   const loads: string[] = []

@@ -15,6 +15,7 @@ import { FileRetention } from "./file-retention.js"
 import { Location } from "./location.js"
 import { Global } from "@openbots/util/global"
 import { ShellSelect } from "./shell/select.js"
+import { decodeConsoleOutput } from "./shell/output-encoding.js"
 import type { ShellCreateBefore } from "@openbots/plugin/effect/shell"
 import { PluginHooks } from "./plugin/hooks.js"
 import { SessionEnvironment } from "./session/environment.js"
@@ -249,7 +250,7 @@ const layer = () =>
             }),
         )
         return {
-          output: buffer.subarray(0, bytesRead).toString("utf8"),
+          output: decodeConsoleOutput(buffer.subarray(0, bytesRead)),
           cursor: start + bytesRead,
           size: command.size,
           truncated: false,
@@ -376,6 +377,10 @@ const layer = () =>
         })
         if (runtime.effect === "refuse")
           return yield* new SandboxLaunch.RefusedError({ reason: runtime.reason, message: runtime.message })
+        // The launcher enforces this deadline for the command, so the host allows that window plus a
+        // grace margin before deciding the launcher itself is wedged and stopping it. The request's
+        // own bound stays inside what the launcher accepts: the margin belongs to the watchdog.
+        const commandTimeoutMs = input.invocation.timeout > 0 ? input.invocation.timeout : 24 * 60 * 60 * 1000
         const cancelFile = path.join(temp, "cancel.flag")
         // PowerShell cannot adopt a working directory whose ancestors the container cannot read, so a
         // mapped root stands in for the authorized directory while the grants themselves stay as they
@@ -396,7 +401,7 @@ const layer = () =>
           roots: [...input.plan.roots, ...runtime.grants],
           // Zero means no timeout in the shell API; the launcher requires a positive bound, so the
           // longest window it accepts stands in for "none".
-          timeoutMs: input.invocation.timeout > 0 ? input.invocation.timeout : 24 * 60 * 60 * 1000,
+          timeoutMs: commandTimeoutMs,
           budget: {
             ...(budget.budget.maxMemoryBytes !== undefined ? { maxMemoryBytes: budget.budget.maxMemoryBytes } : {}),
             ...(budget.budget.maxProcesses !== undefined ? { maxProcesses: budget.budget.maxProcesses } : {}),
@@ -416,6 +421,7 @@ const layer = () =>
             request: request.request,
             cancelFile,
             executionId: input.id,
+            watchdogMs: commandTimeoutMs + SandboxShell.WATCHDOG_GRACE_MS,
           })
           const command: Active = {
             info: produce(input.info, (draft) => {

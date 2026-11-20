@@ -37,6 +37,7 @@
     "./tool-error-card": "./src/components/tool-error-card.tsx",
     "./tool-status-title": "./src/components/tool-status-title.tsx",
     "./session-diff": "./src/components/session-diff.ts",
+    "./response-changes": "./src/timeline/response-changes.tsx",
     "./message-file": "./src/components/message-file.ts",
     "./attachment-card": "./src/message/attachment-card.tsx",
     "./comment-card": "./src/message/comment-card.tsx",

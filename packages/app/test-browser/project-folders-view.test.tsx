@@ -1,12 +1,16 @@
 import { expect, test } from "bun:test"
 import { render } from "solid-js/web"
-import { ProjectFoldersView, type ProjectFoldersLabels, type ProjectFoldersViewProps } from "@/settings/workspaces/project-folders-view"
+import {
+  ProjectFoldersView,
+  type ProjectFoldersLabels,
+  type ProjectFoldersViewProps,
+} from "@/settings/workspaces/project-folders-view"
 import { folderRows } from "@/settings/workspaces/project-folders"
 
 const labels: ProjectFoldersLabels = {
   title: "Source folders",
   description: "Group folders with this project.",
-  count: (count) => `${count} folders`,
+  count: (count) => (count === 1 ? "1 folder" : `${count} folders`),
   empty: "No source folders yet.",
   loading: "Loading source folders…",
   unavailable: "This workspace is not linked to a project record.",
@@ -18,9 +22,8 @@ const labels: ProjectFoldersLabels = {
   reconnect: "Reconnect",
   remove: (name) => `Remove ${name}`,
   add: "Add folder",
-  save: "Save",
   saving: "Saving…",
-  cancel: "Cancel",
+  retry: "Try again",
   error: {
     duplicate: "That folder is already part of this project.",
     invalid: "Choose an absolute folder path.",
@@ -37,14 +40,13 @@ type Calls = {
   primary: string[]
   revealed: string[]
   reconnected: string[]
-  saved: number
-  cancelled: number
+  retried: number
 }
 
 const mount = (props: Partial<ProjectFoldersViewProps> = {}) => {
   const root = document.createElement("div")
   document.body.append(root)
-  const calls: Calls = { added: 0, removed: [], primary: [], revealed: [], reconnected: [], saved: 0, cancelled: 0 }
+  const calls: Calls = { added: 0, removed: [], primary: [], revealed: [], reconnected: [], retried: 0 }
   // Call the component directly: the test JSX runtime (`solid-js/h`) treats function props as
   // dynamic values, which would evaluate the callbacks instead of passing them through.
   const dispose = render(
@@ -52,7 +54,6 @@ const mount = (props: Partial<ProjectFoldersViewProps> = {}) => {
       ProjectFoldersView({
         status: props.status ?? "ready",
         rows: props.rows ?? folderRows(["/w/app", "/w/shared"], "/w/app"),
-        dirty: props.dirty ?? false,
         saving: props.saving ?? false,
         error: props.error,
         labels,
@@ -78,14 +79,12 @@ const mount = (props: Partial<ProjectFoldersViewProps> = {}) => {
           calls.reconnected.push(directory)
           props.onReconnect?.(directory)
         },
-        onSave: () => {
-          calls.saved += 1
-          props.onSave?.()
-        },
-        onCancel: () => {
-          calls.cancelled += 1
-          props.onCancel?.()
-        },
+        onRetry: props.onRetry
+          ? () => {
+              calls.retried += 1
+              props.onRetry?.()
+            }
+          : undefined,
       }),
     root,
   )
@@ -99,8 +98,7 @@ const mount = (props: Partial<ProjectFoldersViewProps> = {}) => {
   }
 }
 
-const button = (root: HTMLElement, action: string) =>
-  root.querySelector<HTMLButtonElement>(`[data-action="${action}"]`)
+const button = (root: HTMLElement, action: string) => root.querySelector<HTMLButtonElement>(`[data-action="${action}"]`)
 const rows = (root: HTMLElement) => Array.from(root.querySelectorAll<HTMLElement>(".project-folders-row"))
 const text = (root: HTMLElement) => root.textContent ?? ""
 
@@ -114,6 +112,14 @@ test("lists a folder row per source folder with its full path and primary marker
   expect(rows(mounted.root)[1]?.querySelector(".project-folders-path")?.getAttribute("title")).toBe("/w/shared")
   expect(text(mounted.root)).toContain("Primary")
   expect(text(mounted.root)).toContain("2 folders")
+  mounted.dispose()
+})
+
+test("counts one folder in the singular", () => {
+  const mounted = mount({ rows: folderRows(["/w/app"], "/w/app") })
+
+  expect(text(mounted.root)).toContain("1 folder")
+  expect(text(mounted.root)).not.toContain("1 folders")
   mounted.dispose()
 })
 
@@ -152,53 +158,49 @@ test("an unreachable folder is labelled and offers reconnect, while a reachable 
   mounted.dispose()
 })
 
-test("the add, save and cancel actions call back once each", () => {
-  const mounted = mount({ dirty: true })
+test("the section stores changes itself instead of offering save and cancel", () => {
+  const mounted = mount()
 
   button(mounted.root, "project-folder-add")?.click()
-  button(mounted.root, "project-folders-save")?.click()
-  button(mounted.root, "project-folders-cancel")?.click()
 
   expect(mounted.calls.added).toBe(1)
-  expect(mounted.calls.saved).toBe(1)
-  expect(mounted.calls.cancelled).toBe(1)
+  expect(button(mounted.root, "project-folders-save")).toBeNull()
+  expect(button(mounted.root, "project-folders-cancel")).toBeNull()
   mounted.dispose()
 })
 
-test("save and cancel stay disabled until the draft changes", () => {
-  const clean = mount()
-  expect(button(clean.root, "project-folders-save")?.disabled).toBe(true)
-  expect(button(clean.root, "project-folders-cancel")?.disabled).toBe(true)
-  clean.dispose()
+test("a write in flight shows progress and blocks another one", () => {
+  const mounted = mount({ saving: true })
+  const status = mounted.root.querySelector('[role="status"]')
 
-  const dirty = mount({ dirty: true })
-  expect(button(dirty.root, "project-folders-save")?.disabled).toBe(false)
-  expect(button(dirty.root, "project-folders-cancel")?.disabled).toBe(false)
-  dirty.dispose()
-})
+  expect(status?.textContent).toBe(labels.saving)
+  expect(button(mounted.root, "project-folder-add")?.disabled).toBe(true)
+  expect(rows(mounted.root)[0]?.getAttribute("aria-busy")).toBe("true")
 
-test("a save in flight shows progress and blocks a duplicate submission", () => {
-  const mounted = mount({ dirty: true, saving: true })
-
-  expect(button(mounted.root, "project-folders-save")?.textContent).toBe("Saving…")
-  expect(button(mounted.root, "project-folders-save")?.disabled).toBe(true)
-  expect(button(mounted.root, "project-folders-cancel")?.disabled).toBe(true)
+  const [primaryRow, additional] = rows(mounted.root)
+  expect(additional?.querySelector<HTMLButtonElement>('[data-action="project-folder-remove"]')?.disabled).toBe(true)
+  expect(additional?.querySelector<HTMLButtonElement>('[data-action="project-folder-primary"]')?.disabled).toBe(true)
+  expect(primaryRow?.querySelector<HTMLButtonElement>('[data-action="project-folder-reveal"]')?.disabled).toBe(true)
   mounted.dispose()
 })
 
-test("reports the current draft error", () => {
-  const mounted = mount({ error: { code: "duplicate" } })
+test("reports the current draft error without a retry for a rejected pick", () => {
+  const mounted = mount({ error: { code: "duplicate" }, onRetry: () => {} })
 
-  expect(mounted.root.querySelector('[role="alert"]')?.textContent).toBe(labels.error.duplicate)
+  expect(mounted.root.querySelector('[role="alert"]')?.textContent).toContain(labels.error.duplicate)
+  expect(button(mounted.root, "project-folders-retry")).toBeNull()
   mounted.dispose()
 })
 
-test("appends the detail of a failed save without hiding the cause", () => {
-  const mounted = mount({ error: { code: "save", detail: "Duplicate source folder: /w/shared" } })
+test("offers retry for a write the server refused, and keeps the cause visible", () => {
+  const mounted = mount({ error: { code: "save", detail: "Transport: Failed to fetch" }, onRetry: () => {} })
 
-  expect(mounted.root.querySelector('[role="alert"]')?.textContent).toBe(
-    `${labels.error.save} Duplicate source folder: /w/shared`,
+  expect(mounted.root.querySelector('[role="alert"]')?.textContent).toContain(
+    `${labels.error.save} Transport: Failed to fetch`,
   )
+
+  button(mounted.root, "project-folders-retry")?.click()
+  expect(mounted.calls.retried).toBe(1)
   mounted.dispose()
 })
 
@@ -207,7 +209,6 @@ test("a workspace without a project record is shown read-only", () => {
 
   expect(text(mounted.root)).toContain(labels.unavailable)
   expect(button(mounted.root, "project-folder-add")).toBeNull()
-  expect(button(mounted.root, "project-folders-save")).toBeNull()
   mounted.dispose()
 })
 

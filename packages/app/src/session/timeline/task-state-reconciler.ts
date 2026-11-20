@@ -11,6 +11,18 @@ export type Snapshot<T> = {
   readonly value: T
 }
 
+/**
+ * The value of a snapshot, but only while it still belongs to the conversation on screen.
+ *
+ * State is stored with the Session that produced it, so a conversation switch can never render the
+ * previous conversation's plans, not even for the moment before the new snapshot arrives.
+ */
+export function currentSnapshot<T>(snapshot: Snapshot<T> | undefined, sessionID: string | undefined) {
+  if (snapshot === undefined || sessionID === undefined || snapshot.sessionID !== sessionID) return undefined
+
+  return snapshot.value
+}
+
 export type TaskStateReconciler<T> = {
   /** Ask for a conversation's newest state. Repeated calls in one burst share a single load. */
   request(sessionID: string | undefined): void
