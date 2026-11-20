@@ -15,6 +15,7 @@ import { FileRetention } from "./file-retention.js"
 import { Location } from "./location.js"
 import { Global } from "@openbots/util/global"
 import { ShellSelect } from "./shell/select.js"
+import { decodeConsoleOutput } from "./shell/output-encoding.js"
 import type { ShellCreateBefore } from "@openbots/plugin/effect/shell"
 import { PluginHooks } from "./plugin/hooks.js"
 import { SessionEnvironment } from "./session/environment.js"
@@ -249,7 +250,7 @@ const layer = () =>
             }),
         )
         return {
-          output: buffer.subarray(0, bytesRead).toString("utf8"),
+          output: decodeConsoleOutput(buffer.subarray(0, bytesRead)),
           cursor: start + bytesRead,
           size: command.size,
           truncated: false,
