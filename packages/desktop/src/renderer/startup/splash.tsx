@@ -110,11 +110,19 @@ export function LoadingSplash(props: {
                 <h1 class="mt-6 text-[17px] font-semibold tracking-[-0.01em] text-v2-text-text-base">
                   <StartupTitle />
                 </h1>
-                <div class="mt-7 flex min-h-10 items-center justify-center" role="status" aria-live="polite">
+                <p data-slot="startup-tagline" class="mt-1.5 text-[12px] leading-4 text-v2-text-text-muted">
+                  <StartupTagline />
+                </p>
+                <div
+                  data-slot="startup-status"
+                  class="mt-7 flex min-h-10 items-center justify-center gap-2.5"
+                  role="status"
+                  aria-live="polite"
+                >
                   {/* The same symbol the application uses for page waits: the startup screen carries
-                      the wait visually, while the stage stays available to screen readers. */}
+                      the wait visually, and the live stage names it on the same row. */}
                   <LoadingSpinner />
-                  <span class="sr-only">
+                  <span data-slot="startup-stage" class="text-[12px] leading-4 text-v2-text-text-muted">
                     <StageLabel stage={props.stage} />
                   </span>
                 </div>
@@ -170,10 +178,21 @@ function StartupTitle() {
   return <>{language.t("startup.title")}</>
 }
 
+function StartupTagline() {
+  const language = useLanguage()
+
+  return <>{language.t("startup.tagline")}</>
+}
+
 function BrandSplash() {
   const language = useLanguage()
 
-  return <BrandLockup variant="splash" text={language.t("startup.title")} class="text-v2-text-text-base" />
+  return (
+    <div class="flex flex-col items-center gap-1.5">
+      <BrandLockup variant="splash" text={language.t("startup.title")} class="text-v2-text-text-base" />
+      <p class="text-[12px] leading-4 text-v2-text-text-muted">{language.t("startup.tagline")}</p>
+    </div>
+  )
 }
 
 function StageLabel(props: { stage: StartupStage }) {

@@ -50,16 +50,20 @@ test("the native splash shows the 20px ring, then hands off to the main window",
 
     const splash = splashWindow(app)!
 
-    // Branding is unchanged: logo present, title is the product name.
-    await expect(splash.locator(".splash-card")).toBeVisible()
+    // The logo stays, the product title is "OpenBots", and the wait is announced as one row.
+    await expect(splash.locator(".splash-content")).toBeVisible()
     await expect(splash.locator('img.logo-img[alt="OpenBots"]')).toBeVisible()
-    await expect(splash.locator(".brand-title")).toHaveText("OpenBots Editor")
-    await expect(splash.locator('.spinner[role="status"][aria-label="Starting OpenBots"]')).toBeVisible()
+    await expect(splash.locator(".brand-title")).toHaveText("OpenBots")
+    await expect(splash.locator(".tagline")).toHaveText("Think Beyond. Automate Everything.")
+    const status = splash.locator('.status-row[role="status"]')
+
+    await expect(status).toBeVisible()
+    await expect(status.locator(".status-text")).toHaveText("Starting your AI workspace...")
 
     // Measure the ring as the browser lays it out, not as the stylesheet claims.
     const ring = await splash.evaluate(() => {
       const spinner = document.querySelector<HTMLElement>(".spinner")!
-      const card = document.querySelector<HTMLElement>(".splash-card")!
+      const card = document.querySelector<HTMLElement>(".splash-content")!
       const box = spinner.getBoundingClientRect()
       const cardBox = card.getBoundingClientRect()
       const style = getComputedStyle(spinner)
@@ -93,6 +97,50 @@ test("the native splash shows the 20px ring, then hands off to the main window",
     // Splash dimensions are preserved.
     expect(ring.cardWidth).toBe(400)
     expect(ring.cardHeight).toBe(240)
+
+    // No card chrome: the splash sits directly on the window surface.
+    const surface = await splash.evaluate(() => ({
+      contentBackground: getComputedStyle(document.querySelector<HTMLElement>(".splash-content")!).backgroundColor,
+      contentShadow: getComputedStyle(document.querySelector<HTMLElement>(".splash-content")!).boxShadow,
+      contentBorder: getComputedStyle(document.querySelector<HTMLElement>(".splash-content")!).borderTopWidth,
+      bodyBackground: getComputedStyle(document.body).backgroundColor,
+    }))
+
+    expect(surface.contentBackground).toBe("rgba(0, 0, 0, 0)")
+    expect(surface.contentShadow).toBe("none")
+    expect(surface.contentBorder).toBe("0px")
+    // The window carries the theme background itself, so the surface stays readable over the desktop.
+    expect(surface.bodyBackground).toBe("rgb(247, 248, 252)")
+
+    // The spinner and the status copy share one row: compact muted text beside the ring, not stacked.
+    const row = await splash.evaluate(() => {
+      const spinner = document.querySelector<HTMLElement>(".spinner")!
+      const text = document.querySelector<HTMLElement>(".status-text")!
+      const container = document.querySelector<HTMLElement>(".status-row")!
+      const ringBox = spinner.getBoundingClientRect()
+      const textBox = text.getBoundingClientRect()
+      const style = getComputedStyle(text)
+
+      return {
+        display: getComputedStyle(container).display,
+        align: getComputedStyle(container).alignItems,
+        centerDelta: ringBox.top + ringBox.height / 2 - (textBox.top + textBox.height / 2),
+        gap: textBox.left - ringBox.right,
+        fontSize: style.fontSize,
+        lineHeight: style.lineHeight,
+        color: style.color,
+        titleColor: getComputedStyle(document.querySelector<HTMLElement>(".brand-title")!).color,
+      }
+    })
+
+    expect(row.display).toBe("flex")
+    expect(row.align).toBe("center")
+    expect(Math.abs(row.centerDelta)).toBeLessThan(1)
+    expect(row.gap).toBeGreaterThanOrEqual(8)
+    expect(row.fontSize).toBe("12px")
+    expect(row.lineHeight).toBe("16px")
+    // Muted status text, not the primary title colour.
+    expect(row.color).not.toBe(row.titleColor)
 
     // The ring stops for a user who asked for reduced motion; the rules are in the document.
     const reducedMotion = await splash.evaluate(() => {
