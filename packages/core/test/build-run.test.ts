@@ -136,13 +136,12 @@ const run = (root: string, overrides: Partial<Omit<BuildRun.RunInput, "planID" |
 
 describe("BuildRun.run", () => {
   /**
-   * Live success, non-zero exit, timeout and cancellation are blocked on this host: the verified
-   * launcher fails every real launch with `launcher_invalid_response: exit null`, and a dead launcher
-   * can stall a run past its own timeout. The same failure reproduces with the unmodified shell tool,
-   * so it is the launcher/AppContainer runtime, not Gate B2 wiring. Re-enable these tests once the
-   * launcher executes a real command; until then live execution is reported as unverified.
+   * Live command execution through the sandboxed shell.
+   *
+   * These run for real: the launcher is built by `bun run --cwd packages/core build:sandbox-launcher`,
+   * and a host without it fails closed rather than degrading into an unconfined run.
    */
-  describe.skip("live command execution (blocked by the Windows sandbox launcher)", () => {})
+  describe("live command execution", () => {
 
   it.effect("blocks a denied permission and never reaches the shell", () =>
     withProject(project(), (root) =>
@@ -192,6 +191,78 @@ describe("BuildRun.run", () => {
     ),
   )
 
+  it.effect("runs a real build and reports its exit code and output", () =>
+    withProject(project(), (root) =>
+      at(root, () =>
+        Effect.gen(function* () {
+          reset()
+          const result = yield* run(root)
+          const build = result.executions.find((execution) => execution.kind === "build")
+
+          expect(build).toMatchObject({ status: "passed", classification: "passed", exit: 0 })
+          expect(build?.output).toContain("built-ok")
+          expect(build?.evidence).toBeString()
+          expect(result.checks).toContainEqual(
+            expect.objectContaining({ method: "build", status: "passed" }),
+          )
+        }),
+      ),
+    ),
+    60_000,
+  )
+
+  it.effect("reports a failing build with the real non-zero exit", () =>
+    withProject(project('bun -e "console.error(\'boom\'); process.exit(3)"'), (root) =>
+      at(root, () =>
+        Effect.gen(function* () {
+          reset()
+          const result = yield* run(root)
+          const build = result.executions.find((execution) => execution.kind === "build")
+
+          // The script runner wraps its child, so the reported code is the runner's own non-zero
+          // exit; what the check must never do is read that as a pass.
+          expect(build).toMatchObject({ status: "failed", classification: "failed_build" })
+          expect(build?.exit).toBeGreaterThan(0)
+          expect(build?.output).toContain("boom")
+          expect(result.checks.some((check) => check.status === "passed")).toBe(false)
+        }),
+      ),
+    ),
+    60_000,
+  )
+
+  it.effect("times out a build that does not finish", () =>
+    withProject(project('bun -e "setTimeout(() => {}, 60000)"'), (root) =>
+      at(root, () =>
+        Effect.gen(function* () {
+          reset()
+          const result = yield* run(root, { timeout: 2_000 })
+          const build = result.executions.find((execution) => execution.kind === "build")
+
+          expect(build).toMatchObject({ status: "failed", classification: "timed_out" })
+        }),
+      ),
+    ),
+    60_000,
+  )
+
+  it.effect("never turns a test command that found no tests into a pass", () =>
+    withProject(
+      { "package.json": JSON.stringify({ scripts: { test: "bun -e \"console.log('No tests found')\"" } }), "bun.lock": "" },
+      (root) =>
+        at(root, () =>
+          Effect.gen(function* () {
+            reset()
+            const result = yield* run(root)
+            const test = result.executions.find((execution) => execution.kind === "test")
+
+            expect(test).toMatchObject({ status: "blocked", classification: "no_tests_discovered", exit: 0 })
+          }),
+        ),
+    ),
+    60_000,
+  )
+
   it.effect("does not retry an interrupted command", () =>
     withProject(project('bun -e "setTimeout(() => {}, 60000)"'), (root) =>
       at(root, () =>
@@ -207,4 +278,5 @@ describe("BuildRun.run", () => {
       ),
     ),
   )
+  })
 })
