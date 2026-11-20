@@ -27,7 +27,7 @@ const emptyState = () => shell().locator('[data-slot="sidebar-empty"]')
 const projectRow = () => panel().locator("[data-project-row]").filter({ hasText: project })
 const titlebar = () => shell().locator('[data-slot="titlebar-v2"]')
 const editor = () => shell().locator('[data-component="composer-editor"]')
-const welcome = () => shell().getByRole("heading", { name: "Welcome to OpenBots Editor", exact: true })
+const welcome = () => shell().getByRole("heading", { name: "Welcome to OpenBots", exact: true })
 const cards = () => shell().locator(".ob-bento-card")
 const chips = () => shell().locator(".ob-chip")
 const macos = process.platform === "darwin"

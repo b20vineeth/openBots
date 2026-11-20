@@ -49,7 +49,7 @@ export function createEarlyWindow() {
     height: state.height,
     show: false,
     autoHideMenuBar: true,
-    title: "OpenBots Editor",
+    title: "OpenBots",
     icon: path.join(icons, `icon.${process.platform === "win32" ? "ico" : "png"}`),
     backgroundColor: storedBackgroundColor(),
     ...windowFrameOptions(process.platform, titlebarOverlay()),

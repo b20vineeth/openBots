@@ -41,18 +41,25 @@ describe("Desktop Startup Splash Window", async () => {
   const { splashHtml, splashErrorHtml } = await import("../src/main/windows/splash")
   const { OPENBOTS_LOGO_DATA_URI } = await import("../src/main/windows/logo-asset")
 
-
-  test("splashHtml includes the approved OpenBots logo and branded startup copy", () => {
+  test("splashHtml shows the OpenBots brand and one inline starting status", () => {
     const html = splashHtml()
 
-    expect(html).toContain("OpenBots Editor")
-    // The startup message is the ring's accessible name; the splash has never rendered it as copy.
-    expect(html).toContain('role="status"')
-    expect(html).toContain('aria-label="Starting OpenBots"')
+    expect(html).toContain("<title>OpenBots</title>")
+    expect(html).toContain('<div class="brand-title">OpenBots</div>')
+    expect(html).toContain('<div class="tagline">Think Beyond. Automate Everything.</div>')
+    // The loading surface is the window itself: no card chrome around the brand.
+    expect(html).toContain('<div class="splash-content">')
+    expect(html).not.toContain('<div class="splash-card">')
+    // The product name is the whole title; the former "Editor" suffix is not on this surface.
+    expect(html).not.toContain("OpenBots Editor")
     expect(html).toContain(OPENBOTS_LOGO_DATA_URI)
-    expect(html).toContain("spinner")
-    expect(html).toContain('data-tone="light"')
-    expect(html).not.toContain("openbots")
+
+    // The spinner and its message are one status row, so the wait is announced as a single label.
+    expect(html).toContain('<div class="status-row" role="status" aria-live="polite">')
+    expect(html).toContain('<span class="status-text">Starting your AI workspace...</span>')
+    // Compact, muted status copy rather than a second title line.
+    expect(html).toContain("font-size: 12px;")
+    expect(html).toContain("line-height: 16px;")
     // Should not contain fake percentage indicators
     expect(html).not.toMatch(/\b\d+%\b/)
   })
@@ -80,32 +87,11 @@ describe("Desktop Startup Splash Window", async () => {
     expect(style).toContain("prefers-reduced-motion: reduce")
   })
 
-  // macOS paints a window-server shadow around the whole window rectangle, which cannot follow the
-  // card's 18px radius, and the desktop-sized CSS shadow is clipped by the 10px transparent gutter
-  // into a hard rectangle. Both fixes are platform-scoped so Windows keeps its current appearance.
-  test("the macOS splash relies on a single, gutter-fitted renderer shadow", () => {
-    const html = splashHtml()
-    const style = html.split("</style>")[0] ?? ""
-
-    expect(html).toContain(`data-platform="${process.platform}"`)
-    expect(style).toContain(':root[data-platform="darwin"]')
-    // The override must win over the desktop shadow in both tones, so it has to come after them.
-    expect(style.indexOf(':root[data-platform="darwin"]')).toBeGreaterThan(style.indexOf("--shadow: 0 20px 48px"))
-    // 8px blur + 2px offset stays inside the 10px gutter around the 400x240 card.
-    expect(style).toContain("0 2px 8px")
-  })
-
-  test("the splash error document shares the same macOS shadow budget", () => {
-    const style = splashErrorHtml("failed").split("</style>")[0] ?? ""
-
-    expect(style).toContain(':root[data-platform="darwin"]')
-    expect(style).toContain("0 2px 8px")
-  })
-
   test("splashErrorHtml displays sanitized error description and action buttons", () => {
     const rawError = 'Failed to connect: <script>alert("xss")</script> & timeout'
     const html = splashErrorHtml(rawError)
 
+    expect(html).toContain("<title>Startup Failed · OpenBots</title>")
     expect(html).toContain("Startup Failed")
     expect(html).toContain("&lt;script&gt;alert(&quot;xss&quot;)&lt;/script&gt; &amp; timeout")
     expect(html).not.toContain('<script>alert("xss")</script>')
@@ -114,6 +100,7 @@ describe("Desktop Startup Splash Window", async () => {
     expect(html).toContain("window.openbotsSplash?.retry()")
     expect(html).toContain("window.openbotsSplash?.close()")
     expect(html).toContain(OPENBOTS_LOGO_DATA_URI)
+    expect(html).not.toContain("OpenBots Editor")
   })
 
   test("logo asset is valid base64 data URI", () => {
