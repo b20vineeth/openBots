@@ -1,7 +1,11 @@
 # Clarification dialog — UI/UX redesign (P1)
 
-Branch `ui/OB-clarification-dialog`, based on `origin/main` @ `bf1c4bb8`. Working tree only: nothing
-committed, pushed or merged.
+**Status: implemented and merged.** Commit `8f082314`, merged into `main` by PR #96 at merge commit
+`14589780`. The paragraph below records the state this report was written in and is kept as history;
+section 8 records the verification that followed the merge.
+
+> Branch `ui/OB-clarification-dialog`, based on `origin/main` @ `bf1c4bb8`. Working tree only: nothing
+> committed, pushed or merged.
 
 ## 1. Root-cause findings in the existing UI
 
@@ -106,3 +110,57 @@ also abort once while it re-optimises dependencies.
    newline and Ctrl/Cmd+Enter submits.
 4. **Exact pixel colours.** Screenshots are Chromium renders at device scale 1; the accent resolves to the
    theme token `#dc2626`, not the brief's `#DC0000`.
+
+## 8. Verification after the merge
+
+Verified on branch `fix/OB-clarification-dialog-verification`, based on `origin/main` @ `97c350b5`
+(the repository state that contains the original implementation at `8f082314`, PR #96, merge `14589780`).
+
+### Root causes of the intermittent component-test failures
+
+1. **The run could attach to another checkout's server.** `webServer.reuseExistingServer` was enabled
+   outside CI, so Playwright reused whatever answered on port 6006. In this workspace that was a
+   Storybook server started from the primary checkout at a different commit: it served that commit's
+   modules (the pages rendered the pre-redesign dialog: buttons instead of radio rows, the old "Or
+   describe your answer" placeholder, no `data-question` attributes), and its Vite dependency
+   re-optimization reloaded documents mid-run. The reload is what the browser reports as
+   `net::ERR_ABORTED; maybe frame was detached?`.
+2. **The preview was not ready when tests navigated.** Storybook answers HTTP on `/` before its
+   preview bundle exists; on a cold start the first `iframe.html` navigations raced that build. When
+   the build finished, Vite reloaded the document and aborted the navigation in flight.
+
+### Changes
+
+- `packages/storybook/playwright/config.ts`: `reuseExistingServer: false`, so a run never asserts
+  against a server it did not start; `PLAYWRIGHT_STORYBOOK_PORT` runs the suite beside a long-lived
+  server. A `globalSetup` is registered.
+- `packages/storybook/playwright/global-setup.ts`: renders the first story entry before any test
+  starts, waiting on one load with a deadline sized for a cold build (300 s) rather than polling and
+  restarting the build.
+- `packages/storybook/playwright/story.ts`: an aborted navigation (`ERR_ABORTED` / detached frame) is
+  retried once, because the reload that caused it has finished by the time the error arrives; every
+  other navigation failure surfaces immediately. No assertion was weakened, and no unlimited retry
+  was added.
+
+### Results
+
+Five independent cold-server runs of the complete eight-test suite, each starting its own Storybook
+on a free port, no retries (local configuration has `retries: 0`):
+
+| Run | Passed | Failed | Skipped | Flaky |
+| --- | --- | --- | --- | --- |
+| 1 | 8 | 0 | 0 | 0 |
+| 2 | 8 | 0 | 0 | 0 |
+| 3 | 8 | 0 | 0 | 0 |
+| 4 | 8 | 0 | 0 | 0 |
+| 5 | 8 | 0 | 0 | 0 |
+
+Before the change, the same five runs in the same workspace produced 18 passes and 22 failures, all
+against the foreign server.
+
+### Electron desktop
+
+The Electron suite was **not run**: it needs a packaged desktop build, which this verification did not
+produce. Every assertion in the eight tests still runs the real production component
+(`SessionRequirementDock`) through the component harness, so behaviour is covered; the desktop shell,
+window scaling and native focus handling are not. macOS remains **unverified** (no macOS host).
