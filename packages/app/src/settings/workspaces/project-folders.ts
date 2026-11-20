@@ -44,6 +44,12 @@ type State = {
   saving: boolean
 }
 
+/** The folder association a pending write wants the server to store. */
+type FolderSaveDraft = {
+  readonly roots: string[]
+  readonly defaultRoot: string | null
+}
+
 export type FolderSaveInput = {
   readonly projectID: string
   readonly name: string
@@ -58,6 +64,8 @@ export type ProjectFoldersDeps = {
   readonly probe?: (directory: string) => Promise<FolderAvailability>
   /** Mirrors the saved name onto the directory-based project record the rest of the app still reads. */
   readonly mirror?: (name: string) => Promise<void> | void
+  /** Called after the server confirms a folder change, so a surface can acknowledge the save. */
+  readonly saved?: () => void
   /** Surfaces a non-fatal compatibility failure without failing the authoritative save. */
   readonly warn?: (message: string) => void
 }
@@ -124,19 +132,16 @@ export function createProjectFolders(options: ProjectFoldersOptions) {
     saving: false,
   })
 
+  // The association a refused write wanted to store. Keeping it lets the surface offer the same
+  // operation again without the user having to pick the folder a second time.
+  let refused: (() => Promise<boolean>) | undefined
+
   // Plain accessors rather than memos: the store fields they read are already reactive, and the
   // derived values are cheap enough to recompute per read.
   const rows = () => folderRows(state.roots, state.defaultRoot)
   /** Undefined until a probe has answered, so a row shows no indicator rather than a guessed one. */
   const checkOf = (directory: string) =>
     state.checks.find((check) => sameFolder(check.directory, directory))?.state
-  const dirty = () =>
-    state.name.trim() !== state.savedName.trim() ||
-    !sameRoots(state.roots, state.savedRoots) ||
-    (state.defaultRoot === null) !== (state.savedDefaultRoot === null) ||
-    (state.defaultRoot !== null &&
-      state.savedDefaultRoot !== null &&
-      !sameFolder(state.defaultRoot, state.savedDefaultRoot))
   const editable = () => state.status === "ready"
 
   const apply = (project: Pick<ProjectV2Info, "id" | "name" | "roots" | "defaultRoot">) =>
@@ -208,43 +213,120 @@ export function createProjectFolders(options: ProjectFoldersOptions) {
 
   const setName = (name: string) => setState("name", name)
 
-  // A picker result is a local path choice, never proof of access: the server canonicalises and
-  // validates the association, and filesystem permissions still come from the file-access layer.
-  const add = (directories: string | string[] | null) => {
-    if (!editable() || state.saving || directories === null) return
+  /**
+   * Persists one association change. The draft shows the requested folders while the request is in
+   * flight, and a refusal restores exactly what the server last confirmed: an unregistered folder is
+   * never presented as saved.
+   */
+  const commit = async (next: FolderSaveDraft) => {
+    if (state.saving) return false
+    // Without a loaded project record there is nothing to write, and a local "success" would claim a
+    // save the server never confirmed.
+    if (state.status !== "ready" || state.projectID === undefined) {
+      setState("error", { code: "load" })
+      return false
+    }
+    const name = state.name.trim()
+    if (!name) {
+      setState("error", { code: "name" })
+      return false
+    }
+    const renamed = name !== state.savedName
+    // A name-only save is not a folder change, so it does not announce one.
+    const foldersChanged =
+      !sameRoots(state.savedRoots, next.roots) ||
+      (state.savedDefaultRoot === null) !== (next.defaultRoot === null) ||
+      (state.savedDefaultRoot !== null &&
+        next.defaultRoot !== null &&
+        !sameFolder(state.savedDefaultRoot, next.defaultRoot))
+    setState({
+      roots: [...next.roots],
+      defaultRoot: next.defaultRoot,
+      saving: true,
+      error: undefined,
+      checks: [],
+    })
+    try {
+      apply(
+        await options.deps.save({
+          projectID: state.projectID,
+          name,
+          roots: [...next.roots],
+          defaultRoot: next.defaultRoot,
+        }),
+      )
+      refused = undefined
+      // The server may canonicalise a path on save, so availability is re-asked for what was stored.
+      await refreshChecks()
+      if (renamed) {
+        try {
+          await options.deps.mirror?.(name)
+        } catch (cause) {
+          options.deps.warn?.(messageOf(cause))
+        }
+      }
+      if (foldersChanged) options.deps.saved?.()
+      return true
+    } catch (cause) {
+      refused = () => commit(next)
+      setState({
+        roots: [...state.savedRoots],
+        defaultRoot: state.savedDefaultRoot,
+        error: { code: "save", detail: messageOf(cause) },
+      })
+      // The restored rows were described by probes that the pending write discarded.
+      void refreshChecks()
+      return false
+    } finally {
+      setState("saving", false)
+    }
+  }
+
+  /**
+   * Adds picked folders. `null` means the picker was dismissed, which is not a change. Nothing is
+   * registered locally: the folder appears once the server confirms the association.
+   */
+  const add = async (directories: string | string[] | null) => {
+    if (!editable() || state.saving || directories === null) return false
     const selected = (Array.isArray(directories) ? directories : [directories]).map((value) => value.trim())
     const accepted: string[] = []
     for (const directory of selected) {
       if (!directory || !isAbsolutePath(directory)) {
+        refused = undefined
         setState("error", { code: "invalid" })
-        return
+        return false
       }
       if ([...state.roots, ...accepted].some((root) => sameFolder(root, directory))) {
+        refused = undefined
         setState("error", { code: "duplicate" })
-        return
+        return false
       }
       accepted.push(directory)
     }
-    if (accepted.length === 0) return
-    setState({
+    if (accepted.length === 0) return false
+    return commit({
       roots: [...state.roots, ...accepted],
       // The first folder a project gains is the folder its conversations start in, so it becomes the
       // primary root instead of leaving a single-folder project without one.
       defaultRoot: state.roots.length === 0 && state.defaultRoot === null ? (accepted[0] ?? null) : state.defaultRoot,
-      error: undefined,
     })
   }
 
-  const remove = (directory: string) => {
-    if (!editable() || state.saving) return
+  /** Removing an association never touches the folder on disk or the conversations inside it. */
+  const remove = async (directory: string) => {
+    if (!editable() || state.saving) return false
     const index = state.roots.findIndex((root) => sameFolder(root, directory))
     const target = state.roots[index]
-    if (index === -1 || target === undefined) return
+    if (index === -1 || target === undefined) return false
     if (state.defaultRoot !== null && sameFolder(state.defaultRoot, target)) {
+      refused = undefined
       setState("error", { code: "primary" })
-      return
+      return false
     }
-    setState({ roots: state.roots.filter((_, position) => position !== index), error: undefined })
+    return commit({
+      roots: state.roots.filter((_, position) => position !== index),
+      defaultRoot: state.defaultRoot,
+    })
   }
 
   /**
@@ -255,92 +337,46 @@ export function createProjectFolders(options: ProjectFoldersOptions) {
     if (!editable() || state.saving || chosen === null) return false
     const target = chosen.trim()
     if (!isAbsolutePath(target)) {
+      refused = undefined
       setState("error", { code: "invalid" })
       return false
     }
     const index = state.roots.findIndex((root) => sameFolder(root, directory))
     if (index === -1) return false
     if (state.roots.some((root, position) => position !== index && sameFolder(root, target))) {
+      refused = undefined
       setState("error", { code: "duplicate" })
       return false
     }
     const roots = [...state.roots]
     roots[index] = target
-    const defaultRoot =
-      state.defaultRoot !== null && sameFolder(state.defaultRoot, directory) ? target : state.defaultRoot
-    setState({
+    return commit({
       roots,
-      defaultRoot,
-      checks: state.checks.filter(
-        (check) => !sameFolder(check.directory, directory) && !sameFolder(check.directory, target),
-      ),
-      error: undefined,
+      defaultRoot:
+        state.defaultRoot !== null && sameFolder(state.defaultRoot, directory) ? target : state.defaultRoot,
     })
-    setState("checks", [...state.checks, ...(await probeAll([target]))])
-    return true
   }
 
-  const makePrimary = (directory: string) => {
-    if (!editable() || state.saving) return
+  const makePrimary = async (directory: string) => {
+    if (!editable() || state.saving) return false
     const target = state.roots.find((root) => sameFolder(root, directory))
-    if (target === undefined || (state.defaultRoot !== null && sameFolder(state.defaultRoot, target))) return
-    setState({ defaultRoot: target, error: undefined })
+    if (target === undefined || (state.defaultRoot !== null && sameFolder(state.defaultRoot, target))) return true
+    return commit({ roots: [...state.roots], defaultRoot: target })
   }
 
-  const reset = () => {
-    if (state.saving) return
-    setState({
-      name: state.savedName,
-      roots: [...state.savedRoots],
-      defaultRoot: state.savedDefaultRoot,
-      error: undefined,
-    })
+  /** Re-applies the association a refused write asked for, so a failure never needs a restart. */
+  const retry = async () => {
+    const attempt = refused
+    return attempt === undefined ? false : attempt()
   }
 
-  const save = async () => {
-    if (state.saving) return false
-    // Without a loaded project record there is nothing to write, and a name-only "success" would
-    // claim a save the server never confirmed.
-    if (state.status !== "ready" || state.projectID === undefined) {
-      setState("error", { code: "load" })
-      return false
-    }
-    const name = state.name.trim()
-    if (!name) {
-      setState("error", { code: "name" })
-      return false
-    }
-    setState({ saving: true, error: undefined })
-    try {
-      apply(
-        await options.deps.save({
-          projectID: state.projectID,
-          name,
-          roots: [...state.roots],
-          defaultRoot: state.defaultRoot,
-        }),
-      )
-      // The server may canonicalise a path on save, so availability is re-asked for what was stored.
-      await refreshChecks()
-      try {
-        await options.deps.mirror?.(name)
-      } catch (cause) {
-        options.deps.warn?.(messageOf(cause))
-      }
-      return true
-    } catch (cause) {
-      setState("error", { code: "save", detail: messageOf(cause) })
-      return false
-    } finally {
-      setState("saving", false)
-    }
-  }
+  /** Persists the name draft and whatever folders are already stored. */
+  const save = () => commit({ roots: [...state.roots], defaultRoot: state.defaultRoot })
 
   return {
     state,
     rows,
     checkOf,
-    dirty,
     editable,
     load,
     setName,
@@ -349,7 +385,7 @@ export function createProjectFolders(options: ProjectFoldersOptions) {
     reconnect,
     makePrimary,
     refreshChecks,
-    reset,
+    retry,
     save,
   }
 }

@@ -120,7 +120,8 @@ export const SettingsProjectGeneral: Component<{
   const folderLabels = createMemo(() => ({
     title: language.t("project.folders.title"),
     description: language.t("project.folders.description"),
-    count: (count: number) => language.t("project.folders.count", { count }),
+    count: (count: number) =>
+      count === 1 ? language.t("project.folders.countOne") : language.t("project.folders.count", { count }),
     empty: language.t("project.folders.empty"),
     loading: language.t("project.folders.loading"),
     unavailable: language.t("project.folders.unavailable"),
@@ -132,9 +133,8 @@ export const SettingsProjectGeneral: Component<{
     reconnect: language.t("project.folders.reconnect"),
     remove: (name: string) => language.t("project.folders.remove", { name }),
     add: language.t("project.folders.add"),
-    save: language.t("project.folders.save"),
     saving: language.t("project.folders.saving"),
-    cancel: language.t("project.folders.cancel"),
+    retry: language.t("project.folders.retry"),
     error: {
       duplicate: language.t("project.folders.error.duplicate"),
       invalid: language.t("project.folders.error.invalid"),
@@ -217,7 +217,6 @@ export const SettingsProjectGeneral: Component<{
           <ProjectFoldersView
             status={model.folders.state.status}
             rows={model.folders.rows()}
-            dirty={model.folders.dirty()}
             saving={model.folders.state.saving}
             error={model.folders.state.error}
             labels={folderLabels()}
@@ -226,17 +225,16 @@ export const SettingsProjectGeneral: Component<{
                 server: props.server,
                 title: language.t("project.folders.add"),
                 onSelect: (result) =>
-                  model.folders.add(Array.isArray(result) ? result : result ? [result] : null),
+                  void model.folders.add(Array.isArray(result) ? result : result ? [result] : null),
               })
             }
-            onRemove={model.folders.remove}
+            onRemove={(directory) => void model.folders.remove(directory)}
             onReveal={handleReveal}
             folderState={model.folders.checkOf}
             onReconnect={handleReconnect}
             canReveal={(directory) => revealable(directory, model.folders.state.savedRoots)}
-            onMakePrimary={model.folders.makePrimary}
-            onSave={() => void model.folders.save()}
-            onCancel={model.folders.reset}
+            onMakePrimary={(directory) => void model.folders.makePrimary(directory)}
+            onRetry={() => void model.folders.retry()}
           />
 
           <Show when={model.folders.state.projectID}>
@@ -319,7 +317,7 @@ export const SettingsProjectGeneral: Component<{
                         aria-pressed={selected()}
                         class="project-settings-color"
                         classList={{ "project-settings-color--selected": selected() }}
-                        onClick={() => model.setColor(selected() ? undefined : color)}
+                        onClick={() => model.setColor(color)}
                       >
                         <ProjectAvatar
                           fallback=""

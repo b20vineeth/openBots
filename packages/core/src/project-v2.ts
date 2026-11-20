@@ -147,12 +147,16 @@ export const layer = Layer.effect(
           })
         }
 
+        // Canonicalizing a folder on an unreachable network share can block for minutes on Windows,
+        // which would leave the client waiting on a write the server has already accepted. The
+        // lexical absolute path is just as valid an association (the folder may come back), so
+        // canonicalization is bounded and never fails the write.
         const resolved = yield* fs.resolve(trimmed).pipe(
-          Effect.map(AbsolutePath.make),
-          Effect.orElseSucceed(() => AbsolutePath.make(path.resolve(trimmed))),
+          Effect.timeout("5 seconds"),
+          Effect.orElseSucceed(() => path.resolve(trimmed)),
         )
 
-        return resolved
+        return AbsolutePath.make(resolved)
       })
 
     const validateRootsAndDefault = (

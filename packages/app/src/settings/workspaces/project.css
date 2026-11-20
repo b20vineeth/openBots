@@ -764,6 +764,10 @@
 }
 
 .project-folders-error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
   margin: 0;
   color: var(--v2-state-fg-danger);
   font-size: 13px;
@@ -776,10 +780,13 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+  /* Reserved so the row does not jump when the saving indicator appears. */
+  min-height: 24px;
 }
 
-.project-folders-actions-end {
-  display: flex;
-  align-items: center;
-  gap: 8px;
+.project-folders-saving {
+  color: var(--v2-text-text-muted);
+  font-size: 12px;
+  font-weight: 440;
+  line-height: var(--line-height-compact);
 }
