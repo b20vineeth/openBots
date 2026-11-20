@@ -11,7 +11,13 @@ const at = (
   files: Record<string, string>,
   platform: Platform = "linux",
   executables?: ReadonlyArray<string>,
-) => detect({ workspace: workspace(files), platform, ...(executables === undefined ? {} : { executables: new Set(executables) }) })
+) =>
+  detect({
+    workspace: workspace(files),
+    platform,
+    complete: true,
+    ...(executables === undefined ? {} : { executables: new Set(executables) }),
+  })
 
 const manifest = (scripts: Record<string, string>, extra: Record<string, unknown> = {}) =>
   JSON.stringify({ name: "example", ...extra, scripts })
@@ -56,6 +62,51 @@ describe("platform wrappers", () => {
 
     expect(plan?.root).toBe(".")
     expect(plan?.build?.cwd).toBe(".")
+  })
+
+  test("runs the Maven `.bat` wrapper on Windows", () => {
+    const files = { "pom.xml": "<project/>", "mvnw.bat": "" }
+
+    expect(at(files, "win32").plans[0]?.build?.argv).toEqual(["mvnw.bat", "-B", "verify"])
+  })
+
+  test("runs the Gradle `.cmd` wrapper on Windows", () => {
+    const files = { "build.gradle": "", "gradlew.cmd": "" }
+    const detection = at(files, "win32")
+
+    expect(detection.plans[0]?.build?.argv).toEqual(["gradlew.cmd", "build"])
+    expect(detection.ambiguous).toEqual([])
+  })
+
+  test("reports a Windows wrapper on POSIX instead of falling back to the PATH toolchain", () => {
+    const files = { "pom.xml": "<project/>", "mvnw.cmd": "" }
+
+    for (const platform of ["darwin", "linux"] as const) {
+      const detection = at(files, platform, ["mvn"])
+
+      expect(detection.plans[0]?.build).toBeUndefined()
+      // The plan names the project wrapper, so it is not reported as a missing toolchain either.
+      expect(detection.plans[0]?.wrapper).toBe(true)
+      expect(detection.missing).toEqual([])
+      expect(detection.ambiguous.join(" ")).toContain("mvnw.cmd")
+      expect(detection.ambiguous.join(" ")).toContain("cannot run")
+    }
+  })
+
+  test("reports a POSIX wrapper on Windows instead of falling back to the PATH toolchain", () => {
+    const detection = at({ "pom.xml": "<project/>", mvnw: "" }, "win32", ["mvn"])
+
+    expect(detection.plans[0]?.build).toBeUndefined()
+    expect(detection.ambiguous.join(" ")).toContain("mvnw")
+  })
+
+  test("accepts the wrapper family and rejects the name a platform cannot run", () => {
+    const files = { "build.gradle": "", "gradlew.cmd": "", "gradlew.bat": "" }
+
+    expect(at(files, "win32").plans[0]?.build?.argv).toEqual(["gradlew.bat", "build"])
+    expect(at(files, "win32").ambiguous).toEqual([])
+    expect(at(files, "linux").plans[0]?.build).toBeUndefined()
+    expect(at(files, "linux").ambiguous.join(" ")).toContain("gradlew.bat")
   })
 })
 
@@ -236,6 +287,28 @@ describe("empty workspace", () => {
     expect(detection.plans).toEqual([])
     expect(detection.missing).toEqual([])
     expect(detection.ambiguous).toEqual([])
+    expect(detection.complete).toBe(true)
+  })
+})
+
+describe("incomplete discovery", () => {
+  test("propagates an incomplete collection instead of reporting nothing to build", () => {
+    const detection = detect({ workspace: workspace({}), platform: "linux", complete: false })
+
+    expect(detection.complete).toBe(false)
+    expect(detection.plans).toEqual([])
+    expect(detection.ambiguous.join(" ")).toContain("partially collected")
+  })
+
+  test("keeps reporting the plan it did find, and still marks the run incomplete", () => {
+    const detection = detect({
+      workspace: workspace({ "package.json": manifest({ test: "bun test" }), "bun.lockb": "" }),
+      platform: "linux",
+      complete: false,
+    })
+
+    expect(detection.plans).toHaveLength(1)
+    expect(detection.complete).toBe(false)
   })
 })
 
@@ -254,6 +327,7 @@ describe("this repository", () => {
         contents: { "package.json": await Bun.file(`${root}/package.json`).text() },
       },
       platform: "win32",
+      complete: true,
     })
 
     expect(detection.plans).toHaveLength(1)

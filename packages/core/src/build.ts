@@ -17,6 +17,21 @@ export type Stack = "maven" | "gradle" | "bun" | "npm" | "pnpm" | "yarn" | "pyth
 
 export type Platform = "win32" | "darwin" | "linux"
 
+/** Wrapper programs a project may ship, per stack, in the order this feature prefers them per platform. */
+export const wrappers = {
+  maven: { posix: "mvnw", win32: ["mvnw.cmd", "mvnw.bat"] },
+  gradle: { posix: "gradlew", win32: ["gradlew.bat", "gradlew.cmd"] },
+} as const
+
+type WrapperStack = keyof typeof wrappers
+
+/**
+ * Whether a file name belongs to a wrapper family. Collection matches the family rather than a fixed
+ * list, so a wrapper this platform cannot run is still seen and reported instead of being omitted and
+ * silently replaced by a PATH toolchain.
+ */
+export const isWrapper = (name: string) => /^(mvnw|gradlew)(\.|$)/.test(name)
+
 /** A declared command, expressed relative to the workspace root so a plan is platform-independent. */
 export interface Command {
   readonly argv: ReadonlyArray<string>
@@ -51,6 +66,11 @@ export interface Input {
   readonly platform: Platform
   /** Executables the caller confirmed on PATH. Omit when it could not tell, and nothing is reported missing. */
   readonly executables?: ReadonlySet<string>
+  /**
+   * Whether the workspace evidence was collected completely. A caller must never report a verified
+   * build from a detection whose evidence was only partially read.
+   */
+  readonly complete: boolean
 }
 
 export interface Detection {
@@ -59,6 +79,8 @@ export interface Detection {
   readonly missing: ReadonlyArray<{ readonly stack: Stack; readonly executable: string }>
   /** Evidence that prevented a command, phrased for the person who will run it. */
   readonly ambiguous: ReadonlyArray<string>
+  /** Mirrors the collection's completeness, so no caller has to re-derive it from the plan shape. */
+  readonly complete: boolean
 }
 
 type Found = { readonly plans: ReadonlyArray<Plan>; readonly ambiguous: ReadonlyArray<string> }
@@ -80,11 +102,18 @@ export function detect(input: Input): Detection {
     rust(input),
   ]
   const plans = found.flatMap((entry) => entry.plans)
+  const ambiguous = found.flatMap((entry) => entry.ambiguous)
 
   return {
     plans,
     missing: missing(plans, input.executables),
-    ambiguous: found.flatMap((entry) => entry.ambiguous),
+    // No plan over complete evidence means the project declares no build. Over incomplete evidence it
+    // means the walk never reached the manifest, which must not read as "nothing to build".
+    ambiguous:
+      input.complete || plans.length > 0
+        ? ambiguous
+        : [...ambiguous, "Project evidence was only partially collected, so no build or test command was planned."],
+    complete: input.complete,
   }
 }
 
@@ -102,48 +131,61 @@ function missing(plans: ReadonlyArray<Plan>, executables: ReadonlySet<string> | 
 }
 
 function maven(input: Input): Found {
-  const plans = roots(input.workspace, (path) => basename(path) === "pom.xml").map((root) => {
-    const executable = wrapper(input.workspace, input.platform, root, "mvnw", "cmd") ?? "mvn"
+  const entries = roots(input.workspace, (path) => basename(path) === "pom.xml").map((root) => {
+    const found = wrapper(input.workspace, input.platform, root, "maven")
+    const blocked = found.unsupported.length > 0
+    // A wrapper the project ships but this platform cannot run blocks the plan. A project that ships no
+    // wrapper at all still plans the PATH toolchain, which is the only case a fallback is honest.
+    const planned = found.executable ?? (blocked ? undefined : "mvn")
     const modules = modulesOf(read(input.workspace, at(root, "pom.xml")))
-    const notes = [
-      ...(executable === "mvn" ? [] : [wrapperNote("mvnw")]),
-      ...(modules.length === 0 ? [] : [`The root lifecycle builds all ${modules.length} declared modules.`]),
-    ]
 
     return {
-      stack: "maven",
-      root: cwd(root),
-      executable,
-      wrapper: executable !== "mvn",
-      build: { argv: [executable, "-B", "verify"], cwd: cwd(root), coversTests: true },
-      notes,
-    } satisfies Plan
+      plan: {
+        stack: "maven",
+        root: cwd(root),
+        executable: planned ?? found.unsupported[0] ?? "mvn",
+        wrapper: found.executable !== undefined || blocked,
+        ...(planned === undefined
+          ? {}
+          : { build: { argv: [planned, "-B", "verify"], cwd: cwd(root), coversTests: true } }),
+        notes: [
+          ...(found.executable === undefined ? [] : [wrapperNote("mvnw")]),
+          ...(modules.length === 0 ? [] : [`The root lifecycle builds all ${modules.length} declared modules.`]),
+        ],
+      } satisfies Plan,
+      ambiguous: found.unsupported.map((name) => unsupportedNote(root, name)),
+    }
   })
 
-  return { ...empty, plans }
+  return { plans: entries.map((entry) => entry.plan), ambiguous: entries.flatMap((entry) => entry.ambiguous) }
 }
 
 function gradle(input: Input): Found {
-  const plans = roots(input.workspace, (path) => /^build\.gradle(\.kts)?$/.test(basename(path))).map((root) => {
-    const executable = wrapper(input.workspace, input.platform, root, "gradlew", "bat") ?? "gradle"
+  const entries = roots(input.workspace, (path) => /^build\.gradle(\.kts)?$/.test(basename(path))).map((root) => {
+    const found = wrapper(input.workspace, input.platform, root, "gradle")
+    const blocked = found.unsupported.length > 0
+    const planned = found.executable ?? (blocked ? undefined : "gradle")
     const settings =
       read(input.workspace, at(root, "settings.gradle")) ?? read(input.workspace, at(root, "settings.gradle.kts"))
     const included = settings === undefined ? 0 : [...settings.matchAll(/^\s*include\b/gm)].length
 
     return {
-      stack: "gradle",
-      root: cwd(root),
-      executable,
-      wrapper: executable !== "gradle",
-      build: { argv: [executable, "build"], cwd: cwd(root), coversTests: true },
-      notes: [
-        ...(executable === "gradle" ? [] : [wrapperNote("gradlew")]),
-        ...(included === 0 ? [] : [`The settings include ${included} subproject declaration(s).`]),
-      ],
-    } satisfies Plan
+      plan: {
+        stack: "gradle",
+        root: cwd(root),
+        executable: planned ?? found.unsupported[0] ?? "gradle",
+        wrapper: found.executable !== undefined || blocked,
+        ...(planned === undefined ? {} : { build: { argv: [planned, "build"], cwd: cwd(root), coversTests: true } }),
+        notes: [
+          ...(found.executable === undefined ? [] : [wrapperNote("gradlew")]),
+          ...(included === 0 ? [] : [`The settings include ${included} subproject declaration(s).`]),
+        ],
+      } satisfies Plan,
+      ambiguous: found.unsupported.map((name) => unsupportedNote(root, name)),
+    }
   })
 
-  return { ...empty, plans }
+  return { plans: entries.map((entry) => entry.plan), ambiguous: entries.flatMap((entry) => entry.ambiguous) }
 }
 
 const managers = [
@@ -327,25 +369,28 @@ const ancestor = (parent: string, child: string) => (parent === "" ? child !== "
 const under = (root: string, path: string) => (root === "" ? true : path.startsWith(`${root}/`))
 
 /**
- * The wrapper file this platform runs. Maven ships `mvnw.cmd` on Windows while Gradle ships
- * `gradlew.bat`, so each build tool names its own preferred suffix; both are accepted.
+ * The wrapper program this platform runs for `root`, plus any family member it cannot run. Maven ships
+ * `mvnw.cmd` on Windows while Gradle ships `gradlew.bat`, so each build tool names its own suffixes;
+ * the table above is the only list, and collection sees the whole family so neither side can drift.
  */
-function wrapper(
-  workspace: Workspace,
-  platform: Platform,
-  root: string,
-  name: string,
-  preferred: "cmd" | "bat",
-) {
-  if (platform !== "win32") return has(workspace, at(root, name)) ? `./${name}` : undefined
+function wrapper(workspace: Workspace, platform: Platform, root: string, stack: WrapperStack) {
+  const names: ReadonlyArray<string> = platform === "win32" ? wrappers[stack].win32 : [wrappers[stack].posix]
+  const found = names.find((name) => has(workspace, at(root, name)))
+  if (found !== undefined) return { executable: platform === "win32" ? found : `./${found}`, unsupported: [] }
 
-  const suffixes = preferred === "cmd" ? ["cmd", "bat"] : ["bat", "cmd"]
-  const suffix = suffixes.find((candidate) => has(workspace, at(root, `${name}.${candidate}`)))
-  return suffix === undefined ? undefined : `${name}.${suffix}`
+  // A wrapper the project ships but this platform cannot run is reported, never treated as absent: the
+  // project asked for its own toolchain, so substituting a PATH one would change what it declared.
+  return {
+    executable: undefined,
+    unsupported: workspace.paths.filter((path) => directory(path) === root && isWrapper(basename(path))),
+  }
 }
 
 const wrapperNote = (name: string) =>
   `The project ships the ${name} wrapper, so the build uses it instead of a PATH toolchain.`
+
+const unsupportedNote = (root: string, name: string) =>
+  `${label(root)} ships ${name}, a project wrapper this platform cannot run, so the build is not switched to a PATH toolchain.`
 
 const at = (root: string, name: string) => (root === "" ? name : `${root}/${name}`)
 
