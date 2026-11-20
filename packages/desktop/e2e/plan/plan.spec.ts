@@ -49,6 +49,16 @@ async function revealChecklist() {
   })
 }
 
+/**
+ * A plan that finishes while the conversation is open folds its checklist away, so a scenario that
+ * reads the recorded rows opens it first, exactly as a reader would.
+ */
+async function expandChecklist() {
+  if ((await checklist().getAttribute("data-open")) === "false")
+    await checklist().locator('[data-slot="todo-checklist-toggle"]').click()
+  await expect(checklist()).toHaveAttribute("data-open", "true")
+}
+
 const text = (message: SessionMessageView) =>
   message.text ??
   (message.content ?? []).flatMap((part) => (part.type === "text" && part.text ? [part.text] : [])).join("\n")
@@ -141,6 +151,11 @@ test("TODO-E2E-02 the checklist reports persisted progress and collapses", async
   expect(plan).toBeTruthy()
   const tasks = plan!.tasks
   const percent = Math.round((completedCount(tasks) / tasks.length) * 100)
+
+  // Finished work folded itself away when it settled in the previous scenario.
+  await expect(checklist()).toHaveAttribute("data-open", "false")
+  await expandChecklist()
+  await expect(rows()).toHaveCount(tasks.length)
 
   await expect(checklist().locator('[data-slot="todo-checklist-count"]')).toHaveText(
     `${completedCount(tasks)} of ${tasks.length} completed`,

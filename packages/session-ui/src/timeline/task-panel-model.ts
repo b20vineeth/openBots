@@ -537,6 +537,30 @@ export function planStatus(
   return { label: "Needs verification", tone: "warning" }
 }
 
+/**
+ * Whether a plan finished the work it tracks: every task reached a terminal state that needed no
+ * further action. A plan with a failure, an interruption or a task still in flight is not settled.
+ */
+export function planSettled(plan: PlanView): boolean {
+  return (
+    plan.tasks.length > 0 &&
+    plan.tasks.every(
+      (task) => task.status === "completed" || task.status === "skipped" || task.status === "cancelled",
+    )
+  )
+}
+
+/**
+ * The plans one turn owns. A plan belongs to the turn that announced it, so a later reply never
+ * repeats an earlier checklist; an unfinished plan stays visible wherever the panel is mounted,
+ * because live work must not disappear from the conversation.
+ */
+export function plansForTurn(plans: readonly PlanView[], planIDs: readonly string[]): readonly PlanView[] {
+  const owned = new Set(planIDs)
+
+  return plans.filter((plan) => owned.has(plan.id) || !planSettled(plan))
+}
+
 /** Controls that must not appear twice in a row's menu, e.g. deny replaces cancel. */
 export function visibleControls(task: TaskView): readonly Control[] {
   return task.controls

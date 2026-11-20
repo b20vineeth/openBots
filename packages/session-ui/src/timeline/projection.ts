@@ -117,6 +117,7 @@ export function createTimelineProjection(input: TimelineProjectionInput) {
 
   return {
     activeMessageID: projection.activeMessageID,
+    planIDsByUserMessageID: projection.planIDsByUserMessageID,
     assistantMessagesByParent: indexAssistantMessages(input.sessionMessages),
     lastAssistantGroupKey,
     messageByID: sessionMessageByID,
@@ -217,6 +218,7 @@ export function createReactiveTimelineProjection(input: {
 
   return {
     activeMessageID,
+    planIDsByUserMessageID: createMemo(() => projection().planIDsByUserMessageID),
     assistantMessagesByParent,
     lastAssistantGroupKey,
     messageByID: sessionMessageByID,
@@ -256,8 +258,26 @@ export namespace Timeline {
     let current: Turn | undefined
     // Everything since the last idle marker is one turn, including prompts steered in meanwhile.
     let execution: { opener: string; turn: Turn; files: Set<string> } | undefined
+    // A plan is announced once, by the message that carries its identifier, so the turn that
+    // produced it owns its checklist. Later turns therefore never repeat an earlier plan, and a
+    // conversation that asks a follow-up question renders no checklist of its own.
+    const planIDsByUserMessageID = new Map<string, string[]>()
+    const recordPlans = (turnID: string, text: string) => {
+      const ids = planIDsIn(text)
+      if (ids.length === 0) return
+      const existing = planIDsByUserMessageID.get(turnID) ?? []
+      planIDsByUserMessageID.set(turnID, [...new Set([...existing, ...ids])])
+    }
 
     messages.forEach((message) => {
+      // The turn this message belongs to: a prompt or shell opens its own turn, everything else
+      // joins the turn already open. A plan is announced by a synthetic message that is not shown
+      // as a notice, so it is read here rather than from the turn's visible entries.
+      recordPlans(
+        message.type === "user" || message.type === "shell" ? message.id : (current?.id ?? message.id),
+        messageText(message),
+      )
+
       if (isNotice(message)) {
         if (current) current.entries.push({ type: "notice", message })
 
@@ -451,6 +471,7 @@ export namespace Timeline {
 
     return {
       activeMessageID,
+      planIDsByUserMessageID,
       rows: detail
         ? groupMessages(
             rows,
@@ -667,6 +688,20 @@ export namespace Timeline {
       content,
     }))
   }
+}
+
+// Both the proposal (`<task-plan id="…">`) and its settled result (`<task-plan-result plan="…">`)
+// name the same plan, so a turn keeps its checklist however the message was written.
+function planIDsIn(text: string) {
+  return Array.from(text.matchAll(/<task-plan(?:-result)?\s+(?:id|plan)="([^"]+)"/g), (match) => match[1]!)
+}
+
+/** The model-facing text a message carries, without inventing prose for messages that have none. */
+function messageText(message: SessionMessageInfo) {
+  if (message.type === "assistant")
+    return message.content.flatMap((content) => (content.type === "text" ? [content.text] : [])).join("\n")
+
+  return "text" in message && typeof message.text === "string" ? message.text : ""
 }
 
 const MAX_RETRY_AFTER_MS = 7 * 86_400_000

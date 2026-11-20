@@ -85,6 +85,12 @@
   transition: width 220ms ease;
 }
 
+/* Every task finished: the progress bar turns green in both themes, from the same state tokens the
+   success badge uses. Verification stays a separate, evidence-based signal in the header. */
+[data-component="todo-checklist"][data-complete="true"] [data-slot="todo-checklist-bar-fill"] {
+  background: var(--v2-state-fg-success);
+}
+
 [data-slot="todo-checklist-percent"] {
   flex: none;
   min-width: 34px;
