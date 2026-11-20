@@ -90,8 +90,9 @@ export function projectFileActivity(
       const entry = existing ?? fileEntry(path, changed ? toolFileStatus(tool, path) : "analyzed")
       const ranges = tool.name === "read" ? readRange(tool.input) : []
       // Without a loaded turn diff (a running turn, or a workspace without git) the tool's own metadata
-      // is the only real evidence of how many lines it changed.
-      const recorded = changed && existing === undefined ? tool.files?.find((file) => normalizePath(file.file) === path) : undefined
+      // is the only real evidence of how many lines it changed. A loaded diff that kept no patch still
+      // lets the tool's recorded patch through, so a real change is never reported as unavailable.
+      const recorded = changed ? tool.files?.find((file) => normalizePath(file.file) === path) : undefined
       const counted = changed && existing === undefined ? inputCounts(tool) : undefined
 
       if (changed) changedPaths.add(path)
@@ -100,7 +101,7 @@ export function projectFileActivity(
         ...entry,
         additions: entry.additions ?? (changed ? (recorded?.additions ?? counted?.additions) : undefined),
         deletions: entry.deletions ?? (changed ? (recorded?.deletions ?? counted?.deletions) : undefined),
-        patch: entry.patch ?? (changed ? recorded?.patch : undefined),
+        patch: entry.patch ?? recorded?.patch,
         status: authoritative.has(path)
           ? entry.status
           : changed

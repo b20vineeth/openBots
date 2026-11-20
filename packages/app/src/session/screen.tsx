@@ -5,6 +5,7 @@ import {
   Switch,
   createMemo,
   createEffect,
+  createSignal,
   on,
   onCleanup,
   untrack,
@@ -40,6 +41,8 @@ import { SessionReviewToggle } from "./header/session-header-actions"
 import { SessionRunningMenu } from "./header/session-running-menu"
 import { createAnimatedPresence } from "@/runtime/animated-presence"
 import { createTimelineCache } from "./timeline/cache"
+import { ResponseChangesPanel } from "@openbots/session-ui/response-changes"
+import { responseChanges } from "./response-changes"
 
 export function SessionScreenView(props: { session: SessionModel }) {
   // The timeline cache captures its owner when created, so link handling must be provided above it.
@@ -311,8 +314,44 @@ function SessionScreenContent(props: {
     </Show>
   )
 
+  // The changes panel is docked beside the transcript on wide panes; narrower ones show it over the
+  // chat with a scrim, so the timeline keeps a usable width instead of being squeezed.
+  const changes = createMemo(() => {
+    const open = responseChanges.state()
+
+    if (!open || !session.identity.params.id || open.sessionID !== session.identity.params.id) return
+
+    return open
+  })
+  const [dockWidth, setDockWidth] = createSignal(420)
+  const [layoutWidth, setLayoutWidth] = createSignal(0)
+  const overlayChanges = () => layoutWidth() > 0 && layoutWidth() < 880
+  const dockedWidth = () => Math.max(320, Math.min(dockWidth(), Math.max(320, layoutWidth() - 420)))
+
+  const changesPanel = () => (
+    <Show when={changes()}>
+      {(open) => (
+        <ResponseChangesPanel
+          changes={open().changes}
+          onClose={() => responseChanges.close()}
+          onOpenFile={(path) => void host.links.open({ href: path, origin: "file", exact: true })}
+        />
+      )}
+    </Show>
+  )
+
   const sessionPanelContent = () => (
-    <>
+    <div
+      ref={(element) => {
+        const observer = new ResizeObserver(() => setLayoutWidth(element.clientWidth))
+        observer.observe(element)
+        setLayoutWidth(element.clientWidth)
+        onCleanup(() => observer.disconnect())
+      }}
+      data-slot="session-response-changes-layout"
+      class="relative flex-1 min-h-0 flex"
+    >
+      <div class="relative flex-1 min-w-0 flex flex-col min-h-0">
       <ComposerDropzone
         active={composer.drop.active()}
         input={composer.drop.input()}
@@ -378,7 +417,51 @@ function SessionScreenContent(props: {
         )}
       </Show>
       <Show when={!isDesktop() && !!session.identity.params.id && bottomMobileTabs()}>{mobileTabs()}</Show>
-    </>
+      </div>
+
+      <Show when={changes()}>
+        <Show
+          when={!overlayChanges()}
+          fallback={
+            <div data-slot="response-changes-overlay">
+              <button
+                type="button"
+                data-slot="response-changes-scrim"
+                aria-label="Close response changes"
+                onClick={() => responseChanges.close()}
+              />
+              <div
+                data-slot="response-changes-dock"
+                role="dialog"
+                aria-modal="true"
+                style={{ width: `${Math.max(320, Math.round(layoutWidth() * 0.92))}px` }}
+              >
+                {changesPanel()}
+              </div>
+            </div>
+          }
+        >
+          <aside
+            data-slot="session-response-changes-dock"
+            aria-label="Response changes panel"
+            class="relative shrink-0 h-full min-h-0"
+            style={{ width: `${dockedWidth()}px` }}
+          >
+            <div onPointerDown={() => undefined}>
+              <ResizeHandle
+                direction="horizontal"
+                edge="start"
+                size={dockedWidth()}
+                min={320}
+                max={Math.max(320, layoutWidth() - 420)}
+                onResize={(width) => setDockWidth(width)}
+              />
+            </div>
+            {changesPanel()}
+          </aside>
+        </Show>
+      </Show>
+    </div>
   )
 
   return (

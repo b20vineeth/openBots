@@ -17,6 +17,7 @@ import { useTabs, type Tab } from "@/shell/tabs/tabs"
 import { panelKey } from "@/runtime/extension/panel-keys"
 import { useExtensionHost } from "@/runtime/extension/host"
 import { useSessionLayout } from "@/session/session-layout"
+import { responseChanges } from "@/session/response-changes"
 import { readLocalImage } from "@/runtime/server/image"
 import { useLanguage } from "@/runtime/i18n/language"
 import { showToast } from "@/shell/notifications/toast"
@@ -194,6 +195,12 @@ export function SessionUIProvider(
         // The same link handlers a file link in the transcript uses: review opens the diff, the file panel the preview.
         openDiff: (file) => void extensionHost.links.open({ href: file, origin: "review" }),
         openFile: (file) => void extensionHost.links.open({ href: file, origin: "file", exact: true }),
+        // The response-scoped panel is app state, not an extension panel: it holds a snapshot of one response.
+        openChanges: (input) => {
+          const id = params.id
+
+          if (id) responseChanges.open({ sessionID: id, ...input })
+        },
       }}
       browser={browser}
       onNavigateToSession={navigateToSession}

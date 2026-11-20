@@ -7,6 +7,7 @@ import type {
 } from "@openbots/client/promise"
 import { createSimpleContext } from "@openbots/ui/context"
 import { PreloadMultiFileDiffResult } from "@pierre/diffs/ssr"
+import type { ResponseChanges } from "../timeline/response-changes-model"
 
 export type SessionSummary = Pick<SessionInfo, "id" | "parentID" | "title" | "time">
 
@@ -42,12 +43,14 @@ export type TurnDiffInput = { sessionID: string; from: string }
 /** A line range the host can reveal in its file preview, 1-based and inclusive. */
 export type FileActivityRange = { start: number; end?: number }
 
-/** What a turn's file activity asks the host to show; both open the existing side panels. */
+/** What a turn's file activity asks the host to show; all of these open existing side panels. */
 export type FileActivityActions = {
   /** Opens the changed file's diff in the review panel. */
   openDiff: (file: string) => void
   /** Opens the analyzed file's preview, revealing the first inspected range. */
   openFile: (file: string, range?: FileActivityRange) => void
+  /** Opens the response-scoped changes panel with the changes recorded for one response. */
+  openChanges?: (input: { turnID: string; changes: ResponseChanges }) => void
 }
 
 /** The host's cache of the files each finished turn changed. */
