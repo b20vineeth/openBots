@@ -87,16 +87,70 @@ test("the button row expands and collapses a project and the count stays six aft
 
   const row = sidebar.getByRole("button", { name: "Collapse project Alpha project", exact: true })
   await expect(row).toHaveAttribute("aria-expanded", "true")
-  await row.click()
-  await expect(sidebar.getByRole("button", { name: "Expand project Alpha project", exact: true })).toBeVisible()
-  await expect(sidebar.getByRole("button", { name: /^Conversation alpha/ })).toHaveCount(0)
+  await expect(row.locator('use[href="#openbots-v2-icon-folder-open"]')).toHaveCount(1)
+  await expect(row.locator('use[href="#openbots-v2-icon-chevron-down"]')).toHaveCount(1)
 
-  await sidebar.getByRole("button", { name: "Expand project Alpha project", exact: true }).click()
+  await row.click()
+  const collapsed = sidebar.getByRole("button", { name: "Expand project Alpha project", exact: true })
+  await expect(collapsed).toBeVisible()
+  await expect(sidebar.getByRole("button", { name: /^Conversation alpha/ })).toHaveCount(0)
+  // The folder and chevron describe the collapsed row as soon as it closes.
+  await expect(collapsed.locator('use[href="#openbots-v2-icon-folder"]')).toHaveCount(1)
+  await expect(collapsed.locator('use[href="#openbots-v2-icon-chevron-right"]')).toHaveCount(1)
+
+  await collapsed.click()
   await expect(sidebar.getByRole("button", { name: /^Conversation alpha/ })).toHaveCount(3)
+  await expect(row.locator('use[href="#openbots-v2-icon-folder-open"]')).toHaveCount(1)
+  await expect(row.locator('use[href="#openbots-v2-icon-chevron-down"]')).toHaveCount(1)
 
   await page.reload()
   await expect(sidebar.getByRole("button", { name: "Collapse project Alpha project", exact: true })).toBeVisible()
   await expect(sidebar.getByRole("button", { name: /^Conversation alpha/ })).toHaveCount(3)
+})
+
+test("same-named projects keep separate states and the active chat's project reopens", async ({ page }) => {
+  const first = "proj_sidebar_same_first"
+  const second = "proj_sidebar_same_second"
+  const name = "Same name"
+  await mockOpenCodeServer(page, {
+    provider: provider(),
+    pageMessages: () => ({ items: [] }),
+    directory: DIRECTORY,
+    project: { id: "proj_sidebar_legacy", directory: DIRECTORY, name: "SidebarQa" },
+    sessions: [...conversations(1, "first", first), ...conversations(1, "second", second)],
+    projectV2s: [v2Project(first, name), v2Project(second, name)],
+  })
+  await seed(page, { servers: [SERVER] })
+  await page.goto("/")
+
+  const sidebar = page.getByRole("navigation", { name: "Projects" })
+  const firstRow = sidebar.locator(`[data-project-row="${first}"]`)
+  const secondRow = sidebar.locator(`[data-project-row="${second}"]`)
+  const openFolder = 'use[href="#openbots-v2-icon-folder-open"]'
+  const closedFolder = 'use[href="#openbots-v2-icon-folder"]'
+
+  await expect(firstRow).toBeVisible()
+  await expect(firstRow.locator(openFolder)).toHaveCount(1)
+  await expect(secondRow.locator(openFolder)).toHaveCount(1)
+
+  // The shared name must not merge the two rows' preferences: only the clicked project closes.
+  await firstRow.getByRole("button", { name: `Collapse project ${name}`, exact: true }).click()
+  await expect(firstRow.locator(closedFolder)).toHaveCount(1)
+  await expect(sidebar.getByRole("button", { name: "Conversation first 01" })).toHaveCount(0)
+  await expect(secondRow.locator(openFolder)).toHaveCount(1)
+  await expect(sidebar.getByRole("button", { name: "Conversation second 01" })).toBeVisible()
+
+  // Opening a chat and collapsing its project, then reloading, reveals the project the chat lives in.
+  await sidebar.getByRole("button", { name: "Conversation second 01" }).click()
+  await expect(page).toHaveURL(/\/session\/ses_second_01/)
+  await secondRow.getByRole("button", { name: `Collapse project ${name}`, exact: true }).click()
+  await expect(secondRow.locator(closedFolder)).toHaveCount(1)
+
+  await page.reload()
+  await expect(secondRow.locator(openFolder)).toHaveCount(1)
+  await expect(sidebar.getByRole("button", { name: "Conversation second 01" })).toBeVisible()
+  await expect(firstRow.locator(closedFolder)).toHaveCount(1)
+  await expect(sidebar.getByRole("button", { name: "Conversation first 01" })).toHaveCount(0)
 })
 
 test("plus creates exactly one conversation in the project and opens it", async ({ page }) => {

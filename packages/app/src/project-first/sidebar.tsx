@@ -2,7 +2,7 @@ import { Button } from "@openbots/ui/button"
 import { ConfirmDialog, GlobalDialog } from "@openbots/ui/global-dialog"
 import type { ProjectV2Info, SessionInfo } from "@openbots/client/promise"
 import { useLocation, useNavigate } from "@solidjs/router"
-import { createEffect, createMemo, createSignal, For, onCleanup, Show, type JSX } from "solid-js"
+import { createEffect, createMemo, createSignal, For, on, onCleanup, Show, type JSX } from "solid-js"
 import { Icon } from "@openbots/ui/icon"
 import { IconButton } from "@openbots/ui/icon-button"
 import { Menu } from "@openbots/ui/menu"
@@ -228,6 +228,23 @@ export function ProjectFirstSidebar() {
   const ensureExpanded = (projectID: string) => {
     if (!isExpanded(projectID)) toggle(projectID)
   }
+
+  /** The project that owns the open conversation, from its loaded record or the previews on screen. */
+  const activeProjectID = createMemo(() => {
+    const sessionID = activeSessionID()
+    if (!sessionID) return undefined
+    const loaded = context()?.data.session.get(sessionID)?.projectV2ID
+    if (loaded) return loaded
+    return entries().find((item) => item.preview.sessions.some((session) => session.id === sessionID))?.project.id
+  })
+
+  // Opening a conversation reveals the project it belongs to, including from a deep link or after a
+  // restart. The result is stored like a manual toggle, so collapsing that project again holds.
+  createEffect(
+    on(activeProjectID, (projectID) => {
+      if (projectID) ensureExpanded(projectID)
+    }),
+  )
 
   const openConversation = (session: SessionInfo) => {
     const key = serverKey()
@@ -860,12 +877,17 @@ export function ProjectFirstSidebar() {
             }}
           >
             <Icon
-              name="chevron-down"
+              name={isExpanded(project.id) ? "chevron-down" : "chevron-right"}
               size="small"
-              class={`shrink-0 text-text-muted transition-transform duration-150 ${isExpanded(project.id) ? "" : "-rotate-90"}`}
+              class="shrink-0 text-text-muted"
               aria-hidden="true"
             />
-            <Icon name="folder" size="small" class="shrink-0 text-[var(--ob-nav-brand)]" aria-hidden="true" />
+            <Icon
+              name={isExpanded(project.id) ? "folder-open" : "folder"}
+              size="small"
+              class="shrink-0 text-[var(--ob-nav-brand)]"
+              aria-hidden="true"
+            />
             <span class="min-w-0 flex-1 truncate text-[13px] leading-[var(--line-height-compact)] text-[var(--ob-nav-text)]">
               {project.name}
             </span>

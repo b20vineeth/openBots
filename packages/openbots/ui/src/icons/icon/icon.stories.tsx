@@ -13,6 +13,7 @@ const names = [
   "code-slash",
   "edit",
   "folder",
+  "folder-open",
   "graduation-cap",
   "help",
   "magnifying-glass",
