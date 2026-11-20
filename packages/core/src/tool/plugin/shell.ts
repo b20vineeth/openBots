@@ -17,7 +17,7 @@ import { Session } from "../../session.js"
 import { SessionSchema } from "../../session/schema.js"
 import { Shell } from "../../shell.js"
 import { shellParserWasm } from "#shell-parser-wasm"
-import { ShellParse } from "../../shell/parse.js"
+import { ShellAuthorize } from "../../shell/authorize.js"
 import { ShellSelect } from "../../shell/select.js"
 import { ShellResult } from "../../shell/result.js"
 
@@ -116,54 +116,22 @@ export const Plugin = {
     const config = yield* Config.Service
     const changeSet = yield* ChangeSet.Service
 
-    const prepare = Effect.fn("ShellTool.prepare")(function* (invocation: ShellCreateBefore, context: Tool.Context) {
-      const source = {
-        type: "tool" as const,
-        messageID: context.messageID,
-        id: context.id,
-      }
-      const target = yield* access.resolve({ path: invocation.cwd, kind: "directory" }, context)
-      invocation.cwd = target.absolute
-      const timeout = invocation.timeout
-      const portable =
-        Config.latest(yield* config.entries(), "experimental")?.portable_shell_scanner ??
-        (shellParserWasm.bash === "" || ctx.app.channel === "local" || ctx.app.channel === "dev")
-      const parsed = yield* ShellParse.scan(invocation.command, invocation.shell, target.absolute, { portable })
-      const directories = yield* Effect.forEach(parsed.directories, (directory) =>
-        access.resolve(
-          {
-            path: FileAccess.resolvePath(target.absolute, directory),
-            kind: "directory",
-          },
-          context,
-        ),
-      )
-      yield* access.authorizeExternal([target, ...directories], context)
-      // The gate above has approved these directories for this command, so a confined run is granted
-      // exactly them in addition to the project root instead of being refused for leaving it.
-      invocation.roots = [target.absolute, ...directories.map((directory) => directory.absolute)]
-      if (parsed.commands.length > 0)
-        yield* permission.assert({
-          action: name,
-          resources: parsed.commands.map((command) => command.resource),
-          save: parsed.commands.map((command) => command.save),
-          // The project approval classifier inspects the exact command and directory this shell will
-          // run, rather than the per-command resources the prompt renders.
-          metadata: { command: invocation.command, workdir: target.absolute },
-          sessionID: context.sessionID,
-          agent: context.agent,
-          source,
-        })
-      // Approval can outlive the directory, so validate immediately before spawning.
-      const workdir = yield* Environment.typeFollowing(environment.files, target.absolute).pipe(
-        Effect.catchTag("Environment.NotFound", () =>
-          Effect.fail(new Error(`Working directory does not exist: ${target.absolute}`)),
-        ),
-      )
-      if (workdir !== "directory")
-        return yield* Effect.fail(new Error(`Working directory is not a directory: ${target.absolute}`))
-      return timeout
-    })
+    // One preparation path, shared with build verification, so neither caller can authorize less than
+    // the other: `ShellAuthorize.prepare` owns scanning, external authorization, approval and the
+    // post-approval working-directory re-validation.
+    const prepare = Effect.fn("ShellTool.prepare")((invocation: ShellCreateBefore, context: Tool.Context) =>
+      ShellAuthorize.prepare(
+        {
+          access,
+          permission,
+          environment,
+          config,
+          portable: shellParserWasm.bash === "" || ctx.app.channel === "local" || ctx.app.channel === "dev",
+        },
+        invocation,
+        context,
+      ),
+    )
 
     const notifyWhenDone = Effect.fn("ShellTool.notifyWhenDone")(
       function* (
