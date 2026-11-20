@@ -289,7 +289,10 @@ export function correctionTarget(report: TaskVerification.Report, taskID?: TaskP
 
 const gitStepNames: ReadonlySet<string> = new Set(["commit", "push", "pull_request", "ci", "merge"])
 
-const buildCommand = /\b(build|compile|typecheck|tsc|lint|bun run check|npm test|bun test)\b/i
+// A build verifier records the command it actually ran, so the report recognises the commands the
+// supported build systems declare rather than only the JavaScript ones.
+const buildCommand =
+  /\b(build|compile|verify|typecheck|tsc|lint|bun run check|mvn|mvnw|gradlew?|cargo|dotnet build|go build|python -m build)\b/i
 const securityRequest = /\b(security|secure|auth|permission|sandbox|secret|credential)s?\b/i
 const gitRequest = /\b(commit|push|merge|pull request|PR)\b/i
 

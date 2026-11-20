@@ -144,14 +144,18 @@ export function changes(messages: readonly SessionMessage.Info[]): readonly stri
 }
 
 /**
- * Durable Playwright evidence a task produced, from its own completed tool calls.
+ * Durable execution evidence a task produced, from its own completed tool calls.
  *
- * A run counts as evidence only once its result file was written, so the pointer is the
- * persisted `execution.json` rather than the browser session that produced it.
+ * A Playwright run counts as evidence only once its result file was written, so the pointer is the
+ * persisted `execution.json` rather than the browser session that produced it. A build verification
+ * contributes the command it ran and the command it refused to run, so a task that only created
+ * files can never look verified.
  */
 export function executions(messages: readonly SessionMessage.Info[]): readonly TaskResult.Evidence[] {
   const evidence = messages.flatMap((message) =>
-    message.type === "assistant" ? message.content.flatMap(executedBy) : [],
+    message.type === "assistant"
+      ? message.content.flatMap((part) => [...executedBy(part), ...verifiedBy(part)])
+      : [],
   )
   return [...new Map(evidence.map((item) => [`${item.kind}:${item.reference}`, item])).values()]
 }
@@ -173,6 +177,33 @@ function executedBy(part: SessionMessage.AssistantContent): readonly TaskResult.
       status: failed ? "failed" : "recorded",
     },
   ]
+}
+
+/**
+ * Build and test evidence a task produced, from `build_verify` metadata.
+ *
+ * The tool records each command it ran, plus each command it refused to run, with the status the
+ * runtime observed. The status is preserved: a blocked command stays `not_run` and therefore cannot
+ * aggregate into a passing verification, while a command that really ran and failed stays `failed`.
+ */
+function verifiedBy(part: SessionMessage.AssistantContent): readonly TaskResult.Evidence[] {
+  if (part.type !== "tool" || part.state.status !== "completed" || part.name !== "build_verify") return []
+  const metadata = part.state.metadata
+  if (metadata === undefined || !Array.isArray(metadata.evidence)) return []
+  return metadata.evidence.flatMap((item): TaskResult.Evidence[] => {
+    if (typeof item !== "object" || item === null) return []
+    const entry = item as Record<string, unknown>
+    if (entry.kind !== "command" && entry.kind !== "unit_test") return []
+    if (typeof entry.reference !== "string" || entry.reference.length === 0) return []
+    return [
+      {
+        kind: entry.kind,
+        reference: entry.reference,
+        ...(typeof entry.note === "string" ? { note: entry.note } : {}),
+        ...(entry.status === "failed" || entry.status === "not_run" ? { status: entry.status } : {}),
+      },
+    ]
+  })
 }
 
 /** One line of run totals, so a reviewer can judge a result without opening the file. */

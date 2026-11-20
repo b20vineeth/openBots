@@ -93,6 +93,46 @@ describe("VerificationReport", () => {
     expect(VerificationReport.render(report)).toContain("Overall: VERIFIED")
   })
 
+  test("treats a build verifier's command and test evidence as the build and test checks", () => {
+    const implement = task("implement", { description: "Implement the calculator" })
+    const verify = verificationTask("verify", "Run the tests", ["implement"])
+    const report = assess({
+      request: "Implement the calculator and run the tests",
+      tasks: [implement, verify],
+      states: [settled(implement), settled(verify)],
+      evidence: [
+        evidence("implement", "file_changed"),
+        // These are the commands `build_verify` records: the real build and test commands it ran.
+        evidence("verify", "command", "recorded", "mvn -B verify"),
+        evidence("verify", "unit_test", "recorded", "python -m pytest"),
+      ],
+    })
+
+    expect(report.decision).toBe("verified")
+    expect(report.checks.find((check) => check.id === "check-build")?.status).toBe("passed")
+    expect(report.checks.find((check) => check.id === "check-tests")?.status).toBe("passed")
+  })
+
+  test("never counts evidence that did not run as a passing build or test", () => {
+    const implement = task("implement", { description: "Implement the calculator" })
+    const verify = verificationTask("verify", "Run the tests", ["implement"])
+    const report = assess({
+      request: "Implement the calculator and run the tests",
+      tasks: [implement, verify],
+      states: [settled(implement), settled(verify)],
+      evidence: [
+        evidence("implement", "file_changed"),
+        // A blocked toolchain and a cancelled run are recorded, but neither executed.
+        evidence("verify", "command", "not_run", "mvn -B verify"),
+        evidence("verify", "unit_test", "not_run", "python -m pytest"),
+      ],
+    })
+
+    expect(report.decision).toBe("blocked")
+    expect(report.checks.find((check) => check.id === "check-build")?.status).toBe("not_run")
+    expect(report.checks.find((check) => check.id === "check-tests")?.status).toBe("not_run")
+  })
+
   test("does not verify an implementation that recorded no evidence", () => {
     const plan = verifiedPlan()
     const report = assess({ ...plan, evidence: [evidence("verify", "unit_test")] })

@@ -186,6 +186,14 @@ function classify(kind: Kind, outcome: Outcome): { status: TaskVerification.Stat
   if (outcome.status === "killed") return { status: "blocked", classification: "cancelled", error: "the command was cancelled" }
   if (outcome.exit === undefined)
     return { status: "blocked", classification: "not_verified", error: "the command did not report an exit code" }
+  // A shell that could not start the program did not build or test anything. Reporting it as a build
+  // failure would blame the project for a toolchain the runtime could not reach.
+  if (outcome.exit !== 0 && notStartedByShell(outcome.output))
+    return {
+      status: "blocked",
+      classification: "missing_executable",
+      error: "the shell could not start the command",
+    }
   if (outcome.exit !== 0)
     return {
       status: "failed",
@@ -197,6 +205,17 @@ function classify(kind: Kind, outcome: Outcome): { status: TaskVerification.Stat
     return { status: "blocked", classification: "no_tests_discovered", error: "the test command found no tests" }
   return { status: "passed", classification: "passed" }
 }
+
+/** Phrasing a shell uses when the program itself could not be found or executed. */
+const notStarted = [
+  /is not recognized as the name of a cmdlet/i,
+  /CommandNotFoundException/,
+  /is not recognized as an internal or external command/i,
+  /\b(?:sh|bash|dash|zsh): (?:\d+: )?[\w./-]+: not found/,
+  /\bexecutable file not found\b/i,
+]
+
+const notStartedByShell = (output: string) => notStarted.some((pattern) => pattern.test(output))
 
 /** Deliberately narrow: only phrasing that states an empty suite outright, never a failure count. */
 const emptySuite = [

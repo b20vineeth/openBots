@@ -232,6 +232,52 @@ describe("TaskContext", () => {
     expect(TaskContext.changes(messages)).toEqual(["src/new.ts", "src/app.ts", "src/patch.ts", "src/moved.ts"])
   })
 
+  test("reads build and test evidence from a completed build verification", () => {
+    const messages = [
+      assistant([
+        tool(
+          "build_verify",
+          { directory: "." },
+          { status: "completed" },
+          {
+            status: "failed",
+            evidence: [
+              {
+                kind: "command",
+                reference: "mvn -B verify",
+                note: "maven, build, failed, failed_build, exit 1, 800ms",
+                status: "failed",
+              },
+              {
+                kind: "unit_test",
+                reference: "maven: the mvn toolchain is not available",
+                status: "not_run",
+              },
+            ],
+          },
+        ),
+        // A mutation is not execution evidence, whatever it created.
+        tool("write", { path: "src/Calculator.java" }, { status: "completed" }, {}),
+        // A verification that never finished produced nothing durable.
+        tool("build_verify", { directory: "." }, { status: "running" }, { evidence: [] }),
+      ]),
+    ]
+
+    expect(TaskContext.executions(messages)).toEqual([
+      {
+        kind: "command",
+        reference: "mvn -B verify",
+        note: "maven, build, failed, failed_build, exit 1, 800ms",
+        status: "failed",
+      },
+      {
+        kind: "unit_test",
+        reference: "maven: the mvn toolchain is not available",
+        status: "not_run",
+      },
+    ])
+  })
+
   test("reads durable Playwright runs from a child session's completed tool calls", () => {
     const run = {
       status: "failed",
