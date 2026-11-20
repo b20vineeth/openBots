@@ -55,6 +55,7 @@ export function createEditProjectModel(props: { project: LocalProject; server: S
       probe: listingProbe((directory) =>
         serverCtx().sdk.api.file.list({ location: { directory: props.project.worktree }, path: directory }),
       ),
+      saved: () => showToast({ variant: "success", title: language.t("project.folders.saved") }),
       mirror: async (name) => {
         if (!props.project.worktree || !props.project.id || props.project.id === "global") return
         // The directory-based project record still supplies names to the settings list and dialogs.

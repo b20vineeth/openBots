@@ -20,16 +20,14 @@ export type ProjectFoldersLabels = {
   readonly reconnect: string
   readonly remove: (name: string) => string
   readonly add: string
-  readonly save: string
   readonly saving: string
-  readonly cancel: string
+  readonly retry: string
   readonly error: Record<FolderError["code"], string>
 }
 
 export type ProjectFoldersViewProps = {
   readonly status: FolderStatus
   readonly rows: readonly FolderRow[]
-  readonly dirty: boolean
   readonly saving: boolean
   readonly error?: FolderError
   readonly labels: ProjectFoldersLabels
@@ -42,8 +40,8 @@ export type ProjectFoldersViewProps = {
   readonly canReveal?: (directory: string) => boolean
   readonly onRemove: (directory: string) => void
   readonly onMakePrimary: (directory: string) => void
-  readonly onSave: () => void
-  readonly onCancel: () => void
+  /** Present when the last refused change can be attempted again. */
+  readonly onRetry?: () => void
 }
 
 const errorText = (error: FolderError, labels: ProjectFoldersLabels) => {
@@ -53,7 +51,6 @@ const errorText = (error: FolderError, labels: ProjectFoldersLabels) => {
 
 export const ProjectFoldersView: Component<ProjectFoldersViewProps> = (props) => {
   const ready = () => props.status === "ready"
-  const disabled = () => props.saving || !props.dirty
   const revealable = (directory: string) => (props.canReveal ? props.canReveal(directory) : true)
 
   return (
@@ -81,7 +78,12 @@ export const ProjectFoldersView: Component<ProjectFoldersViewProps> = (props) =>
               const unreachable = () => state() === "missing" || state() === "unavailable"
 
               return (
-                <li class="project-folders-row" data-primary={row.primary} data-availability={state() ?? "unknown"}>
+                <li
+                  class="project-folders-row"
+                  data-primary={row.primary}
+                  data-availability={state() ?? "unknown"}
+                  aria-busy={props.saving ? "true" : undefined}
+                >
                   <Icon name="folder" class="project-folders-icon" aria-hidden="true" />
                   <div class="project-folders-row-copy">
                     <span class="project-folders-name">
@@ -130,6 +132,7 @@ export const ProjectFoldersView: Component<ProjectFoldersViewProps> = (props) =>
                       size="small"
                       variant="ghost"
                       data-action="project-folder-primary"
+                      disabled={props.saving}
                       onClick={() => props.onMakePrimary(row.directory)}
                     >
                       {props.labels.makePrimary}
@@ -138,6 +141,7 @@ export const ProjectFoldersView: Component<ProjectFoldersViewProps> = (props) =>
                       size="small"
                       variant="ghost-muted"
                       data-action="project-folder-remove"
+                      disabled={props.saving}
                       aria-label={props.labels.remove(row.name)}
                       icon={<Icon name="close" />}
                       onClick={() => props.onRemove(row.directory)}
@@ -159,9 +163,14 @@ export const ProjectFoldersView: Component<ProjectFoldersViewProps> = (props) =>
 
       <Show when={props.error}>
         {(error) => (
-          <p role="alert" class="project-folders-error">
-            {errorText(error(), props.labels)}
-          </p>
+          <div role="alert" class="project-folders-error">
+            <span>{errorText(error(), props.labels)}</span>
+            <Show when={props.onRetry && error().code === "save"}>
+              <Button size="small" variant="ghost" data-action="project-folders-retry" onClick={() => props.onRetry?.()}>
+                {props.labels.retry}
+              </Button>
+            </Show>
+          </div>
         )}
       </Show>
 
@@ -172,29 +181,16 @@ export const ProjectFoldersView: Component<ProjectFoldersViewProps> = (props) =>
             variant="outline"
             icon="plus"
             data-action="project-folder-add"
+            disabled={props.saving}
             onClick={() => props.onAdd()}
           >
             {props.labels.add}
           </Button>
-          <div class="project-folders-actions-end">
-            <Button
-              size="small"
-              variant="ghost"
-              data-action="project-folders-cancel"
-              disabled={disabled()}
-              onClick={() => props.onCancel()}
-            >
-              {props.labels.cancel}
-            </Button>
-            <Button
-              size="small"
-              data-action="project-folders-save"
-              disabled={disabled()}
-              onClick={() => props.onSave()}
-            >
-              {props.saving ? props.labels.saving : props.labels.save}
-            </Button>
-          </div>
+          <Show when={props.saving}>
+            <span role="status" aria-live="polite" class="project-folders-saving">
+              {props.labels.saving}
+            </span>
+          </Show>
         </div>
       </Show>
     </section>

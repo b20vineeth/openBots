@@ -515,14 +515,19 @@ function ProjectSettings(props: { server: ServerConnection.Any; project: LocalPr
     },
   ]
 
+  // `back` only exists when the project screen was opened from a server's Projects page.
+  const fromProjects = () => surface.projectBack() === "projects"
+
   return (
     <SettingsServerDataScope server={props.server} directory={props.project.worktree || undefined}>
       <LocationProvider directory={props.project.worktree}>
         <SettingsNavigation
           value={surface.view().tab}
           groups={groups}
-          backLabel={language.t(surface.projectBack() === "projects" ? "settings.backToProjects" : "settings.backToChat")}
-          onBack={() => surface.back()}
+          // Opened from the chat, the project screen has no back control at all: the application rail
+          // returns to the chat workspace. Only a server's Projects list is left through `back`.
+          backLabel={fromProjects() ? language.t("settings.backToProjects") : undefined}
+          onBack={fromProjects() ? () => surface.back() : undefined}
           onChange={(value) => surface.select(value)}
         >
           <Tabs.Content value="general" class="settings-panel">

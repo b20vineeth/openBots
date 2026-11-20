@@ -28,6 +28,9 @@ export const PROJECT_AVATAR_VARIANTS = [
 
 export type ProjectAvatarVariant = (typeof PROJECT_AVATAR_VARIANTS)[number]
 
+/** The color a project is drawn in when it has not stored one of its own. */
+export const DEFAULT_PROJECT_AVATAR_VARIANT: ProjectAvatarVariant = "red"
+
 // "outline" is a neutral, muted style (e.g. recently closed projects) and is not part of the color rotation.
 export type ProjectAvatarStyle = ProjectAvatarVariant | "outline"
 
@@ -48,20 +51,9 @@ export function getProjectAvatarVariant(key?: string): ProjectAvatarVariant {
 
   if (key === "lime") return "green"
 
-  if (
-    key === "orange" ||
-    key === "yellow" ||
-    key === "cyan" ||
-    key === "green" ||
-    key === "red" ||
-    key === "pink" ||
-    key === "blue" ||
-    key === "purple" ||
-    key === "gray"
-  )
-    return key
+  const stored = PROJECT_AVATAR_VARIANTS.find((variant) => variant === key)
 
-  return "gray"
+  return stored ?? DEFAULT_PROJECT_AVATAR_VARIANT
 }
 
 export const displayName = (project: { name?: string; worktree: string }) => {
@@ -94,7 +86,7 @@ export function ProjectAvatar(props: ProjectAvatarProps) {
     >
       <div
         data-slot="project-avatar-surface"
-        data-variant={split.variant ?? "gray"}
+        data-variant={split.variant ?? DEFAULT_PROJECT_AVATAR_VARIANT}
         data-has-image={split.src ? "" : undefined}
       >
         <Show when={split.src} fallback={first(split.fallback)}>

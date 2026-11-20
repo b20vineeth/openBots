@@ -62,8 +62,9 @@ export function SettingsNavigation(props: {
   /** The sidebar item to highlight when it differs from the rendered page, such as `extensions:mcps`. */
   selected?: string
   groups: readonly SettingsNavGroup[]
-  backLabel: string
-  onBack: () => void
+  /** A page reached from the main chat surface has no back control: the application rail returns there. */
+  backLabel?: string
+  onBack?: () => void
   onChange: (value: string) => void
   /** True while the settings catalogs this page depends on are still loading. */
   loading?: Accessor<boolean>
@@ -75,13 +76,17 @@ export function SettingsNavigation(props: {
   const language = useLanguage()
   const delayedLoading = createDelayedLoading(() => props.loading?.() ?? false)
 
+  const hasBack = () => props.onBack !== undefined
+
   const back = () => {
     if (!searchable() && surface.search.back()) return
-    props.onBack()
+    props.onBack?.()
   }
 
   const backLabel = () =>
-    !searchable() && surface.search.state.selected ? language.t("settings.backToSettings") : props.backLabel
+    !searchable() && surface.search.state.selected
+      ? language.t("settings.backToSettings")
+      : (props.backLabel ?? "")
 
   const selected = () => props.selected ?? props.value
 
@@ -94,11 +99,13 @@ export function SettingsNavigation(props: {
 
   return (
     <Tabs orientation="vertical" variant="settings" value={props.value} onChange={change} class="settings">
-      <div class="settings-mobile-nav">
-        <Button type="button" variant="ghost" class="settings-back" onClick={back} aria-label={backLabel()}>
-          <Icon name="arrow-left" size="small" class="settings-back-icon" />
-          <span>{backLabel()}</span>
-        </Button>
+      <div class="settings-mobile-nav" data-back={hasBack() ? undefined : "false"}>
+        <Show when={hasBack()}>
+          <Button type="button" variant="ghost" class="settings-back" onClick={back} aria-label={backLabel()}>
+            <Icon name="arrow-left" size="small" class="settings-back-icon" />
+            <span>{backLabel()}</span>
+          </Button>
+        </Show>
         <div class="settings-mobile-actions">
           {props.mobileAction}
           <Menu placement="bottom-end" gutter={8}>
@@ -143,10 +150,12 @@ export function SettingsNavigation(props: {
       </div>
       <aside class="settings-sidebar" data-searchable={searchable()}>
         <div class="settings-nav">
-          <Button type="button" variant="ghost" class="settings-back" onClick={back} aria-label={backLabel()}>
-            <Icon name="arrow-left" size="small" class="settings-back-icon" />
-            <span>{backLabel()}</span>
-          </Button>
+          <Show when={hasBack()}>
+            <Button type="button" variant="ghost" class="settings-back" onClick={back} aria-label={backLabel()}>
+              <Icon name="arrow-left" size="small" class="settings-back-icon" />
+              <span>{backLabel()}</span>
+            </Button>
+          </Show>
           <Tabs.List class="settings-nav-groups">
               <For each={props.groups}>
                 {(group) => (
