@@ -42,6 +42,22 @@ const rows = () => checklist().locator('[data-slot="todo-checklist-item"]')
 const advancedToggle = () => page().locator('[data-slot="todo-checklist-advanced"]')
 const advancedPanel = () => page().locator('[data-component="task-panel"]')
 
+/**
+ * Creates a project with a real folder inside the throwaway profile.
+ *
+ * A project created by name alone has no workspace root, so the application refuses to open a
+ * composer for it ("Project Folder Required"). The folder lives under the isolated profile's home,
+ * never in the developer's own directories.
+ */
+async function createProject(label: string) {
+  const name = `${label} ${++sequence}`
+  await harness.createProjectAt(
+    name,
+    path.join(harness.backend.home, "projects", name.toLowerCase().replaceAll(" ", "-")),
+  )
+  return name
+}
+
 /** Brings the checklist into view; the timeline re-renders as plan events arrive. */
 async function revealChecklist() {
   await page().evaluate(() => {
@@ -87,8 +103,7 @@ const completedCount = (tasks: ReadonlyArray<{ readonly status: string }>) =>
   tasks.filter((task) => task.status === "completed").length
 
 test("TODO-E2E-01 a complex request generates one automatic checklist", async () => {
-  project = `Todo ${++sequence}`
-  await harness.createProject(project)
+  project = await createProject("Todo")
   provider.setChat("Checklist recorded.")
   planSession = await harness.ask(project, employeeRequest)
 
@@ -117,8 +132,7 @@ test("TODO-E2E-01 a complex request generates one automatic checklist", async ()
 })
 
 test("TODO-E2E-10 the checklist stays inside the assistant turn below its reply", async () => {
-  const inlineProject = `Todo inline ${++sequence}`
-  await harness.createProject(inlineProject)
+  const inlineProject = await createProject("Todo inline")
   provider.setChat("Inline checklist recorded.")
   await harness.ask(inlineProject, employeeRequest)
   await expect(checklist()).toBeVisible({ timeout: 120_000 })

@@ -227,10 +227,27 @@ export function createQuoteHarness(provider: QuoteProvider, options: { readonly 
    */
   const readyComposer = () => page!.locator('[data-action="composer-model"]').first()
 
+  /**
+   * Proves the open conversation is wired to the fixture before anything is sent.
+   *
+   * A profile whose fixture configuration was not discovered still boots and still accepts a prompt:
+   * it silently falls back to an installed CLI provider and answers with a real model. Checking the
+   * composer's own model label turns that into an immediate, named failure at the point of use.
+   */
+  async function assertFixtureModel() {
+    const label = (await readyComposer().innerText()).replace(/\s+/g, " ").trim()
+    if (!/fixture/i.test(label))
+      throw new Error(
+        `The composer is not using the fixture provider (model label: "${label}"). ` +
+          `Expected a model from the isolated fixture profile, not the machine's own provider.`,
+      )
+  }
+
   /** Types into the real composer, preserving whatever the draft already holds. */
   async function type(text: string) {
     await expect(editor()).toBeVisible({ timeout: 60_000 })
     await expect(readyComposer()).toBeVisible({ timeout: 120_000 })
+    await assertFixtureModel()
     await editor().click()
     await page!.keyboard.type(text)
     await expect(editor()).toHaveText(text)
@@ -263,11 +280,27 @@ export function createQuoteHarness(provider: QuoteProvider, options: { readonly 
    */
   async function settle(sessionID: string, reply: string) {
     const started = Date.now()
+    const deadline = started + 120_000
+    // A turn that never reached the fixture cannot become a fixture reply by waiting. Give the
+    // request a short grace period to arrive, then report the misrouted provider instead of timing
+    // out two minutes later with the same evidence.
+    const contactDeadline = started + 30_000
     const recorded = () =>
       messages(sessionID).then((list) =>
         list.some((message) => message.type === "assistant" && messageText(message).includes(reply)),
       )
-    if (await waitFor(recorded, 120_000)) return
+
+    while (Date.now() < deadline) {
+      if (await recorded()) return
+      if (provider.requests.length === 0 && Date.now() > contactDeadline) {
+        const failure = await settlementFailure(sessionID, reply, Date.now() - started)
+        throw new Error(
+          `${failure}${String.fromCharCode(10)}The turn never reached the fixture provider: no request was recorded, so the reply came from another provider.`,
+        )
+      }
+      await new Promise((resolve) => setTimeout(resolve, 250))
+    }
+
     throw new Error(await settlementFailure(sessionID, reply, Date.now() - started))
   }
 
