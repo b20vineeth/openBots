@@ -1,5 +1,6 @@
-import { createEffect, createMemo, createResource, For, onCleanup, Show, type JSX } from "solid-js"
+import { createEffect, createMemo, createResource, For, onCleanup, onMount, Show, type JSX } from "solid-js"
 import { createStore } from "solid-js/store"
+import { createResizeObserver } from "@solid-primitives/resize-observer"
 import { DragDropProvider, PointerSensor } from "@dnd-kit/solid"
 import { isSortable, useSortable } from "@dnd-kit/solid/sortable"
 import { Accessibility, AutoScroller, Feedback, PointerActivationConstraints } from "@dnd-kit/dom"
@@ -55,7 +56,9 @@ function SessionTabSlot(props: {
       data-orientation={props.orientation}
       class="relative flex"
       classList={{
-        "w-[200px] min-w-[120px] max-w-[240px] flex-shrink": props.orientation === "horizontal",
+        // Tabs shrink towards their icon before the strip has to scroll, so crowding degrades gracefully
+        // instead of pinning every tab at a wide floor and pushing most of them off-screen.
+        "min-w-[36px] max-w-[240px] flex-[0_1_200px]": props.orientation === "horizontal",
         "w-full shrink-0": props.orientation === "vertical",
       }}
     >
@@ -247,7 +250,9 @@ function DraftTabSlot(props: {
       data-orientation={props.orientation}
       class="relative flex"
       classList={{
-        "w-[200px] min-w-[120px] max-w-[240px] flex-shrink": props.orientation === "horizontal",
+        // Tabs shrink towards their icon before the strip has to scroll, so crowding degrades gracefully
+        // instead of pinning every tab at a wide floor and pushing most of them off-screen.
+        "min-w-[36px] max-w-[240px] flex-[0_1_200px]": props.orientation === "horizontal",
         "w-full shrink-0": props.orientation === "vertical",
       }}
     >
@@ -282,10 +287,54 @@ export function TitlebarTabStrip(props: {
   const command = useCommand()
   const vertical = () => props.orientation === "vertical"
   let listRef!: HTMLDivElement
+  let scrollRef!: HTMLDivElement
   const [visibility, setVisibility] = createStore<Record<string, boolean>>({})
   const [unread, setUnread] = createStore<Record<string, boolean>>({})
   const visibleTabs = createMemo(() => props.tabs.filter((tab) => tab.type === "draft" || visibility[tabKey(tab)]))
   const visibleTabIds = () => visibleTabs().map(tabKey)
+
+  // Selecting a tab must bring it back into view, however far the strip has scrolled. Only the strip's own
+  // horizontal offset moves, so revealing a tab never scrolls the app underneath the titlebar.
+  const revealActiveTab = () => {
+    const current = props.currentTab
+    const container = scrollRef
+
+    if (!current || vertical() || !container) return
+    const slot = [...container.querySelectorAll<HTMLElement>("[data-titlebar-tab-slot]")].find(
+      (element) => element.dataset.tabKey === tabKey(current),
+    )
+
+    if (!slot) return
+    const strip = container.getBoundingClientRect()
+    const tab = slot.getBoundingClientRect()
+
+    if (tab.left >= strip.left && tab.right <= strip.right) return
+    container.scrollLeft += tab.left < strip.left ? tab.left - strip.left : tab.right - strip.right
+  }
+
+  createEffect(() => {
+    props.currentTab
+    props.tabs.length
+    revealActiveTab()
+  })
+
+  // A narrower strip (window resize, sidebar toggle, panel resize) can hide the selected tab again.
+  onMount(() => createResizeObserver(() => scrollRef, revealActiveTab))
+
+  // The strip hides its scrollbar, so a plain mouse wheel would never reach the tabs past the edge.
+  onMount(() => {
+    const element = scrollRef
+    const onWheel = (event: WheelEvent) => {
+      if (vertical() || Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return
+
+      if (element.scrollWidth <= element.clientWidth) return
+      element.scrollLeft += event.deltaY
+      event.preventDefault()
+    }
+
+    element.addEventListener("wheel", onWheel, { passive: false })
+    onCleanup(() => element.removeEventListener("wheel", onWheel))
+  })
 
   command.register("titlebar-tab-cycle", () => [
     {
@@ -350,6 +399,7 @@ export function TitlebarTabStrip(props: {
       classList={{ "min-h-0 overflow-hidden": vertical() }}
     >
       <div
+        ref={scrollRef}
         data-slot={vertical() ? "vertical-tabs-scroll" : "titlebar-tabs-scroll"}
         class="flex min-w-0 no-scrollbar [app-region:no-drag]"
         classList={{

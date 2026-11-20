@@ -167,6 +167,12 @@
   position: relative;
 }
 
+/* Keyboard focus is visible on the tab itself, not only as a hover tint. */
+[data-titlebar-tab]:has(> [data-slot="tab-link"]:focus-visible) {
+  outline: 2px solid var(--ob-primary, var(--v2-red-600));
+  outline-offset: -2px;
+}
+
 [data-color-scheme="dark"] [data-titlebar-tab-slot] {
   --tab-separator: var(--v2-background-bg-layer-02);
 }
@@ -366,6 +372,12 @@
 
   [data-titlebar-tab]:not([data-orientation="vertical"]):not([data-active="true"]) [data-slot="tab-close"] {
     display: none;
+  }
+
+  /* An icon-only tab keeps its close control reachable for keyboard users without painting one on hover. */
+  [data-titlebar-tab]:not([data-orientation="vertical"]):has([data-titlebar-tab-link]:focus-visible)
+    [data-slot="tab-close"] {
+    display: flex;
   }
 
   @media (hover: hover) {
