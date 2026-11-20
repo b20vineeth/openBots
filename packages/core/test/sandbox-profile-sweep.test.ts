@@ -204,6 +204,11 @@ describe.skipIf(process.platform !== "win32")("stale AppContainer profile recove
         expect(result.removed).not.toContain(corruptID)
       } finally {
         await WindowsSandboxDriver.forget(validID)
+        // A record the driver cannot parse cannot be forgotten either, so the test removes the file
+        // it wrote instead of leaving it in the shared registry.
+        await rm(path.join(path.dirname(WindowsSandboxDriver.recordPath(corruptID) ?? ""), `${corruptID}.json`), {
+          force: true,
+        })
         await rm(root, { recursive: true, force: true })
       }
     },
