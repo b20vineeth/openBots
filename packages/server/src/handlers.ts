@@ -35,6 +35,7 @@ import { WorktreeHandler } from "./handlers/worktree"
 import { VcsHandler } from "./handlers/vcs"
 import { EventFeed } from "./event-feed"
 import { MigrationHandler } from "./handlers/migration"
+import { NamespaceMigrationHandler } from "./handlers/namespace-migration"
 import { ConfigHandler } from "./handlers/config"
 import { CliHandler } from "./handlers/cli"
 
@@ -42,6 +43,7 @@ export const handlers = Layer.mergeAll(
   ServerHandler,
   DebugHandler,
   MigrationHandler,
+  NamespaceMigrationHandler,
   LocationHandler,
   AgentHandler,
   PluginHandler,

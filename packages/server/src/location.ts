@@ -10,6 +10,7 @@ import { Effect, Layer, Option, Schema } from "effect"
 import { HttpServerRequest } from "effect/http"
 import { HttpApiMiddleware } from "effect/http-api"
 import { ServerAuth } from "./auth"
+import { header } from "./headers"
 import { missingSession } from "./handlers/session-error"
 import { requestAuthorization } from "./middleware/authorization"
 
@@ -17,7 +18,9 @@ export type LocationServices = Layer.Success<ReturnType<(typeof LocationServiceM
 
 export class LocationMiddleware extends HttpApiMiddleware.Service<LocationMiddleware, { provides: LocationServices }>()(
   "@openbots/HttpApiLocation",
-  { error: [LocationNotFoundError] },
+  // A request carrying both a canonical and a legacy directory header with different values is a
+  // bad request rather than an unknown location, so the callers can tell the two apart.
+  { error: [LocationNotFoundError, InvalidRequestError] },
 ) {}
 
 export function locationErrors<A, E, R>(effect: Effect.Effect<A, E, R>) {
@@ -74,9 +77,10 @@ export const sessionInfo = Effect.fnUntraced(function* (sessions: Session.Interf
 /** The directory this request names, or none when it asks for the server default. */
 export function requestDirectory(request: HttpServerRequest.HttpServerRequest): AbsolutePath | undefined {
   const query = new URL(request.url, "http://localhost").searchParams
-  const directory =
-    query.get("location[directory]") ||
-    (request.headers["x-openbots-directory"] ? decode(request.headers["x-openbots-directory"]) : undefined)
+  // The legacy spelling an earlier client sent is accepted only here, through the compatibility
+  // boundary, and a request carrying both spellings with different values is rejected.
+  const named = header(request.headers, "x-openbots-directory")
+  const directory = query.get("location[directory]") || (named === undefined ? undefined : decode(named))
   return directory === undefined ? undefined : AbsolutePath.make(directory)
 }
 
@@ -137,9 +141,19 @@ export const layer = Layer.effect(
     return LocationMiddleware.of((effect) =>
       Effect.gen(function* () {
         const request = yield* HttpServerRequest.HttpServerRequest
-        const directory = requestDirectory(request)
+        const directory = yield* Effect.try({
+          try: () => requestDirectory(request),
+          catch: () =>
+            new InvalidRequestError({
+              message: "Conflicting directory headers",
+              field: "x-openbots-directory",
+            }),
+        })
         if (directory !== undefined) yield* requireProjectScope(request, directory, config, projects)
-        return yield* effect.pipe(Effect.provide(locations.get(requestRef(request))), locationErrors)
+        return yield* effect.pipe(
+          Effect.provide(locations.get(Location.Ref.make({ directory: directory ?? AbsolutePath.make(process.cwd()) }))),
+          locationErrors,
+        )
       }),
     )
   }),

@@ -1,3 +1,4 @@
+import { ConfigMigration } from "@openbots/core/config/migration"
 import { Database } from "@openbots/core/database/database"
 import { V1Migration } from "@openbots/core/database/v1-migration"
 import { App } from "@openbots/core/app"
@@ -105,6 +106,42 @@ const applicationServiceNodes = [
   Workspace.node,
 ] as const
 const applicationServices = LayerNode.group(applicationServiceNodes)
+
+/**
+ * Detection runs before a client asks for anything. A previous installation that still holds data the
+ * canonical tree does not have is reported once at startup, so an upgrading user is never left with an
+ * unexplained empty workspace and an operator has the exact route to resolve it. Applying a migration is
+ * always an explicit, authenticated request: this notice never copies or deletes anything.
+ */
+const namespaceMigrationNotice = Layer.effectDiscard(
+  Effect.gen(function* () {
+    const global = yield* Global.Service
+    // Detection is advisory: an unreadable legacy directory must not stop the server from starting.
+    const snapshot = yield* Effect.promise(() =>
+      ConfigMigration.status({
+        home: global.home,
+        config: global.config,
+        legacyConfig: global.legacyConfig,
+        data: global.data,
+        legacyData: global.legacyData,
+        state: global.state,
+      }),
+    ).pipe(
+      Effect.catchCause((cause) =>
+        Effect.logDebug("Upgrade detection failed", { cause }).pipe(Effect.as(undefined)),
+      ),
+    )
+    if (!snapshot?.required) return
+    yield* Effect.logWarning("A previous installation can be upgraded into this one", {
+      phase: snapshot.phase,
+      counts: snapshot.counts,
+      conflicts: snapshot.conflicts.length,
+      // The legacy tree stays untouched until the user authorizes the copy.
+      backup: { config: global.legacyConfig, data: global.legacyData },
+      route: "POST /api/experimental/migration/namespace { confirm: true }",
+    })
+  }),
+)
 
 export function createRoutes(
   options: ServerOptions = {},
@@ -215,6 +252,7 @@ function makeRoutes<AuthError, AuthServices>(
         api,
         V1Migration.layer.pipe(Layer.provide(services)),
         ScheduleTicker.layer.pipe(Layer.provide(services)),
+        namespaceMigrationNotice.pipe(Layer.provide(services)),
       )
     }),
   )
