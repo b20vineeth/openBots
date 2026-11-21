@@ -145,7 +145,7 @@ export const dict = {
   "dialog.model.empty": "לא נמצאו מודלים",
   "dialog.model.manage": "ניהול מודלים",
   "dialog.model.manage.description": "התאם אישית אילו מודלים יופיעו בבורר המודלים.",
-  "dialog.model.unpaid.freeModels.title": "מודלים חינם מסופקים על ידי OpenCode",
+  "dialog.model.unpaid.freeModels.title": "מודלים חינם מסופקים על ידי OpenBots",
   "dialog.model.unpaid.addMore.title": "הוסף עוד מודלים מספקים פופולריים",
   "dialog.model.unpaid.viewMoreProviders": "הצגת יותר מ-70 ספקים נוספים",
   "dialog.provider.viewAll": "הצג עוד ספקים",
@@ -158,7 +158,7 @@ export const dict = {
   "provider.connect.status.waiting": "ממתין לאישור…",
   "provider.connect.status.failed": "ההרשאה נכשלה: {{error}}",
   "provider.connect.apiKey.description":
-    "הזן את מפתח ה-API של {{provider}} כדי לחבר את החשבון ולהשתמש במודלים של {{provider}} ב-OpenCode.",
+    "הזן את מפתח ה-API של {{provider}} כדי לחבר את החשבון ולהשתמש במודלים של {{provider}} ב-OpenBots.",
   "provider.connect.apiKey.label": "מפתח API של {{provider}}",
   "provider.connect.apiKey.placeholder": "מפתח API",
   "provider.connect.apiKey.required": "יש צורך במפתח API",
@@ -655,7 +655,7 @@ export const dict = {
   "command.project.copyID": "העתק מזהה פרויקט",
   "command.session.copyID": "העתק מזהה הפעלה",
   "server.row.incompatible":
-    "שרת זה מריץ את OpenCode \u2068{{version}}\u2069, שאינו תואם ליישום זה. יש לשדרג אותו ל-OpenCode V2 כדי להמשיך.",
+    "שרת זה מריץ את OpenBots \u2068{{version}}\u2069, שאינו תואם ליישום זה. יש לשדרג אותו ל-OpenBots V2 כדי להמשיך.",
   "toast.session.copyID.failed.title": "העתקת מזהה ההפעלה נכשלה",
   "toast.session.copyID.failed.description": "אירעה שגיאה בעת העתקת מזהה ההפעלה",
   "toast.project.copyID.failed.title": "העתקת מזהה הפרויקט נכשלה",
@@ -665,7 +665,7 @@ export const dict = {
   "error.page.action.reload": "טען מחדש",
   "session.error.incompatible": "גרסת השרת הזו אינה נתמכת",
   "session.error.incompatible.description":
-    "\u2068{{server}}\u2069 מריץ את OpenCode \u2068{{version}}\u2069, שאינו תואם ליישום זה. יש לשדרג את השרת ל-OpenCode V2 כדי להמשיך.",
+    "\u2068{{server}}\u2069 מריץ את OpenBots \u2068{{version}}\u2069, שאינו תואם ליישום זה. יש לשדרג את השרת ל-OpenBots V2 כדי להמשיך.",
   "session.background.moveInline": "יש ללחוץ על \u2068{{keybind}}\u2069 כדי להעביר עבודה פעילה לרקע",
   "session.background.runningCount.two": "{{count}} פריטים פועלים ברקע",
   "settings.general.row.terminalPlacement.title": "מיקום המסוף",
@@ -675,7 +675,7 @@ export const dict = {
   "desktop.menu.installCli": "התקנת CLI...",
   "desktop.cli.installed.title": "CLI הותקן",
   "desktop.cli.installed.message":
-    "CLI הותקן ב-\u2068{{path}}\u2069\n\nיש להפעיל מחדש את המסוף כדי להשתמש בפקודה 'opencode2'.",
+    "CLI הותקן ב-\u2068{{path}}\u2069\n\nיש להפעיל מחדש את המסוף כדי להשתמש בפקודה 'openbots'.",
   "desktop.cli.failed.title": "ההתקנה נכשלה",
   "desktop.cli.failed.message": "התקנת CLI נכשלה: \u2068{{error}}\u2069",
   "dialog.server.menu.hide": "הסתר מרשימת הפרויקטים",
@@ -743,7 +743,7 @@ export const dict = {
   "settings.about.firstIllustrated": "אויר לראשונה ב-\u2068London, England\u2069",
   "settings.about.website": "\u2068www.opencode.ai\u2069",
   "settings.about.description": "\u2068OpenBots Editor\u2069, סוכן הקוד בקוד פתוח",
-  "settings.about.trademark": "\u2068OpenCode\u2069 הוא סימן מסחרי רשום של \u2068Anomaly Innovations, Inc.\u2069",
+  "settings.about.trademark": "\u2068OpenBots\u2069 הוא סימן מסחרי רשום של \u2068Anomaly Innovations, Inc.\u2069",
   "settings.about.typeset": "סודר בגופנים \u2068Inter\u2069 ו-\u2068IBM Plex Mono\u2069",
   "settings.about.tagline": "בינה מלאכותית לא יכולה לבנות תוכנה מעולה בלעדיך",
   "settings.about.copyright": "© \u2068Anomaly Innovations, Inc.\u2069",

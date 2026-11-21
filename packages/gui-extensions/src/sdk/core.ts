@@ -373,7 +373,7 @@ export type Live<T> =
       readonly reason: "disabled" | "failed" | "blocked" | "restarting"
     }
 
-const live = Symbol.for("opencode.extension.live")
+const live = Symbol.for("openbots.extension.live")
 
 /**
  * Helpers for `Live` accessors. Extension code reads `ctx.uses.*` and passes them to `createKeyed`; it rarely calls

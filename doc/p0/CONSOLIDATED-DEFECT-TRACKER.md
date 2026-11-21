@@ -253,3 +253,22 @@ config directory.
 document below the canonical one, and a project `.opencode` directory that is read but never written).
 `test/config/skill.test.ts` still proves legacy global skills are read-only and lose to an OpenBots
 skill with the same id. The remaining `test/config/` failures are pre-existing (§5).
+
+## 12. Final namespace verification (release gate)
+
+`script/namespace-audit.py` classifies every `opencode` occurrence in 8,277 files: 0 unauthorized, 15,937
+approved occurrences across documentation, external dependencies, published console content, legacy
+compatibility, test fixtures, public aliases, provider identities, migration reads, release tooling and
+recorded evidence. Full table and per-file exceptions: `doc/p0/NAMESPACE-AUDIT-REPORT.md`;
+acceptance detail: `doc/p0/RELEASE-ACCEPTANCE.md`.
+
+Repairs in this pass: app dictionaries and command text, app icon placeholders and theme preload keys
+(both were reading names the writers never emit), TUI display strings and plugin ids, GUI extension
+locale strings and storage keys, SSH bootstrap registration markers and state paths, CORS matcher name,
+client fallback command, protocol API title, session-UI highlight names, stats/posts branding.
+
+Regression evidence: `bun run check` 34/34; namespace check ok; config 273/277 with the three known
+failures; skills 67; migration 9 and watcher 5 (new scenarios: fresh, read-only, large database,
+interrupted resume, project conflicts); database 31 pass/2 skip; sandbox+agent 29; desktop unit 245/248
+with `pwsh`/Electron-ESM environment failures; app and desktop builds exit 0. Decision: READY FOR MERGE
+on Windows evidence, macOS Not Tested, pending explicit approval to merge.

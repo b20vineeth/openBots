@@ -161,7 +161,7 @@ export const dict = {
   "dialog.model.manage": "Kelola model",
   "dialog.model.manage.description": "Sesuaikan model mana yang muncul di pemilih model.",
 
-  "dialog.model.unpaid.freeModels.title": "Model gratis disediakan oleh OpenCode",
+  "dialog.model.unpaid.freeModels.title": "Model gratis disediakan oleh OpenBots",
   "dialog.model.unpaid.addMore.title": "Tambahkan lebih banyak model dari penyedia populer",
   "dialog.model.unpaid.viewMoreProviders": "Lihat 70+ penyedia lainnya",
 
@@ -177,7 +177,7 @@ export const dict = {
   "provider.connect.status.waiting": "Menunggu otorisasi…",
   "provider.connect.status.failed": "Otorisasi gagal: {{error}}",
   "provider.connect.apiKey.description":
-    "Masukkan kunci API {{provider}} untuk menghubungkan akun Anda dan gunakan model {{provider}} di OpenCode.",
+    "Masukkan kunci API {{provider}} untuk menghubungkan akun Anda dan gunakan model {{provider}} di OpenBots.",
   "provider.connect.apiKey.label": "Kunci API {{provider}}",
   "provider.connect.apiKey.placeholder": "Kunci API",
   "provider.connect.apiKey.required": "Kunci API diperlukan",
@@ -723,13 +723,13 @@ export const dict = {
   "desktop.menu.installCli": "Instal CLI...",
   "desktop.cli.installed.title": "CLI Terinstal",
   "desktop.cli.installed.message":
-    "CLI terinstal di {{path}}\n\nMulai ulang terminal untuk menggunakan perintah 'opencode2'.",
+    "CLI terinstal di {{path}}\n\nMulai ulang terminal untuk menggunakan perintah 'openbots'.",
   "desktop.cli.failed.title": "Instalasi Gagal",
   "desktop.cli.failed.message": "Gagal menginstal CLI: {{error}}",
   "command.project.copyID": "Salin ID Proyek",
   "command.session.copyID": "Salin ID Sesi",
   "server.row.incompatible":
-    "Server ini menjalankan OpenCode {{version}}, yang tidak kompatibel dengan aplikasi ini. Tingkatkan ke OpenCode V2 untuk melanjutkan.",
+    "Server ini menjalankan OpenBots {{version}}, yang tidak kompatibel dengan aplikasi ini. Tingkatkan ke OpenBots V2 untuk melanjutkan.",
   "toast.session.copyID.failed.title": "Gagal menyalin ID sesi",
   "toast.session.copyID.failed.description": "Terjadi kesalahan saat menyalin ID sesi",
   "toast.project.copyID.failed.title": "Gagal menyalin ID proyek",
@@ -739,7 +739,7 @@ export const dict = {
   "error.page.action.reload": "Muat ulang",
   "session.error.incompatible": "Versi server ini tidak didukung",
   "session.error.incompatible.description":
-    "{{server}} menjalankan OpenCode {{version}}, yang tidak kompatibel dengan aplikasi ini. Tingkatkan server ke OpenCode V2 untuk melanjutkan.",
+    "{{server}} menjalankan OpenBots {{version}}, yang tidak kompatibel dengan aplikasi ini. Tingkatkan server ke OpenBots V2 untuk melanjutkan.",
   "session.background.moveInline": "Tekan {{keybind}} untuk memindahkan pekerjaan yang berjalan ke latar belakang",
   "settings.general.row.terminalPlacement.title": "Penempatan terminal",
   "settings.general.row.terminalPlacement.description": "Pilih tempat terminal dibuka dalam sesi",
@@ -802,7 +802,7 @@ export const dict = {
   "settings.about.firstIllustrated": "Pertama kali diilustrasikan di London, Inggris",
   "settings.about.website": "www.opencode.ai",
   "settings.about.description": "OpenBots Editor, agen pengkodean sumber terbuka",
-  "settings.about.trademark": "OpenCode adalah merek dagang terdaftar dari Anomaly Innovations, Inc.",
+  "settings.about.trademark": "OpenBots adalah merek dagang terdaftar dari Anomaly Innovations, Inc.",
   "settings.about.typeset": "Pengesetan di Inter dan IBM Plex Mono",
   "settings.about.tagline": "AI tidak dapat membuat perangkat lunak yang hebat tanpa Anda",
   "settings.about.copyright": "© Anomali Innovations, Inc.",

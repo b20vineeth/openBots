@@ -132,7 +132,7 @@ export function PromptFooter(props: {
 }
 
 export default Plugin.define({
-  id: "opencode.prompt.footer",
+  id: "openbots.prompt.footer",
   setup(context) {
     context.ui.slot({
       append: "prompt.footer",

@@ -185,7 +185,7 @@ export const dict = {
   "dialog.model.manage": "Керувати моделями",
   "dialog.model.manage.description": "Налаштуйте, які моделі відображатимуться у виборі моделей.",
 
-  "dialog.model.unpaid.freeModels.title": "Безкоштовні моделі від OpenCode",
+  "dialog.model.unpaid.freeModels.title": "Безкоштовні моделі від OpenBots",
   "dialog.model.unpaid.addMore.title": "Додати більше моделей від популярних провайдерів",
   "dialog.model.unpaid.viewMoreProviders": "Переглянути ще понад 70 провайдерів",
 
@@ -200,7 +200,7 @@ export const dict = {
   "provider.connect.status.waiting": "Очікування авторизації…",
   "provider.connect.status.failed": "Авторизація не вдалася: {{error}}",
   "provider.connect.apiKey.description":
-    "Введіть ключ API {{provider}}, щоб підключити обліковий запис і використовувати моделі {{provider}} у OpenCode.",
+    "Введіть ключ API {{provider}}, щоб підключити обліковий запис і використовувати моделі {{provider}} у OpenBots.",
   "provider.connect.apiKey.label": "Ключ API {{provider}}",
   "provider.connect.apiKey.placeholder": "Ключ API",
   "provider.connect.apiKey.required": "Ключ API обов'язковий",
@@ -751,7 +751,7 @@ export const dict = {
   "command.project.copyID": "Копіювати ідентифікатор проєкту",
   "command.session.copyID": "Копіювати ідентифікатор сеансу",
   "server.row.incompatible":
-    "На цьому сервері працює OpenCode {{version}}, несумісний із застосунком. Щоб продовжити, оновіть його до OpenCode V2.",
+    "На цьому сервері працює OpenBots {{version}}, несумісний із застосунком. Щоб продовжити, оновіть його до OpenBots V2.",
   "toast.session.copyID.failed.title": "Не вдалося скопіювати ідентифікатор сеансу",
   "toast.session.copyID.failed.description": "Під час копіювання ідентифікатора сеансу сталася помилка",
   "toast.project.copyID.failed.title": "Не вдалося скопіювати ідентифікатор проєкту",
@@ -761,7 +761,7 @@ export const dict = {
   "error.page.action.reload": "Перезавантажити",
   "session.error.incompatible": "Ця версія сервера не підтримується",
   "session.error.incompatible.description":
-    "На сервері {{server}} працює OpenCode {{version}}, несумісний із застосунком. Щоб продовжити, оновіть сервер до OpenCode V2.",
+    "На сервері {{server}} працює OpenBots {{version}}, несумісний із застосунком. Щоб продовжити, оновіть сервер до OpenBots V2.",
   "session.background.moveInline": "Натисніть {{keybind}}, щоб перемістити поточну роботу у фоновий режим",
   "settings.general.row.terminalPlacement.title": "Розташування термінала",
   "settings.general.row.terminalPlacement.description": "Виберіть, де відкриватиметься термінал у сеансах",
@@ -824,7 +824,7 @@ export const dict = {
   "settings.about.firstIllustrated": "Вперше проілюстровано в Лондоні, Англія",
   "settings.about.website": "www.opencode.ai",
   "settings.about.description": "OpenBots Editor, агент кодування з відкритим кодом",
-  "settings.about.trademark": "OpenCode є зареєстрованою торговою маркою Anomaly Innovations, Inc.",
+  "settings.about.trademark": "OpenBots є зареєстрованою торговою маркою Anomaly Innovations, Inc.",
   "settings.about.typeset": "Набір на Inter та IBM Plex Mono",
   "settings.about.tagline": "AI не може створити чудове програмне забезпечення без вас",
   "settings.about.copyright": "© Anomaly Innovations, Inc.",

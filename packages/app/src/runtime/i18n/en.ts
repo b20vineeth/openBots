@@ -425,7 +425,7 @@ export const dict = {
   "dialog.server.menu.show": "Show in project list",
 
   "server.row.incompatible":
-    "This server is running OpenCode {{version}}, which isn't compatible with this app. Upgrade it to OpenCode V2 to continue.",
+    "This server is running OpenBots {{version}}, which isn't compatible with this app. Upgrade it to OpenBots V2 to continue.",
 
   "dialog.project.edit.title": "Edit project",
   "dialog.project.edit.icon": "Icon",
@@ -565,7 +565,7 @@ export const dict = {
   "session.error.notFound.closeTab": "Close Tab",
   "session.error.incompatible": "This server version isn't supported",
   "session.error.incompatible.description":
-    "{{server}} is running OpenCode {{version}}, which isn't compatible with this app. Upgrade the server to OpenCode V2 to continue.",
+    "{{server}} is running OpenBots {{version}}, which isn't compatible with this app. Upgrade the server to OpenBots V2 to continue.",
   "session.background.moveRunning": "Move to background",
   "session.background.moveInline": "Press {{keybind}} to move running work to the background",
   "command.session.background": "Move to background",
@@ -1112,7 +1112,7 @@ export const dict = {
   "settings.about.firstIllustrated": "First illustrated in London, England",
   "settings.about.website": "www.opencode.ai",
   "settings.about.description": "OpenBots Editor, the open source AI coding editor",
-  "settings.about.trademark": "OpenCode is a registered trademark of Anomaly Innovations, Inc.",
+  "settings.about.trademark": "OpenBots is a registered trademark of Anomaly Innovations, Inc.",
   "settings.about.typeset": "Typeset in Inter and IBM Plex Mono",
   "settings.about.notices.title": "Third-party notices",
   "settings.about.notices.description": "OpenBots Editor includes the following open source software.",

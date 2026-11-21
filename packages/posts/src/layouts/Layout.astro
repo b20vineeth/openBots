@@ -8,8 +8,8 @@ interface Props {
   description?: string
 }
 
-const title = Astro.props.title ? `${Astro.props.title} | OpenCode Posts` : "OpenCode Posts"
-const description = Astro.props.description ?? "Notes from the OpenCode team."
+const title = Astro.props.title ? `${Astro.props.title} | OpenBots Posts` : "OpenBots Posts"
+const description = Astro.props.description ?? "Notes from the OpenBots team."
 ---
 
 <!doctype html>
@@ -24,7 +24,7 @@ const description = Astro.props.description ?? "Notes from the OpenCode team."
   <body>
     <main>
       <a class="site-logo" href="https://opencode.ai/" aria-label="OpenCode home">
-        <img src={`${import.meta.env.BASE_URL}/logo-dark.svg`} alt="OpenCode" />
+        <img src={`${import.meta.env.BASE_URL}/logo-dark.svg`} alt="OpenBots" />
       </a>
       <slot />
     </main>

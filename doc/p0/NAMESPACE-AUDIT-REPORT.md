@@ -1,0 +1,1170 @@
+# Namespace audit report
+
+Generated 2026-11-21 15:05 UTC by `script/namespace-audit.py` across 8277 text files.
+
+| Classification | Occurrences | Meaning |
+|---|---|---|
+| `documentation-content` | 8823 | Project documentation, plans, reports and translated page copy; content migration runs separately with translation review. |
+| `external-dependency` | 2019 | Name owned by an external package, service, repository or publishing target. |
+| `published-console-content` | 1304 | Hosted console pages, legal text, brand assets, installer artifact names and OAuth client metadata that existing accounts, downloads and integrations depend on. |
+| `legacy-compat` | 1194 | Accepts legacy plugin keywords, tool ids, scoped package names or model ids written before the rename. |
+| `test-fixture` | 1010 | Test, e2e or story fixture data (project names, paths, expectations); never shipped. |
+| `public-alias` | 630 | Public `OpenCode*` namespace, type and theme aliases the client, SDK, TUI, UI and protocol packages keep for embedders; the openbots aliases exist alongside them. |
+| `archived-evidence` | 346 | Recorded audit evidence; rewriting it would falsify what was observed. |
+| `provider-identity` | 136 | Identifier of the hosted provider/integration and its catalog entries, which external APIs and stored connections address by this id. |
+| `release-tooling` | 121 | Publishing and release tooling that addresses already-published repositories, packages and installer identities. |
+| `environment-fallback` | 86 | Canonical `OPENBOTS_*` variable with a legacy fallback so existing environments keep working. |
+| `developer-tooling` | 79 | Benchmark, simulation, migration and packaging tooling that operates on fixture repositories, containers and temporary directories. |
+| `public-theme-id` | 63 | Theme identifier stored in users' configuration and shipped asset names; renaming needs a config rewrite and a deprecation window. |
+| `comment-compatibility` | 60 | Comment documenting a compatibility exception, a legacy path, or upstream history. |
+| `migration-mechanism` | 47 | Reads legacy data or environment once, so an existing installation keeps its configuration, skills, plans and history. |
+| `config-compat` | 9 | Keybind and sound-pack identifiers stored in users' configuration; renaming needs a config rewrite and a deprecation window. |
+| `published-legacy-service` | 8 | Deployed endpoint that tells visitors a retired service moved or shut down, and the audience of an already-deployed GitHub Action. |
+| `third-party-header` | 2 | Header value a third-party provider's dashboard or billing attributes. |
+
+**Unauthorized internal references: 0**
+
+## Approved exceptions by file
+
+- `bun.lock` — 17 occurrence(s), external-dependency
+- `bunfig.toml` — 1 occurrence(s), external-dependency
+- `doc/architecture/OPENBOTS-BRANDING-MIGRATION-REPORT.md` — 19 occurrence(s), documentation-content, external-dependency
+- `doc/architecture/project-first/PF-00-CURRENT-ARCHITECTURE-AUDIT.md` — 1 occurrence(s), documentation-content
+- `doc/architecture/project-first/PF-01-PROJECT-DATA-MODEL.md` — 2 occurrence(s), documentation-content
+- `doc/architecture/project-first/PF-02-NAVIGATION-UX-SPEC.md` — 1 occurrence(s), documentation-content
+- `doc/architecture/project-first/PF-03-SHARED-CONTEXT-SECURITY.md` — 1 occurrence(s), documentation-content
+- `doc/architecture/project-first/PF-04-SESSION-MIGRATION.md` — 2 occurrence(s), documentation-content
+- `doc/architecture/project-first/PF-05-PROJECT-UX-DESIGN.md` — 1 occurrence(s), documentation-content
+- `doc/architecture/project-first/PF-06-SHELL-CLEANUP-AUDIT.md` — 1 occurrence(s), documentation-content
+- `doc/architecture/project-first/PF-07-TEST-AND-ROLLBACK-PLAN.md` — 1 occurrence(s), documentation-content
+- `doc/architecture/project-first/PROJECT-FIRST-IMPLEMENTATION-ROADMAP.md` — 1 occurrence(s), documentation-content
+- `doc/architecture/project-first/WP-PF-01-COMPLETION-REPORT.md` — 1 occurrence(s), documentation-content
+- `doc/audit/context-compaction/CONTEXT-COMPACTION-AUDIT.md` — 3 occurrence(s), documentation-content, legacy-compat
+- `doc/design-system/DS-02-IMPLEMENTATION-REPORT.md` — 4 occurrence(s), documentation-content, legacy-compat
+- `doc/design-system/STITCH-IMPLEMENTATION-PROGRESS.md` — 2 occurrence(s), documentation-content, external-dependency
+- `doc/fix/baseline/2e70336124b1/baseline.json` — 24 occurrence(s), archived-evidence
+- `doc/fix/baseline/2e70336124b1/environment.md` — 4 occurrence(s), archived-evidence
+- `doc/fix/baseline/2e70336124b1/raw/_opencode_changelog_test.json` — 4 occurrence(s), archived-evidence
+- `doc/fix/baseline/2e70336124b1/raw/_opencode_console-app_test.json` — 4 occurrence(s), archived-evidence
+- `doc/fix/baseline/2e70336124b1/raw/_opencode_script_test.json` — 4 occurrence(s), archived-evidence
+- `doc/fix/baseline/2e70336124b1/raw/_opencode_stats-app_test.json` — 4 occurrence(s), archived-evidence
+- `doc/fix/baseline/2e70336124b1/raw/_opencode_stats-core_test.json` — 4 occurrence(s), archived-evidence
+- `doc/fix/baseline/2e70336124b1/raw/_opencode_update_test.json` — 4 occurrence(s), archived-evidence
+- `doc/fix/baseline/2e70336124b1/summary.json` — 118 occurrence(s), archived-evidence
+- `doc/fix/baseline/2e70336124b1/summary.md` — 58 occurrence(s), archived-evidence
+- `doc/fix/baseline/2e70336124b1/triage.json` — 49 occurrence(s), archived-evidence
+- `doc/fix/build-verify/P0-CONSOLIDATION.md` — 5 occurrence(s), archived-evidence
+- `doc/fix/evidence/WP-01.md` — 1 occurrence(s), archived-evidence
+- `doc/fix/evidence/WP-02-R01.md` — 1 occurrence(s), archived-evidence
+- `doc/fix/evidence/WP-02-R04.md` — 1 occurrence(s), archived-evidence
+- `doc/fix/evidence/WP-02-R05.md` — 4 occurrence(s), archived-evidence
+- `doc/fix/evidence/WP-02-R06.md` — 4 occurrence(s), archived-evidence
+- `doc/fix/evidence/WP-02-R08.md` — 1 occurrence(s), archived-evidence
+- `doc/fix/evidence/WP-02-R16-raw.json` — 1 occurrence(s), archived-evidence
+- `doc/fix/evidence/WP-02-R16.md` — 1 occurrence(s), archived-evidence
+- `doc/fix/evidence/WP-02.md` — 9 occurrence(s), archived-evidence
+- `doc/fix/evidence/WP-03-02.md` — 2 occurrence(s), archived-evidence
+- `doc/fix/evidence/WP-03-04.md` — 13 occurrence(s), archived-evidence
+- `doc/fix/evidence/WP-03-05.md` — 3 occurrence(s), archived-evidence
+- `doc/fix/evidence/WP-03-06.md` — 1 occurrence(s), archived-evidence
+- `doc/fix/evidence/WP-04-D1.md` — 1 occurrence(s), archived-evidence
+- `doc/fix/evidence/WP-04-D2.md` — 1 occurrence(s), archived-evidence
+- `doc/fix/evidence/WP-04-P2-03.md` — 4 occurrence(s), archived-evidence
+- `doc/fix/evidence/WP-09-01.md` — 1 occurrence(s), archived-evidence
+- `doc/fix/evidence/WP-09-02.md` — 1 occurrence(s), archived-evidence
+- `doc/fix/evidence/WP-09-03.md` — 1 occurrence(s), archived-evidence
+- `doc/fix/evidence/WP-09-04.md` — 1 occurrence(s), archived-evidence
+- `doc/fix/evidence/WP-09-05.md` — 1 occurrence(s), archived-evidence
+- `doc/fix/evidence/WP-09-06.md` — 7 occurrence(s), archived-evidence
+- `doc/fix/evidence/wp-04-d1/raw.json` — 1 occurrence(s), archived-evidence
+- `doc/fix/evidence/wp-04-p2-03/raw.json` — 2 occurrence(s), archived-evidence
+- `doc/fix/planning/PLANNING-QUEUE.md` — 1 occurrence(s), archived-evidence
+- `doc/p0/CONSOLIDATED-DEFECT-TRACKER.md` — 23 occurrence(s), documentation-content, external-dependency, legacy-compat
+- `doc/p0/NAMESPACE-MIGRATION.md` — 32 occurrence(s), documentation-content, external-dependency, legacy-compat
+- `docs/issues/P0-1-approval-scope-escalation.md` — 1 occurrence(s), documentation-content
+- `docs/issues/P0-2-session-isolation.md` — 1 occurrence(s), documentation-content
+- `docs/issues/P0-4-project-activation-composer.md` — 3 occurrence(s), documentation-content
+- `docs/security/phase-1-cross-platform-plan.md` — 1 occurrence(s), documentation-content
+- `docs/verification/PHASE-1-VERIFICATION-REPORT.md` — 1 occurrence(s), documentation-content
+- `docs/verification/STABILIZATION-PHASE-1-AUDIT.md` — 7 occurrence(s), documentation-content, legacy-compat
+- `packages/ai/AGENTS.md` — 1 occurrence(s), documentation-content
+- `packages/ai/src/protocols/gemini.ts` — 1 occurrence(s), comment-compatibility
+- `packages/ai/src/provider-error.ts` — 4 occurrence(s), comment-compatibility
+- `packages/app/AGENTS.md` — 1 occurrence(s), external-dependency
+- `packages/app/README.md` — 11 occurrence(s), documentation-content
+- `packages/app/component-tests/composer.spec.ts` — 12 occurrence(s), test-fixture
+- `packages/app/component-tests/timeline-detail.spec.ts` — 2 occurrence(s), test-fixture
+- `packages/app/component-tests/timeline-virtualizer.spec.ts` — 1 occurrence(s), test-fixture
+- `packages/app/e2e/performance/README.md` — 13 occurrence(s), documentation-content
+- `packages/app/e2e/performance/benchmark.ts` — 3 occurrence(s), environment-fallback
+- `packages/app/e2e/performance/chrome-trace.ts` — 4 occurrence(s), environment-fallback
+- `packages/app/e2e/performance/composer-history/README.md` — 3 occurrence(s), documentation-content
+- `packages/app/e2e/performance/composer-history/fixture.tsx` — 3 occurrence(s), test-fixture
+- `packages/app/e2e/performance/composer-history/playwright.config.ts` — 1 occurrence(s), environment-fallback
+- `packages/app/e2e/performance/composer-history/vite.config.ts` — 1 occurrence(s), environment-fallback
+- `packages/app/e2e/performance/devex/desktop-startup.ts` — 10 occurrence(s), environment-fallback, test-fixture
+- `packages/app/e2e/performance/devex/playwright.config.ts` — 1 occurrence(s), environment-fallback
+- `packages/app/e2e/performance/markdown/README.md` — 2 occurrence(s), documentation-content
+- `packages/app/e2e/performance/markdown/lifetime.bench.ts` — 3 occurrence(s), test-fixture
+- `packages/app/e2e/performance/patch-groups/README.md` — 1 occurrence(s), documentation-content
+- `packages/app/e2e/performance/playwright.config.ts` — 1 occurrence(s), environment-fallback
+- `packages/app/e2e/performance/terminals/README.md` — 2 occurrence(s), documentation-content
+- `packages/app/e2e/performance/terminals/terminal-benchmark.spec.ts` — 7 occurrence(s), provider-identity, test-fixture
+- `packages/app/e2e/performance/timeline-stability/README.md` — 1 occurrence(s), documentation-content
+- `packages/app/e2e/performance/timeline/composer-write-batch-benchmark.spec.ts` — 5 occurrence(s), environment-fallback, test-fixture
+- `packages/app/e2e/performance/timeline/home-session-index-benchmark.spec.ts` — 4 occurrence(s), environment-fallback, test-fixture
+- `packages/app/e2e/performance/timeline/home-session-index.fixture.ts` — 1 occurrence(s), provider-identity
+- `packages/app/e2e/performance/timeline/inactive-tab-prefetch-benchmark.spec.ts` — 3 occurrence(s), environment-fallback, test-fixture
+- `packages/app/e2e/performance/timeline/laggy-session-benchmark.md` — 2 occurrence(s), test-fixture
+- `packages/app/e2e/performance/timeline/laggy-session-benchmark.spec.ts` — 4 occurrence(s), test-fixture
+- `packages/app/e2e/performance/timeline/navigation-milestones.ts` — 5 occurrence(s), test-fixture
+- `packages/app/e2e/performance/timeline/provider-memory-benchmark.spec.ts` — 2 occurrence(s), test-fixture
+- `packages/app/e2e/performance/timeline/review-pane-scaling-benchmark.spec.ts` — 1 occurrence(s), test-fixture
+- `packages/app/e2e/performance/timeline/session-parent-hydration-benchmark.spec.ts` — 2 occurrence(s), test-fixture
+- `packages/app/e2e/performance/timeline/session-tab-switch-benchmark.spec.ts` — 5 occurrence(s), environment-fallback, test-fixture
+- `packages/app/e2e/performance/timeline/session-timeline-benchmark.fixture.ts` — 13 occurrence(s), provider-identity, test-fixture
+- `packages/app/e2e/performance/timeline/session-timeline-benchmark.spec.ts` — 1 occurrence(s), test-fixture
+- `packages/app/e2e/performance/timeline/session-timeline-profile.ts` — 1 occurrence(s), environment-fallback
+- `packages/app/e2e/performance/timeline/session-timeline-search-benchmark.spec.ts` — 1 occurrence(s), test-fixture
+- `packages/app/e2e/performance/timeline/timeline-projection-benchmark.spec.ts` — 2 occurrence(s), test-fixture
+- `packages/app/e2e/performance/timeline/timeline-projection.md` — 2 occurrence(s), test-fixture
+- `packages/app/e2e/performance/unit/chrome-trace-write.test.ts` — 1 occurrence(s), test-fixture
+- `packages/app/e2e/performance/unit/mock-server.test.ts` — 7 occurrence(s), test-fixture
+- `packages/app/e2e/regression/background-read-failure.spec.ts` — 3 occurrence(s), test-fixture
+- `packages/app/e2e/regression/composer-paste-attachments.spec.ts` — 1 occurrence(s), test-fixture
+- `packages/app/e2e/regression/composer.spec.ts` — 6 occurrence(s), test-fixture
+- `packages/app/e2e/regression/home.spec.ts` — 10 occurrence(s), test-fixture
+- `packages/app/e2e/regression/mcp-workspace-toggle.spec.ts` — 2 occurrence(s), test-fixture
+- `packages/app/e2e/regression/mobile-composer-submit-focus.spec.ts` — 2 occurrence(s), test-fixture
+- `packages/app/e2e/regression/mobile-extensions.spec.ts` — 1 occurrence(s), test-fixture
+- `packages/app/e2e/regression/mobile-model-pickers.spec.ts` — 9 occurrence(s), provider-identity, test-fixture
+- `packages/app/e2e/regression/new-session.spec.ts` — 11 occurrence(s), test-fixture
+- `packages/app/e2e/regression/project-sidebar.spec.ts` — 7 occurrence(s), test-fixture
+- `packages/app/e2e/regression/review.spec.ts` — 24 occurrence(s), test-fixture
+- `packages/app/e2e/regression/session-header.spec.ts` — 1 occurrence(s), test-fixture
+- `packages/app/e2e/regression/session-location-sync.spec.ts` — 7 occurrence(s), test-fixture
+- `packages/app/e2e/regression/session-queue.spec.ts` — 10 occurrence(s), test-fixture
+- `packages/app/e2e/regression/session-request-docks.spec.ts` — 1 occurrence(s), test-fixture
+- `packages/app/e2e/regression/session-summary.spec.ts` — 12 occurrence(s), legacy-compat, test-fixture
+- `packages/app/e2e/regression/session-timeline-reducer-projection.spec.ts` — 1 occurrence(s), test-fixture
+- `packages/app/e2e/regression/settings-search.spec.ts` — 18 occurrence(s), test-fixture
+- `packages/app/e2e/regression/settings-wsl.spec.ts` — 10 occurrence(s), test-fixture
+- `packages/app/e2e/regression/settings.spec.ts` — 19 occurrence(s), external-dependency, legacy-compat, provider-identity, test-fixture
+- `packages/app/e2e/regression/side-panels.spec.ts` — 2 occurrence(s), test-fixture
+- `packages/app/e2e/regression/sidebar-navigation.spec.ts` — 1 occurrence(s), test-fixture
+- `packages/app/e2e/regression/subagent-child-navigation.spec.ts` — 5 occurrence(s), test-fixture
+- `packages/app/e2e/regression/tabs.spec.ts` — 10 occurrence(s), test-fixture
+- `packages/app/e2e/regression/terminal-input.spec.ts` — 2 occurrence(s), test-fixture
+- `packages/app/e2e/regression/timeline-cache.spec.ts` — 3 occurrence(s), test-fixture
+- `packages/app/e2e/regression/timeline-geometry.spec.ts` — 2 occurrence(s), test-fixture
+- `packages/app/e2e/regression/timeline-history.spec.ts` — 1 occurrence(s), test-fixture
+- `packages/app/e2e/regression/timeline-stream.spec.ts` — 2 occurrence(s), test-fixture
+- `packages/app/e2e/regression/whats-new.spec.ts` — 4 occurrence(s), external-dependency, test-fixture
+- `packages/app/e2e/service-worker/cache.spec.ts` — 4 occurrence(s), test-fixture
+- `packages/app/e2e/user-story/model-selection-flow.spec.ts` — 19 occurrence(s), external-dependency, provider-identity, test-fixture
+- `packages/app/e2e/utils/app.ts` — 6 occurrence(s), provider-identity, test-fixture
+- `packages/app/e2e/utils/command-palette.ts` — 3 occurrence(s), test-fixture
+- `packages/app/e2e/utils/mock-server.ts` — 11 occurrence(s), test-fixture
+- `packages/app/e2e/utils/session-fixture.ts` — 8 occurrence(s), provider-identity, test-fixture
+- `packages/app/e2e/utils/settings-wsl.fixture.tsx` — 8 occurrence(s), test-fixture
+- `packages/app/e2e/utils/sse-transport.ts` — 3 occurrence(s), test-fixture
+- `packages/app/e2e/utils/timeline.ts` — 32 occurrence(s), provider-identity, test-fixture
+- `packages/app/e2e/utils/visual-stability/capture.ts` — 1 occurrence(s), environment-fallback
+- `packages/app/e2e/utils/workspace.ts` — 7 occurrence(s), test-fixture
+- `packages/app/e2e/visual/settings-visual.spec.ts` — 3 occurrence(s), provider-identity, test-fixture
+- `packages/app/playwright.config.ts` — 1 occurrence(s), environment-fallback
+- `packages/app/public/oc-theme-preload.js` — 1 occurrence(s), config-compat
+- `packages/app/src/composer/composer.stories.tsx` — 1 occurrence(s), test-fixture
+- `packages/app/src/home/projects/controller.tsx` — 1 occurrence(s), external-dependency
+- `packages/app/src/new-session/project/selector.test.tsx` — 1 occurrence(s), legacy-compat
+- `packages/app/src/project-first/sidebar-state.test.ts` — 1 occurrence(s), test-fixture
+- `packages/app/src/providers/catalog/hosted.ts` — 3 occurrence(s), comment-compatibility, external-dependency
+- `packages/app/src/providers/catalog/providers.ts` — 3 occurrence(s), comment-compatibility, provider-identity
+- `packages/app/src/providers/connect/dialog.stories.tsx` — 2 occurrence(s), test-fixture
+- `packages/app/src/providers/connectivity/sections.test.ts` — 7 occurrence(s), external-dependency, legacy-compat, test-fixture
+- `packages/app/src/providers/connectivity/sections.ts` — 2 occurrence(s), external-dependency
+- `packages/app/src/providers/models/models.tsx` — 1 occurrence(s), provider-identity
+- `packages/app/src/providers/models/unpaid.stories.tsx` — 1 occurrence(s), test-fixture
+- `packages/app/src/runtime/i18n/am.ts` — 8 occurrence(s), documentation-content, external-dependency
+- `packages/app/src/runtime/i18n/ar.ts` — 8 occurrence(s), documentation-content, external-dependency
+- `packages/app/src/runtime/i18n/az.ts` — 8 occurrence(s), documentation-content, external-dependency
+- `packages/app/src/runtime/i18n/bg.ts` — 8 occurrence(s), documentation-content, external-dependency
+- `packages/app/src/runtime/i18n/bn.ts` — 8 occurrence(s), documentation-content, external-dependency
+- `packages/app/src/runtime/i18n/br.ts` — 8 occurrence(s), documentation-content, external-dependency
+- `packages/app/src/runtime/i18n/bs.ts` — 8 occurrence(s), documentation-content, external-dependency
+- `packages/app/src/runtime/i18n/ca.ts` — 8 occurrence(s), documentation-content, external-dependency
+- `packages/app/src/runtime/i18n/cs.ts` — 8 occurrence(s), documentation-content, external-dependency
+- `packages/app/src/runtime/i18n/da.ts` — 8 occurrence(s), documentation-content, external-dependency
+- `packages/app/src/runtime/i18n/de.ts` — 8 occurrence(s), documentation-content, external-dependency
+- `packages/app/src/runtime/i18n/desktop-native.ts` — 1 occurrence(s), documentation-content
+- `packages/app/src/runtime/i18n/dv.ts` — 8 occurrence(s), documentation-content, external-dependency
+- `packages/app/src/runtime/i18n/dz.ts` — 8 occurrence(s), documentation-content, external-dependency
+- `packages/app/src/runtime/i18n/el.ts` — 8 occurrence(s), documentation-content, external-dependency
+- `packages/app/src/runtime/i18n/en.ts` — 9 occurrence(s), documentation-content, external-dependency
+- `packages/app/src/runtime/i18n/es.ts` — 8 occurrence(s), documentation-content, external-dependency
+- `packages/app/src/runtime/i18n/et.ts` — 8 occurrence(s), documentation-content, external-dependency
+- `packages/app/src/runtime/i18n/fa.ts` — 8 occurrence(s), documentation-content, external-dependency
+- `packages/app/src/runtime/i18n/fi.ts` — 8 occurrence(s), documentation-content, environment-fallback, external-dependency
+- `packages/app/src/runtime/i18n/fo.ts` — 7 occurrence(s), documentation-content
+- `packages/app/src/runtime/i18n/fr.ts` — 8 occurrence(s), documentation-content, external-dependency
+- `packages/app/src/runtime/i18n/he.ts` — 8 occurrence(s), documentation-content, external-dependency
+- `packages/app/src/runtime/i18n/hi.ts` — 8 occurrence(s), documentation-content, external-dependency
+- `packages/app/src/runtime/i18n/hr.ts` — 8 occurrence(s), documentation-content, external-dependency
+- `packages/app/src/runtime/i18n/hu.ts` — 8 occurrence(s), documentation-content, external-dependency
+- `packages/app/src/runtime/i18n/hy.ts` — 8 occurrence(s), documentation-content, external-dependency
+- `packages/app/src/runtime/i18n/id.ts` — 8 occurrence(s), documentation-content, external-dependency
+- `packages/app/src/runtime/i18n/is.ts` — 8 occurrence(s), documentation-content, external-dependency
+- `packages/app/src/runtime/i18n/it.ts` — 8 occurrence(s), documentation-content, external-dependency
+- `packages/app/src/runtime/i18n/ja.ts` — 9 occurrence(s), documentation-content, external-dependency
+- `packages/app/src/runtime/i18n/ka.ts` — 8 occurrence(s), documentation-content, external-dependency
+- `packages/app/src/runtime/i18n/km.ts` — 8 occurrence(s), documentation-content, external-dependency
+- `packages/app/src/runtime/i18n/ko.ts` — 9 occurrence(s), documentation-content, external-dependency
+- `packages/app/src/runtime/i18n/language.tsx` — 1 occurrence(s), documentation-content
+- `packages/app/src/runtime/i18n/lo.ts` — 9 occurrence(s), documentation-content, external-dependency
+- `packages/app/src/runtime/i18n/lt.ts` — 8 occurrence(s), documentation-content, external-dependency
+- `packages/app/src/runtime/i18n/lv.ts` — 8 occurrence(s), documentation-content, external-dependency
+- `packages/app/src/runtime/i18n/mk.ts` — 8 occurrence(s), documentation-content, external-dependency
+- `packages/app/src/runtime/i18n/mn.ts` — 8 occurrence(s), documentation-content, external-dependency
+- `packages/app/src/runtime/i18n/ms.ts` — 10 occurrence(s), documentation-content, external-dependency
+- `packages/app/src/runtime/i18n/my.ts` — 8 occurrence(s), documentation-content, external-dependency
+- `packages/app/src/runtime/i18n/ne.ts` — 8 occurrence(s), documentation-content, external-dependency
+- `packages/app/src/runtime/i18n/nl.ts` — 8 occurrence(s), documentation-content, external-dependency
+- `packages/app/src/runtime/i18n/no.ts` — 8 occurrence(s), documentation-content, external-dependency
+- `packages/app/src/runtime/i18n/pa.ts` — 8 occurrence(s), documentation-content, external-dependency
+- `packages/app/src/runtime/i18n/pl.ts` — 11 occurrence(s), documentation-content, external-dependency
+- `packages/app/src/runtime/i18n/ro.ts` — 8 occurrence(s), documentation-content, external-dependency
+- `packages/app/src/runtime/i18n/ru.ts` — 11 occurrence(s), documentation-content, external-dependency
+- `packages/app/src/runtime/i18n/si.ts` — 8 occurrence(s), documentation-content, external-dependency
+- `packages/app/src/runtime/i18n/sk.ts` — 8 occurrence(s), documentation-content, external-dependency
+- `packages/app/src/runtime/i18n/sl.ts` — 8 occurrence(s), documentation-content, external-dependency
+- `packages/app/src/runtime/i18n/sq.ts` — 8 occurrence(s), documentation-content, external-dependency
+- `packages/app/src/runtime/i18n/sr.ts` — 7 occurrence(s), documentation-content, external-dependency
+- `packages/app/src/runtime/i18n/sv.ts` — 8 occurrence(s), documentation-content, external-dependency
+- `packages/app/src/runtime/i18n/tg.ts` — 8 occurrence(s), documentation-content, external-dependency
+- `packages/app/src/runtime/i18n/th.ts` — 9 occurrence(s), documentation-content, external-dependency
+- `packages/app/src/runtime/i18n/tk.ts` — 8 occurrence(s), documentation-content, external-dependency
+- `packages/app/src/runtime/i18n/tr.ts` — 8 occurrence(s), documentation-content, external-dependency
+- `packages/app/src/runtime/i18n/uk.ts` — 9 occurrence(s), documentation-content, external-dependency
+- `packages/app/src/runtime/i18n/ur.ts` — 8 occurrence(s), documentation-content, external-dependency
+- `packages/app/src/runtime/i18n/uz.ts` — 8 occurrence(s), documentation-content, external-dependency
+- `packages/app/src/runtime/i18n/vi.ts` — 10 occurrence(s), documentation-content, external-dependency
+- `packages/app/src/runtime/i18n/zh.ts` — 9 occurrence(s), documentation-content, external-dependency
+- `packages/app/src/runtime/i18n/zht.ts` — 9 occurrence(s), documentation-content, external-dependency
+- `packages/cli/package.json` — 1 occurrence(s), external-dependency
+- `packages/cli/script/build.ts` — 1 occurrence(s), external-dependency
+- `packages/cli/script/openbots-pty.ts` — 4 occurrence(s), external-dependency
+- `packages/cli/src/server-process.ts` — 2 occurrence(s), migration-mechanism
+- `packages/client/README.md` — 3 occurrence(s), documentation-content
+- `packages/client/script/build.ts` — 2 occurrence(s), public-alias
+- `packages/client/src/effect/api/api.ts` — 2 occurrence(s), public-alias
+- `packages/client/src/effect/client.ts` — 4 occurrence(s), public-alias
+- `packages/client/src/effect/generated/index.ts` — 1 occurrence(s), public-alias
+- `packages/client/src/effect/index.ts` — 7 occurrence(s), public-alias
+- `packages/client/src/effect/rpc.ts` — 3 occurrence(s), public-alias
+- `packages/client/src/effect/service.ts` — 1 occurrence(s), comment-compatibility
+- `packages/client/src/mcp.ts` — 6 occurrence(s), comment-compatibility
+- `packages/client/src/promise/api.ts` — 2 occurrence(s), public-alias
+- `packages/client/src/promise/client.ts` — 3 occurrence(s), public-alias
+- `packages/client/src/promise/generated/index.ts` — 1 occurrence(s), public-alias
+- `packages/client/src/promise/index.ts` — 6 occurrence(s), public-alias
+- `packages/client/src/promise/service.ts` — 1 occurrence(s), comment-compatibility
+- `packages/client/src/pty-handoff.ts` — 2 occurrence(s), public-alias
+- `packages/client/src/rpc-runtime.ts` — 2 occurrence(s), public-alias
+- `packages/client/src/service-paths.ts` — 1 occurrence(s), comment-compatibility
+- `packages/client/src/service.ts` — 6 occurrence(s), comment-compatibility, public-alias
+- `packages/client/src/solid/connection.ts` — 6 occurrence(s), public-alias
+- `packages/client/src/solid/data.ts` — 7 occurrence(s), public-alias
+- `packages/client/src/solid/pty.ts` — 3 occurrence(s), public-alias
+- `packages/client/test/api.types.ts` — 3 occurrence(s), public-alias
+- `packages/client/test/contract-identity.test.ts` — 1 occurrence(s), public-alias
+- `packages/client/test/effect.test.ts` — 12 occurrence(s), public-alias, test-fixture
+- `packages/client/test/fixture/service-fixture.ts` — 1 occurrence(s), external-dependency
+- `packages/client/test/fixture/service.ts` — 4 occurrence(s), environment-fallback, test-fixture
+- `packages/client/test/mcp.test.ts` — 3 occurrence(s), test-fixture
+- `packages/client/test/promise-service.test.ts` — 1 occurrence(s), environment-fallback
+- `packages/client/test/promise.test.ts` — 49 occurrence(s), provider-identity, public-alias, test-fixture
+- `packages/client/test/service-paths.test.ts` — 4 occurrence(s), test-fixture
+- `packages/client/test/service.test.ts` — 1 occurrence(s), environment-fallback
+- `packages/client/test/session-parent-create.test.ts` — 2 occurrence(s), public-alias
+- `packages/client/test/solid-compaction.test.ts` — 4 occurrence(s), public-alias, test-fixture
+- `packages/client/test/solid-connection.test.ts` — 4 occurrence(s), public-alias, test-fixture
+- `packages/client/test/solid-data.test.ts` — 54 occurrence(s), legacy-compat, public-alias, test-fixture
+- `packages/client/test/solid-eviction.test.ts` — 5 occurrence(s), public-alias, test-fixture
+- `packages/client/test/solid-inbox-race.test.ts` — 5 occurrence(s), public-alias, test-fixture
+- `packages/client/test/solid-pending-status.test.ts` — 4 occurrence(s), public-alias, test-fixture
+- `packages/client/test/solid-pty.test.ts` — 6 occurrence(s), public-alias
+- `packages/client/test/solid-refresh.test.ts` — 15 occurrence(s), public-alias, test-fixture
+- `packages/codemode/README.md` — 1 occurrence(s), documentation-content
+- `packages/codemode/script/publish.ts` — 1 occurrence(s), developer-tooling
+- `packages/console/app/public/robots.txt` — 3 occurrence(s), published-console-content
+- `packages/console/app/script/dev-enterprise.ts` — 1 occurrence(s), published-console-content
+- `packages/console/app/src/app.tsx` — 1 occurrence(s), published-console-content
+- `packages/console/app/src/component/header.tsx` — 4 occurrence(s), published-console-content
+- `packages/console/app/src/component/social-meta.tsx` — 2 occurrence(s), published-console-content
+- `packages/console/app/src/config.ts` — 4 occurrence(s), published-console-content
+- `packages/console/app/src/i18n/ar.ts` — 62 occurrence(s), published-console-content
+- `packages/console/app/src/i18n/br.ts` — 62 occurrence(s), published-console-content
+- `packages/console/app/src/i18n/da.ts` — 62 occurrence(s), published-console-content
+- `packages/console/app/src/i18n/de.ts` — 62 occurrence(s), published-console-content
+- `packages/console/app/src/i18n/en.ts` — 62 occurrence(s), published-console-content
+- `packages/console/app/src/i18n/es.ts` — 62 occurrence(s), published-console-content
+- `packages/console/app/src/i18n/fr.ts` — 62 occurrence(s), published-console-content
+- `packages/console/app/src/i18n/it.ts` — 62 occurrence(s), published-console-content
+- `packages/console/app/src/i18n/ja.ts` — 60 occurrence(s), published-console-content
+- `packages/console/app/src/i18n/ko.ts` — 62 occurrence(s), published-console-content
+- `packages/console/app/src/i18n/no.ts` — 62 occurrence(s), published-console-content
+- `packages/console/app/src/i18n/pl.ts` — 62 occurrence(s), published-console-content
+- `packages/console/app/src/i18n/ru.ts` — 62 occurrence(s), published-console-content
+- `packages/console/app/src/i18n/th.ts` — 62 occurrence(s), published-console-content
+- `packages/console/app/src/i18n/tr.ts` — 62 occurrence(s), published-console-content
+- `packages/console/app/src/i18n/uk.ts` — 60 occurrence(s), published-console-content
+- `packages/console/app/src/i18n/zh.ts` — 61 occurrence(s), published-console-content
+- `packages/console/app/src/i18n/zht.ts` — 61 occurrence(s), published-console-content
+- `packages/console/app/src/lib/aws.ts` — 1 occurrence(s), published-console-content
+- `packages/console/app/src/lib/changelog.ts` — 2 occurrence(s), legacy-compat, published-console-content
+- `packages/console/app/src/lib/enterprise-spam.ts` — 5 occurrence(s), published-console-content
+- `packages/console/app/src/lib/language.ts` — 1 occurrence(s), published-console-content
+- `packages/console/app/src/lib/stats-proxy.ts` — 3 occurrence(s), published-console-content
+- `packages/console/app/src/middleware.ts` — 1 occurrence(s), published-console-content
+- `packages/console/app/src/routes/[...404].tsx` — 1 occurrence(s), published-console-content
+- `packages/console/app/src/routes/brand/index.tsx` — 42 occurrence(s), published-console-content
+- `packages/console/app/src/routes/discord.ts` — 1 occurrence(s), published-console-content
+- `packages/console/app/src/routes/docs/[...path].ts` — 1 occurrence(s), published-console-content
+- `packages/console/app/src/routes/docs/index.ts` — 1 occurrence(s), published-console-content
+- `packages/console/app/src/routes/download/[channel]/[platform].ts` — 15 occurrence(s), published-console-content
+- `packages/console/app/src/routes/download/index.tsx` — 10 occurrence(s), published-console-content
+- `packages/console/app/src/routes/enterprise/index.tsx` — 2 occurrence(s), published-console-content
+- `packages/console/app/src/routes/go/index.css` — 1 occurrence(s), published-console-content
+- `packages/console/app/src/routes/go/index.tsx` — 1 occurrence(s), published-console-content
+- `packages/console/app/src/routes/index.css` — 4 occurrence(s), published-console-content
+- `packages/console/app/src/routes/index.tsx` — 7 occurrence(s), published-console-content
+- `packages/console/app/src/routes/legal/privacy-policy/index.tsx` — 8 occurrence(s), published-console-content
+- `packages/console/app/src/routes/legal/terms-of-service/index.tsx` — 54 occurrence(s), published-console-content
+- `packages/console/app/src/routes/oauth/opencode/client.json.ts` — 6 occurrence(s), legacy-compat, provider-identity, published-console-content
+- `packages/console/app/src/routes/openapi.json.ts` — 1 occurrence(s), legacy-compat
+- `packages/console/app/src/routes/s/[id].ts` — 1 occurrence(s), published-console-content
+- `packages/console/app/src/routes/t/[...path].tsx` — 1 occurrence(s), published-console-content
+- `packages/console/app/src/routes/zen/index.css` — 1 occurrence(s), published-console-content
+- `packages/console/app/src/routes/zen/index.tsx` — 6 occurrence(s), published-console-content
+- `packages/console/app/test/language.test.ts` — 1 occurrence(s), published-console-content
+- `packages/console/app/test/serverAction.test.ts` — 5 occurrence(s), published-console-content
+- `packages/containers/script/build.ts` — 3 occurrence(s), developer-tooling
+- `packages/core/README.md` — 1 occurrence(s), documentation-content
+- `packages/core/drizzle.config.ts` — 1 occurrence(s), legacy-compat
+- `packages/core/package.json` — 1 occurrence(s), external-dependency
+- `packages/core/script/benchmark-location-memory.ts` — 2 occurrence(s), developer-tooling, environment-fallback
+- `packages/core/script/benchmark-snapshot-pack.ts` — 1 occurrence(s), developer-tooling
+- `packages/core/script/benchmark-snapshot-session.ts` — 3 occurrence(s), developer-tooling
+- `packages/core/script/benchmark-snapshot.ts` — 9 occurrence(s), developer-tooling
+- `packages/core/script/migration.ts` — 2 occurrence(s), developer-tooling
+- `packages/core/script/snapshot-parity-run.sh` — 1 occurrence(s), developer-tooling
+- `packages/core/script/snapshot-parity.ts` — 3 occurrence(s), developer-tooling
+- `packages/core/script/test.ts` — 3 occurrence(s), environment-fallback
+- `packages/core/script/update-models-snapshot.ts` — 1 occurrence(s), environment-fallback
+- `packages/core/script/wellknown-server.ts` — 5 occurrence(s), developer-tooling, external-dependency, provider-identity
+- `packages/core/src/config.ts` — 3 occurrence(s), migration-mechanism
+- `packages/core/src/config/discovery.ts` — 8 occurrence(s), migration-mechanism
+- `packages/core/src/config/migration.ts` — 11 occurrence(s), migration-mechanism
+- `packages/core/src/config/plugin/skill-file.ts` — 1 occurrence(s), migration-mechanism
+- `packages/core/src/config/plugin/skill.ts` — 3 occurrence(s), migration-mechanism
+- `packages/core/src/database/drizzle/README.md` — 1 occurrence(s), documentation-content
+- `packages/core/src/database/migration.ts` — 1 occurrence(s), comment-compatibility
+- `packages/core/src/database/migration/20260805200742_import_legacy_credentials.ts` — 1 occurrence(s), provider-identity
+- `packages/core/src/database/v1-migration.bun.ts` — 4 occurrence(s), migration-mechanism
+- `packages/core/src/extension-repository/detect.ts` — 2 occurrence(s), legacy-compat
+- `packages/core/src/file-mutation.ts` — 1 occurrence(s), comment-compatibility
+- `packages/core/src/filesystem/watcher-binding.ts` — 1 occurrence(s), environment-fallback
+- `packages/core/src/git.ts` — 4 occurrence(s), migration-mechanism
+- `packages/core/src/github-copilot/README.md` — 1 occurrence(s), documentation-content
+- `packages/core/src/github-copilot/models.ts` — 1 occurrence(s), comment-compatibility
+- `packages/core/src/image/photon-wasm.node.ts` — 1 occurrence(s), environment-fallback
+- `packages/core/src/managed-policy.ts` — 1 occurrence(s), comment-compatibility
+- `packages/core/src/mcp/client.ts` — 2 occurrence(s), legacy-compat
+- `packages/core/src/mcp/oauth.ts` — 2 occurrence(s), external-dependency, legacy-compat
+- `packages/core/src/mcp/socket-client.ts` — 1 occurrence(s), comment-compatibility
+- `packages/core/src/model.ts` — 3 occurrence(s), comment-compatibility, environment-fallback, external-dependency
+- `packages/core/src/models-dev.ts` — 4 occurrence(s), external-dependency
+- `packages/core/src/models-dev/snapshot.txt` — 1 occurrence(s), external-dependency
+- `packages/core/src/oauth/page.ts` — 1 occurrence(s), comment-compatibility
+- `packages/core/src/persistent-pty/binary.bun.ts` — 3 occurrence(s), environment-fallback, external-dependency
+- `packages/core/src/persistent-pty/binary.node.ts` — 2 occurrence(s), environment-fallback, external-dependency
+- `packages/core/src/persistent-pty/daemon.ts` — 1 occurrence(s), environment-fallback
+- `packages/core/src/persistent-pty/pty-binding.ts` — 2 occurrence(s), external-dependency
+- `packages/core/src/plugin-marketplace/npm.ts` — 2 occurrence(s), legacy-compat
+- `packages/core/src/plugin/mcp-codemode-defaults.ts` — 4 occurrence(s), comment-compatibility
+- `packages/core/src/plugin/provider/amazon-bedrock.ts` — 1 occurrence(s), external-dependency
+- `packages/core/src/plugin/provider/gitlab.ts` — 5 occurrence(s), external-dependency
+- `packages/core/src/plugin/provider/kilo.ts` — 1 occurrence(s), external-dependency
+- `packages/core/src/plugin/provider/llmgateway.ts` — 1 occurrence(s), external-dependency
+- `packages/core/src/plugin/provider/nvidia.ts` — 2 occurrence(s), external-dependency
+- `packages/core/src/plugin/provider/openbots.ts` — 14 occurrence(s), environment-fallback, external-dependency, provider-identity
+- `packages/core/src/plugin/provider/openrouter.ts` — 1 occurrence(s), external-dependency
+- `packages/core/src/plugin/provider/vercel.ts` — 1 occurrence(s), external-dependency
+- `packages/core/src/plugin/provider/zenmux.ts` — 1 occurrence(s), external-dependency
+- `packages/core/src/plugin/skill/openbots.md` — 36 occurrence(s), external-dependency
+- `packages/core/src/plugin/supervisor.ts` — 3 occurrence(s), comment-compatibility, legacy-compat
+- `packages/core/src/plugin/websearch/tavily.ts` — 1 occurrence(s), external-dependency
+- `packages/core/src/plugin/websearch/tinyfish.ts` — 1 occurrence(s), third-party-header
+- `packages/core/src/project.ts` — 2 occurrence(s), migration-mechanism
+- `packages/core/src/provider.ts` — 3 occurrence(s), comment-compatibility, external-dependency, legacy-compat
+- `packages/core/src/pty/pty.node.ts` — 1 occurrence(s), environment-fallback
+- `packages/core/test/app.test.ts` — 1 occurrence(s), test-fixture
+- `packages/core/test/config/config.test.ts` — 8 occurrence(s), test-fixture
+- `packages/core/test/config/migration.test.ts` — 20 occurrence(s), test-fixture
+- `packages/core/test/config/plugin-update.test.ts` — 2 occurrence(s), test-fixture
+- `packages/core/test/config/skill.test.ts` — 8 occurrence(s), legacy-compat, test-fixture
+- `packages/core/test/config/watch.test.ts` — 5 occurrence(s), test-fixture
+- `packages/core/test/database.test.ts` — 2 occurrence(s), test-fixture
+- `packages/core/test/effect/cross-spawn-spawner.test.ts` — 3 occurrence(s), environment-fallback, test-fixture
+- `packages/core/test/effect/observability.test.ts` — 9 occurrence(s), test-fixture
+- `packages/core/test/environment.test.ts` — 2 occurrence(s), test-fixture
+- `packages/core/test/file-access-path.test.ts` — 2 occurrence(s), test-fixture
+- `packages/core/test/filesystem/search.test.ts` — 4 occurrence(s), test-fixture
+- `packages/core/test/filesystem/watcher.test.ts` — 13 occurrence(s), test-fixture
+- `packages/core/test/fixture/git.ts` — 1 occurrence(s), test-fixture
+- `packages/core/test/fixture/v1-config/config.ts` — 3 occurrence(s), external-dependency, test-fixture
+- `packages/core/test/fixture/v1-config/lsp.ts` — 1 occurrence(s), test-fixture
+- `packages/core/test/fixture/v1-config/server.ts` — 1 occurrence(s), test-fixture
+- `packages/core/test/fixtures/recordings/session-runner/openai-chat-streams-text.json` — 1 occurrence(s), test-fixture
+- `packages/core/test/formatter.test.ts` — 6 occurrence(s), test-fixture
+- `packages/core/test/instance-vanilla.test.ts` — 1 occurrence(s), test-fixture
+- `packages/core/test/location-layer.test.ts` — 2 occurrence(s), test-fixture
+- `packages/core/test/persistent-pty-binary.test.ts` — 6 occurrence(s), environment-fallback, external-dependency, test-fixture
+- `packages/core/test/plugin/supervisor.test.ts` — 3 occurrence(s), test-fixture
+- `packages/core/test/project.test.ts` — 3 occurrence(s), test-fixture
+- `packages/core/test/skill/authoring.test.ts` — 2 occurrence(s), legacy-compat
+- `packages/core/test/tool-shell.test.ts` — 2 occurrence(s), test-fixture
+- `packages/core/test/tool-subagent.test.ts` — 1 occurrence(s), test-fixture
+- `packages/desktop/e2e/execution/execution.spec.ts` — 1 occurrence(s), test-fixture
+- `packages/desktop/e2e/settings/agents.spec.ts` — 1 occurrence(s), test-fixture
+- `packages/desktop/e2e/support/backend.ts` — 1 occurrence(s), test-fixture
+- `packages/desktop/package.json` — 1 occurrence(s), external-dependency
+- `packages/desktop/scripts/picker.ts` — 4 occurrence(s), developer-tooling, external-dependency
+- `packages/desktop/src/main/lifecycle/profile.test.ts` — 6 occurrence(s), test-fixture
+- `packages/desktop/src/main/service/background-service.ts` — 1 occurrence(s), comment-compatibility
+- `packages/function/src/api.ts` — 1 occurrence(s), published-legacy-service
+- `packages/function/src/share.ts` — 7 occurrence(s), published-legacy-service
+- `packages/gui-extensions/README.md` — 1 occurrence(s), documentation-content
+- `packages/gui-extensions/src/browser/auth.test.ts` — 2 occurrence(s), test-fixture
+- `packages/gui-extensions/src/browser/pane.ts` — 2 occurrence(s), public-alias
+- `packages/gui-extensions/src/browser/restore.ts` — 1 occurrence(s), comment-compatibility
+- `packages/gui-extensions/src/context/export.ts` — 2 occurrence(s), public-alias
+- `packages/gui-extensions/src/debug/main.ts` — 2 occurrence(s), public-alias
+- `packages/gui-extensions/src/debug/memory-live.test.ts` — 1 occurrence(s), test-fixture
+- `packages/gui-extensions/src/debug/server-heap.test.ts` — 1 occurrence(s), test-fixture
+- `packages/gui-extensions/src/debug/server-heap.ts` — 2 occurrence(s), public-alias
+- `packages/gui-extensions/src/sdk/core.ts` — 3 occurrence(s), comment-compatibility
+- `packages/gui-extensions/src/sdk/host-apis.ts` — 2 occurrence(s), public-alias
+- `packages/gui-extensions/src/sdk/main.ts` — 2 occurrence(s), comment-compatibility
+- `packages/gui-extensions/src/ssh/askpass.ts` — 1 occurrence(s), provider-identity
+- `packages/gui-extensions/src/ssh/bootstrap.ts` — 3 occurrence(s), external-dependency, legacy-compat
+- `packages/gui-extensions/src/ssh/main.ts` — 1 occurrence(s), provider-identity
+- `packages/gui-extensions/src/ssh/remote-cli.ts` — 12 occurrence(s), external-dependency, legacy-compat
+- `packages/httpapi-codegen/src/index.ts` — 3 occurrence(s), release-tooling
+- `packages/httpapi-codegen/test/generate.test.ts` — 9 occurrence(s), test-fixture
+- `packages/httpapi-codegen/test/generated-consumer.ts` — 2 occurrence(s), test-fixture
+- `packages/httpapi-codegen/test/generated/index.ts` — 1 occurrence(s), test-fixture
+- `packages/merman/src/flowchart/flowchart.test.ts` — 4 occurrence(s), public-alias
+- `packages/merman/src/markdown.ts` — 2 occurrence(s), public-alias
+- `packages/merman/src/palette.test.ts` — 4 occurrence(s), public-alias
+- `packages/merman/src/palette.ts` — 5 occurrence(s), public-alias
+- `packages/merman/src/plugin.ts` — 2 occurrence(s), public-alias
+- `packages/merman/src/sequence/diagram.test.ts` — 3 occurrence(s), public-alias
+- `packages/merman/src/test/layout-audit/fixtures.ts` — 2 occurrence(s), external-dependency, public-alias
+- `packages/merman/src/test/markdown.test.ts` — 2 occurrence(s), public-alias, test-fixture
+- `packages/openbots/ui/src/components/font.stories.tsx` — 2 occurrence(s), public-alias
+- `packages/openbots/ui/src/components/logo.stories.tsx` — 1 occurrence(s), public-alias
+- `packages/openbots/ui/src/components/provider-icons/types.ts` — 2 occurrence(s), external-dependency, provider-identity
+- `packages/openbots/ui/src/context/highlight-theme.tsx` — 2 occurrence(s), public-alias
+- `packages/openbots/ui/src/context/marked-parser.test.ts` — 3 occurrence(s), external-dependency, public-alias
+- `packages/openbots/ui/src/context/marked-parser.tsx` — 2 occurrence(s), public-alias
+- `packages/openbots/ui/src/data-display/avatar/avatar.stories.tsx` — 1 occurrence(s), public-alias
+- `packages/openbots/ui/src/i18n/en.ts` — 1 occurrence(s), public-alias
+- `packages/openbots/ui/src/i18n/es.ts` — 1 occurrence(s), public-alias
+- `packages/openbots/ui/src/i18n/et.ts` — 1 occurrence(s), public-alias
+- `packages/openbots/ui/src/i18n/fa.ts` — 1 occurrence(s), public-alias
+- `packages/openbots/ui/src/i18n/fi.ts` — 1 occurrence(s), public-alias
+- `packages/openbots/ui/src/i18n/fo.ts` — 1 occurrence(s), public-alias
+- `packages/openbots/ui/src/i18n/fr.ts` — 1 occurrence(s), public-alias
+- `packages/openbots/ui/src/i18n/he.ts` — 1 occurrence(s), public-alias
+- `packages/openbots/ui/src/i18n/hi.ts` — 1 occurrence(s), public-alias
+- `packages/posts/astro.config.ts` — 1 occurrence(s), external-dependency
+- `packages/posts/src/layouts/Layout.astro` — 1 occurrence(s), external-dependency
+- `packages/posts/wrangler.jsonc` — 2 occurrence(s), external-dependency
+- `packages/protocol/openapi.json` — 4 occurrence(s), public-alias
+- `packages/protocol/src/groups/event.ts` — 7 occurrence(s), public-alias
+- `packages/protocol/test/event.test.ts` — 7 occurrence(s), public-alias
+- `packages/schema/AGENTS.md` — 2 occurrence(s), legacy-compat
+- `packages/schema/script/config-schema.ts` — 2 occurrence(s), developer-tooling, external-dependency
+- `packages/schema/script/config-v1.json` — 5 occurrence(s), developer-tooling, external-dependency
+- `packages/schema/src/config/provider.ts` — 1 occurrence(s), comment-compatibility
+- `packages/schema/src/integration.ts` — 1 occurrence(s), comment-compatibility
+- `packages/schema/src/memory-provider.ts` — 2 occurrence(s), external-dependency
+- `packages/schema/src/model.ts` — 1 occurrence(s), comment-compatibility
+- `packages/schema/test/config.test.ts` — 2 occurrence(s), test-fixture
+- `packages/script/src/highlights.ts` — 1 occurrence(s), comment-compatibility
+- `packages/script/src/index.ts` — 13 occurrence(s), environment-fallback, release-tooling
+- `packages/script/src/report-baseline.ts` — 1 occurrence(s), environment-fallback
+- `packages/script/src/security-suite.ts` — 2 occurrence(s), release-tooling
+- `packages/script/test/fixtures/changelog-v2.0.27.md` — 34 occurrence(s), legacy-compat, test-fixture
+- `packages/script/test/highlights.test.ts` — 3 occurrence(s), legacy-compat, test-fixture
+- `packages/script/test/security-suite.test.ts` — 2 occurrence(s), environment-fallback, test-fixture
+- `packages/sdk/README.md` — 25 occurrence(s), documentation-content
+- `packages/sdk/script/verify-package.ts` — 14 occurrence(s), developer-tooling, public-alias
+- `packages/sdk/src/effect/index.ts` — 2 occurrence(s), public-alias
+- `packages/sdk/src/effect/opencode.ts` — 9 occurrence(s), public-alias
+- `packages/sdk/src/effect/workerd.ts` — 10 occurrence(s), public-alias
+- `packages/sdk/src/index.ts` — 2 occurrence(s), public-alias
+- `packages/sdk/src/internal/fetch.ts` — 1 occurrence(s), public-alias
+- `packages/sdk/src/internal/host.ts` — 1 occurrence(s), comment-compatibility
+- `packages/sdk/src/logging.ts` — 1 occurrence(s), public-alias
+- `packages/sdk/src/promise.ts` — 6 occurrence(s), public-alias
+- `packages/sdk/src/workerd.ts` — 3 occurrence(s), comment-compatibility, public-alias
+- `packages/sdk/test/contract-identity.test.ts` — 1 occurrence(s), public-alias
+- `packages/sdk/test/embedded.test.ts` — 85 occurrence(s), provider-identity, public-alias, test-fixture
+- `packages/sdk/test/instances-effect.test.ts` — 20 occurrence(s), public-alias, test-fixture
+- `packages/sdk/test/instances.test.ts` — 32 occurrence(s), public-alias, test-fixture
+- `packages/sdk/test/promise.test.ts` — 17 occurrence(s), public-alias, test-fixture
+- `packages/sdk/test/request-retention.test.ts` — 8 occurrence(s), public-alias, test-fixture
+- `packages/sdk/test/transport.test.ts` — 4 occurrence(s), public-alias
+- `packages/sdk/test/worktree.test.ts` — 10 occurrence(s), public-alias, test-fixture
+- `packages/server/package.json` — 1 occurrence(s), external-dependency
+- `packages/server/script/workerd-probe.ts` — 1 occurrence(s), developer-tooling
+- `packages/server/src/cors.ts` — 1 occurrence(s), external-dependency
+- `packages/server/src/event-feed.ts` — 7 occurrence(s), public-alias
+- `packages/server/src/workerd.ts` — 3 occurrence(s), comment-compatibility
+- `packages/server/test/agent.test.ts` — 5 occurrence(s), test-fixture
+- `packages/server/test/authorization.test.ts` — 4 occurrence(s), test-fixture
+- `packages/server/test/cli.test.ts` — 1 occurrence(s), external-dependency
+- `packages/server/test/client-mcp.test.ts` — 3 occurrence(s), external-dependency, public-alias
+- `packages/server/test/config.test.ts` — 4 occurrence(s), test-fixture
+- `packages/server/test/cors.test.ts` — 1 occurrence(s), external-dependency
+- `packages/server/test/fetch.test.ts` — 57 occurrence(s), public-alias, test-fixture
+- `packages/server/test/fs.test.ts` — 1 occurrence(s), test-fixture
+- `packages/server/test/generate.test.ts` — 5 occurrence(s), test-fixture
+- `packages/server/test/heap-dump.test.ts` — 4 occurrence(s), test-fixture
+- `packages/server/test/isolation.test.ts` — 3 occurrence(s), public-alias, test-fixture
+- `packages/server/test/message.test.ts` — 4 occurrence(s), public-alias, test-fixture
+- `packages/server/test/model.test.ts` — 2 occurrence(s), test-fixture
+- `packages/server/test/permission-saved.test.ts` — 2 occurrence(s), public-alias, test-fixture
+- `packages/server/test/persistent-pty.test.ts` — 8 occurrence(s), external-dependency, public-alias, test-fixture
+- `packages/server/test/plugin-management.test.ts` — 1 occurrence(s), test-fixture
+- `packages/server/test/project-approval.test.ts` — 4 occurrence(s), test-fixture
+- `packages/server/test/project-audit.test.ts` — 1 occurrence(s), test-fixture
+- `packages/server/test/project-removal-scope.test.ts` — 3 occurrence(s), test-fixture
+- `packages/server/test/project-scope-enumeration.test.ts` — 3 occurrence(s), test-fixture
+- `packages/server/test/project-scope-lifecycle.test.ts` — 3 occurrence(s), test-fixture
+- `packages/server/test/project-scope-location.test.ts` — 6 occurrence(s), public-alias, test-fixture
+- `packages/server/test/project-scope.test.ts` — 3 occurrence(s), test-fixture
+- `packages/server/test/provider.test.ts` — 3 occurrence(s), test-fixture
+- `packages/server/test/pty-transport.test.ts` — 2 occurrence(s), public-alias
+- `packages/server/test/rpc-handler-errors.test.ts` — 1 occurrence(s), test-fixture
+- `packages/server/test/session-create.test.ts` — 3 occurrence(s), test-fixture
+- `packages/server/test/session-diff.test.ts` — 2 occurrence(s), test-fixture
+- `packages/server/test/session-import.test.ts` — 1 occurrence(s), test-fixture
+- `packages/server/test/session-inbox-reorder.test.ts` — 1 occurrence(s), test-fixture
+- `packages/server/test/session-instances.test.ts` — 1 occurrence(s), test-fixture
+- `packages/server/test/session-update.test.ts` — 1 occurrence(s), test-fixture
+- `packages/server/test/session-workspace.test.ts` — 1 occurrence(s), test-fixture
+- `packages/server/test/sse-failure.test.ts` — 3 occurrence(s), public-alias, test-fixture
+- `packages/server/test/task.test.ts` — 1 occurrence(s), test-fixture
+- `packages/server/test/vcs.test.ts` — 10 occurrence(s), test-fixture
+- `packages/server/test/voice.test.ts` — 3 occurrence(s), test-fixture
+- `packages/server/test/workerd.test.ts` — 2 occurrence(s), test-fixture
+- `packages/server/test/workspace-validation.test.ts` — 6 occurrence(s), test-fixture
+- `packages/server/test/worktree.test.ts` — 21 occurrence(s), public-alias, test-fixture
+- `packages/session-ui/component-tests/markdown.fixture.tsx` — 3 occurrence(s), documentation-content, public-alias
+- `packages/session-ui/component-tests/markdown.spec.ts` — 4 occurrence(s), documentation-content, external-dependency, legacy-compat
+- `packages/session-ui/component-tests/read-image.fixture.tsx` — 3 occurrence(s), documentation-content, public-alias
+- `packages/session-ui/component-tests/read-image.spec.ts` — 1 occurrence(s), documentation-content
+- `packages/session-ui/component-tests/session-timeline-notices.spec.ts` — 1 occurrence(s), legacy-compat
+- `packages/session-ui/component-tests/session-tool-projection.spec.ts` — 2 occurrence(s), public-alias
+- `packages/session-ui/component-tests/tool-group.spec.ts` — 2 occurrence(s), documentation-content
+- `packages/session-ui/performance/highlighting/README.md` — 2 occurrence(s), documentation-content
+- `packages/session-ui/performance/markdown-lifetime/README.md` — 2 occurrence(s), documentation-content
+- `packages/session-ui/src/components/dock-prompt.stories.tsx` — 1 occurrence(s), public-alias
+- `packages/session-ui/src/components/embedded-browser.stories.tsx` — 1 occurrence(s), public-alias
+- `packages/session-ui/src/components/line-comment.stories.tsx` — 1 occurrence(s), public-alias
+- `packages/session-ui/src/components/markdown-inline-code-kind.test.ts` — 1 occurrence(s), external-dependency
+- `packages/session-ui/src/components/markdown.stories.tsx` — 2 occurrence(s), legacy-compat, public-alias
+- `packages/session-ui/src/components/markdown.worker.ts` — 3 occurrence(s), public-alias
+- `packages/session-ui/src/components/session-review.stories.tsx` — 4 occurrence(s), public-alias
+- `packages/session-ui/src/components/tool-count-summary.stories.tsx` — 1 occurrence(s), public-alias
+- `packages/session-ui/src/components/tool-error-card.stories.tsx` — 2 occurrence(s), legacy-compat, public-alias
+- `packages/session-ui/src/components/visualization/visualization.stories.tsx` — 1 occurrence(s), public-alias
+- `packages/session-ui/src/import-boundaries.test.ts` — 1 occurrence(s), test-fixture
+- `packages/session-ui/src/pierre/index.ts` — 3 occurrence(s), public-alias
+- `packages/session-ui/src/pierre/worker.ts` — 1 occurrence(s), public-alias
+- `packages/session-ui/src/storybook/current-session-fixtures.ts` — 7 occurrence(s), legacy-compat, public-alias
+- `packages/session-ui/src/storybook/current-session-story.tsx` — 1 occurrence(s), test-fixture
+- `packages/session-ui/src/timeline/error-card.stories.tsx` — 2 occurrence(s), legacy-compat, public-alias
+- `packages/session-ui/src/timeline/error-spacing.stories.tsx` — 3 occurrence(s), external-dependency, public-alias, test-fixture
+- `packages/session-ui/src/timeline/file-changes.stories.tsx` — 1 occurrence(s), public-alias
+- `packages/session-ui/src/timeline/mermaid.stories.tsx` — 1 occurrence(s), public-alias
+- `packages/session-ui/src/timeline/research-and-agents.stories.tsx` — 2 occurrence(s), public-alias
+- `packages/session-ui/src/timeline/rows-current.test.ts` — 3 occurrence(s), legacy-compat, test-fixture
+- `packages/session-ui/src/timeline/terminal-work.stories.tsx` — 3 occurrence(s), legacy-compat, public-alias
+- `packages/session-ui/src/timeline/timeline-row.stories.tsx` — 2 occurrence(s), legacy-compat, public-alias
+- `packages/session-ui/src/timeline/timeline-row.ts` — 1 occurrence(s), public-alias
+- `packages/session-ui/src/tools/read-group.stories.tsx` — 1 occurrence(s), public-alias
+- `packages/session-ui/src/tools/tool-group.stories.tsx` — 3 occurrence(s), legacy-compat, public-alias, test-fixture
+- `packages/session-ui/src/tools/tool-renderer.tsx` — 4 occurrence(s), legacy-compat, provider-identity
+- `packages/session-ui/src/v2/components/session-progress-indicator-v2.stories.tsx` — 1 occurrence(s), public-alias
+- `packages/simulation/src/backend/index.ts` — 2 occurrence(s), developer-tooling, external-dependency
+- `packages/simulation/src/backend/simulated-provider.ts` — 4 occurrence(s), developer-tooling
+- `packages/simulation/src/frontend/semantics.ts` — 1 occurrence(s), developer-tooling
+- `packages/simulation/src/frontend/server.ts` — 2 occurrence(s), developer-tooling
+- `packages/simulation/src/frontend/simulation.ts` — 2 occurrence(s), developer-tooling
+- `packages/simulation/src/manifest.ts` — 2 occurrence(s), developer-tooling
+- `packages/simulation/test/actions.test.ts` — 4 occurrence(s), developer-tooling
+- `packages/simulation/test/frontend-server.test.ts` — 1 occurrence(s), developer-tooling
+- `packages/simulation/test/manifest.test.ts` — 2 occurrence(s), environment-fallback
+- `packages/simulation/test/openai.test.ts` — 2 occurrence(s), developer-tooling
+- `packages/simulation/test/protocol.test.ts` — 6 occurrence(s), developer-tooling
+- `packages/simulation/test/simulated-provider.test.ts` — 2 occurrence(s), developer-tooling
+- `packages/stats/README.md` — 2 occurrence(s), documentation-content
+- `packages/stats/app/src/component/agent-meta.tsx` — 1 occurrence(s), external-dependency
+- `packages/stats/app/src/i18n.ts` — 1 occurrence(s), external-dependency
+- `packages/stats/app/src/i18n/ar.ts` — 1 occurrence(s), external-dependency
+- `packages/stats/app/src/i18n/br.ts` — 1 occurrence(s), external-dependency
+- `packages/stats/app/src/i18n/da.ts` — 1 occurrence(s), external-dependency
+- `packages/stats/app/src/i18n/de.ts` — 1 occurrence(s), external-dependency
+- `packages/stats/app/src/i18n/es.ts` — 1 occurrence(s), external-dependency
+- `packages/stats/app/src/i18n/fr.ts` — 1 occurrence(s), external-dependency
+- `packages/stats/app/src/i18n/it.ts` — 1 occurrence(s), external-dependency
+- `packages/stats/app/src/i18n/ja.ts` — 1 occurrence(s), external-dependency
+- `packages/stats/app/src/i18n/ko.ts` — 1 occurrence(s), external-dependency
+- `packages/stats/app/src/i18n/no.ts` — 1 occurrence(s), external-dependency
+- `packages/stats/app/src/i18n/pl.ts` — 1 occurrence(s), external-dependency
+- `packages/stats/app/src/i18n/ru.ts` — 1 occurrence(s), external-dependency
+- `packages/stats/app/src/i18n/th.ts` — 1 occurrence(s), external-dependency
+- `packages/stats/app/src/i18n/tr.ts` — 1 occurrence(s), external-dependency
+- `packages/stats/app/src/i18n/uk.ts` — 1 occurrence(s), external-dependency
+- `packages/stats/app/src/i18n/zh.ts` — 1 occurrence(s), external-dependency
+- `packages/stats/app/src/i18n/zht.ts` — 1 occurrence(s), external-dependency
+- `packages/stats/app/src/lib/language.ts` — 1 occurrence(s), external-dependency
+- `packages/stats/app/src/routes/model-catalog.test.ts` — 2 occurrence(s), external-dependency
+- `packages/stats/app/src/routes/model-catalog.ts` — 6 occurrence(s), external-dependency
+- `packages/stats/app/src/routes/stats-shell.tsx` — 9 occurrence(s), external-dependency
+- `packages/stats/app/test/agent-formats.test.ts` — 4 occurrence(s), external-dependency
+- `packages/stats/app/test/model-catalog.test.ts` — 6 occurrence(s), external-dependency, provider-identity, test-fixture
+- `packages/stats/core/src/domain/catalog-identity.test.ts` — 13 occurrence(s), external-dependency, legacy-compat, test-fixture
+- `packages/stats/core/src/domain/catalog-identity.ts` — 2 occurrence(s), external-dependency
+- `packages/stats/core/src/domain/home.test.ts` — 1 occurrence(s), test-fixture
+- `packages/stats/core/src/domain/home.ts` — 1 occurrence(s), provider-identity
+- `packages/stats/core/src/domain/inference.test.ts` — 23 occurrence(s), external-dependency, legacy-compat, test-fixture
+- `packages/stats/core/src/domain/model-normalization.ts` — 4 occurrence(s), external-dependency, legacy-compat
+- `packages/storybook/.storybook/manager.ts` — 2 occurrence(s), legacy-compat
+- `packages/storybook/.storybook/mocks/app/context/server-sdk.ts` — 2 occurrence(s), external-dependency, provider-identity
+- `packages/storybook/.storybook/mocks/app/hooks/use-providers.ts` — 2 occurrence(s), documentation-content, external-dependency
+- `packages/theme/test/theme.test.ts` — 1 occurrence(s), test-fixture
+- `packages/tui/src/app.tsx` — 13 occurrence(s), comment-compatibility, environment-fallback, external-dependency, public-alias
+- `packages/tui/src/attention-sounds.node.ts` — 2 occurrence(s), environment-fallback
+- `packages/tui/src/component/dialog-config.tsx` — 1 occurrence(s), provider-identity
+- `packages/tui/src/component/dialog-integration.tsx` — 2 occurrence(s), external-dependency, public-alias
+- `packages/tui/src/component/dialog-model.tsx` — 2 occurrence(s), provider-identity, public-alias
+- `packages/tui/src/component/dialog-open.tsx` — 3 occurrence(s), public-alias
+- `packages/tui/src/component/dialog-update.tsx` — 3 occurrence(s), public-alias
+- `packages/tui/src/component/error-component.tsx` — 1 occurrence(s), comment-compatibility
+- `packages/tui/src/config/index.tsx` — 1 occurrence(s), config-compat
+- `packages/tui/src/config/keybind.ts` — 3 occurrence(s), config-compat
+- `packages/tui/src/config/v1/index.tsx` — 1 occurrence(s), migration-mechanism
+- `packages/tui/src/config/v1/keybind.ts` — 2 occurrence(s), migration-mechanism
+- `packages/tui/src/context/client.tsx` — 4 occurrence(s), public-alias
+- `packages/tui/src/context/editor.ts` — 2 occurrence(s), environment-fallback, third-party-header
+- `packages/tui/src/context/event.ts` — 5 occurrence(s), public-alias
+- `packages/tui/src/context/keymap.tsx` — 4 occurrence(s), config-compat
+- `packages/tui/src/context/theme.tsx` — 9 occurrence(s), provider-identity, public-theme-id
+- `packages/tui/src/editor-zed.ts` — 1 occurrence(s), environment-fallback
+- `packages/tui/src/feature-plugins/system/stats.tsx` — 1 occurrence(s), external-dependency
+- `packages/tui/src/feature-plugins/system/storybook/highlights.tsx` — 1 occurrence(s), test-fixture
+- `packages/tui/src/feature-plugins/system/storybook/link-clicks.tsx` — 3 occurrence(s), legacy-compat
+- `packages/tui/src/feature-plugins/system/storybook/merman-layouts.tsx` — 2 occurrence(s), external-dependency, public-alias
+- `packages/tui/src/feature-plugins/system/storybook/one-cell-spinner.tsx` — 1 occurrence(s), test-fixture
+- `packages/tui/src/feature-plugins/system/storybook/session-location-missing.tsx` — 3 occurrence(s), test-fixture
+- `packages/tui/src/feature-plugins/system/storybook/session-tabs.tsx` — 12 occurrence(s), test-fixture
+- `packages/tui/src/mini/catalog.shared.ts` — 5 occurrence(s), public-alias
+- `packages/tui/src/mini/demo.ts` — 2 occurrence(s), test-fixture
+- `packages/tui/src/mini/footer.command.tsx` — 2 occurrence(s), provider-identity
+- `packages/tui/src/mini/footer.permission.tsx` — 1 occurrence(s), public-alias
+- `packages/tui/src/mini/runtime.ts` — 2 occurrence(s), comment-compatibility, public-alias
+- `packages/tui/src/mini/stream-v2.subagent.ts` — 11 occurrence(s), public-alias
+- `packages/tui/src/mini/stream-v2.transport.ts` — 13 occurrence(s), public-alias
+- `packages/tui/src/mini/theme.ts` — 7 occurrence(s), public-theme-id
+- `packages/tui/src/mini/tool.ts` — 1 occurrence(s), comment-compatibility
+- `packages/tui/src/mini/types.ts` — 4 occurrence(s), comment-compatibility, public-alias
+- `packages/tui/src/mini/variant.shared.ts` — 1 occurrence(s), legacy-compat
+- `packages/tui/src/plugin/builtins.ts` — 2 occurrence(s), comment-compatibility, environment-fallback
+- `packages/tui/src/prompt/directory-completion.ts` — 2 occurrence(s), public-alias
+- `packages/tui/src/routes/session/permission.tsx` — 1 occurrence(s), public-alias
+- `packages/tui/src/theme/assets/aura.json` — 1 occurrence(s), public-theme-id
+- `packages/tui/src/theme/assets/ayu.json` — 1 occurrence(s), public-theme-id
+- `packages/tui/src/theme/assets/carbonfox.json` — 1 occurrence(s), public-theme-id
+- `packages/tui/src/theme/assets/catppuccin-frappe.json` — 1 occurrence(s), public-theme-id
+- `packages/tui/src/theme/assets/catppuccin-macchiato.json` — 1 occurrence(s), public-theme-id
+- `packages/tui/src/theme/assets/catppuccin.json` — 1 occurrence(s), public-theme-id
+- `packages/tui/src/theme/assets/cobalt2.json` — 1 occurrence(s), public-theme-id
+- `packages/tui/src/theme/assets/cursor.json` — 1 occurrence(s), public-theme-id
+- `packages/tui/src/theme/assets/dracula.json` — 1 occurrence(s), public-theme-id
+- `packages/tui/src/theme/assets/everforest.json` — 1 occurrence(s), public-theme-id
+- `packages/tui/src/theme/assets/flexoki.json` — 1 occurrence(s), public-theme-id
+- `packages/tui/src/theme/assets/github.json` — 1 occurrence(s), public-theme-id
+- `packages/tui/src/theme/assets/gruvbox.json` — 1 occurrence(s), public-theme-id
+- `packages/tui/src/theme/assets/kanagawa.json` — 1 occurrence(s), public-theme-id
+- `packages/tui/src/theme/assets/lucent-orng.json` — 1 occurrence(s), public-theme-id
+- `packages/tui/src/theme/assets/material.json` — 1 occurrence(s), public-theme-id
+- `packages/tui/src/theme/assets/matrix.json` — 1 occurrence(s), public-theme-id
+- `packages/tui/src/theme/assets/mercury.json` — 1 occurrence(s), public-theme-id
+- `packages/tui/src/theme/assets/monokai.json` — 1 occurrence(s), public-theme-id
+- `packages/tui/src/theme/assets/nightowl.json` — 1 occurrence(s), public-theme-id
+- `packages/tui/src/theme/assets/nord.json` — 1 occurrence(s), public-theme-id
+- `packages/tui/src/theme/assets/one-dark.json` — 1 occurrence(s), public-theme-id
+- `packages/tui/src/theme/assets/opencode.json` — 1 occurrence(s), public-theme-id
+- `packages/tui/src/theme/assets/orng.json` — 1 occurrence(s), public-theme-id
+- `packages/tui/src/theme/assets/osaka-jade.json` — 1 occurrence(s), public-theme-id
+- `packages/tui/src/theme/assets/palenight.json` — 1 occurrence(s), public-theme-id
+- `packages/tui/src/theme/assets/rosepine.json` — 1 occurrence(s), public-theme-id
+- `packages/tui/src/theme/assets/solarized.json` — 1 occurrence(s), public-theme-id
+- `packages/tui/src/theme/assets/synthwave84.json` — 1 occurrence(s), public-theme-id
+- `packages/tui/src/theme/assets/tokyonight.json` — 1 occurrence(s), public-theme-id
+- `packages/tui/src/theme/assets/v2/opencode.json` — 1 occurrence(s), public-theme-id
+- `packages/tui/src/theme/assets/v2/opencode2.json` — 1 occurrence(s), public-theme-id
+- `packages/tui/src/theme/assets/vercel.json` — 1 occurrence(s), public-theme-id
+- `packages/tui/src/theme/assets/vesper.json` — 1 occurrence(s), public-theme-id
+- `packages/tui/src/theme/assets/zenburn.json` — 1 occurrence(s), public-theme-id
+- `packages/tui/src/theme/index.ts` — 13 occurrence(s), public-theme-id
+- `packages/tui/src/ui/dialog-select.tsx` — 1 occurrence(s), comment-compatibility
+- `packages/tui/src/util/config-directories.ts` — 2 occurrence(s), migration-mechanism
+- `packages/tui/src/util/error-details.ts` — 2 occurrence(s), public-alias
+- `packages/tui/src/util/tool-display.ts` — 1 occurrence(s), provider-identity
+- `packages/tui/src/util/watch.ts` — 1 occurrence(s), environment-fallback
+- `packages/tui/test/app-lifecycle.test.tsx` — 12 occurrence(s), public-alias, test-fixture
+- `packages/tui/test/cli/cmd/tui/integration-options.test.ts` — 7 occurrence(s), external-dependency, public-alias
+- `packages/tui/test/cli/cmd/tui/model-options.test.ts` — 4 occurrence(s), provider-identity, public-alias, test-fixture
+- `packages/tui/test/cli/cmd/tui/notifications.test.ts` — 11 occurrence(s), public-alias
+- `packages/tui/test/cli/tui/__snapshots__/inline-tool-wrap-snapshot.test.tsx.snap` — 14 occurrence(s), legacy-compat, test-fixture
+- `packages/tui/test/cli/tui/data.test.tsx` — 11 occurrence(s), legacy-compat, public-alias, test-fixture
+- `packages/tui/test/cli/tui/dialog-integration.test.tsx` — 1 occurrence(s), public-alias
+- `packages/tui/test/cli/tui/dialog-mcp.test.tsx` — 2 occurrence(s), public-alias
+- `packages/tui/test/cli/tui/dialog-open.test.tsx` — 49 occurrence(s), legacy-compat, public-alias, test-fixture
+- `packages/tui/test/cli/tui/dialog-select.test.tsx` — 3 occurrence(s), external-dependency, legacy-compat
+- `packages/tui/test/cli/tui/dialog-session-list.test.tsx` — 1 occurrence(s), legacy-compat
+- `packages/tui/test/cli/tui/diff-viewer.test.tsx` — 6 occurrence(s), test-fixture
+- `packages/tui/test/cli/tui/inline-tool-wrap-snapshot.test.tsx` — 5 occurrence(s), legacy-compat, test-fixture
+- `packages/tui/test/cli/tui/prompt-move.test.tsx` — 5 occurrence(s), legacy-compat
+- `packages/tui/test/cli/tui/theme-mode.test.tsx` — 13 occurrence(s), public-alias, test-fixture
+- `packages/tui/test/cli/tui/use-event.test.tsx` — 7 occurrence(s), public-alias
+- `packages/tui/test/component/dialog-error-details.test.tsx` — 1 occurrence(s), legacy-compat
+- `packages/tui/test/component/dialog-update.test.tsx` — 2 occurrence(s), public-alias
+- `packages/tui/test/component/session-tabs-marquee.test.ts` — 4 occurrence(s), test-fixture
+- `packages/tui/test/component/terminal-pane-theme.test.ts` — 3 occurrence(s), public-alias
+- `packages/tui/test/config-v2.test.tsx` — 1 occurrence(s), test-fixture
+- `packages/tui/test/config.test.tsx` — 1 occurrence(s), test-fixture
+- `packages/tui/test/context/program-status.test.ts` — 5 occurrence(s), test-fixture
+- `packages/tui/test/context/session-retention.test.ts` — 2 occurrence(s), public-alias
+- `packages/tui/test/context/session-tabs-model.test.ts` — 5 occurrence(s), test-fixture
+- `packages/tui/test/context/session-tabs.test.tsx` — 3 occurrence(s), public-alias
+- `packages/tui/test/context/theme.test.tsx` — 12 occurrence(s), external-dependency, public-alias
+- `packages/tui/test/editor.test.ts` — 1 occurrence(s), test-fixture
+- `packages/tui/test/feature-plugins/diff-viewer-file-tree-utils.test.ts` — 11 occurrence(s), legacy-compat
+- `packages/tui/test/fixture/fixture.ts` — 1 occurrence(s), test-fixture
+- `packages/tui/test/fixture/tui-client.ts` — 4 occurrence(s), public-alias, test-fixture
+- `packages/tui/test/fixture/tui-environment.tsx` — 4 occurrence(s), legacy-compat, test-fixture
+- `packages/tui/test/mini/blocker.responsive.test.tsx` — 2 occurrence(s), public-alias, test-fixture
+- `packages/tui/test/mini/catalog.shared.test.ts` — 2 occurrence(s), public-alias
+- `packages/tui/test/mini/fixture/catalog.ts` — 2 occurrence(s), public-alias
+- `packages/tui/test/mini/footer.responsive.test.tsx` — 3 occurrence(s), public-alias, test-fixture
+- `packages/tui/test/mini/footer.test.ts` — 7 occurrence(s), environment-fallback, public-alias
+- `packages/tui/test/mini/footer.view.test.tsx` — 21 occurrence(s), environment-fallback, provider-identity, test-fixture
+- `packages/tui/test/mini/footer.width.test.ts` — 2 occurrence(s), public-alias
+- `packages/tui/test/mini/runtime.boot.test.ts` — 2 occurrence(s), public-alias
+- `packages/tui/test/mini/runtime.test.ts` — 8 occurrence(s), public-alias
+- `packages/tui/test/mini/session.shared.test.ts` — 2 occurrence(s), public-alias
+- `packages/tui/test/mini/splash.test.ts` — 4 occurrence(s), test-fixture
+- `packages/tui/test/mini/stream-v2.transport.test.ts` — 16 occurrence(s), public-alias, test-fixture
+- `packages/tui/test/mini/theme.test.ts` — 18 occurrence(s), environment-fallback, public-alias, test-fixture
+- `packages/tui/test/new-session-id.test.tsx` — 2 occurrence(s), legacy-compat, test-fixture
+- `packages/tui/test/plugin-discovery.test.ts` — 2 occurrence(s), legacy-compat
+- `packages/tui/test/prompt/autocomplete.test.ts` — 1 occurrence(s), test-fixture
+- `packages/tui/test/prompt/display.test.ts` — 1 occurrence(s), external-dependency
+- `packages/tui/test/prompt/persistence.test.ts` — 1 occurrence(s), test-fixture
+- `packages/tui/test/session-panel.test.tsx` — 3 occurrence(s), test-fixture
+- `packages/tui/test/stats.view.test.tsx` — 2 occurrence(s), test-fixture
+- `packages/tui/test/theme.test.ts` — 21 occurrence(s), external-dependency, public-alias, test-fixture
+- `packages/tui/test/theme/v2/component.test.ts` — 3 occurrence(s), public-alias
+- `packages/tui/test/theme/v2/resolve.test.ts` — 9 occurrence(s), public-alias, test-fixture
+- `packages/tui/test/theme/v2/select.test.ts` — 12 occurrence(s), public-alias
+- `packages/tui/test/theme/v2/types.typecheck.ts` — 5 occurrence(s), public-alias
+- `packages/tui/test/theme/v2/v1-migrate.test.ts` — 23 occurrence(s), public-alias, test-fixture
+- `packages/tui/test/ui/pane-resize-handle.test.tsx` — 1 occurrence(s), test-fixture
+- `packages/tui/test/util/presentation.test.ts` — 5 occurrence(s), public-alias, test-fixture
+- `packages/tui/test/util/tool-display.test.ts` — 1 occurrence(s), public-alias
+- `packages/util/src/global.test.ts` — 2 occurrence(s), test-fixture
+- `packages/util/src/global.ts` — 4 occurrence(s), migration-mechanism
+- `packages/util/src/network-policy.ts` — 8 occurrence(s), comment-compatibility, external-dependency
+- `packages/util/src/observability/logging.ts` — 1 occurrence(s), environment-fallback
+- `packages/util/src/path.test.ts` — 2 occurrence(s), legacy-compat
+- `packages/util/test/cross-spawn-spawner.test.ts` — 2 occurrence(s), test-fixture
+- `packages/util/test/global.test.ts` — 6 occurrence(s), environment-fallback, test-fixture
+- `packages/util/test/observability-otlp.test.ts` — 1 occurrence(s), test-fixture
+- `packages/web/astro.config.mjs` — 4 occurrence(s), documentation-content, external-dependency
+- `packages/web/config.mjs` — 4 occurrence(s), external-dependency
+- `packages/web/package.json` — 1 occurrence(s), external-dependency
+- `packages/web/src/components/Head.astro` — 1 occurrence(s), documentation-content
+- `packages/web/src/components/Lander.astro` — 11 occurrence(s), documentation-content, external-dependency
+- `packages/web/src/components/LanguageSelect.astro` — 4 occurrence(s), documentation-content
+- `packages/web/src/components/Share.tsx` — 7 occurrence(s), documentation-content, legacy-compat
+- `packages/web/src/components/V2Banner.astro` — 2 occurrence(s), documentation-content, external-dependency
+- `packages/web/src/components/icons/custom.tsx` — 1 occurrence(s), documentation-content
+- `packages/web/src/components/share/part.tsx` — 1 occurrence(s), legacy-compat
+- `packages/web/src/content/docs/acp.mdx` — 24 occurrence(s), documentation-content, provider-identity
+- `packages/web/src/content/docs/agents.mdx` — 51 occurrence(s), documentation-content, external-dependency, legacy-compat
+- `packages/web/src/content/docs/ar/acp.mdx` — 24 occurrence(s), documentation-content, provider-identity
+- `packages/web/src/content/docs/ar/agents.mdx` — 48 occurrence(s), documentation-content, external-dependency, legacy-compat
+- `packages/web/src/content/docs/ar/cli.mdx` — 111 occurrence(s), documentation-content, legacy-compat
+- `packages/web/src/content/docs/ar/commands.mdx` — 20 occurrence(s), documentation-content, external-dependency, legacy-compat
+- `packages/web/src/content/docs/ar/config.mdx` — 38 occurrence(s), documentation-content, external-dependency, legacy-compat
+- `packages/web/src/content/docs/enterprise.mdx` — 25 occurrence(s), documentation-content, external-dependency
+- `packages/web/src/content/docs/es/acp.mdx` — 24 occurrence(s), documentation-content, provider-identity
+- `packages/web/src/content/docs/es/agents.mdx` — 48 occurrence(s), documentation-content, external-dependency, legacy-compat
+- `packages/web/src/content/docs/es/cli.mdx` — 111 occurrence(s), documentation-content, legacy-compat
+- `packages/web/src/content/docs/es/commands.mdx` — 20 occurrence(s), documentation-content, external-dependency, legacy-compat
+- `packages/web/src/content/docs/es/config.mdx` — 94 occurrence(s), documentation-content, external-dependency, legacy-compat, provider-identity
+- `packages/web/src/content/docs/es/custom-tools.mdx` — 16 occurrence(s), documentation-content, external-dependency, legacy-compat
+- `packages/web/src/content/docs/es/ecosystem.mdx` — 46 occurrence(s), documentation-content, external-dependency, legacy-compat
+- `packages/web/src/content/docs/es/enterprise.mdx` — 24 occurrence(s), documentation-content
+- `packages/web/src/content/docs/es/formatters.mdx` — 14 occurrence(s), documentation-content, external-dependency
+- `packages/web/src/content/docs/es/github.mdx` — 49 occurrence(s), documentation-content, legacy-compat
+- `packages/web/src/content/docs/es/gitlab.mdx` — 37 occurrence(s), documentation-content, external-dependency, legacy-compat
+- `packages/web/src/content/docs/es/ide.mdx` — 9 occurrence(s), documentation-content
+- `packages/web/src/content/docs/es/index.mdx` — 46 occurrence(s), documentation-content, external-dependency, legacy-compat
+- `packages/web/src/content/docs/es/keybinds.mdx` — 5 occurrence(s), documentation-content, external-dependency
+- `packages/web/src/content/docs/es/lsp.mdx` — 20 occurrence(s), documentation-content, external-dependency
+- `packages/web/src/content/docs/es/mcp-servers.mdx` — 44 occurrence(s), documentation-content, external-dependency, legacy-compat
+- `packages/web/src/content/docs/es/models.mdx` — 20 occurrence(s), documentation-content, external-dependency, legacy-compat
+- `packages/web/src/content/docs/es/network.mdx` — 3 occurrence(s), documentation-content
+- `packages/web/src/content/docs/es/permissions.mdx` — 20 occurrence(s), documentation-content, external-dependency, legacy-compat
+- `packages/web/src/content/docs/es/plugins.mdx` — 36 occurrence(s), documentation-content, external-dependency, legacy-compat
+- `packages/web/src/content/docs/es/providers.mdx` — 113 occurrence(s), documentation-content, external-dependency, legacy-compat, provider-identity
+- `packages/web/src/content/docs/es/rules.mdx` — 27 occurrence(s), documentation-content, external-dependency, legacy-compat
+- `packages/web/src/content/docs/es/sdk.mdx` — 17 occurrence(s), documentation-content, external-dependency
+- `packages/web/src/content/docs/es/server.mdx` — 14 occurrence(s), documentation-content
+- `packages/web/src/content/docs/es/skills.mdx` — 12 occurrence(s), documentation-content, legacy-compat
+- `packages/web/src/content/docs/es/themes.mdx` — 14 occurrence(s), documentation-content, external-dependency, legacy-compat
+- `packages/web/src/content/docs/es/tools.mdx` — 34 occurrence(s), documentation-content, external-dependency
+- `packages/web/src/content/docs/es/troubleshooting.mdx` — 50 occurrence(s), documentation-content, external-dependency, legacy-compat
+- `packages/web/src/content/docs/es/tui.mdx` — 16 occurrence(s), documentation-content, external-dependency, provider-identity
+- `packages/web/src/content/docs/es/web.mdx` — 25 occurrence(s), documentation-content
+- `packages/web/src/content/docs/es/windows-wsl.mdx` — 22 occurrence(s), documentation-content, external-dependency, legacy-compat
+- `packages/web/src/content/docs/formatters.mdx` — 16 occurrence(s), documentation-content, external-dependency
+- `packages/web/src/content/docs/fr/acp.mdx` — 24 occurrence(s), documentation-content, provider-identity
+- `packages/web/src/content/docs/fr/agents.mdx` — 48 occurrence(s), documentation-content, external-dependency, legacy-compat
+- `packages/web/src/content/docs/fr/cli.mdx` — 112 occurrence(s), documentation-content, legacy-compat
+- `packages/web/src/content/docs/fr/commands.mdx` — 20 occurrence(s), documentation-content, external-dependency, legacy-compat
+- `packages/web/src/content/docs/fr/config.mdx` — 91 occurrence(s), documentation-content, external-dependency, legacy-compat
+- `packages/web/src/content/docs/fr/custom-tools.mdx` — 14 occurrence(s), documentation-content, external-dependency, legacy-compat
+- `packages/web/src/content/docs/fr/ecosystem.mdx` — 46 occurrence(s), documentation-content, external-dependency, legacy-compat
+- `packages/web/src/content/docs/fr/enterprise.mdx` — 24 occurrence(s), documentation-content
+- `packages/web/src/content/docs/fr/formatters.mdx` — 14 occurrence(s), documentation-content, external-dependency
+- `packages/web/src/content/docs/fr/github.mdx` — 49 occurrence(s), documentation-content, legacy-compat
+- `packages/web/src/content/docs/fr/gitlab.mdx` — 37 occurrence(s), documentation-content, external-dependency, legacy-compat
+- `packages/web/src/content/docs/fr/ide.mdx` — 9 occurrence(s), documentation-content
+- `packages/web/src/content/docs/fr/index.mdx` — 45 occurrence(s), documentation-content, external-dependency, legacy-compat
+- `packages/web/src/content/docs/fr/keybinds.mdx` — 7 occurrence(s), documentation-content, external-dependency
+- `packages/web/src/content/docs/fr/lsp.mdx` — 20 occurrence(s), documentation-content, external-dependency
+- `packages/web/src/content/docs/fr/mcp-servers.mdx` — 44 occurrence(s), documentation-content, external-dependency, legacy-compat
+- `packages/web/src/content/docs/fr/models.mdx` — 20 occurrence(s), documentation-content, external-dependency, legacy-compat
+- `packages/web/src/content/docs/fr/network.mdx` — 3 occurrence(s), documentation-content
+- `packages/web/src/content/docs/fr/permissions.mdx` — 20 occurrence(s), documentation-content, external-dependency, legacy-compat
+- `packages/web/src/content/docs/fr/plugins.mdx` — 36 occurrence(s), documentation-content, external-dependency, legacy-compat
+- `packages/web/src/content/docs/fr/providers.mdx` — 113 occurrence(s), documentation-content, external-dependency, legacy-compat, provider-identity
+- `packages/web/src/content/docs/fr/rules.mdx` — 27 occurrence(s), documentation-content, external-dependency, legacy-compat
+- `packages/web/src/content/docs/fr/sdk.mdx` — 17 occurrence(s), documentation-content, external-dependency
+- `packages/web/src/content/docs/fr/server.mdx` — 14 occurrence(s), documentation-content
+- `packages/web/src/content/docs/fr/skills.mdx` — 12 occurrence(s), documentation-content, legacy-compat
+- `packages/web/src/content/docs/fr/themes.mdx` — 14 occurrence(s), documentation-content, external-dependency, legacy-compat
+- `packages/web/src/content/docs/fr/tools.mdx` — 34 occurrence(s), documentation-content, external-dependency
+- `packages/web/src/content/docs/fr/troubleshooting.mdx` — 50 occurrence(s), documentation-content, external-dependency, legacy-compat
+- `packages/web/src/content/docs/fr/tui.mdx` — 16 occurrence(s), documentation-content, external-dependency, provider-identity
+- `packages/web/src/content/docs/fr/web.mdx` — 25 occurrence(s), documentation-content
+- `packages/web/src/content/docs/fr/windows-wsl.mdx` — 22 occurrence(s), documentation-content, external-dependency, legacy-compat
+- `packages/web/src/content/docs/github.mdx` — 55 occurrence(s), documentation-content, external-dependency, legacy-compat
+- `packages/web/src/content/docs/gitlab.mdx` — 39 occurrence(s), documentation-content, external-dependency, legacy-compat
+- `packages/web/src/content/docs/ide.mdx` — 10 occurrence(s), documentation-content
+- `packages/web/src/content/docs/index.mdx` — 49 occurrence(s), documentation-content, external-dependency, legacy-compat
+- `packages/web/src/content/docs/it/acp.mdx` — 24 occurrence(s), documentation-content, provider-identity
+- `packages/web/src/content/docs/it/agents.mdx` — 48 occurrence(s), documentation-content, external-dependency, legacy-compat
+- `packages/web/src/content/docs/it/cli.mdx` — 112 occurrence(s), documentation-content, legacy-compat
+- `packages/web/src/content/docs/it/commands.mdx` — 20 occurrence(s), documentation-content, external-dependency, legacy-compat
+- `packages/web/src/content/docs/it/config.mdx` — 91 occurrence(s), documentation-content, external-dependency, legacy-compat
+- `packages/web/src/content/docs/it/custom-tools.mdx` — 16 occurrence(s), documentation-content, external-dependency, legacy-compat
+- `packages/web/src/content/docs/it/ecosystem.mdx` — 46 occurrence(s), documentation-content, external-dependency, legacy-compat
+- `packages/web/src/content/docs/it/enterprise.mdx` — 24 occurrence(s), documentation-content
+- `packages/web/src/content/docs/it/formatters.mdx` — 14 occurrence(s), documentation-content, external-dependency
+- `packages/web/src/content/docs/it/github.mdx` — 49 occurrence(s), documentation-content, legacy-compat
+- `packages/web/src/content/docs/it/gitlab.mdx` — 37 occurrence(s), documentation-content, external-dependency, legacy-compat
+- `packages/web/src/content/docs/it/ide.mdx` — 9 occurrence(s), documentation-content
+- `packages/web/src/content/docs/it/index.mdx` — 45 occurrence(s), documentation-content, external-dependency, legacy-compat
+- `packages/web/src/content/docs/it/keybinds.mdx` — 5 occurrence(s), documentation-content, external-dependency
+- `packages/web/src/content/docs/it/lsp.mdx` — 20 occurrence(s), documentation-content, external-dependency
+- `packages/web/src/content/docs/it/mcp-servers.mdx` — 44 occurrence(s), documentation-content, external-dependency, legacy-compat
+- `packages/web/src/content/docs/it/models.mdx` — 20 occurrence(s), documentation-content, external-dependency, legacy-compat
+- `packages/web/src/content/docs/it/network.mdx` — 3 occurrence(s), documentation-content
+- `packages/web/src/content/docs/it/permissions.mdx` — 20 occurrence(s), documentation-content, external-dependency, legacy-compat
+- `packages/web/src/content/docs/it/plugins.mdx` — 36 occurrence(s), documentation-content, external-dependency, legacy-compat
+- `packages/web/src/content/docs/it/providers.mdx` — 108 occurrence(s), documentation-content, external-dependency, legacy-compat, provider-identity
+- `packages/web/src/content/docs/it/rules.mdx` — 27 occurrence(s), documentation-content, external-dependency, legacy-compat
+- `packages/web/src/content/docs/it/sdk.mdx` — 17 occurrence(s), documentation-content, external-dependency
+- `packages/web/src/content/docs/it/server.mdx` — 13 occurrence(s), documentation-content
+- `packages/web/src/content/docs/it/skills.mdx` — 12 occurrence(s), documentation-content, legacy-compat
+- `packages/web/src/content/docs/it/themes.mdx` — 14 occurrence(s), documentation-content, external-dependency, legacy-compat
+- `packages/web/src/content/docs/it/tools.mdx` — 34 occurrence(s), documentation-content, external-dependency
+- `packages/web/src/content/docs/it/troubleshooting.mdx` — 50 occurrence(s), documentation-content, external-dependency, legacy-compat
+- `packages/web/src/content/docs/it/tui.mdx` — 16 occurrence(s), documentation-content, external-dependency, provider-identity
+- `packages/web/src/content/docs/it/web.mdx` — 25 occurrence(s), documentation-content
+- `packages/web/src/content/docs/it/windows-wsl.mdx` — 22 occurrence(s), documentation-content, external-dependency, legacy-compat
+- `packages/web/src/content/docs/ja/acp.mdx` — 24 occurrence(s), documentation-content, provider-identity
+- `packages/web/src/content/docs/ja/agents.mdx` — 48 occurrence(s), documentation-content, external-dependency, legacy-compat
+- `packages/web/src/content/docs/ja/cli.mdx` — 111 occurrence(s), documentation-content, legacy-compat
+- `packages/web/src/content/docs/ja/commands.mdx` — 20 occurrence(s), documentation-content, external-dependency, legacy-compat
+- `packages/web/src/content/docs/ja/config.mdx` — 92 occurrence(s), documentation-content, external-dependency, legacy-compat
+- `packages/web/src/content/docs/ja/custom-tools.mdx` — 16 occurrence(s), documentation-content, external-dependency, legacy-compat
+- `packages/web/src/content/docs/ja/ecosystem.mdx` — 46 occurrence(s), documentation-content, external-dependency, legacy-compat
+- `packages/web/src/content/docs/ja/enterprise.mdx` — 24 occurrence(s), documentation-content
+- `packages/web/src/content/docs/ja/formatters.mdx` — 14 occurrence(s), documentation-content, external-dependency
+- `packages/web/src/content/docs/ja/github.mdx` — 49 occurrence(s), documentation-content, legacy-compat
+- `packages/web/src/content/docs/ja/gitlab.mdx` — 37 occurrence(s), documentation-content, external-dependency, legacy-compat
+- `packages/web/src/content/docs/ja/ide.mdx` — 9 occurrence(s), documentation-content
+- `packages/web/src/content/docs/ja/index.mdx` — 45 occurrence(s), documentation-content, external-dependency, legacy-compat
+- `packages/web/src/content/docs/ja/keybinds.mdx` — 5 occurrence(s), documentation-content, external-dependency
+- `packages/web/src/content/docs/ja/lsp.mdx` — 20 occurrence(s), documentation-content, external-dependency
+- `packages/web/src/content/docs/ja/mcp-servers.mdx` — 44 occurrence(s), documentation-content, external-dependency, legacy-compat
+- `packages/web/src/content/docs/ja/models.mdx` — 20 occurrence(s), documentation-content, external-dependency, legacy-compat
+- `packages/web/src/content/docs/ja/network.mdx` — 3 occurrence(s), documentation-content
+- `packages/web/src/content/docs/ja/permissions.mdx` — 23 occurrence(s), documentation-content, external-dependency, legacy-compat
+- `packages/web/src/content/docs/ja/plugins.mdx` — 35 occurrence(s), documentation-content, external-dependency, legacy-compat
+- `packages/web/src/content/docs/ja/providers.mdx` — 111 occurrence(s), documentation-content, external-dependency, legacy-compat, provider-identity
+- `packages/web/src/content/docs/ja/rules.mdx` — 27 occurrence(s), documentation-content, external-dependency, legacy-compat
+- `packages/web/src/content/docs/ja/sdk.mdx` — 17 occurrence(s), documentation-content, external-dependency
+- `packages/web/src/content/docs/ja/server.mdx` — 12 occurrence(s), documentation-content
+- `packages/web/src/content/docs/ja/skills.mdx` — 12 occurrence(s), documentation-content, legacy-compat
+- `packages/web/src/content/docs/ja/themes.mdx` — 14 occurrence(s), documentation-content, external-dependency, legacy-compat
+- `packages/web/src/content/docs/ja/tools.mdx` — 34 occurrence(s), documentation-content, external-dependency
+- `packages/web/src/content/docs/ja/troubleshooting.mdx` — 50 occurrence(s), documentation-content, external-dependency, legacy-compat
+- `packages/web/src/content/docs/ja/tui.mdx` — 16 occurrence(s), documentation-content, external-dependency, provider-identity
+- `packages/web/src/content/docs/ja/web.mdx` — 25 occurrence(s), documentation-content
+- `packages/web/src/content/docs/ja/windows-wsl.mdx` — 22 occurrence(s), documentation-content, external-dependency, legacy-compat
+- `packages/web/src/content/docs/keybinds.mdx` — 7 occurrence(s), documentation-content, external-dependency
+- `packages/web/src/content/docs/ko/acp.mdx` — 24 occurrence(s), documentation-content, provider-identity
+- `packages/web/src/content/docs/ko/agents.mdx` — 48 occurrence(s), documentation-content, external-dependency, legacy-compat
+- `packages/web/src/content/docs/ko/cli.mdx` — 111 occurrence(s), documentation-content, legacy-compat
+- `packages/web/src/content/docs/ko/commands.mdx` — 20 occurrence(s), documentation-content, external-dependency, legacy-compat
+- `packages/web/src/content/docs/ko/config.mdx` — 91 occurrence(s), documentation-content, external-dependency, legacy-compat
+- `packages/web/src/content/docs/ko/custom-tools.mdx` — 16 occurrence(s), documentation-content, external-dependency, legacy-compat
+- `packages/web/src/content/docs/ko/ecosystem.mdx` — 46 occurrence(s), documentation-content, external-dependency, legacy-compat
+- `packages/web/src/content/docs/ko/enterprise.mdx` — 23 occurrence(s), documentation-content
+- `packages/web/src/content/docs/ko/formatters.mdx` — 14 occurrence(s), documentation-content, external-dependency
+- `packages/web/src/content/docs/ko/github.mdx` — 49 occurrence(s), documentation-content, legacy-compat
+- `packages/web/src/content/docs/ko/gitlab.mdx` — 38 occurrence(s), documentation-content, external-dependency, legacy-compat
+- `packages/web/src/content/docs/ko/ide.mdx` — 9 occurrence(s), documentation-content
+- `packages/web/src/content/docs/ko/index.mdx` — 43 occurrence(s), documentation-content, external-dependency, legacy-compat
+- `packages/web/src/content/docs/ko/keybinds.mdx` — 5 occurrence(s), documentation-content, external-dependency
+- `packages/web/src/content/docs/ko/lsp.mdx` — 20 occurrence(s), documentation-content, external-dependency
+- `packages/web/src/content/docs/ko/mcp-servers.mdx` — 43 occurrence(s), documentation-content, external-dependency, legacy-compat
+- `packages/web/src/content/docs/ko/models.mdx` — 19 occurrence(s), documentation-content, external-dependency, legacy-compat
+- `packages/web/src/content/docs/ko/network.mdx` — 3 occurrence(s), documentation-content
+- `packages/web/src/content/docs/ko/permissions.mdx` — 20 occurrence(s), documentation-content, external-dependency, legacy-compat
+- `packages/web/src/content/docs/ko/plugins.mdx` — 36 occurrence(s), documentation-content, external-dependency, legacy-compat
+- `packages/web/src/content/docs/ko/providers.mdx` — 106 occurrence(s), documentation-content, external-dependency, legacy-compat, provider-identity
+- `packages/web/src/content/docs/ko/rules.mdx` — 26 occurrence(s), documentation-content, external-dependency, legacy-compat
+- `packages/web/src/content/docs/ko/sdk.mdx` — 17 occurrence(s), documentation-content, external-dependency
+- `packages/web/src/content/docs/ko/server.mdx` — 14 occurrence(s), documentation-content
+- `packages/web/src/content/docs/ko/skills.mdx` — 12 occurrence(s), documentation-content, legacy-compat
+- `packages/web/src/content/docs/ko/themes.mdx` — 14 occurrence(s), documentation-content, external-dependency, legacy-compat
+- `packages/web/src/content/docs/ko/tools.mdx` — 34 occurrence(s), documentation-content, external-dependency
+- `packages/web/src/content/docs/ko/troubleshooting.mdx` — 49 occurrence(s), documentation-content, external-dependency, legacy-compat
+- `packages/web/src/content/docs/ko/tui.mdx` — 16 occurrence(s), documentation-content, external-dependency, provider-identity
+- `packages/web/src/content/docs/ko/web.mdx` — 25 occurrence(s), documentation-content
+- `packages/web/src/content/docs/ko/windows-wsl.mdx` — 22 occurrence(s), documentation-content, external-dependency, legacy-compat
+- `packages/web/src/content/docs/lsp.mdx` — 20 occurrence(s), documentation-content, external-dependency
+- `packages/web/src/content/docs/mcp-servers.mdx` — 44 occurrence(s), documentation-content, external-dependency, legacy-compat
+- `packages/web/src/content/docs/models.mdx` — 20 occurrence(s), documentation-content, external-dependency, legacy-compat
+- `packages/web/src/content/docs/nb/acp.mdx` — 24 occurrence(s), documentation-content, provider-identity
+- `packages/web/src/content/docs/nb/agents.mdx` — 48 occurrence(s), documentation-content, external-dependency, legacy-compat
+- `packages/web/src/content/docs/nb/cli.mdx` — 112 occurrence(s), documentation-content, legacy-compat
+- `packages/web/src/content/docs/nb/commands.mdx` — 20 occurrence(s), documentation-content, external-dependency, legacy-compat
+- `packages/web/src/content/docs/nb/config.mdx` — 90 occurrence(s), documentation-content, external-dependency, legacy-compat
+- `packages/web/src/content/docs/nb/custom-tools.mdx` — 16 occurrence(s), documentation-content, external-dependency, legacy-compat
+- `packages/web/src/content/docs/nb/ecosystem.mdx` — 46 occurrence(s), documentation-content, external-dependency, legacy-compat
+- `packages/web/src/content/docs/nb/enterprise.mdx` — 24 occurrence(s), documentation-content
+- `packages/web/src/content/docs/nb/formatters.mdx` — 14 occurrence(s), documentation-content, external-dependency
+- `packages/web/src/content/docs/nb/github.mdx` — 50 occurrence(s), documentation-content, legacy-compat
+- `packages/web/src/content/docs/nb/gitlab.mdx` — 37 occurrence(s), documentation-content, external-dependency, legacy-compat
+- `packages/web/src/content/docs/nb/ide.mdx` — 9 occurrence(s), documentation-content
+- `packages/web/src/content/docs/nb/index.mdx` — 45 occurrence(s), documentation-content, external-dependency, legacy-compat
+- `packages/web/src/content/docs/nb/keybinds.mdx` — 5 occurrence(s), documentation-content, external-dependency
+- `packages/web/src/content/docs/nb/lsp.mdx` — 20 occurrence(s), documentation-content, external-dependency
+- `packages/web/src/content/docs/nb/mcp-servers.mdx` — 44 occurrence(s), documentation-content, external-dependency, legacy-compat
+- `packages/web/src/content/docs/nb/models.mdx` — 20 occurrence(s), documentation-content, external-dependency, legacy-compat
+- `packages/web/src/content/docs/nb/network.mdx` — 3 occurrence(s), documentation-content
+- `packages/web/src/content/docs/nb/permissions.mdx` — 20 occurrence(s), documentation-content, external-dependency, legacy-compat
+- `packages/web/src/content/docs/nb/plugins.mdx` — 36 occurrence(s), documentation-content, external-dependency, legacy-compat
+- `packages/web/src/content/docs/nb/providers.mdx` — 113 occurrence(s), documentation-content, external-dependency, legacy-compat, provider-identity
+- `packages/web/src/content/docs/nb/rules.mdx` — 27 occurrence(s), documentation-content, external-dependency, legacy-compat
+- `packages/web/src/content/docs/nb/sdk.mdx` — 17 occurrence(s), documentation-content, external-dependency
+- `packages/web/src/content/docs/nb/server.mdx` — 14 occurrence(s), documentation-content
+- `packages/web/src/content/docs/nb/skills.mdx` — 12 occurrence(s), documentation-content, legacy-compat
+- `packages/web/src/content/docs/nb/themes.mdx` — 14 occurrence(s), documentation-content, external-dependency, legacy-compat
+- `packages/web/src/content/docs/nb/tools.mdx` — 34 occurrence(s), documentation-content, external-dependency
+- `packages/web/src/content/docs/nb/troubleshooting.mdx` — 41 occurrence(s), documentation-content, external-dependency, legacy-compat
+- `packages/web/src/content/docs/nb/tui.mdx` — 16 occurrence(s), documentation-content, external-dependency, provider-identity
+- `packages/web/src/content/docs/nb/web.mdx` — 18 occurrence(s), documentation-content
+- `packages/web/src/content/docs/nb/windows-wsl.mdx` — 22 occurrence(s), documentation-content, external-dependency, legacy-compat
+- `packages/web/src/content/docs/network.mdx` — 3 occurrence(s), documentation-content
+- `packages/web/src/content/docs/permissions.mdx` — 25 occurrence(s), documentation-content, external-dependency, legacy-compat
+- `packages/web/src/content/docs/pl/acp.mdx` — 24 occurrence(s), documentation-content, provider-identity
+- `packages/web/src/content/docs/pl/agents.mdx` — 48 occurrence(s), documentation-content, external-dependency, legacy-compat
+- `packages/web/src/content/docs/pl/cli.mdx` — 112 occurrence(s), documentation-content, legacy-compat
+- `packages/web/src/content/docs/pl/commands.mdx` — 20 occurrence(s), documentation-content, external-dependency, legacy-compat
+- `packages/web/src/content/docs/pl/config.mdx` — 92 occurrence(s), documentation-content, external-dependency, legacy-compat, provider-identity
+- `packages/web/src/content/docs/pl/custom-tools.mdx` — 15 occurrence(s), documentation-content, external-dependency, legacy-compat
+- `packages/web/src/content/docs/pl/ecosystem.mdx` — 46 occurrence(s), documentation-content, external-dependency, legacy-compat
+- `packages/web/src/content/docs/pl/enterprise.mdx` — 24 occurrence(s), documentation-content
+- `packages/web/src/content/docs/pl/formatters.mdx` — 14 occurrence(s), documentation-content, external-dependency
+- `packages/web/src/content/docs/pl/github.mdx` — 49 occurrence(s), documentation-content, legacy-compat
+- `packages/web/src/content/docs/pl/gitlab.mdx` — 37 occurrence(s), documentation-content, external-dependency, legacy-compat
+- `packages/web/src/content/docs/pl/ide.mdx` — 9 occurrence(s), documentation-content
+- `packages/web/src/content/docs/pl/index.mdx` — 44 occurrence(s), documentation-content, external-dependency, legacy-compat
+- `packages/web/src/content/docs/pl/keybinds.mdx` — 5 occurrence(s), documentation-content, external-dependency
+- `packages/web/src/content/docs/pl/lsp.mdx` — 20 occurrence(s), documentation-content, external-dependency
+- `packages/web/src/content/docs/pl/mcp-servers.mdx` — 44 occurrence(s), documentation-content, external-dependency, legacy-compat
+- `packages/web/src/content/docs/pl/models.mdx` — 20 occurrence(s), documentation-content, external-dependency, legacy-compat
+- `packages/web/src/content/docs/pl/network.mdx` — 3 occurrence(s), documentation-content
+- `packages/web/src/content/docs/pl/permissions.mdx` — 20 occurrence(s), documentation-content, external-dependency, legacy-compat
+- `packages/web/src/content/docs/pl/plugins.mdx` — 35 occurrence(s), documentation-content, external-dependency, legacy-compat
+- `packages/web/src/content/docs/pl/providers.mdx` — 112 occurrence(s), documentation-content, external-dependency, legacy-compat, provider-identity
+- `packages/web/src/content/docs/pl/rules.mdx` — 25 occurrence(s), documentation-content, external-dependency, legacy-compat
+- `packages/web/src/content/docs/pl/sdk.mdx` — 17 occurrence(s), documentation-content, external-dependency
+- `packages/web/src/content/docs/pl/server.mdx` — 14 occurrence(s), documentation-content
+- `packages/web/src/content/docs/pl/skills.mdx` — 12 occurrence(s), documentation-content, legacy-compat
+- `packages/web/src/content/docs/pl/themes.mdx` — 14 occurrence(s), documentation-content, external-dependency, legacy-compat
+- `packages/web/src/content/docs/pl/tools.mdx` — 34 occurrence(s), documentation-content, external-dependency
+- `packages/web/src/content/docs/pl/troubleshooting.mdx` — 50 occurrence(s), documentation-content, external-dependency, legacy-compat
+- `packages/web/src/content/docs/pl/tui.mdx` — 16 occurrence(s), documentation-content, external-dependency, provider-identity
+- `packages/web/src/content/docs/pl/web.mdx` — 25 occurrence(s), documentation-content
+- `packages/web/src/content/docs/pl/windows-wsl.mdx` — 22 occurrence(s), documentation-content, external-dependency, legacy-compat
+- `packages/web/src/content/docs/plugins.mdx` — 36 occurrence(s), documentation-content, external-dependency, legacy-compat
+- `packages/web/src/content/docs/policies.mdx` — 15 occurrence(s), documentation-content, external-dependency
+- `packages/web/src/content/docs/providers.mdx` — 158 occurrence(s), documentation-content, external-dependency, legacy-compat, provider-identity
+- `packages/web/src/content/docs/pt-br/acp.mdx` — 24 occurrence(s), documentation-content, provider-identity
+- `packages/web/src/content/docs/pt-br/agents.mdx` — 48 occurrence(s), documentation-content, external-dependency, legacy-compat
+- `packages/web/src/content/docs/pt-br/cli.mdx` — 111 occurrence(s), documentation-content, legacy-compat
+- `packages/web/src/content/docs/pt-br/commands.mdx` — 20 occurrence(s), documentation-content, external-dependency, legacy-compat
+- `packages/web/src/content/docs/pt-br/config.mdx` — 91 occurrence(s), documentation-content, external-dependency, legacy-compat
+- `packages/web/src/content/docs/pt-br/custom-tools.mdx` — 16 occurrence(s), documentation-content, external-dependency, legacy-compat
+- `packages/web/src/content/docs/pt-br/ecosystem.mdx` — 46 occurrence(s), documentation-content, external-dependency, legacy-compat
+- `packages/web/src/content/docs/pt-br/enterprise.mdx` — 24 occurrence(s), documentation-content
+- `packages/web/src/content/docs/pt-br/formatters.mdx` — 14 occurrence(s), documentation-content, external-dependency
+- `packages/web/src/content/docs/pt-br/github.mdx` — 49 occurrence(s), documentation-content, legacy-compat
+- `packages/web/src/content/docs/pt-br/gitlab.mdx` — 37 occurrence(s), documentation-content, external-dependency, legacy-compat
+- `packages/web/src/content/docs/pt-br/ide.mdx` — 9 occurrence(s), documentation-content
+- `packages/web/src/content/docs/pt-br/index.mdx` — 45 occurrence(s), documentation-content, external-dependency, legacy-compat
+- `packages/web/src/content/docs/pt-br/keybinds.mdx` — 5 occurrence(s), documentation-content, external-dependency
+- `packages/web/src/content/docs/pt-br/lsp.mdx` — 20 occurrence(s), documentation-content, external-dependency
+- `packages/web/src/content/docs/pt-br/mcp-servers.mdx` — 44 occurrence(s), documentation-content, external-dependency, legacy-compat
+- `packages/web/src/content/docs/pt-br/models.mdx` — 20 occurrence(s), documentation-content, external-dependency, legacy-compat
+- `packages/web/src/content/docs/pt-br/network.mdx` — 3 occurrence(s), documentation-content
+- `packages/web/src/content/docs/pt-br/permissions.mdx` — 20 occurrence(s), documentation-content, external-dependency, legacy-compat
+- `packages/web/src/content/docs/pt-br/plugins.mdx` — 36 occurrence(s), documentation-content, external-dependency, legacy-compat
+- `packages/web/src/content/docs/pt-br/providers.mdx` — 112 occurrence(s), documentation-content, external-dependency, legacy-compat, provider-identity
+- `packages/web/src/content/docs/pt-br/rules.mdx` — 27 occurrence(s), documentation-content, external-dependency, legacy-compat
+- `packages/web/src/content/docs/pt-br/sdk.mdx` — 17 occurrence(s), documentation-content, external-dependency
+- `packages/web/src/content/docs/pt-br/server.mdx` — 13 occurrence(s), documentation-content
+- `packages/web/src/content/docs/pt-br/skills.mdx` — 12 occurrence(s), documentation-content, legacy-compat
+- `packages/web/src/content/docs/pt-br/themes.mdx` — 14 occurrence(s), documentation-content, external-dependency, legacy-compat
+- `packages/web/src/content/docs/pt-br/tools.mdx` — 34 occurrence(s), documentation-content, external-dependency
+- `packages/web/src/content/docs/pt-br/troubleshooting.mdx` — 50 occurrence(s), documentation-content, external-dependency, legacy-compat
+- `packages/web/src/content/docs/pt-br/tui.mdx` — 16 occurrence(s), documentation-content, external-dependency, provider-identity
+- `packages/web/src/content/docs/pt-br/web.mdx` — 25 occurrence(s), documentation-content
+- `packages/web/src/content/docs/pt-br/windows-wsl.mdx` — 22 occurrence(s), documentation-content, external-dependency, legacy-compat
+- `packages/web/src/content/docs/references.mdx` — 15 occurrence(s), documentation-content, external-dependency
+- `packages/web/src/content/docs/ru/acp.mdx` — 24 occurrence(s), documentation-content, provider-identity
+- `packages/web/src/content/docs/ru/agents.mdx` — 48 occurrence(s), documentation-content, external-dependency, legacy-compat
+- `packages/web/src/content/docs/ru/cli.mdx` — 112 occurrence(s), documentation-content, legacy-compat
+- `packages/web/src/content/docs/ru/commands.mdx` — 20 occurrence(s), documentation-content, external-dependency, legacy-compat
+- `packages/web/src/content/docs/ru/config.mdx` — 93 occurrence(s), documentation-content, external-dependency, legacy-compat, provider-identity
+- `packages/web/src/content/docs/ru/custom-tools.mdx` — 14 occurrence(s), documentation-content, external-dependency, legacy-compat
+- `packages/web/src/content/docs/ru/ecosystem.mdx` — 46 occurrence(s), documentation-content, external-dependency, legacy-compat
+- `packages/web/src/content/docs/ru/enterprise.mdx` — 24 occurrence(s), documentation-content
+- `packages/web/src/content/docs/ru/formatters.mdx` — 13 occurrence(s), documentation-content, external-dependency
+- `packages/web/src/content/docs/ru/github.mdx` — 49 occurrence(s), documentation-content, legacy-compat
+- `packages/web/src/content/docs/ru/gitlab.mdx` — 37 occurrence(s), documentation-content, external-dependency, legacy-compat
+- `packages/web/src/content/docs/ru/ide.mdx` — 9 occurrence(s), documentation-content
+- `packages/web/src/content/docs/ru/index.mdx` — 45 occurrence(s), documentation-content, external-dependency, legacy-compat
+- `packages/web/src/content/docs/ru/keybinds.mdx` — 5 occurrence(s), documentation-content, external-dependency
+- `packages/web/src/content/docs/ru/lsp.mdx` — 20 occurrence(s), documentation-content, external-dependency
+- `packages/web/src/content/docs/ru/mcp-servers.mdx` — 44 occurrence(s), documentation-content, external-dependency, legacy-compat
+- `packages/web/src/content/docs/ru/models.mdx` — 20 occurrence(s), documentation-content, external-dependency, legacy-compat
+- `packages/web/src/content/docs/ru/network.mdx` — 3 occurrence(s), documentation-content
+- `packages/web/src/content/docs/ru/permissions.mdx` — 20 occurrence(s), documentation-content, external-dependency, legacy-compat
+- `packages/web/src/content/docs/ru/plugins.mdx` — 33 occurrence(s), documentation-content, external-dependency, legacy-compat
+- `packages/web/src/content/docs/ru/providers.mdx` — 111 occurrence(s), documentation-content, external-dependency, legacy-compat, provider-identity
+- `packages/web/src/content/docs/ru/rules.mdx` — 27 occurrence(s), documentation-content, external-dependency, legacy-compat
+- `packages/web/src/content/docs/ru/sdk.mdx` — 15 occurrence(s), documentation-content, external-dependency
+- `packages/web/src/content/docs/ru/server.mdx` — 13 occurrence(s), documentation-content
+- `packages/web/src/content/docs/ru/skills.mdx` — 12 occurrence(s), documentation-content, legacy-compat
+- `packages/web/src/content/docs/ru/themes.mdx` — 14 occurrence(s), documentation-content, external-dependency, legacy-compat
+- `packages/web/src/content/docs/ru/tools.mdx` — 34 occurrence(s), documentation-content, external-dependency
+- `packages/web/src/content/docs/ru/troubleshooting.mdx` — 50 occurrence(s), documentation-content, external-dependency, legacy-compat
+- `packages/web/src/content/docs/ru/tui.mdx` — 16 occurrence(s), documentation-content, external-dependency, provider-identity
+- `packages/web/src/content/docs/ru/web.mdx` — 25 occurrence(s), documentation-content
+- `packages/web/src/content/docs/ru/windows-wsl.mdx` — 22 occurrence(s), documentation-content, external-dependency, legacy-compat
+- `packages/web/src/content/docs/rules.mdx` — 26 occurrence(s), documentation-content, external-dependency, legacy-compat
+- `packages/web/src/content/docs/sdk.mdx` — 23 occurrence(s), documentation-content, external-dependency
+- `packages/web/src/content/docs/server.mdx` — 14 occurrence(s), documentation-content
+- `packages/web/src/content/docs/skills.mdx` — 13 occurrence(s), documentation-content, legacy-compat
+- `packages/web/src/content/docs/th/acp.mdx` — 25 occurrence(s), documentation-content, provider-identity
+- `packages/web/src/content/docs/th/agents.mdx` — 47 occurrence(s), documentation-content, external-dependency, legacy-compat
+- `packages/web/src/content/docs/th/cli.mdx` — 112 occurrence(s), documentation-content, legacy-compat
+- `packages/web/src/content/docs/th/commands.mdx` — 19 occurrence(s), documentation-content, external-dependency, legacy-compat
+- `packages/web/src/content/docs/th/config.mdx` — 92 occurrence(s), documentation-content, external-dependency, legacy-compat
+- `packages/web/src/content/docs/th/custom-tools.mdx` — 16 occurrence(s), documentation-content, external-dependency, legacy-compat
+- `packages/web/src/content/docs/th/ecosystem.mdx` — 46 occurrence(s), documentation-content, external-dependency, legacy-compat
+- `packages/web/src/content/docs/th/enterprise.mdx` — 24 occurrence(s), documentation-content
+- `packages/web/src/content/docs/th/formatters.mdx` — 14 occurrence(s), documentation-content, external-dependency
+- `packages/web/src/content/docs/th/github.mdx` — 49 occurrence(s), documentation-content, legacy-compat
+- `packages/web/src/content/docs/th/gitlab.mdx` — 37 occurrence(s), documentation-content, external-dependency, legacy-compat
+- `packages/web/src/content/docs/th/ide.mdx` — 9 occurrence(s), documentation-content
+- `packages/web/src/content/docs/th/index.mdx` — 45 occurrence(s), documentation-content, external-dependency, legacy-compat
+- `packages/web/src/content/docs/th/keybinds.mdx` — 5 occurrence(s), documentation-content, external-dependency
+- `packages/web/src/content/docs/th/lsp.mdx` — 20 occurrence(s), documentation-content, external-dependency
+- `packages/web/src/content/docs/th/mcp-servers.mdx` — 44 occurrence(s), documentation-content, external-dependency, legacy-compat
+- `packages/web/src/content/docs/th/models.mdx` — 20 occurrence(s), documentation-content, external-dependency, legacy-compat
+- `packages/web/src/content/docs/th/network.mdx` — 3 occurrence(s), documentation-content
+- `packages/web/src/content/docs/th/permissions.mdx` — 20 occurrence(s), documentation-content, external-dependency, legacy-compat
+- `packages/web/src/content/docs/th/plugins.mdx` — 36 occurrence(s), documentation-content, external-dependency, legacy-compat
+- `packages/web/src/content/docs/th/providers.mdx` — 112 occurrence(s), documentation-content, external-dependency, legacy-compat, provider-identity
+- `perf/test-suite.md` — 7 occurrence(s), developer-tooling, legacy-compat
+- `salesforce/README.md` — 3 occurrence(s), documentation-content
+- `script/changelog.ts` — 4 occurrence(s), release-tooling
+- `script/check-namespace.ts` — 5 occurrence(s), comment-compatibility, legacy-compat, release-tooling
+- `script/drive/shell-output.ts` — 10 occurrence(s), comment-compatibility, environment-fallback, release-tooling
+- `script/drive/subagent-eviction.md` — 10 occurrence(s), external-dependency, release-tooling
+- `script/drive/subagent-eviction.ts` — 21 occurrence(s), comment-compatibility, environment-fallback, external-dependency, legacy-compat, release-tooling
+- `script/github/close-issues.ts` — 2 occurrence(s), external-dependency, release-tooling
+- `script/github/close-prs.ts` — 2 occurrence(s), external-dependency, release-tooling
+- `script/namespace-allowlist.json` — 23 occurrence(s), external-dependency, legacy-compat, provider-identity, release-tooling
+- `script/namespace-audit.py` — 16 occurrence(s), external-dependency, legacy-compat, release-tooling
+- `script/profile-typecheck.ts` — 1 occurrence(s), release-tooling
+- `script/publish-winget.ts` — 26 occurrence(s), comment-compatibility, environment-fallback, external-dependency, legacy-compat, provider-identity, release-tooling
+- `script/publish.ts` — 1 occurrence(s), release-tooling
+- `script/raw-changelog.ts` — 5 occurrence(s), external-dependency, legacy-compat, release-tooling
+- `script/release.ts` — 9 occurrence(s), legacy-compat, release-tooling
+- `script/stats.ts` — 4 occurrence(s), external-dependency, legacy-compat
+- `script/update-artifact.ts` — 4 occurrence(s), external-dependency
+- `script/upgrade-opentui.ts` — 1 occurrence(s), release-tooling
+- `sdks/vscode/README.md` — 7 occurrence(s), documentation-content
+- `sdks/vscode/bun.lock` — 1 occurrence(s), release-tooling
+- `sdks/vscode/package.json` — 15 occurrence(s), provider-identity, release-tooling
+
+Details for every occurrence are in `.audit/namespace-audit.json`.

@@ -3,7 +3,7 @@ import { createMermaidCodeBlockRenderer } from "./markdown.js"
 import { resolveOpenCodeDiagramPalette } from "./palette.js"
 
 export default Plugin.define({
-  id: "opencode.merman",
+  id: "openbots.merman",
   setup(context) {
     context.markdown.registerCodeBlockRenderer(
       "mermaid",

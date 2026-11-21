@@ -1,15 +1,23 @@
+import { existsSync } from "node:fs"
 import path from "node:path"
 import { stat } from "node:fs/promises"
 
+// Project configuration lives in `.openbots`; a project created before the rename is read from
+// `.opencode` until the user runs the migration, which never deletes the legacy directory.
+export function projectConfigDirectory(project: string) {
+  const canonical = path.join(project, ".openbots")
+  return existsSync(canonical) ? canonical : path.join(project, ".opencode")
+}
+
 export function configDirectories(config: string, cwd: string) {
-  return [...new Set([config, ...ancestors(cwd).map((directory) => path.join(directory, ".opencode"))])]
+  return [...new Set([config, ...ancestors(cwd).map(projectConfigDirectory)])]
 }
 
 export function projectConfigDirectories(project: string, cwd: string) {
   const directories = ancestors(cwd)
   return directories
     .slice(directories.indexOf(path.resolve(project)))
-    .map((directory) => path.join(directory, ".opencode"))
+    .map(projectConfigDirectory)
 }
 
 export async function localProjectDirectory(cwd: string) {

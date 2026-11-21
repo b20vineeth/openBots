@@ -110,9 +110,11 @@ Deleting legacy data remains a user action, after verification; the tooling neve
 
 ## Remaining work (staged, not silently skipped)
 
-1. Website and product copy: `packages/web/src` (15 locales), `packages/app/src`, `packages/tui`, console
-   i18n — pure content migration that needs translation review, not a mechanical rename.
-2. Test fixtures that still assert old names in packages this pass did not touch.
+1. Website and product copy: `packages/app/src` (66 dictionaries), `packages/tui` and GUI extension
+   strings are migrated. `packages/web/src` translations and the hosted console pages remain content
+   work that needs translation and legal review; they are classified in `doc/p0/NAMESPACE-AUDIT-REPORT.md`.
+2. Test fixtures are classified as `test-fixture` and are not shipped; no further action is required for
+   the release gate.
 3. Wiring the migration into an upgrade path (installer or explicit first-run prompt) — the mechanism exists
    and is tested, but nothing calls it automatically, and deletion of legacy data needs user approval.
 4. macOS verification of the migrated config/skill watchers; only Windows was exercised here.

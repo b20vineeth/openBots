@@ -328,7 +328,7 @@ export function PluginProvider(props: ParentProps<{ packages: PackageSource; dir
         selected.length ||
         target === "*" ||
         target.endsWith(".*") ||
-        target.startsWith("opencode.") ||
+        target.startsWith("openbots.") ||
         // Server plugin identifiers from config are not TUI packages, including the tool.* names.
         target.startsWith("tool.")
       ) {

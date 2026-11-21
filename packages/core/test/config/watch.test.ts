@@ -52,4 +52,40 @@ describe("ConfigWatch.plan", () => {
       ),
     ).toContainEqual({ path: directory, type: "entries", names: ["custom.json"] })
   })
+  test("watches a legacy project directory during the migration period", () => {
+    const legacy = AbsolutePath.make(path.join(project, ".opencode"))
+    const present = ConfigWatch.plan({
+      ...sources,
+      project: [{ path: root, present: true }],
+      legacyProject: [{ path: legacy, present: true }],
+    })
+    expect(Array.from(present.values())).toContainEqual({ path: root, type: "directory", ignore: FSUtil.ignoreGlobs })
+    expect(Array.from(present.values())).toContainEqual({ path: legacy, type: "directory", ignore: FSUtil.ignoreGlobs })
+  })
+
+  test("watches both configuration names in one parent entry watch, without duplicate targets", () => {
+    const legacy = AbsolutePath.make(path.join(project, ".opencode"))
+    const plan = ConfigWatch.plan({
+      ...sources,
+      project: [{ path: root, present: false }],
+      legacyProject: [{ path: legacy, present: false }],
+    })
+    const targets = Array.from(plan.values())
+    expect(targets.filter((target) => target.type === "entries")).toHaveLength(1)
+    expect(targets[0]).toEqual({
+      path: project,
+      type: "entries",
+      names: [".agents", ".claude", ".openbots", ".opencode", "openbots.json", "openbots.jsonc"],
+    })
+    // A repeated plan call produces the same set: watchers are replaced, not accumulated.
+    expect(ConfigWatch.plan({ ...sources, project: [{ path: root, present: false }], legacyProject: [{ path: legacy, present: false }] })).toEqual(plan)
+  })
+
+  test("merges legacy direct documents into the canonical entry watch", () => {
+    const legacyFile = AbsolutePath.make(path.join(project, "opencode.json"))
+    const plan = ConfigWatch.plan({ ...sources, legacyDirect: [legacyFile] })
+    const entries = Array.from(plan.values()).filter((target) => target.type === "entries")
+    expect(entries).toHaveLength(1)
+    expect(entries[0]).toMatchObject({ names: expect.arrayContaining(["opencode.json", "openbots.json"]) })
+  })
 })

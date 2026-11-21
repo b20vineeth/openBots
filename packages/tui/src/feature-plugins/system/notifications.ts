@@ -19,7 +19,7 @@ function notify(
 }
 
 export default Plugin.define({
-  id: "opencode.notifications",
+  id: "openbots.notifications",
   setup(context) {
     const errored = new Set<string>()
     const terminal = new Set<string>()

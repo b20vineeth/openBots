@@ -45,8 +45,8 @@ export function icons(channel: string): Plugin {
       order: "pre",
       handler(html) {
         return html
-          .replace("%openbots_FAVICON%", `/${prefix}/favicon.ico`)
-          .replace("%openbots_APPLE_TOUCH_ICON%", `/${prefix}/apple-touch-icon.png`)
+          .replace("%OPENBOTS_FAVICON%", `/${prefix}/favicon.ico`)
+          .replace("%OPENBOTS_APPLE_TOUCH_ICON%", `/${prefix}/apple-touch-icon.png`)
       },
     },
   }

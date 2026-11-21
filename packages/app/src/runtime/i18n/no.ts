@@ -149,7 +149,7 @@ export const dict = {
   "settings.about.firstIllustrated": "Først illustrert i London, England",
   "settings.about.website": "www.opencode.ai",
   "settings.about.description": "OpenBots Editor, kodeagenten med åpen kildekode",
-  "settings.about.trademark": "OpenCode er et registrert varemerke for Anomaly Innovations, Inc.",
+  "settings.about.trademark": "OpenBots er et registrert varemerke for Anomaly Innovations, Inc.",
   "settings.about.typeset": "Satt med Inter og IBM Plex Mono",
   "settings.about.tagline": "KI kan ikke bygge fantastisk programvare uten deg",
   "settings.about.copyright": "© Anomaly Innovations, Inc.",
@@ -361,7 +361,7 @@ export const dict = {
   "dialog.model.manage": "Administrer modeller",
   "dialog.model.manage.description": "Tilpass hvilke modeller som vises i modellvelgeren.",
 
-  "dialog.model.unpaid.freeModels.title": "Gratis modeller levert av OpenCode",
+  "dialog.model.unpaid.freeModels.title": "Gratis modeller levert av OpenBots",
   "dialog.model.unpaid.addMore.title": "Legg til flere modeller fra populære leverandører",
   "dialog.model.unpaid.viewMoreProviders": "Se over 70 flere leverandører",
 
@@ -376,7 +376,7 @@ export const dict = {
   "provider.connect.status.waiting": "Venter på autorisering…",
   "provider.connect.status.failed": "Autorisering mislyktes: {{error}}",
   "provider.connect.apiKey.description":
-    "Skriv inn API-nøkkelen din for {{provider}} for å koble til kontoen din og bruke {{provider}}-modeller i OpenCode.",
+    "Skriv inn API-nøkkelen din for {{provider}} for å koble til kontoen din og bruke {{provider}}-modeller i OpenBots.",
   "provider.connect.apiKey.label": "{{provider}}-API-nøkkel",
   "provider.connect.apiKey.placeholder": "API-nøkkel",
   "provider.connect.apiKey.required": "API-nøkkel er påkrevd",
@@ -923,13 +923,13 @@ export const dict = {
   "desktop.menu.installCli": "Installer CLI...",
   "desktop.cli.installed.title": "CLI installert",
   "desktop.cli.installed.message":
-    "CLI-en ble installert i {{path}}.\n\nStart terminalen på nytt for å bruke kommandoen 'opencode2'.",
+    "CLI-en ble installert i {{path}}.\n\nStart terminalen på nytt for å bruke kommandoen 'openbots'.",
   "desktop.cli.failed.title": "Installasjonen mislyktes",
   "desktop.cli.failed.message": "Kunne ikke installere CLI-en: {{error}}",
   "command.project.copyID": "Kopier prosjekt-ID",
   "command.session.copyID": "Kopier sesjons-ID",
   "server.row.incompatible":
-    "Denne serveren kjører OpenCode {{version}}, som ikke er kompatibel med denne appen. Oppgrader den til OpenCode V2 for å fortsette.",
+    "Denne serveren kjører OpenBots {{version}}, som ikke er kompatibel med denne appen. Oppgrader den til OpenBots V2 for å fortsette.",
   "toast.session.copyID.failed.title": "Kunne ikke kopiere sesjons-ID-en",
   "toast.session.copyID.failed.description": "Det oppstod en feil under kopiering av sesjons-ID-en",
   "toast.project.copyID.failed.title": "Kunne ikke kopiere prosjekt-ID-en",
@@ -939,7 +939,7 @@ export const dict = {
   "error.page.action.reload": "Last inn på nytt",
   "session.error.incompatible": "Denne serverversjonen støttes ikke",
   "session.error.incompatible.description":
-    "{{server}} kjører OpenCode {{version}}, som ikke er kompatibel med denne appen. Oppgrader serveren til OpenCode V2 for å fortsette.",
+    "{{server}} kjører OpenBots {{version}}, som ikke er kompatibel med denne appen. Oppgrader serveren til OpenBots V2 for å fortsette.",
   "session.background.moveInline": "Trykk på {{keybind}} for å flytte pågående arbeid til bakgrunnen",
   "settings.general.row.terminalPlacement.title": "Terminalplassering",
   "settings.general.row.terminalPlacement.description": "Velg hvor terminalen åpnes i sesjoner",

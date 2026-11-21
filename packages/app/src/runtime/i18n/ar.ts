@@ -150,7 +150,7 @@ export const dict = {
   "dialog.model.empty": "لا توجد نتائج للنماذج",
   "dialog.model.manage": "إدارة النماذج",
   "dialog.model.manage.description": "تخصيص النماذج التي تظهر في محدد النماذج.",
-  "dialog.model.unpaid.freeModels.title": "نماذج مجانية مقدمة من OpenCode",
+  "dialog.model.unpaid.freeModels.title": "نماذج مجانية مقدمة من OpenBots",
   "dialog.model.unpaid.addMore.title": "إضافة المزيد من النماذج من موفرين مشهورين",
   "dialog.model.unpaid.viewMoreProviders": "عرض أكثر من 70 موفرًا إضافيًا",
   "dialog.provider.viewAll": "عرض المزيد من الموفرين",
@@ -163,7 +163,7 @@ export const dict = {
   "provider.connect.status.waiting": "في انتظار التفويض…",
   "provider.connect.status.failed": "فشل التفويض: {{error}}",
   "provider.connect.apiKey.description":
-    "أدخل مفتاح API الخاص بـ {{provider}} لتوصيل حسابك واستخدام نماذج {{provider}} في OpenCode.",
+    "أدخل مفتاح API الخاص بـ {{provider}} لتوصيل حسابك واستخدام نماذج {{provider}} في OpenBots.",
   "provider.connect.apiKey.label": "مفتاح API لـ {{provider}}",
   "provider.connect.apiKey.placeholder": "مفتاح API",
   "provider.connect.apiKey.required": "مفتاح API مطلوب",
@@ -677,7 +677,7 @@ export const dict = {
   "command.project.copyID": "نسخ معرّف المشروع",
   "command.session.copyID": "نسخ معرّف الجلسة",
   "server.row.incompatible":
-    "يعمل هذا الخادم بإصدار OpenCode \u2068{{version}}\u2069، وهو غير متوافق مع هذا التطبيق. رقِّه إلى OpenCode V2 للمتابعة.",
+    "يعمل هذا الخادم بإصدار OpenBots \u2068{{version}}\u2069، وهو غير متوافق مع هذا التطبيق. رقِّه إلى OpenBots V2 للمتابعة.",
   "toast.session.copyID.failed.title": "فشل نسخ معرّف الجلسة",
   "toast.session.copyID.failed.description": "حدث خطأ أثناء نسخ معرّف الجلسة",
   "toast.project.copyID.failed.title": "فشل نسخ معرّف المشروع",
@@ -687,7 +687,7 @@ export const dict = {
   "error.page.action.reload": "إعادة التحميل",
   "session.error.incompatible": "إصدار هذا الخادم غير مدعوم",
   "session.error.incompatible.description":
-    "يعمل \u2068{{server}}\u2069 بإصدار OpenCode \u2068{{version}}\u2069، وهو غير متوافق مع هذا التطبيق. رقِّ الخادم إلى OpenCode V2 للمتابعة.",
+    "يعمل \u2068{{server}}\u2069 بإصدار OpenBots \u2068{{version}}\u2069، وهو غير متوافق مع هذا التطبيق. رقِّ الخادم إلى OpenBots V2 للمتابعة.",
   "session.background.moveInline": "اضغط على \u2068{{keybind}}\u2069 لنقل العمل الجاري إلى الخلفية",
   "session.background.runningCount.zero": "العناصر قيد التشغيل في الخلفية: {{count}}",
   "session.background.runningCount.two": "عدد العناصر قيد التشغيل في الخلفية: {{count}}",
@@ -700,7 +700,7 @@ export const dict = {
   "desktop.menu.installCli": "تثبيت CLI...",
   "desktop.cli.installed.title": "تم تثبيت CLI",
   "desktop.cli.installed.message":
-    "تم تثبيت CLI في \u2068{{path}}\u2069\n\nأعد تشغيل المحطة الطرفية لاستخدام الأمر 'opencode2'.",
+    "تم تثبيت CLI في \u2068{{path}}\u2069\n\nأعد تشغيل المحطة الطرفية لاستخدام الأمر 'openbots'.",
   "desktop.cli.failed.title": "فشل التثبيت",
   "desktop.cli.failed.message": "فشل تثبيت CLI: \u2068{{error}}\u2069",
   "dialog.server.menu.hide": "إخفاء من قائمة المشاريع",
@@ -781,7 +781,7 @@ export const dict = {
   "settings.about.firstIllustrated": "رُسم أول مرة في \u2068London, England\u2069",
   "settings.about.website": "\u2068www.opencode.ai\u2069",
   "settings.about.description": "\u2068OpenBots Editor\u2069، وكيل البرمجة مفتوح المصدر",
-  "settings.about.trademark": "\u2068OpenCode\u2069 علامة تجارية مسجلة لشركة \u2068Anomaly Innovations, Inc.\u2069",
+  "settings.about.trademark": "\u2068OpenBots\u2069 علامة تجارية مسجلة لشركة \u2068Anomaly Innovations, Inc.\u2069",
   "settings.about.typeset": "منضّد بخطي \u2068Inter\u2069 و\u2068IBM Plex Mono\u2069",
   "settings.about.tagline": "لا يستطيع الذكاء الاصطناعي بناء برمجيات رائعة من دونك",
   "settings.about.copyright": "© \u2068Anomaly Innovations, Inc.\u2069",
