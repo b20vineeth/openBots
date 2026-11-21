@@ -3,6 +3,7 @@ export * as BuildExecute from "./execute.js"
 import type { TaskPlan } from "@openbots/schema/task-plan"
 import { TaskVerification } from "@openbots/schema/task-verification"
 import type { FSUtil } from "@openbots/util/fs-util"
+import { randomUUID } from "node:crypto"
 import { Effect } from "effect"
 import { detect, type Detection, type Platform, type Stack } from "../build.js"
 import { SecretScrub } from "../secret-scrub.js"
@@ -72,6 +73,8 @@ export interface Outcome {
 }
 
 export interface Execution extends Prepared {
+  /** Unique per run, so two invocations of the same command are distinguishable in evidence. */
+  readonly id: string
   readonly status: TaskVerification.Status
   readonly classification: Classification
   readonly duration: number
@@ -156,6 +159,7 @@ export const run = Effect.fn("BuildExecute.run")(function* (input: Prepared, exe
   if (!outcome.ok)
     return {
       ...input,
+      id: randomUUID(),
       status: "blocked" as const,
       classification: "not_verified" as const,
       duration: at - started,
@@ -167,6 +171,7 @@ export const run = Effect.fn("BuildExecute.run")(function* (input: Prepared, exe
   const decided = classify(input.kind, outcome.value)
   return {
     ...input,
+    id: randomUUID(),
     status: decided.status,
     classification: decided.classification,
     duration: at - started,

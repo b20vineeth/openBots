@@ -48,6 +48,16 @@ const exited = async () => {
   return child.pid
 }
 
+/** A process that is still running, so ownership checks meet a pid that really exists. */
+const alive = () => {
+  const child = Bun.spawn([process.execPath, "-e", "setInterval(() => {}, 1000)"], {
+    stdout: "ignore",
+    stderr: "ignore",
+    stdin: "ignore",
+  })
+  return { pid: child.pid, stop: () => child.kill("SIGKILL") }
+}
+
 describe("sandbox drive allocation", () => {
   test("maps a free letter, records it, and releases it", () =>
     withLedger(async (ledger) => {
@@ -208,6 +218,83 @@ describe("sandbox drive recovery", () => {
       const reconciled = SandboxDrive.reconcile({ host: drives, ledger })
       expect(reconciled.released).toEqual([])
       expect(drives.table.get("Z:")).toBe("D:\\user\\projects")
+      await rm(root, { recursive: true, force: true })
+    }))
+
+  test("keeps a ledger record it cannot interpret instead of discarding it", () =>
+    withLedger(async (ledger) => {
+      const root = await project()
+      const drives = host()
+      drives.table.set("Z:", root)
+      // An ownerless record cannot authorize removing a drive, but it is the only trace of who may
+      // own it. Recovery must not destroy it while declining to act on it.
+      const unknown = [{ drive: "Z:", directory: root }, { drive: "Y:", note: "written by a newer build" }]
+      await writeFile(ledger, JSON.stringify(unknown))
+
+      const reconciled = SandboxDrive.reconcile({ host: drives, ledger })
+      expect(reconciled.released).toEqual([])
+      expect(drives.table.get("Z:")).toBe(root)
+      expect(JSON.parse(await readFile(ledger, "utf8"))).toEqual(unknown)
+      await rm(root, { recursive: true, force: true })
+    }))
+
+  test("reclaims a mapping whose pid was reused by a process started afterwards", () =>
+    withLedger(async (ledger) => {
+      const root = await project()
+      const drives = host()
+      const live = alive()
+      drives.table.set("Z:", root)
+      const startedAt = Date.now() - 60_000
+      // The recorded process died; its pid now belongs to a process that started after the mapping.
+      await writeFile(
+        ledger,
+        JSON.stringify([{ drive: "Z:", directory: root, pid: live.pid, startedAt, processStart: startedAt - 5_000 }]),
+      )
+
+      const reconciled = SandboxDrive.reconcile({
+        host: drives,
+        ledger,
+        startOf: () => Date.now() - 1_000,
+      })
+      live.stop()
+      expect(reconciled.released).toEqual(["Z:"])
+      expect(await readFile(ledger, "utf8")).toBe("[]")
+      await rm(root, { recursive: true, force: true })
+    }))
+
+  test("keeps a mapping whose live owner cannot be identified", () =>
+    withLedger(async (ledger) => {
+      const root = await project()
+      const drives = host()
+      const live = alive()
+      drives.table.set("Z:", root)
+      await writeFile(ledger, JSON.stringify([{ drive: "Z:", directory: root, pid: live.pid, startedAt: Date.now() }]))
+
+      // The pid exists but no start time can be read: ownership is unproven, so the drive stays.
+      const reconciled = SandboxDrive.reconcile({ host: drives, ledger, startOf: () => undefined })
+      live.stop()
+      expect(reconciled.released).toEqual([])
+      expect(drives.table.get("Z:")).toBe(root)
+      await rm(root, { recursive: true, force: true })
+    }))
+
+  test("keeps a mapping whose recorded start disagrees with a live process", () =>
+    withLedger(async (ledger) => {
+      const root = await project()
+      const drives = host()
+      const live = alive()
+      drives.table.set("Z:", root)
+      const startedAt = Date.now()
+      await writeFile(
+        ledger,
+        JSON.stringify([{ drive: "Z:", directory: root, pid: live.pid, startedAt, processStart: startedAt - 30_000 }]),
+      )
+
+      // The process started before the mapping, so it may be the owner under a wall-clock change.
+      const reconciled = SandboxDrive.reconcile({ host: drives, ledger, startOf: () => startedAt - 20_000 })
+      live.stop()
+      expect(reconciled.released).toEqual([])
+      expect(drives.table.get("Z:")).toBe(root)
       await rm(root, { recursive: true, force: true })
     }))
 

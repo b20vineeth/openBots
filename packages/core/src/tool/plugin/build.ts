@@ -55,6 +55,7 @@ const Input = Schema.Struct({
 })
 
 const Executed = Schema.Struct({
+  executionId: Schema.String,
   kind: Schema.Literals(["build", "test"]),
   stack: Schema.String,
   command: Schema.String,
@@ -98,10 +99,13 @@ const statusOf = (checks: readonly TaskVerification.Check[]): Output["status"] =
  * Evidence a task result can follow.
  *
  * An executed command points at itself so a reader can re-run it, and at the shell's capture file
- * through the check that carries it. A blocked command has no output to point at, so it is recorded
- * as `not_run` with its reason: recorded evidence that did not run must never aggregate into a pass.
+ * through the check that carries it. A command the planner refused never started, so it has no
+ * execution record and no output to point at; it is recorded once, as `not_run`, with its reason. A
+ * command that started and was blocked - cancelled, timed out, unstartable - already has an execution
+ * record, and must not be repeated here: two records for one run double-count File Activity and make
+ * the same refusal look like two attempts.
  */
-const evidenceOf = (input: {
+export const evidenceOf = (input: {
   readonly executions: readonly BuildExecute.Execution[]
   readonly checks: readonly TaskVerification.Check[]
 }): readonly TaskResult.Evidence[] => {
@@ -114,14 +118,16 @@ const evidenceOf = (input: {
         execution.kind,
         execution.status,
         execution.classification,
+        `run ${execution.id.slice(0, 8)}`,
         ...(execution.exit === undefined ? [] : [`exit ${execution.exit}`]),
         `${execution.duration}ms`,
       ].join(", "),
       status: execution.status === "failed" ? "failed" : execution.status === "blocked" ? "not_run" : "recorded",
     }),
   )
+  const started = new Set(input.executions.map((execution) => `build-${execution.kind}-${execution.index}`))
   const blocked = input.checks
-    .filter((check) => check.status === "blocked" && check.id.startsWith("build-"))
+    .filter((check) => check.status === "blocked" && check.id.startsWith("build-") && !started.has(check.id))
     .map(
       (check): TaskResult.Evidence => ({
         kind: check.method === "test" ? "unit_test" : "command",
@@ -265,6 +271,7 @@ export const Plugin = {
                 status: statusOf(checks),
                 checks: [...checks],
                 executions: result.executions.map((execution) => ({
+                  executionId: execution.id,
                   kind: execution.kind,
                   stack: execution.stack,
                   command: execution.command,

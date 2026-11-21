@@ -25,19 +25,19 @@ E, F and G are therefore **NOT STARTED** in implementation terms regardless of t
 
 | ID | Item | Priority | Status | Evidence / blocker |
 | --- | --- | --- | --- | --- |
-| A1 | npm/Node execution, `NODE_OPTIONS`, scratch path | P0 | **VERIFIED (Windows, this pass)** | Re-executed rather than trusted: launcher rebuilt (sha256 `eba44f5d…b151cc`) and all 7 npm cases pass through `build_verify` (§5) |
-| A2 | Windows sandbox drive allocation and recovery | P0 | **VERIFIED (Windows, real process)** | `Entry.pid` was recorded and never read, so a mapping whose owner died was kept whenever its directory survived; recovery now consults the recorded owner. Unit rules in `test/sandbox-drive.test.ts`; `test/sandbox-drive-integration.test.ts` kills a real allocating process with SIGKILL and proves a second process releases its drive and leaves an empty ledger (§5). Two-instance concurrent allocation still has injected-table coverage only. Residual host state in §6. |
-| A3 | Launcher provenance and integrity | P0 | IN PROGRESS | Development path records `sourceDigest`; packaged path unverified |
+| A1 | npm/Node execution, `NODE_OPTIONS`, scratch path | P0 | **VERIFIED (Windows, this pass)** | The scratch path was already correct. `Runtime.WindowsRuntime.requirements` *assigned* `NODE_OPTIONS`, discarding the user's options and applying the `node --test` isolation workaround to every Node process; the specification test failed. npm/npx now get the symlink flags, `node` gets none, `nodeOptions()` preserves user flags, drops code-loading flags (`--require`, `--import`, `--loader`, `--env-file`), and adds `--test-isolation=none` only to a command that starts Node's test runner. |
+| A2 | Windows sandbox drive allocation and recovery | P0 | **VERIFIED (Windows, real processes)** | Owner-aware recovery, plus this pass: the ledger is read-modify-written under an atomic directory lock, an owner is identified by pid *and* process start (a pid that started after the mapping is not the owner), unreadable records are preserved instead of dropped, and every removal is re-verified immediately before `subst /d`. Real-process tests: SIGKILL recovery and two concurrent allocators where only the dead owner's drive is released. Residual host state in §6. |
+| A3 | Launcher provenance and integrity | P0 | PARTIALLY VERIFIED | Implemented and exercised in a source checkout: manifest `sha256` of the launcher file (replacement detected as `hash_mismatch`), `sourceDigest` compared with `launcher.cs`, protocol version 2 required, and a confinement self-test that must allow and deny. A packaged artifact does not exist on this host, so the packaged path and signing-dependent controls remain unverified. |
 | A4 | Java and Maven execution | P0 | BLOCKED | Machine-wide JDK is not grantable to an AppContainer; a per-user JDK install needs user approval |
 | A5 | macOS confinement and execution | P0 | BLOCKED | No macOS host; `runtime.ts` correctly refuses every plan on Darwin |
-| B | `build_verify` execution evidence | P0 | IMPLEMENTED; duplicate-evidence defect open | Tool + production-interface tests exist; D-06 (duplicate blocked-command evidence) not started |
+| B | `build_verify` execution evidence | P0 | **FIXED this pass (D-06)** | A blocked command that had started produced two records: one from its execution and one from its own check. Evidence now derives a second record only from a planner-blocked check that never produced an execution, and every run carries a unique `executionId`. Retries remain separate records. New gate: `test/tool-build-evidence.test.ts`. |
 | C | Context budget, compaction, security | P0 | PARTIALLY VERIFIED | See C-01…C-04 |
 | C-01 | Legacy `opencode` identifiers in outbound headers | P0 | **VERIFIED FIXED** | `bun test test/session-compaction.test.ts` → 26 pass / 0 fail on `9c61d890`; `App.make()`/`App.useragent()` are OpenBots (`packages/core/src/app.ts`). The Gate A audit's failure no longer reproduces. |
 | C-02 | Desktop compaction action, usage indicator, status | P1 | NOT STARTED | TUI-only today |
 | C-03 | Model-aware token estimation and pre-dispatch overflow check | P1 | NOT STARTED | `util/token.ts` is `length / 4`; overflow is detected after provider rejection |
 | C-04 | Compaction security: summaries untrusted, redaction, retention | P0 | IN PROGRESS | Additive compaction and `tool-output.ts` redaction/truncation exist; no regression test proves a summary cannot override instructions |
 | D1 | Database agent references nonexistent tools | P0 | **IMPLEMENTED this pass** | Fixed in `packages/core/src/builtin-agent.ts`; catalogue held `sql`, `schema-inspection`, `query-plan`, `migrations`, none registered. Gate: `test/builtin-agent-tools.test.ts` |
-| D2 | Remaining legacy `opencode` identifiers (paths, temp dirs, watchers) | P0 | **IMPLEMENTED and suite-verified** | Discovery is `openbots.json(c)`, `.openbots`, `%ProgramData%\openbots` and `ai.openbots.managed`; `opencode.json(c)`, project `.opencode`, the legacy system directory and `ai.opencode.managed` are read below them (§8). Test roots are `openbots-core-test-*`, the built-in guide is `skill/openbots.md`, plans live in `~/.openbots/plan`, and the skill watch is OpenBots-first with legacy read-only. `test/config/config.test.ts` 50 pass / 0 fail. Remaining: git snapshot artifacts (§6). |
+| D2 | Remaining legacy `opencode` identifiers (paths, temp dirs, watchers) | P0 | **IMPLEMENTED and suite-verified; header renamed this pass** | Discovery is `openbots.json(c)`, `.openbots`, `%ProgramData%\openbots` and `ai.openbots.managed`; `opencode.json(c)`, project `.opencode`, the legacy system directory and `ai.opencode.managed` are read below them (§8). Test roots are `openbots-core-test-*`, the built-in guide is `skill/openbots.md`, plans live in `~/.openbots/plan`, and the skill watch is OpenBots-first with legacy read-only. `test/config/config.test.ts` 50 pass / 0 fail. Remaining: git snapshot artifacts (§6). |
 | D3 | Agent configuration consistency | P0 | **IMPLEMENTED this pass** | The same gate validates tool references, delegation targets and duplicate declarations. Provider/model availability and skill/plugin enablement remain open. |
 | E | `script_execute` | P1 | NOT STARTED | Architecture only (`doc/audit/script-execution/GATE-A-AUDIT.md`) |
 | F | Java codebase analysis | P0 | NOT STARTED | Architecture only; the existing parser extractor (`parser/extract/java.ts`) is syntax-only |
@@ -91,6 +91,13 @@ catalogue repeats a tool. It is a real registry comparison, not a copy of the ca
 | D2 skills, plans and drive rules | `bun test test/skill.test.ts test/skill-edit.test.ts test/tool-skill.test.ts test/sandbox-drive.test.ts` | 23 pass, 0 fail |
 | Full lint/typecheck after D2 | `bun run check` | **34/34 tasks successful**, exit 0 |
 | Unrelated config failures are pre-existing | `git stash`, then the same suites on the unchanged tree | `ConfigAgentPlugin` V2 fields, `ConfigNormalize` round-trip, `ConfigProviderPlugin` built-in routes and the `command subagents` timeouts fail there too (4–5 failures) |
+| A2 identity, locking and real concurrency | `bun test test/sandbox-drive.test.ts test/sandbox-drive-integration.test.ts` | **pass**: reused-pid reclamation, unidentifiable and unreadable records retained, two real allocators, only the dead owner's drive released |
+| A1 Node options (unit) | `bun test test/windows-runtime.test.ts test/sandbox-drive.test.ts test/sandbox-drive-integration.test.ts test/build-execute.test.ts test/generate.test.ts` | **91 pass, 0 fail** |
+| D-06 evidence | `bun test test/tool-build-evidence.test.ts test/build-execute.test.ts test/task-context.test.ts` | **54 pass, 0 fail** |
+| Agent catalogue gate | `bun test test/builtin-agent-tools.test.ts test/builtin-agent.test.ts` | **13 pass, 0 fail** |
+| A1 npm suite, re-run against the new merge | `bun test test/tool-build-integration.test.ts -t "npm projects"` (6 cases) and `-t "selects one npm package of a monorepo"` (1 case) | **all 7 pass, exit 0** (36 s and 8 s); the isolated re-run of the first case exposed the full-path detection defect above, which the base-name matcher fixes |
+| A1/A2/D-06 combined gate | `bun test test/windows-runtime.test.ts test/sandbox-drive.test.ts test/sandbox-drive-integration.test.ts test/tool-build-evidence.test.ts` | **49 pass, 0 fail** |
+| Launcher artifact integrity | manifest hash vs file hash (`sha256`) | **match** (`dfd06c19…4e53`); a rebuild was refused by the OS because a prior test run still held the binary, which is why the artifact was verified rather than regenerated |
 | A2 residue after those runs | `subst`; `ls "$TEMP" | grep -E "^ob-sbx-|^openbots-tool-"` | no `ob-sbx-*` scratch tree from this run; **residual pre-existing state in §7** |
 | Full lint/typecheck | `bun run check` | **34/34 tasks successful**, exit 0 (`check` = `lint` + `typecheck`) |
 
@@ -129,6 +136,48 @@ ledger evidence. They are reported, not guessed at; clearing them is a user deci
 5. B: unique execution IDs and duplicate-evidence suppression with retry preserved.
 6. E/F/G: implement from their Gate A audits; G2 stays blocked until G1 and its security gates pass.
 7. A4/A5: blocked on user approval for a per-user JDK and on macOS infrastructure.
+
+## 10. Gate 1 runtime pass (this pass)
+
+**A2 — drive ownership was rebuildable but not identifiable.** Root causes: the ledger was written by
+an unlocked read-modify-write, so two instances could lose each other's entry; ownership was a pid
+liveness check with no process identity, so a reused pid made a dead owner look alive; and a record the
+loader could not parse was filtered out and then erased by the next save. Corrections: an atomic
+directory lock around every read-modify-write (with stale-lock recovery and a bounded wait that fails
+open, because losing a record leaks a letter while never removing a live drive); an owner identity of
+pid plus process start, where a pid that started after the mapping is not the owner and every other
+unproven case is retained; unreadable records carried forward verbatim; and a re-verification of the
+letter immediately before `subst /d`. Two further guards came out of review: a ledger that cannot be
+written never fails a command that is otherwise ready (the in-process lease still releases the drive),
+and an entry with no recorded start time is unverifiable rather than reclaimable. Real-process coverage: SIGKILL recovery, two concurrent
+allocators, and a survivor that releases only the dead instance's drive. Not done: no test forces an
+OS-level `TerminateProcess` on the *launcher* (the execution owner is the host process), and the
+M:–V: mappings on this host remain untouched because their ownership is unproven.
+
+**A1 — `NODE_OPTIONS` was assigned, not merged.** Root cause: `requirements()` returned a complete
+value that replaced the user's, and it carried `--test-isolation=none` for every Node executable even
+though the flag only affects Node's test runner. The repository's own specification test failed.
+Correction: npm/npx get the two symlink flags, `node` gets none, `nodeOptions()` keeps user flags,
+takes the module name with a dropped code-loading flag, and adds the isolation flag only when the
+command starts Node's runner (`node --test`, `npm test`). Moving that flag out of the requirement
+exposed a second defect: detection matched the bare executable name, but the shell passes the
+*resolved, quoted* path (`"…\\npm.cmd" run test`), so `node --test` ran without the workaround and
+timed out at 240 s inside the container. Detection now matches the executable's base name, and the
+full-path form has its own regression test.
+
+**D-06 — one blocked run produced two evidence records.** Root cause: `evidenceOf` built one record
+per execution and a second per `blocked` check whose id starts with `build-`; a cancelled or
+unstartable command has both. Correction: a second record is built only for a check with no matching
+execution, so planner refusals stay visible and started-but-blocked runs appear once. Every execution
+now carries a unique `executionId` that is recorded in its evidence note, and retries stay separate.
+
+**Namespace.** The last application-owned legacy header, `x-opencode-session`, is now
+`x-openbots-session`. Remaining legacy names are the git snapshot artifacts, the v1 database import
+source, and third-party/provider identifiers (`@opencode/*` service tags, `opencode-go`,
+`opencode-cli`, `opencode-pty`).
+
+**Not started in this pass.** Extending agent validation to runtime availability (disabled plugins,
+unavailable tools) beyond the registry comparison; packaged-launcher verification; macOS; the JDK.
 
 ## 8. D2 namespace migration (this pass)
 

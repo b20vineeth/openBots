@@ -60,7 +60,9 @@ export function reconcile() {
   if (process.platform !== "win32") return { released: [], retained: 0 }
   if (reconciled) return { released: [], retained: 0 }
   reconciled = true
-  return SandboxDrive.reconcile({ host, ledger: SandboxDrive.ledgerPath() })
+  // Identifying a reused pid needs the other process's start time, which only the platform can
+  // answer. Without it the entry stays unverifiable and is retained.
+  return SandboxDrive.reconcile({ host, ledger: SandboxDrive.ledgerPath(), startOf: SandboxDrive.startTimeOf })
 }
 
 let reconciled = false
