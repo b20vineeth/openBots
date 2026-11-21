@@ -22,15 +22,19 @@ export const Status = Schema.Literals(["completed", "failed", "cancelled", "skip
 export type Status = typeof Status.Type
 
 export const Evidence = Schema.Struct({
-  kind: Schema.Literals(["session", "file", "command", "url", "e2e_test", "browser"]),
+  kind: Schema.Literals(["session", "file", "command", "unit_test", "url", "e2e_test", "browser"]),
   /**
    * Where to look: a session ID, a workspace path, a command, a URL, a Playwright result file
    * for `e2e_test`, or an artifact path for `browser`.
    */
   reference: Schema.String,
   note: optional(Schema.String),
-  /** `failed` marks a check that really ran and did not pass; absent means merely recorded. */
-  status: optional(Schema.Literals(["recorded", "failed"])),
+  /**
+   * `failed` marks a check that really ran and did not pass. `not_run` marks evidence that exists
+   * but never executed (blocked or cancelled), so it cannot aggregate into a passing verification.
+   * Absent means merely recorded.
+   */
+  status: optional(Schema.Literals(["recorded", "failed", "not_run"])),
 }).annotate({ identifier: "TaskResult.Evidence" })
 export type Evidence = typeof Evidence.Type
 

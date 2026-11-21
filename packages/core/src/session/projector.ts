@@ -638,6 +638,10 @@ const evidenceKind = (kind: TaskResult.Evidence["kind"]): TaskHistory.EvidenceTy
       return "file_changed"
     case "command":
       return "command"
+    // A build verifier's test command is a unit-test result a reviewer can re-read; a build
+    // command stays a command, which is the type the verification report already aggregates.
+    case "unit_test":
+      return "unit_test"
     case "url":
       return "api"
     // A recorded Playwright run is a test result an independent reviewer can re-read; the

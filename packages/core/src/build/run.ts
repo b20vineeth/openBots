@@ -4,6 +4,7 @@ import type { TaskPlan } from "@openbots/schema/task-plan"
 import type { Tool } from "@openbots/schema/tool"
 import type { FSUtil } from "@openbots/util/fs-util"
 import { Effect } from "effect"
+import { ChangeSet } from "../change-set.js"
 import { Config } from "../config.js"
 import { Environment } from "../environment/index.js"
 import { FileAccess } from "../file-access.js"
@@ -45,6 +46,7 @@ export const run = Effect.fn("BuildRun.run")(function* (input: RunInput) {
   const environment = yield* Environment.Service
   const config = yield* Config.Service
   const shells = yield* Shell.Service
+  const changeSet = yield* ChangeSet.Service
 
   return yield* BuildExecute.verify(
     {
@@ -59,6 +61,13 @@ export const run = Effect.fn("BuildRun.run")(function* (input: RunInput) {
     },
     (prepared) =>
       Effect.gen(function* () {
+        // A command that already failed unchanged is refused here for the same reason the shell
+        // tool refuses it: the failure needs a diagnosis, not an identical rerun.
+        yield* changeSet.checkCommand({ sessionID: input.context.sessionID, command: prepared.command }).pipe(
+          Effect.mapError(
+            (error) => new Error(`Build command was not retried unchanged: ${error.message}`),
+          ),
+        )
         const started = yield* shells.create(
           {
             command: prepared.command,
@@ -74,6 +83,11 @@ export const run = Effect.fn("BuildRun.run")(function* (input: RunInput) {
         )
         const result = yield* shells.result(started)
         const output = ShellResult.output(result)
+        yield* changeSet.recordCommand({
+          sessionID: input.context.sessionID,
+          command: prepared.command,
+          failed: output.timeout === true || (output.exit !== undefined && output.exit !== 0),
+        })
         return {
           status:
             output.timeout === true ? ("timeout" as const) : output.signal !== undefined ? ("killed" as const) : ("exited" as const),

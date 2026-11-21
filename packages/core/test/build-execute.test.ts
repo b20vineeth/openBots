@@ -243,6 +243,34 @@ describe("classification", () => {
   )
 
   it.effect(
+    "blocks a command the shell could not start instead of blaming the project",
+    promise(async () => {
+      const powershell =
+        "& : The term 'C:\\Python314\\python.EXE' is not recognized as the name of a cmdlet, function, script file, or operable program."
+      const cmd = "'mvn' is not recognized as an internal or external command, operable program or batch file."
+      const sh = "sh: 1: pytest: not found"
+
+      expect(await run({ exit: 1, output: powershell }, "test")).toMatchObject({
+        status: "blocked",
+        classification: "missing_executable",
+      })
+      expect(await run({ exit: 1, output: cmd })).toMatchObject({
+        status: "blocked",
+        classification: "missing_executable",
+      })
+      expect(await run({ exit: 1, output: sh }, "test")).toMatchObject({
+        status: "blocked",
+        classification: "missing_executable",
+      })
+      // An ordinary compiler or test failure keeps its own classification.
+      expect(await run({ exit: 1, output: "Calculator.java:3: error: ';' expected" })).toMatchObject({
+        status: "failed",
+        classification: "failed_build",
+      })
+    }),
+  )
+
+  it.effect(
     "blocks a run that reported no exit code",
     promise(async () => {
       expect(await run({ exit: undefined })).toMatchObject({ status: "blocked", classification: "not_verified" })

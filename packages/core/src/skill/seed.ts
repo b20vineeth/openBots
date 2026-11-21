@@ -9,6 +9,7 @@ import { ConfigMarkdown } from "../config/markdown.js"
 import { SkillImport } from "./import.js"
 import architecturePatterns from "./seed/architecture-diagram-generator/references/architecture-patterns.md" with { type: "text" }
 import architecture from "./seed/architecture-diagram-generator/SKILL.md" with { type: "text" }
+import buildTestVerification from "./seed/build-test-verification/SKILL.md" with { type: "text" }
 import chartTypes from "./seed/chart-generator/references/chart-types.md" with { type: "text" }
 import chart from "./seed/chart-generator/SKILL.md" with { type: "text" }
 import diagramTypes from "./seed/diagram-generator/references/diagram-types.md" with { type: "text" }
@@ -32,6 +33,11 @@ const seeds: ReadonlyArray<Seed> = [
     id: "release-notes-generator",
     title: "Release Notes Generator",
     files: { "SKILL.md": releaseNotes },
+  },
+  {
+    id: "build-test-verification",
+    title: "Build, Test & Verification",
+    files: { "SKILL.md": buildTestVerification },
   },
   {
     id: "diagram-generator",

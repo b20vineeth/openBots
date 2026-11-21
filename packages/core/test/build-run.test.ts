@@ -13,6 +13,7 @@ import { LayerNode } from "@openbots/util/effect/layer-node"
 import { filesystem } from "@openbots/util/effect/app-node-platform"
 import { Database } from "@openbots/core/database/database"
 import { Bus } from "@openbots/core/bus"
+import { ChangeSet } from "@openbots/core/change-set"
 import { FSUtil } from "@openbots/util/fs-util"
 import { Global } from "@openbots/util/global"
 import { Location } from "@openbots/core/location"
@@ -131,7 +132,9 @@ const run = (root: string, overrides: Partial<Omit<BuildRun.RunInput, "planID" |
       shell,
       timeout: 20_000,
       ...overrides,
-    })
+      // Duplicate-command protection is a policy this suite does not exercise; the build path is
+      // what is under test here, and ChangeSet's own suite covers the refusal.
+    }).pipe(Effect.provide(ChangeSet.noopLayer))
   })
 
 describe("BuildRun.run", () => {

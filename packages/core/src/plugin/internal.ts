@@ -78,6 +78,7 @@ import { Skill } from "../skill.js"
 import { SkillDiscovery } from "../skill/discovery.js"
 import { Watcher } from "../filesystem/watcher.js"
 import { PatchTool } from "../tool/plugin/patch.js"
+import { BuildTool } from "../tool/plugin/build.js"
 import { CodeTool } from "../tool/plugin/code.js"
 import { EditTool } from "../tool/plugin/edit.js"
 import { GlobTool } from "../tool/plugin/glob.js"
@@ -279,6 +280,7 @@ const pre = [
   QuestionTool.Plugin,
   ReadTool.Plugin,
   ShellTool.Plugin,
+  BuildTool.Plugin,
   SkillTool.Plugin,
   KnowledgeTool.Plugin,
   SubagentTool.Plugin,
