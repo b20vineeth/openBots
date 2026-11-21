@@ -26,7 +26,7 @@ E, F and G are therefore **NOT STARTED** in implementation terms regardless of t
 | ID | Item | Priority | Status | Evidence / blocker |
 | --- | --- | --- | --- | --- |
 | A1 | npm/Node execution, `NODE_OPTIONS`, scratch path | P0 | **VERIFIED (Windows, this pass)** | The scratch path was already correct. `Runtime.WindowsRuntime.requirements` *assigned* `NODE_OPTIONS`, discarding the user's options and applying the `node --test` isolation workaround to every Node process; the specification test failed. npm/npx now get the symlink flags, `node` gets none, `nodeOptions()` preserves user flags, drops code-loading flags (`--require`, `--import`, `--loader`, `--env-file`), and adds `--test-isolation=none` only to a command that starts Node's test runner. |
-| A2 | Windows sandbox drive allocation and recovery | P0 | **VERIFIED (Windows, real processes)** | Owner-aware recovery, plus this pass: the ledger is read-modify-written under an atomic directory lock, an owner is identified by pid *and* process start (a pid that started after the mapping is not the owner), unreadable records are preserved instead of dropped, and every removal is re-verified immediately before `subst /d`. Real-process tests: SIGKILL recovery and two concurrent allocators where only the dead owner's drive is released. Residual host state in §6. |
+| A2 | Windows sandbox drive allocation and recovery | P0 | **VERIFIED (Windows, real processes)** | Owner-aware recovery, plus this pass: the ledger is read-modify-written under an atomic directory lock, an owner is identified by pid *and* process start (a pid that started after the mapping is not the owner), unreadable records are preserved instead of dropped, and every removal is re-verified immediately before `subst /d`. Real-process tests: SIGKILL recovery and two concurrent allocators where only the dead owner's drive is released. Residual host state in §6. A later pass made allocation a recoverable transaction with fail-closed recording (§14). |
 | A3 | Launcher provenance and integrity | P0 | PARTIALLY VERIFIED | Implemented and exercised in a source checkout: manifest `sha256` of the launcher file (replacement detected as `hash_mismatch`), `sourceDigest` compared with `launcher.cs`, protocol version 2 required, and a confinement self-test that must allow and deny. A packaged artifact does not exist on this host, so the packaged path and signing-dependent controls remain unverified. |
 | A4 | Java and Maven execution | P0 | BLOCKED | Machine-wide JDK is not grantable to an AppContainer; a per-user JDK install needs user approval |
 | A5 | macOS confinement and execution | P0 | BLOCKED | No macOS host; `runtime.ts` correctly refuses every plan on Darwin |
@@ -293,3 +293,53 @@ Evidence: migration 15 pass; server header boundary 5 pass; core/protocol/server
 `check:generated` exit 0; live server `status 200`, `apply 200`, unconfirmed `400`, legacy header `200`,
 conflicting headers `400`. Core config suite 278 pass / 1 skip / 4 fail, all four reproduced on the
 merged `main` tree. Gate 1 decision: **NEEDS FIXES** — the user-facing upgrade prompt is missing.
+
+
+## 14. Gate 2 reconciliation and sandbox transaction (this pass)
+
+Branch `fix/OB-p0-gate2-runtime-security`, worktree `.worktrees/OB-p0-gate2`, based on `origin/main`
+at `b4431e4d`. Full report: `doc/p0/GATE2-RUNTIME-SECURITY.md`.
+
+### 14.1 "Missing sandbox ledger" is a stale-checkout artifact
+
+| Fact | Evidence |
+| --- | --- |
+| The primary checkout is not on `main` | `git status -b` at the repo root: `## fix/OB-project-folder-icons…origin/fix/OB-project-folder-icons`, `92914f67` |
+| `origin/main` is `b4431e4d` | `git rev-parse origin/main` after `git fetch --all --prune` |
+| Every cited commit is in `main` | `5282f82c`, `6cc58e26`, `894b47e9`, `daef092d`, `b4431e4d` are all ancestors of `origin/main`; `19f0198a` is not |
+| The ledger exists in `main` | `packages/core/src/shell/drive.ts` present (18,810 bytes at `b4431e4d`), imported by `packages/core/src/shell/sandbox.ts` |
+| The tests exist and pass | `packages/core/test/sandbox-drive.test.ts` 15 pass on `b4431e4d` |
+| No commit ever removed it | `git log --diff-filter=D -- packages/core/src/shell/drive.ts` is empty |
+| PR #125 did not touch the sandbox | `git diff --stat daef092d b4431e4d -- packages/core/src/shell packages/core/test` touches only `test/config/migration.test.ts` |
+
+Root cause: the audit inspected the root worktree, which predates the drive-ledger commits. Nothing was
+recovered from history and no newer correction was overwritten.
+
+### 14.2 Allocation is now a transaction (A2 follow-up)
+
+Confirmed defects in the recovery-aware implementation:
+
+1. `acquire` mapped the letter, then wrote the record; a failure or crash between the two left an
+   untracked executable mapping.
+2. The record write swallowed its error and the lease was returned anyway — a fail-open path.
+3. The lock did not cover the check-then-map window and the lenient path proceeded unlocked after a
+   timeout, so two instances could map the same letter and `subst` would retarget one.
+4. `reconcile` unmapped a reclaimed drive but left the letter in the process-wide `live` set, blocking
+   it for the rest of the process's life.
+
+Correction: allocation runs under a strict lock as intent → map → verify → complete, exposing the
+drive only after the ownership record is durable; an unrecordable letter is never mapped; a failed
+completion write is rolled back; allocation declines rather than proceeding unlocked; interrupted
+intents are reconciled by the existing ownership rules; and reclamation clears the `live` set.
+
+Verification: `bun test test/sandbox-drive.test.ts` **20 pass / 0 fail**; real-process suite
+`-t "ledger across real processes"` **2 pass / 0 fail**; core `bun run typecheck` **0 errors, 2,117 files**.
+The two `subst`-backed tests are **BLOCKED** on this host: all 14 letters are mapped, ten of them
+unattributable and four pointing at deleted test directories that `subst /d` refuses to remove (§6).
+
+### 14.3 Still open
+
+Gate 1 desktop acceptance, the migration prompt and its translations, the application E2E stall, the
+runtime availability service and its UI, execution-time revalidation, project authorization
+revocation, packaged launcher verification, credential/provider checks and the remaining regression
+failures are **not done**; see `doc/p0/GATE2-RUNTIME-SECURITY.md` §5.
