@@ -11,7 +11,7 @@ export type MigrationCategory = "projects" | "conversations" | "settings" | "pro
  */
 export type MigrationStage = "checking" | "restoring" | "verifying" | "refreshing"
 
-export type MigrationPanel = "offer" | "details" | "decline" | "progress" | "conflict" | "error" | "complete"
+export type MigrationPanel = "offer" | "decline" | "progress" | "conflict" | "error" | "complete"
 
 /**
  * `available` and `conflict` are the two phases that still hold legacy data the canonical tree does not.

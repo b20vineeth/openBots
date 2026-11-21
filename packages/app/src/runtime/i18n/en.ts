@@ -32,9 +32,9 @@ export const dict = {
   "command.category.settings": "Settings",
   "command.logs.export": "Export logs",
 
-  "migration.dialog.title": "Restore your existing OpenBots workspace",
+  "migration.dialog.title": "Restore your workspace",
   "migration.dialog.description":
-    "Existing workspace data was detected. Restore your projects, conversations and settings to continue using OpenBots.",
+    "Restore your existing projects, conversations and settings to continue using OpenBots.",
   "migration.dialog.keep": "Your original files will remain unchanged.",
   "migration.dialog.only":
     "Only workspace data is copied. Credentials stay encrypted and are never shown here.",
@@ -44,12 +44,14 @@ export const dict = {
   "migration.category.providers": "Provider configurations",
   "migration.category.skills": "Skills",
   "migration.category.plans": "Plans",
+  "migration.category.showMore": "Show {{count}} more",
+  "migration.category.showLess": "Show less",
   "migration.action.restore": "Restore Workspace",
   "migration.action.restorePartial": "Restore non-conflicting data",
   "migration.action.restoring": "Restoring…",
   "migration.action.details": "View Details",
   "migration.action.hideDetails": "Hide details",
-  "migration.action.continue": "Continue Without Restoring",
+  "migration.action.continue": "Restore Later",
   "migration.action.close": "Close",
   "migration.action.cancel": "Cancel",
   "migration.action.retry": "Try again",

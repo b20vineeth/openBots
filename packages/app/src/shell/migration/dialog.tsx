@@ -1,7 +1,9 @@
 import { Button } from "@openbots/ui/button"
-import { Dialog, DialogBody, DialogFooter, DialogHeader, DialogTitle } from "@openbots/ui/dialog"
-import { Divider } from "@openbots/ui/divider"
-import { For, Show } from "solid-js"
+import { Collapsible } from "@openbots/ui/collapsible"
+import { Dialog, DialogBody, DialogFooter, DialogHeader, DialogTitleGroup } from "@openbots/ui/dialog"
+import { Icon, type IconProps } from "@openbots/ui/icon"
+import { Loader } from "@openbots/ui/loader"
+import { createSignal, For, Show } from "solid-js"
 import { useLanguage } from "@/runtime/i18n/language"
 import {
   categoryCount,
@@ -11,6 +13,7 @@ import {
   type MigrationStage,
   type MigrationStatus,
 } from "./model"
+import "./dialog.css"
 
 const categoryLabel: Record<MigrationCategory, Parameters<ReturnType<typeof useLanguage>["t"]>[0]> = {
   projects: "migration.category.projects",
@@ -21,6 +24,15 @@ const categoryLabel: Record<MigrationCategory, Parameters<ReturnType<typeof useL
   plans: "migration.category.plans",
 }
 
+const categoryIcon: Record<MigrationCategory, IconProps["name"]> = {
+  projects: "folder",
+  conversations: "comment",
+  settings: "sliders",
+  providers: "plug",
+  skills: "brain",
+  plans: "checklist",
+}
+
 const stageLabel: Record<MigrationStage, Parameters<ReturnType<typeof useLanguage>["t"]>[0]> = {
   checking: "migration.progress.checking",
   restoring: "migration.progress.restoring",
@@ -29,6 +41,12 @@ const stageLabel: Record<MigrationStage, Parameters<ReturnType<typeof useLanguag
 }
 
 const stages: MigrationStage[] = ["restoring", "verifying", "refreshing"]
+
+/**
+ * A summary longer than this folds the remainder into one expandable section, so a large detected set
+ * keeps the dialog inside its height budget instead of pushing the footer off screen.
+ */
+const VISIBLE_CATEGORIES = 5
 
 export function MigrationDialog(props: {
   status: MigrationStatus
@@ -42,7 +60,10 @@ export function MigrationDialog(props: {
   onClose: () => void
 }) {
   const language = useLanguage()
+  const [expanded, setExpanded] = createSignal(false)
   const categories = () => detectedCategories(props.status)
+  const visible = () => categories().slice(0, VISIBLE_CATEGORIES)
+  const hidden = () => categories().slice(VISIBLE_CATEGORIES)
 
   const title = () => {
     if (props.panel === "complete") return language.t("migration.complete.title")
@@ -56,88 +77,89 @@ export function MigrationDialog(props: {
     return language.t("migration.dialog.title")
   }
 
+  const description = () => {
+    if (props.panel === "complete") return language.t("migration.complete.description")
+
+    if (props.panel === "conflict") return language.t("migration.conflict.description")
+
+    if (props.panel === "error") return language.t("migration.error.hint")
+
+    if (props.panel === "decline") return language.t("migration.decline.description")
+
+    if (props.panel === "progress") return language.t("migration.progress.keepOpen")
+
+    return language.t("migration.dialog.description")
+  }
+
+  const stageState = (item: MigrationStage) => {
+    const current = props.stage ?? "restoring"
+
+    if (item === current) return "current"
+
+    return stages.indexOf(item) < stages.indexOf(current) ? "done" : "pending"
+  }
+
+  const categoryRow = (category: MigrationCategory) => (
+    <div data-slot="migration-category">
+      <Icon name={categoryIcon[category]} size="small" />
+      <span data-slot="migration-category-name">{language.t(categoryLabel[category])}</span>
+      <span data-slot="migration-category-count">{categoryCount(props.status, category)}</span>
+    </div>
+  )
+
   return (
-    <Dialog>
+    <Dialog fit>
       <DialogHeader>
-        <DialogTitle>{title()}</DialogTitle>
-      </DialogHeader>
-      <Divider />
-      <DialogBody class="flex flex-col gap-5 pt-4">
-        <Show when={props.panel === "offer" || props.panel === "details"}>
-          <p class="text-14-regular text-text-base">{language.t("migration.dialog.description")}</p>
-          <p class="text-14-regular text-text-base">{language.t("migration.dialog.keep")}</p>
-          <div class="flex flex-col gap-2" data-slot="migration-categories">
-            <For each={categories()}>
-              {(category) => (
-                <div class="flex items-center justify-between gap-3 text-14-regular text-text-strong">
-                  <span>{language.t(categoryLabel[category])}</span>
-                  <span class="text-text-weak">{categoryCount(props.status, category)}</span>
-                </div>
-              )}
-            </For>
+        <div data-slot="migration-heading">
+          <div data-slot="migration-icon">
+            <Icon name="layers" size="large" />
           </div>
-          <p class="text-12-regular text-text-weak">{language.t("migration.dialog.only")}</p>
-          <Show when={props.panel === "details"}>
-            <div class="flex flex-col gap-2 border border-border-weak rounded-md p-3" data-slot="migration-details">
-              <div class="text-12-medium text-text-strong">{language.t("migration.details.legacy")}</div>
-              <Show when={props.status.backup}>
-                {(backup) => (
-                  <div class="flex flex-col gap-1 text-12-regular text-text-base">
-                    <span>{backup().config}</span>
-                    <span>{backup().data}</span>
-                  </div>
-                )}
-              </Show>
-              <div class="text-12-regular text-text-base">
-                {language.t("migration.details.copies", { count: props.status.copies.length })}
-              </div>
-              <Show when={props.status.completedAt}>
-                {(completedAt) => (
-                  <div class="text-12-regular text-text-base">
-                    {language.t("migration.details.completedAt", { at: completedAt() })}
-                  </div>
-                )}
-              </Show>
-              <Show when={props.status.conflicts.length > 0}>
-                <div class="text-12-regular text-text-base">
-                  {language.t("migration.details.conflicts", { count: props.status.conflicts.length })}
-                </div>
-                <For each={props.status.conflicts}>
-                  {(conflict) => <div class="text-12-regular text-text-weak break-all">{conflict.to}</div>}
-                </For>
+          <DialogTitleGroup title={title()} description={description()} />
+        </div>
+      </DialogHeader>
+      <DialogBody class="flex flex-col gap-5 px-5 pt-4 pb-1">
+        <Show when={props.panel === "offer"}>
+          <Show when={categories().length > 0}>
+            <div data-slot="migration-categories">
+              <For each={visible()}>{(category) => categoryRow(category)}</For>
+              <Show when={hidden().length > 0}>
+                <Collapsible variant="ghost" open={expanded()} onOpenChange={setExpanded}>
+                  <Collapsible.Trigger class="migration-more">
+                    {expanded()
+                      ? language.t("migration.category.showLess")
+                      : language.t("migration.category.showMore", { count: hidden().length })}
+                    <Collapsible.Arrow />
+                  </Collapsible.Trigger>
+                  <Collapsible.Content>
+                    <For each={hidden()}>{(category) => categoryRow(category)}</For>
+                  </Collapsible.Content>
+                </Collapsible>
               </Show>
             </div>
           </Show>
-        </Show>
-
-        <Show when={props.panel === "decline"}>
-          <p class="text-14-regular text-text-base">{language.t("migration.decline.description")}</p>
+          <p data-slot="migration-note">
+            <Icon name="shield" size="small" />
+            <span>{language.t("migration.dialog.keep")}</span>
+          </p>
         </Show>
 
         <Show when={props.panel === "progress"}>
-          <p class="text-14-regular text-text-base">{language.t("migration.progress.keepOpen")}</p>
-          <div class="flex flex-col gap-2" aria-live="polite" data-slot="migration-progress">
+          <div class="migration-stages" aria-live="polite" data-slot="migration-progress">
             <For each={stages}>
               {(item) => (
-                <div
-                  class="text-13-regular"
-                  data-stage={item}
-                  data-state={
-                    item === props.stage
-                      ? "current"
-                      : stages.indexOf(item) < stages.indexOf(props.stage ?? "restoring")
-                        ? "done"
-                        : "pending"
-                  }
-                >
-                  <span aria-hidden="true">
-                    {item === props.stage
-                      ? "\u2022"
-                      : stages.indexOf(item) < stages.indexOf(props.stage ?? "restoring")
-                        ? "\u2713"
-                        : "\u25cb"}{" "}
+                <div class="migration-stage" data-stage={item} data-state={stageState(item)}>
+                  <span class="migration-stage-icon" aria-hidden="true">
+                    <Show when={stageState(item) === "current"}>
+                      <Loader />
+                    </Show>
+                    <Show when={stageState(item) === "done"}>
+                      <Icon name="check" size="small" />
+                    </Show>
+                    <Show when={stageState(item) === "pending"}>
+                      <span class="migration-stage-dot" />
+                    </Show>
                   </span>
-                  {language.t(stageLabel[item])}
+                  <span>{language.t(stageLabel[item])}</span>
                 </div>
               )}
             </For>
@@ -145,20 +167,18 @@ export function MigrationDialog(props: {
         </Show>
 
         <Show when={props.panel === "conflict"}>
-          <p class="text-14-regular text-text-base">{language.t("migration.conflict.description")}</p>
-          <div class="flex flex-col gap-1" data-slot="migration-conflicts">
+          <div class="migration-conflicts" data-slot="migration-conflicts">
             <For each={props.status.conflicts}>
-              {(conflict) => <div class="text-12-regular text-text-weak break-all">{conflict.to}</div>}
+              {(conflict) => <div class="migration-conflict">{conflict.to}</div>}
             </For>
           </div>
           <p class="text-12-regular text-text-weak">{language.t("migration.conflict.note")}</p>
         </Show>
 
         <Show when={props.panel === "error"}>
-          <p class="text-14-regular text-text-base">{language.t("migration.error.hint")}</p>
           <Show when={props.error}>
             {(error) => (
-              <p class="text-12-regular text-text-feedback-error break-all" data-slot="migration-error">
+              <p class="migration-error" data-slot="migration-error">
                 {error()}
               </p>
             )}
@@ -166,7 +186,6 @@ export function MigrationDialog(props: {
         </Show>
 
         <Show when={props.panel === "complete"}>
-          <p class="text-14-regular text-text-base">{language.t("migration.complete.description")}</p>
           <Show when={props.restartRequired}>
             <p class="text-13-regular text-text-base">{language.t("migration.complete.restart")}</p>
           </Show>
@@ -174,26 +193,25 @@ export function MigrationDialog(props: {
       </DialogBody>
       <DialogFooter>
         <Show when={props.panel === "decline"}>
-          <Button variant="neutral" onClick={() => props.onPanel("offer")}>
+          <Button variant="secondary" onClick={() => props.onPanel("offer")}>
             {language.t("migration.action.cancel")}
           </Button>
-          <Button variant="contrast" onClick={props.onDecline}>
+          <Button variant="primary" onClick={props.onDecline}>
             {language.t("migration.decline.confirm")}
           </Button>
         </Show>
 
-        <Show when={props.panel === "offer" || props.panel === "details"}>
-          <Button variant="ghost" onClick={() => props.onPanel(props.panel === "details" ? "offer" : "details")}>
-            {language.t(props.panel === "details" ? "migration.action.hideDetails" : "migration.action.details")}
-          </Button>
-          <Button variant="neutral" onClick={() => props.onPanel("decline")}>
-            {language.t("migration.action.continue")}
-          </Button>
-          <Button variant="contrast" onClick={props.onRestore}>
-            {language.t(
-              props.status.phase === "conflict" ? "migration.action.restorePartial" : "migration.action.restore",
-            )}
-          </Button>
+        <Show when={props.panel === "offer"}>
+          <div class="migration-actions">
+            <Button variant="secondary" onClick={() => props.onPanel("decline")}>
+              {language.t("migration.action.continue")}
+            </Button>
+            <Button variant="primary" onClick={props.onRestore}>
+              {language.t(
+                props.status.phase === "conflict" ? "migration.action.restorePartial" : "migration.action.restore",
+              )}
+            </Button>
+          </div>
         </Show>
 
         <Show when={props.panel === "progress"}>
@@ -203,28 +221,25 @@ export function MigrationDialog(props: {
         </Show>
 
         <Show when={props.panel === "conflict"}>
-          <Button variant="ghost" onClick={() => props.onPanel("details")}>
-            {language.t("migration.action.details")}
-          </Button>
-          <Button variant="neutral" onClick={props.onClose}>
+          <Button variant="secondary" onClick={props.onClose}>
             {language.t("migration.action.close")}
           </Button>
-          <Button variant="contrast" onClick={props.onRestore}>
+          <Button variant="primary" onClick={props.onRestore}>
             {language.t("migration.action.restorePartial")}
           </Button>
         </Show>
 
         <Show when={props.panel === "error"}>
-          <Button variant="neutral" onClick={props.onClose}>
+          <Button variant="secondary" onClick={props.onClose}>
             {language.t("migration.action.close")}
           </Button>
-          <Button variant="contrast" onClick={props.onRestore}>
+          <Button variant="primary" onClick={props.onRestore}>
             {language.t("migration.action.retry")}
           </Button>
         </Show>
 
         <Show when={props.panel === "complete"}>
-          <Button variant="contrast" onClick={props.onClose}>
+          <Button variant="primary" onClick={props.onClose}>
             {language.t("migration.action.close")}
           </Button>
         </Show>

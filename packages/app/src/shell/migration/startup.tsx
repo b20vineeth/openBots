@@ -42,6 +42,7 @@ export function StartupMigrationGate() {
   const [restartRequired, setRestartRequired] = createSignal(false)
   let showing = false
   let disposed = false
+  let chosen = false
   let poll: ReturnType<typeof setTimeout> | undefined
 
   const server = () =>
@@ -63,11 +64,34 @@ export function StartupMigrationGate() {
     setError(undefined)
     setRestartRequired(false)
     setPanel("offer")
+    chosen = false
 
     if (showing) return
 
     showing = true
-    dialog.show(() => <View />)
+    dialog.show(() => <View />, dismissed)
+  }
+
+  /**
+   * Closing the offer without choosing is a deferral, not a silent dismissal: it records the same
+   * deferral the Restore Later confirmation writes, so the restore stays available from Settings.
+   * Panels that already report a finished, conflicted or failed restore only clear the poll.
+   */
+  function dismissed() {
+    showing = false
+
+    if (poll) clearTimeout(poll)
+
+    const current = target()
+
+    if (!current || chosen) return
+
+    if (panel() !== "offer" && panel() !== "decline") return
+
+    const key = ServerConnection.key(current.server)
+
+    recordDeferral(key)
+    dismissForRun(key)
   }
 
   const View = () => (
@@ -86,6 +110,8 @@ export function StartupMigrationGate() {
 
   function decline() {
     const current = target()
+
+    chosen = true
 
     if (current) {
       recordDeferral(ServerConnection.key(current.server))
