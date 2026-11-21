@@ -1,9 +1,11 @@
 # OB-BUILD-VERIFY — Gate B status
 
-Status: **implemented; the nested-workspace, false-success and Windows toolchain-detection defects are
-resolved and locally verified (python allowlist root cause corrected: it was a production defect, not
-test order dependence), Maven's blocker is precisely established, and npm works inside the sandbox when
-driven the way the acceptance harness drives it but still stalls through `build_verify`.** Details:
+Status: **BLOCKED for merge.** The nested-workspace, false-success, Python discovery and Windows runtime
+allowlist defects are resolved and verified, and npm works inside the sandbox when driven the way the
+launcher acceptance harness drives it — but npm still stalls through `build_verify`, five production
+integration tests fail (three having regressed from fast failure to timeout), Maven is blocked on the
+machine-wide JDK, the substituted-drive leak is unreproduced as a fix, and Desktop E2E has no configured
+provider. Final acceptance review, technology matrix and the release decision are in
 [`GATE-B-LOCAL-VERIFICATION.md`](./GATE-B-LOCAL-VERIFICATION.md).
 Branch: `feature/OB-build-execution`. Pull request: #113 (open, not merged).
 
