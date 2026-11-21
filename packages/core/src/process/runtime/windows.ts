@@ -193,13 +193,19 @@ export function requirements(name: WindowsName, executable: string, tempDirector
       variables.npm_config_cache = path.join(tempDirectory, "cache", "npm")
       variables.npm_config_update_notifier = "false"
       variables.npm_config_fund = "false"
-      // Node resolves an absolute module path by canonicalising it from the volume root, and an
-      // AppContainer has no access control entry on that root, so npm dies with EPERM lstat on it
-      // before its own code runs. Preserving symlinks keeps resolution inside the tree that was
-      // granted instead of canonicalising every ancestor. This changes module resolution only;
-      // filesystem and network confinement are unchanged, because the operating system still
-      // checks every path the process opens. It is set for npm and npx, never for a bare node.
-      if (name !== "node") variables.NODE_OPTIONS = "--preserve-symlinks-main --preserve-symlinks"
+      // Two independent confinement constraints, both measured against the packaged launcher:
+      //
+      // 1. Node canonicalises a module path from the volume root, and an AppContainer has no access
+      //    control entry on that root, so any Node entry point dies with `EPERM lstat 'C:\'` before
+      //    its own code runs. Preserving symlinks keeps resolution inside the granted tree. It is set
+      //    for every Node family executable, not only npm: `node npm-cli.js` fails the same way.
+      // 2. `node --test` isolates each test file in a child process, and that child never completes
+      //    inside the container (`spawnSync` of a Node child deadlocks; asynchronous spawn works).
+      //    Running the runner in-process lets a project's own `node --test` finish unchanged.
+      //
+      // Neither changes confinement: the operating system still checks every path the process opens,
+      // and the network stays denied.
+      variables.NODE_OPTIONS = "--preserve-symlinks-main --preserve-symlinks --test-isolation=none"
       return { executable, directories: [directory], path: [directory], variables }
     case "python":
     case "python3":
