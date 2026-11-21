@@ -88,6 +88,7 @@ import { openbotsTools } from "../tool/plugin/openbots.js"
 import { QuestionTool } from "../tool/plugin/question.js"
 import { ReadToolFileSystem } from "../tool/read-filesystem.js"
 import { ReadTool } from "../tool/plugin/read.js"
+import { ScriptTool } from "../tool/plugin/script.js"
 import { ShellTool } from "../tool/plugin/shell.js"
 import { SkillTool } from "../tool/plugin/skill.js"
 import { SpreadsheetTool } from "../tool/plugin/spreadsheet.js"
@@ -280,6 +281,7 @@ const pre = [
   QuestionTool.Plugin,
   ReadTool.Plugin,
   ShellTool.Plugin,
+  ScriptTool.Plugin,
   BuildTool.Plugin,
   SkillTool.Plugin,
   KnowledgeTool.Plugin,

@@ -24,7 +24,13 @@ export function render(catalog: CodeModeCatalog.Summary) {
     return [CodeModeCatalog.namespaceLine(namespace), ...namespace.entries.map((entry) => entry.line)]
   })
 
-  return `${prompt(catalog.shown < catalog.total)}
+  const script = catalog.namespaces.some((namespace) =>
+    namespace.entries.some((entry) => entry.path.endsWith("script_execute")),
+  )
+    ? "\n\nWhen authorized work needs real filesystem or runtime access beyond the listed tools, call `script_execute` instead of starting a shell or reaching the host another way. It is the sandboxed, approved path for that work."
+    : ""
+
+  return `${prompt(catalog.shown < catalog.total)}${script}
 
 ${tools.join("\n")}`
 }
