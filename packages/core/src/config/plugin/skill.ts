@@ -35,6 +35,8 @@ export const Plugin = define({
     const changes = yield* PubSub.sliding<string>(1)
     const lock = Semaphore.makeUnsafe(1)
     const globalRoots = [path.join(global.config, "skill"), path.join(global.config, "skills")]
+    // Read-only migration sources. A skill installed for OpenCode stays discoverable, but the editor
+    // never writes into a directory another installation still owns.
     const legacyGlobalRoots = [path.join(global.legacyConfig, "skill"), path.join(global.legacyConfig, "skills")]
     const projectRoots = [
       path.join(location.directory, ".openbots", "skill"),
@@ -136,6 +138,9 @@ export const Plugin = define({
       )
       const classify = (skill: Skill.Info): Skill.Info => {
         const target = path.resolve(skill.path)
+        // Legacy locations, including a project's `.opencode/skills`, are migration sources: listed and
+        // loadable so nothing disappears, and never edited in place.
+        if (under(legacyGlobalRoots, target)) return { ...skill, origin: "external", editable: false }
         const origin = under(globalRoots, target) ? "global" : under(projectRoots, target) ? "project" : "external"
         return {
           ...skill,

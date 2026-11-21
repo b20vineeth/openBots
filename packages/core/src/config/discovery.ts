@@ -9,12 +9,28 @@ import { Location } from "../location.js"
 import { AbsolutePath } from "../schema.js"
 import type { Options } from "../config.js"
 
-export const names = ["opencode.json", "opencode.jsonc"]
+/** The project directory OpenBots owns. */
+export const projectDirectory = ".openbots"
+
+/** The project directory an earlier release used, read but never written. */
+export const legacyProjectDirectory = ".opencode"
+
+export const names = ["openbots.json", "openbots.jsonc"]
+
+/**
+ * File names written by the OpenCode generations this product descends from. They keep loading, at
+ * lower priority than the OpenBots document beside them, so an existing installation does not lose
+ * its configuration when it starts using the canonical namespace.
+ */
+export const legacyNames = ["opencode.json", "opencode.jsonc"]
+
+/** Every configuration file name that is read, lowest priority first. */
+export const readNames = [...legacyNames, ...names]
 
 /** Eligible sources in priority order, including paths that may appear later. */
 export interface Sources {
   readonly system?: { readonly path: AbsolutePath; readonly present: boolean }
-  /** macOS MDM managed preferences plist (`ai.opencode.managed`), when one is deployed. */
+  /** macOS MDM managed preferences plist (`ai.openbots.managed`), when one is deployed. */
   readonly preferences?: AbsolutePath
   readonly global?: AbsolutePath
   readonly explicit?: AbsolutePath
@@ -24,22 +40,41 @@ export interface Sources {
   readonly agents: readonly AbsolutePath[]
 }
 
-/** Platform system configuration directory (`/Library/Application Support/opencode`, `/etc/opencode`, `%ProgramData%\opencode`). */
+/** Platform system configuration directory (`/Library/Application Support/openbots`, `/etc/openbots`, `%ProgramData%\openbots`). */
 export function systemDirectory(platform: NodeJS.Platform = process.platform, env: NodeJS.ProcessEnv = process.env) {
-  if (platform === "darwin") return AbsolutePath.make("/Library/Application Support/opencode")
-  if (platform === "win32") return AbsolutePath.make(path.join(env.ProgramData || "C:\\ProgramData", "opencode"))
-  return AbsolutePath.make("/etc/opencode")
+  if (platform === "darwin") return AbsolutePath.make("/Library/Application Support/openbots")
+  if (platform === "win32") return AbsolutePath.make(path.join(env.ProgramData || "C:\\ProgramData", "openbots"))
+  return AbsolutePath.make("/etc/openbots")
+}
+
+/**
+ * The system directory an earlier release used. It is read below the canonical one so a machine
+ * policy written for OpenCode still applies while the administrator migrates it.
+ */
+export function legacySystemDirectory(platform: NodeJS.Platform = process.platform, env: NodeJS.ProcessEnv = process.env) {
+  return AbsolutePath.make(path.join(path.dirname(systemDirectory(platform, env)), "opencode"))
 }
 
 /** macOS MDM managed preferences plists, most specific first; the first one present wins. */
 export function preferencePaths(user: string) {
+  return [
+    AbsolutePath.make(path.join("/Library/Managed Preferences", user, "ai.openbots.managed.plist")),
+    AbsolutePath.make("/Library/Managed Preferences/ai.openbots.managed.plist"),
+  ]
+}
+
+/** The managed preference plists an earlier release read, used only when no OpenBots profile exists. */
+export function legacyPreferencePaths(user: string) {
   return [
     AbsolutePath.make(path.join("/Library/Managed Preferences", user, "ai.opencode.managed.plist")),
     AbsolutePath.make("/Library/Managed Preferences/ai.opencode.managed.plist"),
   ]
 }
 
-// Keys macOS and MDM profiles inject into managed preferences that are not OpenCode config.
+/** Windows paths compare case-insensitively; POSIX paths do not. */
+const comparable = (value: string) => (process.platform === "win32" ? path.resolve(value).toLowerCase() : path.resolve(value))
+
+// Keys macOS and MDM profiles inject into managed preferences that are not OpenBots config.
 const preferenceMetadata = new Set([
   "PayloadDisplayName",
   "PayloadIdentifier",
@@ -74,15 +109,21 @@ export const discover = Effect.fn("ConfigDiscovery.discover")(function* (options
     (item) => fs.resolve(item),
   )
   const current = yield* fs.resolve(location.directory)
+  // The home-level OpenBots directory holds application state (plans, requirements, seeded skills),
+  // so it is never a project configuration root. A project kept under the home directory would
+  // otherwise inherit that state as its own configuration.
+  const stateHomes = [global.home, os.homedir()].map((directory) => comparable(directory))
   const directories =
     globalRoots.slice(0, configDirectories.length).includes(current) || options?.project === false
       ? []
-      : yield* fs.up({ targets: ["."], start: location.directory }).pipe(Effect.orDie)
+      : (yield* fs.up({ targets: ["."], start: location.directory }).pipe(Effect.orDie)).filter(
+          (directory) => !stateHomes.includes(comparable(directory)),
+        )
   const discovered = yield* Effect.forEach(directories, (directory) =>
     Effect.gen(function* () {
       // Resolve the parent too: missing children must honor symlinked global roots.
       const parent = yield* fs.resolve(directory)
-      return yield* Effect.forEach([".claude", ".agents", ".opencode", ...names.toReversed()], (name) =>
+      return yield* Effect.forEach([".claude", ".agents", projectDirectory, ...names.toReversed()], (name) =>
         fs
           .resolve(path.join(parent, name))
           .pipe(Effect.map((resolved) => ({ item: AbsolutePath.make(path.join(directory, name)), resolved }))),
@@ -108,22 +149,24 @@ export const discover = Effect.fn("ConfigDiscovery.discover")(function* (options
     .map(({ item }) => item)
 
   // A custom system directory replaces platform discovery, so it also skips host MDM preferences.
-  const preferences =
+  const managedPreferences =
     globalEnabled && (options?.system ?? true) === true && process.platform === "darwin"
-      ? (yield* Effect.filter(
-          preferencePaths(yield* Effect.try(() => os.userInfo().username).pipe(Effect.orElseSucceed(() => "user"))),
-          fs.isFile,
-        )).at(0)
-      : undefined
+  const preferenceUser = managedPreferences
+    ? yield* Effect.try(() => os.userInfo().username).pipe(Effect.orElseSucceed(() => "user"))
+    : undefined
+  const preferences = preferenceUser
+    ? ((yield* Effect.filter(preferencePaths(preferenceUser), fs.isFile)).at(0) ??
+      (yield* Effect.filter(legacyPreferencePaths(preferenceUser), fs.isFile)).at(0))
+    : undefined
 
   return {
     system: globalEnabled && system ? { path: system, present: yield* fs.isDir(system) } : undefined,
     preferences,
     global: globalEnabled ? globalDirectory : undefined,
     explicit: options?.file ? AbsolutePath.make(path.resolve(options.file)) : undefined,
-    direct: visible.filter((item) => ![".agents", ".claude", ".opencode"].includes(path.basename(item))).toReversed(),
+    direct: visible.filter((item) => ![".agents", ".claude", projectDirectory].includes(path.basename(item))).toReversed(),
     project: yield* Effect.forEach(
-      visible.filter((item) => path.basename(item) === ".opencode").toReversed(),
+      visible.filter((item) => path.basename(item) === projectDirectory).toReversed(),
       (directory) => fs.isDir(directory).pipe(Effect.map((present) => ({ path: directory, present }))),
     ),
     claude:

@@ -26,7 +26,7 @@ E, F and G are therefore **NOT STARTED** in implementation terms regardless of t
 | ID | Item | Priority | Status | Evidence / blocker |
 | --- | --- | --- | --- | --- |
 | A1 | npm/Node execution, `NODE_OPTIONS`, scratch path | P0 | **VERIFIED (Windows, this pass)** | Re-executed rather than trusted: launcher rebuilt (sha256 `eba44f5d…b151cc`) and all 7 npm cases pass through `build_verify` (§5) |
-| A2 | Windows sandbox drive allocation and recovery | P0 | **IMPLEMENTED this pass** | `Entry.pid` was recorded and never read, so a mapping whose owner died was kept whenever its directory survived. Recovery now consults the recorded owner; 3 new cases in `test/sandbox-drive.test.ts`. Real crash/kill and two-instance concurrency still have unit coverage only. Residual environment state in §7. |
+| A2 | Windows sandbox drive allocation and recovery | P0 | **VERIFIED (Windows, real process)** | `Entry.pid` was recorded and never read, so a mapping whose owner died was kept whenever its directory survived; recovery now consults the recorded owner. Unit rules in `test/sandbox-drive.test.ts`; `test/sandbox-drive-integration.test.ts` kills a real allocating process with SIGKILL and proves a second process releases its drive and leaves an empty ledger (§5). Two-instance concurrent allocation still has injected-table coverage only. Residual host state in §6. |
 | A3 | Launcher provenance and integrity | P0 | IN PROGRESS | Development path records `sourceDigest`; packaged path unverified |
 | A4 | Java and Maven execution | P0 | BLOCKED | Machine-wide JDK is not grantable to an AppContainer; a per-user JDK install needs user approval |
 | A5 | macOS confinement and execution | P0 | BLOCKED | No macOS host; `runtime.ts` correctly refuses every plan on Darwin |
@@ -37,7 +37,7 @@ E, F and G are therefore **NOT STARTED** in implementation terms regardless of t
 | C-03 | Model-aware token estimation and pre-dispatch overflow check | P1 | NOT STARTED | `util/token.ts` is `length / 4`; overflow is detected after provider rejection |
 | C-04 | Compaction security: summaries untrusted, redaction, retention | P0 | IN PROGRESS | Additive compaction and `tool-output.ts` redaction/truncation exist; no regression test proves a summary cannot override instructions |
 | D1 | Database agent references nonexistent tools | P0 | **IMPLEMENTED this pass** | Fixed in `packages/core/src/builtin-agent.ts`; catalogue held `sql`, `schema-inspection`, `query-plan`, `migrations`, none registered. Gate: `test/builtin-agent-tools.test.ts` |
-| D2 | Remaining legacy `opencode` identifiers (paths, temp dirs, watchers) | P0 | IN PROGRESS | Confirmed live: skill watcher subscribes to `~/.config/opencode/skills`; test temp roots are `opencode-core-test-*`; `packages/core/src/plugin/skill/opencode.md` |
+| D2 | Remaining legacy `opencode` identifiers (paths, temp dirs, watchers) | P0 | **IMPLEMENTED and suite-verified** | Discovery is `openbots.json(c)`, `.openbots`, `%ProgramData%\openbots` and `ai.openbots.managed`; `opencode.json(c)`, project `.opencode`, the legacy system directory and `ai.opencode.managed` are read below them (§8). Test roots are `openbots-core-test-*`, the built-in guide is `skill/openbots.md`, plans live in `~/.openbots/plan`, and the skill watch is OpenBots-first with legacy read-only. `test/config/config.test.ts` 50 pass / 0 fail. Remaining: git snapshot artifacts (§6). |
 | D3 | Agent configuration consistency | P0 | **IMPLEMENTED this pass** | The same gate validates tool references, delegation targets and duplicate declarations. Provider/model availability and skill/plugin enablement remain open. |
 | E | `script_execute` | P1 | NOT STARTED | Architecture only (`doc/audit/script-execution/GATE-A-AUDIT.md`) |
 | F | Java codebase analysis | P0 | NOT STARTED | Architecture only; the existing parser extractor (`parser/extract/java.ts`) is syntax-only |
@@ -86,6 +86,11 @@ catalogue repeats a tool. It is a real registry comparison, not a copy of the ca
 | Gate negative control | same gate with `sql` restored temporarily | fails as intended (§4.2) |
 | A1 npm production integration (re-run) | `bun run --cwd packages/core build:sandbox-launcher`; `bun test test/tool-build-integration.test.ts -t "npm"` | launcher built; **7 pass, 0 fail**, 47.5 s total, 3.2–12.5 s per case |
 | Drive lifecycle after the npm runs | `bun test test/sandbox-drive.test.ts test/builtin-agent-tools.test.ts` | 14 pass, 0 fail |
+| A2 real-process crash recovery | `bun test test/sandbox-drive-integration.test.ts` | **1 pass, 0 fail**, 581 ms: allocating instance killed with SIGKILL, substitution still present, second instance released it and the ledger became `[]` |
+| D2 configuration namespace (new legacy-read cases included) | `bun test test/config/config.test.ts` | **50 pass, 1 skip, 0 fail** |
+| D2 skills, plans and drive rules | `bun test test/skill.test.ts test/skill-edit.test.ts test/tool-skill.test.ts test/sandbox-drive.test.ts` | 23 pass, 0 fail |
+| Full lint/typecheck after D2 | `bun run check` | **34/34 tasks successful**, exit 0 |
+| Unrelated config failures are pre-existing | `git stash`, then the same suites on the unchanged tree | `ConfigAgentPlugin` V2 fields, `ConfigNormalize` round-trip, `ConfigProviderPlugin` built-in routes and the `command subagents` timeouts fail there too (4–5 failures) |
 | A2 residue after those runs | `subst`; `ls "$TEMP" | grep -E "^ob-sbx-|^openbots-tool-"` | no `ob-sbx-*` scratch tree from this run; **residual pre-existing state in §7** |
 | Full lint/typecheck | `bun run check` | **34/34 tasks successful**, exit 0 (`check` = `lint` + `typecheck`) |
 
@@ -101,8 +106,14 @@ Measured before and after the verification runs:
 - Twenty `%TEMP%\openbots-tool-*` trees remain, all dated before this pass. They survived the earlier
   builds' cleanup, which is why the owner-based recovery above matters: each such tree kept its
   letter until its directory disappeared.
-- The skill watcher still subscribes to `~/.config/opencode/skills` (D2), and test temp roots are named
-  `opencode-core-test-*`. Both are application-owned legacy identifiers.
+- The skill watcher reads `~/.config/openbots` first and keeps `~/.config/opencode` as a read-only
+  migration source: a legacy skill stays listed and loadable but is never edited in place. Test temp
+  roots are `openbots-core-test-*` (D2, §8).
+- Still legacy on purpose or because each needs its own migration: the git snapshot artifacts
+  (`opencode.gitconfig`, `index.opencode-*`, `.opencode-probe`, `opencode-pack.lock`), the
+  `x-opencode-session` header, `opencode-next.db` as a v1 import source, and third-party identifiers
+  (`@opencode/*` service tags, the `opencode-go` provider, the `opencode-cli` OAuth client, the
+  upstream `opencode-pty` executable).
 
 Classification: the stale `M:`–`V:` mappings are **suspected** OpenBots leftovers with **no** attached
 ledger evidence. They are reported, not guessed at; clearing them is a user decision
@@ -113,8 +124,52 @@ ledger evidence. They are reported, not guessed at; clearing them is a user deci
 1. A2: integration test for real-process crash and two-instance concurrent drive allocation.
 2. A3: packaged-launcher provenance comparison.
 3. C-02/C-03: desktop compaction action and a pre-dispatch budget check.
-4. D2: move application-owned paths, watchers and temp roots to the OpenBots namespace, with an explicit
-   legacy-read migration.
+4. D2: done for configuration, skills, plans and test roots; renaming the git snapshot files still
+   needs an include-path migration in `$GIT_DIR/config` before it can move.
 5. B: unique execution IDs and duplicate-evidence suppression with retry preserved.
 6. E/F/G: implement from their Gate A audits; G2 stays blocked until G1 and its security gates pass.
 7. A4/A5: blocked on user approval for a per-user JDK and on macOS infrastructure.
+
+## 8. D2 namespace migration (this pass)
+
+**Confirmed defect.** `packages/core/src/config/discovery.ts` still named only OpenCode paths, so an
+OpenBots installation wrote and read `opencode.json(c)`, `.opencode/`, `/etc/opencode`,
+`%ProgramData%\opencode` and `ai.opencode.managed.plist`. `test/config/config.test.ts` already expected
+the OpenBots namespace and 21 cases failed against that source before this change.
+
+**Canonical namespace now.** `openbots.json` / `openbots.jsonc` files, the `.openbots` project directory,
+`/etc/openbots` (or `%ProgramData%\openbots`, `/Library/Application Support/openbots`) and the
+`ai.openbots.managed.plist` profile. `openbots.json` loads before `openbots.jsonc`, and both load after
+the legacy document in the same directory, so the canonical document wins a scalar conflict.
+
+**Explicit legacy reads.** Nothing that was readable before is now unreadable, and no legacy file is
+rewritten:
+
+| Legacy source | Read as | Precedence |
+| --- | --- | --- |
+| `opencode.json(c)` beside a canonical document | configuration document | below the canonical document in that directory |
+| project `.opencode/` directory | configuration document plus `Directory` entry (skills) | below the project `.openbots/` directory |
+| system `opencode` directory | configuration document plus `Directory` entry | below the canonical system directory |
+| `ai.opencode.managed.plist` | managed preferences | used only when no `ai.openbots.managed.plist` exists |
+| `~/.config/opencode/skill(s)` | read-only skill source, `origin: external`, `editable: false` | loaded before OpenBots skills, so an OpenBots skill with the same id wins |
+
+Writes go to the canonical namespace: `Config.configFile` still reuses an existing legacy global
+document, while a new one is created as `openbots.jsonc`; a project legacy document is never a write
+target.
+
+**Home state is not project config.** The upward project walk skips the home directories
+(`Global.home` and the platform home). `~/.openbots` holds application state (`plan`, `requirements`,
+seeded skills), so a project kept under the home directory must not inherit it as project
+configuration. This was measured: the host has `~/.openbots`, which produced an extra `Directory`
+entry in two discovery tests until the walk was filtered.
+
+**Other identifiers moved.** Test and fixture roots are `openbots-core-test-*`; the built-in guide is
+`packages/core/src/plugin/skill/openbots.md` and describes OpenBots paths; the Plan directory is
+`~/.openbots/plan` with the old `~/.opencode/plan` still writable so existing plans remain readable;
+the report skill uses OpenBots names and paths; the desktop agent-settings spec reads the OpenBots
+config directory.
+
+**Validation.** `test/config/config.test.ts` 50 pass / 0 fail (including two new cases: a legacy
+document below the canonical one, and a project `.opencode` directory that is read but never written).
+`test/config/skill.test.ts` still proves legacy global skills are read-only and lose to an OpenBots
+skill with the same id. The remaining `test/config/` failures are pre-existing (§5).

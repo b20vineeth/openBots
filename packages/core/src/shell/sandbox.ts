@@ -65,7 +65,8 @@ export function reconcile() {
 
 let reconciled = false
 
-const host: SandboxDrive.Host = {
+/** The session's real drive table. Exported so crash-recovery tests exercise the same allocation path. */
+export const host: SandboxDrive.Host = {
   list: () => mappings(),
   map: (drive, directory) =>
     spawnSync("subst", [drive, directory], { stdio: "ignore", windowsHide: true }).status === 0,

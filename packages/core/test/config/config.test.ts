@@ -1481,6 +1481,64 @@ describe("Config", () => {
     ),
   )
 
+  it.live("reads a legacy OpenCode document under the OpenBots document beside it", () =>
+    Effect.acquireDisposable(Effect.promise(() => tmpdir())).pipe(
+      Effect.flatMap((tmp) =>
+        Effect.gen(function* () {
+          yield* Effect.promise(() =>
+            Promise.all([
+              fs.writeFile(
+                path.join(tmp.path, "opencode.json"),
+                JSON.stringify({ shell: "legacy", username: "legacy-user" }),
+              ),
+              fs.writeFile(path.join(tmp.path, "openbots.json"), JSON.stringify({ shell: "canonical" })),
+            ]),
+          )
+
+          return yield* Effect.gen(function* () {
+            const config = yield* Config.Service
+            const entries = yield* config.entries()
+
+            expect(Config.latest(entries, "shell")).toBe("canonical")
+            // A field only the legacy document defines still applies, so migrating the namespace does
+            // not silently drop the settings the installation already had.
+            expect(Config.latest(entries, "username")).toBe("legacy-user")
+          }).pipe(Effect.provide(testLayer(tmp.path)))
+        }),
+      ),
+    ),
+  )
+
+  it.live("reads a project legacy .opencode directory and writes only to the canonical file", () =>
+    Effect.acquireDisposable(Effect.promise(() => tmpdir())).pipe(
+      Effect.flatMap((tmp) =>
+        Effect.gen(function* () {
+          yield* Effect.promise(async () => {
+            await fs.mkdir(path.join(tmp.path, ".opencode"), { recursive: true })
+            await fs.writeFile(
+              path.join(tmp.path, ".opencode", "opencode.json"),
+              JSON.stringify({ shell: "legacy-project" }),
+            )
+          })
+
+          return yield* Effect.gen(function* () {
+            const config = yield* Config.Service
+            const entries = yield* config.entries()
+
+            expect(Config.latest(entries, "shell")).toBe("legacy-project")
+            expect(entries.flatMap((entry) => (entry.type === "directory" ? [entry.path] : []))).toContain(
+              AbsolutePath.make(path.join(tmp.path, ".opencode")),
+            )
+            // The legacy directory is a migration source: reads land there, writes go to OpenBots.
+            const target = (yield* config.agents!("project")).path
+            expect(path.dirname(target)).toBe(tmp.path)
+            expect(path.basename(target)).toStartWith("openbots.")
+          }).pipe(Effect.provide(testLayer(tmp.path)))
+        }),
+      ),
+    ),
+  )
+
   it.live("accepts $schema metadata without writing it into config files", () =>
     Effect.acquireDisposable(Effect.promise(() => tmpdir())).pipe(
       Effect.flatMap((tmp) =>
