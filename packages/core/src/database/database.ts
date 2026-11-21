@@ -5,6 +5,7 @@ import { sqliteLayer, supportsForeignKeyToggle, supportsTuningPragmas } from "#s
 import { Context, Effect, Layer, Schema, Semaphore } from "effect"
 import type { SqlClient } from "effect/sql"
 import { Global } from "@openbots/util/global"
+import { Flock } from "@openbots/util/flock"
 import { closeSync, existsSync, openSync } from "node:fs"
 import { chmod } from "node:fs/promises"
 import { isAbsolute, join } from "path"
@@ -30,7 +31,7 @@ export class Service extends Context.Service<Service, Interface>()("@openbots/st
 // releasing a shared semaphore resumes the waiting object's fiber inside the
 // releasing object's I/O context, where its first storage call is rejected as
 // cross-object I/O.
-const databaseLayer = (lock: Effect.Effect<Semaphore.Semaphore>) =>
+const databaseLayer = (lock: Effect.Effect<Semaphore.Semaphore>, filename: string) =>
   Layer.effect(
     Service,
     Effect.gen(function* () {
@@ -46,7 +47,24 @@ const databaseLayer = (lock: Effect.Effect<Semaphore.Semaphore>) =>
       // Durable Object SQLite always enforces foreign keys and rejects the pragma.
       if (supportsForeignKeyToggle) yield* db.run("PRAGMA foreign_keys = ON")
       const semaphore = yield* lock
-      yield* semaphore.withPermit(DatabaseMigration.apply(db))
+      // Schema bootstrap is check-then-create. The in-process semaphore keeps fibers apart, but two
+      // application instances opening one file would both read "not applied" and the loser would fail on
+      // an existing table. A file lock serializes them so the second instance re-reads and finds nothing to do.
+      if (filename === ":memory:") {
+        yield* semaphore.withPermit(DatabaseMigration.apply(db))
+        return { db }
+      }
+      const global = yield* Global.Service
+      yield* Effect.acquireUseRelease(
+        Effect.promise(() =>
+          Flock.acquire(`database-migration:${filename}`, {
+            dir: join(global.state, "locks"),
+            timeoutMs: 60_000,
+          }),
+        ),
+        () => semaphore.withPermit(DatabaseMigration.apply(db)),
+        (lease) => Effect.promise(() => lease.release()),
+      )
 
       return { db }
     }).pipe(Effect.orDie),
@@ -68,9 +86,10 @@ export function layer(options: Options = { path: ":memory:" }) {
   return Layer.unwrap(
     Effect.gen(function* () {
       const provide = (filename: string) =>
-        databaseLayer(filename === ":memory:" ? Semaphore.make(1) : Effect.succeed(lockFor(filename))).pipe(
-          Layer.provide(sqliteLayer({ filename })),
-        )
+        databaseLayer(
+          filename === ":memory:" ? Semaphore.make(1) : Effect.succeed(lockFor(filename)),
+          filename,
+        ).pipe(Layer.provide(sqliteLayer({ filename })))
       const filename = options.path ?? ":memory:"
       if (filename === ":memory:") return provide(filename)
       const file = isAbsolute(filename) ? filename : join((yield* Global.Service).data, filename)
@@ -102,8 +121,11 @@ async function restrictToOwner(filename: string) {
 // here still goes through the pragma guards and migrations; Global is required
 // because migrations may read it (the v1 import). The lock is created per build
 // because every Durable Object builds this layer over its own storage.
+// An injected client owns its own storage, so there is no shared file to lock. `:memory:` selects the
+// in-process-only bootstrap path; real file databases pass their path.
 export const layerFromClient: Layer.Layer<Service, never, SqlClient.SqlClient | Global.Service> = databaseLayer(
   Semaphore.make(1),
+  ":memory:",
 )
 
 export function configured(options?: Options) {

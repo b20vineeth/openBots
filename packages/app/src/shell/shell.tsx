@@ -7,6 +7,7 @@ import { Titlebar } from "@/shell/titlebar/titlebar"
 import { usePlatform } from "@/runtime/platform/platform"
 import { ToastRegion } from "@/shell/notifications/toast"
 import { StartupCredentialNotice } from "@/shell/routes/credential-notice"
+import { StartupMigrationGate } from "@/shell/migration/startup"
 import { UploadToastHost } from "@/composer/attachments/uploads"
 import { TitlebarRightProvider } from "@/shell/titlebar/right-slot"
 import { useSettingsSurface } from "@/settings/surface"
@@ -118,6 +119,8 @@ export default function Layout(props: ParentProps) {
         </div>
         <ExtensionSlot at="window.bottom" input={{}} />
         <StartupCredentialNotice />
+        {/* Offers the workspace restore before the empty workspace can be mistaken for the user's data. */}
+        <StartupMigrationGate />
         <ToastRegion />
         <UploadToastHost />
       </div>

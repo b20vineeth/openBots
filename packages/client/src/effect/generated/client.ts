@@ -447,6 +447,10 @@ import type {
   DebugLocationEvictOutput,
   DebugProcessTableOutput,
   MigrationV1StatusOutput,
+  ServerNamespaceMigrationExperimentalMigrationNamespaceStatusInput,
+  ServerNamespaceMigrationExperimentalMigrationNamespaceStatusOutput,
+  ServerNamespaceMigrationExperimentalMigrationNamespaceApplyInput,
+  ServerNamespaceMigrationExperimentalMigrationNamespaceApplyOutput,
   WebsearchProvidersInput,
   WebsearchProvidersOutput,
   WebsearchQueryInput,
@@ -2803,6 +2807,36 @@ const EndpointMigrationV1Status = (raw: RawClient["server.migration"]) => () =>
 
 const adaptGroupMigration = (raw: RawClient["server.migration"]) => ({ v1: { status: EndpointMigrationV1Status(raw) } })
 
+const EndpointServerNamespaceMigrationExperimentalMigrationNamespaceStatus =
+  (raw: RawClient["server.namespace-migration"]) =>
+  (input?: ServerNamespaceMigrationExperimentalMigrationNamespaceStatusInput) =>
+    preserveEffect<ServerNamespaceMigrationExperimentalMigrationNamespaceStatusOutput>()(
+      raw["namespaceMigration.status"]({ query: { directory: input?.["directory"] } }).pipe(
+        Effect.mapError(mapClientError),
+      ),
+    )
+
+const EndpointServerNamespaceMigrationExperimentalMigrationNamespaceApply =
+  (raw: RawClient["server.namespace-migration"]) =>
+  (input: ServerNamespaceMigrationExperimentalMigrationNamespaceApplyInput) =>
+    preserveEffect<ServerNamespaceMigrationExperimentalMigrationNamespaceApplyOutput>()(
+      raw["namespaceMigration.apply"]({
+        query: { directory: input["directory"] },
+        payload: { confirm: input["confirm"] },
+      }).pipe(Effect.mapError(mapClientError)),
+    )
+
+const adaptGroupServerNamespaceMigration = (raw: RawClient["server.namespace-migration"]) => ({
+  experimental: {
+    migration: {
+      namespace: {
+        status: EndpointServerNamespaceMigrationExperimentalMigrationNamespaceStatus(raw),
+        apply: EndpointServerNamespaceMigrationExperimentalMigrationNamespaceApply(raw),
+      },
+    },
+  },
+})
+
 const EndpointWebsearchProviders = (raw: RawClient["server.websearch"]) => (input?: WebsearchProvidersInput) =>
   preserveEffect<WebsearchProvidersOutput>()(
     raw["websearch.providers"]({ query: { location: input?.["location"] } }).pipe(Effect.mapError(mapClientError)),
@@ -2876,6 +2910,7 @@ const adaptClient = (raw: RawClient) => ({
   vcs: adaptGroupVcs(raw["server.vcs"]),
   debug: adaptGroupDebug(raw["server.debug"]),
   migration: adaptGroupMigration(raw["server.migration"]),
+  "server.namespace-migration": adaptGroupServerNamespaceMigration(raw["server.namespace-migration"]),
   websearch: adaptGroupWebsearch(raw["server.websearch"]),
   config: adaptGroupConfig(raw["server.config"]),
 })

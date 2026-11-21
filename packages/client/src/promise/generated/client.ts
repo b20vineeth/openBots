@@ -445,6 +445,10 @@ import type {
   DebugLocationEvictOutput,
   DebugProcessTableOutput,
   MigrationV1StatusOutput,
+  ServerNamespaceMigrationExperimentalMigrationNamespaceStatusInput,
+  ServerNamespaceMigrationExperimentalMigrationNamespaceStatusOutput,
+  ServerNamespaceMigrationExperimentalMigrationNamespaceApplyInput,
+  ServerNamespaceMigrationExperimentalMigrationNamespaceApplyOutput,
   WebsearchProvidersInput,
   WebsearchProvidersOutput,
   WebsearchQueryInput,
@@ -3715,6 +3719,45 @@ export function make(options: ClientOptions) {
             },
             requestOptions,
           ),
+      },
+    },
+    "server.namespace-migration": {
+      experimental: {
+        migration: {
+          namespace: {
+            status: (
+              input?: ServerNamespaceMigrationExperimentalMigrationNamespaceStatusInput,
+              requestOptions?: RequestOptions,
+            ) =>
+              request<ServerNamespaceMigrationExperimentalMigrationNamespaceStatusOutput>(
+                {
+                  method: "GET",
+                  path: `/api/experimental/migration/namespace`,
+                  query: { directory: input?.["directory"] },
+                  successStatus: 200,
+                  declaredStatuses: [400, 401],
+                  empty: false,
+                },
+                requestOptions,
+              ),
+            apply: (
+              input: ServerNamespaceMigrationExperimentalMigrationNamespaceApplyInput,
+              requestOptions?: RequestOptions,
+            ) =>
+              request<ServerNamespaceMigrationExperimentalMigrationNamespaceApplyOutput>(
+                {
+                  method: "POST",
+                  path: `/api/experimental/migration/namespace`,
+                  query: { directory: input["directory"] },
+                  body: { confirm: input["confirm"] },
+                  successStatus: 200,
+                  declaredStatuses: [400, 401],
+                  empty: false,
+                },
+                requestOptions,
+              ),
+          },
+        },
       },
     },
     websearch: {

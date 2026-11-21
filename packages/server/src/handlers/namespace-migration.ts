@@ -70,9 +70,10 @@ export const NamespaceMigrationHandler = HttpApiBuilder.group(Api, "server.names
         const global = yield* Global.Service
         const target = paths(global, ctx.query.directory)
         const report = yield* Effect.promise(() => ConfigMigration.migrate(target, { confirm: true }))
-        // The copy puts the V1 database where the importer looks for it; importing here is what makes
-        // the upgrade visible in this process instead of only after a restart.
-        const v1 = yield* V1Migration.run()
+        // The copy puts the V1 database where the importer looks for it. Startup already recorded the
+        // migration complete against the empty canonical database, so the ordinary run would skip the
+        // handoff; importing it explicitly is what makes the user's history visible here and after a restart.
+        const v1 = yield* V1Migration.importHandoff()
         const after = yield* Effect.promise(() => ConfigMigration.status(target))
         return {
           migration: summary(after),

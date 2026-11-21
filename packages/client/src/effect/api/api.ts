@@ -4309,6 +4309,113 @@ export interface MigrationApi<E = never> {
   readonly v1: { readonly status: MigrationV1StatusOperation<E> }
 }
 
+export type ServerNamespaceMigrationExperimentalMigrationNamespaceStatusInput = {
+  readonly directory?: string | undefined
+}
+export type ServerNamespaceMigrationExperimentalMigrationNamespaceStatusOutput = {
+  readonly phase: "none" | "available" | "running" | "conflict" | "completed" | "failed"
+  readonly required: boolean
+  readonly legacy: { readonly config: boolean; readonly data: boolean }
+  readonly counts: {
+    readonly config: number
+    readonly skills: number
+    readonly plans: number
+    readonly databases: number
+    readonly projects: number
+  }
+  readonly copies: ReadonlyArray<{
+    readonly kind: "config" | "skill" | "plan" | "database" | "project"
+    readonly from: string
+    readonly to: string
+  }>
+  readonly conflicts: ReadonlyArray<{
+    readonly kind?: "config" | "skill" | "plan" | "database" | "project" | undefined
+    readonly from: string
+    readonly to: string
+    readonly reason: string
+  }>
+  readonly backup?: { readonly config: string; readonly data: string } | undefined
+  readonly completedAt?: string | undefined
+  readonly integrity?:
+    | { readonly path: string; readonly status: "ok" | "failed" | "unavailable"; readonly detail?: string | undefined }
+    | undefined
+}
+export type ServerNamespaceMigrationExperimentalMigrationNamespaceStatusOperation<E = never> = (
+  input?: ServerNamespaceMigrationExperimentalMigrationNamespaceStatusInput,
+) => Effect.Effect<ServerNamespaceMigrationExperimentalMigrationNamespaceStatusOutput, E>
+
+export type ServerNamespaceMigrationExperimentalMigrationNamespaceApplyInput = {
+  readonly directory?: string | undefined
+  readonly confirm: true
+}
+export type ServerNamespaceMigrationExperimentalMigrationNamespaceApplyOutput = {
+  readonly migration: {
+    readonly phase: "none" | "available" | "running" | "conflict" | "completed" | "failed"
+    readonly required: boolean
+    readonly legacy: { readonly config: boolean; readonly data: boolean }
+    readonly counts: {
+      readonly config: number
+      readonly skills: number
+      readonly plans: number
+      readonly databases: number
+      readonly projects: number
+    }
+    readonly copies: ReadonlyArray<{
+      readonly kind: "config" | "skill" | "plan" | "database" | "project"
+      readonly from: string
+      readonly to: string
+    }>
+    readonly conflicts: ReadonlyArray<{
+      readonly kind?: "config" | "skill" | "plan" | "database" | "project" | undefined
+      readonly from: string
+      readonly to: string
+      readonly reason: string
+    }>
+    readonly backup?: { readonly config: string; readonly data: string } | undefined
+    readonly completedAt?: string | undefined
+    readonly integrity?:
+      | {
+          readonly path: string
+          readonly status: "ok" | "failed" | "unavailable"
+          readonly detail?: string | undefined
+        }
+      | undefined
+  }
+  readonly v1:
+    | { readonly status: "required" | "completed" }
+    | {
+        readonly status: "running"
+        readonly progress: {
+          readonly label: string
+          readonly numerator?: number | undefined
+          readonly denominator?: number | undefined
+        }
+      }
+    | { readonly status: "error"; readonly error: string }
+  readonly copied: ReadonlyArray<string>
+  readonly conflicts: ReadonlyArray<{
+    readonly kind?: "config" | "skill" | "plan" | "database" | "project" | undefined
+    readonly from: string
+    readonly to: string
+    readonly reason: string
+  }>
+  readonly restartRequired: boolean
+}
+export type ServerNamespaceMigrationExperimentalMigrationNamespaceApplyOperation<E = never> = (
+  input: ServerNamespaceMigrationExperimentalMigrationNamespaceApplyInput,
+) => Effect.Effect<ServerNamespaceMigrationExperimentalMigrationNamespaceApplyOutput, E>
+
+export interface ServerNamespaceMigrationApi<E = never> {
+  readonly experimental: {
+    readonly migration: {
+      readonly namespace: {
+        readonly status: ServerNamespaceMigrationExperimentalMigrationNamespaceStatusOperation<E>
+        readonly apply: ServerNamespaceMigrationExperimentalMigrationNamespaceApplyOperation<E>
+      }
+    }
+  }
+}
+
 export type WebsearchProvidersInput = { readonly location?: { readonly directory?: string | undefined } | undefined }
 export type WebsearchProvidersOutput = {
   readonly location: Location.PublicRef
@@ -4388,6 +4495,7 @@ export interface AppApi<E = never> {
   readonly vcs: VcsApi<E>
   readonly debug: DebugApi<E>
   readonly migration: MigrationApi<E>
+  readonly "server.namespace-migration": ServerNamespaceMigrationApi<E>
   readonly websearch: WebsearchApi<E>
   readonly config: ConfigApi<E>
 }

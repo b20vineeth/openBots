@@ -8,7 +8,7 @@ import {
 } from "@/settings/components"
 import { RowIconBadge } from "@/settings/icons"
 import { TimelineDetailControl } from "@/settings/timeline-detail"
-import { useLanguage } from "@/runtime/i18n/language"
+import { useLanguage, type Locale } from "@/runtime/i18n/language"
 import { ExtensionSettingsSections } from "@/runtime/extension/settings-page-view"
 import {
   type FollowUpBehavior,
@@ -21,6 +21,7 @@ import { SettingsList } from "@/settings/list"
 import { SettingsRow } from "@/settings/row"
 import { createShellOptions, type ShellSettingsController } from "./controllers"
 import { DisplaySettings } from "./display"
+import { MigrationSettingsRow } from "@/shell/migration/settings-row"
 import "@/settings/settings.css"
 
 const AutoApprovePermissionsSetting: Component = () => {
@@ -180,7 +181,7 @@ const FollowUpBehaviorSetting: Component = () => {
 const LanguageSetting = () => {
   const language = useLanguage()
 
-  const options = createMemo((): SettingsSelectOption<string>[] =>
+  const options = createMemo((): SettingsSelectOption<Locale>[] =>
     language.locales.map((locale) => ({
       value: locale,
       label: language.label(locale),
@@ -193,14 +194,14 @@ const LanguageSetting = () => {
       title={language.t("settings.general.row.language.title")}
       description={language.t("settings.general.row.language.description")}
     >
-      <SettingsSelect
+      <SettingsSelect<Locale>
         data-action="settings-language"
         options={options()}
         placement="bottom-end"
         gutter={6}
         current={language.locale()}
         disabled
-        onSelect={(val) => language.setLocale(val as any)}
+        onSelect={(val) => language.setLocale(val)}
       />
     </SettingsRow>
   )
@@ -305,6 +306,8 @@ export const SettingsGeneral: Component = () => {
       </div>
       <div class="settings-tab-body settings-tab-body--sectioned">
         <DisplaySettings />
+
+        <MigrationSettingsRow />
 
         <GeneralSection />
 

@@ -538,6 +538,27 @@ function updateProgress(progress: Progress) {
   if (runtimeState.status === "running") runtimeState = { status: "running", progress }
 }
 
+/**
+ * Imports a previous V2 database after this installation already recorded the V1 migration complete.
+ *
+ * The namespace upgrade copies `opencode-next.db` into the canonical data directory after the server has
+ * booted, so the ordinary `run` guard — which finishes as soon as the target has no V1 session rows —
+ * would skip it and leave the user's history invisible. Importing is idempotent per session ID, so the
+ * handoff can be retried after an interruption.
+ */
+export function importHandoff(
+  options: Options = {},
+): Effect.Effect<RunResult, never, Database.Service | Global.Service> {
+  return lock.withPermit(
+    Effect.gen(function* () {
+      const db = (yield* Database.Service).db
+      const global = yield* Global.Service
+      yield* importNextDatabase(db, nextPath(options, global.data), () => {})
+      return { status: "completed" as const }
+    }).pipe(Effect.orDie),
+  )
+}
+
 export function run(
   options: Options = {},
 ): Effect.Effect<RunResult, never, Database.Service | Global.Service | Project.Service | FSUtil.Service> {

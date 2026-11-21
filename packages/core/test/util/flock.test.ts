@@ -142,6 +142,45 @@ describe("util.flock", () => {
     }
   }, 20_000)
 
+  test("recovers a crashed owner immediately instead of waiting for the stale window", async () => {
+    await using tmp = await tmpdir("flock-test-")
+    const dir = path.join(tmp.path, "locks")
+    const key = "flock:crash:long-stale"
+    const ready = path.join(tmp.path, "ready")
+    const proc = spawnLockWorker(worker, {
+      key,
+      dir,
+      ready,
+      holdMs: 20_000,
+      staleMs: 60_000,
+      timeoutMs: 30_000,
+    } satisfies Msg)
+
+    try {
+      await waitForFile(ready, 5_000)
+      await stopLockWorker(proc)
+
+      const start = performance.now()
+      let hit = false
+      await Flock.withLock(
+        key,
+        async () => {
+          hit = true
+        },
+        {
+          dir,
+          staleMs: 60_000,
+          timeoutMs: 5_000,
+        },
+      )
+
+      expect(hit).toBe(true)
+      expect(performance.now() - start).toBeLessThan(3_000)
+    } finally {
+      await stopLockWorker(proc)
+    }
+  }, 20_000)
+
   test("breaks stale lock dirs when heartbeat is missing", async () => {
     await using tmp = await tmpdir("flock-test-")
     const dir = path.join(tmp.path, "locks")
