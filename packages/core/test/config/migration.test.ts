@@ -4,6 +4,7 @@ import { existsSync } from "node:fs"
 import { chmod, mkdir, mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import path from "node:path"
+import { Flock } from "@openbots/util/flock"
 import { ConfigMigration } from "../../src/config/migration.js"
 
 /**
@@ -41,7 +42,7 @@ describe("namespace migration", () => {
       await fixture.write(path.join(fixture.paths.legacyData, "opencode-next.db"), "sqlite")
       await fixture.write(path.join(fixture.paths.project, ".opencode", "settings.json"), '{"agent":"plan"}')
 
-      const report = await ConfigMigration.migrate(fixture.paths)
+      const report = await ConfigMigration.migrate(fixture.paths, { confirm: true })
 
       expect(await readFile(path.join(fixture.paths.config, "openbots.json"), "utf8")).toBe('{"model":"legacy"}')
       expect(await readFile(path.join(fixture.paths.config, "skill", "review", "SKILL.md"), "utf8")).toBe("# review")
@@ -66,7 +67,7 @@ describe("namespace migration", () => {
       await fixture.write(path.join(fixture.paths.legacyConfig, "opencode.json"), '{"model":"legacy"}')
       await fixture.write(path.join(fixture.paths.config, "openbots.json"), '{"model":"current"}')
 
-      const report = await ConfigMigration.migrate(fixture.paths)
+      const report = await ConfigMigration.migrate(fixture.paths, { confirm: true })
 
       expect(await readFile(path.join(fixture.paths.config, "openbots.json"), "utf8")).toBe('{"model":"current"}')
       expect(report.conflicts).toEqual([expect.objectContaining({ reason: "a canonical document already exists" })])
@@ -80,13 +81,13 @@ describe("namespace migration", () => {
     const fixture = await roots()
     try {
       await fixture.write(path.join(fixture.paths.legacyConfig, "opencode.json"), "{}")
-      const first = await ConfigMigration.migrate(fixture.paths)
+      const first = await ConfigMigration.migrate(fixture.paths, { confirm: true })
       expect(first.copied).toHaveLength(1)
       expect(await ConfigMigration.recorded(fixture.paths)).toMatchObject({
         copied: [expect.stringContaining("openbots.json")],
       })
 
-      const second = await ConfigMigration.migrate(fixture.paths)
+      const second = await ConfigMigration.migrate(fixture.paths, { confirm: true })
       expect(second.copied).toEqual([])
       expect(second.complete).toBe(true)
       expect(second.conflicts).toEqual([expect.objectContaining({ reason: "a canonical document already exists" })])
@@ -111,7 +112,7 @@ describe("namespace migration", () => {
   test("treats a fresh installation with no legacy data as complete", async () => {
     const fixture = await roots()
     try {
-      const report = await ConfigMigration.migrate(fixture.paths)
+      const report = await ConfigMigration.migrate(fixture.paths, { confirm: true })
       expect(report.copies).toEqual([])
       expect(report.copied).toEqual([])
       expect(report.complete).toBe(true)
@@ -129,7 +130,7 @@ describe("namespace migration", () => {
       const legacy = path.join(fixture.paths.legacyConfig, "opencode.json")
       await chmod(legacy, 0o444)
 
-      const report = await ConfigMigration.migrate(fixture.paths)
+      const report = await ConfigMigration.migrate(fixture.paths, { confirm: true })
 
       expect(report.copied).toHaveLength(1)
       expect(await readFile(path.join(fixture.paths.config, "openbots.json"), "utf8")).toBe('{"model":"legacy"}')
@@ -148,7 +149,7 @@ describe("namespace migration", () => {
       await mkdir(fixture.paths.legacyData, { recursive: true })
       await writeFile(path.join(fixture.paths.legacyData, "opencode-next.db"), content)
 
-      await ConfigMigration.migrate(fixture.paths)
+      await ConfigMigration.migrate(fixture.paths, { confirm: true })
 
       const copied = await readFile(path.join(fixture.paths.data, "opencode-next.db"))
       expect(copied.length).toBe(content.length)
@@ -169,7 +170,7 @@ describe("namespace migration", () => {
       await ConfigMigration.sweep(fixture.paths)
       expect(existsSync(path.join(fixture.paths.config, "openbots.json.migrating-999-1"))).toBe(false)
 
-      const report = await ConfigMigration.migrate(fixture.paths)
+      const report = await ConfigMigration.migrate(fixture.paths, { confirm: true })
       expect(report.copied).toHaveLength(2)
       expect(await readFile(path.join(fixture.paths.config, "openbots.json"), "utf8")).toBe('{"model":"legacy"}')
       expect(await readFile(path.join(fixture.paths.config, "skill", "review", "SKILL.md"), "utf8")).toBe("# review")
@@ -185,7 +186,7 @@ describe("namespace migration", () => {
       await fixture.write(path.join(fixture.paths.project, ".opencode", "extra.json"), '{"agent":"legacy-extra"}')
       await fixture.write(path.join(fixture.paths.project, ".openbots", "settings.json"), '{"agent":"current"}')
 
-      const report = await ConfigMigration.migrate(fixture.paths)
+      const report = await ConfigMigration.migrate(fixture.paths, { confirm: true })
 
       expect(await readFile(path.join(fixture.paths.project, ".openbots", "settings.json"), "utf8")).toBe(
         '{"agent":"current"}',
@@ -195,6 +196,114 @@ describe("namespace migration", () => {
       )
       expect(report.conflicts).toHaveLength(1)
       expect(existsSync(path.join(fixture.paths.project, ".opencode", "extra.json"))).toBe(true)
+    } finally {
+      await fixture.cleanup()
+    }
+  })
+
+  test("refuses to copy anything without an explicit confirmation", async () => {
+    const fixture = await roots()
+    try {
+      await fixture.write(path.join(fixture.paths.legacyConfig, "opencode.json"), "{}")
+
+      await expect(
+        ConfigMigration.migrate(fixture.paths, {} as unknown as ConfigMigration.MigrateOptions),
+      ).rejects.toThrow("requires explicit confirmation")
+
+      expect(existsSync(path.join(fixture.paths.config, "openbots.json"))).toBe(false)
+      expect(await ConfigMigration.status(fixture.paths)).toMatchObject({ phase: "available", required: true })
+    } finally {
+      await fixture.cleanup()
+    }
+  })
+
+  test("reports an upgrade as not required on a fresh installation", async () => {
+    const fixture = await roots()
+    try {
+      expect(await ConfigMigration.status(fixture.paths)).toMatchObject({
+        phase: "none",
+        required: false,
+        copies: [],
+        conflicts: [],
+      })
+    } finally {
+      await fixture.cleanup()
+    }
+  })
+
+  test("copies the database WAL and SHM beside the main file so the newest history survives", async () => {
+    const fixture = await roots()
+    try {
+      await mkdir(fixture.paths.legacyData, { recursive: true })
+      await writeFile(path.join(fixture.paths.legacyData, "opencode-next.db"), "main")
+      await writeFile(path.join(fixture.paths.legacyData, "opencode-next.db-wal"), "uncheckpointed")
+      await writeFile(path.join(fixture.paths.legacyData, "opencode-next.db-shm"), "shared")
+
+      await ConfigMigration.migrate(fixture.paths, { confirm: true })
+
+      expect(await readFile(path.join(fixture.paths.data, "opencode-next.db-wal"), "utf8")).toBe("uncheckpointed")
+      // `-shm` is rebuilt by SQLite when the copy is opened for verification, so only its presence is
+      // meaningful; the durable tail of the history is the WAL asserted above.
+      expect(existsSync(path.join(fixture.paths.data, "opencode-next.db-shm"))).toBe(true)
+    } finally {
+      await fixture.cleanup()
+    }
+  })
+
+  test("verifies the copied V1 database and records a successful integrity check", async () => {
+    const fixture = await roots()
+    try {
+      const source = path.join(fixture.paths.legacyData, "opencode-next.db")
+      await mkdir(path.dirname(source), { recursive: true })
+      const { Database } = await import("bun:sqlite")
+      const database = new Database(source, { create: true })
+      database.run("CREATE TABLE project (id TEXT PRIMARY KEY)")
+      database.run("INSERT INTO project VALUES ('p1')")
+      database.close()
+
+      const report = await ConfigMigration.migrate(fixture.paths, { confirm: true })
+
+      expect(report.integrity).toMatchObject({ status: "ok" })
+      expect(report.verified.some((entry) => entry.path.endsWith("opencode-next.db"))).toBe(true)
+      expect(report.copied).toHaveLength(1)
+    } finally {
+      await fixture.cleanup()
+    }
+  })
+
+  test("refuses to start while another instance holds the migration lock", async () => {
+    const fixture = await roots()
+    try {
+      await fixture.write(path.join(fixture.paths.legacyConfig, "opencode.json"), "{}")
+      const lock = await Flock.acquire(path.join(fixture.paths.config, ConfigMigration.statusFile), {
+        dir: path.join(fixture.paths.home, ".openbots", "locks"),
+        timeoutMs: 1,
+      })
+      try {
+        await expect(
+          ConfigMigration.migrate(fixture.paths, { confirm: true, lockTimeoutMs: 1 }),
+        ).rejects.toThrow(/Another OpenBots instance/)
+        expect(existsSync(path.join(fixture.paths.config, "openbots.json"))).toBe(false)
+      } finally {
+        await lock.release()
+      }
+    } finally {
+      await fixture.cleanup()
+    }
+  })
+
+  test("keeps a finished upgrade finished instead of reporting its own output as a conflict", async () => {
+    const fixture = await roots()
+    try {
+      await fixture.write(path.join(fixture.paths.legacyConfig, "opencode.json"), "{}")
+      const first = await ConfigMigration.migrate(fixture.paths, { confirm: true })
+      expect(first.phase).toBe("completed")
+
+      const second = await ConfigMigration.migrate(fixture.paths, { confirm: true })
+      expect(second.phase).toBe("completed")
+      expect(second.copied).toEqual([])
+
+      expect(await ConfigMigration.status(fixture.paths)).toMatchObject({ phase: "completed", required: false })
     } finally {
       await fixture.cleanup()
     }

@@ -272,3 +272,24 @@ failures; skills 67; migration 9 and watcher 5 (new scenarios: fresh, read-only,
 interrupted resume, project conflicts); database 31 pass/2 skip; sandbox+agent 29; desktop unit 245/248
 with `pwsh`/Electron-ESM environment failures; app and desktop builds exit 0. Decision: READY FOR MERGE
 on Windows evidence, macOS Not Tested, pending explicit approval to merge.
+
+## 13. Gate 1 upgrade safety (follow-up branch)
+
+PR #124 was merged into `main` as `daef092d` at 2026-11-21T16:04:40Z, before this pass began; the
+follow-up work continues on `fix/OB-p0-gate1` from that tree. Full evidence:
+`doc/p0/GATE1-UPGRADE-SAFETY.md`.
+
+| Item | Status |
+| --- | --- |
+| OB-F02 migration engine (confirmation, lock, WAL/SHM, hash + integrity verification, atomic status) | **VERIFIED** |
+| OB-F02 server `status` / `apply` endpoints | **VERIFIED** (live server smoke) |
+| OB-F01 startup detection | **VERIFIED** — boot logs the legacy counts and the apply route |
+| OB-F01 desktop first-run prompt | **NOT IMPLEMENTED** — no client asks, so an empty desktop workspace is still possible |
+| OB-F03 legacy header boundary and conflict rejection | **VERIFIED** |
+| OB-F03 TUI still emitting `x-opencode-directory` | **FIXED** |
+| OB-F14 namespace enforcement | **VERIFIED** — ok, 1,275 files, 23 rules |
+
+Evidence: migration 15 pass; server header boundary 5 pass; core/protocol/server typechecks 0 errors;
+`check:generated` exit 0; live server `status 200`, `apply 200`, unconfirmed `400`, legacy header `200`,
+conflicting headers `400`. Core config suite 278 pass / 1 skip / 4 fail, all four reproduced on the
+merged `main` tree. Gate 1 decision: **NEEDS FIXES** — the user-facing upgrade prompt is missing.

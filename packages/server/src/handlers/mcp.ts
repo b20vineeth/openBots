@@ -3,7 +3,7 @@ import { Location } from "@openbots/core/location"
 import { LocationServiceMap } from "@openbots/core/location-service-map"
 import { Mcp } from "@openbots/core/mcp/index"
 import { PtyTicket } from "@openbots/core/pty/ticket"
-import { ForbiddenError, McpServerNotFoundError } from "@openbots/protocol/errors"
+import { ForbiddenError, InvalidRequestError, McpServerNotFoundError } from "@openbots/protocol/errors"
 import { PTY_CONNECT_TOKEN_HEADER, PTY_CONNECT_TOKEN_HEADER_VALUE } from "@openbots/protocol/groups/pty"
 import { Effect, Queue } from "effect"
 import { HttpServerResponse } from "effect/http"
@@ -11,6 +11,7 @@ import { HttpApiBuilder, HttpApiSchema } from "effect/http-api"
 import { Socket } from "effect/socket"
 import { Api } from "../api"
 import { CorsConfig, isAllowedRequestOrigin } from "../cors"
+import { headerOrUndefined } from "../headers"
 import { locationErrors, requestRef, response } from "../location"
 import { type Outbound, runPtySocket } from "./pty-socket"
 
@@ -145,7 +146,7 @@ export const McpHandler = HttpApiBuilder.group(Api, "server.mcp", (handlers) =>
         Effect.fn(function* (ctx) {
           // The custom header forces a CORS preflight, so cross-origin pages cannot mint tickets.
           if (
-            ctx.headers[PTY_CONNECT_TOKEN_HEADER] !== PTY_CONNECT_TOKEN_HEADER_VALUE ||
+            headerOrUndefined(ctx.headers, PTY_CONNECT_TOKEN_HEADER) !== PTY_CONNECT_TOKEN_HEADER_VALUE ||
             !isAllowedRequestOrigin(ctx.request.headers.origin, ctx.request.headers.host, cors)
           )
             return yield* new ForbiddenError({ message: "Invalid client MCP connect token request" })
@@ -166,7 +167,12 @@ export const McpHandler = HttpApiBuilder.group(Api, "server.mcp", (handlers) =>
             return HttpServerResponse.empty({ status: 403 })
 
           const name = ctx.query.name
-          const ref = LocationServiceMap.canonical(requestRef(ctx.request))
+          const ref = LocationServiceMap.canonical(
+            yield* Effect.try({
+              try: () => requestRef(ctx.request),
+              catch: () => new InvalidRequestError({ message: "Conflicting header values", field: "request" }),
+            }),
+          )
           if (
             ctx.query.ticket &&
             !(yield* tickets.consume({

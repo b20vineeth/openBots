@@ -1,7 +1,7 @@
 {
   "openapi": "3.1.0",
   "info": {
-    "title": "openbots HttpApi",
+    "title": "OpenBots HttpApi",
     "version": "0.0.1",
     "description": "Experimental HttpApi surface for selected instance routes."
   },
@@ -11132,7 +11132,7 @@
         "operationId": "experimental.mcp.client.token",
         "parameters": [
           {
-            "name": "x-opencode-ticket",
+            "name": "x-openbots-ticket",
             "in": "header",
             "schema": {
               "anyOf": [
@@ -18451,7 +18451,7 @@
             "required": true
           },
           {
-            "name": "x-opencode-ticket",
+            "name": "x-openbots-ticket",
             "in": "header",
             "schema": {
               "anyOf": [
@@ -19320,7 +19320,7 @@
             "required": true
           },
           {
-            "name": "x-opencode-ticket",
+            "name": "x-openbots-ticket",
             "in": "header",
             "schema": {
               "anyOf": [
@@ -19526,7 +19526,7 @@
             }
           }
         },
-        "description": "Stream persistent PTY output through the OpenCode server.",
+        "description": "Stream persistent PTY output through the OpenBots server.",
         "summary": "Connect to a persistent PTY",
         "x-websocket": true
       }
@@ -21868,6 +21868,570 @@
         },
         "description": "Return the progress of the V1 to V2 session history migration.",
         "summary": "Get V1 migration status"
+      }
+    },
+    "/api/experimental/migration/namespace": {
+      "get": {
+        "tags": ["namespace migration"],
+        "operationId": "experimental.migration.namespace.status",
+        "parameters": [
+          {
+            "name": "directory",
+            "in": "query",
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "required": false
+          }
+        ],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "phase": {
+                      "type": "string",
+                      "enum": ["none", "available", "running", "conflict", "completed", "failed"]
+                    },
+                    "required": {
+                      "type": "boolean"
+                    },
+                    "legacy": {
+                      "type": "object",
+                      "properties": {
+                        "config": {
+                          "type": "boolean"
+                        },
+                        "data": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": ["config", "data"],
+                      "additionalProperties": false
+                    },
+                    "counts": {
+                      "type": "object",
+                      "properties": {
+                        "config": {
+                          "type": "integer"
+                        },
+                        "skills": {
+                          "type": "integer"
+                        },
+                        "plans": {
+                          "type": "integer"
+                        },
+                        "databases": {
+                          "type": "integer"
+                        },
+                        "projects": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": ["config", "skills", "plans", "databases", "projects"],
+                      "additionalProperties": false
+                    },
+                    "copies": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "enum": ["config", "skill", "plan", "database", "project"]
+                          },
+                          "from": {
+                            "type": "string"
+                          },
+                          "to": {
+                            "type": "string"
+                          }
+                        },
+                        "required": ["kind", "from", "to"],
+                        "additionalProperties": false
+                      }
+                    },
+                    "conflicts": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": ["config", "skill", "plan", "database", "project"]
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "from": {
+                            "type": "string"
+                          },
+                          "to": {
+                            "type": "string"
+                          },
+                          "reason": {
+                            "type": "string"
+                          }
+                        },
+                        "required": ["from", "to", "reason"],
+                        "additionalProperties": false
+                      }
+                    },
+                    "backup": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "config": {
+                              "type": "string"
+                            },
+                            "data": {
+                              "type": "string"
+                            }
+                          },
+                          "required": ["config", "data"],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "completedAt": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "integrity": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "path": {
+                              "type": "string"
+                            },
+                            "status": {
+                              "type": "string",
+                              "enum": ["ok", "failed", "unavailable"]
+                            },
+                            "detail": {
+                              "anyOf": [
+                                {
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          },
+                          "required": ["path", "status"],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": ["phase", "required", "legacy", "counts", "copies", "conflicts"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "InvalidRequestError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidRequestErrorEncoded"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UnauthorizedError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedErrorEncoded"
+                }
+              }
+            }
+          }
+        },
+        "description": "Report whether a previous OpenCode installation still holds configuration, plans, skills or session history that the canonical OpenBots tree does not. Copies nothing.",
+        "summary": "Get namespace upgrade status"
+      },
+      "post": {
+        "tags": ["namespace migration"],
+        "operationId": "experimental.migration.namespace.apply",
+        "parameters": [
+          {
+            "name": "directory",
+            "in": "query",
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "required": false
+          }
+        ],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "migration": {
+                      "type": "object",
+                      "properties": {
+                        "phase": {
+                          "type": "string",
+                          "enum": ["none", "available", "running", "conflict", "completed", "failed"]
+                        },
+                        "required": {
+                          "type": "boolean"
+                        },
+                        "legacy": {
+                          "type": "object",
+                          "properties": {
+                            "config": {
+                              "type": "boolean"
+                            },
+                            "data": {
+                              "type": "boolean"
+                            }
+                          },
+                          "required": ["config", "data"],
+                          "additionalProperties": false
+                        },
+                        "counts": {
+                          "type": "object",
+                          "properties": {
+                            "config": {
+                              "type": "integer"
+                            },
+                            "skills": {
+                              "type": "integer"
+                            },
+                            "plans": {
+                              "type": "integer"
+                            },
+                            "databases": {
+                              "type": "integer"
+                            },
+                            "projects": {
+                              "type": "integer"
+                            }
+                          },
+                          "required": ["config", "skills", "plans", "databases", "projects"],
+                          "additionalProperties": false
+                        },
+                        "copies": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": ["config", "skill", "plan", "database", "project"]
+                              },
+                              "from": {
+                                "type": "string"
+                              },
+                              "to": {
+                                "type": "string"
+                              }
+                            },
+                            "required": ["kind", "from", "to"],
+                            "additionalProperties": false
+                          }
+                        },
+                        "conflicts": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "enum": ["config", "skill", "plan", "database", "project"]
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "from": {
+                                "type": "string"
+                              },
+                              "to": {
+                                "type": "string"
+                              },
+                              "reason": {
+                                "type": "string"
+                              }
+                            },
+                            "required": ["from", "to", "reason"],
+                            "additionalProperties": false
+                          }
+                        },
+                        "backup": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "config": {
+                                  "type": "string"
+                                },
+                                "data": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": ["config", "data"],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "completedAt": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "integrity": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "path": {
+                                  "type": "string"
+                                },
+                                "status": {
+                                  "type": "string",
+                                  "enum": ["ok", "failed", "unavailable"]
+                                },
+                                "detail": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                }
+                              },
+                              "required": ["path", "status"],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "required": ["phase", "required", "legacy", "counts", "copies", "conflicts"],
+                      "additionalProperties": false
+                    },
+                    "v1": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "status": {
+                              "type": "string",
+                              "enum": ["required", "completed"]
+                            }
+                          },
+                          "required": ["status"],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "status": {
+                              "type": "string",
+                              "enum": ["running"]
+                            },
+                            "progress": {
+                              "type": "object",
+                              "properties": {
+                                "label": {
+                                  "type": "string"
+                                },
+                                "numerator": {
+                                  "anyOf": [
+                                    {
+                                      "type": "integer",
+                                      "minimum": 0
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "denominator": {
+                                  "anyOf": [
+                                    {
+                                      "type": "integer",
+                                      "minimum": 0
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                }
+                              },
+                              "required": ["label"],
+                              "additionalProperties": false
+                            }
+                          },
+                          "required": ["status", "progress"],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "status": {
+                              "type": "string",
+                              "enum": ["error"]
+                            },
+                            "error": {
+                              "type": "string"
+                            }
+                          },
+                          "required": ["status", "error"],
+                          "additionalProperties": false
+                        }
+                      ]
+                    },
+                    "copied": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "conflicts": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": ["config", "skill", "plan", "database", "project"]
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "from": {
+                            "type": "string"
+                          },
+                          "to": {
+                            "type": "string"
+                          },
+                          "reason": {
+                            "type": "string"
+                          }
+                        },
+                        "required": ["from", "to", "reason"],
+                        "additionalProperties": false
+                      }
+                    },
+                    "restartRequired": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": ["migration", "v1", "copied", "conflicts", "restartRequired"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "InvalidRequestError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidRequestErrorEncoded"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UnauthorizedError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedErrorEncoded"
+                }
+              }
+            }
+          }
+        },
+        "description": "Same-origin, authenticated copy of the previous installation's configuration, skills, plans, V1 database handoff and project settings. Never modifies or deletes the legacy tree.",
+        "summary": "Copy a previous installation into the canonical tree",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "confirm": {
+                    "type": "boolean",
+                    "enum": [true]
+                  }
+                },
+                "required": ["confirm"],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": true
+        }
       }
     },
     "/api/websearch/provider": {
@@ -29686,6 +30250,16 @@
                 "type": "null"
               }
             ]
+          },
+          "kind": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": ["_tag", "message"],
@@ -35140,7 +35714,7 @@
         "properties": {
           "kind": {
             "type": "string",
-            "enum": ["session", "file", "command", "url", "e2e_test", "browser"]
+            "enum": ["session", "file", "command", "unit_test", "url", "e2e_test", "browser"]
           },
           "reference": {
             "type": "string"
@@ -35150,7 +35724,7 @@
           },
           "status": {
             "type": "string",
-            "enum": ["recorded", "failed"]
+            "enum": ["recorded", "failed", "not_run"]
           }
         },
         "required": ["kind", "reference"],
@@ -36099,6 +36673,9 @@
     },
     {
       "name": "migration"
+    },
+    {
+      "name": "namespace migration"
     },
     {
       "name": "websearch",

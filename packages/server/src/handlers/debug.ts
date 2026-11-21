@@ -77,7 +77,12 @@ export const DebugHandler = HttpApiBuilder.group(Api, "server.debug", (handlers)
           const locations = Option.getOrThrow(yield* Effect.serviceOption(LocationServiceMap.Service))
           // Resolve through requestRef so the key matches the shape the location
           // middleware cached the services under.
-          yield* locations.invalidate(requestRef(ctx.request))
+          yield* locations.invalidate(
+            yield* Effect.try({
+              try: () => requestRef(ctx.request),
+              catch: () => new InvalidRequestError({ message: "Conflicting header values", field: "request" }),
+            }),
+          )
         }),
       )
   }),

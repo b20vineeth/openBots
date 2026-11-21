@@ -38,6 +38,7 @@ import { ProjectGroup } from "./groups/project.js"
 import { WorktreeGroup } from "./groups/worktree.js"
 import { VcsGroup } from "./groups/vcs.js"
 import { MigrationGroup } from "./groups/migration.js"
+import { NamespaceMigrationGroup } from "./groups/namespace-migration.js"
 import { ConfigGroup } from "./groups/config.js"
 import { CliGroup } from "./groups/cli.js"
 
@@ -103,6 +104,7 @@ type ApiGroups<
   | typeof ServerGroup
   | typeof DebugGroup
   | typeof MigrationGroup
+  | typeof NamespaceMigrationGroup
   | typeof WorktreeGroup
   | typeof GenerateGroup
   | typeof VoiceGroup
@@ -210,6 +212,7 @@ const makeApiFromGroup = <
     .add(VcsGroup.middleware(locationMiddleware))
     .add(DebugGroup)
     .add(MigrationGroup)
+    .add(NamespaceMigrationGroup)
     .add(WebSearchGroup.middleware(locationMiddleware))
     .add(ConfigGroup.middleware(locationMiddleware))
     .annotateMerge(
