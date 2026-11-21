@@ -123,9 +123,37 @@ export namespace Flock {
     }
   }
 
+  /**
+   * A heartbeat can only prove liveness while its owner is running. A process that was killed leaves the
+   * file behind, so on this host the recorded pid decides: a dead pid is recoverable at once instead of
+   * after a full stale window, which is what lets an interrupted migration be retried on relaunch.
+   */
+  function alive(pid: number) {
+    try {
+      process.kill(pid, 0)
+      return true
+    } catch (err) {
+      // EPERM means the process exists but belongs to someone else.
+      return code(err) === "EPERM"
+    }
+  }
+
   async function stale(lockDir: string, heartbeatPath: string, metaPath: string, staleMs: number) {
     // Stale detection allows automatic recovery after crashed owners.
     const now = wall()
+    const owner = await readFile(metaPath, "utf8")
+      .then((raw) => {
+        const parsed: unknown = JSON.parse(raw)
+        if (typeof parsed !== "object" || parsed === null) return
+        if (!("pid" in parsed) || typeof parsed.pid !== "number" || !Number.isInteger(parsed.pid)) return
+        if (!("hostname" in parsed) || typeof parsed.hostname !== "string") return
+
+        return { pid: parsed.pid, hostname: parsed.hostname }
+      })
+      .catch(() => undefined)
+
+    if (owner?.hostname === os.hostname() && !alive(owner.pid)) return true
+
     const heartbeat = await stats(heartbeatPath)
     if (heartbeat) {
       return now - heartbeat.mtimeMs > staleMs

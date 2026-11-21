@@ -77,6 +77,24 @@ describe("namespace migration", () => {
     }
   })
 
+  test("treats an identical canonical target left by an interrupted run as already copied", async () => {
+    const fixture = await roots()
+    try {
+      await fixture.write(path.join(fixture.paths.legacyConfig, "opencode.json"), '{"model":"legacy"}')
+      // The rename landed, but the process died before it could record completion.
+      await fixture.write(path.join(fixture.paths.config, "openbots.json"), '{"model":"legacy"}')
+
+      const report = await ConfigMigration.migrate(fixture.paths, { confirm: true })
+
+      expect(report.conflicts).toEqual([])
+      expect(report.copied).toEqual([])
+      expect((await ConfigMigration.status(fixture.paths)).phase).toBe("completed")
+      expect(await readFile(path.join(fixture.paths.config, "openbots.json"), "utf8")).toBe('{"model":"legacy"}')
+    } finally {
+      await fixture.cleanup()
+    }
+  })
+
   test("is idempotent and records its result", async () => {
     const fixture = await roots()
     try {
@@ -87,10 +105,11 @@ describe("namespace migration", () => {
         copied: [expect.stringContaining("openbots.json")],
       })
 
+      // The second run finds its own byte-identical output; that is completion, not a competing document.
       const second = await ConfigMigration.migrate(fixture.paths, { confirm: true })
       expect(second.copied).toEqual([])
       expect(second.complete).toBe(true)
-      expect(second.conflicts).toEqual([expect.objectContaining({ reason: "a canonical document already exists" })])
+      expect(second.conflicts).toEqual([])
     } finally {
       await fixture.cleanup()
     }

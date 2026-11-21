@@ -294,6 +294,16 @@ Evidence: migration 15 pass; server header boundary 5 pass; core/protocol/server
 conflicting headers `400`. Core config suite 278 pass / 1 skip / 4 fail, all four reproduced on the
 merged `main` tree. Gate 1 decision: **NEEDS FIXES** — the user-facing upgrade prompt is missing.
 
+**Closure pass:** the first-run restore dialog now exists in the shared app (startup gate, dialog, Settings
+entry), reusing the existing status/apply endpoints, `ConfigMigration` and `V1Migration.importHandoff`. Crash
+testing found and fixed two further defects: a killed migration's lock blocked its own retry (Flock now
+reclaims a dead owner's lock at once), and a resumed run treated its own byte-identical copy as a conflict
+(identical targets are recognised as completed copies and gain an integrity record). The credential
+promotion test was asserting the wrong event list and now passes 6/6. Verification: `bun run check` 34/34,
+app build 0, app tests match `main` (977 vs 967 pass, same 15 environment errors), V1 37 pass, migration +
+crash + credential + Flock 37 pass, server auth/headers 22 pass. Packaged desktop acceptance and screenshots
+were not run.
+
 Independent verification (PR #125 follow-up) confirmed three further defects, all fixed:
 
 | Defect | Root cause | Correction |

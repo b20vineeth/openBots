@@ -32,6 +32,63 @@ export const dict = {
   "command.category.settings": "Settings",
   "command.logs.export": "Export logs",
 
+  "migration.dialog.title": "Restore your existing OpenBots workspace",
+  "migration.dialog.description":
+    "Existing workspace data was detected. Restore your projects, conversations and settings to continue using OpenBots.",
+  "migration.dialog.keep": "Your original files will remain unchanged.",
+  "migration.dialog.only":
+    "Only workspace data is copied. Credentials stay encrypted and are never shown here.",
+  "migration.category.projects": "Projects",
+  "migration.category.conversations": "Conversations",
+  "migration.category.settings": "Application settings",
+  "migration.category.providers": "Provider configurations",
+  "migration.category.skills": "Skills",
+  "migration.category.plans": "Plans",
+  "migration.action.restore": "Restore Workspace",
+  "migration.action.restorePartial": "Restore non-conflicting data",
+  "migration.action.restoring": "Restoring…",
+  "migration.action.details": "View Details",
+  "migration.action.hideDetails": "Hide details",
+  "migration.action.continue": "Continue Without Restoring",
+  "migration.action.close": "Close",
+  "migration.action.cancel": "Cancel",
+  "migration.action.retry": "Try again",
+  "migration.decline.title": "Continue without restoring?",
+  "migration.decline.description":
+    "Your existing data will stay where it is and nothing will be copied. You can restore it later from Settings.",
+  "migration.decline.confirm": "Continue without restoring",
+  "migration.progress.checking": "Checking existing data",
+  "migration.progress.restoring": "Restoring workspace configuration and conversation history",
+  "migration.progress.verifying": "Verifying restored data",
+  "migration.progress.refreshing": "Refreshing workspace",
+  "migration.progress.keepOpen":
+    "Keep OpenBots open until this finishes. If it is interrupted, the restore can be retried and your original data stays intact.",
+  "migration.conflict.title": "Some data was not restored",
+  "migration.conflict.description":
+    "Some items already exist in the OpenBots workspace, so they were left untouched and the previous copies were preserved.",
+  "migration.conflict.note":
+    "Nothing was overwritten. The affected items remain available in their original location.",
+  "migration.error.title": "The workspace could not be restored",
+  "migration.error.unavailable": "Could not check for existing workspace data",
+  "migration.error.hint":
+    "Your existing data is unchanged. You can retry, or continue and restore later from Settings.",
+  "migration.error.incomplete": "The restore did not report completion. Your existing data is unchanged.",
+  "migration.details.legacy": "Previous data locations",
+  "migration.details.copies": "Items to copy: {{count}}",
+  "migration.details.conflicts": "Items already present: {{count}}",
+  "migration.details.completedAt": "Last completed: {{at}}",
+  "migration.complete.title": "Workspace restored",
+  "migration.complete.description": "Your projects, conversations and settings are now available.",
+  "migration.complete.restart": "OpenBots will restart to finish applying the restored settings.",
+  "migration.settings.title": "Restore a previous workspace",
+  "migration.settings.description": "Copy a previous OpenBots installation into this workspace.",
+  "migration.settings.available": "Workspace data from a previous installation is waiting to be restored.",
+  "migration.settings.conflict":
+    "Some items from a previous installation already exist here; restoring keeps both copies.",
+  "migration.settings.deferred":
+    "You chose to continue without restoring earlier. Your previous data is still available.",
+  "migration.settings.action": "Restore workspace",
+
   "theme.scheme.system": "System",
   "theme.scheme.light": "Light",
   "theme.scheme.dark": "Dark",

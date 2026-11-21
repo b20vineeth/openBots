@@ -137,6 +137,9 @@ export async function inspect(paths: Paths): Promise<Plan> {
     if (!existsSync(from)) continue
     const to = path.join(paths.config, document.to)
     if (existsSync(to)) {
+      // An interrupted run can rename an identical copy into place before it records completion; that
+      // is this migration's own result, not a competing canonical document.
+      if (await identical(from, to)) continue
       conflicts.push({ kind: "config", from, to, reason: "a canonical document already exists" })
       continue
     }
@@ -148,6 +151,7 @@ export async function inspect(paths: Paths): Promise<Plan> {
       const from = path.join(paths.legacyConfig, directory, entry)
       const to = path.join(paths.config, "skill", entry)
       if (existsSync(to)) {
+        if (await identical(from, to)) continue
         conflicts.push({ kind: "skill", from, to, reason: "a skill with this name is already installed" })
         continue
       }
@@ -159,6 +163,7 @@ export async function inspect(paths: Paths): Promise<Plan> {
     const from = path.join(paths.home, ".opencode", "plan", entry)
     const to = path.join(paths.home, ".openbots", "plan", entry)
     if (existsSync(to)) {
+      if (await identical(from, to)) continue
       conflicts.push({ kind: "plan", from, to, reason: "a plan with this name already exists" })
       continue
     }
@@ -169,8 +174,9 @@ export async function inspect(paths: Paths): Promise<Plan> {
   const database = path.join(paths.legacyData, "opencode-next.db")
   if (existsSync(database)) {
     const to = path.join(paths.data, "opencode-next.db")
-    if (existsSync(to)) conflicts.push({ kind: "database", from: database, to, reason: "a V1 database is already present" })
-    else copies.push({ kind: "database", from: database, to })
+    if (!existsSync(to)) copies.push({ kind: "database", from: database, to })
+    else if (!(await identical(database, to)))
+      conflicts.push({ kind: "database", from: database, to, reason: "a V1 database is already present" })
   }
 
   if (paths.project !== undefined) {
@@ -178,6 +184,7 @@ export async function inspect(paths: Paths): Promise<Plan> {
       const from = path.join(paths.project, ".opencode", entry)
       const to = path.join(paths.project, ".openbots", entry)
       if (existsSync(to)) {
+        if (await identical(from, to)) continue
         conflicts.push({ kind: "project", from, to, reason: "a canonical project entry already exists" })
         continue
       }
@@ -248,12 +255,16 @@ export async function migrate(paths: Paths, options: MigrateOptions): Promise<Re
     // Everything is already represented canonically: the legacy entries now appear as conflicts, and
     // rewriting the completed status would turn a finished upgrade back into a permanent prompt.
     if (plan.copies.length === 0 && previous?.phase === "completed") {
+      // A run that was killed after its rename but before recording completion leaves a canonical
+      // database with no recorded integrity check. Verify it now so the resumed status is complete.
+      const integrity = previous.integrity ?? (await existingIntegrity(paths))
+      if (integrity !== undefined && previous.integrity === undefined) await writeStatus(paths, { ...previous, integrity })
       return {
         ...plan,
         phase: "completed",
         copied: [],
         verified: previous.verified,
-        ...(previous.integrity === undefined ? {} : { integrity: previous.integrity }),
+        ...(integrity === undefined ? {} : { integrity }),
         statusFile: path.join(paths.config, statusFile),
         completedAt: previous.completedAt ?? new Date().toISOString(),
       }
@@ -377,6 +388,34 @@ async function writeStatus(paths: Paths, status: Status) {
   const temporary = `${file}.${process.pid}.tmp`
   await writeFile(temporary, JSON.stringify(status, null, 1))
   await rename(temporary, file)
+}
+
+async function existingIntegrity(paths: Paths): Promise<Integrity | undefined> {
+  const file = path.join(paths.data, "opencode-next.db")
+  if (!existsSync(file)) return
+
+  return integrity(file)
+}
+
+/**
+ * Whether a canonical target is already exactly the copy this migration would write. Only byte-identical
+ * content counts, so a target that differs by even one byte stays a conflict and is never overwritten.
+ */
+async function identical(from: string, to: string): Promise<boolean> {
+  const [source, target] = await Promise.all([stat(from), stat(to)])
+  if (source.isDirectory() !== target.isDirectory()) return false
+  if (!source.isDirectory()) {
+    if (source.size !== target.size) return false
+    return (await digest(from)) === (await digest(to))
+  }
+  const [left, right] = await Promise.all([readdir(from, { withFileTypes: true }), readdir(to, { withFileTypes: true })])
+  if (left.length !== right.length) return false
+  for (const entry of left) {
+    const match = right.find((item) => item.name === entry.name && item.isDirectory() === entry.isDirectory())
+    if (!match) return false
+    if (!(await identical(path.join(from, entry.name), path.join(to, entry.name)))) return false
+  }
+  return true
 }
 
 async function entries(directory: string) {

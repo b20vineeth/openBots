@@ -21,6 +21,7 @@ import { SettingsList } from "@/settings/list"
 import { SettingsRow } from "@/settings/row"
 import { createShellOptions, type ShellSettingsController } from "./controllers"
 import { DisplaySettings } from "./display"
+import { MigrationSettingsRow } from "@/shell/migration/settings-row"
 import "@/settings/settings.css"
 
 const AutoApprovePermissionsSetting: Component = () => {
@@ -305,6 +306,8 @@ export const SettingsGeneral: Component = () => {
       </div>
       <div class="settings-tab-body settings-tab-body--sectioned">
         <DisplaySettings />
+
+        <MigrationSettingsRow />
 
         <GeneralSection />
 

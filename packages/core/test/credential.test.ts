@@ -180,6 +180,9 @@ describe("Credential", () => {
           .pipe(Effect.orDie),
       ).toEqual({ active: true })
       expect(events.map((event) => ({ type: event.type, data: event.data }))).toEqual([
+        // An explicit activation always announces the new selection, even when the stored column was
+        // cleared behind the service's back.
+        { type: Credential.Event.Switched.type, data: { integrationID, credentialID: newest.id } },
         { type: Credential.Event.Updated.type, data: {} },
         { type: Credential.Event.Updated.type, data: {} },
         { type: Credential.Event.Switched.type, data: { integrationID, credentialID: newer.id } },
