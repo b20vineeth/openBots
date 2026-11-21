@@ -46,8 +46,11 @@ export function MigrationDialog(props: {
 
   const title = () => {
     if (props.panel === "complete") return language.t("migration.complete.title")
+
     if (props.panel === "conflict") return language.t("migration.conflict.title")
+
     if (props.panel === "error") return language.t("migration.error.title")
+
     if (props.panel === "decline") return language.t("migration.decline.title")
 
     return language.t("migration.dialog.title")

@@ -1,4 +1,5 @@
 import type { ServerNamespaceMigrationExperimentalMigrationNamespaceStatusOutput } from "@openbots/client/promise"
+import { Option, Schema } from "effect"
 
 export type MigrationStatus = ServerNamespaceMigrationExperimentalMigrationNamespaceStatusOutput
 
@@ -20,6 +21,7 @@ export type MigrationPanel = "offer" | "details" | "decline" | "progress" | "con
  */
 export function needsAttention(status: MigrationStatus) {
   if (status.phase === "available" || status.phase === "conflict" || status.phase === "running") return true
+
   if (status.phase === "failed") return status.legacy.config || status.legacy.data
 
   return false
@@ -30,9 +32,13 @@ export function detectedCategories(status: MigrationStatus): MigrationCategory[]
   const categories: MigrationCategory[] = []
 
   if (status.counts.projects > 0) categories.push("projects")
+
   if (status.counts.databases > 0) categories.push("conversations")
+
   if (status.counts.config > 0) categories.push("settings", "providers")
+
   if (status.counts.skills > 0) categories.push("skills")
+
   if (status.counts.plans > 0) categories.push("plans")
 
   return categories
@@ -40,8 +46,11 @@ export function detectedCategories(status: MigrationStatus): MigrationCategory[]
 
 export function categoryCount(status: MigrationStatus, category: MigrationCategory) {
   if (category === "projects") return status.counts.projects
+
   if (category === "conversations") return status.counts.databases
+
   if (category === "skills") return status.counts.skills
+
   if (category === "plans") return status.counts.plans
 
   return status.counts.config
@@ -53,6 +62,7 @@ export function categoryCount(status: MigrationStatus, category: MigrationCatego
  */
 export function restoreOutcome(status: MigrationStatus): "completed" | "conflict" | "failed" {
   if (status.conflicts.length > 0) return "conflict"
+
   if (status.phase === "completed") return "completed"
 
   return "failed"
@@ -62,27 +72,29 @@ export function restoreOutcome(status: MigrationStatus): "completed" | "conflict
  * The deferral is recorded beside migration status, not folded into it: the status endpoint keeps
  * reporting `available`, and the record is only used to explain the earlier choice in Settings.
  */
-export type Deferral = { at: string; server: string }
+export const Deferral = Schema.Struct({ at: Schema.String, server: Schema.String })
+
+export type Deferral = typeof Deferral.Type
 
 const DEFERRAL_KEY = "openbots.migration.deferral"
 
 export function readDeferral(server: string): Deferral | undefined {
   if (typeof localStorage === "undefined") return
+
   const raw = localStorage.getItem(DEFERRAL_KEY)
+
   if (!raw) return
 
-  try {
-    const value = JSON.parse(raw) as Partial<Deferral>
-    if (value.server !== server || typeof value.at !== "string") return
+  const value = Schema.decodeUnknownOption(Schema.fromJsonString(Deferral))(raw)
 
-    return { at: value.at, server: value.server }
-  } catch {
-    return
-  }
+  if (Option.isNone(value) || value.value.server !== server) return
+
+  return value.value
 }
 
 export function recordDeferral(server: string, at = new Date().toISOString()) {
   if (typeof localStorage === "undefined") return
+
   localStorage.setItem(DEFERRAL_KEY, JSON.stringify({ at, server } satisfies Deferral))
 }
 
@@ -95,6 +107,7 @@ export function dismissedThisRun(server: string) {
 
 export function dismissForRun(server: string) {
   if (typeof sessionStorage === "undefined") return
+
   sessionStorage.setItem(dismissalPrefix + server, "1")
 }
 
@@ -106,9 +119,16 @@ const inflight = new Map<string, Promise<unknown>>()
 
 export function startOnce<Value>(key: string, run: () => Promise<Value>) {
   const existing = inflight.get(key)
-  if (existing) return { started: false as const, promise: existing as Promise<Value> }
+
+  if (existing) {
+    // SAFETY: the only writer for this key ran this call's callback, whose promise resolves a Value.
+    const promise = existing as Promise<Value>
+
+    return { started: false as const, promise }
+  }
 
   const promise = run().finally(() => inflight.delete(key))
+
   inflight.set(key, promise)
 
   return { started: true as const, promise }

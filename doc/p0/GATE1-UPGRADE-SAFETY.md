@@ -216,6 +216,8 @@ the real copy or import and terminates itself when its own temporary file appear
 
 `bun run verify:local --all` was **not** re-run to completion in this pass (it previously stalled in the 549-test app E2E group), so no E2E pass is claimed.
 
+The core CI mirror (`bun run verify:local`, all four groups) was run on the final tree: **4 passed / 4 failed / 0 blocked / 6 skipped**, the six skips being the Linux-only jobs. It exposed one finding caused by this work — `lint:changed` reported 47 anti-slop problems (readable spacing and unjustified assertions) in the newly added files. Those were fixed (schema-based deferral decoding, justified `SAFETY:` assertion, typed `SettingsSelect<Locale>` instead of `val as any`) and the check group alone now shows **3 passed / 0 failed**. The three remaining failures are the baseline categories already reproduced on `main`: `unit-tests` (3 fails: `public event manifest` durability derivation, two `TaskPlan unified status model` cases), `search-core` (19 ripgrep cancellation timeouts, 56 pass) and `security-suite` (386 pass / 66 skip / **41 baseline `tool-shell` fails**).
+
 ## 6. Remaining blockers
 
 1. **Packaged desktop acceptance run** — the dialog compiles, typechecks, passes its model tests and has

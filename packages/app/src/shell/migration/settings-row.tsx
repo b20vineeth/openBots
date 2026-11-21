@@ -34,6 +34,7 @@ export function MigrationSettingsRow() {
 
   const deferral = () => {
     const server = conn()
+
     if (!server) return
 
     return readDeferral(ServerConnection.key(server))
@@ -41,6 +42,7 @@ export function MigrationSettingsRow() {
 
   const visible = () => {
     const current = status()
+
     if (current && needsAttention(current)) return true
 
     return deferral() !== undefined
@@ -54,8 +56,11 @@ export function MigrationSettingsRow() {
 
   const settingsDescription = () => {
     const current = status()
+
     if (current?.phase === "conflict") return language.t("migration.settings.conflict")
+
     if (current && needsAttention(current)) return language.t("migration.settings.available")
+
     if (deferral()) return language.t("migration.settings.deferred")
 
     return language.t("migration.settings.description")
@@ -75,7 +80,9 @@ export function MigrationSettingsRow() {
           onClick={() => {
             const server = conn()
             const current = status()
+
             if (!server || !current) return
+
             requestMigrationRestore(server, current)
           }}
         >

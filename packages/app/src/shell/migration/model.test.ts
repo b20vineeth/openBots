@@ -81,6 +81,7 @@ describe("duplicate submission guard", () => {
   test("the second call joins the first instead of starting a copy", async () => {
     let runs = 0
     let release: () => void = () => {}
+
     const gate = new Promise<void>((resolve) => (release = resolve))
 
     const first = startOnce("server", async () => {
@@ -89,6 +90,7 @@ describe("duplicate submission guard", () => {
 
       return "done"
     })
+
     const second = startOnce("server", async () => {
       runs += 1
 

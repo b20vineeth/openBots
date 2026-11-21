@@ -53,6 +53,7 @@ export function StartupMigrationGate() {
   function close() {
     dialog.close()
     showing = false
+
     if (poll) clearTimeout(poll)
   }
 
@@ -62,7 +63,9 @@ export function StartupMigrationGate() {
     setError(undefined)
     setRestartRequired(false)
     setPanel("offer")
+
     if (showing) return
+
     showing = true
     dialog.show(() => <View />)
   }
@@ -83,17 +86,22 @@ export function StartupMigrationGate() {
 
   function decline() {
     const current = target()
+
     if (current) {
       recordDeferral(ServerConnection.key(current.server))
       dismissForRun(ServerConnection.key(current.server))
     }
+
     close()
   }
 
   async function restore() {
     const current = target()
+
     if (!current) return
+
     const key = ServerConnection.key(current.server)
+
     setPanel("progress")
     setStage("restoring")
     setError(undefined)
@@ -103,6 +111,7 @@ export function StartupMigrationGate() {
       const result = await api.apply({ confirm: true })
       setStage("verifying")
       const after = await api.status()
+
       return { result, after }
     })
 
@@ -113,25 +122,32 @@ export function StartupMigrationGate() {
       setRestartRequired(result.restartRequired)
 
       if (result.v1.status === "error") throw new Error(result.v1.error)
+
       if (result.v1.status === "running") {
         poll = setTimeout(() => void restore(), 1_000)
+
         return
       }
 
       const outcome = restoreOutcome(after)
+
       if (outcome === "conflict") {
         setPanel("conflict")
+
         return
       }
+
       if (outcome === "failed") {
         setPanel("error")
         setError(language.t("migration.error.incomplete"))
+
         return
       }
 
       setStage("refreshing")
       setPanel("complete")
       dismissForRun(key)
+
       // Configuration is read at startup, so a completed upgrade only becomes effective after a relaunch;
       // everything else is served from the database and appears on a normal reload.
       if (result.restartRequired) await platform.restart()
@@ -144,12 +160,16 @@ export function StartupMigrationGate() {
 
   async function check() {
     const current = server()
+
     if (!current) return
+
     const key = ServerConnection.key(current)
+
     if (dismissedThisRun(key)) return
 
     try {
       const next = await endpoint(current).status()
+
       if (disposed) return
 
       if (next.phase === "running") {
@@ -157,10 +177,12 @@ export function StartupMigrationGate() {
         setPanel("progress")
         setStage("restoring")
         poll = setTimeout(() => void check(), 1_500)
+
         return
       }
 
       if (!needsAttention(next)) return
+
       open({ server: current, status: next })
     } catch (cause) {
       // A status endpoint that cannot answer must not block a fresh installation, but the failure is
@@ -177,8 +199,11 @@ export function StartupMigrationGate() {
 
   createEffect(() => {
     const request = requested()
+
     if (!request) return
+
     clearMigrationRestoreRequest()
+
     open(request)
   })
 
@@ -188,6 +213,7 @@ export function StartupMigrationGate() {
 
   onCleanup(() => {
     disposed = true
+
     if (poll) clearTimeout(poll)
   })
 

@@ -20,6 +20,7 @@ const offered = {
 
 function Open(props: { status: typeof offered; panel: "offer" | "details" | "progress" | "conflict" | "decline" | "error" | "complete" }) {
   const dialog = useDialog()
+
   const open = () =>
     dialog.show(() => (
       <MigrationDialog
