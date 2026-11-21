@@ -108,11 +108,18 @@ the sandbox.
 ## 5. Remaining known limitations
 
 - **Branding (D-04).** The default `User-Agent` and `x-openbots-client` are OpenBots, with a regression
-  test. Still legacy: test/runtime temporary directories named `opencode-core-test-*`, configuration
-  discovery and state under `opencode` paths, and the `~/.config/opencode` skill watch. Not changed
-  here because each needs its own migration and test.
+  test. The namespace migration has since run: configuration discovery reads `openbots.json(c)` and
+  `.openbots` (with `opencode.json(c)`, project `.opencode`, the legacy system directory and
+  `ai.opencode.managed` still read below them), test roots are `openbots-core-test-*`, plans live in
+  `~/.openbots/plan`, and the global skill watch is `~/.config/openbots` with `~/.config/opencode`
+  kept as a read-only migration source. Still legacy: the git snapshot artifacts
+  (`opencode.gitconfig`, `index.opencode-*`, `.opencode-probe`, `opencode-pack.lock`) and the
+  `x-opencode-session` header.
 - **Drive recovery (D-02).** Crash, forced-kill and two-process concurrency are covered by the allocator
-  suite against an injected drive table. A real-process reconciliation test was not written.
+  suite against an injected drive table, and `test/sandbox-drive-integration.test.ts` now covers a real
+  process: an allocating instance is killed with SIGKILL, its substitution survives, and a second
+  instance releases the letter and leaves an empty ledger. Two-process concurrent allocation is still
+  covered by the injected table only.
 - **Launcher provenance (D-03).** Verified in a source checkout. A packaged application ships no
   launcher source, so it records and compares nothing — that path is unverified, not proven safe.
 - **Maven (D-05).** `JAVA_HOME` is `C:\Program Files\Microsoft\jdk-17.0.20.8-hotspot`, which a standard

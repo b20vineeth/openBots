@@ -20,7 +20,7 @@ export interface Interface {
   readonly changes: () => Stream.Stream<Change>
 }
 
-export class Service extends Context.Service<Service, Interface>()("@opencode/PluginUpdate") {}
+export class Service extends Context.Service<Service, Interface>()("@openbots/PluginUpdate") {}
 
 const layer = Layer.effect(
   Service,

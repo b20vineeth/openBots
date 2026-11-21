@@ -107,7 +107,7 @@ export interface Interface {
   readonly probe: () => Effect.Effect<SandboxDriver.Probe>
 }
 
-export class Service extends Context.Service<Service, Interface>()("@opencode/Sandbox") {}
+export class Service extends Context.Service<Service, Interface>()("@openbots/Sandbox") {}
 
 // The stored JSON is a trust boundary: an older build, a hand-edited database, or a partial write
 // can contain values this build does not understand, and any of them must fall back to the

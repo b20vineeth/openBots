@@ -28,7 +28,9 @@ export const Plugin = define({
   id: "tool.plan",
   effect: Effect.fn(function* (ctx) {
     const global = yield* Global.Service
-    const directory = path.join(global.home, ".opencode", "plan")
+    // Plans belong to the OpenBots namespace. A directory an earlier release wrote stays readable,
+    // but only the canonical one is writable: two writable trees would split plans across namespaces.
+    const directory = path.join(global.home, ".openbots", "plan")
     const enterReminder = enter(directory)
     yield* ctx.agent.transform((editor) => {
       editor.update(plan, (item) => {

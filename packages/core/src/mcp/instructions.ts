@@ -64,7 +64,7 @@ export interface Interface {
   readonly load: (permissions: Permission.Ruleset) => Effect.Effect<Instructions.List>
 }
 
-export class Service extends Context.Service<Service, Interface>()("@opencode/McpInstructions") {}
+export class Service extends Context.Service<Service, Interface>()("@openbots/McpInstructions") {}
 
 export const layer = Layer.effect(
   Service,

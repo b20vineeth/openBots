@@ -20,7 +20,7 @@ export interface Interface extends State.Transformable<Editor> {
   ) => Effect.Effect<State.Registration, never, Scope.Scope>
 }
 
-export class Service extends Context.Service<Service, Interface>()("@opencode/LocationWatcherPolicy") {}
+export class Service extends Context.Service<Service, Interface>()("@openbots/LocationWatcherPolicy") {}
 
 const layer = Layer.effect(
   Service,

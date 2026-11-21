@@ -180,6 +180,30 @@ export function perUserDirectory(name: string, host: NodeJS.ProcessEnv = process
   return path.join(host.LOCALAPPDATA ?? "%LOCALAPPDATA%", "openbots", "runtimes", name)
 }
 
+/**
+ * Whether a command starts Node's test runner.
+ *
+ * The command may name its executable by full path and in quotes (`"C:\\Program Files\\nodejs\\node.exe"`),
+ * so it is matched by word and base name rather than by a pattern over the raw text.
+ */
+function runsNodeTests(command: string) {
+  const words = command.split(/\s+/).map((word) => word.replace(/^["']+|["']+$/g, ""))
+  return words.some((word, index) => {
+    const name = word.split(/[\\/]/).pop()?.toLowerCase() ?? ""
+    const rest = words.slice(index + 1)
+    if (nodeRunners.includes(name)) return rest.some((argument) => argument === "--test" || argument.startsWith("--test="))
+    if (!npmRunners.includes(name)) return false
+    // `npm test`, `npm run test`, and their scoped variants (`test:unit`) all start the script.
+    return rest.slice(0, 2).some((argument) => argument === "test" || argument.startsWith("test:"))
+  })
+}
+
+function npmCaches(variables: Record<string, string>, tempDirectory: string) {
+  variables.npm_config_cache = path.join(tempDirectory, "cache", "npm")
+  variables.npm_config_update_notifier = "false"
+  variables.npm_config_fund = "false"
+}
+
 export function requirements(name: WindowsName, executable: string, tempDirectory: string): Requirements {
   const directory = path.dirname(executable)
   const variables: Record<string, string> = {}
@@ -188,24 +212,28 @@ export function requirements(name: WindowsName, executable: string, tempDirector
       variables.BUN_INSTALL_CACHE_DIR = path.join(tempDirectory, "cache", "bun")
       return { executable, directories: [directory], path: [directory], variables }
     case "node":
+      npmCaches(variables, tempDirectory)
+      // A script run through `node` keeps the resolution its own project expects; the npm launcher
+      // sets what its Node child needs, so this executable is not given a resolution override.
+      return { executable, directories: [directory], path: [directory], variables }
     case "npm":
     case "npx":
-      variables.npm_config_cache = path.join(tempDirectory, "cache", "npm")
-      variables.npm_config_update_notifier = "false"
-      variables.npm_config_fund = "false"
+      npmCaches(variables, tempDirectory)
       // Two independent confinement constraints, both measured against the packaged launcher:
       //
       // 1. Node canonicalises a module path from the volume root, and an AppContainer has no access
       //    control entry on that root, so any Node entry point dies with `EPERM lstat 'C:\'` before
-      //    its own code runs. Preserving symlinks keeps resolution inside the granted tree. It is set
-      //    for every Node family executable, not only npm: `node npm-cli.js` fails the same way.
+      //    its own code runs. Preserving symlinks keeps resolution inside the granted tree, and the
+      //    npm launcher's Node child inherits the option from here.
       // 2. `node --test` isolates each test file in a child process, and that child never completes
       //    inside the container (`spawnSync` of a Node child deadlocks; asynchronous spawn works).
       //    Running the runner in-process lets a project's own `node --test` finish unchanged.
       //
       // Neither changes confinement: the operating system still checks every path the process opens,
-      // and the network stays denied.
-      variables.NODE_OPTIONS = "--preserve-symlinks-main --preserve-symlinks --test-isolation=none"
+      // and the network stays denied. The test-runner workaround is not part of this requirement: it
+      // applies only to a command that starts Node's test runner and is added by `plan`, because
+      // every other Node process would inherit a flag that has nothing to do with it.
+      variables.NODE_OPTIONS = NODE_SYMLINK_OPTIONS
       return { executable, directories: [directory], path: [directory], variables }
     case "python":
     case "python3":
@@ -272,6 +300,49 @@ export function javaHome(host: NodeJS.ProcessEnv = process.env): string | undefi
  * executable outside the project and outside every approved runtime is refused here, before spawn,
  * so the refusal has a reason instead of an opaque access-denied from the child.
  */
+/** The module-resolution workaround for the container's lack of access to the volume root. */
+const NODE_SYMLINK_OPTIONS = "--preserve-symlinks-main --preserve-symlinks"
+const NODE_TEST_ISOLATION = "--test-isolation=none"
+const nodeRunners = ["node", "node.exe"]
+const npmRunners = ["npm", "npm.cmd", "npx", "npx.cmd"]
+
+/**
+ * Options that load code into the process. A confined run approved the command and its files, not a
+ * module named in the environment, so the option is dropped rather than letting the command fail on a
+ * path the container cannot read.
+ */
+const NODE_CODE_LOADING = /^(?:-r|--require|--import|--loader|--experimental-loader|--env-file)(?:=|$)/
+
+/**
+ * The Node options one command runs with.
+ *
+ * The user's own options are preserved, so a project's heap or source-map settings still apply. The
+ * exception is an option that loads code, which the confinement never approved. The test-runner
+ * workaround is scoped to a command that actually starts Node's runner: it changes how test files are
+ * isolated, so it must not ride along on every Node process a build happens to start.
+ */
+export function nodeOptions(input: { readonly host?: string; readonly required?: string; readonly command: string }) {
+  const host = (input.host ?? "").split(/\s+/).filter((token) => token.length > 0)
+  const tokens: string[] = []
+  for (let index = 0; index < host.length; index++) {
+    const token = host[index]
+    if (token === undefined) continue
+    if (!NODE_CODE_LOADING.test(token)) {
+      tokens.push(token)
+      continue
+    }
+    // A loader option names the module it loads as the next word unless it used `--flag=value`.
+    if (!token.includes("=")) index++
+  }
+  const add = (value: string | undefined) => {
+    for (const token of (value ?? "").split(/\s+/))
+      if (token.length > 0 && !tokens.includes(token)) tokens.push(token)
+  }
+  add(input.required)
+  if (runsNodeTests(input.command)) add(`${NODE_SYMLINK_OPTIONS} ${NODE_TEST_ISOLATION}`)
+  return tokens.length === 0 ? undefined : tokens.join(" ")
+}
+
 export function plan(input: {
   readonly command: string
   readonly projectDirectory: string
@@ -352,6 +423,12 @@ export function plan(input: {
     if (!resolved.ok || !grantable(resolved.path, host)) continue
     add(name, resolved.path, input.tempDirectory, grants, pathDirectories, environment, names)
   }
+
+  // A user's Node options are kept unless they can load code the containment never approved. The
+  // workaround for the test runner is added only to a command that runs it.
+  const options = nodeOptions({ host: host.NODE_OPTIONS, required: environment.NODE_OPTIONS, command: input.command })
+  if (options === undefined) delete environment.NODE_OPTIONS
+  if (options !== undefined) environment.NODE_OPTIONS = options
 
   if (names.includes("mvn")) {
     const home = javaHome(host)

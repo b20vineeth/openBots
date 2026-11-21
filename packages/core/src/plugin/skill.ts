@@ -9,13 +9,13 @@ import { AbsolutePath } from "../schema.js"
 import { Skill } from "../skill.js"
 import { Config } from "../config.js"
 import os from "os"
-import opencodeContent from "./skill/opencode.md" with { type: "text" }
+import openbotsContent from "./skill/openbots.md" with { type: "text" }
 import reportContent from "./skill/report.md" with { type: "text" }
 
-export const OpencodeContent = opencodeContent
+export const OpenbotsContent = openbotsContent
 export const ReportContent = reportContent
 
-export const OpencodeDescription =
+export const OpenbotsDescription =
   "Use this skill for any question about openbots itself, including how openbots works, using or configuring it, migrating from V1 to V2, troubleshooting it, developing plugins or integrations, using the openbots SDK, clients, server, or API, and contributing to the openbots codebase. Also use it for openbots agents, commands, skills, tools, permissions, MCP servers, providers, models, themes, keybinds, formatters, the CLI, TUI, desktop app, and web app."
 const REPORT_DESCRIPTION =
   "Use when the user wants to report an openbots issue or bug. Collect standard diagnostics, add user-specific reproduction context, and publish the issue with GitHub CLI."
@@ -29,9 +29,9 @@ export const Plugin = define({
         Skill.Info.make({
           id: Skill.ID.make("openbots"),
           name: Skill.Name.make("openbots"),
-          description: OpencodeDescription,
+          description: OpenbotsDescription,
           path: AbsolutePath.make("/builtin/openbots.md"),
-          content: OpencodeContent,
+          content: OpenbotsContent,
           origin: "builtin",
           editable: false,
         }),

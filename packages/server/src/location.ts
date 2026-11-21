@@ -16,7 +16,7 @@ import { requestAuthorization } from "./middleware/authorization"
 export type LocationServices = Layer.Success<ReturnType<(typeof LocationServiceMap.Service)["get"]>>
 
 export class LocationMiddleware extends HttpApiMiddleware.Service<LocationMiddleware, { provides: LocationServices }>()(
-  "@opencode/HttpApiLocation",
+  "@openbots/HttpApiLocation",
   { error: [LocationNotFoundError] },
 ) {}
 
@@ -76,7 +76,7 @@ export function requestDirectory(request: HttpServerRequest.HttpServerRequest): 
   const query = new URL(request.url, "http://localhost").searchParams
   const directory =
     query.get("location[directory]") ||
-    (request.headers["x-opencode-directory"] ? decode(request.headers["x-opencode-directory"]) : undefined)
+    (request.headers["x-openbots-directory"] ? decode(request.headers["x-openbots-directory"]) : undefined)
   return directory === undefined ? undefined : AbsolutePath.make(directory)
 }
 

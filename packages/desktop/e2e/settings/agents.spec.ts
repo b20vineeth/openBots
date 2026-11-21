@@ -139,8 +139,10 @@ async function choose(container: Locator, label: string, option: string) {
 }
 
 function configDocument() {
-  const directory = path.join(backend.root, "config", "opencode")
-  const name = readdirSync(directory).find((file) => file === "opencode.json" || file === "opencode.jsonc")
+  const directory = path.join(backend.root, "config", "openbots")
+  const name = readdirSync(directory).find(
+    (file) => file === "openbots.json" || file === "openbots.jsonc" || file === "opencode.json" || file === "opencode.jsonc",
+  )
   if (!name) throw new Error(`No global configuration document in ${directory}`)
   return path.join(directory, name)
 }

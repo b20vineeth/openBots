@@ -103,7 +103,7 @@ export interface Interface {
   readonly write: (input: WriteInput) => Effect.Effect<Write>
 }
 
-export class Service extends Context.Service<Service, Interface>()("@opencode/FileSystem") {}
+export class Service extends Context.Service<Service, Interface>()("@openbots/FileSystem") {}
 
 const baseLayer = Layer.effect(
   Service,

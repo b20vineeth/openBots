@@ -27,13 +27,14 @@ import { ChildProcess } from "effect/process"
 
 /**
  * The project configuration document for a location: an existing JSON config in the location directory, so a
- * project that already uses `opencode.json` keeps its file, otherwise a new `opencode.jsonc` there.
+ * project that already uses `openbots.json` keeps its file, otherwise a new `openbots.jsonc` there. A legacy
+ * document is read but not continued: new writes land in the OpenBots-owned file.
  */
 function projectConfigFile(sources: ConfigDiscovery.Sources, directory: string) {
   const existing = sources.direct.find(
     (item) => path.dirname(item) === directory && ConfigDiscovery.names.includes(path.basename(item)),
   )
-  return existing ?? path.join(directory, "opencode.jsonc")
+  return existing ?? path.join(directory, "openbots.jsonc")
 }
 
 export function latest<K extends keyof Info>(entries: readonly Entry[], key: K): Info[K] | undefined {
@@ -145,7 +146,7 @@ export const Options = Schema.Struct({
 })
 export type Options = typeof Options.Type
 
-export class Service extends Context.Service<Service, Interface>()("@opencode/Config") {}
+export class Service extends Context.Service<Service, Interface>()("@openbots/Config") {}
 
 export interface TestInterface extends Interface {
   /** Replaces the entries returned by subsequent entries() calls. */
@@ -154,7 +155,7 @@ export interface TestInterface extends Interface {
   readonly emitChange: (update: Watcher.Update) => Effect.Effect<void>
 }
 
-export class Test extends Context.Service<Test, TestInterface>()("@opencode/Config/Test") {}
+export class Test extends Context.Service<Test, TestInterface>()("@openbots/Config/Test") {}
 
 /** In-memory config for tests: static entries with replaceable state and a test-driven change feed. */
 export const testLayer = (
@@ -297,19 +298,31 @@ export const layer = (options?: Options) =>
         return info ? [new Document({ type: "document", path: plist, info })] : []
       })
 
+      // Legacy documents are read first so the canonical document beside them overrides scalars.
       const loadDirectory = Effect.fnUntraced(function* (directory: AbsolutePath) {
         return [
-          ...(yield* Effect.forEach(ConfigDiscovery.names, (file) => loadFile(path.join(directory, file))).pipe(
+          ...(yield* Effect.forEach(ConfigDiscovery.readNames, (file) => loadFile(path.join(directory, file))).pipe(
             Effect.map((configs) => configs.filter((config): config is Document => config !== undefined)),
           )),
           new Directory({ type: "directory", path: directory }),
         ]
       })
 
+      // A directory holds the OpenBots documents plus the OpenCode documents an earlier release wrote.
+      // Both load, in that precedence, so an installation keeps every setting it already had.
+      const loadDocuments = Effect.fnUntraced(function* (directory: string, files: readonly string[]) {
+        const legacy = yield* Effect.forEach(ConfigDiscovery.legacyNames, (name) => loadFile(path.join(directory, name)))
+        const canonical = yield* Effect.forEach(files, (filepath) => loadFile(filepath))
+        return [...legacy, ...canonical].filter((entry): entry is Document => entry !== undefined)
+      })
+
       const load = Effect.fn("Config.load")(function* (sources: ConfigDiscovery.Sources) {
-        const direct = yield* Effect.forEach(sources.direct, (filepath) => loadFile(filepath)).pipe(
+        const direct = yield* Effect.forEach(
+          Array.from(Map.groupBy(sources.direct, (filepath) => path.dirname(filepath))),
+          ([directory, files]) => loadDocuments(directory, files),
+        ).pipe(
           Effect.orDie,
-          Effect.map((entries) => entries.filter((entry): entry is Document => entry !== undefined)),
+          Effect.map((entries) => entries.flat()),
         )
 
         const explicit = sources.explicit
@@ -322,11 +335,11 @@ export const layer = (options?: Options) =>
           options?.content !== undefined
             ? yield* ConfigVariable.substitute({
                 type: "virtual",
-                source: "OPENCODE_CONFIG_CONTENT",
+                source: "openbots_CONFIG_CONTENT",
                 dir: location.directory,
                 text: options.content,
               }).pipe(
-                Effect.flatMap((text) => parseInfo(text, "OPENCODE_CONFIG_CONTENT")),
+                Effect.flatMap((text) => parseInfo(text, "openbots_CONFIG_CONTENT")),
                 Effect.map((info) => (info ? [new Document({ type: "document", info })] : [])),
                 Effect.orDie,
               )
@@ -336,7 +349,13 @@ export const layer = (options?: Options) =>
         // preferences outrank the system directory as in V1. Policies evaluate
         // in reverse load order, so managed policies split off and load first
         // to keep final file-based authority.
+        // A platform policy written for OpenCode still applies, below the canonical system directory.
+        const legacySystem =
+          sources.system?.path === ConfigDiscovery.systemDirectory() ? ConfigDiscovery.legacySystemDirectory() : undefined
         const managed = [
+          ...(legacySystem && (yield* fs.isDir(legacySystem))
+            ? yield* loadDirectory(legacySystem).pipe(Effect.orDie)
+            : []),
           ...(sources.system?.present ? yield* loadDirectory(sources.system.path).pipe(Effect.orDie) : []),
           ...(sources.preferences ? yield* loadPreferences(sources.preferences).pipe(Effect.orDie) : []),
         ]
@@ -360,9 +379,19 @@ export const layer = (options?: Options) =>
         )
         // Global entries sit below explicit and direct files; project directories rank above them.
         const globalSupplementary = sources.global ? yield* loadDirectory(sources.global).pipe(Effect.orDie) : []
+        // A project that still uses `.opencode` keeps its configuration and skills, read-only, below
+        // the OpenBots document beside it. Discovery reports the two roots separately, so the legacy
+        // directory loads (and is watched) even when no canonical directory exists yet.
         const projectSupplementary = yield* Effect.forEach(
-          sources.project.filter((root) => root.present),
-          (root) => loadDirectory(root.path),
+          [...sources.legacyProject, ...sources.project],
+          (root) =>
+            fs
+              .isDir(root.path)
+              .pipe(
+                Effect.flatMap((present) =>
+                  present ? loadDirectory(root.path) : Effect.succeed([] as Entry[]),
+                ),
+              ),
         ).pipe(
           Effect.orDie,
           Effect.map((entries) => entries.flat()),
@@ -469,8 +498,9 @@ export const layer = (options?: Options) =>
       yield* reloadLock.withPermit(reconcile(initial))
 
       const configFile = Effect.fnUntraced(function* (directory: string) {
-        const candidates = ConfigDiscovery.names.map((name) => path.join(directory, name))
-        return (yield* Effect.filter(candidates, fs.isFile)).at(-1) ?? path.join(directory, "opencode.jsonc")
+        // An existing legacy document keeps receiving writes; a new one is canonical.
+        const candidates = ConfigDiscovery.readNames.map((name) => path.join(directory, name))
+        return (yield* Effect.filter(candidates, fs.isFile)).at(-1) ?? path.join(directory, "openbots.jsonc")
       })
 
       const writeConfigFile = Effect.fnUntraced(function* (

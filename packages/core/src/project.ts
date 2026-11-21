@@ -82,7 +82,7 @@ export interface Interface {
   readonly sweep: () => Effect.Effect<void>
 }
 
-export class Service extends Context.Service<Service, Interface>()("@opencode/Project") {}
+export class Service extends Context.Service<Service, Interface>()("@openbots/Project") {}
 
 function fromRow(row: typeof ProjectTable.$inferSelect): Info {
   const icon =
@@ -278,11 +278,16 @@ const layer = Layer.effect(
     })
 
     const cached = Effect.fnUntraced(function* (dir: string) {
-      return yield* fs.readFileString(path.join(dir, "opencode")).pipe(
-        Effect.map((value) => value.trim()),
-        Effect.map((value) => (value ? ID.make(value) : undefined)),
-        Effect.orElseSucceed(() => undefined),
-      )
+      const read = (file: string) =>
+        fs.readFileString(path.join(dir, file)).pipe(
+          Effect.map((value) => value.trim()),
+          Effect.orElseSucceed(() => ""),
+        )
+      // The store records its project under the canonical name; one created by an earlier release
+      // wrote `opencode`, which is still read so an existing snapshot keeps its identity.
+      const value = yield* read("openbots")
+      const legacy = value ? value : yield* read("opencode")
+      return legacy ? ID.make(legacy) : undefined
     })
 
     const remote = Effect.fnUntraced(function* (repo: Git.Repository) {

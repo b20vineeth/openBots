@@ -524,4 +524,39 @@ describe.skipIf(!windows)("npm loader resolution", () => {
     const requirement = Runtime.WindowsRuntime.requirements("npm", "C:/node/npm.cmd", temp)
     expect(requirement.variables.npm_config_cache).toBe(join(temp, "cache", "npm"))
   })
+
+  test("keeps a user's Node options and drops the ones that load code", () => {
+    expect(
+      Runtime.WindowsRuntime.nodeOptions({
+        host: "--max-old-space-size=4096 --require C:/outside/preload.js --enable-source-maps",
+        required: "--preserve-symlinks-main --preserve-symlinks",
+        command: "npm run build",
+      }),
+    ).toBe("--max-old-space-size=4096 --enable-source-maps --preserve-symlinks-main --preserve-symlinks")
+  })
+
+  test("recognizes the test runner when the command names a full, quoted path", () => {
+    // The shell quotes the resolved executable, so a pattern anchored on the bare name misses it and
+    // the runner then deadlocks in the container without the workaround.
+    for (const command of [
+      '"C:\\Program Files\\nodejs\\node.exe" --test',
+      '"C:\\Users\\me\\AppData\\Roaming\\npm\\npm.cmd" run test',
+      '"C:\\Users\\me\\AppData\\Roaming\\npm\\npm.cmd" run test:unit',
+    ])
+      expect(Runtime.WindowsRuntime.nodeOptions({ command }) ?? "").toContain("--test-isolation=none")
+    for (const command of [
+      '"C:\\Users\\me\\AppData\\Roaming\\npm\\npm.cmd" run build',
+      '"C:\\Program Files\\nodejs\\node.exe" script.js',
+    ])
+      expect(Runtime.WindowsRuntime.nodeOptions({ command }) ?? "").not.toContain("--test-isolation=none")
+  })
+
+  test("scopes the test-runner isolation to a command that starts Node's test runner", () => {
+    for (const command of ["npm test", "npm run test", "node --test", "node --test test/unit"]) {
+      expect(Runtime.WindowsRuntime.nodeOptions({ command }) ?? "").toContain("--test-isolation=none")
+    }
+    for (const command of ["npm run build", "npm install", "node script.js", "npx tsc"]) {
+      expect(Runtime.WindowsRuntime.nodeOptions({ command }) ?? "").not.toContain("--test-isolation=none")
+    }
+  })
 })

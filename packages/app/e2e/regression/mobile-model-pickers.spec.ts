@@ -208,7 +208,7 @@ async function openPickerSession(page: Page, direction: "ltr" | "rtl", paid: boo
   })
   await installStressSessionTabs(page)
   await page.addInitScript((direction) => {
-    localStorage.setItem("opencode-color-scheme", direction === "rtl" ? "dark" : "light")
+    localStorage.setItem("openbots-color-scheme", direction === "rtl" ? "dark" : "light")
     localStorage.setItem(
       "opencode.global.dat:model",
       JSON.stringify({

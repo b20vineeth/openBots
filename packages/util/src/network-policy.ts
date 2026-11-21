@@ -17,7 +17,7 @@ export class BlockedNetworkRequestError extends Error {
  * List of verified OpenCode-owned root domains.
  * All requests to these domains or their subdomains are strictly denied.
  */
-const BLOCKED_OPENCODE_DOMAINS = [
+const BLOCKED_UPSTREAM_DOMAINS = [
   "opencode.ai",
   "opncd.ai",
 ] as const
@@ -33,7 +33,7 @@ export function isopenbotsDomain(hostname: string): boolean {
   // Handle IPv6 brackets if present
   const unbracketed = clean.startsWith("[") && clean.endsWith("]") ? clean.slice(1, -1) : clean
 
-  for (const domain of BLOCKED_OPENCODE_DOMAINS) {
+  for (const domain of BLOCKED_UPSTREAM_DOMAINS) {
     if (unbracketed === domain) return true
     if (unbracketed.endsWith(`.${domain}`)) return true
   }
@@ -55,7 +55,7 @@ export function assertAllowedUrl(input: string | URL): URL {
     } catch (cause) {
       // If unparseable as a full URL, do not allow it if it contains blocked host strings
       const raw = String(input).toLowerCase()
-      for (const domain of BLOCKED_OPENCODE_DOMAINS) {
+      for (const domain of BLOCKED_UPSTREAM_DOMAINS) {
         if (raw.includes(domain)) {
           throw new BlockedNetworkRequestError(String(input), domain)
         }

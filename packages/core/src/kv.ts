@@ -31,7 +31,7 @@ export interface Interface {
   readonly scan: (options: ScanOptions) => Effect.Effect<ScanResult>
 }
 
-export class Service extends Context.Service<Service, Interface>()("@opencode/KV") {}
+export class Service extends Context.Service<Service, Interface>()("@openbots/KV") {}
 
 const layer = Layer.effect(
   Service,

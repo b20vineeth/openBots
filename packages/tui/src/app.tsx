@@ -160,13 +160,13 @@ const appBindingCommands = [
   "variant.cycle",
   "variant.list",
   "provider.connect",
-  "opencode.settings",
-  "opencode.status",
-  "opencode.update",
+  "openbots.settings",
+  "openbots.status",
+  "openbots.update",
   "server.pair",
   "service.restart",
   "location.reload",
-  "opencode.debug",
+  "openbots.debug",
   "theme.switch",
   "theme.switch_mode",
   "theme.mode.lock",
@@ -366,7 +366,7 @@ export const run = Effect.fn("Tui.run")(function* (input: TuiInput) {
                                   initialRoute: process.env.OPENCODE_STORY
                                     ? {
                                         type: "plugin",
-                                        id: "opencode.storybook",
+                                        id: "openbots.storybook",
                                         name: "storybook",
                                         // OPENCODE_STORY=1 opens the index; any other value opens that story.
                                         data:
@@ -637,14 +637,14 @@ function App() {
     if (!terminalTitleEnabled()) return
 
     if (route.data.type === "home") {
-      setTerminalTitle(renderer, "OpenCode")
+      setTerminalTitle(renderer, "OpenBots")
       return
     }
 
     if (route.data.type === "session") {
       const title = session?.title
       if (!title || isFallbackTitle(title)) {
-        setTerminalTitle(renderer, "OpenCode")
+        setTerminalTitle(renderer, "OpenBots")
         return
       }
 
@@ -1019,7 +1019,7 @@ function App() {
       ...(app.highlights?.length
         ? [
             {
-              name: "opencode.highlights",
+              name: "openbots.highlights",
               title: "Show release highlights",
               slash: { name: "highlights" },
               run: () => dialog.replace(() => <DialogHighlights version={app.version} items={app.highlights ?? []} />),
@@ -1028,7 +1028,7 @@ function App() {
           ]
         : []),
       {
-        name: "opencode.settings",
+        name: "openbots.settings",
         title: "Open settings",
         suggested: true,
         slash: { name: "settings" },
@@ -1038,7 +1038,7 @@ function App() {
         category: "System",
       },
       {
-        name: "opencode.status",
+        name: "openbots.status",
         title: "View status",
         slash: { name: "status" },
         run: () => {
@@ -1049,8 +1049,8 @@ function App() {
       ...(updater.open
         ? [
             {
-              name: "opencode.update",
-              title: "Update OpenCode",
+              name: "openbots.update",
+              title: "Update OpenBots",
               slash: { name: "update" },
               run: () => updater.open?.("manual"),
               category: "System",
@@ -1104,7 +1104,7 @@ function App() {
         category: "System",
       },
       {
-        name: "opencode.debug",
+        name: "openbots.debug",
         title: "View debug info",
         slash: { name: "debug" },
         run: () => {
@@ -1456,7 +1456,7 @@ function App() {
           <PaneResizeHandle resize={tabsResize} left={tabsResize.size() - 1} />
         </Show>
       </box>
-      <Show when={devtools() && !(route.data.type === "plugin" && route.data.id === "opencode.stats")}>
+      <Show when={devtools() && !(route.data.type === "plugin" && route.data.id === "openbots.stats")}>
         <DevToolsBar />
       </Show>
       <Show when={!startup.skipInitialLoading}>

@@ -14,6 +14,6 @@ export interface Interface {
   ) => <A, E, R>(effect: Effect.Effect<A, E, R>) => Effect.Effect<A, E | Error, Exclude<R, Services>>
 }
 
-export class Service extends Context.Service<Service, Interface>()("@opencode/Instance") {}
+export class Service extends Context.Service<Service, Interface>()("@openbots/Instance") {}
 
 export const node = LayerNode.unbound(Service, Node.tags.values.global)

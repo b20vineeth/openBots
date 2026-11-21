@@ -164,7 +164,7 @@ export const dict = {
   "dialog.model.manage": "管理模型",
   "dialog.model.manage.description": "自訂模型選擇器中顯示的模型。",
 
-  "dialog.model.unpaid.freeModels.title": "OpenCode 提供的免費模型",
+  "dialog.model.unpaid.freeModels.title": "OpenBots 提供的免費模型",
   "dialog.model.unpaid.addMore.title": "從熱門提供者新增更多模型",
   "dialog.model.unpaid.viewMoreProviders": "查看另外 70 多個提供者",
 
@@ -180,7 +180,7 @@ export const dict = {
   "provider.connect.status.waiting": "等待授權…",
   "provider.connect.status.failed": "授權失敗: {{error}}",
   "provider.connect.apiKey.description":
-    "輸入你的 {{provider}} API 金鑰以連線帳戶，並在 OpenCode 中使用 {{provider}} 模型。",
+    "輸入你的 {{provider}} API 金鑰以連線帳戶，並在 OpenBots 中使用 {{provider}} 模型。",
   "provider.connect.apiKey.label": "{{provider}} API 金鑰",
   "provider.connect.apiKey.placeholder": "API 金鑰",
   "provider.connect.apiKey.required": "API 金鑰為必填",
@@ -709,7 +709,7 @@ export const dict = {
   "desktop.cli.failed.message": "無法安裝 CLI：{{error}}",
   "command.project.copyID": "複製專案 ID",
   "command.session.copyID": "複製工作階段 ID",
-  "server.row.incompatible": "此伺服器正在執行 OpenCode {{version}}，與此應用程式不相容。請升級至 OpenCode V2 以繼續。",
+  "server.row.incompatible": "此伺服器正在執行 OpenBots {{version}}，與此應用程式不相容。請升級至 OpenBots V2 以繼續。",
   "toast.session.copyID.failed.title": "無法複製工作階段 ID",
   "toast.session.copyID.failed.description": "複製工作階段 ID 時發生錯誤",
   "toast.project.copyID.failed.title": "無法複製專案 ID",
@@ -719,7 +719,7 @@ export const dict = {
   "error.page.action.reload": "重新載入",
   "session.error.incompatible": "不支援此伺服器版本",
   "session.error.incompatible.description":
-    "{{server}} 正在執行 OpenCode {{version}}，與此應用程式不相容。請將伺服器升級至 OpenCode V2 以繼續。",
+    "{{server}} 正在執行 OpenBots {{version}}，與此應用程式不相容。請將伺服器升級至 OpenBots V2 以繼續。",
   "session.background.moveInline": "按下 {{keybind}} 將執行中的工作移至背景",
   "settings.general.row.terminalPlacement.title": "終端機位置",
   "settings.general.row.terminalPlacement.description": "選擇終端機在工作階段中的開啟位置",
@@ -783,7 +783,7 @@ export const dict = {
   "settings.about.firstIllustrated": "首次在英國倫敦展出",
   "settings.about.website": "www.opencode.ai",
   "settings.about.description": "OpenBots Editor ，開源編碼代理",
-  "settings.about.trademark": "OpenCode是Anomaly Innovations, Inc.的註冊商標。",
+  "settings.about.trademark": "OpenBots是Anomaly Innovations, Inc.的註冊商標。",
   "settings.about.typeset": "Inter和IBM Plex Mono中的排版",
   "settings.about.tagline": "如果沒有您， AI就無法構建出色的軟件",
   "settings.about.copyright": "© Anomaly Innovations, Inc.",

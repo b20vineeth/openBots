@@ -11,7 +11,7 @@ export interface Interface {
   readonly consume: (code: string) => Effect.Effect<boolean>
 }
 
-export class Service extends Context.Service<Service, Interface>()("@opencode/ServerPairing") {}
+export class Service extends Context.Service<Service, Interface>()("@openbots/ServerPairing") {}
 
 // Codes are inserted via Cache.set and removed via invalidateWhen, so the lookup never runs.
 const noLookup = () => Effect.die(new Error("ServerPairing cache must be used via set/invalidateWhen, never get"))

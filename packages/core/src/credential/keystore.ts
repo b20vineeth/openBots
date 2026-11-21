@@ -47,7 +47,7 @@ export interface Interface {
   readonly key: () => Effect.Effect<{ key: Uint8Array; keyId: string }, Unavailable>
 }
 
-export class Service extends Context.Service<Service, Interface>()("@opencode/CredentialKeyStore") {}
+export class Service extends Context.Service<Service, Interface>()("@openbots/CredentialKeyStore") {}
 
 const TIMEOUT = Duration.seconds(15)
 const FAMILY = "openbots-credential-key"

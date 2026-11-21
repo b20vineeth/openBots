@@ -81,7 +81,7 @@ export interface Interface {
   readonly list: (input: ListInput) => Effect.Effect<ReadonlyArray<Info>>
 }
 
-export class Service extends Context.Service<Service, Interface>()("@opencode/PermissionAudit") {}
+export class Service extends Context.Service<Service, Interface>()("@openbots/PermissionAudit") {}
 
 const layer = Layer.effect(
   Service,

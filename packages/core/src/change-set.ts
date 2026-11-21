@@ -116,7 +116,7 @@ export interface Interface {
   readonly reconcile: (sessionID: SessionSchema.ID) => Effect.Effect<Reconcile | undefined>
 }
 
-export class Service extends Context.Service<Service, Interface>()("@opencode/ChangeSet") {}
+export class Service extends Context.Service<Service, Interface>()("@openbots/ChangeSet") {}
 
 interface Entry {
   readonly resource: string

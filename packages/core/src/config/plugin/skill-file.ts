@@ -46,9 +46,11 @@ export function parse(directory: string, filepath: string, content: string): Par
       ? path.basename(filepath, ".md")
       : path.basename(path.dirname(filepath))
   const openbotsAutoinvoke = metadataBoolean(frontmatter.metadata, "openbots/autoinvoke")
-  const opencodeAutoinvoke = metadataBoolean(frontmatter.metadata, "opencode/autoinvoke")
+  // Skills written before the rename carry the key under the old namespace; both are read, and the
+  // canonical key wins when a file has been migrated and still names both.
+  const legacyAutoinvoke = metadataBoolean(frontmatter.metadata, "opencode/autoinvoke")
   const disableModelInvocation = booleanValue(frontmatter["disable-model-invocation"])
-  const autoinvoke = openbotsAutoinvoke ?? opencodeAutoinvoke ?? (disableModelInvocation ? false : undefined)
+  const autoinvoke = openbotsAutoinvoke ?? legacyAutoinvoke ?? (disableModelInvocation ? false : undefined)
   return {
     _tag: "Parsed",
     skill: {

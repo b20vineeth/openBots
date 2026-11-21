@@ -40,8 +40,13 @@ export const run = Effect.fnUntraced(function* (options: Options) {
 })
 
 const processEffect = Effect.fnUntraced(function* (options: Options) {
-  const inherited = process.env.openbots_PTY_HANDOFF
+  // A restarted service receives its handoff through the canonical name; the two names earlier
+  // builds wrote are still read, so an upgrade in the middle of a restart keeps its terminals.
+  const inherited =
+    process.env.OPENBOTS_PTY_HANDOFF ?? process.env.openbots_PTY_HANDOFF ?? process.env.OPENCODE_PTY_HANDOFF
+  delete process.env.OPENBOTS_PTY_HANDOFF
   delete process.env.openbots_PTY_HANDOFF
+  delete process.env.OPENCODE_PTY_HANDOFF
   const handoff =
     inherited === undefined
       ? undefined

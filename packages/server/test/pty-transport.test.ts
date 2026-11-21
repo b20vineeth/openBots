@@ -47,7 +47,7 @@ live(
       )
       yield* Effect.promise(async () => {
         const open = async () => {
-          const token = await client.pty.connect.token({ location, ptyID: terminal.data.id, "x-opencode-ticket": "1" })
+          const token = await client.pty.connect.token({ location, ptyID: terminal.data.id, "x-openbots-ticket": "1" })
           const url = new URL(`/api/pty/${terminal.data.id}/connect`, base)
           url.protocol = "ws:"
           url.searchParams.set("location[directory]", directory)

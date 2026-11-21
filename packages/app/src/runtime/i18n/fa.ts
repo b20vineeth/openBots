@@ -146,7 +146,7 @@ export const dict = {
   "dialog.model.empty": "نتیجه مدلی وجود ندارد",
   "dialog.model.manage": "مدل ها را مدیریت کنید",
   "dialog.model.manage.description": "مدل‌هایی که در انتخابگر مدل ظاهر می‌شوند را سفارشی کنید.",
-  "dialog.model.unpaid.freeModels.title": "مدل های رایگان ارائه شده توسط OpenCode",
+  "dialog.model.unpaid.freeModels.title": "مدل های رایگان ارائه شده توسط OpenBots",
   "dialog.model.unpaid.addMore.title": "مدل های بیشتری از ارائه دهندگان محبوب اضافه کنید",
   "dialog.model.unpaid.viewMoreProviders": "70+ ارائه‌دهنده دیگر را ببینید",
   "dialog.provider.viewAll": "نمایش ارائه دهندگان بیشتر",
@@ -159,7 +159,7 @@ export const dict = {
   "provider.connect.status.waiting": "در انتظار مجوز…",
   "provider.connect.status.failed": "مجوز انجام نشد: {{error}}",
   "provider.connect.apiKey.description":
-    "کلید API سرویس {{provider}} را وارد کنید تا حساب شما متصل شود و بتوانید از مدل‌های {{provider}} در OpenCode استفاده کنید.",
+    "کلید API سرویس {{provider}} را وارد کنید تا حساب شما متصل شود و بتوانید از مدل‌های {{provider}} در OpenBots استفاده کنید.",
   "provider.connect.apiKey.label": "کلید {{provider}} API",
   "provider.connect.apiKey.placeholder": "کلید API",
   "provider.connect.apiKey.required": "کلید API مورد نیاز است",
@@ -659,7 +659,7 @@ export const dict = {
   "command.project.copyID": "کپی شناسه پروژه",
   "command.session.copyID": "کپی شناسه جلسه",
   "server.row.incompatible":
-    "این سرور OpenCode \u2068{{version}}\u2069 را اجرا می‌کند که با این برنامه سازگار نیست. برای ادامه، آن را به OpenCode V2 ارتقا دهید.",
+    "این سرور OpenBots \u2068{{version}}\u2069 را اجرا می‌کند که با این برنامه سازگار نیست. برای ادامه، آن را به OpenBots V2 ارتقا دهید.",
   "toast.session.copyID.failed.title": "کپی شناسه جلسه ناموفق بود",
   "toast.session.copyID.failed.description": "هنگام کپی شناسه جلسه خطایی رخ داد",
   "toast.project.copyID.failed.title": "کپی شناسه پروژه ناموفق بود",
@@ -669,7 +669,7 @@ export const dict = {
   "error.page.action.reload": "بارگیری مجدد",
   "session.error.incompatible": "این نسخه سرور پشتیبانی نمی‌شود",
   "session.error.incompatible.description":
-    "\u2068{{server}}\u2069 نسخه OpenCode \u2068{{version}}\u2069 را اجرا می‌کند که با این برنامه سازگار نیست. برای ادامه، سرور را به OpenCode V2 ارتقا دهید.",
+    "\u2068{{server}}\u2069 نسخه OpenBots \u2068{{version}}\u2069 را اجرا می‌کند که با این برنامه سازگار نیست. برای ادامه، سرور را به OpenBots V2 ارتقا دهید.",
   "session.background.moveInline": "برای انتقال کار در حال اجرا به پس‌زمینه، \u2068{{keybind}}\u2069 را فشار دهید",
   "settings.general.row.terminalPlacement.title": "جایگاه ترمینال",
   "settings.general.row.terminalPlacement.description": "محل باز شدن ترمینال در جلسه‌ها را انتخاب کنید",
@@ -678,7 +678,7 @@ export const dict = {
   "desktop.menu.installCli": "نصب CLI...",
   "desktop.cli.installed.title": "CLI نصب شد",
   "desktop.cli.installed.message":
-    "CLI در \u2068{{path}}\u2069 نصب شد\n\nبرای استفاده از دستور 'opencode2'، ترمینال را دوباره راه‌اندازی کنید.",
+    "CLI در \u2068{{path}}\u2069 نصب شد\n\nبرای استفاده از دستور 'openbots'، ترمینال را دوباره راه‌اندازی کنید.",
   "desktop.cli.failed.title": "نصب ناموفق بود",
   "desktop.cli.failed.message": "نصب CLI ناموفق بود: \u2068{{error}}\u2069",
   "dialog.server.menu.hide": "پنهان کردن از فهرست پروژه‌ها",
@@ -743,7 +743,7 @@ export const dict = {
   "settings.about.firstIllustrated": "نخستین تصویرسازی در \u2068London, England\u2069",
   "settings.about.website": "\u2068www.opencode.ai\u2069",
   "settings.about.description": "\u2068OpenBots Editor\u2069، عامل کدنویسی متن‌باز",
-  "settings.about.trademark": "\u2068OpenCode\u2069 علامت تجاری ثبت‌شدهٔ \u2068Anomaly Innovations, Inc.\u2069 است",
+  "settings.about.trademark": "\u2068OpenBots\u2069 علامت تجاری ثبت‌شدهٔ \u2068Anomaly Innovations, Inc.\u2069 است",
   "settings.about.typeset": "حروف‌چینی با \u2068Inter\u2069 و \u2068IBM Plex Mono\u2069",
   "settings.about.tagline": "هوش مصنوعی بدون شما نمی‌تواند نرم‌افزار عالی بسازد",
   "settings.about.copyright": "© \u2068Anomaly Innovations, Inc.\u2069",

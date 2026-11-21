@@ -24,7 +24,7 @@ export type Generation = PluginDefinition & {
   readonly features?: Plugin.Features
 }
 
-export class Service extends Context.Service<Service, Interface>()("@opencode/Plugin") {}
+export class Service extends Context.Service<Service, Interface>()("@openbots/Plugin") {}
 
 /**
  * Session entry points wait here before reading plugin-provided state such as commands, skills, hooks,

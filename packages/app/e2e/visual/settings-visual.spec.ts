@@ -59,7 +59,7 @@ async function boot(
     sessions: [],
     projectV2s: [projectV2()],
     ...input,
-    seed: { tabs: [], storage: { "opencode-color-scheme": theme } },
+    seed: { tabs: [], storage: { "openbots-color-scheme": theme } },
   })
   await page.goto("/")
   await expect(page.getByRole("navigation", { name: "Projects" })).toBeVisible()

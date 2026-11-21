@@ -158,7 +158,7 @@ export const dict = {
   "dialog.model.manage": "Upravljaj modelima",
   "dialog.model.manage.description": "Prilagodi koji se modeli prikazuju u izborniku modela.",
 
-  "dialog.model.unpaid.freeModels.title": "Besplatni modeli koje obezbjeđuje OpenCode",
+  "dialog.model.unpaid.freeModels.title": "Besplatni modeli koje obezbjeđuje OpenBots",
   "dialog.model.unpaid.addMore.title": "Dodaj još modela od popularnih provajdera",
   "dialog.model.unpaid.viewMoreProviders": "Pogledaj još više od 70 provajdera",
 
@@ -173,7 +173,7 @@ export const dict = {
   "provider.connect.status.waiting": "Čekanje na autorizaciju…",
   "provider.connect.status.failed": "Autorizacija nije uspjela: {{error}}",
   "provider.connect.apiKey.description":
-    "Unesi svoj {{provider}} API ključ da povežeš račun i koristiš {{provider}} modele u OpenCode-u.",
+    "Unesi svoj {{provider}} API ključ da povežeš račun i koristiš {{provider}} modele u OpenBots-u.",
   "provider.connect.apiKey.label": "{{provider}} API ključ",
   "provider.connect.apiKey.placeholder": "API ključ",
   "provider.connect.apiKey.required": "API ključ je obavezan",
@@ -718,13 +718,13 @@ export const dict = {
   "desktop.menu.installCli": "Instaliraj CLI...",
   "desktop.cli.installed.title": "CLI je instaliran",
   "desktop.cli.installed.message":
-    "CLI je instaliran u {{path}}\n\nPonovo pokrenite terminal da biste koristili naredbu 'opencode2'.",
+    "CLI je instaliran u {{path}}\n\nPonovo pokrenite terminal da biste koristili naredbu 'openbots'.",
   "desktop.cli.failed.title": "Instalacija nije uspjela",
   "desktop.cli.failed.message": "Instalacija CLI-ja nije uspjela: {{error}}",
   "command.project.copyID": "Kopiraj ID projekta",
   "command.session.copyID": "Kopiraj ID sesije",
   "server.row.incompatible":
-    "Ovaj server koristi OpenCode {{version}}, koji nije kompatibilan s ovom aplikacijom. Nadogradite ga na OpenCode V2 da biste nastavili.",
+    "Ovaj server koristi OpenBots {{version}}, koji nije kompatibilan s ovom aplikacijom. Nadogradite ga na OpenBots V2 da biste nastavili.",
   "toast.session.copyID.failed.title": "Kopiranje ID-a sesije nije uspjelo",
   "toast.session.copyID.failed.description": "Došlo je do greške pri kopiranju ID-a sesije",
   "toast.project.copyID.failed.title": "Kopiranje ID-a projekta nije uspjelo",
@@ -734,7 +734,7 @@ export const dict = {
   "error.page.action.reload": "Ponovo učitaj",
   "session.error.incompatible": "Ova verzija servera nije podržana",
   "session.error.incompatible.description":
-    "{{server}} koristi OpenCode {{version}}, koji nije kompatibilan s ovom aplikacijom. Nadogradite server na OpenCode V2 da biste nastavili.",
+    "{{server}} koristi OpenBots {{version}}, koji nije kompatibilan s ovom aplikacijom. Nadogradite server na OpenBots V2 da biste nastavili.",
   "session.background.moveInline": "Pritisnite {{keybind}} da premjestite aktivni rad u pozadinu",
   "session.background.runningCount.few": "{{count}} stavke se izvršavaju u pozadini",
   "settings.general.row.terminalPlacement.title": "Položaj terminala",
@@ -799,7 +799,7 @@ export const dict = {
   "settings.about.firstIllustrated": "Prvi put ilustrovan u Londonu, Engleska",
   "settings.about.website": "www.opencode.ai",
   "settings.about.description": "OpenBots Editor, agent za kodiranje otvorenog koda",
-  "settings.about.trademark": "OpenCode je registrovani zaštitni znak Anomaly Innovations, Inc.",
+  "settings.about.trademark": "OpenBots je registrovani zaštitni znak Anomaly Innovations, Inc.",
   "settings.about.typeset": "Postavljen u Inter i IBM Plex Mono",
   "settings.about.tagline": "AI ne može napraviti odličan softver bez vas",
   "settings.about.copyright": "© Anomaly Innovations, Inc.",

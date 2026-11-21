@@ -93,7 +93,7 @@ export interface Interface {
   readonly cancel: (id: ID, options?: CancelOptions) => Effect.Effect<void, AlreadySettledError | NotFoundError>
 }
 
-export class Service extends Context.Service<Service, Interface>()("@opencode/Form") {}
+export class Service extends Context.Service<Service, Interface>()("@openbots/Form") {}
 
 interface Entry {
   readonly form: Info

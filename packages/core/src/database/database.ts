@@ -23,7 +23,7 @@ export const Options = Schema.Struct({
 })
 export type Options = typeof Options.Type
 
-export class Service extends Context.Service<Service, Interface>()("@opencode/storage/Database") {}
+export class Service extends Context.Service<Service, Interface>()("@openbots/storage/Database") {}
 
 // The bootstrap lock is scoped to the database being built, never to this
 // module: on workerd every Durable Object in an isolate shares module state, and

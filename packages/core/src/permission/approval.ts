@@ -40,7 +40,7 @@ export interface Interface {
   }) => Effect.Effect<Policy, ConflictError>
 }
 
-export class Service extends Context.Service<Service, Interface>()("@opencode/ProjectApproval") {}
+export class Service extends Context.Service<Service, Interface>()("@openbots/ProjectApproval") {}
 
 // The stored JSON is a trust boundary: an older build, a hand-edited database, or a partial write can
 // contain values this build does not understand, and any of them must fall back to asking.

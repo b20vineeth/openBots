@@ -40,7 +40,7 @@ export interface Interface {
   ) => Effect.Effect<WriteResult, Environment.WrongKind | Environment.Failed>
 }
 
-export class Service extends Context.Service<Service, Interface>()("@opencode/FileMutation") {}
+export class Service extends Context.Service<Service, Interface>()("@openbots/FileMutation") {}
 
 export const readText = Effect.fn("FileMutation.readText")(function* (files: Files, target: string) {
   return Bom.decodeBytes((yield* files.read(target)).bytes)

@@ -21,7 +21,7 @@ const names = [
   "server",
   "sdk",
 ]
-const temporary = await mkdtemp(join(tmpdir(), "opencode-sdk-package-"))
+const temporary = await mkdtemp(join(tmpdir(), "openbots-sdk-package-"))
 const archives = new Map<string, string>()
 
 try {
@@ -85,7 +85,7 @@ try {
   const consumer = join(temporary, "consumer")
   await Bun.write(
     join(consumer, "package.json"),
-    JSON.stringify({ name: "opencode-sdk-consumer", private: true, type: "module" }),
+    JSON.stringify({ name: "openbots-sdk-consumer", private: true, type: "module" }),
   )
   await Promise.all([
     Bun.write(
