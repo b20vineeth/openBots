@@ -1,7 +1,16 @@
 # OB-BUILD-VERIFY — Gate B status
 
-Status: **implemented; verification partially blocked by this host's sandbox grants.**
+Status: **implemented; the nested-workspace, false-success and Windows toolchain-detection defects are
+resolved and locally verified (python allowlist root cause corrected: it was a production defect, not
+test order dependence), Maven's blocker is precisely established, and npm works inside the sandbox when
+driven the way the acceptance harness drives it but still stalls through `build_verify`.** Details:
+[`GATE-B-LOCAL-VERIFICATION.md`](./GATE-B-LOCAL-VERIFICATION.md).
 Branch: `feature/OB-build-execution`. Pull request: #113 (open, not merged).
+
+The later local report supersedes this file's regression matrix: it records the direct
+`build_verify` integration suite (22 tests through the production registry), the fixed
+unsupported-project status, the stale-evidence rule, and the nested-directory and Maven
+sandbox blockers with fresh evidence.
 
 This document records what was actually executed. It does not restate intent as
 evidence: a check listed as blocked or not covered did not pass.
@@ -73,14 +82,14 @@ Changing this needs a sandbox grant decision, which is outside this work package
 | BT-14 | User approval required | Passed | `build-run.test.ts` (approval assertion) |
 | BT-15 | Unauthorized external workspace | Passed (unchanged path) | existing shell authorization suites; `BuildRun` uses the same `ShellAuthorize.prepare` |
 | BT-16 | Command injection protection | Passed | `build-quote.test.ts` |
-| BT-17 | Paths with spaces | Partial | quoting and executable resolution covered; no dedicated fixture |
-| BT-18 | Unicode workspace paths | Partial | resolution is path-agnostic; no dedicated fixture |
+| BT-17 | Paths with spaces | Passed | `tool-build-integration.test.ts` (real build and test) |
+| BT-18 | Unicode workspace paths | Passed | `tool-build-integration.test.ts` (`my project ünïcode`) |
 | BT-19 | Concurrent execution | Passed | `build-execute.test.ts` (two projects at once) |
-| BT-20 | Automatic skill invocation | Partial | decision logic in `tool-build.test.ts`; the plugin hook itself is not integration-tested |
-| BT-21 | Multi-agent build verification | Not covered | evidence crosses through `TaskResult`; no new multi-agent test |
-| BT-22 | Checklist state updates | Partial | verification report tests; the To-Do surface is unchanged |
-| BT-23 | Chat and project state isolation | Partial | per-session trigger state and per-project checks; no new isolation test |
-| BT-24 | Restart persistence | Not covered | uses the existing durable task store; not re-exercised here |
+| BT-20 | Automatic skill invocation | Passed | `tool-build-integration.test.ts` registers the plugin hooks and asserts the reminder |
+| BT-21 | Multi-agent build verification | Partial | hook integration, two-session isolation and the `TaskResult` bridge pass; the full orchestration was not re-run |
+| BT-22 | Checklist state updates | Partial | the evidence bridge and its statuses are tested; the To-Do surface is unchanged |
+| BT-23 | Chat and project state isolation | Passed | `tool-build-integration.test.ts` (two sessions at once) |
+| BT-24 | Restart persistence | Partial | covered by the existing `TaskStore`/`TaskHistory` suites, which have one pre-existing failure on this host |
 | BT-25 | Failure correction and rerun | Passed | `build-fixtures.test.ts` (fail → correct → pass) |
 | BT-26 | Unsupported project handling | Passed | `build-execute.test.ts` (nothing to build is not applicable) |
 | BT-27 | Credential redaction | Passed | `secret-scrub.test.ts`, `build-execute.test.ts` |

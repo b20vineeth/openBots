@@ -373,6 +373,9 @@ const layer = () =>
         const runtime = Runtime.plan({
           command: input.invocation.command,
           projectDirectory: location.project.directory,
+          // A nested project (or a monorepo package) keeps its manifests below the project root, so
+          // the working directory decides which toolchain this command may use.
+          workingDirectory: input.invocation.cwd,
           tempDirectory: temp,
         })
         if (runtime.effect === "refuse")
@@ -384,7 +387,10 @@ const layer = () =>
         const cancelFile = path.join(temp, "cancel.flag")
         // PowerShell cannot adopt a working directory whose ancestors the container cannot read, so a
         // mapped root stands in for the authorized directory while the grants themselves stay as they
-        // are. cmd.exe follows the process working directory and keeps the authorized path.
+        // are. It is needed even inside the project: the directory above the project (a temporary
+        // parent, or the drive root) is not granted, and PowerShell aborts silently rather than
+        // running the command there. cmd.exe follows the process working directory and keeps the
+        // authorized path.
         const mapped = ShellSelect.ps(input.invocation.shell)
           ? SandboxShell.mapWorkingDirectory(input.invocation.cwd)
           : undefined

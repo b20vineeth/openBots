@@ -5,6 +5,7 @@ import { Patch } from "@openbots/util/patch"
 import { TaskPlan } from "@openbots/schema/task-plan"
 import { TaskResult } from "@openbots/schema/task-result"
 import { Permission } from "../permission.js"
+import { touchesCode } from "../tool/plugin/build.js"
 import { SessionMessage } from "./message.js"
 
 /**
@@ -150,13 +151,19 @@ export function changes(messages: readonly SessionMessage.Info[]): readonly stri
  * persisted `execution.json` rather than the browser session that produced it. A build verification
  * contributes the command it ran and the command it refused to run, so a task that only created
  * files can never look verified.
+ *
+ * Verification is evidence about a tree, not about a session. A build that finished before a later
+ * source edit proved a tree that no longer exists, so it is left out: otherwise a passing build
+ * would keep verifying source that was changed afterwards. It stays in the transcript; it simply
+ * does not aggregate into this task's report.
  */
 export function executions(messages: readonly SessionMessage.Info[]): readonly TaskResult.Evidence[] {
-  const evidence = messages.flatMap((message) =>
-    message.type === "assistant"
-      ? message.content.flatMap((part) => [...executedBy(part), ...verifiedBy(part)])
-      : [],
-  )
+  const parts = messages.flatMap((message) => (message.type === "assistant" ? message.content : []))
+  const lastChange = parts.findLastIndex((part) => part.type === "tool" && part.state.status === "completed" && touchesCode(part.name, part.state.input))
+  const evidence = parts.flatMap((part, index) => [
+    ...executedBy(part),
+    ...(index > lastChange ? verifiedBy(part) : []),
+  ])
   return [...new Map(evidence.map((item) => [`${item.kind}:${item.reference}`, item])).values()]
 }
 

@@ -187,8 +187,10 @@ function classify(kind: Kind, outcome: Outcome): { status: TaskVerification.Stat
   if (outcome.exit === undefined)
     return { status: "blocked", classification: "not_verified", error: "the command did not report an exit code" }
   // A shell that could not start the program did not build or test anything. Reporting it as a build
-  // failure would blame the project for a toolchain the runtime could not reach.
-  if (outcome.exit !== 0 && notStartedByShell(outcome.output))
+  // failure would blame the project for a toolchain the runtime could not reach, and PowerShell exits
+  // 0 for a command it never found, so the phrasing - not the exit code - decides this: an unreachable
+  // program must never be counted as a pass.
+  if (notStartedByShell(outcome.output))
     return {
       status: "blocked",
       classification: "missing_executable",

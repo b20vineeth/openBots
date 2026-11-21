@@ -83,10 +83,13 @@ const platform = (): Platform =>
   process.platform === "win32" ? "win32" : process.platform === "darwin" ? "darwin" : "linux"
 
 const statusOf = (checks: readonly TaskVerification.Check[]): Output["status"] => {
-  if (checks.length === 0) return "not_executed"
-  if (checks.some((check) => check.status === "failed")) return "failed"
-  const passed = checks.filter((check) => check.status === "passed").length
-  const blocked = checks.filter((check) => check.status === "blocked" || check.status === "not_run").length
+  // A project that declares nothing to build answers `not_applicable`; that is the absence of a
+  // verification, so the run as a whole is not executed rather than passed.
+  const applicable = checks.filter((check) => check.status !== "not_applicable")
+  if (applicable.length === 0) return "not_executed"
+  if (applicable.some((check) => check.status === "failed")) return "failed"
+  const passed = applicable.filter((check) => check.status === "passed").length
+  const blocked = applicable.filter((check) => check.status === "blocked" || check.status === "not_run").length
   if (blocked === 0) return "passed"
   return passed > 0 ? "partial" : "blocked"
 }
@@ -147,7 +150,7 @@ const render = (output: Output) => {
       .filter((check) => check.status === "blocked" || check.status === "not_run")
       .map((check) => `- ${check.method} not executed: ${check.actual ?? check.expected}`),
   ]
-  if (output.executions.length === 0 && output.checks.length === 0)
+  if (output.executions.length === 0 && output.checks.every((check) => check.status === "not_applicable"))
     lines.push("No supported build or test command was found for this project.")
   return lines.join("\n")
 }

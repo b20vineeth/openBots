@@ -28,7 +28,7 @@ import {
  * named grant error rather than being silently omitted.
  */
 
-export const executables = ["bun", "node", "npm", "npx", "git", "python", "python3"] as const
+export const executables = ["bun", "node", "npm", "npx", "git", "python", "python3", "mvn"] as const
 
 export type WindowsName = (typeof executables)[number]
 
@@ -60,6 +60,10 @@ export function locate(host: NodeJS.ProcessEnv = process.env): Map<WindowsName, 
       : []),
     ...(host.APPDATA ? [path.join(host.APPDATA, "nvm", "current"), path.join(host.APPDATA, "npm")] : []),
     ...(home ? [path.join(home, ".volta", "bin"), path.join(home, ".bun", "bin")] : []),
+    // A Maven installation named by the environment wins over PATH order, which is how a project
+    // selects the version it was built against.
+    ...(host.MAVEN_HOME ? [path.join(host.MAVEN_HOME, "bin")] : []),
+    ...(host.M2_HOME ? [path.join(host.M2_HOME, "bin")] : []),
   ]
   const fromPath = (host.PATH ?? "").split(path.delimiter).filter((entry) => entry.length > 0)
   const machine = [
@@ -205,6 +209,16 @@ export function requirements(name: WindowsName, executable: string, tempDirector
       variables.PYTHONPYCACHEPREFIX = path.join(tempDirectory, "cache", "python")
       variables.PYTHONNOUSERSITE = "1"
       return { executable, directories: [directory], path: [directory], variables }
+    case "mvn": {
+      // Maven's launcher reads its own boot and lib directories, its logging configuration and its
+      // bundled JVM arguments, so the whole installation is a read-only grant. The JVM it runs on is
+      // resolved and granted separately, because a machine-wide JDK cannot be granted at all.
+      const install = path.dirname(directory)
+      const directories = [directory, install]
+      for (const candidate of [path.join(install, "boot"), path.join(install, "conf"), path.join(install, "lib")])
+        if (existsSync(candidate)) directories.push(candidate)
+      return { executable, directories, path: [directory], variables: {} }
+    }
     case "git": {
       // Git for Windows installs a bin directory plus a libexec directory that holds the real
       // commands, bundled tools its hooks run, and the templates `git init` copies. All of it is
@@ -227,8 +241,24 @@ export function requirements(name: WindowsName, executable: string, tempDirector
   }
 }
 
-export function select(command: string, projectDirectory: string) {
-  return selectRuntimes(command, projectDirectory, executables)
+export function select(command: string, projectDirectory: string, workingDirectory?: string) {
+  return selectRuntimes(command, projectDirectory, executables, workingDirectory)
+}
+
+/**
+ * The JDK a Maven build runs on: the one JAVA_HOME names, otherwise the one on PATH.
+ *
+ * Maven does not embed a JVM - its launcher executes `java` from JAVA_HOME, or from PATH when that is
+ * unset - so the JDK is as much a runtime requirement as the launcher itself.
+ */
+export function javaHome(host: NodeJS.ProcessEnv = process.env): string | undefined {
+  const configured = host.JAVA_HOME
+  if (configured && existsSync(path.join(configured, "bin", "java.exe"))) return configured
+  const directory = (host.PATH ?? "")
+    .split(path.delimiter)
+    .filter((entry) => entry.length > 0)
+    .find((entry) => existsSync(path.join(entry, "java.exe")))
+  return directory === undefined ? undefined : path.dirname(directory)
 }
 
 /**
@@ -239,18 +269,37 @@ export function select(command: string, projectDirectory: string) {
 export function plan(input: {
   readonly command: string
   readonly projectDirectory: string
+  /** Where the command runs; manifests there count as well as the project root's. */
+  readonly workingDirectory?: string
   readonly tempDirectory: string
   readonly host?: NodeJS.ProcessEnv
 }): Plan {
   const host = input.host ?? process.env
   const found = locate(host)
-  const selected = select(input.command, input.projectDirectory)
+  const selected = select(input.command, input.projectDirectory, input.workingDirectory)
   const projectVenv =
-    selected.required.some((name) => isPython(name)) ? pythonVenv(input.projectDirectory) : undefined
+    selected.required.some((name) => isPython(name))
+      ? (pythonVenv(input.projectDirectory) ??
+        (input.workingDirectory === undefined ? undefined : pythonVenv(input.workingDirectory)))
+      : undefined
   const grants = new Map<string, Root>()
   const pathDirectories = new Set<string>()
   const environment: Record<string, string> = {}
   const names: string[] = []
+
+  // A program the command names by absolute path must be one the allowlist knows, even when the
+  // runtime lookup cannot find it: reporting "not found" for a binary that exists but is not approved
+  // hides an authorization decision behind a discovery detail. The approved set here is the runtimes
+  // this host located plus the project itself, so no grant is implied by naming a path.
+  const unapproved = externalExecutable(input.command, input.projectDirectory, [
+    ...found.values(),
+    ...pythonCandidates(host),
+  ])
+  if (unapproved)
+    return refuse(
+      "runtime_not_allowed",
+      `${path.basename(unapproved)} is not an approved runtime, so the command is refused.`,
+    )
 
   for (const name of selected.required) {
     // A project that ships its own environment runs that interpreter: it is the version the project
@@ -261,8 +310,15 @@ export function plan(input: {
       names.push(name)
       continue
     }
+    // Python is versioned, so its own installations are ordered newest first; the interpreter
+    // `locate` discovered is the same choice PATH and the per-user runtime directory produce, and
+    // dropping it here made a PATH-installed interpreter read as "not found" after being found.
     const candidates = isPython(name)
-      ? pythonCandidates(host)
+      ? [...new Map(
+          [...pythonCandidates(host), ...(found.get(name) === undefined ? [] : [found.get(name)!])].map(
+            (candidate) => [candidate.toLowerCase(), candidate] as const,
+          ),
+        ).values()]
       : [found.get(name)].filter((entry): entry is string => entry !== undefined)
     const trusted = candidates
       .map((candidate) => canonical(candidate))
@@ -289,6 +345,28 @@ export function plan(input: {
     const resolved = canonical(executable)
     if (!resolved.ok || !grantable(resolved.path, host)) continue
     add(name, resolved.path, input.tempDirectory, grants, pathDirectories, environment, names)
+  }
+
+  if (names.includes("mvn")) {
+    const home = javaHome(host)
+    if (!home)
+      return refuse(
+        "runtime_missing",
+        "Maven needs a JDK, and neither JAVA_HOME nor PATH names one, so the command is refused rather than run without it.",
+      )
+    const jdk = canonical(path.join(home, "bin", "java.exe"))
+    if (!jdk.ok || !grantable(jdk.path, host))
+      return refuse(
+        "runtime_install_protected",
+        `Maven runs on the JDK in ${home}, where a standard user cannot grant the sandbox access. Install a JDK for the current user - for example under ${perUserDirectory("java", host)} - point JAVA_HOME at it, and it will be used automatically.`,
+      )
+    grants.set(home.toLowerCase(), { path: home, mode: "read-only" })
+    environment.JAVA_HOME = home
+    // An already populated local repository is the only way a confined build resolves dependencies:
+    // it is granted read-only, so a build can use it but cannot extend it.
+    const repository = host.USERPROFILE ? path.join(host.USERPROFILE, ".m2", "repository") : undefined
+    if (repository !== undefined && existsSync(repository))
+      grants.set(repository.toLowerCase(), { path: repository, mode: "read-only" })
   }
 
   const outside = externalExecutable(
@@ -385,7 +463,12 @@ function add(
 
 function externalExecutable(command: string, projectDirectory: string, runtimeDirectories: readonly string[]) {
   for (const part of command.split(/&&|\|\||[;|\n]/)) {
-    const token = part.trim().split(/\s+/)[0]?.replace(/^["']|["']$/g, "")
+    // A program the planner resolved is quoted when its path contains spaces (`& 'C:\Program
+    // Files\nodejs\npm.CMD'`), so the token is read whole; splitting at the first space would see
+    // `'C:\Program` and let an ungranted executable through the allowlist.
+    const segment = part.trim().replace(/^&\s*/, "")
+    const quoted = /^"([^"]*)"|^'([^']*)'/.exec(segment)
+    const token = quoted ? (quoted[1] ?? quoted[2] ?? "") : (segment.split(/\s+/)[0]?.replace(/^["']|["']$/g, "") ?? "")
     if (!token) continue
     if (!path.isAbsolute(token)) continue
     const resolved = canonical(token)
