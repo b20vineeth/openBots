@@ -138,9 +138,19 @@ merged tree is exactly the reviewed commit. Corrections below are on `fix/OB-gat
 | desktop startup splash | **5 pass / 0 fail** |
 | `bun test test/config` (full) | 278 pass / 1 skip / 4 fail — the four baseline failures (see §3) |
 
-`bun run verify:local --all` was started: the check, unit and security groups ran, then the app E2E group
-(549 Playwright tests) was still running with repeated retries when this pass ended, so it is reported as
-**not completed**, not as passed. No E2E result is claimed.
+`bun run verify:local` (check, unit, search, security) exits 1 on this host: 5 passed, 3 failed, 6 skipped
+(CI runs the skipped steps on Linux only). Every failure reproduces on `main`:
+
+| Step | Result | Classification |
+| --- | --- | --- |
+| unit-tests | 4 config failures + 1 credential failure | Baseline: the four in §3 plus `Credential > promotes the newest remaining legacy credential`, which fails identically on `main` |
+| search-core | 56 pass / 19 fail | Baseline: same 19 `Ripgrep cancellation` timeouts on `main` (52 pass / 19 fail) |
+| security-suite | credential failure + `tool-shell` | `tool-shell` needs `bun run --cwd packages/core build:sandbox-launcher`; without it 40 fail, with it 66 pass / 5 fail and the same failing names as `main` (67 pass / 4 fail) |
+| sandbox (with launcher) | 43 pass / 0 fail | **PASS** in the dedicated sandbox suites |
+
+`bun run verify:local --all` was also started: the check, unit and security groups ran, then the app E2E
+group (549 Playwright tests) was still at 212/549 with repeated retries when this pass ended, so it is
+reported as **not completed**, not as passed. No E2E result is claimed.
 
 ## 5. Remaining blockers
 
