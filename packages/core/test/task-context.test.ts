@@ -235,6 +235,8 @@ describe("TaskContext", () => {
   test("reads build and test evidence from a completed build verification", () => {
     const messages = [
       assistant([
+        // The source change happened before the verification, so the result still describes it.
+        tool("write", { path: "src/Calculator.java" }, { status: "completed" }, {}),
         tool(
           "build_verify",
           { directory: "." },
@@ -256,8 +258,6 @@ describe("TaskContext", () => {
             ],
           },
         ),
-        // A mutation is not execution evidence, whatever it created.
-        tool("write", { path: "src/Calculator.java" }, { status: "completed" }, {}),
         // A verification that never finished produced nothing durable.
         tool("build_verify", { directory: "." }, { status: "running" }, { evidence: [] }),
       ]),
@@ -276,6 +276,59 @@ describe("TaskContext", () => {
         status: "not_run",
       },
     ])
+  })
+
+  test("does not count a build that finished before a later source change", () => {
+    const passed = { status: "passed", evidence: [{ kind: "unit_test", reference: "bun test" }] }
+    const messages = [
+      assistant([
+        tool("build_verify", { directory: "." }, { status: "completed" }, passed),
+        // The build now describes a tree the edit replaced, so it is not current verification.
+        tool("write", { path: "src/calculator.ts" }),
+      ]),
+    ]
+
+    expect(TaskContext.executions(messages)).toEqual([])
+  })
+
+  test("counts a verification that ran after the last source change", () => {
+    const passed = { status: "passed", evidence: [{ kind: "unit_test", reference: "bun test" }] }
+    const messages = [
+      assistant([
+        tool("build_verify", { directory: "." }, { status: "completed" }, passed),
+        tool("edit", { path: "src/calculator.ts" }),
+        tool("build_verify", { directory: "." }, { status: "completed" }, passed),
+      ]),
+    ]
+
+    expect(TaskContext.executions(messages)).toEqual([{ kind: "unit_test", reference: "bun test" }])
+  })
+
+  test("keeps a passing build for a documentation-only change", () => {
+    const passed = { status: "passed", evidence: [{ kind: "command", reference: "bun run build" }] }
+    const messages = [
+      assistant([
+        tool("build_verify", { directory: "." }, { status: "completed" }, passed),
+        tool("write", { path: "README.md" }),
+        tool("edit", { path: "docs/architecture.mdx" }),
+      ]),
+    ]
+
+    expect(TaskContext.executions(messages)).toEqual([{ kind: "command", reference: "bun run build" }])
+  })
+
+  test("keeps the corrected rerun and drops the stale failed attempt", () => {
+    const evidence = [{ kind: "command", reference: "bun run build" }]
+    const messages = [
+      assistant([
+        tool("build_verify", { directory: "." }, { status: "completed" }, { status: "failed", evidence: [{ ...evidence[0], status: "failed" }] }),
+        tool("edit", { path: "src/broken.ts" }),
+        tool("build_verify", { directory: "." }, { status: "completed" }, { status: "passed", evidence }),
+      ]),
+    ]
+
+    // Only the rerun speaks for the tree that now exists; the earlier failure stays in the transcript.
+    expect(TaskContext.executions(messages)).toEqual([{ kind: "command", reference: "bun run build" }])
   })
 
   test("reads durable Playwright runs from a child session's completed tool calls", () => {

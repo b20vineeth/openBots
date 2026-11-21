@@ -5,6 +5,7 @@ import { containsDirectory } from "@openbots/util/path"
 import { Effect } from "effect"
 import path from "node:path"
 import type { Plan, Platform, Stack } from "../build.js"
+import { Runtime } from "../process/runtime.js"
 import { which } from "../util/which.js"
 import { canonical } from "./collect.js"
 
@@ -55,8 +56,18 @@ export const resolve = Effect.fn("BuildExecutable.resolve")(function* (input: In
   if (cwd.state === "outside") return rejected("working directory escapes the project")
   if (cwd.state === "absent") return rejected("working directory does not exist")
 
-  if (!input.plan.wrapper)
-    return find(input.plan, cwd.path, input.lookup ?? ((name: string) => which(name) ?? undefined))
+  if (!input.plan.wrapper) {
+    // A sandboxed command can only run a toolchain from a directory it may be granted, and the host
+    // PATH often names a machine-wide install that cannot be granted at all. The confined runtime's
+    // own discovery prefers a per-user install, so the planned command names a program the sandbox
+    // can actually execute; the PATH lookup remains the fallback where no such discovery exists.
+    const located = input.lookup === undefined ? Runtime.locate() : undefined
+    return find(
+      input.plan,
+      cwd.path,
+      input.lookup ?? ((name: string) => located?.get(name as Runtime.Name) ?? which(name) ?? undefined),
+    )
+  }
 
   const name = input.plan.executable.replace(/^\.\//, "")
   // A wrapper is a file at the project root, never a path: a separator would let the plan name a
@@ -103,6 +114,7 @@ export const resolveAll = Effect.fn("BuildExecutable.resolveAll")(function* (inp
 function find(plan: Plan, cwd: string, lookup: (name: string) => string | undefined): Resolution {
   const executable = lookup(plan.executable)
   if (executable === undefined) return { state: "missing", stack: plan.stack, executable: plan.executable }
+
   // Discovery hands back a program on PATH. Anything else would be an unaudited path pretending to be
   // a toolchain, so it is refused rather than run relative to the workspace.
   if (!path.isAbsolute(executable))

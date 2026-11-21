@@ -113,8 +113,8 @@ export function requirements(name: DarwinName, executable: string, tempDirectory
   }
 }
 
-export function select(command: string, projectDirectory: string) {
-  return selectRuntimes(command, projectDirectory, executables)
+export function select(command: string, projectDirectory: string, workingDirectory?: string) {
+  return selectRuntimes(command, projectDirectory, executables, workingDirectory)
 }
 
 /**

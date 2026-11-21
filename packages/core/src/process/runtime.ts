@@ -19,6 +19,8 @@ export { DarwinRuntime, WindowsRuntime }
 export interface PlanInput {
   readonly command: string
   readonly projectDirectory: string
+  /** Where the command runs, so a nested project's own manifests contribute their runtimes. */
+  readonly workingDirectory?: string
   readonly tempDirectory: string
   readonly host?: NodeJS.ProcessEnv
 }
@@ -51,10 +53,10 @@ export function locate(host: NodeJS.ProcessEnv = process.env): Map<Name, string>
 }
 
 /** The runtimes a command names, resolved against this platform's list. */
-export function select(command: string, projectDirectory: string) {
+export function select(command: string, projectDirectory: string, workingDirectory?: string) {
   return process.platform === "darwin"
-    ? DarwinRuntime.select(command, projectDirectory)
-    : WindowsRuntime.select(command, projectDirectory)
+    ? DarwinRuntime.select(command, projectDirectory, workingDirectory)
+    : WindowsRuntime.select(command, projectDirectory, workingDirectory)
 }
 
 /** Whether an executable is inside the project or an approved runtime directory. */
