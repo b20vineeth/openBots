@@ -5,6 +5,7 @@ import { realpathSync, writeFileSync } from "node:fs"
 import { open, stat } from "node:fs/promises"
 import path from "node:path"
 import { WindowsSandboxDriver } from "../filesystem/windows-driver.js"
+import { SandboxDrive } from "./drive.js"
 
 /**
  * Drives one launcher execution: the request goes in on stdin, the structured response comes back on
@@ -27,16 +28,9 @@ export const WATCHDOG_GRACE_MS = 60_000
 /** The exit code the launcher reports for a job it terminated because its deadline elapsed. */
 export const TIMEOUT_EXIT = 124
 
-export interface Mapping {
-  readonly directory: string
-  readonly release: () => void
-}
-
-// Drive letters handed out per execution. Letters below M are skipped because an empty removable
-// drive can block a mapping attempt, and the set is process-local so two concurrent shells never
-// claim the same letter.
-const MAPPED_DRIVES = ["Z:", "Y:", "X:", "W:", "V:", "U:", "T:", "S:", "R:", "Q:", "P:", "O:", "N:", "M:"]
-const mappings = new Set<string>()
+export type Mapping =
+  | { readonly state: "mapped"; readonly directory: string; readonly release: () => void }
+  | { readonly state: "unavailable"; readonly reason: string }
 
 /**
  * Gives one authorized directory a drive root of its own, or nothing when that is not possible.
@@ -50,25 +44,62 @@ const mappings = new Set<string>()
  */
 export function mapWorkingDirectory(directory: string): Mapping | undefined {
   if (process.platform !== "win32") return undefined
-  const target = realpathSync.native(directory).toLowerCase().replace(/[\\/]+$/, "")
-  for (const drive of MAPPED_DRIVES) {
-    if (mappings.has(drive)) continue
-    if (spawnSync("subst", [drive, directory], { stdio: "ignore", windowsHide: true }).status !== 0) continue
-    mappings.add(drive)
-    const release = () => {
-      if (!mappings.delete(drive)) return
-      spawnSync("subst", [drive, "/d"], { stdio: "ignore", windowsHide: true })
-    }
-    // A mapping that does not name this directory is not a usable stand-in, so it is released
-    // instead of being reported as one.
-    const mapped = realpathSync.native(drive + path.sep).toLowerCase().replace(/[\\/]+$/, "")
-    if (mapped !== target) {
-      release()
-      continue
-    }
-    return { directory: drive + path.sep, release }
+  // Recovery runs before the first allocation, so drives an earlier OpenBots process leaked are
+  // released instead of being waited out or reused as if they were free.
+  reconcile()
+  const acquired = SandboxDrive.acquire({ directory, host, ledger: SandboxDrive.ledgerPath() })
+  if (acquired.state === "exhausted") return { state: "unavailable", reason: SandboxDrive.exhaustedMessage(acquired.occupied) }
+  return { state: "mapped", directory: acquired.lease.drive + path.sep, release: acquired.lease.release }
+}
+
+/**
+ * Releases substituted drives left by a process that died. It runs once per process, before the
+ * first allocation; calling it again is a no-op because nothing new has been leaked since.
+ */
+export function reconcile() {
+  if (process.platform !== "win32") return { released: [], retained: 0 }
+  if (reconciled) return { released: [], retained: 0 }
+  reconciled = true
+  return SandboxDrive.reconcile({ host, ledger: SandboxDrive.ledgerPath() })
+}
+
+let reconciled = false
+
+const host: SandboxDrive.Host = {
+  list: () => mappings(),
+  map: (drive, directory) =>
+    spawnSync("subst", [drive, directory], { stdio: "ignore", windowsHide: true }).status === 0,
+  unmap: (drive) => {
+    spawnSync("subst", [drive, "/d"], { stdio: "ignore", windowsHide: true })
+  },
+  verify: (drive, directory) => sameDirectory(drive + path.sep, directory),
+}
+
+/**
+ * Compares two locations through the filesystem. A drive root that cannot be resolved (its target is
+ * gone) is not this directory.
+ */
+function sameDirectory(left: string, right: string) {
+  try {
+    return normalize(resolved(left)) === normalize(resolved(right))
+  } catch {
+    return false
   }
-  return undefined
+}
+
+const resolved = (value: string) => realpathSync.native(value)
+
+const normalize = (value: string) => value.toLowerCase().replace(/[\\/]+$/, "")
+
+/** The session's substitution table, as `subst` reports it (`Z:\: => C:\directory`). */
+function mappings(): ReadonlyArray<SandboxDrive.Mapping> {
+  const listed = spawnSync("subst", [], { encoding: "utf8", windowsHide: true })
+  if (listed.status !== 0 || typeof listed.stdout !== "string") return []
+  return listed.stdout.split(/\r?\n/).flatMap((line) => {
+    const match = /^([A-Z]):\\+:\s*=>\s*(.+)$/i.exec(line.trim())
+    if (match?.[1] === undefined || match[2] === undefined) return []
+    return [{ drive: match[1] + ":", target: match[2].trim() }]
+  })
 }
 
 export type Outcome =

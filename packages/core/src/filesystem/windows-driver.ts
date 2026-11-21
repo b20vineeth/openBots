@@ -57,6 +57,7 @@ interface Manifest {
   readonly version?: string
   readonly protocolVersion?: number
   readonly sha256?: string
+  readonly sourceDigest?: string
 }
 
 const capabilities: Capabilities = {
@@ -331,6 +332,12 @@ export function reset() {
  * confinement self-test that must both allow and deny a synthetic file. Results are cached
  * against the launcher path, its hash, versions, and the policy key.
  */
+/** The launcher source beside this package, when this build has it (development and CI). */
+function launcherSource() {
+  const candidate = join(import.meta.dir, "..", "..", "native", "windows-sandbox", "launcher.cs")
+  return existsSync(candidate) ? candidate : undefined
+}
+
 export async function verify(options: {
   readonly launcherPath?: string
   readonly policyKey?: string
@@ -349,6 +356,15 @@ export async function verify(options: {
   const expected = manifest.sha256
   if (typeof expected !== "string") return fail("manifest_invalid")
   if (expected.toLowerCase() !== sha256) return fail("hash_mismatch")
+  // The hash proves the artifact is intact, not that it was built from the source next to it. A
+  // development or CI checkout checks the recorded source digest too, so an artifact left over from
+  // another worktree is refused instead of quietly producing a verification result for code it does
+  // not contain. A packaged app ships no source, so there is nothing to compare and nothing to claim.
+  const source = launcherSource()
+  if (source !== undefined) {
+    if (manifest.sourceDigest === undefined) return fail("launcher_source_unrecorded")
+    if (manifest.sourceDigest !== SandboxManifest.sha256(await readFile(source))) return fail("launcher_stale")
+  }
   const protocolVersion = manifest.protocolVersion ?? 0
   // Protocol 2 is the minimum this build drives: it requires the session-owned output sink and the
   // execution-scoped cancel file that Shell.create relies on. A v1-only launcher has neither.

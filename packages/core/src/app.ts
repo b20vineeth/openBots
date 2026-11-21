@@ -9,20 +9,25 @@ export interface Info {
   readonly channel: string
 }
 
-export const Metadata = Context.Reference<Info>("@opencode/App", {
+export const Metadata = Context.Reference<Info>("@openbots/App", {
   defaultValue: () => make(),
 })
 
+/**
+ * Every application-owned identifier is OpenBots. The defaults are what an unconfigured caller
+ * sends, so they must not name another product: a request from this codebase has to be identifiable
+ * as OpenBots even when it is the SDK or a test that never set its own metadata.
+ */
 export function make(input: Partial<Info> = {}): Info {
   return {
-    name: input.name ?? "opencode",
+    name: input.name ?? "openbots",
     version: input.version ?? "unknown",
     channel: input.channel ?? "unknown",
   }
 }
 
 export function useragent(app: Info) {
-  return `opencode/${app.channel}/${app.version}/${app.name}`
+  return `openbots/${app.channel}/${app.version}/${app.name}`
 }
 
 export const layer = (input?: Partial<Info>) => Layer.succeed(Metadata, make(input))
