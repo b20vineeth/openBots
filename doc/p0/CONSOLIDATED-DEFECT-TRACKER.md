@@ -293,3 +293,16 @@ Evidence: migration 15 pass; server header boundary 5 pass; core/protocol/server
 `check:generated` exit 0; live server `status 200`, `apply 200`, unconfirmed `400`, legacy header `200`,
 conflicting headers `400`. Core config suite 278 pass / 1 skip / 4 fail, all four reproduced on the
 merged `main` tree. Gate 1 decision: **NEEDS FIXES** — the user-facing upgrade prompt is missing.
+
+Independent verification (PR #125 follow-up) confirmed three further defects, all fixed:
+
+| Defect | Root cause | Correction |
+| --- | --- | --- |
+| `check:generated` failed on `main` | New HttpApi group shipped without regenerating the client SDK | `bun run generate` in `packages/client` |
+| Copied `opencode-next.db` never imported | Boot recorded `migration.v1-v2` complete before the handoff existed; `run()` returned at its guard | `V1Migration.importHandoff()` used by the apply handler, with a regression test |
+| Concurrent startup crashed on schema bootstrap | Two processes both read the schema as unapplied; only an in-process semaphore existed | `Flock` around `DatabaseMigration.apply` for file databases |
+
+Real production scenarios: legacy upgrade 10/10, restart 4/4, fresh 3/3, conflict 6/6, two-process
+concurrent startup 2/2 (both 200, one copy). Final tree: `bun run check` 34/34, core 128 pass, server 27,
+sandbox 43, desktop splash 5, namespace ok, client generated ok. App E2E (`verify:local --all`) did not
+complete and is not claimed.

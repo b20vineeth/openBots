@@ -92,11 +92,61 @@ The four core failures are **baseline**, not introduced here:
 The first three are the known tracked failures. The subagent timeout was reproduced on `origin/main`
 (the merged PR #124 tree): `bun test test/config -t "command subagents"` → 2 fail there as well.
 
-## 4. Remaining blockers
+## 4. Independent verification pass (PR #125 follow-up)
+
+PR #125 was merged as `b4431e4d` before this pass; `git diff 5cafe22f origin/main` is empty, so the
+merged tree is exactly the reviewed commit. Corrections below are on `fix/OB-gate1-verification`.
+
+### Defects found and fixed
+
+1. **`check:generated` failed on `main`.** The new HttpApi group was added without regenerating the
+   client SDK, so the CI gate failed and the SDK could not call the upgrade routes.
+   Fixed by `bun run generate` in `packages/client` (commit `011d2792`).
+2. **A copied handoff database was never imported.** On boot the empty canonical database records
+   `migration.v1-v2` completed; when the upgrade later copied `opencode-next.db` in, `V1Migration.run()`
+   returned at its completed guard and the user's conversations stayed invisible. Reproduced with a real
+   legacy database: `apply` returned 200 / `v1 completed`, yet the session list was empty after restart.
+   Fixed with `V1Migration.importHandoff()` — the same `importNextDatabase` routine, allowed past the
+   completed guard and idempotent per session ID — called by the apply handler. Regression test:
+   `imports a handoff database copied after the migration already recorded completion`.
+3. **Concurrent startup crashed.** Two instances opening one database file both read the schema as
+   unapplied; the loser died on `CREATE TABLE project_approval` already existing. The in-process
+   semaphore cannot coordinate processes. Fixed with a `Flock` around `DatabaseMigration.apply` for file
+   databases (the in-memory and injected-client paths keep the in-process lock).
+
+### Production startup scenarios (real `ServerProcess.start`, isolated XDG roots)
+
+| Scenario | Checks | Result |
+| --- | --- | --- |
+| Legacy-only upgrade (config + V1 DB with a conversation) | 10 | **PASS** — offered, unconfirmed apply 400, apply 200, migration + V1 import completed, legacy conversation and title visible, new session created, credential stored |
+| Restart after migration (separate process) | 4 | **PASS** — legacy conversation, new session and credential all persisted; upgrade no longer offered |
+| Fresh installation | 3 | **PASS** — status 200, no upgrade offered, empty session list |
+| Conflicting legacy and canonical configuration | 6 | **PASS** — reported as conflict, nothing copied, both documents preserved |
+| Concurrent startup (two processes, simultaneous apply) | 2 | **PASS** — both booted, both returned 200 completed, one copy, status valid, both trees intact |
+| Interrupted migration | — | Covered by unit tests (`sweeps a temporary copy`, `resumes after an interrupted run`); no process-kill test on this host |
+
+### Regression results on the final tree
+
+| Check | Result |
+| --- | --- |
+| `bun run check` | **34/34, exit 0** |
+| `bun script/check-namespace.ts` | ok — 1,275 files, 23 rules |
+| `packages/client` `check:generated` | exit 0 |
+| core: config migration/watch/config + v1-migration + database | **128 pass / 3 skip / 0 fail** |
+| server: auth, authorization, project scope, headers | **27 pass / 0 fail** |
+| sandbox: drive, drive integration, sandbox | **43 pass / 0 fail** |
+| desktop startup splash | **5 pass / 0 fail** |
+| `bun test test/config` (full) | 278 pass / 1 skip / 4 fail — the four baseline failures (see §3) |
+
+`bun run verify:local --all` was started: the check, unit and security groups ran, then the app E2E group
+(549 Playwright tests) was still running with repeated retries when this pass ended, so it is reported as
+**not completed**, not as passed. No E2E result is claimed.
+
+## 5. Remaining blockers
 
 1. **Desktop/app first-run prompt** — the requirement "prevent the application from silently presenting
    an empty workspace" is not met. The server can report and apply an upgrade, but no client asks.
-   This is the reason Gate 1 is not accepted.
+   This remains the reason Gate 1 is not accepted.
 2. **Automatic prompt** — detection at boot only writes a warning; no client (app, desktop, TUI) asks the
    user, so the warning is the only surface.
 3. **Project `.opencode` migration** requires the endpoint's optional `directory` query; no client sends it.

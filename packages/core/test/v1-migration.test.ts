@@ -1505,4 +1505,58 @@ describe("V1Migration database workflow", () => {
       }),
     )
   })
+
+  test("imports a handoff database copied after the migration already recorded completion", async () => {
+    await using tmp = await tmpdir()
+    const filename = path.join(tmp.path, "openbots-next.db")
+    const sqlite = await import("bun:sqlite")
+    const source = new sqlite.Database(filename)
+    source.run(`
+      CREATE TABLE project (
+        id text PRIMARY KEY, worktree text NOT NULL, sandboxes text NOT NULL,
+        time_created integer NOT NULL, time_updated integer NOT NULL
+      );
+      CREATE TABLE session (
+        id text PRIMARY KEY, project_id text NOT NULL, slug text NOT NULL, directory text NOT NULL,
+        title text, version text NOT NULL, cost real DEFAULT 0 NOT NULL, tokens_input integer DEFAULT 0 NOT NULL,
+        tokens_output integer DEFAULT 0 NOT NULL, tokens_reasoning integer DEFAULT 0 NOT NULL,
+        tokens_cache_read integer DEFAULT 0 NOT NULL, tokens_cache_write integer DEFAULT 0 NOT NULL,
+        time_created integer NOT NULL, time_updated integer NOT NULL
+      );
+      CREATE TABLE session_message (
+        id text PRIMARY KEY, session_id text NOT NULL, type text NOT NULL, seq integer NOT NULL,
+        time_created integer NOT NULL, time_updated integer NOT NULL, data text NOT NULL
+      );
+      INSERT INTO project VALUES ('handoff-project', '/tmp/handoff', '[]', 1, 2);
+      INSERT INTO session VALUES (
+        'ses_handoff', 'handoff-project', 'handoff', '/tmp/handoff', 'Handoff history', '2',
+        0, 0, 0, 0, 0, 0, 1, 2
+      );
+      INSERT INTO session_message VALUES (
+        'msg_handoff', 'ses_handoff', 'user', 0, 1, 2, '{"text":"from the previous install","time":{"created":1}}'
+      );
+    `)
+    source.close()
+
+    await database(
+      Effect.gen(function* () {
+        const { db } = yield* Database.Service
+        // This is the sequence a namespace upgrade produces: the server boots against an empty canonical
+        // database and records the migration complete before `opencode-next.db` is copied in.
+        expect(yield* V1Migration.run()).toEqual({ status: "completed" })
+        expect(yield* db.get(sql`SELECT value FROM kv WHERE key = 'migration.v1-v2'`)).toEqual({
+          value: '{"phase":"completed"}',
+        })
+
+        expect(yield* V1Migration.importHandoff({ nextDatabasePath: filename })).toEqual({ status: "completed" })
+        expect(yield* db.get(sql`SELECT title, project_id FROM session_v2 WHERE id = 'ses_handoff'`)).toEqual({
+          title: "Handoff history",
+          project_id: "handoff-project",
+        })
+        expect(yield* db.get(sql`SELECT id FROM session_message WHERE session_id = 'ses_handoff'`)).toEqual({
+          id: "msg_handoff",
+        })
+      }),
+    )
+  })
 })
