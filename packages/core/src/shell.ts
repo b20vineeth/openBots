@@ -49,6 +49,16 @@ export const DIRECTORY = "shell"
 type Info = Shell.Info
 type CreateInput = Shell.CreateInput & {
   shell?: string
+  /**
+   * Runs `executable` with an argument array instead of handing `command` to a shell. The command
+   * string stays the human- and planner-readable form of the same invocation; it is never executed.
+   */
+  argv?: { readonly executable: string; readonly args: ReadonlyArray<string> }
+  /**
+   * `false` starts from an empty environment instead of the session's or host's. A caller that runs
+   * untrusted script logic sets this so only the variables it names explicitly reach the process.
+   */
+  inheritEnv?: boolean
 }
 
 type Active = {
@@ -563,14 +573,17 @@ const layer = () =>
       ) {
         const sessionID = input.metadata?.sessionID
         const baseEnv =
-          location.workspaceID !== undefined
+          input.inheritEnv === false
             ? undefined
-            : ((Schema.is(SessionSchema.ID)(sessionID) ? yield* environments.get(sessionID) : undefined) ?? process.env)
+            : location.workspaceID !== undefined
+              ? undefined
+              : ((Schema.is(SessionSchema.ID)(sessionID) ? yield* environments.get(sessionID) : undefined) ??
+                process.env)
         const invocation: ShellCreateBefore = {
           command: input.command,
           cwd: input.cwd ?? location.directory,
           timeout: input.timeout ?? 0,
-          shell: input.shell ?? (yield* shell.resolve({ priority: "config" })),
+          shell: input.argv?.executable ?? input.shell ?? (yield* shell.resolve({ priority: "config" })),
           env: {
             ...baseEnv,
             TERM: "xterm-256color",
@@ -581,7 +594,8 @@ const layer = () =>
         if (before) yield* before(invocation)
 
         const id = Shell.ID.ascending()
-        const args = ShellSelect.args(invocation.shell, invocation.command)
+        // A structured invocation bypasses the shell entirely, so model text never reaches a parser.
+        const args = input.argv === undefined ? ShellSelect.args(invocation.shell, invocation.command) : input.argv.args
         const file = path.join(outputDir, `${id}.out`)
 
         const info: Info = {

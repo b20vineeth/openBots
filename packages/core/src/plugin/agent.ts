@@ -60,6 +60,12 @@ function withGuidance(definition: Definition) {
     `Recommended tools: ${definition.tools.join(", ")}.`,
     `Recommended skills: ${definition.skills.length > 0 ? definition.skills.join(", ") : "none"}.`,
     "Recommended tools are not permissions. The tool registry, integrations, and project permissions decide what you may run.",
+    ...(definition.tools.includes("script_execute")
+      ? [
+          "",
+          "Use `script_execute` only when a requirement is repetitive, complex or too large for a few tool calls: large codebase analysis, bulk file processing, log analysis, JSON/XML/CSV transformation, test-result aggregation, repository analysis or report generation. Use the dedicated tools for simple reads, writes, edits, searches and single commands. Scripts are staged outside the project, approved by exact content, executed in the sandbox and deleted by default; their completion is not task verification.",
+        ]
+      : []),
   ].join("\n")
 }
 

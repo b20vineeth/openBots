@@ -40,10 +40,28 @@ export interface Deps {
   readonly portable?: boolean
 }
 
+/**
+ * Narrow overrides for a caller that runs a structured command instead of a shell string.
+ *
+ * `skipScan` exists because there is no shell command to scan: the caller already resolved an
+ * executable and an argv array, and approves the operation through `metadata` instead. Every caller
+ * still shares the directory resolution, external authorization, permission assertion and the
+ * post-approval directory check below.
+ */
+export interface Options {
+  readonly action?: string
+  readonly resources?: readonly string[]
+  readonly metadata?: Record<string, unknown>
+  /** Directories the caller already authorized beyond the working directory. */
+  readonly roots?: readonly string[]
+  readonly skipScan?: boolean
+}
+
 export const prepare = Effect.fn("ShellAuthorize.prepare")(function* (
   deps: Deps,
   invocation: ShellCreateBefore,
   context: Tool.Context,
+  options?: Options,
 ) {
   const source = {
     type: "tool" as const,
@@ -53,6 +71,21 @@ export const prepare = Effect.fn("ShellAuthorize.prepare")(function* (
   const target = yield* deps.access.resolve({ path: invocation.cwd, kind: "directory" }, context)
   invocation.cwd = target.absolute
   const timeout = invocation.timeout
+  if (options?.skipScan) {
+    yield* deps.access.authorizeExternal([target], context)
+    invocation.roots = [target.absolute, ...(options.roots ?? [])]
+    yield* deps.permission.assert({
+      action: options.action ?? "shell",
+      resources: [...(options.resources ?? [])],
+      save: [],
+      metadata: options.metadata ?? { workdir: target.absolute },
+      sessionID: context.sessionID,
+      agent: context.agent,
+      source,
+    })
+    yield* requireDirectory(deps, target.absolute)
+    return timeout
+  }
   const portable =
     Config.latest(yield* deps.config.entries(), "experimental")?.portable_shell_scanner ??
     deps.portable ??
@@ -73,7 +106,7 @@ export const prepare = Effect.fn("ShellAuthorize.prepare")(function* (
   invocation.roots = [target.absolute, ...directories.map((directory) => directory.absolute)]
   if (parsed.commands.length > 0)
     yield* deps.permission.assert({
-      action: "shell",
+      action: options?.action ?? "shell",
       resources: parsed.commands.map((command) => command.resource),
       save: parsed.commands.map((command) => command.save),
       // The project approval classifier inspects the exact command and directory this shell will
@@ -83,13 +116,16 @@ export const prepare = Effect.fn("ShellAuthorize.prepare")(function* (
       agent: context.agent,
       source,
     })
+  yield* requireDirectory(deps, target.absolute)
+  return timeout
+})
+
+const requireDirectory = Effect.fnUntraced(function* (deps: Deps, directory: string) {
   // Approval can outlive the directory, so validate immediately before spawning.
-  const workdir = yield* Environment.typeFollowing(deps.environment.files, target.absolute).pipe(
+  const workdir = yield* Environment.typeFollowing(deps.environment.files, directory).pipe(
     Effect.catchTag("Environment.NotFound", () =>
-      Effect.fail(new Error(`Working directory does not exist: ${target.absolute}`)),
+      Effect.fail(new Error(`Working directory does not exist: ${directory}`)),
     ),
   )
-  if (workdir !== "directory")
-    return yield* Effect.fail(new Error(`Working directory is not a directory: ${target.absolute}`))
-  return timeout
+  if (workdir !== "directory") return yield* Effect.fail(new Error(`Working directory is not a directory: ${directory}`))
 })
