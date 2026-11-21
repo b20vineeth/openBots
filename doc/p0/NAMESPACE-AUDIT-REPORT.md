@@ -1,11 +1,11 @@
 # Namespace audit report
 
-Generated 2026-11-21 15:05 UTC by `script/namespace-audit.py` across 8277 text files.
+Generated 2026-11-21 15:11 UTC by `script/namespace-audit.py` across 8278 text files.
 
 | Classification | Occurrences | Meaning |
 |---|---|---|
-| `documentation-content` | 8823 | Project documentation, plans, reports and translated page copy; content migration runs separately with translation review. |
-| `external-dependency` | 2019 | Name owned by an external package, service, repository or publishing target. |
+| `documentation-content` | 8831 | Project documentation, plans, reports and translated page copy; content migration runs separately with translation review. |
+| `external-dependency` | 2021 | Name owned by an external package, service, repository or publishing target. |
 | `published-console-content` | 1304 | Hosted console pages, legal text, brand assets, installer artifact names and OAuth client metadata that existing accounts, downloads and integrations depend on. |
 | `legacy-compat` | 1194 | Accepts legacy plugin keywords, tool ids, scoped package names or model ids written before the rename. |
 | `test-fixture` | 1010 | Test, e2e or story fixture data (project names, paths, expectations); never shipped. |
@@ -79,8 +79,9 @@ Generated 2026-11-21 15:05 UTC by `script/namespace-audit.py` across 8277 text f
 - `doc/fix/evidence/wp-04-d1/raw.json` — 1 occurrence(s), archived-evidence
 - `doc/fix/evidence/wp-04-p2-03/raw.json` — 2 occurrence(s), archived-evidence
 - `doc/fix/planning/PLANNING-QUEUE.md` — 1 occurrence(s), archived-evidence
-- `doc/p0/CONSOLIDATED-DEFECT-TRACKER.md` — 23 occurrence(s), documentation-content, external-dependency, legacy-compat
+- `doc/p0/CONSOLIDATED-DEFECT-TRACKER.md` — 24 occurrence(s), documentation-content, external-dependency, legacy-compat
 - `doc/p0/NAMESPACE-MIGRATION.md` — 32 occurrence(s), documentation-content, external-dependency, legacy-compat
+- `doc/p0/RELEASE-ACCEPTANCE.md` — 9 occurrence(s), documentation-content, external-dependency
 - `docs/issues/P0-1-approval-scope-escalation.md` — 1 occurrence(s), documentation-content
 - `docs/issues/P0-2-session-isolation.md` — 1 occurrence(s), documentation-content
 - `docs/issues/P0-4-project-activation-composer.md` — 3 occurrence(s), documentation-content
