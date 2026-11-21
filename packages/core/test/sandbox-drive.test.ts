@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import { mkdtemp, readFile, rm } from "node:fs/promises"
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { SandboxDrive } from "../src/shell/drive.js"
@@ -40,6 +40,13 @@ const withLedger = async <A>(body: (ledger: string) => Promise<A>) => {
 }
 
 const project = () => mkdtemp(join(tmpdir(), "openbots-tool-"))
+
+/** A process that has certainly exited, so recovery is exercised against a genuinely dead owner. */
+const exited = async () => {
+  const child = Bun.spawn([process.execPath, "-e", "0"], { stdout: "ignore", stderr: "ignore" })
+  await child.exited
+  return child.pid
+}
 
 describe("sandbox drive allocation", () => {
   test("maps a free letter, records it, and releases it", () =>
@@ -159,6 +166,49 @@ describe("sandbox drive recovery", () => {
       acquired.lease.release()
       await rm(live, { recursive: true, force: true })
       await rm(leased, { recursive: true, force: true })
+    }))
+
+  test("reclaims a recorded mapping whose owner died while its directory survived", () =>
+    withLedger(async (ledger) => {
+      const root = await project()
+      const drives = host()
+      drives.table.set("Z:", root)
+      // A crashed process leaves its record behind; the execution tree is still on disk, so the
+      // directory-shape rule cannot identify it and only the recorded owner can.
+      await writeFile(ledger, JSON.stringify([{ drive: "Z:", directory: root, pid: await exited(), startedAt: 0 }]))
+
+      const reconciled = SandboxDrive.reconcile({ host: drives, ledger })
+      expect(reconciled.released).toEqual(["Z:"])
+      expect(drives.list()).toEqual([])
+      expect(JSON.parse(await readFile(ledger, "utf8"))).toEqual([])
+      await rm(root, { recursive: true, force: true })
+    }))
+
+  test("keeps a recorded mapping whose owner is still running", () =>
+    withLedger(async (ledger) => {
+      const root = await project()
+      const drives = host()
+      drives.table.set("Z:", root)
+      await writeFile(ledger, JSON.stringify([{ drive: "Z:", directory: root, pid: process.pid, startedAt: 0 }]))
+
+      const reconciled = SandboxDrive.reconcile({ host: drives, ledger })
+      expect(reconciled.released).toEqual([])
+      expect(drives.table.get("Z:")).toBe(root)
+      expect(JSON.parse(await readFile(ledger, "utf8"))).toHaveLength(1)
+      await rm(root, { recursive: true, force: true })
+    }))
+
+  test("never removes a retargeted letter recorded by a dead owner", () =>
+    withLedger(async (ledger) => {
+      const root = await project()
+      const drives = host()
+      drives.table.set("Z:", "D:\\user\\projects")
+      await writeFile(ledger, JSON.stringify([{ drive: "Z:", directory: root, pid: await exited(), startedAt: 0 }]))
+
+      const reconciled = SandboxDrive.reconcile({ host: drives, ledger })
+      expect(reconciled.released).toEqual([])
+      expect(drives.table.get("Z:")).toBe("D:\\user\\projects")
+      await rm(root, { recursive: true, force: true })
     }))
 
   test("releases a recorded mapping whose directory is gone", () =>

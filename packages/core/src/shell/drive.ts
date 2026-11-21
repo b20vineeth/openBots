@@ -114,6 +114,11 @@ export function reconcile(input: { readonly host: Host; readonly ledger: string 
     const mapping = mappings.find((candidate) => candidate.drive.toUpperCase() === entry.drive.toUpperCase())
     if (mapping === undefined) continue
     if (!existsSync(entry.directory)) doomed.add(mapping.drive.toUpperCase())
+    // A recorded owner that no longer runs cannot still need the mapping, even when its directory
+    // survived; without this a crashed execution keeps its letter until somebody deletes the tree.
+    // The mapping must still name our recorded directory, so a retargeted letter is never removed.
+    else if (!running(entry.pid) && input.host.verify(mapping.drive, normalize(entry.directory)))
+      doomed.add(mapping.drive.toUpperCase())
   }
 
   // A drive this process holds is a live execution, never a leftover - unless its directory is
@@ -146,6 +151,21 @@ function release(ledger: string, host: Host, drive: string, target: string) {
 }
 
 /**
+ * Whether the process that recorded a mapping still exists, so its execution may still be using it.
+ * A process that exists but may not be signalled reports `EPERM`, which also means it is running.
+ */
+function running(pid: number) {
+  if (!Number.isInteger(pid) || pid <= 0) return true
+  if (pid === process.pid) return true
+  try {
+    process.kill(pid, 0)
+    return true
+  } catch (error) {
+    return (error as NodeJS.ErrnoException).code === "EPERM"
+  }
+}
+
+/**
  * An execution directory OpenBots owned and no longer has. The name is the execution-directory shape
  * (`openbots-tool-` plus the six-character `mkdtemp` suffix) under the per-user temporary root, and
  * the directory itself must be gone: a live execution keeps its mapping.
@@ -174,7 +194,13 @@ function load(file: string): Entry[] {
       "drive" in entry &&
       "directory" in entry &&
       typeof entry.drive === "string" &&
-      typeof entry.directory === "string",
+      typeof entry.directory === "string" &&
+      // An entry without a valid owner cannot prove its process died, so it is not a reclaim
+      // candidate. Dropping it keeps recovery conservative instead of guessing at ownership.
+      "pid" in entry &&
+      typeof entry.pid === "number" &&
+      Number.isInteger(entry.pid) &&
+      entry.pid > 0,
   )
 }
 
