@@ -350,14 +350,26 @@ export const Plugin = {
                       language: ScriptPython.language,
                       runtime: interpreter.executable,
                     },
-                    run: shell.result(created).pipe(Effect.map((result) => result.capture?.output ?? "")),
+                    // A job cancelled by the session (or the Stop control) closes its scope. Removing
+                    // the shell there is what actually ends the sandboxed process; without it the job
+                    // would report cancelled while the script kept running to its deadline.
+                    run: shell
+                      .result(created)
+                      .pipe(
+                        Effect.map((result) => result.capture?.output ?? ""),
+                        Effect.onInterrupt(() => shell.remove(created.id).pipe(Effect.ignore)),
+                      ),
                   })
                   const blocked = yield* jobs
                     .block({ id: job.id, sessionID: context.sessionID })
                     .pipe(Effect.onInterrupt(() => jobs.cancel(job.id).pipe(Effect.ignore)))
+                  const cancelled = blocked?.info.status === "cancelled"
+                  // The job's done deferred can resolve just before its scope closes, so the cancelled
+                  // run is torn down here too. Removing an already removed shell is a no-op.
+                  if (cancelled) yield* shell.remove(created.id).pipe(Effect.ignore)
                   return {
                     result: yield* shell.result(created),
-                    cancelled: blocked?.info.status === "cancelled",
+                    cancelled,
                   }
                 }).pipe(Effect.onInterrupt(() => shell.remove(created.id).pipe(Effect.ignore)))
 

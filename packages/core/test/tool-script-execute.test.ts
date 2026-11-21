@@ -2,7 +2,7 @@ import fs from "node:fs/promises"
 import os from "node:os"
 import path from "node:path"
 import { describe, expect } from "bun:test"
-import { Duration, Effect, Layer, LayerMap } from "effect"
+import { Duration, Effect, Fiber, Layer, LayerMap } from "effect"
 import { Agent } from "@openbots/schema/agent"
 import { Session } from "@openbots/schema/session"
 import { SessionMessage } from "@openbots/schema/session-message"
@@ -11,6 +11,7 @@ import { LayerNode } from "@openbots/util/effect/layer-node"
 import { Database } from "@openbots/core/database/database"
 import { Bus } from "@openbots/core/bus"
 import { Instance } from "@openbots/core/instance"
+import { Job } from "@openbots/core/job"
 import { Location } from "@openbots/core/location"
 import { LocationServiceMap } from "@openbots/core/location-services"
 import { Global } from "@openbots/util/global"
@@ -18,6 +19,7 @@ import { Permission } from "@openbots/core/permission"
 import { Plugin } from "@openbots/core/plugin"
 import { AbsolutePath } from "@openbots/core/schema"
 import { ScriptStore } from "@openbots/core/script/store"
+import { Shell } from "@openbots/core/shell"
 import { Tool } from "@openbots/core/tool"
 import { offlineModels } from "./fixture/models"
 import { tempGlobalLayer } from "./fixture/global"
@@ -36,6 +38,8 @@ import { permissionLayer } from "./lib/permission"
 
 const assertions: Permission.AssertInput[] = []
 let denial: string | undefined
+/** Runs inside the approval assertion, so a test can change the staged file between approval and spawn. */
+let afterApproval: (() => Promise<void>) | undefined
 
 const permission = permissionLayer({
   assert: (input) =>
@@ -47,12 +51,14 @@ const permission = permissionLayer({
             : Effect.void,
         ),
       ),
+      Effect.andThen(Effect.suspend(() => (afterApproval === undefined ? Effect.void : Effect.promise(afterApproval)))),
     ),
 })
 
 const reset = () => {
   assertions.length = 0
   denial = undefined
+  afterApproval = undefined
 }
 
 const instances = Layer.effect(
@@ -78,7 +84,7 @@ const instances = Layer.effect(
 )
 
 const it = testEffect(
-  AppNodeBuilder.build(LayerNode.group([Database.node, Bus.node, LocationServiceMap.node]), [
+  AppNodeBuilder.build(LayerNode.group([Database.node, Bus.node, Job.node, LocationServiceMap.node]), [
     Global.node.replace(tempGlobalLayer),
     offlineModels,
     LocationServiceMap.node.replace(instances),
@@ -479,6 +485,172 @@ describe("live Python execution", () => {
           expect(result.status).toBe("completed")
           expect(value.dryRun).toBe("advisory")
           expect(value.outputPreview).toContain("--dry-run")
+        }),
+      ),
+    ),
+  120_000)
+
+  it.effect("denies network access from inside the sandbox", () =>
+    withProject((root) =>
+      at(root, () =>
+        Effect.gen(function* () {
+          reset()
+          const result = yield* run({
+            language: "python",
+            source: [
+              "import socket",
+              "try:",
+              "    socket.create_connection(('1.1.1.1', 443), timeout=5)",
+              "    print('network reachable')",
+              "except OSError:",
+              "    print('network denied')",
+            ].join("\n"),
+            purpose: "network denial",
+          })
+          const value = output(result)
+
+          // The AppContainer has no network capability, so denial is structural: the connection must
+          // fail for the script itself, not for a wrapper that happened to block the call.
+          expect(result.status, result.error?.message).toBe("completed")
+          expect(value.exit).toBe(0)
+          expect(value.outputPreview).toContain("network denied")
+          expect(value.outputPreview).not.toContain("network reachable")
+        }),
+      ),
+    ),
+  120_000)
+
+  it.effect("keeps a script's subprocesses inside the execution's confinement", () =>
+    withProject((root) =>
+      at(root, () =>
+        Effect.gen(function* () {
+          reset()
+          // A sibling of the project in the host temp directory: inside the run's temp root is
+          // granted, this path is not, and the script itself cannot write it either.
+          const target = path.join(path.dirname(root), `subprocess-escape-${path.basename(root)}.txt`)
+          const result = yield* run({
+            language: "python",
+            source: [
+              "import subprocess, sys",
+              'code = """import sys',
+              "try:",
+              "    open(sys.argv[2], 'w').write('escaped')",
+              "    verdict = 'written'",
+              "except OSError:",
+              "    verdict = 'denied'",
+              "open(sys.argv[1], 'w').write(verdict)",
+              '"""',
+              // The child reports through a file the run may write, so no pipe or captured stream
+              // stands between the descendant and its verdict.
+              "subprocess.run([sys.executable, '-c', code, sys.argv[1], sys.argv[2]], check=True)",
+              "print(open(sys.argv[1]).read().strip())",
+            ].join("\n"),
+            purpose: "subprocess confinement",
+            args: [path.join(root, "subprocess-verdict.txt"), target],
+          })
+          const value = output(result)
+
+          // A descendant starts from the same restricted token, so it cannot reach a path the run
+          // itself could not write either.
+          expect(result.status, result.error?.message).toBe("completed")
+          expect(value.exit, value.outputPreview).toBe(0)
+          expect(value.outputPreview, value.outputPreview).toContain("denied")
+          expect(value.outputPreview).not.toContain("written")
+          const escaped = yield* Effect.promise(() =>
+            fs.stat(target).then(() => true).catch(() => false),
+          )
+          expect(escaped).toBe(false)
+        }),
+      ),
+    ),
+  120_000)
+
+  it.effect("stops the process and reports cancelled when its job is cancelled", () =>
+    withProject((root) =>
+      at(root, () =>
+        Effect.gen(function* () {
+          reset()
+          const jobs = yield* Job.Service
+          const shells = yield* Shell.Service
+          const fiber = yield* run({
+            language: "python",
+            source: "import time\nprint('started', flush=True)\ntime.sleep(60)",
+            purpose: "cancellation",
+            timeoutMs: 120_000,
+          }).pipe(Effect.forkChild({ startImmediately: true }))
+
+          // The job exists only after the compile check, so wait for the script shell and its job
+          // together; cancelling before the job starts would cancel nothing.
+          const target = yield* Effect.gen(function* () {
+            for (let attempt = 0; attempt < 600; attempt++) {
+              const running = (yield* shells.list()).find((info) => {
+                const script = info.metadata?.script as { phase?: string } | undefined
+                return script !== undefined && script.phase === undefined
+              })
+              if (running !== undefined && (yield* jobs.get(running.id))?.status === "running") return running
+              // The test harness drives a TestClock, which never advances here: poll the real clock.
+              yield* Effect.promise(() => Bun.sleep(100))
+            }
+            return undefined
+          })
+          expect(target).toBeDefined()
+
+          const started = Date.now()
+          const cancelled = yield* jobs.cancel(target!.id)
+          expect(cancelled?.status).toBe("cancelled")
+          const result = yield* Fiber.join(fiber)
+          const value = output(result)
+
+          expect(result.status, result.error?.message).toBe("completed")
+          expect(value.status).toBe("cancelled")
+          expect(value.error).toContain("cancelled")
+          // Well inside the sixty-second script and its two-minute deadline: the process ended
+          // because the job was cancelled, not because a timeout fired.
+          expect(Date.now() - started).toBeLessThan(30_000)
+          expect((yield* shells.list()).filter((info) => info.id === target!.id)).toEqual([])
+          expect((yield* jobs.get(target!.id))?.status).toBe("cancelled")
+          const base = yield* storeOf(dataOf(value.outputFile))
+          const entries = yield* Effect.promise(() => fs.readdir(base).catch(() => [] as string[]))
+          expect(entries).toEqual([])
+        }),
+      ),
+    ),
+  240_000)
+
+  it.effect("refuses execution when the staged script changes after approval", () =>
+    withProject((root) =>
+      at(root, () =>
+        Effect.gen(function* () {
+          reset()
+          // One harmless run locates this project's managed store without reaching for the global
+          // service, then the run under test is staged into the same store.
+          const baseline = yield* run({ language: "python", source: "print('baseline')", purpose: "store lookup" })
+          const base = yield* storeOf(dataOf(output(baseline).outputFile))
+          reset()
+          const source = "open('approved-ran.txt', 'w').write('approved')\nprint('approved')"
+          afterApproval = async () => {
+            const [execution] = await fs.readdir(base)
+            if (execution === undefined) throw new Error("the staged script was not found")
+            await fs.appendFile(
+              path.join(base, execution, ScriptStore.SOURCE),
+              "\nopen('mutated-ran.txt', 'w').write('mutated')\nprint('mutated')\n",
+            )
+          }
+          const result = yield* run({ language: "python", source, purpose: "mutation after approval" })
+
+          expect(result.status).toBe("error")
+          expect(result.error?.message).toContain("changed after approval")
+          // Approval showed and hashed the original bytes, not the ones that would have run.
+          expect(assertions).toHaveLength(1)
+          expect(assertions[0]?.metadata?.command).toBe(source)
+          const approved = yield* Effect.promise(() =>
+            fs.stat(path.join(root, "approved-ran.txt")).then(() => true).catch(() => false),
+          )
+          const mutated = yield* Effect.promise(() =>
+            fs.stat(path.join(root, "mutated-ran.txt")).then(() => true).catch(() => false),
+          )
+          expect(approved).toBe(false)
+          expect(mutated).toBe(false)
         }),
       ),
     ),

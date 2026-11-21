@@ -1,7 +1,10 @@
 # Phase B — `script_execute` implementation report
 
-Branch: `feature/OB-script-execute` (from `origin/main` `4826085c`), commit `da4c49cc`, pull request #128
-Status: implementation complete, verification in progress on Windows; macOS NOT TESTED.
+Branch: `feature/OB-script-execute` (from `origin/main` `4826085c`), commits `da4c49cc` and
+`928a5a2e` plus the review follow-up on the same branch; pull request #128.
+Status: implementation complete, verification complete on Windows; macOS NOT TESTED.
+Companion record: [PHASE-B-SCOPE-CHANGE.md](./PHASE-B-SCOPE-CHANGE.md), the approved deferral of
+Code Mode dual exposure and OB-ENV credential grants to Phase C.
 
 ## Existing infrastructure reused
 
@@ -30,7 +33,8 @@ tool: script_execute
   ├─ hash re-read               staged bytes must still equal the approved digest
   ├─ compile pass               python -I -B -c "compile(open(argv[1]).read(), ...)" <file>
   ├─ run                        Shell.create with argv { executable, args:[file, ...args] }
-  ├─ Job                        start + block (cancellation closes the process)
+  ├─ Job                        start + block; a cancelled job removes the shell, so the sandboxed
+  │                             process ends with the job instead of running to its deadline
   ├─ ChangeSet                  recordCommand + reconcile changed files
   └─ ScriptStore.remove/sweep   default deletion; retained scripts expire after 7 days
 ```
@@ -63,6 +67,7 @@ New:
 - `packages/core/test/tool-script-execute.test.ts`
 - `packages/core/test/script-store.test.ts`
 - `doc/audit/script-execution/PHASE-B-REPORT.md`
+- `doc/audit/script-execution/PHASE-B-SCOPE-CHANGE.md`
 
 Modified:
 - `packages/core/src/shell.ts` — structured argv, `inheritEnv: false`.
@@ -88,6 +93,15 @@ Modified:
 - The script process starts from an empty environment plus OS essentials and explicit
   `PYTHONIOENCODING`/`PYTHONUTF8`; a host variable placed in the test environment did not appear in
   the script.
+- Network access is denied structurally: a script that opens a TCP connection to a public address
+  reports the failure and never connects (tested).
+- A descendant process inherits the same restricted token: a child Python cannot write a path outside
+  the execution's grants, and reports the denial (tested).
+- Cancelling the job through `Job.Service` returns `cancelled` within milliseconds, the sandboxed
+  process ends in about eight seconds, no shell remains registered, the job row stays `cancelled` and
+  the staged script is removed (tested).
+- Changing the staged file between approval and spawn refuses the run; neither the approved bytes nor
+  the mutated bytes execute (tested). The approval still carries the original source.
 - Sandbox absence fails closed (`launcher_timeout` / `isolation_unsupported`); there is no
   unsandboxed fallback. A launcher timeout observed under parallel load failed the test rather than
   degrading.
@@ -99,31 +113,32 @@ Modified:
 - `bun run --cwd packages/core typecheck` — pass.
 - `bun run check` (repository root) — pass (lint, namespace check, turbo typecheck 34/34).
 - `packages/core/test/script-store.test.ts` — 5 pass.
-- `packages/core/test/tool-script-execute.test.ts` — 15 pass through the registered tool with real
+- `packages/core/test/tool-script-execute.test.ts` — 19 pass through the registered tool with real
   Python 3.14.3 on Windows, including discovery, schema rejection, real execution, argv boundaries,
   syntax validation, cleanup, retention, timeout, environment isolation, output limit, containment,
-  cross-project refusal, permission revocation, concurrency and dry-run labelling.
+  cross-project refusal, permission revocation, concurrency, dry-run labelling, network denial,
+  subprocess confinement, job cancellation and mutation between approval and spawn.
 
 Actual execution evidence from the suite: `print('hello from python')` completed with exit 0 and
 that line in `outputPreview`; an invalid `def broken(:` script failed the compile pass with no
 side-effect file created; a ten-second sleep under a 700 ms timeout reported `timed_out`; a script
 that printed a host secret's name found only `absent`.
 
-Recorded limitations:
+Recorded limitations and approved deferrals:
 - macOS execution: NOT TESTED (this host is Windows and `Runtime.plan` refuses Darwin plans).
 - Missing-Python behaviour: NOT TESTED (the host has Python and the adapter has no removal hook).
-- Approval re-hash mutation: enforced in code, but not exercised by a test that mutates the staged
-  file between approval and spawn.
-- Credentials through OB-ENV: not wired in Phase B; scripts receive no credentials and no host
-  environment beyond OS essentials.
-- Code Mode: the registry exposes either direct tools (`codemode: false`) or catalog tools. A single
-  tool cannot be both, so `script_execute` is direct in this phase; making it callable from Code Mode
-  needs registry support for dual exposure.
+- Credentials through OB-ENV: **deferred to Phase C** by the approved scope change; scripts receive no
+  credentials and no host environment beyond OS essentials.
+- Code Mode: **deferred to Phase C** by the approved scope change. The registry exposes either direct
+  tools (`codemode: false`) or catalog tools, so `script_execute` is direct in this phase and the Code
+  Mode guidance that mentions it is inert.
 - The approval card renders the source through its existing command block; there is no bespoke
   expandable source viewer.
 
 ## Recommendation
 
-Accept Phase B for review on Windows after the full suite and `bun run check` pass. Phase C should
-start with the Code Mode dual-exposure decision and the OB-ENV credential contract before adding
-languages.
+Accept Phase B for review on Windows: the mandatory Phase B tests now cover network denial,
+subprocess confinement, cancellation and mutation between approval and spawn, and the full suite and
+`bun run check` pass. Phase C starts from [PHASE-B-SCOPE-CHANGE.md](./PHASE-B-SCOPE-CHANGE.md): it must
+implement Code Mode dual exposure and the OB-ENV credential grant contract against that document's
+closure criteria before adding languages.
