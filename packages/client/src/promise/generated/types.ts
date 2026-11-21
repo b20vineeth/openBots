@@ -11832,6 +11832,66 @@ export type MigrationV1StatusOutput =
   | { status: "running"; progress: { label: string; numerator?: number | undefined; denominator?: number | undefined } }
   | { status: "error"; error: string }
 
+export type ServerNamespaceMigrationExperimentalMigrationNamespaceStatusInput = {
+  readonly directory?: { readonly directory?: string | undefined }["directory"]
+}
+
+export type ServerNamespaceMigrationExperimentalMigrationNamespaceStatusOutput = {
+  phase: "none" | "available" | "running" | "conflict" | "completed" | "failed"
+  required: boolean
+  legacy: { config: boolean; data: boolean }
+  counts: { config: number; skills: number; plans: number; databases: number; projects: number }
+  copies: Array<{ kind: "config" | "skill" | "plan" | "database" | "project"; from: string; to: string }>
+  conflicts: Array<{
+    kind?: "config" | "skill" | "plan" | "database" | "project" | undefined
+    from: string
+    to: string
+    reason: string
+  }>
+  backup?: { config: string; data: string } | undefined
+  completedAt?: string | undefined
+  integrity?: { path: string; status: "ok" | "failed" | "unavailable"; detail?: string | undefined } | undefined
+}
+
+export type ServerNamespaceMigrationExperimentalMigrationNamespaceApplyInput = {
+  readonly directory?: { readonly directory?: string | undefined }["directory"]
+  readonly confirm: { readonly confirm: true }["confirm"]
+}
+
+export type ServerNamespaceMigrationExperimentalMigrationNamespaceApplyOutput = {
+  migration: {
+    phase: "none" | "available" | "running" | "conflict" | "completed" | "failed"
+    required: boolean
+    legacy: { config: boolean; data: boolean }
+    counts: { config: number; skills: number; plans: number; databases: number; projects: number }
+    copies: Array<{ kind: "config" | "skill" | "plan" | "database" | "project"; from: string; to: string }>
+    conflicts: Array<{
+      kind?: "config" | "skill" | "plan" | "database" | "project" | undefined
+      from: string
+      to: string
+      reason: string
+    }>
+    backup?: { config: string; data: string } | undefined
+    completedAt?: string | undefined
+    integrity?: { path: string; status: "ok" | "failed" | "unavailable"; detail?: string | undefined } | undefined
+  }
+  v1:
+    | { status: "required" | "completed" }
+    | {
+        status: "running"
+        progress: { label: string; numerator?: number | undefined; denominator?: number | undefined }
+      }
+    | { status: "error"; error: string }
+  copied: Array<string>
+  conflicts: Array<{
+    kind?: "config" | "skill" | "plan" | "database" | "project" | undefined
+    from: string
+    to: string
+    reason: string
+  }>
+  restartRequired: boolean
+}
+
 export type WebsearchProvidersInput = {
   readonly location?: { readonly location?: { readonly directory?: string | undefined } | undefined }["location"]
 }
