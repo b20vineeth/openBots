@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test"
-import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
+import { readFileSync } from "node:fs"
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { SandboxDrive } from "../src/shell/drive.js"
@@ -311,5 +312,127 @@ describe("sandbox drive recovery", () => {
       expect(reconciled.released).toEqual([acquired.lease.drive])
       expect(drives.list()).toEqual([])
       expect(JSON.parse(await readFile(ledger, "utf8"))).toEqual([])
+    }))
+})
+
+/**
+ * The allocation transaction, which is what keeps a leaked mapping attributable.
+ *
+ * The rules under test: the intent is durable before the drive exists, the ownership record is durable
+ * before the caller may use the drive, and a letter that cannot be recorded is never mapped at all.
+ */
+describe("sandbox drive allocation transaction", () => {
+  test("persists the intent before mapping and the ownership record before exposing the drive", () =>
+    withLedger(async (ledger) => {
+      const root = await project()
+      const drives = host()
+      const duringMap: Array<unknown> = []
+      const observed = {
+        ...drives,
+        map: (drive: string, directory: string) => {
+          duringMap.push(JSON.parse(readFileSync(ledger, "utf8")))
+          return drives.map(drive, directory)
+        },
+      }
+
+      const acquired = SandboxDrive.acquire({ directory: root, host: observed, ledger })
+      // `live` is process-wide, so a failed assertion must still release the letter: otherwise a later
+      // recovery test would meet this process as a live owner of its own letter.
+      try {
+        expect(acquired.state).toBe("ready")
+
+        // The claim exists while the mapping is being created: a crash here leaves a named letter.
+        expect(duringMap).toHaveLength(1)
+        const intent = (duringMap[0] as Array<Record<string, unknown>>)[0]
+        expect(intent?.drive).toBe("Z:")
+        expect(intent?.pid).toBe(process.pid)
+        expect(intent?.state).toBe("allocating")
+        // The caller only sees the drive after the completed record replaced the intent.
+        const recorded = JSON.parse(await readFile(ledger, "utf8"))
+        expect(recorded).toHaveLength(1)
+        expect(recorded[0]).toMatchObject({ drive: "Z:", pid: process.pid })
+        expect(recorded[0]).not.toHaveProperty("state")
+      } finally {
+        if (acquired.state === "ready") acquired.lease.release()
+      }
+      expect(drives.list()).toEqual([])
+      expect(JSON.parse(await readFile(ledger, "utf8"))).toEqual([])
+      await rm(root, { recursive: true, force: true })
+    }))
+
+  test("refuses to create an untracked mapping when the ledger cannot be written", () =>
+    withLedger(async (ledger) => {
+      const root = await project()
+      const drives = host()
+      const scratch = await mkdtemp(join(tmpdir(), "openbots-drive-blocked-"))
+      // A file where the ledger's directory belongs makes both the lock and the write impossible.
+      const blocked = join(scratch, "not-a-directory")
+      await writeFile(blocked, "x")
+
+      const acquired = SandboxDrive.acquire({ directory: root, host: drives, ledger: join(blocked, "drives.json") })
+      expect(acquired.state).toBe("unavailable")
+      if (acquired.state !== "unavailable") return
+      expect(acquired.reason).toContain("untracked")
+      // Fail closed: no mapping exists, so there is nothing to leak and nothing to attribute.
+      expect(drives.list()).toEqual([])
+
+      await rm(scratch, { recursive: true, force: true })
+      await rm(root, { recursive: true, force: true })
+    }))
+
+  test(
+    "declines to allocate while another process holds the ledger lock",
+    () =>
+      withLedger(async (ledger) => {
+        const root = await project()
+        const drives = host()
+        // A fresh lock is a live holder; waiting is bounded and then allocation must decline, because
+        // mapping without the lock can retarget the letter another instance is recording.
+        await mkdir(ledger + ".lock", { recursive: true })
+
+        const acquired = SandboxDrive.acquire({ directory: root, host: drives, ledger })
+        expect(acquired.state).toBe("unavailable")
+        if (acquired.state === "unavailable") expect(acquired.reason).toContain("ledger")
+        expect(drives.list()).toEqual([])
+
+        await rm(ledger + ".lock", { recursive: true, force: true })
+        await rm(root, { recursive: true, force: true })
+      }),
+    30_000,
+  )
+
+  test("reclaims an allocation a dead process recorded but never completed", () =>
+    withLedger(async (ledger) => {
+      const root = await project()
+      const drives = host()
+      drives.table.set("Z:", root)
+      // Killed between the intent and the completion: the mapping exists and is named, but unowned.
+      await writeFile(
+        ledger,
+        JSON.stringify([{ drive: "Z:", directory: root, pid: await exited(), startedAt: 0, state: "allocating" }]),
+      )
+
+      const reconciled = SandboxDrive.reconcile({ host: drives, ledger })
+      expect(reconciled.released).toEqual(["Z:"])
+      expect(drives.list()).toEqual([])
+      expect(JSON.parse(await readFile(ledger, "utf8"))).toEqual([])
+      await rm(root, { recursive: true, force: true })
+    }))
+
+  test("keeps an interrupted allocation whose owner is still running", () =>
+    withLedger(async (ledger) => {
+      const root = await project()
+      const drives = host()
+      drives.table.set("Z:", root)
+      await writeFile(
+        ledger,
+        JSON.stringify([{ drive: "Z:", directory: root, pid: process.pid, startedAt: 0, state: "allocating" }]),
+      )
+
+      const reconciled = SandboxDrive.reconcile({ host: drives, ledger })
+      expect(reconciled.released).toEqual([])
+      expect(drives.table.get("Z:")).toBe(root)
+      expect(JSON.parse(await readFile(ledger, "utf8"))).toHaveLength(1)
+      await rm(root, { recursive: true, force: true })
     }))
 })
