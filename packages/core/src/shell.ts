@@ -391,9 +391,14 @@ const layer = () =>
         // parent, or the drive root) is not granted, and PowerShell aborts silently rather than
         // running the command there. cmd.exe follows the process working directory and keeps the
         // authorized path.
-        const mapped = ShellSelect.ps(input.invocation.shell)
+        const mapping = ShellSelect.ps(input.invocation.shell)
           ? SandboxShell.mapWorkingDirectory(input.invocation.cwd)
           : undefined
+        // Every letter being taken is a host condition, not the project's failure: refuse with the
+        // remedy instead of running the command at a path the container cannot adopt.
+        if (mapping?.state === "unavailable")
+          return yield* new SandboxLaunch.RefusedError({ reason: "drive_pool_exhausted", message: mapping.reason })
+        const mapped = mapping?.state === "mapped" ? mapping : undefined
         const request = SandboxRequest.build({
           decision: { effect: "allow", capability: "shell.execute", enforcement: "os" },
           capabilities: input.plan.capabilities,

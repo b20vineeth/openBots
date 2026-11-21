@@ -39,7 +39,7 @@ if (!process.argv.includes("--manifest-only")) {
   if (sign) signLauncher()
 }
 
-const sha256 = await SandboxManifest.provision(launcher, version)
+const sha256 = await SandboxManifest.provision(launcher, version, source)
 
 console.log(`launcher: ${launcher}`)
 console.log(`manifest: ${SandboxManifest.path(launcher)}`)

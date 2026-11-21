@@ -1,7 +1,8 @@
 import { describe, expect, test } from "bun:test"
-import { copyFile, mkdtemp, rm, writeFile } from "node:fs/promises"
+import { copyFile, mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
+import { SandboxManifest } from "../src/filesystem/sandbox-manifest.js"
 import { SandboxHealth } from "../src/sandbox/health.js"
 import { ProcessIdentity } from "../src/sandbox/process-identity.js"
 import { SandboxRegistry, type Workload } from "../src/sandbox/registry.js"
@@ -48,6 +49,32 @@ describe.skipIf(!windows)("sandbox startup health", () => {
     expect(health.state).toBe("unavailable")
     expect(health.failed).toContain("filesystem")
     expect(SandboxHealth.ready()).toBe(false)
+  })
+
+  test("an artifact built from different source is refused as stale", async () => {
+    SandboxHealth.reset()
+    if (!(await Bun.file(launcher).exists())) return
+    const directory = await mkdtemp(join(tmpdir(), "openbots-stale-"))
+    try {
+      const copy = join(directory, "openbots-sandbox.exe")
+      await copyFile(launcher, copy)
+      // Intact bytes, but the manifest names another source revision: this is what a worktree that
+      // never rebuilt its launcher presents, and it must not verify.
+      await writeFile(
+        copy + ".manifest.json",
+        JSON.stringify({
+          version: "0.0.0",
+          protocolVersion: 2,
+          sha256: SandboxManifest.sha256(await readFile(copy)),
+          sourceDigest: "0".repeat(64),
+        }),
+      )
+      const health = await SandboxHealth.verify({ launcherPath: copy })
+      expect(health.state).toBe("unavailable")
+      expect(SandboxHealth.ready()).toBe(false)
+    } finally {
+      await rm(directory, { recursive: true, force: true })
+    }
   })
 
   test("a tampered launcher invalidates a previous success instead of reusing it", async () => {

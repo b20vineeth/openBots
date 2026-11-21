@@ -1,0 +1,178 @@
+import { describe, expect, test } from "bun:test"
+import { mkdtemp, readFile, rm } from "node:fs/promises"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
+import { SandboxDrive } from "../src/shell/drive.js"
+
+/**
+ * The substituted-drive lifecycle, exercised against an in-memory drive table.
+ *
+ * The rules under test are the ones that made the host leak drives: a letter is never taken from
+ * another owner, a mapping is released only by the execution that made it, a mapping left by a dead
+ * process is reclaimed, and a live directory is never touched.
+ */
+
+const host = () => {
+  const table = new Map<string, string>()
+  return {
+    table,
+    list: () => [...table].map(([drive, target]) => ({ drive, target })),
+    map: (drive: string, directory: string) => {
+      if (table.has(drive)) return false
+      table.set(drive, directory)
+      return true
+    },
+    unmap: (drive: string) => {
+      table.delete(drive)
+    },
+    verify: (drive: string, directory: string) =>
+      table.get(drive)?.toLowerCase().replace(/[\\/]+$/, "") === directory.toLowerCase().replace(/[\\/]+$/, ""),
+  }
+}
+
+const withLedger = async <A>(body: (ledger: string) => Promise<A>) => {
+  const directory = await mkdtemp(join(tmpdir(), "openbots-drive-test-"))
+  try {
+    return await body(join(directory, "drives.json"))
+  } finally {
+    await rm(directory, { recursive: true, force: true })
+  }
+}
+
+const project = () => mkdtemp(join(tmpdir(), "openbots-tool-"))
+
+describe("sandbox drive allocation", () => {
+  test("maps a free letter, records it, and releases it", () =>
+    withLedger(async (ledger) => {
+      const root = await project()
+      const drives = host()
+      const acquired = SandboxDrive.acquire({ directory: root, host: drives, ledger })
+      expect(acquired.state).toBe("ready")
+      if (acquired.state !== "ready") return
+
+      expect(acquired.lease.drive).toBe("Z:")
+      expect(drives.list()).toEqual([{ drive: "Z:", target: root }])
+      expect(JSON.parse(await readFile(ledger, "utf8"))).toHaveLength(1)
+
+      acquired.lease.release()
+      expect(drives.list()).toEqual([])
+      expect(JSON.parse(await readFile(ledger, "utf8"))).toEqual([])
+      await rm(root, { recursive: true, force: true })
+    }))
+
+  test("never takes a letter another owner holds", () =>
+    withLedger(async (ledger) => {
+      const root = await project()
+      const drives = host()
+      drives.table.set("Z:", "D:\\user\\projects")
+      drives.table.set("Y:", "D:\\user\\archive")
+
+      const acquired = SandboxDrive.acquire({ directory: root, host: drives, ledger })
+      expect(acquired.state).toBe("ready")
+      if (acquired.state !== "ready") return
+
+      expect(acquired.lease.drive).toBe("X:")
+      expect(drives.table.get("Z:")).toBe("D:\\user\\projects")
+      expect(drives.table.get("Y:")).toBe("D:\\user\\archive")
+      acquired.lease.release()
+      await rm(root, { recursive: true, force: true })
+    }))
+
+  test("gives two concurrent executions separate letters and independent lifetimes", () =>
+    withLedger(async (ledger) => {
+      const first = await project()
+      const second = await project()
+      const drives = host()
+      const a = SandboxDrive.acquire({ directory: first, host: drives, ledger })
+      const b = SandboxDrive.acquire({ directory: second, host: drives, ledger })
+      expect(a.state === "ready" && b.state === "ready").toBe(true)
+      if (a.state !== "ready" || b.state !== "ready") return
+
+      expect(a.lease.drive).not.toBe(b.lease.drive)
+      a.lease.release()
+      expect(drives.list().map((mapping) => mapping.drive)).toEqual([b.lease.drive])
+      b.lease.release()
+      expect(drives.list()).toEqual([])
+      await rm(first, { recursive: true, force: true })
+      await rm(second, { recursive: true, force: true })
+    }))
+
+  test("release is idempotent and ignores a mapping it no longer owns", () =>
+    withLedger(async (ledger) => {
+      const root = await project()
+      const drives = host()
+      const acquired = SandboxDrive.acquire({ directory: root, host: drives, ledger })
+      if (acquired.state !== "ready") return
+
+      // Something outside this process retargeted the letter; releasing must not remove it.
+      drives.table.set(acquired.lease.drive, "D:\\user\\projects")
+      acquired.lease.release()
+      acquired.lease.release()
+      expect(drives.table.get(acquired.lease.drive)).toBe("D:\\user\\projects")
+      await rm(root, { recursive: true, force: true })
+    }))
+
+  test("reports exhaustion with the letters in use instead of reusing one", () =>
+    withLedger(async (ledger) => {
+      const drives = host()
+      for (const drive of SandboxDrive.LETTERS) drives.table.set(drive, "D:\\user\\projects")
+      const root = await project()
+
+      const acquired = SandboxDrive.acquire({ directory: root, host: drives, ledger })
+      expect(acquired.state).toBe("exhausted")
+      if (acquired.state !== "exhausted") return
+      expect(acquired.occupied).toEqual([...SandboxDrive.LETTERS])
+      expect(SandboxDrive.exhaustedMessage(acquired.occupied)).toContain("subst")
+      expect(drives.table.size).toBe(SandboxDrive.LETTERS.length)
+      await rm(root, { recursive: true, force: true })
+    }))
+})
+
+describe("sandbox drive recovery", () => {
+  test("reclaims a drive left behind by a dead OpenBots process", () =>
+    withLedger(async (ledger) => {
+      const drives = host()
+      drives.table.set("Z:", join(tmpdir(), "openbots-tool-abc123"))
+
+      const reconciled = SandboxDrive.reconcile({ host: drives, ledger })
+      expect(reconciled.released).toEqual(["Z:"])
+      expect(drives.list()).toEqual([])
+    }))
+
+  test("keeps a user drive, a live execution directory and a live lease", () =>
+    withLedger(async (ledger) => {
+      const drives = host()
+      const live = await project()
+      const leased = await project()
+      drives.table.set("Z:", "D:\\user\\projects")
+      drives.table.set("Y:", live)
+      const acquired = SandboxDrive.acquire({ directory: leased, host: drives, ledger })
+      if (acquired.state !== "ready") return
+      const own = acquired.lease.drive
+
+      const reconciled = SandboxDrive.reconcile({ host: drives, ledger })
+      expect(reconciled.released).toEqual([])
+      expect(drives.table.get("Z:")).toBe("D:\\user\\projects")
+      expect(drives.table.get("Y:")).toBe(live)
+      expect(drives.table.get(own)).toBe(leased)
+
+      acquired.lease.release()
+      await rm(live, { recursive: true, force: true })
+      await rm(leased, { recursive: true, force: true })
+    }))
+
+  test("releases a recorded mapping whose directory is gone", () =>
+    withLedger(async (ledger) => {
+      const root = await project()
+      const drives = host()
+      const acquired = SandboxDrive.acquire({ directory: root, host: drives, ledger })
+      if (acquired.state !== "ready") return
+
+      // The process died, so the ledger entry survived but nothing released it.
+      await rm(root, { recursive: true, force: true })
+      const reconciled = SandboxDrive.reconcile({ host: drives, ledger })
+      expect(reconciled.released).toEqual([acquired.lease.drive])
+      expect(drives.list()).toEqual([])
+      expect(JSON.parse(await readFile(ledger, "utf8"))).toEqual([])
+    }))
+})
