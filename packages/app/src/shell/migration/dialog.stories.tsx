@@ -18,7 +18,7 @@ const offered = {
   backup: { config: "~/.config/opencode", data: "~/.local/share/opencode" },
 }
 
-function Open(props: { status: typeof offered; panel: "offer" | "details" | "progress" | "conflict" | "decline" | "error" | "complete" }) {
+function Open(props: { status: typeof offered; panel: "offer" | "progress" | "conflict" | "decline" | "error" | "complete" }) {
   const dialog = useDialog()
 
   const open = () =>
@@ -53,8 +53,10 @@ export const Offer = {
   render: () => <Open status={offered} panel="offer" />,
 }
 
-export const Details = {
-  render: () => <Open status={offered} panel="details" />,
+export const ManyCategories = {
+  render: () => (
+    <Open status={{ ...offered, counts: { config: 1, skills: 4, plans: 3, databases: 2, projects: 6 } }} panel="offer" />
+  ),
 }
 
 export const Restoring = {
