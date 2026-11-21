@@ -1,6 +1,8 @@
 export * as Shell from "./shell.js"
 
 import path from "path"
+import { tmpdir } from "node:os"
+import { rm } from "node:fs/promises"
 import { Context, Deferred, Duration, Effect, Fiber, Latch, Layer, Schema, Schedule, Stream } from "effect"
 import { ChildProcess } from "effect/process"
 import { produce } from "immer"
@@ -366,7 +368,10 @@ const layer = () =>
             reason: "isolation_unsupported",
             message: `An agent-controlled command runs only inside verified confinement. ${SandboxLaunch.isolationMessage(WindowsSandboxDriver.reason())} The command was refused rather than run unrestricted.`,
           })
-        const temp = path.join(outputDir, "sandbox", input.id)
+        // The execution's own scratch directory, deliberately short and outside the data tree. npm
+        // keeps its cache below it, and a deep path pushes cache entries past the platform's path
+        // limit inside the container, where the command then stops making progress without an error.
+        const temp = path.join(tmpdir(), "ob-sbx-" + input.id.toLowerCase())
         yield* Effect.promise(() => mkdir(temp, { recursive: true }))
         // Which runtimes this command may use decides the directories the container can read and
         // execute, the PATH it resolves them through, and where their caches may be written.
@@ -542,7 +547,12 @@ const layer = () =>
               if (!oldest) break
               yield* removeCommand(oldest)
             }
-          }).pipe(Effect.ensuring(Effect.sync(() => mapped?.release()))),
+          }).pipe(
+            Effect.ensuring(Effect.sync(() => mapped?.release())),
+            // The scratch tree belongs to this execution alone, so it is removed when the execution
+            // settles - after a successful run, a failure, a timeout or a cancellation alike.
+            Effect.ensuring(Effect.promise(() => rm(temp, { recursive: true, force: true }).catch(() => {}))),
+          ),
         )
         return started.command.info
       })
