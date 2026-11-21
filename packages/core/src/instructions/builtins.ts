@@ -10,7 +10,7 @@ export interface Interface {
   readonly load: () => Effect.Effect<Instructions.List>
 }
 
-export class Service extends Context.Service<Service, Interface>()("@opencode/InstructionBuiltIns") {}
+export class Service extends Context.Service<Service, Interface>()("@openbots/InstructionBuiltIns") {}
 
 const layer = Layer.effect(
   Service,

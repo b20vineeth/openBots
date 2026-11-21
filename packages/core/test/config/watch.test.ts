@@ -9,7 +9,9 @@ const project = path.resolve("watch-plan-project")
 const root = AbsolutePath.make(path.join(project, ".openbots"))
 const sources: ConfigDiscovery.Sources = {
   direct: ["openbots.json", "openbots.jsonc"].map((name) => AbsolutePath.make(path.join(project, name))),
+  legacyDirect: [],
   project: [{ path: root, present: false }],
+  legacyProject: [],
   claude: [AbsolutePath.make(path.join(project, ".claude"))],
   agents: [AbsolutePath.make(path.join(project, ".agents"))],
 }

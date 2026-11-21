@@ -18,9 +18,12 @@ export class Repository extends Schema.Class<Repository>("Git.Repository")({
   commonDirectory: AbsolutePath,
 }) {}
 
-// Included from $GIT_DIR/config via include.path (git >= 1.7.10); OpenCode owns
+// Included from $GIT_DIR/config via include.path (git >= 1.7.10); OpenBots owns
 // this file entirely, so updates are plain rewrites with no config parsing.
-const snapshotConfigFile = "opencode.gitconfig"
+const snapshotConfigFile = "openbots.gitconfig"
+// The file and include name an earlier release wrote. Stores keep using it until the include is
+// rewritten, so both are recognised rather than assuming every store is already canonical.
+const legacySnapshotConfigFile = "opencode.gitconfig"
 const snapshotConfigInclude = `[include]
 	path = ${snapshotConfigFile}
 `
@@ -42,7 +45,8 @@ const snapshotConfig = `[core]
 export const TreeID = Schema.String.pipe(Schema.brand("Git.TreeID"))
 export type TreeID = typeof TreeID.Type
 
-const temporaryIndexPrefix = "index.opencode-"
+const temporaryIndexPrefix = "index.openbots-"
+const legacyTemporaryIndexPrefix = "index.opencode-"
 // Like `git gc --auto`, pack once loose objects accumulate, and combine packs before lookups slow down.
 // Room for paths on one Git command line after the Git path, repository flags, and quoting. Windows caps a command
 // line at 32,767 characters. macOS caps arguments plus environment at 1 MiB, and Linux caps them at 2 MiB by default.
@@ -202,7 +206,7 @@ export interface Interface {
   }
 }
 
-export class Service extends Context.Service<Service, Interface>()("@opencode/Git") {}
+export class Service extends Context.Service<Service, Interface>()("@openbots/Git") {}
 
 const layer = Layer.effect(
   Service,
@@ -762,7 +766,7 @@ const layer = Layer.effect(
         "ls-files",
         "-z",
         "--",
-        literalPathspec(".opencode-probe"),
+        literalPathspec(".openbots-probe"),
       ]).pipe(Effect.match({ onSuccess: () => false, onFailure: (error) => error.cause === undefined }))
     })
 
@@ -781,8 +785,9 @@ const layer = Layer.effect(
       ).pipe(Effect.ignore, Effect.ensuring(fs.remove(temporary, { force: true }).pipe(Effect.ignore)))
     })
 
-    // Stores created by earlier releases would otherwise keep their original settings; only OpenCode's include file is rewritten, never `config`.
+    // Stores created by earlier releases would otherwise keep their original settings; only OpenBots' include file is rewritten, never `config`.
     const ensureSnapshotConfig = Effect.fnUntraced(function* (repository: Repository) {
+      yield* migrateSnapshotArtifacts(repository)
       const file = path.join(repository.gitDirectory, snapshotConfigFile)
       const current = yield* fs.readFileStringSafe(file).pipe(Effect.orElseSucceed(() => undefined))
       if (current === undefined || current === snapshotConfig) return
@@ -795,6 +800,27 @@ const layer = Layer.effect(
           Effect.ignore,
           Effect.ensuring(fs.remove(temporary, { force: true }).pipe(Effect.ignore)),
         )
+    })
+
+    /**
+     * A store created by an earlier release points its include at, and keeps its temporary indexes
+     * under, the OpenCode name. The include is what makes Git read these settings at all, so leaving
+     * it stale would silently drop them; both are renamed in place, once, and no object is touched.
+     */
+    const migrateSnapshotArtifacts = Effect.fnUntraced(function* (repository: Repository) {
+      const config = path.join(repository.gitDirectory, "config")
+      const current = yield* fs.readFileStringSafe(config).pipe(Effect.orElseSucceed(() => undefined))
+      if (current !== undefined) {
+        const migrated = current.replace(
+          /^(\s*path\s*=\s*)opencode\.gitconfig(\s*)$/gm,
+          `$1${snapshotConfigFile}$2`,
+        )
+        if (migrated !== current) yield* fs.writeFileString(config, migrated).pipe(Effect.ignore)
+      }
+      const legacy = path.join(repository.gitDirectory, legacySnapshotConfigFile)
+      if (yield* fs.existsSafe(path.join(repository.gitDirectory, snapshotConfigFile))) return
+      if (!(yield* fs.existsSafe(legacy))) return
+      yield* fs.rename(legacy, path.join(repository.gitDirectory, snapshotConfigFile)).pipe(Effect.ignore)
     })
 
     const temporaryIndex = (repository: Repository) =>
@@ -811,8 +837,11 @@ const layer = Layer.effect(
       yield* Effect.forEach(
         entries.filter(
           (entry) =>
-            entry.startsWith(temporaryIndexPrefix) &&
-            Number(entry.slice(temporaryIndexPrefix.length).split("-")[0]) < cutoff,
+            [temporaryIndexPrefix, legacyTemporaryIndexPrefix].some(
+              (prefix) =>
+                entry.startsWith(prefix) &&
+                Number(entry.slice(prefix.length).split("-")[0]) < cutoff,
+            ),
         ),
         (entry) => fs.remove(path.join(repository.gitDirectory, entry), { force: true }).pipe(Effect.ignore),
         { discard: true },
@@ -1220,7 +1249,7 @@ const layer = Layer.effect(
 
     // Cross-process exclusion: concurrent packing would stay lossless but duplicate work and objects.
     const withPackLock = <A, E, R>(repository: Repository, effect: Effect.Effect<A, E, R>) => {
-      const file = path.join(repository.gitDirectory, "opencode-pack.lock")
+      const file = path.join(repository.gitDirectory, "openbots-pack.lock")
       return Effect.gen(function* () {
         const stale = yield* fs.stat(file).pipe(
           Effect.map((info) => (Option.getOrUndefined(info.mtime)?.getTime() ?? 0) < Date.now() - 60 * 60 * 1000),

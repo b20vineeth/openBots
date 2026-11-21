@@ -49,7 +49,7 @@ export interface Interface {
   readonly remove: (id: ID) => Effect.Effect<void>
 }
 
-export class Service extends Context.Service<Service, Interface>()("@opencode/PermissionSaved") {}
+export class Service extends Context.Service<Service, Interface>()("@openbots/PermissionSaved") {}
 
 /**
  * Stored answers are read on every permission evaluation, so the rows are kept per project until a

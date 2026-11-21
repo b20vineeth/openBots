@@ -19,7 +19,7 @@ export interface Options {
   readonly fff?: boolean
 }
 
-export class Service extends Context.Service<Service, Interface>()("@opencode/FileSystem/Search") {}
+export class Service extends Context.Service<Service, Interface>()("@openbots/FileSystem/Search") {}
 
 const REFRESH_INTERVAL = Duration.toMillis("10 seconds")
 type Prepared = ReturnType<typeof fuzzysort.prepare>

@@ -11,10 +11,8 @@ import { makeGlobalNode } from "./effect/app-node.js"
 
 const current = roots("openbots")
 const legacy = roots("opencode")
-const existing = (preferred: string, fallback: string) =>
-  fs.existsSync(preferred) || !fs.existsSync(fallback) ? preferred : fallback
-const data = existing(current.data, legacy.data)
-const cache = existing(current.cache, legacy.cache)
+// Every write goes to the canonical namespace. A legacy tree is only ever read, by the migration that
+// copies it, because adopting it would keep a new installation writing where the old one left off.
 const config = current.config
 // The service registration lives in the application's own state directory, and launchers resolve it
 // the same way. A legacy `opencode` directory is never adopted here: letting an existing one move the
@@ -28,13 +26,15 @@ const paths = {
       process.env.OPENBOTS_TEST_HOME ?? process.env.openbots_TEST_HOME ?? process.env.OPENCODE_TEST_HOME ?? os.homedir()
     )
   },
-  data,
-  bin: path.join(cache, "bin"),
-  log: path.join(data, "log"),
-  repos: path.join(data, "repos"),
-  cache,
+  data: current.data,
+  bin: path.join(current.cache, "bin"),
+  log: path.join(current.data, "log"),
+  repos: path.join(current.data, "repos"),
+  cache: current.cache,
   config,
   legacyConfig: legacy.config,
+  legacyData: legacy.data,
+  legacyCache: legacy.cache,
   state,
   tmp,
 }
@@ -43,7 +43,7 @@ export const Path = paths
 
 Flock.setGlobal({ state })
 
-export class Service extends Context.Service<Service, Interface>()("@opencode/Global") {}
+export class Service extends Context.Service<Service, Interface>()("@openbots/Global") {}
 
 export interface Interface {
   readonly home: string
@@ -51,6 +51,8 @@ export interface Interface {
   readonly cache: string
   readonly config: string
   readonly legacyConfig: string
+  readonly legacyData: string
+  readonly legacyCache: string
   readonly state: string
   readonly tmp: string
   readonly bin: string
@@ -66,6 +68,8 @@ export function make(input: Partial<Interface> = {}): Interface {
     cache: Path.cache,
     config: Path.config,
     legacyConfig: Path.legacyConfig,
+    legacyData: Path.legacyData,
+    legacyCache: Path.legacyCache,
     state: Path.state,
     tmp: input.tmp ?? Path.tmp,
     bin: Path.bin,

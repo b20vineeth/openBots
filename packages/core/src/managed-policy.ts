@@ -22,7 +22,7 @@ export interface Interface {
   readonly set: (state: State) => Effect.Effect<void>
 }
 
-export class Service extends Context.Service<Service, Interface>()("@opencode/ManagedPolicy") {}
+export class Service extends Context.Service<Service, Interface>()("@openbots/ManagedPolicy") {}
 
 export const layer = Layer.effect(
   Service,

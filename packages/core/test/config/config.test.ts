@@ -1319,7 +1319,7 @@ describe("Config", () => {
               {
                 type: "entries",
                 path: tmp.path,
-                names: [".agents", ".claude", ".openbots", "openbots.json", "openbots.jsonc"],
+                names: [".agents", ".claude", ".openbots", ".opencode", "openbots.json", "openbots.jsonc", "opencode.json", "opencode.jsonc"],
               },
             ])
           }).pipe(Effect.provide(testLayer(tmp.path, undefined, undefined, undefined, Watcher.testLayer)))
@@ -1981,7 +1981,7 @@ describe("Config", () => {
             expect(yield* watcher.subscriptions()).toContainEqual({
               path: tmp.path,
               type: "entries",
-              names: [".agents", ".claude", ".openbots", "openbots.json", "openbots.jsonc"],
+              names: [".agents", ".claude", ".openbots", ".opencode", "openbots.json", "openbots.jsonc", "opencode.json", "opencode.jsonc"],
             })
           }).pipe(Effect.provide(testLayer(tmp.path)))
         }),

@@ -23,7 +23,7 @@ export interface Interface {
   readonly all: () => readonly Generation[]
 }
 
-export class Service extends Context.Service<Service, Interface>()("@opencode/SdkPlugins") {}
+export class Service extends Context.Service<Service, Interface>()("@openbots/SdkPlugins") {}
 
 export const layer = Layer.effect(
   Service,

@@ -14,7 +14,7 @@ import { Watcher } from "./watcher.js"
 
 export interface Interface {}
 
-export class Service extends Context.Service<Service, Interface>()("@opencode/LocationWatcher") {}
+export class Service extends Context.Service<Service, Interface>()("@openbots/LocationWatcher") {}
 
 const layer = Layer.effect(
   Service,

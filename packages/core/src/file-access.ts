@@ -89,7 +89,7 @@ export interface Interface {
   ) => Effect.Effect<Target, FSUtil.Error | Permission.Error | SessionErrors.NotFoundError>
 }
 
-export class Service extends Context.Service<Service, Interface>()("@opencode/FileAccess") {}
+export class Service extends Context.Service<Service, Interface>()("@openbots/FileAccess") {}
 
 /** Expand a leading ~ and normalize Windows shell paths before lexical resolution. */
 export const resolvePath = (directory: string, input: string, home = Global.Path.home) => {

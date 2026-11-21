@@ -79,7 +79,7 @@ export interface Interface {
   ) => Effect.Effect<boolean, RefusedError | Permission.Error | SessionErrors.NotFoundError>
 }
 
-export class Service extends Context.Service<Service, Interface>()("@opencode/Protection") {}
+export class Service extends Context.Service<Service, Interface>()("@openbots/Protection") {}
 
 type Decision =
   | { readonly kind: "refuse"; readonly file: string; readonly reason: string }

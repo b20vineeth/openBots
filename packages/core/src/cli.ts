@@ -732,7 +732,7 @@ export interface Interface {
   readonly cancel: (input: { readonly id: string; readonly attemptID: string }) => Effect.Effect<void>
 }
 
-export class Service extends Context.Service<Service, Interface>()("@opencode/Cli") {}
+export class Service extends Context.Service<Service, Interface>()("@openbots/Cli") {}
 
 const layer = Layer.effect(
   Service,

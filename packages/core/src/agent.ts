@@ -48,7 +48,7 @@ export interface Interface extends State.Transformable<Editor> {
   readonly origin: (id: ID) => Effect.Effect<Agent.Origin | undefined>
 }
 
-export class Service extends Context.Service<Service, Interface>()("@opencode/Agent") {}
+export class Service extends Context.Service<Service, Interface>()("@openbots/Agent") {}
 
 const layer = Layer.effect(
   Service,

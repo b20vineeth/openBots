@@ -35,7 +35,7 @@ export interface Interface {
   readonly resetPolicy: (projectID: Project.ID) => Effect.Effect<void>
 }
 
-export class Service extends Context.Service<Service, Interface>()("@opencode/Network") {}
+export class Service extends Context.Service<Service, Interface>()("@openbots/Network") {}
 
 export const DEFAULT_MAX_BYTES = 5 * 1024 * 1024
 export const DEFAULT_TIMEOUT_MS = 30_000

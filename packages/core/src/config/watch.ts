@@ -10,11 +10,14 @@ export function plan(sources: ConfigDiscovery.Sources) {
     ...(sources.system?.present ? [sources.system.path] : []),
     ...(sources.global ? [sources.global] : []),
     ...sources.project.filter((root) => root.present).map((root) => root.path),
+    ...sources.legacyProject.filter((root) => root.present).map((root) => root.path),
   ]
   const files = [
     ...(sources.system ? [sources.system.path] : []),
     ...sources.direct,
+    ...sources.legacyDirect,
     ...sources.project.map((root) => root.path),
+    ...sources.legacyProject.map((root) => root.path),
     ...sources.claude,
     ...sources.agents,
     ...(sources.explicit ? [sources.explicit] : []),

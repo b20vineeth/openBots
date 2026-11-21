@@ -571,7 +571,7 @@ export interface Interface {
   }) => Effect.Effect<LanguageModel, AIError>
 }
 
-export class Service extends Context.Service<Service, Interface>()("@opencode/CliAgent") {}
+export class Service extends Context.Service<Service, Interface>()("@openbots/CliAgent") {}
 
 const layer = Layer.effect(
   Service,

@@ -146,7 +146,7 @@ export interface Interface {
   readonly awaitIdle: (sessionID: Session.ID) => Effect.Effect<void>
 }
 
-export class Service extends Context.Service<Service, Interface>()("@opencode/Concurrency") {}
+export class Service extends Context.Service<Service, Interface>()("@openbots/Concurrency") {}
 
 type Slot = {
   readonly projectID: Project.ID

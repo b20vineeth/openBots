@@ -24,7 +24,7 @@ export function createPtyClient(api: OpenCodeClient, options: PtyClientOptions) 
       const result = await api.pty.connect.token({
         ptyID: input.ptyID,
         location: input.location,
-        "x-opencode-ticket": "1",
+        "x-openbots-ticket": "1",
       })
       const baseUrl = new URL(options.url)
       if (!baseUrl.pathname.endsWith("/")) baseUrl.pathname += "/"
@@ -46,7 +46,7 @@ export function createPersistentPtyClient(api: OpenCodeClient, options: PtyClien
     async connect(input: PersistentPtyConnectInput) {
       const token = await api.experimental.persistentPty.connectToken({
         ptyID: input.ptyID,
-        "x-opencode-ticket": "1",
+        "x-openbots-ticket": "1",
       })
       const baseUrl = new URL(options.url)
       if (!baseUrl.pathname.endsWith("/")) baseUrl.pathname += "/"

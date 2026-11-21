@@ -22,7 +22,7 @@ export interface Interface {
   readonly all: () => readonly Generation[]
 }
 
-export class Service extends Context.Service<Service, Interface>()("@opencode/InstancePlugins") {}
+export class Service extends Context.Service<Service, Interface>()("@openbots/InstancePlugins") {}
 
 export const node = makeLocationNode({
   service: Service,

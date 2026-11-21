@@ -5,7 +5,7 @@ import {
   type MarketDay,
   type ModelUsagePoint,
   type StatsLabData,
-} from "@opencode/stats-core/domain/home"
+} from "@openbots/stats-core/domain/home"
 import { createAsync, query, useParams } from "@solidjs/router"
 import { createMemo, createSignal, createUniqueId, For, onMount, Show, type JSX } from "solid-js"
 import { getRequestEvent } from "solid-js/web"

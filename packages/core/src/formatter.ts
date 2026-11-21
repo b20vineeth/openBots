@@ -22,7 +22,7 @@ export interface Interface extends State.Transformable<Editor> {
   readonly file: (filepath: string) => Effect.Effect<boolean>
 }
 
-export class Service extends Context.Service<Service, Interface>()("@opencode/v2/Formatter") {}
+export class Service extends Context.Service<Service, Interface>()("@openbots/v2/Formatter") {}
 
 const layer = Layer.effect(
   Service,

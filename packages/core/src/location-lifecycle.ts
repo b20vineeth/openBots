@@ -17,7 +17,7 @@ const isSessionEvent = Schema.is(SessionEvent.Durable)
 export class Service extends Context.Service<
   Service,
   { readonly isClosed: () => boolean; readonly shutdown: Effect.Effect<void> }
->()("@opencode/LocationLifecycle") {}
+>()("@openbots/LocationLifecycle") {}
 
 const layer = Layer.effect(
   Service,

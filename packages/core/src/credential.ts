@@ -78,7 +78,7 @@ export interface Interface {
   readonly migrate: () => Effect.Effect<CredentialMigration.Result>
 }
 
-export class Service extends Context.Service<Service, Interface>()("@opencode/Credential") {}
+export class Service extends Context.Service<Service, Interface>()("@openbots/Credential") {}
 
 const layer = Layer.effect(
   Service,

@@ -146,7 +146,7 @@ export const Options = Schema.Struct({
 })
 export type Options = typeof Options.Type
 
-export class Service extends Context.Service<Service, Interface>()("@opencode/Config") {}
+export class Service extends Context.Service<Service, Interface>()("@openbots/Config") {}
 
 export interface TestInterface extends Interface {
   /** Replaces the entries returned by subsequent entries() calls. */
@@ -155,7 +155,7 @@ export interface TestInterface extends Interface {
   readonly emitChange: (update: Watcher.Update) => Effect.Effect<void>
 }
 
-export class Test extends Context.Service<Test, TestInterface>()("@opencode/Config/Test") {}
+export class Test extends Context.Service<Test, TestInterface>()("@openbots/Config/Test") {}
 
 /** In-memory config for tests: static entries with replaceable state and a test-driven change feed. */
 export const testLayer = (
@@ -379,19 +379,19 @@ export const layer = (options?: Options) =>
         )
         // Global entries sit below explicit and direct files; project directories rank above them.
         const globalSupplementary = sources.global ? yield* loadDirectory(sources.global).pipe(Effect.orDie) : []
-        const projectSupplementary = yield* Effect.forEach(sources.project, (root) =>
-          Effect.gen(function* () {
-            // A project that still uses `.opencode` keeps its configuration and skills, read-only, below
-            // the OpenBots document beside it.
-            const legacy = AbsolutePath.make(
-              path.join(path.dirname(root.path), ConfigDiscovery.legacyProjectDirectory),
-            )
-            const legacyEntries = yield* fs.isDir(legacy).pipe(
-              Effect.flatMap((present) => (present ? loadDirectory(legacy) : Effect.succeed([] as Entry[]))),
-            )
-            if (!root.present) return legacyEntries
-            return [...legacyEntries, ...(yield* loadDirectory(root.path))]
-          }),
+        // A project that still uses `.opencode` keeps its configuration and skills, read-only, below
+        // the OpenBots document beside it. Discovery reports the two roots separately, so the legacy
+        // directory loads (and is watched) even when no canonical directory exists yet.
+        const projectSupplementary = yield* Effect.forEach(
+          [...sources.legacyProject, ...sources.project],
+          (root) =>
+            fs
+              .isDir(root.path)
+              .pipe(
+                Effect.flatMap((present) =>
+                  present ? loadDirectory(root.path) : Effect.succeed([] as Entry[]),
+                ),
+              ),
         ).pipe(
           Effect.orDie,
           Effect.map((entries) => entries.flat()),

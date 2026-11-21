@@ -95,11 +95,11 @@ const SsoRequired = Schema.Struct({
 const InvalidGrant = Schema.Struct({ error: Schema.Literal("invalid_grant") })
 // Console's 401 when the session behind the access token was revoked or expired.
 const Unauthorized = Schema.Struct({ _tag: Schema.Literal("Unauthorized") })
-const signedOutMessage = "Reconnect OpenCode Console to continue"
+const signedOutMessage = "Reconnect OpenBots Console to continue"
 const ssoMessage = (organization: string | undefined) =>
-  `Sign in with SSO again to use ${organization ?? "your OpenCode Console organization"}`
+  `Sign in with SSO again to use ${organization ?? "your OpenBots Console organization"}`
 
-class SsoRequiredError extends Schema.TaggedError<SsoRequiredError>()("OpencodeConsole.SsoRequired", {
+class SsoRequiredError extends Schema.TaggedError<SsoRequiredError>()("OpenBotsConsole.SsoRequired", {
   organization: Schema.optional(Schema.String),
   url: Schema.String,
 }) {
@@ -109,7 +109,7 @@ class SsoRequiredError extends Schema.TaggedError<SsoRequiredError>()("OpencodeC
 }
 
 // The Console session or refresh token was revoked or expired; only a new device login recovers.
-class SignedOutError extends Schema.TaggedError<SignedOutError>()("OpencodeConsole.SignedOut", {}) {
+class SignedOutError extends Schema.TaggedError<SignedOutError>()("OpenBotsConsole.SignedOut", {}) {
   override get message() {
     return `${signedOutMessage}.`
   }
@@ -121,7 +121,7 @@ function oauth(http: HttpClient.HttpClient) {
     method: {
       id: methodID,
       type: "oauth",
-      label: "OpenCode Console account",
+      label: "OpenBots Console account",
       form: [
         {
           key: "server",
@@ -195,9 +195,9 @@ function oauth(http: HttpClient.HttpClient) {
 }
 
 export const openbotsPlugin = define<HttpClient.HttpClient | Bus.Service | ManagedPolicy.Service | Scope.Scope>({
-  id: "tool.provider.opencode",
+  id: "tool.provider.openbots",
   effect: Effect.fn(function* (ctx) {
-    const disableFree = ["1", "true"].includes(process.env.OPENCODE_DISABLE_FREE_MODELS?.toLowerCase() ?? "")
+    const disableFree = ["1", "true"].includes(process.env.OPENBOTS_DISABLE_FREE_MODELS?.toLowerCase() ?? process.env.OPENCODE_DISABLE_FREE_MODELS?.toLowerCase() ?? "")
     const bus = yield* Bus.Service
     const client = yield* HttpClient.HttpClient
     // Every request here goes to the Console, which reads the User-Agent to tell which OpenCode a member runs
@@ -252,7 +252,7 @@ export const openbotsPlugin = define<HttpClient.HttpClient | Bus.Service | Manag
             // Only well-formed Console errors change the connection status; anything else may be transient.
             const next = connectionStatus(cause)
             if (next) yield* status(next)
-            yield* Effect.logWarning("failed to load OpenCode provider config", { cause })
+            yield* Effect.logWarning("failed to load OpenBots provider config", { cause })
             // A load that fails for the connection already in place keeps its last config: dropping it
             // would lift organization policy while personal credentials keep working.
             return IntegrationConnection.key(connection) === IntegrationConnection.key(snapshot.connection)
@@ -271,7 +271,7 @@ export const openbotsPlugin = define<HttpClient.HttpClient | Bus.Service | Manag
 
     yield* ctx.integration.transform((editor) => {
       editor.update("opencode", (integration) => {
-        integration.name = "OpenCode Console"
+        integration.name = "OpenBots Console"
       })
       editor.method.update(oauth(http))
       editor.method.update({ integrationID: "opencode", method: { type: "key", label: "API key (service account)" } })
@@ -396,7 +396,7 @@ export const openbotsPlugin = define<HttpClient.HttpClient | Bus.Service | Manag
       if (!descriptor || !connection) return
       editor.add({
         id: descriptor.providerID,
-        name: "OpenCode Web Search",
+        name: "OpenBots Web Search",
         execute: (input) =>
           Effect.gen(function* () {
             const active = yield* ctx.integration.connection.active("opencode")
@@ -406,11 +406,11 @@ export const openbotsPlugin = define<HttpClient.HttpClient | Bus.Service | Manag
                 ? active.type !== "credential" || active.id !== connection.id
                 : active.type !== "env" || active.name !== connection.name)
             ) {
-              return yield* Effect.fail(new Error("OpenCode Console connection changed"))
+              return yield* Effect.fail(new Error("OpenBots Console connection changed"))
             }
             const credential = yield* ctx.integration.connection.resolve(active)
             if (!credential || credential.type === "external")
-              return yield* Effect.fail(new Error("OpenCode Console is not connected"))
+              return yield* Effect.fail(new Error("OpenBots Console is not connected"))
             const metadata = credential.metadata
             const orgID = typeof metadata?.orgID === "string" ? metadata.orgID : undefined
             const token = credential.type === "oauth" ? credential.access : credential.key
@@ -432,13 +432,13 @@ export const openbotsPlugin = define<HttpClient.HttpClient | Bus.Service | Manag
                 Effect.scoped,
                 Effect.timeoutOrElse({
                   duration: Duration.seconds(25),
-                  orElse: () => Effect.fail(new Error("OpenCode web search request timed out")),
+                  orElse: () => Effect.fail(new Error("OpenBots web search request timed out")),
                 }),
               )
             if (response.providerID !== descriptor.providerID) {
               return yield* Effect.fail(
                 new Error(
-                  `OpenCode web search returned provider ${response.providerID} instead of ${descriptor.providerID}`,
+                  `OpenBots web search returned provider ${response.providerID} instead of ${descriptor.providerID}`,
                 ),
               )
             }
@@ -624,7 +624,7 @@ function normalizeServer(input: unknown) {
       return `${url.origin}${url.pathname.replace(/\/+$/, "")}`
     },
     catch: (cause) =>
-      new Error(`Invalid OpenCode server URL: ${cause instanceof Error ? cause.message : String(cause)}`),
+      new Error(`Invalid OpenBots server URL: ${cause instanceof Error ? cause.message : String(cause)}`),
   })
 }
 
@@ -667,7 +667,7 @@ function credential(http: HttpClient.HttpClient, server: string, token: typeof T
         ? orgs.toSorted((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id))[0]
         : orgs.find((org) => org.id === token.org_id)
     if (token.org_id != null && !org) {
-      return yield* Effect.fail(new Error(`OpenCode organization not found: ${token.org_id}`))
+      return yield* Effect.fail(new Error(`OpenBots organization not found: ${token.org_id}`))
     }
     return Credential.OAuth.make({
       type: "oauth" as const,

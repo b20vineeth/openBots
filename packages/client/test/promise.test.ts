@@ -487,7 +487,7 @@ test("worktree operations use the explicit project even with default location he
   const requests: Request[] = []
   const client = OpenCode.make({
     baseUrl: "http://localhost:3000",
-    headers: { "x-opencode-directory": "/unrelated" },
+    headers: { "x-openbots-directory": "/unrelated" },
     fetch: async (input, init) => {
       const request = new Request(input, init)
       requests.push(request)

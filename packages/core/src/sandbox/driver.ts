@@ -24,7 +24,7 @@ export interface Interface {
   readonly probe: () => Effect.Effect<Probe>
 }
 
-export class Service extends Context.Service<Service, Interface>()("@opencode/SandboxDriver") {}
+export class Service extends Context.Service<Service, Interface>()("@openbots/SandboxDriver") {}
 
 /**
  * Answers from the verified filesystem driver. Confinement is "supported" only when

@@ -192,10 +192,10 @@ export type TaskPlanCost = { steps: number; tokens: number }
 export type TaskResultStatus = "completed" | "failed" | "cancelled" | "skipped" | "interrupted"
 
 export type TaskResultEvidence = {
-  kind: "session" | "file" | "command" | "url" | "e2e_test" | "browser"
+  kind: "session" | "file" | "command" | "unit_test" | "url" | "e2e_test" | "browser"
   reference: string
   note?: string
-  status?: "recorded" | "failed"
+  status?: "recorded" | "failed" | "not_run"
 }
 
 export type TaskPlanControl = "pause" | "resume" | "retry" | "cancel" | "skip" | "approve" | "deny"
@@ -8779,7 +8779,7 @@ export type McpClientTokenInput = {
     readonly location?: { readonly directory?: string | undefined } | undefined
     readonly name: string
   }["name"]
-  readonly "x-opencode-ticket"?: { readonly "x-opencode-ticket"?: string | undefined }["x-opencode-ticket"]
+  readonly "x-openbots-ticket"?: { readonly "x-openbots-ticket"?: string | undefined }["x-openbots-ticket"]
 }
 
 export type McpClientTokenOutput = { location: LocationPublicRef; data: PtyTicketConnectToken }
@@ -11436,7 +11436,7 @@ export type PtyRemoveOutput = void
 export type PtyConnectTokenInput = {
   readonly ptyID: { readonly ptyID: string }["ptyID"]
   readonly location?: { readonly location?: { readonly directory?: string | undefined } | undefined }["location"]
-  readonly "x-opencode-ticket"?: { readonly "x-opencode-ticket"?: string | undefined }["x-opencode-ticket"]
+  readonly "x-openbots-ticket"?: { readonly "x-openbots-ticket"?: string | undefined }["x-openbots-ticket"]
 }
 
 export type PtyConnectTokenOutput = { location: LocationPublicRef; data: PtyTicketConnectToken }
@@ -11538,7 +11538,7 @@ export type ExperimentalPersistentPtyRemoveOutput = void
 
 export type ExperimentalPersistentPtyConnectTokenInput = {
   readonly ptyID: { readonly ptyID: string }["ptyID"]
-  readonly "x-opencode-ticket"?: { readonly "x-opencode-ticket"?: string | undefined }["x-opencode-ticket"]
+  readonly "x-openbots-ticket"?: { readonly "x-openbots-ticket"?: string | undefined }["x-openbots-ticket"]
 }
 
 export type ExperimentalPersistentPtyConnectTokenOutput = { data: PtyTicketConnectToken }["data"]

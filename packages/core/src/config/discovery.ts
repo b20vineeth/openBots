@@ -35,7 +35,14 @@ export interface Sources {
   readonly global?: AbsolutePath
   readonly explicit?: AbsolutePath
   readonly direct: readonly AbsolutePath[]
+  /**
+   * Legacy documents beside a direct one. They load through `direct`'s directory, but only these
+   * explicit paths put them under the watcher, which is what makes editing one reload the config.
+   */
+  readonly legacyDirect: readonly AbsolutePath[]
   readonly project: readonly { readonly path: AbsolutePath; readonly present: boolean }[]
+  /** Project directories an earlier release owned. Read and watched, never written. */
+  readonly legacyProject: readonly { readonly path: AbsolutePath; readonly present: boolean }[]
   readonly claude: readonly AbsolutePath[]
   readonly agents: readonly AbsolutePath[]
 }
@@ -123,7 +130,9 @@ export const discover = Effect.fn("ConfigDiscovery.discover")(function* (options
     Effect.gen(function* () {
       // Resolve the parent too: missing children must honor symlinked global roots.
       const parent = yield* fs.resolve(directory)
-      return yield* Effect.forEach([".claude", ".agents", projectDirectory, ...names.toReversed()], (name) =>
+      return yield* Effect.forEach(
+        [".claude", ".agents", projectDirectory, legacyProjectDirectory, ...names.toReversed()],
+        (name) =>
         fs
           .resolve(path.join(parent, name))
           .pipe(Effect.map((resolved) => ({ item: AbsolutePath.make(path.join(directory, name)), resolved }))),
@@ -164,9 +173,27 @@ export const discover = Effect.fn("ConfigDiscovery.discover")(function* (options
     preferences,
     global: globalEnabled ? globalDirectory : undefined,
     explicit: options?.file ? AbsolutePath.make(path.resolve(options.file)) : undefined,
-    direct: visible.filter((item) => ![".agents", ".claude", projectDirectory].includes(path.basename(item))).toReversed(),
+    direct: visible
+      .filter((item) => ![".agents", ".claude", projectDirectory, legacyProjectDirectory].includes(path.basename(item)))
+      .toReversed(),
+    // Reading a legacy document already happens per directory in `Config.load`; these paths exist for
+    // the watcher, so an edit to one is noticed exactly like an edit to the canonical document.
+    legacyDirect: [
+      ...new Set(
+        visible
+          .filter((item) => ![".agents", ".claude", projectDirectory, legacyProjectDirectory].includes(path.basename(item)))
+          .map((item) => path.dirname(item))
+          .flatMap((directory) => legacyNames.map((name) => path.join(directory, name)))
+          .map((file) => AbsolutePath.make(file)),
+      ),
+    ],
     project: yield* Effect.forEach(
       visible.filter((item) => path.basename(item) === projectDirectory).toReversed(),
+      (directory) => fs.isDir(directory).pipe(Effect.map((present) => ({ path: directory, present }))),
+    ),
+    // A project that has not migrated keeps loading its `.opencode` directory, below the canonical one.
+    legacyProject: yield* Effect.forEach(
+      visible.filter((item) => path.basename(item) === legacyProjectDirectory).toReversed(),
       (directory) => fs.isDir(directory).pipe(Effect.map((present) => ({ path: directory, present }))),
     ),
     claude:

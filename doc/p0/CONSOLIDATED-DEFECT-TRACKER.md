@@ -37,7 +37,7 @@ E, F and G are therefore **NOT STARTED** in implementation terms regardless of t
 | C-03 | Model-aware token estimation and pre-dispatch overflow check | P1 | NOT STARTED | `util/token.ts` is `length / 4`; overflow is detected after provider rejection |
 | C-04 | Compaction security: summaries untrusted, redaction, retention | P0 | IN PROGRESS | Additive compaction and `tool-output.ts` redaction/truncation exist; no regression test proves a summary cannot override instructions |
 | D1 | Database agent references nonexistent tools | P0 | **IMPLEMENTED this pass** | Fixed in `packages/core/src/builtin-agent.ts`; catalogue held `sql`, `schema-inspection`, `query-plan`, `migrations`, none registered. Gate: `test/builtin-agent-tools.test.ts` |
-| D2 | Remaining legacy `opencode` identifiers (paths, temp dirs, watchers) | P0 | **IMPLEMENTED and suite-verified; header renamed this pass** | Discovery is `openbots.json(c)`, `.openbots`, `%ProgramData%\openbots` and `ai.openbots.managed`; `opencode.json(c)`, project `.opencode`, the legacy system directory and `ai.opencode.managed` are read below them (§8). Test roots are `openbots-core-test-*`, the built-in guide is `skill/openbots.md`, plans live in `~/.openbots/plan`, and the skill watch is OpenBots-first with legacy read-only. `test/config/config.test.ts` 50 pass / 0 fail. Remaining: git snapshot artifacts (§6). |
+| D2 | Remaining legacy `opencode` identifiers (paths, temp dirs, watchers) | P0 | **Runtime namespaces migrated and enforced** | Discovery is `openbots.json(c)`, `.openbots`, `%ProgramData%\openbots` and `ai.openbots.managed`; `opencode.json(c)`, project `.opencode`, the legacy system directory and `ai.opencode.managed` are read below them (§8). Test roots are `openbots-core-test-*`, the built-in guide is `skill/openbots.md`, plans live in `~/.openbots/plan`, and the skill watch is OpenBots-first with legacy read-only. `test/config/config.test.ts` 50 pass / 0 fail. Remaining: git snapshot artifacts (§6). |
 | D3 | Agent configuration consistency | P0 | **IMPLEMENTED this pass** | The same gate validates tool references, delegation targets and duplicate declarations. Provider/model availability and skill/plugin enablement remain open. |
 | E | `script_execute` | P1 | NOT STARTED | Architecture only (`doc/audit/script-execution/GATE-A-AUDIT.md`) |
 | F | Java codebase analysis | P0 | NOT STARTED | Architecture only; the existing parser extractor (`parser/extract/java.ts`) is syntax-only |
@@ -136,6 +136,37 @@ ledger evidence. They are reported, not guessed at; clearing them is a user deci
 5. B: unique execution IDs and duplicate-evidence suppression with retry preserved.
 6. E/F/G: implement from their Gate A audits; G2 stays blocked until G1 and its security gates pass.
 7. A4/A5: blocked on user approval for a per-user JDK and on macOS infrastructure.
+
+## 11. Namespace migration pass
+
+Full inventory, applied mappings and staged remainder: `doc/p0/NAMESPACE-MIGRATION.md`.
+
+**Scope closed.** Internal workspace packages (`@opencode/console-*`, `@opencode/stats-*`) renamed with
+imports, dependencies and `bun.lock`; 77 Effect service tags; git snapshot artifacts (`openbots.gitconfig`,
+`index.openbots-*`, `.openbots-probe`, `openbots-pack.lock`) with an in-place include rewrite for existing
+stores; project state file; plan directory; global data/cache roots; `OPENBOTS_*` environment names with legacy
+fallbacks; PTY and directory headers (client regenerated); log and OTLP identifiers; temp-directory prefix;
+simulation format literal; agent-identity prompts; provider/Console user-facing strings.
+
+**Defects the audit found.** Legacy project configuration was never discovered or watched, so edits never
+reloaded; the Plan agent could still write `~/.opencode/plan`; `Global` adopted a pre-existing legacy data
+directory, so a new install kept writing there; the PTY handoff environment name disagreed between client and
+service (handoff silently dropped); `${OPENCODE_TOOL_GUIDANCE}` no longer matched the placeholder the session
+replaces, so it reached the model verbatim; and a snapshot store created by an earlier release lost its Git
+settings because its include still named the old config file.
+
+**Migration.** `ConfigMigration` (`packages/core/src/config/migration.ts`) copies config documents, skills,
+plans, the V1 database handoff and project entries. Copy-only (legacy tree is the backup), never overwrites a
+canonical target, detects conflicts, is idempotent, sweeps interrupted temporaries and records status in
+`namespace-migration.json`. Deleting legacy data stays a user action. Not wired into startup yet.
+
+**Enforcement.** `script/check-namespace.ts` runs inside `bun run check`; 23 allowlisted rules in
+`script/namespace-allowlist.json` cover public client aliases, external service/package identities, generated
+catalog data, release tooling and the migration's own legacy paths.
+
+**Verification.** `bun run check` 34/34; config/watch/migration 57 pass; git 16 pass; server PTY transport pass;
+client 23 pass; simulation 24 pass; namespace check clean (1,272 files). Staged remainder: website and product
+copy (15 locales, `packages/app`, `packages/tui`, console i18n), untouched test fixtures, and macOS verification.
 
 ## 10. Gate 1 runtime pass (this pass)
 

@@ -114,7 +114,7 @@ export interface Interface {
   ) => Effect.Effect<Attachment, NotFoundError | UnavailableError>
 }
 
-export class Service extends Context.Service<Service, Interface>()("@opencode/PersistentPty") {}
+export class Service extends Context.Service<Service, Interface>()("@openbots/PersistentPty") {}
 
 const makeLayer = (options: Options = {}) =>
   Layer.effect(
