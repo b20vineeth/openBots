@@ -1,6 +1,6 @@
 # Phase B — `script_execute` implementation report
 
-Branch: `feature/OB-script-execute` (from `origin/main` `4826085c`)
+Branch: `feature/OB-script-execute` (from `origin/main` `4826085c`), commit `da4c49cc`, pull request #128
 Status: implementation complete, verification in progress on Windows; macOS NOT TESTED.
 
 ## Existing infrastructure reused
