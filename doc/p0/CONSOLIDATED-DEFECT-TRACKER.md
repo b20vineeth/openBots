@@ -316,3 +316,12 @@ Real production scenarios: legacy upgrade 10/10, restart 4/4, fresh 3/3, conflic
 concurrent startup 2/2 (both 200, one copy). Final tree: `bun run check` 34/34, core 128 pass, server 27,
 sandbox 43, desktop splash 5, namespace ok, client generated ok. App E2E (`verify:local --all`) did not
 complete and is not claimed.
+
+Gate 1 closure (PR #126, `3f1fcdf9`) ran the four core `verify:local` groups to completion, which surfaced one
+more defect caused by the restore UI: `lint:changed` reported 47 anti-slop findings (readable spacing and
+unjustified assertions) in the added files, invisible to unit tests and `bun run check`. The deferral record
+previously decoded through an asserted `JSON.parse` and the language select cast to `any`; both were replaced
+with a `Schema.fromJsonString` decode and `SettingsSelect<Locale>`. `verify:local --group check` is now 3/0/0. The
+remaining mirror failures are baseline on `main`: `unit-tests` 3 fails (`public event manifest` durability,
+two `TaskPlan unified status model` cases), `search-core` 19 ripgrep cancellation timeouts (56 pass), and
+`security-suite` 386 pass / 66 skip / 41 `tool-shell` fails.
