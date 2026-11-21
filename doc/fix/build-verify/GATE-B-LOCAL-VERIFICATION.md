@@ -285,3 +285,110 @@ No commit, stage, push, pull request, merge, force-push or discard was performed
 ?? doc/fix/build-verify/GATE-B-LOCAL-VERIFICATION.md
 ?? packages/core/--cleanup.txt        (not ours; left untouched)
 ```
+
+
+## Final acceptance review (independent)
+
+Reviewed at HEAD `1439b0ff` on `feature/OB-build-execution` (base `830138cc`, `origin/main` `f02a5f00`,
+branch 1 ahead / 1 behind, `git merge-tree` reports no conflict markers). Working tree holds one
+untracked file, `packages/core/--cleanup.txt` (0 bytes, predates this work, not part of the change).
+
+### Architecture and execution flow
+
+`build_verify` → `BuildRun.run` → `BuildExecute.verify` (collect → detect → resolve → plan) → `Shell.Service`
+(create → `ShellAuthorize.prepare` → `Runtime.plan` → launcher) → evidence. No second executor exists:
+every command inherits approval, sandbox roots, timeout, cancellation and output capture from the shell
+tool. Runtime discovery is one module (`process/runtime`) with per-platform tables; the build path reuses
+it rather than keeping its own executable list.
+
+Findings, all P2:
+
+- `session/task-context.ts` imports `touchesCode` from `tool/plugin/build.js`, so session evidence logic
+  depends on a tool implementation module; a shared predicate would sit better in the build module.
+- `Runtime.plan` scans the command a second time with `externalExecutable` after the early allowlist
+  check, so every sandboxed command is parsed twice.
+- Detection and execution cover different sets: detection plans gradle, dotnet, go, rust and flutter,
+  while the Windows and macOS runtime tables authorize only bun, node, npm, npx, git, python, mvn. A Go
+  or Rust project is detected and then refused at planning time. This is honest (it never claims to run
+  them) but should be stated in user-facing copy.
+- No hardcoded user paths or environment-specific assumptions were found; machine layout entries such
+  as `C:\Program Files
+odejs` are discovery candidates that are refused when they cannot be granted.
+
+### Technology matrix (this host, Windows 11, AppContainer launcher)
+
+| Technology | Detection | Build | Test | Nested/monorepo | Failure handling | Sandbox | Windows | macOS |
+|---|---|---|---|---|---|---|---|---|
+| Node.js / npm | Passed | **Failed** | **Failed** | **Failed** (npm monorepo) | Failed (does not return) | Passed (harness) | **Failed** | Not Tested |
+| Bun | Passed | Passed | Passed | Passed | Passed | Passed | Passed | Not Tested |
+| Python / pytest | Passed | Passed | Passed | Passed | Passed | Passed | Passed | Not Tested |
+| Java / Maven | Passed | Blocked | Blocked | Blocked | Blocked (precise refusal) | Passed (refusal) | Blocked (JDK) | Not Tested |
+| Java / Gradle | Passed | Blocked | Blocked | Blocked | Blocked | n/a | Blocked (not authorized) | Not Tested |
+| .NET | Passed | Blocked | Blocked | Blocked | Blocked | n/a | Blocked (not authorized) | Not Tested |
+| Go | Passed | Blocked | Blocked | Blocked | Blocked | n/a | Blocked (not authorized) | Not Tested |
+| Rust | Passed | Blocked | Blocked | Blocked | Blocked | n/a | Blocked (not authorized) | Not Tested |
+
+No technology is marked verified on the strength of planning alone: every "Passed" above comes from a
+real command executed through the registered tool.
+
+### Test evidence
+
+| Suite | Result |
+|---|---|
+| `test/tool-build-integration.test.ts` (production interface) | **28 pass / 5 fail / 2 errors** |
+| Build planner, runtime, sandbox, shell, task context batch (33 files) | **564 pass / 64 skip / 5 fail** |
+| `build-collect.test.ts` alone | 12 pass / 0 fail |
+| `shell.test.ts` alone | 10 pass / 0 fail |
+| `tool-shell.test.ts` alone | 67 pass / 63 skip / 4 fail |
+| `runtime-platform.test.ts` alone | 7 pass / 0 fail |
+| `bun run check` (repo root) | 34/34 tasks successful |
+| `script/windows-npm-acceptance.ps1` | 15 PASS / 0 FAIL / 2 NOT RUN |
+
+The five integration failures are all npm and all reach the 240 s bound: `selects one npm package of a
+monorepo by its directory`, `builds and tests a real npm project`, `reports an npm compilation failure`,
+`reports an npm test failure`, `reports a missing dependency instead of a pass`. The stated baseline for
+this work was 31 passed / 2 failed; **three more npm cases now time out instead of failing fast**, which
+is a regression in evidence for this branch even though the underlying npm blocker predates it.
+
+The four `tool-shell` failures and one `build-collect` timeout are timeouts at the 5 s default. The
+`build-collect` case passes alone (12/0), so that one is load-induced; the `tool-shell` four reproduce in
+isolation and are PowerShell startup cost on this host, not a build-path defect.
+
+### Security review
+
+No new sandbox bypass, no unsandboxed fallback, and no test weakness was introduced. Confirmed at source
+level: commands are quoted by `BuildQuote` (unknown syntax blocks instead of being escaped by guesswork);
+absolute programs are matched against the located-runtime allowlist, so executable substitution is
+refused; `externalExecutable` reads a quoted path as a whole, so a path containing spaces cannot smuggle
+an ungranted binary; working directories are canonicalised and refused when they escape the project;
+`JAVA_HOME` and the local Maven repository are granted read-only; the harness confirms read denial,
+cross-project denial, network denial and permission rejection inside the container.
+
+Open security-adjacent findings: the drive-mapping leak (§1.4c, P1) and the npm hang itself (P0), which
+currently consumes a 240 s budget per npm command.
+
+### Runtime configuration requirements
+
+- Packaged launcher: `bun run --cwd packages/core build:sandbox-launcher`.
+- Per-user Node (and npm) under `%LOCALAPPDATA%\openbotsuntimes
+ode`; a machine-wide Node cannot be
+  granted. Per-user Python under `%LOCALAPPDATA%\openbotsuntimes\python`.
+- Maven: `MAVEN_HOME` or PATH, plus a **grantable** JDK; `JAVA_HOME` must point at a per-user install.
+- Gradle, .NET, Go and Rust have no runtime authorization yet, so their projects are refused, not run.
+
+### Troubleshooting
+
+- `runtime_missing` after a toolchain was found means the command named a program outside the located set.
+- `runtime_install_protected` means the installation's ancestors are protected; install per-user.
+- A command that produces no output and no exit for minutes is the npm hang; there is no workaround in
+  this branch.
+- Leftover `subst` mappings from an interrupted run: `subst <letter>: /d` after checking it maps into
+  `%TEMP%\openbots-tool-*`.
+
+### Release decision
+
+**BLOCKED.** npm is a P0 acceptance criterion and does not pass: five production integration tests fail,
+three of them having regressed from fast failure to timeout on this branch, and the acceptance criterion
+"real npm build and test execution passes" is unmet. Maven (P0 in this task), Desktop E2E (P1) and the
+sandbox resource leak (P1) are also unresolved. The Python defect, the false-success defect, the nested
+workspace defect and the runtime-discovery defect are fixed and verified.
