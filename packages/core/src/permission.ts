@@ -483,6 +483,39 @@ const layer = Layer.effect(
       yield* Deferred.fail(item.deferred, new DeclinedError())
     })
 
+    /**
+     * Ends a prompt whose execution went away - a cancelled turn, an interrupted step, a tool call
+     * that closed before it ran - the same way shutdown ends one. The request leaves the pending list
+     * and the answering side is told it was rejected, so a client removes the card it is showing;
+     * dropping it silently would leave that card visible and the conversation blocked, because a
+     * pending prompt is what holds the conversation.
+     *
+     * Only a request nobody answered is ended: a reply claims the request before resolving it, so this
+     * is a no-op whenever an answer already won the race.
+     */
+    const abandon = (item: Pending) =>
+      Effect.uninterruptible(
+        Effect.gen(function* () {
+          if (!pending.delete(item.request.id)) return
+          item.state = "cancelled"
+          yield* settle(item)
+          yield* record("permission approval cancelled", item)
+          yield* audit.resolve({
+            projectID: item.projectID,
+            requestID: item.request.id,
+            decision: "cancelled",
+            reason: "approval_cancelled",
+            ...(item.revision === undefined ? {} : { policyRevision: item.revision }),
+          })
+          yield* bus.publish(Permission.Event.Replied, {
+            sessionID: item.request.sessionID,
+            requestID: item.request.id,
+            reply: "reject",
+          })
+          yield* Deferred.fail(item.deferred, new DeclinedError())
+        }),
+      )
+
     const create = (input: AssertInput, request: Request, evaluation: Evaluation) =>
       Effect.uninterruptible(
         Effect.gen(function* () {
@@ -604,11 +637,7 @@ const layer = Layer.effect(
               // WITH feedback (CorrectedError) intentionally stays typed so the leaf can turn
               // it into ToolFailure and the model continues.
               Effect.catchTag("Permission.DeclinedError", (error) => Effect.die(error)),
-              Effect.ensuring(
-                Effect.sync(() => {
-                  pending.delete(item.request.id)
-                }),
-              ),
+              Effect.ensuring(abandon(item)),
             )
             // The answer covered one operation. Between the prompt and here the project policy may
             // have changed, so the effective answer is re-resolved and the operation re-fingerprinted

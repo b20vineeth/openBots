@@ -495,3 +495,212 @@ test("SCRIPT-DESKTOP-H a script run requires approval, and denial prevents every
   expect((await page().locator('[data-component="inline-permission-card"][data-state="pending"]').count())).toBe(0)
   await harness.capture("script-approval-approved")
 })
+
+/** The approval card the renderer is showing right now, if any. */
+const pendingCard = () => page().locator('[data-component="inline-permission-card"][data-state="pending"]').last()
+
+const pendingCards = () => page().locator('[data-component="inline-permission-card"][data-state="pending"]')
+
+/**
+ * Waits for a turn to finish before the next prompt is submitted.
+ *
+ * The fixture answers one scripted step per tool-capable request, so a following prompt sent while
+ * the previous turn is still asking for its closing message would be served the wrong step. This
+ * waits on the recorded conversation instead of sleeping.
+ */
+const finished = async (sessionID: string) => {
+  // The backend records one `idle` message when a turn ends - succeeded, failed or interrupted - so
+  // this waits on the conversation's own terminal record rather than on a timeout.
+  await expect
+    .poll(
+      async () => {
+        const messages = await harness.messages(sessionID)
+
+        return messages.some((message) => message.type === "idle")
+      },
+      { timeout: 120_000, intervals: [250] },
+    )
+    .toBe(true)
+}
+
+/**
+ * Stops a turn the way the application does.
+ *
+ * While an approval is pending the approval panel replaces the composer, so there is no Stop control
+ * to press; the interrupt the composer calls is the same endpoint, and it is the cancellation the
+ * conversation's own stop path uses.
+ */
+async function interrupt(sessionID: string) {
+  const reply = await harness.client().post(`/api/session/${sessionID}/interrupt`, {})
+
+  expect(reply.status, JSON.stringify(reply.body)).toBe(200)
+}
+
+/**
+ * Cancelling a turn that is waiting for approval has to end the approval too.
+ *
+ * A prompt that only disappears from the backend leaves its card on screen and keeps the conversation
+ * blocked, so the next execution in the same conversation cannot start. The cancelled execution must
+ * also be unable to launch: nothing is running and nothing was written.
+ */
+test("SCRIPT-DESKTOP-I cancelling a pending approval clears its card and the next execution runs", async () => {
+  const marker = "cancelled-before-approval.txt"
+
+  const write = (text: string) =>
+    [
+      "from pathlib import Path",
+      `Path(${JSON.stringify(marker)}).write_text(${JSON.stringify(text)}, encoding='utf-8')`,
+      `print(${JSON.stringify(text)})`,
+    ].join("\n")
+
+  const session = await drive(
+    "Run the script I will cancel",
+    { language: "python", purpose: "cancel before the approval is answered", source: write("cancelled run") },
+    { approve: false },
+  )
+
+  await expect(pendingCard()).toBeVisible({ timeout: 60_000 })
+  expect(existsSync(path.join(workspace, marker))).toBe(false)
+
+  await interrupt(session)
+  // The card goes away without a refresh or a conversation switch: the backend ended the request and
+  // the renderer acted on that.
+  await expect.poll(() => pendingCards().count(), { timeout: 60_000 }).toBe(0)
+
+  const cancelled = await settledScript(session)
+  expect(cancelled.status).toBe("error")
+  // The cancelled execution never launched.
+  expect(existsSync(path.join(workspace, marker))).toBe(false)
+  await harness.capture("script-approval-cancelled")
+  await finished(session)
+
+  // The next execution in the same conversation asks for its own approval and completes: nothing of
+  // the cancelled one is left pending in the session's approval state.
+  const next = await drive("Run the script after the cancellation", {
+    language: "python",
+    purpose: "run after a cancelled approval",
+    source: write("ran after the cancellation"),
+  })
+
+  const part = await settledScript(next)
+
+  expect(part.status, part.error).toBe("completed")
+  expect(part.output).toContain("ran after the cancellation")
+  expect(await readFile(path.join(workspace, marker), "utf8")).toBe("ran after the cancellation")
+  expect(await pendingCards().count()).toBe(0)
+  await harness.capture("script-after-cancelled-approval")
+  // The turn's own closing message lands before the next scenario prompts.
+  await finished(next)
+})
+
+/**
+ * Submitting the same approval twice runs the script once.
+ *
+ * A double click is a real user action on a card that has not re-rendered yet, and the second answer
+ * must find nothing to answer instead of starting a second execution.
+ */
+test("SCRIPT-DESKTOP-J a duplicated approval submission runs the script once", async () => {
+  const marker = "duplicate-approval.txt"
+  provider.setChat("The script run is recorded below.")
+  provider.setScript([
+    {
+      toolCalls: [
+        {
+          name: "script_execute",
+          args: {
+            language: "python",
+            purpose: "prove one approval starts one execution",
+            source: [
+              "from pathlib import Path",
+              `path = Path(${JSON.stringify(marker)})`,
+              "path.write_text(path.read_text(encoding='utf-8') + 'x' if path.exists() else 'x', encoding='utf-8')",
+              "print('duplicate check', path.read_text(encoding='utf-8'))",
+            ].join("\n"),
+          },
+        },
+      ],
+    },
+  ])
+  mark = Date.now()
+  const session = await harness.prompt(project, "Run the approval I will submit twice")
+
+  await expect(pendingCard()).toBeVisible({ timeout: 60_000 })
+  await pendingCard().getByRole("button", { name: "Allow once", exact: true }).dblclick()
+
+  const part = await settledScript(session)
+
+  expect(part.status, part.error).toBe("completed")
+  // One execution: the file holds a single write and one tool part was recorded for this scenario.
+  expect(await readFile(path.join(workspace, marker), "utf8")).toBe("x")
+  expect((await toolParts(session)).filter((entry) => entry.name === "script_execute" && entry.created >= mark)).toHaveLength(
+    1,
+  )
+  expect(await pendingCards().count()).toBe(0)
+  await harness.capture("script-approval-duplicated")
+  await finished(session)
+})
+
+/**
+ * How many approve/cancel cycles the repeated-lifecycle scenario runs.
+ *
+ * Three cycles by default so the suite stays usable in a normal run; a release acceptance run sets
+ * `openbots_SCRIPT_APPROVAL_CYCLES=100` to exercise the lifecycle at the required depth instead of
+ * raising a timeout or adding a sleep.
+ */
+const cycles = Number(process.env.openbots_SCRIPT_APPROVAL_CYCLES ?? 3)
+
+test(`SCRIPT-DESKTOP-K ${cycles} approve/cancel cycles leave no approval behind`, async () => {
+  // The budget grows with the work: every cycle is a full approve/run/cancel round trip, so a fixed
+  // test timeout would fail the scenario for doing more of it rather than for anything it found.
+  test.setTimeout(120_000 + cycles * 60_000)
+
+  for (let cycle = 1; cycle <= cycles; cycle += 1) {
+    const approvedMarker = `cycle-${cycle}-approved.txt`
+
+    const approved = await drive(`Cycle ${cycle}: the approved run`, {
+      language: "python",
+      purpose: `cycle ${cycle} approved`,
+      source: [
+        "from pathlib import Path",
+        `Path(${JSON.stringify(approvedMarker)}).write_text('approved', encoding='utf-8')`,
+        `print('cycle ${cycle} approved')`,
+      ].join("\n"),
+    })
+
+    const completed = await settledScript(approved)
+
+    expect(completed.status, completed.error).toBe("completed")
+    expect(existsSync(path.join(workspace, approvedMarker))).toBe(true)
+    // The approval of a finished run is gone before the next one asks.
+    expect(await pendingCards().count()).toBe(0)
+    await finished(approved)
+
+    const cancelledMarker = `cycle-${cycle}-cancelled.txt`
+
+    const cancelled = await drive(
+      `Cycle ${cycle}: the cancelled run`,
+      {
+        language: "python",
+        purpose: `cycle ${cycle} cancelled`,
+        source: [
+          "from pathlib import Path",
+          `Path(${JSON.stringify(cancelledMarker)}).write_text('cancelled', encoding='utf-8')`,
+          `print('cycle ${cycle} cancelled')`,
+        ].join("\n"),
+      },
+      { approve: false },
+    )
+
+    await expect(pendingCard()).toBeVisible({ timeout: 60_000 })
+    await interrupt(cancelled)
+    await expect.poll(() => pendingCards().count(), { timeout: 60_000 }).toBe(0)
+    expect(existsSync(path.join(workspace, cancelledMarker))).toBe(false)
+    expect((await settledScript(cancelled)).status).toBe("error")
+    // The cancelled turn ends before the next cycle's prompt, so no leftover request can take its step.
+    await finished(cancelled)
+  }
+
+  await harness.capture("script-approval-cycles")
+  // One application session, many sequential runs: no renderer error accumulated along the way.
+  expect(harness.logs.filter((log) => log.startsWith("[pageerror]"))).toEqual([])
+})
