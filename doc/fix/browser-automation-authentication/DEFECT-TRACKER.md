@@ -1,0 +1,37 @@
+# WP-F05 defect tracker — browser, popups, authentication
+
+Branch `fix/OB-browser-auth`, base `origin/main@645147e8`, worktree `.worktrees/OB-browser-auth`.
+Fixed = reproduced and the reproduction now passes; Open = confirmed, not fixed; Blocked = cannot be
+exercised on this host.
+
+## F-series — this work package
+
+| ID | Sev | Defect | Root cause | Fix | Evidence | Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| F1 | P0 | No desktop test exercises the shipped browser pane, so pane/popup/layout defects cannot fail CI | The browser E2E harness (`e2e/browser/src/main.ts`, 749 lines) reimplements `gui-extensions/src/browser/pane.ts` (794 lines): own sessions, layouts, zoom, popups, input, authorization | None — needs the harness to construct `createBrowserPane` and the shipped `panel.tsx` | Both suites launch `out/main/index.mjs`; the only production imports are `chromium.ts` and `popup.ts` | Open |
+| F2 | P1 | *the user's back, forward and reload drive the same page* failed deterministically (2/2): the page never navigated | The test clicked the fixture's `#next` at page coordinates; the link sits ~700 px down a ~340 px card view, so the native click landed outside the view | Scroll the link into view before measuring | 2 failed → **2 passed**, 4.8 s | Fixed |
+| F3 | P1 | `bun test src/browser` failed on unmodified `main` (85 pass, 1 fail) | `auth.test.ts` still expected the pre-rebrand partition prefix `opencode-browser-`; the product emits `openbots-browser-` | Expectations updated to the shipped prefix | **86 pass / 0 fail**, 0.28 s, exit 0 | Fixed |
+| F4 | P1 | Typing then Enter does not always submit a form: *scenario 2* passed in one full run, failed in the next, and failed 1 of 2 when repeated alone (URL stays `/site`) | Undiagnosed; focus/Enter delivery racing the character events in the native input path (`browser.type` uses it) | None | `--repeat-each=2`: 13 passed, 1 failed | Open |
+| F5 | P2 | *a popup that cannot load shows an error and can retry* fails only in the full suite ("Target page, context or browser has been closed") | Suspected popup cleanup between consecutive popup scenarios; the scenario passes alone | None | Full run: fail; `-g "cannot load" --repeat-each=2`: **2 passed** | Open |
+| F6 | P2 | Every `packaged.spec.ts` browser test fails with `openbots-cli.exe ENOENT` | This worktree has no packaged build; the bundled CLI is a CI artifact, not an npm package | None in this pass | Error text recorded in the report §3 | Blocked |
+| F7 | P2 | `bun install --frozen-lockfile` aborts (`@sentry/server-utils`); with `--linker=hoisted` the desktop E2E cannot find `vite`, `@playwright/test` or `.bin` | Bun isolated vs hoisted layout in a fresh worktree | Local junctions for `vite`, `.bin`, `@playwright` (ignored `node_modules`) | Install 2,203 packages, 46.8 s, exit 0 | Open (toolchain) |
+
+## Carried forward
+
+| ID | Item | Status |
+| --- | --- | --- |
+| F04 P1 | Packaged app looked for `service-fix.json` (uncommitted fix in `.worktrees/OB-packaged-startup`) | Fixed but unmerged; packaged scenarios here are built on the unfixed base |
+| F04 D20 | CI blocked by a billing annotation | Open |
+| F04 P8 | `bun run check` (oxlint) allocator failure | Open (host) |
+
+## Verification summary
+
+| Area | Result |
+| --- | --- |
+| Browser unit suite | 86 pass / 0 fail |
+| Challenge detection | 40 pass / 0 fail |
+| Browser E2E (harness) | 53 pass, 1 skipped, 6 failed — 5 packaged (F6), 1 flaky (F4) |
+| Production pane | **Not exercised** (F1) |
+| Real identity providers | **Blocked** — no accounts |
+| Packaged browser | **Not run** (F6) |
+| macOS | **Not tested** — no host |

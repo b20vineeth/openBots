@@ -537,12 +537,13 @@ test("the user's back, forward and reload drive the same page", async () => {
   // Nothing has told the card where the page's history stands yet, so it offers the move.
   await expect(card.locator('[data-slot="browser-back"]')).toBeEnabled()
 
-  // The page's own link, clicked the way a user clicks it.
+  // The page's own link, clicked the way a user clicks it: scrolled into view first, because the card
+  // is shorter than the fixture, so an unscrolled link sits outside the view where no click can land.
   const link = (await page.evaluate(
     (id) =>
       window.harness.viewEval(
         id,
-        "(() => { const r = document.getElementById('next').getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 } })()",
+        "(() => { const a = document.getElementById('next'); a.scrollIntoView({ block: 'center' }); return new Promise((resolve) => requestAnimationFrame(() => { const r = a.getBoundingClientRect(); resolve({ x: r.x + r.width / 2, y: r.y + r.height / 2 }) })) })()",
       ),
     id,
   )) as { x: number; y: number }
