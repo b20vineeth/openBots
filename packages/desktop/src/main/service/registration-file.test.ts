@@ -17,8 +17,25 @@ describe("registrationName", () => {
     expect(registrationName("0.0.0-canary-202611151406")).toBe("service-canary.json")
   })
 
+  test("a branch channel keeps its case and every separator", () => {
+    // A build from `fix/OB-packaged-startup` embeds channel `fix-OB-packaged-startup`, and the CLI
+    // registers exactly that name. A lower-case-only pattern dropped the `OB-…` part and named
+    // `service-fix.json`, which no CLI writes.
+    expect(registrationName("0.0.0-fix-OB-packaged-startup-202611221839")).toBe(
+      "service-fix-OB-packaged-startup.json",
+    )
+    expect(registrationName("0.0.0-fix-OB-slash-with.spaces-202611221839")).toBe(
+      "service-fix-OB-slash-with.spaces.json",
+    )
+  })
+
+  test("a channel that ends in digits keeps them", () => {
+    expect(registrationName("0.0.0-fix-OB-1234-202611221839")).toBe("service-fix-OB-1234.json")
+  })
+
   test("an unparseable version keeps the shared name", () => {
     expect(registrationName("1.4.2")).toBe("service.json")
+    expect(registrationName("0.0.0-nostamp")).toBe("service.json")
     expect(registrationName(undefined)).toBe("service.json")
   })
 })
