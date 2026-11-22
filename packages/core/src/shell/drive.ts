@@ -250,10 +250,10 @@ export function reconcile(input: {
     // A removal that did not happen must not also delete the ownership record: re-read the drive
     // table, keep the entry of a letter that is still mapped, and report only letters that are gone.
     const remaining = new Set(input.host.list().map((mapping) => mapping.drive.toUpperCase()))
-    const kept = ledger.entries.filter((entry) => remaining.has(entry.drive.toUpperCase()))
-    save(input.ledger, { entries: kept, unreadable: ledger.unreadable })
+    const retained = ledger.entries.filter((entry) => remaining.has(entry.drive.toUpperCase()))
+    save(input.ledger, { entries: retained, unreadable: ledger.unreadable })
 
-    return { released: [...doomed].filter((drive) => !remaining.has(drive)), retained: kept.length }
+    return { released: [...doomed].filter((drive) => !remaining.has(drive)), retained: retained.length }
   })
   // Without the lock two instances could reclaim the same drive or overwrite each other's record, so
   // reclamation declines instead of guessing. A leaked letter survives to the next start; removing a
