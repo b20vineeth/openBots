@@ -59,6 +59,7 @@ const names = [
   "code_index_project",
   "code_list_symbols",
   "code_parse_file",
+  "code_repository_overview",
 ] as const
 
 const call = (name: (typeof names)[number], input: unknown) => ({
@@ -185,7 +186,9 @@ describe("code tools", () => {
             expect(description("code_find_spring_endpoints")).toContain("Spring Boot")
             expect(description("code_parse_file")).toContain("Tree-sitter")
             expect(description("code_get_symbol_context")).toContain("line-numbered")
+            expect(description("code_repository_overview")).toContain("Maven")
             expect((yield* registry.list()).map((tool) => tool.id)).toContain("code_index_project")
+            expect((yield* registry.list()).map((tool) => tool.id)).toContain("code_repository_overview")
           }),
       })
     }),
@@ -206,6 +209,173 @@ describe("code tools", () => {
               status: "error",
               error: { type: "tool.execution", message: expect.stringContaining("Expected string") },
             })
+          }),
+      })
+    }),
+  )
+
+  it.live("inventories Maven and Gradle modules through the registered repository-overview tool", () =>
+    Effect.gen(function* () {
+      const tmp = yield* tmpdirScoped()
+      yield* write(tmp.path, {
+        "pom.xml": [
+          '<project><modelVersion>4.0.0</modelVersion><groupId>com.acme</groupId>',
+          "<artifactId>acme-parent</artifactId><modules><module>orders</module></modules></project>",
+        ].join(""),
+        "orders/pom.xml": [
+          '<project><parent><groupId>com.acme</groupId><artifactId>acme-parent</artifactId></parent>',
+          "<artifactId>orders-service</artifactId></project>",
+        ].join(""),
+        "gradle-app/build.gradle.kts": 'plugins { java }\n',
+        "orders/src/main/resources/application.yml": [
+          "spring:",
+          "  datasource:",
+          "    url: jdbc:postgresql://db.internal/orders",
+          "    password: supersecret-value",
+          "    password: other-secret-value",
+          "feature:",
+          "  orders:",
+          "    enabled: \u0024{ORDERS_ENABLED}",
+        ].join("\n"),
+        "orders/target/classes/application.yml": "spring.datasource.password: generated-output\n",
+        "gradle-app/build/generated/application.yml": "generated.key: value\n",
+      })
+      yield* withCodeTools({
+        directory: tmp.path,
+        body: ({ registry }) =>
+          Effect.gen(function* () {
+            const overview = yield* executeTool(registry, call("code_repository_overview", {}))
+            expect(overview.status).toBe("completed")
+            expect(overview.output.modules).toEqual(
+              expect.arrayContaining([
+                expect.objectContaining({ path: ".", kind: "maven", name: "acme-parent" }),
+                expect.objectContaining({ path: "orders", kind: "maven", name: "orders-service" }),
+                expect.objectContaining({ path: "gradle-app", kind: "gradle" }),
+              ]),
+            )
+            expect(overview.output.modules).toHaveLength(3)
+            expect(overview.output.configs).toHaveLength(1)
+            expect(overview.output.configs[0]).toMatchObject({
+              path: "orders/src/main/resources/application.yml",
+              format: "yaml",
+              duplicates: expect.arrayContaining(["spring.datasource.password"]),
+              references: ["ORDERS_ENABLED"],
+            })
+            expect(overview.output.truncated).toBe(false)
+            expect(text(overview)).toContain("orders-service")
+            // Configuration values, connection strings and generated output never reach the model.
+            expect(text(overview)).not.toContain("supersecret-value")
+            expect(text(overview)).not.toContain("other-secret-value")
+            expect(text(overview)).not.toContain("jdbc:postgresql")
+            expect(JSON.stringify(overview.output)).not.toContain("generated-output")
+          }),
+      })
+    }),
+  )
+
+  it.live("resolves a Spring controller-to-service request trace through registered tools", () =>
+    Effect.gen(function* () {
+      const tmp = yield* tmpdirScoped()
+      const projectID = ProjectSchema.ID.make("code-java-trace")
+      const controller = [
+        "package com.example.api;",
+        "import com.example.service.UserService;",
+        "import org.springframework.web.bind.annotation.*;",
+        "@RestController",
+        '@RequestMapping("/api/users")',
+        "public class TraceController {",
+        "  private final UserService service;",
+        "  public TraceController(UserService service) { this.service = service; }",
+        '  @GetMapping("/{id}")',
+        "  public String find(String id) { return service.find(id); }",
+        "}",
+        "",
+      ].join("\n")
+      const service = [
+        "package com.example.service;",
+        "import com.example.repository.UserRepository;",
+        "import org.springframework.stereotype.Service;",
+        "@Service",
+        "public class UserService {",
+        "  private final UserRepository repository;",
+        "  public UserService(UserRepository repository) { this.repository = repository; }",
+        "  public String find(String id) { return repository.find(id); }",
+        "}",
+        "",
+      ].join("\n")
+      const repository = [
+        "package com.example.repository;",
+        "import org.springframework.stereotype.Repository;",
+        "@Repository",
+        "public class UserRepository {",
+        '  public String find(String id) { return "user:" + id; }',
+        "}",
+        "",
+      ].join("\n")
+      yield* write(tmp.path, {
+        "src/main/java/com/example/api/TraceController.java": controller,
+        "src/main/java/com/example/service/UserService.java": service,
+        "src/main/java/com/example/repository/UserRepository.java": repository,
+      })
+      yield* withCodeTools({
+        directory: tmp.path,
+        projectID,
+        body: ({ registry, index, db }) =>
+          Effect.gen(function* () {
+            yield* seed(db, projectID, tmp.path)
+            yield* index.indexProject({ projectID, directory: AbsolutePath.make(tmp.path) })
+
+            const trace = yield* executeTool(
+              registry,
+              call("code_find_references", { name: "UserService.find" }),
+            )
+            expect(trace.status).toBe("completed")
+            expect(trace.output.definition).toMatchObject({
+              path: "src/main/java/com/example/service/UserService.java",
+              name: "find",
+            })
+            expect(trace.output.references).toEqual(
+              expect.arrayContaining([
+                expect.objectContaining({
+                  path: "src/main/java/com/example/api/TraceController.java",
+                  resolution: "confirmed",
+                }),
+              ]),
+            )
+            expect(trace.output.imports).toEqual(
+              expect.arrayContaining([
+                expect.objectContaining({
+                  path: "src/main/java/com/example/api/TraceController.java",
+                  specifier: "com.example.service.UserService",
+                }),
+              ]),
+            )
+
+            // The service-to-repository hop is resolved separately; it is not inferred from prose.
+            const repositoryHop = yield* executeTool(
+              registry,
+              call("code_find_references", { name: "UserRepository.find" }),
+            )
+            expect(repositoryHop.output.references).toEqual(
+              expect.arrayContaining([
+                expect.objectContaining({ path: "src/main/java/com/example/service/UserService.java" }),
+              ]),
+            )
+
+            const endpoints = yield* executeTool(registry, call("code_find_spring_endpoints", {}))
+            expect(endpoints.output.endpoints).toEqual([
+              expect.objectContaining({ httpMethod: "GET", route: "/api/users/{id}", resolved: true }),
+            ])
+
+            const context = yield* executeTool(
+              registry,
+              call("code_get_symbol_context", {
+                path: "src/main/java/com/example/api/TraceController.java",
+                name: "find",
+              }),
+            )
+            expect(context.status).toBe("completed")
+            expect(text(context)).toContain("service.find(id)")
           }),
       })
     }),
