@@ -58,9 +58,16 @@ external root gains owner rights. The host also precreates the profile
 directories before the launcher applies grants.
 
 This is the launcher/runtime ACL fix. The separate Electron installer/dist ACL
-(D09) remains a packaging follow-up: the e2e harness grants `ALL APPLICATION
-PACKAGES` read/execute on the Electron distribution because the installed
-package does not yet carry that ACE.
+(D09) is now corrected too: the NSIS include grants `ALL APPLICATION PACKAGES`
+(`S-1-15-2-1`) as well as `S-1-15-2-2`, and `afterPack` grants the unpacked build
+the same ACE. Electron 44's installed-directory check requires `S-1-15-2-1`; the
+older include only granted `S-1-15-2-2`, which is why a packaged launch stopped
+with `install_dir_access.cc`.
+
+The packaged application now reaches its renderer with the hardened preferences.
+Its shell still does not become backend-ready on this host, and the NSIS build
+itself failed at the compression stage with `error creating mmap`, so the
+installer scenario was not executed.
 
 ## Verification
 
@@ -75,5 +82,7 @@ package does not yet carry that ACE.
 
 - Drive-letter exhaustion on hosts with many `subst` mappings is reported, not
   worked around; a host with no free letter cannot run a sandboxed execution.
-- D09 installer ACL is not automated; the e2e grant remains a test-harness step.
+- D09 installer ACL is corrected in the packaging configuration but the installer
+  could not be produced on this host (NSIS `mmap` failure); the installer E2E is
+  therefore NOT TESTED.
 - macOS execution is NOT TESTED (no macOS host available).

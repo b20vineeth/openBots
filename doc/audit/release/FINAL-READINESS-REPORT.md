@@ -52,8 +52,8 @@ removed to make the branches combine.
 | D06 | File Activity for scripts | **Resolved on Windows** | SCRIPT-DESKTOP-A mounts summary and panel names `acceptance-artifact.txt` | modified/deleted desktop shots missing |
 | D07 | Junction containment test | Fixed and verified | real junction created, denial asserted, cleanup; 1 pass (17.4s) | — |
 | D08 | Gate 2 drive allocation | Fixed and verified (2 cases infrastructure-blocked) | 20 unit pass; integration 2 pass / 2 blocked by host letter exhaustion | host-specific |
-| D09 | Electron launch ACL | Fixed for tests; installer fix absent | AppContainer package ACE without `ALL APPLICATION PACKAGES`; e2e grants `*S-1-15-2-1:(OI)(CI)(RX)` on Electron dist only | packaging follow-up |
-| D10–D13 | Popup tabs, inventory, targeting | Implemented, **not verified** | `pane.ts` adoption + destroy cleanup; harness still tests legacy popup windows | browser acceptance gap |
+| D09 | Electron launch ACL | **Fixed in packaging; installer E2E blocked** | Installer now grants `S-1-15-2-1` (ALL APPLICATION PACKAGES) and `S-1-15-2-2`; `afterPack` grants the unpacked build. Packaged app reaches renderer and hardened prefs. NSIS compression failed with `Internal compiler error #12345: error creating mmap` on this host | installer not run |
+| D10–D13 | Popup tabs, inventory, targeting | **Harness verified; production pane not accepted** | 54 browser E2E pass against production page/popup implementations. The harness card is not the shipped right-side pane, and packaged launch did not reach the shell/backend-ready state | browser acceptance gap |
 | D14–D16 | CAPTCHA notice, pause/resume | Implemented, **not verified end-to-end** | exact notice + four actions + seven states; live Google NOT TESTED | automation safety gap |
 | D17 | Challenge detection scope | Fixed and verified (unit) | tightened paths/frames; 40 tests pass | — |
 | D18 | Google authentication compatibility | **Not tested** | requires a live account flow | unknown |
@@ -79,6 +79,38 @@ of losing its ownership record.
 
 The earlier stuck-tool signature is covered by two regression tests in
 `packages/core/test/session-execution.test.ts` (42 pass).
+
+## Browser evidence (2026-11-22)
+
+Command (from `packages/desktop`): `bun run test:e2e:browser` after
+`bun run e2e/browser/build.ts`, or `npx playwright test --config
+e2e/browser/playwright.config.ts`.
+
+| Group | Result |
+| --- | --- |
+| Acceptance scenarios 1–4, 6, 8 | **6 pass** |
+| Embedded browser layout, input, history, OIDC, handoff | **33 pass** |
+| Popups, opener session, budget, refused scheme, retry | **6 pass** |
+| Zoom, auto-fit, per-site choice | **8 pass** |
+| Browser process metrics | **1 pass** |
+| Packaged application | **2 pass / 3 fail** — hardened preferences and the shipped pane/operations archive pass; the shell never becomes backend-ready (`Couldn't start OpenBots`, retry screen), so the three lifecycle tests fail |
+| Installer | **skip** — opt-in; NSIS build failed before producing a runnable installer (`mmap` compiler error) |
+
+This is real Chromium driving real pages through the production `createBrowserPage`
+and `createBrowserPopups`; it is not a screenshot or a mock. It does **not** close
+D10–D13, because the harness mounts `session-ui`'s embedded card while the shipped
+app presents the right-side browser pane, and no packaged-pane scenario completed.
+The five failures are recorded as failures, not as skipped or passed.
+
+### D09 correction
+
+Electron 44 refuses to start when the installed directory has an AppContainer ACE
+but no `ALL APPLICATION PACKAGES` (`S-1-15-2-1`) entry. The NSIS include only granted
+`S-1-15-2-2`. It now grants both, and `electron-builder`'s `afterPack` applies the
+same `S-1-15-2-1:(OI)(CI)(RX)` grant to the unpacked build so a packaged launch and
+the packaging test exercise the installed ACL. The packaged application advanced
+past the previous fatal ACL check and reached its renderer with sandbox,
+context isolation, no Node integration and no webview tag.
 
 ## Startup, security, performance
 

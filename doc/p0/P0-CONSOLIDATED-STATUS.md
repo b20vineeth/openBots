@@ -107,12 +107,19 @@ that is not present in this environment; one back/forward case
    A–D but the next scenario occasionally finds no approval card after a cancelled
    run. This is an inter-test application-state race, not a script result failure;
    the suite is recorded per-scenario rather than claimed as one green run.
-2. **D10–D16 acceptance.** The managed-tab path is still not exercised by the
-   existing harness, which reimplements the pane and tests the legacy popup window.
-   Verifying it requires the desktop application against a popup fixture.
-3. **Live Google verification** cannot be claimed from fixtures; it is NOT TESTED.
-4. **macOS** is NOT TESTED (no host).
-5. **`bun run verify:local --all`** was not run in this pass; `bun run check` and the
+2. **D10–D13 browser acceptance.** 54 browser E2E pass against the production page
+   and popup implementations, but the harness mounts the embedded card while the
+   shipped app presents the right-side pane. Two packaged scenarios pass (hardened preferences and the shipped pane/operations
+   archive); three fail because the shell never becomes backend-ready, so the
+   production pane is still not accepted.
+3. **D14–D16 CAPTCHA/auth.** Fixture coverage exists in unit/component tests; live
+   Google/Microsoft flows were not run. Solving CAPTCHAs or spoofing fingerprints was
+   not attempted.
+4. **D09 installer.** The ACL is corrected for both the NSIS install directory and
+   the unpacked build. The installer itself could not be produced on this host:
+   electron-builder's NSIS compressor failed with `error creating mmap`.
+5. **macOS** is NOT TESTED (no host).
+6. **`bun run verify:local --all`** was not run in this pass; `bun run check` and the
    per-package typechecks are green, but that is not equivalent.
 
 ## Gate 1 closure evidence (2026-11-22)
