@@ -1,4 +1,19 @@
 /**
+ * The captcha vendors' own check documents, which are the check wherever they are served from. A
+ * person has to answer these; no agent may drive them.
+ */
+const VERIFICATION_HOSTS = [/^challenges\.cloudflare\.com$/, /^www\.recaptcha\.net$/]
+
+/** Google's "unusual traffic" page, on a search host rather than on the whole host. */
+const GOOGLE_TRAFFIC = /^www\.google\.[a-z.]+$/
+
+/** The account challenge, a step inside the sign-in path rather than the whole host. */
+const GOOGLE_SIGN_IN = /^accounts\.google\.[a-z.]+$/
+
+/** Captcha endpoints, which any site may embed under its own origin. */
+const CAPTCHA_PATHS = ["captcha", "recaptcha", "hcaptcha"]
+
+/**
  * Whether a page is an authentication surface the user, not an agent, must complete.
  *
  * Identity providers render sign-in, consent, and multi-factor steps as ordinary documents, so
@@ -72,4 +87,36 @@ export function authenticationChallenge(url: string, status?: number) {
   const path = parsed.pathname.toLowerCase()
 
   return PATHS.some((segment) => path === segment || path.startsWith(`${segment}/`) || path.includes(`${segment}?`))
+}
+
+/**
+ * Whether a page is a security check that only the person can complete.
+ *
+ * Kept separate from {@link authenticationChallenge}: a sign-in page is a form an agent may fill in
+ * with the user's own credentials, while a verification challenge is a control the site is using to
+ * tell a person from a program. Automation must stop on one of these and wait, never retry it.
+ *
+ * The match stays on the navigation's own evidence - where it went - because the page's contents are
+ * the site's to change.
+ */
+export function verificationChallenge(url: string) {
+  if (!URL.canParse(url)) return false
+  const parsed = new URL(url)
+
+  if (parsed.protocol !== "https:" && parsed.protocol !== "http:") return false
+  const host = parsed.hostname.toLowerCase()
+  const path = parsed.pathname.toLowerCase()
+
+  if (VERIFICATION_HOSTS.some((pattern) => pattern.test(host))) return true
+  if (GOOGLE_TRAFFIC.test(host) && path.startsWith("/sorry")) return true
+  // The account challenge is a step on the sign-in host: its ordinary pages are a sign-in, which the
+  // agent may complete with the user's own credentials.
+  if (GOOGLE_SIGN_IN.test(host) && segments(path).includes("challenge")) return true
+
+  return CAPTCHA_PATHS.some((segment) => segments(path).includes(segment))
+}
+
+/** Path segments, so a word inside a longer segment (`/docs/captcha-guide`) is not a step of its own. */
+function segments(path: string) {
+  return path.split("/").filter((segment) => segment !== "")
 }

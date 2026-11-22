@@ -17,7 +17,7 @@ import { createStore } from "solid-js/store"
 import type { Browser } from "@openbots/plugin-browser/rpc"
 import { createKeyed, useExtension, usePanel, type PanelTab, type MountedSession, type SessionScreen } from "../sdk"
 import { addressParts, connection, loopback, resolveAddress, searches } from "./address"
-import { authenticationChallenge } from "./challenge"
+import { authenticationChallenge, verificationChallenge } from "./challenge"
 import { commentNote, pageNote } from "./comment"
 import { bare, completes, highlight, suggest, type Visit } from "./history"
 import type { Model } from "./model"
@@ -107,7 +107,11 @@ export default function SessionBrowserPane(props: {
   const challenge = createMemo(() => {
     const tab = state()
 
-    return !!tab && address() !== "" && authenticationChallenge(tab.url)
+    if (!tab || address() === "") return false
+
+    // A security check is not a sign-in: the page is telling a person from a program, so the agent
+    // stops here exactly as it does for a login step, and never retries the challenge.
+    return authenticationChallenge(tab.url) || verificationChallenge(tab.url)
   })
 
   // Hand the page to the user once per challenge, so the agent's tools stop while it waits. A
