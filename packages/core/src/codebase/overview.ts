@@ -24,6 +24,8 @@ const ignored = new Set([
   "build",
   "coverage",
   "dist",
+  "generated-sources",
+  "generated-test-sources",
   "node_modules",
   "out",
   "target",
