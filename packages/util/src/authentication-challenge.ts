@@ -108,12 +108,26 @@ export function verificationChallenge(url: string) {
   const path = parsed.pathname.toLowerCase()
 
   if (VERIFICATION_HOSTS.some((pattern) => pattern.test(host))) return true
-  if (GOOGLE_TRAFFIC.test(host) && path.startsWith("/sorry")) return true
+  const parts = segments(path)
+
+  // `www.google.com/sorry/index` is the unusual-traffic checkpoint. The word has to be the step,
+  // not the beginning of an unrelated page such as `/sorry-not-found`.
+  if (GOOGLE_TRAFFIC.test(host) && parts.includes("sorry")) return true
   // The account challenge is a step on the sign-in host: its ordinary pages are a sign-in, which the
   // agent may complete with the user's own credentials.
-  if (GOOGLE_SIGN_IN.test(host) && segments(path).includes("challenge")) return true
+  if (GOOGLE_SIGN_IN.test(host) && (parts.includes("challenge") || parts.includes("speedbump"))) return true
 
-  return CAPTCHA_PATHS.some((segment) => segments(path).includes(segment))
+  return CAPTCHA_PATHS.some((segment) => parts.includes(segment))
+}
+
+/**
+ * Whether one of a page's frames is a verification challenge. A captcha is normally embedded under
+ * the site's own origin, so the top-level URL alone cannot see it; callers pass the URLs Chromium
+ * reports for the page's frames. The same narrow match applies, and an ordinary third-party frame
+ * (an advertisement, a video) is not a challenge.
+ */
+export function frameVerificationChallenge(urls: readonly string[]) {
+  return urls.some((url) => verificationChallenge(url))
 }
 
 /** Path segments, so a word inside a longer segment (`/docs/captcha-guide`) is not a step of its own. */

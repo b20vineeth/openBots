@@ -1,5 +1,9 @@
 import { expect, test } from "bun:test"
-import { authenticationChallenge, verificationChallenge } from "./authentication-challenge.js"
+import {
+  authenticationChallenge,
+  frameVerificationChallenge,
+  verificationChallenge,
+} from "./authentication-challenge.js"
 
 test("a documented status is a challenge", () => {
   expect(authenticationChallenge("https://contoso.example/", 401)).toBe(true)
@@ -64,6 +68,26 @@ test.each([
   "file:///workspace/index.html",
 ])("ordinary page %s is not a security check", (url) => {
   expect(verificationChallenge(url)).toBe(false)
+})
+
+test.each([
+  "https://www.google.com/sorry-not-found",
+  "https://notgoogle.com/sorry/index",
+  "https://accounts.google.com/signin/v2/identifier",
+  "https://contoso.example/challenge",
+  "https://contoso.example/docs/captcha-guide",
+  "https://contoso.example/recaptcha-docs",
+])("near-miss page %s is not a security check", (url) => {
+  expect(verificationChallenge(url)).toBe(false)
+})
+
+test("a challenge embedded in a frame pauses automation too", () => {
+  expect(
+    frameVerificationChallenge(["https://app.contoso.com/dashboard", "https://app.contoso.com/captcha"]),
+  ).toBe(true)
+  expect(
+    frameVerificationChallenge(["https://app.contoso.com/dashboard", "https://www.youtube.com/embed/x"]),
+  ).toBe(false)
 })
 
 test("a verification challenge is not reported as an ordinary sign-in", () => {
