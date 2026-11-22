@@ -119,7 +119,8 @@ const Output = Schema.Struct({
   durationMs: Schema.Number,
   outputPreview: Schema.String,
   outputTruncated: Schema.Boolean,
-  outputFile: Schema.String,
+  /** Present only while the capture file exists; a cancelled run's capture is removed with its shell. */
+  outputFile: Schema.optionalKey(Schema.String),
   artifacts: Schema.Array(Schema.String),
   verification: Schema.Struct({
     status: Schema.Literals(["not_run", "failed"]),
@@ -140,6 +141,7 @@ const render = (output: Output) =>
     `Purpose: ${output.status === "timed_out" ? "timed out" : output.status}`,
     ...(output.error === undefined ? [] : [`Error: ${output.error}`]),
     ...(output.artifacts.length > 0 ? [`Files changed: ${output.artifacts.join(", ")}`] : []),
+    ...(output.outputFile === undefined ? ["The output was not retained."] : []),
     ...(output.retained ? ["The staged script was retained; it requires fresh approval before it can be replayed."] : []),
     ...(output.dryRun === "enforced" ? ["Dry run: read-only; the sandbox denied write access."] : []),
     ...(output.credentials.length > 0 ? [`OB-ENV credentials: ${output.credentials.join(", ")} (values redacted).`] : []),
@@ -448,9 +450,17 @@ export const Plugin = {
                   .recordCommand({ sessionID: context.sessionID, command: display, failed })
                   .pipe(Effect.ignore)
 
-                const reconciled = failed
-                  ? undefined
-                  : yield* changeSet.reconcile(context.sessionID).pipe(Effect.orElseSucceed(() => undefined))
+                // A dry run holds a read-only grant, so it cannot have changed a project file: the
+                // session's earlier changes must not be reported as this run's activity.
+                const reconciled =
+                  failed || dryRun
+                    ? undefined
+                    : yield* changeSet.reconcile(context.sessionID).pipe(Effect.orElseSucceed(() => undefined))
+                // A cancelled run's shell is removed to stop its process, which removes the capture
+                // with it. A path that no longer exists is not an output reference, so the field is
+                // omitted instead of naming a deleted file.
+                const outputFile = settled.info.file
+                const captured = yield* Effect.promise(() => Bun.file(outputFile).exists())
                 const output: Output = {
                   executionId: id,
                   language: ScriptPython.language,
@@ -459,10 +469,17 @@ export const Plugin = {
                   durationMs,
                   outputPreview: redact(settled.capture?.output ?? "", granted),
                   outputTruncated: settled.capture?.truncated ?? false,
-                  outputFile: settled.info.file,
+                  ...(captured ? { outputFile } : {}),
                   artifacts: [...(reconciled?.paths ?? [])],
                   verification: failed
-                    ? { status: "failed", detail: timedOut ? "The script exceeded its timeout." : `Exit code ${exit ?? "unknown"}.` }
+                    ? {
+                        status: "failed",
+                        detail: cancelled
+                          ? "The script was cancelled before it finished."
+                          : timedOut
+                            ? "The script exceeded its timeout."
+                            : `Exit code ${exit ?? "unknown"}.`,
+                      }
                     : { status: "not_run", detail: "A completed script is not a verified task; run the project's checks." },
                   ...(timedOut ? { error: `The script exceeded its ${timeout} ms timeout.` } : {}),
                   ...(cancelled ? { error: "The script was cancelled." } : {}),
@@ -484,6 +501,9 @@ export const Plugin = {
                     dryRun: output.dryRun,
                     credentials: credentialNames,
                     changedFiles: output.artifacts,
+                    // File Activity reads a tool's recorded files from its metadata, so the files this
+                    // execution changed are visible there without a second activity service.
+                    files: output.artifacts.map((file) => ({ file })),
                     evidence: [
                       {
                         kind: "command",

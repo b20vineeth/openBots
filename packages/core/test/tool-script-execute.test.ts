@@ -115,8 +115,15 @@ const at = <A, E, R>(directory: string, body: () => Effect.Effect<A, E, R>) =>
     )
   })
 
-/** A shell capture is `<data>/shell/<project>/<id>.out`, so its path names the data directory. */
-const dataOf = (outputFile: string) => path.dirname(path.dirname(path.dirname(outputFile)))
+/**
+ * A shell capture is `<data>/shell/<project>/<id>.out`, so its path names the data directory.
+ *
+ * A run that reported no capture is a failure of the run under test, never a reason to skip a check.
+ */
+const dataOf = (outputFile: string | undefined) => {
+  if (outputFile === undefined) throw new Error("The run reported no capture file")
+  return path.dirname(path.dirname(path.dirname(outputFile)))
+}
 
 const withProject = <A, E, R>(body: (root: string) => Effect.Effect<A, E, R>) =>
   Effect.gen(function* () {
@@ -156,8 +163,10 @@ type ScriptOutput = {
   durationMs: number
   outputPreview: string
   outputTruncated: boolean
-  outputFile: string
+  outputFile?: string
   artifacts: readonly string[]
+  /** The `files` a tool records for File Activity, which is the same list as its artifacts. */
+  files: readonly { readonly file: string }[]
   verification: { status: string; detail?: string }
   error?: string
   scriptHash: string
@@ -167,6 +176,12 @@ type ScriptOutput = {
 }
 
 const output = (result: ToolExecution) => result.output as ScriptOutput
+
+/** The reported capture path, or a failure: a run that reported none must not skip the check. */
+const captureOf = (value: ScriptOutput) => {
+  if (value.outputFile === undefined) throw new Error(`The ${value.status} run reported no capture file`)
+  return value.outputFile
+}
 
 /** The test host has one project per instance, so its store is the single directory under `script`. */
 const storeOf = (data: string) =>
@@ -508,36 +523,82 @@ describe("live Python execution", () => {
           expect(result.status).toBe("completed")
           expect(value.dryRun).toBe("enforced")
           expect(value.outputPreview).toContain("--dry-run")
+          // A read-only run changed nothing, so it reports no artifacts and no file activity: the
+          // session's earlier changes are not this run's.
+          expect(value.artifacts).toEqual([])
+          expect(result.metadata?.files).toEqual([])
         }),
       ),
     ),
   120_000)
 
-  it.effect("denies network access from inside the sandbox", () =>
+  it.effect("denies a network endpoint that the host itself can reach", () =>
     withProject((root) =>
       at(root, () =>
         Effect.gen(function* () {
           reset()
+          // Reviewer finding: the previous version connected to 1.1.1.1, so a machine with no route
+          // to the internet produced "connection refused" for reasons unrelated to confinement. The
+          // endpoint here is a listener this test owns, proven reachable from the host, so a refusal
+          // can only come from the execution's own confinement. No connection may reach the listener.
+          const accepted: string[] = []
+          const listener = Bun.listen({
+            hostname: "127.0.0.1",
+            port: 0,
+            socket: {
+              open: () => {
+                accepted.push("accepted")
+              },
+              data: () => {},
+            },
+          })
+          const reachable = yield* Effect.promise(() =>
+            Bun.connect({
+              hostname: "127.0.0.1",
+              port: listener.port,
+              socket: { data: () => {}, open: () => {}, close: () => {}, connectError: () => {} },
+            }).then(
+              (socket) => {
+                socket.end()
+                return true
+              },
+              () => false,
+            ),
+          )
+          // The host probe is the listener's only accepted connection; the script may add none.
+          accepted.length = 0
+          expect(reachable, "the host cannot reach its own listener, so denial would prove nothing").toBe(true)
+
           const result = yield* run({
             language: "python",
             source: [
-              "import socket",
+              "import socket, sys",
+              "port = int(sys.argv[1])",
               "try:",
-              "    socket.create_connection(('1.1.1.1', 443), timeout=5)",
+              "    connection = socket.create_connection(('127.0.0.1', port), timeout=5)",
+              "    connection.close()",
               "    print('network reachable')",
-              "except OSError:",
-              "    print('network denied')",
+              "except PermissionError as error:",
+              "    print('network denied permission', error.errno)",
+              "except OSError as error:",
+              "    print('network denied other', type(error).__name__, getattr(error, 'winerror', ''), error.errno)",
             ].join("\n"),
             purpose: "network denial",
-          })
+            args: [String(listener.port)],
+          }).pipe(Effect.ensuring(Effect.sync(() => listener.stop(true))))
           const value = output(result)
 
-          // The AppContainer has no network capability, so denial is structural: the connection must
-          // fail for the script itself, not for a wrapper that happened to block the call.
+          // The script ran to completion and reported the denial itself, so this is not a wrapper or
+          // an execution that never started.
           expect(result.status, result.error?.message).toBe("completed")
-          expect(value.exit).toBe(0)
+          expect(value.exit, value.outputPreview).toBe(0)
           expect(value.outputPreview).toContain("network denied")
           expect(value.outputPreview).not.toContain("network reachable")
+          // A refusal that is a timeout would pass on a network-less host, which is the false pass
+          // this test exists to prevent.
+          expect(value.outputPreview).not.toContain("timed out")
+          // Nothing reached the endpoint: denial happened before any packet left the execution.
+          expect(accepted).toEqual([])
         }),
       ),
     ),
@@ -593,6 +654,11 @@ describe("live Python execution", () => {
       at(root, () =>
         Effect.gen(function* () {
           reset()
+          // One harmless run locates this project's managed store, because a cancelled execution no
+          // longer reports a capture path to derive it from.
+          const baseline = yield* run({ language: "python", source: "print('baseline')", purpose: "store lookup" })
+          const base = yield* storeOf(dataOf(output(baseline).outputFile))
+          reset()
           const jobs = yield* Job.Service
           const shells = yield* Shell.Service
           const fiber = yield* run({
@@ -627,12 +693,16 @@ describe("live Python execution", () => {
           expect(result.status, result.error?.message).toBe("completed")
           expect(value.status).toBe("cancelled")
           expect(value.error).toContain("cancelled")
+          // Reviewer finding: the result used to name the capture file that cancelling the run had
+          // already removed. A cancelled execution now reports no output reference at all, and its
+          // verification says why instead of reporting an unknown exit code.
+          expect(value.outputFile).toBeUndefined()
+          expect(value.verification.detail).toContain("cancelled")
           // Well inside the sixty-second script and its two-minute deadline: the process ended
           // because the job was cancelled, not because a timeout fired.
           expect(Date.now() - started).toBeLessThan(30_000)
           expect((yield* shells.list()).filter((info) => info.id === target!.id)).toEqual([])
           expect((yield* jobs.get(target!.id))?.status).toBe("cancelled")
-          const base = yield* storeOf(dataOf(value.outputFile))
           const entries = yield* Effect.promise(() => fs.readdir(base).catch(() => [] as string[]))
           expect(entries).toEqual([])
         }),
@@ -725,7 +795,7 @@ describe("live Python execution", () => {
           expect((assertions[0]?.metadata?.script as { credentialScope: unknown }).credentialScope).toBe("global")
           expect(JSON.stringify(assertions[0]?.metadata)).not.toContain(secret)
           // The capture outlives the run, so it is redacted too.
-          const capture = yield* Effect.promise(() => fs.readFile(value.outputFile, "utf8"))
+          const capture = yield* Effect.promise(() => fs.readFile(captureOf(value), "utf8"))
           expect(capture).not.toContain(secret)
         }),
       ),
