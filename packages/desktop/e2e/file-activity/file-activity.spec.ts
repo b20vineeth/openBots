@@ -15,18 +15,27 @@ import { createProviderFixture } from "../support/quote-provider"
  */
 
 const provider = createProviderFixture()
+
 let harness: QuoteHarness
+
 let sessionID = ""
+
 const project = "Response Changes"
+
 const prompt = "Write src/activity.ts"
+
 // A throwaway git workspace: recorded diffs compare against a real repository, and no tool ever writes
 // into the machine's own home directory.
 const workspace = mkdtempSync(path.join(tmpdir(), "openbots-response-changes-"))
 
 const page = () => harness.page!
+
 const summaries = () => page().locator('[data-component="response-changes-summary"]')
+
 const summary = () => summaries().last()
+
 const panel = () => page().locator('[data-component="response-changes-panel"]')
+
 const fileRows = () => panel().locator('[data-slot="response-changes-file"]')
 
 /** The first message on screen, with its offset from the transcript viewport. */
@@ -36,6 +45,7 @@ async function viewportAnchor() {
 
     if (!scroller) return undefined
     const root = scroller.getBoundingClientRect()
+
     const node = [...scroller.querySelectorAll<HTMLElement>("[data-message-id]")].find((element) => {
       const rect = element.getBoundingClientRect()
 
@@ -50,6 +60,7 @@ async function openPanel() {
   await expect(summary()).toBeVisible({ timeout: 120_000 })
   await summary().click()
   await expect(panel()).toBeVisible()
+  await harness.capture("response-changes-panel-component", { locator: panel() })
 }
 
 test.describe.configure({ mode: "serial" })
@@ -71,6 +82,7 @@ test.beforeAll(async () => {
     roots: [workspace],
     defaultRoot: workspace,
   })
+
   expect(created.status).toBeLessThan(300)
   sessionID = await harness.openNewSession(project)
 
@@ -108,7 +120,7 @@ test("OB-RC-01 a response shows one compact summary row and no inline file activ
 
   const box = await summary().boundingBox()
   expect(box?.height ?? 0).toBeLessThanOrEqual(32)
-  await harness.capture("response-changes-summary")
+  await harness.capture("response-changes-summary", { phase: "before", note: "summary before opening the panel" })
 })
 
 test("OB-RC-02 the summary opens the response panel with its files, totals and recorded diff", async () => {
@@ -116,17 +128,20 @@ test("OB-RC-02 the summary opens the response panel with its files, totals and r
   const constraint = await page().addStyleTag({
     content: '[data-slot="session-timeline-scroll"] .scroll-view__viewport{max-height:160px !important}',
   })
+
   const scroller = page().locator('[data-slot="session-timeline-scroll"] .scroll-view__viewport')
   await expect
     .poll(() => scroller.evaluate((element) => element.scrollHeight - element.clientHeight), { timeout: 10_000 })
     .toBeGreaterThan(40)
   const scrollerBox = await scroller.boundingBox()
+
   if (scrollerBox) {
     await page().mouse.move(scrollerBox.x + scrollerBox.width / 2, scrollerBox.y + scrollerBox.height / 2)
     await page().mouse.wheel(0, 400)
     await page().mouse.wheel(0, -350)
     await expect.poll(() => scroller.evaluate((element) => element.scrollTop), { timeout: 10_000 }).toBeGreaterThan(0)
   }
+
   const before = await viewportAnchor()
   expect(before).toBeDefined()
 
@@ -212,12 +227,14 @@ test("OB-RC-04 the panel follows the themes and becomes an overlay in a narrow w
 
   await page().evaluate(() => window.resizeTo(1000, 700))
   await expect(page().locator('[data-slot="response-changes-overlay"]')).toBeVisible({ timeout: 10_000 })
+
   const layout = await page().evaluate(() => {
     const chat = document.querySelector('[data-slot="session-chat-panel"]')?.getBoundingClientRect()
     const overlay = document.querySelector('[data-slot="response-changes-overlay"]')?.getBoundingClientRect()
 
     return { chatWidth: chat?.width ?? 0, overlayWidth: overlay?.width ?? 0, viewport: window.innerWidth }
   })
+
   expect(layout.overlayWidth).toBeGreaterThan(0)
   expect(layout.chatWidth).toBeGreaterThan(layout.viewport * 0.5)
   await harness.capture("response-changes-narrow-overlay")

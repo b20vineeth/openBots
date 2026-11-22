@@ -1,0 +1,15 @@
+{
+  "testCaseID": "VISUAL-MERMAID a diagram renders in the real conversation",
+  "executionID": "07d5189435cd7700648c-8e5b63d6a31c18fbc010",
+  "commit": "baae59a0f347c2ca67f8f21ab0cba9eeb884bf6e",
+  "platform": "win32-x64",
+  "timestamp": "2026-11-22T08:09:45.502Z",
+  "outcome": "failed",
+  "feature": "script-execution",
+  "testRunID": "20261122T080931Z-baae59a",
+  "file": "doc/audit/screenshots/script-execution/20261122T080931Z-baae59a/visual-mermaid-a-diagram-renders-in-the-real-conversation--failure.png",
+  "source": "window",
+  "step": "failure",
+  "phase": "failure",
+  "note": "Error: expect(locator).toBeVisible() failed\n\nLocator: locator('[data-component=\"visualization\"][data-kind=\"mermaid\"]').last().locator('svg')\nExpected: visible\nError: strict mode violation: locator('[data-component=\"visualization\"][data-kind=\"mermaid\"]').last().locator('svg') resolved to 10 elements:\n    1) <svg width=\"14\" height=\"14\" fill=\"none\" stroke-width=\"1.4\" viewBox=\"0 0 16 16\" stroke=\"currentColor\">…</svg> aka locator('header > span > svg')\n    2) <svg width=\"14\" height=\"14\" aria-hidden=\"true\" viewBox=\"0 0 16 16\">…</svg> aka getByRole('button', { name: 'Zoom out' })\n    3) <svg width=\"14\" height=\"14\" aria-hidden=\"true\" viewBox=\"0 0 16 16\">…</svg> aka getByRole('button', { name: 'Zoom in' })\n    4) <svg width=\"16\" height=\"16\" fill=\"none\" aria-hidden=\"true\" viewBox=\"0 0 20 20\" data-slot=\"icon-svg\" xmlns=\"http://www.w3.org/2000/svg\">…</svg> aka getByRole('button', { name: 'Reset zoom' })\n    5) <svg width=\"16\" height=\"16\" fill=\"none\" aria-hidden=\"true\" viewBox=\"0 0 16 16\" data-slot=\"icon-svg\" xmlns=\"http://www.w3.org/2000/svg\">…</svg> aka getByRole('button', { name: 'Fit to view' })\n    6) <svg width=\"14\" height=\"14\" aria-hidden=\"true\" viewBox=\"0 0 16 16\">…</svg> aka getByRole('button', { name: 'Open fullscreen preview' })\n    7) <svg width=\"16\" height=\"16\" fill=\"none\" aria-hidden=\"true\" viewBox=\"0 0 16 16\" data-slot=\"icon-svg\" xmlns=\"http://www.w3.org/2000/svg\">…</svg> aka getByRole('button', { name: 'View source' })\n    8) <svg width=\"16\" height=\"16\" fill=\"none\" aria-hidden=\"true\" viewBox=\"0 0 16 16\" data-slot=\"icon-svg\" xmlns=\"http://www.w3.org/2000/svg\">…</svg> aka getByRole('button', { name: 'Copy source' })\n    9) <svg width=\"14\" height=\"14\" aria-hidden=\"true\" viewBox=\"0 0 16 16\">…</svg> aka getByRole('button', { name: 'Export SVG' })\n    10) <svg width=\"14\" height=\"14\" aria-hidden=\"true\" viewBox=\"0 0 16 16\">…</svg> aka getByRole('button', { name: 'Export PNG' })\n\nCall log:\n  - Expect \"toBeVisible\" with timeout 30000ms\n  - waiting for locator('[data-compon"
+}

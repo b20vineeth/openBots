@@ -2,12 +2,17 @@ import { _electron as electron, expect, test, type ElectronApplication, type Pag
 import electronPath from "electron"
 import { mkdir, writeFile } from "node:fs/promises"
 import path from "node:path"
+import { allowElectronSandbox } from "../support/electron-access"
+import { captureEvidence } from "../support/evidence"
 
 const main = path.join(import.meta.dirname, "out", "main", "index.mjs")
+
 const artifacts = path.join(import.meta.dirname, "artifacts")
 
 let app: ElectronApplication
+
 let page: Page
+
 let origin: string
 
 type PopupInfo = {
@@ -26,9 +31,13 @@ type PopupInfo = {
 }
 
 const popups = () => page.evaluate(() => window.harness.popupInfo() as Promise<PopupInfo[]>)
+
 const open = (url: string) => page.evaluate((url) => window.harness.popupOpen(url), url)
+
 const act = (action: string) => page.evaluate((action) => window.harness.popupAct(action), action)
+
 const navigate = (url: string) => page.evaluate((url) => window.harness.popupNavigate(url), url)
+
 const viewText = (id: string, script: string) =>
   page.evaluate(
     ({ id, script }) => window.harness.viewEval(id, script) as Promise<string | undefined>,
@@ -41,12 +50,23 @@ async function shot(name: string, theme: "light" | "dark") {
   }, theme)
   await page.waitForTimeout(300)
   const data = await page.evaluate(() => window.harness.popupShot())
+
   if (!data) throw new Error("the popup could not be captured")
+  const info = test.info()
+  await captureEvidence({
+    name,
+    feature: "browser",
+    testCaseID: info.title,
+    executionID: info.testId,
+    image: Buffer.from(data, "base64"),
+    source: "window",
+  })
   await mkdir(artifacts, { recursive: true })
   await writeFile(path.join(artifacts, `${name}.png`), Buffer.from(data, "base64"))
 }
 
 test.beforeEach(async () => {
+  allowElectronSandbox(path.dirname(String(electronPath)))
   app = await electron.launch({ executablePath: electronPath as unknown as string, args: [main] })
   page = await app.firstWindow()
   await page.waitForFunction(() => typeof window.harness !== "undefined")
@@ -88,10 +108,21 @@ test("an approved window.open opens a managed popup with browser chrome", async 
 
   await shot("popup-dark", "dark")
   const pageShot = await page.evaluate(() => window.harness.popupPageShot())
+
   if (pageShot) {
+    const info = test.info()
+    await captureEvidence({
+      name: "popup-page",
+      feature: "browser",
+      testCaseID: info.title,
+      executionID: info.testId,
+      base64: pageShot,
+      source: "browser-tab",
+    })
     await mkdir(artifacts, { recursive: true })
     await writeFile(path.join(artifacts, "popup-page.png"), Buffer.from(pageShot, "base64"))
   }
+
   await shot("popup-light", "light")
 
   await act("close")

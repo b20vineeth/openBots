@@ -8,7 +8,9 @@ export default defineConfig({
   expect: { timeout: 30_000 },
   fullyParallel: false,
   workers: 1,
-  reporter: [["list"]],
+  reporter: [["list"], ["../support/evidence-reporter.ts", { feature: "lifecycle" }]],
+  globalSetup: "../support/evidence-global-setup.ts",
+  use: { screenshot: "only-on-failure" },
   outputDir: "artifacts/results",
   // A failure is diagnosed from the run it happened in.
   trace: "retain-on-failure",

@@ -1,0 +1,17 @@
+[
+  {
+    "testCaseID": "SCRIPT-DESKTOP-A a successful script shows its execution and its created file",
+    "executionID": "07d5189435cd7700648c-0c33fa822f4211ff671d",
+    "commit": "baae59a0f347c2ca67f8f21ab0cba9eeb884bf6e",
+    "platform": "win32-x64",
+    "timestamp": "2026-11-22T08:03:21.812Z",
+    "outcome": "failed",
+    "feature": "script-execution",
+    "testRunID": "20261122T080308Z-baae59a",
+    "file": "doc/audit/screenshots/script-execution/20261122T080308Z-baae59a/script-desktop-a-a-successful-script-shows-its-execution-and-its-created-file--failure.png",
+    "source": "window",
+    "step": "failure",
+    "phase": "failure",
+    "note": "Error: An agent-controlled command runs only inside verified confinement. No verified confinement driver is available: the AppContainer launcher is not verified: launcher_missing The command was refused rather than run unrestricted (the AppContainer launcher is not verified: launcher_missing).\n\nexpect(received).toBe(expected) // Object.is equality\n\nExpected: \"completed\"\nReceived: \"error\""
+  }
+]

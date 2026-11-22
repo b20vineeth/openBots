@@ -1,0 +1,9 @@
+{
+  "runID": "20261122T0845Z-a783211",
+  "startedAt": "2026-11-22T08:36:25.362Z",
+  "commit": "a7832112853911131631064babd34383a95002c4",
+  "platform": "win32-x64",
+  "ci": "local",
+  "feature": "script-recovery",
+  "directory": "doc/audit/screenshots/script-recovery/20261122T0845Z-a783211"
+}

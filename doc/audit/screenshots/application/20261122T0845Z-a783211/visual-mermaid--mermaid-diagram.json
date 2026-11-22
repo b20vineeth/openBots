@@ -1,0 +1,15 @@
+{
+  "testCaseID": "VISUAL-MERMAID",
+  "executionID": "07d5189435cd7700648c-8e5b63d6a31c18fbc010",
+  "commit": "a7832112853911131631064babd34383a95002c4",
+  "platform": "win32-x64",
+  "timestamp": "2026-11-22T08:33:00.647Z",
+  "outcome": "passed",
+  "feature": "application",
+  "testRunID": "20261122T0845Z-a783211",
+  "file": "doc/audit/screenshots/application/20261122T0845Z-a783211/visual-mermaid--mermaid-diagram.png",
+  "source": "component",
+  "step": "mermaid-diagram",
+  "phase": "step",
+  "note": "the Mermaid renderer's own diagram, not a storybook fixture"
+}

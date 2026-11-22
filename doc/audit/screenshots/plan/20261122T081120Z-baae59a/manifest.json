@@ -1,0 +1,45 @@
+[
+  {
+    "testCaseID": "TODO-E2E-01 a complex request generates one automatic checklist",
+    "executionID": "0bcf17a0c6512d46058b-cf8e95ac880b7016a0e6",
+    "commit": "baae59a0f347c2ca67f8f21ab0cba9eeb884bf6e",
+    "platform": "win32-x64",
+    "timestamp": "2026-11-22T08:11:38.919Z",
+    "outcome": "passed",
+    "feature": "plan",
+    "testRunID": "20261122T081120Z-baae59a",
+    "file": "doc/audit/screenshots/plan/20261122T081120Z-baae59a/todo-e2e-01-a-complex-request-generates-one-automatic-checklist--todo-01-generated-dark.png",
+    "source": "window",
+    "step": "todo-01-generated-dark",
+    "phase": "step"
+  },
+  {
+    "testCaseID": "TODO-E2E-02 the checklist reports persisted progress and collapses",
+    "executionID": "0bcf17a0c6512d46058b-4ddf4157958d76662d9a",
+    "commit": "baae59a0f347c2ca67f8f21ab0cba9eeb884bf6e",
+    "platform": "win32-x64",
+    "timestamp": "2026-11-22T08:12:21.895Z",
+    "outcome": "failed",
+    "feature": "plan",
+    "testRunID": "20261122T081120Z-baae59a",
+    "file": "doc/audit/screenshots/plan/20261122T081120Z-baae59a/todo-e2e-02-the-checklist-reports-persisted-progress-and-collapses--failure.png",
+    "source": "window",
+    "step": "failure",
+    "phase": "failure",
+    "note": "Error: expect(locator).toHaveAttribute(expected) failed\n\nLocator:  locator('[data-component=\"todo-checklist\"]')\nExpected: \"false\"\nReceived: \"true\"\nTimeout:  30000ms\n\nCall log:\n  - Expect \"toHaveAttribute\" with timeout 30000ms\n  - waiting for locator('[data-component=\"todo-checklist\"]')\n    62 × locator resolved to <section data-open=\"true\" data-state=\"warning\" data-complete=\"true\" aria-label=\"To-Do Checklist\" data-component=\"todo-checklist\">…</section>\n       - unexpected value \"true\"\n"
+  },
+  {
+    "testCaseID": "TODO-E2E-10 the checklist stays inside the assistant turn below its reply",
+    "executionID": "0bcf17a0c6512d46058b-12ae720f8c71f3a03944",
+    "commit": "baae59a0f347c2ca67f8f21ab0cba9eeb884bf6e",
+    "platform": "win32-x64",
+    "timestamp": "2026-11-22T08:11:51.000Z",
+    "outcome": "passed",
+    "feature": "plan",
+    "testRunID": "20261122T081120Z-baae59a",
+    "file": "doc/audit/screenshots/plan/20261122T081120Z-baae59a/todo-e2e-10-the-checklist-stays-inside-the-assistant-turn-below-its-reply--todo-10-inline-checklist.png",
+    "source": "window",
+    "step": "todo-10-inline-checklist",
+    "phase": "step"
+  }
+]

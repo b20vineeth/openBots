@@ -1,30 +1,41 @@
 import { _electron as electron, expect, test, type ElectronApplication, type Page } from "@playwright/test"
 import electronPath from "electron"
 import { allowElectronSandbox } from "../support/electron-access"
+import { captureEvidence, type Source } from "../support/evidence"
 import { mkdir, writeFile } from "node:fs/promises"
 import path from "node:path"
 
 const shots = path.join(import.meta.dirname, "..", "..", "..", "..", "node_modules", ".cache", "browser-e2e")
+
 const main = path.join(import.meta.dirname, "out", "main", "index.mjs")
 
 type Rect = { x: number; y: number; width: number; height: number }
+
 type Mount = { sessionID?: string; tabID?: string; label?: string; resolve?: "page" | "none" | "pending" | "unauthorized" }
 
 const SESSION = "ses_harness"
+
 const TAB_A = `tab_${"a".repeat(8)}-aaaa-4aaa-8aaa-${"a".repeat(12)}`
+
 const TAB_B = `tab_${"b".repeat(8)}-bbbb-4bbb-8bbb-${"b".repeat(12)}`
 
 let app: ElectronApplication
+
 let page: Page
+
 /** The window's zoom: native views take DIPs while the renderer measures CSS px. */
 let zoom = 1
 
 const state = (id: string) => page.evaluate((id) => window.harness.state(id), id)
+
 const text = (id: string) => page.evaluate((id) => window.harness.text(id), id)
+
 const views = () => page.evaluate(() => window.harness.views())
+
 const near = (actual: number, expected: number, tolerance = 2) => Math.abs(actual - expected) <= tolerance
 
 const open = (tabID: string, sessionID = SESSION) => page.evaluate(({ sessionID, tabID }) => window.harness.open(sessionID, tabID), { sessionID, tabID })
+
 const close = (tabID: string, sessionID = SESSION) => page.evaluate(({ sessionID, tabID }) => window.harness.close(sessionID, tabID), { sessionID, tabID })
 
 /** The card's viewport box in DIPs, which is the space native bounds are measured in. */
@@ -48,6 +59,7 @@ async function presented(id: string, key: string) {
       async () => {
         const target = await box(key)
         const value = await state(id)
+
         if (!target || !value?.visible) return false
 
         return (
@@ -65,19 +77,31 @@ async function presented(id: string, key: string) {
 /** Mounts a card and waits for the page it asks for to be laid out where its viewport is. */
 async function mount(key: string, mount: Mount) {
   await page.evaluate(({ key, mount }) => window.harnessUI.mount(key, mount), { key, mount })
+
   if (mount.resolve === "none" || mount.resolve === "pending" || mount.resolve === "unauthorized") return undefined
 
   const user = mount.sessionID ?? SESSION
+
   const id = await page.evaluate(
     ({ user, tabID }) => window.harness.lookup(user, tabID).then((result) => result.embed),
     { user, tabID: mount.tabID },
   )
+
   await presented(id, key)
 
   return id
 }
 
-async function shot(name: string, data: string) {
+async function shot(name: string, data: string, source: Source = "window") {
+  const info = test.info()
+  await captureEvidence({
+    name,
+    feature: "browser",
+    testCaseID: info.title,
+    executionID: info.testId,
+    base64: data,
+    source,
+  })
   await mkdir(shots, { recursive: true })
   await writeFile(path.join(shots, `${name}.png`), Buffer.from(data, "base64"))
 }
@@ -85,6 +109,7 @@ async function shot(name: string, data: string) {
 async function roomForCards() {
   await page.evaluate(() => {
     document.getElementById("before")!.style.height = "0px"
+
     return window.harness.resize(1000, 1000)
   })
 }
@@ -116,10 +141,11 @@ test("a real Chromium page renders where the chat card asks for it", async () =>
   expect(value.title).toBe(`Harness fixture ${TAB_A}`)
   expect(await page.evaluate(() => window.harnessUI.placeholderVisible("card-a"))).toBe(false)
 
-  await shot("card", (await page.screenshot()).toString("base64"))
-  await shot("page", (await page.evaluate((id) => window.harness.capture(id), id))!)
+  await shot("card", (await page.screenshot()).toString("base64"), "component")
+  await shot("page", (await page.evaluate((id) => window.harness.capture(id), id))!, "browser-tab")
   const windowShot = await page.evaluate(() => window.harness.windowShot())
-  if (windowShot) await shot("window", windowShot)
+
+  if (windowShot) await shot("window", windowShot, "window")
 })
 
 test("a partially scrolled page is clipped to the visible chat region", async () => {
@@ -137,6 +163,7 @@ test("a partially scrolled page is clipped to the visible chat region", async ()
 
   expect((await state(id))?.visible).toBe(true)
   const windowShot = await page.evaluate(() => window.harness.windowShot())
+
   if (windowShot) await shot("partially-clipped", windowShot)
 })
 
@@ -234,11 +261,12 @@ test("a second resolved card takes the page and the first card stops presenting"
     .poll(async () => {
       const value = await state(second)
       const target = (await box("card-b"))!
+
       return !!value && value.visible && near(value.bounds.y, target.y)
     })
     .toBe(true)
 
-  await shot("takeover", (await page.screenshot()).toString("base64"))
+  await shot("takeover", (await page.screenshot()).toString("base64"), "component")
 })
 
 test("take control and return to AI switch ownership", async () => {
@@ -257,7 +285,7 @@ test("take control and return to AI switch ownership", async () => {
   // The handoff never recreates the page.
   expect(await views()).toHaveLength(1)
   expect((await state(id))?.visible).toBe(true)
-  await shot("user-control", (await page.screenshot()).toString("base64"))
+  await shot("user-control", (await page.screenshot()).toString("base64"), "component")
 })
 
 test("expanding the card grows the page with it", async () => {
@@ -373,11 +401,12 @@ test("two tabs in one chat show their own pages", async () => {
   ])
 
   // Each tab's own page, and the real window with the first card's page composited over it.
-  await shot("two-tabs-a", (await page.evaluate((id) => window.harness.capture(id), first))!)
-  await shot("two-tabs-b", (await page.evaluate((id) => window.harness.capture(id), second))!)
+  await shot("two-tabs-a", (await page.evaluate((id) => window.harness.capture(id), first))!, "browser-tab")
+  await shot("two-tabs-b", (await page.evaluate((id) => window.harness.capture(id), second))!, "browser-tab")
   await page.evaluate(() => window.harnessUI.scrollTo(240))
   const windowShot = await page.evaluate(() => window.harness.windowShot())
-  if (windowShot) await shot("two-tabs-window", windowShot)
+
+  if (windowShot) await shot("two-tabs-window", windowShot, "window")
 })
 
 test("cards for one tab share a single page and hand it back", async () => {
@@ -517,6 +546,7 @@ test("the user's back, forward and reload drive the same page", async () => {
       ),
     id,
   )) as { x: number; y: number }
+
   await page.evaluate(({ id, point }) => window.harness.click(id, point.x, point.y), { id, point: link })
   await expect.poll(async () => (await state(id))?.url).toContain("/next")
 
@@ -533,7 +563,7 @@ test("the user's back, forward and reload drive the same page", async () => {
   await expect.poll(async () => (await state(id))?.title).toBe(`Second page ${TAB_A}`)
   expect(await views()).toHaveLength(1)
 
-  await shot("history", (await page.screenshot()).toString("base64"))
+  await shot("history", (await page.screenshot()).toString("base64"), "component")
 })
 
 test("the user scrolls the page in both directions", async () => {
@@ -673,7 +703,7 @@ test("a refused handoff says why and leaves the agent in control", async () => {
   await expect(card.locator('[data-slot="embedded-browser-request-error"]')).toBeVisible()
   await expect(card.getByText("Take Control")).toBeVisible()
   expect(await page.evaluate(() => window.harnessUI.ownership())).toEqual([])
-  await shot("handoff-refused", (await page.screenshot()).toString("base64"))
+  await shot("handoff-refused", (await page.screenshot()).toString("base64"), "component")
 })
 
 test("a navigation the host refuses says so and keeps the page", async () => {

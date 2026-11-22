@@ -1,9 +1,10 @@
-import { _electron as electron, expect, type ElectronApplication, type Page } from "@playwright/test"
+import { _electron as electron, expect, test, type ElectronApplication, type Locator, type Page } from "@playwright/test"
 import electronPath from "electron"
 import { existsSync, mkdirSync, readFileSync } from "node:fs"
 import path from "node:path"
 import { createIsolatedBackend } from "../support/backend"
 import { allowElectronSandbox } from "../support/electron-access"
+import { captureEvidence, type Outcome, type Phase } from "../support/evidence"
 import type { QuoteProvider } from "../support/quote-provider"
 
 /**
@@ -11,7 +12,7 @@ import type { QuoteProvider } from "../support/quote-provider"
  *
  * Each harness owns a throwaway profile, one isolated backend and the deterministic provider the
  * profile's configuration names. Nothing reads the machine's own project, session or credential
- * state. Screenshots and renderer errors stay under `artifacts/` as evidence.
+ * state. Screenshots go to the run-scoped evidence tree; renderer errors stay with the harness.
  */
 
 const main = path.join(import.meta.dirname, "..", "..", "out", "main", "index.js")
@@ -28,7 +29,19 @@ const cliDev = existsSync(bundledCli)
   ? undefined
   : (process.env.openbots_DESKTOP_CLI_DEV ?? path.join(import.meta.dirname, "..", "..", "..", "cli"))
 
-const defaultArtifacts = path.join(import.meta.dirname, "artifacts")
+function currentTest() {
+  try {
+    const info = test.info()
+
+    return {
+      testCaseID: info.title,
+      feature: path.basename(path.dirname(info.file)),
+      executionID: info.testId,
+    }
+  } catch {
+    return { testCaseID: "application", feature: "application", executionID: "test-run" }
+  }
+}
 
 type Reply<T = unknown> = { readonly status: number; readonly body: T | undefined }
 
@@ -45,9 +58,7 @@ export type SessionMessageView = {
   }>
 }
 
-export function createQuoteHarness(provider: QuoteProvider, options: { readonly artifacts?: string } = {}) {
-  const artifacts = options.artifacts ?? defaultArtifacts
-
+export function createQuoteHarness(provider: QuoteProvider, _options: { readonly artifacts?: string } = {}) {
   const backend = createIsolatedBackend(cliDev, { fixture: { baseURL: provider.url() } })
   const logs: string[] = []
   // The application's own output: the isolated backend is started by the app, so its Effect logs
@@ -69,6 +80,7 @@ export function createQuoteHarness(provider: QuoteProvider, options: { readonly 
     })
 
     const process_ = application.process()
+
     for (const stream of [process_.stdout, process_.stderr])
       stream?.on("data", (chunk: Buffer) => output.push(String(chunk)))
 
@@ -96,10 +108,13 @@ export function createQuoteHarness(provider: QuoteProvider, options: { readonly 
       readonly url: string
       readonly password?: string
     }
+
     const authorization = registration.password
       ? `Basic ${Buffer.from(`openbots:${registration.password}`).toString("base64")}`
       : undefined
+
     const endpoint = new URL(registration.url)
+
     if (endpoint.hostname === "0.0.0.0") endpoint.hostname = "127.0.0.1"
 
     const call = async (method: string, route: string, body?: unknown): Promise<Reply> => {
@@ -111,6 +126,7 @@ export function createQuoteHarness(provider: QuoteProvider, options: { readonly 
         },
         ...(body === undefined ? {} : { body: JSON.stringify(body) }),
       })
+
       return { status: response.status, body: await response.json().catch(() => undefined) }
     }
 
@@ -125,12 +141,14 @@ export function createQuoteHarness(provider: QuoteProvider, options: { readonly 
   async function sessionIDs() {
     const reply = await client().get("/api/session?limit=50")
     const body = reply.body as { data?: ReadonlyArray<{ id: string }> } | undefined
+
     return body?.data?.map((session) => session.id) ?? []
   }
 
   async function messages(sessionID: string) {
     const reply = await client().get(`/api/session/${sessionID}/message`)
     const body = reply.body as { data?: ReadonlyArray<SessionMessageView> } | undefined
+
     // An assistant message keeps its prose in content parts, so every scenario that compares text
     // reads one normalized value; otherwise `text` is undefined for exactly those messages.
     return (body?.data ?? []).map((message) => ({ ...message, text: messageText(message) }))
@@ -147,6 +165,7 @@ export function createQuoteHarness(provider: QuoteProvider, options: { readonly 
     // wrap theirs in `data`; read both so a parse miss cannot be mistaken for an empty plan list.
     const body = reply.body as TaskPlansSnapshot | { data?: TaskPlansSnapshot } | undefined
     const snapshot = body !== undefined && "plans" in body ? body : body?.data
+
     return { status: reply.status, snapshot, raw: reply.body }
   }
 
@@ -154,6 +173,7 @@ export function createQuoteHarness(provider: QuoteProvider, options: { readonly 
   async function title(sessionID: string) {
     const reply = await client().get(`/api/session/${sessionID}`)
     const body = reply.body as { data?: { title?: string } } | undefined
+
     return body?.data?.title ?? ""
   }
 
@@ -163,6 +183,7 @@ export function createQuoteHarness(provider: QuoteProvider, options: { readonly 
     // profile shows has to be waited for: deciding from one look can catch the panel while it is still loading.
     await expect(async () => {
       const empty = shell.getByRole("button", { name: "New Project", exact: true })
+
       if (await empty.isVisible().catch(() => false)) await empty.click()
       else await shell.locator('[data-slot="sidebar-create-project"]').click({ timeout: 2_000 })
       await expect(shell.getByRole("dialog", { name: "Create Project" })).toBeVisible({ timeout: 2_000 })
@@ -181,9 +202,11 @@ export function createQuoteHarness(provider: QuoteProvider, options: { readonly 
   async function createProjectAt(name: string, directory: string) {
     mkdirSync(directory, { recursive: true })
     const reply = await client().post("/api/project-v2", { name, roots: [directory], defaultRoot: directory })
+
     if (reply.status !== 200) throw new Error(`Could not create the fixture project: ${reply.status}`)
     await page!.reload()
     await expect(page!.locator('[data-slot="titlebar-v2"]')).toBeVisible({ timeout: 120_000 })
+
     return reply.body
   }
 
@@ -206,6 +229,7 @@ export function createQuoteHarness(provider: QuoteProvider, options: { readonly 
       .poll(
         async () => {
           created = (await sessionIDs()).find((id) => !before.has(id))
+
           return created
         },
         { timeout: 60_000 },
@@ -214,6 +238,7 @@ export function createQuoteHarness(provider: QuoteProvider, options: { readonly 
     await expect(shell.getByRole("heading", { name: "Welcome to OpenBots", exact: true })).toBeVisible({
       timeout: 60_000,
     })
+
     return created!
   }
 
@@ -245,6 +270,7 @@ export function createQuoteHarness(provider: QuoteProvider, options: { readonly 
 
     while (Date.now() < deadline) {
       label = (await readyComposer().innerText()).replace(/\s+/g, " ").trim()
+
       if (/fixture/i.test(label)) return
       await new Promise((resolve) => setTimeout(resolve, 250))
     }
@@ -297,6 +323,7 @@ export function createQuoteHarness(provider: QuoteProvider, options: { readonly 
     // request a short grace period to arrive, then report the misrouted provider instead of timing
     // out two minutes later with the same evidence.
     const contactDeadline = started + 30_000
+
     const recorded = () =>
       messages(sessionID).then((list) =>
         list.some((message) => message.type === "assistant" && messageText(message).includes(reply)),
@@ -304,12 +331,14 @@ export function createQuoteHarness(provider: QuoteProvider, options: { readonly 
 
     while (Date.now() < deadline) {
       if (await recorded()) return
+
       if (provider.requests.length === 0 && Date.now() > contactDeadline) {
         const failure = await settlementFailure(sessionID, reply, Date.now() - started)
         throw new Error(
           `${failure}${String.fromCharCode(10)}The turn never reached the fixture provider: no request was recorded, so the reply came from another provider.`,
         )
       }
+
       await new Promise((resolve) => setTimeout(resolve, 250))
     }
 
@@ -319,18 +348,23 @@ export function createQuoteHarness(provider: QuoteProvider, options: { readonly 
   /** The evidence a failed settlement needs, none of it inferred from an idle renderer. */
   async function settlementFailure(sessionID: string, reply: string, elapsed: number) {
     const recorded = await messages(sessionID).catch(() => [] as ReadonlyArray<SessionMessageView>)
+
     const persisted = recorded.map((message) => {
       const text = messageText(message).split(String.fromCharCode(10)).join(" ").slice(0, 160)
+
       return `  ${message.type}: ${text || "(no text)"}`
     })
+
     const requests = provider.requests.map((request) =>
       request.analysis ? "analysis" : request.proposal ? "proposal" : "chat",
     )
+
     const rendered = page
       ? await page
           .evaluate(() => (document.body.innerText ?? "").slice(0, 600))
           .catch(() => "(unavailable)")
       : "(no page)"
+
     return [
       `The fixture reply was not recorded for ${sessionID} after ${Math.round(elapsed / 1000)}s.`,
       `Expected: ${reply.slice(0, 160)}`,
@@ -346,10 +380,12 @@ export function createQuoteHarness(provider: QuoteProvider, options: { readonly 
   /** Polls an asynchronous condition and answers false at the deadline instead of throwing. */
   async function waitFor(check: () => Promise<boolean>, timeout: number) {
     const deadline = Date.now() + timeout
+
     while (Date.now() < deadline) {
       if (await check()) return true
       await new Promise((resolve) => setTimeout(resolve, 250))
     }
+
     return check()
   }
 
@@ -361,15 +397,18 @@ export function createQuoteHarness(provider: QuoteProvider, options: { readonly 
     await type(request)
     await send()
     let owner = draft
+
     const admitted = await expect
       .poll(
         async () => {
           for (const id of (await sessionIDs()).filter((candidate) => !before.has(candidate))) {
             if ((await messages(id)).some((message) => message.type === "user" && message.text === request)) {
               owner = id
+
               return true
             }
           }
+
           return false
         },
         { timeout: 120_000 },
@@ -379,7 +418,9 @@ export function createQuoteHarness(provider: QuoteProvider, options: { readonly 
         () => true,
         () => false,
       )
+
     if (!admitted) throw new Error(await admissionFailure(request, Date.now() - started))
+
     return owner
   }
 
@@ -392,6 +433,7 @@ export function createQuoteHarness(provider: QuoteProvider, options: { readonly 
    */
   async function admissionFailure(request: string, elapsed: number) {
     const draft = page ? await editor().innerText().catch(() => "(unavailable)") : "(no page)"
+
     const control = page
       ? await page
           .locator('[data-action="composer-submit"]')
@@ -399,9 +441,11 @@ export function createQuoteHarness(provider: QuoteProvider, options: { readonly 
           .getAttribute("aria-label", { timeout: 2_000 })
           .then((label) => label ?? "(no label)", () => "(missing)")
       : "(no page)"
+
     const requests = provider.requests.map((entry) =>
       entry.analysis ? "analysis" : entry.proposal ? "proposal" : "chat",
     )
+
     return [
       `The prompt was not admitted after ${Math.round(elapsed / 1000)}s.`,
       `Request: ${request.slice(0, 120)}`,
@@ -418,6 +462,7 @@ export function createQuoteHarness(provider: QuoteProvider, options: { readonly 
   async function ask(project: string, request: string) {
     const owner = await prompt(project, request)
     await settle(owner, provider.reply)
+
     return owner
   }
 
@@ -427,10 +472,12 @@ export function createQuoteHarness(provider: QuoteProvider, options: { readonly 
     // The row carries the stored title verbatim; a leading-text match collides as soon as two
     // conversations share their first words, which real titles do.
     const row = shell.getByTitle(name, { exact: true })
+
     // A plan runs its tasks in child sessions, which the sidebar lists after their parent, so an
     // older conversation can sit behind "Show more" instead of being rendered at all.
     for (let step = 0; step < 20 && (await row.count()) === 0; step++) {
       const more = shell.getByRole("button", { name: "Show more" })
+
       if ((await more.count()) === 0) break
       await more.first().click()
       await shell.waitForTimeout(250)
@@ -469,17 +516,46 @@ export function createQuoteHarness(provider: QuoteProvider, options: { readonly 
       const target =
         BrowserWindow.getAllWindows().find((window) => window.webContents.getURL().startsWith("oc://")) ??
         BrowserWindow.getAllWindows()[0]
+
       if (!target) throw new Error("No application window")
       target.setSize(size.width, size.height)
     }, { width, height })
     await page!.waitForTimeout(300)
   }
 
-  async function capture(name: string) {
-    mkdirSync(artifacts, { recursive: true })
-    const file = path.join(artifacts, `${name}.png`)
-    await page!.screenshot({ path: file })
-    return file
+  /**
+   * Captures the application window into the run-scoped evidence tree. The suite directory and test
+   * title identify the evidence without every call repeating them.
+   */
+  async function capture(
+    name: string,
+    options: {
+      readonly testCaseID?: string
+      readonly feature?: string
+      readonly executionID?: string
+      readonly outcome?: Outcome
+      readonly phase?: Phase
+      readonly note?: string
+      readonly fullPage?: boolean
+      readonly locator?: Locator
+    } = {},
+  ) {
+    const current = currentTest()
+
+    const evidence = await captureEvidence({
+      name,
+      feature: options.feature ?? current.feature,
+      testCaseID: options.testCaseID ?? current.testCaseID,
+      executionID: options.executionID ?? current.executionID,
+      outcome: options.outcome,
+      phase: options.phase,
+      note: options.note,
+      page: page!,
+      locator: options.locator,
+      fullPage: options.fullPage,
+    })
+
+    return evidence.file
   }
 
   /** Replaces the OS browser launch with a recorded call, so a test never opens a real window. */
@@ -504,6 +580,7 @@ export function createQuoteHarness(provider: QuoteProvider, options: { readonly 
   /** Restarts the application and its backend against the same profile, as a person would. */
   async function restart() {
     const current = application
+
     if (current !== undefined) await backend.close(current)
     application = undefined
     page = undefined

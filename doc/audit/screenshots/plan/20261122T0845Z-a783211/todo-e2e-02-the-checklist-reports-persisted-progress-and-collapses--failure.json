@@ -1,0 +1,15 @@
+{
+  "testCaseID": "TODO-E2E-02 the checklist reports persisted progress and collapses",
+  "executionID": "0bcf17a0c6512d46058b-4ddf4157958d76662d9a",
+  "commit": "a7832112853911131631064babd34383a95002c4",
+  "platform": "win32-x64",
+  "timestamp": "2026-11-22T08:42:19.307Z",
+  "outcome": "failed",
+  "feature": "plan",
+  "testRunID": "20261122T0845Z-a783211",
+  "file": "doc/audit/screenshots/plan/20261122T0845Z-a783211/todo-e2e-02-the-checklist-reports-persisted-progress-and-collapses--failure.png",
+  "source": "window",
+  "step": "failure",
+  "phase": "failure",
+  "note": "Error: expect(locator).toHaveAttribute(expected) failed\n\nLocator:  locator('[data-component=\"todo-checklist\"]')\nExpected: \"false\"\nReceived: \"true\"\nTimeout:  30000ms\n\nCall log:\n  - Expect \"toHaveAttribute\" with timeout 30000ms\n  - waiting for locator('[data-component=\"todo-checklist\"]')\n    62 × locator resolved to <section data-open=\"true\" data-state=\"warning\" data-complete=\"true\" aria-label=\"To-Do Checklist\" data-component=\"todo-checklist\">…</section>\n       - unexpected value \"true\"\n"
+}

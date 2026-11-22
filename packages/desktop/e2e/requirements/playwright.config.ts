@@ -8,5 +8,7 @@ export default defineConfig({
   expect: { timeout: 30_000 },
   fullyParallel: false,
   workers: 1,
-  reporter: [["list"]],
+  reporter: [["list"], ["../support/evidence-reporter.ts", { feature: "requirements" }]],
+  globalSetup: "../support/evidence-global-setup.ts",
+  use: { screenshot: "only-on-failure" },
 })

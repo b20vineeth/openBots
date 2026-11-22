@@ -1,0 +1,14 @@
+{
+  "testCaseID": "OB-RC-03 a second response shows only its own changes, and repeats of one file collapse",
+  "executionID": "363fb8842680a5c3390f-77fd00c995be54afcb9b",
+  "commit": "baae59a0f347c2ca67f8f21ab0cba9eeb884bf6e",
+  "platform": "win32-x64",
+  "timestamp": "2026-11-22T08:11:00.934Z",
+  "outcome": "passed",
+  "feature": "file-activity",
+  "testRunID": "20261122T081038Z-baae59a",
+  "file": "doc/audit/screenshots/file-activity/20261122T081038Z-baae59a/ob-rc-03-a-second-response-shows-only-its-own-changes-and-repeats-of-one-file-co--response-changes-second-response.png",
+  "source": "window",
+  "step": "response-changes-second-response",
+  "phase": "step"
+}
