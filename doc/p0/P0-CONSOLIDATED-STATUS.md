@@ -118,3 +118,24 @@ that is not present in this environment; one back/forward case
 6. **macOS** is NOT TESTED (no host).
 7. `bun run check` and `bun run verify:local --all` were not run in this pass; the
    per-package typechecks above are narrower.
+
+## 2026-11-22 closure pass — host blocker and recovery ownership
+
+Branch `fix/OB-p0-gate-closure`, based on `origin/main` `f2f13afc` (PR #131/#133 already
+merged). Full matrix: `doc/audit/security/GATE-CLOSURE-REPORT.md`.
+
+- The desktop gates cannot run on this host: Smart App Control is enabled
+  (`VerifiedAndReputablePolicyState=1`) and refuses the unsigned launcher
+  (`launcher_blocked`; running `openbots-sandbox.exe` directly exits 126 "Permission
+  denied"). The product fails closed, so no script executed in this pass.
+- SCRIPT-RECOVERY-A was reproduced against latest `main`: before building the launcher it
+  refused with `launcher_missing`; after building it refused with `launcher_blocked`. The
+  script never started, so the reported post-crash re-execution defect could not be
+  exercised here. This is an infrastructure block, not a pass.
+- D04–D06 remain **unresolved and unverified**. The earlier report's status for them is
+  unchanged.
+- New correction, verified at unit level: `ScriptStore.sweep` now detects a reused PID by
+  comparing the recorded staging time with the OS process start time, so an abandoned
+  execution is reclaimed even when its old PID is live again. Unknown start times are kept.
+  `script-store.test.ts` 12 pass / 0 fail; core typecheck clean.
+- No gate is marked complete.
