@@ -1475,6 +1475,7 @@ export const dict = {
   "session.permission.card.title.external_directory": "External folder access",
   "session.permission.card.title.git": "Git operation",
   "session.permission.card.title.browser": "Browser automation",
+  "session.permission.card.title.script": "Script execution",
   "session.permission.card.title.mcp": "MCP tool execution",
   "session.permission.card.title.utcp": "UTCP integration",
   "session.permission.card.title.openapi": "External API request",
@@ -1503,6 +1504,8 @@ export const dict = {
   "session.permission.card.description.git": "OpenBots is requesting permission to run a Git operation.",
   "session.permission.card.description.browser":
     "OpenBots is requesting permission to automate a browser session.",
+  "session.permission.card.description.script":
+    "OpenBots is requesting permission to run a staged script. Review its content and grants before allowing it.",
   "session.permission.card.description.mcp": "OpenBots is requesting permission to call an MCP tool.",
   "session.permission.card.description.utcp":
     "OpenBots is requesting permission to call a UTCP integration.",
@@ -1553,6 +1556,17 @@ export const dict = {
   "session.permission.card.label.skill": "Skill",
   "session.permission.card.label.agent": "Agent",
   "session.permission.card.label.query": "Query",
+  "session.permission.script.purpose": "Purpose",
+  "session.permission.script.language": "Language",
+  "session.permission.script.runtime": "Runtime",
+  "session.permission.script.arguments": "Arguments",
+  "session.permission.script.filesystem": "Filesystem access",
+  "session.permission.script.network": "Network access",
+  "session.permission.script.credentials": "Credential references",
+  "session.permission.script.timeout": "Timeout",
+  "session.permission.script.risk": "Execution risk",
+  "session.permission.script.hash": "Content hash",
+  "session.permission.script.preview": "Script content",
   "session.permission.card.operation.readFile": "Read file",
   "session.permission.card.operation.modifyFile": "Modify file",
   "session.permission.card.operation.delete": "Delete",
@@ -1588,6 +1602,8 @@ export const dict = {
     "This changes containers or cluster resources. OpenBots cannot undo changes outside this project.",
   "session.permission.card.warning.security":
     "This changes credentials or security configuration for this machine or project.",
+  "session.permission.card.warning.script":
+    "A script runs arbitrary code and its full effect cannot be verified. Approving covers only this exact content, runtime, arguments, directory and grants; any change requires a new approval.",
   "session.permission.card.status.pending": "Approval needed",
   "session.permission.card.status.approved": "Approved",
   "session.permission.card.status.rejected": "Rejected",

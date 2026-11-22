@@ -487,12 +487,20 @@ describe("ChangeSet accounting", () => {
     ),
   )
 
-  it.live("tracks nothing without a configured limit", () =>
+  it.live("reports command-created files without inventing a limit", () =>
     withRepo({ "a.txt": "a\n" }, (directory) =>
       Effect.gen(function* () {
         const changeSet = yield* ChangeSet.Service
         expect((yield* changeSet.policy()).allowOverride).toBe(false)
-        expect(yield* changeSet.reconcile(sessionID)).toBeUndefined()
+        // Nothing changed yet, and no limit is configured: no paths and no overflow.
+        expect(yield* changeSet.reconcile(sessionID)).toEqual({ paths: [], files: 0, exceeded: false })
+        // A command's own write is real activity even when no file limit is configured; the
+        // result reports the path without claiming a limit it does not have.
+        yield* Effect.promise(() => fs.writeFile(path.join(directory, "created.txt"), "created\n"))
+        const created = yield* changeSet.reconcile(sessionID)
+        expect(created?.paths).toEqual(["created.txt"])
+        expect(created?.maxFiles).toBeUndefined()
+        expect(created?.exceeded).toBe(false)
         yield* changeSet.recordCommand({ sessionID, command: "false", failed: true })
         yield* changeSet.recordCommand({ sessionID, command: "false", failed: true })
         expect(yield* changeSet.checkCommand({ sessionID, command: "false" })).toBeUndefined()

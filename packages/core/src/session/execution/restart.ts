@@ -20,6 +20,17 @@ const RESUME_EXHAUSTED = {
   message: "Execution was interrupted repeatedly and will not be resumed automatically.",
 } as const
 
+/**
+ * A script that was running when the process died is never resumed automatically. Replaying its
+ * turn would run the script's effects a second time, and the process that owned them is gone; the
+ * person can start a fresh execution, which stages, approves and hashes its own content.
+ */
+const INTERRUPTED_SCRIPT = {
+  type: "aborted",
+  message:
+    "Script execution was interrupted by an application restart and was not resumed. Run the script again if its effects are still needed.",
+} as const
+
 export interface Options {
   /**
    * Times a single turn may be resumed before it is terminalized instead.
@@ -96,6 +107,19 @@ export const layer = (options?: Options) =>
           metadata: { notice: "restart" },
         })
         return true
+      })
+
+      /** The first script tool part left running by the dead process, if any. */
+      const interruptedScript = Effect.fnUntraced(function* (sessionID: SessionSchema.ID) {
+        for (const message of yield* store.context(sessionID).pipe(Effect.orDie)) {
+          if (message.type !== "assistant") continue
+          for (const part of message.content) {
+            if (part.type !== "tool" || part.name !== "script_execute") continue
+            if (part.state.status !== "running" && part.state.status !== "streaming") continue
+            return { messageID: message.id, part }
+          }
+        }
+        return undefined
       })
 
       const recoverShell = Effect.fnUntraced(function* (
@@ -221,9 +245,30 @@ export const layer = (options?: Options) =>
           yield* Effect.forEach(
             (yield* store.listSuspended()).filter((sessionID) => !resumed.has(sessionID)),
             (sessionID) =>
-              execution
-                .resume(sessionID)
-                .pipe(Effect.ignore, Effect.forkIn(scope), Effect.when(prepareResume(sessionID))),
+              Effect.gen(function* () {
+                const script = yield* interruptedScript(sessionID)
+                if (script !== undefined) {
+                  // The same durable order a normal step uses: the tool reaches a terminal state,
+                  // then the execution ends and releases its claim. Nothing is re-executed, so a
+                  // crashed script is never run twice by recovery. A streaming call never ran, so
+                  // only a running one carries execution metadata worth preserving.
+                  const metadata = script.part.state.status === "running" ? script.part.state.metadata : undefined
+                  yield* bus.publish(SessionEvent.Tool.Failed, {
+                    sessionID,
+                    assistantMessageID: script.messageID,
+                    id: script.part.id,
+                    error: INTERRUPTED_SCRIPT,
+                    executed: script.part.state.status === "running",
+                    ...(metadata === undefined || Object.keys(metadata).length === 0 ? {} : { metadata }),
+                  })
+                  yield* bus.publish(SessionEvent.Execution.Failed, { sessionID, error: INTERRUPTED_SCRIPT }, {
+                    commit: () => store.release(sessionID),
+                  })
+                  return
+                }
+                if (!(yield* prepareResume(sessionID))) return
+                yield* execution.resume(sessionID).pipe(Effect.ignore, Effect.forkIn(scope))
+              }),
             { concurrency: "unbounded", discard: true },
           )
           // Async observers consult this set at delivery; later completions wake parents normally.

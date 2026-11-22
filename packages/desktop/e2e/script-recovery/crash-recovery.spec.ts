@@ -123,6 +123,13 @@ async function crash(app: number, backend: number) {
 const backendPid = (harness: QuoteHarness) =>
   (JSON.parse(readFileSync(harness.backend.stateFile, "utf8")) as { pid: number }).pid
 
+/** Answers the run's approval prompt the way a person would before the script can start. */
+async function approve(harness: QuoteHarness) {
+  const pending = harness.page!.locator('[data-component="inline-permission-card"][data-state="pending"]').last()
+  await expect(pending).toBeVisible({ timeout: 60_000 })
+  await pending.getByRole("button", { name: "Allow once", exact: true }).click()
+}
+
 test.afterAll(() => {
   provider.stop()
 })
@@ -140,6 +147,7 @@ test("SCRIPT-RECOVERY-A a killed application's abandoned execution is reclaimed 
     { toolCalls: [{ name: "script_execute", args: { language: "python", purpose: "long crash run", source: longRunning("crash-progress.txt") } }] },
   ])
   const session = await harness.prompt("crash", "Run the long crash script")
+  await approve(harness)
 
   // The script is confirmed running by its own heartbeat, not by a spinner.
   expect(await waitFor(() => beat(marker) === "running", 240_000)).toBe(true)
@@ -179,6 +187,7 @@ test("SCRIPT-RECOVERY-A a killed application's abandoned execution is reclaimed 
     { toolCalls: [{ name: "script_execute", args: { language: "python", purpose: "after recovery", source: "print('recovered')" } }] },
   ])
   const followUp = await harness.prompt("crash", "Run the recovery check script")
+  await approve(harness)
   let part: { status?: string; text?: string } | undefined
   await expect
     .poll(
@@ -230,12 +239,14 @@ test("SCRIPT-RECOVERY-B recovery leaves a second live instance's execution untou
     { toolCalls: [{ name: "script_execute", args: { language: "python", purpose: "owner long run", source: longRunning("owner-progress.txt") } }] },
   ])
   const ownerSession = await owner.prompt("owner", "Run the owner script")
+  await approve(owner)
   expect(await waitFor(() => beat(ownerMarker) === "running", 240_000)).toBe(true)
 
   provider.setScript([
     { toolCalls: [{ name: "script_execute", args: { language: "python", purpose: "survivor long run", source: longRunning("survivor-progress.txt") } }] },
   ])
   await survivor.prompt("survivor", "Run the survivor script")
+  await approve(survivor)
   expect(await waitFor(() => beat(survivorMarker) === "running", 240_000)).toBe(true)
 
   const dead = staged(owner.backend.root)
