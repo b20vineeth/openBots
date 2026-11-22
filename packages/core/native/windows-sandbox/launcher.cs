@@ -345,6 +345,7 @@ public static class Launch
         // closing the job kills its tree, and the child is not resumed until it is assigned.
         var job = Job.Create(budget);
         Trace("job-created");
+        Trace("job-start");
         var sink = outputFile != null ? OutputSink.Open(outputFile) : null;
         var processInfo = AppContainer.StartInContainer(profile, executable, arguments, workingDirectory, IntPtr.Zero, sink != null ? sink.Handle : IntPtr.Zero);
         Trace("create-process-done");
@@ -733,16 +734,20 @@ public static class Launch
         var profileRoot = Path.Combine(tempDirectory, "profile");
         var localAppData = Path.Combine(profileRoot, "AppData", "Local");
         var roamingAppData = Path.Combine(profileRoot, "AppData", "Roaming");
+        Trace("env-profile-create");
         Directory.CreateDirectory(localAppData);
         Directory.CreateDirectory(roamingAppData);
+        Trace("env-profile-done");
         values["USERPROFILE"] = profileRoot;
         values["LOCALAPPDATA"] = localAppData;
         values["APPDATA"] = roamingAppData;
 
         foreach (DictionaryEntry entry in Environment.GetEnvironmentVariables())
             Environment.SetEnvironmentVariable((string)entry.Key, null);
+        Trace("env-cleared");
         foreach (var entry in values)
             Environment.SetEnvironmentVariable(entry.Key, entry.Value);
+        Trace("env-set-done");
     }
 
     static class AppContainer
@@ -889,7 +894,7 @@ public static class Launch
             granted.Add(GrantPath(tempDirectory, sidString, new[]
             {
                 new Ace { Rights = FileSystemRights.Modify, Inheritance = InheritanceFlags.ContainerInherit | InheritanceFlags.ObjectInherit, Propagation = PropagationFlags.None },
-            }, true));
+            }, true, true));
             // The executable's own directory needs read/execute so the runtime can load. This is the
             // narrowest grant that lets a runtime outside the workspace start at all. A directory the
             // user cannot modify (System32, Program Files) is skipped: the child reaches it through its
@@ -1019,7 +1024,7 @@ public static class Launch
         // One DACL read and one DACL write, whatever the number of ACEs: propagation to descendants is
         // the expensive part of an ACL change, so a path is rewritten exactly once and never
         // accumulated across calls.
-        static AclGrant GrantPath(string path, string sidString, Ace[] aces, bool required)
+        static AclGrant GrantPath(string path, string sidString, Ace[] aces, bool required, bool keepOwnerAccess = false)
         {
             Trace("grant:" + path);
             if (path == null || !Directory.Exists(path))
@@ -1040,13 +1045,24 @@ public static class Launch
                 // read/execute, and a standard user cannot modify its DACL. When the rights this
                 // grant would add are already effective, nothing is written: the container needs
                 // nothing added and no permission is widened by standing still.
-                if (AlreadyGranted(security, identifier, aces)) return new AclGrant { Path = path };
+                if (!keepOwnerAccess && AlreadyGranted(security, identifier, aces)) return new AclGrant { Path = path };
                 // The SID is derived from the execution, so a retried attempt can meet ACEs that an
                 // interrupted one left behind. Clearing them first keeps the grant exactly what this
                 // attempt asked for, never the union of both.
                 security.RemoveAccessRuleAll(new FileSystemAccessRule(identifier, FileSystemRights.FullControl, AccessControlType.Allow));
                 foreach (var ace in aces)
                     security.AddAccessRule(new FileSystemAccessRule(identifier, ace.Rights, ace.Inheritance, ace.Propagation, AccessControlType.Allow));
+                // The execution's scratch tree must stay writable by the user who owns it: the launcher
+                // creates the child's profile directories inside that tree after this grant, and a
+                // host temp root such as C:\Windows\Temp does not guarantee an explicit owner ACE.
+                // This restores only the owner's pre-existing authority; it never widens the sandbox.
+                if (keepOwnerAccess)
+                {
+                    var owner = WindowsIdentity.GetCurrent().User;
+                    if (owner != null)
+                        security.AddAccessRule(new FileSystemAccessRule(owner, FileSystemRights.FullControl,
+                            InheritanceFlags.ContainerInherit | InheritanceFlags.ObjectInherit, PropagationFlags.None, AccessControlType.Allow));
+                }
                 Trace("acl-write:" + path);
                 try { Directory.SetAccessControl(path, security); }
                 catch (UnauthorizedAccessException) { throw new Failure("GRANT_FAILED", "The sandbox could not be granted access to " + path + ": the current user cannot modify its access control list."); }

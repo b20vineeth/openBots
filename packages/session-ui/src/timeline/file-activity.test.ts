@@ -161,6 +161,28 @@ describe("projectFileActivity", () => {
     expect(activity.changed[0]?.patch).toBe(patch)
   })
 
+  test("a script's generated artifacts are changed files, not analyzed inputs", () => {
+    const activity = projectFileActivity(
+      [
+        {
+          name: "script_execute",
+          input: { language: "python", purpose: "generate the report" },
+          status: "completed",
+          files: [{ file: "acceptance-artifact.txt" }],
+        },
+      ],
+      undefined,
+    )
+
+    expect(fileActivityCounts(activity)).toEqual({ changed: 1, analyzed: 0, all: 1 })
+    expect(activity.changed[0]).toMatchObject({
+      path: "acceptance-artifact.txt",
+      status: "modified",
+      tools: ["script_execute"],
+      failed: false,
+    })
+  })
+
   test("repeated edits of one file stay one changed entry", () => {
     const activity = projectFileActivity(
       [tool("edit", { path: "src/a.ts", oldString: "one", newString: "two" }), tool("edit", { path: "src/a.ts", oldString: "two", newString: "three" })],

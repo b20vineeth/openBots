@@ -68,6 +68,11 @@ interface Input {
 }
 
 const TOOLS_INTERRUPTED = { type: "aborted", message: "Tool execution interrupted" } as const
+// A deliberate stop (the Stop control, a dismissed approval, or a cancelled question) is a
+// cancellation, not a tool failure. The error type is what the queue, history, audit and replay
+// surfaces classify; keeping it distinct from `aborted` prevents cancellation being reported as
+// an execution error or as success.
+const TOOLS_CANCELLED = { type: "cancelled", message: "Tool execution cancelled" } as const
 const STEP_INTERRUPTED = { type: "aborted", message: "Step interrupted" } as const
 const RESULT_MISSING = { type: "tool.result-missing", message: "Provider did not return a tool result" } as const
 // Snapshot diffs are best-effort metadata. A huge worktree must delay settlement by at most this budget.
@@ -285,7 +290,7 @@ export const make = Effect.gen(function* () {
 
         for (const decline of tools.declines)
           yield* publisher.failTool(decline.call.id, {
-            type: "aborted",
+            type: "cancelled",
             message: input.isLocationClosed()
               ? "Interaction cancelled because the location shut down"
               : decline.reason._tag === "QuestionTool.CancelledError"
@@ -294,7 +299,9 @@ export const make = Effect.gen(function* () {
           })
         const interrupted = tools.declines.length > 0 || streamInterrupted || tools.interrupted
         const toolFailure = interrupted
-          ? TOOLS_INTERRUPTED
+          ? tools.declines.length > 0 || tools.interrupted
+            ? TOOLS_CANCELLED
+            : TOOLS_INTERRUPTED
           : tools.failure !== undefined
             ? toSessionError(Cause.squash(tools.failure))
             : recorded.providerFailed

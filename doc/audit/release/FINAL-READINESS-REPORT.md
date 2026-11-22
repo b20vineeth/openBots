@@ -47,9 +47,9 @@ removed to make the branches combine.
 | D01 | Script permission request never rendered | Fixed and verified | SCRIPT-DESKTOP-H pass (20.3s) | blocks script use |
 | D02 | Python source treated as shell command | Fixed and verified | `critical.ts`/`risk.ts`; permission-risk 13 pass | — |
 | D03 | Destructive script permanently approvable | Fixed and verified | `save: []`, risk floor high, denial test in H | — |
-| D04 | Post-crash execution recovery | **Open** | See "Recovery evidence" | blocks Phase B |
-| D05 | Cancellation reported as failure | **Open** | no cancelled tool status; not implemented | affects queue/task status |
-| D06 | File Activity for scripts | **Partially fixed** | Tool part now records `acceptance-artifact.txt` (`ChangeSet.reconcile` fix); SCRIPT-DESKTOP-A still finds no mounted summary | evidence gap |
+| D04 | Post-crash execution recovery | **Resolved on Windows** | SCRIPT-RECOVERY-A/B pass; settlement invariant rejects success with a running tool | — |
+| D05 | Cancellation reported as failure | **Resolved (tool result)** | interrupted/declined tools classify `cancelled`; SCRIPT-DESKTOP-D pass | — |
+| D06 | File Activity for scripts | **Resolved on Windows** | SCRIPT-DESKTOP-A mounts summary and panel names `acceptance-artifact.txt` | modified/deleted desktop shots missing |
 | D07 | Junction containment test | Fixed and verified | real junction created, denial asserted, cleanup; 1 pass (17.4s) | — |
 | D08 | Gate 2 drive allocation | Fixed and verified (2 cases infrastructure-blocked) | 20 unit pass; integration 2 pass / 2 blocked by host letter exhaustion | host-specific |
 | D09 | Electron launch ACL | Fixed for tests; installer fix absent | AppContainer package ACE without `ALL APPLICATION PACKAGES`; e2e grants `*S-1-15-2-1:(OI)(CI)(RX)` on Electron dist only | packaging follow-up |
@@ -62,18 +62,14 @@ removed to make the branches combine.
 
 ## Recovery evidence (D04)
 
-`SCRIPT-RECOVERY-A` still fails, but the failure moved and is now precisely
-recorded:
-
-1. The long script runs, the application and backend are killed, and the same
-   profile is relaunched.
-2. Reclamation of the dead execution's staging directory succeeds and the child
-   process is gone.
-3. The follow-up prompt reaches the provider and its approval card is answered.
-4. The follow-up tool part remains `status: "running"`, `executed: false`,
-   `metadata: {}`, while the Session reports `outcome: "succeeded"` and goes
-   idle. No script process starts, no error is recorded, and the test times out
-   waiting for a terminal tool state.
+`SCRIPT-RECOVERY-A` and `SCRIPT-RECOVERY-B` now pass on the real application
+(47.2 s and 52.3 s). The app and backend are killed during a long script, the same
+profile is relaunched, the abandoned execution is reclaimed, and the follow-up
+script runs to a verified result. `SCRIPT-RECOVERY-B` proves a second live
+instance's execution is left untouched. The settlement invariant additionally
+refuses to publish `Execution.Succeeded` while any tool is still running, so the
+earlier stuck-tool signature becomes a visible failure rather than a false
+success.
 
 A real freeze found on the way is fixed: reclaiming a stale drive whose target
 was deleted called `subst <drive> /d` without a bound, blocking the backend event
@@ -81,7 +77,8 @@ loop (`server thrashing detected`, 1.6 GB RSS, `fetch failed`). The call is now
 bounded to 10 s, and a letter that is still mapped keeps its ledger entry instead
 of losing its ownership record.
 
-`SCRIPT-RECOVERY-B` was not completed.
+The earlier stuck-tool signature is covered by two regression tests in
+`packages/core/test/session-execution.test.ts` (42 pass).
 
 ## Startup, security, performance
 
@@ -110,16 +107,18 @@ setting was changed.
 - `doc/audit/script-execution/screenshots/script-approval-pending.png`
 - `doc/audit/script-execution/screenshots/script-approval-denied.png`
 - `doc/audit/script-execution/screenshots/script-approval-approved.png`
+- `doc/audit/script-execution/screenshots/script-file-activity.png` captures the
+  mounted Response Changes panel for SCRIPT-DESKTOP-A.
 - Recovery captures (`crash-script-running.png`, `crash-after-restart.png`,
-  `crash-new-execution.png`) document the current failure, not a pass.
+  `crash-new-execution.png`) now accompany passing RECOVERY-A/B runs.
 
 ## Merge sequence (recommended, not executed)
 
 1. PR #133 (Gate 2 foundation) after the two blocked integration cases are
    re-run on a host with free drive letters.
-2. PR #131 after D04 and the File Activity panel assertion pass.
-3. PR #132 after managed-tab/CAPTCHA acceptance exists in the harness.
+2. PR #131 now has passing D04, D05 and D06 desktop/recovery evidence.
+3. PR #132 still needs managed-tab/CAPTCHA acceptance in the harness.
 
-None of the three should merge while D04, D05, D06 and the browser acceptance
-gaps remain, and CI cannot provide a signal until the billing restriction is
+Runtime acceptance is no longer the blocker; the browser acceptance gap remains,
+and CI cannot provide a signal until the billing restriction is
 resolved.

@@ -332,15 +332,19 @@ See `doc/audit/release/FINAL-READINESS-REPORT.md` for the full matrix and eviden
 
 - D01–D03, D07, D08 and D17 are fixed with regression evidence (SCRIPT-DESKTOP-H,
   junction containment, `sandbox-drive` 20 pass, challenge-detection 40 pass).
-- D06 is fixed in the backend (`ChangeSet.reconcile` now records files created by
-  scripts and shell commands) but the desktop Response Changes summary still does
-  not mount, so SCRIPT-DESKTOP-A fails.
-- D04 remains open: after a restart the follow-up script tool part stays
-  `running` with `executed: false` and empty metadata while the Session goes idle.
-  The stale-drive reclaim that froze the backend (`subst /d` on a deleted target)
-  is fixed by bounding the call and retaining the ledger entry.
-- D05 cancellation, D10–D16 browser acceptance, D18 Google authentication and
-  D19 macOS are open or not tested.
+- D04 is resolved on Windows: SCRIPT-RECOVERY-A and -B pass, and a settlement
+  invariant now fails any execution that would publish success with a running
+  tool. The stale-drive reclaim that froze the backend is also bounded.
+- D05 is resolved for the tool result: interrupted and declined tools classify as
+  `cancelled`, and SCRIPT-DESKTOP-D asserts it. Queue/history replay terminate
+  through the existing user-interruption path; there is no separate cancelled
+  tool state.
+- D06 is resolved on Windows: SCRIPT-DESKTOP-A mounts Response Changes and its
+  panel names the generated artifact; tool-only turns are anchored too.
+- D10–D16 browser acceptance, D18 Google authentication and D19 macOS remain open
+  or not tested.
+- The script scenarios pass individually; a single serial run of all eight has an
+  approval-card race after a cancelled run and is not claimed as green.
 - D20 is infrastructure-blocked: all GitHub check runs fail before start with a
   billing annotation.
 

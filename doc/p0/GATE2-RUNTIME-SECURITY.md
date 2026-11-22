@@ -45,8 +45,35 @@ letter is already mapped, two of them to deleted temporary directories whose
 infrastructure-blocked, not passed. Removing user-owned mappings to free letters
 would violate the rule against deleting unknown mappings.
 
+## Windows launcher compatibility (2026-11-22)
+
+The production launcher now starts sandboxed scripts on this host. A script run
+previously failed at `env-profile-create` with
+`LAUNCHER_INTERNAL: UnauthorizedAccessException`: applying the AppContainer grant
+to the execution's scratch tree replaced the host temp root's inherited DACL
+without an explicit owner ACE, so the launcher could not create the child's
+profile directories. `GrantPath` now keeps the current user's FullControl ACE
+for the scratch tree only; the child still receives `Modify` beneath it, and no
+external root gains owner rights. The host also precreates the profile
+directories before the launcher applies grants.
+
+This is the launcher/runtime ACL fix. The separate Electron installer/dist ACL
+(D09) remains a packaging follow-up: the e2e harness grants `ALL APPLICATION
+PACKAGES` read/execute on the Electron distribution because the installed
+package does not yet carry that ACE.
+
+## Verification
+
+| Check | Result |
+| --- | --- |
+| SCRIPT-DESKTOP-A on the real application | PASS, 18.6 s |
+| SCRIPT-RECOVERY-A / B | PASS, 47.2 s / 52.3 s |
+| SCRIPT-DESKTOP-H approval denial | PASS, 21.3 s |
+| `bun run check` | 34/34, exit 0 |
+
 ## Remaining limitations
 
 - Drive-letter exhaustion on hosts with many `subst` mappings is reported, not
   worked around; a host with no free letter cannot run a sandboxed execution.
+- D09 installer ACL is not automated; the e2e grant remains a test-harness step.
 - macOS execution is NOT TESTED (no macOS host available).

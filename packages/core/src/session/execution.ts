@@ -136,6 +136,39 @@ export const layer = Layer.effect(
       )
       return false
     })
+    /**
+     * A turn is only complete when every tool call it started reached a terminal state. A process
+     * can otherwise leave a `running` tool behind (a lost dispatch, a stale restart, an approval
+     * path that returned without settling) and still drain cleanly, which used to publish
+     * `Execution.Succeeded` and release the claim while the mandatory tool had never executed.
+     * This is the last line of defence: the tool is terminalized as an execution error and the
+     * turn is reported as failed, never as a successful idle turn with unfinished work.
+     */
+    const settleUnfinishedTools = Effect.fnUntraced(function* (sessionID: SessionSchema.ID) {
+      const messages = yield* store.context(sessionID).pipe(Effect.orElseSucceed(() => []))
+      let unfinished = 0
+      for (const message of messages) {
+        if (message.type !== "assistant") continue
+        for (const tool of message.content) {
+          if (tool.type !== "tool") continue
+          if (tool.state.status !== "running" && tool.state.status !== "streaming") continue
+          unfinished += 1
+          const metadata = tool.state.status === "running" ? tool.state.metadata : undefined
+          yield* bus.publish(SessionEvent.Tool.Failed, {
+            sessionID,
+            assistantMessageID: message.id,
+            id: tool.id,
+            error: {
+              type: "tool.unsettled",
+              message: `Tool execution did not settle: ${tool.name}`,
+            },
+            executed: tool.executed === true,
+            ...(metadata === undefined || Object.keys(metadata).length === 0 ? {} : { metadata }),
+          })
+        }
+      }
+      return unfinished
+    })
     const drain = Effect.fnUntraced(function* (
       sessionID: SessionSchema.ID,
       force: boolean,
@@ -178,7 +211,24 @@ export const layer = Layer.effect(
           Effect.gen(function* () {
             const outcome = terminal(exit, reason)
             if (outcome.type === "succeeded") {
-              yield* bus.publish(SessionEvent.Execution.Succeeded, { sessionID }, releaseOnCommit(sessionID))
+              const unfinished = yield* settleUnfinishedTools(sessionID)
+              if (unfinished === 0) {
+                yield* bus.publish(SessionEvent.Execution.Succeeded, { sessionID }, releaseOnCommit(sessionID))
+                return
+              }
+              // The tool errors above are already durable; fail the turn so the Session cannot
+              // report success (or become idle) while a mandatory call never executed.
+              yield* bus.publish(
+                SessionEvent.Execution.Failed,
+                {
+                  sessionID,
+                  error: {
+                    type: "tool.unsettled",
+                    message: `${unfinished} tool call${unfinished === 1 ? "" : "s"} did not settle`,
+                  },
+                },
+                releaseOnCommit(sessionID),
+              )
               return
             }
             if (outcome.type === "interrupted") {
