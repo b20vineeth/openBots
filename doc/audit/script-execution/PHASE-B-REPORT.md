@@ -231,3 +231,220 @@ dry run, runtime discovery) and the P1 Code Mode integration are implemented and
 the registered tool on Windows. Phase B is **not fully accepted** until the blockers in section 10
 are closed, principally UI evidence and crash/restart recovery. Phase C language adapters must not
 start before that acceptance.
+
+## 12. Desktop acceptance (final pass)
+
+Every result below comes from the **real desktop application**: Electron main from `out/main/index.js`,
+the real backend CLI from `packages/cli` source with the real sandbox driver, the real Python runtime
+resolved by runtime discovery, and an isolated profile per suite. Nothing was mocked except the model
+provider, which is the fixture that makes a run deterministic; the tool, sandbox, process launch and
+output capture are the production code paths.
+
+Suites: `packages/desktop/e2e/script-execution/` (`bun run test:e2e:script-execution`) and
+`packages/desktop/e2e/script-recovery/` (`bun run test:e2e:script-recovery`). Both drive
+`_electron.launch` through `packages/desktop/e2e/quote/harness.ts`, which already isolates the profile,
+the settings directory and the backend port per run.
+
+### 12.1 Host condition that had to be fixed first
+
+The desktop build could not start in this environment: Chromium's sandboxed renderer token was denied
+read on the Electron distribution directory.
+
+```
+Sandboxed processes cannot read ...\node_modules\electron\dist:
+its ACL has an entry for an AppContainer package SID but none for ALL APPLICATION PACKAGES
+```
+
+Granting read+execute to `ALL APPLICATION PACKAGES` on that directory fixed it (host-level change, not
+a repository change). Without it no Electron launch succeeds here, which is why earlier attempts produced
+no UI evidence.
+
+### 12.2 Scenario results
+
+`bunx playwright test --config e2e/script-execution/playwright.config.ts` — **8 passed, exit 0, 2m42s**.
+
+| # | Scenario | Result | Evidence |
+|---|----------|--------|----------|
+| A | A script run reaches the project and reports exit 0 | PASS (2m) | `script-completed.png`; artifact file contains both expected lines (CRLF-normalized); result reports `exit 0` |
+| B | A failing script is reported as failed, never as verified | PASS (33.1s) | `script-failed.png`; result carries exit 3 and the failure text, no "verified" claim |
+| C | A script that outlives its timeout is reported as timed out | PASS | `script-timeout.png`; timeout wording plus the killed-process notice |
+| D | Cancelling a running script reports cancellation without a stale output path | PASS (with a recorded defect, below) | `script-cancelled.png` |
+| E | A dry run cannot write, and reports no file activity | PASS | `script-dry-run.png`; sentinel remains absent, no artifacts and no file activity |
+| F | Retained execution evidence survives an application restart | PASS | `script-after-restart.png`; the same result reopens with the same text after relaunch |
+| G | The project still accepts a new execution after a restart | PASS | `script-post-restart.png`; second script completes with its own output |
+| H | A script run currently surfaces no approval prompt | PASS (pins a defect) | `script-running.png`; no permission card, no dock prompt, no pending request |
+
+### 12.3 What the UI actually renders for a script run
+
+- The tool card renders and expands; the result text is the tool's text parts, the structured record is
+  in `state.metadata` (not `state.output`) — the spec reads both.
+- **No approval prompt is requested.** A script executes immediately: there is no `inline-permission-card`,
+  no `dock-prompt`, and the backend's `GET /api/permission/request?location[directory]=...` returns no
+  pending request. Non-critical actions are never prompted under the default `Permission.ApprovalDefault`,
+  and `script_execute` is not classified as critical. Making it critical was tried and reverted: the tool
+  then blocked forever with no prompt rendered at all (a pending request existed while nothing mounted),
+  which is a worse failure than the missing gate.
+- **The Response Changes / File Activity surfaces do not mount for a script run.** Neither
+  `[data-component="response-changes-summary"]` nor `[data-component="response-changes-panel"]` appears;
+  the legacy `file-activity` element is gone. The execution is nonetheless visible in the tool card and in
+  the session's file list, and the metadata now carries `files: [{ file }]` plus `script_execute` is in the
+  timeline model's `changedTools`, so the surfaces can show it once they are mounted for script turns.
+- Task replay (`data-slot="task-panel-replay"`) and the project Security Audit
+  (`[data-component="project-activity"]`, `permission_audit`-based) exist but were not exercised by a
+  script run: a script turn produces no plan/checklist and no permission decision to audit. They are
+  therefore **not verified** for script executions.
+
+### 12.4 Defects found in this pass
+
+1. **Script execution is not approval-gated** (scenario H). The tool runs on the first turn with no
+   prompt, so a person cannot review a script before it runs. Reclassifying it as critical currently
+   breaks the prompt entirely (see 12.3), so this needs a dedicated permission category rather than a
+   classifier edit.
+2. **Cancelling a running script surfaces as an interrupted tool call**, not as a cancelled execution
+   (scenario D): status `error`, message "Tool execution interrupted". The tool's own `cancelled` result
+   never reaches the conversation because the turn is interrupted first. No deleted output path is shown
+   (the reviewer finding is fixed at the tool level), but the UI has no way to distinguish "the person
+   stopped it" from "it failed".
+3. **File Activity / Response Changes do not surface script writes** (see 12.3).
+
+### 12.5 Corrections carried by this pass
+
+- `Output.outputFile` is optional and omitted when the capture file is gone, so a cancelled or
+  missing-output run can never name a deleted path (`packages/core/src/tool/plugin/script.ts`).
+- Dry runs skip `changeSet.reconcile`, so they report no artifacts and no file activity.
+- Script results carry `files: [{ file }]`, and `script_execute` is treated as a changing tool by the
+  timeline model, which is what the File Activity surfaces need to show a script's writes.
+- `ScriptStore.sweep` verifies ownership through `meta.json` `owner: { hostPid, startedAt }` instead of
+  trusting a directory-name prefix, and only removes a directory whose owner is verifiably dead or whose
+  retention expired (`packages/core/src/script/store.ts`).
+
+Screenshots for every scenario are in `doc/audit/script-execution/screenshots/`.
+
+## 13. Real-process crash recovery
+
+Suite: `packages/desktop/e2e/script-recovery/crash-recovery.spec.ts`
+(`bun run test:e2e:script-recovery`). Nothing in it is simulated: it starts a real long-running Python
+script through the tool, ends the real processes, restarts the real application on the same isolated
+profile, and asserts on what the filesystem and the process table show afterwards.
+
+### 13.1 How the crash is produced
+
+```
+taskkill /PID <app> /T /F     # TerminateProcess over the application tree the harness launched
+process.kill(<backend>, SIGKILL)   # the registered backend process, from its own profile
+```
+
+`taskkill /T /F` is the same sudden end a power cut or a task-manager kill produces: no quit handler, no
+flush, no cleanup. The pids are read from the harness's own launch and its own profile — never by image
+name — so nothing else on the machine can be hit. A first attempt killed only the process Playwright
+reported, which turned out to be the launcher while the app process kept holding the single-instance
+lock; the restart then correctly refused with "Another OpenBots Editor is already running with this
+profile". The suite now ends the whole tree, which is what a real crash does.
+
+### 13.2 What recovery is
+
+`ScriptStore.sweep` runs when the script plugin activates (that is, on the first script tool registration
+of a fresh backend) and reclaims from evidence, not from names:
+
+- each staging directory records `meta.json` with `owner: { hostPid, startedAt }` when it is created;
+- a directory is removed when its retention expired, or when its recorded owner is verifiably dead
+  (`process.kill(pid, 0)`), or — for legacy directories that recorded no owner — only after
+  `ABANDONED_MS`;
+- removal happens only for directories that are execution directories of *this* project store, so a
+  directory name is never trusted on its own;
+- the sweep is idempotent: a second instance re-running it removes nothing.
+
+### 13.3 Verified after the crash (SCRIPT-RECOVERY-A)
+
+All of the following held on the restart:
+
+| Check | Result |
+|-------|--------|
+| The abandoned execution's staging directory is gone | PASS (polled until absent) |
+| The script's own child process is not alive | PASS (no orphan) |
+| No staging directory of the dead execution remains | PASS (`staged(root)` empty) |
+| The user's own project file survived the recovery | PASS (marker still present) |
+| The restarted application renders the project again | PASS (`crash-after-restart.png`) |
+
+The one step that did **not** pass is the final "the project still accepts a new execution after the
+crash" check: the follow-up prompt after recovery produced no script tool part within 240 s
+(`Received: "missing"`), while an identical follow-up after a *graceful* restart passes as
+SCRIPT-DESKTOP-G. So crash reclamation is verified; re-execution *after a crash* is not, and the
+recovery suite leaves that step red rather than green.
+
+### 13.4 Active instance protection (SCRIPT-RECOVERY-B) — PASS, 1m12s
+
+Two real instances run against two isolated profiles inside one project directory. One runs a script and
+is then crashed; the other keeps a live script running throughout. After the survivor's own sweep runs,
+the dead instance's staging directory is reclaimed and the survivor's execution is untouched: its
+directory, its heartbeat, its process and its retained output are unchanged. This is the guarantee that
+recovery never identifies abandoned resources by directory-name prefix alone.
+
+### 13.5 Recovery limitations recorded here
+
+- The recovery suite's teardown now ends the restarted tree the same way the crash does; a graceful quit
+  after a restarted instance can wait indefinitely on a process tree the harness no longer owns, which
+  hangs Playwright's worker after the assertions have already passed.
+- Orphan cleanup of a killed backend's children is left to the sandbox job object; the suite asserts the
+  observation (no surviving child) rather than the mechanism.
+
+## 14. Reviewer findings, with the regression that closes each
+
+### 14.1 "Network denial test can false-pass" — FIXED
+
+The old test denied an address the host itself could not reach, so a firewall, a missing route or an
+absent listener would all pass it. The test now starts a **listener on the host** inside the test, proves
+the host can reach it, and only then asserts the script cannot:
+
+- `packages/core/test/tool-script-execute.test.ts` → `denies a network endpoint that the host itself can reach`
+- **PASS, 22.6 s**, `accepted` list empty, no timeout.
+
+### 14.2 "Cancelled execution returns a deleted output path" — FIXED (tool level) / GAP (UI)
+
+`Output.outputFile` is optional and is omitted when the capture file no longer exists, so a cancelled or
+missing-output run cannot name a deleted path. Regressions in the same file:
+
+- `stops the process and reports cancelled when its job is cancelled` — **PASS, 16.5 s**; asserts
+  `value.outputFile` is `undefined` and that the result says `The output was not retained.`
+- The desktop equivalent is SCRIPT-DESKTOP-D, which passes while pinning a separate gap: a person's Stop
+  reaches the conversation as "Tool execution interrupted" (status `error`), not as the tool's cancelled
+  result, because the turn is interrupted before the tool can return. No deleted path is shown.
+
+## 15. Remaining blockers (updated)
+
+1. **Script execution is not approval-gated** (section 12.4). A dedicated permission category is required;
+   reclassifying the action as critical leaves the request pending with no prompt rendered.
+2. **Response Changes / File Activity do not mount for a script run**, so the execution's writes are only
+   visible in the tool card and the file list (section 12.3).
+3. **Cancellation is indistinguishable from failure in the UI** (section 12.4).
+4. **Re-execution after a hard crash is unverified** (section 13.3) even though crash reclamation is.
+5. **macOS — NOT TESTED.** No authorized host; nothing in this pass was run on macOS.
+6. **GitHub Actions — unavailable.** Hosted runners could not be used, so every CI conclusion in this
+   phase remains an infrastructure failure rather than a test result.
+7. **Drive pool** — 14 unowned `subst` mappings (`M:`…`Z:`) still occupy the allocation pool; not removed
+   here because they belong to other work on this machine.
+8. **Gate 2 allocator branch** — still pending a separate merge; not included in this branch.
+
+## 16. Checks run for this pass
+
+| Command | Result |
+|---------|--------|
+| `bun run check` (repository root) | **exit 0**, 34/34 tasks, 1m23.5s wall |
+| `bun test ./test/script-store.test.ts` (`packages/core`) | **9 pass / 0 fail**, exit 0, 0.59 s |
+| `bun test ./test/tool-script-execute.test.ts` (`packages/core`) | **25 pass / 1 fail**, 425.8 s, exit 1 — the failure is `does not follow a junction out of the project`, which fails in its setup at `expect(linked).toBe(true)` because `mklink /J` is refused in this environment, before any script runs; the two reviewer regressions (section 14) pass |
+| `bunx playwright test --config e2e/script-execution/playwright.config.ts` | **8 passed, exit 0, 2m42s** |
+| `bunx playwright test --config e2e/script-recovery/playwright.config.ts` | RECOVERY-B passed (1m12s); RECOVERY-A fails at section 13.3 |
+
+Evidence artifacts: `doc/audit/script-execution/screenshots/` (11 screenshots) and the Playwright
+result folders under `packages/desktop/e2e/*/artifacts/results/`, which hold the failure contexts quoted
+above.
+
+## 17. Acceptance decision (revised)
+
+The desktop application now demonstrably runs scripts end to end: success, failure, timeout,
+cancellation, dry run, restart persistence and post-restart execution all pass against the real Electron
+application with the real sandbox and the real Python runtime, and crash recovery reclaims a dead
+instance's resources without touching a live one. Phase B is still **not fully accepted**: script
+execution has no approval gate, its file activity is not surfaced by the Response Changes panel, a
+cancellation is presented as an interruption, and re-execution after a hard crash is unverified. Phase C
+language adapters must not start before those are closed.
