@@ -256,16 +256,23 @@ export function createSessionRequestModel() {
   }>({ responding: undefined, inline: {} })
 
   // A request that leaves the pending list is remembered, so its card can report what happened
-  // instead of vanishing while its tool call stays in the transcript.
+  // instead of vanishing while its tool call stays in the transcript. The record is scoped to the
+  // conversation: a provider may reuse a tool-call id, by restarting its counter or replaying a
+  // response, and a decision must never travel from one conversation's call to another's.
+  const inlineKey = (sessionID: string, callID: string) => `${sessionID}:${callID}`
+
   createEffect(() => {
-    for (const [callID, request] of inlineRequests())
-      if (store.inline[callID]?.request.id !== request.id) setStore("inline", callID, { request })
+    for (const [callID, request] of inlineRequests()) {
+      const key = inlineKey(request.sessionID, callID)
+
+      if (store.inline[key]?.request.id !== request.id) setStore("inline", key, { request })
+    }
   })
 
   const inline = (callID: string): InlinePermissionEntry | undefined => {
     const pending = inlineRequests().get(callID)
-    const record = store.inline[callID]
-    const request = pending ?? record?.request
+    const request = pending ?? (params.id ? store.inline[inlineKey(params.id, callID)]?.request : undefined)
+    const record = request === undefined ? undefined : store.inline[inlineKey(request.sessionID, callID)]
 
     if (!request) return undefined
 
@@ -295,11 +302,14 @@ export function createSessionRequestModel() {
     const source = request.source
 
     if (store.responding === request.id) return
-    const key = source?.type === "tool" ? source.id : request.id
+    const key = inlineKey(request.sessionID, source?.type === "tool" ? source.id : request.id)
 
     setStore("responding", request.id)
     setStore("inline", key, { request, decision })
-    serverSDK.api.permission
+    // A request the backend already ended - answered elsewhere, or cancelled with the execution that
+    // asked - is not an error: the answer clears the card it was showing instead of leaving a prompt
+    // that can never be answered.
+    data.session.permission
       .reply({ sessionID: request.sessionID, requestID: request.id, decision: permissionReply(decision) })
       .catch((error) => {
         // A refused reply leaves the request pending, so the card returns to waiting for an answer.
@@ -322,7 +332,7 @@ export function createSessionRequestModel() {
     if (store.responding === perm.id) return
 
     setStore("responding", perm.id)
-    serverSDK.api.permission
+    data.session.permission
       .reply({ sessionID: perm.sessionID, requestID: perm.id, decision: response })
       .catch((error) => {
         showToast({
