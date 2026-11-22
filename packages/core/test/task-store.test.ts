@@ -542,11 +542,13 @@ describe("TaskStore", () => {
       yield* settle(store, "fix", "completed", {
         result: { ...result("fix", "completed"), evidence: [{ kind: "file", reference: "src/cache.ts" }] },
       })
-      // Only the verification task ran a check, and it recorded what the check actually produced.
+      // Only the verification task ran a check, and it recorded what the check actually produced: a
+      // build and a test run are separate evidence, so one never stands in for the other.
       yield* settle(store, "verify", "completed", {
         result: {
           ...result("verify", "completed"),
           evidence: [
+            { kind: "command", reference: "bun run build" },
             { kind: "command", reference: "bun test" },
             { kind: "e2e_test", reference: "packages/core/test/task-store.test.ts" },
           ],

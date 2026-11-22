@@ -375,3 +375,19 @@ macOS are NOT TESTED.
 - Drive pool: 14 mappings, ledger `[]`, none removed.
 - macOS NOT TESTED; GitHub Actions remains infrastructure-blocked.
 - Matrix: `doc/audit/security/GATE-CLOSURE-REPORT.md`.
+
+## 14. Task, subagent and SDK lifecycle (WP-F06, 2026-11-22)
+
+- Base: `origin/main` `645147e8`; branch `fix/OB-task-sdk-lifecycle`; worktree
+  `.worktrees/OB-task-sdk-lifecycle`. All nine reported failures reproduce on unmodified `main`.
+- FIXED (T1): `task-store.test.ts:564` failed because `beca0fbf` stopped counting a test run as a
+  build check without updating the test added in `871e812a`. The verification task now records
+  `bun run build` beside `bun test`; `task-store.test.ts` + `verification.test.ts` 23 pass / 0 fail.
+- OPEN (T2): the three `subagent-lifetime` cases fail because a parent's run of the synthetic
+  subagent notice now invokes planning (4 analysis + 2 decomposition LLM requests). The observer,
+  cancellation and cleanup paths themselves behave correctly — exactly one notice is delivered.
+- OPEN (T3/T4): `instances.test.ts` shows instances configured by plain session reads, and a failed
+  configuration retried twice for one admission. Five SDK cases fail on that trace.
+- No production code changed. Desktop workflow, repetition/resource loops, security suites and
+  macOS were not run; `bun run check` still cannot run on this host and CI is billing-blocked.
+- Release decision: **not ready**. Report: `doc/fix/task-agent-sdk-lifecycle/REPORT.md`.
