@@ -29,6 +29,13 @@ import { browserPartition } from "./auth"
  */
 const MAX_TABS = 12
 
+/**
+ * Hosts whose authentication pages are allowed to open as a native window. Google and Microsoft
+ * sign-in can refuse an embedded document or depend on opener window features, and OpenBots keeps
+ * that behavior instead of silently breaking an existing sign-in flow.
+ */
+const AUTHENTICATION_HOST = /^https:\/\/(?:accounts\.google\.com|login\.microsoftonline\.com|login\.live\.com|appleid\.apple\.com)\//i
+
 type Target = {
   readonly server: string
   readonly session: string
@@ -49,8 +56,13 @@ type Entry = {
   report?: (event: PaneEvent) => void
   cleanup?: () => void
   pages: Map<Browser.TabID, BrowserPage>
-  /** Popup windows this pane opened; every popup shares the pane's partition and page implementation. */
+  /**
+   * Native windows reserved for authentication that Chromium requires to stay a separate window.
+   * Ordinary popups are managed tabs in `pages`/`tabs` instead.
+   */
   popups?: BrowserPopups
+  /** WebContents adopted from a window.open request, so the same target is never adopted twice. */
+  adopted?: Set<number>
   tabs: Map<Browser.TabID, Browser.Tab>
   focusedTabID: Browser.TabID | null
   partition: string
@@ -148,6 +160,7 @@ export function createBrowserPane(input: {
 
       // Popups belong to the pane, not to the tab inventory: closing the pane closes them, and closing
       // a tab closes the popups it opened.
+      entry.adopted = new Set()
       entry.popups = createBrowserPopups({
         partition: entry.partition,
         network: () => entry.network ?? null,
@@ -612,14 +625,14 @@ export function createBrowserPane(input: {
     if (page) return page
     const tab = entry.tabs.get(tabID)
 
-    return tab ? create(entry, true, undefined, tab) : undefined
+    return tab ? create(entry, true, tab) : undefined
   }
 
   function create(
     entry: Entry,
     initialize = true,
-    popupOptions?: Electron.BrowserWindowConstructorOptions,
     restore?: Browser.Tab,
+    adopted?: Electron.WebContentsView,
   ) {
     if (!entry.network) throw new Error("Browser network is not ready; no tab was opened.")
     const id = restore?.id ?? Browser.TabID.make(`tab_${crypto.randomUUID()}`)
@@ -634,7 +647,7 @@ export function createBrowserPane(input: {
       network: entry.network,
       initialize,
       restore,
-      popupOptions,
+      ...(adopted === undefined ? {} : { view: adopted }),
       fileRoots: () => entry.fileRoots,
       shared,
       embeds: input.embeds,
@@ -664,18 +677,42 @@ export function createBrowserPane(input: {
         entry.win.webContents.focus()
         publish(entry, { type: "address", tabID: id })
       },
-      popup: (popupOptions, background) => {
-        // A background request (Ctrl-click, middle-click) has no popup target to adopt, so it keeps
-        // the tab behavior; a foreground request becomes a real popup window.
-        if (background) return create(entry, false, popupOptions).contents
-        if (!entry.popups) throw new Error("browser.pane.unavailable")
+      popup: (popupOptions, background, request) => {
+        const target = (
+          popupOptions as Electron.BrowserWindowConstructorOptions & { webContents?: Electron.WebContents }
+        ).webContents
 
-        return entry.popups.open(id, { window: entry.win, contents: page.contents }, popupOptions, background)
+        // Only hosts whose sign-in refuses an embedded document keep a native window. Everything
+        // else - a foreground window.open, target=_blank, a nested popup - becomes a tab of this
+        // pane, so it shares the authorized partition and stays in the tab inventory.
+        if (AUTHENTICATION_HOST.test(request.url)) {
+          if (!entry.popups) throw new Error("browser.pane.unavailable")
+
+          return entry.popups.open(id, { window: entry.win, contents: page.contents }, popupOptions, background)
+        }
+        if (!target) throw new Error("This window request cannot open as a managed tab.")
+        // Electron hands createWindow the WebContents it already made. That exact target has to be
+        // returned, so the page adopts its view instead of creating a second document.
+        if (entry.adopted?.has(target.id)) return target
+        if (entry.tabs.size >= MAX_TABS)
+          throw new Error("This chat's browser already has the maximum number of tabs open.")
+        entry.adopted?.add(target.id)
+        const tab = create(entry, false, undefined, new electron.WebContentsView({ webContents: target }))
+        target.once("destroyed", () => entry.adopted?.delete(target.id))
+        if (!background) focus(entry, tab.state().id)
+
+        return tab.contents
       },
     })
 
     entry.pages.set(id, page)
     entry.tabs.set(id, restore ?? page.state())
+    // A page that closes itself (window.close) or crashes leaves the inventory at the same moment its
+    // WebContents is gone, so a stale target is never listed or driven by automation.
+    page.contents.once("destroyed", () => {
+      if (entry.pages.get(id) !== page) return
+      void closePage(entry, id).catch(() => undefined)
+    })
     // Straight to the window, not through the server report: the embed is local to this desktop.
     publish(entry, { type: "embed", tabID: id, embed: page.embed })
     void page.ready
@@ -741,7 +778,7 @@ export function createBrowserPane(input: {
       return { value: inventory(entry), files: [] }
     }
 
-    const page = entry.pages.get(action.tabID) ?? create(entry, true, undefined, tab)
+    const page = entry.pages.get(action.tabID) ?? create(entry, true, tab)
     await page.ready
     const result = await page.execute(command, signal)
     publishState(entry)

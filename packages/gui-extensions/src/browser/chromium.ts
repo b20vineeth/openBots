@@ -138,8 +138,16 @@ export function createBrowserPage(
     /** The user pressed the address shortcut while the page had focus. */
     address?: () => void
     fail: () => void
-    /** Adopts a page the document opened; a background one leaves the current tab selected. */
-    popup: (options: Electron.BrowserWindowConstructorOptions, background: boolean) => WebContents
+    /**
+     * Adopts a page the document opened. The request names the target URL, frame and Chromium's own
+     * disposition, so the pane can decide between a managed tab and a native authentication window
+     * without parsing the page's features string.
+     */
+    popup: (
+      options: Electron.BrowserWindowConstructorOptions,
+      background: boolean,
+      request: { readonly url: string; readonly frameName: string; readonly disposition: string },
+    ) => WebContents
     /**
      * The view Chromium created for a popup target. A popup window adopts this view so the WebContents
      * it returns is the target `createWindow` was given, which is what Electron requires.
@@ -494,7 +502,7 @@ export function createBrowserPage(
   contents.on("will-frame-navigate", guard)
   contents.on("will-redirect", guard)
   // Links opened with Cmd or Ctrl arrive as background tabs, and stay behind the current one as in the system browser.
-  contents.setWindowOpenHandler(({ url, disposition }) =>
+  contents.setWindowOpenHandler(({ url, frameName, disposition }) =>
     (url === "about:blank" || destinationOrigin(url)) && options.allowWindow?.() !== false
       ? {
           action: "allow",
@@ -512,7 +520,8 @@ export function createBrowserPage(
               partition: options.partition,
             },
           },
-          createWindow: (popupOptions) => options.popup(popupOptions, disposition === "background-tab"),
+          createWindow: (popupOptions) =>
+            options.popup(popupOptions, disposition === "background-tab", { url, frameName, disposition }),
         }
       : { action: "deny" },
   )

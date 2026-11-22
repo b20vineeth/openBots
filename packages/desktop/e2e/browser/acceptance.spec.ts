@@ -1,5 +1,6 @@
 import { _electron as electron, expect, test, type ElectronApplication, type Page } from "@playwright/test"
 import electronPath from "electron"
+import { allowElectronSandbox } from "../support/electron-access"
 import { mkdir, writeFile } from "node:fs/promises"
 import path from "node:path"
 
@@ -135,6 +136,7 @@ async function shot(name: string) {
 }
 
 test.beforeEach(async () => {
+  allowElectronSandbox(path.dirname(String(electronPath)))
   app = await electron.launch({ executablePath: electronPath as unknown as string, args: [main] })
   page = await app.firstWindow()
   await page.waitForFunction(() => typeof window.harnessUI !== "undefined")
