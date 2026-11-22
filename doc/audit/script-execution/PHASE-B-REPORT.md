@@ -525,6 +525,70 @@ Current status of each Phase B item, including unresolved ones (post-crash
 recovery, cancellation, and the File Activity panel), is recorded with test
 evidence in `doc/p0/P0-CONSOLIDATED-STATUS.md`.
 
+## 20. Runtime acceptance closure (2026-11-22)
+
+Branch `fix/OB-runtime-acceptance`, based on `origin/main` `f2f13afc`. This pass
+reaches the production Electron application and records real application evidence.
+
+### 20.1 Sandbox launcher could not start a script
+
+SCRIPT-DESKTOP-A and RECOVERY-A previously failed with
+`[sandbox] launcher_refused: LAUNCHER_INTERNAL: UnauthorizedAccessException`. The
+launcher trace showed the refusal at `env-profile-create`, after the AppContainer
+grants succeeded. Writing the execution's scratch-tree DACL replaced the host
+`C:\Windows\Temp` inheritance without an explicit owner ACE, so the launcher could
+not create `profile/AppData/Local` for the child. `GrantPath` now keeps the current
+user's FullControl ACE for the scratch tree only (`keepOwnerAccess`); the
+AppContainer still receives only `Modify` beneath it. This restores pre-existing
+owner authority and does not widen the sandbox. The host also precreates the profile
+directories before the launcher starts.
+
+### 20.2 Explicit cancellation (OB-D05)
+
+A user-interrupted or denied tool now produces
+`{ type: "cancelled", message: "Tool execution cancelled" }`. Provider
+interruptions keep `aborted`, because the provider ended the call, not the user.
+SCRIPT-DESKTOP-D asserts that exact cancelled result and that no stale output path
+is shown: **PASS, 6.3 s**.
+
+### 20.3 Settlement invariant (OB-D04)
+
+`SessionExecution` now scans the store before publishing `Execution.Succeeded`. If
+any tool is still `running` or `streaming`, it publishes `Tool.Failed` with
+`tool.unsettled` and then `Execution.Failed`, releasing the claim. Crash-left tools
+are terminalized by recovery and are not replayed. The two new regression tests pass
+in `test/session-execution.test.ts` (42 pass total). SCRIPT-RECOVERY-A and -B pass
+on the real application (47.2 s and 52.3 s).
+
+### 20.4 Response Changes anchoring (OB-D06)
+
+The summary slot also mounts for a tool-only turn when no text part exists. In the
+real application, SCRIPT-DESKTOP-A passes: the summary row mounts, opening it shows
+`acceptance-artifact.txt`, and the screenshot is
+`doc/audit/script-execution/screenshots/script-file-activity.png`. The compact row
+deliberately shows totals only; the e2e assertion now checks the panel that names
+the file.
+
+### 20.5 Results and limits
+
+| Scenario | Result |
+| --- | --- |
+| SCRIPT-DESKTOP-A | PASS, 18.6 s |
+| SCRIPT-DESKTOP-B | PASS, 14.0 s |
+| SCRIPT-DESKTOP-C | PASS, 7.0 s (12.0 s standalone) |
+| SCRIPT-DESKTOP-D | PASS, 4.3 s (6.3 s standalone) |
+| SCRIPT-DESKTOP-E / F / G / H | PASS individually, 18.5 / 25.2 / 20.0 / 21.3 s |
+| SCRIPT-RECOVERY-A / B | PASS, 47.2 / 52.3 s |
+| `bun run check` | 34/34 tasks, exit 0, 33.8 s |
+
+A single serial run of all eight desktop scenarios fails at the approval card of the
+scenario after a cancelled run; each scenario passes when run alone. This is an
+application-state race in the harness and is not claimed as green. Modified/deleted
+files and multiple executions in one turn are covered by the timeline unit model but
+were not captured as desktop screenshots.
+
+## 21. Gate-closure pass on the prior host (main)
+
 ## 20. Gate-closure pass (2026-11-22) — desktop blocked, ownership fixed
 
 On the host used for this pass, Smart App Control (`VerifiedAndReputablePolicyState=1`)
@@ -541,3 +605,9 @@ reclaims on a mismatch, while keeping records whose start time cannot be read. C
 three new cases in `packages/core/test/script-store.test.ts` (12 pass).
 
 Phase B remains **not accepted**. See `doc/audit/security/GATE-CLOSURE-REPORT.md`.
+
+That pass could not run the launcher because Smart App Control refused the unsigned
+binary on that host. The current host built the launcher, and sections 20.1–20.5
+above record the scripts that executed here. This branch supersedes the unresolved
+D04–D06 status in that pass; the `ScriptStore.sweep` PID-reuse correction it added
+is retained.
