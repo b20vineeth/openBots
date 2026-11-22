@@ -1,7 +1,7 @@
 # Phase B — `script_execute` security hardening and acceptance report
 
 Branch: `feature/OB-script-execute-hardening`, based on `origin/main` `a165c6e8`
-Corrections commit: `16cce7d7` (this report is included in that commit)
+Corrections commit: `68b3f43f` (this report ships in the follow-up documentation commit)
 Worktree: `.worktrees/OB-script-exec` (Windows 11 host, Bun 1.4.4, Effect 4.0.1)
 Status: P0/P1 corrections implemented and verified on Windows; macOS **NOT TESTED**.
 Phase B decision: **not fully accepted** — see [Remaining blockers](#remaining-blockers).
