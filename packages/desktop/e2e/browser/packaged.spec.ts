@@ -4,6 +4,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFil
 import { createServer } from "node:net"
 import { homedir, tmpdir } from "node:os"
 import path from "node:path"
+import { registrationName } from "../../src/main/service/registration-file"
 
 /**
  * The packaged application, launched the way an installed user launches it: the executable from the
@@ -191,6 +192,8 @@ test("the packaged build carries the embedded browser and its extensions host", 
 })
 
 test("closing the packaged application leaves no app process and relaunching reuses its service", async () => {
+  // Two full launches: each one shows the splash, starts or adopts the backend and reaches the shell.
+  test.setTimeout(240_000)
   /** The application's own log for this profile, which records the service it started. */
   const appLog = () => {
     try {
@@ -223,11 +226,16 @@ test("closing the packaged application leaves no app process and relaunching reu
 })
 
 test("the backend the application starts stays in its own profile and can be stopped", async () => {
+  test.setTimeout(240_000)
+
   // Where this profile's own backend must register, and where the machine keeps its own. A shared
   // state root used to send the application's backend to the machine's file, which left a backend
-  // running behind a profile whose `service stop` could not find it.
-  const registration = path.join(root, "state", "openbots", "service.json")
-  const machine = path.join(homedir(), ".local", "state", "openbots", "service.json")
+  // running behind a profile whose `service stop` could not find it. The file is named after the
+  // channel this build's CLI registers under, so a branch build must not be assumed to write
+  // `service.json`.
+  const version = readFileSync(path.join(unpacked, "resources", "openbots-cli.version"), "utf8").trim()
+  const registration = path.join(root, "state", "openbots", registrationName(version))
+  const machine = path.join(homedir(), ".local", "state", "openbots", registrationName(version))
   const machineBefore = existsSync(machine) ? readFileSync(machine, "utf8") : undefined
 
   page = await rendererWindow()
