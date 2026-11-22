@@ -19,6 +19,10 @@ import chart from "./seed/chart-generator/SKILL.md" with { type: "text" }
 import diagramTypes from "./seed/diagram-generator/references/diagram-types.md" with { type: "text" }
 import diagram from "./seed/diagram-generator/SKILL.md" with { type: "text" }
 import releaseNotes from "./seed/release-notes/SKILL.md" with { type: "text" }
+import sqlSchema from "./seed/sql-schema-analysis/SKILL.md" with { type: "text" }
+import sqlSchemaDialects from "./seed/sql-schema-analysis/references/dialect-playbook.md" with { type: "text" }
+import sqlSchemaResult from "./seed/sql-schema-analysis/references/analysis-result-schema.md" with { type: "text" }
+import sqlSchemaTechnology from "./seed/sql-schema-analysis/references/technology-support.md" with { type: "text" }
 
 interface Seed {
   readonly id: string
@@ -67,6 +71,16 @@ const seeds: ReadonlyArray<Seed> = [
       "references/analysis-result-schema.md": codebaseJavaResultSchema,
       "references/spring-java-playbook.md": codebaseJavaPlaybook,
       "references/technology-support.md": codebaseJavaTechnology,
+    },
+  },
+  {
+    id: "sql-schema-analysis",
+    title: "SQL & Schema Analysis",
+    files: {
+      "SKILL.md": sqlSchema,
+      "references/analysis-result-schema.md": sqlSchemaResult,
+      "references/dialect-playbook.md": sqlSchemaDialects,
+      "references/technology-support.md": sqlSchemaTechnology,
     },
   },
   {

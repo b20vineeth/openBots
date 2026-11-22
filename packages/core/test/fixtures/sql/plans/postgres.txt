@@ -1,0 +1,4 @@
+Nested Loop  (cost=0.29..35.50 rows=100 width=32)
+  ->  Seq Scan on orders  (cost=0.00..20.00 rows=1000 width=16)
+        Filter: (status = 'OPEN')
+  ->  Index Scan using customers_pkey on customers  (cost=0.29..0.35 rows=1 width=18)
