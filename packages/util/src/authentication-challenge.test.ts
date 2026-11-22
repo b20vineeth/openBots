@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test"
-import { authenticationChallenge } from "./authentication-challenge.js"
+import { authenticationChallenge, verificationChallenge } from "./authentication-challenge.js"
 
 test("a documented status is a challenge", () => {
   expect(authenticationChallenge("https://contoso.example/", 401)).toBe(true)
@@ -40,4 +40,34 @@ test("a page about authentication is not the challenge itself", () => {
   // The path must be the step, not a word inside another segment.
   expect(authenticationChallenge("https://contoso.example/docs/oauth")).toBe(false)
   expect(authenticationChallenge("https://contoso.example/oauth")).toBe(true)
+})
+
+test.each([
+  // Google's own check surfaces, which are the pages a signed-in automation actually meets.
+  "https://www.google.com/sorry/index?continue=https://www.google.com/search%3Fq%3Dopenbots",
+  "https://accounts.google.com/v3/signin/challenge/pwd?TL=abc",
+  // A captcha any site may embed under its own origin.
+  "https://contoso.example/captcha",
+  "https://contoso.example/recaptcha/verify",
+  // The vendors' own check documents.
+  "https://challenges.cloudflare.com/turnstile/v0/api.js",
+])("verification page %s is a security check", (url) => {
+  expect(verificationChallenge(url)).toBe(true)
+})
+
+test.each([
+  "https://www.google.com/search?q=captcha",
+  "https://accounts.google.com/signin/v2/identifier",
+  "https://contoso.example/challenge",
+  "https://contoso.example/docs/captcha-guide",
+  "about:blank",
+  "file:///workspace/index.html",
+])("ordinary page %s is not a security check", (url) => {
+  expect(verificationChallenge(url)).toBe(false)
+})
+
+test("a verification challenge is not reported as an ordinary sign-in", () => {
+  // The distinction is what lets automation pause instead of trying to fill the form in.
+  expect(verificationChallenge("https://www.google.com/sorry/index")).toBe(true)
+  expect(authenticationChallenge("https://www.google.com/sorry/index")).toBe(false)
 })
