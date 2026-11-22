@@ -110,6 +110,59 @@ describe("script store", () => {
     }
   })
 
+  test("reclaims the staging directory of an execution whose PID was reused", async () => {
+    const data = await temp()
+    try {
+      const staged = await write({ data })
+      const meta = JSON.parse(await fs.readFile(path.join(staged.directory, ScriptStore.META), "utf8")) as {
+        owner: { hostPid: number; startedAt: number }
+      }
+      // The PID is alive again, but the process started after this script was staged, so it cannot
+      // be the instance that owns the execution. Treating it as the owner would strand the
+      // abandoned directory for the whole retention window after a crash.
+      await ScriptStore.sweep(data, "project", {
+        alive: () => true,
+        startedAt: () => meta.owner.startedAt + 60_000,
+      })
+
+      expect(await fs.stat(staged.directory).catch(() => undefined)).toBeUndefined()
+    } finally {
+      await fs.rm(data, { recursive: true, force: true })
+    }
+  })
+
+  test("keeps the staging directory of a live process that started before it staged", async () => {
+    const data = await temp()
+    try {
+      const staged = await write({ data })
+      const meta = JSON.parse(await fs.readFile(path.join(staged.directory, ScriptStore.META), "utf8")) as {
+        owner: { hostPid: number; startedAt: number }
+      }
+      // The process existed before it staged the script, so the PID still names the owner even
+      // though time has passed since then.
+      await ScriptStore.sweep(data, "project", {
+        alive: () => true,
+        startedAt: () => meta.owner.startedAt - 60_000,
+      })
+
+      expect(await fs.readFile(staged.file, "utf8")).toBe("print('store')")
+    } finally {
+      await fs.rm(data, { recursive: true, force: true })
+    }
+  })
+
+  test("keeps an owned execution when the OS start time cannot be read", async () => {
+    const data = await temp()
+    try {
+      const staged = await write({ data })
+      await ScriptStore.sweep(data, "project", { alive: () => true, startedAt: () => undefined })
+
+      expect(await fs.readFile(staged.file, "utf8")).toBe("print('store')")
+    } finally {
+      await fs.rm(data, { recursive: true, force: true })
+    }
+  })
+
   test("reclaims a fresh staging directory as soon as its recorded owner is gone", async () => {
     const data = await temp()
     try {
