@@ -7,8 +7,8 @@ Status: P0/P1 corrections implemented and verified on Windows; macOS **NOT TESTE
 Phase B decision: **not fully accepted** — see [Remaining blockers](#remaining-blockers).
 
 > PR #128 is already merged (`a165c6e8`). The request to "push corrections to PR #128" cannot be
-> honoured literally; the verified corrections are pushed on the branch above and proposed in a new
-> pull request against `main`. Nothing was merged automatically.
+> honoured literally; the verified corrections are pushed on the branch above and proposed in
+> PR #129 against `main`. Nothing was merged automatically.
 
 ## 1. Confirmed defects and root causes
 
