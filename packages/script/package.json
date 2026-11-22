@@ -20,6 +20,7 @@
     "./report-baseline": "./src/report-baseline.ts",
     "./security-suite": "./src/security-suite.ts",
     "./evidence-scan": "./src/evidence-scan.ts",
+    "./environment-doctor": "./src/environment-doctor.ts",
     "./secret-patterns": "./src/secret-patterns.ts"
   }
 }

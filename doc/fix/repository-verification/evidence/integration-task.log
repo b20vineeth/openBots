@@ -1,0 +1,23 @@
+bun test v1.4.4 (38afee6c8)
+
+test\event-feed.test.ts:
+(pass) EventFeed > preserves the public SSE frame encoding [0.12ms]
+(pass) EventFeed > encodes once and delivers the same frame to every subscriber [6.10ms]
+(pass) EventFeed > fails only the subscriber that exceeds its lag capacity [2.11ms]
+(pass) EventFeed > delivers global credential events to public subscribers [1.83ms]
+(pass) EventFeed > filters internal events before they consume subscriber capacity [1.71ms]
+(pass) EventFeed > delivers an event only to the scoped subscriber whose project owns it [1.32ms]
+(pass) EventFeed > withholds an event it cannot attribute from a scoped subscriber [1.03ms]
+(pass) EventFeed > ends a subscription whose scoped credential has expired [0.93ms]
+(pass) EventFeed > disconnects current subscribers after an encoding failure and continues for later subscribers [7.06ms]
+
+test\task.test.ts:
+(pass) GET /api/task > serves a valid empty snapshot on an empty database [549.28ms]
+(pass) GET /api/task > answers repeated requests without duplicating rows [312.82ms]
+(pass) GET /api/task > projects a stored session that reached an outcome [388.51ms]
+(pass) GET /api/task > rejects an unknown location instead of failing the projection [49.76ms]
+
+ 13 pass
+ 0 fail
+ 33 expect() calls
+Ran 13 tests across 2 files. [2.20s]

@@ -1,0 +1,657 @@
+• turbo 2.10.2
+
+   • Packages in scope: @openbots/ai, @openbots/app, @openbots/changelog, @openbots/cli, @openbots/client, @openbots/codemode, @openbots/console-app, @openbots/console-resource, @openbots/core, @openbots/desktop, @openbots/files, @openbots/function, @openbots/gui-extensions, @openbots/http-recorder, @openbots/httpapi-codegen, @openbots/latex, @openbots/merman, @openbots/plugin, @openbots/plugin-browser, @openbots/plugin-figma, @openbots/posts, @openbots/protocol, @openbots/schema, @openbots/script, @openbots/sdk, @openbots/server, @openbots/session-ui, @openbots/simulation, @openbots/stats-app, @openbots/stats-core, @openbots/stats-server, @openbots/storybook, @openbots/theme, @openbots/tui, @openbots/ui, @openbots/update, @openbots/util, @openbots/web, @openbots/www
+   • Running typecheck:tsc in 39 packages
+   • Remote caching disabled, using shared worktree cache
+
+@openbots/update:typecheck:tsc: cache miss, executing 9df9b2f646be48cf
+@openbots/update:typecheck:tsc: $ bun node_modules/@typescript/native/bin/tsc --noEmit
+@openbots/stats-core:typecheck:tsc: cache miss, executing 07a53fd785b2da61
+@openbots/stats-core:typecheck:tsc: $ bun node_modules/@typescript/native/bin/tsc --noEmit
+@openbots/http-recorder:typecheck:tsc: cache miss, executing 5768a6ecf4bffb9f
+@openbots/http-recorder:typecheck:tsc: $ bun node_modules/@typescript/native/bin/tsc --noEmit && bun node_modules/@typescript/native/bin/tsc -p test/tsconfig.json --noEmit
+@openbots/www:typecheck:tsc: cache miss, executing f8c1fa4e73ec1004
+@openbots/www:typecheck:tsc: $ bun --bun astro check
+@openbots/www:typecheck:tsc: [2m15:19:11[22m [34m[@astrojs/cloudflare][39m Enabling sessions with Cloudflare KV with the "SESSION" KV binding.
+@openbots/www:typecheck:tsc: [2m15:19:12[22m [34m[content][39m Syncing content
+@openbots/www:typecheck:tsc: [2m15:19:13[22m [34m[content][39m Synced content
+@openbots/www:typecheck:tsc: [2m15:19:13[22m [34m[types][39m Generated [2m1.58s[22m
+@openbots/www:typecheck:tsc: [2m15:19:13[22m [34m[check][39m Getting diagnostics for Astro files in D:\app\proj\openbots-dev\.worktrees\OB-repo-verification\services\www...
+@openbots/www:typecheck:tsc: Result (34 files): 
+@openbots/www:typecheck:tsc: - 0 errors
+@openbots/www:typecheck:tsc: - 0 warnings
+@openbots/www:typecheck:tsc: - 0 hints
+@openbots/www:typecheck:tsc: 
+@openbots/plugin-figma:typecheck:tsc: cache miss, executing 40ca2fa868f77a14
+@openbots/plugin-figma:typecheck:tsc: $ bun node_modules/@typescript/native/bin/tsc --noEmit
+@openbots/schema:typecheck:tsc: cache miss, executing 8300abbc3b53d5dc
+@openbots/schema:typecheck:tsc: $ bun node_modules/@typescript/native/bin/tsc --noEmit
+@openbots/util:typecheck:tsc: cache miss, executing ac534dfa95e98377
+@openbots/util:typecheck:tsc: $ bun node_modules/@typescript/native/bin/tsc --noEmit
+@openbots/httpapi-codegen:typecheck:tsc: cache miss, executing 7cc10ce2f6a492ab
+@openbots/httpapi-codegen:typecheck:tsc: $ bun node_modules/@typescript/native/bin/tsc --noEmit
+@openbots/ui:typecheck:tsc: cache miss, executing be46d09bc0887b28
+@openbots/ui:typecheck:tsc: $ bun node_modules/@typescript/native/bin/tsc --noEmit
+@openbots/theme:typecheck:tsc: cache miss, executing 5c3fd1753fb4adf2
+@openbots/theme:typecheck:tsc: $ bun node_modules/@typescript/native/bin/tsc --noEmit
+@openbots/posts:typecheck:tsc: cache miss, executing ed6c79fbf1398c3f
+@openbots/posts:typecheck:tsc: $ bun --bun astro check
+@openbots/posts:typecheck:tsc: [2m15:19:32[22m [34m[@astrojs/cloudflare][39m Enabling sessions with Cloudflare KV with the "SESSION" KV binding.
+@openbots/posts:typecheck:tsc: [2m15:19:33[22m [34m[content][39m Syncing content
+@openbots/posts:typecheck:tsc: [2m15:19:33[22m [34m[content][39m Synced content
+@openbots/posts:typecheck:tsc: [2m15:19:33[22m [34m[types][39m Generated [2m874ms[22m
+@openbots/posts:typecheck:tsc: [2m15:19:33[22m [34m[check][39m Getting diagnostics for Astro files in D:\app\proj\openbots-dev\.worktrees\OB-repo-verification\packages\posts...
+@openbots/posts:typecheck:tsc: Result (8 files): 
+@openbots/posts:typecheck:tsc: - 0 errors
+@openbots/posts:typecheck:tsc: - 0 warnings
+@openbots/posts:typecheck:tsc: - 0 hints
+@openbots/posts:typecheck:tsc: 
+@openbots/changelog:typecheck:tsc: cache miss, executing f99da5d9b13194e9
+@openbots/changelog:typecheck:tsc: $ bun node_modules/@typescript/native/bin/tsc --noEmit
+@openbots/files:typecheck:tsc: cache miss, executing 13dc92908f3ddea2
+@openbots/files:typecheck:tsc: $ bun node_modules/@typescript/native/bin/tsc --noEmit
+@openbots/codemode:typecheck:tsc: cache miss, executing 2443510e81e34e00
+@openbots/codemode:typecheck:tsc: $ bun node_modules/@typescript/native/bin/tsc --noEmit
+@openbots/stats-server:typecheck:tsc: cache miss, executing 3031c22f7aaa2ebf
+@openbots/stats-server:typecheck:tsc: $ bun node_modules/@typescript/native/bin/tsc --noEmit
+@openbots/ai:typecheck:tsc: cache miss, executing 9d8a14f627591bb4
+@openbots/ai:typecheck:tsc: $ bun node_modules/@typescript/native/bin/tsc --noEmit && bun node_modules/@typescript/native/bin/tsc --noEmit -p tsconfig.types.json
+@openbots/protocol:typecheck:tsc: cache miss, executing c56f32369a168462
+@openbots/protocol:typecheck:tsc: $ bun node_modules/@typescript/native/bin/tsc --noEmit
+@openbots/console-app:typecheck:tsc: cache miss, executing b5a53865e1bbf54a
+@openbots/console-app:typecheck:tsc: $ bun node_modules/@typescript/native/bin/tsc --noEmit
+@openbots/stats-app:typecheck:tsc: cache miss, executing d3c44ce2f185176d
+@openbots/stats-app:typecheck:tsc: $ bun node_modules/@typescript/native/bin/tsc --noEmit
+@openbots/client:typecheck:tsc: cache miss, executing 76f32efd53c54f45
+@openbots/client:typecheck:tsc: $ bun node_modules/@typescript/native/bin/tsc --noEmit
+@openbots/plugin:typecheck:tsc: cache miss, executing 11a4320f5a56ec80
+@openbots/plugin:typecheck:tsc: $ bun node_modules/@typescript/native/bin/tsc --noEmit
+@openbots/session-ui:typecheck:tsc: cache miss, executing 5b96c67a85a5c9e0
+@openbots/session-ui:typecheck:tsc: $ bun node_modules/@typescript/native/bin/tsc -b
+@openbots/latex:typecheck:tsc: cache miss, executing 0c2510f0838652ea
+@openbots/latex:typecheck:tsc: $ bun node_modules/@typescript/native/bin/tsc --noEmit
+@openbots/plugin-browser:typecheck:tsc: cache miss, executing 63187506d8d3a7ba
+@openbots/plugin-browser:typecheck:tsc: $ bun node_modules/@typescript/native/bin/tsc --noEmit -p tsconfig.test.json
+@openbots/merman:typecheck:tsc: cache miss, executing 10dbf717f450037c
+@openbots/merman:typecheck:tsc: $ bun node_modules/@typescript/native/bin/tsc --noEmit
+@openbots/gui-extensions:typecheck:tsc: cache miss, executing 466824fafb61cb99
+@openbots/gui-extensions:typecheck:tsc: $ bun node_modules/@typescript/native/bin/tsc -b
+@openbots/core:typecheck:tsc: cache miss, executing ec38c0299bfb29bc
+@openbots/core:typecheck:tsc: $ bun ../../node_modules/@typescript/native/bin/tsc -b tsconfig.json tsconfig.tests.json
+@openbots/core:typecheck:tsc: runtime: VirtualAlloc of 8192 bytes failed with errno=1455
+@openbots/core:typecheck:tsc: fatal error: out of memory
+@openbots/core:typecheck:tsc: 
+@openbots/core:typecheck:tsc: runtime stack:
+@openbots/core:typecheck:tsc: runtime.throw({0x7ff622367934?, 0xfcbd7ffcf0?})
+@openbots/core:typecheck:tsc: 	runtime/panic.go:1243 +0x4d fp=0xfcbd7ffcb8 sp=0xfcbd7ffc88 pc=0x7ff621ae7acd
+@openbots/core:typecheck:tsc: runtime.sysUsedOS(0x1e3d58a6000, 0x2000)
+@openbots/core:typecheck:tsc: 	runtime/mem_windows.go:83 +0x1e5 fp=0xfcbd7ffd38 sp=0xfcbd7ffcb8 pc=0x7ff621a86e85
+@openbots/core:typecheck:tsc: runtime.sysUsed(...)
+@openbots/core:typecheck:tsc: 	runtime/mem.go:91
+@openbots/core:typecheck:tsc: runtime.(*mheap).allocSpan(0x7ff6231bfdc0, 0x1, 0x0, 0x4)
+@openbots/core:typecheck:tsc: 	runtime/mheap.go:1395 +0x4a7 fp=0xfcbd7ffde8 sp=0xfcbd7ffd38 pc=0x7ff621a9c6c7
+@openbots/core:typecheck:tsc: runtime.(*mheap).alloc.func1()
+@openbots/core:typecheck:tsc: 	runtime/mheap.go:1008 +0x5c fp=0xfcbd7ffe30 sp=0xfcbd7ffde8 pc=0x7ff621adeb5c
+@openbots/core:typecheck:tsc: runtime.systemstack(0x1e348ef90e0)
+@openbots/core:typecheck:tsc: 	runtime/asm_amd64.s:531 +0x49 fp=0xfcbd7ffe40 sp=0xfcbd7ffe30 pc=0x7ff621aed2c9
+@openbots/core:typecheck:tsc: 
+@openbots/core:typecheck:tsc: goroutine 81491 gp=0x1e2ac5b5c20 m=47 mp=0x1e34a0de008 [running]:
+@openbots/core:typecheck:tsc: runtime.systemstack_switch()
+@openbots/core:typecheck:tsc: 	runtime/asm_amd64.s:481 +0x8 fp=0x1e3990fb3d0 sp=0x1e3990fb3c0 pc=0x7ff621aed268
+@openbots/core:typecheck:tsc: runtime.(*mheap).alloc(0x0?, 0x65818?, 0xe7?)
+@openbots/core:typecheck:tsc: 	runtime/mheap.go:1002 +0x57 fp=0x1e3990fb418 sp=0x1e3990fb3d0 pc=0x7ff621a9be57
+@openbots/core:typecheck:tsc: runtime.(*mcentral).grow(0x2000?)
+@openbots/core:typecheck:tsc: 	runtime/mcentral.go:253 +0x36 fp=0x1e3990fb448 sp=0x1e3990fb418 pc=0x7ff621a84c96
+@openbots/core:typecheck:tsc: runtime.(*mcentral).cacheSpan(0x7ff6231d0558)
+@openbots/core:typecheck:tsc: 	runtime/mcentral.go:171 +0x450 fp=0x1e3990fb4c0 sp=0x1e3990fb448 pc=0x7ff621a84b10
+@openbots/core:typecheck:tsc: runtime.(*mcache).refill(0x2ad3fdc3888, 0x4?)
+@openbots/core:typecheck:tsc: 	runtime/mcache.go:205 +0x16b fp=0x1e3990fb500 sp=0x1e3990fb4c0 pc=0x7ff621a8410b
+@openbots/core:typecheck:tsc: runtime.(*mcache).nextFree(0x2ad3fdc3888, 0x4)
+@openbots/core:typecheck:tsc: 	runtime/malloc.go:1006 +0x7e fp=0x1e3990fb538 sp=0x1e3990fb500 pc=0x7ff621a7d21e
+@openbots/core:typecheck:tsc: runtime.mallocgcSmallScanNoHeaderSC2(0x10, 0x7ff622e77ba8, 0x25?)
+@openbots/core:typecheck:tsc: 	runtime/malloc_generated.go:226 +0x108 fp=0x1e3990fb5a0 sp=0x1e3990fb538 pc=0x7ff621a7ec88
+@openbots/core:typecheck:tsc: runtime.mallocgc(0x1e3990fb5e8?, 0x7ff621f59f9f?, 0x81?)
+@openbots/core:typecheck:tsc: 	runtime/malloc.go:1089 +0x4f fp=0x1e3990fb5d0 sp=0x1e3990fb5a0 pc=0x7ff621ae58cf
+@openbots/core:typecheck:tsc: runtime.growslice(0x1e3d5854bf0, 0x1e34c471c58?, 0x1e37b382cf0?, 0x4?, 0x7ff622e77ba8)
+@openbots/core:typecheck:tsc: 	runtime/slice.go:273 +0x507 fp=0x1e3990fb640 sp=0x1e3990fb5d0 pc=0x7ff621ae9cc7
+@openbots/core:typecheck:tsc: github.com/microsoft/TypeScript/tsc/internal/core.AppendIfUnique[...](...)
+@openbots/core:typecheck:tsc: 	github.com/microsoft/TypeScript/tsc/internal/core/core.go:384
+@openbots/core:typecheck:tsc: github.com/microsoft/TypeScript/tsc/internal/checker.(*Checker).createUnionOrIntersectionProperty-range1(...)
+@openbots/core:typecheck:tsc: 	github.com/microsoft/TypeScript/tsc/internal/checker/checker.go:22064
+@openbots/core:typecheck:tsc: github.com/microsoft/TypeScript/tsc/internal/collections.(*OrderedMap[...]).Keys.func1(...)
+@openbots/core:typecheck:tsc: 	github.com/microsoft/TypeScript/tsc/internal/collections/ordered_map.go:138
+@openbots/core:typecheck:tsc: github.com/microsoft/TypeScript/tsc/internal/checker.(*Checker).createUnionOrIntersectionProperty(0x1e2df8a9808, 0x7ff621a6893d?, {0x1e359e5c62b, 0x4}, 0x1)
+@openbots/core:typecheck:tsc: 	github.com/microsoft/TypeScript/tsc/internal/checker/checker.go:22057 +0x12de fp=0x1e3990fb860 sp=0x1e3990fb640 pc=0x7ff621e9011e
+@openbots/core:typecheck:tsc: github.com/microsoft/TypeScript/tsc/internal/checker.(*Checker).getUnionOrIntersectionProperty(0x1e2df8a9808, 0x1e3d58a4b50, {0x1e359e5c62b, 0x4}, 0x1)
+@openbots/core:typecheck:tsc: 	github.com/microsoft/TypeScript/tsc/internal/checker/checker.go:21879 +0x177 fp=0x1e3990fb8c8 sp=0x1e3990fb860 pc=0x7ff621e8ec97
+@openbots/core:typecheck:tsc: github.com/microsoft/TypeScript/tsc/internal/checker.(*Checker).getPropertyOfUnionOrIntersectionType(0x7ff622f754d8?, 0x1e380d708a0?, {0x1e359e5c62b?, 0x4?}, 0x4?)
+@openbots/core:typecheck:tsc: 	github.com/microsoft/TypeScript/tsc/internal/checker/checker.go:21856 +0x18 fp=0x1e3990fb900 sp=0x1e3990fb8c8 pc=0x7ff621e8eab8
+@openbots/core:typecheck:tsc: github.com/microsoft/TypeScript/tsc/internal/checker.(*Checker).somePropertyReducesToNever-range1(...)
+@openbots/core:typecheck:tsc: 	github.com/microsoft/TypeScript/tsc/internal/checker/checker.go:22333
+@openbots/core:typecheck:tsc: github.com/microsoft/TypeScript/tsc/internal/collections.(*OrderedMap[...]).Entries.func1(...)
+@openbots/core:typecheck:tsc: 	github.com/microsoft/TypeScript/tsc/internal/collections/ordered_map.go:174
+@openbots/core:typecheck:tsc: github.com/microsoft/TypeScript/tsc/internal/checker.(*Checker).somePropertyReducesToNever(0x1e2df8a9808, 0x1e3d58a4b50)
+@openbots/core:typecheck:tsc: 	github.com/microsoft/TypeScript/tsc/internal/checker/checker.go:22331 +0x41d fp=0x1e3990fb9f8 sp=0x1e3990fb900 pc=0x7ff621e91cdd
+@openbots/core:typecheck:tsc: github.com/microsoft/TypeScript/tsc/internal/checker.(*Checker).getReducedType(0x1e2df8a9808, 0x1e3d58a4b50)
+@openbots/core:typecheck:tsc: 	github.com/microsoft/TypeScript/tsc/internal/checker/checker.go:22295 +0x125 fp=0x1e3990fba28 sp=0x1e3990fb9f8 pc=0x7ff621e916e5
+@openbots/core:typecheck:tsc: github.com/microsoft/TypeScript/tsc/internal/checker.(*Checker).getNormalizedUnionOrIntersectionType(0x1e2df8a9808, 0x1e3d58a4b50, 0x1)
+@openbots/core:typecheck:tsc: 	github.com/microsoft/TypeScript/tsc/internal/checker/checker.go:28666 +0x25 fp=0x1e3990fba90 sp=0x1e3990fba28 pc=0x7ff621eba2a5
+@openbots/core:typecheck:tsc: github.com/microsoft/TypeScript/tsc/internal/checker.(*Checker).getNormalizedType(0x1e2df8a9808, 0x1e3d51f3c00?, 0x1)
+@openbots/core:typecheck:tsc: 	github.com/microsoft/TypeScript/tsc/internal/checker/checker.go:28488 +0x107 fp=0x1e3990fbae0 sp=0x1e3990fba90 pc=0x7ff621eb9247
+@openbots/core:typecheck:tsc: github.com/microsoft/TypeScript/tsc/internal/checker.(*Relater).isRelatedToEx(0x1e380d68e40, 0x1e3d51f3a00, 0x1e3d58a4b50, 0x3, 0x0, 0x0, 0x0)
+@openbots/core:typecheck:tsc: 	github.com/microsoft/TypeScript/tsc/internal/checker/relater.go:2655 +0x196 fp=0x1e3990fbb98 sp=0x1e3990fbae0 pc=0x7ff621f385b6
+@openbots/core:typecheck:tsc: github.com/microsoft/TypeScript/tsc/internal/checker.(*Checker).checkTypeRelatedToEx(0x1e2df8a9808, 0x1e3d51f3a00, 0x1e3d58a4b50, 0x1e37cf3a830, 0x0, 0x0, 0x0)
+@openbots/core:typecheck:tsc: 	github.com/microsoft/TypeScript/tsc/internal/checker/relater.go:370 +0x175 fp=0x1e3990fbe70 sp=0x1e3990fbb98 pc=0x7ff621f2b215
+@openbots/core:typecheck:tsc: github.com/microsoft/TypeScript/tsc/internal/checker.(*Checker).checkTypeRelatedTo(...)
+@openbots/core:typecheck:tsc: 	github.com/microsoft/TypeScript/tsc/internal/checker/relater.go:352
+@openbots/core:typecheck:tsc: github.com/microsoft/TypeScript/tsc/internal/checker.(*Checker).isTypeRelatedTo(0x1e2df8a9808, 0x2?, 0x2?, 0x1e37cf3a830)
+@openbots/core:typecheck:tsc: 	github.com/microsoft/TypeScript/tsc/internal/checker/relater.go:200 +0x1c7 fp=0x1e3990fbed8 sp=0x1e3990fbe70 pc=0x7ff621f29e67
+@openbots/core:typecheck:tsc: github.com/microsoft/TypeScript/tsc/internal/checker.(*Checker).isTypeIdenticalTo(...)
+@openbots/core:typecheck:tsc: 	github.com/microsoft/TypeScript/tsc/internal/checker/relater.go:118
+@openbots/core:typecheck:tsc: github.com/microsoft/TypeScript/tsc/internal/checker.(*Checker).isTypeOrBaseIdenticalTo(0x0?, 0x1e3d51f3a00, 0x1e3d58a4b50)
+@openbots/core:typecheck:tsc: 	github.com/microsoft/TypeScript/tsc/internal/checker/inference.go:1229 +0x2d fp=0x1e3990fbf08 sp=0x1e3990fbed8 pc=0x7ff621ef872d
+@openbots/core:typecheck:tsc: github.com/microsoft/TypeScript/tsc/internal/checker.(*Checker).inferFromMatchingTypes(0x1e2df8a9808, 0x1e380d58780, {0x1e3d51e9730, 0x4, 0x4}, {0x1e3d587eb20, 0x4, 0x4}, 0x7ff62313f5a0, 0x0)
+@openbots/core:typecheck:tsc: 	github.com/microsoft/TypeScript/tsc/internal/checker/inference.go:386 +0x1ac fp=0x1e3990fc048 sp=0x1e3990fbf08 pc=0x7ff621ef230c
+@openbots/core:typecheck:tsc: github.com/microsoft/TypeScript/tsc/internal/checker.(*Checker).inferFromTypes(0x1e2df8a9808, 0x1e380d58780, 0x1e3d51f45a8, 0x1e3d589a268)
+@openbots/core:typecheck:tsc: 	github.com/microsoft/TypeScript/tsc/internal/checker/inference.go:106 +0x31e fp=0x1e3990fc190 sp=0x1e3990fc048 pc=0x7ff621ef049e
+@openbots/core:typecheck:tsc: github.com/microsoft/TypeScript/tsc/internal/checker.(*Checker).inferFromProperties(0x1e2df8a9808, 0x1e380d58780, 0x1e3d51f8230, 0x1e3990fc260?)
+@openbots/core:typecheck:tsc: 	github.com/microsoft/TypeScript/tsc/internal/checker/inference.go:844 +0x1d2 fp=0x1e3990fc220 sp=0x1e3990fc190 pc=0x7ff621ef5712
+@openbots/core:typecheck:tsc: github.com/microsoft/TypeScript/tsc/internal/checker.(*Checker).inferFromObjectTypes(0x1e2df8a9808, 0x1e380d58780, 0x1e3d51f8230, 0x1e3d5898af0)
+@openbots/core:typecheck:tsc: 	github.com/microsoft/TypeScript/tsc/internal/checker/inference.go:833 +0x5bc fp=0x1e3990fc328 sp=0x1e3990fc220 pc=0x7ff621ef449c
+@openbots/core:typecheck:tsc: github.com/microsoft/TypeScript/tsc/internal/checker.(*Checker).invokeOnce(0x1e2df8a9808, 0x1e380d58780, 0x1e3d51f8230, 0x1e3d5898af0, 0x7ff62313f548)
+@openbots/core:typecheck:tsc: 	github.com/microsoft/TypeScript/tsc/internal/checker/inference.go:370 +0x2c5 fp=0x1e3990fc398 sp=0x1e3990fc328 pc=0x7ff621ef2085
+@openbots/core:typecheck:tsc: github.com/microsoft/TypeScript/tsc/internal/checker.(*Checker).inferFromTypes(0x1e2df8a9808, 0x1e380d58780, 0x1e3d51f8230, 0x1e3d5898af0)
+@openbots/core:typecheck:tsc: 	github.com/microsoft/TypeScript/tsc/internal/checker/inference.go:275 +0xa48 fp=0x1e3990fc4e0 sp=0x1e3990fc398 pc=0x7ff621ef0bc8
+@openbots/core:typecheck:tsc: github.com/microsoft/TypeScript/tsc/internal/checker.(*Checker).inferTypes(0x1e2df8a9808, {0x1e3d5854ba0?, 0x7ff621a7e2a5?, 0xc0?}, 0x7ff62310a498?, 0x2ad6d301501?, 0x0, 0x0)
+@openbots/core:typecheck:tsc: 	github.com/microsoft/TypeScript/tsc/internal/checker/inference.go:64 +0x15e fp=0x1e3990fc5a0 sp=0x1e3990fc4e0 pc=0x7ff621eeffbe
+@openbots/core:typecheck:tsc: github.com/microsoft/TypeScript/tsc/internal/checker.(*Checker).instantiateSignatureInContextOf.func1(0x1e34a0de008?, 0x1e3990fc658?)
+@openbots/core:typecheck:tsc: 	github.com/microsoft/TypeScript/tsc/internal/checker/checker.go:19924 +0x38 fp=0x1e3990fc5e8 sp=0x1e3990fc5a0 pc=0x7ff621f683d8
+@openbots/core:typecheck:tsc: github.com/microsoft/TypeScript/tsc/internal/checker.(*Checker).applyToParameterTypes(0x1e2df8a9808, 0x1e3d5811540, 0x1e3d58114f0, 0x1e3990fc6d0)
+@openbots/core:typecheck:tsc: 	github.com/microsoft/TypeScript/tsc/internal/checker/inference.go:900 +0x131 fp=0x1e3990fc668 sp=0x1e3990fc5e8 pc=0x7ff621ef5b71
+@openbots/core:typecheck:tsc: github.com/microsoft/TypeScript/tsc/internal/checker.(*Checker).instantiateSignatureInContextOf(0x1e2df8a9808, 0x1e3d58114f0, 0x1e3d5811540, 0x0, 0x1e3d58235d8)
+@openbots/core:typecheck:tsc: 	github.com/microsoft/TypeScript/tsc/internal/checker/checker.go:19922 +0x125 fp=0x1e3990fc6f8 sp=0x1e3990fc668 pc=0x7ff621e823a5
+@openbots/core:typecheck:tsc: github.com/microsoft/TypeScript/tsc/internal/checker.(*Checker).compareSignaturesRelated(0x1e2df8a9808, 0x1e3d58114f0, 0x1e3d51a1590, 0x18, 0x0, 0x1e3990fc8a8, 0x1e3d58235d8, 0x1e37df4a4f0)
+@openbots/core:typecheck:tsc: 	github.com/microsoft/TypeScript/tsc/internal/checker/relater.go:1520 +0x2c9 fp=0x1e3990fc858 sp=0x1e3990fc6f8 pc=0x7ff621f32629
+@openbots/core:typecheck:tsc: github.com/microsoft/TypeScript/tsc/internal/checker.(*Relater).signatureRelatedTo(0x1e37ce1de00, 0xd8fc13ee21291ce7?, 0x1e300000000?, 0x1d?, 0x0, 0x0)
+@openbots/core:typecheck:tsc: 	github.com/microsoft/TypeScript/tsc/internal/checker/relater.go:4591 +0x12f fp=0x1e3990fc8c8 sp=0x1e3990fc858 pc=0x7ff621f4618f
+@openbots/core:typecheck:tsc: github.com/microsoft/TypeScript/tsc/internal/checker.(*Relater).signaturesRelatedTo(0x1e37ce1de00, 0x1e3d5898a80, 0x1e3d51f81c0, 0x0, 0x0, 0x0)
+@openbots/core:typecheck:tsc: 	github.com/microsoft/TypeScript/tsc/internal/checker/relater.go:4526 +0x289 fp=0x1e3990fc998 sp=0x1e3990fc8c8 pc=0x7ff621f45a29
+@openbots/core:typecheck:tsc: github.com/microsoft/TypeScript/tsc/internal/checker.(*Relater).structuredTypeRelatedToWorker(0x1e37ce1de00, 0x1e3d5898a80, 0x1e3d51f81c0, 0x0, 0x0)
+@openbots/core:typecheck:tsc: 	github.com/microsoft/TypeScript/tsc/internal/checker/relater.go:3899 +0x2bbd fp=0x1e3990fccb0 sp=0x1e3990fc998 pc=0x7ff621f3f81d
+@openbots/core:typecheck:tsc: github.com/microsoft/TypeScript/tsc/internal/checker.(*Relater).structuredTypeRelatedTo(0x1e37ce1de00, 0x1e3d5898a80, 0x1e3d51f81c0, 0x0, 0x0)
+@openbots/core:typecheck:tsc: 	github.com/microsoft/TypeScript/tsc/internal/checker/relater.go:3227 +0x65 fp=0x1e3990fcd38 sp=0x1e3990fccb0 pc=0x7ff621f3c6c5
+@openbots/core:typecheck:tsc: github.com/microsoft/TypeScript/tsc/internal/checker.(*Relater).recursiveTypeRelatedTo(0x1e37ce1de00, 0x1e3d5898a80, 0x1e3d51f81c0, 0x0, 0x0, 0x3)
+@openbots/core:typecheck:tsc: 	github.com/microsoft/TypeScript/tsc/internal/checker/relater.go:3168 +0xbb1 fp=0x1e3990fcf98 sp=0x1e3990fcd38 pc=0x7ff621f3c151
+@openbots/core:typecheck:tsc: github.com/microsoft/TypeScript/tsc/internal/checker.(*Relater).isRelatedToEx(0x1e37ce1de00, 0x1e3d5898a80, 0x1e3d51f81c0, 0x3, 0x0, 0x0, 0x0)
+@openbots/core:typecheck:tsc: 	github.com/microsoft/TypeScript/tsc/internal/checker/relater.go:2736 +0xa79 fp=0x1e3990fd050 sp=0x1e3990fcf98 pc=0x7ff621f38e99
+@openbots/core:typecheck:tsc: github.com/microsoft/TypeScript/tsc/internal/checker.(*Relater).isPropertySymbolTypeRelated(0x1e37ce1de00, 0x1e37b382970, 0x7ff621a69358?, 0x1e3990fd368, 0x0, 0x0)
+@openbots/core:typecheck:tsc: 	github.com/microsoft/TypeScript/tsc/internal/checker/relater.go:4375 +0xf0 fp=0x1e3990fd0a0 sp=0x1e3990fd050 pc=0x7ff621f44350
+@openbots/core:typecheck:tsc: github.com/microsoft/TypeScript/tsc/internal/checker.(*Relater).propertyRelatedTo(0x1e37ce1de00, 0x1e3d580dc00, 0x1e3d533d340, 0x1e37b382970, 0x1e37b06fc58, 0x1e3990fd368, 0x0, 0x0, 0x0)
+@openbots/core:typecheck:tsc: 	github.com/microsoft/TypeScript/tsc/internal/checker/relater.go:4343 +0x84f fp=0x1e3990fd1f8 sp=0x1e3990fd0a0 pc=0x7ff621f43f0f
+@openbots/core:typecheck:tsc: github.com/microsoft/TypeScript/tsc/internal/checker.(*Relater).propertiesRelatedTo(0x1e37ce1de00, 0x1e3d580dc00, 0x1e3d533d340, 0x0, {0x0}, 0x0, 0x0)
+@openbots/core:typecheck:tsc: 	github.com/microsoft/TypeScript/tsc/internal/checker/relater.go:4292 +0xe1b fp=0x1e3990fd388 sp=0x1e3990fd1f8 pc=0x7ff621f42a3b
+@openbots/core:typecheck:tsc: github.com/microsoft/TypeScript/tsc/internal/checker.(*Relater).structuredTypeRelatedToWorker(0x1e37ce1de00, 0x1e3d580dc00, 0x1e3d533d340, 0x0, 0x0)
+@openbots/core:typecheck:tsc: 	github.com/microsoft/TypeScript/tsc/internal/checker/relater.go:3897 +0x2b85 fp=0x1e3990fd6a0 sp=0x1e3990fd388 pc=0x7ff621f3f7e5
+@openbots/core:typecheck:tsc: github.com/microsoft/TypeScript/tsc/internal/checker.(*Relater).structuredTypeRelatedTo(0x1e37ce1de00, 0x1e3d580dc00, 0x1e3d533d340, 0x0, 0x0)
+@openbots/core:typecheck:tsc: 	github.com/microsoft/TypeScript/tsc/internal/checker/relater.go:3227 +0x65 fp=0x1e3990fd728 sp=0x1e3990fd6a0 pc=0x7ff621f3c6c5
+@openbots/core:typecheck:tsc: github.com/microsoft/TypeScript/tsc/internal/checker.(*Relater).recursiveTypeRelatedTo(0x1e37ce1de00, 0x1e3d580dc00, 0x1e3d533d340, 0x0, 0x0, 0x3)
+@openbots/core:typecheck:tsc: 	github.com/microsoft/TypeScript/tsc/internal/checker/relater.go:3168 +0xbb1 fp=0x1e3990fd988 sp=0x1e3990fd728 pc=0x7ff621f3c151
+@openbots/core:typecheck:tsc: ...17 frames elided...
+@openbots/core:typecheck:tsc: github.com/microsoft/TypeScript/tsc/internal/checker.(*Checker).checkExpressionEx(0x1e2df8a9808, 0x1e3670b8c80, 0xb)
+@openbots/core:typecheck:tsc: 	github.com/microsoft/TypeScript/tsc/internal/checker/checker.go:7762 +0x1e8 fp=0x1e3990fec18 sp=0x1e3990feb90 pc=0x7ff621e39f88
+@openbots/core:typecheck:tsc: github.com/microsoft/TypeScript/tsc/internal/checker.(*Checker).checkExpressionWithContextualType(0x1e2df8a9808, 0x1e3d58126c0?, 0x1e381a24c40, 0x1e3d5812540, 0x8)
+@openbots/core:typecheck:tsc: 	github.com/microsoft/TypeScript/tsc/internal/checker/checker.go:7686 +0x22c fp=0x1e3990fec80 sp=0x1e3990fec18 pc=0x7ff621e3980c
+@openbots/core:typecheck:tsc: github.com/microsoft/TypeScript/tsc/internal/checker.(*Checker).inferTypeArguments(0x1e2df8a9808, 0x1e367bf9720, 0x1e381a01a90, {0x1e367bfdc68, 0x1, 0x1}, 0x8, 0x1e3d5812540)
+@openbots/core:typecheck:tsc: 	github.com/microsoft/TypeScript/tsc/internal/checker/checker.go:9707 +0x686 fp=0x1e3990fed48 sp=0x1e3990fec80 pc=0x7ff621e44406
+@openbots/core:typecheck:tsc: github.com/microsoft/TypeScript/tsc/internal/checker.(*Checker).chooseOverload(0x1e2df8a9808, 0x1e3990fee40, 0x1e37cf3a810)
+@openbots/core:typecheck:tsc: 	github.com/microsoft/TypeScript/tsc/internal/checker/checker.go:9278 +0x337 fp=0x1e3990fedd8 sp=0x1e3990fed48 pc=0x7ff621e420f7
+@openbots/core:typecheck:tsc: github.com/microsoft/TypeScript/tsc/internal/checker.(*Checker).resolveCall(0x1e2df8a9808, 0x1e367bf9720, {0x1e381861d70, 0x2, 0x2}, 0x0, 0x3, 0x0, 0x0)
+@openbots/core:typecheck:tsc: 	github.com/microsoft/TypeScript/tsc/internal/checker/checker.go:9141 +0x59c fp=0x1e3990feef8 sp=0x1e3990fedd8 pc=0x7ff621e4173c
+@openbots/core:typecheck:tsc: github.com/microsoft/TypeScript/tsc/internal/checker.(*Checker).resolveCallExpression(0x1e2df8a9808, 0x1e367bf9720, 0x0, 0x3)
+@openbots/core:typecheck:tsc: 	github.com/microsoft/TypeScript/tsc/internal/checker/checker.go:8776 +0x517 fp=0x1e3990fefe0 sp=0x1e3990feef8 pc=0x7ff621e3f817
+@openbots/core:typecheck:tsc: github.com/microsoft/TypeScript/tsc/internal/checker.(*Checker).resolveSignature(0x1?, 0x1e37de045f0?, 0x1e3990ff048?, 0x21eea74e?)
+@openbots/core:typecheck:tsc: 	github.com/microsoft/TypeScript/tsc/internal/checker/checker.go:8660 +0x46 fp=0x1e3990ff010 sp=0x1e3990fefe0 pc=0x7ff621e3f246
+@openbots/core:typecheck:tsc: github.com/microsoft/TypeScript/tsc/internal/checker.(*Checker).getResolvedSignature(0x1e2df8a9808, 0x1e367bf9720, 0x0, 0x3)
+@openbots/core:typecheck:tsc: 	github.com/microsoft/TypeScript/tsc/internal/checker/checker.go:8632 +0xd8 fp=0x1e3990ff058 sp=0x1e3990ff010 pc=0x7ff621e3f138
+@openbots/core:typecheck:tsc: github.com/microsoft/TypeScript/tsc/internal/checker.(*Checker).checkCallExpression(0x1e2df8a9808, 0x1e367bf9720, 0x3)
+@openbots/core:typecheck:tsc: 	github.com/microsoft/TypeScript/tsc/internal/checker/checker.go:8528 +0xec fp=0x1e3990ff0b0 sp=0x1e3990ff058 pc=0x7ff621e3e9cc
+@openbots/core:typecheck:tsc: github.com/microsoft/TypeScript/tsc/internal/checker.(*Checker).checkExpressionWorker(0x1e2df8a9808, 0x1e367bf9720, 0x3)
+@openbots/core:typecheck:tsc: 	github.com/microsoft/TypeScript/tsc/internal/checker/checker.go:7974 +0x29f fp=0x1e3990ff0e0 sp=0x1e3990ff0b0 pc=0x7ff621e3b7bf
+@openbots/core:typecheck:tsc: github.com/microsoft/TypeScript/tsc/internal/checker.(*Checker).checkExpressionEx(0x1e2df8a9808, 0x1e367bf9720, 0x3)
+@openbots/core:typecheck:tsc: 	github.com/microsoft/TypeScript/tsc/internal/checker/checker.go:7762 +0x1e8 fp=0x1e3990ff168 sp=0x1e3990ff0e0 pc=0x7ff621e39f88
+@openbots/core:typecheck:tsc: github.com/microsoft/TypeScript/tsc/internal/checker.(*Checker).checkExpressionCachedEx(0x1e367bf27e0?, 0x7ff621ec8050?, 0xdf8a9808?)
+@openbots/core:typecheck:tsc: 	github.com/microsoft/TypeScript/tsc/internal/checker/checker.go:7717 +0x170 fp=0x1e3990ff1b8 sp=0x1e3990ff168 pc=0x7ff621e39b50
+@openbots/core:typecheck:tsc: github.com/microsoft/TypeScript/tsc/internal/checker.(*Checker).getReturnTypeFromBody(0x1e2df8a9808, 0x1e367bf27e0, 0xb)
+@openbots/core:typecheck:tsc: 	github.com/microsoft/TypeScript/tsc/internal/checker/checker.go:20576 +0x33e fp=0x1e3990ff278 sp=0x1e3990ff1b8 pc=0x7ff621e866be
+@openbots/core:typecheck:tsc: github.com/microsoft/TypeScript/tsc/internal/checker.(*Checker).contextuallyCheckFunctionExpressionOrObjectLiteralMethod(0x1e2df8a9808, 0x1e367bf27e0, 0xb)
+@openbots/core:typecheck:tsc: 	github.com/microsoft/TypeScript/tsc/internal/checker/checker.go:10424 +0x2ca fp=0x1e3990ff2d0 sp=0x1e3990ff278 pc=0x7ff621e498aa
+@openbots/core:typecheck:tsc: github.com/microsoft/TypeScript/tsc/internal/checker.(*Checker).checkFunctionExpressionOrObjectLiteralMethod(0x1e2df8a9808, 0x1e367bf27e0, 0xb)
+@openbots/core:typecheck:tsc: 	github.com/microsoft/TypeScript/tsc/internal/checker/checker.go:10374 +0x3ad fp=0x1e3990ff360 sp=0x1e3990ff2d0 pc=0x7ff621e4956d
+@openbots/core:typecheck:tsc: github.com/microsoft/TypeScript/tsc/internal/checker.(*Checker).checkExpressionWorker(0x1e2df8a9808, 0x1e367bf27e0, 0x18?)
+@openbots/core:typecheck:tsc: 	github.com/microsoft/TypeScript/tsc/internal/checker/checker.go:7984 +0x31b fp=0x1e3990ff390 sp=0x1e3990ff360 pc=0x7ff621e3b83b
+@openbots/core:typecheck:tsc: github.com/microsoft/TypeScript/tsc/internal/checker.(*Checker).checkExpressionEx(0x1e2df8a9808, 0x1e367bf27e0, 0xb)
+@openbots/core:typecheck:tsc: 	github.com/microsoft/TypeScript/tsc/internal/checker/checker.go:7762 +0x1e8 fp=0x1e3990ff418 sp=0x1e3990ff390 pc=0x7ff621e39f88
+@openbots/core:typecheck:tsc: github.com/microsoft/TypeScript/tsc/internal/checker.(*Checker).checkExpressionWithContextualType(0x1e2df8a9808, 0x1e3990ff4b0?, 0x1e3d55ffba0, 0x1e3d5812480, 0x8)
+@openbots/core:typecheck:tsc: 	github.com/microsoft/TypeScript/tsc/internal/checker/checker.go:7686 +0x22c fp=0x1e3990ff480 sp=0x1e3990ff418 pc=0x7ff621e3980c
+@openbots/core:typecheck:tsc: github.com/microsoft/TypeScript/tsc/internal/checker.(*Checker).inferTypeArguments(0x1e2df8a9808, 0x1e367bf9770, 0x1e3d5604500, {0x1e367bfdc70, 0x2, 0x2}, 0x8, 0x1e3d5812480)
+@openbots/core:typecheck:tsc: 	github.com/microsoft/TypeScript/tsc/internal/checker/checker.go:9707 +0x686 fp=0x1e3990ff548 sp=0x1e3990ff480 pc=0x7ff621e44406
+@openbots/core:typecheck:tsc: github.com/microsoft/TypeScript/tsc/internal/checker.(*Checker).chooseOverload(0x1e2df8a9808, 0x1e3990ff640, 0x1e37cf3a820)
+@openbots/core:typecheck:tsc: 	github.com/microsoft/TypeScript/tsc/internal/checker/checker.go:9278 +0x337 fp=0x1e3990ff5d8 sp=0x1e3990ff548 pc=0x7ff621e420f7
+@openbots/core:typecheck:tsc: github.com/microsoft/TypeScript/tsc/internal/checker.(*Checker).resolveCall(0x1e2df8a9808, 0x1e367bf9770, {0x1e3d55bdbf0, 0x1, 0x1}, 0x0, 0x0, 0x0, 0x0)
+@openbots/core:typecheck:tsc: 	github.com/microsoft/TypeScript/tsc/internal/checker/checker.go:9144 +0x5da fp=0x1e3990ff6f8 sp=0x1e3990ff5d8 pc=0x7ff621e4177a
+@openbots/core:typecheck:tsc: github.com/microsoft/TypeScript/tsc/internal/checker.(*Checker).resolveCallExpression(0x1e2df8a9808, 0x1e367bf9770, 0x0, 0x0)
+@openbots/core:typecheck:tsc: 	github.com/microsoft/TypeScript/tsc/internal/checker/checker.go:8776 +0x517 fp=0x1e3990ff7e0 sp=0x1e3990ff6f8 pc=0x7ff621e3f817
+@openbots/core:typecheck:tsc: github.com/microsoft/TypeScript/tsc/internal/checker.(*Checker).resolveSignature(0x1e3990ff848?, 0x7ff621f3578d?, 0x1e3990ff848?, 0x21eea74e?)
+@openbots/core:typecheck:tsc: 	github.com/microsoft/TypeScript/tsc/internal/checker/checker.go:8660 +0x46 fp=0x1e3990ff810 sp=0x1e3990ff7e0 pc=0x7ff621e3f246
+@openbots/core:typecheck:tsc: github.com/microsoft/TypeScript/tsc/internal/checker.(*Checker).getResolvedSignature(0x1e2df8a9808, 0x1e367bf9770, 0x0, 0x0)
+@openbots/core:typecheck:tsc: 	github.com/microsoft/TypeScript/tsc/internal/checker/checker.go:8632 +0xd8 fp=0x1e3990ff858 sp=0x1e3990ff810 pc=0x7ff621e3f138
+@openbots/core:typecheck:tsc: github.com/microsoft/TypeScript/tsc/internal/checker.(*Checker).checkCallExpression(0x1e2df8a9808, 0x1e367bf9770, 0x0)
+@openbots/core:typecheck:tsc: 	github.com/microsoft/TypeScript/tsc/internal/checker/checker.go:8528 +0xec fp=0x1e3990ff8b0 sp=0x1e3990ff858 pc=0x7ff621e3e9cc
+@openbots/core:typecheck:tsc: github.com/microsoft/TypeScript/tsc/internal/checker.(*Checker).checkExpressionWorker(0x1e2df8a9808, 0x1e367bf9770, 0x0)
+@openbots/core:typecheck:tsc: 	github.com/microsoft/TypeScript/tsc/internal/checker/checker.go:7974 +0x29f fp=0x1e3990ff8e0 sp=0x1e3990ff8b0 pc=0x7ff621e3b7bf
+@openbots/core:typecheck:tsc: github.com/microsoft/TypeScript/tsc/internal/checker.(*Checker).checkExpressionEx(0x1e2df8a9808, 0x1e367bf9770, 0x0)
+@openbots/core:typecheck:tsc: 	github.com/microsoft/TypeScript/tsc/internal/checker/checker.go:7762 +0x1e8 fp=0x1e3990ff968 sp=0x1e3990ff8e0 pc=0x7ff621e39f88
+@openbots/core:typecheck:tsc: github.com/microsoft/TypeScript/tsc/internal/checker.(*Checker).checkExpression(...)
+@openbots/core:typecheck:tsc: 	github.com/microsoft/TypeScript/tsc/internal/checker/checker.go:7752
+@openbots/core:typecheck:tsc: github.com/microsoft/TypeScript/tsc/internal/checker.(*Checker).checkExpressionStatement(0x1e2df8a9808, 0x1e367bf9050)
+@openbots/core:typecheck:tsc: 	github.com/microsoft/TypeScript/tsc/internal/checker/checker.go:7530 +0x36 fp=0x1e3990ff990 sp=0x1e3990ff968 pc=0x7ff621e38b16
+@openbots/core:typecheck:tsc: github.com/microsoft/TypeScript/tsc/internal/checker.(*Checker).checkSourceElementWorker(0x1e2df8a9808, 0x1e367bf9050)
+@openbots/core:typecheck:tsc: 	github.com/microsoft/TypeScript/tsc/internal/checker/checker.go:2397 +0x27e fp=0x1e3990ff9f8 sp=0x1e3990ff990 pc=0x7ff621e19ede
+@openbots/core:typecheck:tsc: github.com/microsoft/TypeScript/tsc/internal/checker.(*Checker).checkSourceElement(0x1e2df8a9808, 0x1e3990ffa50?)
+@openbots/core:typecheck:tsc: 	github.com/microsoft/TypeScript/tsc/internal/checker/checker.go:2314 +0x66 fp=0x1e3990ffa28 sp=0x1e3990ff9f8 pc=0x7ff621e19be6
+@openbots/core:typecheck:tsc: github.com/microsoft/TypeScript/tsc/internal/checker.(*Checker).checkSourceElements(0x1e2df8a9808, {0x1e367fa8a60, 0x6, 0x1?})
+@openbots/core:typecheck:tsc: 	github.com/microsoft/TypeScript/tsc/internal/checker/checker.go:2304 +0x2d fp=0x1e3990ffa58 sp=0x1e3990ffa28 pc=0x7ff621e19acd
+@openbots/core:typecheck:tsc: github.com/microsoft/TypeScript/tsc/internal/checker.(*Checker).checkBlock(0x1e2df8a9808, 0x1e367fac050)
+@openbots/core:typecheck:tsc: 	github.com/microsoft/TypeScript/tsc/internal/checker/checker.go:3845 +0xf4 fp=0x1e3990ffa90 sp=0x1e3990ffa58 pc=0x7ff621e21794
+@openbots/core:typecheck:tsc: github.com/microsoft/TypeScript/tsc/internal/checker.(*Checker).checkSourceElementWorker(0x1e2df8a9808, 0x1e367fac050)
+@openbots/core:typecheck:tsc: 	github.com/microsoft/TypeScript/tsc/internal/checker/checker.go:2393 +0x345 fp=0x1e3990ffaf8 sp=0x1e3990ffa90 pc=0x7ff621e19fa5
+@openbots/core:typecheck:tsc: github.com/microsoft/TypeScript/tsc/internal/checker.(*Checker).checkSourceElement(0x1e2df8a9808, 0x1e367bf3050?)
+@openbots/core:typecheck:tsc: 	github.com/microsoft/TypeScript/tsc/internal/checker/checker.go:2314 +0x66 fp=0x1e3990ffb28 sp=0x1e3990ffaf8 pc=0x7ff621e19be6
+@openbots/core:typecheck:tsc: github.com/microsoft/TypeScript/tsc/internal/checker.(*Checker).checkFunctionExpressionOrObjectLiteralMethodDeferred(0x1e2df8a9808, 0x1e367bf3050)
+@openbots/core:typecheck:tsc: 	github.com/microsoft/TypeScript/tsc/internal/checker/checker.go:10449 +0xbb fp=0x1e3990ffb90 sp=0x1e3990ffb28 pc=0x7ff621e499db
+@openbots/core:typecheck:tsc: github.com/microsoft/TypeScript/tsc/internal/checker.(*Checker).checkDeferredNode(0x1e2df8a9808, 0x7ff622515ca0?)
+@openbots/core:typecheck:tsc: 	github.com/microsoft/TypeScript/tsc/internal/checker/checker.go:2583 +0x2b0 fp=0x1e3990ffc08 sp=0x1e3990ffb90 pc=0x7ff621e1aad0
+@openbots/core:typecheck:tsc: github.com/microsoft/TypeScript/tsc/internal/checker.(*Checker).checkDeferredNodes-range1(...)
+@openbots/core:typecheck:tsc: 	github.com/microsoft/TypeScript/tsc/internal/checker/checker.go:2565
+@openbots/core:typecheck:tsc: github.com/microsoft/TypeScript/tsc/internal/collections.(*OrderedMap[...]).Keys.func1(...)
+@openbots/core:typecheck:tsc: 	github.com/microsoft/TypeScript/tsc/internal/collections/ordered_map.go:138
+@openbots/core:typecheck:tsc: github.com/microsoft/TypeScript/tsc/internal/checker.(*Checker).checkDeferredNodes(0x1e2df8a9808, 0x1e35919d040?)
+@openbots/core:typecheck:tsc: 	github.com/microsoft/TypeScript/tsc/internal/checker/checker.go:2561 +0xb4 fp=0x1e3990ffc48 sp=0x1e3990ffc08 pc=0x7ff621e1a794
+@openbots/core:typecheck:tsc: github.com/microsoft/TypeScript/tsc/internal/checker.(*Checker).checkSourceFile(0x1e2df8a9808, {0x7ff62313b400?, 0x7ff6231fde00?}, 0x1e3659ed508, 0x1)
+@openbots/core:typecheck:tsc: 	github.com/microsoft/TypeScript/tsc/internal/checker/checker.go:2274 +0x208 fp=0x1e3990ffcd8 sp=0x1e3990ffc48 pc=0x7ff621e19788
+@openbots/core:typecheck:tsc: github.com/microsoft/TypeScript/tsc/internal/checker.(*Checker).getDiagnostics(0x1e2df8a9808, {0x7ff62313b400?, 0x7ff6231fde00?}, 0x1e3659ed508, 0x1e2df8a9a58)
+@openbots/core:typecheck:tsc: 	github.com/microsoft/TypeScript/tsc/internal/checker/checker.go:14230 +0x67 fp=0x1e3990ffd10 sp=0x1e3990ffcd8 pc=0x7ff621e60947
+@openbots/core:typecheck:tsc: github.com/microsoft/TypeScript/tsc/internal/checker.(*Checker).GetDiagnostics(...)
+@openbots/core:typecheck:tsc: 	github.com/microsoft/TypeScript/tsc/internal/checker/checker.go:14220
+@openbots/core:typecheck:tsc: github.com/microsoft/TypeScript/tsc/internal/compiler.(*Program).getBindAndCheckDiagnosticsWithChecker(0x1e3551aa008, {0x7ff62313b400, 0x7ff6231fde00}, 0x1e2df8a9808, 0x1e3659ed508, 0x1)
+@openbots/core:typecheck:tsc: 	github.com/microsoft/TypeScript/tsc/internal/compiler/program.go:1539 +0xfb fp=0x1e3990ffe98 sp=0x1e3990ffd10 pc=0x7ff62203c05b
+@openbots/core:typecheck:tsc: github.com/microsoft/TypeScript/tsc/internal/compiler.(*Program).GetSemanticDiagnosticsForIncremental.func1({0x7ff62313b400?, 0x7ff6231fde00?}, 0x7ff621a68853?, 0x7ff622f6a698?)
+@openbots/core:typecheck:tsc: 	github.com/microsoft/TypeScript/tsc/internal/compiler/program.go:835 +0x36 fp=0x1e3990ffed8 sp=0x1e3990ffe98 pc=0x7ff622048c76
+@openbots/core:typecheck:tsc: github.com/microsoft/TypeScript/tsc/internal/compiler.(*Program).collectCheckerDiagnosticsFromFiles.func1(0x1e2df8a9808?, 0xa39, 0x1e37d7c4c00?)
+@openbots/core:typecheck:tsc: 	github.com/microsoft/TypeScript/tsc/internal/compiler/program.go:753 +0x47 fp=0x1e3990fff18 sp=0x1e3990ffed8 pc=0x7ff622048867
+@openbots/core:typecheck:tsc: github.com/microsoft/TypeScript/tsc/internal/compiler.(*checkerPool).forEachCheckerGroupDo.func1()
+@openbots/core:typecheck:tsc: 	github.com/microsoft/TypeScript/tsc/internal/compiler/checkerpool.go:487 +0x159 fp=0x1e3990fffa0 sp=0x1e3990fff18 pc=0x7ff622045279
+@openbots/core:typecheck:tsc: github.com/microsoft/TypeScript/tsc/internal/core.(*parallelWorkGroup).Queue.func1()
+@openbots/core:typecheck:tsc: 	github.com/microsoft/TypeScript/tsc/internal/core/workgroup.go:40 +0x13 fp=0x1e3990fffb0 sp=0x1e3990fffa0 pc=0x7ff621c2fd73
+@openbots/core:typecheck:tsc: sync.(*WaitGroup).Go.func1()
+@openbots/core:typecheck:tsc: 	sync/waitgroup.go:258 +0x4a fp=0x1e3990fffe0 sp=0x1e3990fffb0 pc=0x7ff621afa14a
+@openbots/core:typecheck:tsc: runtime.goexit({})
+@openbots/core:typecheck:tsc: 	runtime/asm_amd64.s:1264 +0x1 fp=0x1e3990fffe8 sp=0x1e3990fffe0 pc=0x7ff621aeede1
+@openbots/core:typecheck:tsc: created by sync.(*WaitGroup).Go in goroutine 31
+@openbots/core:typecheck:tsc: 	sync/waitgroup.go:238 +0x7d
+@openbots/core:typecheck:tsc: 
+@openbots/core:typecheck:tsc: goroutine 1 gp=0x1e29633c000 m=nil [sync.WaitGroup.Wait]:
+@openbots/core:typecheck:tsc: runtime.gopark(0x7ff6231bd500?, 0x1e296527a50?, 0x0?, 0x80?, 0x7ff6231fefa0?)
+@openbots/core:typecheck:tsc: 	runtime/proc.go:474 +0xca fp=0x1e29674ba08 sp=0x1e29674b9e8 pc=0x7ff621ae7bea
+@openbots/core:typecheck:tsc: runtime.goparkunlock(...)
+@openbots/core:typecheck:tsc: 	runtime/proc.go:480
+@openbots/core:typecheck:tsc: runtime.semacquire1(0x1e296564010, 0x0, 0x1, 0x0, 0x19)
+@openbots/core:typecheck:tsc: 	runtime/sema.go:192 +0x245 fp=0x1e29674ba70 sp=0x1e29674ba08 pc=0x7ff621ac4445
+@openbots/core:typecheck:tsc: sync.runtime_SemacquireWaitGroup(0x18?, 0x50?)
+@openbots/core:typecheck:tsc: 	runtime/sema.go:114 +0x2e fp=0x1e29674baa8 sp=0x1e29674ba70 pc=0x7ff621ae8f8e
+@openbots/core:typecheck:tsc: sync.(*WaitGroup).Wait(0x1e296564008)
+@openbots/core:typecheck:tsc: 	sync/waitgroup.go:206 +0x85 fp=0x1e29674bad0 sp=0x1e29674baa8 pc=0x7ff621af9e05
+@openbots/core:typecheck:tsc: github.com/microsoft/TypeScript/tsc/internal/core.(*parallelWorkGroup).RunAndWait(0x1e296564000?)
+@openbots/core:typecheck:tsc: 	github.com/microsoft/TypeScript/tsc/internal/core/workgroup.go:46 +0x45 fp=0x1e29674bb08 sp=0x1e29674bad0 pc=0x7ff621c2f405
+@openbots/core:typecheck:tsc: github.com/microsoft/TypeScript/tsc/internal/execute/build.(*Orchestrator).rangeTasks(0x10?, {0x1e2965e4040, 0x2, 0x2}, 0x1e2965e4050)
+@openbots/core:typecheck:tsc: 	github.com/microsoft/TypeScript/tsc/internal/execute/build/orchestrator.go:951 +0x1dc fp=0x1e29674bb68 sp=0x1e29674bb08 pc=0x7ff6222b0ffc
+@openbots/core:typecheck:tsc: github.com/microsoft/TypeScript/tsc/internal/execute/build.(*Orchestrator).buildOrCleanOrder(0x1e2962fb860, {0x1e2965e4020, 0x2, 0x2})
+@openbots/core:typecheck:tsc: 	github.com/microsoft/TypeScript/tsc/internal/execute/build/orchestrator.go:900 +0x2b7 fp=0x1e29674bc40 sp=0x1e29674bb68 pc=0x7ff6222b0bf7
+@openbots/core:typecheck:tsc: github.com/microsoft/TypeScript/tsc/internal/execute/build.(*Orchestrator).start(0x1e2962fb860, {0x7ff62313b5f8, 0x1e2963f88c0}, {0x0, 0x0}, 0x0)
+@openbots/core:typecheck:tsc: 	github.com/microsoft/TypeScript/tsc/internal/execute/build/orchestrator.go:329 +0x2a5 fp=0x1e29674bcc0 sp=0x1e29674bc40 pc=0x7ff6222ac7c5
+@openbots/core:typecheck:tsc: github.com/microsoft/TypeScript/tsc/internal/execute/build.(*Orchestrator).Start(...)
+@openbots/core:typecheck:tsc: 	github.com/microsoft/TypeScript/tsc/internal/execute/build/orchestrator.go:291
+@openbots/core:typecheck:tsc: github.com/microsoft/TypeScript/tsc/internal/execute.tscBuildCompilation({0x7ff62313b5f8, 0x1e2963f88c0}, {0x7ff62313cac8, 0x1e29630a9c0}, 0x1e296368160, {0x0, 0x0})
+@openbots/core:typecheck:tsc: 	github.com/microsoft/TypeScript/tsc/internal/execute/tsc.go:120 +0x2d3 fp=0x1e29674bdb0 sp=0x1e29674bcc0 pc=0x7ff622343573
+@openbots/core:typecheck:tsc: github.com/microsoft/TypeScript/tsc/internal/execute.CommandLine({0x7ff62313b5f8, 0x1e2963f88c0}, {0x7ff62313cac8, 0x1e29630a9c0}, {0x1e296356090, 0x3, 0x3}, {0x0, 0x0})
+@openbots/core:typecheck:tsc: 	github.com/microsoft/TypeScript/tsc/internal/execute/tsc.go:57 +0x172 fp=0x1e29674be08 sp=0x1e29674bdb0 pc=0x7ff622343192
+@openbots/core:typecheck:tsc: main.runMain()
+@openbots/core:typecheck:tsc: 	github.com/microsoft/TypeScript/tsc/cmd/tsc/main.go:31 +0x1b4 fp=0x1e29674bea0 sp=0x1e29674be08 pc=0x7ff62234d274
+@openbots/core:typecheck:tsc: main.main()
+@openbots/core:typecheck:tsc: 	github.com/microsoft/TypeScript/tsc/cmd/tsc/main.go:15 +0x13 fp=0x1e29674beb8 sp=0x1e29674bea0 pc=0x7ff62234d093
+@openbots/core:typecheck:tsc: runtime.main()
+@openbots/core:typecheck:tsc: 	runtime/proc.go:302 +0x3fb fp=0x1e29674bfe0 sp=0x1e29674beb8 pc=0x7ff621ab171b
+@openbots/core:typecheck:tsc: runtime.goexit({})
+@openbots/core:typecheck:tsc: 	runtime/asm_amd64.s:1264 +0x1 fp=0x1e29674bfe8 sp=0x1e29674bfe0 pc=0x7ff621aeede1
+@openbots/core:typecheck:tsc: 
+@openbots/core:typecheck:tsc: goroutine 2 gp=0x1e29633c780 m=nil [force gc (idle)]:
+@openbots/core:typecheck:tsc: runtime.gopark(0x0?, 0x0?, 0x0?, 0x0?, 0x0?)
+@openbots/core:typecheck:tsc: 	runtime/proc.go:474 +0xca fp=0x1e29633ffa8 sp=0x1e29633ff88 pc=0x7ff621ae7bea
+@openbots/core:typecheck:tsc: runtime.goparkunlock(...)
+@openbots/core:typecheck:tsc: 	runtime/proc.go:480
+@openbots/core:typecheck:tsc: runtime.forcegchelper()
+@openbots/core:typecheck:tsc: 	runtime/proc.go:387 +0xb8 fp=0x1e29633ffe0 sp=0x1e29633ffa8 pc=0x7ff621ab19b8
+@openbots/core:typecheck:tsc: runtime.goexit({})
+@openbots/core:typecheck:tsc: 	runtime/asm_amd64.s:1264 +0x1 fp=0x1e29633ffe8 sp=0x1e29633ffe0 pc=0x7ff621aeede1
+@openbots/core:typecheck:tsc: created by runtime.init.7 in goroutine 1
+@openbots/core:typecheck:tsc: 	runtime/proc.go:375 +0x1a
+@openbots/core:typecheck:tsc: 
+@openbots/core:typecheck:tsc: goroutine 3 gp=0x1e29633cb40 m=nil [GC sweep wait]:
+@openbots/core:typecheck:tsc: runtime.gopark(0x1?, 0x0?, 0x0?, 0x0?, 0x0?)
+@openbots/core:typecheck:tsc: 	runtime/proc.go:474 +0xca fp=0x1e296341f88 sp=0x1e296341f68 pc=0x7ff621ae7bea
+@openbots/core:typecheck:tsc: runtime.goparkunlock(...)
+@openbots/core:typecheck:tsc: 	runtime/proc.go:480
+@openbots/core:typecheck:tsc: runtime.bgsweep(0x1e29634c000)
+@openbots/core:typecheck:tsc: 	runtime/mgcsweep.go:324 +0x151 fp=0x1e296341fc8 sp=0x1e296341f88 pc=0x7ff621a98a51
+@openbots/core:typecheck:tsc: runtime.gcenable.gowrap1()
+@openbots/core:typecheck:tsc: 	runtime/mgc.go:214 +0x17 fp=0x1e296341fe0 sp=0x1e296341fc8 pc=0x7ff621adde77
+@openbots/core:typecheck:tsc: runtime.goexit({})
+@openbots/core:typecheck:tsc: 	runtime/asm_amd64.s:1264 +0x1 fp=0x1e296341fe8 sp=0x1e296341fe0 pc=0x7ff621aeede1
+@openbots/core:typecheck:tsc: created by runtime.gcenable in goroutine 1
+@openbots/core:typecheck:tsc: 	runtime/mgc.go:214 +0x66
+@openbots/core:typecheck:tsc: 
+@openbots/core:typecheck:tsc: goroutine 4 gp=0x1e29633cd20 m=nil [GC scavenge wait]:
+@openbots/core:typecheck:tsc: runtime.gopark(0x10000?, 0x7ff6224fb298?, 0x0?, 0x0?, 0x0?)
+@openbots/core:typecheck:tsc: 	runtime/proc.go:474 +0xca fp=0x1e296353f78 sp=0x1e296353f58 pc=0x7ff621ae7bea
+@openbots/core:typecheck:tsc: runtime.goparkunlock(...)
+@openbots/core:typecheck:tsc: 	runtime/proc.go:480
+@openbots/core:typecheck:tsc: runtime.(*scavengerState).park(0x7ff6231b3da0)
+@openbots/core:typecheck:tsc: 	runtime/mgcscavenge.go:425 +0x49 fp=0x1e296353fa8 sp=0x1e296353f78 pc=0x7ff621a96549
+@openbots/core:typecheck:tsc: runtime.bgscavenge(0x1e29634c000)
+@openbots/core:typecheck:tsc: 	runtime/mgcscavenge.go:658 +0x59 fp=0x1e296353fc8 sp=0x1e296353fa8 pc=0x7ff621a96ab9
+@openbots/core:typecheck:tsc: runtime.gcenable.gowrap2()
+@openbots/core:typecheck:tsc: 	runtime/mgc.go:215 +0x17 fp=0x1e296353fe0 sp=0x1e296353fc8 pc=0x7ff621adde37
+@openbots/core:typecheck:tsc: runtime.goexit({})
+@openbots/core:typecheck:tsc: 	runtime/asm_amd64.s:1264 +0x1 fp=0x1e296353fe8 sp=0x1e296353fe0 pc=0x7ff621aeede1
+@openbots/core:typecheck:tsc: created by runtime.gcenable in goroutine 1
+@openbots/core:typecheck:tsc: 	runtime/mgc.go:215 +0xa5
+@openbots/core:typecheck:tsc: 
+@openbots/core:typecheck:tsc: goroutine 5 gp=0x1e29633d0e0 m=nil [GOMAXPROCS updater (idle)]:
+@openbots/core:typecheck:tsc: runtime.gopark(0x0?, 0x0?, 0x0?, 0x0?, 0x0?)
+@openbots/core:typecheck:tsc: 	runtime/proc.go:474 +0xca fp=0x1e296355f88 sp=0x1e296355f68 pc=0x7ff621ae7bea
+@openbots/core:typecheck:tsc: runtime.goparkunlock(...)
+@openbots/core:typecheck:tsc: 	runtime/proc.go:480
+@openbots/core:typecheck:tsc: runtime.updateMaxProcsGoroutine()
+@openbots/core:typecheck:tsc: 	runtime/proc.go:7146 +0xe7 fp=0x1e296355fe0 sp=0x1e296355f88 pc=0x7ff621abeba7
+@openbots/core:typecheck:tsc: runtime.goexit({})
+@openbots/core:typecheck:tsc: 	runtime/asm_amd64.s:1264 +0x1 fp=0x1e296355fe8 sp=0x1e296355fe0 pc=0x7ff621aeede1
+@openbots/core:typecheck:tsc: created by runtime.defaultGOMAXPROCSUpdateEnable in goroutine 1
+@openbots/core:typecheck:tsc: 	runtime/proc.go:7134 +0x37
+@openbots/core:typecheck:tsc: 
+@openbots/core:typecheck:tsc: goroutine 6 gp=0x1e29633d2c0 m=nil [finalizer wait]:
+@openbots/core:typecheck:tsc: runtime.gopark(0x0?, 0x0?, 0x0?, 0x0?, 0x0?)
+@openbots/core:typecheck:tsc: 	runtime/proc.go:474 +0xca fp=0x1e29634fe20 sp=0x1e29634fe00 pc=0x7ff621ae7bea
+@openbots/core:typecheck:tsc: runtime.runFinalizers()
+@openbots/core:typecheck:tsc: 	runtime/mfinal.go:210 +0x107 fp=0x1e29634ffe0 sp=0x1e29634fe20 pc=0x7ff621a899a7
+@openbots/core:typecheck:tsc: runtime.goexit({})
+@openbots/core:typecheck:tsc: 	runtime/asm_amd64.s:1264 +0x1 fp=0x1e29634ffe8 sp=0x1e29634ffe0 pc=0x7ff621aeede1
+@openbots/core:typecheck:tsc: created by runtime.createfing in goroutine 1
+@openbots/core:typecheck:tsc: 	runtime/mfinal.go:172 +0x3d
+@openbots/core:typecheck:tsc: 
+@openbots/core:typecheck:tsc: goroutine 7 gp=0x1e29633d680 m=nil [cleanup wait]:
+@openbots/core:typecheck:tsc: runtime.gopark(0x0?, 0x0?, 0x0?, 0x0?, 0x0?)
+@openbots/core:typecheck:tsc: 	runtime/proc.go:474 +0xca fp=0x1e296343f68 sp=0x1e296343f48 pc=0x7ff621ae7bea
+@openbots/core:typecheck:tsc: runtime.goparkunlock(...)
+@openbots/core:typecheck:tsc: 	runtime/proc.go:480
+@openbots/core:typecheck:tsc: runtime.(*cleanupQueue).dequeue(0x7ff6231b3fc0)
+@openbots/core:typecheck:tsc: 	runtime/mcleanup.go:522 +0xd3 fp=0x1e296343fa0 sp=0x1e296343f68 pc=0x7ff621a86053
+@openbots/core:typecheck:tsc: runtime.runCleanups()
+@openbots/core:typecheck:tsc: 	runtime/mcleanup.go:718 +0x45 fp=0x1e296343fe0 sp=0x1e296343fa0 pc=0x7ff621a866c5
+@openbots/core:typecheck:tsc: runtime.goexit({})
+@openbots/core:typecheck:tsc: 	runtime/asm_amd64.s:1264 +0x1 fp=0x1e296343fe8 sp=0x1e296343fe0 pc=0x7ff621aeede1
+@openbots/core:typecheck:tsc: created by runtime.(*cleanupQueue).createGs in goroutine 1
+@openbots/core:typecheck:tsc: 	runtime/mcleanup.go:672 +0xa5
+@openbots/core:typecheck:tsc: 
+@openbots/core:typecheck:tsc: goroutine 8 gp=0x1e29633d860 m=4 mp=0x1e296347808 [syscall]:
+@openbots/core:typecheck:tsc: runtime.notetsleepg(0x7ff6231fe620, 0xffffffffffffffff)
+@openbots/core:typecheck:tsc: 	runtime/lock_sema.go:175 +0x31 fp=0x1e296351fa0 sp=0x1e296351f68 pc=0x7ff621a7b991
+@openbots/core:typecheck:tsc: os/signal.signal_recv()
+@openbots/core:typecheck:tsc: 	runtime/sigqueue.go:152 +0x98 fp=0x1e296351fc0 sp=0x1e296351fa0 pc=0x7ff621ae9598
+@openbots/core:typecheck:tsc: os/signal.loop()
+@openbots/core:typecheck:tsc: 	os/signal/signal_unix.go:23 +0x13 fp=0x1e296351fe0 sp=0x1e296351fc0 pc=0x7ff621b71f53
+@openbots/core:typecheck:tsc: runtime.goexit({})
+@openbots/core:typecheck:tsc: 	runtime/asm_amd64.s:1264 +0x1 fp=0x1e296351fe8 sp=0x1e296351fe0 pc=0x7ff621aeede1
+@openbots/core:typecheck:tsc: created by os/signal.Notify.func2.1 in goroutine 1
+@openbots/core:typecheck:tsc: 	os/signal/signal.go:164 +0x1f
+@openbots/core:typecheck:tsc: 
+@openbots/core:typecheck:tsc: goroutine 9 gp=0x1e29633da40 m=nil [select]:
+@openbots/core:typecheck:tsc: runtime.gopark(0x1e29644bf98?, 0x2?, 0x0?, 0x0?, 0x1e29644bf8c?)
+@openbots/core:typecheck:tsc: 	runtime/proc.go:474 +0xca fp=0x1e29644be18 sp=0x1e29644bdf8 pc=0x7ff621ae7bea
+@openbots/core:typecheck:tsc: runtime.selectgo(0x1e29644bf98, 0x1e29644bf88, 0x0?, 0x0, 0x0?, 0x1)
+@openbots/core:typecheck:tsc: 	runtime/select.go:351 +0xa97 fp=0x1e29644bf58 sp=0x1e29644be18 pc=0x7ff621ac3677
+@openbots/core:typecheck:tsc: os/signal.NotifyContext.func1()
+@openbots/core:typecheck:tsc: 	os/signal/signal.go:304 +0x7c fp=0x1e29644bfe0 sp=0x1e29644bf58 pc=0x7ff621b7229c
+@openbots/core:typecheck:tsc: runtime.goexit({})
+@openbots/core:typecheck:tsc: 	runtime/asm_amd64.s:1264 +0x1 fp=0x1e29644bfe8 sp=0x1e29644bfe0 pc=0x7ff621aeede1
+@openbots/core:typecheck:tsc: created by os/signal.NotifyContext in goroutine 1
+@openbots/core:typecheck:tsc: 	os/signal/signal.go:303 +0x165
+@openbots/core:typecheck:tsc: 
+@openbots/core:typecheck:tsc: goroutine 30 gp=0x1e29633dc20 m=nil [chan receive]:
+@openbots/core:typecheck:tsc: runtime.gopark(0xfcb85ffad0?, 0x8?, 0x48?, 0xdf?, 0x7ff6222a1ad5?)
+@openbots/core:typecheck:tsc: 	runtime/proc.go:474 +0xca fp=0x1e29644deb8 sp=0x1e29644de98 pc=0x7ff621ae7bea
+@openbots/core:typecheck:tsc: runtime.chanrecv(0x1e2964ee700, 0x0, 0x1)
+@openbots/core:typecheck:tsc: 	runtime/chan.go:667 +0x4ae fp=0x1e29644df30 sp=0x1e29644deb8 pc=0x7ff621a7622e
+@openbots/core:typecheck:tsc: runtime.chanrecv1(0x1e296502000?, 0x1e2962fb860?)
+@openbots/core:typecheck:tsc: 	runtime/chan.go:509 +0x12 fp=0x1e29644df58 sp=0x1e29644df30 pc=0x7ff621a75d72
+@openbots/core:typecheck:tsc: github.com/microsoft/TypeScript/tsc/internal/execute/build.(*Orchestrator).buildOrCleanOrder.func2()
+@openbots/core:typecheck:tsc: 	github.com/microsoft/TypeScript/tsc/internal/execute/build/orchestrator.go:896 +0x85 fp=0x1e29644dfe0 sp=0x1e29644df58 pc=0x7ff6222b30e5
+@openbots/core:typecheck:tsc: runtime.goexit({})
+@openbots/core:typecheck:tsc: 	runtime/asm_amd64.s:1264 +0x1 fp=0x1e29644dfe8 sp=0x1e29644dfe0 pc=0x7ff621aeede1
+@openbots/core:typecheck:tsc: created by github.com/microsoft/TypeScript/tsc/internal/execute/build.(*Orchestrator).buildOrCleanOrder in goroutine 1
+@openbots/core:typecheck:tsc: 	github.com/microsoft/TypeScript/tsc/internal/execute/build/orchestrator.go:893 +0x256
+@openbots/core:typecheck:tsc: 
+@openbots/core:typecheck:tsc: goroutine 18 gp=0x1e2964883c0 m=nil [GC worker (idle)]:
+@openbots/core:typecheck:tsc: runtime.gopark(0x0?, 0x0?, 0x0?, 0x0?, 0x0?)
+@openbots/core:typecheck:tsc: 	runtime/proc.go:474 +0xca fp=0x1e2964d3f40 sp=0x1e2964d3f20 pc=0x7ff621ae7bea
+@openbots/core:typecheck:tsc: runtime.gcBgMarkWorker(0x1e2964c82a0)
+@openbots/core:typecheck:tsc: 	runtime/mgc.go:1807 +0xeb fp=0x1e2964d3fc8 sp=0x1e2964d3f40 pc=0x7ff621a8ceab
+@openbots/core:typecheck:tsc: runtime.gcBgMarkStartWorkers.gowrap1()
+@openbots/core:typecheck:tsc: 	runtime/mgc.go:1711 +0x17 fp=0x1e2964d3fe0 sp=0x1e2964d3fc8 pc=0x7ff621ade377
+@openbots/core:typecheck:tsc: runtime.goexit({})
+@openbots/core:typecheck:tsc: 	runtime/asm_amd64.s:1264 +0x1 fp=0x1e2964d3fe8 sp=0x1e2964d3fe0 pc=0x7ff621aeede1
+@openbots/core:typecheck:tsc: created by runtime.gcBgMarkStartWorkers in goroutine 10
+@openbots/core:typecheck:tsc: 	runtime/mgc.go:1711 +0xfc
+@openbots/core:typecheck:tsc: 
+@openbots/core:typecheck:tsc: goroutine 19 gp=0x1e2964885a0 m=nil [GC worker (idle)]:
+@openbots/core:typecheck:tsc: runtime.gopark(0x7ff62313eda0?, 0x1e2964d6200?, 0x1c?, 0xa?, 0x0?)
+@openbots/core:typecheck:tsc: 	runtime/proc.go:474 +0xca fp=0x1e2964d5f40 sp=0x1e2964d5f20 pc=0x7ff621ae7bea
+@openbots/core:typecheck:tsc: runtime.gcBgMarkWorker(0x1e2964c82a0)
+@openbots/core:typecheck:tsc: 	runtime/mgc.go:1807 +0xeb fp=0x1e2964d5fc8 sp=0x1e2964d5f40 pc=0x7ff621a8ceab
+@openbots/core:typecheck:tsc: runtime.gcBgMarkStartWorkers.gowrap1()
+@openbots/core:typecheck:tsc: 	runtime/mgc.go:1711 +0x17 fp=0x1e2964d5fe0 sp=0x1e2964d5fc8 pc=0x7ff621ade377
+@openbots/core:typecheck:tsc: runtime.goexit({})
+@openbots/core:typecheck:tsc: 	runtime/asm_amd64.s:1264 +0x1 fp=0x1e2964d5fe8 sp=0x1e2964d5fe0 pc=0x7ff621aeede1
+@openbots/core:typecheck:tsc: created by runtime.gcBgMarkStartWorkers in goroutine 10
+@openbots/core:typecheck:tsc: 	runtime/mgc.go:1711 +0xfc
+@openbots/core:typecheck:tsc: 
+@openbots/core:typecheck:tsc: goroutine 20 gp=0x1e296488780 m=nil [GC worker (idle)]:
+@openbots/core:typecheck:tsc: runtime.gopark(0x3807b80def970?, 0x1?, 0x30?, 0xb6?, 0x0?)
+@openbots/core:typecheck:tsc: 	runtime/proc.go:474 +0xca fp=0x1e2964cff40 sp=0x1e2964cff20 pc=0x7ff621ae7bea
+@openbots/core:typecheck:tsc: runtime.gcBgMarkWorker(0x1e2964c82a0)
+@openbots/core:typecheck:tsc: 	runtime/mgc.go:1807 +0xeb fp=0x1e2964cffc8 sp=0x1e2964cff40 pc=0x7ff621a8ceab
+@openbots/core:typecheck:tsc: runtime.gcBgMarkStartWorkers.gowrap1()
+@openbots/core:typecheck:tsc: 	runtime/mgc.go:1711 +0x17 fp=0x1e2964cffe0 sp=0x1e2964cffc8 pc=0x7ff621ade377
+@openbots/core:typecheck:tsc: runtime.goexit({})
+@openbots/core:typecheck:tsc: 	runtime/asm_amd64.s:1264 +0x1 fp=0x1e2964cffe8 sp=0x1e2964cffe0 pc=0x7ff621aeede1
+@openbots/core:typecheck:tsc: created by runtime.gcBgMarkStartWorkers in goroutine 10
+@openbots/core:typecheck:tsc: 	runtime/mgc.go:1711 +0xfc
+@openbots/core:typecheck:tsc: 
+@openbots/core:typecheck:tsc: goroutine 21 gp=0x1e296488960 m=nil [GC worker (idle)]:
+@openbots/core:typecheck:tsc: runtime.gopark(0x7ff6231fefa0?, 0x3?, 0x88?, 0xbe?, 0x0?)
+@openbots/core:typecheck:tsc: 	runtime/proc.go:474 +0xca fp=0x1e2964d1f40 sp=0x1e2964d1f20 pc=0x7ff621ae7bea
+@openbots/core:typecheck:tsc: runtime.gcBgMarkWorker(0x1e2964c82a0)
+@openbots/core:typecheck:tsc: 	runtime/mgc.go:1807 +0xeb fp=0x1e2964d1fc8 sp=0x1e2964d1f40 pc=0x7ff621a8ceab
+@openbots/core:typecheck:tsc: runtime.gcBgMarkStartWorkers.gowrap1()
+@openbots/core:typecheck:tsc: 	runtime/mgc.go:1711 +0x17 fp=0x1e2964d1fe0 sp=0x1e2964d1fc8 pc=0x7ff621ade377
+@openbots/core:typecheck:tsc: runtime.goexit({})
+@openbots/core:typecheck:tsc: 	runtime/asm_amd64.s:1264 +0x1 fp=0x1e2964d1fe8 sp=0x1e2964d1fe0 pc=0x7ff621aeede1
+@openbots/core:typecheck:tsc: created by runtime.gcBgMarkStartWorkers in goroutine 10
+@openbots/core:typecheck:tsc: 	runtime/mgc.go:1711 +0xfc
+@openbots/core:typecheck:tsc: 
+@openbots/core:typecheck:tsc: goroutine 22 gp=0x1e296488b40 m=nil [GC worker (idle)]:
+@openbots/core:typecheck:tsc: runtime.gopark(0x7ff6231fefa0?, 0x3?, 0x4c?, 0x29?, 0x0?)
+@openbots/core:typecheck:tsc: 	runtime/proc.go:474 +0xca fp=0x1e2964dff40 sp=0x1e2964dff20 pc=0x7ff621ae7bea
+@openbots/core:typecheck:tsc: runtime.gcBgMarkWorker(0x1e2964c82a0)
+@openbots/core:typecheck:tsc: 	runtime/mgc.go:1807 +0xeb fp=0x1e2964dffc8 sp=0x1e2964dff40 pc=0x7ff621a8ceab
+@openbots/core:typecheck:tsc: runtime.gcBgMarkStartWorkers.gowrap1()
+@openbots/core:typecheck:tsc: 	runtime/mgc.go:1711 +0x17 fp=0x1e2964dffe0 sp=0x1e2964dffc8 pc=0x7ff621ade377
+@openbots/core:typecheck:tsc: runtime.goexit({})
+@openbots/core:typecheck:tsc: 	runtime/asm_amd64.s:1264 +0x1 fp=0x1e2964dffe8 sp=0x1e2964dffe0 pc=0x7ff621aeede1
+@openbots/core:typecheck:tsc: created by runtime.gcBgMarkStartWorkers in goroutine 10
+@openbots/core:typecheck:tsc: 	runtime/mgc.go:1711 +0xfc
+@openbots/core:typecheck:tsc: 
+@openbots/core:typecheck:tsc: goroutine 23 gp=0x1e296488d20 m=nil [GC worker (idle)]:
+@openbots/core:typecheck:tsc: runtime.gopark(0x3807b805cf8f8?, 0x3?, 0xac?, 0x12?, 0x0?)
+@openbots/core:typecheck:tsc: 	runtime/proc.go:474 +0xca fp=0x1e2964e1f40 sp=0x1e2964e1f20 pc=0x7ff621ae7bea
+@openbots/core:typecheck:tsc: runtime.gcBgMarkWorker(0x1e2964c82a0)
+@openbots/core:typecheck:tsc: 	runtime/mgc.go:1807 +0xeb fp=0x1e2964e1fc8 sp=0x1e2964e1f40 pc=0x7ff621a8ceab
+@openbots/core:typecheck:tsc: runtime.gcBgMarkStartWorkers.gowrap1()
+@openbots/core:typecheck:tsc: 	runtime/mgc.go:1711 +0x17 fp=0x1e2964e1fe0 sp=0x1e2964e1fc8 pc=0x7ff621ade377
+@openbots/core:typecheck:tsc: runtime.goexit({})
+@openbots/core:typecheck:tsc: 	runtime/asm_amd64.s:1264 +0x1 fp=0x1e2964e1fe8 sp=0x1e2964e1fe0 pc=0x7ff621aeede1
+@openbots/core:typecheck:tsc: created by runtime.gcBgMarkStartWorkers in goroutine 10
+@openbots/core:typecheck:tsc: 	runtime/mgc.go:1711 +0xfc
+@openbots/core:typecheck:tsc: 
+@openbots/core:typecheck:tsc: goroutine 24 gp=0x1e296488f00 m=nil [GC worker (idle)]:
+@openbots/core:typecheck:tsc: runtime.gopark(0x3807b805cf8f8?, 0x3?, 0x30?, 0x4c?, 0x0?)
+@openbots/core:typecheck:tsc: 	runtime/proc.go:474 +0xca fp=0x1e2964dbf40 sp=0x1e2964dbf20 pc=0x7ff621ae7bea
+@openbots/core:typecheck:tsc: runtime.gcBgMarkWorker(0x1e2964c82a0)
+@openbots/core:typecheck:tsc: 	runtime/mgc.go:1807 +0xeb fp=0x1e2964dbfc8 sp=0x1e2964dbf40 pc=0x7ff621a8ceab
+@openbots/core:typecheck:tsc: runtime.gcBgMarkStartWorkers.gowrap1()
+@openbots/core:typecheck:tsc: 	runtime/mgc.go:1711 +0x17 fp=0x1e2964dbfe0 sp=0x1e2964dbfc8 pc=0x7ff621ade377
+@openbots/core:typecheck:tsc: runtime.goexit({})
+@openbots/core:typecheck:tsc: 	runtime/asm_amd64.s:1264 +0x1 fp=0x1e2964dbfe8 sp=0x1e2964dbfe0 pc=0x7ff621aeede1
+@openbots/core:typecheck:tsc: created by runtime.gcBgMarkStartWorkers in goroutine 10
+@openbots/core:typecheck:tsc: 	runtime/mgc.go:1711 +0xfc
+@openbots/core:typecheck:tsc: 
+@openbots/core:typecheck:tsc: goroutine 25 gp=0x1e2964890e0 m=nil [GC worker (idle)]:
+@openbots/core:typecheck:tsc: runtime.gopark(0x3807b80def970?, 0x1?, 0xd8?, 0xe0?, 0x0?)
+@openbots/core:typecheck:tsc: 	runtime/proc.go:474 +0xca fp=0x1e2964ddf40 sp=0x1e2964ddf20 pc=0x7ff621ae7bea
+@openbots/core:typecheck:tsc: runtime.gcBgMarkWorker(0x1e2964c82a0)
+@openbots/core:typecheck:tsc: 	runtime/mgc.go:1807 +0xeb fp=0x1e2964ddfc8 sp=0x1e2964ddf40 pc=0x7ff621a8ceab
+@openbots/core:typecheck:tsc: runtime.gcBgMarkStartWorkers.gowrap1()
+@openbots/core:typecheck:tsc: 	runtime/mgc.go:1711 +0x17 fp=0x1e2964ddfe0 sp=0x1e2964ddfc8 pc=0x7ff621ade377
+@openbots/core:typecheck:tsc: runtime.goexit({})
+@openbots/core:typecheck:tsc: 	runtime/asm_amd64.s:1264 +0x1 fp=0x1e2964ddfe8 sp=0x1e2964ddfe0 pc=0x7ff621aeede1
+@openbots/core:typecheck:tsc: created by runtime.gcBgMarkStartWorkers in goroutine 10
+@openbots/core:typecheck:tsc: 	runtime/mgc.go:1711 +0xfc
+@openbots/core:typecheck:tsc: 
+@openbots/core:typecheck:tsc: goroutine 26 gp=0x1e2964892c0 m=nil [GC worker (idle)]:
+@openbots/core:typecheck:tsc: runtime.gopark(0x3807b80def970?, 0x1?, 0xb0?, 0x40?, 0x0?)
+@openbots/core:typecheck:tsc: 	runtime/proc.go:474 +0xca fp=0x1e2964e7f40 sp=0x1e2964e7f20 pc=0x7ff621ae7bea
+@openbots/core:typecheck:tsc: runtime.gcBgMarkWorker(0x1e2964c82a0)
+@openbots/core:typecheck:tsc: 	runtime/mgc.go:1807 +0xeb fp=0x1e2964e7fc8 sp=0x1e2964e7f40 pc=0x7ff621a8ceab
+@openbots/core:typecheck:tsc: runtime.gcBgMarkStartWorkers.gowrap1()
+@openbots/core:typecheck:tsc: 	runtime/mgc.go:1711 +0x17 fp=0x1e2964e7fe0 sp=0x1e2964e7fc8 pc=0x7ff621ade377
+@openbots/core:typecheck:tsc: runtime.goexit({})
+@openbots/core:typecheck:tsc: 	runtime/asm_amd64.s:1264 +0x1 fp=0x1e2964e7fe8 sp=0x1e2964e7fe0 pc=0x7ff621aeede1
+@openbots/core:typecheck:tsc: created by runtime.gcBgMarkStartWorkers in goroutine 10
+@openbots/core:typecheck:tsc: 	runtime/mgc.go:1711 +0xfc
+@openbots/core:typecheck:tsc: 
+@openbots/core:typecheck:tsc: goroutine 27 gp=0x1e2964894a0 m=nil [GC worker (idle)]:
+@openbots/core:typecheck:tsc: runtime.gopark(0x3807b80def970?, 0x3?, 0x64?, 0x56?, 0x0?)
+@openbots/core:typecheck:tsc: 	runtime/proc.go:474 +0xca fp=0x1e2964e9f40 sp=0x1e2964e9f20 pc=0x7ff621ae7bea
+@openbots/core:typecheck:tsc: runtime.gcBgMarkWorker(0x1e2964c82a0)
+@openbots/core:typecheck:tsc: 	runtime/mgc.go:1807 +0xeb fp=0x1e2964e9fc8 sp=0x1e2964e9f40 pc=0x7ff621a8ceab
+@openbots/core:typecheck:tsc: runtime.gcBgMarkStartWorkers.gowrap1()
+@openbots/core:typecheck:tsc: 	runtime/mgc.go:1711 +0x17 fp=0x1e2964e9fe0 sp=0x1e2964e9fc8 pc=0x7ff621ade377
+@openbots/core:typecheck:tsc: runtime.goexit({})
+@openbots/core:typecheck:tsc: 	runtime/asm_amd64.s:1264 +0x1 fp=0x1e2964e9fe8 sp=0x1e2964e9fe0 pc=0x7ff621aeede1
+@openbots/core:typecheck:tsc: created by runtime.gcBgMarkStartWorkers in goroutine 10
+@openbots/core:typecheck:tsc: 	runtime/mgc.go:1711 +0xfc
+@openbots/core:typecheck:tsc: 
+@openbots/core:typecheck:tsc: goroutine 28 gp=0x1e296489680 m=nil [GC worker (idle)]:
+@openbots/core:typecheck:tsc: runtime.gopark(0x7ff6231fefa0?, 0x3?, 0x38?, 0xe8?, 0x0?)
+@openbots/core:typecheck:tsc: 	runtime/proc.go:474 +0xca fp=0x1e2964e3f40 sp=0x1e2964e3f20 pc=0x7ff621ae7bea
+@openbots/core:typecheck:tsc: runtime.gcBgMarkWorker(0x1e2964c82a0)
+@openbots/core:typecheck:tsc: 	runtime/mgc.go:1807 +0xeb fp=0x1e2964e3fc8 sp=0x1e2964e3f40 pc=0x7ff621a8ceab
+@openbots/core:typecheck:tsc: runtime.gcBgMarkStartWorkers.gowrap1()
+@openbots/core:typecheck:tsc: 	runtime/mgc.go:1711 +0x17 fp=0x1e2964e3fe0 sp=0x1e2964e3fc8 pc=0x7ff621ade377
+@openbots/core:typecheck:tsc: runtime.goexit({})
+@openbots/core:typecheck:tsc: 	runtime/asm_amd64.s:1264 +0x1 fp=0x1e2964e3fe8 sp=0x1e2964e3fe0 pc=0x7ff621aeede1
+@openbots/core:typecheck:tsc: created by runtime.gcBgMarkStartWorkers in goroutine 10
+@openbots/core:typecheck:tsc: 	runtime/mgc.go:1711 +0xfc
+@openbots/core:typecheck:tsc: 
+@openbots/core:typecheck:tsc: goroutine 29 gp=0x1e296489860 m=nil [GC worker (idle)]:
+@openbots/core:typecheck:tsc: runtime.gopark(0x3807b80ee4894?, 0x1?, 0xb8?, 0x74?, 0x0?)
+@openbots/core:typecheck:tsc: 	runtime/proc.go:474 +0xca fp=0x1e2964e5f40 sp=0x1e2964e5f20 pc=0x7ff621ae7bea
+@openbots/core:typecheck:tsc: runtime.gcBgMarkWorker(0x1e2964c82a0)
+@openbots/core:typecheck:tsc: 	runtime/mgc.go:1807 +0xeb fp=0x1e2964e5fc8 sp=0x1e2964e5f40 pc=0x7ff621a8ceab
+@openbots/core:typecheck:tsc: runtime.gcBgMarkStartWorkers.gowrap1()
+@openbots/core:typecheck:tsc: 	runtime/mgc.go:1711 +0x17 fp=0x1e2964e5fe0 sp=0x1e2964e5fc8 pc=0x7ff621ade377
+@openbots/core:typecheck:tsc: runtime.goexit({})
+@openbots/core:typecheck:tsc: 	runtime/asm_amd64.s:1264 +0x1 fp=0x1e2964e5fe8 sp=0x1e2964e5fe0 pc=0x7ff621aeede1
+@openbots/core:typecheck:tsc: created by runtime.gcBgMarkStartWorkers in goroutine 10
+@openbots/core:typecheck:tsc: 	runtime/mgc.go:1711 +0xfc
+@openbots/core:typecheck:tsc: 
+@openbots/core:typecheck:tsc: goroutine 31 gp=0x1e296489c20 m=nil [sync.WaitGroup.Wait]:
+@openbots/core:typecheck:tsc: runtime.gopark(0x7ff6231bd140?, 0x1e380821e30?, 0xc0?, 0x3d?, 0x2ad6ada8648?)
+@openbots/core:typecheck:tsc: 	runtime/proc.go:474 +0xca fp=0x1e377cc7c30 sp=0x1e377cc7c10 pc=0x7ff621ae7bea
+@openbots/core:typecheck:tsc: runtime.goparkunlock(...)
+@openbots/core:typecheck:tsc: 	runtime/proc.go:480
+@openbots/core:typecheck:tsc: runtime.semacquire1(0x1e375a4c130, 0x0, 0x1, 0x0, 0x19)
+@openbots/core:typecheck:tsc: 	runtime/sema.go:192 +0x245 fp=0x1e377cc7c98 sp=0x1e377cc7c30 pc=0x7ff621ac4445
+@openbots/core:typecheck:tsc: sync.runtime_SemacquireWaitGroup(0x1e375a4c128?, 0x1?)
+@openbots/core:typecheck:tsc: 	runtime/sema.go:114 +0x2e fp=0x1e377cc7cd0 sp=0x1e377cc7c98 pc=0x7ff621ae8f8e
+@openbots/core:typecheck:tsc: sync.(*WaitGroup).Wait(0x1e375a4c128)
+@openbots/core:typecheck:tsc: 	sync/waitgroup.go:206 +0x85 fp=0x1e377cc7cf8 sp=0x1e377cc7cd0 pc=0x7ff621af9e05
+@openbots/core:typecheck:tsc: github.com/microsoft/TypeScript/tsc/internal/core.(*parallelWorkGroup).RunAndWait(0x1e375a4c120?)
+@openbots/core:typecheck:tsc: 	github.com/microsoft/TypeScript/tsc/internal/core/workgroup.go:46 +0x45 fp=0x1e377cc7d30 sp=0x1e377cc7cf8 pc=0x7ff621c2f405
+@openbots/core:typecheck:tsc: github.com/microsoft/TypeScript/tsc/internal/compiler.(*checkerPool).forEachCheckerGroupDo(0x1e377a728a0, {0x1e377cc7df0?, 0x7ff621a7ed85?}, {0x1e380cf4008, 0xe76, 0xfff}, 0x0, 0x1e37e002500)
+@openbots/core:typecheck:tsc: 	github.com/microsoft/TypeScript/tsc/internal/compiler/checkerpool.go:492 +0x17a fp=0x1e377cc7d80 sp=0x1e377cc7d30 pc=0x7ff622016cba
+@openbots/core:typecheck:tsc: github.com/microsoft/TypeScript/tsc/internal/compiler.(*Program).collectCheckerDiagnosticsFromFiles(0x1e3551aa008, {0x7ff62313b400, 0x7ff6231fde00}, {0x1e380cf4008, 0xe76, 0xfff}, 0x1e380aabb90)
+@openbots/core:typecheck:tsc: 	github.com/microsoft/TypeScript/tsc/internal/compiler/program.go:752 +0x1d8 fp=0x1e377cc7e00 sp=0x1e377cc7d80 pc=0x7ff622030dd8
+@openbots/core:typecheck:tsc: github.com/microsoft/TypeScript/tsc/internal/compiler.(*Program).GetSemanticDiagnosticsForIncremental(0x1e3551aa008, {0x7ff62313b400, 0x7ff6231fde00}, {0x1e380cf4008, 0xe76, 0xfff})
+@openbots/core:typecheck:tsc: 	github.com/microsoft/TypeScript/tsc/internal/compiler/program.go:834 +0xbc fp=0x1e377cc7e88 sp=0x1e377cc7e00 pc=0x7ff6220312fc
+@openbots/core:typecheck:tsc: github.com/microsoft/TypeScript/tsc/internal/execute/incremental.(*Program).collectSemanticDiagnosticsOfAffectedFiles(0x1e37d7c4ba0, {0x7ff62313b400, 0x7ff6231fde00}, 0x0)
+@openbots/core:typecheck:tsc: 	github.com/microsoft/TypeScript/tsc/internal/execute/incremental/program.go:305 +0x1cc fp=0x1e377cc7fb8 sp=0x1e377cc7e88 pc=0x7ff62225cbac
+@openbots/core:typecheck:tsc: github.com/microsoft/TypeScript/tsc/internal/execute/incremental.(*Program).GetSemanticDiagnostics(0x1e37d7c4ba0, {0x7ff62313b400, 0x7ff6231fde00}, 0x0)
+@openbots/core:typecheck:tsc: 	github.com/microsoft/TypeScript/tsc/internal/execute/incremental/program.go:195 +0x6b fp=0x1e377cc8040 sp=0x1e377cc7fb8 pc=0x7ff62225beeb
+@openbots/core:typecheck:tsc: github.com/microsoft/TypeScript/tsc/internal/execute/tsc.EmitFilesAndReportErrors.func2({0x7ff62313b400, 0x7ff6231fde00}, 0x0)
+@openbots/core:typecheck:tsc: 	github.com/microsoft/TypeScript/tsc/internal/execute/tsc/emit.go:100 +0x10b fp=0x1e377cc80f8 sp=0x1e377cc8040 pc=0x7ff622278ecb
+@openbots/core:typecheck:tsc: github.com/microsoft/TypeScript/tsc/internal/compiler.GetDiagnosticsOfAnyProgram.func1(...)
+@openbots/core:typecheck:tsc: 	github.com/microsoft/TypeScript/tsc/internal/compiler/program.go:2059
+@openbots/core:typecheck:tsc: github.com/microsoft/TypeScript/tsc/internal/compiler.GetDiagnosticsOfAnyProgram({0x7ff62313b400, 0x7ff6231fde00}, {0x7ff62313d5d8, 0x1e37d7c4ba0}, {0x0, 0x0, 0x0?}, 0x0, 0x1e377cc8428, 0x1e377cc8398)
+@openbots/core:typecheck:tsc: 	github.com/microsoft/TypeScript/tsc/internal/compiler/program.go:2087 +0x60c fp=0x1e377cc8270 sp=0x1e377cc80f8 pc=0x7ff62203fb4c
+@openbots/core:typecheck:tsc: github.com/microsoft/TypeScript/tsc/internal/execute/tsc.EmitFilesAndReportErrors({{0x7ff62313cac8, 0x1e29630a9c0}, {0x7ff62313d5d8, 0x1e37d7c4ba0}, 0x1e3551aa008, 0x1e2964764e0, 0x1e380aabb00, 0x7ff62313ebb8, {0x7ff6231393b8, 0x1e2963580e0}, ...})
+@openbots/core:typecheck:tsc: 	github.com/microsoft/TypeScript/tsc/internal/execute/tsc/emit.go:78 +0x1d8 fp=0x1e377cc84c8 sp=0x1e377cc8270 pc=0x7ff62226ddf8
+@openbots/core:typecheck:tsc: github.com/microsoft/TypeScript/tsc/internal/execute/tsc.EmitAndReportStatistics({{0x7ff62313cac8, 0x1e29630a9c0}, {0x7ff62313d5d8, 0x1e37d7c4ba0}, 0x1e3551aa008, 0x1e2964764e0, 0x1e380aabb00, 0x7ff62313ebb8, {0x7ff6231393b8, 0x1e2963580e0}, ...})
+@openbots/core:typecheck:tsc: 	github.com/microsoft/TypeScript/tsc/internal/execute/tsc/emit.go:48 +0x99 fp=0x1e377cc9c88 sp=0x1e377cc84c8 pc=0x7ff62226d959
+@openbots/core:typecheck:tsc: github.com/microsoft/TypeScript/tsc/internal/execute/build.(*BuildTask).compileAndEmit(0x1e2962d8300, 0x1e2962fb860, {0x1e2962f6540, 0x5a})
+@openbots/core:typecheck:tsc: 	github.com/microsoft/TypeScript/tsc/internal/execute/build/buildtask.go:261 +0x732 fp=0x1e377cc9e90 sp=0x1e377cc9c88 pc=0x7ff6222a2c52
+@openbots/core:typecheck:tsc: github.com/microsoft/TypeScript/tsc/internal/execute/build.(*BuildTask).buildProject(0x1e2962d8300, 0x1e2962fb860, {0x1e2962f6540, 0x5a})
+@openbots/core:typecheck:tsc: 	github.com/microsoft/TypeScript/tsc/internal/execute/build/buildtask.go:154 +0x16f fp=0x1e377cc9f08 sp=0x1e377cc9e90 pc=0x7ff6222a1ccf
+@openbots/core:typecheck:tsc: github.com/microsoft/TypeScript/tsc/internal/execute/build.(*Orchestrator).buildOrCleanProject(0x1e2962fb860, 0x1e2962d8300, {0x1e2962f6540, 0x5a})
+@openbots/core:typecheck:tsc: 	github.com/microsoft/TypeScript/tsc/internal/execute/build/orchestrator.go:960 +0xfa fp=0x1e377cc9f38 sp=0x1e377cc9f08 pc=0x7ff6222b11ba
+@openbots/core:typecheck:tsc: github.com/microsoft/TypeScript/tsc/internal/execute/build.(*Orchestrator).buildOrCleanOrder.func3({0x1e2962f6540?, 0x0?}, 0x0?)
+@openbots/core:typecheck:tsc: 	github.com/microsoft/TypeScript/tsc/internal/execute/build/orchestrator.go:901 +0x28 fp=0x1e377cc9f68 sp=0x1e377cc9f38 pc=0x7ff6222b3028
+@openbots/core:typecheck:tsc: github.com/microsoft/TypeScript/tsc/internal/execute/build.(*Orchestrator).rangeTasks.func2()
+@openbots/core:typecheck:tsc: 	github.com/microsoft/TypeScript/tsc/internal/execute/build/orchestrator.go:940 +0x34 fp=0x1e377cc9fa0 sp=0x1e377cc9f68 pc=0x7ff6222b31d4
+@openbots/core:typecheck:tsc: github.com/microsoft/TypeScript/tsc/internal/core.(*parallelWorkGroup).Queue.func1()
+@openbots/core:typecheck:tsc: 	github.com/microsoft/TypeScript/tsc/internal/core/workgroup.go:40 +0x13 fp=0x1e377cc9fb0 sp=0x1e377cc9fa0 pc=0x7ff621c2fd73
+@openbots/core:typecheck:tsc: sync.(*WaitGroup).Go.func1()
+@openbots/core:typecheck:tsc: 	sync/waitgroup.go:258 +0x4a fp=0x1e377cc9fe0 sp=0x1e377cc9fb0 pc=0x7ff621afa14a
+@openbots/core:typecheck:tsc: runtime.goexit({})
+@openbots/core:typecheck:tsc: 	runtime/asm_amd64.s:1264 +0x1 fp=0x1e377cc9fe8 sp=0x1e377cc9fe0 pc=0x7ff621aeede1
+@openbots/core:typecheck:tsc: created by sync.(*WaitGroup).Go in goroutine 1
+@openbots/core:typecheck:tsc: 	sync/waitgroup.go:238 +0x7d
+@openbots/app:typecheck:tsc: cache miss, executing 45fd15fc4305debd
+ ERROR  @openbots/core#typecheck:tsc: command (D:\app\proj\openbots-dev\.worktrees\OB-repo-verification\packages\core) C:\Users\Vineeth\AppData\Roaming\npm\bun.exe run typecheck:tsc exited (2)
+
+ Tasks:    26 successful, 28 total
+Cached:    0 cached, 28 total
+  Time:    1m42.104s 
+Failed:    @openbots/core#typecheck:tsc
+
+ ERROR  run failed: command  exited (2)
+EXIT=2
