@@ -1,12 +1,15 @@
 export * as ScriptTool from "./script.js"
 
 import path from "node:path"
+import { rm } from "node:fs/promises"
 import { ToolFailure } from "@openbots/ai"
+import { ProjectV2ID } from "@openbots/schema/project-v2-id"
 import type { Context } from "@openbots/plugin/effect/plugin"
 import { Effect, Schema } from "effect"
 import { ChangeSet } from "../../change-set.js"
 import { Config } from "../../config.js"
 import { Environment } from "../../environment/index.js"
+import { EnvironmentVariables } from "../../environment-variables.js"
 import { FileAccess } from "../../file-access.js"
 import { Job } from "../../job.js"
 import { Location } from "../../location.js"
@@ -56,13 +59,24 @@ const SCRIPT_ENV = [
   "PROCESSOR_ARCHITECTURE",
 ] as const
 
+/** Removes granted values from model-visible text and the capture file. */
+const redact = (text: string, secrets: ReadonlyMap<string, string>) => {
+  let value = text
+  for (const secret of secrets.values()) {
+    if (secret.length === 0) continue
+    value = value.split(secret).join("[redacted]")
+  }
+  return value
+}
+
 const DESCRIPTION = [
   "Execute a Python script through the authorized, sandboxed runtime and return its exit code, duration, output and produced files.",
   "Use it when an operation is repetitive, complex or too large for one tool call: codebase analysis, bulk file processing, log analysis, JSON/XML/CSV transformation, test-result aggregation, repository analysis or report generation.",
   "Use the existing dedicated tools for simple reads, writes, edits and searches; do not start a script for a single file or a trivial command.",
   "The script is staged in the project's managed data directory, never in the source tree, and is deleted after the run unless `retention` asks to keep it.",
-  "Approval shows the full source and is bound to its content hash, language, arguments, working directory, runtime and timeout; changing any byte requires a new approval.",
-  "`dryRun` passes `--dry-run` and is advisory: the script must honour it. It is not a security boundary, so destructive changes still require approval.",
+  "Approval shows the full source and is bound to its content hash, language, arguments, working directory, runtime, timeout and credential names; changing any byte requires a new approval.",
+  "`dryRun` passes `--dry-run` and runs with a read-only project grant, so writes are denied by the sandbox instead of being left to the script.",
+  "`credentials` lists OB-ENV variable names. Their values are resolved after approval, injected only into the script process, redacted from captured output and never shown in the approval, the result or the evidence.",
 ]
   .join(" ")
 
@@ -83,7 +97,11 @@ const Input = Schema.Struct({
     description: `Execution timeout in milliseconds. Defaults to ${ScriptPython.DEFAULT_TIMEOUT_MS} and cannot exceed ${ScriptPython.MAX_TIMEOUT_MS}.`,
   }),
   dryRun: Schema.optionalKey(Schema.Boolean).annotate({
-    description: "Pass `--dry-run` and label the run advisory. It is not a security boundary.",
+    description: "Pass `--dry-run` and run with a read-only project grant, so the sandbox denies writes.",
+  }),
+  credentials: Schema.optionalKey(Schema.Array(Schema.String)).annotate({
+    description:
+      "OB-ENV variable names the script may read. Values are resolved after approval and redacted from output; they never appear in the source, arguments, approval, evidence or result.",
   }),
   retention: Schema.optionalKey(Schema.Literals(["none", "on-failure", "always"])).annotate({
     description: "Keep the staged script for debugging: never, only when the run fails, or always. Retained scripts expire.",
@@ -110,7 +128,8 @@ const Output = Schema.Struct({
   error: Schema.optionalKey(Schema.String),
   scriptHash: Schema.String,
   retained: Schema.Boolean,
-  dryRun: Schema.Literals(["none", "advisory"]),
+  dryRun: Schema.Literals(["none", "enforced"]),
+  credentials: Schema.Array(Schema.String),
 })
 
 type Output = typeof Output.Type
@@ -122,7 +141,8 @@ const render = (output: Output) =>
     ...(output.error === undefined ? [] : [`Error: ${output.error}`]),
     ...(output.artifacts.length > 0 ? [`Files changed: ${output.artifacts.join(", ")}`] : []),
     ...(output.retained ? ["The staged script was retained; it requires fresh approval before it can be replayed."] : []),
-    ...(output.dryRun === "advisory" ? ["Dry run: advisory only; the script must honour --dry-run."] : []),
+    ...(output.dryRun === "enforced" ? ["Dry run: read-only; the sandbox denied write access."] : []),
+    ...(output.credentials.length > 0 ? [`OB-ENV credentials: ${output.credentials.join(", ")} (values redacted).`] : []),
     "",
     output.outputPreview,
   ].join("\n")
@@ -136,6 +156,7 @@ export const Plugin = {
       | ChangeSet.Service
       | Config.Service
       | Environment.Service
+      | EnvironmentVariables.Service
       | FileAccess.Service
       | Global.Service
       | Job.Service
@@ -155,21 +176,22 @@ export const Plugin = {
       .transform((editor) =>
         editor.add({
           name,
-          // Direct tools are the ones agents call by name; the registry keeps Code Mode tools in its
-          // `execute` catalog instead. A script needs a real approval card and a named call, so it is
-          // a direct tool in this phase. Code Mode reaches the same sandbox through `shell` today.
-          options: { codemode: false },
+          // The same registration is a named direct tool for approvals and evidence, and a Code
+          // Mode entry that calls this exact execute body. Both surfaces share one approval path.
+          options: { codemode: true, direct: true },
           description: DESCRIPTION,
           input: Input,
           output: Output,
           execute: (input, context) =>
             Effect.gen(function* () {
+              const credentialNames = input.credentials ?? []
               const validation = ScriptPython.validate({
                 language: input.language,
                 source: input.source,
                 purpose: input.purpose,
                 args: input.args ?? [],
                 timeoutMs: input.timeoutMs ?? ScriptPython.DEFAULT_TIMEOUT_MS,
+                credentials: credentialNames,
               })
               if (!validation.ok) return yield* Effect.fail(new ToolFailure({ message: validation.message }))
 
@@ -190,7 +212,12 @@ export const Plugin = {
               const changeSet = yield* ChangeSet.Service
               const jobs = yield* Job.Service
               const location = yield* Location.Service
+              const environmentVariables = yield* EnvironmentVariables.Service
               const projectID = location.project.id
+              // OB-ENV project scopes are keyed by the cloud project identity, while a local project
+              // id is a directory hash. Resolve against the project scope only when this project has
+              // one; otherwise only global-scope entries are reachable, never another project's.
+              const credentialProjectID = projectID.startsWith("prj") ? ProjectV2ID.ascending(projectID) : undefined
 
               const id = ScriptStore.executionID()
               const args = input.args ?? []
@@ -230,7 +257,10 @@ export const Plugin = {
                   return yield* Effect.fail(
                     new ToolFailure({ message: "The script working directory must be inside this project." }),
                   )
-                const scriptArgs = ScriptPython.scriptArgs(staged.file, args, dryRun)
+                const scriptArgs = ScriptPython.runArgs(staged.file, staged.hash, args, dryRun)
+                // Resolved after approval, so a grant revoked before the run refuses instead of
+                // starting the script without it. Values stay in this closure only.
+                const granted = new Map<string, string>()
                 // The planner-readable command names only the interpreter and the staged file. User
                 // arguments travel in the argv array and the approval metadata; putting them in this
                 // display string would let their text influence runtime planning.
@@ -245,9 +275,10 @@ export const Plugin = {
                   timeoutMs: timeout,
                   dryRun,
                   retention,
-                  filesystem: "project-root",
+                  filesystem: dryRun ? "read-only-project" : "project-root",
                   network: "denied-by-confinement",
-                  credentials: "OB-ENV grants only",
+                  credentials: credentialNames,
+                  credentialScope: credentialProjectID === undefined ? "global" : "project",
                 }
 
                 const created = yield* shell.create(
@@ -255,6 +286,11 @@ export const Plugin = {
                     command: display,
                     cwd: target.absolute,
                     timeout,
+                    // A dry run is enforced by the confinement: the project root is read-only.
+                    readOnly: dryRun,
+                    // The staged script lives in app-owned data, outside the project, so it is a
+                    // read-only grant and never a writable or externally authorized root.
+                    readOnlyRoots: [staged.directory],
                     // A script may read only the variables this tool grants, never the host's.
                     inheritEnv: false,
                     // Structured argv: the executable and every argument cross the process boundary
@@ -286,9 +322,7 @@ export const Plugin = {
                           skipScan: true,
                           action: "shell",
                           resources: [`script:${staged.hash}`],
-                          // The staged script lives in the managed data directory, outside the project
-                          // root, so the confinement needs this exact directory granted to read it.
-                          roots: [staged.directory],
+                          readOnlyRoots: [staged.directory],
                           metadata: {
                             kind: "script_execute",
                             command: input.source,
@@ -297,45 +331,36 @@ export const Plugin = {
                           },
                         },
                       )
-                      // Approval cannot describe different bytes than the ones about to run.
+                      // Approval cannot describe different bytes than the ones about to run. The
+                      // in-process digest check is the second, race-free half of this guarantee.
                       const actual = yield* Effect.promise(() => ScriptStore.read(staged.file))
                       if (ScriptStore.hash(actual) !== staged.hash)
                         return yield* Effect.fail(new Error("The staged script changed after approval; execution was refused."))
+                      if (credentialNames.length === 0) return
+                      const resolved = yield* environmentVariables
+                        .resolve({
+                          ...(credentialProjectID === undefined ? {} : { projectID: credentialProjectID }),
+                          keys: credentialNames,
+                        })
+                        .pipe(
+                          Effect.catchTag("Environment.Failure", (failure) =>
+                            Effect.fail(new Error(`The OB-ENV grant could not be resolved: ${failure.message}`)),
+                          ),
+                        )
+                      if (resolved.missing.length > 0)
+                        return yield* Effect.fail(
+                          new Error(`The approved OB-ENV variables are unavailable: ${resolved.missing.join(", ")}`),
+                        )
+                      // A separate channel from inherited environment: only this explicit grant may
+                      // carry a secret-shaped name into the confined process.
+                      invocation.credentialEnv = invocation.credentialEnv ?? {}
+                      for (const [name, value] of Object.entries(resolved.values)) {
+                        invocation.credentialEnv[name] = value
+                        granted.set(name, value)
+                      }
                     }),
                 )
                 const started = Date.now()
-
-                // Compile before running: a syntax error is reported without executing a statement.
-                const check = yield* shell.create(
-                  {
-                    command: ScriptPython.command(interpreter.executable, [...ScriptPython.compileArgs(staged.file)]),
-                    cwd: target.absolute,
-                    timeout: Math.min(timeout, 30_000),
-                    inheritEnv: false,
-                    argv: { executable: interpreter.executable, args: [...ScriptPython.compileArgs(staged.file)] },
-                    metadata: { sessionID: context.sessionID, script: { id, phase: "validate" } },
-                  },
-                  (invocation) =>
-                    Effect.sync(() => {
-                      invocation.roots = [staged.directory]
-                      invocation.env.AGENT = "1"
-                      invocation.env.openbots = "1"
-                      invocation.env.openbots_SESSION_ID = context.sessionID
-                      invocation.env.PYTHONIOENCODING = "utf-8"
-                      invocation.env.PYTHONUTF8 = "1"
-                      for (const name of SCRIPT_ENV)
-                        if (process.env[name] !== undefined) invocation.env[name] = process.env[name]
-                    }),
-                )
-                const checked = yield* shell.result(check)
-                yield* shell.remove(check.id).pipe(Effect.ignore)
-                if (checked.capture && (checked.info.exit ?? 1) !== 0) {
-                  return yield* Effect.fail(
-                    new ToolFailure({
-                      message: `Python rejected the script before execution:\n${checked.capture.output}`,
-                    }),
-                  )
-                }
 
                 const result = yield* Effect.gen(function* () {
                   const job = yield* jobs.start({
@@ -349,15 +374,28 @@ export const Plugin = {
                       purpose: input.purpose,
                       language: ScriptPython.language,
                       runtime: interpreter.executable,
+                      credentials: credentialNames,
+                      dryRun,
                     },
-                    run: shell.result(created).pipe(Effect.map((result) => result.capture?.output ?? "")),
+                    // A cancelled job closes its scope; removing the shell there is what ends the
+                    // sandboxed process instead of leaving it to run out its deadline.
+                    run: shell
+                      .result(created)
+                      .pipe(
+                        Effect.map((result) => result.capture?.output ?? ""),
+                        Effect.onInterrupt(() => shell.remove(created.id).pipe(Effect.ignore)),
+                      ),
                   })
                   const blocked = yield* jobs
                     .block({ id: job.id, sessionID: context.sessionID })
                     .pipe(Effect.onInterrupt(() => jobs.cancel(job.id).pipe(Effect.ignore)))
+                  const cancelled = blocked?.info.status === "cancelled"
+                  // The job's done deferred can resolve just before its scope closes, so tear the
+                  // cancelled run down here too; removing an already removed shell is a no-op.
+                  if (cancelled) yield* shell.remove(created.id).pipe(Effect.ignore)
                   return {
                     result: yield* shell.result(created),
-                    cancelled: blocked?.info.status === "cancelled",
+                    cancelled,
                   }
                 }).pipe(Effect.onInterrupt(() => shell.remove(created.id).pipe(Effect.ignore)))
 
@@ -366,6 +404,34 @@ export const Plugin = {
                 const timedOut = settled.info.status === "timeout"
                 const cancelled = result.cancelled && !timedOut
                 const exit = settled.info.exit
+                // The runner verifies the digest on the exact bytes it executes, and compiles them
+                // before the first statement. Both are refusals, not script failures.
+                if (!cancelled && !timedOut && exit === ScriptPython.DIGEST_EXIT)
+                  return yield* Effect.fail(new Error("The staged script changed after approval; execution was refused."))
+                if (!cancelled && !timedOut && exit === ScriptPython.SYNTAX_EXIT)
+                  return yield* Effect.fail(
+                    new ToolFailure({
+                      message: `Python rejected the script before execution:\n${settled.capture?.output ?? ""}`,
+                    }),
+                  )
+                // A granted value must not persist in the capture, since the file outlives the run.
+                if (granted.size > 0 && !cancelled) {
+                  const scrubbed = yield* Effect.tryPromise({
+                    try: async () => {
+                      const file = Bun.file(settled.info.file)
+                      if (!(await file.exists())) return true
+                      await Bun.write(settled.info.file, redact(await file.text(), granted))
+                      return true
+                    },
+                    catch: () => false,
+                  })
+                  if (!scrubbed) {
+                    yield* Effect.promise(() => rm(settled.info.file, { force: true }).catch(() => {}))
+                    return yield* Effect.fail(
+                      new Error("The script output could not be redacted, so it was removed instead of persisting a credential."),
+                    )
+                  }
+                }
                 const status: Output["status"] = cancelled
                   ? "cancelled"
                   : timedOut
@@ -391,7 +457,7 @@ export const Plugin = {
                   status,
                   ...(exit === undefined ? {} : { exit }),
                   durationMs,
-                  outputPreview: settled.capture?.output ?? "",
+                  outputPreview: redact(settled.capture?.output ?? "", granted),
                   outputTruncated: settled.capture?.truncated ?? false,
                   outputFile: settled.info.file,
                   artifacts: [...(reconciled?.paths ?? [])],
@@ -402,7 +468,8 @@ export const Plugin = {
                   ...(cancelled ? { error: "The script was cancelled." } : {}),
                   scriptHash: staged.hash,
                   retained: retain,
-                  dryRun: dryRun ? "advisory" : "none",
+                  dryRun: dryRun ? "enforced" : "none",
+                  credentials: credentialNames,
                   ...(settled.capture === undefined && !cancelled ? { error: "The script's output was not captured." } : {}),
                 }
                 return {
@@ -414,6 +481,8 @@ export const Plugin = {
                     hash: staged.hash,
                     status: output.status,
                     retained: output.retained,
+                    dryRun: output.dryRun,
+                    credentials: credentialNames,
                     changedFiles: output.artifacts,
                     evidence: [
                       {

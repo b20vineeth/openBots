@@ -27,6 +27,11 @@ export interface Namespace {
 interface BaseOptions {
   readonly namespace?: string
   readonly permission?: string
+  /**
+   * Advertise this registration on the direct tool list as well as in Code Mode. It is only
+   * meaningful while `codemode` is not `false`; either surface executes the same tool body.
+   */
+  readonly direct?: boolean
 }
 
 export type Options = BaseOptions &

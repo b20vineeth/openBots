@@ -32,6 +32,12 @@ export interface Input {
   readonly correlationId?: string
   readonly budget?: { readonly maxMemoryBytes?: number; readonly maxProcesses?: number }
   readonly environment?: Readonly<Record<string, string>>
+  /**
+   * Credential values an authorizing tool resolved after its approval. The secret-name heuristic
+   * exists to stop blind inheritance, so an explicit grant is the one sanctioned path for a
+   * secret-shaped name; every other environment rule still applies.
+   */
+  readonly credentials?: Readonly<Record<string, string>>
   /** Approved runtime directories the launcher may read/execute and place on the child's PATH. */
   readonly pathDirectories?: ReadonlyArray<string>
   readonly cancelFile?: string
@@ -106,6 +112,14 @@ export function build(input: Input): Result {
     if (isSecretName(name)) return refuse("secret_environment", `${name} looks like a secret and cannot be passed.`)
     if (value.includes("\0") || value.length > 8192) return refuse("invalid_environment", "An environment value is not valid.")
   }
+  const credentials = input.credentials ?? {}
+  for (const [name, value] of Object.entries(credentials)) {
+    if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(name)) return refuse("invalid_credential", "A credential name is not valid.")
+    if (reservedNames.has(name.toUpperCase())) return refuse("reserved_environment", `${name} is set by the launcher.`)
+    if (Object.keys(environment).some((key) => key.toUpperCase() === name.toUpperCase()))
+      return refuse("duplicate_environment", `${name} is already in the environment.`)
+    if (value.includes("\0") || value.length > 8192) return refuse("invalid_credential", "A credential value is not valid.")
+  }
 
   return {
     ok: true,
@@ -124,6 +138,7 @@ export function build(input: Input): Result {
       ...(input.correlationId ? { correlationId: input.correlationId } : {}),
       ...(input.budget ? { budget: input.budget } : {}),
       ...(Object.keys(environment).length > 0 ? { environment } : {}),
+      ...(Object.keys(credentials).length > 0 ? { credentials } : {}),
       ...(pathDirectories.length > 0 ? { pathDirectories } : {}),
       ...(input.cancelFile ? { cancelFile: input.cancelFile } : {}),
     },

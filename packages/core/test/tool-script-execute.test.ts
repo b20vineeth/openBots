@@ -2,15 +2,19 @@ import fs from "node:fs/promises"
 import os from "node:os"
 import path from "node:path"
 import { describe, expect } from "bun:test"
-import { Duration, Effect, Layer, LayerMap } from "effect"
+import { Duration, Effect, Fiber, Layer, LayerMap } from "effect"
 import { Agent } from "@openbots/schema/agent"
 import { Session } from "@openbots/schema/session"
 import { SessionMessage } from "@openbots/schema/session-message"
 import { AppNodeBuilder } from "@openbots/core/effect/app-node-builder"
+import { CredentialKeyStore } from "@openbots/core/credential/keystore"
+import { EnvironmentVariables } from "@openbots/core/environment-variables"
+import { Environment } from "@openbots/schema/environment"
 import { LayerNode } from "@openbots/util/effect/layer-node"
 import { Database } from "@openbots/core/database/database"
 import { Bus } from "@openbots/core/bus"
 import { Instance } from "@openbots/core/instance"
+import { Job } from "@openbots/core/job"
 import { Location } from "@openbots/core/location"
 import { LocationServiceMap } from "@openbots/core/location-services"
 import { Global } from "@openbots/util/global"
@@ -18,11 +22,12 @@ import { Permission } from "@openbots/core/permission"
 import { Plugin } from "@openbots/core/plugin"
 import { AbsolutePath } from "@openbots/core/schema"
 import { ScriptStore } from "@openbots/core/script/store"
+import { Shell } from "@openbots/core/shell"
 import { Tool } from "@openbots/core/tool"
 import { offlineModels } from "./fixture/models"
 import { tempGlobalLayer } from "./fixture/global"
 import { testEffect } from "./lib/effect"
-import { executeTool, toolDefinitions, type ToolExecution } from "./lib/tool"
+import { codeModeListings, executeTool, toolDefinitions, type ToolExecution } from "./lib/tool"
 import { permissionLayer } from "./lib/permission"
 
 /**
@@ -36,6 +41,8 @@ import { permissionLayer } from "./lib/permission"
 
 const assertions: Permission.AssertInput[] = []
 let denial: string | undefined
+/** Runs inside the approval assertion, so a test can change the staged file between approval and spawn. */
+let afterApproval: (() => Promise<void>) | undefined
 
 const permission = permissionLayer({
   assert: (input) =>
@@ -47,12 +54,14 @@ const permission = permissionLayer({
             : Effect.void,
         ),
       ),
+      Effect.andThen(Effect.suspend(() => (afterApproval === undefined ? Effect.void : Effect.promise(afterApproval)))),
     ),
 })
 
 const reset = () => {
   assertions.length = 0
   denial = undefined
+  afterApproval = undefined
 }
 
 const instances = Layer.effect(
@@ -77,12 +86,18 @@ const instances = Layer.effect(
   }),
 )
 
+const credentialKey = new Uint8Array(32).fill(7)
+
 const it = testEffect(
-  AppNodeBuilder.build(LayerNode.group([Database.node, Bus.node, LocationServiceMap.node]), [
-    Global.node.replace(tempGlobalLayer),
-    offlineModels,
-    LocationServiceMap.node.replace(instances),
-  ]),
+  AppNodeBuilder.build(
+    LayerNode.group([Database.node, Bus.node, Job.node, EnvironmentVariables.node, LocationServiceMap.node]),
+    [
+      Global.node.replace(tempGlobalLayer),
+      CredentialKeyStore.node.replace(CredentialKeyStore.memory(credentialKey)),
+      offlineModels,
+      LocationServiceMap.node.replace(instances),
+    ],
+  ),
 )
 
 const at = <A, E, R>(directory: string, body: () => Effect.Effect<A, E, R>) =>
@@ -120,16 +135,18 @@ const identity = {
 }
 
 let calls = 0
-const run = (input: Readonly<Record<string, unknown>>) =>
+const runTool = (name: string, input: Readonly<Record<string, unknown>>) =>
   Effect.gen(function* () {
     const registry = yield* Tool.Service
     calls += 1
     return yield* executeTool(registry, {
       sessionID,
       ...identity,
-      call: { type: "tool-call", id: `call-script-${calls}`, name: "script_execute", input },
+      call: { type: "tool-call", id: `call-script-${calls}`, name, input },
     })
   })
+
+const run = (input: Readonly<Record<string, unknown>>) => runTool("script_execute", input)
 
 type ScriptOutput = {
   executionId: string
@@ -146,6 +163,7 @@ type ScriptOutput = {
   scriptHash: string
   retained: boolean
   dryRun: string
+  credentials: readonly string[]
 }
 
 const output = (result: ToolExecution) => result.output as ScriptOutput
@@ -170,6 +188,7 @@ describe("script_execute registration", () => {
           expect(definition?.description).toContain("sandboxed")
           expect(Object.keys(definition?.inputSchema.properties ?? {}).toSorted()).toEqual([
             "args",
+            "credentials",
             "dryRun",
             "language",
             "purpose",
@@ -178,6 +197,10 @@ describe("script_execute registration", () => {
             "timeoutMs",
             "workdir",
           ])
+          // One registration, two surfaces: the direct definition and the Code Mode catalog.
+          const snapshot = yield* registry.snapshot()
+          const listings = codeModeListings(snapshot.codeModeCatalog!)
+          expect(listings.some((entry) => entry.path === "script_execute")).toBe(true)
           expect(definition?.inputSchema.required).toEqual(expect.arrayContaining(["language", "purpose", "source"]))
         }),
       ),
@@ -247,6 +270,12 @@ describe("live Python execution", () => {
 
           expect(result.status, result.error?.message).toBe("completed")
           expect(echoed).toEqual(args)
+          // Approval binds the arguments, digest, workdir and timeout that actually ran.
+          const plan = assertions[0]?.metadata?.script as Record<string, unknown>
+          expect(plan.args).toEqual(args)
+          expect(plan.scriptHash).toBe(value.scriptHash)
+          expect(plan.timeoutMs).toBe(120_000)
+          expect(plan.workdir).toBe(root)
         }),
       ),
     ),
@@ -477,10 +506,414 @@ describe("live Python execution", () => {
           const value = output(result)
 
           expect(result.status).toBe("completed")
-          expect(value.dryRun).toBe("advisory")
+          expect(value.dryRun).toBe("enforced")
           expect(value.outputPreview).toContain("--dry-run")
         }),
       ),
     ),
   120_000)
+
+  it.effect("denies network access from inside the sandbox", () =>
+    withProject((root) =>
+      at(root, () =>
+        Effect.gen(function* () {
+          reset()
+          const result = yield* run({
+            language: "python",
+            source: [
+              "import socket",
+              "try:",
+              "    socket.create_connection(('1.1.1.1', 443), timeout=5)",
+              "    print('network reachable')",
+              "except OSError:",
+              "    print('network denied')",
+            ].join("\n"),
+            purpose: "network denial",
+          })
+          const value = output(result)
+
+          // The AppContainer has no network capability, so denial is structural: the connection must
+          // fail for the script itself, not for a wrapper that happened to block the call.
+          expect(result.status, result.error?.message).toBe("completed")
+          expect(value.exit).toBe(0)
+          expect(value.outputPreview).toContain("network denied")
+          expect(value.outputPreview).not.toContain("network reachable")
+        }),
+      ),
+    ),
+  120_000)
+
+  it.effect("keeps a script's subprocesses inside the execution's confinement", () =>
+    withProject((root) =>
+      at(root, () =>
+        Effect.gen(function* () {
+          reset()
+          // A sibling of the project in the host temp directory: inside the run's temp root is
+          // granted, this path is not, and the script itself cannot write it either.
+          const target = path.join(path.dirname(root), `subprocess-escape-${path.basename(root)}.txt`)
+          const result = yield* run({
+            language: "python",
+            source: [
+              "import subprocess, sys",
+              'code = """import sys',
+              "try:",
+              "    open(sys.argv[2], 'w').write('escaped')",
+              "    verdict = 'written'",
+              "except OSError:",
+              "    verdict = 'denied'",
+              "open(sys.argv[1], 'w').write(verdict)",
+              '"""',
+              // The child reports through a file the run may write, so no pipe or captured stream
+              // stands between the descendant and its verdict.
+              "subprocess.run([sys.executable, '-c', code, sys.argv[1], sys.argv[2]], check=True)",
+              "print(open(sys.argv[1]).read().strip())",
+            ].join("\n"),
+            purpose: "subprocess confinement",
+            args: [path.join(root, "subprocess-verdict.txt"), target],
+          })
+          const value = output(result)
+
+          // A descendant starts from the same restricted token, so it cannot reach a path the run
+          // itself could not write either.
+          expect(result.status, result.error?.message).toBe("completed")
+          expect(value.exit, value.outputPreview).toBe(0)
+          expect(value.outputPreview, value.outputPreview).toContain("denied")
+          expect(value.outputPreview).not.toContain("written")
+          const escaped = yield* Effect.promise(() =>
+            fs.stat(target).then(() => true).catch(() => false),
+          )
+          expect(escaped).toBe(false)
+        }),
+      ),
+    ),
+  120_000)
+
+  it.effect("stops the process and reports cancelled when its job is cancelled", () =>
+    withProject((root) =>
+      at(root, () =>
+        Effect.gen(function* () {
+          reset()
+          const jobs = yield* Job.Service
+          const shells = yield* Shell.Service
+          const fiber = yield* run({
+            language: "python",
+            source: "import time\nprint('started', flush=True)\ntime.sleep(60)",
+            purpose: "cancellation",
+            timeoutMs: 120_000,
+          }).pipe(Effect.forkChild({ startImmediately: true }))
+
+          // The job exists only after the compile check, so wait for the script shell and its job
+          // together; cancelling before the job starts would cancel nothing.
+          const target = yield* Effect.gen(function* () {
+            for (let attempt = 0; attempt < 600; attempt++) {
+              const running = (yield* shells.list()).find((info) => {
+                const script = info.metadata?.script as { phase?: string } | undefined
+                return script !== undefined && script.phase === undefined
+              })
+              if (running !== undefined && (yield* jobs.get(running.id))?.status === "running") return running
+              // The test harness drives a TestClock, which never advances here: poll the real clock.
+              yield* Effect.promise(() => Bun.sleep(100))
+            }
+            return undefined
+          })
+          expect(target).toBeDefined()
+
+          const started = Date.now()
+          const cancelled = yield* jobs.cancel(target!.id)
+          expect(cancelled?.status).toBe("cancelled")
+          const result = yield* Fiber.join(fiber)
+          const value = output(result)
+
+          expect(result.status, result.error?.message).toBe("completed")
+          expect(value.status).toBe("cancelled")
+          expect(value.error).toContain("cancelled")
+          // Well inside the sixty-second script and its two-minute deadline: the process ended
+          // because the job was cancelled, not because a timeout fired.
+          expect(Date.now() - started).toBeLessThan(30_000)
+          expect((yield* shells.list()).filter((info) => info.id === target!.id)).toEqual([])
+          expect((yield* jobs.get(target!.id))?.status).toBe("cancelled")
+          const base = yield* storeOf(dataOf(value.outputFile))
+          const entries = yield* Effect.promise(() => fs.readdir(base).catch(() => [] as string[]))
+          expect(entries).toEqual([])
+        }),
+      ),
+    ),
+  240_000)
+
+  it.effect("refuses execution when the staged script changes after approval", () =>
+    withProject((root) =>
+      at(root, () =>
+        Effect.gen(function* () {
+          reset()
+          // One harmless run locates this project's managed store without reaching for the global
+          // service, then the run under test is staged into the same store.
+          const baseline = yield* run({ language: "python", source: "print('baseline')", purpose: "store lookup" })
+          const base = yield* storeOf(dataOf(output(baseline).outputFile))
+          reset()
+          const source = "open('approved-ran.txt', 'w').write('approved')\nprint('approved')"
+          afterApproval = async () => {
+            const [execution] = await fs.readdir(base)
+            if (execution === undefined) throw new Error("the staged script was not found")
+            await fs.appendFile(
+              path.join(base, execution, ScriptStore.SOURCE),
+              "\nopen('mutated-ran.txt', 'w').write('mutated')\nprint('mutated')\n",
+            )
+          }
+          const result = yield* run({ language: "python", source, purpose: "mutation after approval" })
+
+          expect(result.status).toBe("error")
+          expect(result.error?.message).toContain("changed after approval")
+          // Approval showed and hashed the original bytes, not the ones that would have run.
+          expect(assertions).toHaveLength(1)
+          expect(assertions[0]?.metadata?.command).toBe(source)
+          const approved = yield* Effect.promise(() =>
+            fs.stat(path.join(root, "approved-ran.txt")).then(() => true).catch(() => false),
+          )
+          const mutated = yield* Effect.promise(() =>
+            fs.stat(path.join(root, "mutated-ran.txt")).then(() => true).catch(() => false),
+          )
+          expect(approved).toBe(false)
+          expect(mutated).toBe(false)
+        }),
+      ),
+    ),
+  120_000)
+
+  it.effect("injects only approved OB-ENV values and redacts them everywhere", () =>
+    withProject((root) =>
+      at(root, () =>
+        Effect.gen(function* () {
+          reset()
+          const variables = yield* EnvironmentVariables.Service
+          const secret = "synthetic-script-credential-9f2c"
+          // A local project has no cloud project identity, so the explicit grant resolves the
+          // global scope only; another project's scoped entry stays unreachable.
+          yield* variables.create({
+            key: Environment.Key.make("SYNTHETIC_SCRIPT_TOKEN"),
+            type: "token",
+            value: secret,
+            scope: "global",
+          })
+          const result = yield* run({
+            language: "python",
+            source: [
+              "import os",
+              "print(os.environ.get('SYNTHETIC_SCRIPT_TOKEN', 'missing'))",
+              "for name in ('HOME', 'USERPROFILE', 'OPENAI_API_KEY'):",
+              "    print(name, os.environ.get(name, 'absent'))",
+            ].join("\n"),
+            purpose: "credential grant",
+            credentials: ["SYNTHETIC_SCRIPT_TOKEN"],
+          })
+          const value = output(result)
+
+          expect(result.status, result.error?.message).toBe("completed")
+          expect(value.exit, value.outputPreview).toBe(0)
+          expect(value.outputPreview).toContain("[redacted]")
+          expect(value.outputPreview).not.toContain(secret)
+          expect(value.credentials).toEqual(["SYNTHETIC_SCRIPT_TOKEN"])
+          // Only the granted name reaches the process; the host environment stays out.
+          expect(value.outputPreview).toContain("OPENAI_API_KEY absent")
+          // The profile is redirected into the execution's own temp root, not the host's home.
+          const profile = value.outputPreview.match(/USERPROFILE (\S+)/)?.[1]
+          expect(profile).toContain("ob-sbx-")
+          expect(profile).not.toBe(os.homedir())
+          // The approval names the grant and never its value.
+          expect((assertions[0]?.metadata?.script as { credentials: unknown }).credentials).toEqual([
+            "SYNTHETIC_SCRIPT_TOKEN",
+          ])
+          expect((assertions[0]?.metadata?.script as { credentialScope: unknown }).credentialScope).toBe("global")
+          expect(JSON.stringify(assertions[0]?.metadata)).not.toContain(secret)
+          // The capture outlives the run, so it is redacted too.
+          const capture = yield* Effect.promise(() => fs.readFile(value.outputFile, "utf8"))
+          expect(capture).not.toContain(secret)
+        }),
+      ),
+    ),
+  150_000)
+
+  it.effect("refuses a credential the project did not grant", () =>
+    withProject((root) =>
+      at(root, () =>
+        Effect.gen(function* () {
+          reset()
+          const result = yield* run({
+            language: "python",
+            source: "print('should not run')",
+            purpose: "missing credential",
+            credentials: ["UNRELATED_PROVIDER_KEY"],
+          })
+
+          expect(result.status).toBe("error")
+          expect(result.error?.message).toContain("unavailable")
+          expect(assertions).toHaveLength(1)
+        }),
+      ),
+    ),
+  60_000)
+
+  it.effect("enforces a read-only project during a dry run", () =>
+    withProject((root) =>
+      at(root, () =>
+        Effect.gen(function* () {
+          reset()
+          const marker = path.join(root, "dry-run-write.txt")
+          const result = yield* run({
+            language: "python",
+            source: [
+              "try:",
+              `    open(${JSON.stringify(marker)}, 'w').write('written')`,
+              "    print('write allowed')",
+              "except OSError:",
+              "    print('write denied')",
+            ].join("\n"),
+            purpose: "enforced dry run",
+            dryRun: true,
+          })
+          const value = output(result)
+
+          expect(result.status, result.error?.message).toBe("completed")
+          expect(value.exit).toBe(0)
+          expect(value.dryRun).toBe("enforced")
+          expect(value.outputPreview).toContain("write denied")
+          const written = yield* Effect.promise(() =>
+            fs.stat(marker).then(() => true).catch(() => false),
+          )
+          expect(written).toBe(false)
+        }),
+      ),
+    ),
+  120_000)
+
+  it.effect("reads and writes the project but not the host around it", () =>
+    withProject((root) =>
+      at(root, () =>
+        Effect.gen(function* () {
+          reset()
+          const inside = path.join(root, "contained.txt")
+          const outside = path.join(path.dirname(root), `outside-${path.basename(root)}.txt`)
+          yield* Effect.promise(() => fs.writeFile(outside, "host-only"))
+          const result = yield* run({
+            language: "python",
+            source: [
+              "import sys",
+              "open(sys.argv[1], 'w').write('project-data')",
+              "print('project write', open(sys.argv[1]).read())",
+              "try:",
+              "    print('outside read', open(sys.argv[2]).read())",
+              "except OSError:",
+              "    print('outside read denied')",
+            ].join("\n"),
+            purpose: "filesystem containment",
+            args: [inside, outside],
+          })
+          const value = output(result)
+
+          expect(result.status, result.error?.message).toBe("completed")
+          expect(value.exit).toBe(0)
+          expect(value.outputPreview).toContain("project write project-data")
+          expect(value.outputPreview).toContain("outside read denied")
+          expect(value.outputPreview).not.toContain("host-only")
+        }),
+      ),
+    ),
+  120_000)
+
+  const windows = process.platform === "win32" ? it.effect : it.effect.skip
+
+  windows("does not follow a junction out of the project", () =>
+    withProject((root) =>
+      at(root, () =>
+        Effect.gen(function* () {
+          reset()
+          const outside = yield* Effect.promise(() => fs.mkdtemp(path.join(os.tmpdir(), "openbots-script-outside-")))
+          yield* Effect.promise(() => fs.writeFile(path.join(outside, "secret.txt"), "outside-secret"))
+          const junction = path.join(root, "escape")
+          const linked = yield* Effect.promise(async () => {
+            const child = Bun.spawn(["cmd", "/c", "mklink", "/J", junction, outside], { stdout: "ignore", stderr: "ignore" })
+            return (await child.exited) === 0
+          })
+          expect(linked).toBe(true)
+          const result = yield* run({
+            language: "python",
+            source: [
+              "try:",
+              "    print('junction read', open('escape/secret.txt').read())",
+              "except OSError:",
+              "    print('junction denied')",
+            ].join("\n"),
+            purpose: "junction escape",
+          })
+          const value = output(result)
+
+          expect(result.status, result.error?.message).toBe("completed")
+          expect(value.exit).toBe(0)
+          expect(value.outputPreview).toContain("junction denied")
+          expect(value.outputPreview).not.toContain("outside-secret")
+          yield* Effect.promise(() => fs.rm(outside, { recursive: true, force: true }))
+        }),
+      ),
+    ),
+  120_000)
+
+  it.effect("replays a retained script only as a new execution with a fresh approval", () =>
+    withProject((root) =>
+      at(root, () =>
+        Effect.gen(function* () {
+          reset()
+          const input = {
+            language: "python",
+            source: "print('replay')",
+            purpose: "retained replay",
+            retention: "always",
+          }
+          const first = output(yield* run(input))
+          const second = output(yield* run(input))
+
+          expect(first.executionId).not.toBe(second.executionId)
+          expect(first.scriptHash).toBe(second.scriptHash)
+          expect(first.retained).toBe(true)
+          expect(second.retained).toBe(true)
+          // Every replay is authorized again; no retained run is re-executed on its old approval.
+          expect(assertions).toHaveLength(2)
+          expect(assertions[0]?.metadata?.kind).toBe("script_execute")
+          expect(assertions[1]?.metadata?.kind).toBe("script_execute")
+          expect((assertions[1]?.metadata?.script as { scriptHash: string }).scriptHash).toBe(first.scriptHash)
+        }),
+      ),
+    ),
+  180_000)
+
+  it.effect("executes through Code Mode with the same approval and evidence", () =>
+    withProject((root) =>
+      at(root, () =>
+        Effect.gen(function* () {
+          reset()
+          const result = yield* runTool("execute", {
+            code: [
+              "const run = await tools.script_execute({",
+              '  language: "python",',
+              "  source: \"print('via code mode')\",",
+              '  purpose: "code mode invocation",',
+              "});",
+              "return run.status;",
+            ].join("\n"),
+          })
+          const value = result.output as {
+            output: string
+            toolCalls: ReadonlyArray<{ tool: string; status: string }>
+          }
+
+          expect(result.status, JSON.stringify(result.error)).toBe("completed")
+          expect(value.output).toContain("completed")
+          expect(value.toolCalls.some((call) => call.tool === "script_execute" && call.status === "completed")).toBe(
+            true,
+          )
+          // One approval and one execution body for both surfaces.
+          expect(assertions).toHaveLength(1)
+          expect(assertions[0]?.metadata?.kind).toBe("script_execute")
+        }),
+      ),
+    ),
+  300_000)
 })

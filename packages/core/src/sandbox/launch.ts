@@ -52,6 +52,10 @@ export function plan(input: {
   readonly agentControlled?: boolean
   /** Directories the caller obtained approval for, beyond the project root. */
   readonly authorizedRoots?: ReadonlyArray<string>
+  /** App-owned directories that may be read but never written by this execution. */
+  readonly readOnlyRoots?: ReadonlyArray<string>
+  /** Run with a read-only project root even when the policy allows writes. */
+  readonly readOnly?: boolean
   /** Why the driver is unverified, when the caller knows: a driver code, never a path. */
   readonly isolationReason?: string
 }): Plan {
@@ -86,7 +90,7 @@ export function plan(input: {
   if (!allow("filesystem.read"))
     return deny("capability_denied", "This project's sandbox policy denies the filesystem reads a shell command performs.")
 
-  const writable = input.policy.mode !== "read-only" && allow("filesystem.write")
+  const writable = input.readOnly !== true && input.policy.mode !== "read-only" && allow("filesystem.write")
   // A Windows modify grant cannot separate writing from deleting. Both are approved here or the
   // command runs with a read-only root; approving a write while denying delete would ask the driver
   // for a distinction it cannot enforce.
@@ -97,9 +101,12 @@ export function plan(input: {
     )
 
   const mode: "read-only" | "read-write" = writable ? "read-write" : "read-only"
+  const readOnly = (input.readOnlyRoots ?? [])
+    .filter((root) => path.isAbsolute(root))
+    .map((root) => ({ path: root, mode: "read-only" as const }))
   return {
     effect: "sandbox",
-    roots: [{ path: input.projectDirectory, mode }, ...extra.map((path) => ({ path, mode }))],
+    roots: [{ path: input.projectDirectory, mode }, ...extra.map((path) => ({ path, mode })), ...readOnly],
     capabilities: writable
       ? ["shell.execute", "filesystem.read", "filesystem.write", "filesystem.delete"]
       : ["shell.execute", "filesystem.read"],

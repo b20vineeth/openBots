@@ -233,7 +233,13 @@ const layer = Layer.effect(
             if (whollyDisabled(tool.options?.permission ?? name, rules)) continue
             active.set(name, tool)
           }
-          const direct = new Map(Array.from(active).filter(([, tool]) => tool.options?.codemode === false))
+          // A tool is either direct or Code Mode by default; `direct: true` opts a Code Mode tool
+          // into both surfaces, which still shares this one execute body and approval path.
+          const direct = new Map(
+            Array.from(active).filter(
+              ([, tool]) => tool.options?.codemode === false || tool.options?.direct === true,
+            ),
+          )
           const codeModeTools = new Map(Array.from(active).filter(([, tool]) => tool.options?.codemode !== false))
           const names = Array.from(codeModeTools.keys()).join("\0")
           const codeModeEnabled = !whollyDisabled("execute", rules)
