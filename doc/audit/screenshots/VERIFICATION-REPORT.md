@@ -1,6 +1,6 @@
 # Automated desktop screenshot evidence
 
-Branch: `feature/OB-automated-screenshots`, integrated with `origin/main` `81e6eff9`
+Branch: `feature/OB-automated-screenshots`, integrated with `origin/main` `81e6eff9`. The evidence run was captured on `a7832112`; the docs-only commit `2869dccb` records it in the branch.
 Host: Windows 11 x64 (`win32-x64`), Electron 44, Bun 1.4.4
 Status: screenshot capture implemented and exercised against the real OpenBots desktop application.
 macOS **NOT TESTED**.
