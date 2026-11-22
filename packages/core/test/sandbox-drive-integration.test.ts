@@ -181,3 +181,157 @@ describe("sandbox drive crash recovery", () => {
     120_000,
   )
 })
+
+/**
+ * The same ledger transaction across real operating-system processes, over a drive table that lives in
+ * a file.
+ *
+ * The `subst`-backed suite above needs a free letter in the host's drive table and is therefore
+ * Windows-only and environment-dependent. This suite always runs: two independent Bun processes share
+ * one ledger and one table, so the cross-process lock, the intent-before-mapping order and the
+ * owner-based reclamation are exercised for real, with no in-memory stand-in for the ledger.
+ */
+const driveModule = new URL("../src/shell/drive.ts", import.meta.url).href
+
+/** A drive table shared through a file. Its writers run inside the ledger lock, so it stays consistent. */
+const fileTableHost = (table: string) => `
+  const read = () => { try { return JSON.parse(readFileSync(${JSON.stringify(table)}, "utf8")) } catch { return [] } }
+  const write = (rows) => writeFileSync(${JSON.stringify(table)}, JSON.stringify(rows))
+  const host = {
+    list: () => read(),
+    map: (drive, directory) => {
+      const rows = read()
+      if (rows.some((row) => row.drive === drive)) return false
+      write([...rows, { drive, target: directory }])
+      return true
+    },
+    unmap: (drive) => write(read().filter((row) => row.drive !== drive)),
+    verify: (drive, directory) =>
+      read().some((row) => row.drive === drive && row.target.toLowerCase() === directory.toLowerCase()),
+  }
+`
+
+const allocateWithTable = (input: { directory: string; ledger: string; table: string; ready: string }) => `
+;(async () => {
+  const { SandboxDrive } = await import(${JSON.stringify(driveModule)})
+  const { readFileSync, writeFileSync } = await import("node:fs")
+  ${fileTableHost(input.table)}
+  const acquired = SandboxDrive.acquire({ directory: ${JSON.stringify(input.directory)}, host, ledger: ${JSON.stringify(input.ledger)} })
+  await Bun.write(${JSON.stringify(input.ready)}, JSON.stringify(acquired))
+  if (acquired.state !== "ready") process.exit(1)
+  setInterval(() => {}, 1 << 30)
+})().catch((error) => {
+  console.error(error)
+  process.exit(1)
+})
+`
+
+const reclaimWithTable = (input: { ledger: string; table: string; result: string }) => `
+;(async () => {
+  const { SandboxDrive } = await import(${JSON.stringify(driveModule)})
+  const { readFileSync, writeFileSync } = await import("node:fs")
+  ${fileTableHost(input.table)}
+  await Bun.write(${JSON.stringify(input.result)}, JSON.stringify(SandboxDrive.reconcile({ host, ledger: ${JSON.stringify(input.ledger)} })))
+})().catch((error) => {
+  console.error(error)
+  process.exit(1)
+})
+`
+
+describe("sandbox drive ledger across real processes", () => {
+  test(
+    "two concurrent allocators take distinct letters and recovery releases only the dead owner",
+    async () => {
+      const scratch = await mkdtemp(path.join(tmpdir(), "openbots-ledger-test-"))
+      const ledger = path.join(scratch, "drives.json")
+      const table = path.join(scratch, "table.json")
+      const result = path.join(scratch, "reclaimed.json")
+      const env = { ...process.env, openbots_SANDBOX_DRIVES: ledger }
+      const first = await mkdtemp(path.join(tmpdir(), "openbots-tool-"))
+      const second = await mkdtemp(path.join(tmpdir(), "openbots-tool-"))
+      let one: ReturnType<typeof Bun.spawn> | undefined
+      let two: ReturnType<typeof Bun.spawn> | undefined
+      try {
+        const allocate = async (directory: string, index: number) => {
+          const ready = path.join(scratch, `ready-${index}.json`)
+          const child = spawn(allocateWithTable({ directory, ledger, table, ready }), env)
+          const acquired = await waitFor(() => readJson(ready))
+          if (!record(acquired) || acquired.state !== "ready" || !record(acquired.lease))
+            throw new Error(`allocation did not happen: ${JSON.stringify(acquired)}`)
+          if (typeof acquired.lease.drive !== "string") throw new Error("missing drive")
+          return { child, drive: acquired.lease.drive }
+        }
+        // Both allocate at the same instant: the lock, not timing, must decide the letters.
+        const [a, b] = await Promise.all([allocate(first, 0), allocate(second, 1)])
+        one = a.child
+        two = b.child
+        expect(a.drive).not.toBe(b.drive)
+
+        const recorded = await readJson(ledger)
+        expect(recorded).toHaveLength(2)
+        expect(recorded).toEqual(
+          expect.arrayContaining([
+            expect.objectContaining({ drive: a.drive, pid: one.pid }),
+            expect.objectContaining({ drive: b.drive, pid: two.pid }),
+          ]),
+        )
+        // No intent survives a completed allocation.
+        expect(recorded).not.toEqual(expect.arrayContaining([expect.objectContaining({ state: "allocating" })]))
+
+        one.kill("SIGKILL")
+        await one.exited
+        const survivor = spawn(reclaimWithTable({ ledger, table, result }), env)
+        expect(await survivor.exited).toBe(0)
+        const reclaimed = await waitFor(() => readJson(result))
+        expect(reclaimed).toMatchObject({ released: [a.drive] })
+        const remaining = JSON.parse(await Bun.file(table).text()) as Array<Record<string, unknown>>
+        expect(remaining.map((mapping) => mapping.drive)).toEqual([b.drive])
+        expect(await readJson(ledger)).toEqual([expect.objectContaining({ drive: b.drive, pid: two.pid })])
+      } finally {
+        one?.kill("SIGKILL")
+        two?.kill("SIGKILL")
+        await rm(first, { recursive: true, force: true })
+        await rm(second, { recursive: true, force: true })
+        await rm(scratch, { recursive: true, force: true })
+      }
+    },
+    120_000,
+  )
+
+  test(
+    "recovery reclaims every mapping once no owner is left alive",
+    async () => {
+      const scratch = await mkdtemp(path.join(tmpdir(), "openbots-ledger-test-"))
+      const ledger = path.join(scratch, "drives.json")
+      const table = path.join(scratch, "table.json")
+      const result = path.join(scratch, "reclaimed.json")
+      const env = { ...process.env, openbots_SANDBOX_DRIVES: ledger }
+      const root = await mkdtemp(path.join(tmpdir(), "openbots-tool-"))
+      let owner: ReturnType<typeof Bun.spawn> | undefined
+      try {
+        const ready = path.join(scratch, "ready.json")
+        owner = spawn(allocateWithTable({ directory: root, ledger, table, ready }), env)
+        const acquired = await waitFor(() => readJson(ready))
+        if (!record(acquired) || acquired.state !== "ready" || typeof acquired.lease !== "object")
+          throw new Error(`allocation did not happen: ${JSON.stringify(acquired)}`)
+        const drive = (acquired.lease as Record<string, unknown>).drive
+
+        owner.kill("SIGKILL")
+        await owner.exited
+        // The record and the mapping both outlive the process that made them.
+        expect(await readJson(ledger)).toEqual([expect.objectContaining({ drive, pid: owner.pid })])
+
+        const survivor = spawn(reclaimWithTable({ ledger, table, result }), env)
+        expect(await survivor.exited).toBe(0)
+        expect(await waitFor(() => readJson(result))).toMatchObject({ released: [drive] })
+        expect(JSON.parse(await Bun.file(table).text())).toEqual([])
+        expect(await readJson(ledger)).toEqual([])
+      } finally {
+        owner?.kill("SIGKILL")
+        await rm(root, { recursive: true, force: true })
+        await rm(scratch, { recursive: true, force: true })
+      }
+    },
+    120_000,
+  )
+})

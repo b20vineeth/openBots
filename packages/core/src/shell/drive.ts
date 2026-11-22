@@ -13,8 +13,11 @@ import { dirname, join, resolve, sep } from "node:path"
  *
  * - a mapping is never created over an existing one, so a user's or another application's drive is
  *   never taken over;
- * - every mapping this process creates is recorded in a per-user ledger under an exclusive lock, so
- *   two instances cannot lose each other's entry and a crash can be reconciled on the next start;
+ * - allocation is a small transaction under an exclusive ledger lock: the intent is durable before
+ *   the mapping exists, and the mapping is exposed only after its ownership record is durable, so a
+ *   crash at any stage leaves evidence a later start can reconcile instead of an untracked drive;
+ * - every mapping this process creates is recorded in a per-user ledger, so two instances cannot
+ *   lose each other's entry and a crash can be reconciled on the next start;
  * - a mapping is released only when its target still belongs to this execution, so a stale release
  *   cannot remove somebody else's drive;
  * - a mapping is reclaimed only from an owner that is provably gone. A live owner, a pid that cannot
@@ -53,6 +56,11 @@ export interface Lease {
 export type Acquired =
   | { readonly state: "ready"; readonly lease: Lease }
   | { readonly state: "exhausted"; readonly occupied: ReadonlyArray<string> }
+  /**
+   * The letter could not be allocated safely. Distinct from `exhausted` because the cause is a ledger
+   * that cannot be serialized or written, which no amount of waiting for a free letter would fix.
+   */
+  | { readonly state: "unavailable"; readonly reason: string }
 
 export interface Reconciled {
   readonly released: ReadonlyArray<string>
@@ -66,6 +74,12 @@ interface Entry {
   readonly startedAt: number
   /** Wall-clock start of the owning process when this build recorded it, used to identify a reused pid. */
   readonly processStart?: number
+  /**
+   * Set only on an allocation whose mapping may not exist yet. A crash between the intent and the
+   * completion leaves this marker, which is what tells recovery that the letter is claimed but the
+   * mapping is not proof of a running execution.
+   */
+  readonly state?: "allocating"
 }
 
 /** What the ledger holds: entries this build understands, and records it must not discard. */
@@ -83,6 +97,9 @@ interface Ledger {
  */
 type Ownership = "live" | "dead" | "unknown"
 
+/** The result of one allocation attempt for one letter. */
+type Claim = "owned" | "busy" | "unrecordable"
+
 /** Drives this process holds, so two concurrent shells never claim the same letter. */
 const live = new Set<string>()
 
@@ -94,25 +111,87 @@ const processStart = () => Date.now() - Math.round(process.uptime() * 1000)
  *
  * An occupied letter is skipped instead of replaced: `subst` would happily retarget a mapping that
  * another session owns, and doing so both breaks that session and hides the leak. Exhaustion is
- * reported rather than approximated, because a command run at the real path cannot start.
+ * reported rather than approximated, because a command run at the real path cannot start. A letter
+ * whose allocation cannot be recorded is never exposed: an untracked executable mapping is exactly
+ * the leak this module exists to prevent.
  */
 export function acquire(input: { readonly directory: string; readonly host: Host; readonly ledger: string }): Acquired {
   const directory = resolve(input.directory)
   const target = normalize(directory)
-  const occupied = new Set(input.host.list().map((mapping) => mapping.drive.toUpperCase()))
+  const occupied = new Set([...input.host.list().map((mapping) => mapping.drive.toUpperCase()), ...live])
 
   for (const drive of LETTERS) {
-    if (occupied.has(drive) || live.has(drive)) continue
-    if (!input.host.map(drive, directory)) continue
-    // A letter this call mapped must name this directory; anything else means the mapping was
-    // claimed concurrently and is not ours to release.
-    if (!input.host.verify(drive, target)) continue
-    live.add(drive)
-    remember(input.ledger, { drive, directory: target, pid: process.pid, startedAt: Date.now(), processStart: processStart() })
-    return { state: "ready", lease: { drive, directory: target, release: () => release(input.ledger, input.host, drive, target) } }
+    if (occupied.has(drive)) continue
+    const claim = allocate({ host: input.host, ledger: input.ledger, drive, directory, target })
+    if (claim === "owned") {
+      live.add(drive)
+      return {
+        state: "ready",
+        lease: { drive, directory: target, release: () => release(input.ledger, input.host, drive, target) },
+      }
+    }
+    if (claim === "unrecordable") return { state: "unavailable", reason: unrecordableMessage(input.ledger) }
+    occupied.add(drive)
   }
 
   return { state: "exhausted", occupied: [...occupied] }
+}
+
+/**
+ * Maps one letter as a recoverable transaction.
+ *
+ * The steps run while the ledger lock is held, in the order that makes every interruption
+ * reconcilable: claim the letter, persist the intent, create the mapping, verify the mapping really
+ * names this directory, persist the completed ownership record, and only then let the caller expose
+ * it. A failure before the mapping exists only clears the intent. A failure after it removes the
+ * mapping this call created, so the outcome is either a recorded drive or no drive at all.
+ */
+function allocate(input: {
+  readonly host: Host
+  readonly ledger: string
+  readonly drive: string
+  readonly directory: string
+  readonly target: string
+}): Claim {
+  const held = withLock(input.ledger, (): Claim => {
+    const ledger = load(input.ledger)
+    // The letter was free when this call started; re-read the drive table under the lock so a letter
+    // another instance took while this one waited is seen before anything is written.
+    if (live.has(input.drive)) return "busy"
+    if (input.host.list().some((mapping) => mapping.drive.toUpperCase() === input.drive)) return "busy"
+
+    const owner = {
+      drive: input.drive,
+      directory: input.target,
+      pid: process.pid,
+      startedAt: Date.now(),
+      processStart: processStart(),
+    }
+    // The intent is durable before the mapping exists: a crash here leaves a named claim instead of
+    // an unattributed substitution that only a directory-shape guess could recognise.
+    if (!write(input.ledger, { entries: replace(ledger.entries, { ...owner, state: "allocating" }), unreadable: ledger.unreadable }))
+      return "unrecordable"
+
+    if (!input.host.map(input.drive, input.directory)) {
+      clear(input.ledger, ledger, input.drive)
+      return "busy"
+    }
+    // A letter this call mapped must name this directory. Anything else means the mapping was claimed
+    // concurrently and is not ours to release, so the intent is discarded without touching the drive.
+    if (!input.host.verify(input.drive, input.target)) {
+      clear(input.ledger, ledger, input.drive)
+      return "busy"
+    }
+    // The mapping is verified as this execution's, so a failed ownership write is rolled back rather
+    // than left for the next recovery to attribute.
+    if (!write(input.ledger, { entries: replace(ledger.entries, owner), unreadable: ledger.unreadable })) {
+      input.host.unmap(input.drive)
+      clear(input.ledger, ledger, input.drive)
+      return "unrecordable"
+    }
+    return "owned"
+  })
+  return held.ok ? held.value : "unrecordable"
 }
 
 /**
@@ -128,7 +207,7 @@ export function reconcile(input: {
   /** Reads another process's start time. Absent when the platform has no reliable answer. */
   readonly startOf?: (pid: number) => number | undefined
 }): Reconciled {
-  return locked(input.ledger, () => {
+  const held = withLock(input.ledger, () => {
     const mappings = input.host.list()
     const ledger = load(input.ledger)
     const doomed = new Set<string>()
@@ -138,7 +217,8 @@ export function reconcile(input: {
     }
     // A recorded drive whose directory is gone cannot still be running: the letter stays mapped only
     // because the process that owned it never released it, and nobody else can claim a mapped letter.
-    // Otherwise only a provably dead owner authorizes removal.
+    // Otherwise only a provably dead owner authorizes removal. An interrupted allocation is treated
+    // the same way: a live owner retains its letter, a dead one authorizes removal after re-verification.
     for (const entry of ledger.entries) {
       const mapping = mappings.find((candidate) => candidate.drive.toUpperCase() === entry.drive.toUpperCase())
       if (mapping === undefined) continue
@@ -162,6 +242,9 @@ export function reconcile(input: {
       if (mapping === undefined) continue
       if (entry !== undefined && !input.host.verify(mapping.drive, normalize(entry.directory))) continue
       input.host.unmap(drive)
+      // The letter is no longer mapped, so this process must stop treating it as held: a stale entry
+      // in `live` would block that letter for the rest of the process's life.
+      live.delete(drive)
     }
 
     // A removal that did not happen must not also delete the ownership record: re-read the drive
@@ -172,11 +255,21 @@ export function reconcile(input: {
 
     return { released: [...doomed].filter((drive) => !remaining.has(drive)), retained: kept.length }
   })
+  // Without the lock two instances could reclaim the same drive or overwrite each other's record, so
+  // reclamation declines instead of guessing. A leaked letter survives to the next start; removing a
+  // drive another instance is still recording does not.
+  if (!held.ok) return { released: [], retained: load(input.ledger).entries.length }
+  return held.value
 }
 
 /** The message a caller shows when every letter is taken; it names what to release. */
 export function exhaustedMessage(occupied: ReadonlyArray<string>) {
   return `no free drive letter for the sandboxed working directory (${occupied.join(", ")} are mapped). Release unused substitutions with \`subst <drive>: /d\` and run the command again.`
+}
+
+/** The message a caller shows when allocation cannot be recorded, so no mapping may be created. */
+export function unrecordableMessage(ledger: string) {
+  return `the sandbox drive ledger cannot be written (${ledger}); refusing to create an untracked drive mapping. Check that its directory is writable, or point openbots_SANDBOX_DRIVES at a writable file.`
 }
 
 function release(ledger: string, host: Host, drive: string, target: string) {
@@ -273,6 +366,7 @@ function parseEntry(value: unknown): Entry | undefined {
     pid: value.pid,
     startedAt,
     ...(processStart === undefined ? {} : { processStart }),
+    ...("state" in value && value.state === "allocating" ? { state: "allocating" as const } : {}),
   }
 }
 
@@ -293,21 +387,26 @@ function save(file: string, ledger: Ledger) {
   renameSync(temporary, file)
 }
 
-// A ledger that cannot be written may leak a letter until the next recovery; it must never fail a
-// command that is otherwise ready to run.
-function remember(file: string, entry: Entry) {
+/** Atomic write that reports failure, for the paths where a caller must fail closed. */
+function write(file: string, ledger: Ledger) {
   try {
-    locked(file, () => {
-      const ledger = load(file)
-      save(file, {
-        entries: ledger.entries.filter((existing) => existing.drive.toUpperCase() !== entry.drive.toUpperCase()).concat(entry),
-        unreadable: ledger.unreadable,
-      })
-    })
+    save(file, ledger)
+    return true
   } catch {
-    // The caller still holds the lease in this process, so a normal exit releases the drive.
+    return false
   }
 }
+
+/** Drops one letter's entry, used to roll back an intent whose mapping was never created. */
+function clear(file: string, ledger: Ledger, drive: string) {
+  write(file, {
+    entries: ledger.entries.filter((entry) => entry.drive.toUpperCase() !== drive.toUpperCase()),
+    unreadable: ledger.unreadable,
+  })
+}
+
+const replace = (entries: readonly Entry[], entry: Entry) =>
+  entries.filter((existing) => existing.drive.toUpperCase() !== entry.drive.toUpperCase()).concat(entry)
 
 function forget(file: string, drive: string) {
   try {
@@ -322,23 +421,25 @@ function forget(file: string, drive: string) {
   }
 }
 
+type Locked<A> = { readonly ok: true; readonly value: A } | { readonly ok: false }
+
 /**
  * Runs one read-modify-write of the ledger under an exclusive directory lock.
  *
  * `mkdir` is atomic on every supported platform, which is what makes the lock portable. A holder that
- * died cannot wedge the ledger: a lock older than `LOCK_STALE_MS` is removed, and a writer that cannot
- * obtain the lock in `LOCK_TIMEOUT_MS` proceeds anyway rather than failing an execution. Proceeding
- * without the lock can lose a ledger record, which leaks a drive letter until the next recovery; it
- * cannot cause a drive to be removed.
+ * died cannot wedge the ledger: a lock older than `LOCK_STALE_MS` is removed. Reporting that the lock
+ * could not be taken is the caller's decision: allocation and reclamation must decline, because
+ * `subst` retargets an occupied letter and a lost record can authorize removing the wrong drive.
  */
-function locked<A>(file: string, body: () => A): A {
-  mkdirSync(dirname(file), { recursive: true })
+function withLock<A>(file: string, body: () => A): Locked<A> {
+  // A ledger root that cannot even be created cannot be serialized against, so there is nothing to do.
+  if (!ensure(dirname(file))) return { ok: false }
   const lock = file + ".lock"
   const deadline = Date.now() + LOCK_TIMEOUT_MS
   for (;;) {
     if (tryLock(lock)) {
       try {
-        return body()
+        return { ok: true, value: body() }
       } finally {
         rmSync(lock, { recursive: true, force: true })
       }
@@ -347,8 +448,26 @@ function locked<A>(file: string, body: () => A): A {
       rmSync(lock, { recursive: true, force: true })
       continue
     }
-    if (Date.now() >= deadline) return body()
+    if (Date.now() >= deadline) return { ok: false }
     sleep(LOCK_POLL_MS)
+  }
+}
+
+/**
+ * The lenient form for ledger maintenance: a caller that cannot serialize proceeds because a lost
+ * record only leaks a letter, and failing a command that is otherwise ready to run is worse.
+ */
+function locked<A>(file: string, body: () => A): A {
+  const held = withLock(file, body)
+  return held.ok ? held.value : body()
+}
+
+function ensure(directory: string) {
+  try {
+    mkdirSync(directory, { recursive: true })
+    return true
+  } catch {
+    return false
   }
 }
 
@@ -367,8 +486,8 @@ function tryLock(lock: string) {
     return true
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === "EEXIST") return false
-    // A directory that cannot be created (a read-only ledger root) must not stop an execution.
-    return true
+    // A directory that cannot be created (a read-only ledger root) cannot be locked either.
+    return false
   }
 }
 

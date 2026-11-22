@@ -49,6 +49,8 @@ export function mapWorkingDirectory(directory: string): Mapping | undefined {
   reconcile()
   const acquired = SandboxDrive.acquire({ directory, host, ledger: SandboxDrive.ledgerPath() })
   if (acquired.state === "exhausted") return { state: "unavailable", reason: SandboxDrive.exhaustedMessage(acquired.occupied) }
+  // An unrecorded mapping is never exposed: an untracked drive is the leak recovery cannot attribute.
+  if (acquired.state === "unavailable") return { state: "unavailable", reason: acquired.reason }
   return { state: "mapped", directory: acquired.lease.drive + path.sep, release: acquired.lease.release }
 }
 
