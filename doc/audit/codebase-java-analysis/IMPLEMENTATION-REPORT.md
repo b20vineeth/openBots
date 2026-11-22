@@ -2,7 +2,8 @@
 
 Date: 2026-11-22
 Repository: `b20vineeth/openBots`
-Branch: `feature/OB-codebase-java-analysis`, based on `origin/main` `da534535`.
+Initial branch: `feature/OB-codebase-java-analysis` (merged in PR #135, `a6cf7c09`).
+Acceptance branch: `fix/OB-java-acceptance`, based on `origin/main` `f2f13afc`.
 
 ## Decision
 
@@ -156,6 +157,147 @@ taken in this pass.
 | release-notes-generator | shipped |
 | build-test-verification | shipped |
 | diagram-generator, chart-generator, architecture-diagram-generator | shipped |
-| **codebase-java-analysis** | **shipped in this branch (pending merge)** |
-| **sql-schema-analysis** | **shipped in `feature/OB-sql-schema-analysis` (pending merge)** |
+| **codebase-java-analysis** | **shipped** (PR #135) |
+| **sql-schema-analysis** | **shipped** (PR #137) |
 | dedicated profiling or live-database analysis skills | not planned; out of scope for static analysis |
+
+## Gate J acceptance — registered tools, discovery and large repositories (2026-11-22)
+
+This pass closes the verification gaps that the first report left open. No new skill or
+analysis framework was added; the work exercises the already-registered tools and fixes
+the repository walk where the acceptance fixtures exposed a gap.
+
+### J.1 Correction
+
+`packages/core/src/codebase/overview.ts` now excludes `generated-sources` and
+`generated-test-sources`, alongside the existing `target`, `build`, `out`, `dist`,
+`node_modules` and `.gradle` exclusions. A generated POM below either directory can no
+longer be reported as a first-party module. The walk remains read-only and bounded.
+
+### J.2 Registered-tool acceptance
+
+`code_repository_overview` is advertised to seven built-in agents and resolved through
+the `code` namespace. It was missing from the registered-tool suite, so it is now in the
+tool-name assertion and called through `executeTool` exactly as a model would call it.
+
+| Check | Result |
+| --- | --- |
+| Registration and discovery (`code_repository_overview`) | PASS |
+| Input schema validation | PASS (existing suite) |
+| Maven root module + nested module artifactIds | PASS |
+| Gradle Kotlin DSL module | PASS |
+| Build-output and generated-source exclusion | PASS |
+| Configuration keys, duplicate keys, `${REFERENCE}` names | PASS |
+| Configuration values and JDBC URLs absent from output | PASS |
+| Junction outside the repository not followed | PASS |
+| 500-key file capped at 400 without losing the file | PASS |
+| Malformed YAML inventoried without throwing | PASS |
+| Walk truncation reported (`maxFiles`) | PASS |
+| Project authorization / external-path refusal | PASS (existing `code_*` suite) |
+| Cancellation while indexing | PASS (existing `code_*` suite) |
+| Controller → service → repository trace via `code_find_references` | PASS |
+| Endpoint resolution via `code_find_spring_endpoints` | PASS |
+| Source evidence via `code_get_symbol_context` | PASS |
+
+Evidence command (from `packages/core`):
+
+```
+TMPDIR=<workspace>/.tmp bun test --conditions=solid \
+  test/codebase/overview.test.ts test/tool-code.test.ts \
+  test/skill/codebase-java-analysis.test.ts test/parser/spring.test.ts \
+  test/code-index.test.ts
+```
+
+Result: **40 pass, 0 fail, 189 expectations, exit 0, 3.43 s**.
+
+### J.3 Capability-to-implementation matrix (all twelve modes)
+
+A mode is **Accepted (static)** only when a registered production tool produced a
+result with a real file/line reference and a regression test asserts it. A mode that
+depends on agent reasoning over `grep`/`read` is **Partial**: the skill instructions
+exist, but no deterministic acceptance test proves the finding quality.
+
+| # | Mode | Production implementation | Registered tools | Tests | Status |
+| --- | --- | --- | --- | --- | --- |
+| 1 | Repository overview | `codebase/overview.ts`; Maven/Gradle/config walk | `code_repository_overview` | 5 overview + registered-tool test | Accepted (static) |
+| 2 | Symbol analysis | Tree-sitter Java parser + SQLite symbol index | `code_find_symbol`, `code_find_definition`, `code_parse_file`, `code_list_symbols`, `code_get_symbol_context` | Parser + `tool-code` context tests | Accepted (static) |
+| 3 | Call flow | Cross-file reference resolver | `code_find_references`, `code_find_imports` | Java controller→service→repository trace | Accepted (static); DI through interfaces is inferred, ambiguous references are labelled |
+| 4 | API analysis | Spring metadata extraction | `code_find_spring_endpoints` | 7 parser tests + registered-tool test | Accepted (static); unresolved constants are reported, never guessed |
+| 5 | Business rules | Skill workflow over context/references | `code_find_symbol`, `code_get_symbol_context`, `code_find_references` | No deterministic rule extractor | Partial |
+| 6 | Defect investigation | Skill workflow; no stack-trace parser | `code_find_definition`, `code_get_symbol_context`, `code_find_references` | No fixture-backed root-cause acceptance | Partial |
+| 7 | Code review | Skill checklist; no dedicated analyzer | `code_list_symbols`, `read`, `grep`, `code_find_references` | No deterministic review test | Partial |
+| 8 | Security analysis | Skill patterns; read-only tools | `grep`, `read`, `code_find_references` | Junction/secret/containment tests only | Partial; no sink-reachability analyzer |
+| 9 | Performance analysis | Static risk guidance only | `grep`, `read`, `code_find_references` | No profiler or measured-bottleneck acceptance | Partial; runtime performance is explicitly out of scope |
+| 10 | Change impact | References + imports + endpoints | `code_find_references`, `code_find_imports`, `code_find_spring_endpoints` | Java trace test | Accepted (static) |
+| 11 | Git change review | Read-only `git diff` through the shell | `shell` | Existing shell tests; no Java diff acceptance | Partial |
+| 12 | Database interaction | Source-level annotations/SQL only | `grep`, `read`, `code_get_symbol_context` | No live database test (by design) | Partial; no JPQL/SQL parser |
+
+Nothing in `SKILL.md` is counted as executable functionality. Modes 5–9 and 11–12
+remain agent workflows whose findings need human review; they are **not accepted** as
+deterministic analysis features.
+
+### J.4 Large-repository measurements
+
+The opt-in benchmark is
+`packages/core/test/codebase/java-large-repo.bench.test.ts`. It generates real Java
+sources, walks them with `RepositoryOverview.analyze`, and indexes them with the
+production SQLite `CodeIndex` (in-memory database, so the measurement is independent
+of host disk pressure).
+
+```
+OPENBOTS_BENCH=1 OPENBOTS_BENCH_FILES=2000 bun test --conditions=solid \
+  test/codebase/java-large-repo.bench.test.ts
+```
+
+Measured on the Windows 11 acceptance host (2,000 files):
+
+| Measurement | Result |
+| --- | --- |
+| Repository discovery | 16 ms |
+| Cold index | 2,421 ms |
+| Incremental refresh after 20 modified files | 541 ms (20 files) |
+| Deletion of 10 files | 477 ms (0 files indexed) |
+| Rename of 5 files | 546 ms (5 files indexed) |
+| Symbol lookup (`Service1999`) | 6 ms |
+| Indexed files after deletions | 1,990 |
+| Heap used after run | 126 MiB |
+
+Test result: **1 pass, 0 fail, exit 0, 4.36 s**. Incremental update, deletion, rename,
+index isolation and cancellation are also covered by `test/code-index.test.ts`
+(15 tests). This is one host and one repository shape; it is not a cross-platform
+performance guarantee.
+
+### J.5 Security acceptance
+
+- The repository walk skips symlinks and junctions and counts them; the new junction
+test proves an outside POM is not discovered.
+- Configuration values are never read into the result; tests assert passwords, JDBC
+  URLs and generated-output values are absent from both structured and rendered output.
+- The walk is bounded to 20,000 files, 256 KiB per configuration file and 400 keys /
+  200 references per file.
+- Analysis is read-only: no source write, no database connection, no Git mutation.
+- Project scope is the active Location directory; external paths are refused by the
+  existing permission assertion.
+
+### J.6 Remaining limitations and blockers
+
+- **Desktop Java acceptance (Gate 7): NOT TESTED.** No isolated Java fixture was
+  driven through the production Electron UI in this pass. Screenshots and the
+  To-Do/File Activity/Execution History evidence for a Java analysis run are still
+  missing.
+- **Build verification E2E: NOT TESTED** for a Java fixture. `build_verify` exists and
+  is covered by its own tests, but no Maven/Gradle correction was executed end to end.
+- **Modes 5–9, 11–12 are partial.** They rely on agent reasoning and do not have
+  deterministic regression fixtures; no fabricated findings are claimed.
+- **Cross-module type resolution** remains import-based; ambiguous references are
+  labelled rather than guessed.
+- **macOS: NOT TESTED.**
+- **CI:** hosted GitHub Actions jobs still fail before execution because of the
+  account billing restriction; local `bun run check` is green.
+
+### J.7 Decision
+
+Registered-tool discovery, repository traversal, Java call tracing, Spring endpoint
+discovery, secret redaction and large-repository behavior are **accepted on Windows**.
+The twelve-mode feature as a whole is **partially accepted**: deterministic static
+modes pass, agent-reasoning modes and desktop/build E2E remain unverified.

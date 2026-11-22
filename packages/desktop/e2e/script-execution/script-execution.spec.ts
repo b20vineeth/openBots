@@ -277,14 +277,13 @@ test("SCRIPT-DESKTOP-A a successful script shows its execution and its created f
     }),
   ).toBe(true)
   await expect(activity()).toBeVisible({ timeout: 30_000 })
-  // Capture the summary before asserting its text: the image is the evidence for what the renderer
-  // actually shows, including a count-only summary that would fail the assertion below.
+  // The compact row intentionally carries only totals; the file it names is in the panel it opens.
   await harness.capture("script-file-activity")
   await activity().click()
   await expect(activityPanel()).toBeVisible({ timeout: 30_000 })
   await harness.capture("script-file-activity-panel", { locator: activityPanel() })
+  await expect(activityPanel()).toContainText("acceptance-artifact.txt")
   await page().keyboard.press("Escape")
-  await expect(activity()).toContainText("acceptance-artifact.txt")
   console.log(`[script-desktop] mounted: ${(await mounted()).join(", ")}`)
   await expect(page().locator('[data-component="tool-trigger"]').first()).toBeVisible({ timeout: 60_000 })
 })
@@ -337,13 +336,13 @@ test("SCRIPT-DESKTOP-D cancelling a running script reports cancellation without 
   await submit().click()
 
   const part = await settledScript(session)
-  // Reported behaviour, pinned: stopping the turn interrupts the tool call, so the conversation shows
-  // an interrupted error rather than the tool's own `cancelled` result. The execution still ends, and
-  // no deleted capture path is reported: the process is gone and nothing points at removed output.
+  // Stopping the turn is a cancellation, not a tool failure or a successful completion: the tool
+  // result carries the explicit `cancelled` classification. The execution still ends, and no
+  // deleted capture path is reported: the process is gone and nothing points at removed output.
   expect(part.status, part.error).toBe("error")
-  expect(part.error).toContain("interrupted")
+  expect(part.error).toContain("cancelled")
   expect(part.output).not.toMatch(/\.out\b/)
-  console.log("[script-desktop] cancellation surfaced as an interrupted tool call, not a cancelled result")
+  console.log("[script-desktop] cancellation surfaced as an explicit cancelled tool result")
   await harness.capture("script-cancelled")
 })
 

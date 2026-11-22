@@ -405,6 +405,16 @@ const layer = () =>
         // limit inside the container, where the command then stops making progress without an error.
         const temp = path.join(tmpdir(), "ob-sbx-" + input.id.toLowerCase())
         yield* Effect.promise(() => mkdir(temp, { recursive: true }))
+        // The launcher points the sandboxed child's profile at this scratch tree. Create those
+        // directories here, as the owning user, before the launcher applies the sandbox grants:
+        // a host temp root such as C:\Windows\Temp can deny a second creation after its DACL has
+        // been rewritten, which used to surface as LAUNCHER_INTERNAL/UnauthorizedAccessException.
+        yield* Effect.promise(() =>
+          Promise.all([
+            mkdir(path.join(temp, "profile", "AppData", "Local"), { recursive: true }),
+            mkdir(path.join(temp, "profile", "AppData", "Roaming"), { recursive: true }),
+          ]),
+        )
         // Which runtimes this command may use decides the directories the container can read and
         // execute, the PATH it resolves them through, and where their caches may be written.
         const runtime = Runtime.plan({

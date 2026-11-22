@@ -23,7 +23,7 @@ import { SessionEvent } from "@openbots/core/session/event"
 import { SessionInbox } from "@openbots/core/session/inbox"
 import { SessionMessage } from "@openbots/core/session/message"
 import { SessionRunner } from "@openbots/core/session/runner/index"
-import { SessionInboxTable, SessionTable } from "@openbots/core/session/sql"
+import { SessionInboxTable, SessionMessageTable, SessionTable } from "@openbots/core/session/sql"
 import { SessionStore } from "@openbots/core/session/store"
 import { Cause, Context, Deferred, Effect, Exit, Fiber, Layer, LayerMap, Scope } from "effect"
 import { eq } from "drizzle-orm"
@@ -119,6 +119,86 @@ describe("SessionExecution lifecycle", () => {
       yield* Scope.close(scope, Exit.void)
       expect((yield* claims(database))[interrupted]).toBe(true)
       expect(yield* execution.isActive(interrupted)).toBe(false)
+    }),
+  )
+
+  it.effect("never reports success while a tool call is still running", () =>
+    Effect.gen(function* () {
+      const database = yield* Database.Service
+      const bus = yield* Bus.Service
+      const store = yield* SessionStore.Service
+      const sessionID = Session.ID.make("ses_unsettled_tool")
+      yield* seedSessions(database, [sessionID])
+      yield* seedAssistantTool(database, sessionID, {
+        id: "msg_unsettled_tool",
+        toolID: "call_script_unsettled",
+        name: "script_execute",
+        status: "running",
+      })
+
+      const succeeded: string[] = []
+      const failed: SessionEvent.Execution.Failed[] = []
+      const scope = yield* Scope.make()
+      yield* Effect.addFinalizer(() => Scope.close(scope, Exit.void))
+      // The runner claims success even though its tool dispatch never settled, which is the
+      // post-restart state the desktop recovery acceptance exposed.
+      const context = yield* buildExecution(scope, () => Effect.void)
+      const execution = Context.get(context, SessionExecution.Service)
+      yield* bus.project(SessionEvent.Execution.Succeeded, (event) =>
+        Effect.sync(() => void succeeded.push(event.data.sessionID)),
+      )
+      yield* bus.project(SessionEvent.Execution.Failed, (event) => Effect.sync(() => void failed.push(event)))
+
+      yield* execution.resume(sessionID)
+      yield* execution.awaitIdle(sessionID)
+
+      expect(succeeded).toEqual([])
+      expect(failed).toHaveLength(1)
+      expect(failed[0]?.data).toMatchObject({ sessionID, error: { type: "tool.unsettled" } })
+      const message = (yield* store.context(sessionID)).find((entry) => entry.type === "assistant")
+      const tool = message?.type === "assistant" ? message.content.find((part) => part.type === "tool") : undefined
+      expect(tool).toMatchObject({
+        type: "tool",
+        state: { status: "error", error: { type: "tool.unsettled" } },
+      })
+      expect((yield* claims(database))[sessionID]).toBe(false)
+    }),
+  )
+
+  it.effect("terminalizes a script left running by a dead process without replaying it", () =>
+    Effect.gen(function* () {
+      const database = yield* Database.Service
+      const store = yield* SessionStore.Service
+      const sessionID = Session.ID.make("ses_interrupted_script")
+      yield* seedSessions(database, [sessionID], { time_suspended: Date.now() })
+      yield* seedAssistantTool(database, sessionID, {
+        id: "msg_interrupted_script",
+        toolID: "call_script_interrupted",
+        name: "script_execute",
+        status: "running",
+      })
+
+      const drained: string[] = []
+      const scope = yield* Scope.make()
+      yield* Effect.addFinalizer(() => Scope.close(scope, Exit.void))
+      const context = yield* buildExecution(scope, ({ sessionID: id }) =>
+        Effect.sync(() => void drained.push(id)),
+      )
+      yield* Context.get(context, SessionRestart.Service).resumeSuspendedSessions
+      yield* Context.get(context, SessionExecution.Service).awaitIdle(sessionID)
+
+      // Recovery never re-runs a script whose effects are unknown, and never resumes its turn.
+      expect(drained).toEqual([])
+      const message = (yield* store.context(sessionID)).find((entry) => entry.type === "assistant")
+      const tool = message?.type === "assistant" ? message.content.find((part) => part.type === "tool") : undefined
+      expect(tool).toMatchObject({
+        type: "tool",
+        state: {
+          status: "error",
+          error: { type: "aborted", message: expect.stringContaining("interrupted by an application restart") },
+        },
+      })
+      expect((yield* claims(database))[sessionID]).toBe(false)
     }),
   )
 
@@ -1377,6 +1457,39 @@ function seedSessions(
       .run()
       .pipe(Effect.orDie)
   })
+}
+
+/** Seeds one assistant message whose tool part is still in the given non-terminal state. */
+function seedAssistantTool(
+  database: Database.Service["Service"],
+  sessionID: Session.ID,
+  input: { id: string; toolID: string; name: string; status: "running" | "streaming" },
+) {
+  const created = Date.now()
+  const id = SessionMessage.ID.make(input.id)
+  // Stored exactly as the projector writes it: the row's `data` excludes the duplicated id/type.
+  const data = {
+    agent: "build",
+    model: { id: "model", providerID: "provider" },
+    content: [
+      {
+        type: "tool",
+        id: input.toolID,
+        name: input.name,
+        state:
+          input.status === "running"
+            ? { status: "running", input: {}, metadata: { files: [{ file: "acceptance-artifact.txt" }] } }
+            : { status: "streaming", input: "" },
+        time: { created },
+      },
+    ],
+    time: { created },
+  }
+  return database.db
+    .insert(SessionMessageTable)
+    .values({ id, session_id: sessionID, type: "assistant", seq: 0, time_created: created, data: data as never })
+    .run()
+    .pipe(Effect.orDie)
 }
 
 function claims(database: Database.Service["Service"]) {

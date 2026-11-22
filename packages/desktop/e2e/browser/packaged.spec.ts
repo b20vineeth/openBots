@@ -1,6 +1,6 @@
 import { _electron as electron, expect, test, type ElectronApplication, type Page } from "@playwright/test"
 import { execFileSync } from "node:child_process"
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync } from "node:fs"
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from "node:fs"
 import { createServer } from "node:net"
 import { homedir, tmpdir } from "node:os"
 import path from "node:path"
@@ -89,6 +89,14 @@ test.beforeEach(async () => {
   }
   servicesBefore = running("openbots-cli.exe")
 
+  // This suite exercises an installed application, not first-run onboarding (which has its own
+  // suite). Seed the completion flag so the packaged window opens on the product shell.
+  mkdirSync(path.join(root, "desktop"), { recursive: true })
+  writeFileSync(
+    path.join(root, "desktop", "openbots.settings"),
+    JSON.stringify({ firstLaunchOnboardingComplete: true }),
+  )
+
   // The bundled CLI writes the service configuration the app's own service will use.
   execFileSync(
     path.join(unpacked, "resources", "openbots-cli.exe"),
@@ -173,8 +181,9 @@ test("the window the packaged build shows keeps the hardened preferences", async
 test("the packaged build carries the embedded browser and its extensions host", () => {
   const asar = readFileSync(path.join(unpacked, "resources", "app.asar"))
 
-  // The chat card, the native page host and the browser plugin all ship inside the archive.
-  for (const marker of ["embedded-browser-card", "browser.pane.unavailable", "browser_tabs_open"])
+  // The shipped right-side pane, the native page host and the browser operations all ship inside
+  // the archive. The embedded card is a component-test/story surface, not the production pane.
+  for (const marker of ["browser-bar", "browser.pane.unavailable", "browser_tabs_open"])
     expect(asar.includes(marker), `app.asar is missing ${marker}`).toBe(true)
   // The bundled backend ships beside the archive, and the profile really came from the throwaway root.
   expect(existsSync(path.join(unpacked, "resources", "openbots-cli.exe"))).toBe(true)

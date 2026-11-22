@@ -243,6 +243,16 @@ export function createSessionTimelineRowRenderer(input: {
       : undefined
   }
 
+  /** The final part of the turn, used when a tool-only turn has no text part to anchor its panels. */
+  const lastTurnContentID = (userMessageID: string) => {
+    const message = input.projection
+      .assistantMessagesByParent()
+      .get(userMessageID)
+      ?.findLast((message) => message.content.length > 0)
+
+    return message ? Timeline.contentEntries(message).at(-1)?.id : undefined
+  }
+
   const indexGroupContents = (refs: PartRef[]) => {
     const result = new Map<string, Map<string, SessionMessageAssistant["content"][number]>>()
     refs.forEach((ref) => {
@@ -510,7 +520,16 @@ export function createSessionTimelineRowRenderer(input: {
               >
                 <TaskPanelSlot userMessageID={row().userMessageID} onSizeChange={onSizeChange} />
               </Show>
-              <Show when={content().type === "text" && lastTextContentID(row().userMessageID) === ref()!.partID}>
+              <Show
+                when={
+                  // Tool-only turns (some providers return a call without prose) still need their
+                  // Response Changes summary; anchor it to the final part instead of dropping it.
+                  content().type === "text"
+                    ? lastTextContentID(row().userMessageID) === ref()!.partID
+                    : lastTextContentID(row().userMessageID) === undefined &&
+                      lastTurnContentID(row().userMessageID) === ref()!.partID
+                }
+              >
                 <FileActivitySlot userMessageID={row().userMessageID} onSizeChange={onSizeChange} />
               </Show>
               </div>

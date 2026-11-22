@@ -221,6 +221,19 @@ const getBase = (appId: string, channel: Channel): Configuration => {
 
       if (context.electronPlatformName !== "win32") return
 
+      // Electron 44's renderer is an AppContainer and refuses to start when the application
+      // directory lacks ALL APPLICATION PACKAGES. The installer grants it after copying; the
+      // unpacked build needs it too, so a packaged launch and the packaging acceptance test
+      // exercise the same ACL an installed user receives.
+      await execFileAsync("icacls", [
+        context.appOutDir,
+        "/grant",
+        "*S-1-15-2-1:(OI)(CI)(RX)",
+        "/T",
+        "/C",
+        "/Q",
+      ])
+
       const prebuilds = path.join(
         resources,
         "app.asar.unpacked/node_modules",

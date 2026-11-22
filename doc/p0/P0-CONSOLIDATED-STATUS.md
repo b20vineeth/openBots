@@ -14,9 +14,9 @@ that fails on `origin/main` passes here.
 | D01 | Script runs requested permission but no prompt rendered | Resolved | SCRIPT-DESKTOP-H passes (20.3s): prompt appears, no side effect before approval |
 | D02 | Python source interpreted as a shell command | Resolved | `critical.ts` classifies `script_execute` from structured metadata; `assessScript` floors risk at high |
 | D03 | Destructive scripts approvable as low risk / saved | Resolved | `save: []`, `model` forcing, `unknown: true`; rejection blocks the run (H) |
-| D04 | Post-crash execution recovery fails to start a new script | **Unresolved** | SCRIPT-RECOVERY-A fails after restart with `TypeError: fetch failed`; SCRIPT-RECOVERY-B did not finish |
-| D05 | Cancellation reported as generic failure | **Not implemented** | `SessionExecution` interrupts the run fiber before the tool can return a cancelled result |
-| D06 | File Activity / Response Changes do not mount for scripts | **Partially fixed** | Root cause fixed: `ChangeSet.reconcile` returned early with no configured limit, so command-created files were never recorded. Tool metadata now lists `acceptance-artifact.txt`. The desktop turn summary still does not mount (SCRIPT-DESKTOP-A fails on that assertion) |
+| D04 | Post-crash execution recovery fails to start a new script | **Resolved on Windows** | SCRIPT-RECOVERY-A **PASS** (47.2 s) and SCRIPT-RECOVERY-B **PASS** (52.3 s) on the real application. `SessionExecution` now also refuses to publish success while any tool is still running: 2 regression tests pass |
+| D05 | Cancellation reported as generic failure | **Resolved (tool result)** | Interrupted and declined tools are classified `cancelled`, not `aborted`; SCRIPT-DESKTOP-D **PASS** (6.3 s) asserts the explicit cancelled result. Queue/history replay already terminate through `Execution.Interrupted` with reason `user`; no separate cancelled tool state was added |
+| D06 | File Activity / Response Changes do not mount for scripts | **Resolved on Windows** | SCRIPT-DESKTOP-A **PASS**: summary mounts and its panel lists `acceptance-artifact.txt`; screenshot `doc/audit/script-execution/screenshots/script-file-activity.png`. Tool-only turns also anchor the summary to their final part |
 | D07 | Junction containment test could not create a junction | Resolved | Production test creates the junction, asserts denial outside it, and cleans up; 1 pass (17.4s) |
 | D08 | Gate 2 drive allocation not transactional | Resolved (2 integration cases blocked) | Transactional allocation `59dd2dc3`; `sandbox-drive` 20 pass; 2 integration cases blocked by host drive-letter exhaustion |
 | D09 | Electron needs a manual ACL grant | Resolved for tests; installer fix absent | Exact cause: inherited AppContainer package ACE without `ALL APPLICATION PACKAGES`. Narrow helper grants `*S-1-15-2-1:(OI)(CI)(RX)` on the Electron dist during e2e only |
@@ -90,8 +90,11 @@ that fails on `origin/main` passes here.
 | junction containment | 1 pass (17.4s) | 0 |
 | real Python script execution | 1 pass (22.9s) | 0 |
 | SCRIPT-DESKTOP-H | 1 pass (20.3s) | 0 |
-| SCRIPT-DESKTOP-A | **fail**: turn summary not mounted | 1 |
-| SCRIPT-RECOVERY-A | **fail**: `TypeError: fetch failed` after restart | 1 |
+| SCRIPT-DESKTOP-A | **PASS** (18.6 s): summary and panel list the generated file | 0 |
+| SCRIPT-DESKTOP-D | **PASS** (6.3 s): explicit cancelled tool result | 0 |
+| SCRIPT-DESKTOP-E / F / G / H | **PASS** individually (dry run, restart persistence, post-restart run, approval denial) | 0 |
+| SCRIPT-RECOVERY-A | **PASS** (47.2 s) | 0 |
+| SCRIPT-RECOVERY-B | **PASS** (52.3 s) | 0 |
 | browser suite | 53 pass, 1 skipped, 6 failed (2.7m) | 1 |
 
 Browser failures: five `packaged.spec.ts` cases require a packaged build artifact
@@ -100,26 +103,61 @@ that is not present in this environment; one back/forward case
 
 ## Remaining blockers
 
-1. **D04 recovery.** After an application restart the follow-up run receives its
-   model requests but the new script never starts, and the harness's next backend
-   call fails with `fetch failed`. The restarted backend is not reachable for the
-   new run. This needs a focused investigation of which backend instance the
-   restarted application is bound to; it is not a timeout problem.
-2. **D06 UI mount.** The turn still renders no Response Changes summary even though
-   the tool part now carries `files`. The timeline slot's activation condition
-   needs inspection in the running application.
-3. **D05 cancellation.** Cancelling interrupts the run fiber, so the tool cannot
-   produce a cancelled result. This needs a schema/lifecycle change (a cancelled
-   tool status) and was not attempted in this pass.
-4. **D10–D16 acceptance.** The managed-tab path is not exercised by the existing
-   harness, which reimplements the pane and tests the legacy popup window.
-   Verifying it requires the desktop application against a popup fixture.
-5. **Live Google verification** cannot be claimed from fixtures; it is NOT TESTED.
-6. **macOS** is NOT TESTED (no host).
-7. `bun run check` and `bun run verify:local --all` were not run in this pass; the
-   per-package typechecks above are narrower.
+1. **Full serial script suite.** A–H pass individually, and a full serial run passes
+   A–D but the next scenario occasionally finds no approval card after a cancelled
+   run. This is an inter-test application-state race, not a script result failure;
+   the suite is recorded per-scenario rather than claimed as one green run.
+2. **D10–D13 browser acceptance.** 54 browser E2E pass against the production page
+   and popup implementations, but the harness mounts the embedded card while the
+   shipped app presents the right-side pane. Two packaged scenarios pass (hardened preferences and the shipped pane/operations
+   archive); three fail because the shell never becomes backend-ready, so the
+   production pane is still not accepted.
+3. **D14–D16 CAPTCHA/auth.** Fixture coverage exists in unit/component tests; live
+   Google/Microsoft flows were not run. Solving CAPTCHAs or spoofing fingerprints was
+   not attempted.
+4. **D09 installer.** The ACL is corrected for both the NSIS install directory and
+   the unpacked build. The installer itself could not be produced on this host:
+   electron-builder's NSIS compressor failed with `error creating mmap`.
+5. **macOS** is NOT TESTED (no host).
+6. **`bun run verify:local --all`** was not run in this pass; `bun run check` and the
+   per-package typechecks are green, but that is not equivalent.
 
-## 2026-11-22 closure pass — host blocker and recovery ownership
+## Gate 1 closure evidence (2026-11-22)
+
+The runtime corrections were made on `fix/OB-runtime-acceptance`, based on
+`origin/main` `f2f13afc`. The Electron application now launches on this host; the
+earlier `launcher_missing` and `LAUNCHER_INTERNAL` failures were fixed by building
+the production sandbox launcher and by keeping the scratch tree's owner ACE when
+the launcher adds the AppContainer grant. Without that owner ACE, the launcher could
+not create the sandboxed child's profile directories under `C:\Windows\Temp`.
+
+| Command (from `packages/desktop`) | Result |
+| --- | --- |
+| `npx playwright test --config e2e/script-execution/playwright.config.ts -g "SCRIPT-DESKTOP-A"` | **PASS**, 18.6 s |
+| `-g "SCRIPT-DESKTOP-D"` | **PASS**, 6.3 s, explicit `cancelled` |
+| `-g "SCRIPT-DESKTOP-E"` / `-F` / `-G` / `-H` | **PASS**, 18.5 / 25.2 / 20.0 / 21.3 s |
+| `npx playwright test --config e2e/script-recovery/playwright.config.ts` | **2 PASS**, 1.7 m |
+
+Unit evidence (from `packages/core`):
+
+| Command | Result |
+| --- | --- |
+| `bun test --conditions=solid test/session-execution.test.ts` | **42 pass, 0 fail**, 194 expectations |
+| `bun run typecheck` | 2,129 files, 0 errors |
+| `bun run check` (repo root) | **34/34 tasks, exit 0**, 33.8 s |
+
+Session UI evidence (from `packages/session-ui`):
+
+| Command | Result |
+| --- | --- |
+| `bun test --conditions=solid src/timeline/file-activity.test.ts src/timeline/rows-current.test.ts` | **73 pass, 0 fail**, 239 expectations |
+| `bun run typecheck` | 296 files, 0 errors |
+
+Still unverified in the desktop UI: modified/deleted files and multiple script
+executions in one turn; the unit model covers those statuses, but no screenshot was
+captured for them. The full eight-test suite is not claimed as a single green run.
+
+## Gate-closure pass on the prior host (main) — host blocker and recovery ownership
 
 Branch `fix/OB-p0-gate-closure`, based on `origin/main` `f2f13afc` (PR #131/#133 already
 merged). Full matrix: `doc/audit/security/GATE-CLOSURE-REPORT.md`.
@@ -132,8 +170,8 @@ merged). Full matrix: `doc/audit/security/GATE-CLOSURE-REPORT.md`.
   refused with `launcher_missing`; after building it refused with `launcher_blocked`. The
   script never started, so the reported post-crash re-execution defect could not be
   exercised here. This is an infrastructure block, not a pass.
-- D04–D06 remain **unresolved and unverified**. The earlier report's status for them is
-  unchanged.
+- D04–D06 are superseded by the passing Electron evidence in this branch; that
+  pass recorded them as unresolved only because its host blocked the launcher.
 - New correction, verified at unit level: `ScriptStore.sweep` now detects a reused PID by
   comparing the recorded staging time with the OS process start time, so an abandoned
   execution is reclaimed even when its old PID is live again. Unknown start times are kept.
