@@ -123,6 +123,23 @@ async function crash(app: number, backend: number) {
 const backendPid = (harness: QuoteHarness) =>
   (JSON.parse(readFileSync(harness.backend.stateFile, "utf8")) as { pid: number }).pid
 
+/**
+ * Prints which backend the harness is talking to, whether that process is alive, and whether its
+ * HTTP surface answers. A recovery failure is otherwise only a bare `fetch failed`.
+ */
+async function probe(harness: QuoteHarness, label: string) {
+  const registration = JSON.parse(readFileSync(harness.backend.stateFile, "utf8")) as {
+    pid: number
+    url: string
+  }
+  const answer = await fetch(`${registration.url}/api/health`)
+    .then((response) => String(response.status))
+    .catch((error: unknown) => `ERR ${String(error)}`)
+  console.log(
+    `[recovery] ${label} url=${registration.url} pid=${registration.pid} alive=${alive(registration.pid)} probe=${answer}`,
+  )
+}
+
 /** Answers the run's approval prompt the way a person would before the script can start. */
 async function approve(harness: QuoteHarness) {
   const pending = harness.page!.locator('[data-component="inline-permission-card"][data-state="pending"]').last()
@@ -168,7 +185,9 @@ test("SCRIPT-RECOVERY-A a killed application's abandoned execution is reclaimed 
 
   // Restart on the same isolated profile, exactly as a person would reopen the application.
   await harness.launch()
+  await probe(harness, "after-relaunch")
   await harness.openConversation(await harness.title(session)).catch(() => undefined)
+  await probe(harness, "after-open")
 
   // The production recovery mechanism reclaims the staging directory of the dead instance.
   expect(await waitFor(() => !existsSync(directory), 240_000)).toBe(true)
@@ -187,7 +206,9 @@ test("SCRIPT-RECOVERY-A a killed application's abandoned execution is reclaimed 
     { toolCalls: [{ name: "script_execute", args: { language: "python", purpose: "after recovery", source: "print('recovered')" } }] },
   ])
   const followUp = await harness.prompt("crash", "Run the recovery check script")
+  await probe(harness, "after-prompt")
   await approve(harness)
+  await probe(harness, "after-approve")
   let part: { status?: string; text?: string } | undefined
   await expect
     .poll(
