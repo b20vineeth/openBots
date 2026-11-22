@@ -1,0 +1,4 @@
+CREATE TABLE legacy (
+  id NUMBER PRIMARY KEY,
+  note VARCHAR2(100)
+);

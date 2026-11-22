@@ -7,6 +7,7 @@ import { FSUtil } from "@openbots/util/fs-util"
 import { Effect, Schema } from "effect"
 import path from "path"
 import { RepositoryOverview } from "../../codebase/overview.js"
+import { SqlAnalysis } from "../../codebase/sql.js"
 import { CodeIndex } from "../../code-index.js"
 import { CodeIndexSchema } from "../../code-index/schema.js"
 import { FileAccess } from "../../file-access.js"
@@ -882,6 +883,311 @@ export const Plugin = {
                 },
               }
             }).pipe(Effect.mapError(failure("Unable to inventory the repository"))),
+        })
+
+        editor.add({
+          name: "sql_analyze",
+          options: { namespace, codemode: false },
+          description:
+            "Analyze SQL and database schema offline and read-only: explain queries, review defects and performance risks, extract tables/keys/relations and a Mermaid ER diagram, parse a supplied execution plan, review migrations, and extract JPQL/native SQL from Java. Modes: explain, optimize, review, schema, er, plan, procedure, error, diagnostics, validate, migration, impact, correction, security. Pass sql for one statement, path for a file or folder, plan for DBMS_XPLAN/EXPLAIN text, or nothing to scan the project. Nothing is executed, no plan is invented, and quoted values are redacted.",
+          input: Schema.Struct({
+            sql: Schema.optionalKey(Schema.String).annotate({
+              description: "SQL text to analyze instead of scanning files",
+            }),
+            path: Schema.optionalKey(PathInput).annotate({
+              description: "File or directory relative to the project root (default: the whole project)",
+            }),
+            dialect: Schema.optionalKey(
+              Schema.Literals(["oracle", "postgresql", "mysql", "mariadb", "sqlserver", "sqlite"]),
+            ).annotate({ description: "Explicit dialect; otherwise detected from syntax" }),
+            plan: Schema.optionalKey(Schema.String).annotate({
+              description: "User-supplied execution plan text (Oracle DBMS_XPLAN, PostgreSQL EXPLAIN, SQL Server, MySQL)",
+            }),
+            mode: Schema.optionalKey(
+              Schema.Literals([
+                "explain",
+                "optimize",
+                "review",
+                "schema",
+                "er",
+                "plan",
+                "procedure",
+                "error",
+                "diagnostics",
+                "validate",
+                "migration",
+                "impact",
+                "correction",
+                "security",
+              ]),
+            ).annotate({ description: "Analysis intent; it shapes the summary, not a separate agent" }),
+            maxFiles: Schema.optionalKey(Schema.Number).annotate({
+              description: "Maximum files to inspect for a project scan (default and max 2000)",
+            }),
+          }),
+          output: Schema.Struct({
+            mode: Schema.String,
+            id: Schema.optionalKey(Schema.String),
+            dialect: Schema.optionalKey(
+              Schema.Literals(["oracle", "postgresql", "mysql", "mariadb", "sqlserver", "sqlite", "unknown"]),
+            ),
+            confidence: Schema.optionalKey(Schema.Literals(["high", "medium", "low"])),
+            reasons: Schema.optionalKey(Schema.Array(Schema.String)),
+            files: Schema.optionalKey(Schema.Array(Schema.String)),
+            truncated: Schema.optionalKey(Schema.Boolean),
+            queries: Schema.optionalKey(
+              Schema.Array(
+                Schema.Struct({
+                  path: Schema.optionalKey(Schema.String),
+                  line: Schema.Number,
+                  kind: Schema.String,
+                  dialect: Schema.Literals([
+                    "oracle",
+                    "postgresql",
+                    "mysql",
+                    "mariadb",
+                    "sqlserver",
+                    "sqlite",
+                    "unknown",
+                  ]),
+                  tables: Schema.Array(
+                    Schema.Struct({
+                      schema: Schema.optionalKey(Schema.String),
+                      name: Schema.String,
+                      alias: Schema.optionalKey(Schema.String),
+                      line: Schema.Number,
+                    }),
+                  ),
+                  columns: Schema.Array(Schema.String),
+                  joins: Schema.Array(
+                    Schema.Struct({
+                      kind: Schema.String,
+                      table: Schema.String,
+                      alias: Schema.optionalKey(Schema.String),
+                      condition: Schema.optionalKey(Schema.String),
+                      line: Schema.Number,
+                    }),
+                  ),
+                  ctes: Schema.Array(Schema.String),
+                  parameters: Schema.Array(Schema.String),
+                  groupBy: Schema.Array(Schema.String),
+                  orderBy: Schema.Array(Schema.String),
+                  window: Schema.Boolean,
+                  subqueries: Schema.Number,
+                  destructive: Schema.Boolean,
+                  text: Schema.String,
+                }),
+              ),
+            ),
+            schema: Schema.optionalKey(
+              Schema.Struct({
+                tables: Schema.Array(
+                  Schema.Struct({
+                    schema: Schema.optionalKey(Schema.String),
+                    name: Schema.String,
+                    columns: Schema.Array(
+                      Schema.Struct({
+                        name: Schema.String,
+                        type: Schema.String,
+                        nullable: Schema.Boolean,
+                        default: Schema.optionalKey(Schema.String),
+                        primaryKey: Schema.Boolean,
+                        unique: Schema.Boolean,
+                        references: Schema.optionalKey(
+                          Schema.Struct({ table: Schema.String, columns: Schema.Array(Schema.String) }),
+                        ),
+                      }),
+                    ),
+                    primaryKey: Schema.Array(Schema.String),
+                    foreignKeys: Schema.Array(
+                      Schema.Struct({
+                        columns: Schema.Array(Schema.String),
+                        table: Schema.String,
+                        referencedColumns: Schema.Array(Schema.String),
+                        name: Schema.optionalKey(Schema.String),
+                        inferred: Schema.Boolean,
+                      }),
+                    ),
+                    uniques: Schema.Array(Schema.Array(Schema.String)),
+                    checks: Schema.Array(Schema.String),
+                    path: Schema.optionalKey(Schema.String),
+                    line: Schema.optionalKey(Schema.Number),
+                  }),
+                ),
+                indexes: Schema.Array(
+                  Schema.Struct({
+                    name: Schema.String,
+                    table: Schema.String,
+                    columns: Schema.Array(Schema.String),
+                    unique: Schema.Boolean,
+                    path: Schema.optionalKey(Schema.String),
+                    line: Schema.optionalKey(Schema.Number),
+                  }),
+                ),
+                views: Schema.Array(Schema.String),
+                sequences: Schema.Array(Schema.String),
+                procedures: Schema.Array(Schema.String),
+                triggers: Schema.Array(Schema.String),
+                relations: Schema.Array(
+                  Schema.Struct({
+                    from: Schema.String,
+                    to: Schema.String,
+                    columns: Schema.Array(Schema.String),
+                    referencedColumns: Schema.Array(Schema.String),
+                    inferred: Schema.Boolean,
+                  }),
+                ),
+                unsupported: Schema.optionalKey(Schema.Array(Schema.String)),
+              }),
+            ),
+            javaQueries: Schema.optionalKey(
+              Schema.Array(
+                Schema.Struct({
+                  path: Schema.String,
+                  line: Schema.Number,
+                  kind: Schema.Literals(["jpql", "native", "jdbc", "mybatis"]),
+                  sql: Schema.String,
+                }),
+              ),
+            ),
+            findings: Schema.optionalKey(
+              Schema.Array(
+                Schema.Struct({
+                  id: Schema.String,
+                  severity: Schema.Literals(["critical", "high", "medium", "low", "info"]),
+                  category: Schema.Literals(["correctness", "security", "performance", "migration"]),
+                  title: Schema.String,
+                  detail: Schema.String,
+                  evidence: Schema.String,
+                  path: Schema.optionalKey(Schema.String),
+                  line: Schema.optionalKey(Schema.Number),
+                  inferred: Schema.Boolean,
+                }),
+              ),
+            ),
+            diagram: Schema.optionalKey(Schema.String),
+            unsupported: Schema.optionalKey(Schema.Array(Schema.String)),
+            limitations: Schema.optionalKey(Schema.Array(Schema.String)),
+            plan: Schema.optionalKey(
+              Schema.Struct({
+                dialect: Schema.Literals([
+                  "oracle",
+                  "postgresql",
+                  "mysql",
+                  "mariadb",
+                  "sqlserver",
+                  "sqlite",
+                  "unknown",
+                ]),
+                operations: Schema.Array(
+                  Schema.Struct({
+                    operation: Schema.String,
+                    relation: Schema.optionalKey(Schema.String),
+                    method: Schema.String,
+                    rows: Schema.optionalKey(Schema.Number),
+                    cost: Schema.optionalKey(Schema.Number),
+                    fullScan: Schema.Boolean,
+                  }),
+                ),
+                findings: Schema.Array(
+                  Schema.Struct({
+                    id: Schema.String,
+                    severity: Schema.Literals(["critical", "high", "medium", "low", "info"]),
+                    category: Schema.Literals(["correctness", "security", "performance", "migration"]),
+                    title: Schema.String,
+                    detail: Schema.String,
+                    evidence: Schema.String,
+                    path: Schema.optionalKey(Schema.String),
+                    line: Schema.optionalKey(Schema.Number),
+                    inferred: Schema.Boolean,
+                  }),
+                ),
+                limitations: Schema.Array(Schema.String),
+              }),
+            ),
+          }),
+          execute: (input, context) =>
+            Effect.gen(function* () {
+              yield* permission.assert(permissionFor("sql_analyze", [location.directory], context))
+              const mode = input.mode ?? "review"
+              const dialect = input.dialect === undefined ? undefined : (input.dialect as SqlAnalysis.Dialect)
+              const plan =
+                input.plan === undefined ? undefined : yield* Effect.sync(() => SqlAnalysis.analyzePlan(input.plan!, dialect))
+              const analysis =
+                input.plan !== undefined && input.sql === undefined && input.path === undefined
+                  ? undefined
+                  : yield* Effect.sync(() =>
+                      SqlAnalysis.analyzeProject({
+                        root: location.directory,
+                        ...(input.sql === undefined ? {} : { sql: input.sql }),
+                        ...(input.path === undefined ? {} : { path: input.path }),
+                        ...(dialect === undefined ? {} : { dialect }),
+                        ...(input.maxFiles === undefined ? {} : { maxFiles: input.maxFiles }),
+                      }),
+                    )
+              const findings = analysis?.findings ?? []
+              const summary =
+                analysis === undefined
+                  ? [`SQL ${mode}: execution plan only`, "No SQL was executed and no plan was invented."]
+                  : [
+                      `SQL ${mode} ${analysis.id}: ${analysis.dialect} (${analysis.confidence} confidence)${
+                        analysis.truncated ? ", bounded walk truncated" : ""
+                      }`,
+                      `Files: ${analysis.files.length}; queries: ${analysis.queries.length}; tables: ${analysis.schema.tables.length}; relations: ${analysis.schema.relations.length}; findings: ${analysis.findings.length}`,
+                      ...analysis.findings
+                        .slice(0, 30)
+                        .map(
+                          (finding) =>
+                            `[${finding.severity}] ${finding.title}${finding.inferred ? " (inferred)" : ""}${finding.path === undefined ? "" : ` — ${finding.path}${finding.line === undefined ? "" : `:${finding.line}`}`}`,
+                        ),
+                      ...(analysis.unsupported.length === 0
+                        ? []
+                        : [`Unsupported or partially modelled: ${analysis.unsupported.slice(0, 10).join("; ")}`]),
+                      "No SQL was executed, no database was contacted, and no plan or timing was produced.",
+                    ]
+              const planSummary =
+                plan === undefined
+                  ? []
+                  : [
+                      `Plan (${plan.dialect}): ${plan.operations.length} operations, ${plan.findings.length} risks`,
+                      ...plan.operations
+                        .slice(0, 25)
+                        .map(
+                          (operation) =>
+                            `${operation.operation}${operation.relation === undefined ? "" : ` on ${operation.relation}`}${operation.rows === undefined ? "" : `, rows ${operation.rows}`}${operation.cost === undefined ? "" : `, cost ${operation.cost}`}${operation.fullScan ? ", full scan" : ""}`,
+                        ),
+                      ...plan.limitations,
+                    ]
+              return {
+                output: {
+                  mode,
+                  ...(analysis === undefined
+                    ? {}
+                    : {
+                        id: analysis.id,
+                        dialect: analysis.dialect,
+                        confidence: analysis.confidence,
+                        reasons: analysis.reasons,
+                        files: analysis.files,
+                        truncated: analysis.truncated,
+                        queries: analysis.queries,
+                        schema: analysis.schema,
+                        javaQueries: analysis.javaQueries,
+                        findings: analysis.findings,
+                        ...(analysis.diagram === undefined ? {} : { diagram: analysis.diagram }),
+                        unsupported: analysis.unsupported,
+                        limitations: analysis.limitations,
+                      }),
+                  ...(plan === undefined ? {} : { plan }),
+                },
+                content: [
+                  ...summary,
+                  ...planSummary,
+                  ...(analysis?.diagram === undefined ? [] : ["", "```mermaid", analysis.diagram, "```"]),
+                ].join("\n"),
+                metadata: { mode, findings: findings.length, tables: analysis?.schema.tables.length ?? 0 },
+              }
+            }).pipe(Effect.mapError(failure("Unable to analyze SQL"))),
         })
 
         editor.add({

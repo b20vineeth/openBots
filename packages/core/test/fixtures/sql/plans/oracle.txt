@@ -1,0 +1,5 @@
+Plan hash value: 123456789
+
+| Id  | Operation          | Name      | Rows  | Cost |
+|   0 | SELECT STATEMENT   |           |    10 |   50 |
+|   1 |  TABLE ACCESS FULL | ORDERS    |  1000 |   40 |
