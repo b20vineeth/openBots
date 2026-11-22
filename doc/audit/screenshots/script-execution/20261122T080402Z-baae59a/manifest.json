@@ -1,0 +1,31 @@
+[
+  {
+    "testCaseID": "SCRIPT-DESKTOP-A a successful script shows its execution and its created file",
+    "executionID": "07d5189435cd7700648c-0c33fa822f4211ff671d",
+    "commit": "baae59a0f347c2ca67f8f21ab0cba9eeb884bf6e",
+    "platform": "win32-x64",
+    "timestamp": "2026-11-22T08:05:31.601Z",
+    "outcome": "failed",
+    "feature": "script-execution",
+    "testRunID": "20261122T080402Z-baae59a",
+    "file": "doc/audit/screenshots/script-execution/20261122T080402Z-baae59a/script-desktop-a-a-successful-script-shows-its-execution-and-its-created-file--failure.png",
+    "source": "window",
+    "step": "failure",
+    "phase": "failure",
+    "note": "Error: expect(locator).toContainText(expected) failed\n\nLocator: locator('[data-component=\"response-changes-summary\"]').last()\nExpected substring: \"acceptance-artifact.txt\"\nReceived string:    \"1 file changed+0−0\"\nTimeout: 60000ms\n\nCall log:\n  - Expect \"toContainText\" with timeout 60000ms\n  - waiting for locator('[data-component=\"response-changes-summary\"]').last()\n    121 × locator resolved to <button type=\"button\" data-component=\"response-changes-summary\" aria-label=\"1 file changed, 0 added, 0 removed. Open response changes.\">…</button>\n        - unexpected value \"1 file changed+0−0\"\n"
+  },
+  {
+    "testCaseID": "SCRIPT-DESKTOP-A a successful script shows its execution and its created file",
+    "executionID": "07d5189435cd7700648c-0c33fa822f4211ff671d",
+    "commit": "baae59a0f347c2ca67f8f21ab0cba9eeb884bf6e",
+    "platform": "win32-x64",
+    "timestamp": "2026-11-22T08:04:30.908Z",
+    "outcome": "passed",
+    "feature": "script-execution",
+    "testRunID": "20261122T080402Z-baae59a",
+    "file": "doc/audit/screenshots/script-execution/20261122T080402Z-baae59a/script-desktop-a-a-successful-script-shows-its-execution-and-its-created-file--script-completed.png",
+    "source": "window",
+    "step": "script-completed",
+    "phase": "step"
+  }
+]

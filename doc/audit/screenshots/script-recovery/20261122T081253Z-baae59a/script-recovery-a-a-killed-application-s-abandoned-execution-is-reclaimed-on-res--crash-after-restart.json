@@ -1,0 +1,14 @@
+{
+  "testCaseID": "SCRIPT-RECOVERY-A a killed application's abandoned execution is reclaimed on restart",
+  "executionID": "820dd5e31064a66abb56-3730399ce67e66f9e784",
+  "commit": "baae59a0f347c2ca67f8f21ab0cba9eeb884bf6e",
+  "platform": "win32-x64",
+  "timestamp": "2026-11-22T08:13:35.861Z",
+  "outcome": "passed",
+  "feature": "script-recovery",
+  "testRunID": "20261122T081253Z-baae59a",
+  "file": "doc/audit/screenshots/script-recovery/20261122T081253Z-baae59a/script-recovery-a-a-killed-application-s-abandoned-execution-is-reclaimed-on-res--crash-after-restart.png",
+  "source": "window",
+  "step": "crash-after-restart",
+  "phase": "step"
+}

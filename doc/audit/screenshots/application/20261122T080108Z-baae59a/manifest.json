@@ -1,0 +1,32 @@
+[
+  {
+    "testCaseID": "APP-MAIN-CHAT",
+    "executionID": "07d5189435cd7700648c-43e878d78b19335f62fd",
+    "commit": "baae59a0f347c2ca67f8f21ab0cba9eeb884bf6e",
+    "platform": "win32-x64",
+    "timestamp": "2026-11-22T08:01:18.681Z",
+    "outcome": "passed",
+    "feature": "application",
+    "testRunID": "20261122T080108Z-baae59a",
+    "file": "doc/audit/screenshots/application/20261122T080108Z-baae59a/app-main-chat--main-chat.png",
+    "source": "window",
+    "step": "main-chat",
+    "phase": "step",
+    "note": "a new conversation in a real project"
+  },
+  {
+    "testCaseID": "APP-STARTUP",
+    "executionID": "07d5189435cd7700648c-43e878d78b19335f62fd",
+    "commit": "baae59a0f347c2ca67f8f21ab0cba9eeb884bf6e",
+    "platform": "win32-x64",
+    "timestamp": "2026-11-22T08:01:15.014Z",
+    "outcome": "passed",
+    "feature": "application",
+    "testRunID": "20261122T080108Z-baae59a",
+    "file": "doc/audit/screenshots/application/20261122T080108Z-baae59a/app-startup--application-startup.png",
+    "source": "window",
+    "step": "application-startup",
+    "phase": "step",
+    "note": "first application window after the backend is ready"
+  }
+]

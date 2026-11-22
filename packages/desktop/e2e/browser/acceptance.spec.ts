@@ -1,6 +1,7 @@
 import { _electron as electron, expect, test, type ElectronApplication, type Page } from "@playwright/test"
 import electronPath from "electron"
 import { allowElectronSandbox } from "../support/electron-access"
+import { captureEvidence } from "../support/evidence"
 import { mkdir, writeFile } from "node:fs/promises"
 import path from "node:path"
 
@@ -12,27 +13,38 @@ import path from "node:path"
  * boundary.
  */
 const shots = path.join(import.meta.dirname, "..", "..", "..", "..", "node_modules", ".cache", "browser-e2e")
+
 const main = path.join(import.meta.dirname, "out", "main", "index.mjs")
 
 const SESSION = "ses_acceptance"
+
 const TAB = `tab_${"c".repeat(8)}-cccc-4ccc-8ccc-${"c".repeat(12)}`
 
 type Rect = { x: number; y: number; width: number; height: number }
+
 type State = { bounds: Rect; visible: boolean; url: string; title: string }
 
 let app: ElectronApplication
+
 let page: Page
+
 let zoom = 1
+
 let origin = ""
 
 const near = (actual: number, expected: number, tolerance = 2) => Math.abs(actual - expected) <= tolerance
 
 const state = (id: string) => page.evaluate((id) => window.harness.state(id), id) as Promise<State | undefined>
+
 const text = (id: string) => page.evaluate((id) => window.harness.text(id), id) as Promise<string | undefined>
+
 const views = () => page.evaluate(() => window.harness.views()) as Promise<string[]>
+
 const windows = () => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().length)
+
 const scroll = (id: string, y: number) =>
   page.evaluate(({ id, y }) => window.harness.viewEval(id, `window.scrollTo(0, ${y})`), { id, y })
+
 const scrollY = (id: string) =>
   page.evaluate((id) => window.harness.viewEval(id, "window.scrollY") as Promise<number>, id)
 
@@ -50,6 +62,7 @@ async function presented(id: string, key: string) {
       async () => {
         const target = await box(key)
         const value = await state(id)
+
         if (!target || !value?.visible) return false
 
         return (
@@ -70,6 +83,7 @@ async function mount(key: string) {
     ({ sessionID, tabID }) => window.harness.open(sessionID, tabID),
     { sessionID: SESSION, tabID: TAB },
   )
+
   await page.evaluate(
     ({ key, sessionID, tabID, url }) => window.harnessUI.mount(key, { sessionID, tabID, url }),
     { key, sessionID: SESSION, tabID: TAB, url: `${origin}/site` },
@@ -93,6 +107,7 @@ async function navigate(id: string, url: string) {
 
 const control = (key: string) =>
   page.locator(`[data-card="${key}"] [data-component="embedded-browser-card"]`).getAttribute("data-control-state")
+
 const headerURL = (key: string) => page.locator(`[data-card="${key}"] [data-slot="embedded-browser-header"]`).innerText()
 
 /** Clicks an element where the page says it is, through the native input path. */
@@ -131,6 +146,15 @@ async function shot(name: string) {
   const data = await page.evaluate(() => window.harness.windowShot())
 
   if (!data) return
+  const info = test.info()
+  await captureEvidence({
+    name,
+    feature: "browser",
+    testCaseID: info.title,
+    executionID: info.testId,
+    base64: data,
+    source: "window",
+  })
   await mkdir(shots, { recursive: true })
   await writeFile(path.join(shots, `${name}.png`), Buffer.from(data, "base64"))
 }
@@ -209,12 +233,15 @@ test("scenario 3: a documentation walk stays in one page and keeps its history",
     ({ sessionID, tabID }) => window.harness.history(sessionID, tabID, "back"),
     { sessionID: SESSION, tabID: TAB },
   )
+
   expect(back).toMatchObject({ tabID: TAB, canGoBack: true, canGoForward: true })
   await title(id, "Spring Boot Reference Documentation")
+
   const forward = await page.evaluate(
     ({ sessionID, tabID }) => window.harness.history(sessionID, tabID, "forward"),
     { sessionID: SESSION, tabID: TAB },
   )
+
   expect(forward.canGoBack).toBe(true)
   await title(id, "Installing Spring Boot")
   expect(await views()).toEqual([id])

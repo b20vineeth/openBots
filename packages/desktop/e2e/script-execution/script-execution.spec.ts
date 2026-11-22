@@ -29,8 +29,11 @@ const screenshots = path.join(
 )
 
 const provider = createProviderFixture()
+
 let harness: QuoteHarness
+
 let project = ""
+
 let workspace = ""
 
 type ToolPart = { name: string; status: string; error: string; output: string; created: number }
@@ -44,6 +47,11 @@ test.beforeAll(async () => {
   await provider.start()
   harness = createQuoteHarness(provider, { artifacts: screenshots })
   await harness.launch()
+  await harness.capture("application-startup", {
+    testCaseID: "APP-STARTUP",
+    feature: "application",
+    note: "first application window after the backend is ready",
+  })
   project = "script acceptance"
   workspace = path.join(harness.backend.root, "workspace", "script-acceptance")
   await harness.createProjectAt(project, workspace)
@@ -62,15 +70,20 @@ test.afterAll(async () => {
 })
 
 const page = () => harness.page!
+
 const editor = () => page().locator('[data-component="composer-editor"]')
+
 const submit = () => page().locator('[data-action="composer-submit"]')
+
 // The application surfaces a turn's recorded changes through Response Changes.
 const activity = () => page().locator('[data-component="response-changes-summary"]').last()
+
 const activityPanel = () => page().locator('[data-component="response-changes-panel"]')
 
 /** The tool parts the backend recorded for a conversation, with their real terminal state. */
 async function toolParts(sessionID: string): Promise<ToolPart[]> {
   const messages = await harness.messages(sessionID)
+
   return messages.flatMap((message) =>
     (message.content ?? []).flatMap((part) => {
       const value = part as unknown as {
@@ -85,17 +98,21 @@ async function toolParts(sessionID: string): Promise<ToolPart[]> {
           metadata?: unknown
         }
       }
+
       if (value.type !== "tool" && value.t !== "tool") return []
       const state = value.state
       const status = typeof state === "string" ? state : (state?.status ?? "")
       const error = typeof state === "object" && state ? (state.error?.message ?? "") : ""
+
       // A completed tool records its text in `content` and its structured record in `metadata`; both
       // are the execution's own evidence, so a scenario can assert on either.
       const text =
         typeof state === "object" && state && Array.isArray(state.content)
           ? state.content.flatMap((item) => (typeof item?.text === "string" ? [item.text] : [])).join("\n")
           : ""
+
       const metadata = typeof state === "object" && state ? JSON.stringify(state.metadata ?? {}) : ""
+
       return [
         { name: value.name ?? "", status, error, output: `${text}\n${metadata}`, created: value.time?.created ?? 0 },
       ]
@@ -116,6 +133,7 @@ async function settledScript(sessionID: string) {
     .poll(
       async () => {
         const sessions = [sessionID, ...(await harness.sessionIDs().catch(() => [] as string[]))]
+
         for (const candidate of new Set(sessions)) {
           const found = (await toolParts(candidate).catch(() => [] as ToolPart[])).find(
             (entry) =>
@@ -123,16 +141,19 @@ async function settledScript(sessionID: string) {
               entry.created >= mark &&
               (entry.status === "completed" || entry.status === "error"),
           )
+
           if (found !== undefined) {
             part = found
             break
           }
         }
+
         return part?.status ?? "missing"
       },
       { timeout: 240_000, intervals: [750] },
     )
     .toMatch(/^(completed|error)$/)
+
   return part!
 }
 
@@ -143,12 +164,14 @@ async function drive(request: string, args: Record<string, unknown>, options: { 
   // The mark is taken before the prompt, so only a part this scenario produced can be accepted.
   mark = Date.now()
   const session = await harness.prompt(project, request)
+
   if (options.approve === false) return session
   // A script is arbitrary code, so every scenario but the approval acceptance itself answers the
   // prompt the same way a person would before the run can start.
   const pending = page().locator('[data-component="inline-permission-card"][data-state="pending"]').last()
   await expect(pending).toBeVisible({ timeout: 60_000 })
   await pending.getByRole("button", { name: "Allow once", exact: true }).click()
+
   return session
 }
 
@@ -166,6 +189,46 @@ async function mounted() {
   )
 }
 
+test("APP-MAIN-CHAT the application shows a real conversation in the main chat", async () => {
+  provider.setChat("OpenBots is ready in this project.")
+  await harness.ask(project, "Show the main chat")
+  await expect(editor()).toBeVisible({ timeout: 60_000 })
+  await harness.capture("main-chat", {
+    testCaseID: "APP-MAIN-CHAT",
+    feature: "application",
+    note: "a new conversation in a real project",
+  })
+})
+
+test("VISUAL-MERMAID a diagram renders in the real conversation", async () => {
+  provider.setChat(
+    [
+      "The flow is shown below.",
+      "",
+      "```mermaid",
+      "flowchart TD",
+      "  Request[Request] --> Plan[Plan]",
+      "  Plan --> Verify[Verify]",
+      "```",
+    ].join("\n"),
+  )
+  await harness.ask(project, "Draw the acceptance flow")
+  const diagram = page().locator('[data-component="visualization"][data-kind="mermaid"]').last()
+  await expect(diagram).toBeVisible({ timeout: 60_000 })
+  await expect(diagram.locator('[data-slot="visualization-diagram"] svg').first()).toBeVisible({ timeout: 30_000 })
+  await harness.capture("mermaid-diagram", {
+    testCaseID: "VISUAL-MERMAID",
+    feature: "application",
+    locator: diagram,
+    note: "the Mermaid renderer's own diagram, not a storybook fixture",
+  })
+  await harness.capture("mermaid-window", {
+    testCaseID: "VISUAL-MERMAID",
+    feature: "application",
+    note: "the diagram in the real conversation",
+  })
+})
+
 test("SCRIPT-DESKTOP-A a successful script shows its execution and its created file", async () => {
   const session = await drive("Generate the acceptance report artifact", {
     language: "python",
@@ -177,6 +240,7 @@ test("SCRIPT-DESKTOP-A a successful script shows its execution and its created f
       "print('wrote', report.name, report.stat().st_size, 'bytes')",
     ].join("\n"),
   })
+
   const part = await settledScript(session)
 
   // The real execution completed, in the project, with its own recorded outcome.
@@ -191,24 +255,37 @@ test("SCRIPT-DESKTOP-A a successful script shows its execution and its created f
   // The result carries its execution identity, purpose and artifacts.
   expect(part.output).toContain("sc_")
   expect(part.output).toContain("acceptance-artifact.txt")
-  await expect(page().locator('[data-component="tool-trigger"]').first()).toBeVisible({ timeout: 120_000 })
+  const scriptRow = page().locator('[data-component="tool-trigger"]').first()
+  await expect(scriptRow).toBeVisible({ timeout: 120_000 })
   await harness.capture("script-completed")
+  // Expand the recorded tool so the image carries the run's own exit status and output, not only
+  // the approval that preceded it.
+  await scriptRow.click()
+  await harness.capture("script-success-detail")
 
   // The file the run created is real activity: the tool records it and the turn's Response Changes
   // summary names it. Both halves are asserted, so a backend record without a mounted panel fails.
   const recorded = (await harness.messages(session))
     .flatMap((message) => message.content ?? [])
     .filter((part) => (part as { type?: string }).type === "tool")
+
   expect(
     recorded.some((part) => {
       const files = (part as { state?: { metadata?: { files?: unknown } } }).state?.metadata?.files
+
       return Array.isArray(files) && files.some((file) => (file as { file?: string }).file === "acceptance-artifact.txt")
     }),
   ).toBe(true)
   await expect(activity()).toBeVisible({ timeout: 30_000 })
+  // Capture the summary before asserting its text: the image is the evidence for what the renderer
+  // actually shows, including a count-only summary that would fail the assertion below.
+  await harness.capture("script-file-activity")
+  await activity().click()
+  await expect(activityPanel()).toBeVisible({ timeout: 30_000 })
+  await harness.capture("script-file-activity-panel", { locator: activityPanel() })
+  await page().keyboard.press("Escape")
   await expect(activity()).toContainText("acceptance-artifact.txt")
   console.log(`[script-desktop] mounted: ${(await mounted()).join(", ")}`)
-  await harness.capture("script-file-activity")
   await expect(page().locator('[data-component="tool-trigger"]').first()).toBeVisible({ timeout: 60_000 })
 })
 
@@ -218,6 +295,7 @@ test("SCRIPT-DESKTOP-B a failing script is reported as failed, never as verified
     purpose: "fail on purpose",
     source: ["print('about to fail')", "raise SystemExit(3)"].join("\n"),
   })
+
   const part = await settledScript(session)
 
   expect(part.status, part.error).toBe("completed")
@@ -235,6 +313,7 @@ test("SCRIPT-DESKTOP-C a script that outlives its timeout is reported as timed o
     timeoutMs: 3_000,
     source: ["import time", "print('started', flush=True)", "time.sleep(120)", "print('never')"].join("\n"),
   })
+
   const part = await settledScript(session)
 
   expect(part.status, part.error).toBe("completed")
@@ -282,6 +361,7 @@ test("SCRIPT-DESKTOP-E a dry run cannot write, and reports no file activity", as
       "    print('write denied', type(error).__name__)",
     ].join("\n"),
   })
+
   const part = await settledScript(session)
 
   expect(part.status, part.error).toBe("completed")
@@ -300,6 +380,7 @@ test("SCRIPT-DESKTOP-F retained execution evidence survives an application resta
     retention: "always",
     source: "print('retained evidence')",
   })
+
   const part = await settledScript(session)
   expect(part.status, part.error).toBe("completed")
   expect(part.output).toContain("retained")
@@ -326,6 +407,7 @@ test("SCRIPT-DESKTOP-G the project still accepts a new execution after a restart
     purpose: "post-restart execution",
     source: "print('after restart')",
   })
+
   const part = await settledScript(session)
 
   expect(part.status, part.error).toBe("completed")
@@ -341,6 +423,7 @@ test("SCRIPT-DESKTOP-G the project still accepts a new execution after a restart
  */
 test("SCRIPT-DESKTOP-H a script run requires approval, and denial prevents every side effect", async () => {
   const marker = "approval-gate.txt"
+
   const pending = () =>
     page().locator('[data-component="inline-permission-card"][data-state="pending"]').last()
 
@@ -358,6 +441,7 @@ test("SCRIPT-DESKTOP-H a script run requires approval, and denial prevents every
     },
     { approve: false },
   )
+
   // The request must be visible to this session before the renderer can show it, so a missing card
   // has exactly one of two causes and the failure names which one.
   await expect
@@ -365,6 +449,7 @@ test("SCRIPT-DESKTOP-H a script run requires approval, and denial prevents every
       async () => {
         const reply = await harness.client().get(`/api/session/${denied}/permission`)
         const body = reply.body as { data?: ReadonlyArray<{ id: string }> } | undefined
+
         return body?.data?.length ?? 0
       },
       { timeout: 60_000, message: "the session exposes the pending script approval" },
@@ -399,6 +484,7 @@ test("SCRIPT-DESKTOP-H a script run requires approval, and denial prevents every
     },
     { approve: false },
   )
+
   await expect(pending()).toBeVisible({ timeout: 60_000 })
   await pending().getByRole("button", { name: "Allow once", exact: true }).click()
 

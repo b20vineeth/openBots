@@ -1,0 +1,15 @@
+{
+  "testCaseID": "SCRIPT-DESKTOP-A a successful script shows its execution and its created file",
+  "executionID": "07d5189435cd7700648c-0c33fa822f4211ff671d",
+  "commit": "baae59a0f347c2ca67f8f21ab0cba9eeb884bf6e",
+  "platform": "win32-x64",
+  "timestamp": "2026-11-22T08:02:22.013Z",
+  "outcome": "failed",
+  "feature": "script-execution",
+  "testRunID": "20261122T080108Z-baae59a",
+  "file": "doc/audit/screenshots/script-execution/20261122T080108Z-baae59a/script-desktop-a-a-successful-script-shows-its-execution-and-its-created-file--failure.png",
+  "source": "browser-tab",
+  "step": "failure",
+  "phase": "failure",
+  "note": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoHaveText\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nLocator:  locator('[data-component=\"composer-editor\"]')\nExpected: \u001b[32m\"\u001b[7mGenerate the acceptance re\u001b[27mport artifact\"\u001b[39m\nReceived: \u001b[31m\"port artifact\"\u001b[39m\nTimeout:  60000ms\n\nCall log:\n\u001b[2m  - Expect \"toHaveText\" with timeout 60000ms\u001b[22m\n\u001b[2m  - waiting for locator('[data-component=\"composer-editor\"]')\u001b[22m\n\u001b[2m    122 × locator resolved to <div dir=\"auto\" role=\"textbox\" autocorrect=\"on\" spellcheck=\"true\" autocomplete=\"off\" aria-label=\"Prompt\" aria-multiline=\"true\" contenteditable=\"true\" autocapitalize=\"sentences\" data-component=\"composer-editor\" class=\"relative z-10 block min-h-[44px] w-full whitespace-pre-wrap bg-transparent px-4 pt-3 pb-1.5 text-[length:var(--ob-chat-font-size,13px)] font-[440] leading-5 text-v2-text-text-base focus:outline-none [&_[data-mention=file]]:text-syntax-property [&_[data-mention=agent]]:text-syntax-type …>port artifact</div>\u001b[22m\n\u001b[2m        - unexpected value \"port artifact\"\u001b[22m\n"
+}

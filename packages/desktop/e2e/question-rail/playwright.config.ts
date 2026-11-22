@@ -5,6 +5,7 @@ export default defineConfig({
   timeout: 180_000,
   expect: { timeout: 30_000 },
   workers: 1,
-  reporter: [["list"]],
-  use: { trace: "retain-on-failure" },
+  reporter: [["list"], ["../support/evidence-reporter.ts", { feature: "question-rail" }]],
+  globalSetup: "../support/evidence-global-setup.ts",
+  use: { screenshot: "only-on-failure", trace: "retain-on-failure" },
 })
