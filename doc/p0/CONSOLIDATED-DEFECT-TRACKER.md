@@ -375,3 +375,26 @@ macOS are NOT TESTED.
 - Drive pool: 14 mappings, ledger `[]`, none removed.
 - macOS NOT TESTED; GitHub Actions remains infrastructure-blocked.
 - Matrix: `doc/audit/security/GATE-CLOSURE-REPORT.md`.
+
+## 13. Browser, popup and authentication stabilization (WP-F05, 2026-11-22)
+
+- Base: `origin/main` `645147e8`; branch `fix/OB-browser-auth`; worktree `.worktrees/OB-browser-auth`.
+  PRs #130 (`c0abdb8d`) and #132 (`03a31cb7`) are merged; no browser work package is outstanding
+  on `main` other than this one.
+- **F1 — the production pane is not under test.** Every browser E2E launches a 749-line harness
+  (`e2e/browser/src/main.ts`) that reimplements the 794-line shipped pane
+  (`gui-extensions/src/browser/pane.ts`); only `chromium.ts` and `popup.ts` come from production.
+  The verification gap the brief names is real and remains OPEN.
+- FIXED: `auth.test.ts` asserted the pre-rebrand partition prefix, so `bun test src/browser` failed
+  on unmodified `main` (85 pass / 1 fail) → **86 pass / 0 fail**.
+- FIXED: the back/forward/reload scenario clicked a fixture link that sat outside the ~340 px card
+  view, so it never navigated (2/2 failed) → **2/2 pass** after scrolling the link into view.
+- OPEN: typing + Enter intermittently fails to submit (*scenario 2*: 1 of 2 when repeated);
+  one popup scenario fails only in the full suite and passes alone; packaged browser scenarios
+  cannot run in a worktree without a packaged build.
+- Browser E2E (harness): 53 pass, 1 skipped, 6 failed — five of the failures are the missing
+  packaged artifacts, one is the flaky submit.
+- Challenge detection: 40 tests pass; no CAPTCHA bypass, stealth or solver exists in the tree.
+- NOT VERIFIED: production-panel behaviour, Google/Microsoft/Okta/SAML sign-in (no accounts),
+  MFA/CAPTCHA intervention in the app, packaging, the 50×/20× repetition runs, macOS, CI.
+- Release decision: **not ready**. Report: `doc/fix/browser-automation-authentication/REPORT.md`.
