@@ -1,0 +1,5 @@
+CREATE USER app IDENTIFIED BY 'supersecret-value';
+
+BEGIN
+  EXECUTE IMMEDIATE 'DROP TABLE ' || 'audit_' || TO_CHAR(SYSDATE, 'YYYY');
+END;

@@ -158,6 +158,7 @@ taken in this pass.
 | build-test-verification | shipped |
 | diagram-generator, chart-generator, architecture-diagram-generator | shipped |
 | **codebase-java-analysis** | **shipped** (PR #135) |
+| **sql-schema-analysis** | **shipped** (PR #137) |
 | dedicated profiling or live-database analysis skills | not planned; out of scope for static analysis |
 
 ## Gate J acceptance — registered tools, discovery and large repositories (2026-11-22)

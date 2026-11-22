@@ -524,3 +524,20 @@ exact approved plan.
 Current status of each Phase B item, including unresolved ones (post-crash
 recovery, cancellation, and the File Activity panel), is recorded with test
 evidence in `doc/p0/P0-CONSOLIDATED-STATUS.md`.
+
+## 20. Gate-closure pass (2026-11-22) — desktop blocked, ownership fixed
+
+On the host used for this pass, Smart App Control (`VerifiedAndReputablePolicyState=1`)
+refuses to start the unsigned AppContainer launcher. SCRIPT-RECOVERY-A refused the script
+with `launcher_blocked` and no execution occurred, so none of the scenarios in section 12,
+13 or 17 can be re-run here. This is recorded as an infrastructure block; the tool's
+refusal is the correct fail-closed behaviour.
+
+One recovery defect was corrected independently of the sandbox:
+`ScriptStore.sweep` treated a live PID as the owner without checking when that process
+started. A reused PID therefore stranded an abandoned execution for its retention window.
+The sweep now compares the recorded staging time with the OS process start time and
+reclaims on a mismatch, while keeping records whose start time cannot be read. Covered by
+three new cases in `packages/core/test/script-store.test.ts` (12 pass).
+
+Phase B remains **not accepted**. See `doc/audit/security/GATE-CLOSURE-REPORT.md`.

@@ -60,6 +60,7 @@ const names = [
   "code_list_symbols",
   "code_parse_file",
   "code_repository_overview",
+  "code_sql_analyze",
 ] as const
 
 const call = (name: (typeof names)[number], input: unknown) => ({
@@ -530,6 +531,50 @@ describe("code tools", () => {
               status: "error",
               error: { message: expect.stringContaining("external_directory") },
             })
+          }),
+      })
+    }),
+  )
+
+  it.live("analyzes SQL schema and a supplied plan without executing anything", () =>
+    Effect.gen(function* () {
+      const tmp = yield* tmpdirScoped()
+      yield* write(tmp.path, {
+        "db/schema.sql": `CREATE TABLE accounts (\r\n  tenant_id NUMBER NOT NULL,\r\n  account_id NUMBER NOT NULL,\r\n  email VARCHAR2(200),\r\n  PRIMARY KEY (tenant_id, account_id)\r\n);\r\nCREATE TABLE payments (\r\n  payment_id NUMBER PRIMARY KEY,\r\n  tenant_id NUMBER NOT NULL,\r\n  account_id NUMBER NOT NULL\r\n);\r\n`,
+      })
+      yield* withCodeTools({
+        directory: tmp.path,
+        body: ({ registry }) =>
+          Effect.gen(function* () {
+            const schema = yield* executeTool(
+              registry,
+              call("code_sql_analyze", { path: "db", mode: "schema" }),
+            )
+            expect(schema.status).toBe("completed")
+            expect(schema.output).toMatchObject({
+              mode: "schema",
+              dialect: "oracle",
+              schema: { tables: expect.arrayContaining([expect.objectContaining({ name: "accounts" })]) },
+            })
+            expect(schema.output.schema.relations).toEqual(
+              expect.arrayContaining([expect.objectContaining({ from: "payments", to: "accounts", inferred: true })]),
+            )
+            expect(text(schema)).toContain("No SQL was executed")
+
+            const plan = yield* executeTool(
+              registry,
+              call("code_sql_analyze", {
+                mode: "plan",
+                dialect: "oracle",
+                plan: "| Id | Operation | Name | Rows | Cost |\n| 0 | SELECT STATEMENT | | 1 | 10 |\n| 1 | TABLE ACCESS FULL | ACCOUNTS | 1000 | 9 |",
+              }),
+            )
+            expect(plan.status).toBe("completed")
+            expect(plan.output.plan).toMatchObject({
+              dialect: "oracle",
+              findings: [expect.objectContaining({ title: "Full scan in the supplied plan" })],
+            })
+            expect(text(plan)).toContain("plan only")
           }),
       })
     }),
