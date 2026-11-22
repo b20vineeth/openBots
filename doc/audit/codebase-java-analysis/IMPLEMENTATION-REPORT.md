@@ -109,7 +109,7 @@ framework was introduced.
 | `bun test --conditions=solid test/config/skill.test.ts` | 12 pass, 0 fail |
 | `bun test --conditions=solid test/parser/spring.test.ts` | 7 pass, 0 fail |
 | `bun typecheck` (packages/core) | 2,129 files, 0 errors |
-| `bun run check` | see pull request / commit evidence |
+| `bun run check` | 34/34 tasks, 57 s, exit 0 |
 
 The skill test installs the real seed through `SkillSeed.ensure`, reads the
 installed files, and asserts that every specialist that should offer the skill
