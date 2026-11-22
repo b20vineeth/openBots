@@ -1,0 +1,19 @@
+bun test v1.4.4 (38afee6c8)
+
+test\sandbox-drive-lifecycle.test.ts:
+(pass) sandbox drive lifecycle on real Windows processes > normal execution releases its mapping [535.23ms]
+(pass) sandbox drive lifecycle on real Windows processes > failed execution releases its mapping [558.05ms]
+(pass) sandbox drive lifecycle on real Windows processes > cancelled execution is reclaimed after the process is terminated [764.84ms]
+(pass) sandbox drive lifecycle on real Windows processes > execution timeout is reclaimed after the worker is killed [977.75ms]
+(pass) sandbox drive lifecycle on real Windows processes > forced termination with a deleted target is reclaimed from the ledger [839.89ms]
+(pass) sandbox drive lifecycle on real Windows processes > sandbox worker crash leaves a recoverable mapping, not a leaked letter [624.56ms]
+(pass) sandbox drive lifecycle on real Windows processes > application restart recovers every mapping no live process owns [1584.54ms]
+(pass) sandbox drive lifecycle on real Windows processes > concurrent executions take distinct letters and release independently [1184.94ms]
+(pass) sandbox drive lifecycle on real Windows processes > 100 consecutive execution cycles leave no mapping behind [21564.12ms]
+(pass) sandbox drive lifecycle on real Windows processes > a pre-existing user mapping is never taken or removed [686.57ms]
+(pass) sandbox drive lifecycle on real Windows processes > drive-letter exhaustion is reported without touching the occupied letters [2053.07ms]
+
+ 11 pass
+ 0 fail
+ 65 expect() calls
+Ran 11 tests across 1 file. [31.40s]

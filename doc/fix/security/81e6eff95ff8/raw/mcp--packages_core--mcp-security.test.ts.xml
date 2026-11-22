@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="bun test" tests="14" assertions="48" failures="0" skipped="0" time="1.3713715">
+  <testsuite name="test\mcp-security.test.ts" file="test\mcp-security.test.ts" tests="14" assertions="48" failures="0" skipped="0" time="1.3611209" hostname="">
+    <testsuite name="MCP permission boundaries" file="test\mcp-security.test.ts" line="186" tests="9" assertions="31" failures="0" skipped="0" time="0.324" hostname="">
+      <testcase name="a read rule does not authorise an MCP tool" classname="MCP permission boundaries" time="0.09645" file="test\mcp-security.test.ts" line="187" assertions="3" />
+      <testcase name="a saved approval covers only its own server and tool" classname="MCP permission boundaries" time="0.040812" file="test\mcp-security.test.ts" line="203" assertions="5" />
+      <testcase name="a permission change between calls takes effect" classname="MCP permission boundaries" time="0.031659" file="test\mcp-security.test.ts" line="221" assertions="5" />
+      <testcase name="the approval request carries the session, agent and only the model input" classname="MCP permission boundaries" time="0.028414" file="test\mcp-security.test.ts" line="238" assertions="5" />
+      <testcase name="server identity is part of the permission action" classname="MCP permission boundaries" time="0.036687" file="test\mcp-security.test.ts" line="262" assertions="1" />
+      <testcase name="an unknown tool fails without contacting a server" classname="MCP permission boundaries" time="0.016751" file="test\mcp-security.test.ts" line="278" assertions="3" />
+      <testcase name="malformed arguments are rejected before the server is called" classname="MCP permission boundaries" time="0.016121" file="test\mcp-security.test.ts" line="289" assertions="3" />
+      <testcase name="valid arguments reach the server exactly as the model sent them" classname="MCP permission boundaries" time="0.018978" file="test\mcp-security.test.ts" line="303" assertions="2" />
+      <testcase name="concurrent calls keep their own approval request" classname="MCP permission boundaries" time="0.043038" file="test\mcp-security.test.ts" line="314" assertions="4" />
+    </testsuite>
+    <testsuite name="MCP untrusted content" file="test\mcp-security.test.ts" line="337" tests="5" assertions="17" failures="0" skipped="0" time="0.088" hostname="">
+      <testcase name="text cannot mint an approval or a saved rule" classname="MCP untrusted content" time="0.030999" file="test\mcp-security.test.ts" line="338" assertions="5" />
+      <testcase name="malformed JSON text is returned as text instead of being decoded" classname="MCP untrusted content" time="0.023381" file="test\mcp-security.test.ts" line="363" assertions="2" />
+      <testcase name="a large text payload is returned unchanged" classname="MCP untrusted content" time="0.01932" file="test\mcp-security.test.ts" line="376" assertions="3" />
+      <testcase name="server error text is passed through verbatim and nothing else is added" classname="MCP untrusted content" time="0.016227" file="test\mcp-security.test.ts" line="391" assertions="2" />
+      <testcase name="records that two servers can share one sanitised action name (R-5)" classname="MCP untrusted content" time="0.000513" file="test\mcp-security.test.ts" line="405" assertions="5" />
+    </testsuite>
+  </testsuite>
+</testsuites>

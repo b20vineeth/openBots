@@ -1,0 +1,50 @@
+bun test v1.4.4 (38afee6c8)
+
+test\process-lifecycle.test.ts:
+(pass) OpenBots process ownership > reclaims a service whose launching instance is gone [3.88ms]
+(pass) OpenBots process ownership > preserves the service of an instance that is still running [4.60ms]
+(pass) OpenBots process ownership > never signals a process that reused the recorded pid [4.55ms]
+(pass) OpenBots process ownership > never signals a process whose image is not inside the recorded directory [2.96ms]
+(pass) OpenBots process ownership > drops a record of a service that already ended without signalling anything [2.78ms]
+(pass) OpenBots process ownership > bounds how many records one sweep examines [4.12ms]
+(pass) OpenBots process ownership > starts from empty when the registry cannot be read [3.83ms]
+(pass) OpenBots process ownership > replaces the record of the same process instead of duplicating it [5.13ms]
+
+test\sandbox-drive.test.ts:
+(pass) sandbox drive allocation > maps a free letter, records it, and releases it [8.54ms]
+(pass) sandbox drive allocation > never takes a letter another owner holds [6.28ms]
+(pass) sandbox drive allocation > gives two concurrent executions separate letters and independent lifetimes [15.43ms]
+(pass) sandbox drive allocation > release is idempotent and ignores a mapping it no longer owns [9.61ms]
+(pass) sandbox drive allocation > reports exhaustion with the letters in use instead of reusing one [2.10ms]
+(pass) sandbox drive recovery > reclaims a drive left behind by a dead OpenBots process [7.37ms]
+(pass) sandbox drive recovery > keeps a user drive, a live execution directory and a live lease [14.55ms]
+(pass) sandbox drive recovery > reclaims a recorded mapping whose owner died while its directory survived [50.18ms]
+(pass) sandbox drive recovery > keeps a recorded mapping whose owner is still running [8.16ms]
+(pass) sandbox drive recovery > never removes a retargeted letter recorded by a dead owner [29.15ms]
+(pass) sandbox drive recovery > keeps a ledger record it cannot interpret instead of discarding it [5.98ms]
+(pass) sandbox drive recovery > reclaims a mapping whose pid was reused by a process started afterwards [57.08ms]
+(pass) sandbox drive recovery > keeps a mapping whose live owner cannot be identified [14.13ms]
+(pass) sandbox drive recovery > keeps a mapping whose recorded start disagrees with a live process [18.18ms]
+(pass) sandbox drive recovery > releases a recorded mapping whose directory is gone [10.54ms]
+(pass) sandbox drive legacy residue and ownership > reclaims legacy OpenBots test mappings whose target was deleted [4.53ms]
+(pass) sandbox drive legacy residue and ownership > reports an unrecorded mapping with a live target instead of removing it [3.39ms]
+(pass) sandbox drive legacy residue and ownership > records the execution, workspace and session that own a mapping [9.03ms]
+(pass) sandbox drive legacy residue and ownership > releases a recorded mapping whose target is gone even when the filesystem check fails [26.55ms]
+(pass) sandbox drive legacy residue and ownership > release removes its mapping when the execution directory was deleted first [7.63ms]
+(pass) sandbox drive legacy residue and ownership > sweeps only expired OpenBots scratch directories [3.11ms]
+(pass) sandbox drive ownership protection > keeps an unattributed mapping whose target survives and never deletes the target [3.36ms]
+(pass) sandbox drive ownership protection > keeps a mapping whose letter now names a different directory than the ledger [29.98ms]
+(pass) sandbox drive ownership protection > a release never unmaps a letter another execution retargeted first [4.37ms]
+(pass) sandbox drive ownership protection > releasing twice is idempotent and leaves another execution's mapping alone [12.74ms]
+(pass) sandbox drive ownership protection > records every reclamation so the pass can be audited [1.91ms]
+(pass) sandbox drive allocation transaction > persists the intent before mapping and the ownership record before exposing the drive [4.43ms]
+(pass) sandbox drive allocation transaction > refuses to create an untracked mapping when the ledger cannot be written [3.49ms]
+(pass) sandbox drive allocation transaction > declines to allocate while another process holds the ledger lock [3034.54ms]
+(pass) sandbox drive allocation transaction > reclaims an allocation a dead process recorded but never completed [36.15ms]
+(pass) sandbox drive allocation transaction > keeps an interrupted allocation whose owner is still running [5.20ms]
+
+ 39 pass
+ 0 fail
+ 115 expect() calls
+Ran 39 tests across 2 files. [3.52s]
+DRIVE_EXIT=0

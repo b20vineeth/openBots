@@ -1,0 +1,1 @@
+{"protocolVersion":1,"status":"error","error":{"code":"REQUEST_EMPTY","message":"No job specification was provided on stdin."}}

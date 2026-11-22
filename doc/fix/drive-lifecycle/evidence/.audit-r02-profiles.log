@@ -1,0 +1,18 @@
+bun test v1.4.4 (38afee6c8)
+
+e2e\support\profiles.test.ts:
+(pass) Electron test profile sweep > removes an aged profile this fixture created [12.96ms]
+(pass) Electron test profile sweep > keeps a profile an application is still driving [4.62ms]
+(pass) Electron test profile sweep > stops an orphaned service before removing its profile [7.43ms]
+(pass) Electron test profile sweep > never signals a registered pid whose image is outside the profile [5.30ms]
+(pass) Electron test profile sweep > recognises a profile by the CLI copy it stages when its registration is gone [6.83ms]
+(pass) Electron test profile sweep > stops a service found from the process inventory when the registration is gone [6.17ms]
+(pass) Electron test profile sweep > never removes a directory that merely looks like a profile [3.99ms]
+(pass) Electron test profile sweep > keeps a recent profile even when no process holds it [6.47ms]
+(pass) Electron test profile sweep > keeps a profile the caller is still using [5.03ms]
+(pass) Electron test profile sweep > leaves directories that are not profiles alone [1.10ms]
+
+ 10 pass
+ 0 fail
+ 26 expect() calls
+Ran 10 tests across 1 file. [90.00ms]

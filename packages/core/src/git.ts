@@ -160,8 +160,16 @@ export interface Interface {
     /**
      * Working-tree state per path, with staged, unstaged and untracked changes kept apart. Unlike
      * `index.refresh` it reads nothing but the repository, so it neither writes nor locks the index.
+     *
+     * `paths` bounds the scan to those worktree-relative paths. A project is often much smaller than
+     * the repository around it - a package in a monorepo, or a scratch directory below a home
+     * directory that happens to be a repository - and a repository-wide scan there walks every
+     * unrelated file. Omission still means the whole repository.
      */
-    readonly status: (repository: Repository) => Effect.Effect<readonly Change[], OperationError>
+    readonly status: (
+      repository: Repository,
+      options?: { readonly paths?: readonly string[] },
+    ) => Effect.Effect<readonly Change[], OperationError>
   }
   readonly index: {
     /** Refresh only the requested project-relative scope, preserving all other entries. */
@@ -1347,13 +1355,26 @@ const layer = Layer.effect(
       })
     }
 
-    const changesStatus = Effect.fn("Git.changes.status")(function* (repository: Repository) {
+    const changesStatus = Effect.fn("Git.changes.status")(function* (
+      repository: Repository,
+      options: { readonly paths?: readonly string[] } = {},
+    ) {
+      // A pathspec list narrows what Git walks. An empty one is the whole repository, which is what a
+      // caller that did not scope its request asked for.
+      const scope = options.paths === undefined || options.paths.length === 0 ? [] : ["--", ...options.paths]
       const [staged, unstaged, untracked] = yield* Effect.all(
         [
           // Without a commit the index has no base to diff against, so every staged path is new.
-          repositoryOperation("diff", repository, ["diff", "--cached", "--name-status", "--no-renames", "-z"]).pipe(
+          repositoryOperation("diff", repository, [
+            "diff",
+            "--cached",
+            "--name-status",
+            "--no-renames",
+            "-z",
+            ...scope,
+          ]).pipe(
             Effect.catchTag("Git.OperationError", () =>
-              repositoryOperation("list_files", repository, ["ls-files", "--cached", "-z"]).pipe(
+              repositoryOperation("list_files", repository, ["ls-files", "--cached", "-z", ...scope]).pipe(
                 Effect.map((result) => ({
                   text: nuls(result.text)
                     .flatMap((file) => ["A", file])
@@ -1363,8 +1384,14 @@ const layer = Layer.effect(
               ),
             ),
           ),
-          repositoryOperation("diff", repository, ["diff", "--name-status", "--no-renames", "-z"]),
-          repositoryOperation("list_files", repository, ["ls-files", "--others", "--exclude-standard", "-z"]),
+          repositoryOperation("diff", repository, ["diff", "--name-status", "--no-renames", "-z", ...scope]),
+          repositoryOperation("list_files", repository, [
+            "ls-files",
+            "--others",
+            "--exclude-standard",
+            "-z",
+            ...scope,
+          ]),
         ],
         { concurrency: 3 },
       )

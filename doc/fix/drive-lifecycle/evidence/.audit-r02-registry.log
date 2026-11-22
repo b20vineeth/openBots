@@ -1,0 +1,16 @@
+bun test v1.4.4 (38afee6c8)
+
+test\sandbox-lifecycle.test.ts:
+(pass) sandbox startup health > reports verified only when the real launcher enforces every mandatory capability [291.81ms]
+(pass) sandbox startup health > reports unavailable and blocks execution when the launcher is missing [0.18ms]
+(pass) sandbox startup health > an artifact built from different source is refused as stale [6.51ms]
+(pass) sandbox startup health > a tampered launcher invalidates a previous success instead of reusing it [244.17ms]
+(pass) sandbox workload registry > records, transitions and prunes persisted workloads [7.63ms]
+(pass) sandbox workload registry > treats an unreadable registry as empty rather than authorizing anything [1.41ms]
+(pass) sandbox workload registry > terminates a live workload only when the OS identity still matches [5.32ms]
+(pass) sandbox workload registry > reads a real process identity and rejects a different one for the same PID [940.09ms]
+
+ 8 pass
+ 0 fail
+ 28 expect() calls
+Ran 8 tests across 1 file. [1.66s]

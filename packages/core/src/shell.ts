@@ -439,13 +439,22 @@ const layer = () =>
         // running the command there. cmd.exe follows the process working directory and keeps the
         // authorized path.
         const mapping = ShellSelect.ps(input.invocation.shell)
-          ? SandboxShell.mapWorkingDirectory(input.invocation.cwd)
+          ? SandboxShell.mapWorkingDirectory(input.invocation.cwd, {
+              executionId: input.id,
+              workspaceId: location.project.id,
+              sessionId: input.sessionID,
+            })
           : undefined
         // Every letter being taken is a host condition, not the project's failure: refuse with the
         // remedy instead of running the command at a path the container cannot adopt.
         if (mapping?.state === "unavailable")
           return yield* new SandboxLaunch.RefusedError({ reason: "drive_pool_exhausted", message: mapping.reason })
         const mapped = mapping?.state === "mapped" ? mapping : undefined
+        // The completion fiber owns the mapping while the command runs. Until that handoff happens,
+        // every exit from this body - a refused request build, a start defect, a failed publish - must
+        // release it; otherwise the early return leaks a letter that no execution is using.
+        let handedOff = false
+        const run = Effect.gen(function* () {
         const request = SandboxRequest.build({
           decision: { effect: "allow", capability: "shell.execute", enforcement: "os" },
           capabilities: input.plan.capabilities,
@@ -601,7 +610,18 @@ const layer = () =>
             Effect.ensuring(Effect.promise(() => rm(temp, { recursive: true, force: true }).catch(() => {}))),
           ),
         )
+        // The completion fiber now owns the mapping and releases it when the execution settles. This
+        // handoff is synchronous with the fork, so no interruption can fall between them.
+        handedOff = true
         return started.command.info
+        })
+        return yield* run.pipe(
+          Effect.ensuring(
+            Effect.sync(() => {
+              if (!handedOff) mapped?.release()
+            }),
+          ),
+        )
       })
 
       const create = Effect.fn("Shell.create")(function* <E = never, R = never>(

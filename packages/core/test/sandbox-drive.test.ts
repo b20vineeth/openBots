@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import { readFileSync } from "node:fs"
+import { existsSync, readFileSync, utimesSync } from "node:fs"
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
@@ -41,6 +41,7 @@ const withLedger = async <A>(body: (ledger: string) => Promise<A>) => {
 }
 
 const project = () => mkdtemp(join(tmpdir(), "openbots-tool-"))
+const workspace = () => mkdtemp(join(tmpdir(), "openbots-project-"))
 
 /** A process that has certainly exited, so recovery is exercised against a genuinely dead owner. */
 const exited = async () => {
@@ -312,6 +313,209 @@ describe("sandbox drive recovery", () => {
       expect(reconciled.released).toEqual([acquired.lease.drive])
       expect(drives.list()).toEqual([])
       expect(JSON.parse(await readFile(ledger, "utf8"))).toEqual([])
+    }))
+})
+
+describe("sandbox drive legacy residue and ownership", () => {
+  test("reclaims legacy OpenBots test mappings whose target was deleted", () =>
+    withLedger(async (ledger) => {
+      const drives = host()
+      drives.table.set("Z:", join(tmpdir(), "openbots-core-test-abc123"))
+      drives.table.set("Y:", join(tmpdir(), "ob40-ancestor-dead"))
+
+      const reconciled = SandboxDrive.reconcile({ host: drives, ledger, sweepAfterMs: 0 })
+      expect(reconciled.released).toEqual(expect.arrayContaining(["Z:", "Y:"]))
+      expect(drives.list()).toEqual([])
+    }))
+
+  test("reports an unrecorded mapping with a live target instead of removing it", () =>
+    withLedger(async (ledger) => {
+      const drives = host()
+      drives.table.set("Z:", "D:\\user\\projects")
+
+      const reconciled = SandboxDrive.reconcile({ host: drives, ledger, sweepAfterMs: 0 })
+      expect(reconciled.released).toEqual([])
+      expect(reconciled.unattributed).toEqual(["Z:"])
+      expect(drives.table.get("Z:")).toBe("D:\\user\\projects")
+    }))
+
+  test("records the execution, workspace and session that own a mapping", () =>
+    withLedger(async (ledger) => {
+      const root = await project()
+      const drives = host()
+      const acquired = SandboxDrive.acquire({
+        directory: root,
+        host: drives,
+        ledger,
+        executionId: "exec-1",
+        workspaceId: "workspace-1",
+        sessionId: "session-1",
+      })
+      if (acquired.state !== "ready") return
+      try {
+        const recorded = JSON.parse(await readFile(ledger, "utf8"))
+        expect(recorded[0]).toMatchObject({
+          drive: acquired.lease.drive,
+          executionId: "exec-1",
+          workspaceId: "workspace-1",
+          sessionId: "session-1",
+          pid: process.pid,
+        })
+      } finally {
+        acquired.lease.release()
+      }
+      await rm(root, { recursive: true, force: true })
+    }))
+
+  test("releases a recorded mapping whose target is gone even when the filesystem check fails", () =>
+    withLedger(async (ledger) => {
+      const root = await workspace()
+      const drives = host()
+      drives.table.set("Z:", root)
+      await writeFile(ledger, JSON.stringify([{ drive: "Z:", directory: root, pid: await exited(), startedAt: 0 }]))
+      await rm(root, { recursive: true, force: true })
+
+      // The real host cannot resolve a deleted target, so `verify` fails. The text the drive table
+      // reports still proves the mapping names the recorded directory.
+      const reconciled = SandboxDrive.reconcile({
+        host: { ...drives, verify: () => false },
+        ledger,
+        sweepAfterMs: 0,
+      })
+      expect(reconciled.released).toEqual(["Z:"])
+      expect(drives.list()).toEqual([])
+    }))
+
+  test("release removes its mapping when the execution directory was deleted first", () =>
+    withLedger(async (ledger) => {
+      const root = await workspace()
+      const drives = host()
+      const acquired = SandboxDrive.acquire({ directory: root, host: drives, ledger })
+      if (acquired.state !== "ready") return
+      await rm(root, { recursive: true, force: true })
+
+      acquired.lease.release()
+      expect(drives.list()).toEqual([])
+      expect(JSON.parse(await readFile(ledger, "utf8"))).toEqual([])
+    }))
+
+  test("sweeps only expired OpenBots scratch directories", async () => {
+    const root = await mkdtemp(join(tmpdir(), "openbots-sweep-test-"))
+    const old = join(root, "openbots-tool-old123")
+    const fresh = join(root, "openbots-tool-new123")
+    const user = join(root, "user-project")
+    await Promise.all([mkdir(old), mkdir(fresh), mkdir(user)])
+    const oldTime = new Date(Date.now() - 2 * 24 * 60 * 60 * 1000)
+    utimesSync(old, oldTime, oldTime)
+
+    const result = SandboxDrive.sweepScratch({ root, maxAgeMs: 24 * 60 * 60 * 1000 })
+    expect(result.removed).toBe(1)
+    expect(existsSync(old)).toBe(false)
+    expect(existsSync(fresh)).toBe(true)
+    expect(existsSync(user)).toBe(true)
+    await rm(root, { recursive: true, force: true })
+  })
+})
+
+/**
+ * Ownership protection: the absence of a process referencing a drive is not proof that OpenBots owns
+ * it, so nothing may be removed on that basis. These cases are the negative half of the lifecycle - a
+ * sweep that removes a mapping it cannot attribute is worse than a leaked letter, because it breaks
+ * a person's own substitution.
+ */
+describe("sandbox drive ownership protection", () => {
+  test("keeps an unattributed mapping whose target survives and never deletes the target", () =>
+    withLedger(async (ledger) => {
+      const root = await mkdtemp(join(tmpdir(), "openbots-user-"))
+      const user = join(root, "openbots-tool-user-owned")
+      await mkdir(user)
+      try {
+        const drives = host()
+        drives.table.set("Z:", user)
+
+        const reconciled = SandboxDrive.reconcile({ host: drives, ledger })
+        expect(reconciled.released).toEqual([])
+        expect(reconciled.unattributed).toEqual(["Z:"])
+        expect(drives.table.get("Z:")).toBe(user)
+        // A directory name that looks like ours is not ownership, so the janitor leaves it alone.
+        expect(existsSync(user)).toBe(true)
+      } finally {
+        await rm(root, { recursive: true, force: true })
+      }
+    }))
+
+  test("keeps a mapping whose letter now names a different directory than the ledger", () =>
+    withLedger(async (ledger) => {
+      const recorded = await workspace()
+      const retargeted = await workspace()
+      const drives = host()
+      drives.table.set("Z:", retargeted)
+      // The recorded owner is dead and its directory still exists, which would authorize a release if
+      // the letter still named it. It does not, so the mapping belongs to somebody else now.
+      await writeFile(ledger, JSON.stringify([{ drive: "Z:", directory: recorded, pid: await exited(), startedAt: 0 }]))
+
+      const reconciled = SandboxDrive.reconcile({ host: drives, ledger })
+      expect(reconciled.released).toEqual([])
+      expect(drives.table.get("Z:")).toBe(retargeted)
+      expect(existsSync(retargeted)).toBe(true)
+      await rm(recorded, { recursive: true, force: true })
+      await rm(retargeted, { recursive: true, force: true })
+    }))
+
+  test("a release never unmaps a letter another execution retargeted first", () =>
+    withLedger(async (ledger) => {
+      const mine = await workspace()
+      const theirs = await workspace()
+      const drives = host()
+      const acquired = SandboxDrive.acquire({ directory: mine, host: drives, ledger })
+      if (acquired.state !== "ready") return
+      try {
+        // Between allocation and release another owner takes the letter and maps its own directory.
+        drives.table.set(acquired.lease.drive, theirs)
+
+        acquired.lease.release()
+        expect(drives.table.get(acquired.lease.drive)).toBe(theirs)
+      } finally {
+        await rm(mine, { recursive: true, force: true })
+        await rm(theirs, { recursive: true, force: true })
+      }
+    }))
+
+  test("releasing twice is idempotent and leaves another execution's mapping alone", () =>
+    withLedger(async (ledger) => {
+      const first = await workspace()
+      const second = await workspace()
+      const drives = host()
+      const one = SandboxDrive.acquire({ directory: first, host: drives, ledger })
+      const two = SandboxDrive.acquire({ directory: second, host: drives, ledger })
+      if (one.state !== "ready" || two.state !== "ready") return
+      try {
+        one.lease.release()
+        one.lease.release()
+        one.lease.release()
+
+        // The repeated finalizer must not have reached the other execution's letter.
+        expect(drives.list()).toEqual([{ drive: two.lease.drive, target: second }])
+        expect(JSON.parse(await readFile(ledger, "utf8"))).toHaveLength(1)
+      } finally {
+        one.lease.release()
+        two.lease.release()
+        await rm(first, { recursive: true, force: true })
+        await rm(second, { recursive: true, force: true })
+      }
+    }))
+
+  test("records every reclamation so the pass can be audited", () =>
+    withLedger(async (ledger) => {
+      const drives = host()
+      drives.table.set("Z:", join(tmpdir(), "openbots-tool-goneaaa"))
+      drives.table.set("Y:", join(tmpdir(), "openbots-tool-gonebbb"))
+      drives.table.set("X:", "D:\\user\\projects")
+
+      const reconciled = SandboxDrive.reconcile({ host: drives, ledger, sweepAfterMs: 0 })
+      expect(reconciled.released.toSorted()).toEqual(["Y:", "Z:"])
+      expect(reconciled.unattributed).toEqual(["X:"])
+      expect(drives.table.get("X:")).toBe("D:\\user\\projects")
     }))
 })
 

@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>OpenBots drive table — after</title>
+    <style>
+      :root { color-scheme: dark; }
+      body { margin: 0; padding: 20px 30px; background: #0b1020; color: #e6edf7; font: 13px/1.4 "Segoe UI", system-ui, sans-serif; }
+      h1 { margin: 0 0 2px; font-size: 24px; }
+      .sub { color: #93a4c3; margin-bottom: 12px; font-size: 12px; }
+      .grid { display: grid; grid-template-columns: 1fr 1.35fr; gap: 22px; align-items: start; }
+      .panel { border: 1px solid #263450; border-radius: 12px; overflow: hidden; background: #10182c; }
+      .bar { padding: 12px 18px; background: #16213a; border-bottom: 1px solid #263450; font-weight: 600; }
+      .empty { padding: 52px 24px; text-align: center; }
+      .empty b { display: block; color: #7ee787; font-size: 30px; }
+      .empty span { color: #93a4c3; }
+      table { width: 100%; border-collapse: collapse; font-size: 12px; }
+      th, td { padding: 4px 12px; text-align: left; border-bottom: 1px solid #1d2942; }
+      th { color: #8fa6cb; font-size: 10px; letter-spacing: .07em; text-transform: uppercase; }
+      .bar { padding: 8px 14px; }
+      .empty { padding: 36px 18px; }
+      tr:last-child td { border-bottom: 0; }
+      .ok { color: #7ee787; font-weight: 700; }
+      .mono { font-family: "Cascadia Mono", Consolas, monospace; }
+      .stats { display: flex; gap: 12px; margin: 12px 0; }
+      .stat { flex: 1; padding: 8px 12px; background: #10182c; border: 1px solid #263450; border-radius: 10px; }
+      .stat b { display: block; font-size: 19px; color: #7ee787; }
+      .stat span { color: #93a4c3; font-size: 10px; text-transform: uppercase; letter-spacing: .06em; }
+      .foot { margin-top: 10px; color: #8fa6cb; font-size: 12px; }
+    </style>
+  </head>
+  <body>
+    <h1>Windows drive table — after the fix</h1>
+    <div class="sub">Captured from <code>subst</code> after the 100-cycle matrix and final cleanup. The reconciler now reclaims deleted OpenBots scratch targets and reports unattributed letters without touching them.</div>
+
+    <div class="grid">
+      <div class="panel">
+        <div class="bar">subst</div>
+        <div class="empty"><b>0 mappings</b><span>No substituted drives in this session</span></div>
+      </div>
+      <div class="panel">
+        <div class="bar">Real-process lifecycle matrix · 11 / 11 pass</div>
+        <table>
+          <thead><tr><th>Case</th><th>Result</th></tr></thead>
+          <tbody>
+            <tr><td>Normal execution</td><td class="ok">PASS</td></tr>
+            <tr><td>Failed execution (exit 7)</td><td class="ok">PASS</td></tr>
+            <tr><td>Cancelled execution</td><td class="ok">PASS</td></tr>
+            <tr><td>Execution timeout</td><td class="ok">PASS</td></tr>
+            <tr><td>Forced termination, deleted target</td><td class="ok">PASS</td></tr>
+            <tr><td>Sandbox worker crash</td><td class="ok">PASS</td></tr>
+            <tr><td>Application restart / recovery</td><td class="ok">PASS</td></tr>
+            <tr><td>Concurrent executions</td><td class="ok">PASS</td></tr>
+            <tr><td>100 consecutive cycles</td><td class="ok">PASS</td></tr>
+            <tr><td>Pre-existing user mapping</td><td class="ok">PASS</td></tr>
+            <tr><td>Drive-letter exhaustion</td><td class="ok">PASS</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="stats">
+      <div class="stat"><b>14</b><span>legacy mappings removed</span></div>
+      <div class="stat"><b>0</b><span>leaked mappings after 100 cycles</span></div>
+      <div class="stat"><b>26</b><span>drive unit tests pass</span></div>
+      <div class="stat"><b>4</b><span>crash-recovery tests pass</span></div>
+    </div>
+
+    <div class="panel">
+      <div class="bar">What changed</div>
+      <table>
+        <tbody>
+          <tr><td>Ownership</td><td class="mono">executionId + workspaceId + sessionId + pid + process start recorded before the mapping is exposed</td></tr>
+          <tr><td>Recovery</td><td>Recognises deleted <code>openbots-core-test-*</code>, <code>ob40-*</code>, <code>ob-sbx-*</code> targets; verifies by the drive table text when the filesystem check fails</td></tr>
+          <tr><td>Cleanup</td><td>Release is covered by a finalizer for every early refusal and by the completion fiber for a running command</td></tr>
+          <tr><td>Startup</td><td><code>ServerProcess.start</code> force-reconciles before accepting work; request path reconciles every 5 s rather than once per process</td></tr>
+          <tr><td>Safety</td><td>User mappings and unattributed letters are never removed; only provably dead owners and missing OpenBots scratch targets are reclaimed</td></tr>
+          <tr><td>Temp</td><td>Age-bounded janitor removes stale OpenBots execution scratch, keeping mapped and ledger-owned directories</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="foot">Direct launcher probes also passed with verified AppContainer confinement: cmd.exe 305 ms, PowerShell through a substituted root 1.26 s.</div>
+  </body>
+</html>

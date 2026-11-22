@@ -42,12 +42,12 @@ export type Mapping =
  * removes the unreadable ancestors from the path. The mapping is session-scoped, so it is created for
  * one execution and removed when that execution settles.
  */
-export function mapWorkingDirectory(directory: string): Mapping | undefined {
+export function mapWorkingDirectory(directory: string, owner?: SandboxDrive.Owner): Mapping | undefined {
   if (process.platform !== "win32") return undefined
-  // Recovery runs before the first allocation, so drives an earlier OpenBots process leaked are
-  // released instead of being waited out or reused as if they were free.
+  // Recovery runs before allocation (throttled, not once per process), so drives an earlier OpenBots
+  // process leaked are released instead of being waited out or reused as if they were free.
   reconcile()
-  const acquired = SandboxDrive.acquire({ directory, host, ledger: SandboxDrive.ledgerPath() })
+  const acquired = SandboxDrive.acquire({ directory, host, ledger: SandboxDrive.ledgerPath(), ...owner })
   if (acquired.state === "exhausted") return { state: "unavailable", reason: SandboxDrive.exhaustedMessage(acquired.occupied) }
   // An unrecorded mapping is never exposed: an untracked drive is the leak recovery cannot attribute.
   if (acquired.state === "unavailable") return { state: "unavailable", reason: acquired.reason }
@@ -55,19 +55,31 @@ export function mapWorkingDirectory(directory: string): Mapping | undefined {
 }
 
 /**
- * Releases substituted drives left by a process that died. It runs once per process, before the
- * first allocation; calling it again is a no-op because nothing new has been leaked since.
+ * Releases substituted drives left by a process that died and sweeps expired scratch directories.
+ *
+ * Startup calls it with `force`, so residue from the previous run is reclaimed before the first
+ * command. The request path calls it throttled instead of once per process: a long-lived backend must
+ * still reclaim a letter another process leaked after this one started.
  */
-export function reconcile() {
-  if (process.platform !== "win32") return { released: [], retained: 0 }
-  if (reconciled) return { released: [], retained: 0 }
-  reconciled = true
+export function reconcile(options: { readonly force?: boolean } = {}) {
+  if (process.platform !== "win32")
+    return { released: [], retained: 0, unattributed: [], swept: 0 }
+  const now = Date.now()
+  if (!options.force && now - reconciledAt < RECONCILE_INTERVAL_MS)
+    return { released: [], retained: 0, unattributed: [], swept: 0 }
+  reconciledAt = now
   // Identifying a reused pid needs the other process's start time, which only the platform can
   // answer. Without it the entry stays unverifiable and is retained.
-  return SandboxDrive.reconcile({ host, ledger: SandboxDrive.ledgerPath(), startOf: SandboxDrive.startTimeOf })
+  return SandboxDrive.reconcile({
+    host,
+    ledger: SandboxDrive.ledgerPath(),
+    startOf: SandboxDrive.startTimeOf,
+    now,
+  })
 }
 
-let reconciled = false
+let reconciledAt = 0
+const RECONCILE_INTERVAL_MS = 5_000
 
 /** The session's real drive table. Exported so crash-recovery tests exercise the same allocation path. */
 export const host: SandboxDrive.Host = {

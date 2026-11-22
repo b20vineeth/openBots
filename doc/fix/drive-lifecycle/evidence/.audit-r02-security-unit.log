@@ -1,0 +1,56 @@
+bun test v1.4.4 (38afee6c8)
+
+test\sandbox-gateway.test.ts:
+(pass) sandbox gateway shell admission > confines a project that owns shell execution [0.52ms]
+(pass) sandbox gateway shell admission > keeps a project without a sandbox policy on the ordinary path [0.03ms]
+(pass) sandbox gateway shell admission > refuses rather than spawns when no driver is verified [0.05ms]
+(pass) sandbox gateway shell admission > names the missing launcher and how to provision it [0.06ms]
+(pass) sandbox gateway shell admission > names a blocked launcher instead of claiming the project policy owns shell [0.04ms]
+(pass) sandbox gateway shell admission > keeps a read-only project read-only [0.04ms]
+(pass) sandbox gateway shell admission > refuses a working directory outside the project [0.03ms]
+(pass) sandbox gateway terminal admission > refuses an agent terminal while no driver hosts a PTY [0.02ms]
+(pass) sandbox gateway terminal admission > keeps a human-facing terminal on its existing path [0.01ms]
+(pass) sandbox gateway external admission > routes a one-shot external surface to the confined launcher [0.02ms]
+(pass) sandbox gateway external admission > refuses a long-running surface no driver can host [0.05ms]
+(pass) sandbox gateway external admission > admits a long-running surface once a driver reports streaming [0.01ms]
+(pass) sandbox gateway external admission > refuses a long-running surface when the driver is not verified
+
+test\sandbox-isolation-message.test.ts:
+(pass) confinement refusal messages > names the exact build command when the Windows launcher is missing [0.02ms]
+(pass) confinement refusal messages > keeps a platform reason instead of replacing it with a generic sentence [0.02ms]
+(pass) confinement refusal messages > still answers with a sentence when there is no reason at all
+(pass) confinement refusal messages > treats a blocked launcher as a code-integrity problem that needs a signed build
+
+test\sandbox-network.test.ts:
+(pass) network admission > defaults to deny-all and is admitted by the verified driver [0.08ms]
+(pass) network admission > refuses when the driver cannot deny network access [0.04ms]
+(pass) network admission > refuses an approved destination because no driver enforces destinations [0.03ms]
+(pass) network admission > refuses an approved-destination policy that names nothing [0.03ms]
+(pass) network admission > refuses an unavailable policy rather than reading it as deny-all [0.02ms]
+(pass) network admission > admits an approved destination only for a driver that reports destination support [0.04ms]
+
+test\sandbox-request.test.ts:
+(pass) sandbox request bridge > builds a protocol v2 request with a session-owned output sink [0.35ms]
+(pass) sandbox request bridge > refuses an output sink outside its output root [0.04ms]
+(pass) sandbox request bridge > refuses a read-write root when the policy approved only read capabilities [0.04ms]
+(pass) sandbox request bridge > allows a read-only root without filesystem.write [0.03ms]
+(pass) sandbox request bridge > refuses when the execution capability was not authorized [0.02ms]
+(pass) sandbox request bridge > refuses relative paths and empty roots [0.04ms]
+(pass) sandbox request bridge > refuses reserved, secret-shaped, and malformed environment entries [0.08ms]
+(pass) sandbox request bridge > drops reserved and secret-shaped names instead of aborting a shell environment [0.06ms]
+(pass) sandbox request bridge > accepts quoted arguments and refuses invalid identifiers [0.05ms]
+
+test\shell-authorization.test.ts:
+(pass) shell authorization > a denied command never reaches the shell service [623.59ms]
+(pass) shell authorization > a command awaiting approval does not spawn until it is answered [470.88ms]
+(pass) shell authorization > a denied external working directory never reaches the shell service [426.84ms]
+(pass) shell authorization > a rejected external working directory never reaches the shell service [393.59ms]
+(pass) shell authorization > a missing working directory fails before any process starts [433.03ms]
+(pass) command resource granularity > legacy: a launcher payload is part of the approved resource [1.46ms]
+(pass) command resource granularity > native: a launcher payload is part of the approved resource [6.13ms]
+(pass) command resource granularity > records that an always approval is the launcher wildcard, not the payload [14.91ms]
+
+ 40 pass
+ 0 fail
+ 110 expect() calls
+Ran 40 tests across 5 files. [3.20s]
