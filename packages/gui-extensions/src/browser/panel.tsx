@@ -88,6 +88,10 @@ export default function SessionBrowserPane(props: {
   // Who drives the page, as this panel last heard from the backend that enforces it.
   const [control, setControl] = createSignal<"AI_CONTROL" | "USER_CONTROL">("AI_CONTROL")
   const [handing, setHanding] = createSignal(false)
+  // A challenge keeps its notice after the page navigates away, so the person can explicitly
+  // resume instead of the notice disappearing before they can answer it.
+  const [paused, setPaused] = createSignal(false)
+  const [pausedGoogle, setPausedGoogle] = createSignal(false)
 
   const toggleControl = () => {
     const tab = state()
@@ -114,6 +118,54 @@ export default function SessionBrowserPane(props: {
     return authenticationChallenge(tab.url) || verificationChallenge(tab.url)
   })
 
+  // A verification challenge gets its own notice and its own controls, so resuming is a deliberate
+  // answer to a completed check instead of the ordinary "take control" toggle.
+  const verification = createMemo(() => {
+    const tab = state()
+
+    if (!tab || address() === "") return false
+
+    return verificationChallenge(tab.url)
+  })
+
+  const googleHost = (url: string) => {
+    if (!URL.canParse(url)) return false
+
+    return /^accounts\.google\.[a-z.]+$|^www\.google\.[a-z.]+$/i.test(new URL(url).hostname)
+  }
+
+  /** Returns ownership to the AI only once the verification page is no longer showing. */
+  const resumeAutomation = () => {
+    const tab = state()
+
+    if (!tab || handing() || verification()) return
+    setHanding(true)
+    void props.model
+      .control(props.session, "AI_CONTROL", tab.id)
+      .then((result) => {
+        setControl(result.ownership === "USER_CONTROL" ? "USER_CONTROL" : "AI_CONTROL")
+        setPaused(false)
+      })
+      .catch(() => showToast({ title: extension.t("common.requestFailed") }))
+      .finally(() => setHanding(false))
+  }
+
+  /** Stops automation for this tab while leaving the page open for the person. */
+  const cancelAutomation = () => {
+    const tab = state()
+
+    if (!tab || handing()) return
+    setHanding(true)
+    void props.model
+      .control(props.session, "STOPPED", tab.id)
+      .then(() => {
+        setPaused(false)
+        showToast({ title: extension.t("verification.cancelled") })
+      })
+      .catch(() => showToast({ title: extension.t("common.requestFailed") }))
+      .finally(() => setHanding(false))
+  }
+
   // Hand the page to the user once per challenge, so the agent's tools stop while it waits. A
   // navigation away and back is a new challenge; the same page measured again is not.
   // Keyed by the challenged page, so one sign-in hands over once: navigating back to it is a new
@@ -127,7 +179,12 @@ export default function SessionBrowserPane(props: {
     () => {
       const tab = state()
 
-      if (!tab || control() === "USER_CONTROL") return
+      if (!tab) return
+      if (verificationChallenge(tab.url)) {
+        setPaused(true)
+        setPausedGoogle(googleHost(tab.url))
+      }
+      if (control() === "USER_CONTROL") return
       void props.model
         .control(props.session, "USER_CONTROL", tab.id)
         .then((result) => setControl(result.ownership === "USER_CONTROL" ? "USER_CONTROL" : "AI_CONTROL"))
@@ -932,7 +989,66 @@ export default function SessionBrowserPane(props: {
           {error()}
         </div>
       </Show>
-      <Show when={challenge()}>
+      <Show when={paused() || verification()}>
+        <div
+          data-slot="browser-verification-required"
+          role="alert"
+          aria-live="assertive"
+          class="shrink-0 flex flex-wrap items-center gap-2 px-3 py-2 border-b-[0.5px] border-v2-border-border-muted bg-v2-background-bg-layer-02"
+        >
+          <Icon name="shield" class="shrink-0 text-v2-state-fg-warning" />
+          <div class="min-w-0 flex-1 basis-64">
+            <p class="text-12-regular text-v2-text-text-base">
+              {extension.t(pausedGoogle() ? "verification.required.google" : "verification.required.generic")}
+            </p>
+            <p class="mt-0.5 text-[11px] text-v2-text-text-muted">
+              {extension.t(control() === "AI_CONTROL" ? "verification.waiting" : "auth.waiting")}
+            </p>
+          </div>
+          <Button
+            variant="outline"
+            size="small"
+            data-action="verification-open"
+            disabled={!state()}
+            onClick={() => {
+              const tab = state()
+              if (tab) props.model.focusTab(props.session, tab.id)
+            }}
+          >
+            {extension.t("verification.open")}
+          </Button>
+          <Button
+            variant="danger"
+            size="small"
+            data-action="verification-resume"
+            disabled={!state() || handing() || verification()}
+            onClick={resumeAutomation}
+          >
+            {extension.t("verification.resume")}
+          </Button>
+          <Tooltip placement="top" value={extension.t(reachable() ? "external.open" : "external.unavailable")}>
+            <Button
+              variant="outline"
+              size="small"
+              data-action="verification-external"
+              disabled={!reachable()}
+              onClick={() => system.openExternal(address())}
+            >
+              {extension.t("external.open")}
+            </Button>
+          </Tooltip>
+          <Button
+            variant="outline"
+            size="small"
+            data-action="verification-cancel"
+            disabled={!state() || handing()}
+            onClick={cancelAutomation}
+          >
+            {extension.t("verification.cancel")}
+          </Button>
+        </div>
+      </Show>
+      <Show when={challenge() && !verification()}>
         <div
           data-slot="browser-auth-required"
           role="status"
@@ -940,7 +1056,12 @@ export default function SessionBrowserPane(props: {
           class="shrink-0 flex items-center gap-2 px-3 py-1.5 border-b-[0.5px] border-v2-border-border-muted bg-v2-background-bg-layer-02"
         >
           <Icon name="lock" class="shrink-0 text-v2-icon-icon-muted" />
-          <span class="min-w-0 flex-1 text-12-regular text-v2-text-text-base">{extension.t("auth.required")}</span>
+          <span class="min-w-0 flex-1 text-12-regular text-v2-text-text-base">
+            {extension.t("auth.required")}
+            <span class="ml-1 text-v2-text-text-muted">
+              {extension.t(control() === "AI_CONTROL" ? "auth.waiting" : "control.return")}
+            </span>
+          </span>
           <Tooltip placement="top" value={extension.t(reachable() ? "external.open" : "external.unavailable")}>
             <Button
               variant="outline"
