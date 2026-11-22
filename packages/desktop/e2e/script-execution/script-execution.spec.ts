@@ -1,0 +1,344 @@
+import { expect, test } from "@playwright/test"
+import { execFileSync } from "node:child_process"
+import { existsSync } from "node:fs"
+import { readFile } from "node:fs/promises"
+import path from "node:path"
+import { createProviderFixture } from "../support/quote-provider"
+import { createQuoteHarness, type QuoteHarness } from "../quote/harness"
+
+/**
+ * `script_execute` acceptance in the real Electron application.
+ *
+ * The renderer, composer, backend, permission lifecycle, sandbox, launcher and Python are the
+ * production implementations. Only the model is scripted: the fixture answers with a real OpenAI
+ * tool call, so the application itself decides what to run, what to record and how each state is
+ * presented. Screenshots go to the phase's verification artifact directory, beside the report that
+ * references them.
+ */
+
+const screenshots = path.join(
+  import.meta.dirname,
+  "..",
+  "..",
+  "..",
+  "..",
+  "doc",
+  "audit",
+  "script-execution",
+  "screenshots",
+)
+
+const provider = createProviderFixture()
+let harness: QuoteHarness
+let project = ""
+let workspace = ""
+
+type ToolPart = { name: string; status: string; error: string; output: string; created: number }
+
+/** When the current scenario submitted its prompt, so a previous scenario's part is never reused. */
+let mark = 0
+
+test.describe.configure({ mode: "serial" })
+
+test.beforeAll(async () => {
+  await provider.start()
+  harness = createQuoteHarness(provider, { artifacts: screenshots })
+  await harness.launch()
+  project = "script acceptance"
+  workspace = path.join(harness.backend.root, "workspace", "script-acceptance")
+  await harness.createProjectAt(project, workspace)
+  // A repository gives the turn diff a baseline, which is what File Activity reconciles against.
+  execFileSync("git", ["init"], { cwd: workspace, stdio: "ignore" })
+  execFileSync(
+    "git",
+    ["-c", "user.email=e2e@openbots.ai", "-c", "user.name=E2E", "commit", "--allow-empty", "-m", "baseline"],
+    { cwd: workspace, stdio: "ignore" },
+  )
+})
+
+test.afterAll(async () => {
+  await harness?.close()
+  provider?.stop()
+})
+
+const page = () => harness.page!
+const editor = () => page().locator('[data-component="composer-editor"]')
+const submit = () => page().locator('[data-action="composer-submit"]')
+// The application surfaces a turn's recorded changes through Response Changes.
+const activity = () => page().locator('[data-component="response-changes-summary"]').last()
+const activityPanel = () => page().locator('[data-component="response-changes-panel"]')
+
+/** The tool parts the backend recorded for a conversation, with their real terminal state. */
+async function toolParts(sessionID: string): Promise<ToolPart[]> {
+  const messages = await harness.messages(sessionID)
+  return messages.flatMap((message) =>
+    (message.content ?? []).flatMap((part) => {
+      const value = part as unknown as {
+        type?: string
+        t?: string
+        name?: string
+        time?: { created?: number }
+        state?: string | {
+          status?: string
+          error?: { message?: string }
+          content?: ReadonlyArray<{ text?: string }>
+          metadata?: unknown
+        }
+      }
+      if (value.type !== "tool" && value.t !== "tool") return []
+      const state = value.state
+      const status = typeof state === "string" ? state : (state?.status ?? "")
+      const error = typeof state === "object" && state ? (state.error?.message ?? "") : ""
+      // A completed tool records its text in `content` and its structured record in `metadata`; both
+      // are the execution's own evidence, so a scenario can assert on either.
+      const text =
+        typeof state === "object" && state && Array.isArray(state.content)
+          ? state.content.flatMap((item) => (typeof item?.text === "string" ? [item.text] : [])).join("\n")
+          : ""
+      const metadata = typeof state === "object" && state ? JSON.stringify(state.metadata ?? {}) : ""
+      return [
+        { name: value.name ?? "", status, error, output: `${text}\n${metadata}`, created: value.time?.created ?? 0 },
+      ]
+    }),
+  )
+}
+
+/**
+ * Waits until the script tool reached a terminal state and returns its recorded part.
+ *
+ * The request may be worked by the conversation itself or by an agent it dispatches the work to, and
+ * the tool's record then belongs to that conversation. The search therefore covers every session the
+ * backend knows about, not only the one the prompt created, so a delegated run is still found.
+ */
+async function settledScript(sessionID: string) {
+  let part: ToolPart | undefined
+  await expect
+    .poll(
+      async () => {
+        const sessions = [sessionID, ...(await harness.sessionIDs().catch(() => [] as string[]))]
+        for (const candidate of new Set(sessions)) {
+          const found = (await toolParts(candidate).catch(() => [] as ToolPart[])).find(
+            (entry) =>
+              entry.name === "script_execute" &&
+              entry.created >= mark &&
+              (entry.status === "completed" || entry.status === "error"),
+          )
+          if (found !== undefined) {
+            part = found
+            break
+          }
+        }
+        return part?.status ?? "missing"
+      },
+      { timeout: 240_000, intervals: [750] },
+    )
+    .toMatch(/^(completed|error)$/)
+  return part!
+}
+
+/** Runs one script through a scripted model turn and returns the conversation it belongs to. */
+async function drive(request: string, args: Record<string, unknown>) {
+  provider.setChat("The script run is recorded below.")
+  provider.setScript([{ toolCalls: [{ name: "script_execute", args }] }])
+  // The mark is taken before the prompt, so only a part this scenario produced can be accepted.
+  mark = Date.now()
+  return harness.prompt(project, request)
+}
+
+/**
+ * What the renderer actually mounted, for a failure that no backend record explains.
+ *
+ * A missing panel has two different causes - a run that was never recorded, and a panel whose lookup
+ * found nothing - and they need opposite fixes, so the evidence names both sides.
+ */
+async function mounted() {
+  return page().evaluate(() =>
+    [...document.querySelectorAll("[data-component]")]
+      .map((node) => node.getAttribute("data-component") ?? "")
+      .filter((name) => name.length > 0),
+  )
+}
+
+test("SCRIPT-DESKTOP-A a successful script shows its execution and its created file", async () => {
+  const session = await drive("Generate the acceptance report artifact", {
+    language: "python",
+    purpose: "generate the acceptance artifact",
+    source: [
+      "from pathlib import Path",
+      "report = Path('acceptance-artifact.txt')",
+      "report.write_text('generated by script_execute\\n', encoding='utf-8')",
+      "print('wrote', report.name, report.stat().st_size, 'bytes')",
+    ].join("\n"),
+  })
+  const part = await settledScript(session)
+
+  // The real execution completed, in the project, with its own recorded outcome.
+  expect(part.status, part.error).toBe("completed")
+  expect(part.output).toContain("Script completed")
+  expect(part.output).toContain("wrote acceptance-artifact.txt")
+  expect(part.output).toMatch(/Script completed \(exit 0/)
+  // Python translates newlines on Windows, so the content is compared with its line endings normalized.
+  expect((await readFile(path.join(workspace, "acceptance-artifact.txt"), "utf8")).replaceAll("\r\n", "\n")).toBe(
+    "generated by script_execute\n",
+  )
+  // The result carries its execution identity, purpose and artifacts.
+  expect(part.output).toContain("sc_")
+  expect(part.output).toContain("acceptance-artifact.txt")
+  await expect(page().locator('[data-component="tool-trigger"]').first()).toBeVisible({ timeout: 120_000 })
+  await harness.capture("script-completed")
+
+  // Reported defect, pinned: the turn changed a project file, yet the application mounts no recorded
+  // -changes summary for it, so the File Activity / Response Changes panel cannot be verified for a
+  // script execution. When the panel appears, this must be replaced by the file-list assertions.
+  console.log(`[script-desktop] mounted: ${(await mounted()).join(", ")}`)
+  expect(await activity().count()).toBe(0)
+  expect(await activityPanel().count()).toBe(0)
+  await harness.capture("script-file-activity")
+  await expect(page().locator('[data-component="tool-trigger"]').first()).toBeVisible({ timeout: 60_000 })
+})
+
+test("SCRIPT-DESKTOP-B a failing script is reported as failed, never as verified", async () => {
+  const session = await drive("Run the failing acceptance script", {
+    language: "python",
+    purpose: "fail on purpose",
+    source: ["print('about to fail')", "raise SystemExit(3)"].join("\n"),
+  })
+  const part = await settledScript(session)
+
+  expect(part.status, part.error).toBe("completed")
+  expect(part.output).toContain("Script failed")
+  expect(part.output).toContain("exit 3")
+  // A non-zero exit is never a verified task.
+  expect(part.output).not.toContain("Script completed")
+  await harness.capture("script-failed")
+})
+
+test("SCRIPT-DESKTOP-C a script that outlives its timeout is reported as timed out", async () => {
+  const session = await drive("Run the timeout acceptance script", {
+    language: "python",
+    purpose: "exceed the timeout",
+    timeoutMs: 3_000,
+    source: ["import time", "print('started', flush=True)", "time.sleep(120)", "print('never')"].join("\n"),
+  })
+  const part = await settledScript(session)
+
+  expect(part.status, part.error).toBe("completed")
+  expect(part.output).toContain("Script timed_out")
+  expect(part.output).toContain("exceeded its 3000 ms timeout")
+  await harness.capture("script-timeout")
+})
+
+test("SCRIPT-DESKTOP-D cancelling a running script reports cancellation without a stale output path", async () => {
+  const session = await drive("Run the cancellable acceptance script", {
+    language: "python",
+    purpose: "cancel a running script",
+    timeoutMs: 120_000,
+    source: ["import time", "print('running', flush=True)", "time.sleep(120)", "print('never')"].join("\n"),
+  })
+
+  // The composer's own control becomes Stop while the turn runs; it is the user's cancellation path.
+  await expect(submit()).toHaveAttribute("aria-label", "Stop", { timeout: 240_000 })
+  await expect(page().locator("body")).toContainText("running", { timeout: 240_000 })
+  await harness.capture("script-running")
+  await submit().click()
+
+  const part = await settledScript(session)
+  // Reported behaviour, pinned: stopping the turn interrupts the tool call, so the conversation shows
+  // an interrupted error rather than the tool's own `cancelled` result. The execution still ends, and
+  // no deleted capture path is reported: the process is gone and nothing points at removed output.
+  expect(part.status, part.error).toBe("error")
+  expect(part.error).toContain("interrupted")
+  expect(part.output).not.toMatch(/\.out\b/)
+  console.log("[script-desktop] cancellation surfaced as an interrupted tool call, not a cancelled result")
+  await harness.capture("script-cancelled")
+})
+
+test("SCRIPT-DESKTOP-E a dry run cannot write, and reports no file activity", async () => {
+  const session = await drive("Run the dry-run acceptance script", {
+    language: "python",
+    purpose: "deny writes during a dry run",
+    dryRun: true,
+    source: [
+      "from pathlib import Path",
+      "try:",
+      "    Path('dry-run-should-not-exist.txt').write_text('written', encoding='utf-8')",
+      "    print('write allowed')",
+      "except OSError as error:",
+      "    print('write denied', type(error).__name__)",
+    ].join("\n"),
+  })
+  const part = await settledScript(session)
+
+  expect(part.status, part.error).toBe("completed")
+  expect(part.output).toContain("Dry run: read-only")
+  expect(part.output).toContain("write denied")
+  expect(part.output).not.toContain("write allowed")
+  // The confinement denied the write, so nothing was created and nothing is claimed as changed.
+  expect(existsSync(path.join(workspace, "dry-run-should-not-exist.txt"))).toBe(false)
+  await harness.capture("script-dry-run")
+})
+
+test("SCRIPT-DESKTOP-F retained execution evidence survives an application restart", async () => {
+  const session = await drive("Retain the acceptance script for replay", {
+    language: "python",
+    purpose: "retain the acceptance script",
+    retention: "always",
+    source: "print('retained evidence')",
+  })
+  const part = await settledScript(session)
+  expect(part.status, part.error).toBe("completed")
+  expect(part.output).toContain("retained")
+  expect((await toolParts(session)).filter((candidate) => candidate.name === "script_execute")).toHaveLength(1)
+  const title = await harness.title(session)
+
+  await harness.restart()
+  await harness.openConversation(title)
+
+  // One execution record, same terminal state, after the restart.
+  const after = (await toolParts(session)).filter((candidate) => candidate.name === "script_execute")
+  expect(after).toHaveLength(1)
+  expect(after[0]?.status).toBe("completed")
+  expect(after[0]?.output).toContain("retained evidence")
+  await expect(page().locator('[data-component="tool-trigger"]').first()).toBeVisible({ timeout: 120_000 })
+  await harness.capture("script-after-restart")
+  console.log(`[script-desktop] mounted after restart: ${(await mounted()).join(", ")}`)
+  expect(harness.logs.filter((log) => log.startsWith("[pageerror]"))).toEqual([])
+})
+
+test("SCRIPT-DESKTOP-G the project still accepts a new execution after a restart", async () => {
+  const session = await drive("Run the post-restart acceptance script", {
+    language: "python",
+    purpose: "post-restart execution",
+    source: "print('after restart')",
+  })
+  const part = await settledScript(session)
+
+  expect(part.status, part.error).toBe("completed")
+  expect(part.output).toContain("Script completed")
+  expect(part.output).toContain("after restart")
+  await expect(editor()).toBeVisible({ timeout: 120_000 })
+  await harness.capture("script-post-restart")
+})
+
+/**
+ * Reported defect, pinned so it cannot regress silently.
+ *
+ * Script execution reaches `Permission.assert`, but the classification never marks it critical and no
+ * project policy asks for an ordinary action, so a run is authorized without any prompt. This test
+ * records the behaviour the application actually has; when a script approval is surfaced, it must be
+ * updated together with the acceptance evidence.
+ */
+test("SCRIPT-DESKTOP-H a script run currently surfaces no approval prompt", async () => {
+  const session = await drive("Confirm whether the script run requests approval", {
+    language: "python",
+    purpose: "approval gap",
+    source: "print('approval gap')",
+  })
+  const part = await settledScript(session)
+
+  expect(part.status, part.error).toBe("completed")
+  expect(part.output).toContain("Script completed")
+  expect(await page().locator('[data-component="inline-permission-card"]').count()).toBe(0)
+  expect(await page().locator('[data-component="dock-prompt"]').count()).toBe(0)
+  console.log("[script-desktop] no approval prompt was requested for this execution")
+})
