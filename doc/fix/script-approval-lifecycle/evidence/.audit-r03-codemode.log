@@ -1,0 +1,10 @@
+bun test v1.4.4 (38afee6c8)
+
+test\codemode.test.ts:
+(pass) CodeMode > owns registrations, execute, and catalog materialization [20.26ms]
+(pass) CodeMode > renders Effect numbers in built-in tool signatures as number [8.99ms]
+
+ 2 pass
+ 0 fail
+ 5 expect() calls
+Ran 2 tests across 1 file. [1071.00ms]

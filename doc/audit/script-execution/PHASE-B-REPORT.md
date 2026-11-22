@@ -611,3 +611,54 @@ binary on that host. The current host built the launcher, and sections 20.1–20
 above record the scripts that executed here. This branch supersedes the unresolved
 D04–D06 status in that pass; the `ScriptStore.sweep` PID-reuse correction it added
 is retained.
+
+## 22. WP-R03 verification pass (2026-11-22)
+
+Work package WP-R03 re-verified this Phase B implementation through the registered tool on branch
+`fix/OB-script-approval-lifecycle` (base `origin/main@397d35da`, worktree `.worktrees/OB-script-approval`, host Windows
+10.0.26300 x64, Bun 1.4.4). No production source was changed: this pass was verification, and every change it makes is
+documentation plus evidence. Phase B remains **not accepted**, for the two reasons in §22.5.
+
+### 22.1 Executed
+
+| Suite (from the package directory) | Result |
+| --- | --- |
+| `packages/core`: `test/permission-regression.test.ts` + `test/session-execution.test.ts` | 65 pass, 0 fail, 262 assertions, 2.5 s |
+| `packages/core`: `test/tool-script-execute.test.ts -t "registration"` | 2 pass, 0 fail, 6.6 s |
+| `packages/core`: `test/codemode.test.ts` | 2 pass, 0 fail, 1.1 s |
+| `packages/core`: `test/tool-script-execute.test.ts` (registered tool, live Python) | first six cases pass at 13–100 s each on the branch as-is; the full file cannot finish there |
+| Targeted mutation / OB-ENV / Code Mode / cancellation | cancellation PASS 132 s, Code Mode PASS 148 s, mutation and OB-ENV timed out at 120 s and 150 s |
+| Same full file with the WP-R02 reconcile scoping applied temporarily, then reverted | **26 pass, 0 fail**, 136 assertions, 391.5 s, exit 0, working tree clean afterwards |
+
+### 22.2 The one blocking cost defect, proven not assumed
+
+The Phase B suite is not slow because script execution is slow. Every sandboxed command pays a repository-wide
+`git status` in `ChangeSet.reconcile`, and this host has a repository at the home directory, so a case that runs two
+scripts costs ~90 s. Applying WP-R02's two-file reconcile scoping to the working tree for one run — then removing it —
+moves the mutation case from a 120 s timeout to **34.0 s pass** and the OB-ENV case from a 150 s timeout to
+**31.5 s pass**. Nothing was committed; the point is that the two behaviours are correct and the cost is elsewhere. With the
+same temporary application the complete registered-tool file passes **26/26 in 391.5 s**, including containment, network
+denial, timeout, cancellation, concurrency, mutation, OB-ENV and Code Mode.
+
+### 22.3 What is verified, what is not
+
+- **Verified on this host:** cancellation terminalizes the pending approval and its audit row; late, duplicate and
+  stale replies are refused; approval correlation is `sessionID:callID`; the approved digest is the executed digest;
+  Code Mode goes through the same registry, approval and evidence; OB-ENV values reach the process only by granted name
+  and are redacted from preview, metadata and capture; timeouts, failures and cancellations stay distinct.
+- **Not verified here:** real-process crash recovery (the recovery spec's worker does not exit — A11), the mandatory
+  security gate's full run (blocked by the same cost defect), the 50–100-cycle stress thresholds, macOS and Linux
+  (no hosts), a packaged build of the branch HEAD, and four production UI surfaces (To-Do checklist, Execution History,
+  Security Audit, Task Replay).
+
+### 22.4 Evidence added by this pass
+
+`doc/fix/script-approval-lifecycle/`: `DEFECT-TRACKER.md` (SC-01…SC-14), `APPROVAL-LIFECYCLE.md`,
+`SCRIPT-INTEGRITY.md`, `SECURITY-TEST-MATRIX.md`, `CRASH-RECOVERY-REPORT.md`, `OB-ENV-INTEGRATION.md`,
+`CODEMODE-INTEGRATION.md`, `PRODUCTION-UI-EVIDENCE.md`, `CROSS-PLATFORM.md`, and the raw logs under `evidence/`.
+
+### 22.5 Acceptance decision
+
+Phase B stays **not accepted**. Two gates are mandatory and neither is green: real-process crash recovery, and the full
+security regression suite. Both are blocked by infrastructure this branch cannot fix inside its own scope — A11 and the
+unmerged WP-R02 reconcile scoping — and a blocked gate is reported as blocked, never as passed.
