@@ -10,7 +10,7 @@ blocked or unexecuted stage is never counted as passed.
 | --- | --- | --- | --- | --- |
 | 1 | Environment preflight | **FAILED** | `bun run doctor` — 18 checks, 14 pass, 2 warn, 2 fail (`pwsh`, `rg`) | `evidence/environment.md` |
 | 2 | Dependency verification | **PASSED** | `bun install --frozen-lockfile --dry-run` + `bun run verify:vendor` | `evidence/deps.out` |
-| 3 | Lint | **BLOCKED** | oxlint panicked before linting: fixed-size allocator pool, insufficient memory (ENV-05) | `evidence/oxlint.log` |
+| 3 | Lint | **BLOCKED** | oxlint panicked before linting: fixed-size allocator pool, insufficient memory (ENV-05); `--threads=1` on one file panicked too | `evidence/oxlint.log`, `evidence/oxlint-single-file-threads1.log` |
 | 4 | Type checking | **BLOCKED** | `turbo typecheck:tsc --concurrency=1`: 26/28 tasks passed; `@openbots/core` compiler OOM (`errno=1455`) | `evidence/typecheck.log` |
 | 5 | Unit tests | **NOT RUN** (full) | Targeted suites only: `@openbots/script` 137 pass; ripgrep resolver 36 pass/4 skip | `evidence/script-tests.log`, `evidence/ripgrep-binary.log` |
 | 6 | Integration tests | **FAILED** | task + event-feed 13 pass; session-create 1 pass/1 fail (POSIX path fixture on Windows); search resolver pass | `evidence/integration-*.log`, `evidence/session-create-alone.log` |

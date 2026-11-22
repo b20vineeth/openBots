@@ -57,7 +57,7 @@ or deletes a file.
 | Need | Supported lever |
 | --- | --- |
 | Fewer parallel packages | `bun run verify:local --concurrency=1` (or `--sequential`) |
-| Fewer oxlint threads (allocator panic) | `OPENBOTS_OXLINT_THREADS=1 bun run verify:local --group check` |
+| oxlint allocator panic | **no thread lever works**: `--threads=1` on a single file still panicked at 2.6 GiB free. Free memory or use a larger host |
 | Explicit heap for Node build steps | `OPENBOTS_BUILD_MEMORY_MB=4096` |
 | Longer per-command budget | `bun run verify:local --timeout=3600` |
 | Fewer Bun test workers in one package | `bun test --concurrency=<n>` when invoking the suite directly |

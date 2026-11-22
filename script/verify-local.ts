@@ -103,17 +103,20 @@ const USAGE = `bun run verify:local [options]
   --timeout=<seconds>   per-command timeout (default 1800; a timeout is BLOCKED, never FAILED)
 
 Environment:
-  OPENBOTS_OXLINT_THREADS      limit oxlint threads (its allocator panics on a low-memory host)
   OPENBOTS_BUILD_MEMORY_MB     NODE_OPTIONS heap budget for Node-based build steps
-  OPENBOTS_TURBO_CONCURRENCY   default for --concurrency
+  OPENBOTS_TURBO_CONCURRENCY   default for --concurrency (typecheck reads it through script/typecheck.ts)
   OPENBOTS_VERIFY_TIMEOUT      default for --timeout
+
   --json <path>         write the JSON report here (default .audit/verify-local.json)
   --markdown <path>     write the Markdown report here (default: the JSON path with .md)
   --list                print the stage table and exit
 
 Stages: ${STAGES.map((stage, index) => `${index + 1} ${stage}`).join(", ")}.
 Core groups are mandatory by default; extended groups are mandatory when --all or --group selects them.
-A blocked or skipped mandatory step exits 2, never 0.`
+A blocked or skipped mandatory step exits 2, never 0.
+
+A low-memory oxlint panic is not tunable with its --threads flag: a measured single-file run with one thread
+still panicked. It needs free memory or a larger host.`
 
 const args = process.argv.slice(2)
 if (args.includes("--help") || args.includes("-h")) {
@@ -245,18 +248,6 @@ const heapEnv = (): Record<string, string> =>
 const turbo = (task: string, extra: string[]) => ["turbo", task, ...extra, `--concurrency=${context.concurrency}`]
 
 const noPlaywright = { blocked: "no Playwright browsers; run `bunx playwright install chromium`" }
-// `bun run lint` runs oxlint, the GUI ast-grep rules and the SDK docs check. oxlint's fixed-size allocator
-// pool panics on a low-memory host at its default thread count, and `--threads` is its supported lever, so an
-// explicit budget runs the same three commands with that limit instead of dropping any of them.
-const lintCommands = (): Command[] => {
-  const threads = process.env.OPENBOTS_OXLINT_THREADS
-  if (threads === undefined) return [{ file: "bun", args: ["run", "lint"], env: heapEnv() }]
-  return [
-    { file: "bun", args: ["x", "oxlint", `--threads=${threads}`], env: heapEnv() },
-    { file: "bun", args: ["x", "ast-grep", "scan", "-c", "script/ast-grep/gui-extensions/sgconfig.yml"], env: heapEnv() },
-    { file: "bun", args: ["script/sdk-docs.ts"], env: heapEnv() },
-  ]
-}
 const cliDist = () => {
   const target = `cli-${context.platform === "win32" ? "windows" : context.platform}-${process.arch}`
   const binary = join("packages", "cli", "dist", target, "bin", context.platform === "win32" ? "openbots.exe" : "openbots")
@@ -293,7 +284,9 @@ const steps: Step[] = [
     group: "check",
     title: "Lint (oxlint, ast-grep GUI rules, SDK docs)",
     source: "check.yml / typecheck",
-    plan: lintCommands,
+    // `bun run lint` carries oxlint's `OPENBOTS_OXLINT_THREADS` lever, so the pipeline passes the environment
+    // through instead of duplicating the three-command chain.
+    plan: () => [{ file: "bun", args: ["run", "lint"], env: heapEnv() }],
   },
   {
     id: "lint-changed",

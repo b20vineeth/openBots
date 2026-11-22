@@ -1,0 +1,23 @@
+$ bun script/lint.ts
+
+thread 'tokio-rt-worker' (25648) panicked at crates\oxc_allocator\src\pool\fixed_size.rs:170:18:
+Insufficient memory to create fixed-size allocator pool
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+ 6 | // otherwise makes a pre-push or CI check fail before linting anything. Unset keeps oxlint's own default, so
+ 7 | // CI behaviour is unchanged.
+ 8 | import { $ } from "bun"
+ 9 | 
+10 | const threads = process.env.OPENBOTS_OXLINT_THREADS
+11 | await $`bunx oxlint ${threads === undefined ? [] : [`--threads=${threads}`]}`
+                    ^
+ShellError: Failed with exit code 9
+ exitCode: 9,
+   stdout: "",
+   stderr: "\nthread 'tokio-rt-worker' (25648) panicked at crates\\oxc_allocator\\src\\pool\\fixed_size.rs:170:18:\nInsufficient memory to create fixed-size allocator pool\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n",
+
+      at new ShellPromise (75:16)
+      at BunShell (194:35)
+      at D:\app\proj\openbots-dev\.worktrees\OB-repo-verification\script\lint.ts:11:7
+
+Bun v1.4.4 (Windows x64)
+error: script "lint" exited with code 1

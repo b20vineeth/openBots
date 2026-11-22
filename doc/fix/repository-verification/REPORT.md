@@ -10,7 +10,7 @@ hangs under the sandbox launcher) remains open. Environment stabilization is not
   failure reason and remediation for 18 checks derived from repository configuration.
 - Extended the existing `verify:local` mirror (no second framework) into the twelve required stages, with
   PASSED/FAILED/BLOCKED/SKIPPED/NOT RUN classification, per-command timeouts, out-of-memory diagnostics,
-  configurable concurrency and both Markdown and JSON reports.
+  configurable turbo concurrency and both Markdown and JSON reports.
 - Found and fixed a real gap in the local mirror: CI builds the Windows confinement launcher before the
   security gate, but `verify:local` did not. Without it, 40 sandbox cases failed and looked like product
   defects. With it, those cases pass; `tool-shell` then hangs, which is a distinct P0.
@@ -72,7 +72,8 @@ hangs under the sandbox launcher) remains open. Environment stabilization is not
 | `packages/script/test/environment-doctor.test.ts` | 13 new tests covering version rules, verdict precedence, required fields, port warnings, process attribution, snapshots, `subst` parsing and Markdown |
 | `packages/script/package.json` | Export the doctor module |
 | `script/environment-doctor.ts` | New CLI entry point (`--json`, `--markdown`, `--only`, `--list`) |
-| `script/verify-local.ts` | Twelve stages, NOT RUN recording, per-command timeout, OOM classification, configurable concurrency, oxlint thread lever, launcher prerequisite, resource cleanup verification, Markdown + JSON reports |
+| `script/verify-local.ts` | Twelve stages, NOT RUN recording, per-command timeout, OOM classification, configurable concurrency, launcher prerequisite, resource cleanup verification, Markdown + JSON reports |
+| `script/typecheck.ts` | `bun run typecheck` wrapper that honors `OPENBOTS_TURBO_CONCURRENCY` (default 3, as CI) |
 | `package.json` | `bun run doctor` script |
 | `doc/fix/repository-verification/*` | This report, defect tracker, environment requirements, baseline failures, verification matrix, branch readiness, release blockers, test evidence and committed logs |
 
@@ -86,7 +87,7 @@ No application source, protocol, schema, test expectation, lockfile, linker or G
 | Electron | `Cannot find module 'electron/package.json'` in the earlier checkout | `44.9.1` resolved; doctor PASS |
 | Sandbox security cases | 40 failures, all `sandbox`/`tool-shell` | `file-access-escape` 17/17, `file-access-path` 20/20, `shell-authorization` 8/8 after the launcher prerequisite was added to the pipeline; `tool-shell` now hangs instead of producing false failures |
 | Verification report | JSON only, 8 groups, four statuses | JSON + Markdown, twelve stages, five statuses including NOT RUN |
-| Out-of-memory failures | Generic nonzero exit | BLOCKED with the memory evidence and the `--concurrency`/heap remediation |
+| Out-of-memory failures | Generic nonzero exit | BLOCKED with the memory evidence, the `--concurrency`/heap remediation, and the measured finding that oxlint's `--threads` does not help |
 | Timeouts | None | Configurable per-command timeout; a timeout is BLOCKED, never PASSED |
 | Cleanup | Not verified | Snapshot comparison; no OpenBots resource outlived the run |
 | Process attribution (during development) | 31 unrelated `bun`/`esbuild` children reported as OpenBots-owned | 0; ownership now requires an OpenBots executable |
@@ -130,9 +131,10 @@ status and per-branch evidence, is in `BRANCH-READINESS.md`. No branch was merge
 
 | Field | Value |
 | --- | --- |
-| Commit SHA | recorded in the hand-off message after the push |
+| Feature commit | `38149ef6e7adc530895e7c15bc5dc9ae51321546` (followed on the same branch by the documentation/tooling follow-up commit) |
+| Push status | **BLOCKED**: the mandatory Husky `pre-push` hook runs `bun run check`, and oxlint panics before linting (ENV-05). `--no-verify` was not used |
 | Branch comparison | `https://github.com/b20vineeth/openBots/compare/main...fix/OB-repository-verification-stability` |
-| Pull request | not created automatically; `gh` is unavailable (ENV-12). The comparison URL is provided instead |
+| Pull request | not created; `gh` is unavailable (ENV-12) and the branch could not be pushed. The comparison URL is provided instead |
 
 ## 11. Recommended next work package
 

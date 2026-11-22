@@ -27,6 +27,9 @@ Raw logs are committed under `doc/fix/repository-verification/evidence/`.
 | 15 | `bun run test:security -- --only sandbox` (launcher present) | 2 (BLOCKED) | 45 cases: **43 pass**, 0 fail, 2 skip; `tool-shell` produced **no verdict** and timed out at 300 s | 308.6 s | `evidence/security-sandbox-rerun.log`, `…-report.md` |
 | 16 | `cd packages/core && bun test test/tool-shell.test.ts -t "keeps non-zero exits useful"` | 1 | Single case timed out after 90 s; runner reported `killed 1 dangling process` | 91.1 s | `evidence/tool-shell-focused.log` |
 | 17 | `bun script/verify-local.ts --group cleanup` | 0 | Stage 12 PASSED: no new OpenBots process, temporary directory or sandbox drive appeared | < 10 s | `evidence/cleanup.out`, `evidence/cleanup.md` |
+| 18 | `OPENBOTS_OXLINT_THREADS=1 bun run lint` | 1 | oxlint still panicked through the wrapper at 2.6 GiB free; the wrapper was reverted | < 5 s | `evidence/oxlint-threads1.log` |
+| 19 | `bunx oxlint --threads=1 packages/script/src/environment-doctor.ts` | 127 | Same panic with the thread lever on a **single file**: `--threads` does not prevent the allocator failure | < 2 s | `evidence/oxlint-single-file-threads1.log` |
+| 20 | `script/typecheck.ts` | not run end to end | The wrapper passes the same `--concurrency` flag exercised manually in row 5; it was type-checked, not executed as the full run | — | — |
 
 ## 2. Not executed
 
@@ -45,6 +48,8 @@ Raw logs are committed under `doc/fix/repository-verification/evidence/`.
 
 - The doctor detects the two absent prerequisites (`pwsh`, `rg`) and the two resource warnings without
   touching the host.
+- The oxlint panic is **not** mitigable through its documented `--threads` flag on this host; it was measured
+  with one thread on one file. Only free memory or a larger host resolves it.
 - The new pipeline stages execute and write both reports; `deps` and `cleanup` pass end to end.
 - 26 of 28 typecheck tasks pass; the remaining failure is an out-of-memory panic, not a type error — the
   compiler never produced diagnostics.
