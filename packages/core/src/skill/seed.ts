@@ -10,6 +10,10 @@ import { SkillImport } from "./import.js"
 import architecturePatterns from "./seed/architecture-diagram-generator/references/architecture-patterns.md" with { type: "text" }
 import architecture from "./seed/architecture-diagram-generator/SKILL.md" with { type: "text" }
 import buildTestVerification from "./seed/build-test-verification/SKILL.md" with { type: "text" }
+import codebaseJava from "./seed/codebase-java-analysis/SKILL.md" with { type: "text" }
+import codebaseJavaPlaybook from "./seed/codebase-java-analysis/references/spring-java-playbook.md" with { type: "text" }
+import codebaseJavaResultSchema from "./seed/codebase-java-analysis/references/analysis-result-schema.md" with { type: "text" }
+import codebaseJavaTechnology from "./seed/codebase-java-analysis/references/technology-support.md" with { type: "text" }
 import chartTypes from "./seed/chart-generator/references/chart-types.md" with { type: "text" }
 import chart from "./seed/chart-generator/SKILL.md" with { type: "text" }
 import diagramTypes from "./seed/diagram-generator/references/diagram-types.md" with { type: "text" }
@@ -53,6 +57,16 @@ const seeds: ReadonlyArray<Seed> = [
     files: {
       "SKILL.md": chart,
       "references/chart-types.md": chartTypes,
+    },
+  },
+  {
+    id: "codebase-java-analysis",
+    title: "Codebase & Java Analysis",
+    files: {
+      "SKILL.md": codebaseJava,
+      "references/analysis-result-schema.md": codebaseJavaResultSchema,
+      "references/spring-java-playbook.md": codebaseJavaPlaybook,
+      "references/technology-support.md": codebaseJavaTechnology,
     },
   },
   {
