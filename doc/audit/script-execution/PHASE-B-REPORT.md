@@ -448,3 +448,65 @@ instance's resources without touching a live one. Phase B is still **not fully a
 execution has no approval gate, its file activity is not surfaced by the Response Changes panel, a
 cancellation is presented as an interruption, and re-execution after a hard crash is unverified. Phase C
 language adapters must not start before those are closed.
+
+## 18. Blocker 1 root cause (investigated while gating Phase C)
+
+Blocker 1 in section 15 was "script execution is not approval-gated". The cause is now identified
+precisely, and it is two defects rather than one.
+
+### 18.1 The script body is not classified at all
+
+The tool already routes its authorization through the shell gate
+(`ShellAuthorize.prepare`, `packages/core/src/shell/authorize.ts`), passing `action: "shell"` with
+`metadata: { kind: "script_execute", command: <the whole source> }`. The gate asks the critical-action
+classifier about that metadata, and the classifier tokenizes `command` as if it were a shell command.
+A script's first word is `import` — not an executable — so it yields no category:
+
+```
+$ bun .cls-probe.ts          # CriticalAction.classify + RiskAssessment.assess
+benign    undefined low      # import csv ... print(len(rows))
+deletes   undefined low      # import shutil; shutil.rmtree('build')
+shellish  undefined low      # echo hi > out.txt
+```
+
+An unclassified request is not critical, so nothing asks and the script runs. A source that deletes a
+directory is therefore rated exactly like one that reads a CSV.
+
+### 18.2 Classifying it blocks the tool, because the prompt never renders
+
+Treating the script body as arbitrary code (`categories: ["destructive_shell"], unknown: true`, risk
+`high`, never permanently approvable) is the correct classification, and its regression passed:
+
+```
+(pass) RiskAssessment > treats a staged script as code that is never auto-approved
+22 pass / 0 fail for permission-risk.test.ts
+```
+
+With that classification in place, SCRIPT-DESKTOP-H was re-run against the real application and the run
+**hung**: the tool part never reached a terminal state within 240 s
+
+```
+Error: expect(received).toMatch(expected)
+Expected pattern: /^(completed|error)$/
+Received string:  "missing"
+```
+
+and the failing page snapshot contains no `inline-permission-card`, no `dock-prompt` and no
+`permission-body`. A pending request exists on the backend while the renderer shows nothing, so the
+conversation waits forever. The classification change was therefore **reverted**: an ungated but working
+tool is preferable to a tool that blocks with no prompt until the render path is fixed.
+
+### 18.3 What must be fixed, in order
+
+1. Make the pending request render for a script's tool call — the shell tool's own critical requests do
+   render (the existing permission-card suites cover them), so the difference is in this request's
+   shape: `resources: ["script:<hash>"]`, `save: []`, a multi-line `metadata.command`, and the
+   `skipScan` branch of `ShellAuthorize.prepare`. Find why the client's pending-request view does not
+   pick it up before changing how it is classified.
+2. Then apply the classification in 18.2 and turn SCRIPT-DESKTOP-H into "the prompt appears, denying
+   blocks the run, approving runs it".
+3. Then extend the same classification to the per-language checklists in Phase C section 11 (language,
+   runtime executable, hash, arguments, workdir, grants, credentials, timeout).
+
+No Phase C adapter work was started: section 2 of the Phase C brief makes Phase B acceptance a
+prerequisite, and this blocker is exactly that.
