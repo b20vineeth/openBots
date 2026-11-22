@@ -3,6 +3,7 @@ export * as ScriptStore from "./store.js"
 import { createHash, randomUUID } from "node:crypto"
 import { chmod, mkdir, readFile, readdir, realpath, rename, rm, stat, writeFile } from "node:fs/promises"
 import path from "node:path"
+import { ProcessIdentity } from "../sandbox/process-identity.js"
 
 /**
  * Project-scoped artifacts for `script_execute`.
@@ -47,8 +48,12 @@ export type Meta = {
 
 export type Owner = {
   readonly hostPid: number
+  /** When staging happened. An OS process that started after it cannot be this owner. */
   readonly startedAt: number
 }
+
+/** Clock and scheduling slack allowed between a process start and the staging it performed. */
+const IDENTITY_MARGIN_MS = 5_000
 
 export type Written = {
   readonly executionID: string
@@ -162,10 +167,20 @@ export async function remove(data: string, projectID: string, directory: string)
 export async function sweep(
   data: string,
   projectID: string,
-  options: { readonly now?: number; readonly alive?: (pid: number) => boolean } = {},
+  options: {
+    readonly now?: number
+    readonly alive?: (pid: number) => boolean
+    /** The OS-reported start of a live process, used to detect a reused PID. */
+    readonly startedAt?: (pid: number) => number | undefined
+  } = {},
 ) {
   const now = options.now ?? Date.now()
-  const alive = options.alive ?? isAlive
+  const alive = options.alive ?? ProcessIdentity.alive
+  const starts = new Map<number, number | undefined>()
+  const startedAt = (pid: number) => {
+    if (!starts.has(pid)) starts.set(pid, (options.startedAt ?? osStartTime)(pid))
+    return starts.get(pid)
+  }
   const root = base(data, projectID)
   const entries = await readdir(root, { withFileTypes: true }).catch(() => [])
   for (const entry of entries) {
@@ -179,7 +194,13 @@ export async function sweep(
       continue
     }
     if (meta?.owner !== undefined) {
-      if (!alive(meta.owner.hostPid)) await remove(data, projectID, directory)
+      const owner = meta.owner
+      // A live PID is not proof of ownership: Windows and Unix reuse PIDs, and a process that
+      // started after this execution was staged is somebody else. Without an OS start time the
+      // record is kept, because an unknown process is not evidence that the run is abandoned.
+      const abandoned =
+        !alive(owner.hostPid) || (startedAt(owner.hostPid) ?? 0) > owner.startedAt + IDENTITY_MARGIN_MS
+      if (abandoned) await remove(data, projectID, directory)
       continue
     }
     const age = await stat(directory)
@@ -189,14 +210,11 @@ export async function sweep(
   }
 }
 
-/** `EPERM` means the process exists but belongs to another user, which is still alive. */
-function isAlive(pid: number) {
-  try {
-    process.kill(pid, 0)
-    return true
-  } catch (error) {
-    return (error as NodeJS.ErrnoException).code === "EPERM"
-  }
+function osStartTime(pid: number): number | undefined {
+  const started = ProcessIdentity.startTime(pid)
+  if (started === undefined) return undefined
+  const parsed = Date.parse(started)
+  return Number.isNaN(parsed) ? undefined : parsed
 }
 
 function inside(root: string, target: string) {

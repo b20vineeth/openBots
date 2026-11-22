@@ -86,3 +86,16 @@ installer scenario was not executed.
   could not be produced on this host (NSIS `mmap` failure); the installer E2E is
   therefore NOT TESTED.
 - macOS execution is NOT TESTED (no macOS host available).
+
+## 2026-11-22 gate-closure pass
+
+`subst` still shows the fourteen mappings (M:–V: → `D:\`, W:–Z: → old
+`openbots-core-test-*` directories) while the ledger is `[]`. They are not attributable to
+OpenBots from recorded evidence, so none was removed and the pool remains exhausted.
+
+The sandbox cannot execute on this host at all: Smart App Control refuses the unsigned
+launcher (`launcher_blocked`, direct start exits 126). Confinement, containment, network and
+launcher acceptance are therefore **BLOCKED**, not passed. The refusal path itself was
+verified: the command is rejected and there is no unrestricted fallback.
+
+See `doc/audit/security/GATE-CLOSURE-REPORT.md` for the acceptance matrix.

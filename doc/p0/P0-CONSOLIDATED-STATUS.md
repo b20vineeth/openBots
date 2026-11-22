@@ -156,3 +156,24 @@ Session UI evidence (from `packages/session-ui`):
 Still unverified in the desktop UI: modified/deleted files and multiple script
 executions in one turn; the unit model covers those statuses, but no screenshot was
 captured for them. The full eight-test suite is not claimed as a single green run.
+
+## Gate-closure pass on the prior host (main) — host blocker and recovery ownership
+
+Branch `fix/OB-p0-gate-closure`, based on `origin/main` `f2f13afc` (PR #131/#133 already
+merged). Full matrix: `doc/audit/security/GATE-CLOSURE-REPORT.md`.
+
+- The desktop gates cannot run on this host: Smart App Control is enabled
+  (`VerifiedAndReputablePolicyState=1`) and refuses the unsigned launcher
+  (`launcher_blocked`; running `openbots-sandbox.exe` directly exits 126 "Permission
+  denied"). The product fails closed, so no script executed in this pass.
+- SCRIPT-RECOVERY-A was reproduced against latest `main`: before building the launcher it
+  refused with `launcher_missing`; after building it refused with `launcher_blocked`. The
+  script never started, so the reported post-crash re-execution defect could not be
+  exercised here. This is an infrastructure block, not a pass.
+- D04–D06 are superseded by the passing Electron evidence in this branch; that
+  pass recorded them as unresolved only because its host blocked the launcher.
+- New correction, verified at unit level: `ScriptStore.sweep` now detects a reused PID by
+  comparing the recorded staging time with the OS process start time, so an abandoned
+  execution is reclaimed even when its old PID is live again. Unknown start times are kept.
+  `script-store.test.ts` 12 pass / 0 fail; core typecheck clean.
+- No gate is marked complete.

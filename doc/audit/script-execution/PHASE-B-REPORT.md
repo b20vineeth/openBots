@@ -586,3 +586,28 @@ scenario after a cancelled run; each scenario passes when run alone. This is an
 application-state race in the harness and is not claimed as green. Modified/deleted
 files and multiple executions in one turn are covered by the timeline unit model but
 were not captured as desktop screenshots.
+
+## 21. Gate-closure pass on the prior host (main)
+
+## 20. Gate-closure pass (2026-11-22) — desktop blocked, ownership fixed
+
+On the host used for this pass, Smart App Control (`VerifiedAndReputablePolicyState=1`)
+refuses to start the unsigned AppContainer launcher. SCRIPT-RECOVERY-A refused the script
+with `launcher_blocked` and no execution occurred, so none of the scenarios in section 12,
+13 or 17 can be re-run here. This is recorded as an infrastructure block; the tool's
+refusal is the correct fail-closed behaviour.
+
+One recovery defect was corrected independently of the sandbox:
+`ScriptStore.sweep` treated a live PID as the owner without checking when that process
+started. A reused PID therefore stranded an abandoned execution for its retention window.
+The sweep now compares the recorded staging time with the OS process start time and
+reclaims on a mismatch, while keeping records whose start time cannot be read. Covered by
+three new cases in `packages/core/test/script-store.test.ts` (12 pass).
+
+Phase B remains **not accepted**. See `doc/audit/security/GATE-CLOSURE-REPORT.md`.
+
+That pass could not run the launcher because Smart App Control refused the unsigned
+binary on that host. The current host built the launcher, and sections 20.1–20.5
+above record the scripts that executed here. This branch supersedes the unresolved
+D04–D06 status in that pass; the `ScriptStore.sweep` PID-reuse correction it added
+is retained.

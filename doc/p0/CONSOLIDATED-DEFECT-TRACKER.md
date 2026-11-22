@@ -361,3 +361,17 @@ Debugging, Security, Database and Business Analyst agents.
 Evidence: 6 new tests pass, existing skill-registry 12 and Spring parser 7 pass,
 `bun run check` 34/34 (57 s, exit 0). Desktop acceptance, `verify:local --all` and
 macOS are NOT TESTED.
+
+## 12. Gate-closure pass (2026-11-22)
+
+- Base: `origin/main` `f2f13afc`; branch `fix/OB-p0-gate-closure`.
+- Desktop gate blocker: Smart App Control (`VerifiedAndReputablePolicyState=1`) denies the
+  unsigned sandbox launcher (`launcher_blocked`; direct exit 126). Script execution refuses
+  safely; SCRIPT-RECOVERY-A cannot reach the script start. Gate 2 and Phase B are not
+  accepted.
+- Correction VERIFIED at unit level: `ScriptStore.sweep` now detects PID reuse using the OS
+  process start time, so a crashed execution is reclaimed even when its old PID is alive.
+  `script-store.test.ts` 12 pass, 0 fail; core typecheck clean.
+- Drive pool: 14 mappings, ledger `[]`, none removed.
+- macOS NOT TESTED; GitHub Actions remains infrastructure-blocked.
+- Matrix: `doc/audit/security/GATE-CLOSURE-REPORT.md`.

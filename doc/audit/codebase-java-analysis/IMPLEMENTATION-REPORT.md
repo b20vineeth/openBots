@@ -157,4 +157,5 @@ taken in this pass.
 | build-test-verification | shipped |
 | diagram-generator, chart-generator, architecture-diagram-generator | shipped |
 | **codebase-java-analysis** | **shipped in this branch (pending merge)** |
+| **sql-schema-analysis** | **shipped in `feature/OB-sql-schema-analysis` (pending merge)** |
 | dedicated profiling or live-database analysis skills | not planned; out of scope for static analysis |
