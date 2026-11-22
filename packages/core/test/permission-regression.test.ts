@@ -7,6 +7,7 @@ import { LayerNode } from "@openbots/util/effect/layer-node"
 import { Bus } from "@openbots/core/bus"
 import { Location } from "@openbots/core/location"
 import { Permission } from "@openbots/core/permission"
+import { PermissionAudit } from "@openbots/core/permission/audit"
 import { PermissionSaved } from "@openbots/core/permission/saved"
 import { Project } from "@openbots/core/project"
 import { ProjectTable } from "@openbots/core/project/sql"
@@ -20,7 +21,15 @@ import { testEffect } from "./lib/effect"
 
 const it = testEffect(
   AppNodeBuilder.build(
-    LayerNode.group([Database.node, Bus.node, SessionStore.node, PermissionSaved.node, Agent.node, Permission.node]),
+    LayerNode.group([
+      Database.node,
+      Bus.node,
+      SessionStore.node,
+      PermissionSaved.node,
+      PermissionAudit.node,
+      Agent.node,
+      Permission.node,
+    ]),
     [
       Location.node.replace(
         Layer.succeed(Location.Service, Location.Service.of(location({ directory: AbsolutePath.make("/project") }))),
@@ -480,6 +489,89 @@ describe("approval lifecycle", () => {
       expect((yield* Effect.exit(Fiber.join(first.fiber)))._tag).toBe("Failure")
       expect((yield* Effect.exit(Fiber.join(second.fiber)))._tag).toBe("Failure")
       expect(yield* second.service.list()).toEqual([])
+    }),
+  )
+
+  it.effect("terminalizes a pending approval when its execution is cancelled", () =>
+    Effect.gen(function* () {
+      yield* setup()
+      const service = yield* Permission.Service
+      const bus = yield* Bus.Service
+      const answered: string[] = []
+      const unsubscribe = yield* bus.listen((event) =>
+        event.type === Permission.Event.Replied.type
+          ? Effect.sync(() => answered.push((event.data as { requestID: string }).requestID))
+          : Effect.void,
+      )
+      yield* Effect.addFinalizer(() => unsubscribe)
+      const pending = yield* waitForRequest()
+      expect(yield* service.list()).toEqual([pending.request])
+
+      yield* Fiber.interrupt(pending.fiber)
+
+      // Every client removes a prompt when the backend reports it answered. A request that is only
+      // dropped from the pending list leaves the card visible and keeps the conversation blocked,
+      // so the next execution in that session cannot start.
+      expect(answered).toEqual([pending.request.id])
+      expect(yield* service.list()).toEqual([])
+      expect(yield* service.forSession(pending.request.sessionID)).toEqual([])
+      // The audit trail ends the decision it recorded when it asked, instead of leaving the row at
+      // `approval_required` for a prompt nobody can answer any more.
+      const audit = yield* PermissionAudit.Service
+      expect(yield* audit.list({ projectID })).toMatchObject([
+        { requestID: pending.request.id, decision: "cancelled", reason: "approval_cancelled" },
+      ])
+    }),
+  )
+
+  it.effect("refuses an approval that arrives after its execution was cancelled", () =>
+    Effect.gen(function* () {
+      yield* setup()
+      const pending = yield* waitForRequest({ save: ["src/index.ts"] })
+      yield* Fiber.interrupt(pending.fiber)
+
+      // The cancelled execution is gone, so its approval has nothing left to launch and can never
+      // become a standing rule.
+      expect(
+        yield* pending.service.reply({ requestID: pending.request.id, reply: "always" }).pipe(Effect.flip),
+      ).toMatchObject({ _tag: "Permission.NotFoundError" })
+      const saved = yield* PermissionSaved.Service
+      expect(yield* saved.list({ projectID })).toEqual([])
+    }),
+  )
+
+  it.effect("answers one approval submission only once", () =>
+    Effect.gen(function* () {
+      yield* setup()
+      const pending = yield* waitForRequest()
+      yield* pending.service.reply({ requestID: pending.request.id, reply: "once" })
+      // The approved operation runs exactly once, which this join proves.
+      yield* Fiber.join(pending.fiber)
+      // A duplicated submission is the same answer twice: the second finds nothing to answer and
+      // reports it, instead of resolving a second execution.
+      expect(
+        yield* pending.service.reply({ requestID: pending.request.id, reply: "once" }).pipe(Effect.flip),
+      ).toMatchObject({ _tag: "Permission.NotFoundError" })
+      expect(yield* pending.service.list()).toEqual([])
+    }),
+  )
+
+  it.effect("asks and answers a new approval after a cancellation", () =>
+    Effect.gen(function* () {
+      yield* setup()
+      const first = yield* waitForRequest()
+      yield* Fiber.interrupt(first.fiber)
+
+      // The next execution in the same session asks on its own, is answerable, and leaves nothing
+      // pending behind: a cancellation cannot poison the session's approval state.
+      const second = yield* waitForRequest({
+        id: Permission.ID.create("per_next"),
+        resources: ["src/next.ts"],
+      })
+      expect((yield* first.service.list()).map((request) => request.id)).toEqual([Permission.ID.create("per_next")])
+      yield* second.service.reply({ requestID: second.request.id, reply: "once" })
+      yield* Fiber.join(second.fiber)
+      expect(yield* first.service.list()).toEqual([])
     }),
   )
 })
