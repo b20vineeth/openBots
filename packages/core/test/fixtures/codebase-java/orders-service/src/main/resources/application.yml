@@ -1,0 +1,14 @@
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5432/orders
+    username: orders
+    password: ${DB_PASSWORD}
+  datasource:
+    url: jdbc:postgresql://localhost:5432/orders
+
+feature:
+  orders:
+    enabled: true
+
+payment:
+  endpoint: http://payments.internal/charge

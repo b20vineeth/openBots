@@ -343,3 +343,17 @@ See `doc/audit/release/FINAL-READINESS-REPORT.md` for the full matrix and eviden
   D19 macOS are open or not tested.
 - D20 is infrastructure-blocked: all GitHub check runs fail before start with a
   billing annotation.
+
+## Capability addition: built-in Codebase & Java Analysis skill (2026-11-22)
+
+Shipped on `feature/OB-codebase-java-analysis` (see
+`doc/audit/codebase-java-analysis/IMPLEMENTATION-REPORT.md`). It reuses the existing
+Tree-sitter Java/Spring parser, code index, reference resolution, endpoint tool and
+`build_verify`, and adds the missing `code_repository_overview` (Maven/Gradle modules,
+configuration keys and duplicates, values never returned) plus the skill that
+sequences them for the twelve analysis modes. Offered to Coding, Testing, Code Review,
+Debugging, Security, Database and Business Analyst agents.
+
+Evidence: 6 new tests pass, existing skill-registry 12 and Spring parser 7 pass,
+`bun run check` 34/34 (57 s, exit 0). Desktop acceptance, `verify:local --all` and
+macOS are NOT TESTED.

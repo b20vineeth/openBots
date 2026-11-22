@@ -6,6 +6,7 @@ import { Tool } from "@openbots/schema/tool"
 import { FSUtil } from "@openbots/util/fs-util"
 import { Effect, Schema } from "effect"
 import path from "path"
+import { RepositoryOverview } from "../../codebase/overview.js"
 import { CodeIndex } from "../../code-index.js"
 import { CodeIndexSchema } from "../../code-index/schema.js"
 import { FileAccess } from "../../file-access.js"
@@ -816,6 +817,71 @@ export const Plugin = {
               })),
               Effect.mapError(failure("Unable to find Spring Boot endpoints")),
             ),
+        })
+
+        editor.add({
+          name: "repository_overview",
+          options: { namespace, codemode: false },
+          description:
+            "Inventory a Java repository read-only: Maven and Gradle modules plus Spring configuration keys, duplicate keys and \u0024{REFERENCE} names. Configuration values are never returned, and build output, dependency directories and symlinks are skipped.",
+          input: Schema.Struct({
+            maxFiles: Schema.optionalKey(Schema.Number).annotate({
+              description: `Maximum number of files to inspect (default and max ${20_000})`,
+            }),
+          }),
+          output: Schema.Struct({
+            modules: Schema.Array(
+              Schema.Struct({
+                path: Schema.String,
+                kind: Schema.Literals(["maven", "gradle"]),
+                name: Schema.optionalKey(Schema.String),
+              }),
+            ),
+            configs: Schema.Array(
+              Schema.Struct({
+                path: Schema.String,
+                format: Schema.Literals(["properties", "yaml"]),
+                keys: Schema.Array(Schema.String),
+                duplicates: Schema.Array(Schema.String),
+                references: Schema.Array(Schema.String),
+              }),
+            ),
+            truncated: Schema.Boolean,
+            skipped: Schema.Struct({ symlinks: Schema.Number, large: Schema.Number }),
+            unreadable: Schema.Array(Schema.String),
+          }),
+          execute: (input, context) =>
+            Effect.gen(function* () {
+              yield* permission.assert(permissionFor("repository_overview", [location.directory], context))
+              const overview = yield* Effect.sync(() =>
+                RepositoryOverview.analyze({ root: location.directory, maxFiles: input.maxFiles }),
+              )
+              return {
+                output: overview,
+                content: [
+                  `Modules: ${overview.modules.length} (${overview.modules.filter((item) => item.kind === "maven").length} Maven, ${overview.modules.filter((item) => item.kind === "gradle").length} Gradle)${overview.truncated ? ", file walk truncated" : ""}`,
+                  ...overview.modules.map(
+                    (item) => `${item.kind} ${item.path}${item.name === undefined ? "" : ` (${item.name})`}`,
+                  ),
+                  `Configuration files: ${overview.configs.length}`,
+                  ...overview.configs.map(
+                    (item) =>
+                      `${item.path} (${item.format}): ${item.keys.length} keys${item.duplicates.length === 0 ? "" : `, duplicate: ${item.duplicates.join(", ")}`}${item.references.length === 0 ? "" : `, references: ${item.references.join(", ")}`}`,
+                  ),
+                  ...overview.unreadable.map((file) => `Unreadable: ${file}`),
+                  overview.skipped.symlinks === 0 && overview.skipped.large === 0
+                    ? ""
+                    : `Skipped: ${overview.skipped.symlinks} symlinks, ${overview.skipped.large} large files`,
+                ]
+                  .filter((line) => line !== "")
+                  .join("\n"),
+                metadata: {
+                  modules: overview.modules.length,
+                  configs: overview.configs.length,
+                  truncated: overview.truncated,
+                },
+              }
+            }).pipe(Effect.mapError(failure("Unable to inventory the repository"))),
         })
 
         editor.add({
