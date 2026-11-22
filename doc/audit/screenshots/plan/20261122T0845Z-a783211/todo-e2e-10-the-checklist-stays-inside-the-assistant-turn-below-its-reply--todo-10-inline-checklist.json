@@ -1,0 +1,14 @@
+{
+  "testCaseID": "TODO-E2E-10 the checklist stays inside the assistant turn below its reply",
+  "executionID": "0bcf17a0c6512d46058b-12ae720f8c71f3a03944",
+  "commit": "a7832112853911131631064babd34383a95002c4",
+  "platform": "win32-x64",
+  "timestamp": "2026-11-22T08:41:48.496Z",
+  "outcome": "passed",
+  "feature": "plan",
+  "testRunID": "20261122T0845Z-a783211",
+  "file": "doc/audit/screenshots/plan/20261122T0845Z-a783211/todo-e2e-10-the-checklist-stays-inside-the-assistant-turn-below-its-reply--todo-10-inline-checklist.png",
+  "source": "window",
+  "step": "todo-10-inline-checklist",
+  "phase": "step"
+}

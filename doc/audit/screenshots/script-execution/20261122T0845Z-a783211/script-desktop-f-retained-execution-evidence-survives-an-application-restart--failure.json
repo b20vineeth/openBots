@@ -1,0 +1,15 @@
+{
+  "testCaseID": "SCRIPT-DESKTOP-F retained execution evidence survives an application restart",
+  "executionID": "07d5189435cd7700648c-a2ddfcfa6dfa66fd6356",
+  "commit": "a7832112853911131631064babd34383a95002c4",
+  "platform": "win32-x64",
+  "timestamp": "2026-11-22T08:34:21.645Z",
+  "outcome": "failed",
+  "feature": "script-execution",
+  "testRunID": "20261122T0845Z-a783211",
+  "file": "doc/audit/screenshots/script-execution/20261122T0845Z-a783211/script-desktop-f-retained-execution-evidence-survives-an-application-restart--failure.png",
+  "source": "window",
+  "step": "failure",
+  "phase": "failure",
+  "note": "Error: expect(locator).toBeVisible() failed\n\nLocator: locator('[data-component=\"inline-permission-card\"][data-state=\"pending\"]').last()\nExpected: visible\nTimeout: 60000ms\nError: element(s) not found\n\nCall log:\n  - Expect \"toBeVisible\" with timeout 60000ms\n  - waiting for locator('[data-component=\"inline-permission-card\"][data-state=\"pending\"]').last()\n"
+}

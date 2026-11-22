@@ -1,0 +1,44 @@
+[
+  {
+    "testCaseID": "an approved window.open opens a managed popup with browser chrome",
+    "executionID": "237c25f9a8c1b5f30613-f74cd3e52dcd5f7c9380",
+    "commit": "a7832112853911131631064babd34383a95002c4",
+    "platform": "win32-x64",
+    "timestamp": "2026-11-22T08:40:57.715Z",
+    "outcome": "passed",
+    "feature": "browser",
+    "testRunID": "20261122T0845Z-a783211",
+    "file": "doc/audit/screenshots/browser/20261122T0845Z-a783211/an-approved-window-open-opens-a-managed-popup-with-browser-chrome--popup-dark.png",
+    "source": "window",
+    "step": "popup-dark",
+    "phase": "step"
+  },
+  {
+    "testCaseID": "an approved window.open opens a managed popup with browser chrome",
+    "executionID": "237c25f9a8c1b5f30613-f74cd3e52dcd5f7c9380",
+    "commit": "a7832112853911131631064babd34383a95002c4",
+    "platform": "win32-x64",
+    "timestamp": "2026-11-22T08:40:58.096Z",
+    "outcome": "passed",
+    "feature": "browser",
+    "testRunID": "20261122T0845Z-a783211",
+    "file": "doc/audit/screenshots/browser/20261122T0845Z-a783211/an-approved-window-open-opens-a-managed-popup-with-browser-chrome--popup-light.png",
+    "source": "window",
+    "step": "popup-light",
+    "phase": "step"
+  },
+  {
+    "testCaseID": "an approved window.open opens a managed popup with browser chrome",
+    "executionID": "237c25f9a8c1b5f30613-f74cd3e52dcd5f7c9380",
+    "commit": "a7832112853911131631064babd34383a95002c4",
+    "platform": "win32-x64",
+    "timestamp": "2026-11-22T08:40:57.738Z",
+    "outcome": "passed",
+    "feature": "browser",
+    "testRunID": "20261122T0845Z-a783211",
+    "file": "doc/audit/screenshots/browser/20261122T0845Z-a783211/an-approved-window-open-opens-a-managed-popup-with-browser-chrome--popup-page.png",
+    "source": "browser-tab",
+    "step": "popup-page",
+    "phase": "step"
+  }
+]

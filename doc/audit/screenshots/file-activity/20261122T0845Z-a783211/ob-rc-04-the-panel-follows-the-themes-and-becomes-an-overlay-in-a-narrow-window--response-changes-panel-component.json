@@ -1,0 +1,14 @@
+{
+  "testCaseID": "OB-RC-04 the panel follows the themes and becomes an overlay in a narrow window",
+  "executionID": "363fb8842680a5c3390f-5f064c915a1292d4c2f5",
+  "commit": "a7832112853911131631064babd34383a95002c4",
+  "platform": "win32-x64",
+  "timestamp": "2026-11-22T08:40:39.970Z",
+  "outcome": "passed",
+  "feature": "file-activity",
+  "testRunID": "20261122T0845Z-a783211",
+  "file": "doc/audit/screenshots/file-activity/20261122T0845Z-a783211/ob-rc-04-the-panel-follows-the-themes-and-becomes-an-overlay-in-a-narrow-window--response-changes-panel-component.png",
+  "source": "component",
+  "step": "response-changes-panel-component",
+  "phase": "step"
+}
