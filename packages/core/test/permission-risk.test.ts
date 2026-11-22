@@ -26,6 +26,18 @@ const shell = (command: string) =>
     directory: "/project",
   })
 
+const script = (source: string) =>
+  RiskAssessment.assess({
+    action: "shell",
+    resources: ["script:abc"],
+    metadata: {
+      kind: "script_execute",
+      command: source,
+      script: { language: "python", scriptHash: "abc", runtime: "python.exe" },
+    },
+    directory: "/project",
+  })
+
 describe("RiskAssessment", () => {
   test("rates git commands by what they do, not by the tool name", () => {
     expect(shell("git status").level).toBe("low")
@@ -67,6 +79,18 @@ describe("RiskAssessment", () => {
     const blind = RiskAssessment.assess({ action: "shell", resources: ["shell"], directory: "/project" })
     expect(blind.level).toBe("high")
     expect(blind.reasons.join(" ")).toContain("cannot be inspected")
+  })
+
+  test("treats script source as code, never as a low-risk command beginning with import", () => {
+    // A first word of `import` must not turn a deletion into an ordinary shell line.
+    expect(script("import csv\nprint(len(rows))").level).toBe("high")
+    expect(script("import shutil; shutil.rmtree('build')").level).not.toBe("low")
+    expect(script("import shutil; shutil.rmtree('build')").level).toBe("high")
+    expect(script("from pathlib import Path\nPath.home().joinpath('.ssh/id_rsa').read_text()").level).toBe("critical")
+  })
+
+  test("never permits a standing approval for a script", () => {
+    expect(RiskAssessment.permitsPermanent(script("print('hello')").level)).toBe(false)
   })
 
   test("keeps an ordinary operation low", () =>

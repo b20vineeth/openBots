@@ -164,13 +164,13 @@ export function reconcile(input: {
       input.host.unmap(drive)
     }
 
-    const retained = ledger.entries.filter((entry) => {
-      const mapping = mappings.find((candidate) => candidate.drive.toUpperCase() === entry.drive.toUpperCase())
-      return mapping !== undefined && !doomed.has(mapping.drive.toUpperCase())
-    })
-    save(input.ledger, { entries: retained, unreadable: ledger.unreadable })
+    // A removal that did not happen must not also delete the ownership record: re-read the drive
+    // table, keep the entry of a letter that is still mapped, and report only letters that are gone.
+    const remaining = new Set(input.host.list().map((mapping) => mapping.drive.toUpperCase()))
+    const kept = ledger.entries.filter((entry) => remaining.has(entry.drive.toUpperCase()))
+    save(input.ledger, { entries: kept, unreadable: ledger.unreadable })
 
-    return { released: [...doomed], retained: retained.length }
+    return { released: [...doomed].filter((drive) => !remaining.has(drive)), retained: kept.length }
   })
 }
 

@@ -325,3 +325,21 @@ with a `Schema.fromJsonString` decode and `SettingsSelect<Locale>`. `verify:loca
 remaining mirror failures are baseline on `main`: `unit-tests` 3 fails (`public event manifest` durability,
 two `TaskPlan unified status model` cases), `search-core` 19 ripgrep cancellation timeouts (56 pass), and
 `security-suite` 386 pass / 66 skip / 41 `tool-shell` fails.
+
+## P0 final integration verification (2026-11-22)
+
+See `doc/audit/release/FINAL-READINESS-REPORT.md` for the full matrix and evidence.
+
+- D01–D03, D07, D08 and D17 are fixed with regression evidence (SCRIPT-DESKTOP-H,
+  junction containment, `sandbox-drive` 20 pass, challenge-detection 40 pass).
+- D06 is fixed in the backend (`ChangeSet.reconcile` now records files created by
+  scripts and shell commands) but the desktop Response Changes summary still does
+  not mount, so SCRIPT-DESKTOP-A fails.
+- D04 remains open: after a restart the follow-up script tool part stays
+  `running` with `executed: false` and empty metadata while the Session goes idle.
+  The stale-drive reclaim that froze the backend (`subst /d` on a deleted target)
+  is fixed by bounding the call and retaining the ledger entry.
+- D05 cancellation, D10–D16 browser acceptance, D18 Google authentication and
+  D19 macOS are open or not tested.
+- D20 is infrastructure-blocked: all GitHub check runs fail before start with a
+  billing annotation.

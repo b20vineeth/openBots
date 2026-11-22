@@ -260,6 +260,17 @@ describe("live Python execution", () => {
           expect(assertions[0]?.metadata?.kind).toBe("script_execute")
           // Approval carries the source itself, not a preview or a hash.
           expect(assertions[0]?.metadata?.command).toBe("print('hello from python')")
+          // One execution answers one prompt; a script is arbitrary code and never a standing rule.
+          expect(assertions[0]?.save).toEqual([])
+          // The prompt carries the whole plan, so the renderer never has to infer a grant.
+          const plan = assertions[0]?.metadata?.script as Record<string, unknown>
+          expect(plan.language).toBe("python")
+          expect(plan.runtime).toBeTruthy()
+          expect(plan.purpose).toBe("smoke test")
+          expect(plan.filesystem).toBe("project-root")
+          expect(plan.network).toBe("denied-by-confinement")
+          expect(plan.credentials).toEqual([])
+          expect(assertions[0]?.metadata?.summary).toEqual(expect.any(Array))
         }),
       ),
     ),
@@ -899,11 +910,18 @@ describe("live Python execution", () => {
           const outside = yield* Effect.promise(() => fs.mkdtemp(path.join(os.tmpdir(), "openbots-script-outside-")))
           yield* Effect.promise(() => fs.writeFile(path.join(outside, "secret.txt"), "outside-secret"))
           const junction = path.join(root, "escape")
-          const linked = yield* Effect.promise(async () => {
-            const child = Bun.spawn(["cmd", "/c", "mklink", "/J", junction, outside], { stdout: "ignore", stderr: "ignore" })
-            return (await child.exited) === 0
+          // The fixture must really create the junction before containment is asserted; a refusal is
+          // reported with cmd's own message instead of being mistaken for a sandbox result.
+          const link = yield* Effect.promise(async () => {
+            const child = Bun.spawn(["cmd", "/c", "mklink", "/J", junction, outside], {
+              stdout: "pipe",
+              stderr: "pipe",
+            })
+            const code = await child.exited
+            return { code, stderr: await new Response(child.stderr).text() }
           })
-          expect(linked).toBe(true)
+          expect(link.code, `mklink /J failed: ${link.stderr.trim()}`).toBe(0)
+          expect((yield* Effect.promise(() => fs.lstat(junction))).isSymbolicLink()).toBe(true)
           const result = yield* run({
             language: "python",
             source: [
@@ -920,6 +938,8 @@ describe("live Python execution", () => {
           expect(value.exit).toBe(0)
           expect(value.outputPreview).toContain("junction denied")
           expect(value.outputPreview).not.toContain("outside-secret")
+          // Remove the link itself, then the external fixture; removing the link never deletes its target.
+          yield* Effect.promise(() => fs.rm(junction, { force: true }))
           yield* Effect.promise(() => fs.rm(outside, { recursive: true, force: true }))
         }),
       ),

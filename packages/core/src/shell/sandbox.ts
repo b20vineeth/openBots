@@ -73,7 +73,10 @@ export const host: SandboxDrive.Host = {
   map: (drive, directory) =>
     spawnSync("subst", [drive, directory], { stdio: "ignore", windowsHide: true }).status === 0,
   unmap: (drive) => {
-    spawnSync("subst", [drive, "/d"], { stdio: "ignore", windowsHide: true })
+    // `subst <drive> /d` can hang when the mapped directory was already removed (observed on Windows
+    // with a deleted target). Recovery runs on the request path, so an unbounded call would freeze
+    // the whole backend instead of reclaiming one stale letter.
+    spawnSync("subst", [drive, "/d"], { stdio: "ignore", windowsHide: true, timeout: 10_000 })
   },
   verify: (drive, directory) => sameDirectory(drive + path.sep, directory),
 }

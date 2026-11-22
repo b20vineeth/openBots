@@ -3,6 +3,7 @@ import electronPath from "electron"
 import { existsSync, mkdirSync, readFileSync } from "node:fs"
 import path from "node:path"
 import { createIsolatedBackend } from "../support/backend"
+import { allowElectronSandbox } from "../support/electron-access"
 import type { QuoteProvider } from "../support/quote-provider"
 
 /**
@@ -59,6 +60,7 @@ export function createQuoteHarness(provider: QuoteProvider, options: { readonly 
 
   async function launch() {
     await backend.prepare()
+    allowElectronSandbox(path.dirname(String(electronPath)))
     application = await electron.launch({
       executablePath: String(electronPath),
       args: [main, ...backend.args],

@@ -137,12 +137,19 @@ async function settledScript(sessionID: string) {
 }
 
 /** Runs one script through a scripted model turn and returns the conversation it belongs to. */
-async function drive(request: string, args: Record<string, unknown>) {
+async function drive(request: string, args: Record<string, unknown>, options: { approve?: boolean } = {}) {
   provider.setChat("The script run is recorded below.")
   provider.setScript([{ toolCalls: [{ name: "script_execute", args }] }])
   // The mark is taken before the prompt, so only a part this scenario produced can be accepted.
   mark = Date.now()
-  return harness.prompt(project, request)
+  const session = await harness.prompt(project, request)
+  if (options.approve === false) return session
+  // A script is arbitrary code, so every scenario but the approval acceptance itself answers the
+  // prompt the same way a person would before the run can start.
+  const pending = page().locator('[data-component="inline-permission-card"][data-state="pending"]').last()
+  await expect(pending).toBeVisible({ timeout: 60_000 })
+  await pending.getByRole("button", { name: "Allow once", exact: true }).click()
+  return session
 }
 
 /**
@@ -187,12 +194,20 @@ test("SCRIPT-DESKTOP-A a successful script shows its execution and its created f
   await expect(page().locator('[data-component="tool-trigger"]').first()).toBeVisible({ timeout: 120_000 })
   await harness.capture("script-completed")
 
-  // Reported defect, pinned: the turn changed a project file, yet the application mounts no recorded
-  // -changes summary for it, so the File Activity / Response Changes panel cannot be verified for a
-  // script execution. When the panel appears, this must be replaced by the file-list assertions.
+  // The file the run created is real activity: the tool records it and the turn's Response Changes
+  // summary names it. Both halves are asserted, so a backend record without a mounted panel fails.
+  const recorded = (await harness.messages(session))
+    .flatMap((message) => message.content ?? [])
+    .filter((part) => (part as { type?: string }).type === "tool")
+  expect(
+    recorded.some((part) => {
+      const files = (part as { state?: { metadata?: { files?: unknown } } }).state?.metadata?.files
+      return Array.isArray(files) && files.some((file) => (file as { file?: string }).file === "acceptance-artifact.txt")
+    }),
+  ).toBe(true)
+  await expect(activity()).toBeVisible({ timeout: 30_000 })
+  await expect(activity()).toContainText("acceptance-artifact.txt")
   console.log(`[script-desktop] mounted: ${(await mounted()).join(", ")}`)
-  expect(await activity().count()).toBe(0)
-  expect(await activityPanel().count()).toBe(0)
   await harness.capture("script-file-activity")
   await expect(page().locator('[data-component="tool-trigger"]').first()).toBeVisible({ timeout: 60_000 })
 })
@@ -321,24 +336,77 @@ test("SCRIPT-DESKTOP-G the project still accepts a new execution after a restart
 })
 
 /**
- * Reported defect, pinned so it cannot regress silently.
- *
- * Script execution reaches `Permission.assert`, but the classification never marks it critical and no
- * project policy asks for an ordinary action, so a run is authorized without any prompt. This test
- * records the behaviour the application actually has; when a script approval is surfaced, it must be
- * updated together with the acceptance evidence.
+ * Positive and negative acceptance for the approval gate: the prompt appears, nothing runs before it
+ * is answered, denial leaves no side effect, and approval runs the exact script that was shown.
  */
-test("SCRIPT-DESKTOP-H a script run currently surfaces no approval prompt", async () => {
-  const session = await drive("Confirm whether the script run requests approval", {
-    language: "python",
-    purpose: "approval gap",
-    source: "print('approval gap')",
-  })
-  const part = await settledScript(session)
+test("SCRIPT-DESKTOP-H a script run requires approval, and denial prevents every side effect", async () => {
+  const marker = "approval-gate.txt"
+  const pending = () =>
+    page().locator('[data-component="inline-permission-card"][data-state="pending"]').last()
 
-  expect(part.status, part.error).toBe("completed")
-  expect(part.output).toContain("Script completed")
-  expect(await page().locator('[data-component="inline-permission-card"]').count()).toBe(0)
-  expect(await page().locator('[data-component="dock-prompt"]').count()).toBe(0)
-  console.log("[script-desktop] no approval prompt was requested for this execution")
+  // Denial: the prompt is the only thing that happened.
+  const denied = await drive(
+    "Run the approval-gated script",
+    {
+      language: "python",
+      purpose: "prove the approval gate",
+      source: [
+        "from pathlib import Path",
+        `Path(${JSON.stringify(marker)}).write_text('approved', encoding='utf-8')`,
+        "print('ran after approval')",
+      ].join("\n"),
+    },
+    { approve: false },
+  )
+  // The request must be visible to this session before the renderer can show it, so a missing card
+  // has exactly one of two causes and the failure names which one.
+  await expect
+    .poll(
+      async () => {
+        const reply = await harness.client().get(`/api/session/${denied}/permission`)
+        const body = reply.body as { data?: ReadonlyArray<{ id: string }> } | undefined
+        return body?.data?.length ?? 0
+      },
+      { timeout: 60_000, message: "the session exposes the pending script approval" },
+    )
+    .toBeGreaterThan(0)
+  await expect(pending()).toBeVisible({ timeout: 60_000 })
+  // No execution before the answer, so the script's own first statement cannot have run.
+  expect(existsSync(path.join(workspace, marker))).toBe(false)
+  const before = (await toolParts(denied)).find((candidate) => candidate.name === "script_execute")
+  expect(before?.status).toBe("running")
+  expect(before?.output ?? "").not.toContain("Script completed")
+  await harness.capture("script-approval-pending")
+  await pending().getByRole("button", { name: "Reject", exact: true }).click()
+
+  const refused = await settledScript(denied)
+  expect(refused.status).toBe("error")
+  expect(refused.output).not.toContain("Script completed")
+  expect(existsSync(path.join(workspace, marker))).toBe(false)
+  await harness.capture("script-approval-denied")
+
+  // Approval: the same run executes exactly once, and its output is the script's own.
+  const approved = await drive(
+    "Run the approved script",
+    {
+      language: "python",
+      purpose: "run after approval",
+      source: [
+        "from pathlib import Path",
+        `Path(${JSON.stringify(marker)}).write_text('approved', encoding='utf-8')`,
+        "print('ran after approval')",
+      ].join("\n"),
+    },
+    { approve: false },
+  )
+  await expect(pending()).toBeVisible({ timeout: 60_000 })
+  await pending().getByRole("button", { name: "Allow once", exact: true }).click()
+
+  const completed = await settledScript(approved)
+  expect(completed.status, completed.error).toBe("completed")
+  expect(completed.output).toContain("Script completed")
+  expect(completed.output).toContain("ran after approval")
+  expect(await readFile(path.join(workspace, marker), "utf8")).toBe("approved")
+  expect((await page().locator('[data-component="inline-permission-card"][data-state="pending"]').count())).toBe(0)
+  await harness.capture("script-approval-approved")
 })

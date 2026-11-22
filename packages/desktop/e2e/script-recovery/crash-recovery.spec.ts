@@ -123,6 +123,30 @@ async function crash(app: number, backend: number) {
 const backendPid = (harness: QuoteHarness) =>
   (JSON.parse(readFileSync(harness.backend.stateFile, "utf8")) as { pid: number }).pid
 
+/**
+ * Prints which backend the harness is talking to, whether that process is alive, and whether its
+ * HTTP surface answers. A recovery failure is otherwise only a bare `fetch failed`.
+ */
+async function probe(harness: QuoteHarness, label: string) {
+  const registration = JSON.parse(readFileSync(harness.backend.stateFile, "utf8")) as {
+    pid: number
+    url: string
+  }
+  const answer = await fetch(`${registration.url}/api/health`)
+    .then((response) => String(response.status))
+    .catch((error: unknown) => `ERR ${String(error)}`)
+  console.log(
+    `[recovery] ${label} url=${registration.url} pid=${registration.pid} alive=${alive(registration.pid)} probe=${answer}`,
+  )
+}
+
+/** Answers the run's approval prompt the way a person would before the script can start. */
+async function approve(harness: QuoteHarness) {
+  const pending = harness.page!.locator('[data-component="inline-permission-card"][data-state="pending"]').last()
+  await expect(pending).toBeVisible({ timeout: 60_000 })
+  await pending.getByRole("button", { name: "Allow once", exact: true }).click()
+}
+
 test.afterAll(() => {
   provider.stop()
 })
@@ -140,6 +164,7 @@ test("SCRIPT-RECOVERY-A a killed application's abandoned execution is reclaimed 
     { toolCalls: [{ name: "script_execute", args: { language: "python", purpose: "long crash run", source: longRunning("crash-progress.txt") } }] },
   ])
   const session = await harness.prompt("crash", "Run the long crash script")
+  await approve(harness)
 
   // The script is confirmed running by its own heartbeat, not by a spinner.
   expect(await waitFor(() => beat(marker) === "running", 240_000)).toBe(true)
@@ -160,7 +185,9 @@ test("SCRIPT-RECOVERY-A a killed application's abandoned execution is reclaimed 
 
   // Restart on the same isolated profile, exactly as a person would reopen the application.
   await harness.launch()
+  await probe(harness, "after-relaunch")
   await harness.openConversation(await harness.title(session)).catch(() => undefined)
+  await probe(harness, "after-open")
 
   // The production recovery mechanism reclaims the staging directory of the dead instance.
   expect(await waitFor(() => !existsSync(directory), 240_000)).toBe(true)
@@ -179,6 +206,9 @@ test("SCRIPT-RECOVERY-A a killed application's abandoned execution is reclaimed 
     { toolCalls: [{ name: "script_execute", args: { language: "python", purpose: "after recovery", source: "print('recovered')" } }] },
   ])
   const followUp = await harness.prompt("crash", "Run the recovery check script")
+  await probe(harness, "after-prompt")
+  await approve(harness)
+  await probe(harness, "after-approve")
   let part: { status?: string; text?: string } | undefined
   await expect
     .poll(
@@ -230,12 +260,14 @@ test("SCRIPT-RECOVERY-B recovery leaves a second live instance's execution untou
     { toolCalls: [{ name: "script_execute", args: { language: "python", purpose: "owner long run", source: longRunning("owner-progress.txt") } }] },
   ])
   const ownerSession = await owner.prompt("owner", "Run the owner script")
+  await approve(owner)
   expect(await waitFor(() => beat(ownerMarker) === "running", 240_000)).toBe(true)
 
   provider.setScript([
     { toolCalls: [{ name: "script_execute", args: { language: "python", purpose: "survivor long run", source: longRunning("survivor-progress.txt") } }] },
   ])
   await survivor.prompt("survivor", "Run the survivor script")
+  await approve(survivor)
   expect(await waitFor(() => beat(survivorMarker) === "running", 240_000)).toBe(true)
 
   const dead = staged(owner.backend.root)

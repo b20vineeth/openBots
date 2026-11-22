@@ -323,12 +323,23 @@ export const Plugin = {
                         {
                           skipScan: true,
                           action: "shell",
+                          // The resource is the content, not a command line: one approval covers the
+                          // exact script this run will execute. `save` stays empty because a script is
+                          // arbitrary code and is never approved as a standing rule.
                           resources: [`script:${staged.hash}`],
+                          save: [],
                           readOnlyRoots: [staged.directory],
                           metadata: {
                             kind: "script_execute",
                             command: input.source,
                             workdir: target.absolute,
+                            summary: [
+                              `The script is executed by ${path.basename(interpreter.executable)} in ${target.absolute}.`,
+                              dryRun ? "Dry run: the project is read-only." : "The script may change files in this project.",
+                              credentialNames.length === 0
+                                ? "No OB-ENV credentials are granted."
+                                : `OB-ENV credentials: ${credentialNames.join(", ")} (values are never shown).`,
+                            ],
                             script: plan,
                           },
                         },

@@ -10,6 +10,7 @@ export type PermissionCardCategory =
   | "external_directory"
   | "git"
   | "browser"
+  | "script"
   | "mcp"
   | "utcp"
   | "openapi"
@@ -98,6 +99,7 @@ const categoryIcons: Record<PermissionCardCategory, IconProps["name"]> = {
   external_directory: "folder",
   git: "branch",
   browser: "globe",
+  script: "code",
   mcp: "mcp",
   utcp: "plug",
   openapi: "plug",
@@ -125,6 +127,7 @@ const categoryTones: Record<PermissionCardCategory, PermissionCardTone> = {
   external_directory: "warning",
   git: "warning",
   browser: "warning",
+  script: "danger",
   mcp: "info",
   utcp: "info",
   openapi: "info",
@@ -153,6 +156,7 @@ const categoryWarnings: Partial<Record<PermissionCardCategory, string>> = {
   cloud: "session.permission.card.warning.cloud",
   container: "session.permission.card.warning.container",
   security: "session.permission.card.warning.security",
+  script: "session.permission.card.warning.script",
 }
 
 export function permissionCardModel(
@@ -169,20 +173,28 @@ export function permissionCardModel(
     (request.resources.length > 0 ? request.resources.filter((value) => value !== "*").join("\n") : undefined)
   const workdir = stringValue(input.workdir) ?? stringValue(metadata.workdir)
   const category = categoryFor(request, input, critical, first, command)
+  // A script is named for what it is, not for the worst category its source happens to match: the
+  // approval is one plan covering content, runtime, grants and credentials together.
   const titleKey =
-    first === undefined
-      ? `session.permission.card.title.${category}`
-      : (criticalTitles[first] ?? `session.permission.card.title.${category}`)
+    category === "script"
+      ? "session.permission.card.title.script"
+      : first === undefined
+        ? `session.permission.card.title.${category}`
+        : (criticalTitles[first] ?? `session.permission.card.title.${category}`)
   const descriptionKey =
-    first?.startsWith("extension.") === true
-      ? "session.permission.card.description.extension"
-      : `session.permission.card.description.${category}`
+    category === "script"
+      ? "session.permission.card.description.script"
+      : first?.startsWith("extension.") === true
+        ? "session.permission.card.description.extension"
+        : `session.permission.card.description.${category}`
   const warningKey =
-    first === undefined
-      ? categoryWarnings[category]
-      : first.startsWith("extension.")
-        ? "session.permission.card.warning.extension"
-        : `session.permission.inline.warning.${first}`
+    category === "script"
+      ? "session.permission.card.warning.script"
+      : first === undefined
+        ? categoryWarnings[category]
+        : first.startsWith("extension.")
+          ? "session.permission.card.warning.extension"
+          : `session.permission.inline.warning.${first}`
   const notes = [...(options.notes ?? []), ...stringArray(metadata.summary)]
     .map((value) => redactSensitiveText(value))
     .filter((value) => value.trim() !== "")
@@ -209,6 +221,7 @@ function categoryFor(
   first: Permission.CriticalCategory | undefined,
   command: string | undefined,
 ): PermissionCardCategory {
+  if (request.metadata?.kind === "script_execute") return "script"
   if (
     first === "project_worktree_delete" ||
     first === "bulk_delete" ||
@@ -321,6 +334,8 @@ function detailsFor(
         detail("session.permission.card.label.command", command, undefined, true),
         detail("session.permission.card.label.project", project),
       ])
+    case "script":
+      return scriptDetails(request, metadata, command, workdir, project)
     case "browser":
       return compact([
         detail("session.permission.card.label.target", target),
@@ -446,6 +461,65 @@ function detailsFor(
         detail("session.permission.card.label.project", project),
       ])
   }
+}
+
+/**
+ * One plan, stated in the user's terms. A script's approval is bound to its content hash plus every
+ * field shown here, so a changed byte, argument, directory, runtime or credential name is a new
+ * request instead of a reused answer.
+ */
+function scriptDetails(
+  request: PermissionRequest,
+  metadata: Record<string, unknown>,
+  command: string | undefined,
+  workdir: string | undefined,
+  project: string | undefined,
+): PermissionCardDetail[] {
+  const script = isRecord(metadata.script) ? metadata.script : {}
+  const args = Array.isArray(script.args)
+    ? script.args.filter((value): value is string => typeof value === "string")
+    : []
+  const credentials = Array.isArray(script.credentials)
+    ? script.credentials.filter((value): value is string => typeof value === "string")
+    : []
+  const timeout = typeof script.timeoutMs === "number" ? `${script.timeoutMs} ms` : undefined
+  const preview = command === undefined ? undefined : truncatePreview(command)
+
+  return compact([
+    detail("session.permission.script.purpose", stringValue(script.purpose)),
+    detail("session.permission.script.language", stringValue(script.language)),
+    detail("session.permission.script.runtime", stringValue(script.runtime)),
+    detail("session.permission.card.label.workingDirectory", stringValue(script.workdir) ?? workdir),
+    detail(
+      "session.permission.script.arguments",
+      args.length === 0 ? "—" : args.join(" "),
+      undefined,
+      args.length > 0,
+    ),
+    detail("session.permission.script.filesystem", stringValue(script.filesystem)),
+    detail("session.permission.script.network", stringValue(script.network)),
+    detail(
+      "session.permission.script.credentials",
+      credentials.length === 0 ? "—" : credentials.join(", "),
+    ),
+    detail("session.permission.script.timeout", timeout),
+    detail("session.permission.script.risk", stringValue(metadata.risk)),
+    detail("session.permission.script.hash", stringValue(script.scriptHash) ?? request.resources[0]),
+    detail("session.permission.script.preview", preview, undefined, true),
+    detail("session.permission.card.label.project", project),
+  ])
+}
+
+/** The card scrolls its code block, but the approval itself always covers the whole content hash. */
+function truncatePreview(source: string) {
+  const limit = 2_000
+  return source.length <= limit
+    ? source
+    : `${source.slice(0, limit)}\n… ${source.length - limit} more characters (the approval covers the full script hash).`
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value)
 }
 
 function operationFor(
