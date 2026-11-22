@@ -354,7 +354,8 @@ const layer = Layer.effect(
      */
     const reconcile = Effect.fn("ChangeSet.reconcile")(function* (sessionID: SessionSchema.ID) {
       const current = yield* policy()
-      if (current.maxFiles === undefined) return
+      // Reconciling is how a command's own writes become activity evidence, so it runs whether or not
+      // a file limit is configured; the limit only decides whether the result reports an overflow.
       const repository = yield* git.repo
         .discover(location.project.directory)
         .pipe(Effect.orElseSucceed(() => undefined))
@@ -387,8 +388,8 @@ const layer = Layer.effect(
       return {
         paths: unknown.map((change) => change.path),
         files: session.files.size,
-        maxFiles: current.maxFiles,
-        exceeded: session.files.size > current.maxFiles,
+        ...(current.maxFiles === undefined ? {} : { maxFiles: current.maxFiles }),
+        exceeded: current.maxFiles !== undefined && session.files.size > current.maxFiles,
       } satisfies Reconcile
     })
 

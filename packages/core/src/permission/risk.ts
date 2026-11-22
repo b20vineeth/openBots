@@ -61,6 +61,7 @@ export function highest(levels: readonly (Risk | undefined)[]): Risk | undefined
 }
 
 export function assess(input: CriticalAction.Input): Assessment {
+  if (input.action === "shell" && input.metadata?.kind === "script_execute") return assessScript(input)
   const classified = CriticalAction.classify(input)
   const categories = classified?.categories ?? []
   const reasons: string[] = []
@@ -91,6 +92,21 @@ export function assess(input: CriticalAction.Input): Assessment {
     reasons.push("the operation reaches outside this project")
   }
 
+  return { level, reasons }
+}
+
+/**
+ * A staged script is arbitrary code: the adapter can name the effects its source shows, but it can
+ * also import, evaluate or generate code the scan never sees. The floor is therefore high, and a
+ * named deletion, database change or credential access raises it from there. Nothing here is ever
+ * low, and a script is never permanently approvable.
+ */
+function assessScript(input: CriticalAction.Input): Assessment {
+  const classified = CriticalAction.classify(input)
+  const categories = classified?.categories ?? []
+  const reasons = ["the script is arbitrary code whose full effect cannot be verified"]
+  const level = raise(highest(categories.map((category) => CATEGORY[category])) ?? "high", "high")
+  if (categories.length > 0) reasons.push(`the source shows ${categories.join(", ")}`)
   return { level, reasons }
 }
 

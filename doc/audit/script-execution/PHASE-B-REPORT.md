@@ -510,3 +510,17 @@ tool is preferable to a tool that blocks with no prompt until the render path is
 
 No Phase C adapter work was started: section 2 of the Phase C brief makes Phase B acceptance a
 prerequisite, and this blocker is exactly that.
+
+## 19. P0 consolidation — resolution of the section 18.3 blocker
+
+The render failure is fixed. `packages/session-ui/src/tools/tool-renderer.tsx` used
+`slot?.(...)` — a JSX node, always truthy — as the `when` condition of `Show`, so
+the permission card was built and thrown away. Both call sites now use
+`<Show when={slot}>{(card) => card()({...})}</Show>`. The classification described
+in 18.2 is applied again, and SCRIPT-DESKTOP-H passes: the prompt appears, nothing
+runs before approval, denial blocks every side effect, and "Allow once" runs the
+exact approved plan.
+
+Current status of each Phase B item, including unresolved ones (post-crash
+recovery, cancellation, and the File Activity panel), is recorded with test
+evidence in `doc/p0/P0-CONSOLIDATED-STATUS.md`.

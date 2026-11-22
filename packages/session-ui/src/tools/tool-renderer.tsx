@@ -912,16 +912,16 @@ function ToolPermissionSlot(props: { tool: SessionMessageAssistantTool }) {
   const slot = useToolCardSlot()
 
   return (
-    <Show
-      when={slot?.({
-        callID: props.tool.id,
-        tool: props.tool.name,
-        input: currentToolInput(props.tool),
-        status: props.tool.state.status,
-        error: currentToolError(props.tool),
-      })}
-    >
-      {(content) => content()}
+    <Show when={slot}>
+      {(card) =>
+        card()({
+          callID: props.tool.id,
+          tool: props.tool.name,
+          input: currentToolInput(props.tool),
+          status: props.tool.state.status,
+          error: currentToolError(props.tool),
+        })
+      }
     </Show>
   )
 }
@@ -1519,8 +1519,10 @@ export function ToolDisplay(
             <Dynamic component={render()} {...props} />
           </Match>
         </Switch>
-        <Show when={slot?.({ callID: props.id, tool: props.tool, input: props.input, status: props.status, error: props.error })}>
-          {(content) => content()}
+        <Show when={slot}>
+          {(card) =>
+            card()({ callID: props.id, tool: props.tool, input: props.input, status: props.status, error: props.error })
+          }
         </Show>
       </div>
     </Show>

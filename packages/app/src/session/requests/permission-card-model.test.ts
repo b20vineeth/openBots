@@ -34,6 +34,51 @@ describe("permissionCardModel", () => {
     expect(model.allowAlways).toBe(false)
   })
 
+  test("a script request shows its purpose, runtime, grants, credentials and full-plan warning", () => {
+    const model = permissionCardModel(
+      request({
+        resources: ["script:sha256-abc"],
+        save: [],
+        metadata: {
+          kind: "script_execute",
+          command: "import shutil\nshutil.rmtree('build')",
+          workdir: "D:/app/proj/openbots",
+          critical: ["destructive_shell", "file_delete"],
+          risk: "high",
+          script: {
+            language: "python",
+            purpose: "clean the build output",
+            args: ["--force"],
+            workdir: "D:/app/proj/openbots",
+            runtime: "C:/Python/python.exe",
+            timeoutMs: 60_000,
+            filesystem: "project-root",
+            network: "denied-by-confinement",
+            credentials: ["DEPLOY_TOKEN"],
+            scriptHash: "sha256-abc",
+          },
+        },
+      }),
+      {},
+      { project: "OpenBots" },
+    )
+
+    expect(model.category).toBe("script")
+    expect(model.titleKey).toBe("session.permission.card.title.script")
+    expect(model.warningKey).toBe("session.permission.card.warning.script")
+    expect(model.destructive).toBe(true)
+    // A script is never a standing rule, whatever its source looks like.
+    expect(model.allowAlways).toBe(false)
+    expect(detailValue(model, "session.permission.script.purpose")).toBe("clean the build output")
+    expect(detailValue(model, "session.permission.script.language")).toBe("python")
+    expect(detailValue(model, "session.permission.script.runtime")).toBe("C:/Python/python.exe")
+    expect(detailValue(model, "session.permission.script.arguments")).toBe("--force")
+    expect(detailValue(model, "session.permission.script.credentials")).toBe("DEPLOY_TOKEN")
+    expect(detailValue(model, "session.permission.script.filesystem")).toBe("project-root")
+    expect(detailValue(model, "session.permission.script.network")).toBe("denied-by-confinement")
+    expect(detailValue(model, "session.permission.script.preview")).toContain("shutil.rmtree")
+  })
+
   test("file edits use the edit tool arguments and can offer a standing approval", () => {
     const model = permissionCardModel(
       request({

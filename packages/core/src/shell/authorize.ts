@@ -55,6 +55,11 @@ export interface Options {
    */
   readonly action?: "shell"
   readonly resources?: readonly string[]
+  /**
+   * Resource patterns a standing approval would cover. A structured caller that must never become a
+   * permanent rule (a script, whose content is arbitrary code) passes an empty list explicitly.
+   */
+  readonly save?: readonly string[]
   readonly metadata?: Record<string, unknown>
   /**
    * App-owned directories the caller needs read access to (for example a staged script). They are
@@ -95,7 +100,7 @@ export const prepare = Effect.fn("ShellAuthorize.prepare")(function* (
     yield* deps.permission.assert({
       action: options.action ?? "shell",
       resources: [...(options.resources ?? [])],
-      save: [],
+      save: [...(options.save ?? [])],
       metadata: options.metadata ?? { workdir: target.absolute },
       sessionID: context.sessionID,
       agent: context.agent,

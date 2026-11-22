@@ -101,8 +101,64 @@ const SENSITIVE_FILE = [
 ]
 const SECURITY_CONFIG = [/(^|\/)\.openbots\//, /(^|\/)\.git\/config$/, /(^|\/)\.gitconfig$/]
 
+/**
+ * A staged script is code, not a command line. Its source is read for the effects a per-language
+ * adapter can name, but it is never tokenized as shell text: a first word like `import` says nothing
+ * about what the script does, and treating it as an unknown executable would understate a deletion
+ * in the same file.
+ */
+const SCRIPT_REMOVE = [
+  /\bshutil\.rmtree\s*\(/,
+  /\bos\.(?:remove|unlink|rmdir)\s*\(/,
+  /\bPath\s*\([^)]*\)\s*\.\s*(?:unlink|rmdir)\s*\(/,
+  /\.(?:unlink|rmdir)\s*\(\s*\)/,
+  /\bsend2trash\s*\(/,
+  /\bsubprocess\.[a-z_]+\s*\([^)]*\b(?:rm|del|erase|rd|rmdir)\b/i,
+  /\bos\.(?:system|popen|execv?[a-z]*)\s*\([^)]*\b(?:rm|del|erase|rd|rmdir)\b/i,
+]
+const SCRIPT_DIRECTORY_REMOVE = [/\bshutil\.rmtree\s*\(/, /\bos\.rmdir\s*\(/, /\brimraf\b/, /\brm\s+-[a-z]*r/i]
+const SCRIPT_DATABASE = [
+  /\b(?:sqlite3|psycopg2?|pymysql|MySQLdb|sqlalchemy|asyncpg|pymongo)\b/,
+  /\b(?:drop\s+(?:table|database|schema)|truncate\s+table|delete\s+from|alter\s+table)\b/i,
+]
+const SCRIPT_CREDENTIAL = [
+  /\.env\b/,
+  /\.ssh[\\/]/,
+  /id_(?:rsa|dsa|ecdsa|ed25519)\b/,
+  /\.aws[\\/]/,
+  /\.npmrc\b/,
+  /\.netrc\b/,
+  /\.git-credentials\b/,
+  /\b(?:keyring|keychain)\b/i,
+]
+
+/**
+ * Whether this request describes a staged script. Both identifying fields are required, so a caller
+ * cannot have ordinary shell text downgraded by naming only one of them.
+ */
+const isScript = (metadata: Record<string, unknown>) =>
+  metadata.kind === "script_execute" && isRecord(metadata.script)
+
+/**
+ * The conservative classification for arbitrary script source: execution itself is unknown, and an
+ * operation the source names explicitly adds its own category. Deliberately never low: the source
+ * can load modules, evaluate text and reach the host, so a successful scan is not a promise.
+ */
+function classifyScript(metadata: Record<string, unknown>): Classification {
+  const source = typeof metadata.command === "string" ? metadata.command : ""
+  const categories = new Set<Permission.CriticalCategory>(["destructive_shell"])
+  if (SCRIPT_REMOVE.some((pattern) => pattern.test(source))) {
+    categories.add("file_delete")
+    if (SCRIPT_DIRECTORY_REMOVE.some((pattern) => pattern.test(source))) categories.add("folder_delete")
+  }
+  if (SCRIPT_DATABASE.some((pattern) => pattern.test(source))) categories.add("database_change")
+  if (SCRIPT_CREDENTIAL.some((pattern) => pattern.test(source))) categories.add("security_credential_change")
+  return { categories: Array.from(categories), unknown: true }
+}
+
 export function classify(input: Input): Classification | undefined {
   const metadata = input.metadata ?? {}
+  if (input.action === "shell" && isScript(metadata)) return classifyScript(metadata)
   if (input.action === "shell") return classifyShell(input, metadata)
   if (input.action === "edit" || input.action === "write" || input.action === "patch")
     return classifyPaths(input.resources)
