@@ -49,11 +49,22 @@ export interface Deps {
  * post-approval directory check below.
  */
 export interface Options {
-  readonly action?: string
+  /**
+   * The permission action. Script execution uses the ordinary `shell` action so it cannot invent an
+   * approval class that existing rules do not cover.
+   */
+  readonly action?: "shell"
   readonly resources?: readonly string[]
   readonly metadata?: Record<string, unknown>
-  /** Directories the caller already authorized beyond the working directory. */
-  readonly roots?: readonly string[]
+  /**
+   * App-owned directories the caller needs read access to (for example a staged script). They are
+   * granted read-only; they can never widen the writable roots of a confinement.
+   */
+  readonly readOnlyRoots?: readonly string[]
+  /**
+   * Skip the command scanner for a structured executable/argv invocation. A shell command string can
+   * never take this path: `prepare` refuses it unless `Shell.create` supplied a structured argv.
+   */
   readonly skipScan?: boolean
 }
 
@@ -72,8 +83,15 @@ export const prepare = Effect.fn("ShellAuthorize.prepare")(function* (
   invocation.cwd = target.absolute
   const timeout = invocation.timeout
   if (options?.skipScan) {
+    if (invocation.structured !== true)
+      return yield* Effect.fail(
+        new Error("Command scanning cannot be skipped for a shell command string; only a structured argv may use it."),
+      )
     yield* deps.access.authorizeExternal([target], context)
-    invocation.roots = [target.absolute, ...(options.roots ?? [])]
+    // The working directory stays the only approved writable root. App-owned read grants travel
+    // separately so they cannot be mistaken for an external directory the user authorized.
+    invocation.roots = [target.absolute]
+    invocation.readRoots = [...(options.readOnlyRoots ?? [])]
     yield* deps.permission.assert({
       action: options.action ?? "shell",
       resources: [...(options.resources ?? [])],

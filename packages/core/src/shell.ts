@@ -43,6 +43,13 @@ export class NotFoundError extends Schema.TaggedError<NotFoundError>()("Shell.No
 // Keep recent exited processes observable in memory, including their file-backed output.
 // The process-local cap complements the time-based sweep, which also cleans files left by restarts.
 const EXITED_LIMIT = 25
+
+/** Whether a resolved path sits inside a root, without accepting a sibling with the same prefix. */
+const within = (root: string, target: string) => {
+  const relative = path.relative(root, target)
+  return relative === "" || (!relative.startsWith("..") && !path.isAbsolute(relative))
+}
+
 export const RETENTION = Duration.days(7)
 export const DIRECTORY = "shell"
 
@@ -59,6 +66,13 @@ type CreateInput = Shell.CreateInput & {
    * untrusted script logic sets this so only the variables it names explicitly reach the process.
    */
   inheritEnv?: boolean
+  /**
+   * App-owned directories this command needs to read, granted read-only. Only paths inside the
+   * managed data directory are accepted, so this cannot widen a confinement to the host.
+   */
+  readOnlyRoots?: ReadonlyArray<string>
+  /** Run with a read-only project root even when the policy would otherwise allow writes. */
+  readOnly?: boolean
 }
 
 type Active = {
@@ -300,7 +314,11 @@ const layer = () =>
        * project's own directory; the command contributes no root, and a policy denial stops the run
        * instead of degrading into an unrestricted spawn.
        */
-      const planFor = Effect.fnUntraced(function* (invocation: ShellCreateBefore, sessionID: unknown) {
+      const planFor = Effect.fnUntraced(function* (
+        invocation: ShellCreateBefore,
+        sessionID: unknown,
+        options: { readonly readOnly?: boolean } = {},
+      ) {
         if (!Schema.is(SessionSchema.ID)(sessionID)) return { effect: "ordinary" as const }
         const projectID = location.project.id
         const policy = yield* sandbox.get(projectID)
@@ -331,6 +349,10 @@ const layer = () =>
           // Directories the caller already obtained approval for, such as an allowed external
           // working directory, are granted as they were before confinement: exactly those paths.
           authorizedRoots: invocation.roots,
+          readOnlyRoots: invocation.readRoots,
+          // A dry run is a read-only shell, not a promise the command will keep. The confinement
+          // enforces it before the process starts.
+          readOnly: options.readOnly === true,
           // Every shell a Session asks for is agent-controlled, so it is confined or refused; the
           // project policy decides what it may do inside that confinement.
           agentControlled: true,
@@ -424,7 +446,11 @@ const layer = () =>
           arguments: input.args,
           workingDirectory: mapped?.directory ?? input.invocation.cwd,
           tempDirectory: temp,
-          roots: [...input.plan.roots, ...runtime.grants],
+          roots: [
+            ...input.plan.roots,
+            ...runtime.grants,
+            ...(input.invocation.readRoots ?? []).map((root) => ({ path: root, mode: "read-only" as const })),
+          ],
           // Zero means no timeout in the shell API; the launcher requires a positive bound, so the
           // longest window it accepts stands in for "none".
           timeoutMs: commandTimeoutMs,
@@ -433,6 +459,7 @@ const layer = () =>
             ...(budget.budget.maxProcesses !== undefined ? { maxProcesses: budget.budget.maxProcesses } : {}),
           },
           environment: { ...SandboxRequest.environment(input.invocation.env), ...runtime.environment },
+          credentials: input.invocation.credentialEnv,
           pathDirectories: runtime.pathDirectories,
           cancelFile,
           outputRoot: outputDir,
@@ -589,9 +616,21 @@ const layer = () =>
             TERM: "xterm-256color",
             openbots_TERMINAL: "1",
           },
+          structured: input.argv !== undefined,
+          readRoots: [...(input.readOnlyRoots ?? [])],
         }
         yield* hooks.trigger("shell", "create.before", invocation)
         if (before) yield* before(invocation)
+        // Read grants are app-owned data, not an authorization surface: a plugin or hook cannot use
+        // them to reach the host, another project or the user's files.
+        const outside = (invocation.readRoots ?? []).find(
+          (root) => !path.isAbsolute(root) || !within(path.resolve(global.data), path.resolve(root)),
+        )
+        if (outside !== undefined)
+          return yield* new SandboxLaunch.RefusedError({
+            reason: "invalid_read_grant",
+            message: "A read-only grant must be an absolute path inside the managed data directory.",
+          })
 
         const id = Shell.ID.ascending()
         // A structured invocation bypasses the shell entirely, so model text never reaches a parser.
@@ -609,7 +648,7 @@ const layer = () =>
           time: { started: Date.now() },
         }
 
-        const planned = yield* planFor(invocation, sessionID)
+        const planned = yield* planFor(invocation, sessionID, { readOnly: input.readOnly === true })
         if (planned.effect === "deny")
           return yield* new SandboxLaunch.RefusedError({ reason: planned.reason, message: planned.message })
         if (planned.effect === "sandbox") {

@@ -29,6 +29,10 @@ export interface ShellInput {
   readonly agentControlled?: boolean
   /** Directories the caller obtained approval for, beyond the project root. */
   readonly authorizedRoots?: ReadonlyArray<string>
+  /** App-owned directories the command may read, never write. */
+  readonly readOnlyRoots?: ReadonlyArray<string>
+  /** Force a read-only project grant regardless of the policy's write capability. */
+  readonly readOnly?: boolean
 }
 
 /** Admits or refuses one shell execution against the project policy and the verified driver. */
@@ -41,6 +45,8 @@ export function shell(input: ShellInput): Admission {
     workingDirectory: input.workingDirectory,
     agentControlled: input.agentControlled,
     authorizedRoots: input.authorizedRoots,
+    readOnlyRoots: input.readOnlyRoots,
+    readOnly: input.readOnly,
     isolationReason: input.status.enforced ? undefined : input.status.reason,
   })
 }

@@ -17,7 +17,10 @@ export const SOURCE = "main.py"
 export const META = "meta.json"
 export const MAX_SOURCE_BYTES = 256 * 1024
 export const RETENTION_MS = 7 * 24 * 60 * 60 * 1000
-/** A staging run with no retention metadata is a crash leftover, not a requested artifact. */
+/**
+ * How long a staging directory with no readable ownership must sit untouched before it is reclaimed.
+ * It is longer than the maximum execution, so a live but unrecorded run is never swept.
+ */
 export const ABANDONED_MS = 60 * 60 * 1000
 
 const identifier = /^[A-Za-z0-9_-]{1,64}$/
@@ -34,6 +37,17 @@ export type Meta = {
   readonly args: readonly string[]
   readonly createdAt: string
   readonly retainUntil?: string
+  /**
+   * The process that staged this execution. It is the ownership evidence a sweep needs: a staging
+   * directory whose owner is still running belongs to a live instance, and a directory name alone is
+   * never proof that nobody is using it.
+   */
+  readonly owner?: Owner
+}
+
+export type Owner = {
+  readonly hostPid: number
+  readonly startedAt: number
 }
 
 export type Written = {
@@ -109,6 +123,7 @@ export async function write(input: {
         hash: digest,
         args: [...input.args],
         createdAt: new Date().toISOString(),
+        owner: { hostPid: process.pid, startedAt: Date.now() } satisfies Owner,
         ...(input.retainUntil === undefined ? {} : { retainUntil: input.retainUntil }),
       } satisfies Meta,
       null,
@@ -135,24 +150,52 @@ export async function remove(data: string, projectID: string, directory: string)
 }
 
 /**
- * Removes retained executions whose expiry passed. A directory without a readable expiry is left
- * alone: an unknown age is not evidence that it is abandoned.
+ * Reclaims executions that nobody owns any more.
+ *
+ * A retained execution is removed when its expiry passed. An execution that recorded its owner is
+ * reclaimed only after that owner is verifiably gone, so another instance's run - or this process's
+ * own staging directory - is never removed however old it looks. A directory with no readable
+ * ownership is a leftover from before ownership was recorded, and only its age decides, because an
+ * unknown age is not evidence that it is abandoned. Removal is idempotent and records nothing, so a
+ * repeated restart cannot produce duplicate cleanup evidence.
  */
-export async function sweep(data: string, projectID: string, now = Date.now()) {
+export async function sweep(
+  data: string,
+  projectID: string,
+  options: { readonly now?: number; readonly alive?: (pid: number) => boolean } = {},
+) {
+  const now = options.now ?? Date.now()
+  const alive = options.alive ?? isAlive
   const root = base(data, projectID)
   const entries = await readdir(root, { withFileTypes: true }).catch(() => [])
   for (const entry of entries) {
     if (!entry.isDirectory() || !identifier.test(entry.name)) continue
     const directory = path.join(root, entry.name)
-    const expiry = await readFile(path.join(directory, META), "utf8")
+    const meta = await readFile(path.join(directory, META), "utf8")
       .then((value) => JSON.parse(value) as Meta)
-      .then((meta) => (meta.retainUntil === undefined ? undefined : Date.parse(meta.retainUntil)))
       .catch(() => undefined)
-    // An execution that was never retained is a crashed staging run; its own age decides.
+    if (meta?.retainUntil !== undefined) {
+      if (Date.parse(meta.retainUntil) <= now) await remove(data, projectID, directory)
+      continue
+    }
+    if (meta?.owner !== undefined) {
+      if (!alive(meta.owner.hostPid)) await remove(data, projectID, directory)
+      continue
+    }
     const age = await stat(directory)
       .then((value) => now - value.mtimeMs)
       .catch(() => 0)
-    if (expiry === undefined ? age > ABANDONED_MS : expiry <= now) await remove(data, projectID, directory)
+    if (age > ABANDONED_MS) await remove(data, projectID, directory)
+  }
+}
+
+/** `EPERM` means the process exists but belongs to another user, which is still alive. */
+function isAlive(pid: number) {
+  try {
+    process.kill(pid, 0)
+    return true
+  } catch (error) {
+    return (error as NodeJS.ErrnoException).code === "EPERM"
   }
 }
 

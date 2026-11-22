@@ -39,6 +39,7 @@ import { ChangeSet } from "../change-set.js"
 import { Cli } from "../cli.js"
 import { CodeIndex } from "../code-index.js"
 import { Environment } from "../environment/index.js"
+import { EnvironmentVariables } from "../environment-variables.js"
 import { FileAccess } from "../file-access.js"
 import { FileMutation } from "../file-mutation.js"
 import { Formatter } from "../formatter.js"
@@ -133,6 +134,7 @@ const services = [
   Credential.Service,
   Bus.Service,
   Environment.Service,
+  EnvironmentVariables.Service,
   FileAccess.Service,
   FileMutation.Service,
   Formatter.Service,
@@ -198,6 +200,7 @@ export const requirements = LayerNode.group([
   Credential.node,
   Bus.node,
   Environment.node,
+  EnvironmentVariables.node,
   FileAccess.node,
   FileMutation.node,
   Formatter.node,

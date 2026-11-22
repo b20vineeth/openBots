@@ -1,6 +1,6 @@
 export * as WindowsRuntime from "./windows.js"
 
-import { existsSync, readdirSync, readFileSync } from "node:fs"
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs"
 import path from "node:path"
 import {
   canonical,
@@ -80,7 +80,9 @@ export function locate(host: NodeJS.ProcessEnv = process.env): Map<WindowsName, 
       : [...perUser, ...fromPath, ...machine]
     const candidate = directories
       .flatMap((directory) => extensions.map((extension) => path.join(directory, name + extension)))
-      .find((entry) => existsSync(entry) && canonical(entry).ok)
+      // A directory named `python.exe` is not an interpreter; a Store alias that is a reparse
+      // point does not canonicalize, which is also a refusal.
+      .find((entry) => isFile(entry) && canonical(entry).ok)
     if (candidate) found.set(name, candidate)
   }
   return found
@@ -91,6 +93,14 @@ export function locate(host: NodeJS.ProcessEnv = process.env): Map<WindowsName, 
  * directory belong to the machine, and a standard user cannot change their ACLs, so a runtime
  * installed there is reported instead of failing part-way through a launch.
  */
+function isFile(entry: string) {
+  try {
+    return statSync(entry).isFile()
+  } catch {
+    return false
+  }
+}
+
 export function grantable(executable: string, host: NodeJS.ProcessEnv = process.env) {
   const machine = [host.ProgramFiles, host.ProgramW6432, host["ProgramFiles(x86)"], host.SystemRoot].filter(
     (root): root is string => typeof root === "string" && root.length > 0,

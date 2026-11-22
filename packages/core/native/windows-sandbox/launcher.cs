@@ -300,6 +300,13 @@ public static class Launch
         var roots = ReadRoots(request);
         var pathDirectories = ReadOptionalAbsolutePaths(request, "pathDirectories");
         var environment = ReadEnvironment(request);
+        // Credentials are a separate, explicit grant from the authorizing tool. Only these names may
+        // look like secrets; a blind inherited environment still cannot carry one.
+        foreach (var entry in ReadCredentials(request))
+        {
+            if (environment.ContainsKey(entry.Key)) throw new Failure("DUPLICATE_ENVIRONMENT", "A credential cannot replace an environment variable.");
+            environment[entry.Key] = entry.Value;
+        }
         var budget = ReadBudget(request);
         var cancelFile = ReadOptionalAbsolutePath(request, "cancelFile");
         var correlationId = ReadOptionalIdentifier(request, "correlationId");
@@ -615,6 +622,26 @@ public static class Launch
             if (text == null) throw new Failure("INVALID_ENVIRONMENT", "Environment values must be strings.");
             if (text.Length > 8192) throw new Failure("INVALID_ENVIRONMENT", "An environment value is too long.");
             if (IsSecretName(entry.Key)) throw new Failure("SECRET_IN_ENVIRONMENT", "Secret environment variables must not be passed to a sandboxed child.");
+            if (IsReservedName(entry.Key)) throw new Failure("RESERVED_ENVIRONMENT", "This environment variable is set by the launcher and cannot be overridden.");
+            result[entry.Key] = text;
+        }
+        return result;
+    }
+
+    static Dictionary<string, string> ReadCredentials(Dictionary<string, object> request)
+    {
+        var result = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        object value;
+        if (!request.TryGetValue("credentials", out value) || value == null) return result;
+        var entries = value as Dictionary<string, object>;
+        if (entries == null) throw new Failure("INVALID_CREDENTIAL", "Field 'credentials' must be an object.");
+        if (entries.Count > 32) throw new Failure("INVALID_CREDENTIAL", "Too many credentials.");
+        foreach (var entry in entries)
+        {
+            if (!IsEnvironmentName(entry.Key)) throw new Failure("INVALID_CREDENTIAL_NAME", "Unsupported credential name.");
+            var text = entry.Value as string;
+            if (text == null) throw new Failure("INVALID_CREDENTIAL", "Credential values must be strings.");
+            if (text.Length > 8192) throw new Failure("INVALID_CREDENTIAL", "A credential value is too long.");
             if (IsReservedName(entry.Key)) throw new Failure("RESERVED_ENVIRONMENT", "This environment variable is set by the launcher and cannot be overridden.");
             result[entry.Key] = text;
         }

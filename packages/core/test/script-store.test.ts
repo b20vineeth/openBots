@@ -93,6 +93,76 @@ describe("script store", () => {
     }
   })
 
+  test("keeps a staging directory whose recorded owner is still running", async () => {
+    const data = await temp()
+    try {
+      const staged = await write({ data })
+      // An old directory owned by a live process is another instance's run, not a leftover: the name
+      // and the age are both irrelevant once ownership says somebody is still using it.
+      const old = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000)
+      await fs.utimes(staged.directory, old, old)
+
+      await ScriptStore.sweep(data, "project", { alive: () => true })
+
+      expect(await fs.readFile(staged.file, "utf8")).toBe("print('store')")
+    } finally {
+      await fs.rm(data, { recursive: true, force: true })
+    }
+  })
+
+  test("reclaims a fresh staging directory as soon as its recorded owner is gone", async () => {
+    const data = await temp()
+    try {
+      const staged = await write({ data })
+      // Fresh on purpose: a dead owner, not the age of the directory, is what makes it abandoned.
+      await ScriptStore.sweep(data, "project", { alive: () => false })
+
+      expect(await fs.stat(staged.directory).catch(() => undefined)).toBeUndefined()
+    } finally {
+      await fs.rm(data, { recursive: true, force: true })
+    }
+  })
+
+  test("reclaims a directory that recorded no owner only after the abandoned window", async () => {
+    const data = await temp()
+    try {
+      const staged = await write({ data })
+      const meta = JSON.parse(await fs.readFile(path.join(staged.directory, ScriptStore.META), "utf8")) as Record<
+        string,
+        unknown
+      >
+      // A directory written before ownership was recorded carries no evidence to verify.
+      delete meta.owner
+      await fs.writeFile(path.join(staged.directory, ScriptStore.META), JSON.stringify(meta))
+
+      await ScriptStore.sweep(data, "project", { now: Date.now() + ScriptStore.ABANDONED_MS - 1_000 })
+      expect(await fs.readFile(staged.file, "utf8")).toBe("print('store')")
+
+      await ScriptStore.sweep(data, "project", { now: Date.now() + ScriptStore.ABANDONED_MS + 1_000 })
+      expect(await fs.stat(staged.directory).catch(() => undefined)).toBeUndefined()
+    } finally {
+      await fs.rm(data, { recursive: true, force: true })
+    }
+  })
+
+  test("never sweeps an entry that is not an execution directory of this store", async () => {
+    const data = await temp()
+    try {
+      const staged = await write({ data })
+      const root = path.dirname(staged.directory)
+      const foreign = path.join(root, "not an execution id")
+      await fs.mkdir(foreign)
+      await fs.writeFile(path.join(foreign, "keep.txt"), "unrelated")
+
+      await ScriptStore.sweep(data, "project", { alive: () => false })
+
+      expect(await fs.stat(staged.directory).catch(() => undefined)).toBeUndefined()
+      expect(await fs.readFile(path.join(foreign, "keep.txt"), "utf8")).toBe("unrelated")
+    } finally {
+      await fs.rm(data, { recursive: true, force: true })
+    }
+  })
+
   test("sweeps expired retained executions and keeps unexpired ones", async () => {
     const data = await temp()
     try {

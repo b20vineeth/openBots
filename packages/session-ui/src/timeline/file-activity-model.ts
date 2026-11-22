@@ -53,7 +53,11 @@ export type FileActivity = {
   operations: number
 }
 
-const changedTools = new Set(["edit", "write", "patch"])
+/**
+ * Tools whose recorded files are changes, not just reads. `script_execute` reports the files its
+ * execution changed, so a generated artifact appears beside the edits and writes that produced it.
+ */
+const changedTools = new Set(["edit", "write", "patch", "script_execute"])
 
 export function projectFileActivity(
   tools: readonly FileActivityTool[],
