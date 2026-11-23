@@ -1,0 +1,62 @@
+[
+  {
+    "testCaseID": "BT-01",
+    "executionID": "6dcbcda632d818ada191-8519de251b0a83200dbb",
+    "commit": "03ace4c618ff46e087f5275899b304862f2b360a",
+    "platform": "win32-x64",
+    "timestamp": "2026-11-23T09:07:50.968Z",
+    "outcome": "passed",
+    "feature": "browser-app",
+    "testRunID": "20261123T090735Z-03ace4c",
+    "file": "doc/audit/screenshots/browser-app/20261123T090735Z-03ace4c/bt-01--browser-loaded.png",
+    "source": "window",
+    "step": "browser-loaded",
+    "phase": "step",
+    "note": "the local page rendered in the application's own browser"
+  },
+  {
+    "testCaseID": "BT-01",
+    "executionID": "6dcbcda632d818ada191-8519de251b0a83200dbb",
+    "commit": "03ace4c618ff46e087f5275899b304862f2b360a",
+    "platform": "win32-x64",
+    "timestamp": "2026-11-23T09:07:50.617Z",
+    "outcome": "passed",
+    "feature": "browser-app",
+    "testRunID": "20261123T090735Z-03ace4c",
+    "file": "doc/audit/screenshots/browser-app/20261123T090735Z-03ace4c/bt-01--browser-open.png",
+    "source": "window",
+    "step": "browser-open",
+    "phase": "step",
+    "note": "the built-in browser pane in the shipped application"
+  },
+  {
+    "testCaseID": "BT-05",
+    "executionID": "6dcbcda632d818ada191-cb22c22deb9febf7f828",
+    "commit": "03ace4c618ff46e087f5275899b304862f2b360a",
+    "platform": "win32-x64",
+    "timestamp": "2026-11-23T09:07:51.596Z",
+    "outcome": "passed",
+    "feature": "browser-app",
+    "testRunID": "20261123T090735Z-03ace4c",
+    "file": "doc/audit/screenshots/browser-app/20261123T090735Z-03ace4c/bt-05--browser-history.png",
+    "source": "window",
+    "step": "browser-history",
+    "phase": "step",
+    "note": "back and reload through the pane's own controls"
+  },
+  {
+    "testCaseID": "BT-07",
+    "executionID": "6dcbcda632d818ada191-0ef1801128baef97f6c1",
+    "commit": "03ace4c618ff46e087f5275899b304862f2b360a",
+    "platform": "win32-x64",
+    "timestamp": "2026-11-23T09:07:51.882Z",
+    "outcome": "passed",
+    "feature": "browser-app",
+    "testRunID": "20261123T090735Z-03ace4c",
+    "file": "doc/audit/screenshots/browser-app/20261123T090735Z-03ace4c/bt-07--browser-popup.png",
+    "source": "window",
+    "step": "browser-popup",
+    "phase": "step",
+    "note": "a popup the page opened, adopted by the application"
+  }
+]

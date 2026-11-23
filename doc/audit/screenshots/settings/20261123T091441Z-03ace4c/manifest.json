@@ -1,0 +1,30 @@
+[
+  {
+    "testCaseID": "built-in is the default and opens a website in the existing side browser",
+    "executionID": "8fe53ce09bc0ebdf0c97-51e30c1a300aeb166df1",
+    "commit": "03ace4c618ff46e087f5275899b304862f2b360a",
+    "platform": "win32-x64",
+    "timestamp": "2026-11-23T09:14:52.512Z",
+    "outcome": "passed",
+    "feature": "settings",
+    "testRunID": "20261123T091441Z-03ace4c",
+    "file": "doc/audit/screenshots/settings/20261123T091441Z-03ace4c/built-in-is-the-default-and-opens-a-website-in-the-existing-side-browser--browser-settings-built-in.png",
+    "source": "window",
+    "step": "browser-settings-built-in",
+    "phase": "step"
+  },
+  {
+    "testCaseID": "external mode records a system-browser launch and the choice survives a restart",
+    "executionID": "8fe53ce09bc0ebdf0c97-fb7eb1a60e5f138ad2c2",
+    "commit": "03ace4c618ff46e087f5275899b304862f2b360a",
+    "platform": "win32-x64",
+    "timestamp": "2026-11-23T09:14:53.508Z",
+    "outcome": "passed",
+    "feature": "settings",
+    "testRunID": "20261123T091441Z-03ace4c",
+    "file": "doc/audit/screenshots/settings/20261123T091441Z-03ace4c/external-mode-records-a-system-browser-launch-and-the-choice-survives-a-restart--browser-settings-external.png",
+    "source": "window",
+    "step": "browser-settings-external",
+    "phase": "step"
+  }
+]

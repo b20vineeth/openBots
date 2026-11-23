@@ -1,0 +1,14 @@
+{
+  "testCaseID": "a real Chromium page renders where the chat card asks for it",
+  "executionID": "37c1d1218f46a85b0363-77c0769863bd2885254b",
+  "commit": "03ace4c618ff46e087f5275899b304862f2b360a",
+  "platform": "win32-x64",
+  "timestamp": "2026-11-23T09:11:08.280Z",
+  "outcome": "passed",
+  "feature": "browser",
+  "testRunID": "20261123T091054Z-03ace4c",
+  "file": "doc/audit/screenshots/browser/20261123T091054Z-03ace4c/a-real-chromium-page-renders-where-the-chat-card-asks-for-it--page.png",
+  "source": "browser-tab",
+  "step": "page",
+  "phase": "step"
+}

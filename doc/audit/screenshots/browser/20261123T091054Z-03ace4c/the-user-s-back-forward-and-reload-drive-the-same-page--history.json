@@ -1,0 +1,14 @@
+{
+  "testCaseID": "the user's back, forward and reload drive the same page",
+  "executionID": "37c1d1218f46a85b0363-283e25173c08838c5205",
+  "commit": "03ace4c618ff46e087f5275899b304862f2b360a",
+  "platform": "win32-x64",
+  "timestamp": "2026-11-23T09:11:38.183Z",
+  "outcome": "passed",
+  "feature": "browser",
+  "testRunID": "20261123T091054Z-03ace4c",
+  "file": "doc/audit/screenshots/browser/20261123T091054Z-03ace4c/the-user-s-back-forward-and-reload-drive-the-same-page--history.png",
+  "source": "component",
+  "step": "history",
+  "phase": "step"
+}
