@@ -53,6 +53,9 @@ export interface Interface {
   readonly findReferences: (
     input: CodeIndexSchema.FindReferencesInput,
   ) => Effect.Effect<CodeIndexSchema.ReferenceResult, CodeIndexSchema.Error>
+  readonly findCallers: (
+    input: CodeIndexSchema.FindCallersInput,
+  ) => Effect.Effect<CodeIndexSchema.CallerResult, CodeIndexSchema.Error>
   readonly getIndexStatus: (input: CodeIndexSchema.StatusInput) => Effect.Effect<CodeIndexSchema.Status, CodeIndexSchema.Error>
   readonly rebuildIndex: (
     input: CodeIndexSchema.IndexProjectInput,
@@ -881,6 +884,92 @@ const layer = Layer.effect(
       } satisfies CodeIndexSchema.ReferenceResult
     })
 
+    /**
+     * Direct and transitive callers, derived from reference sites that already resolve to a
+     * declaration. The traversal is bounded in depth and size because each level re-queries the
+     * references for the previous level's symbols.
+     */
+    const findCallers = Effect.fn("CodeIndex.findCallers")(function* (
+      input: CodeIndexSchema.FindCallersInput,
+    ) {
+      const depth = Math.min(Math.max(1, input.depth ?? 1), 4)
+      const limit = Math.min(Math.max(1, input.limit ?? 100), 500)
+      yield* authorize(input.projectID, input.directory)
+      const symbols = yield* db
+        .select()
+        .from(CodeSymbolTable)
+        .where(eq(CodeSymbolTable.project_id, input.projectID))
+        .all()
+        .pipe(Effect.orDie)
+      const within = (reference: CodeIndexSchema.ReferenceMatch) =>
+        reference.enclosing === undefined
+          ? undefined
+          : symbols.find(
+              (symbol) =>
+                symbol.path === reference.path &&
+                // A reference records its owner by qualified name, so a method is not confused
+                // with a same-named declaration elsewhere in the file.
+                symbol.qualified_name === reference.enclosing &&
+                symbol.line <= reference.line &&
+                reference.line <= symbol.end_line,
+            )
+      const callers: CodeIndexSchema.CallerNode[] = []
+      const seen = new Set<string>()
+      let indexed = false
+      let target: CodeIndexSchema.SymbolRecord | undefined
+      let truncated = false
+      let frontier: ReadonlyArray<{ readonly name: string; readonly path?: string; readonly depth: number }> = [
+        { name: input.name, path: input.path, depth: 1 },
+      ]
+      while (frontier.length > 0) {
+        const next: { readonly name: string; readonly path?: string; readonly depth: number }[] = []
+        for (const current of frontier) {
+          const found = yield* findReferences({
+            projectID: input.projectID,
+            directory: input.directory,
+            name: current.name,
+            ...(current.path === undefined ? {} : { path: current.path }),
+          })
+          indexed = indexed || found.indexed
+          target = target ?? found.definition
+          for (const reference of found.references) {
+            if (callers.length >= limit) {
+              truncated = true
+              break
+            }
+            const key = `${reference.path}:${reference.line}:${reference.column}:${reference.name}`
+            if (seen.has(key)) continue
+            seen.add(key)
+            const symbol = within(reference)
+            callers.push({
+              ...(symbol === undefined ? {} : { symbol: toSymbol(symbol) }),
+              callSite: { line: reference.line, column: reference.column },
+              path: reference.path,
+              line: symbol?.line ?? reference.line,
+              column: symbol?.column ?? reference.column,
+              depth: current.depth,
+              resolution: "confirmed",
+              ...(reference.targetPath === undefined ? {} : { targetPath: reference.targetPath }),
+            })
+            // A file-level call site names no caller to follow, so only symbols extend the frontier.
+            if (symbol !== undefined && current.depth < depth)
+              next.push({ name: symbol.qualified_name, depth: current.depth + 1 })
+          }
+          if (truncated) break
+        }
+        if (truncated) break
+        frontier = [...new Map(next.map((item) => [item.name, item])).values()]
+      }
+      return {
+        indexed,
+        ...(target === undefined ? {} : { target }),
+        callers,
+        depth,
+        truncated,
+        note: `Callers are call sites that resolve through an import or the enclosing scope, up to ${depth} level(s) and ${limit} call site(s). Reflection, string keys, dependency-injection containers and dynamic dispatch are not resolved, so this is not an execution-flow proof.`,
+      } satisfies CodeIndexSchema.CallerResult
+    })
+
     const getIndexStatus = Effect.fn("CodeIndex.getIndexStatus")(function* (input: CodeIndexSchema.StatusInput) {
       const directory = yield* authorize(input.projectID, input.directory)
       const meta = yield* metaRow(input.projectID)
@@ -1036,6 +1125,7 @@ const layer = Layer.effect(
       getFileSymbols,
       findImports,
       findReferences,
+      findCallers,
       getIndexStatus,
       rebuildIndex,
       cancelIndexing,
