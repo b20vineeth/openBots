@@ -6,7 +6,7 @@ import { SessionStats } from "@openbots/schema/session-stats"
 import { InstructionEntry } from "@openbots/schema/instruction-entry"
 import { Project } from "@openbots/schema/project"
 import { ProjectV2 } from "@openbots/schema/project-v2"
-import { DateTimeUtcFromMillis, NonNegativeInt, PositiveInt } from "@openbots/schema/schema"
+import { DateTimeUtcFromMillis, NonNegativeInt, PositiveInt, RelativePath } from "@openbots/schema/schema"
 import { Event } from "@openbots/schema/event"
 import { SessionLegacy } from "@openbots/schema/session-legacy"
 import { Context, Schema, SchemaGetter, Struct } from "effect"
@@ -526,7 +526,11 @@ export const makeSessionGroup = <
     .add(
       HttpApiEndpoint.post("session.revert.stage", "/api/session/:sessionID/revert/stage", {
         params: { sessionID: Session.ID },
-        payload: Schema.Struct({ messageID: SessionMessage.ID, files: Schema.Boolean.pipe(Schema.optional) }),
+        payload: Schema.Struct({
+          messageID: SessionMessage.ID,
+          files: Schema.Boolean.pipe(Schema.optional),
+          paths: Schema.Array(RelativePath).pipe(Schema.optional),
+        }),
         success: Schema.Struct({ data: Session.Revert }),
         error: [MessageNotFoundError, SessionNotFoundError, SessionBusyError, UnknownError],
       })
@@ -535,7 +539,8 @@ export const makeSessionGroup = <
           OpenApi.annotations({
             identifier: "session.revert.stage",
             summary: "Stage session revert",
-            description: "Stage or move a reversible session boundary and optionally apply its file changes.",
+            description:
+              "Stage or move a reversible session boundary and optionally apply its file changes. Limit the restore to chosen paths to revert only those files.",
           }),
         ),
     )

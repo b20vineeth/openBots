@@ -114,6 +114,7 @@ function session(input: {
   command?: ComposerSession["api"]["command"]
   switchAgent?: ComposerSession["api"]["switchAgent"]
   switchModel?: ComposerSession["api"]["switchModel"]
+  queue?: ComposerSession["api"]["queue"]
 }): ComposerSession {
   return {
     id: "session-1",
@@ -138,6 +139,11 @@ function session(input: {
           input.calls.push("shell")
         }),
       command: input.command ?? (async () => undefined),
+      queue:
+        input.queue ??
+        (async () => {
+          input.calls.push("queue")
+        }),
       revert: {
         commit: async () => {
           input.calls.push("revert-commit")
@@ -206,18 +212,18 @@ describe("Composer submission", () => {
     // The prompt admits before the selection commits, so a steer shows as pending while it does.
     {
       current: { agent: "plan", model: { id: "old", providerID: "old" } },
-      calls: ["admit", "switch-agent", "switch-model", "send"],
+      calls: ["queue", "admit", "switch-agent", "switch-model", "send"],
     },
     // The model still commits: cached session state may lag behind an earlier switch.
     {
       current: { agent: "build", model: { providerID: "provider-1", id: "model-1", variant: "balanced" } },
-      calls: ["admit", "switch-model", "send"],
+      calls: ["queue", "admit", "switch-model", "send"],
     },
     // A prompt commits a staged revert, which would delete the model switch made after its boundary. The revert
     // settles before admission, whose row it would also delete.
     {
       current: { agent: "plan", model: { id: "old", providerID: "old" }, revert: { messageID: "msg_reverted" } },
-      calls: ["switch-agent", "revert-commit", "switch-model", "admit", "send"],
+      calls: ["switch-agent", "revert-commit", "switch-model", "queue", "admit", "send"],
     },
   ])("applies the selection before sending one captured value: $calls", async (row) => {
     const state = createMemoryComposerState({ prompt: "ship it" }).capture()
@@ -428,7 +434,8 @@ describe("Composer submission", () => {
     expect(attempts).toHaveLength(4)
     expect(new Set(attempts).size).toBe(1)
     // A retried admission reuses its submission's selection commit.
-    const submitted = ["admit", "switch-agent", "switch-model", "send", "admit", "send"]
+    // Each submission releases a queue hold before admitting, including the retry.
+    const submitted = ["queue", "admit", "switch-agent", "switch-model", "send", "admit", "send"]
     expect(calls).toEqual([...submitted, ...submitted])
     expect(statuses).toEqual(["running", "idle", "running", "idle"])
     expect(state.current()).toEqual(prompt)

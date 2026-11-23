@@ -189,13 +189,16 @@ export function createSessionQueue(input: {
     return server.api.session.inbox.cancel({ sessionID: input.sessionID, inboxID: id }).catch(() => notify())
   }
 
-  // Stopping the running prompt uses the composer's interruption path. Queued prompts stay parked,
-  // and the first row then offers Send, so a stopped run never silently starts what waits behind it.
-  const stop = () =>
-    server.api.session
-      .interrupt({ sessionID: input.sessionID, resume: true })
+  // Stopping the running prompt holds the queue durably and then interrupts without resuming, so a
+  // stopped run never silently starts what waits behind it, not even after a reload. Sending a new
+  // prompt releases the hold.
+  const stop = async () => {
+    await server.api.session.queue({ sessionID: input.sessionID, held: true }).catch(() => notify())
+    return server.api.session
+      .interrupt({ sessionID: input.sessionID, resume: false })
       .then(() => undefined)
       .catch(() => notify())
+  }
 
   // Withdraw every queued prompt at once. The running turn is untouched: only pending rows go.
   const clear = async () => {

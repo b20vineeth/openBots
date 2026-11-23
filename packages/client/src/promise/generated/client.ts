@@ -1262,7 +1262,7 @@ export function make(options: ClientOptions) {
             {
               method: "POST",
               path: `/api/session/${encodeURIComponent(input.sessionID)}/revert/stage`,
-              body: { messageID: input["messageID"], files: input["files"] },
+              body: { messageID: input["messageID"], files: input["files"], paths: input["paths"] },
               successStatus: 200,
               declaredStatuses: [400, 401, 404, 409, 500],
               empty: false,

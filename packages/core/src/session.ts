@@ -274,6 +274,8 @@ export interface Interface {
       sessionID: SessionSchema.ID
       messageID: SessionMessage.ID
       files?: boolean
+      /** Restore only these project-relative paths; every other changed file keeps the task's content. */
+      paths?: readonly string[]
     }) => Effect.Effect<
       SessionSchema.Revert,
       NotFoundError | MessageNotFoundError | BusyError | Snapshot.Error | FileSystem.DirectoryNotFoundError

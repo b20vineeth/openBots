@@ -576,6 +576,7 @@ export type SessionRevertStageInput = {
   readonly sessionID: Session.ID
   readonly messageID: SessionMessage.ID
   readonly files?: boolean | undefined
+  readonly paths?: ReadonlyArray<RelativePath> | undefined
 }
 export type SessionRevertStageOutput = Session.Revert
 export type SessionRevertStageOperation<E = never> = (

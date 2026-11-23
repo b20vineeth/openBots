@@ -6852,8 +6852,21 @@ export type SessionWaitOutput = void
 
 export type SessionRevertStageInput = {
   readonly sessionID: { readonly sessionID: string }["sessionID"]
-  readonly messageID: { readonly messageID: string; readonly files?: boolean | undefined }["messageID"]
-  readonly files?: { readonly messageID: string; readonly files?: boolean | undefined }["files"]
+  readonly messageID: {
+    readonly messageID: string
+    readonly files?: boolean | undefined
+    readonly paths?: ReadonlyArray<string> | undefined
+  }["messageID"]
+  readonly files?: {
+    readonly messageID: string
+    readonly files?: boolean | undefined
+    readonly paths?: ReadonlyArray<string> | undefined
+  }["files"]
+  readonly paths?: {
+    readonly messageID: string
+    readonly files?: boolean | undefined
+    readonly paths?: ReadonlyArray<string> | undefined
+  }["paths"]
 }
 
 export type SessionRevertStageOutput = { data: SessionRevert }["data"]

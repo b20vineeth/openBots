@@ -23,6 +23,11 @@ export const stage = Effect.fn("SessionRevert.stage")(function* (input: {
   session: SessionSchema.Info
   messageID: SessionMessage.ID
   files?: boolean
+  /**
+   * Restore only these project-relative paths. Every other file the task changed keeps the task's
+   * content, so a selective revert leaves a partial change set the person can inspect and finish.
+   */
+  paths?: readonly string[]
 }) {
   const instances = yield* Instance.Service
   const database = yield* Database.Service
@@ -32,13 +37,19 @@ export const stage = Effect.fn("SessionRevert.stage")(function* (input: {
     const snapshot = yield* Snapshot.Service
     const original = input.session.revert?.snapshot ?? (yield* snapshot.capture())
     const next = yield* plan(database.db, { sessionID: input.session.id, messageID: input.messageID })
+    // A chosen subset is the whole point of a selective revert: a path the caller did not name is
+    // never restored, so an unrelated change made by the same task survives untouched.
+    const chosen =
+      input.paths === undefined
+        ? next
+        : new Map([...next].filter(([file]) => new Set<string>(input.paths).has(file)))
     const restore = new Map<RelativePath, Snapshot.ID>()
     if (original) {
       for (const file of input.session.revert?.files ?? []) restore.set(RelativePath.make(file.file), original)
     }
-    if (input.files !== false) for (const [file, tree] of next) restore.set(file, tree)
+    if (input.files !== false) for (const [file, tree] of chosen) restore.set(file, tree)
     if (restore.size) yield* snapshot.restore({ files: restore })
-    const paths = input.files === false ? [] : Array.from(next.keys())
+    const paths = input.files === false ? [] : Array.from(chosen.keys())
     const files = original
       ? yield* snapshot.diff({ from: original, to: (yield* snapshot.capture()) ?? original, paths })
       : []
