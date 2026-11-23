@@ -13,7 +13,7 @@ from WP-R09B onward still describe their own branches and bases.
 
 | Seq | WP | Scope | Status | Blocker / next action |
 | --- | --- | --- | --- | --- |
-| 01 | WP-R09A | Repository consolidation | IMPLEMENTED — baseline green except two stale recorded AI fixtures and host `pwsh`/`rg` provisioning | Re-record the two AI fixtures with live keys; install `pwsh` + `rg` on the verification host (`REPORT.md` §7) |
+| 01 | WP-R09A | Repository consolidation | IMPLEMENTED — baseline green except one stale recorded AI fixture and host `pwsh`/`rg` provisioning | Re-record the ElevenLabs fixture with live keys; install `pwsh` + `rg` on the verification host (`REPORT.md` §7) |
 | 02 | WP-R09B | Desktop runtime stabilization | VERIFICATION PENDING | Fixed: local CLI staging (B1), benchmark registration (B2). Verified on Windows dev build: 14/14 launches, bounded quit, no orphans, packaged artifact built. Blocked: packaged launch (`pwsh`), installer/upgrade, macOS, 146/160 stress iterations — `doc/fix/desktop-runtime/REPORT.md` §13 |
 | 03 | WP-R09C | Security sandbox | VERIFICATION PENDING | Merged as `f0ece921` (PR #150). Fixed: the sandbox executed a quote-stripped PowerShell command, and the change-set note replaced command output. Suite 503/437 pass/0 fail. Open: macOS, packaged security, 280-iteration stress, real-app evidence (permission e2e is pre-existing red) — `doc/fix/security-sandbox/REPORT.md` §13 |
 | 04 | WP-R09D | Script execution | VERIFICATION PENDING | Stop added to a pending approval (A7); the cancellation scenario now presses it. Registered tool **26/26** (308 s, no temporary patch), desktop **13/13**, real-process crash recovery **2/2**, `bun run check` 34/34. Pending: macOS, packaged, 0/330 stress, four UI surfaces — `doc/fix/script-execution/R09D-REPORT.md` |
@@ -72,7 +72,7 @@ changed are listed here; every other WP-R09A row above still describes the earli
 | A.13 | Git hooks and CI configuration | P1 | **VERIFIED** | The `case()` expression defect is fixed on `main`; no workflow uses it | none | `grep -rn "case(" .github/workflows/` is empty; both files build `concurrency.group` from `format` | account-level Actions minutes still unverified from here |
 | A.14 | Verified repository baseline | P0 | **IMPLEMENTED** | — | §5 of `REPORT.md` | install, lint, both typecheckers, schema 195/195, shell 77/0, security 503/0, integration PASS | two recorded AI fixtures; `pwsh`/`rg` |
 | A.15 | Recover valid existing fixes | P0 | **IMPLEMENTED** | `d61d4634` was already in `main`; `71932009` was never merged | Recovered the Homebrew `node@22` candidates | `bash -n start-openbots-macos.command`; macOS behaviour **BLOCKED** (no host) | macOS verification |
-| A.16 | Stale shared-test contracts | P0 | **VERIFIED** | Rebranding and new durable events left three expectations behind | `task-plan-status`, `event-manifest`, `transcription-recording`, client `session.list` mock | schema 195/195, client 9/9, ai provider 1342 pass | two recorded fixtures need re-recording |
+| A.16 | Stale shared-test contracts | P0 | **VERIFIED** | The rebranding and new durable events left expectations behind; `97ee1e35` half-rebranded two recordings | `task-plan-status`, `event-manifest`, `transcription-recording`, client `session.list` mock, OpenAI recording restored | schema 195/195, client 9/9, ai provider 1310 pass | one recorded fixture (ElevenLabs) needs re-recording |
 
 ## WP-R09B — desktop runtime stabilization (detail)
 

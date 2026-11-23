@@ -97,6 +97,18 @@ with documented replay semantics.
 AssemblyAI and Google recordings still say "Open Code", so the shared pattern must accept both — which
 is exactly what the file's own comment says providers disagree about.
 
+Two recorded fixtures were also **half-rebranded** by `97ee1e35` ("chore: commit working tree including
+Discord removal from error screen"), which edited only one field of each recording and left the audio
+alignment behind:
+
+- `openai-transcription/streams-text-deltas.json`: only `transcript.text.done.text` became "Hello from
+  openbots."; the five `transcript.text.delta` events still spell "Hello from OpenCode."
+- `elevenlabs-speech/streams-speech-with-timestamps.json`: only the request `text` became "Hello from
+  openbots."; `alignment.characters` and the recorded audio still spell "Hello from OpenCode."
+
+`git diff 1499fcf4 97ee1e35` shows one changed line in each file, so the inconsistency is in the test
+data, not in the adapters.
+
 ### 4.5 `session.list` client fixture predated `total`
 
 `packages/protocol/src/groups/session.ts` requires `total` in `SessionsResponse` and the server returns
@@ -127,6 +139,10 @@ no `search` job.
    `/opt/homebrew/opt/node@22/bin`, not `/opt/homebrew/bin`, so a machine with only the versioned keg
    looked like it had no Node. Both `opt/node@22` paths are now probed before the unversioned ones.
 8. **`script/verify-local.ts`** — corrected the `test.yml / search-platforms` citation.
+9. **`packages/ai/test/fixtures/recordings/openai-transcription/streams-text-deltas.json`** — restored
+   `transcript.text.done.text` to the transcript its own deltas and audio carry ("Hello from OpenCode.").
+   The recording is now self-consistent again and `deltas.join("") === finish.text` holds; the shared
+   `TRANSCRIPT` pattern still accepts both spellings.
 
 No security control, hook or assertion was disabled, no lockfile was modified, and no test was skipped.
 
@@ -142,13 +158,13 @@ All runs are on Windows 11 x64 in `.w/r09a` at `03ace4c6` + the changes above.
 | `packages/schema: bun run test` | **PASS** 195/195 (was 192 pass / 3 fail) |
 | `packages/core: bun test test/tool-shell.test.ts` | **PASS** 77 pass / 0 fail / 63 skip |
 | `packages/client: bun test test/effect.test.ts` | **PASS** 9/9 (was 8 pass / 1 fail) |
-| `packages/ai: bun test test/provider/` | **1309 pass / 29 skip / 2 fail** — both recorded fixtures, §7 |
+| `packages/ai: bun test test/provider/` | **1310 pass / 29 skip / 1 fail** — the ElevenLabs recording, §7 |
 | `packages/server: bun test test/session-create.test.ts` | **PASS** 2/2 |
 | `packages/util: bun test test/observability-otlp.test.ts` | **PASS** 1/1 |
 | `packages/script: bun test test/environment-doctor.test.ts` | **PASS** 13/13 |
 | `bun run test:security` | **PASS** 503 cases, 437 pass, **0 fail**, 66 skip, 147.5 s |
 | `bun run doctor` | **FAIL** 15 pass, 2 warn, 2 fail — `pwsh` and `rg` are not on PATH |
-| `bun run verify:local` | **FAIL** 9 passed / 2 failed / 6 skipped / 12 not run — `environment` (`pwsh`, `rg`) and `unit-tests`. After the fixes above the unit stage reports **3** failures (down from 8): the two recorded fixtures and the `pwsh`-dependent installer case |
+| `bun run verify:local` | **FAIL** 9 passed / 2 failed / 6 skipped / 12 not run — `environment` (`pwsh`, `rg`) and `unit-tests`. After the fixes above the unit stage reports **2** failures (down from 8): the ElevenLabs recording and the `pwsh`-dependent installer case |
 | `git worktree list` | `bun install` reproduced at both path lengths (§4.1) |
 
 The Windows sandbox launcher is a build artifact and was **not** present in the fresh worktree. Building
@@ -160,8 +176,8 @@ prerequisite of any local security run, not a source change.
 
 | ID | Item | Status | Root cause | Next action |
 | --- | --- | --- | --- | --- |
-| R1 | `ElevenLabs Speech recorded > streams speech with timestamps` | **FAIL (pre-existing)** | The recording's request body was rebranded to "Hello from openbots." but its alignment characters (and therefore the audio) still say "Hello from OpenCode.". The fixture cannot satisfy both. | Re-record the fixture with live ElevenLabs credentials. Re-recording is BLOCKED here: no provider keys. |
-| R2 | `OpenAI Transcription recorded > streams text deltas` | **FAIL (pre-existing)** | Same class: the recording's delta stream spells "OpenCode" while its completion text says "openbots", so the real invariant `deltas.join("") === finish.text` cannot hold. | Re-record with live OpenAI credentials (BLOCKED, no keys). |
+| R1 | `ElevenLabs Speech recorded > streams speech with timestamps` | **FAIL (pre-existing)** | `97ee1e35` rebranded only the request body to "Hello from openbots."; `alignment.characters` and the recorded audio still say "Hello from OpenCode.". The audio cannot be rebranded, so only a new recording can satisfy the requested text. | Re-record the fixture with live ElevenLabs credentials. Re-recording is BLOCKED here: no provider keys. |
+| R2 | ~~`OpenAI Transcription recorded > streams text deltas`~~ | **RESOLVED** | `97ee1e35` rewrote only the completion text, so it disagreed with the recording's own deltas. | Completion text restored to the recorded transcript; `openai-transcription.recorded.test.ts` 4/4. |
 | R3 | `pwsh` absent | **BLOCKED (environment)** | PowerShell 7 is a separate install. In-box Windows PowerShell 5.1 is present and every shell suite now passes; only `packages/desktop/scripts/windows-installer.test.ts` (spawns `pwsh`) and the doctor's CI-parity check fail. | `winget install Microsoft.PowerShell`, then re-run the installer suite. |
 | R4 | `rg` not on PATH | **WARN (environment)** | The product resolves ripgrep from its own managed cache (`~/.cache/openbots/bin/ripgrep/15.1.0-decdd499…/rg.exe`) and all search suites pass; the doctor requires PATH for CI parity. | Install ripgrep on PATH, or accept the doctor warning for a developer host. |
 | R5 | macOS behaviour | **BLOCKED** | No macOS host. The recovered launcher fix is syntax-checked only (`bash -n`). | Verify on macOS before WP-13. |
