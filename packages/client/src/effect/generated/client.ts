@@ -75,6 +75,8 @@ import type {
   SessionSwitchModelOutput,
   SessionUpdateInput,
   SessionUpdateOutput,
+  SessionQueueInput,
+  SessionQueueOutput,
   SessionMoveInput,
   SessionMoveOutput,
   SessionPromptInput,
@@ -858,6 +860,13 @@ const EndpointSessionUpdate = (raw: RawClient["server.session"]) => (input: Sess
     }).pipe(Effect.mapError(mapClientError)),
   )
 
+const EndpointSessionQueue = (raw: RawClient["server.session"]) => (input: SessionQueueInput) =>
+  preserveEffect<SessionQueueOutput>()(
+    raw["session.queue"]({ params: { sessionID: input["sessionID"] }, payload: { held: input["held"] } }).pipe(
+      Effect.mapError(mapClientError),
+    ),
+  )
+
 const EndpointSessionMove = (raw: RawClient["server.session"]) => (input: SessionMoveInput) =>
   preserveEffect<SessionMoveOutput>()(
     raw["session.move"]({
@@ -1261,6 +1270,7 @@ const adaptGroupSession = (raw: RawClient["server.session"]) => ({
   switchAgent: EndpointSessionSwitchAgent(raw),
   switchModel: EndpointSessionSwitchModel(raw),
   update: EndpointSessionUpdate(raw),
+  queue: EndpointSessionQueue(raw),
   move: EndpointSessionMove(raw),
   prompt: EndpointSessionPrompt(raw),
   command: EndpointSessionCommand(raw),

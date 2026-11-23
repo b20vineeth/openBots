@@ -530,6 +530,15 @@ export const SessionHandler = HttpApiBuilder.group(Api, "server.session", (handl
         }),
       )
       .handle(
+        "session.queue",
+        Effect.fn(function* (ctx) {
+          yield* session
+            .hold(ctx.params.sessionID, ctx.payload.held)
+            .pipe(Effect.catchTag("Session.NotFoundError", missingSession))
+          return HttpApiSchema.NoContent.make()
+        }),
+      )
+      .handle(
         "session.move",
         Effect.fn(function* (ctx) {
           const authorization = yield* Effect.serviceOption(ServerAuth.RequestAuthorization)

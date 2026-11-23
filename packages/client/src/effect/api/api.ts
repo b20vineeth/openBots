@@ -476,6 +476,10 @@ export type SessionUpdateInput = {
 export type SessionUpdateOutput = void
 export type SessionUpdateOperation<E = never> = (input: SessionUpdateInput) => Effect.Effect<SessionUpdateOutput, E>
 
+export type SessionQueueInput = { readonly sessionID: Session.ID; readonly held: boolean }
+export type SessionQueueOutput = void
+export type SessionQueueOperation<E = never> = (input: SessionQueueInput) => Effect.Effect<SessionQueueOutput, E>
+
 export type SessionMoveInput = {
   readonly sessionID: Session.ID
   readonly directory: AbsolutePath
@@ -2174,6 +2178,7 @@ export interface SessionApi<E = never> {
   readonly switchAgent: SessionSwitchAgentOperation<E>
   readonly switchModel: SessionSwitchModelOperation<E>
   readonly update: SessionUpdateOperation<E>
+  readonly queue: SessionQueueOperation<E>
   readonly move: SessionMoveOperation<E>
   readonly prompt: SessionPromptOperation<E>
   readonly command: SessionCommandOperation<E>

@@ -1132,6 +1132,16 @@ const layer = Layer.effectDiscard(
         .run()
         .pipe(Effect.orDie),
     )
+    // The queue hold is its own durable fact, so a stopped conversation stays stopped across restarts
+    // instead of restarting because nothing remembered the stop.
+    yield* bus.project(SessionEvent.QueueHeld, (event) =>
+      db
+        .update(SessionTable)
+        .set({ queue_held: event.data.held, time_updated: sql`${SessionTable.time_updated}` })
+        .where(eq(SessionTable.id, event.data.sessionID))
+        .run()
+        .pipe(Effect.orDie),
+    )
     // Sessions whose ownership came from the directory's previous resolution
     // follow its new identity. Location, transcript, instructions, and recency
     // are untouched: the session did not move, its directory got identified.

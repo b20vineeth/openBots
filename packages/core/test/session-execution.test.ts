@@ -1431,7 +1431,10 @@ function seedSessions(
   database: Database.Service["Service"],
   sessionIDs: ReadonlyArray<Session.ID>,
   values: Partial<
-    Pick<typeof SessionTable.$inferInsert, "time_suspended" | "resume_attempts" | "parent_id" | "project_v2_id">
+    Pick<
+      typeof SessionTable.$inferInsert,
+      "time_suspended" | "resume_attempts" | "parent_id" | "project_v2_id" | "queue_held"
+    >
   > = {},
 ) {
   return Effect.gen(function* () {
@@ -1790,6 +1793,87 @@ describe("SessionExecution concurrency governor", () => {
       expect((yield* concurrency.status).active).toEqual([])
       expect(yield* execution.isActive(failing)).toBe(false)
       expect((yield* claims(database))[queued]).toBe(false)
+    }),
+  )
+})
+
+describe("conversation queue hold", () => {
+  it.effect("refuses to dispatch queued work while the hold is durable", () =>
+    Effect.gen(function* () {
+      const database = yield* Database.Service
+      const store = yield* SessionStore.Service
+      const sessions = yield* Session.Service
+      const held = Session.ID.make("ses_queue_held")
+      yield* seedSessions(database, [held])
+
+      const drained: Session.ID[] = []
+      const drainedOnce = yield* Deferred.make<void>()
+      const scope = yield* Scope.make()
+      yield* Effect.addFinalizer(() => Scope.close(scope, Exit.void))
+      const context = yield* buildExecution(scope, ({ sessionID }) =>
+        Effect.sync(() => void drained.push(sessionID)).pipe(
+          Effect.andThen(Deferred.succeed(drainedOnce, undefined)),
+          Effect.asVoid,
+        ),
+      )
+      const execution = Context.get(context, SessionExecution.Service)
+
+      yield* sessions.hold(held, true)
+      expect(yield* store.queueHeld(held)).toBe(true)
+      // Idempotent: repeating the same state publishes no new fact.
+      yield* sessions.hold(held, true)
+
+      // The wake returns without scheduling anything, so nothing can have drained.
+      yield* execution.wake(held)
+      expect(drained).toEqual([])
+      expect(yield* execution.isActive(held)).toBe(false)
+      expect((yield* claims(database))[held]).toBe(false)
+
+      // Releasing the hold admits the work that stayed queued while it was held.
+      yield* sessions.hold(held, false)
+      yield* execution.wake(held)
+      yield* Deferred.await(drainedOnce)
+      yield* execution.awaitIdle(held)
+      expect(drained).toEqual([held])
+    }),
+  )
+
+  it.effect("keeps a held conversation paused across restart recovery", () =>
+    Effect.gen(function* () {
+      const database = yield* Database.Service
+      const bus = yield* Bus.Service
+      const store = yield* SessionStore.Service
+      const held = Session.ID.make("ses_restart_held")
+      const free = Session.ID.make("ses_restart_free")
+      yield* seedSessions(database, [held], { time_suspended: Date.now(), queue_held: true })
+      yield* seedSessions(database, [free], { time_suspended: Date.now() })
+
+      const drained: Session.ID[] = []
+      const freeDrained = yield* Deferred.make<void>()
+      const notices: Session.ID[] = []
+      const scope = yield* Scope.make()
+      yield* Effect.addFinalizer(() => Scope.close(scope, Exit.void))
+      const context = yield* buildExecution(scope, ({ sessionID }) =>
+        Effect.sync(() => void drained.push(sessionID)).pipe(
+          Effect.andThen(Deferred.succeed(freeDrained, undefined)),
+          Effect.asVoid,
+        ),
+      )
+      const execution = Context.get(context, SessionExecution.Service)
+      const restart = Context.get(context, SessionRestart.Service)
+      yield* bus.project(SessionEvent.Synthetic, (event) =>
+        Effect.sync(() => void notices.push(event.data.sessionID)),
+      )
+
+      yield* restart.resumeSuspendedSessions
+      yield* Deferred.await(freeDrained)
+      yield* execution.awaitIdle(free)
+
+      expect(drained).toEqual([free])
+      expect(notices).toEqual([free])
+      // The stop survives: the claim stays for the next boot and the queue stays held.
+      expect(yield* store.listSuspended()).toEqual([held])
+      expect(yield* store.queueHeld(held)).toBe(true)
     }),
   )
 })

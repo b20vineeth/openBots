@@ -6320,6 +6320,13 @@ export type SessionUpdateInput = {
 
 export type SessionUpdateOutput = void
 
+export type SessionQueueInput = {
+  readonly sessionID: { readonly sessionID: string }["sessionID"]
+  readonly held: { readonly held: boolean }["held"]
+}
+
+export type SessionQueueOutput = void
+
 export type SessionMoveInput = {
   readonly sessionID: { readonly sessionID: string }["sessionID"]
   readonly directory: { readonly directory: string; readonly delivery?: ("steer" | "queue") | undefined }["directory"]

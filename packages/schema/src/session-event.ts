@@ -125,6 +125,23 @@ export const MetadataUpdated = Event.durable({
 })
 export type MetadataUpdated = typeof MetadataUpdated.Type
 
+/**
+ * A durable hold on the conversation's queue.
+ *
+ * While held, no queued request may dispatch. It is recorded as an event rather than a renderer flag so
+ * the hold survives a restart, a backend restart and a second client, and so every dispatch path can
+ * consult one durable answer.
+ */
+export const QueueHeld = Event.durable({
+  type: "session.queue.held",
+  ...options,
+  schema: {
+    ...Base,
+    held: Schema.Boolean,
+  },
+})
+export type QueueHeld = typeof QueueHeld.Type
+
 export const Permissions = Event.durable({
   type: "session.permissions",
   ...options,
