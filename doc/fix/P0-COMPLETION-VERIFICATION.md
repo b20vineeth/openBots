@@ -255,3 +255,46 @@ and a clean `bun run check` plus the file-activity and plan suites passing on th
 Verification performed by reading current source, running the suites above, and executing two real Electron
 workflows. Nothing in this report was inferred from a previous report alone, and no screenshot or test result was
 invented.
+
+---
+
+# Post-gate update — Phase A implementation (2026-11-23)
+
+## What changed since the gate
+
+Branch `fix/OB-lifecycle-p0` (`83a6d12d`), based on `fix/OB-task-lifecycle` (`f5fd275d`) so selective rollback is
+inherited rather than reimplemented. Worktree `.w/r07p`.
+
+| Defect from §10 | State now |
+| --- | --- |
+| 1. Desktop Stop does not call `session.queue` | **FIXED** — Stop holds the queue, then interrupts with `resume: false`; the next submission releases the hold. `packages/app/src/session/composer/{adapter,queue}.ts`, `packages/app/src/composer/{adapter,submit}.ts`, `packages/app/src/new-session/composer-adapter.ts`. Evidence: `submit.test.ts` 15/15 asserts the release precedes admission (including the retry), app typecheck clean, root `check` 34/34. |
+| 2. `TODO-E2E-02` checklist contradiction | **OPEN — needs an owner decision.** `TODO-E2E-01` requires a fresh checklist `data-open="true"`; `TODO-E2E-02` requires the same finished checklist `data-open="false"`. The fixture completes the plan on arrival, so no single rule satisfies both. A "fold settled, un-toggled checklists" rule made E2E-02 pass and broke E2E-01; it was reverted rather than editing a spec to fit. Current suite: 2 pass, 1 fail (unchanged from the gate). |
+| 3. Selective rollback absent from `main` | **Still on an unmerged branch** (`fix/OB-task-lifecycle`, now also in the base of `fix/OB-lifecycle-p0`). Backend test 2/2; no Electron workflow. |
+| 4–7 | Unchanged: conflict detection, undo after commit, capability enforcement, `code_find_callers` on `main` all still open. |
+
+## Gate status after Phase A
+
+- **Gate A (WP-R07): NOT PASSED.** Stop/Resume now work through a real application path with unit evidence, but
+  conflict detection, undo-after-commit, full prompt editing, Task Replay consistency and a Stop→hold Electron
+  workflow are outstanding. Per the execution instruction, **WP-R08 was not started** and WP-R10 was not touched.
+- **Gate B / Gate C: BLOCKED** on Gate A by the task's own dependency rule.
+
+## Remaining Phase A backlog (ordered)
+
+1. Electron workflow for Stop → hold → resume (needs a slow-turn fixture; the harness currently answers instantly).
+2. Decide the checklist intent behind E2E-01 vs E2E-02, then make the panel and the specs agree.
+3. Conflict detection before revert (`QR-14`) plus undo of a committed revert.
+4. Full original-prompt editing and Task Replay consistency, each with an Electron workflow.
+
+## Test evidence for this update
+
+| Command | Result |
+| --- | --- |
+| `packages/app`: `bun test src/composer/submit.test.ts` | 15 pass, 0 fail |
+| `packages/app`: `bun typecheck` | clean (1,780 files) |
+| `packages/core`: `bun test test/session-execution.test.ts` | 44 pass, 0 fail |
+| repo root: `bun run check` | 34/34, 0 lint errors |
+| `packages/desktop`: `bun run test:e2e:plan` | 2 passed, 1 failed (pre-existing `TODO-E2E-02`) |
+
+Pre-existing and unrelated: `packages/app` `bun test src/session/composer` fails with "Client-only API called on the
+server side" on `main` as well.
