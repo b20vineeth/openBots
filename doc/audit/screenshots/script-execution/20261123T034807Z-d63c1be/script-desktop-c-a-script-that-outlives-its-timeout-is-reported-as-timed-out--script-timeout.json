@@ -1,0 +1,14 @@
+{
+  "testCaseID": "SCRIPT-DESKTOP-C a script that outlives its timeout is reported as timed out",
+  "executionID": "07d5189435cd7700648c-bfbc53d1b73b6fb56010",
+  "commit": "d63c1bee563adf60a3dc5cb3306943451b19c1c4",
+  "platform": "win32-x64",
+  "timestamp": "2026-11-23T03:49:14.518Z",
+  "outcome": "passed",
+  "feature": "script-execution",
+  "testRunID": "20261123T034807Z-d63c1be",
+  "file": "doc/audit/screenshots/script-execution/20261123T034807Z-d63c1be/script-desktop-c-a-script-that-outlives-its-timeout-is-reported-as-timed-out--script-timeout.png",
+  "source": "window",
+  "step": "script-timeout",
+  "phase": "step"
+}

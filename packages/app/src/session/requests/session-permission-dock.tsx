@@ -1,5 +1,7 @@
 import { Option, Schema } from "effect"
 import type { PermissionRequest } from "@openbots/client/promise"
+import { Button } from "@openbots/ui/button"
+import { Show } from "solid-js"
 import { useLanguage } from "@/runtime/i18n/language"
 import { InlinePermissionCardView } from "./inline-permission-card"
 import { permissionCardModel } from "./permission-card-model"
@@ -10,6 +12,9 @@ export function SessionPermissionDock(props: {
   agent?: { readonly agent?: string; readonly title?: string }
   responding: boolean
   onDecide: (response: "once" | "always" | "reject") => void
+  /** Ends the turn this request belongs to. A pending request replaces the composer, so without this
+   * the panel is the only control and the request must be answered to leave it. */
+  onStop?: () => void
 }) {
   const language = useLanguage()
   const translate = (key: string) => language.t(key as Parameters<typeof language.t>[0])
@@ -64,6 +69,13 @@ export function SessionPermissionDock(props: {
           }}
         />
       </div>
+      <Show when={props.onStop !== undefined}>
+        <div data-slot="permission-stop" class="mt-2 flex justify-end">
+          <Button variant="outline" onClick={() => props.onStop?.()}>
+            {translate("ui.promptInput.stop")}
+          </Button>
+        </div>
+      </Show>
     </div>
   )
 }

@@ -1,0 +1,14 @@
+{
+  "testCaseID": "SCRIPT-DESKTOP-I cancelling a pending approval clears its card and the next execution runs",
+  "executionID": "07d5189435cd7700648c-0d250d2848564f103fed",
+  "commit": "9ff7f7043a1f822e01357c76ea1b7aecadcb0a02",
+  "platform": "win32-x64",
+  "timestamp": "2026-11-23T04:24:37.670Z",
+  "outcome": "passed",
+  "feature": "script-execution",
+  "testRunID": "20261123T042220Z-9ff7f70",
+  "file": "doc/audit/screenshots/script-execution/20261123T042220Z-9ff7f70/script-desktop-i-cancelling-a-pending-approval-clears-its-card-and-the-next-exec--script-after-cancelled-approval.png",
+  "source": "window",
+  "step": "script-after-cancelled-approval",
+  "phase": "step"
+}

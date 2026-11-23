@@ -76,6 +76,7 @@ export function InlinePermissionCard(props: {
               deciding={props.requests.deciding(current().request.id)}
               t={translate}
               onDecide={(decision) => props.requests.decideInline(current(), decision)}
+              onStop={() => props.requests.stop(current().request.sessionID)}
             />
           </div>
         )
@@ -94,6 +95,8 @@ export function InlinePermissionCardView(props: {
   /** Blocks a second decision while the backend processes the first one. */
   deciding?: boolean
   onDecide?: (decision: InlinePermissionDecision) => void
+  /** Ends the turn instead of answering it; a pending request is what hides the composer's Stop. */
+  onStop?: () => void
   t: (key: string) => string
 }) {
   const settled = () => props.status !== "pending"
@@ -283,6 +286,13 @@ export function InlinePermissionCardView(props: {
           class="mt-3 flex flex-wrap items-center justify-end gap-2"
           aria-busy={props.deciding ? "true" : undefined}
         >
+          <Show when={props.onStop !== undefined}>
+            <div data-slot="permission-stop">
+              <Button variant="outline" onClick={() => props.onStop?.()}>
+                {props.t("ui.promptInput.stop")}
+              </Button>
+            </div>
+          </Show>
           <Button
             variant="outline"
             disabled={props.deciding}

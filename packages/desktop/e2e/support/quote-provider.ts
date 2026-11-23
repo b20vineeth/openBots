@@ -204,9 +204,10 @@ export function createProviderFixture() {
           const titleRequest = requestText.includes("Reply with only the title.")
           requests.push({ body: parsed, analysis: analysisRequest, proposal: proposalRequest })
           // Diagnostics for a stuck turn: the count and kind of requests show whether the failure is
-          // upstream of the model call or in what it answered.
+          // upstream of the model call or in what it answered, and `tools`/`step` show whether a
+          // scripted step could reach this request at all.
           console.log(
-            `[e2e-fixture] request ${requests.length} kind=${analysisRequest ? "analysis" : proposalRequest ? "proposal" : titleRequest ? "title" : "chat"} model=${String(parsed.model)} stream=${parsed.stream !== false}`,
+            `[e2e-fixture] request ${requests.length} kind=${analysisRequest ? "analysis" : proposalRequest ? "proposal" : titleRequest ? "title" : "chat"} model=${String(parsed.model)} stream=${parsed.stream !== false} tools=${Array.isArray(parsed.tools) ? parsed.tools.length : 0} step=${step}`,
           )
           // Only the assistant turn waits; analysis and plan proposals stay responsive so the request
           // is admitted and its plan can be proposed while the reply is held.

@@ -1,0 +1,9 @@
+{
+  "runID": "20261123T033835Z-d63c1be",
+  "startedAt": "2026-11-23T03:38:35.737Z",
+  "commit": "d63c1bee563adf60a3dc5cb3306943451b19c1c4",
+  "platform": "win32-x64",
+  "ci": "local",
+  "feature": "application",
+  "directory": "doc/audit/screenshots/application/20261123T033835Z-d63c1be"
+}

@@ -5,8 +5,8 @@ One tracker for every work package in the core-platform completion phase. Status
 `IMPLEMENTED` never means `VERIFIED`; a row becomes `VERIFIED` only with the execution evidence named in
 its own row.
 
-Last updated: WP-R09B implementation (branch `fix/OB-desktop-runtime`, base `origin/main` `43909072`, which
-contains the merged WP-R09A).
+Last updated: WP-R09D verification (branch `fix/OB-script-execution`, base `origin/main` `d63c1bee`, which
+contains the merged WP-R09A and WP-R09B).
 
 ## Work package summary
 
@@ -14,8 +14,8 @@ contains the merged WP-R09A).
 | --- | --- | --- | --- | --- |
 | 01 | WP-R09A | Repository consolidation | VERIFICATION PENDING | Host lacks `pwsh` + `rg`; pre-existing shell/MCP failures (see REPORT §13) |
 | 02 | WP-R09B | Desktop runtime stabilization | VERIFICATION PENDING | Fixed: local CLI staging (B1), benchmark registration (B2). Verified on Windows dev build: 14/14 launches, bounded quit, no orphans, packaged artifact built. Blocked: packaged launch (`pwsh`), installer/upgrade, macOS, 146/160 stress iterations — `doc/fix/desktop-runtime/REPORT.md` §13 |
-| 03 | WP-R09C | Security sandbox | VERIFICATION PENDING | Fixed: sandbox executed quote-stripped PowerShell (launcher treated PS as a raw-text interpreter), change-set note replaced command output. Suite 503/437 pass/0 fail. Open: macOS, packaged security, 280-iteration stress, real-app evidence (permission e2e is pre-existing red) — `doc/fix/security-sandbox/REPORT.md` §13 |
-| 04 | WP-R09D | Script execution | NOT STARTED | Blocked |
+| 03 | WP-R09C | Security sandbox | VERIFICATION PENDING | Merged as `f0ece921` (PR #150). Fixed: the sandbox executed a quote-stripped PowerShell command, and the change-set note replaced command output. Suite 503/437 pass/0 fail. Open: macOS, packaged security, 280-iteration stress, real-app evidence (permission e2e is pre-existing red) — `doc/fix/security-sandbox/REPORT.md` §13 |
+| 04 | WP-R09D | Script execution | VERIFICATION PENDING | Stop added to a pending approval (A7); the cancellation scenario now presses it. Registered tool **26/26** (308 s, no temporary patch), desktop **13/13**, real-process crash recovery **2/2**, `bun run check` 34/34. Pending: macOS, packaged, 0/330 stress, four UI surfaces — `doc/fix/script-execution/R09D-REPORT.md` |
 | 05 | WP-R09E | Agent and SDK lifecycle | NOT STARTED | Blocked |
 | 06 | WP-R09F | Built-in browser | NOT STARTED | Blocked |
 | 07 | WP-R07 | Conversation and task management | NOT STARTED | Blocked |

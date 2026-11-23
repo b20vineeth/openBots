@@ -662,3 +662,21 @@ denial, timeout, cancellation, concurrency, mutation, OB-ENV and Code Mode.
 Phase B stays **not accepted**. Two gates are mandatory and neither is green: real-process crash recovery, and the full
 security regression suite. Both are blocked by infrastructure this branch cannot fix inside its own scope — A11 and the
 unmerged WP-R02 reconcile scoping — and a blocked gate is reported as blocked, never as passed.
+
+## 23. WP-R09D re-verification (2026-11-23)
+
+Branch `fix/OB-script-execution`, base `origin/main` `d63c1bee`. Full report:
+`doc/fix/script-execution/R09D-REPORT.md`. Phase B status after this pass: **accepted for Windows
+development builds, still not accepted overall** (macOS, packaged matrix and stress remain).
+
+| Phase B gap | Status now | Evidence |
+| --- | --- | --- |
+| A7 Stop during pending approval | **fixed** — the inline approval card and the dock carry the turn's Stop, wired to the same `session.interrupt` the composer uses | `SCRIPT-DESKTOP-I` presses the control and asserts the card clears, nothing ran, and the next execution completes |
+| A9 outstanding lint failures | clean on this candidate | `bun run check` 34/34, exit 0 |
+| A10 dependency on scoped reconcile | **resolved on `main`** — the scan is bounded to the project in `change-set.ts` | the registered-tool file passes 26/26 in 308 s with no temporary patch (Phase B needed one and timed out at 120–150 s per case) |
+| A11 Playwright worker does not terminate | **not reproduced** — the recovery suite exits in 1.7 min, bounded by `timeout 900` | `script-recovery` 2/2 pass, `timeout` did not fire |
+| Tests needing temporary source patches | none | every run above is against the committed candidate |
+| Missing Code Mode / replay redaction evidence | Code Mode verified in the registered-tool suite; replay UI still not driven | `R09D-REPORT.md` §2, §5 |
+| Incomplete crash recovery | **complete for Windows** — real `taskkill /T /F` of the app tree and backend | `script-recovery` 2/2 |
+| Missing application evidence | captured for this candidate | `doc/audit/screenshots/{script-execution,application}/<run>-d63c1be/` |
+| Missing cross-platform verification | unchanged — macOS not run | §5 |

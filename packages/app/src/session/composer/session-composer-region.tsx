@@ -27,6 +27,7 @@ export type SessionComposerRegionViewController = Pick<
   | "centered"
   | "onResponseSubmit"
   | "openParent"
+  | "stop"
   | "setPromptRef"
   | "setDockRef"
   | "parentID"
@@ -94,6 +95,7 @@ export function SessionComposerRegion(props: {
                   controller.onResponseSubmit()
                   controller.state.decide(response)
                 }}
+                onStop={controller.stop}
               />
             </div>
           )}

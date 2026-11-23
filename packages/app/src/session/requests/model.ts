@@ -345,6 +345,21 @@ export function createSessionRequestModel() {
       })
   }
 
+  /**
+   * Ends the turn a pending request belongs to.
+   *
+   * A pending approval replaces the composer, so the card it renders is the only control on screen;
+   * without this the request has to be answered before the turn can end.
+   */
+  const stop = (sessionID: string) => {
+    void serverSDK.api.session.interrupt({ sessionID }).catch((error) =>
+      showToast({
+        title: language.t("common.requestFailed"),
+        description: error instanceof Error ? error.message : String(error),
+      }),
+    )
+  }
+
   return {
     agents,
     blocked,
@@ -359,6 +374,7 @@ export function createSessionRequestModel() {
     inlinePending,
     deciding,
     decideInline,
+    stop,
     background: {
       blocking,
       tasks,

@@ -292,6 +292,7 @@ function SessionSurfaceState(props: SessionPreviewProps & { onReset: () => void 
       setState("activity", "Submitted the answer locally")
     },
     openParent: () => setState("activity", "Opened the parent Session locally"),
+    stop: () => setState("activity", "Stopped the turn locally"),
     setPromptRef() {},
     setDockRef() {},
     openAgent: (agentSessionID) => setState("activity", `Opened agent ${agentSessionID} locally`),

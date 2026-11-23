@@ -1,0 +1,15 @@
+{
+  "testCaseID": "APP-MAIN-CHAT",
+  "executionID": "07d5189435cd7700648c-4903dc10cac105f5b894",
+  "commit": "d63c1bee563adf60a3dc5cb3306943451b19c1c4",
+  "platform": "win32-x64",
+  "timestamp": "2026-11-23T03:48:20.508Z",
+  "outcome": "passed",
+  "feature": "application",
+  "testRunID": "20261123T034807Z-d63c1be",
+  "file": "doc/audit/screenshots/application/20261123T034807Z-d63c1be/app-main-chat--main-chat.png",
+  "source": "window",
+  "step": "main-chat",
+  "phase": "step",
+  "note": "a new conversation in a real project"
+}

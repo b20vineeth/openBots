@@ -1,0 +1,14 @@
+{
+  "testCaseID": "SCRIPT-DESKTOP-D cancelling a running script reports cancellation without a stale output path",
+  "executionID": "07d5189435cd7700648c-e999b1ff2070e1440213",
+  "commit": "d63c1bee563adf60a3dc5cb3306943451b19c1c4",
+  "platform": "win32-x64",
+  "timestamp": "2026-11-23T04:00:08.872Z",
+  "outcome": "passed",
+  "feature": "script-execution",
+  "testRunID": "20261123T035913Z-d63c1be",
+  "file": "doc/audit/screenshots/script-execution/20261123T035913Z-d63c1be/script-desktop-d-cancelling-a-running-script-reports-cancellation-without-a-stal--script-running.png",
+  "source": "window",
+  "step": "script-running",
+  "phase": "step"
+}

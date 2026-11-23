@@ -1,0 +1,14 @@
+{
+  "testCaseID": "SCRIPT-DESKTOP-G the project still accepts a new execution after a restart",
+  "executionID": "07d5189435cd7700648c-08dcd47c1fc87a5bfa48",
+  "commit": "9ff7f7043a1f822e01357c76ea1b7aecadcb0a02",
+  "platform": "win32-x64",
+  "timestamp": "2026-11-23T04:24:06.402Z",
+  "outcome": "passed",
+  "feature": "script-execution",
+  "testRunID": "20261123T042220Z-9ff7f70",
+  "file": "doc/audit/screenshots/script-execution/20261123T042220Z-9ff7f70/script-desktop-g-the-project-still-accepts-a-new-execution-after-a-restart--script-post-restart.png",
+  "source": "window",
+  "step": "script-post-restart",
+  "phase": "step"
+}

@@ -1,0 +1,15 @@
+{
+  "testCaseID": "APP-STARTUP",
+  "executionID": "07d5189435cd7700648c-4903dc10cac105f5b894",
+  "commit": "d63c1bee563adf60a3dc5cb3306943451b19c1c4",
+  "platform": "win32-x64",
+  "timestamp": "2026-11-23T03:42:10.048Z",
+  "outcome": "passed",
+  "feature": "application",
+  "testRunID": "20261123T034202Z-d63c1be",
+  "file": "doc/audit/screenshots/application/20261123T034202Z-d63c1be/app-startup--application-startup.png",
+  "source": "window",
+  "step": "application-startup",
+  "phase": "step",
+  "note": "first application window after the backend is ready"
+}
